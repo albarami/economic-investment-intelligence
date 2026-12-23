@@ -40,6 +40,9 @@ class FrameResult:
     inventory: dict[str, dict[str, tuple[str, ...]]] = dataclass_field(
         default_factory=dict
     )
+    map_districts: dict[int, tuple[str | None, str | None]] = dataclass_field(
+        default_factory=dict
+    )
 
 
 def check_receipt_fields(entry: Entry, receipt: Mapping[str, Any]) -> None:

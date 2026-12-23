@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react';
 
 import { contextFamilies } from '../cards/public-context-contract';
 import { direction, text, type Language, type StringKey } from '../i18n';
-import { FactChip } from './FactChip';
+import { FactChip, type ReferenceBinding } from './FactChip';
 import { EvidenceMark, WithheldMark } from './ProvenanceMark';
 import type { FactRegistry } from './registry';
 import { Pair, SourceCredit, splitSource } from './SourceCredit';
@@ -122,12 +122,13 @@ export function SourceChainDrawer({
   );
 }
 
-type ContextFact = { fact: Fact; language: Language };
+type ContextFact = { fact: Fact; language: Language } & ReferenceBinding;
 
 export function ContextPeriod({
   fact,
   language,
   kind,
+  ...binding
 }: ContextFact & { kind: 'calendar_month' | 'calendar_year' }) {
   return (
     <FactChip
@@ -136,6 +137,7 @@ export function ContextPeriod({
       value={fact.period}
       recordId={fact.fact_id}
       language={language}
+      {...binding}
     />
   );
 }

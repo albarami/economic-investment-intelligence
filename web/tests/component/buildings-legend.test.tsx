@@ -46,8 +46,32 @@ function legend(
 }
 
 const LIMITED: ShadowSelection = { casting: [BUILDING], limited: true };
+const OFF: ShadowSelection = { casting: [], limited: false, shadowsOff: true };
 
 describe('BuildingsLegend', () => {
+  it.each(['en', 'ar'] as const)(
+    'explains disabled shadows in %s without showing a limit or a number',
+    (language) => {
+      const { container } = legend(language, OFF);
+      verifyBuildingWords(container, OFF);
+      const words = container.querySelector('[data-words="shadow-off"]');
+      expect(words).not.toBeNull();
+      expect(words?.textContent).toBe(text(language, 'buildings.shadowOff'));
+      expect(
+        container.querySelectorAll('[data-words^="shadow-"]'),
+      ).toHaveLength(1);
+      expect(numeralsOutsideChips(container)).toEqual([]);
+    },
+  );
+  it('refuses a missing device explanation only when shadows are off', () => {
+    const empty = { casting: [], limited: false };
+    const { container } = legend('en', empty);
+    expect(container.querySelector('[data-words="shadow-off"]')).toBeNull();
+    expect(() => verifyBuildingWords(container, empty)).not.toThrow();
+    expect(() => verifyBuildingWords(container, OFF)).toThrow(
+      'shadow_off_words_missing',
+    );
+  });
   it.each(['en', 'ar'] as const)(
     'says in words, in %s, heights are estimates, shadows use estimated heights and are limited',
     (language) => {

@@ -98,11 +98,32 @@ async function readSelection(responses) {
   return { summary, layers, chains, emitted };
 }
 
-function selectedChain(key, { summary, layers, chains }) {
+async function selectResidentialSale(inspector, lang) {
+  const series = inspector
+    .locator('[data-part="property-sales"]')
+    .getByRole('button', {
+      name: lang === 'ar' ? 'مبيعات الوحدات السكنية' : 'Residential unit sales',
+      exact: true,
+    });
+  await series.click();
+  assert.equal(await series.getAttribute('aria-pressed'), 'true');
+  const first = inspector.locator('button[data-feature]').first();
+  assert.ok(await first.isVisible());
+  return first.getAttribute('data-feature');
+}
+
+function selectedChain(key, { summary, layers, chains }, featureId) {
   const body = layers.get(key);
   assert.ok(body);
   const layer = body.payload.layers.find((row) => row.key === key);
-  const id = layer?.source_chain_fact_id;
+  let id = layer?.source_chain_fact_id;
+  if (key === 'property_prices') {
+    // The layer button follows the first sale shown in the chosen series.
+    const sale = layer.features.find((row) => row.feature_id === featureId);
+    assert.equal(sale?.series, 'residential_unit_sales');
+    assert.equal(sale.source_id, singleSourceId(key));
+    id = sale.fact_id;
+  }
   assert.ok(typeof id === 'string' && id.length > 0);
   const fact = body.facts.find((row) => row.fact_id === id);
   assert.equal(fact?.fact_id, id);
@@ -538,11 +559,17 @@ try {
           const inspector = page.locator('.layer-inspector');
           if (!(await inspector.evaluate((node) => node.open)))
             await inspector.locator(':scope > summary').click();
+          const featureId =
+            key === 'property_prices'
+              ? await selectResidentialSale(inspector, lang)
+              : undefined;
           await button.click();
           await drawer.waitFor({ state: 'visible' });
-          const chain = selectedChain(key, selection);
+          const chain = selectedChain(key, selection, featureId);
           if (key === 'address_points')
             assert.equal(chain.lineage.tableName, 'pub_address_point');
+          if (key === 'property_prices')
+            assert.equal(chain.lineage.tableName, 'pub_property_resi');
           checked += await expectVisibleCredits(drawer, lang, key, chain);
           await page.keyboard.press('Escape');
           await drawer.waitFor({ state: 'hidden' });
@@ -550,8 +577,9 @@ try {
             await button.evaluate((node) => node === document.activeElement),
           );
           if (
-            (key === 'night_lights' || key === 'address_points') &&
-            !childIds[key]
+            key === 'property_prices' ||
+            ((key === 'night_lights' || key === 'address_points') &&
+              !childIds[key])
           )
             await expectExtraCredit(page, key, chain, button);
         }
@@ -663,6 +691,7 @@ function expectLoopbackOrigin(origin) {
 }
 
 function singleSourceId(key) {
+  if (key === 'property_prices') return childIds[key][0];
   if (key === 'address_points') return 'gis_address';
   if (key === 'night_lights') return 'ntl_blackmarble';
   assert.fail(key);

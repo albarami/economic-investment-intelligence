@@ -27,8 +27,8 @@ afterEach(cleanup);
 it('covers the complete, distinct layer registry', () => {
   expect(LAYER_ENTRIES).toHaveLength(26);
   expect(new Set(LAYER_ENTRIES.map(({ key }) => key)).size).toBe(26);
-  expect(LAYER_ENTRIES.filter((entry) => entry.implemented)).toHaveLength(15);
-  expect(LAYER_ENTRIES.filter((entry) => !entry.implemented)).toHaveLength(11);
+  expect(LAYER_ENTRIES.filter((entry) => entry.implemented)).toHaveLength(16);
+  expect(LAYER_ENTRIES.filter((entry) => !entry.implemented)).toHaveLength(10);
 });
 
 function oneLayer({ key, table, metricKeys }: LayerEntry, day: number) {

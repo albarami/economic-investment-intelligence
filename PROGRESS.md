@@ -73386,3 +73386,316 @@ Under [decision 0179](docs/decisions/0179-s3-t11-keeps-120-carried-rows-and-name
 - **Not ticked.** The public-source fact bindings sub-step and every other box of S3-T06 stay as they are; this record proves P1 alone.
 
 **Still owed before this change merges:** green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result (decision 0032). Landing is after the release (L-7141 item 5).
+
+## S3-T10 box 4 part B — cards and drawer: the audit findings F06, F07, F08 and F12 (2026-12-22)
+
+- **What it is.** Part B of the box 4 design fix. It covers the cards and the source-chain drawer. Each of the four audit findings is fixed exactly as its fix column says:
+  - F06: a visible suppression hatch on the withheld block;
+  - F07: the "Why can't I see this?" action on a withheld result;
+  - F08: the source, geography and dated source line on the card;
+  - F12: the drawer's reference month and geography.
+- **The build.** S3L2-T10B4B.b2c (Codex B gpt-6.3-astra, OpenAI), DONE, rc 0, 1,281 s, finished 2026-12-22 22:45:10, on main `f3bc7b08ef53`. Its first seal, b1c, was refused before launch and never ran. Every edit and run was made in disposable copies, and the deliverable is one diff.
+  - Six new unit tests failed first on the unchanged product, each at its own assertion. They are byte-identical in the fixed copy.
+  - The unit run grows from 244 passing tests (11 files) to 250 (17 files), with no failure and no skip.
+  - `npm run lint`, `npm run typecheck` and the numeral rule exit 0.
+  - Each of the 40 plants is red at its intended assertion, `cmp` exits 0 on restore, and the green returns.
+- **The independent read.** S3L2-T10B4BRD.k1 (native Kimi Code `kimi-code/k3.1-pro`, Moonshot; Anthropic and OpenAI excluded) returned **APPROVED**, FINDINGS none, BLOCKED no, rc 0, 536 s, at 2026-12-22 23:13. All six criteria PASS: scope and rules, F06, F07, F08, F12, and the red-first tests, greens and plants.
+  - One non-blocking comment: the Question Lab reference and contract tests (`web/tests/question_lab/references.ts`, `contract.test.tsx`) still describe the earlier card. They are left for the separately authorised integration work and are on the after-go-live list.
+- **The change** (12 paths, 589 lines added and 17 removed):
+  - product: `web/src/cards/PublicContextCard.tsx`, `web/src/facts/SourceChainDrawer.tsx` and `web/src/styles/answer.css`, plus the six new strings in `web/src/i18n/en.json` and `ar.json`, each marked `pending-native-review` in Arabic;
+  - tests: `web/tests/unit/context-caption.test.ts`, `context-card.ts`, `context-drawer.test.ts`, `context-escape.test.ts`, `context-footer.test.ts`, `context-hatch.test.ts` and `context-withheld.test.ts`.
+- **No browser run in this build.** The builder listed the browser captures of the changed screens for the later browser step. They run on lead 1's whole test or that step, never in the build slot.
+- **Not ticked.** Box 4 stays open, through part C (the stage and draw fix round) and the remaining integration and language proofs. This record changes no box.
+
+**Still owed before this change merges:** green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result.
+
+## S3-T10 box 4 part C — stage and draw: the audit findings F10 (with C6 and N3) and F11 (2026-12-23)
+
+- **What it is.** Part C of the box 4 design fix: the Stage and the draw controls. The two audit findings are fixed as their fix columns say:
+  - F10, with C6 and N3: the draw controls get their own space, with a localized menu on compact screens. Map modes, reasons, focus rings and attribution stay unobstructed, and the collapsed sheet cuts no sentence and no focus ring;
+  - F11: while the active data layer's fill is drawn, its legend plate stands at the upper logical start of the Stage. It shows the name, unit, period, direction, ordered swatches and compact breaks, special states, source access and Show as table, each from the accepted payload and registry, with every numeral in the Fact chip family.
+- **The candidate.** S3L2-T10B4C.b2c (Codex B gpt-6.3-astra, OpenAI), BLOCKED, rc 0, 1,817 s, finished 2026-12-22 22:54, on main `f3bc7b08ef53`. Its scoped unit run passed 339 of 340. The one failing case, `web/tests/unit/stage-fill.test.ts:33`, is a pause and resume with the same map handle that leaves the active fill without its legend.
+- **The fix round.** S3L2-T10B4C.b3c (Codex B gpt-6.3-astra, OpenAI), rc 0, 1,271 s, finished 2026-12-22 23:40, on the same main. It returned BLOCKED on one evidence point only (plant P90, below). Every edit and run was made in disposable copies, and the deliverable is one diff.
+  - The correction is two lines in `web/src/stage/Stage.tsx`: cleanup retires the ready result and its fill together, so a resume with the same handle mounts the legend again.
+  - Red first: ten new tests fail first on the unchanged product, each at its own assertion. The candidate's one red is at `stage-fill.test.ts:33`. The tests are byte-identical in the red, candidate and fixed copies.
+  - The scoped unit run grows from 330 passing tests (15 files) to 340 (25 files), with no failure and no skip. `npm run lint`, `npm run typecheck` and the numeral rule exit 0.
+  - The plants: 84 are red at their intended assertions. P46 stays green alone, as expected, because cleanup already retires the mounted data; its paired plant P88 is red at its assertion. Each executed plant restores with `cmp` exit 0 and returns green.
+  - **Two plants are red by exception, with no assertion credit** (rulings L-7245 and L-7246). Each turns its test red through a TypeError thrown before the assertion; neither stops go-live:
+    - P90 removes only the mounted check at `Stage.tsx:595`. P47 proves the same guard at its own assertion;
+    - P56 removes the null-clock bypass at `Stage.tsx:663`. P87 proves the same guard at its own assertion.
+- **The independent read.** S3L2-T10B4CRD.k1 (native Kimi Code `kimi-code/k3.1-pro`, Moonshot; Anthropic and OpenAI excluded) passed criteria 1 to 5 and REJECTED criterion 6 on P56 alone, at 2026-12-23 00:02. Its brief had named only P90 as red by exception. Ruling L-7246 accepts P56 on the same terms and orders a re-read on the same route, packet and patch.
+  - The re-read, S3L2-T10B4CRD.k2 (same route), returned **APPROVED**, FINDINGS none, BLOCKED no, rc 0, 361 s, at 2026-12-23 00:16. It carries criteria 1 to 5 with no new defect, and criterion 6 PASS, with the first read's finding closed by L-7246 item 1.
+  - One non-blocking comment: add the two error-boundary cases (null clock for P56, pending mount for P90) in one test-only round after go-live. They are on the after-go-live list.
+- **The change** (17 paths, 1,165 lines added and 31 removed):
+  - product: `web/src/stage/Stage.tsx`, `web/src/controls/DrawTools.tsx` and `web/src/styles/answer.css`, plus one new string (the scale order) in `web/src/i18n/en.json` and `ar.json`, marked `pending-native-review` in Arabic;
+  - the drawing audit: `web/tests/audit/draw-audit.ts`;
+  - tests: `web/tests/unit/draw-separation.test.ts`, `draw-sheet.test.ts`, `draw-space.test.ts`, `drawn-stage.ts`, `stage-fill.test.ts`, `stage-horizon.test.ts`, `stage-legend.test.ts`, `stage-panels.test.ts`, `stage-scale.test.ts`, `stage-special.test.ts` and `stage-switch.test.ts`.
+- **No browser run in this build.** The browser captures of the changed screens, the native Arabic read and the design read come in the later browser step, on lead 1's whole test or that step, never in the build slot.
+- **Not ticked.** Box 4 stays open through the remaining integration and language proofs. This record changes no box.
+
+**Still owed before this change merges:** green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result.
+
+## S3-T10 box 4 parts B and C on one base — the joint correction, and where the record stood (2026-12-23)
+
+- **Why a third round.** Parts B and C had each passed their focused tests and one read, but neither had run the whole web suite. Joined on S3 train 2 (`3cd9579a`), they failed four required checks: three style rules that the parity reader refuses, a forbidden class word in `context.rule`, one string whose review mark the layer test does not expect, and the answer card on phones, which left its container.
+- **The build.** S3L1-T10B4BC.b1 (Codex B gpt-6.3-astra, OpenAI), DONE, rc 0, 2,758 s, finished 2026-12-23 02:52. The change is `e20a3668`: 16 files, 251 lines added and 122 removed.
+  - Red on the joined base: the whole unit suite ended with 49 failed and 2,690 passed of 2,739.
+  - Green on the final bytes: 2,741 unit tests, 122 opening tests and 173 answer tests, with no failure; build, web check, lint, format and typecheck exit 0.
+  - The hatch and the excluded keys are real elements now, and the documented colours of DES-19 are defined for both themes. The card names its geography through the string catalogue, bound to its fact.
+  - Each planted fault is red at its named test and restored, and the whole unit suite is green again after the last restore.
+- **The follow-up commits.** `5857d0a2` joins the correction with the property sales of train 2. `ddecfa18` derives five entries of the audience-origin pin for the source drawer.
+- **The independent read.** S3L1-T10B4BCRD.k1 (native Kimi Code `kimi-code/k3.1-pro`, Moonshot; Anthropic and OpenAI excluded) returned **APPROVED**, FINDINGS none, BLOCKED no, at 2026-12-23 03:40, on `764447e36a75`, the head on which S3 train 3 stands.
+- **Where the record stood.** The sections of parts B and C above were written for two pull requests of their own. Each stood only on its own branch: part B's at `2f9c80c5` (pull request 488), part C's at `777ab097`. S3 train 3 carries the corrected code of both, and it joins the branch of part B without its bytes. So this change brings the two sections word for word, and one status line in TASKS.md for both parts. Their last lines, on what is still owed, hold for the pull request of S3 train 3.
+- **Not ticked.** Box 4 of S3-T10 stays open for the remaining integration and language proofs. This record changes no box, no product file and no test.
+
+## The parts and holes of published outlines, the paths of a rail line, and the catalogue in the application archive (S3-T22, 2026-12-23)
+
+- **Why.** On the first release, the strict server refuses outlines and rail lines that the release build wrote in the wrong form. The source writes an outline as one flat list of rings, and only the direction of a ring says whether it opens a part or is a hole. The release build took the first ring as the outline and every other ring as a hole of it, so a second part became a false hole. A rail line of several paths was refused whole. The application archive also left out the assistant's catalogue, which the application reads at its start. For the present release the operator's start file covers this and keeps the zoning layer on hold (L-7254 item 5). This change corrects main for the next data release.
+- **The rule now.** A clockwise ring opens a part. A counter-clockwise ring is a hole of the smallest part that covers it. A ring that touches itself is cut at that vertex. No position moves and none is rounded. An unclosed ring, a ring without area and a hole without a part are refused. The server and the page accept up to 1,024 rings and 1,024 parts; the limit of 65,536 positions stays, and a test holds the two sides together. A rail line of several paths gives one map feature for each path, with one fact for the row.
+- **The builds.**
+  - S3L2-MAINRING.b1 (Codex B gpt-6.3-astra, OpenAI), rc 0, 1,797 s, finished 2026-12-23 04:49, returned BLOCKED on one test outside its scope: an invented frame in `custodian/tests/test_release_spec_draft.py` that the producer refuses at random. That repair is a change of its own.
+  - S3L2-MAINRING.b2 (same route) carried the work on, DONE, rc 0, 1,261 s, finished 2026-12-23 05:19. It added one test case, for two vertices closer than one millionth of a degree.
+  - Red first: the new tests failed on the unchanged source at their own assertions or at the strict server's own refusal. Each of the 16 named faults is red at its named test and restored byte for byte. One of them stayed green at first; the added case turns it red.
+  - Green on the final bytes: 1,912 GIS tests with 14 subtests, 306 core and product, 223 web unit, 135 audience and 247 decision controls, with no failure. Ruff, format, mypy, lint and typecheck exit 0.
+- **The independent read.** S3L2-MAINRINGRD.k1 (native Kimi Code `kimi-code/k3.1-pro`, Moonshot; Anthropic and OpenAI excluded) returned **APPROVED**, FINDINGS none, BLOCKED no, rc 0, 765 s, at 2026-12-23 05:36. All six criteria PASS: the ring rule, the cut, the limits, the rail lines, the archive, and scope, reds and plants.
+- **On this base.** The change is carried from the builds' base onto the head of S3 train 3 as `3fc58589e139`: 13 paths, 467 lines added and 23 removed. Eleven files hold the read bytes. `docs/03_DATA_CONTRACTS.md` and `product/src/eii_product/api/public_layers.py` were joined with the changes of the train, and their changed lines are the read ones.
+- **What the next data release needs.** Its reviewed specification must name the multi-part types for parcels, zoning, rail protection zones and health catchments. The hold on zoning ends only with that release.
+- **Not ticked.** This record changes no box.
+
+**Still owed before this change merges:** green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result.
+
+## The guide prices of land at their licensed districts (S3-T12 land prices, 2026-12-23)
+
+- **Why.** The release build wrote the bare number of the source's land price layer as the district key. The licensed boundary source has keys of its own, so no price found its outline and the layer gave its no-data answer. No wrong price was shown; none was shown at all.
+- **The rule now.** The number of a price finds its row in the 2020 district layer of the same GIS centre, and the English name of that row confirms it, after trimming, one inner space and case folding alone. The licensed key then comes from the join that the frame already makes. Every price is still checked before one is left out. A district whose number is unknown or stands twice, whose name does not confirm it, or that has no licensed key carries no price; it is counted by reason and district, without its name or number.
+- **What to expect.** Lead 1 counted the held bodies on 23 December: 161 land price districts, each with exactly one row of its number in the district layer; the English name agrees for 158 and disagrees for 3. How many of the 158 have a licensed key is known only after the run on the held data. The three wait for a reviewed line by a person (after-go-live list).
+- **The build.** S3L2-LANDJOIN.b1 (Codex B gpt-6.3-astra, OpenAI), DONE, rc 0, 1,692 s, finished 2026-12-23 05:30.
+  - Red first: 11 of the 13 new tests failed on the unchanged source at their own assertions; two are controls.
+  - Green on the final bytes: the 13 new tests, 1,677 and 427 neighbour tests with 14 subtests; ruff, format, mypy, documents and tree checks exit 0.
+  - Each of the 17 planted faults is red at its named test and restored byte for byte, in two rounds.
+- **The independent read.** S3L2-LANDJOINRD.k2 (native Kimi k3.1-pro, Moonshot, a maker other than the builder's), rc 0, 465 s, at 2026-12-23 05:43: **APPROVED**, FINDINGS none. The seal of its first number was refused before a launch, because a log of a skill text stood in the packet; the second packet leaves such logs out.
+- **On this base.** The change is joined to the fourth train of S3 as `62ef77ca892d`: 9 files, 242 lines added and 7 removed. Eight files hold the read bytes; `docs/03_DATA_CONTRACTS.md` was joined, and its changed line is the read one.
+- **When it is seen.** With the next data release. The present release keeps the no-data answer of this layer.
+- **Not ticked.** This record changes no box.
+
+**Still owed before this change merges:** green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result.
+
+## S3-T09 box 2, first half — a period, a type and a method open their source (2026-12-23)
+
+- **What it is.** The chips that name a period, a type, a source date or a method open the same source chain as the number beside them, wherever they stand outside a button and have a fact of their own. The box asks this of every such chip.
+- **The two rounds.**
+  - S3L2-T09B2JOIN.b3 (Codex B gpt-6.3-astra, OpenAI, DONE, rc 0, 875 s, finished 2026-12-22 10:27) gave the reference chip its opener and bound the age band, the layer's dates and the apportionment method and geography. Its read S3L2-T09B2JOINRD.rv1g (Droid gemini-3.1-pro-preview, Google) returned APPROVED, FINDINGS none, at 2026-12-22 10:39.
+  - S3L2-T09B2C.b1 (Codex B gpt-6.3-astra, OpenAI), rc 0, 1,241 s, finished 2026-12-23 05:38, brought that change onto S3 train 3 and added the month and the year of a context card, and the type and period in the panel of a property or residential sale. It returned BLOCKED on one line of form alone: one log of an optional read holds its exit, 0, on the same line as the last line of the file read. Lead 1 decided at 05:38 that this is not a blocker (L-7234 item 1).
+- **What it does not do.** A chip inside a choice button stays plain, so no button stands in a button. In the drawer the period stays plain.
+- **The proofs.** Red first at their own assertions; two false or broken cases of the old test file were found and repaired. Green on the final bytes: 2,914 web unit tests in 159 files, 382 tests of both control modules, the production build, lint, format and typecheck. The seven named plants and six controls are red at their named tests and restored byte for byte.
+- **The pin.** Four entries of `scripts/tests/fixtures/audience_origin_control_pin.json` moved: `ContextFact`, `ContextPeriod` and the preamble of the drawer, and `PublicLayers`. The control's own writer made them (L-7247); 664 of 668 entries are unchanged.
+- **The independent read.** S3L2-T09B2CRD.k1 (native Kimi k3.1-pro, Moonshot; Anthropic and OpenAI excluded), rc 0, 337 s, at 2026-12-23 05:46: **APPROVED**, FINDINGS none, BLOCKED no. Two comments do not block: the period in the legend of the active layer, and the one log line named above.
+- **On this base.** The change is joined to the fourth train of S3 as `8b21f9ada56a`: 13 files, all with the read bytes.
+- **Not ticked.** Box 2 stays open. The company name of the financial centre waits under OI-513, and the period in the legend of the active layer (`web/src/stage/Stage.tsx`) does not open its source yet (after-go-live list).
+
+**Still owed before this change merges:** green required hosted checks on the exact head, the mounted browser tests, and the lead's whole test with a fresh seed on the exact merge result.
+
+## S3-T16 box 7 — the shadows follow the measured frame time of the device (2026-12-23)
+
+- **What it is.** The scale of the shadow budget and its frame sampler stood in the code without a user. Now the page measures its own frame time while the view moves, in windows of twenty frames, and takes the smaller of two neighbouring medians. The largest such value of a map sets the budget through the existing scale. It never rises again on that map, so the view cannot swing.
+- **What a visitor sees.** On a slow device fewer buildings cast a shadow, with the existing words. Below the floor the shadows go, the buildings stay with their own heights, and one sentence says that this device draws the map too slowly with them. No measured value is shown, stored or sent. The shadow pass of the sun runs only when a building casts a shadow.
+- **The build.** S3L2-T16DEVCAP.b1 (Codex B gpt-6.3-astra, OpenAI), DONE, rc 0, 941 s, finished 2026-12-23 05:38. 12 files, 370 lines added and 19 removed; no existing assertion changed and no pin moved.
+  - Red first: 14 assertion reds on the unchanged source; two further cases are controls, proved by plants.
+  - Green on the final bytes: 2,872 web unit tests in 158 files, 22 tests of the performance spike, 382 tests of both control modules, the production build, lint, format and typecheck.
+  - Each of the 19 plants is red at its named test and restored byte for byte.
+- **The independent read.** S3L2-T16DEVCAPRD.k1 (native Kimi k3.1-pro, Moonshot; Anthropic and OpenAI excluded), rc 0, 373 s, at 2026-12-23 05:47: **APPROVED**, FINDINGS none, BLOCKED no.
+- **On this base.** The change is joined to the fourth train of S3 as `b7547d348680`: 12 files, all with the read bytes.
+- **Still open in box 7.** The final building cap needs the trace of all of Qatar with shadows on the owner's showing machine (decision 0064 item 47). The present cap stays provisional until then. The Arabic sentence `buildings.shadowOff` waits for a native reader.
+- **Not ticked.** This record changes no box.
+
+**Still owed before this change merges:** green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result.
+
+## S3-T11 FOLLOW3 records: OI-196 and PO-S2-P39-05 closed under REV-42 (2026-12-21)
+
+- **Why.** The FOLLOW3 plan (PLAN.md `26145cd94940`, "Smallest next batch" items 1 and 2) found that both entries meet their own NEEDED lines; its read S3L2-FOLLOW3RD.rv1g (stdout `5387388c432d`) returned items 1 and 2 SUPPORTED (L-7128 item 1).
+- **The change.** `OPEN_ITEMS.md` gains two lines and nothing else, each the last bullet of its own entry in the register's REV-42 closure form: "CLOSED under REV-42 — OI-196, 2026-12-21 (S3-T11)" after the entry's bullet of 2026-12-16, and "CLOSED under REV-42 — PO-S2-P39-05, 2026-12-21 (S3-T11)" after its CARRIED bullet of 2026-12-12. Each line names its basis (the entry's NEEDED words) and the route read. On main `c4e3ef0052ea` the file goes from `50c4fb36fba9` to `5fe7b6666d29`, and removing the two lines restores `50c4fb36fba9` byte for byte.
+- **Read S3L2-T11F3RECRD.k1** (native Kimi k3.1-pro, Moonshot), APPROVED 4 of 4, FINDINGS none, BLOCKED no, rc 0, 202 s (answer `d3870e544ac6`), on lead 1's draft `afda362fc15e`.
+- **Decision 0179's baseline (L-7136 item 3).** The read does not name decision 0179 or its baseline counts, so this record states it: decision 0179's historical counts stay unchanged as written (120 retained rows, 54 conditional exceptions, 174 identities; its table places OI-196 and PO-S2-P39-05 among the retained rows). This record edits neither decision 0179 nor TASKS.md; S3-T11's scope and counting clauses are unchanged, and no box is ticked. The two closures are individual dated REV-42 closures of retained rows, each with its basis.
+- **Unchanged.** OI-485 and OI-486 are byte-unchanged; no other row, count, timing or conditional exception changes; all historical text is kept.
+- **Personas.** Records writer (lead 1): a senior records editor of an open-items register under a closure rule, who accepts a closure line only when its reason is the reviewed plan item's own reason, its quoted words are exact in the register, and it touches nothing else. Strict reviewer (S3L2-T11F3RECRD.k1): a reader who refuses, as blockers only, a closure reason that adds a claim its plan item and the read's SUPPORTED verdict do not carry or drops a stated limit, a quotation not exact in `OPEN_ITEMS.md`, a line placed elsewhere or in another form than the register's REV-42 closure lines, and any change to OI-485, OI-486, another entry, a count, a box, a timing or a conditional exception. Skills: strict-reviewer, spec-to-code-compliance, sanad-provenance, verification-before-completion, muhasabah-gate.
+- **Not ticked.** No box changes in this record.
+
+**Still owed before this change merges:** green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result.
+
+## Records carried onto the fourth train of S3: pull request 462, and the finished lead check of OI-513 (2026-12-23)
+
+- **Pull request 462.** Its two closures (OI-196 and PO-S2-P39-05) and the section above it never landed, because the request conflicts with main in the records. This commit carries its 14 added lines word for word, on the order of lead 1 of 05:47. The section above speaks of its own date and its own main, `c4e3ef0052ea`. S3L2-T11DELTAPLANRD.k1 confirmed that both records still apply. Pull request 462 is closed when this lands.
+- **OI-513.** Lead 1 finished the pending check of commit `4bd59a2a23c6` on `39a657a85051`: its change stands there as a replay, and `test_fc_company_name.py`, `test_resolve.py` and `test_facts_model.py` give 181 passed, exit 0. The entry says so now and stays open for the mounted reader.
+- **Not ticked.** This record changes no box.
+
+## S3-T06 — the exact unit `usd_current` for the Atlas trade values (decision 0200 item 7, 2026-12-23)
+
+- **What it is.** The Atlas source gives its export and import values in whole current US dollars. No unit of the product meant exactly that, so no such value could become a fact. Decision 0200 admits one: `usd_current`.
+- **The four locks.** The unit is given by four full keys alone: export and import value of the two Atlas tables, each with its source, version, revision, measure and exact unit text. A fact with this unit is valid only with one of the two Atlas lineages. A key with one part changed gives no unit; a fact from another trade table is refused with `trade_unit_table`. The nine earlier entries and five earlier units stand unchanged.
+- **The value.** It passes unchanged, with its sign. Nothing is scaled or rounded.
+- **What a visitor sees.** Nothing new. No Atlas value is read while the publisher's mapping is pending, and none is shown before both unit labels are reviewed.
+- **The build.** S3L2-T06ATLASUNIT.b1 (Codex B gpt-6.3-astra, OpenAI), DONE, rc 0, 1,101 s, finished 2026-12-23 05:41. 9 files, 131 lines added and 13 removed.
+  - Red first: 11 failures on the unchanged source, each at its own assertion or at the refusal of an unknown unit; two further cases are controls, proved by plants.
+  - Green on the final bytes: 1,158 Python tests, 382 tests of both control modules with no pin moved, and 1,430 web unit tests. The test of the production bundle was red until the slot held a web build; it was red on the base for the same reason.
+  - One existing expectation grew: the list of the public trade units in `scripts/tests/test_fact_unit_parity.py` holds the four new values.
+  - Each of the six plants is red at its named test and restored byte for byte.
+- **The independent read.** S3L2-T06ATLASUNITRD.k1 (native Kimi k3.1-pro, Moonshot; Anthropic and OpenAI excluded), rc 0, 630 s, at 2026-12-23 05:54: **APPROVED**, FINDINGS none, BLOCKED no.
+- **On this base.** The change is joined to the fourth train of S3 as `aab5b551196e`. Eight files hold the read bytes; `docs/03_DATA_CONTRACTS.md` was joined, and its changed lines are the read ones.
+- **Not ticked.** This record changes no box.
+
+**Still owed before this change merges:** green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result.
+
+## S3L2-T10B5D.b1 — S3-T10 box 5 register layer and population evidence (2026-12-22)
+
+- On detached base `34a86b30c144026a114f76d5711bfa6d7eb3a645`, Codex B (OpenAI), senior front-end test engineer, added only `'company_points'` beside `'commercial_points'` at `web/tests/e2e/opening.spec.ts:914`. The invented opening served one register point with a Public `pub_register_company` chain. The strict reviewer checks the single addition, the planted failure and restore, and the distinction between API and browser evidence. Skills applied were project-orientation, task-standards, sanad-provenance, test-driven-development, systematic-debugging, webapp-testing, spec-to-code-compliance, verification-before-completion and muhasabah-gate.
+
+  From `web/`, `HOME="$T10HOME" UV_CACHE_DIR="$T10UV" npx --no-install playwright test --config playwright.opening.config.ts tests/e2e/opening.spec.ts --reporter=list` on loopback Chromium (Node v22.22.3, npm 10.9.8) with provider `none` passed 64 on the base, with the addition, after restore and in the final run (28 en, 28 ar and 8 without a language tag each, exit 0 each). Both changed layer cases checked HTTP success, no refusal and an attached, visible source-chain button.
+
+  PC returned 404 only for `company_points`. On the base list, appending `--grep 'Public layers use mounted chains without C37'` passed both cases (1 en, 1 ar, exit 0). With the added entry, only those two failed at the response check in `opening.spec.ts:925:37` (expected true, received false). The other 62 passed (27 en, 27 ar, 8 untagged, suite exit 1). Restoring `product/src/eii_product/api/layers.py` gave `cmp` exit 0 and identical SHA-256 before the green reruns.
+
+  `uv run --locked --offline python -m pytest` with each named case in `product/tests/test_mounted_release_http.py` and `-vv -p no:cacheprovider` (uv 0.11.31, Python 3.14.6) passed `test_card_facts_keep_envelope_and_transport_binding[population_age_sex-args1]` (seed 1797936544, 1 passed, exit 0) and `test_transport_projection_record` (seed 1797936553, 1 passed, exit 0). These prove typed HTTP requests with `split: 'sex'` return facts and chains. The browser shows population by age band with both sexes together (`split: 'none'`, `web/src/api/public-opening.ts:360,399`) and offers no sex-split control. The proposed browser change is in `.overnight/OUT/SPLIT-PLAN.md` only.
+
+  `npm run format:check` and `npm run lint` each exited 0. The run logs, including `python3 scripts/check_docs.py` and `python3 scripts/check_tree.py`, are under `.overnight/OUT/`. Decision 0183 defers relative busyness. No box is ticked. The independent reader and lead 1 decide box 5. This evidence applies to a remade train head only if every file the opening tests read is byte-equal there.
+
+## S3L2-T10POP.b1 — S3-T10 box 5 population choice (2026-12-22)
+
+- On detached base `6d82cd3a894c4a43d44e67d8f3714bed930c22ae`, Codex B (OpenAI), senior front-end engineer for bilingual data interfaces, added a separate user-selected population read in `web/src/api/public-opening.ts`, guarded the active area and story in `web/src/app/MountedPublicShell.tsx` and connected `web/src/journeys/PublicStory.tsx` and `web/src/journeys/ContextCards.tsx` to the existing card. The opening still requests `split: 'none'` and checks its exact frame IDs. The strict reviewer checks fact identity, source access, late replies, bilingual keyboard use and restored tests. Skills used were project-orientation, task-standards, frontend-design-pro, arabic-rtl, design-audit, sanad-provenance, test-driven-development, systematic-debugging, webapp-testing, sharp-edges, property-based-testing, spec-to-code-compliance, verification-before-completion and muhasabah-gate, using the brief's equivalents where needed.
+
+  From `web/`, `HOME="$T10HOME" UV_CACHE_DIR="$T10UV" npx --no-install playwright test --config playwright.opening.config.ts tests/e2e/opening.spec.ts --reporter=list` on invented loopback data with provider `none` (Node v22.22.3, npm 10.9.8) passed 64 on the base, after PS restoration and in the final run, each 28 en, 28 ar and 8 untagged, exit 0. Only the selected-area case changed in `web/tests/e2e/opening.spec.ts`. Adding `--grep 'Public opening to selected-area evidence and reset'` failed first on the unchanged product at `opening.spec.ts:481` (missing Female control), passed after implementation, failed without age matching at `:442` (wrong Fact ID), and failed under PS at `:487` (follow-up posted `none` instead of `sex`). Each red was 1 en and 1 ar, exit 1. Both browser plants restored with `cmp` exit 0 and equal SHA-256. PS restored `0a26d86e5d9a59049545134dad8af295efd3c64b59ab0a3faec1010cc0ea3617`.
+
+  `HOME="$T10HOME" UV_CACHE_DIR="$T10UV" npx --no-install vitest run tests/component/population-choice.test.tsx` passed 34, exit 0, including the unavailable state for a misbound area, age band or total and the late-reply cases. The first component setup failed on source field order and layer registration. The first selection deletion hit an absent-deck helper error. Neither counts as proof. After correction, 27 individual component plants failed at assertions, each exit 1 with `cmp` exit 0. From the root, `HOME="$T10HOME" UV_CACHE_DIR="$T10UV" uv run --locked --offline python -m pytest` with each named case in `product/tests/test_mounted_release_http.py` and `-vv -p no:cacheprovider` (uv 0.11.31, Python 3.14.6) passed `test_card_facts_keep_envelope_and_transport_binding[population_age_sex-args1]` (seed 1797940179) and `test_transport_projection_record` (seed 1797940194), 1 each, exit 0 each.
+
+  A second `vitest run` on `tests/unit/public-opening.test.ts` and `tests/component/{context-deck,mounted-opening-review,public-split-fact}.test.tsx` passed all 100 existing tests, exit 0. `npm run typecheck`, `npm run lint` and `npm run format:check` each exited 0. The command logs, including the subsequent `python3 scripts/check_docs.py` and `python3 scripts/check_tree.py`, are under `.overnight/OUT/`. Decision 0183 items 1 and 2 defer relative busyness. The C37 absence, provider and two-request checks remain. No box is ticked. The independent reader and lead 1 decide box 5.
+
+## The fifth train: three approved pieces of S3-T12 and two of S3-T10 (2026-12-23)
+
+- **What it is.** Three changes of S3-T12 were approved on 17 and 18 December and never landed. Lead 1 compared them with the third train and named them on 23 December. They now stand on the fourth train, each as one commit, with their approved lines unchanged.
+- **The accident refusals** (`0d0ee4495b7e`, boxes 5 and 11; from `1827237f28bd`).
+  - Each corrupt accident row is refused under its own registered reason: eight new reason codes, and 15 corrupt cases that each assert their exact key. A feature key that is not declared is refused.
+  - Build S3L2-T12B511.b4 (Codex B gpt-6.3-astra, OpenAI), DONE, rc 0, 360 s, finished 2026-12-17 18:37. Read S3L2-T12B511RD.rv3k (native Kimi k3.1-pro, Moonshot), rc 0, 1,351 s, 2026-12-17 19:04: **APPROVED**, FINDINGS none.
+- **The building permits** (`dbb344a65287`, box 3; from `9ec1d8b3f598`).
+  - A reader of the published permits of a municipality. The published count stays on its official geography. The part that falls to a drawn area is labelled Inferred, with its method and geography, and stays apart from the published count.
+  - Builds S3L2-T12B3CONN.b4 (3,303 s) and b6 (336 s, one line), both Codex B gpt-6.3-astra, finished 2026-12-16. Read S3L2-T12B3CONNRD.rv1g (Droid gemini-3.1-pro-preview, Google), rc 0, 285 s, 2026-12-18 16:59: **APPROVED**, FINDINGS none.
+  - **The reader is not mounted on a page.** That is its approved scope.
+- **The company card** (`77549a3c246d`, box 12; from `1cff7af13f24`).
+  - A tap on a register company shows every field that the register publishes, in both languages. Person names stay excluded, and an absent employee count stays absent.
+  - Build S3L2-T12CARD.b2 (Codex B gpt-6.3-astra), DONE, rc 0, 1,792 s, finished 2026-12-17 04:56. Read S3L2-T12CARDMV.k1 (native Kimi k3.1-pro, Moonshot), rc 0, 2026-12-18 21:22: **APPROVED**.
+- **The join.** Lane 2's script compares every changed line of every file with the approved commit: all equal, in order. Where two pieces add at the same place, both sides are kept.
+- **The checks on the joined bytes.** S3L2-TRAIN5JOIN.b2 (Codex B gpt-6.3-astra), DONE, rc 0, 1,491 s, finished 2026-12-23 06:31:41, ran on the three pieces, before the two commits of S3-T10 below were added:
+  - the whole Vitest suite: 2,956 passed in 160 files; the core and product suites: 7,107 passed, with the one standing skip of OI-10 (no database), without the four cases of `product/tests/test_mounted_browser.py`, which the lead runs; both control modules with the release fixture: 382 passed;
+  - ruff, mypy, typecheck, lint, both format checks, the web build and its check, the catalogue check, the documents check and the tree check: exit 0;
+  - six planted faults, each red at its named test and restored with `cmp` 0. For the owner's name on a company card, each of the two guards alone still refused it.
+- **The forced lines** (`5f47002d6b10`), three files, no product file:
+  - `web/tests/component/layer-chain-walk.test.tsx`: the exact counts of the layer registry, from 15 implemented and 11 other entries to 16 and 10, because the permits reader is now implemented;
+  - `web/tests/component/layers.test.tsx`: the 44 new labels of the company card join the closed list of Arabic strings that wait for a native review;
+  - `scripts/tests/fixtures/audience_origin_control_pin.json`: written again by its own `--write`; ten leaves replaced, two added, none removed, each traced to the hunk that moves it.
+- **S3-T10 box 5: the companies layer and the population card in the opening** (`5547612` and `cded467814`). Two builds of 22 December closed the last two gaps of the box and had not landed. Lane 2 carried them onto this train on 23 December.
+  - The opening run also opens the layer `company_points`. Build S3L2-T10B5D.b1 (Codex B gpt-6.3-astra), rc 0, 1,101 s, 2026-12-22 13:54. Read S3L2-T10B5DRD.k1 (native Kimi k3.1-pro, Moonshot), rc 0, 333 s, 14:03: **APPROVED**.
+  - The population card shows the female and the male figures when the user asks for them, by a separate read of the existing tool. Build S3L2-T10POP.b1 (Codex B gpt-6.3-astra), rc 0, 1,507 s, 2026-12-22 14:56. Read S3L2-T10POPRD.rv1g (Droid gemini-3.1-pro-preview, Google), rc 0, 350 s, 15:10: **APPROVED**.
+  - In all seven files the changed lines are the approved ones. The join forced one order: in `web/src/app/MountedPublicShell.tsx` the constant `noLayerData` of the fourth train stands after the new function `choosePopulation`.
+  - **No test has run on these two commits together with this train yet.** Their own runs, recorded above, were on their own base.
+  - Box 5 stays unticked here (decision 0183).
+- **Not ticked by this section.** It changes no box. The two ticks of this train have their own sections below. The new Arabic strings carry `pending-native-review`.
+
+**Still owed before this change merges:** the read of the forced lines, the joins and the two ticks by another maker, green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result.
+
+### S3-T28 Part C: the review of the implementation by another maker, ticked on its existing reads (2026-12-23)
+
+- **Records only.** Lane 2 (Anthropic, Claude Opus 5.6) wrote this section and the tick, on lead 1's order of 23 December after the audit S3L2-OPENBOX.p1c. No product file or test changes here. The tick stands only after a different maker's read of this change.
+- **The words:** "different-maker review of the implementation", in the line "Remaining evidence" of TASKS.md, **S3-T28 — Part C: Public assembly producer**. The implementation is the producer `custodian/src/eii_custodian/release/producer.py` and the build hook `scripts/operations/build.py`.
+- **Two reads of both files at main `d1bc10e09d6a`** (producer blob `8207b59ce051`, hook blob `e55058db750e`), each over the behaviours, their contract clauses and their deciding tests. OpenAI, Anthropic, Moonshot, xAI, MiniMax and Cognition were excluded from both.
+  - S3L2-T28B9PCRD3.rv1g (Droid gemini-3.1-pro-preview, Google), 2026-12-19 06:08: **APPROVED**. Its session refused git commands; lead 1 ran the same commands read-only and recorded their output (ruling L-6961).
+  - S3L2-T28PCQ.rv1q (Droid qwen3.8-max, Alibaba; Google excluded too), 2026-12-22 11:49: **APPROVED**, with comments that block nothing.
+- **The hook has not changed since.** The producer has, and each change has its own read by a maker other than its builder:
+
+  | Pull request | Producer after it | Read |
+  |---|---|---|
+  | #437 | `1b4394a6c632` | S3L2-ACQ38STAGE2PRD.rv1g (Google); its one later line, a type annotation, S3L1-ACQ38M2RD.rv6d (Cognition) |
+  | #456 | `9631ef9c8b4e` | S3L2-RP45FIX2RD.rv1c (OpenAI) |
+  | #459 | `ac05d7ac5978` | S3L2-GRAPHFIXRD.k1 (Moonshot) |
+  | #480 | `59441429f807` | S3L2-PRODLICRD.k1 and S3L2-PRODFIX2RD.k1 (Moonshot) |
+  | #484 | `4a8df37e09c1` | S3L2-RELPUBFIXRD.rvC1 (Anthropic); the build was Moonshot's, on a patch of OpenAI |
+  | #489 | `4464564599d5` | S3L2-T12B1BCARRYRD.k1 and S3L2-T12PLACERD.k1 (Moonshot) |
+
+  Every read of the table returned **APPROVED**. The producer on this head is `4464564599d5`.
+- **Not ticked.** The other two parts of that line stay open: the lead's bindings on the real cache with the envelope approval and the actual Public build, and the full S3-T28 acceptance matrix. A read of code is not the approval of a release.
+
+### S3-T12 box 1: registered public places and listings only, the display threshold and the listings note, ticked on the audit and its read (2026-12-23)
+
+- **Records only.** Lane 2 (Anthropic, Claude Opus 5.6) wrote this section, the tick and the closing line of OI-519, on lead 1's order of 23 December. No product file or test changes here. The tick stands only after a different maker's read of this change.
+- **The two readings of the box.** The audit S3L2-OPENBOX.p1c (Codex B gpt-6.3-astra, OpenAI), rc 0, finished 2026-12-23 06:18:34, found the box met. Its read S3L2-OPENBOXRD.k1 (native Kimi k3.1-pro, Moonshot), rc 0, 593 s, 2026-12-23, APPROVED the audit and found every clause of the box proved. It kept the tick back for one reason: OI-519 was still pending.
+- **The clauses.**
+  - Registered places and listings only: `public_places` reads `pub_place` and adds only `pub_place_fsq`, each with its own credit (`product/tests/test_public_layers_http.py`, `product/tests/test_s3_t12_box13_layer_credit.py`, `custodian/tests/test_release_producer.py`).
+  - The display threshold: the served layer calls `place_is_shown` before it draws a place, with the inclusive minimum of 0.7 and the context of decision 0187 (`core/tests/test_scan_places_calc.py`, `product/tests/test_place_display_http.py`).
+  - The note "Open listings are incomplete": it stands on the layer and on the panel of a selected place, from the English and Arabic catalogues (`web/tests/component/layers.test.tsx`).
+- **OI-519 asked for three things before this tick, and all three are done.** They are recorded in **S3-T12 box 1(b) — the PUB-49 display context on `pub_place` under decision 0187 items 1 and 2, carried onto main (2026-12-22)**, in its part **Repair of the walk-method record (2026-12-23)** and in **Train 2 of slice S3**.
+  - The read of the plan: S3L2-T12B1BPLANRD.rv1 (Google), APPROVED.
+  - The accepted decision record: decision 0187, accepted 2026-12-17, after the read S3L2-D0187RD.rv1g (Google), APPROVED.
+  - The build with its own review: S3L2-T12B1B.b2 to b4 (OpenAI), read S3L2-T12B1BRD.rv1g (Google), APPROVED. The carry has the confirmation S3L2-T12B1BCARRYRD.k1 (Moonshot), APPROVED. The repair S3L1-T12PLACEFIX.b1 (OpenAI) has the read S3L2-T12PLACERD.k1 (Moonshot), APPROVED. It merged with train 2 (PR 489).
+- **What the build's read left out.** Its criterion 9 named the separate path of the `pub_place_fsq` copy and the note in both languages as outside that change. The read of 23 December covers both on the present code.
+- **Limit.** This is proof on invented and offline data. It says nothing about the real release on staging.
+
+### S3-T24 box 9: the credit of residential unit sales in the mounted browser run, with its plants (2026-12-23)
+
+- **S3L2-RESIPLANT.b1.** Detached base `77549a3c246de4613fdff748a38d005e46979233`, tree `14316ed79272`. The senior provenance-display engineer used invented cards releases, the test’s own loopback server and the equipped headless browser. The strict reviewer persona checks the selected sale, literal key, exact assertion failures and byte restores. This evidence covers decision 0154 items 3 and 5, decision 0173 item 1 and decision 0198 item 5 for `prop_resi_units/weekly-residential-units-sales-bulletin` only. Box 9 stays open for the other sources. Nothing is ticked.
+
+**Coverage before the change.** The component test exercised a series switch and the API test checked lineage. The opening browser test reached the layer button without selecting the residential series or reading its drawer.
+
+| Plant | Residential mounted browser coverage at HEAD |
+|---|---|
+| P1 | missing |
+| P2 | missing |
+| P3 | missing |
+| P4 | missing |
+| P5 | `product/tests/test_mounted_credit.py::test_p5_credit_path_stays_on_product_plane` (shared static guard, 14 paths, no recorded box 9 red) |
+| P6 | missing |
+| P7 | missing for projection and drawer |
+| P8 | missing |
+
+**Test changes.** In `product/tests/test_mounted_browser.py`, `CHILD_IDS` pins the bulletin for `property_prices`. The shared `_load_children` sets distinct bulletin and family rows. Only the bulletin has residential lineage. The new `test_residential_sales_credit[dated]` and `test_residential_sales_credit[pending]` each send that one entry to `_audit` on a separate mount. In `web/tests/audit/mounted-release.mjs`, `selectResidentialSale` presses the English or Arabic button. `selectedChain` follows the first visible feature, verifies `residential_unit_sales` and the literal source, and the audit checks `pub_property_resi` and the drawer fact. In both themes and languages `expectVisibleCredits` checks the wire and drawer against the bulletin’s publisher, basis, terms and date. `expectExtraCredit` checks both the projection and the drawer.
+
+**Runs.** Linux, Python 3.14.6, pytest 9.2.0, uv 0.11.31, npm 9.2.0 and Node.js 22.22.1. Times are UTC on 2026-12-23. From the root with `export UV_CACHE_DIR="$PWD/.overnight/tmp/uv-cache"`, the command was `uv run --locked --offline --all-packages --group engine python -P -m pytest -p no:cacheprovider NODE -vv`. From `web/` the bundle command was `npm run build`. The P5 node `product/tests/test_mounted_credit.py::test_p5_credit_path_stays_on_product_plane` passed all 14 paths (exit 0) at 03:22:23–03:22:26, seed 1797996144. The baseline build at 03:22:46–03:22:53 and `product/tests/test_mounted_browser.py` at 03:22:53–03:24:25 (4 passed, seed 1797996173) and the new build at 03:25:21–03:25:25 and module at 03:25:25–03:27:07 (6 passed, seed 1797996325) all exited 0.
+
+**Planted failures.** The browser node was `product/tests/test_mounted_browser.py::test_residential_sales_credit[dated]`, with `[pending]` for P8. The assertion lines below are in `web/tests/audit/mounted-release.mjs` except P5 in `product/tests/test_mounted_credit.py`. Labels starting with a dot follow the full bulletin key. Every planted run exited 1 with one failure. After restoration each browser run had one pass and exited 0. P5 had 13 other passes on red and all 14 passed on restore, exit 0.
+
+| Plant | Temporary change | Line, assertion and label | Actual | Expected | Red UTC, seed | Restored UTC | Green UTC, seed |
+|---|---|---|---|---|---|---|---|
+| P1 | `SourceChainDrawer.tsx:240` Filtered the bulletin out of the drawer list only. | 165 `expectVisibleCredits`, `rows.count() vs ids.length` | `0` | `1` | 03:27:22–03:27:30, 1797996442 | 03:27:31 | 03:27:35–03:27:49, 1797996455 |
+| P2 | `release.py:549` `_project_sources` used `retrieved_on` for the terms date. | 6 `expectCreditText`, `.termsReadOn` | `2026-01-02` | `2025-02-01` | 03:27:54–03:28:02, 1797996474 | 03:28:02 | 03:28:02–03:28:16, 1797996482 |
+| P3 | `release.py:326–329` `_project` kept the key but took all four credit fields from `src-invented` after validation. | 6 `expectCreditText`, `.publisher` | `INVENTED-publisher` | `INVENTED publisher prop_resi_units/weekly-residential-units-sales-bulletin` | 03:28:20–03:28:29, 1797996501 | 03:28:29 | 03:28:29–03:28:43, 1797996509 |
+| P4 | `release.py:326–328` `_project` substituted the held family row and family key in both `sources` and `sourceIds` after validation. | 178 `expectVisibleCredits`, `[...byId.keys()] vs childIds[key]` | `['prop_resi_units']` | `['prop_resi_units/weekly-residential-units-sales-bulletin']` | 03:28:46–03:28:55, 1797996527 | 03:28:55 | 03:28:55–03:29:10, 1797996536 |
+| P5 | `release.py:539–547` `_project_sources` would read the publisher from `custodian/publicdata/sources.yaml`. Only the static guard ran, so that read never executed. | 235 `test_p5_credit_path_stays_on_product_plane[path1]`, `credit_violations(path, text)` | `{'custodian_read'}` | `set()` | 03:29:13–03:29:13, 1797996553 | 03:29:14 | 03:29:14–03:29:15, 1797996554 |
+| P6 | `release.py:548` `_project_sources` cut the terms to one word for the bulletin’s `dataset` basis. | 6 `expectCreditText`, `.termsWords` | `INVENTED` | `INVENTED residential bulletin terms` | 03:29:20–03:29:28, 1797996560 | 03:29:28 | 03:29:28–03:29:43, 1797996569 |
+| P7a | `release.ts:22` Removed the surplus-key check in `closed` for all sources because it has no source identity. The required-key check stayed. | 12 `expectClosedCredit`, `.extraCredit chain_refused` | `undefined` | `{ name: 'Error', message: 'chain_refused' }` | 03:29:51–03:30:00, 1797996591 | 03:30:00 | 03:30:04–03:30:18, 1797996604 |
+| P7b | `SourceCredit.tsx:79` Bypassed the unknown-key return for this bulletin. | 22 `expectMissingCredit`, `.extraCredit data-missing="credit"` | `0` | `1` | 03:30:26–03:30:35, 1797996627 | 03:30:35 | 03:30:41–03:30:55, 1797996641 |
+| P8 | `SourceCredit.tsx:41–44` `Pair` rendered `pending` as `calendar_date` with value `2026-01-02`. | 6 `expectCreditText`, `.termsReadOn` | `January 2, 2026` | `pending` | 03:31:03–03:31:12, 1797996663 | 03:31:12 | 03:31:17–03:31:31, 1797996678 |
+
+**Restores.** For each plant, `cp` saved the file before the change and copied it back afterwards. Each `cmp` and `git diff --exit-code -- web/src product/src` exited 0. The original, saved and restored SHA-256 values matched for every row. The following pairs of web builds, first with the change and then after restore, all exited 0. P1 03:27:18–03:27:22 and 03:27:31–03:27:35, P7a 03:29:46–03:29:51 and 03:30:00–03:30:04, P7b 03:30:22–03:30:26 and 03:30:35–03:30:41, P8 03:30:58–03:31:03 and 03:31:12–03:31:17.
+
+| Plants | File | Original, saved and restored SHA-256 |
+|---|---|---|
+| P1 | `web/src/facts/SourceChainDrawer.tsx` | `95fa86b7fda038f4b3b2473a0c34a74deacd229bb080e80631cf0d67f81f71e7` |
+| P2, P3, P4, P5, P6 | `product/src/eii_product/api/release.py` | `d2c84e5313d46c01527b90c602a8f7567c4da47ad0c7319efacd100b316e3ed7` |
+| P7a | `web/src/api/release.ts` | `3ec7289163518504302099341e636aa94bb01ad1778fc6d6e6f57d550630ae34` |
+| P7b, P8 | `web/src/facts/SourceCredit.tsx` | `18bbf6ad22ae99511312de58228ff160afd5f8f65f525c89072f469047460bf2` |
+
+**Evidence.** Project orientation and task standards scoped the work. Webapp testing and Arabic RTL covered both languages. Test-driven development used the nine temporary faults. Sanad provenance, spec-to-code compliance, verification before completion and the muhasabah gate tied the recorded results to the commands and assertions in `.overnight/OUT/logs/`, `tests.diff` and the individual plant diffs. No production change remains.
+
+**Final checks.** The same pytest command ran each module separately with the production files restored. All 77 tests passed.
+
+| Module | UTC | Seed | Passed | Exit |
+|---|---|---|---|---|
+| `product/tests/test_mounted_browser.py` | 03:32:36–03:34:14 | 1797996757 | 6 | 0 |
+| `product/tests/test_mounted_credit.py` | 03:34:14–03:34:24 | 1797996855 | 36 | 0 |
+| `product/tests/test_residential_unit_sales.py` | 03:34:24–03:34:25 | 1797996864 | 15 | 0 |
+| `product/tests/test_s3_t12_box13_layer_credit.py` | 03:34:25–03:34:51 | 1797996866 | 20 | 0 |
+
+Both `uv run --locked --offline ruff check product/tests/test_mounted_browser.py` and `uv run --locked --offline ruff format --check product/tests/test_mounted_browser.py` exited 0. In `web/`, `npm run lint` and `npm run format:check` exited 0. The two test files still matched the saved pre-plant diff.
+
+`python3 scripts/check_docs.py` checked 2,617 text files and 253 Markdown files. `python3 scripts/check_tree.py` checked 8 rules. Both exited 0, as did `git diff --check` and `git diff --exit-code -- web/src product/src core scripts`. Only the two test files and this appended entry changed.
+
+### The fifth train: one more forced line, the label of the permits reader in the reviewed unit list (2026-12-23)
+
+- The lead's group of tests on this train found one red: `scripts/tests/test_fact_unit_parity.py::test_unit_lists_match_reviewed_pins`, for the English strings. The building permits piece brought the label `unit.building_permits` in both languages, and the reviewed list `LABELS` of that test did not name it. The join job S3L2-TRAIN5JOIN.b2 had not run this file.
+- The change adds the one word `building_permits` to `LABELS`; the lines are wrapped again for it. The lists of units (`CORE`, `DOCUMENT` and `WEB`) stay as they are.
+- It is a forced line of the join, for the read of this train. No box is ticked.

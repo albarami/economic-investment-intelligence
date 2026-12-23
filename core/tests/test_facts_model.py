@@ -313,3 +313,29 @@ def test_trade_units_refused_outside_their_lineage_tables(unit, allowed, lineage
             Fact.model_validate(row)
         (error,) = refused.value.errors()
         assert error["ctx"]["error"].args == ("trade_unit_table",)
+
+
+@pytest.mark.parametrize(
+    "lineage",
+    [
+        "lin_pub_atlas_country_product_year",
+        "lin_pub_atlas_country_partner_product_year",
+    ],
+)
+def test_atlas_keeps_signed_whole_dollars(lineage):
+    from eii_core.facts import Fact
+
+    value = Decimal("-123456789012")
+    row = candidate(unit="usd_current", lineage_ref=lineage, value=value)
+    fact = Fact.model_validate(row)
+    assert fact.unit == "usd_current"
+    assert isinstance(fact.value, Decimal)
+    assert fact.value == value
+
+
+def test_atlas_unit_refused_on_another_trade_table():
+    from eii_core.facts import Fact
+
+    row = candidate(unit="usd_current", lineage_ref="lin_pub_baci_trade")
+    with pytest.raises(ValueError, match="trade_unit_table"):
+        Fact.model_validate(row)

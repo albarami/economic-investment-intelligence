@@ -56,11 +56,11 @@ for (const geometry of [
   { type: 'GeometryCollection', coordinates: [] },
   {
     type: 'Polygon',
-    coordinates: [outer, ...Array.from({ length: 64 }, () => hole)],
+    coordinates: [outer, ...Array.from({ length: 1024 }, () => hole)],
   },
   {
     type: 'MultiPolygon',
-    coordinates: Array.from({ length: 65 }, () => [outer]),
+    coordinates: Array.from({ length: 1025 }, () => [outer]),
   },
   {
     type: 'Polygon',
@@ -137,16 +137,22 @@ it('accepts the inclusive source bounds', () => {
       coordinates: Array.from({ length: 65_536 }, () => [0, 0]),
     }),
   ).toBe(true);
+});
+
+it('accepts exactly 1024 polygons', () => {
   expect(
     validSourceGeometry({
       type: 'MultiPolygon',
-      coordinates: Array.from({ length: 64 }, () => [outer]),
+      coordinates: Array.from({ length: 1024 }, () => [outer]),
     }),
   ).toBe(true);
+});
+
+it('accepts exactly 1024 rings', () => {
   expect(
     validSourceGeometry({
       type: 'Polygon',
-      coordinates: [outer, ...Array.from({ length: 63 }, () => hole)],
+      coordinates: [outer, ...Array.from({ length: 1023 }, () => hole)],
     }),
   ).toBe(true);
 });

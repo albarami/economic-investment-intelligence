@@ -110,7 +110,9 @@ for (const language of ['en', 'ar'] as const) {
     expect(
       panel.querySelector('[data-kind="calendar_year"]')?.textContent,
     ).toBe('2025');
-    const price = panel.querySelector(`[data-fact-id="${factId(0)}"]`)!;
+    const price = panel.querySelector(
+      `button[data-fact-chip="value"][data-fact-id="${factId(0)}"]`,
+    )!;
     expect(price.textContent).toContain('43');
     expect(price.textContent).toContain(
       ar ? 'ريال قطري لكل متر مربع' : 'QAR per square metre',

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ContextPayload } from '../cards/PublicContextCard';
-import { ContextCards } from './ContextCards';
+import { ContextCards, type PopulationChoice } from './ContextCards';
 import { Brief } from '../brief/Brief';
 import { fragmentField } from '../brief/catalogue';
 import { FactChip } from '../facts/FactChip';
@@ -20,6 +20,7 @@ export function PublicStory({
   language,
   registry,
   cards,
+  population,
   pending,
   failed,
   onRun,
@@ -29,6 +30,7 @@ export function PublicStory({
   language: Language;
   registry: FactRegistry | null;
   cards: readonly ContextPayload[];
+  population?: PopulationChoice;
   pending: boolean;
   failed: boolean;
   onRun: (activity: string) => void;
@@ -142,6 +144,7 @@ export function PublicStory({
             language={language}
             registry={registry}
             cards={cards}
+            population={population}
             onOpen={onOpen}
             chosenArea
           />

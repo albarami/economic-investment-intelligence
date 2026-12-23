@@ -81,7 +81,7 @@ export function validSourceGeometry(raw: unknown): raw is SourceGeometry {
     );
   }
   function polygon(rings: unknown): boolean {
-    if (!Array.isArray(rings) || rings.length < 1 || rings.length > 64)
+    if (!Array.isArray(rings) || rings.length < 1 || rings.length > 1024)
       return false;
     return rings.every((ring: unknown, index: number) => {
       if (!path(ring, 4)) return false;
@@ -103,7 +103,7 @@ export function validSourceGeometry(raw: unknown): raw is SourceGeometry {
       return (
         Array.isArray(geometry.coordinates) &&
         geometry.coordinates.length >= 1 &&
-        geometry.coordinates.length <= 64 &&
+        geometry.coordinates.length <= 1024 &&
         geometry.coordinates.every(polygon)
       );
     default:

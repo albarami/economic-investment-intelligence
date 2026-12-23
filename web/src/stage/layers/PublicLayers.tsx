@@ -22,7 +22,7 @@ import {
   useLandUse,
 } from './land-use';
 import { chooseSale, saleView, useSaleChoice } from './property-sales';
-import { SegmentText } from './Segments';
+import { SegmentText, type SegmentFacts } from './Segments';
 
 const NOT_RANKED_TEXT = {
   below_ranking_floor: 'layers.not_ranked.below_ranking_floor',
@@ -84,7 +84,11 @@ export function PublicLayers({
   const landGroup = shown.find((layer) => layer.key === 'land_prices')
     ?.classBreaks[0];
   const rows = shown.flatMap((layer) =>
-    layer.features.map((feature) => ({ layer, feature })),
+    layer.features.map((feature) => ({
+      layer,
+      feature,
+      chainFactId: feature.fact_id ?? layer.sourceChainFactId,
+    })),
   );
   const notRankedRows = draw.layers.flatMap((layer) =>
     layer.notRanked.map((entry) => ({ layer, entry })),
@@ -114,7 +118,15 @@ export function PublicLayers({
         ? 'layers.sales.property'
         : 'layers.sales.residential',
     );
-  const saleType = (use: string, recordId = use) => (
+  const saleReference = (value: string, row?: typeof selectedFeature) =>
+    row
+      ? {
+          recordId: row.feature.feature_id,
+          factId: row.chainFactId,
+          onOpen: onOpenChain,
+        }
+      : { recordId: value };
+  const saleType = (use: string, row?: typeof selectedFeature) => (
     <FactChip
       variant="reference"
       language={language}
@@ -124,16 +136,16 @@ export function PublicLayers({
           ? text(language, 'layers.sales.unit')
           : use
       }
-      recordId={recordId}
+      {...saleReference(use, row)}
     />
   );
-  const salePeriod = (period: string, recordId = period) => (
+  const salePeriod = (period: string, row?: typeof selectedFeature) => (
     <FactChip
       variant="reference"
       language={language}
       kind={sales.monthly ? 'calendar_month' : 'calendar_year'}
       value={period}
-      recordId={recordId}
+      {...saleReference(period, row)}
     />
   );
   function selectSale(next: Parameters<typeof chooseSale>[0]) {
@@ -181,6 +193,8 @@ export function PublicLayers({
               </span>
               <FactChip
                 variant="reference"
+                factId={layer.sourceChainFactId}
+                onOpen={onOpenChain}
                 language={language}
                 kind="calendar_date"
                 value={source.retrievalDate}
@@ -189,6 +203,8 @@ export function PublicLayers({
               {source.sourceRelease ? (
                 <FactChip
                   variant="reference"
+                  factId={layer.sourceChainFactId}
+                  onOpen={onOpenChain}
                   language={language}
                   kind={source.sourceRelease.referenceKind}
                   value={source.sourceRelease.value}
@@ -435,6 +451,7 @@ export function PublicLayers({
           </p>
           {selectedFeature.layer.key === 'company_points' ? (
             <RegisterCompanyCard
+              facts={{ registry, onOpen: onOpenChain }}
               payload={payload}
               featureId={selectedFeature.feature.feature_id}
               language={language}
@@ -482,8 +499,8 @@ export function PublicLayers({
           {sale ? (
             <p>
               {seriesName(sale.series!)}{' '}
-              {saleType(sale.class_group!, sale.feature_id)}{' '}
-              {salePeriod(sales.period!, sale.feature_id)}
+              {saleType(sale.class_group!, selectedFeature)}{' '}
+              {salePeriod(sales.period!, selectedFeature)}
             </p>
           ) : null}
           {sale ? <span>{text(language, 'layers.sales.price')} </span> : null}
@@ -536,6 +553,8 @@ export function PublicLayers({
               <span>{text(language, 'layers.apportion.method')}</span>
               <FactChip
                 variant="reference"
+                factId={selectedFeature.chainFactId}
+                onOpen={onOpenChain}
                 language={language}
                 kind="published_text"
                 value={selectedFeature.feature.method_id ?? ''}
@@ -544,6 +563,8 @@ export function PublicLayers({
               <span>{text(language, 'layers.apportion.geography')}</span>
               <FactChip
                 variant="reference"
+                factId={selectedFeature.chainFactId}
+                onOpen={onOpenChain}
                 language={language}
                 kind="published_text"
                 value={selectedFeature.feature.geography_code ?? ''}
@@ -554,12 +575,7 @@ export function PublicLayers({
           <button
             type="button"
             data-action="source-chain"
-            onClick={() =>
-              onOpenChain(
-                selectedFeature.feature.fact_id ??
-                  selectedFeature.layer.sourceChainFactId,
-              )
-            }
+            onClick={() => onOpenChain(selectedFeature.chainFactId)}
           >
             {text(language, 'layers.chain.action')}
           </button>
@@ -820,10 +836,12 @@ function AddressNumbers({
 
 /** A tap on an establishment point opens that register company's card. */
 function RegisterCompanyCard({
+  facts,
   payload,
   featureId,
   language,
 }: {
+  facts: SegmentFacts;
   payload: LayerPayload;
   featureId: string;
   language: Language;
@@ -834,6 +852,7 @@ function RegisterCompanyCard({
   if (!card) return null;
   return (
     <CompanyCard
+      facts={facts}
       row={card}
       language={language}
       employeeCount={card.employee_count}

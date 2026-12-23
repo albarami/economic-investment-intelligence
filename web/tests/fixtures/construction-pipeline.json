@@ -1,0 +1,205 @@
+{
+  "status": "ok",
+  "registry": {
+    "releases": [
+      {
+        "releaseId": "abababababababababababababababababababababababababababababababab"
+      }
+    ],
+    "tables": [
+      {
+        "releaseId": "abababababababababababababababababababababababababababababababab",
+        "tableName": "pub_building_permits"
+      }
+    ],
+    "facts": [
+      {
+        "fact": {
+          "fact_id": "f_211e5e9c35a38845d56ef1098fa64493",
+          "value": 120,
+          "unit": "count",
+          "period": "2025-03",
+          "geography": {
+            "kind": "public",
+            "public_code": "municipality:SYN-aleph"
+          },
+          "provenance": "public",
+          "input_classes": ["public"],
+          "evidence_status": "observed",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": [],
+          "label_en": "Building permits",
+          "label_ar": "رخص البناء",
+          "lineage_ref": "lin_pub_building_permits",
+          "release_id": "abababababababababababababababababababababababababababababababab"
+        },
+        "metricKey": "building_permits",
+        "presentation": "ordinary"
+      },
+      {
+        "fact": {
+          "fact_id": "f_4f94f7236eb9921bb83611a878dd9055",
+          "value": 30,
+          "unit": "count",
+          "period": "2025-03",
+          "geography": {
+            "kind": "area_shape",
+            "area_id": "ma1/abababababababab/polygon/dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "apportioned_from": "municipality:SYN-aleph"
+          },
+          "provenance": "public",
+          "input_classes": ["public"],
+          "evidence_status": "inferred",
+          "reliability": "not_applicable",
+          "coverage_keys": [],
+          "caveat_keys": ["apportioned_estimate"],
+          "label_en": "Building permits",
+          "label_ar": "رخص البناء",
+          "lineage_ref": "lin_pub_building_permits_area_c18_v1",
+          "release_id": "abababababababababababababababababababababababababababababababab"
+        },
+        "metricKey": "building_permits",
+        "presentation": "ordinary"
+      }
+    ],
+    "lineages": [
+      {
+        "lineageId": "lin_pub_building_permits",
+        "releaseId": "abababababababababababababababababababababababababababababababab",
+        "tableName": "pub_building_permits",
+        "method": "invented.permits",
+        "methodVersion": "v1",
+        "sourceIds": ["SYN-permits"],
+        "inputClasses": ["public"]
+      },
+      {
+        "lineageId": "lin_pub_building_permits_area_c18_v1",
+        "releaseId": "abababababababababababababababababababababababababababababababab",
+        "tableName": "pub_building_permits",
+        "method": "area",
+        "methodVersion": "C18-v1",
+        "sourceIds": ["SYN-permits", "SYN-boundary"],
+        "inputClasses": ["public"]
+      }
+    ],
+    "sources": [
+      {
+        "sourceId": "SYN-permits",
+        "kind": "public_dataset",
+        "inputClass": "public",
+        "publisher": "Invented publisher",
+        "datasetOrPage": "Invented permits",
+        "licenceOrTerms": "Invented licence",
+        "licenceBasis": "dataset",
+        "termsWords": "Invented terms",
+        "termsReadOn": "2025-04-05",
+        "retrievalDate": "2025-04-06",
+        "sha256": "f9b6938a67e1a276276d730175ea514c60eb8f02bfea48dff70ba04add90a673"
+      },
+      {
+        "sourceId": "SYN-boundary",
+        "kind": "public_dataset",
+        "inputClass": "public",
+        "publisher": "Invented publisher",
+        "datasetOrPage": "Invented boundary",
+        "licenceOrTerms": "Invented licence",
+        "licenceBasis": "dataset",
+        "termsWords": "Invented terms",
+        "termsReadOn": "2025-04-05",
+        "retrievalDate": "2025-04-06",
+        "sha256": "931534c0c145d0a99631a32025f23f88c67fc6b34a608a73d0410bc04cf7bdce"
+      }
+    ]
+  },
+  "payload": {
+    "layers": [
+      {
+        "key": "construction_pipeline",
+        "visible": true,
+        "source_chain_fact_id": "f_211e5e9c35a38845d56ef1098fa64493",
+        "source_id": "SYN-permits",
+        "features": [
+          {
+            "feature_id": "permit-f_211e5e9c35a38845d56ef1098fa64493",
+            "fact_id": "f_211e5e9c35a38845d56ef1098fa64493",
+            "metric_key": "building_permits",
+            "provenance": "public",
+            "subject": "statistic",
+            "geometry_kind": "fill",
+            "geography_code": "municipality:SYN-aleph",
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [3, 1],
+                  [5, 1],
+                  [5, 3],
+                  [3, 3],
+                  [3, 1]
+                ]
+              ]
+            },
+            "evidence_status": "observed"
+          },
+          {
+            "feature_id": "permit-f_4f94f7236eb9921bb83611a878dd9055",
+            "fact_id": "f_4f94f7236eb9921bb83611a878dd9055",
+            "metric_key": "building_permits",
+            "provenance": "public",
+            "subject": "statistic",
+            "geometry_kind": "fill",
+            "geography_code": "municipality:SYN-aleph",
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [3, 1],
+                  [4, 1],
+                  [4, 2],
+                  [3, 2],
+                  [3, 1]
+                ]
+              ]
+            },
+            "apportioned_from": "municipality:SYN-aleph",
+            "evidence_status": "inferred",
+            "method_id": "area@C18-v1"
+          }
+        ]
+      }
+    ],
+    "selected_feature_id": "permit-f_4f94f7236eb9921bb83611a878dd9055",
+    "gazetteer_points": [],
+    "sources": [
+      {
+        "sourceId": "SYN-permits",
+        "kind": "public_dataset",
+        "inputClass": "public",
+        "publisher": [{ "kind": "plain", "text": "Invented publisher" }],
+        "datasetOrPage": "Invented permits",
+        "licenceOrTerms": "Invented licence",
+        "licenceBasis": "dataset",
+        "termsWords": "Invented terms",
+        "termsReadOn": "2025-04-05",
+        "retrievalDate": "2025-04-06",
+        "sha256": "f9b6938a67e1a276276d730175ea514c60eb8f02bfea48dff70ba04add90a673",
+        "attribution": [{ "kind": "plain", "text": "Invented permits" }]
+      },
+      {
+        "sourceId": "SYN-boundary",
+        "kind": "public_dataset",
+        "inputClass": "public",
+        "publisher": [{ "kind": "plain", "text": "Invented publisher" }],
+        "datasetOrPage": "Invented boundary",
+        "licenceOrTerms": "Invented licence",
+        "licenceBasis": "dataset",
+        "termsWords": "Invented terms",
+        "termsReadOn": "2025-04-05",
+        "retrievalDate": "2025-04-06",
+        "sha256": "931534c0c145d0a99631a32025f23f88c67fc6b34a608a73d0410bc04cf7bdce",
+        "attribution": [{ "kind": "plain", "text": "Invented boundary" }]
+      }
+    ]
+  }
+}

@@ -225,6 +225,7 @@ describe('accepted layers', () => {
                 ? ('line' as const)
                 : entry.key === 'zone_electricity_growth' ||
                     entry.key === 'land_prices' ||
+                    entry.key === 'construction_pipeline' ||
                     entry.key === 'property_prices'
                   ? ('fill' as const)
                   : ('point' as const),

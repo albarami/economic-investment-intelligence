@@ -979,6 +979,93 @@ def _scan_rows(
     return rows
 
 
+def invented_register_cards() -> tuple[dict[str, object], ...]:
+    """Two source shapes checked by the register validator before store projection."""
+    import h3
+    from eii_custodian.publicdata.registers.contracts import (
+        CARD_COLUMNS,
+        REGISTRY_KEYS,
+        SCHEMAS,
+    )
+    from eii_custodian.publicdata.registers.provenance import Frame
+    from eii_custodian.publicdata.registers.validate import validate_release
+
+    # All-zero stand-ins for the two distinct numeric key grammars.
+    commerce: dict[str, object] = {
+        name: MARKER + name
+        if SCHEMAS["establishments"].get(name, "").startswith("text")
+        else None
+        for name in CARD_COLUMNS
+    }
+    commerce_cell, centre_cell = (
+        h3.str_to_int(h3.latlng_to_cell(value, value, 9)) for value in (1.5, 2.0)
+    )
+    commerce.update(
+        name_ar="INVENTED-منشأة",
+        name_en="INVENTED-Company 7",
+        registration_issue_date="2024-01-02",
+        registration_expiry_date="2027-01-03",
+        licence_issue_date="2024-02-04",
+        licence_expiry_date="2027-02-05",
+        branches=None,
+        zone="03",
+        lon=1.5,
+        lat=1.5,
+        registration_number="0/000",
+        tax_registered="yes",
+        tax_registration_number="INVENTED-tax-6",
+        tax_classification_year="2025",
+        capital_qar=0,
+        street_number="04",
+        building_number="INVENTED-5",
+        block_en="06",
+        block_ar="07",
+        registered_cell=commerce_cell,
+        source_id="biz_register",
+    )
+    centre: dict[str, object] = dict.fromkeys(CARD_COLUMNS)
+    centre.update(
+        name_en="INVENTED-Centre",
+        name_ar="INVENTED-مركز",
+        licence_status="INVENTED-status",
+        lon=2.0,
+        lat=2.0,
+        registration_number="00000",
+        registered_address="INVENTED-Tower 9",
+        event="INVENTED-notice",
+        notice_expiration_date="2026-05-06",
+        registered_cell=centre_cell,
+        source_id="fc_register",
+    )
+    rows = (commerce, centre)
+    validate_release(
+        {"pub_register_company": rows, "pub_register_snapshot": ()},
+        Frame(frozenset({commerce_cell, centre_cell})),
+    )
+    return tuple({**r, "source_id": REGISTRY_KEYS[str(r["source_id"])]} for r in rows)
+
+
+def _register_card_columns() -> tuple[ColumnSpec, ...]:
+    # The section 7.3 summary names only four columns. Supplement only the
+    # cards variant with the register projection's full ordered schema.
+    from eii_custodian.publicdata.registers.contracts import CARD_COLUMNS
+
+    types = {
+        "lon": "decimal(15,12)",
+        "lat": "decimal(15,12)",
+        "capital_qar": "int",
+        "registered_cell": "cell",
+    }
+    return tuple(
+        ColumnSpec(
+            name,
+            types.get(name, "string"),
+            name not in {"registration_number", "source_id"},
+        )
+        for name in CARD_COLUMNS
+    )
+
+
 def _cards_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
     """S3-T22 invented card/layer inputs; opt-in, never a real source read."""
     from shapely.geometry import Polygon
@@ -1042,15 +1129,21 @@ def _cards_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
                 )
             ]
         elif table.name == "pub_register_company":
-            # S3-T12 box 12: one invented register company at a frame cell and
-            # one whose registered location does not resolve (never drawn).
+            # One invented company at a frame cell and one whose location
+            # does not resolve. Leave every unpopulated card field null.
+            table = TableWrite(table.name, _register_card_columns(), ())
+            empty: dict[str, object] = dict.fromkeys(c.name for c in table.columns)
+            empty["source_id"] = SOURCE_ID
             rows = [
-                row(
+                dict(
+                    empty,
+                    name_ar="INVENTED-منشأة",
                     registration_number="INVENTED-register-a",
                     registered_cell=cells[1],
                     establishment_nationality="INVENTED-nationality",
                 ),
-                row(
+                dict(
+                    empty,
                     registration_number="INVENTED-register-b",
                     registered_cell=None,
                     establishment_nationality=None,

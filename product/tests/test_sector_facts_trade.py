@@ -1459,6 +1459,29 @@ def test_public_trade_unit_map_uses_full_reviewed_key(key):
     assert units.get(key) == REVIEWED_UNITS[key]
 
 
+@pytest.mark.parametrize(
+    "table",
+    ["pub_atlas_country_product_year", "pub_atlas_country_partner_product_year"],
+)
+@pytest.mark.parametrize("measure", ["export_value", "import_value"])
+def test_atlas_trade_unit_requires_exact_key(table, measure):
+    key = (table, "atlas_complexity", "18", "HS92", measure, "current USD")
+    assert sf.PUBLIC_TRADE_UNITS.get(key) == "usd_current"
+    for index, other in (
+        (0, BACI_TRADE),
+        (1, "cepii_baci"),
+        (2, "17"),
+        (2, 18),
+        (3, "HS17"),
+        (4, "global_market_share"),
+        (5, "current usd"),
+        (5, "current  USD"),
+        (5, "current USD "),
+    ):
+        changed = (*key[:index], other, *key[index + 1 :])
+        assert sf.PUBLIC_TRADE_UNITS.get(changed) is None
+
+
 @pytest.mark.parametrize("key", REVIEWED_UNITS)
 def test_exact_source_text_maps_and_near_miss_is_unmapped(
     native_inventory, monkeypatch, key
