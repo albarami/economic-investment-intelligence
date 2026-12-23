@@ -74654,3 +74654,27 @@ Old cases now enter site by question, expect no apology or opening handle, use S
 From `web/`, `npm run` format:check, lint, typecheck, build, check and check:hosts:dist passed. `npx --no-install vitest run --maxWorkers=4` passed 3,157 in 163 files (65.21 s), `node --test` on opening-browser-contract, check-answer and numerals-rule passed 86 (5.434 s). `npx --no-install playwright test --config playwright.opening.config.ts` before: 132 passed, 451.776 s wall; after: 136 passed, 518.796 s wall. Reporter sums: audit 54 in 226.118 → 54 in 283.170 s (+57.052), e2e 78 in 212.466 → 82 in 222.990 s (+10.524). An intermediate audit took 320.685 s; observing joint readiness on a frame retains both visibility waits. Answer config, three opening consumers: 47 passed (30.9 s). Question Lab config exited 1 at `tests/question_lab/answers.spec.ts:99` before app construction: packet undefined, 1 failed, 4,799 did not run. Approved pixel manifest also absent. Blocked pending supplied run packet and approved CI baselines, no refresh.
 
 Root locked offline engine pytest: named scripts tests 281 passed (30.30 s, seed 1798019858); both control modules 382 passed (121.91 s, seed 1798019889); mounted browser 11 passed (217.56 s, seed 1798021819). Ruff check and format check passed for the fixture. Exact commands and exits in the job return and `exits.tsv`, full logs, before and after pictures, leaf comparison and `plants.tsv` in the job evidence. Skills: orientation and standards, interface and RTL, map encoding, source tracing, design audit, browser testing, red-first development, debugging, spec comparison and verification. Different-maker read and next-release check remain with the lead.
+
+### S3-T10, the lit opening: its design reads (2026-12-23)
+
+Build S3L2-LITOPEN.b1 (Astra 6.3, OpenAI, effort high), joined as one commit. Both reads by Claude Fable 5.2 (Anthropic) at effort max, on the commit `438d1f264d7b`, which holds the same changed lines.
+
+- **S3L2-LITOPENRD.rv1: REJECTED**, with one finding, on the packet and not on the page. Criteria 2 to 7 passed: what a visitor can do, what is drawn and named, the sources, language and access, the tests with their planted faults, and the named skills. Thirteen of the fourteen pictures showed nothing cut, covered or out of place. The fourteenth, the English light opening at 1440 by 900, could not be opened, because the digit mask of the seal had changed its bytes. No change of code was asked.
+- **S3L2-LITOPENRD2.rv1: APPROVED**, no finding, three optional comments, on the one missing picture.
+
+The comments of the first read are on the list for after the go-live. Four of them are questions for the real page: whether a press opens the centre that was meant where many stand close together, whether two long source names leave enough of the map at 390 pixels, whether the test glyphs of the invented base map are gone, and what the card covers at 768 pixels in Arabic. Lead 1 looks at these at the staging step.
+
+Lead 1's checks of the joined opening: the opening browser suite, 136 passed, and the mounted browser file, both on `41a5665b13ec`; the web build, the static checks and all unit and component tests on `89eb0f40c541`. The web files of these commits equal those of this train. No box is ticked.
+
+### Train nine: the whole test found two red web checks of the lit opening (2026-12-23)
+
+Whole test of lead 1 on `4107abdb34290d7905db1c671a7539fb96465bec`, seed 3406496839. The web lane ended with exit 1: `web-checks` 1063 passed, 2 failed; `web-unit` 3168 passed. Both failures come from the opening and neither is random.
+
+| Red check | Cause | Correction |
+|---|---|---|
+| `web/scripts/tests/shell-document.node-test.mjs`, "shell document helper", refusal `inline-script` | `web/index.html` held an inline script that set the theme before the bundle | the same expression stands in `web/src/main.tsx`, before the fonts load and before the first render; the check is unchanged |
+| `web/tests/e2e/remote-check-plants.spec.ts`, "map: release read 2": card reason null, expected `card_missing` | the opening reads the release twice for its own layers, so the second read was no longer the story's | the plant refuses the first release read after the story asked the card's tool, and the test asserts one refused read; the expected results are unchanged |
+
+The build had not run these two checks: its brief did not name `npm run test:checks`. A brief for a change of `web/index.html` or of the reads of the start page names it from now on.
+
+Lane 2 made the correction (Claude Opus 5.6, Anthropic) and ran no browser and no npm command. Both pin modules, re-derived by a stand-in, are equal without a change. The test runs of the corrected head and its read by another maker are recorded after they have ended.
