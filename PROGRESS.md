@@ -74096,3 +74096,9 @@ With the same offline uv prefix, `mypy`, `ruff check .` and `ruff format --check
 - **The read.** S3L2-BLDCREDRD.k1 (native Kimi, `kimi-code/k3.1-pro`, Moonshot), rc 0, 468 s, **APPROVED**, six of six criteria, no finding, on `7905dede6b77`. OpenAI built the change.
 - **Lead 1's checks on the same commit**, after a web build, each exit 0: the whole mounted browser file, 10 passed; the script tests that name a changed file, with the audience-origin and decision 0035 modules, 594 passed. The 46 failures that the build recorded are gone, because two entries of the decision 0035 pin were corrected earlier on this train.
 - **The box stays open.** It asks that every source a visitor's view draws on shows its licence basis, the publisher's terms in its own words and the date they were read. The building-heights asset carries eight citation fields and none of these three. The imagery swipe is open for its own reason: its credit is not read through the closed projections.
+
+### S3-T24, the visible-credit box of decision 0154: correction on the imagery swipe (2026-12-23)
+
+- The section before this one says that the imagery swipe is open for its own reason. **That is wrong for this box.** The box covers the sources that a visitor's view draws on. No visitor sees the imagery history today: `web/src/stage/Stage.tsx` draws the swipe only when it is given a `comparison`, no caller in `web/src` gives one, and neither `scripts/operations/serve.py` nor `scripts/operations/development.py` passes released imagery to `create_app`. Note N6 of the S3-T16 record already said that no shell code supplies it.
+- When the swipe is given to visitors (the open box of S3-T16 on the free choice of imagery dates), its source needs the full credit then.
+- What the box still lacks, as known today: the licence basis, the publisher's terms and their reading date in the source chain of the building heights. The earlier section stays as it was written. No box is ticked.
