@@ -1040,7 +1040,11 @@ message while the request is pending and a no-data message when the server
 returns `NO_DATA` with no features.
 
 The site scene reuses the offline resolver, existing drawing tools, returned
-area outlines and session shape registration. The exact selected polygon,
+area outlines and session shape registration. Below the picker's results, and
+in the summary of a walking or drive-time area, each source shows its publisher
+and a details labelled with the existing credits string that opens the four
+credit fields. A walking or drive-time area without exactly one source keeps
+its outline and the summary names the missing credit. The exact selected polygon,
 radius, walk or free-flow drive projection reaches `site_check`. Its buffered
 stream must finish with the accounting receipt and template-writer status;
 stream prose never renders. Cards C36 and C38 are read again through their

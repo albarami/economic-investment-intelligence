@@ -260,7 +260,8 @@ def write_database(path: Path) -> None:
     )
     connection.execute(
         "CREATE TABLE gazetteer "
-        "(place_key VARCHAR NOT NULL, lon DECIMAL(9,6) NOT NULL, lat DECIMAL(9,6) NOT NULL)"
+        "(place_key VARCHAR NOT NULL, lon DECIMAL(9,6) NOT NULL, "
+        "lat DECIMAL(9,6) NOT NULL, source_id VARCHAR)"
     )
     connection.executemany("INSERT INTO grid_cell VALUES (?, ?)", list(FRAME))
     for row in MUNICIPALITIES:
@@ -270,8 +271,8 @@ def write_database(path: Path) -> None:
         )
     for code, lon, lat in geometry_rows()["make_area_gazetteer_point"]:
         connection.execute(
-            "INSERT INTO gazetteer VALUES (?, ?, ?)",
-            [code, str(lon), str(lat)],
+            "INSERT INTO gazetteer VALUES (?, ?, ?, ?)",
+            [code, str(lon), str(lat), "src-invented"],
         )
     connection.close()
 

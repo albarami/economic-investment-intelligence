@@ -1,9 +1,7 @@
 """Public tool dispatch, behind one exact outcome/ledger boundary."""
 
-from typing import TYPE_CHECKING, Any
-
-if TYPE_CHECKING:
-    from eii_product.api.release import MountedRelease
+from collections.abc import Mapping
+from typing import Any
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import ValidationError
@@ -11,6 +9,7 @@ from starlette.responses import JSONResponse
 
 from eii_product.api.area_context import AreaContextFactory
 from eii_product.api.playbooks import PlaybookRoute, refusal
+from eii_product.api.release import MountedRelease, source_records
 from eii_product.api.results import PublicResult, error_response, respond
 from eii_product.api.session_store import SessionStore
 from eii_product.ledger.local import LocalLedger
@@ -30,23 +29,69 @@ from eii_product.tools.resolve import (
     resolve,
 )
 
+_ROUTED_SHAPES = frozenset({"walk", "drive"})
+_ROADS_SOURCE = "roads_osm"
+
 
 def _resolved(
-    store: ReleaseStore, args: dict[str, Any], context: ResolveContext
+    store: ReleaseStore,
+    args: dict[str, Any],
+    context: ResolveContext,
+    mount: MountedRelease | None,
 ) -> PublicResult:
     """Project only validated candidates; never turn resolver metadata into facts."""
     result = resolve(store, args, context)
     if result.tool != "resolve" or result.release_id != store.release_id:
         raise ValueError("resolve_result_invalid")
+    payload = result.payload
     if result.status == "OK":
-        if result.payload is None:
+        if payload is None:
             raise ValueError("resolve_result_invalid")
-        require_payload(result.payload)
-        if not result.payload["candidates"]:
+        require_payload(payload)
+        if not payload["candidates"]:
             raise ValueError("resolve_result_invalid")
-    elif result.status not in {"NO_DATA", "OUT_OF_SCOPE"} or result.payload is not None:
+        payload = _resolve_payload(payload, mount)
+    elif result.status not in {"NO_DATA", "OUT_OF_SCOPE"} or payload is not None:
         raise ValueError("resolve_result_invalid")
-    return PublicResult(result.tool, result.status, result.release_id, result.payload)
+    return PublicResult(result.tool, result.status, result.release_id, payload)
+
+
+def _resolve_payload(
+    payload: Mapping[str, object], mount: MountedRelease | None
+) -> dict[str, object]:
+    """Attach the registry records of the returned candidates."""
+    candidates = payload["candidates"]
+    if type(candidates) is not list:
+        raise ValueError("resolve_result_invalid")
+    source_ids: list[str] = []
+    for candidate in candidates:
+        if not isinstance(candidate, Mapping):
+            raise ValueError("resolve_result_invalid")
+        source_id = candidate.get("source_id")
+        if type(source_id) is not str or source_id == "":
+            raise ValueError("chain_refused")
+        source_ids.append(source_id)
+    return {**payload, "sources": source_records(mount, source_ids)}
+
+
+def _made(
+    store: ReleaseStore,
+    args: dict[str, Any],
+    context: MakeAreaContext,
+    mount: MountedRelease | None,
+) -> MakeAreaResult:
+    """Add the routed-area credit beside the unchanged area record."""
+    result = make_area(store, args, context)
+    if result.status != "OK" or result.payload is None:
+        return result
+    record = result.payload.get("record")
+    shape = record.get("shape") if isinstance(record, Mapping) else None
+    source_ids = [_ROADS_SOURCE] if shape in _ROUTED_SHAPES else []
+    payload = dict(result.payload)
+    payload["sources"] = source_records(mount, source_ids)
+    return MakeAreaResult(
+        result.tool, result.status, result.reason, result.release_id, payload
+    )
 
 
 def build_tools_router(
@@ -100,9 +145,9 @@ def build_tools_router(
 
         def run() -> PublicResult | MakeAreaResult:
             result = (
-                _resolved(store, args, resolve_context)
+                _resolved(store, args, resolve_context, mount)
                 if tool == "resolve"
-                else make_area(store, args, context)
+                else _made(store, args, context, mount)
                 if tool == "make_area"
                 else run_card(store, tool, args, context)
             )

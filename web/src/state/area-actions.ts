@@ -158,10 +158,21 @@ export function submitUseClick(detail: number): void {
 
 export function registerLayers(next: LayerPayload | null): void {
   if (layers === next) return;
+  const wasPermits = layers?.layers[0]?.key === 'construction_pipeline';
   layers = next;
+  const area = getArea();
+  // Keep the server's selection through the gap between layer responses.
+  // A permit response already contains this exact drawing and its polygons.
+  if (
+    area.areaId &&
+    (next ? next.layers[0]?.key === 'construction_pipeline' : wasPermits)
+  ) {
+    replaceArea({ ...area, filtered: next });
+    return;
+  }
   requestGeneration += 1;
   replaceArea({
-    ...getArea(),
+    session: area.session,
     presented: null,
     filtered: null,
     ownPin: null,
@@ -192,7 +203,9 @@ export function dispatch(event: SessionEvent): void {
   applyGesture(result.gesture, active);
   const session = result.session;
   replaceArea(
-    event.type === 'escape'
+    event.type === 'escape' ||
+      (event.type === 'select-tool' &&
+        layers?.layers[0]?.key === 'construction_pipeline')
       ? { session, presented: null, filtered: null, ownPin: null }
       : { ...area, session },
   );
@@ -309,6 +322,7 @@ async function submitPolygon(
         mode: null,
         cutoff: null,
         freeFlow: false,
+        sources: [],
       },
       filtered: null,
     });
@@ -362,6 +376,7 @@ async function submitPin(
         mode: session.mode,
         cutoff: session.cutoff,
         freeFlow: false,
+        sources: [],
       },
       filtered: null,
     });
@@ -422,6 +437,12 @@ function publish(
       phase: presented.showRefusal ? 'refused' : 'submitted',
     },
     presented,
+    ...(presented.showLayers &&
+    presented.shapeKind === 'polygon' &&
+    envelope.kind === 'envelope' &&
+    envelope.envelope.payload
+      ? { areaId: envelope.envelope.payload.area_id }
+      : {}),
     filtered,
     ownPin: session.pin,
   });

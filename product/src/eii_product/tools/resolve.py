@@ -51,7 +51,9 @@ _KINDS = frozenset({"place", "activity", "both"})
 _CANDIDATE_KINDS = frozenset({"place", "activity"})
 _SOURCES = frozenset({"gazetteer", "activity_spine"})
 _MATCHES = frozenset({"exact", "normalised"})
-_PLACE_FIELDS = frozenset({"kind", "key", "label_en", "label_ar", "source", "match"})
+_PLACE_FIELDS = frozenset(
+    {"kind", "key", "label_en", "label_ar", "source", "match", "source_id"}
+)
 _ACTIVITY_FIELDS = _PLACE_FIELDS | frozenset(
     {"commerce_code", "isic_class", "place_category", "not_mappable"}
 )
@@ -59,8 +61,10 @@ _REGISTER_PREFIX = "register:"
 _BARE_DIGITS = re.compile(r"[0-9]{8}\Z|[0-9]{11}\Z")
 _NUMERAL_CATEGORIES = frozenset({"Nd", "Nl", "No"})
 _IDENTIFIER_FIELDS = {
-    "place": frozenset({"key"}),
-    "activity": frozenset({"key", "commerce_code", "isic_class", "place_category"}),
+    "place": frozenset({"key", "source_id"}),
+    "activity": frozenset(
+        {"key", "commerce_code", "isic_class", "place_category", "source_id"}
+    ),
 }
 
 
@@ -94,6 +98,7 @@ class _Place:
     longitude: Decimal | int | None
     latitude: Decimal | int | None
     cell: int | None
+    source_id: str
 
 
 @dataclass(frozen=True)
@@ -105,6 +110,7 @@ class _Activity:
     isic_class: str
     place_category: str
     not_mappable: bool
+    source_id: str
 
 
 @dataclass(frozen=True)
@@ -223,6 +229,7 @@ def require_candidate(candidate: Mapping[str, object]) -> None:
     _string(candidate, "kind", _CANDIDATE_KINDS)
     _string(candidate, "source", _SOURCES)
     _string(candidate, "match", _MATCHES)
+    _string(candidate, "source_id", None)
     key = _string(candidate, "key", None)
     if key.startswith(_REGISTER_PREFIX) or _BARE_DIGITS.fullmatch(key) is not None:
         raise PayloadError(INVALID_ARGUMENT)
@@ -316,6 +323,7 @@ def _place_candidate(place: _Place, match: str) -> dict[str, object]:
         "label_ar": place.name_ar,
         "source": "gazetteer",
         "match": match,
+        "source_id": place.source_id,
     }
 
 
@@ -331,6 +339,7 @@ def _activity_candidate(activity: _Activity, match: str) -> dict[str, object]:
         "isic_class": activity.isic_class,
         "place_category": activity.place_category,
         "not_mappable": activity.not_mappable,
+        "source_id": activity.source_id,
     }
 
 
@@ -385,6 +394,7 @@ def _places(result: QueryResult) -> tuple[_Place, ...]:
                 longitude,
                 latitude,
                 cell if type(cell) is int else None,
+                _cell_text(record.get("source_id")) or "",
             )
         )
     return tuple(rows)
@@ -436,6 +446,7 @@ def _activities(
                 "" if not_mappable else class_code,
                 category,
                 not_mappable,
+                _cell_text(node.get("source_id")) or "",
             )
         )
     return tuple(found)

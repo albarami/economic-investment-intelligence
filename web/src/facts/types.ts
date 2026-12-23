@@ -55,7 +55,7 @@ export interface SourceCreditFields {
   termsReadOn?: string | null;
 }
 
-/** The eight citation fields also carried by the heights asset. */
+/** Metadata shared by the eleven-field mounted and height citations. */
 export interface SourceMetadata {
   publisher: string;
   sourceId: string;
@@ -73,6 +73,14 @@ export interface SourceRow extends SourceCreditFields, SourceMetadata {
   termsWords: string;
   termsReadOn: string;
 }
+
+/** Only an older landmark citation can lack both terms values. */
+export type HeightSourceRow =
+  | SourceRow
+  | (Omit<SourceRow, 'termsWords' | 'termsReadOn'> & {
+      termsWords: null;
+      termsReadOn: null;
+    });
 
 export interface LineageRow {
   /** HTTP chain request identity; row citations remain bound to this Fact. */

@@ -1259,6 +1259,16 @@ Rows due before a named consumer (background tasks):
 | OI-379 | The lead records that round outcome. If it settles the criterion, apply the decision own reversal condition and tick only on its proof; otherwise retain the moved/open status. No new measurement round is requested. | S3-T11; lead 1 accountable | before the next S2-T44 measurement decision | Before the next S2-T44 measurement decision. Preserve open status and all reversal criteria. Verify no first-live dependency. |
 | OI-474 | a background round after the S2-T26 box 3 entry merges adds `vararg` and `kwarg` to the guard with red-first cases and their `deadline=None` controls, and fixes N1 and N2 in an appended correction, read by a maker other than the builder's. NEEDED BY: 2026-12-05 12:00 Qatar. | S3-T11; lead 1 accountable | before the next change to the fixture guard | Before next change to the fixture guard. Extra varargs coverage and notes only. A demonstrated current bypass keeps this here. |
 
+### S3-T11 rows moved by decision 0201
+
+Under [decision 0201](decisions/0201-three-more-carried-rows-leave-s3-t11-for-after-go-live.md), each row below left the slice S3 gate on 2026-12-23 with its identity, full text and NEEDED wording unchanged in `OPEN_ITEMS.md`, where it stays open. No row is closed. A row returns to S3-T11 at once if its later use becomes active before the slice S3 gate or a present check fails; the assembly of the next release does not return the third row (decision 0201 item 3).
+
+| Moved row | NEEDED, unchanged | Owner | Due before |
+|---|---|---|---|
+| OI-340 | retain host, cipher and interpreter evidence; when the host offers a forward-secret suite, assess removal in a separately reviewed change with refusal plants. Never broaden cipher lists or disable verification to close this item. | S3-T11; lead 1 accountable | the next tender acquisition |
+| PO-S2-32-01 | a closed-set check on `basis` at load, with a planted violation, when the file is next regenerated. | S3-T11; lead 1 accountable | the use of the next regenerated district crosswalk (OI-412) |
+| S2-T06 refusal observability / S2-P56 / S2-RDP | verifies real retained refusal reasons, place/building rows and final_audit stored values (the row of docs/gate/S2-R6DISP-round8.md) | S3-T11; lead 1 accountable | The assembly of the next release keeps its whole build log, with its REFUSED lines by stage and reason. The row is then closed from that log by one read. This run does not return the row to S3-T11 |
+
 ### Work moved by decision 0153
 
 Under PLN-32 and [decision 0153](decisions/0153-s2-t35-case-h2-moved-after-go-live.md) item 5, on the owner's own words of 2026-12-04, the row below is moved here word for word, with its depth, bound and plants; the tables above keep their words. Nothing is dropped. The case stays in the inventory of `custodian/data_tests/` and keeps failing in the lead's shell as `H2:awaiting_expectation`, never as a pass, skip or xfail. No earlier gate or task depends on the row, the trigger is the hand-over go-live of decision 0055, and promotion of anything the run changes follows [decision 0071](decisions/0071-after-go-live-operations-and-continuous-promotion.md) item 3 in full.

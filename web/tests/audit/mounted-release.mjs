@@ -538,6 +538,14 @@ try {
         });
         await page.goto(origin + '/?lang=' + lang + '&theme=' + theme);
         await page.locator('[data-action="guided-story"]').click();
+        if (keys.includes('construction_pipeline')) {
+          const { checkPermits } = await import('./permit-layer.mjs');
+          await checkPermits(page, lang, theme);
+          noEgress();
+          console.log(`${lang} ${theme} construction_pipeline OK`);
+          await context.close();
+          continue;
+        }
         if (parentStory) {
           try {
             await expectParentStory(page, lang, theme, responses);

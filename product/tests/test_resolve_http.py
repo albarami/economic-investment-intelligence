@@ -133,8 +133,10 @@ def test_resolve_mounted_envelope_and_read_once(service, lang, label):
                     "label_ar": "حديقة مخترعة",
                     "source": "gazetteer",
                     "match": "exact",
+                    "source_id": "gis_landmarks",
                 }
-            ]
+            ],
+            "sources": [],
         }
     assert store.calls == list(QUERY_NAMES)
     assert len(ledger.rows()) == 2
@@ -201,7 +203,9 @@ def test_selected_key_is_exact_area_and_null_cell_stays_null(service, lang):
         payload = area.json()["payload"]
         from fastapi.encoders import jsonable_encoder
 
-        assert payload == jsonable_encoder(expected.payload)
+        held = jsonable_encoder(expected.payload)
+        assert {key: payload[key] for key in held} == held
+        assert payload["sources"] == []
         point = next(
             row for row in store.tables["gazetteer"] if row["place_key"] == key
         )
@@ -254,6 +258,7 @@ def test_activity_candidate_and_both_kinds(service, lang, label):
                 "isic_class": "INVENTED-class",
                 "place_category": "INVENTED-category",
                 "not_mappable": False,
+                "source_id": "src-activity-spine",
             }
         ]
 

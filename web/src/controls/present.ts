@@ -3,6 +3,7 @@
  * A null anchor is an OK answer. A browser circle is never invented.
  */
 import type { AreaOutline, AreaAnswer, AreaStatus } from '../api/areas';
+import type { SourceRow } from '../facts/types';
 import type { AreaMode, PinInput } from './area-request';
 
 export type LineKind = 'accent' | 'strong' | 'none';
@@ -24,6 +25,7 @@ export interface Presented {
   cutoff: number | null;
   freeFlow: boolean;
   invalidAnswer?: boolean;
+  sources: readonly SourceRow[];
 }
 
 export interface PresentRequest {
@@ -55,6 +57,7 @@ export function presentAnswer(
     cutoff: request.kind === 'polygon' ? null : request.cutoff,
     freeFlow: request.mode === 'drive' && envelope.status === 'OK',
     invalidAnswer: envelope.status === 'INVALID_ARGUMENT',
+    sources: envelope.payload?.sources ?? [],
   } as const;
   if (envelope.status === 'OK' && envelope.payload) {
     return {

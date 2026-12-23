@@ -15,10 +15,17 @@ from . import exits, table
 
 def run(root: Path, environ: Mapping[str, str], args: Sequence[str]) -> int:
     """Probe once, verify/load an absent schema, then start the selected service."""
+    entry: str | None = None
     if tuple(args) == ("--embedded",):
         embedded = True
     elif len(args) == 0:
         embedded = False
+    elif tuple(args) == ("--entry", "hold"):
+        embedded = False
+        entry = "hold"
+    elif tuple(args) == ("--entry", "wait"):
+        embedded = False
+        entry = "wait"
     else:
         table.write_usage()
         return 2
@@ -77,6 +84,8 @@ def run(root: Path, environ: Mapping[str, str], args: Sequence[str]) -> int:
             code, detail = preflight.up_decision(environ, report)
     if code != 0:
         return exits.finish(code, "up", detail)
+    if entry is not None and environ.get("EII_ENVIRONMENT") != "live":
+        return exits.finish(4, "up", "activation_target_mismatch")
     if environ.get("EII_ENVIRONMENT") not in {"live", "staging"}:
         if embedded:
             from operations.common import Refusal
@@ -94,7 +103,10 @@ def run(root: Path, environ: Mapping[str, str], args: Sequence[str]) -> int:
     from operations.deploy import up
 
     try:
-        up(exposing)
+        if entry is None:
+            up(exposing)
+        else:
+            up(exposing, entry=entry)
     except Refusal as error:
         return exits.finish(error.code, "up", error.reason)
     except Exception as error:
@@ -104,5 +116,11 @@ def run(root: Path, environ: Mapping[str, str], args: Sequence[str]) -> int:
         if isinstance(error, (ReceiptRefusal, StartupRefusal)):
             return exits.finish(4, "up", error.reason)
         return exits.finish(4, "up", reason(error))
+    if entry == "hold":
+        print(
+            "PASS up: the backend is ready on its private port; "
+            "no public entry was started"
+        )
+        return 0
     print("PASS up: owned loopback entry is ready on the authorised release")
     return 0

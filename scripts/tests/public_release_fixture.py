@@ -249,7 +249,7 @@ def build_fixture(
     """
     resolver = resolver or scan_places or s3_opening
     sources = (
-        _cards_sources(scan_places=scan_places)
+        _cards_sources(scan_places=scan_places, resolver=resolver)
         if cards or resolver
         else _manifest_sources()
     )
@@ -763,30 +763,57 @@ _CARD_CREDITS = {
 
 
 # _distance requires this source id. Its citation is entirely invented.
-_SCAN_CREDITS = {"roads_osm": ("dataset", SOURCE_TERMS_WORDS, SOURCE_TERMS_READ_ON)}
+_SCAN_CREDITS = {"roads_osm": ("dataset", "INVENTED roads terms", "2024-08-19")}
+_VIEW_CREDITS = {
+    "gis_landmarks": ("portal_terms", "INVENTED gazetteer terms", "2025-03-11"),
+    "src-activity-spine": ("owner_decision", "INVENTED spine terms", "pending"),
+}
+_VIEW_SOURCE_TEXT = {
+    "gis_landmarks": ("INVENTED gazetteer publisher", "INVENTED gazetteer dataset"),
+    "src-activity-spine": ("INVENTED spine publisher", "INVENTED spine dataset"),
+    "roads_osm": ("INVENTED roads publisher", "INVENTED roads dataset"),
+}
 
 
-def _credits(*, scan_places: bool = False) -> dict[str, tuple[str, str, str]]:
-    return {**_CARD_CREDITS, **(_SCAN_CREDITS if scan_places else {})}
+def _credits(
+    *, scan_places: bool = False, resolver: bool = False
+) -> dict[str, tuple[str, str, str]]:
+    extra = dict(_VIEW_CREDITS) if resolver else {}
+    if scan_places or resolver:
+        extra.update(_SCAN_CREDITS)
+    return {**_CARD_CREDITS, **extra}
 
 
-def _cards_sources(*, scan_places: bool = False) -> tuple[dict[str, str], ...]:
-    return tuple(
-        {
-            **_source_record(),
-            "source_id": key,
-            "title": SOURCE_TITLE if key == SOURCE_ID else MARKER + key,
-            "publisher": SOURCE_PUBLISHER if key == SOURCE_ID else MARKER + key,
-            "licence_basis": basis,
-        }
-        for key, (basis, _, _) in _credits(scan_places=scan_places).items()
-    )
+def _cards_sources(
+    *, scan_places: bool = False, resolver: bool = False
+) -> tuple[dict[str, str], ...]:
+    rows = []
+    for key, (basis, _, _) in _credits(
+        scan_places=scan_places, resolver=resolver
+    ).items():
+        publisher, title = _VIEW_SOURCE_TEXT.get(
+            key,
+            (
+                SOURCE_PUBLISHER if key == SOURCE_ID else MARKER + key,
+                SOURCE_TITLE if key == SOURCE_ID else MARKER + key,
+            ),
+        )
+        rows.append(
+            {
+                **_source_record(),
+                "source_id": key,
+                "title": title,
+                "publisher": publisher,
+                "licence_basis": basis,
+            }
+        )
+    return tuple(rows)
 
 
 def _resolve_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
     """Opt-in bilingual gazetteer and spine; all inputs remain invented."""
     tables = []
-    for table in _cards_tables(scan_places=scan_places):
+    for table in _cards_tables(scan_places=scan_places, resolver=True):
         rows = table.rows
         if table.name == "gazetteer":
             base = dict(rows[0])
@@ -795,7 +822,8 @@ def _resolve_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
                     **base,
                     "name_en": "INVENTED-Garden",
                     "name_ar": "حديقة مخترعة",
-                    "aliases": "INVENTED-Garden alias",
+                    "aliases": "INVENTED-Garden alias;INVENTED-pair",
+                    "source_id": "gis_landmarks",
                 },
                 {
                     **base,
@@ -803,10 +831,11 @@ def _resolve_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
                     "kind": "district",
                     "name_en": "INVENTED-Court",
                     "name_ar": "ساحة مخترعة",
-                    "aliases": None,
+                    "aliases": "INVENTED-pair",
                     "lon": Decimal("2.5"),
                     "lat": Decimal("2.5"),
                     "cell": None,
+                    "source_id": "src-activity-spine",
                 },
                 {
                     **base,
@@ -817,6 +846,7 @@ def _resolve_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
                     "lon": Decimal("4"),
                     "lat": Decimal("4"),
                     "cell": None,
+                    "source_id": "gis_landmarks",
                 },
             )
         elif table.name == "graph_node":
@@ -828,7 +858,9 @@ def _resolve_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
                     "label_en": en,
                     "label_ar": ar,
                     "provenance": "public",
-                    "source_id": SOURCE_ID,
+                    "source_id": "src-activity-spine"
+                    if kind == "activity"
+                    else SOURCE_ID,
                 }
                 for key, kind, code, en, ar in (
                     (
@@ -886,20 +918,51 @@ def _resolve_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
                 )
             )
         elif table.name == "fact_lineage":
-            rows = (
-                *rows,
-                *(
+            rows = tuple(
+                {**row, "source_id": "gis_landmarks"}
+                if row["table_name"] == "gazetteer"
+                else row
+                for row in rows
+            )
+            gazetteer_line = next(
+                row for row in rows if row["table_name"] == "gazetteer"
+            )
+            graph_line = next(
+                (row for row in rows if row["table_name"] == "graph_node"),
+                None,
+            )
+            extra = [
+                {
+                    **dict(gazetteer_line),
+                    "source_id": "src-activity-spine",
+                }
+            ]
+            if graph_line is None:
+                extra.append(
                     {
                         **dict(rows[0]),
-                        "lineage_id": "lin_" + name,
-                        "table_name": name,
+                        "lineage_id": "lin_graph_node",
+                        "table_name": "graph_node",
                         "source_id": SOURCE_ID,
                         "input_class": "public",
                         "transform": LINEAGE_TRANSFORM,
                     }
-                    for name in ("graph_node", "graph_edge", "zone", "municipality")
-                ),
+                )
+                graph_line = extra[-1]
+            extra.append({**dict(graph_line), "source_id": "src-activity-spine"})
+            extra.extend(
+                {
+                    **dict(rows[0]),
+                    "lineage_id": "lin_" + name,
+                    "table_name": name,
+                    "source_id": SOURCE_ID,
+                    "input_class": "public",
+                    "transform": LINEAGE_TRANSFORM,
+                }
+                for name in ("graph_edge", "zone")
+                if not any(row["table_name"] == name for row in rows)
             )
+            rows = (*rows, *extra)
         if scan_places:
             rows = _scan_rows(table.name, rows)
         tables.append(TableWrite(table.name, table.columns, rows))
@@ -1066,7 +1129,9 @@ def _register_card_columns() -> tuple[ColumnSpec, ...]:
     )
 
 
-def _cards_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
+def _cards_tables(
+    *, scan_places: bool = False, resolver: bool = False
+) -> tuple[TableWrite, ...]:
     """S3-T22 invented card/layer inputs; opt-in, never a real source read."""
     from shapely.geometry import Polygon
 
@@ -1084,13 +1149,13 @@ def _cards_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
         rows: Sequence[Mapping[str, object]] = table.rows
         if table.name == "source_registry":
             rows = []
-            for source in _cards_sources(scan_places=scan_places):
+            for source in _cards_sources(scan_places=scan_places, resolver=resolver):
                 values: dict[str, object] = dict(source)
                 values["retrieved_on"] = date.fromisoformat(source["retrieved_on"])
                 values["kind"] = "public_dataset"
-                _, words, read_on = _credits(scan_places=scan_places)[
-                    source["source_id"]
-                ]
+                _, words, read_on = _credits(
+                    scan_places=scan_places, resolver=resolver
+                )[source["source_id"]]
                 rows.append(row(**values, terms_words=words, terms_read_on=read_on))
         elif table.name == "fact_lineage":
             source_for = {
@@ -1118,6 +1183,26 @@ def _cards_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
                     transform=LINEAGE_TRANSFORM,
                 )
             )
+            rows.append(
+                row(
+                    lineage_id="lin_municipality",
+                    table_name="municipality",
+                    source_id=SOURCE_ID,
+                    input_class="public",
+                    transform=LINEAGE_TRANSFORM,
+                )
+            )
+        elif table.name == "pub_building_permits":
+            rows = [
+                row(
+                    municipality_code="v-municipality-municipality_code",
+                    period="2023-12",
+                    document_type="building_permit",
+                    permit_type="New Building",
+                    building_type="all",
+                    document_count=180,
+                )
+            ]
         elif table.name == "gazetteer":
             rows = [
                 row(

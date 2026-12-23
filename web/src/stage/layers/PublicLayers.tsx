@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactElement } from 'react';
+import { useEffect, useId, useRef, useState, type ReactElement } from 'react';
 
 import { FactChip } from '../../facts/FactChip';
 import { Pair, SourceCredit, splitSource } from '../../facts/SourceCredit';
@@ -64,6 +64,17 @@ export function PublicLayers({
   const useChoice = useLandUse();
   const saleChoice = useSaleChoice();
   const [selected, setSelected] = useState(payload.selected_feature_id ?? '');
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (
+      !panel.current ||
+      !panel.current.querySelector('[data-part="apportion"]')
+    )
+      return;
+    const inspector = panel.current.closest('details');
+    if (inspector) inspector.open = true;
+    panel.current.scrollIntoView?.({ block: 'nearest' });
+  }, [selected]);
   useEffect(() => {
     bindSelection(setSelected);
     return () => bindSelection(null);
@@ -82,6 +93,68 @@ export function PublicLayers({
     );
   }
   const draw = accepted.draw;
+  const permits = payload.layers.find(
+    (layer) => layer.key === 'construction_pipeline',
+  );
+  const outline = permits?.boundaries?.[selected];
+  const boundary =
+    outline &&
+    payload.sources.find((source) => source.sourceId === outline.source_id);
+  const boundaryChain =
+    boundary && outline && permits?.boundary_method ? (
+      <details data-part="permit-boundary">
+        <summary>
+          {text(language, 'layers.apportion.geography')} ·{' '}
+          {text(language, 'drawer.source')}
+        </summary>
+        <Pair
+          label={text(language, 'drawer.table')}
+          value="municipality"
+          recordId={boundary.sourceId}
+          language={language}
+        />
+        <Pair
+          label={text(language, 'drawer.method')}
+          value={permits.boundary_method}
+          recordId={boundary.sourceId}
+          language={language}
+        />
+        <SourceCredit
+          credit={splitAttribution(boundary).credit}
+          recordId={boundary.sourceId}
+          language={language}
+        />
+        <Pair
+          label={text(language, 'drawer.dataset')}
+          value={boundary.datasetOrPage}
+          recordId={boundary.sourceId}
+          language={language}
+        />
+        <Pair
+          label={text(language, 'drawer.licence')}
+          value={boundary.licenceOrTerms}
+          recordId={boundary.sourceId}
+          language={language}
+        />
+        <Pair
+          label={text(language, 'drawer.retrieved')}
+          kind="calendar_date"
+          value={boundary.retrievalDate}
+          recordId={boundary.sourceId}
+          language={language}
+        />
+        <Pair
+          label={text(language, 'drawer.hash')}
+          value={outline.sha256}
+          recordId={boundary.sourceId}
+          language={language}
+        />
+      </details>
+    ) : null;
+  const names = (id: string, original: LayerFeature['name_segments']) =>
+    language === 'ar'
+      ? (permits?.boundaries?.[id]?.name_ar ?? original)
+      : original;
   const groups = landGroupKeys(draw.layers);
   const active = activeUse(groups, useChoice);
   const sales = saleView(forUse(draw.layers, active), saleChoice);
@@ -92,12 +165,24 @@ export function PublicLayers({
   const rows = shown.flatMap((layer) =>
     layer.features.map((feature) => ({
       layer,
-      feature,
+      feature:
+        permits && feature.name_segments
+          ? {
+              ...feature,
+              name_segments: names(feature.feature_id, feature.name_segments)!,
+            }
+          : feature,
       chainFactId: feature.fact_id ?? layer.sourceChainFactId,
     })),
   );
   const notRankedRows = draw.layers.flatMap((layer) =>
-    layer.notRanked.map((entry) => ({ layer, entry })),
+    layer.notRanked.map((entry) => ({
+      layer,
+      entry: {
+        ...entry,
+        name_segments: names(entry.feature_id, entry.name_segments)!,
+      },
+    })),
   );
   const selectedNotRanked = notRankedRows.find(
     (row) => row.entry.feature_id === selected,
@@ -348,7 +433,7 @@ export function PublicLayers({
           }}
         >
           <SegmentText segments={entry.name_segments} language={language} />
-          {text(language, 'layers.not_ranked.name')}
+          {text(language, permits ? 'chip.noData' : 'layers.not_ranked.name')}
         </button>
       ))}
       {!selectedFeature && selectedNotRanked ? (
@@ -364,18 +449,24 @@ export function PublicLayers({
           <p>
             {text(
               language,
-              NOT_RANKED_TEXT[selectedNotRanked.entry.reason_key],
+              permits
+                ? 'draw.reason.noData'
+                : NOT_RANKED_TEXT[selectedNotRanked.entry.reason_key],
             )}
           </p>
-          <button
-            type="button"
-            data-action="source-chain"
-            onClick={() =>
-              onOpenChain(selectedNotRanked.layer.sourceChainFactId)
-            }
-          >
-            {text(language, 'layers.chain.action')}
-          </button>
+          {permits ? (
+            boundaryChain
+          ) : (
+            <button
+              type="button"
+              data-action="source-chain"
+              onClick={() =>
+                onOpenChain(selectedNotRanked.layer.sourceChainFactId)
+              }
+            >
+              {text(language, 'layers.chain.action')}
+            </button>
+          )}
         </section>
       ) : null}
       <FcFirmsChrome
@@ -436,6 +527,7 @@ export function PublicLayers({
       ) : null}
       {selectedFeature && selectedFeature.layer.key !== 'fc_firms_per_tower' ? (
         <section
+          ref={panel}
           data-part={places ? 'places-panel' : 'feature-panel'}
           data-layer={selectedFeature.layer.key}
         >
@@ -505,6 +597,24 @@ export function PublicLayers({
             </p>
           ) : null}
           {sale ? <span>{text(language, 'layers.sales.price')} </span> : null}
+          {permits?.month ? (
+            <p data-part="permit-type">
+              <FactChip
+                variant="reference"
+                kind="published_text"
+                language={language}
+                value={text(language, 'layers.permits.new')}
+                {...saleReference(permits.month, selectedFeature)}
+              />{' '}
+              <FactChip
+                variant="reference"
+                kind="calendar_month"
+                language={language}
+                value={permits.month}
+                {...saleReference(permits.month, selectedFeature)}
+              />
+            </p>
+          ) : null}
           {selectedFeature.feature.fact_id &&
           selectedFeature.feature.metric_key !== 'parcel_area' ? (
             <FactChip
@@ -545,6 +655,7 @@ export function PublicLayers({
               />
             </p>
           ) : null}
+          {boundaryChain}
           {selectedFeature.feature.apportioned_from ? (
             <p
               data-part="apportion"
@@ -645,7 +756,7 @@ export function PublicLayers({
   );
 }
 
-function SaleButtons<T extends string>({
+export function SaleButtons<T extends string>({
   label,
   render,
   options,
@@ -876,6 +987,7 @@ function accessibleName(
   feature: LayerFeature,
   language: Language,
 ): string | undefined {
+  if (feature.apportioned_from) return text(language, 'draw.summary.polygon');
   if (feature.words?.name) return feature.words.name;
   if (feature.name_segments && feature.name_segments.length > 0)
     return undefined;
@@ -892,6 +1004,8 @@ function FeatureName({
   feature: LayerFeature;
   language: Language;
 }) {
+  if (feature.apportioned_from)
+    return <bdi>{text(language, 'draw.summary.polygon')}</bdi>;
   if (feature.words?.name) return <bdi>{feature.words.name}</bdi>;
   if (feature.name_segments && feature.name_segments.length > 0) {
     return <SegmentText segments={feature.name_segments} language={language} />;

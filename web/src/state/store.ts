@@ -12,6 +12,7 @@ import type { Presented } from '../controls/present';
 export interface AreaMemory {
   session: Session;
   presented: Presented | null;
+  areaId?: string;
   filtered: LayerPayload | null;
   ownPin: { latitude: number; longitude: number } | null;
 }

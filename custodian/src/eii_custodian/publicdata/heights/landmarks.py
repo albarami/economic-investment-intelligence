@@ -12,6 +12,7 @@ import yaml
 from yaml.nodes import MappingNode
 
 from eii_core.calc.building_heights import height_value
+from eii_core.facts import valid_terms_read_on
 from eii_custodian.publicdata.fetch.terms_text import visible_text
 
 from .landmark_select import KINDS, UNITS, excerpt_matches
@@ -347,26 +348,40 @@ def apply_landmark_heights(
         if building.recorded is not None:
             raise HeightError("landmark_height_conflict")
         out.append(replace(building, recorded=row.height_m))
-        citations.append(landmark_record(row))
+        citations.append(landmark_record(row, for_manifest=True))
     return out, citations
 
 
-def landmark_record(row: LandmarkHeight) -> dict[str, object]:
-    """The single serializer shared by the tie and the height manifest."""
+def landmark_record(
+    row: LandmarkHeight, *, for_manifest: bool = False
+) -> dict[str, object]:
+    """Keep the tie's closed citation and add registry terms only to the asset."""
+    citation = {
+        "page_url": row.citation.page_url,
+        "publisher": row.citation.publisher,
+        "retrieved_on": row.citation.retrieved_on,
+        "licence_basis": row.citation.licence_basis,
+        "page_sha256": row.citation.page_sha256,
+        "height_excerpt": row.citation.height_excerpt,
+    }
+    if for_manifest:
+        entry = _registry_entry(row)
+        if (
+            not isinstance(entry.terms_words, str)
+            or not entry.terms_words.strip()
+            or not valid_terms_read_on(entry.terms_read_on)
+        ):
+            raise _refuse_citation("citation_field")
+        citation.update(
+            terms_words=entry.terms_words, terms_read_on=entry.terms_read_on
+        )
     return {
         "landmark_id": row.landmark_id,
         "building_id": row.building_id,
         "name_en": row.name_en,
         "height_m": str(row.height_m),
         "height_kind": row.height_kind,
-        "citation": {
-            "page_url": row.citation.page_url,
-            "publisher": row.citation.publisher,
-            "retrieved_on": row.citation.retrieved_on,
-            "licence_basis": row.citation.licence_basis,
-            "page_sha256": row.citation.page_sha256,
-            "height_excerpt": row.citation.height_excerpt,
-        },
+        "citation": citation,
     }
 
 

@@ -3,6 +3,7 @@
  * A drawn polygon says in words that it has no mode or cut-off.
  */
 import { FactChip } from '../facts/FactChip';
+import { ViewCredit } from '../facts/ViewCredit';
 import { text, type Language } from '../i18n';
 import { reasonTextKey } from './present';
 import { DISTANCE_PRESETS, DRIVE_PRESETS, WALK_PRESETS } from './presets';
@@ -59,6 +60,13 @@ export function AreaSummary({ language }: { language: Language }) {
         <p data-part="summary-reason">
           {text(language, reasonTextKey(presented))}
         </p>
+      ) : null}
+      {presented.shapeKind === 'walk' || presented.shapeKind === 'drive' ? (
+        presented.sources.length === 1 && presented.sources[0] ? (
+          <ViewCredit source={presented.sources[0]} language={language} />
+        ) : (
+          <p>{text(language, 'drawer.link.credit')}</p>
+        )
       ) : null}
     </div>
   );

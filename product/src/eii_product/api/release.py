@@ -115,6 +115,14 @@ class Binding(Closed):
     qualifiers: dict[str, str]
 
 
+class _PermitBinding(Binding):
+    """Inputs of the session's C18 calculation, private to its projection."""
+
+    permit_source: str
+    boundary_source: str
+    method_id: str
+
+
 class Chain(Closed):
     fact_id: str
     release_id: str
@@ -276,9 +284,11 @@ class MountedRelease:
         verified_summary = summary()
         if fact.lineage_ref in self.artefact_lineages:
             return self._project_artefact(fact, binding)
+        if isinstance(binding, _PermitBinding):
+            return self._project_permit(fact, binding, verified_summary)
         projection = tables.get(fact.lineage_ref)
         if projection is None:
-            projection = self._table_projection(fact, verified_summary)
+            projection = self._table_projection(fact.lineage_ref, verified_summary)
             tables[fact.lineage_ref] = projection
         lineage = projection.lineage
         if binding.metricKey == "venue_busyness_index":
@@ -294,18 +304,50 @@ class MountedRelease:
             binding=binding,
         )
 
+    def _project_permit(
+        self, fact: Fact, binding: _PermitBinding, summary: dict[str, Any]
+    ) -> Chain:
+        """Recheck both stored inputs of the runtime lineage on each opening."""
+        sources: dict[str, Source] = {}
+        for table, key in (
+            ("pub_building_permits", binding.permit_source),
+            ("municipality", binding.boundary_source),
+        ):
+            ref = next(
+                row["lineage_id"]
+                for row in self.rows["fact_lineage"]
+                if row["table_name"] == table and row["source_id"] == key
+            )
+            projection = self._table_projection(str(ref), summary)
+            sources[key] = next(s for s in projection.sources if s.sourceId == key)
+        method, version = binding.method_id.rsplit("@", 1)
+        return Chain(
+            fact_id=fact.fact_id,
+            release_id=fact.release_id,
+            binding=binding,
+            sources=list(sources.values()),
+            lineage=Lineage(
+                lineageId=fact.lineage_ref,
+                releaseId=fact.release_id,
+                tableName="pub_building_permits",
+                method=method,
+                methodVersion=version,
+                sourceIds=list(sources),
+                inputClasses=["public"],
+            ),
+        )
+
     def _table_projection(
-        self, fact: Fact, verified_summary: dict[str, Any]
+        self, ref: str, verified_summary: dict[str, Any]
     ) -> _TableProjection:
-        lines = read(self.store, "sector_facts_lineage", lineage=fact.lineage_ref)
+        lines = read(self.store, "sector_facts_lineage", lineage=ref)
         sources = read(
             self.store,
             "sector_facts_sources",
             sources=sorted({r["source_id"] for r in lines}),
         )
         if (
-            validate_chain(fact.lineage_ref, lines, sources, require_credit=True)
-            is not None
+            validate_chain(ref, lines, sources, require_credit=True) is not None
             or not lines
         ):
             raise ValueError("chain_refused")
@@ -347,8 +389,8 @@ class MountedRelease:
             raise ValueError("chain_refused")
         method, version = next(iter(transforms)).rsplit("@", 1)
         lineage_fields = dict(
-            lineageId=fact.lineage_ref,
-            releaseId=fact.release_id,
+            lineageId=ref,
+            releaseId=self.store.release_id,
             tableName=table,
             method=method,
             methodVersion=version,
@@ -428,7 +470,7 @@ class MountedRelease:
     def register(self, facts: list[tuple[Fact, Binding]]) -> None:
         self.prepare(facts)()
 
-    def layer(self, body: dict[str, Any]) -> dict[str, Any]:
+    def layer(self, body: dict[str, Any], *, seat: str | None = None) -> dict[str, Any]:
         from eii_product.api.public_layers import METRICS
 
         # LayerRead and register make separate reads. Check the credit actually
@@ -454,12 +496,23 @@ class MountedRelease:
                 self.rows["fact_lineage"],
             ):
                 raise ValueError("chain_refused")
+        estimates: dict[str, _PermitBinding] = {}
         companions: dict[str, str] = {}
         for layer in body["payload"]["layers"]:
             for feature in layer["features"]:
                 if feature["metric_key"] != METRICS.get(layer["key"]):
                     raise ValueError("metric_unbound")
                 companions[feature["fact_id"]] = feature["metric_key"]
+                if layer["key"] == "construction_pipeline" and feature.get(
+                    "apportioned_from"
+                ):
+                    estimates[feature["fact_id"]] = _PermitBinding(
+                        metricKey=feature["metric_key"],
+                        qualifiers={},
+                        permit_source=feature["source_id"],
+                        boundary_source=feature["boundary_source_id"],
+                        method_id=feature["method_id"],
+                    )
                 for slot, metric in (
                     ("capex_fact_id", "fdi_capex"),
                     ("jobs_fact_id", "fdi_jobs"),
@@ -488,15 +541,23 @@ class MountedRelease:
                 for segment in field["segments"]:
                     if segment["kind"] == "reference":
                         companions[segment["recordId"]] = METRICS["company_points"]
-        self.register(
+        prepared = self.checked(
             [
                 (
                     Fact.model_validate(f),
-                    Binding(metricKey=companions.get(f["fact_id"], ""), qualifiers={}),
+                    estimates.get(f["fact_id"])
+                    or Binding(
+                        metricKey=companions.get(f["fact_id"], ""), qualifiers={}
+                    ),
                 )
                 for f in body["facts"]
             ]
         )
+        for key in estimates:
+            estimate = prepared.pop(key)
+            if seat is not None:
+                self.answered.setdefault(seat, {})[key] = estimate
+        self.emitted.update(prepared)
         return body
 
     def prepare_card(self, result: PublicResult) -> Callable[[], None]:
@@ -579,6 +640,25 @@ def _project_sources(sources: list[dict[str, Any]]) -> list[Source]:
         )
         for r in sources
     ]
+
+
+def source_records(
+    mount: MountedRelease | None, source_ids: list[str]
+) -> list[dict[str, Any]]:
+    """Project each named registry row once, in the given order."""
+    if mount is None:
+        return []
+    registry = {str(row["source_id"]): row for row in mount.rows["source_registry"]}
+    rows: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for source_id in source_ids:
+        if source_id == "" or source_id not in registry:
+            raise ValueError("chain_refused")
+        if source_id in seen:
+            continue
+        seen.add(source_id)
+        rows.append(registry[source_id])
+    return [item.model_dump() for item in _project_sources(rows)]
 
 
 def build_release_router(mount: MountedRelease | None) -> APIRouter:

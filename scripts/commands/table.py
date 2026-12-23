@@ -33,6 +33,8 @@ COMMANDS: tuple[Command, ...] = (
     Command("db-down", "db-down", "Product", "real", ""),
     Command("up", "up", "Product", "real", NOT_YET),
     Command("up --embedded", "up", "Product", "real", NOT_YET),
+    Command("up --entry hold", "up", "Product", "real", ""),
+    Command("up --entry wait", "up", "Product", "real", ""),
     Command("down", "down", "Product", "real", ""),
     Command("down --previous-boot", "down", "Product", "real", ""),
     Command(TEST_FORM, "test", "All", "real", ""),

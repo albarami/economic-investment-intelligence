@@ -1,6 +1,7 @@
 """Fixed Public construction read on in-memory release projections (DAT-147)."""
 
 import json
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from datetime import date
 from decimal import Decimal
@@ -15,12 +16,23 @@ from eii_core.calc.shape_overlap import (
 )
 from eii_core.calc.source_geometry import validate_source_geometry
 from eii_core.facts import PERMIT_AREA_LINEAGE, Fact, fact_id, validate_chain
-from eii_product.api.public_layers import METRICS, segments
+from eii_product.api.public_layers import (
+    METRICS,
+    MONTH_KEY,
+    TABLES,
+    LayerRead,
+    segments,
+    source_geometry,
+)
 from eii_product.api.release import _project_sources
 from eii_product.api.results import wire_fact
 
 _LAYER = "construction_pipeline"
 _METRIC = METRICS[_LAYER]
+_TABLE = TABLES[_LAYER]
+_DOCUMENT_TYPE = "building_permit"
+_PERMIT_TYPE = "New Building"
+_BUILDING_TYPE = "all"
 
 
 @dataclass(frozen=True)
@@ -32,6 +44,7 @@ class CreditedLineage(Lineage):
     licence_basis: str
     terms_words: str
     terms_read_on: str
+    lineage_ref: str = ""
 
 
 @dataclass(frozen=True)
@@ -62,7 +75,7 @@ def read_construction_pipeline(
     # C18 keeps misses in its source tuple. DAT-147 can name only one.
     if rows[1:]:
         return {"status": "REFUSED", "reason": "multiple_municipalities"}
-    if any(row.document_type != "building_permit" for row in rows):
+    if any(row.document_type != _DOCUMENT_TYPE for row in rows):
         return {"status": "REFUSED", "reason": "document_type"}
     overlaps = shape_overlap(shape, geographies)
     matches = [
@@ -109,7 +122,7 @@ def _resolved_layer(
 
     published = permit.lineage
     sources = [_source(published), _source(boundary.lineage)]
-    official_ref = "lin_" + permit.table
+    official_ref = published.lineage_ref or "lin_" + permit.table
     lines = []
     for ref, method, version, source_ids in (
         (
@@ -218,6 +231,43 @@ def _source(lineage: CreditedLineage) -> dict[str, Any]:
     )
 
 
+def _permit_fact(
+    permit: ReleasedPermit,
+    release: str,
+    geography: dict[str, str],
+    value: int | None,
+    ref: str,
+    status: str,
+    caveats: list[str],
+    provenance: str = "public",
+) -> Fact:
+    return Fact.model_validate(
+        dict(
+            fact_id=fact_id(
+                release_id=release,
+                metric_key=_METRIC,
+                geography=geography,
+                period=permit.period,
+                qualifiers=_qualifiers(permit),
+            ),
+            value=value,
+            unit="count",
+            period=permit.period,
+            geography=geography,
+            provenance=provenance,
+            input_classes=["public"],
+            evidence_status=status,
+            reliability="not_applicable",
+            coverage_keys=[],
+            caveat_keys=caveats,
+            label_en="Building permits",
+            label_ar="رخص البناء",
+            lineage_ref=ref,
+            release_id=release,
+        )
+    )
+
+
 def _bindings(
     permit: ReleasedPermit,
     release: str,
@@ -225,14 +275,6 @@ def _bindings(
     result: Result,
 ) -> list[dict[str, Any]]:
     """Bind both counts to the same published period and document grain."""
-    qualifiers = {
-        "source_table": permit.table,
-        "breakdown_key": json.dumps(
-            [permit.document_type, permit.permit_type, permit.building_type],
-            separators=(",", ":"),
-            ensure_ascii=False,
-        ),
-    }
 
     def bind(
         geography: dict[str, str],
@@ -241,30 +283,8 @@ def _bindings(
         status: str,
         caveats: list[str],
     ) -> dict[str, Any]:
-        fact = Fact.model_validate(
-            dict(
-                fact_id=fact_id(
-                    release_id=release,
-                    metric_key=_METRIC,
-                    geography=geography,
-                    period=permit.period,
-                    qualifiers=qualifiers,
-                ),
-                value=value,
-                unit="count",
-                period=permit.period,
-                geography=geography,
-                provenance=result.provenance,
-                input_classes=["public"],
-                evidence_status=status,
-                reliability="not_applicable",
-                coverage_keys=[],
-                caveat_keys=caveats,
-                label_en="Building permits",
-                label_ar="رخص البناء",
-                lineage_ref=ref,
-                release_id=release,
-            )
+        fact = _permit_fact(
+            permit, release, geography, value, ref, status, caveats, result.provenance
         )
         return dict(fact=wire_fact(fact), metricKey=_METRIC, presentation="ordinary")
 
@@ -284,6 +304,17 @@ def _bindings(
             [result.caveat],
         ),
     ]
+
+
+def _qualifiers(permit: ReleasedPermit) -> dict[str, str]:
+    return {
+        "source_table": permit.table,
+        "breakdown_key": json.dumps(
+            [permit.document_type, permit.permit_type, permit.building_type],
+            separators=(",", ":"),
+            ensure_ascii=False,
+        ),
+    }
 
 
 def _feature(
@@ -308,3 +339,201 @@ def _feature(
         geography_code=code,
         geometry=validate_source_geometry(geometry),
     )
+
+
+def _credited(
+    ctx: LayerRead, table: str, rows: list[dict[str, Any]]
+) -> dict[str, CreditedLineage]:
+    """Require the row's own source to belong to its release table."""
+    credits = {}
+    for key in sorted({row["source_id"] for row in rows}):
+        checked = ctx.checked(table, key)
+        if isinstance(checked, str):
+            ctx.withheld.append({"reason_key": checked})
+            return {}
+        chain, sources = checked
+        ctx.credit(sources)
+        src = next(s for s in sources if s["source_id"] == key)
+        credits[key] = CreditedLineage(
+            key,
+            src["publisher"],
+            src["title"],
+            src["licence"],
+            str(src["retrieved_on"]),
+            src["sha256"],
+            chain.method,
+            chain.version,
+            src["url"],
+            src["kind"],
+            src["licence_basis"],
+            src["terms_words"],
+            src["terms_read_on"],
+            chain.lineage_ref,
+        )
+    return credits
+
+
+def _polygon(rings: list[Any]) -> PolygonShape:
+    return PolygonShape(
+        tuple(tuple((float(y), float(x)) for x, y in ring) for ring in rings)
+    )
+
+
+def _boundary(row: dict[str, Any], credit: CreditedLineage) -> Geography:
+    geometry = source_geometry(row["geometry"])
+    parts = geometry["coordinates"]
+    if geometry["type"] == "Polygon":
+        parts = [parts]
+    return Geography(
+        "municipality:" + row["municipality_code"], tuple(map(_polygon, parts)), credit
+    )
+
+
+def _estimate(
+    ctx: LayerRead,
+    area: Mapping[str, Any],
+    boundaries: tuple[Geography, ...],
+    permits: dict[str, ReleasedPermit],
+) -> dict[str, Any] | str:
+    outline = area["outline"]
+    shape = _polygon(outline["coordinates"])
+    hits = [
+        part for part in shape_overlap(shape, boundaries) if part.intersection_m2 > 0
+    ]
+    if len(hits) > 1:
+        return "multiple_municipalities"
+    if not hits or hits[0].code not in permits:
+        return "NO_DATA"
+    permit = permits[hits[0].code]
+    result = read_construction_pipeline(
+        shape,
+        boundaries,
+        (permit,),
+        area_id=area["area_id"],
+        release_id=ctx.store.release_id,
+    )
+    if result["status"] != "ok":
+        raise ValueError("chain_refused")
+    drawn: dict[str, Any] = result["payload"]["layers"][0]["features"][1]
+    fact = Fact.model_validate(result["registry"]["facts"][1]["fact"])
+    ctx.facts[fact.fact_id] = fact
+    drawn.update(
+        source_id=permit.lineage.source_id,
+        boundary_source_id=hits[0].geometry_lineage.source_id,
+    )
+    return drawn
+
+
+def permit_layer(
+    ctx: LayerRead,
+    month: str | None,
+    area: Mapping[str, Any] | None,
+) -> dict[str, Any]:
+    rows = ctx.rows(
+        _TABLE,
+        "construction_pipeline_permits",
+        document_type=_DOCUMENT_TYPE,
+        permit_type=_PERMIT_TYPE,
+        building_type=_BUILDING_TYPE,
+    )
+    months = sorted({r["period"] for r in rows if MONTH_KEY.fullmatch(r["period"])})
+    if month is None and months:
+        month = months[-1]
+    if month not in months:
+        return ctx.response([], months=months)
+    selected = [row for row in rows if row["period"] == month]
+    municipalities = ctx.rows("municipality", "construction_pipeline_municipalities")
+    counts = _credited(ctx, _TABLE, selected)
+    borders = _credited(ctx, "municipality", municipalities)
+    if ctx.withheld or not municipalities:
+        return ctx.response([])
+    permits = {
+        "municipality:" + r["municipality_code"]: ReleasedPermit(
+            "municipality:" + r["municipality_code"],
+            r["period"],
+            r["document_type"],
+            r["permit_type"],
+            r["building_type"],
+            r["document_count"],
+            counts[r["source_id"]],
+            _TABLE,
+        )
+        for r in selected
+    }
+    return _municipalities(ctx, municipalities, borders, permits, area, months, month)
+
+
+def _municipalities(
+    ctx: LayerRead,
+    municipalities: list[dict[str, Any]],
+    borders: dict[str, CreditedLineage],
+    permits: dict[str, ReleasedPermit],
+    area: Mapping[str, Any] | None,
+    months: list[str],
+    month: str | None,
+) -> dict[str, Any]:
+    """Keep every released outline even where the selected month has a gap."""
+    boundaries = tuple(_boundary(r, borders[r["source_id"]]) for r in municipalities)
+    features = []
+    missing = []
+    outlines = {}
+    for boundary, row in zip(boundaries, municipalities, strict=True):
+        code = boundary.code
+        name = segments(row["name_en"], code)
+        key = row["source_id"]
+        if code in permits:
+            permit = permits[code]
+            fact = _permit_fact(
+                permit,
+                ctx.store.release_id,
+                {"kind": "public", "public_code": code},
+                permit.document_count,
+                permit.lineage.lineage_ref,
+                "observed",
+                [],
+            )
+            ctx.facts[fact.fact_id] = fact
+            feature = _feature(wire_fact(fact), boundary.parts, code)
+            feature.update(
+                name_segments=name,
+                source_id=permit.lineage.source_id,
+                boundary_source_id=key,
+                evidence_status="observed",
+            )
+            features.append(feature)
+            identifier = feature["feature_id"]
+        else:
+            identifier = "missing-" + code
+            missing.append(
+                dict(
+                    feature_id=identifier,
+                    name_segments=name,
+                    reason_key="missing_input",
+                    geometry=source_geometry(row["geometry"]),
+                )
+            )
+        outlines[identifier] = dict(
+            source_id=key,
+            sha256=borders[key].sha256,
+            name_ar=segments(row["name_ar"], code),
+        )
+    credit = boundaries[0].lineage
+    fields: dict[str, Any] = dict(
+        month=month,
+        months=months,
+        not_ranked=missing,
+        boundaries=outlines,
+        boundary_method=f"{credit.method}@{credit.method_version}",
+    )
+    selected_id = None
+    if area is not None:
+        result = _estimate(ctx, area, boundaries, permits)
+        if isinstance(result, str):
+            fields["area_reason"] = result
+        else:
+            features.append(result)
+            selected_id = result["feature_id"]
+    body = ctx.response(features, **fields)
+    if selected_id:
+        body["payload"]["selected_feature_id"] = selected_id
+    return body

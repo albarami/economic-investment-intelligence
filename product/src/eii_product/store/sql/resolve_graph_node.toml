@@ -27,3 +27,8 @@ nullable = false
 name = "label_ar"
 type = "string"
 nullable = false
+
+[[tables.columns]]
+name = "source_id"
+type = "string"
+nullable = false

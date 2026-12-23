@@ -324,6 +324,10 @@ def public_layer_descriptors() -> tuple[ToolDescriptor, ...]:
             "land_prices": ("layer_district_geometry",),
             "property_prices": ("layer_district_geometry", "layer_property_resi"),
             "night_lights": ("layer_night_lights_months", "layer_source_ids"),
+            "construction_pipeline": (
+                "construction_pipeline_permits",
+                "construction_pipeline_municipalities",
+            ),
             "accidents": ("layer_zone_geometry",),
             "zone_electricity_growth": (
                 "layer_zone_geometry",
@@ -332,7 +336,11 @@ def public_layer_descriptors() -> tuple[ToolDescriptor, ...]:
             ),
         }
         queries = (
-            (() if key == "zone_electricity_growth" else ("layer_" + key,))
+            (
+                ()
+                if key in {"zone_electricity_growth", "construction_pipeline"}
+                else ("layer_" + key,)
+            )
             + extras.get(key, ())
             + (
                 "public_release_manifest",

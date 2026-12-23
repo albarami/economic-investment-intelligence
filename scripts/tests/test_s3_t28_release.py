@@ -34,7 +34,8 @@ class ReleaseStartup(WorkspaceCase):
             ("127.0.0.1", 5432, "INVENTED_live"),
         )
 
-        def response(port: int, path: str) -> tuple[int, bytes]:
+        def response(port: int, path: str, timeout: float = 4.0) -> tuple[int, bytes]:
+            del timeout
             return 200, json.dumps(dict(release_id=raw["release_id"])).encode()
 
         with (
@@ -53,8 +54,8 @@ class ReleaseStartup(WorkspaceCase):
         ):
             staging_probe(env, report)
             for target in ("/", "/api/release", "/api/layers/parcels"):
-                get.side_effect = lambda port, path, target=target: (
-                    (503, b"{}") if path == target else response(port, path)
+                get.side_effect = lambda port, path, timeout=4.0, target=target: (
+                    (503, b"{}") if path == target else response(port, path, timeout)
                 )
                 with (
                     self.subTest(target=target),

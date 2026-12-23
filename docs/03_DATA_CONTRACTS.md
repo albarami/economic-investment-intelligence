@@ -2063,6 +2063,22 @@ features name the municipality. The drawn fact carries `apportioned_from`,
 Multiple rows return `REFUSED` with `multiple_municipalities`. The read makes
 no selection by intersection size. Nonnumeric outcomes carry no features.
 
+The mounted `construction_pipeline` layer selects `document_type=building_permit`,
+`permit_type=New Building` and `building_type=all`. It returns the sorted
+`months` of this series in `YYYY-MM` form and the selected `month`, defaulting
+to the latest held month. A month outside that list returns `NO_DATA`. Whole
+years are excluded. Each count is a single published row. A municipality
+without a row retains its polygon in `not_ranked` with `missing_input` and no
+fact. Counts and outlines use the credits of their own release rows.
+
+For a drawing returned by `make_area` in this session, the layer checks
+positive overlap against all the municipality polygons, including those
+without a count. Exactly one overlap with a count supplies the row to the
+reader above. The estimate's lineage includes the count and boundary
+sources. Multiple overlaps give `area_reason=multiple_municipalities`.
+No overlap or a missing count gives `area_reason=NO_DATA`. In either case
+the municipalities remain and the drawing has no estimate.
+
 ### Mounted Public transport (S3-T24)
 
 The existing Fact object and tool envelope are unchanged. The API factory accepts an
@@ -2163,7 +2179,16 @@ a verified Public contributor, the refusal keeps that contributor's source id
 and the context card names the missing link on that contributor in the
 application's fixed words without showing a value, a source label or any
 dependent geometry. No empty-source or zero fallback is supplied.
-The separate building-heights asset retains its eight citation fields.
+`POST /api/tools/resolve` and `POST /api/tools/make_area` carry the same eleven-field source records in `payload.sources`. Resolve copies each candidate's released `source_id` and projects one record per different id from the mounted `source_registry`. A walking or drive-time area projects the `roads_osm` record; a distance circle and a drawn shape carry an empty list. The area identifier and record stay unchanged. A missing row or an empty candidate `source_id` refuses with `chain_refused`. Without a mount the list is empty.
+
+Each source in `GET /api/building-heights` carries the same eleven fields.
+The reader copies `licenceBasis`, `termsWords` and `termsReadOn` from that
+source's own `licence_basis`, `terms_words` and `terms_read_on` in the pinned
+heights manifest (fetched file or landmark citation) or the linked, pinned
+building inventory manifest (each input). Only an older landmark citation
+with both terms keys absent returns `null` for both terms fields. The drawer
+names both gaps and the buildings still draw. A partial pair or any other
+missing or invalid credit refuses the read with `heights_lineage`.
 
 The fixed reads `sector_facts_employer_scale`, `sector_facts_census`,
 `sector_facts_market_context`, `sector_facts_hotels` and

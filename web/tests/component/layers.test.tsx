@@ -730,6 +730,8 @@ describe('public layer screen', () => {
       'layers.sales.price',
       'layers.sales.count',
       'layers.name.construction_pipeline',
+      'layers.permits.new',
+      'layers.permits.multiple',
     ] as const;
     for (const key of pendingCompanyKeys)
       expect(ar.review[key], key).toBe('pending-native-review');

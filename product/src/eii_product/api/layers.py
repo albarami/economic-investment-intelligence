@@ -1,16 +1,11 @@
-"""Layer route for the financial centre's firms per tower.
-
-One key of the closed list is served. Counts come from ``eii_core.calc``.
-A fact is emitted only when its lineage resolves. Positions come only from
-reviewed rows that agree.
-"""
+"""Closed layer routes for Public release reads and firms per tower."""
 
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from functools import partial
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
 from eii_core.calc.facts import SourceChain
@@ -24,6 +19,9 @@ from eii_core.calc.firms_per_tower import (
 )
 from eii_core.calc.public_methods import reliability
 from eii_core.facts import Fact, fact_id, validate_chain
+from eii_product.api.area_context import trusted_seat, trusted_shapes
+from eii_product.api.public_layers import MONTH_KEY
+from eii_product.api.session_store import SessionShapes
 from eii_product.register_file import (
     DistrictGeometry,
     GazetteerPlace,
@@ -97,36 +95,47 @@ def seal_coverage(counts: Mapping[str, int]) -> dict[str, int]:
     return sealed
 
 
+_SEAT = Depends(trusted_seat)
+
+
 def build_layer_router(
     setting: str | None,
     rows_reader: Callable[..., RegisterBundle | None] = _UNLISTED_READER,
     *,
     public_readers: Mapping[str, Callable[[str | None], dict[str, object]]]
     | None = None,
+    area_reader: Callable[[str | None, str, SessionShapes], dict[str, object]]
+    | None = None,
 ) -> APIRouter:
-    """Serve ``GET /api/layers/{layer}`` for the one key this task owns."""
+    """Serve only the arguments declared for the chosen layer."""
     router = APIRouter()
 
     @router.get("/api/layers/{layer}")
-    def get_layer(layer: str, request: Request) -> JSONResponse:
+    def get_layer(
+        layer: str, request: Request, seat: str | None = _SEAT
+    ) -> JSONResponse:
         if public_readers is not None and layer in public_readers:
-            import re
-
             from eii_product.api.results import error_response
 
-            pairs = list(request.query_params.multi_items())
-            month = None
-            if pairs:
-                if (
-                    layer != "night_lights"
-                    or len(pairs) != 1
-                    or pairs[0][0] != "month_key"
-                    or re.fullmatch(r"[1-9][0-9]{3}-(0[1-9]|1[0-2])", pairs[0][1])
-                    is None
-                ):
-                    return _invalid()
-                month = pairs[0][1]
+            params = request.query_params
+            allowed = {
+                "night_lights": {"month_key"},
+                "construction_pipeline": {"month_key", "area_id"}
+                if area_reader
+                else {"month_key"},
+            }.get(layer, set())
+            if set(params) - allowed or len(params.multi_items()) != len(params):
+                return _invalid()
+            month = params.get("month_key")
+            if month is not None and not MONTH_KEY.fullmatch(month):
+                return _invalid()
             try:
+                if "area_id" in params and area_reader is not None:
+                    return JSONResponse(
+                        content=area_reader(
+                            month, params["area_id"], trusted_shapes(request, seat)
+                        )
+                    )
                 return JSONResponse(content=public_readers[layer](month))
             except Exception as error:
                 return error_response(error)

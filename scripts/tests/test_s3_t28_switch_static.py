@@ -19,7 +19,7 @@ from operations.config import Environment
 from operations.install import install_release, read_layer_withholding
 
 INVENTED_SHA256 = "a1" * 32
-DEPLOY_SHA256 = "d0e6d849e0589c0602aae535f4afd7bf64e0676cb5666ddd5fc8c8a77fc96e94"
+DEPLOY_SHA256 = "72dc9dc67f2991ce0bcaf5fd39c12ab8faad0af999b2b5abf59e61221c52e382"
 PACKAGE_SHA256 = "b25b4df319b596972ebe97404cf1a0cb43fb94316508dfc175bc9a63f88c0938"
 
 

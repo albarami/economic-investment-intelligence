@@ -70,10 +70,12 @@ class PublicFixture(unittest.TestCase):
                     t for t in write.call_args.args[3] if t.name == "source_registry"
                 ]
                 rows = {r["source_id"]: r for r in registry.rows}
-                credits = fixture._credits(scan_places=scan)
+                credits = fixture._credits(scan_places=scan, resolver=True)
                 self.assertEqual(list(sources), list(rows))
                 self.assertEqual(list(sources), list(credits))
-                self.assertIs("roads_osm" in sources, scan)
+                self.assertIn("roads_osm", sources)
+                self.assertIn("gis_landmarks", sources)
+                self.assertIn("src-activity-spine", sources)
                 for key, source in sources.items():
                     basis, words, read_on = credits[key]
                     self.assertEqual(source["licence_basis"], basis, key)

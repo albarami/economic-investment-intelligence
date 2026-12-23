@@ -29,6 +29,20 @@ const candidate = {
   label_ar: 'ساحة مخترعة',
   source: 'gazetteer',
   match: 'exact',
+  source_id: 'src-invented',
+};
+const credit = {
+  sourceId: 'src-invented',
+  kind: 'public_dataset',
+  inputClass: 'public',
+  publisher: 'INVENTED-publisher',
+  datasetOrPage: 'INVENTED-dataset',
+  licenceOrTerms: 'INVENTED-licence',
+  licenceBasis: 'dataset',
+  termsWords: 'INVENTED terms',
+  termsReadOn: '2026-04-05',
+  retrievalDate: '2026-01-02',
+  sha256: 'ab'.repeat(32),
 };
 const made = {
   tool: 'make_area',
@@ -67,7 +81,7 @@ it.each([
             ? {
                 ...made,
                 tool: 'resolve',
-                payload: { candidates: [candidate] },
+                payload: { candidates: [candidate], sources: [credit] },
               }
             : made,
       };

@@ -5,7 +5,9 @@ from __future__ import annotations
 import http.client
 import json
 import secrets
+import socket
 import sys
+import time
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, cast
@@ -22,6 +24,18 @@ from operations.config import (
 from operations.evidence import operation
 from operations.install import install_application, install_release, public_kind
 from operations.runtime import check_stores, inspect_schema, installed, verify_peers
+
+# First release parcels answer took about 63 seconds; 120.0 is about twice that.
+# A slower parcels answer is still refused.
+PARCELS_PROBE_SECONDS = 120.0
+PUBLIC_ENTRY_PORT = 8088
+# Ten minutes: decision 0205 item 3. The unit is seconds on the monotonic clock.
+ENTRY_WAIT_SECONDS = 600.0
+ENTRY_WAIT_POLL_SECONDS = 0.05
+HOLD_READY_LINE = (
+    "PASS up: the backend is ready on its private port; no public entry was started"
+)
+WAIT_LINE = "WAIT up: waiting for port 8088"
 
 
 def request_for(env: Environment, environ: Mapping[str, str]) -> dict[str, Any]:
@@ -220,7 +234,10 @@ def staging_probe(env: Environment, report: Mapping[str, Any]) -> None:
         ):
             raise ValueError
         for path in ("/", "/api/release", "/api/layers/parcels"):
-            status, body = get(report["port"], path)
+            if path == "/api/layers/parcels":
+                status, body = get(report["port"], path, PARCELS_PROBE_SECONDS)
+            else:
+                status, body = get(report["port"], path)
             if status != 200:
                 raise ValueError
             if (
@@ -277,11 +294,81 @@ def require_retained(env: Environment, target: Mapping[str, Any] | None) -> None
         raise Refusal("rollback_retention_failed") from None
 
 
-def up(environ: Mapping[str, str], *, handover: Any = None) -> dict[str, Any]:
+def public_entry_port() -> int:
+    """The loopback port of the one public entry."""
+    return PUBLIC_ENTRY_PORT
+
+
+def try_entry_port(port: int) -> bool:
+    """Bind the entry address once, with the entry server's reuse flag, then close."""
+    probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        probe.bind(("127.0.0.1", port))
+        return True
+    except OSError:
+        return False
+    finally:
+        probe.close()
+
+
+def wait_for_public_port() -> None:
+    """Wait until the public entry port can be bound, or refuse when the limit ends."""
+    print(WAIT_LINE, flush=True)
+    deadline = time.monotonic() + ENTRY_WAIT_SECONDS
+    port = public_entry_port()
+    while True:
+        if try_entry_port(port):
+            return
+        if time.monotonic() >= deadline:
+            raise Refusal("entry_port_busy", 5)
+        time.sleep(ENTRY_WAIT_POLL_SECONDS)
+
+
+def require_entry_mode(env: Environment, raw: Mapping[str, Any], entry: str) -> None:
+    """Refuse a hold or wait that this environment or request cannot keep."""
+    if env.name != "live":
+        raise Refusal("activation_target_mismatch")
+    if entry == "hold":
+        if raw["exposure"] != "loopback":
+            raise Refusal("activation_target_mismatch")
+        path = process.process_record(env.state, PUBLIC_ENTRY_PORT)
+        if path.exists():
+            record = read_json(path, "process_identity_mismatch")
+            if record.get("stopped") is not True:
+                raise Refusal("activation_target_mismatch")
+        return
+    if entry == "wait" and raw["operation"] != "expose_public":
+        raise Refusal("activation_target_mismatch")
+    if entry not in {"hold", "wait"}:
+        raise Refusal("activation_target_mismatch")
+
+
+def require_wait_route(env: Environment, route: Mapping[str, Any]) -> None:
+    """After the wait, the route and its backend must still be the ones written."""
+    current = active_route(env.state)
+    if (
+        current is None
+        or current["sequence"] != route["sequence"]
+        or current["authorization"] != route["authorization"]
+    ):
+        raise Refusal("activation_target_mismatch")
+    path = process.process_record(env.state, int(route["backend_port"]))
+    record = read_json(path, "process_identity_mismatch")
+    if record.get("stopped") is True:
+        raise Refusal("process_identity_mismatch")
+    process.require_owned(record, env.name)
+
+
+def up(
+    environ: Mapping[str, str], *, handover: Any = None, entry: str | None = None
+) -> dict[str, Any]:
     environ, raw_host = remote.take_host(environ)
     env = read_environment(environ)
     verify_peers(env)
     raw = request_for(env, environ)
+    if entry is not None:
+        require_entry_mode(env, raw, entry)
     if handover is None:
         handover = public_handover(env, raw, raw_host)
     application, manifest = installed(env, raw)
@@ -369,8 +456,14 @@ def up(environ: Mapping[str, str], *, handover: Any = None) -> dict[str, Any]:
         retire=retire,
         handover=handover,
     )
+    if entry == "hold":
+        return route
     if env.name == "live":
+        if entry == "wait":
+            wait_for_public_port()
         with operation_lock(env.state):
+            if entry == "wait":
+                require_wait_route(env, route)
             path = process.process_record(env.state, 8088)
             spawned_entry = False
             if (

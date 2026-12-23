@@ -320,16 +320,53 @@ describe('mounted Public credit', () => {
     }
   });
 
-  it('keeps the eight-key height source separate from mounted lineage', () => {
+  it('requires eleven keys for heights and for mounted lineage', () => {
     const body = heightsBody();
     expect(readBuildingHeights(body).ok).toBe(true);
     const source = body.sources[0]!;
+    expect(sourceRow(source)).toEqual(source);
+    for (const key of ['licenceBasis', 'termsWords', 'termsReadOn'])
+      Reflect.deleteProperty(source, key);
+    expect(Object.keys(source)).toHaveLength(8);
     expect(() => sourceRow(source)).toThrow(/^chain_refused$/);
+    expect(readBuildingHeights(body)).toEqual({
+      ok: false,
+      reason: 'heights_chain',
+    });
     Object.assign(source, { termsReadOn: 'pending' });
     expect(readBuildingHeights(body)).toEqual({
       ok: false,
       reason: 'heights_chain',
     });
+  });
+
+  it.each([
+    [0, { termsWords: null, termsReadOn: null }],
+    [1, { termsWords: null, termsReadOn: null }],
+    [0, { extra: 'unknown' }],
+    [0, { termsReadOn: '2026-02-29' }],
+    [3, { termsWords: null }],
+    [3, { termsReadOn: null }],
+    [3, { termsWords: '  ' }],
+    [3, { termsReadOn: '2026-09-11'.replaceAll('-', '') }],
+    [3, { licenceBasis: null }],
+    [3, { licenceBasis: 'dataset_extra' }],
+  ] as const)('refuses height source %i with %j', (index, change) => {
+    const body = heightsBody();
+    expect(readBuildingHeights(body).ok).toBe(true);
+    Object.assign(body.sources[index]!, change);
+    expect(readBuildingHeights(body)).toEqual({
+      ok: false,
+      reason: 'heights_chain',
+    });
+  });
+
+  it('keeps older landmark nulls out of ordinary mounted lineage', () => {
+    const body = heightsBody();
+    const landmark = body.sources[3]!;
+    Object.assign(landmark, { termsWords: null, termsReadOn: null });
+    expect(readBuildingHeights(body).ok).toBe(true);
+    expect(() => sourceRow(landmark)).toThrow(/^chain_refused$/);
   });
 
   it('P8 keeps unread terms and pending as text', () => {

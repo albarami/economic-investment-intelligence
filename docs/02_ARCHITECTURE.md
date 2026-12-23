@@ -611,6 +611,8 @@ data/         NOT committed: public_cache/ vault/ releases/<release_id>/
 | `./eii db-down` | Product | Stops the database | no | no |
 | `./eii up` | Product | Runs preflight, selects the store, starts the API process; never starts a database: it serves from the store preflight found | no | no |
 | `./eii up --embedded` | Product | The same with store `embedded`; no contact with PostgreSQL | no | no |
+| `./eii up --entry hold` | Product | Live only: starts the backend on its private port and starts no public entry (decision 0205) | no | no |
+| `./eii up --entry wait` | Product | Live only: every check of an `expose_public` request, then waits at most ten minutes for port 8088 (decision 0205) | no | no |
 | `./eii down` | Product | Stops the API process cleanly | no | no |
 | `./eii down --previous-boot` | Product | Marks the process records of a previous boot stopped without signalling anything; leaves this boot's owned processes running and refuses a record of this boot that it does not own; the boot script's first step (S3-T20) | no | no |
 | `./eii test` | All | Runs the suites of [12_TESTING_AND_QUALITY.md](12_TESTING_AND_QUALITY.md), including parity on both engines | no | sentinel test only |

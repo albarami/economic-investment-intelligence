@@ -60,21 +60,31 @@ export const FACT_KEYS = [
   'release_id',
 ] as const;
 
-export const SOURCE_METADATA_KEYS = [
+const SOURCE_KEYS = [
   'sourceId',
   'kind',
   'inputClass',
   'publisher',
   'datasetOrPage',
   'licenceOrTerms',
+  'licenceBasis',
+  'termsWords',
+  'termsReadOn',
   'retrievalDate',
   'sha256',
 ] as const;
 
-/** Common Public fields, after the caller checks its own closed key set. */
-export function sourceMetadata(
-  source: Record<string, unknown>,
-): SourceMetadata {
+/** The two readers share the closed projection but differ on older terms. */
+export function sourceFields(value: unknown) {
+  const source = closed(value, SOURCE_KEYS);
+  const basis = source.licenceBasis;
+  if (
+    basis !== 'dataset' &&
+    basis !== 'portal_terms' &&
+    basis !== 'provider_terms' &&
+    basis !== 'owner_decision'
+  )
+    throw new Error('chain_refused');
   if (
     !['public_dataset', 'public_document', 'reviewed_config'].includes(
       text(source.kind),
@@ -89,30 +99,19 @@ export function sourceMetadata(
     publisher: text(source.publisher),
     datasetOrPage: text(source.datasetOrPage),
     licenceOrTerms: text(source.licenceOrTerms),
+    licenceBasis: basis,
+    termsWords: source.termsWords,
+    termsReadOn: source.termsReadOn,
     retrievalDate: text(source.retrievalDate),
     sha256: text(source.sha256),
-  };
+  } as const;
 }
 
 /** Mounted source credits are recorded text, including an unread date. */
 export function sourceRow(value: unknown): SourceRow {
-  const source = closed(value, [
-    ...SOURCE_METADATA_KEYS,
-    'licenceBasis',
-    'termsWords',
-    'termsReadOn',
-  ]);
-  const basis = source.licenceBasis;
-  if (
-    basis !== 'dataset' &&
-    basis !== 'portal_terms' &&
-    basis !== 'provider_terms' &&
-    basis !== 'owner_decision'
-  )
-    throw new Error('chain_refused');
+  const source = sourceFields(value);
   return {
-    ...sourceMetadata(source),
-    licenceBasis: basis,
+    ...source,
     termsWords: text(source.termsWords),
     termsReadOn: text(source.termsReadOn),
   };

@@ -12,6 +12,8 @@ usage() {
     'db-down' \
     'up' \
     'up --embedded' \
+    'up --entry hold' \
+    'up --entry wait' \
     'down' \
     'down --previous-boot' \
     'test [--seed N] [--suite NAME]' \

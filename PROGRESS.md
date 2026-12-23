@@ -74148,3 +74148,454 @@ The packet junit is a reduced copy of one green `python-guards` run: 3,802 test 
 Red first, seed of the hypothesis plugin as printed: 35 failed, 100 passed, exit 1. After the change, the same modules plus custodian parts and the two control pins: 541 passed, exit 0. Plants each red at the named assertion, restored with `cmp` 0, then green: lost module (`guards parts do not cover the whole collection`); repeated module (`guards parts overlap`); empty part (`guards part 3 selected no tests` and `0 not greater than 0`); new module without fallback (`guards parts do not cover the whole collection`); history (`ci.yml: suite checkout lacks python-guards parts full history`); missing matrix entry (`FAIL matrix-missing: python-guards-2`).
 
 Final pytest of the changed and dependent modules, umask 022, `PYTHONHASHSEED=1794000000`: 1,001 passed, 819 subtests passed, exit 0. The same command under the shell umask 0002 failed one unrelated hooks-install mode assertion (`509 != 493`) and is recorded. `ruff check .` exit 0; `ruff format --check .` exit 0; `mypy` exit 0; `python3 -B -I scripts/check_docs.py` exit 0; `python3 -B -I scripts/check_tree.py` exit 0. The three parts were not run whole. No box is ticked.
+
+### S3-T12 box 3: the building permits layer on the page, and the estimate for a drawn area (2026-12-23)
+
+S3L2-T12B3PAGE.b1 is an uncommitted build on
+`7ea4b10e661aa7f612804d1f277f121c8b5c4d79` (tree `524aacd0071e`).
+All rows are invented. No box is ticked. The senior public evidence map
+engineer connected the existing reader. The strict reviewer persona checks
+geography, period, series, lineage, session scope, stale selections, Fact
+chips, the Inferred mark and the bilingual page. Another maker's read is
+pending. The worker used project-orientation, task-standards, test-driven-development,
+sanad-provenance, frontend-design-pro, arabic-rtl, design-audit, webapp-testing,
+sharp-edges, property-based-testing, systematic-debugging, spec-to-code-compliance,
+verification-before-completion and muhasabah-gate.
+
+The layer selects `building_permit`, `New Building`, `all` and a held
+`YYYY-MM`, defaulting to the latest month of this series. Whole years are
+excluded. Each Observed count remains on its own municipal polygon. A gap
+keeps the outline with no value. The drawing is resolved by its session ID.
+One positive overlap with a row uses C18 and shows Inferred, the method,
+municipality and both sources. Several overlaps keep the map and explain
+why there is no estimate. No overlap or a missing row gives no data.
+The two additions await native review, “New building permits” / “رخص بناء جديدة”
+and “The area crosses municipal boundaries. No estimate is available.” /
+“تتجاوز المنطقة حدود البلدية. لا يتوفر تقدير.”
+
+Linux, Python 3.14.6, uv 0.11.31 and npm 9.2.0, offline. The command record
+is in the job's exits and times tables. The Python command was
+`uv run --locked --offline --all-packages --group engine python -P -m pytest -c pyproject.toml --rootdir . -p no:cacheprovider`.
+The web suite used `npm_config_offline=true npx --no-install vitest run --maxWorkers=4`.
+The five prior Python modules passed 330 tests with seed 1798007463, and
+the three prior web modules passed 118, both exit 0. On unchanged code,
+P1 to P8 including P3b failed at the route assertions (10 failures with
+both P8 sources, seed 1798007810), and P9 and P10 failed at the missing
+choice (P10 seed 1798007811), exits 1. The mounted route file then passed
+14 tests with seed 1798008796. P9 and the four P10 language and theme
+combinations passed, exits 0. The shots cover 1280 and 390 pixels.
+
+| Case | Defect caught after implementation |
+|---|---|
+| P1 | Swapped municipal polygons |
+| P2 | Other permit types admitted |
+| P3 | Unheld month replaced with the latest |
+| P3b | Whole years admitted to the month list |
+| P4 | Observed on the drawn estimate |
+| P5 | Larger overlap selected |
+| P6 | Zero substituted for a missing count |
+| P7 | Area ID admitted on unrelated layers |
+| P8 | Permit credit substituted for the polygon credit |
+| P9 | Late estimate displayed after changing layer |
+| P10 | Inferred mark omitted |
+
+Each planted case exited 1 at its assertion. Every copy-back compared
+equal and the same case then exited 0. The first P10 deletion left an
+unused import and failed compilation, exit 2. Removing the unused import
+with the mark produced the browser assertion. The evidence records both
+runs separately. The extra isolated guard deletions cover type filters,
+arguments, session recovery, missing rows and outlines, overlaps,
+calculation refusal and incomplete credits.
+
+The real-tree pin test failed before the writer, exit 1. Of 677 leaves,
+eight moved. They are the PublicLayers.tsx preamble, PublicLayers,
+FeatureName, accessibleName and SaleButtons, LayerRequest in payload.ts,
+notRankedProblem in refuse.ts and the pending-key list's component test
+file layers.test.tsx. LayerChain stayed identical. The first combined
+control command ended at 143 without a test summary. After the prescribed
+pin write both control modules passed 382 tests with seed 1798008903,
+exit 0. The store inventory now holds 74 queries, up from 72.
+
+Web build, format:check, lint, typecheck and check all exited 0.
+The full Vitest run passed 3,124 and failed 1, exit 1. The pre-existing
+`chain.test.tsx` assertion in “returns focus to the chip and keeps review
+marks off the page” expects 233 model-review marks. The base has 237,
+including the four stage marks from the preceding opening review.
+With the original catalogues, 58 tests passed and the same assertion
+failed, exit 1. Its expected count and the signed marks are unchanged.
+The earlier broad run had four additional failures in layer state,
+request order and pending-key coverage, all corrected in this build.
+The whole-suite failure blocks the return.
+
+The script modules referring to the changed files passed 307 tests
+beyond the controls with seed 1798009529, exit 0. Ruff check and format
+check (1,639 files) and mypy (797 source files) exited 0.
+
+The additional audience control run passed 135 tests with seed 1798009633,
+exit 0. The final `product/tests` run excluding the mounted browser passed
+4,670 with one existing skip for PostgreSQL layer source ID parity, exit 0.
+The whole mounted browser file passed all 10 tests, exit 0. Both used seed
+1798009519. The browser used only its own loopback fixture. No database
+service was started. The document and tree commands checked 2,626 text
+files, 254 Markdown files and eight tree rules, exits 0. The uncommitted
+result is blocked by the inherited web assertion. No live result is claimed.
+
+Carried by lane 2 onto the seventh train's head `96b8e9c9a897`. That head already corrects the count that blocked the build: `chain.test.tsx` expects 237 there. Two files, `product/tests/test_mounted_browser.py` and `web/src/styles/answer.css`, had changed on the train after the build's base. A script shows that the build's added and removed lines are the same in both, and every other file is byte-equal to the build's. No test was run again by lane 2.
+
+### S3-T24, the visible-credit box of decision 0154: the full credit of the building heights (2026-12-23)
+
+**S3L2-CREDTERMS.b1.** Uncommitted work on `fefd05c0e5765248bdc474d438cc0677bf517890`. The builder worked as a senior Python and TypeScript data provenance engineer. The independent reader's role is to check the source key, missing values, the older asset, the tie format and the strength of the evidence. No review verdict is recorded here. Skills used were project-orientation, task-standards, sanad-provenance, spec-to-code-compliance, test-driven-development, property-based-testing, sharp-edges, webapp-testing, arabic-rtl, systematic-debugging, verification-before-completion and muhasabah-gate.
+
+**Source and rebuild.** The source drawer for a measured height error shows each source's publisher, licence basis, terms in the publisher's words, date the terms were read, address, licence, retrieval date and hash. For a fetched file, `_file_record` already wrote the three credit fields from the file's own registry entry. For an inventory input, `fingerprint` already wrote them from that input's receipt. Neither needs a data rebuild for these fields. The reader takes them from the two pinned manifests. A new landmark citation gets the two terms fields from its matched registry entry at build time. An older citation missing both keys keeps its basis and returns two nulls. Its buildings still draw and the drawer names both gaps. Full terms for such a landmark need a rebuilt heights asset and a release carrying the new pin. The tie and hand list keep their original keys.
+
+**Invented releases only.** Linux, Python 3.14.6, uv 0.11.31, Node v22.22.1, npm 9.2.0 and equipped headless Chromium, offline. The Python test command was `uv run --locked --offline --all-packages --group engine python -P -m pytest -c pyproject.toml --rootdir . -p no:cacheprovider`. After `npm run build`, 382 baseline cases passed on seed 1798008314. On unchanged code the server had 40 failures and two already enforced controls on seed 1798008772. The writer and producer-to-reader tests had seven failures on seed 1798008754. The 16 web cases rejected eleven fields or accepted eight. Each run exited 1. After the change all 42 server and seven custodian cases passed on seed 1798008843 and all 16 web cases passed. A temporary folder collision on the first older mount was a harness error. After separating the folders and rebuilding the base, the browser saw five chips instead of eight after the buildings drew (seed 1798008942, exit 1). The corrected case passed on seed 1798008994. It checks English and Arabic in dark and light themes on the current asset, older asset and no-heights control. The map credits and WSF 3D refusal stay unchanged.
+
+**Faults and restoration.** Each of the eight required plants exited 1 at its assertion. Each saved copy was restored with `cp`, matched by SHA-256 and `cmp` (exit 0) and passed the same cases (exit 0). Both web builds around T5 passed. The command, seed, time, assertion and hash records accompany the return. The first documentation check exited 1 on compact dates in two negative tests. The tests now remove the separators from a date to produce the same malformed input. The corrected server cases failed in the same places on the original reader (seed 1798009989, exit 1) and passed on the changed reader (seed 1798009994, exit 0). The 16 web cases did the same. The table gives the latest runs, including the repeated plants that used those files.
+
+| Plant | Detected result | Python seed before and after restore |
+|---|---|---|
+| T1 | Retrieval substituted for reading date, server and browser | 1798009996 / 1798010022 and 1798009997 / 1798010023 |
+| T2 | Inventory credited with the first height file's terms | 1798010070 / 1798010071 |
+| T3 | Invented words in an older landmark | 1798010072 / 1798010074 |
+| T4 | Unknown licence basis admitted | 1798010075 / 1798010077 |
+| T5 | Licence basis dropped on the web and in the browser | 1798009127 / 1798009161 |
+| T6 | Null terms admitted on a file and an inventory input | Vitest |
+| T7 | Terms from a different registry row | 1798009211 / 1798009213 |
+| T8 | Both landmark terms fields omitted | 1798009215 / 1798009216 |
+
+**Control.** The audience-origin writer changed one of 678 leaves, the declared whole-file test `web/tests/component/chain.test.tsx`. The original eight-field renderer checks remain. The height reader now refuses an eight-key response.
+
+**Final checks.** In `web/`, `npm run build`, `npm run format:check`, `npm run lint`, `npm run typecheck` and `npm run check` each exited 0. The whole mounted file passed ten cases on seed 1798010137. The rest of `product/tests` passed 4,692 on seed 1798010350 with the known OI-10 PostgreSQL parity skip. The first run before the test-source correction had the same counts on seeds 1798009312 and 1798009571. The 69 custodian test files naming heights or landmarks passed 5,185 cases on seed 1798009313. The 14 script test files including both controls passed 700 on seed 1798009421 with the documented 022 umask. Each Python suite exited 0. The lead owns the separate audience-origin run. From the root `uv run --locked --offline` with `ruff check .`, `ruff format --check .` (1,638 files) and `mypy` (797 files) each exited 0. After correcting the compact dates, `python3 scripts/check_docs.py` checked 2,621 text files and 254 Markdown files and `python3 scripts/check_tree.py` checked eight rules, both exit 0.
+
+**Full web tests, blocked.** In `web/`, `npx --no-install vitest run` exited 1 on the final files with 3,136 passed and one failed across 162 files. The shell test in `web/tests/component/chain.test.tsx` expects 233 model-review entries and found 237, the same assertion and values on the original test and catalogue. S3-T10 box 4 row C12 promoted four stage strings in the base. The test's count and the catalogue are unchanged. Before the compact-date correction the full run exited 1 with 3,135 passed and two failed. The additional English population-card case timed out at 5,000 ms as recorded for S3-T14 in PO-S3-T26-A5-01. Once alone it passed, exit 0. The timeout remains recorded. No time limit changed. No box is ticked. No live page, real release or gate is claimed.
+
+**Carried onto the train (2026-12-23).** The build's files stand on the head of train seven with its pin correction and the building permits page. The four formal strings that stopped the full web run are already counted there: the chain test expects 237 marks. The change adds nothing to that count. The entry of `web/tests/component/chain.test.tsx` in the audience pin was derived again with the control's own projection, because the file on the train holds both changes. No other entry moved. The full web run on the joined head is the lead's.
+
+### S3-T09 box 5 — the rank-stability range and the screen of the company rank, decision 0202 (2026-12-23)
+
+- **Records only,** by lane 2 (Anthropic, Claude Opus 5.6), on ruling L-7273. No product file or test changes, and no box is ticked by this section. The record stands only after a different maker's read.
+- **What changes.** [Decision 0202](docs/decisions/0202-the-rank-stability-range-is-a-quarter-and-the-company-rank-screen-moves-to-s7.md) sets δ to 0.25 for every version 1 rank of C11 and C16, and moves the request path and the screen of the company rank to S7-T07. Document 07 changes in four places. OI-S3-T09B5-DELTA closes.
+- **Source of the reasons.** Plan S3L2-T09RANKPLAN.p1 (Claude Fable 5.2, 2026-12-23), section 2. Lane 2 recomputed its table with exact fractions from the C11 formula at one tenth, one seventh, one quarter, one half and three fifths; every cell agrees. That was a check by script outside the repository, not a test.
+- **Unchanged.** The tested function, its unmounted action and their tests. The action still refuses `RANK_DELTA_UNSET`.
+
+### S3-T09 box 5 ticked, clause by clause, under decision 0202 (2026-12-23)
+
+- **Records only,** by lane 2 (Anthropic, Claude Opus 5.6), on ruling L-7273 item 4. No product file or test changes, and nothing was run for this section. The tick stands only after a different maker's read of this change and of [decision 0202](docs/decisions/0202-the-rank-stability-range-is-a-quarter-and-the-company-rank-screen-moves-to-s7.md).
+- **What was missing.** The section "Train S3-17 records correction: S3-T09 box 5 tick withdrawn, S3-T01 box 2 ticked, and the S3-T22 #8 row clarified (2026-12-16)" withdrew the first tick for the rank clause alone. It asked for read evidence that a changed visible criterion produces the tested rank and its sentence, or for a formal scope amendment. The rank row below gives the first part, and decision 0202 is the amendment for the screen.
+
+All tests of the first four rows are in `product/tests/test_catalogue_box5.py`. The scope of each is option B of ruling L-2113 (b), recorded in the section "S3-T09 box 5: historical updates to OI-237, OI-238, OI-239 and OI-247" of `OPEN_ITEMS.md`.
+
+| Clause of the box | What stands | Tests |
+|---|---|---|
+| "restores what rules 8 and 25 permit and no more" | Each restoration is narrow and the refusals around it stay | `test_company_records_are_public_and_isolated`, `test_company_rank_never_enters_brief_fact_channels`, `test_company_card_refuses_an_aggregate_as_a_public_field`, `test_other_subjects_still_refuse_scenario_metrics` |
+| "claims in the first catalogues" (OI-247) | The catalogue carries the families whose facts a current tool returns. No new rank or scenario claim is in production | `test_scenario_public_capacity`, on an invented catalogue |
+| "estimates beyond areas where rule 25 permits them" (OI-238) | The scenario subject admits its three cases; an estimate also needs its driver. No current tool supplies the family | `test_scenario_public_capacity`, `test_case_family_all_proper_nonempty_subsets_refuse`, `test_estimate_requires_driver`, `test_complete_area_estimate_keeps_driver` |
+| "inferred items that carry 'still to test'" (OI-239) | An inferred item may carry such a fact, with one of the fact's own caveats; without it the brief falls back to the template | `test_still_to_test_accounting_and_writer`, `test_carried_test_specific_refusal_and_template_fallback`, `test_inferred_slot_still_refuses_unknown_evidence_status` |
+| "register-company ranks as the output of tested code over criteria the user can see and change with their rank-stability sentence" (OI-237) | The tested calculation, its unmounted action and the visible, editable weight, on invented records. The request path and the screen moved to S7-T07 | `core/tests/test_public_company_rank.py`, `product/tests/test_public_company_rank.py`, `web/tests/component/company-rank.test.tsx` |
+
+- **Reads.** First four rows: S3L1-T09B5P.cf1 (Cognition) and S3L1-T09B5P.rv2 (Moonshot), both APPROVED on `508a5b45`. Rank row: S3L2-T09B5BUILDRD.rv1g (Google), APPROVED, with one non-blocking note on the length of `_project`.
+- **Runs.** The product suites on the seventh train ended with exit 0 (WT-T7, seed 2367021660: 2,179 passed with 1 skipped, and 2,482 passed). On its last head, core passed 2,490 and the web unit suite 3,124, both with exit 0 (WT-T7B, seed 2128465068).
+- **Limit.** Every clause is proved on invented records. A visitor of the first public release sees no company rank and no scenario claim. PO-S3-T09B5-b6 and PO-S3-T09B5-b7 stay open as random failures.
+
+### S3-T11 records unit 4 — seven carried rows closed on evidence found in the run records (2026-12-23)
+
+- **Records only.** Lane 2 (Anthropic, Claude Opus 5.6) wrote this section and the seven lines. No product file or test changes and no S3-T11 box is ticked. The lines stand only after a different maker's read of this change. A senior records engineer tied each line to its receipt; the strict reviewer refuses a closure that claims more than its receipt says.
+- **Rows:** OI-232, PO-S2-38, PO-S2-110, PO-S2-128, PO-S2-P69-01, OI-481 and the T29CAPPIN receipt row. Unit 2 above named them as open for a missing proof.
+- **PO-S2-128, the missing row of MERGE TRAIN S2-7,** from the lead's log of 2026-11-20 07:18:
+
+  | Run | Head | Seed | Exit | Result | Runner |
+  |---|---|---|---|---|---|
+  | S2-7.head1, whole test of the exact merge result | `293c7e2c`, which contains main `aded6a4f` | 3575249656 | 0 | 11,846 passed, 0 failed, 0 problems | the lead, on the build machine |
+
+  Pull request 104 merged pinned to that head as `ff3dd5de85a7`; both commits have the same tree, `0dd0492182a3`, so the tested tree is the merged tree. The log says "six hosted checks green on that head"; it does not list them one by one.
+- **OI-232:** `python3 -B -I scripts/check_docs.py` in a clean checkout of `b505c2d7299a3134318c2a55fc8240e24df1c093`, run by lane 2 on 2026-12-23: exit 0, `checked 649 text files, 80 Markdown files: OK`.
+- **PO-S2-38, bytes compared by lane 2:** `test_activity_planted.py` is `0e44717a5894` and `test_activity_real_shape.py` is `829aab2e0ddc` at both the confirmed commit and `4f05fb64`. `graph.py` is `fe422e7c7ebe` and then `4f20ed991e2d`: the two differences remove a check for a missing title and a check for a lineage end.
+- **Still open from the same list:** OI-178, OI-340, PO-S2-T51-01, PO-S2-RDP-01, PO-S2-CI-03, PO-S2-R8D-01, PO-S2-32-01 and the S2-T06/S2-P56/S2-RDP row.
+
+### S3-T11 records unit 5 — the eight rows that unit 4 left open (2026-12-23)
+
+- **Records only,** by lane 2 (Anthropic, Claude Opus 5.6), on ruling L-7272. No product file or test changes and no S3-T11 box is ticked. The lines stand only after a different maker's read.
+- **Closed (3):** OI-178 on the manifest of release `c470a5e5d927` and its recorded load; PO-S2-RDP-01 as an accepted limit, with point (2) checked again on main `58f4a680f954`; PO-S2-CI-03 on lead 1's merge practice.
+- **Demand ended, no cause claimed (2):** PO-S2-T51-01 and PO-S2-R8D-01.
+- **Moved and still open (3):** OI-340, PO-S2-32-01 and the S2-T06 refusal row, by [decision 0201](docs/decisions/0201-three-more-carried-rows-leave-s3-t11-for-after-go-live.md).
+- **Limit.** The final release build kept no refusal reason and no count. No comparison with the inventory of S2-P56 was made, and none is claimed.
+
+### S3-T02 box 9 and S3-T26 box 7 ticked on existing evidence (2026-12-23)
+
+- **Records only,** by lane 2 (Anthropic, Claude Opus 5.6), on ruling L-7272 items 8 and 9. No product file or test changes. Nothing was run for this section. The two ticks stand only after a different maker's read of this change.
+
+**S3-T02 box 9, the terms columns of the source registry.** Release `c470a5e5d927`, built from `c44dc7c35a4a`.
+
+| Part of the box | Evidence |
+|---|---|
+| Unchanged from each source's own verified receipt | `_source` in `custodian/src/eii_custodian/release/producer.py` checks each receipt against its pinned hash. `_terms_pair` takes both fields from that same receipt and refuses a missing, empty or malformed one. The box 9 commits were read by S3L2-T02B9.rv4 (Moonshot), APPROVED, with their planted failures: **S3-T02 box 9 — train record (2026-12-14)**. The release build ended with exit 0 |
+| For every source, in both stores | `release_check.py` refuses a registry without either column or with an empty value, and compares each table file's hash and row count with the release document. Both stores load from that file. `verify_staged` compares the row counts and a digest over all columns between the two stores. `load-release` stopped with exit 4 at the read-back time limit; `finish-load` ended with exit 0 at 02:04:36, and both stores agree with the receipt and the release |
+| Planted P9 fails in both stores | Hosted job `web-spikes` of pull request 488, head `a674aed047f3`, success. L0: `PASS public-release-load: both stores match`. L1, the planted date: `FAIL public-release-load: source_terms_mismatch duckdb postgres`. L2, restored: `PASS public-release-load: both stores match` |
+
+Limit: the first two rows are proof by reviewed code and exit codes. The planted pair uses an invented release. Nobody compared the real rows with the real receipts, by eye or by a second program, and ruling L-6828 bars that read of the release cache.
+
+**S3-T26 box 7, the selected area.**
+
+| Part of the box | Test | Run |
+|---|---|---|
+| The cases join the live two-store proof | `scripts/tests/live_public_playbook.py`, selected cases `polygon`, `distance`, `walk`, `drive` and `default` on both engines | Hosted `web-spikes` of pull request 488, head `a674aed047f3`: plain form exit 0, `--diverge` exit 3. Recorded in **The two-store proof of the Public queries on the joined head: S3-T24 boxes 5 and 7 and S3-T25 box 7 (2026-12-23)**; ruling L-7272 item 9 lets it stand for this box |
+| The cases join the English and Arabic story | `web/tests/e2e/opening.spec.ts`: `A1 single-pointer pin requests carry mode and cutoff` and `A2 default pin uses the independent walk-5 area`, each in `en` and `ar`; `B selected area identifiers match across English and Arabic`, over all five cases | Lead 1's run of the whole file on the seventh train's head `58b3c418a714`: 132 passed, exit 0. Their planted failures: **S3-T26 box 7 (A7) items A and B — the default control and the same selected identifier in English and Arabic (2026-12-22)** and the b3 and b4 sections after it. Reads of the final bytes: S3L2-T267RD.rv3g (Google) and S3L2-T267RD.rv4d (Cognition), both APPROVED |
+| A planted skipped case fails coverage | `test_selected_case_coverage_is_independent_of_queries` in `scripts/tests/test_live_public_playbook.py`, once for each case, and the plant in the live command itself | S3L2-T26A7PLANT.b1 and b2: `selected_case_missing`, exit 1. Read S3L2-T26A7PLANTRD.k2 (Moonshot), APPROVED |
+| An absent live record prevents a gate-complete claim | `test_absent_live_record_cannot_close_selected_gate` and `test_live_receipt_cannot_close_pending_evidence` in the same file | Suite `python-guards` of the same hosted run, success |
+
+Limit: the two-store run uses the invented release that the command builds. It proves nothing about the installed release.
+
+### S3-T11: two closing lines corrected after their read (2026-12-23)
+
+- **Records only,** by lane 2 (Anthropic, Claude Opus 5.6). The read S3L2-REC4RD.k1 (Moonshot, Kimi K3.1 Pro) returned REJECTED on two of the fifteen rows and passed the other thirteen, decision 0201 and the ticks of S3-T02 box 9 and S3-T26 box 7.
+- **PO-S2-38.** The closing line called two landed changes of `graph.py` unconfirmed. The confirmation exists: S2-T04.confirm.mutG (Cognition), APPROVED on 2026-11-15. A correction line in `OPEN_ITEMS.md` names it and says what each of the two reads covers.
+- **T29CAPPIN.** The seed of WT-PR314 had no source beside it. A correction line names the entry of the lead's run log.
+- **S3-T09 box 5.** Its read S3L2-T09DECRD.k1 (Moonshot, Kimi K3.1 Pro) returned APPROVED on `98fe0f73`, with one comment: the seed of WT-T7B had no source in the packet. Its source is the first line of that run's own suite records, "seed=2128465068".
+- **Limit.** Nothing was run for this section, and no box is ticked by it.
+
+### S3-T11: decision 0201 with the agreed words on the next release assembly (2026-12-23)
+
+- **Records only,** by lane 2 (Anthropic, Claude Opus 5.6), on ruling L-7275 item 6. The two other seats agreed to decision 0201 with one changed cell, that of the S2-T06 refusal row.
+- **What changes.** "The assembly of the next release keeps its whole build log, with its REFUSED lines by stage and reason. The row is then closed from that log by one read. This run does not return the row to S3-T11." OI-340 and PO-S2-32-01 stand as written.
+- **Limit.** Nothing was run for this section. The change stands only after a different maker's read.
+
+### S3-T24 box 1 controls G-4h to G-4k: a missing chain link (2026-12-23)
+
+- **S3L2-T24CTL.b1.** Detached base `96b8e9c9a8970371c52167d9d3987c025af7cbd7`. Senior API test engineer for the mounted release routes. The strict reviewer persona refuses a crash red, a restore without `cmp` 0, a test edit, and any tracked change other than this record. Linux, Python 3.14.6, uv 0.11.31, pytest 9.2.0, offline with the invented in-process fixture. Every node run used `uv run --locked --offline --all-packages --group engine python -P -m pytest -p no:cacheprovider 'product/tests/test_mounted_release_http.py::test_each_absent_named_chain_link_refuses_geometry[NAME]' -vv`. On this head the refusing places are `LayerRead.declared` and `LayerRead.rows` in `public_layers.py` with `MountedRelease.summary` in `release.py` for G-4h; `chain` in `public_context_tools.py` with `LayerRead.checked` and `LayerRead.fact` for G-4i; `MountedRelease._table_projection` for G-4j; and `chain`, `checked` and `_table_projection` for G-4k. `_project` now calls `_table_projection`. Each combined plant is kept as `.overnight/OUT/plant-ROW.diff`. Saved copies sit under `.overnight/tmp/saved/`.
+
+  **G-4h `public_release_manifest`.** Places taken out together: `declared` empty-manifest stand-in of the invented parcel table name, `rows` skip of the undeclared-table return, and `summary` skip of `mount_unverified` with a sealed-manifest stand-in. Green before: 07:37:40–07:37:51 UTC, 1 passed, exit 0, seed `1798011461`. Alone: `rows` 07:38:00–07:38:09 UTC exit 0 seed `1798011481`; `declared` 07:38:19–07:38:28 UTC exit 0 seed `1798011499`; `summary` 07:38:34–07:38:43 UTC exit 0 seed `1798011514`. Together: 07:38:56–07:39:05 UTC, 1 failed, exit 1, seed `1798011536`. Failure at `product/tests/test_mounted_release_http.py:327`: status 200 and facts count 1. Restore: `cmp` 0 for `public_layers.py` SHA-256 `ba81315f7271850fdb3152f2b10a0928774a3b3d47ef6ff6c64f0a2d74f4f7b7` and `release.py` SHA-256 `a3454819096043ff6d753d095e40d9d35ea37ea1494b86843d4c56c6401e51ce`; `git diff --exit-code` 0. Green after: 07:39:10–07:39:19 UTC, 1 passed, exit 0, seed `1798011550`.
+
+  **G-4i `public_lineage_for_table`.** Places taken out together: `chain` skip of `len(refs) != 1` and of `validate_chain`, with the invented parcel lineage id as stand-in; `checked` skip of the stored `ValueError` and of `validate_chain`; `fact` skip of the withhold. Green before: 07:39:26–07:39:35 UTC, 1 passed, exit 0, seed `1798011567`. Alone: `chain` raise 07:39:39–07:39:47 UTC exit 0 seed `1798011579`; `checked` 07:39:56–07:40:05 UTC exit 0 seed `1798011596`; `fact` 07:40:13–07:40:23 UTC exit 0 seed `1798011613`. Together: 07:40:35–07:40:44 UTC, 1 failed, exit 1, seed `1798011635`. Failure at line 327: status 200 and facts count 1. Restore: `cmp` 0 for `public_layers.py` SHA-256 `ba81315f7271850fdb3152f2b10a0928774a3b3d47ef6ff6c64f0a2d74f4f7b7` and `public_context_tools.py` SHA-256 `30a114d903152eae1db53254de458fec6873c7d0dcf8297a6f8196ea3c0b5b16`; `git diff --exit-code` 0. Green after: 07:40:49–07:40:58 UTC, 1 passed, exit 0, seed `1798011649`.
+
+  **G-4j `sector_facts_lineage`.** Places taken out together in `_table_projection`: the `validate_chain` check, `or not lines`, and the later `names`/`transforms` check, with sealed `fact_lineage` rows as stand-in. Green before: 07:41:03–07:41:13 UTC, 1 passed, exit 0, seed `1798011663`. Alone: `validate_chain` 07:41:17–07:41:27 UTC exit 0 seed `1798011677`; `or not lines` 07:41:32–07:41:42 UTC exit 0 seed `1798011692`; `names` check 07:41:51–07:42:00 UTC exit 0 seed `1798011711`. Together: 07:42:10–07:42:20 UTC, 1 failed, exit 1, seed `1798011730`. Failure at line 327: status 200 and facts count 1. Restore: `cmp` 0 for `release.py` SHA-256 `a3454819096043ff6d753d095e40d9d35ea37ea1494b86843d4c56c6401e51ce`; `git diff --exit-code` 0. Green after: 07:42:23–07:42:33 UTC, 1 passed, exit 0, seed `1798011744`.
+
+  **G-4k `sector_facts_sources`.** Places taken out together: `chain` skip of `validate_chain` with the invented source row as stand-in; `checked` skip of `validate_chain`; `_table_projection` skip of `validate_chain` and `or not lines`, with sealed `source_registry` rows as stand-in. Green before: 07:42:37–07:42:46 UTC, 1 passed, exit 0, seed `1798011757`. Alone: `chain` 07:42:50–07:42:59 UTC exit 0 seed `1798011770`; `checked` 07:43:05–07:43:14 UTC exit 0 seed `1798011785`; `_table_projection` 07:43:22–07:43:30 UTC exit 0 seed `1798011802`. Together: 07:43:51–07:44:00 UTC, 1 failed, exit 1, seed `1798011832`. Failure at line 327: status 200 and facts count 1. Restore: `cmp` 0 for `public_layers.py` SHA-256 `ba81315f7271850fdb3152f2b10a0928774a3b3d47ef6ff6c64f0a2d74f4f7b7`, `release.py` SHA-256 `a3454819096043ff6d753d095e40d9d35ea37ea1494b86843d4c56c6401e51ce` and `public_context_tools.py` SHA-256 `30a114d903152eae1db53254de458fec6873c7d0dcf8297a6f8196ea3c0b5b16`; `git diff --exit-code` 0. Green after: 07:44:05–07:44:14 UTC, 1 passed, exit 0, seed `1798011846`.
+
+  Project orientation and task standards scoped the control. Test-driven development treated each combined red as the receipt of the plant. Systematic debugging traced each emptied query to its current refusal sites. Sanad provenance took every count, exit, seed, time and hash from the logs. Verification before completion re-read those logs. The muhasabah gate checked restore hashes and that no test file changed. Box 1 stays open. No box is ticked.
+
+### S3-T24 box 1: decision 0203 on the words "before implementation" (2026-12-23)
+
+- **Records only,** by lane 2 (Anthropic, Claude Opus 5.6), on ruling L-7275 item 5. [Decision 0203](docs/decisions/0203-the-planted-red-carries-s3-t24-box-1-where-no-earlier-red-is-on-record.md) says what proves a guard for which no red from before the code is on record: its planted red, the byte-for-byte restore and the green after it, on the present head.
+- **The four controls above** (G-4h to G-4k) are its first use. No red before implementation is on record for them. On the parent `3e34ec32158f` all four tests were green (S3L2-T24B1NEG.b1, 2026-12-22).
+- **Limit.** Box 1 stays open and nothing is ticked. Nothing was run for this section.
+
+### S3-T28: a test keeps the ten layers without a reader closed on a mounted release (2026-12-23)
+
+- **Why.** Ruling L-7269 item 3: a layer that must stay closed in the next release is closed in the code or in the release data, with a test. Ten layer keys have no reader today: `closures`, `crowd_density`, `firm_density`, `flows`, `licence_density`, `openings`, `presence`, `release_units`, `traffic` and `transit_riders`.
+- **S3L2-CLOSEDLAY.b1** (Cursor, xAI, grok-4.7-high; the test text by lane 2, Anthropic, Claude Opus 5.6), on `c9483413`. One new file, `product/tests/test_closed_layers_http.py`, and no change of product code. On the mounted invented release each of the ten keys answers 501 with the body `NOT_IMPLEMENTED`. The list is written out by hand, and a second test compares it with the code, so a layer cannot open without a change of the list.
+- **Runs.** The new file: 11 passed, exit 0. Its neighbours: 70, 30 and 30 passed. The two pin modules: 135 and 247 passed. ruff, mypy, `check_docs.py` and `check_tree.py`: exit 0.
+- **Planted violations.** The closed state was there before the test, so its red comes from three plants, each undone with `cmp` exit 0 and a green run of 11 after it.
+
+| Plant | File | Red |
+|---|---|---|
+| `presence` is named a Public layer | `product/src/eii_product/api/public_layers.py` | `test_closed_layers_http.py:29` `assert 500 == 501` and `:37`, the list; exit 1 |
+| `traffic` gets the working reader of `parcels` | `product/src/eii_product/api/app.py` | `:29` `assert 200 == 501`; exit 1 |
+| `flows` leaves the closed keys | `product/src/eii_product/api/layers.py` | `:29` `assert 404 == 501` and `:37`, the list; exit 1 |
+
+- **Limit.** The test covers the layer route only. It says nothing about a layer that has a reader but whose data a release holds back. No box is ticked.
+
+### S3-T28: the staging probe gives the parcels layer its own time limit (2026-12-23)
+
+**S3L2-REL2PROBE.b1.** Uncommitted work on `c995a3c9badbddfad54bfed5d760bb3fc69c9675`. The builder worked as a senior release operations engineer. The independent reader's role is to refuse a wider limit than the one ruled, a path that became optional, a test that waits on the clock, and a plant without its restore. No review verdict is recorded here. Skills used were project-orientation, task-standards, test-driven-development, systematic-debugging, verification-before-completion and muhasabah-gate.
+
+**The fault.** `staging_probe` in `scripts/operations/deploy.py` read `/`, `/api/release` and `/api/layers/parcels` through `get`, whose limit is 4.0 seconds. The first release needed about 63 seconds for parcels (this file, **S3-T28 box 6: the promotion checklist on the first Public release (2026-12-23)**, Limits). The probe would refuse a healthy service with `promotion_evidence_staging`.
+
+**The change.** One named constant `PARCELS_PROBE_SECONDS = 120.0`. Only `/api/layers/parcels` receives that limit. `/` and `/api/release` keep the 4.0 seconds of `get`. Status 200 on each path and the release id of `/api/release` stay required. Document 13, numbered item **Promote**, names the three paths and the two limits.
+
+**Invented inputs only.** Linux, Python 3.14.4, uv 0.11.31, offline. No seed was given. The Python test command was `PYTHONPATH=scripts/tests uv run --locked --offline --all-packages --group engine python -P -m pytest -c pyproject.toml --rootdir . -p no:cacheprovider -q`.
+
+**Red.** On the untouched code, `ProbeLimits::test_p1_parcels_63_seconds_passes_staging_probe` failed at `scripts/operations/deploy.py` line 232 with `Refusal: promotion_evidence_staging`, exit 1, about 2 seconds, 2026-12-23.
+
+**Green.** After the change, P1 to P5 and the existing staging stand-in tests passed, exit 0. The required files of the brief passed 168 tests and 785 subtests in 25.87 seconds, exit 0.
+
+**Plants, each restored with `cmp` exit 0.** The first plant run was before the formatter; the plants were rerun on the formatted files, and the lines below are of that second run.
+
+| Plant | Named test | Failure | Restore |
+|---|---|---|---|
+| (a) constant raised to 100000 seconds | P2 `test_p2_parcels_over_limit_refused` | `scripts/tests/test_s3_t28_boundary_controls.py` line 1116, `AssertionError: Refusal not raised`, exit 1 | `cmp` exit 0 |
+| (b) parcels limit also given to `/` and `/api/release` | P3 `test_p3_root_and_release_over_four_seconds_refused` | same file line 1125, `AssertionError: Refusal not raised` for `/` and `/api/release`, exit 1 | `cmp` exit 0 |
+| (c) status check skips parcels | P4 `test_p4_parcels_status_501_and_503_refused` | same file line 1134, `AssertionError: Refusal not raised` for 501 and 503, exit 1 | `cmp` exit 0 |
+| (d) `get` ignores its limit | P5 `test_p5_get_limit_reaches_the_connection` | same file line 1166, `AssertionError: TimeoutError not raised`, exit 1 | `cmp` exit 0 |
+
+After the restores, P1 to P5 passed, exit 0.
+
+**Checks.** `uv run --locked --offline ruff check .` exit 0. `uv run --locked --offline ruff format --check .` exit 0 after the two test files were formatted. `uv run --locked --offline --all-packages --group engine mypy` checked 797 source files, exit 0. `python3 scripts/check_docs.py` and `python3 scripts/check_tree.py` each exited 0 on the code and document change, and again after this section. No box is ticked. No live probe is claimed.
+
+### S3-T28: decision 0204, one offline replay assembly for the next Public release (2026-12-23)
+
+Lane 2 (Anthropic) wrote decision 0204 on lead 1's ruling L-7276. Records only: no code, no run, no box. The record gives one run of `scripts/release_replay.py`, the profile of that one release with its omissions and their owners, and the rule 44 text, which stands word for word in AGENTS.md and CLAUDE.md. The two files are byte-identical. Documents 03 and 13, the decision index and the entry PO-S3-ACQ38-RETAINED-RULE44 in OPEN_ITEMS.md name the record.
+
+The counts of held and lost files are lead 1's measurement of 2026-12-23; lane 2 did not read the held files. The script does not exist yet: it is built on invented folders and read in its own task. The exact set of omitted units comes from the first release's build record, which lead 1 reads into the inputs file. The independent read is not recorded here.
+
+### S3-T28: decision 0205, the next release starts privately before the public page changes (2026-12-23)
+
+Lane 2 (Anthropic) wrote decision 0205 on lead 1's ruling L-7276 item 8. Records only: no code, no run, no box. It rests on a reading of `up` in `scripts/operations/deploy.py` and of `activate` in `scripts/operations/activation.py`: the new backend is ready and the route is written before the last step touches port 8088. The rule 44 text stands word for word in AGENTS.md and CLAUDE.md, which are byte-identical. The option, its tests and the text of document 13 come with one small build. The independent read is not recorded here.
+
+### S3-T24 box 1: every guard red with its planted violation on the present code (2026-12-23)
+
+- **What the box asks.** Every guard red for its intended behaviour before the code, green after it, and red again with its planted violation. [Decision 0203](docs/decisions/0203-the-planted-red-carries-s3-t24-box-1-where-no-earlier-red-is-on-record.md) says what stands where no red from before the code is on record.
+- **The guards.** The approved map of 18 December holds 73 rows. Each was run with its named test green, the guard taken out or the violation planted, the test red at its own assertion with exit 1, the file restored byte for byte, and the test green again.
+- **Sixty-six rows today,** by six jobs of Cursor (xAI, grok-4.7-high) on the detached head `c995a3c9badb`: S3L2-T24P1.b1, T24P2.b1, T24W1.b1, T24W2.b1, T24P5.b1 and T24P6.b1. Lane 2 (Anthropic, Claude Opus 5.6) wrote each change from the code; the jobs applied it and ran the tests. The table is below. **No red before implementation is on record for these 66 rows by name.**
+- **Four rows today,** G-4h to G-4k, by S3L2-T24P7.b1 (the same maker and model) on `8641ad05cc65`. They were red this morning on `96b8e9c9a897` ("S3-T24 box 1 controls G-4h to G-4k: a missing chain link (2026-12-23)" above). The building permits page then changed `_table_projection`, which holds guards of G-4j and G-4k, so all four ran again. All four are red at `product/tests/test_mounted_release_http.py:327` with their parts taken out together, restored with `cmp` 0, and green after. Each part alone stays green, with one exception: in G-4i the refusals of `chain`, taken out alone with the invented lineage stand-in, already turn the test red. This morning's record says that they stayed green alone; both results stand as run. No red before implementation is on record; on the parent version their tests were already green.
+- **Three rows of 22 December,** G-2e, G-2g and G-4b: "S3-T24 box 1 control G-2e", "G-2g" and "G-4b" above. These three were also red on the parent version `3e34ec32158f`. They were not run again: `build_release_router`, which holds their three guards, and the whole test file are the same bytes now as then.
+- **Ten of the 66 rows** (G-2l to G-2r, G-3q, G-4c and G-4o) already had a planted red on older heads, between 15 and 22 December. They were run again so that every row stands on the present code.
+- **Where one input has several checks,** each was taken out alone first and then all together (ruling L-2359). The table says what each part did alone.
+- **Environment.** Linux, Python 3.14.6, pytest 9.2.0, vitest from the locked web packages, offline, invented fixtures only. The seed of each Python run stands in its log.
+
+| Row | Guard | Taken out or planted | Red at | Parts alone | Job |
+|---|---|---|---|---|---|
+| G-2a | Two GET paths, summary | product/src/eii_product/api/release.py build_release_router: path "/api/release" -> "/api/release-invented" | `product/tests/test_mounted_release_http.py:79` | one place | T24P1 |
+| G-2b | Lineage path and exact outer shape | product/src/eii_product/api/release.py class Chain: one more field, note: str = "INVENTED" | `product/tests/test_mounted_release_http.py:113` | one place | T24P1 |
+| G-2c | Closed summary and nested types | product/src/eii_product/api/release.py class Summary: one more field, note: str = "INVENTED" | `product/tests/test_mounted_release_http.py:81` | one place | T24P1 |
+| G-2d | Summary artefacts | product/src/eii_product/api/release.py summary: artefacts=list(self.artefacts) -> artefacts=[] | `product/tests/test_release_artefact_projection.py:120` | one place | T24P1 |
+| G-2f | JSON and origin | JSONResponse media_type=text/html | `product/tests/test_mounted_release_http.py:99` | one place | T24P5 |
+| G-2i | Verified release identity and loaded table inventory | product/src/eii_product/api/release.py summary: release_id=self.store.release_id -> release_id="ef" * 32 | `product/tests/test_mounted_release_http.py:92` | one place | T24P1 |
+| G-2j | Absent loaded manifest after valid batch | product/src/eii_product/api/release.py summary: under if rows != expected or not rows: raise -> rows = expected | `product/tests/test_release_summary_once.py:94` | one place | T24P1 |
+| G-2k | Table in verified summary | product/src/eii_product/api/release.py _table_projection: remove if not any(r["tableName"] == table for r in verified_summary["tables"]) and its raise | `product/tests/test_release_summary_once.py:109` | one place | T24P1 |
+| G-2l | Stored table, method and version | product/src/eii_product/api/release.py _table_projection: tableName=table -> tableName=table + "_planted" | `product/tests/test_mounted_release_http.py:120` | one place | T24P6 |
+| G-2m | Stored source dictionary on the unmodified fixture | product/src/eii_product/api/release.py _project_sources: publisher=r["publisher"] -> publisher=r["title"] | `product/tests/test_mounted_release_http.py:129` | one place | T24P6 |
+| G-2n | Stored publisher on grid control | product/src/eii_product/tools/public_context_tools.py chain SourceChain: src["publisher"] -> src["title"] | `product/tests/test_s3_t12_box4_grid_source_chain.py:239` | one place | T24P6 |
+| G-2o | Stored dataset/page on grid control | product/src/eii_product/tools/public_context_tools.py chain SourceChain: src["title"] -> src["publisher"] | `product/tests/test_s3_t12_box4_grid_source_chain.py:240` | one place | T24P6 |
+| G-2p | Stored licence on grid control | product/src/eii_product/tools/public_context_tools.py chain SourceChain: src["licence"] -> src["title"] | `product/tests/test_s3_t12_box4_grid_source_chain.py:242` | one place | T24P6 |
+| G-2q | Stored retrieval date on grid control | product/src/eii_product/tools/public_context_tools.py chain SourceChain: str(src["retrieved_on"]) -> "1999-01-01" | `product/tests/test_s3_t12_box4_grid_source_chain.py:243` | one place | T24P6 |
+| G-2r | Visitor projection retrieval control | product/src/eii_product/api/release.py _project_sources: retrievalDate=str(r["retrieved_on"]) -> retrievalDate="1999-01-01" | `product/tests/test_s3_t12_box4_public_splits.py:170` | one place | T24P6 |
+| G-2s | Venue row dates kept separately | overwrite rowRetrievalDate 2001-01-01 | `product/tests/test_mounted_release_http.py:525` | one place | T24P5 |
+| G-2t | Fabricated hash, source query only | held-row comparison raise -> pass | `product/tests/test_mounted_release_http.py:214` | one place | T24P5 |
+| G-2u | Fabricated method | held-row comparison raise -> pass | `product/tests/test_mounted_release_http.py:214` | one place | T24P5 |
+| G-2v | Unknown property on summary | Closed extra=forbid -> extra=ignore | `product/tests/test_mounted_release_http.py:271` | one place | T24P5 |
+| G-2w | Unknown property on lineage | Closed extra=forbid -> extra=ignore | `product/tests/test_mounted_release_http.py:271` | one place | T24P5 |
+| G-2x | Source kind from the held row, never a constant | product/src/eii_product/api/release.py _project_sources: kind=r["kind"] -> kind="public_document" (held fixture kind is public_dataset) | `product/tests/test_mounted_release_http.py:129` | one place | T24P1 |
+| G-3a | Pinned Fact keys | core/src/eii_core/facts.py class Fact: one more field at the end, note: str = "INVENTED" | `product/tests/test_mounted_release_http.py:381` | one place | T24P1 |
+| G-3d | No numeric payload even inside geometry | results.py respond: "payload": result.payload -> "payload": {**(result.payload or {}), "value": "INVENTED"} | `product/tests/test_mounted_release_http.py:398` | one place | T24P2 |
+| G-3e | Layer and FDI companion | (1) release.py layer: remove companions[feature["fact_id"]] = feature["metric_key"]; (2) release.py _project: remove if binding.metricKey not in METRIC_KEYS and its raise | `product/tests/test_mounted_release_http.py:142` | part1 alone: red exit=1 KeyError facts at test_mounted_release_http.py:108 (layer HTTP 500 metric_unbound); part2 alone: green exit=0 | T24P2 |
+| G-3f | night_lights to night_lights_radiance | release.py prepare_card: "night_lights" value becomes "parcel_area" | `product/tests/test_mounted_release_http.py:375` | one place | T24P2 |
+| G-3g | population_age_sex to population_grid_people | release.py prepare_card: "population_age_sex" value becomes "parcel_area" | `product/tests/test_mounted_release_http.py:375` | one place | T24P2 |
+| G-3h | venue_busyness to venue_busyness_index | release.py prepare_card: "venue_busyness" value becomes "parcel_area" | `product/tests/test_mounted_release_http.py:375` | one place | T24P2 |
+| G-3j | Ledger commit before admission | admit() moved before ledger.transaction() | `product/tests/test_mounted_release_http.py:556` | one place | T24P5 |
+| G-3k | HTTP projection record, one layer plus all three cards | results.py respond: "facts": [wire_fact(fact) for fact in facts] becomes "facts": [] | `product/tests/test_mounted_release_http.py:461` | one place | T24P2 |
+| G-3l | Registry entry and rendered chip receive same fact | FactChip.tsx openHandlers: onOpen(factId) -> onOpen('INVENTED') | `web/tests/component/mounted-chain.test.tsx:97` | one place | T24W1 |
+| G-3m | Drawer ID equals original fact ID | SourceChainDrawer.tsx aside: data-fact-id={factId} -> data-fact-id="INVENTED" | `web/tests/component/mounted-chain.test.tsx:102` | one place | T24W1 |
+| G-3n | No conflict or first-row substitution | appendConsistent conflict throw removed | `web/tests/unit/release-client.test.ts:155` | one place | T24P5 |
+| G-3o | Three HTTP envelopes reach the matching cards | PublicContextCard.tsx matchesContext: binding.metricKey !== spec.metric -> === | `web/tests/component/mounted-chain.test.tsx:229` | one place | T24W1 |
+| G-3p | Fact-specific citation on shared lineage | chainOf first held lineage for every fact | `web/tests/unit/release-client.test.ts:183` | one place | T24P5 |
+| G-3q | Inferred table name | product/src/eii_product/api/release.py _table_projection: tableName=table -> tableName=ref.removeprefix("lin_") | `product/tests/test_mounted_release_http.py:284` | one place | T24P6 |
+| G-3r | Wrong release identity on registration | release.py _project: remove condition fact.release_id != self.store.release_id from the first check | `product/tests/test_mounted_release_http.py:295` | one place | T24P2 |
+| G-3s | Unbound metric | remove metric_unbound check in _project | `product/tests/test_mounted_release_http.py:304` | one place | T24P5 |
+| G-4c | Well-shaped foreign fact | product/src/eii_product/api/release.py lineage: if emitted is None: return refusal(404, "NOT_FOUND") -> emitted = next(iter(mount.emitted.values())) | `product/tests/test_mounted_release_http.py:159` | one place | T24P6 |
+| G-4c1 | MissingLink licence_basis | registry.ts sourceProblem: licenceBasis line removed | `web/tests/unit/release-client.test.ts:441` | one place | T24W1 |
+| G-4c2 | MissingLink terms_words | registry.ts sourceProblem: termsWords line removed | `web/tests/unit/release-client.test.ts:441` | one place | T24W1 |
+| G-4c3 | MissingLink terms_read_on | registry.ts sourceProblem: termsReadOn line removed | `web/tests/unit/release-client.test.ts:441` | one place | T24W1 |
+| G-4e | Foreign Fact in mixed batch | release.py _project: remove condition fact.release_id != self.store.release_id from the first check | `product/tests/test_release_summary_once.py:121` | one place | T24P2 |
+| G-4f | Non-Public input class | (1) facts.py validate_chain: remove input_class check and return; (2) release.py _table_projection: held-rows comparison raise becomes pass; (3) release.py _table_projection: remove any(r[input_class] != public) | `product/tests/test_mounted_release_http.py:214` | part1 alone green exit=0; part2 alone green exit=0; part3 alone green exit=0 | T24P2 |
+| G-4g | Non-Public source kind | (1) release.py _table_projection: held-rows comparison raise becomes pass; (2) release.py Source.kind Literal adds synthetic_feed | `product/tests/test_mounted_release_http.py:214` | part1 alone green exit=0; part2 alone green exit=0 | T24P2 |
+| G-4m | Missing terms date | facts.py _credit_problem: remove terms_read_on check and return; stand-in public_layers.py credit: src[terms_read_on] becomes src.get(terms_read_on) | `product/tests/test_mounted_credit.py:269` | one place | T24P2 |
+| G-4n | Invalid basis, no guessed source | facts.py _credit_problem: remove licence_basis check and its return | `product/tests/test_mounted_credit.py:303` | one place | T24P2 |
+| G-4o | Substituted field on otherwise valid source | product/src/eii_product/api/release.py _table_projection: for k, v in row.items() -> for k, v in row.items() if k != "licence_basis" | `product/tests/test_mounted_credit.py:163` | one place | T24P6 |
+| G-4p | Second source absent from held registry | release.py layer: before the credit check, if held is None: continue; submitted_displaced_child did not refuse, so its raise was left in place | `product/tests/test_mounted_credit.py:246` | one place | T24P2 |
+| G-4q | Mixed layer missing terms on second source | (1) checks.ts chainProblem: terms_words refusal returns null; (2) bindingProblem: same refusal continue; extra: refuse.ts lineage missing_attribution continue | `web/tests/component/credit-gap-layer.test.tsx:55` | part1 alone green exit 0; part2 alone red exit 1 at credit-gap-layer.test.tsx:55 received missing_attribution (chainProblem of source_chain_fact_id did not refuse); both lane-2 parts together red exit 1 at line 55 received missing_attribution | T24W1 |
+| G-4r | No guessed source or zero | text() throw -> return String(value); extra: registry blank publisher check taken out | `web/tests/unit/release-client.test.ts:127` | text() alone stayed green (exit 0) because registry sourceProblem still refused blank publisher | T24P5 |
+| G-4w1 | MissingLink fact | (1) chainProblem: no_data returns null; (2) bindingProblem: no_data continue; (3) refuse.ts lineage missing_attribution continue | `web/tests/component/mounted-chain.test.tsx:172` | part1 alone green exit 0; part2 alone green exit 0; part3 alone green exit 0 | T24W1 |
+| G-4w2 | MissingLink release | web/src/facts/registry.ts chainOf: (1) input.releases.size === 0 removed; (2) !input.releases.has(fact.release_id) removed | `web/tests/component/mounted-chain.test.tsx:172` | part1 alone green exit 0; part2 alone green exit 0 | T24W2 |
+| G-4w3 | MissingLink table | web/src/facts/registry.ts chainOf: (1) input.tables.size === 0 removed; (2) if (!tables) and if (!table) removed with stand-in { releaseId: fact.release_id, tableName: lineage.tableName } | `web/tests/component/mounted-chain.test.tsx:172` | part1 alone green exit 0; part2 alone green exit 0 | T24W2 |
+| G-4w4 | MissingLink lineage | web/src/facts/registry.ts chainOf: if (!lineage) removed with stand-in lineage (fact release and input classes, method INVENTED, version 1, first held table, every held source id). Extra step: web/src/stage/layers/checks.ts bindingProblem table-name check removed because first held table access_score_grid made acceptPayload refuse measure_on_named_feature | `web/tests/component/mounted-chain.test.tsx:193` | one place | T24W2 |
+| G-4w5 | MissingLink method | web/src/facts/registry.ts chainOf: lineage.method line removed | `web/tests/component/mounted-chain.test.tsx:172` | one place | T24W2 |
+| G-4w6 | MissingLink method_version | web/src/facts/registry.ts chainOf: lineage.methodVersion line removed | `web/tests/component/mounted-chain.test.tsx:172` | one place | T24W2 |
+| G-4w7 | MissingLink source | web/src/facts/registry.ts chainOf: (1) if (!row) return refused('source') becomes if (!row) continue; (2) later loop for a held source of each input class removed | `web/tests/component/mounted-chain.test.tsx:172` | part1 alone green exit 0; part2 alone green exit 0 | T24W2 |
+| G-4w8 | MissingLink publisher | web/src/facts/registry.ts sourceProblem: publisher line removed | `web/tests/component/mounted-chain.test.tsx:172` | one place | T24W2 |
+| G-4w9 | MissingLink dataset_or_page | web/src/facts/registry.ts sourceProblem: datasetOrPage line removed | `web/tests/component/mounted-chain.test.tsx:172` | one place | T24W2 |
+| G-4w10 | MissingLink licence_or_terms | registry.ts sourceProblem: licenceOrTerms line removed | `web/tests/component/mounted-chain.test.tsx:172` | one place | T24W1 |
+| G-4w11 | MissingLink retrieval_date | registry.ts sourceProblem: retrievalDate line removed | `web/tests/component/mounted-chain.test.tsx:172` | one place | T24W1 |
+| G-4w12 | MissingLink hash | web/src/facts/registry.ts sourceProblem: sha256 line removed | `web/tests/component/mounted-chain.test.tsx:172` | one place | T24W2 |
+| G-4w13 | MissingLink release_identity | web/src/facts/registry.ts chainOf: !input.releases.has(fact.release_id) line removed | `web/tests/component/mounted-chain.test.tsx:172` | one place | T24W2 |
+| G-4w14 | MissingLink input_class_source | web/src/facts/registry.ts chainOf: (1) lineage.inputClasses.length === 0 removed; (2) !classSetsAgree removed | `web/tests/component/mounted-chain.test.tsx:172` | part1 alone green exit 0; part2 alone green exit 0 | T24W2 |
+| G-4w15 | MissingLink source_kind | web/src/facts/registry.ts sourceProblem: source_kind return line removed | `web/tests/component/mounted-chain.test.tsx:172` | one place | T24W2 |
+| G-4w16 | MissingLink companion | web/src/facts/registry.ts chainOf: if (companion) return refused('companion') removed | `web/tests/component/mounted-chain.test.tsx:172` | one place | T24W2 |
+
+- **Limit.** The plants were made in copies and undone; no product code and no test changed. The box says that each guard fails when it is gone. It says nothing about a guard that nobody listed.
+
+### S3-T28: decision 0204 corrected, the full profile and no accident table (2026-12-23)
+
+Correction to the section on decision 0204 above. Lane 2's first text gave the assembly the `first-release` profile with a list of omissions. That was wrong: lead 1 read the records of the first assembly, which ran with the setting unset, that is `full`, and omitted no unit. The recorded selection also names an `accident` snapshot. Ruling L-7277 settles both, and the record now says: the profile is `full` with no omitted unit; the replay accepts exactly the recorded selection by its hash; the release cache holds no selection file, so the accident check does not run and the release holds no accident table. That is something left out and not a passed check. Document 03 has its earlier words again. Rule 44 did not change. Records only; the independent check of this correction is not recorded here.
+
+### S3-T24 box 1, correction of one row, and the reads of the eighth train so far (2026-12-23)
+
+**Correction.** In the table of the section "S3-T24 box 1: every guard red with its planted violation on the present code (2026-12-23)" the row G-4w4 names `web/tests/component/mounted-chain.test.tsx:193` under "Red at". The accepted red is at `web/tests/component/mounted-chain.test.tsx:172` (assertion "expected true to be false", 4 failed, exit 1). Line 193 is where the first plant alone failed, before the extra step that the row describes. The table was made by a script that took the first place named in the job's own table; that job, T24W2, recorded both. The other 65 rows of that table name the same place as the reader's own list, compared by a script. No guard, test or plant changes.
+
+**Reads.** Each by a maker that wrote no line of the change:
+
+| Change | Commit | Read | Verdict |
+|---|---|---|---|
+| Permits on the page (S3-T12 box 3) | `0fde023354d0` | S3L2-T12B3PAGERD.k1 | APPROVED |
+| Full credit of the building heights (S3-T24) | `c995a3c9badb` | S3L2-CREDTERMSRD.k1 | APPROVED |
+| Closed layer test | `8641ad05cc65` | S3L2-CLOSEDLAYRD.k1 | APPROVED |
+| Staging probe limit of the parcels layer | `0fb669307bee` | S3L2-REL2PROBERD.k1 | APPROVED, one comment on wording |
+| Decision 0204, first text | `fed47c5fd251` | S3L2-DEC0204RD.k1 | APPROVED |
+| Decision 0204, corrected text | `ab7dbd147aa0` | S3L2-DEC0204CRD.k1 | APPROVED |
+| Decision 0205 | `ede7519bd1b7` | S3L2-DEC0205RD.k1 | APPROVED |
+| S3-T24 box 1, table and tick | `9df6e0bbdeaa` | S3L2-T24BOX1RD.k1 | REJECTED for the row corrected above; all 73 guard rows were found right in substance |
+
+The comment on the staging probe: the 25.87 seconds in its section belong to an earlier required run; the final run, whose log is kept, took 24.73 seconds. Both passed.
+
+### S3-T20, decision 0205: the private start of the next release (2026-12-23)
+
+Job S3L2-HOLDWAIT.b1. Maker: Cursor, Grok 4.7. Personas: senior reliability engineer (builder); strict reviewer who refuses only a real blocker. Skills: project-orientation, task-standards, test-driven-development, spec-to-code-compliance, sharp-edges, systematic-debugging, verification-before-completion, muhasabah-gate.
+
+`./eii up --entry hold` is live only and accepts a loopback request. It does everything `up` does until the route is written, starts no public entry, touches port 8088 in no way, prints `PASS up: the backend is ready on its private port; no public entry was started`, and exits 0. It does not print the present ready-entry line. A wrong environment, a public request, or an unstopped own entry refuses `activation_target_mismatch` before the promotion log is appended.
+
+`./eii up --entry wait` is live only and accepts an `expose_public` request. It makes every check and runs `activate` as today. Then, before the entry starts, it prints `WAIT up: waiting for port 8088`, flushed, and tries a real bind of the entry address with `SO_REUSEADDR` as the entry server sets it, closed at once, for at most 600.0 seconds on the monotonic clock (`ENTRY_WAIT_SECONDS`). When the port is free it starts the entry and waits for readiness by the present path. When the time runs out it refuses `entry_port_busy` with exit 5. No entry is started, no process is signalled, no entry record is written; the backend and the route stay, and the same command given again recovers. The wait does not hold the operation lock. After the wait, under the lock, `up` rechecks the route sequence and authorisation and that the backend is still its own running process.
+
+Without the option every byte of `up` stays. Outside live both forms refuse. The approved host reaches the entry only and is not printed.
+
+`require_tunnel_start` accepts the second order beside the present one. A record that begins with `live_start_held` needs one successful held start, then a successful `tunnel_stopped`, then a last handover that exits 0 after both. A record that begins with `tunnel_stopped` keeps the present answers. A mixture of `live_start` and `live_start_held` refuses `runbook_step_missing`. The new order without a stopped tunnel before the last handover refuses `tunnel_stop_missing`. No new runbook reason was added.
+
+RED FIRST: the first run of `scripts/tests/test_s3_t20_holdwait.py` on the unchanged tree was exit 1, 16 tests, 14 failures; `test_down_during_wait` was then green because its assertion was only that the exit was not 0, and `test_no_forbidden_port_in_this_module` is a static scan. After the down test required the wait line, the current tests on the base production bytes were exit 1, 16 tests, 15 failures; the static scan stayed green.
+
+Plants H1 to H9, each on the final production bytes, each red at its named test, each restored with `cmp` exit 0 and equal SHA-256, then green: H1 `test_hold_starts_no_entry`; H2 `test_whole_switch_through_dispatcher`; H3 `test_busy_port_times_out`; H4 `test_down_during_wait`; H5 `test_route_changed_during_wait`; H6 `test_hold_refuses_public_request`; H7 `test_time_wait_does_not_hold_wait`; H8 `test_held_order_requires_stopped_tunnel` (both `tunnel_stop_missing` guards of the held order taken out together); H9 `test_mixture_refused`. Candidate `deploy.py` SHA-256 `72dc9dc67f2991ce0bcaf5fd39c12ab8faad0af999b2b5abf59e61221c52e382`. Candidate `runbook.py` SHA-256 `d63537b6aed1fec68a945232330ce09f27b441559c5431dc42601b0c5da65434`.
+
+The new tests ran three times in a row, each exit 0, 16 tests. Existing handover tests: 25 OK. `ruff check`, `ruff format --check`, `mypy`, `check_docs.py` and `check_tree.py` each exit 0.
+
+Every process, page and port in the tests is invented. The wait binds a loopback port that `bind(("127.0.0.1", 0))` picked. No real start has used the option. No box is ticked. The independent review of this build is not recorded here.
+
+### S3-T24, the visible-credit box of decision 0154: the credit of the place picker and of the walking and drive-time areas (2026-12-23)
+
+Job S3L2-VIEWCRED.b1. The releases used here are invented fixtures. Address search is left out because `POST /api/address-search` answers from a run-time provider, not from a released source, and only with a key. No box is ticked. This section does not call the visible-credit box met.
+
+The offline place and activity picker now shows, below its results, one line for each source of the returned candidates: the publisher, always visible, and a native `details` labelled with the existing string `layers.fdi.credits` that opens publisher, licence basis, terms words and terms-read date through `SourceCredit`. Those four fields come from the mounted release's own `source_registry` row, projected by the existing eleven-field source projection. Each resolve candidate carries the `source_id` of its `gazetteer` or `graph_node` row. A walking or drive-time area summary shows the same line for `roads_osm`. A distance circle and a drawn shape show no such line. The area identifier and the area record stay unchanged; `sources` is added where the HTTP answer is made.
+
+When the mounted release has no registry row for a needed source, or a candidate `source_id` is empty, the answer is refused with the existing reason `chain_refused`. Without a mounted release, `sources` is an empty list. A walking or drive-time area whose source list is not exactly one record keeps its outline, and the summary shows the existing words `drawer.link.credit`.
+
+A release built before this change still answers both routes when it already holds `gazetteer.source_id`, `graph_node.source_id`, `source_registry`, and, for a walking or drive-time area, the `roads_osm` registry row. That judgement is from document 03 columns and this change's readers; no real release was read. An empty candidate `source_id` now refuses with `chain_refused`. Document 03 marks `graph_node.source_id` nullable for `release` and `table` nodes; resolve reads activity nodes.
+
+Red first, on the unchanged production bytes: `product/tests/test_view_credit_http.py` 9 failed at its own assertions (seed 1798015939, exit 1); `web/tests/unit/view-credit-reader.test.ts` and `web/tests/component/view-credit.test.tsx` 10 failed (exit 1); `product/tests/test_mounted_browser.py::test_visible_picker_and_drive_credits` failed at `web/tests/audit/view-credit.mjs` `gis_landmarks.line` 0 !== 1 (seed 1798016011, exit 1). After the change those cases passed.
+
+The eight plants ran on the final production bytes, each restored with `cmp` exit 0. V1 empty resolve `sources`: `test_view_credit_http.py:166` and browser `en.dark.place.results` 0 !== 1. V2 every candidate given the first source: `test_view_credit_http.py:153`. V3 terms-read date taken from the retrieval date: `test_view_credit_http.py:166` `'2026-01-02' == '2025-03-11'`. V4 missing registry row passed over: `test_view_credit_http.py:206` 200 == 500. V5 drive `area_id` replay with empty sources: `test_view_credit_http.py:252`. V6 distance circle credited to `roads_osm`: `test_view_credit_http.py:276`. V7 reader accepts a candidate whose source is not in the list: `view-credit-reader.test.ts:124`. V8 area summary draws no credit: `view-credit.test.tsx:144` and browser `roads_osm.line` 0 !== 1. Restored SHA-256: `tools.py` `2a6a5745fec365cd77c4667bc7c23f3e014d7eb7da9326a2fbd154442587458c`; `release.py` `9cf1d3c5e025affe0e63d129feba6ab64595e97aeaf63752e406b8c05047c403`; `areas.ts` `f2da77e78969072cb4e4a70cbba2d299568c4a495375c1185f053638e0c32e06`; `AreaSummary.tsx` `faa6825c7a399a689e33d524f58f24c92c9ae0ed4f380403cdc9799271c58efb`.
+
+Final counts on the candidate bytes: `product/tests/test_mounted_browser.py` 12 passed, exit 0, seed 1798017639; `product/tests --ignore=product/tests/test_mounted_browser.py` 4731 passed, 1 skipped (`test_layer_source_ids_parity_postgres_embedded`, OI-10 no database), exit 0, seed 1798018578; named `scripts/tests` 729 passed and 1 failed, exit 1, seed 1798019797: `test_archive_tools_match_pinned_digests` compares `scripts/operations/deploy.py` SHA-256 `b42346f5ab8f7a745a9df5a16c9f7d27e0e7d40a220e9feb50137b76212bb59d` with pin `d0e6d849e0589c0602aae535f4afd7bf64e0676cb5666ddd5fc8c8a77fc96e94`; the working tree file matches HEAD and was not changed by this job. Full `npx --no-install vitest run` exited 1 under machine load with timeouts; each failed file, run once more alone with the new credit tests, passed. `npm run build`, `format:check`, `lint`, `typecheck`, `check`, `ruff check`, `ruff format --check`, `mypy`, `scripts/check_docs.py` and `scripts/check_tree.py` exited 0.
+
+Correction, same job, later the same day: L-1409 guard plants ran after the section above. Empty candidate `source_id` is refused by `tools.py` and again by `release.py`; each guard alone stayed green on `test_empty_candidate_source_id_refuses_resolve`, and both together went red at `test_view_credit_http.py:232` with actual `input_key_missing` and expected `chain_refused`. Deleting the missing-row raise alone went red at `test_view_credit_http.py:207` with the same actual and expected keys. Deleting the missing-credit words of `AreaSummary.tsx` went red at `view-credit.test.tsx:194`. A drive payload whose `sources` holds one incomplete record now has its own reader case: red on the base reader at `view-credit-reader.test.ts:183` (`undefined` !== `[]`), green on the candidate, and red again when the `readAreaSources` catch was removed (`chain_refused` from `sourceRow`). Each planted file was restored with `cmp` exit 0. The known skip `test_layer_source_ids_parity_postgres_embedded` was re-run with `-rs` and printed `OI-10 no database` at line 432.
+
+### The eighth train of S3: the later reads and what stands on its head (2026-12-23)
+
+Scope: this section records the reads that came after the section "S3-T24 box 1, correction of one row, and the reads of the eighth train so far". It adds no test and changes no earlier line.
+
+| Commit | What | Read | Result |
+|---|---|---|---|
+| `98c2f15fb47e` | S3-T24 box 1, the corrected row G-4w4 | S3L2-T24BOX1CRD.k1 | APPROVED |
+| `3654c075e39a` | decision 0204, the second count and the one derived file | S3L2-DEC0204DRD.k1 | APPROVED, no finding |
+| `d1a4807d8388` | the private start and the bounded wait of `./eii up` | S3L2-HOLDWAITRD.k1 | APPROVED, three comments |
+| `f5f3561d8dfa` | main after the seventh train; records only: `OPEN_ITEMS.md`, document 11, the index and decision 0193 | none needed: decision 0039, a records-only move | — |
+| `071c5c543dd7` | the visible credit of the offline place picker and of the walking and drive-time areas (ruling L-7276, item 9) | S3L2-VIEWCREDRD.k1 | APPROVED, two comments |
+| `0320f5a50a32`, `d8fd7d71fd53` | the replay script of decision 0204 and its tests, three rounds; the names of the inputs file's fields in the record | S3L2-RELREPLAYRD.k1 | REJECTED, one finding: `compare` loads two records whole |
+| `6a88e5eb6aa8` | the correction: `compare` reads no assembly record whole | S3L2-RELREPLAY2RD.k1 | APPROVED, no finding |
+
+The reader of each was native Kimi (Moonshot); the builds were made by Cursor Grok 4.7 (xAI), the decision texts and records by lane 2 (Anthropic).
+
+**Correction to the section "S3-T20, decision 0205: the private start of the next release".** It says "Without the option every byte of `up` stays". That is too strong: the source of `up` changed. Correct is: without the option the steps, the output lines and the exits of `up` and `up --embedded` stay as they were (comment of S3L2-HOLDWAITRD.k1). The other two comments of that read are on the after-go-live list: the order check refuses one record too many, and document 13 says less about the way back than decision 0205.
+
+**A digest that stood red for four commits.** `scripts/tests/test_s3_t28_switch_static.py` pins `scripts/operations/deploy.py`. The commit of the staging probe limit (`0fb669307bee`) changed that file and not the digest, so the test failed on each head from there to `3654c075e39a`. `d1a4807d8388` sets it to the final file. No run of that test on those heads was claimed as green.
+
+**The credit of the place picker and of the routed areas, what stood open at its return.** One test failed on the old base of the build, `test_archive_tools_match_pinned_digests`; on this train the file and its pin are the same. The full web run was never green in one go on the build's machine: five runs under load ended with exit 1, and the failed files passed alone. That is not a green suite; the web lane on the final head must be green in one run. The credit of the live address search is not in this train and stays on the after-go-live list, with both keyed services off. The visible-credit box of S3-T24 stays open.
+
+**The replay script is in this train** (ruling L-7278). Its first read passed the inputs, the derived file, `select`, `run` and the tests, and refused one point of `compare`. That verdict stands as given. The correction and its check are the last two entries of the table. Evidence of the third round: red first 21 failed on the earlier script, then 110 passed; plants S1 to S9 each red at the named test, restored and green. Lead 1 measured on the first assembly's own files: `series_stage.json` 475,695,517 bytes, one whole load peaks at 1.96 GiB; `final_audit.json` 7,300,093 bytes. The finding would not have stopped the run. The fourth round reads both records as a stream, once per side: the four new guard cases failed on the earlier script because it read a held record whole, 144 replay tests pass after the change (110 before), and plants U1 to U8 each went red at the named test and were restored. No form of the script has been run on real files.
+
+The control modules, `scripts/tests/test_public_assembly_command.py` and the whole test run on the final head in lead 1's shell; their results stand in the ledger rows of the merge and not here. No box is ticked by this section.

@@ -42,7 +42,7 @@ from eii_product.api.public_layers import (
     read_layer,
 )
 from eii_product.api.release import MountedRelease, build_release_router
-from eii_product.api.session_store import SESSION_CAP, SessionStore
+from eii_product.api.session_store import SESSION_CAP, SessionShapes, SessionStore
 from eii_product.api.shapes import build_router as build_shapes_router
 from eii_product.api.startup import ServingPolicy
 from eii_product.api.tiles import build_router
@@ -60,6 +60,7 @@ from eii_product.register_file import (
     read_fc_register_rows,
 )
 from eii_product.store.protocol import ReleaseStore
+from eii_product.tools.make_area import ArgumentError, make_area
 from eii_product.tools.public_context_tools import read
 
 
@@ -176,15 +177,34 @@ def create_app(
         build_live_address_router(key_reader, offline_reader, transport_factory, opener)
     )
     readers = None
+    area_reader = None
     if store is not None and app.state.area_contexts is not None:
 
         def mounted_layer(key: str, month: str | None) -> dict[str, Any]:
             body = read_layer(store, key, month)
             return mount.layer(body) if mount is not None else body
 
+        def permits(
+            month: str | None, area_id: str, shapes: SessionShapes
+        ) -> dict[str, Any]:
+            # Only registered drawings have an opaque ID. A pin ID embeds coordinates.
+            if "/polygon/" not in area_id:
+                raise ArgumentError("INVALID_ARGUMENT")
+            context = app.state.area_contexts.for_session(shapes)
+            result = make_area(store, {"area_id": area_id}, context)
+            if result.payload is None:
+                raise ArgumentError("INVALID_ARGUMENT")
+            body = read_layer(
+                store, "construction_pipeline", month, area=result.payload
+            )
+            return mount.layer(body, seat=shapes.seat) if mount is not None else body
+
+        area_reader = permits
         readers = {key: partial(mounted_layer, key) for key in PUBLIC_LAYER_KEYS}
     app.include_router(
-        build_layer_router(fc_setting, fc_reader, public_readers=readers)
+        build_layer_router(
+            fc_setting, fc_reader, public_readers=readers, area_reader=area_reader
+        )
     )
     if store is not None:
         catalogue = load_catalogue(catalogue_directory())
