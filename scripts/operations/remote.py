@@ -20,6 +20,12 @@ HOST_NAME = "EII_REMOTE_HOST"
 LOCAL_HOST = "localhost:8088"
 BODY_LIMIT = 65_536  # bytes; equal to the API's largest accepted body.
 READ_SECONDS = 10.0  # seconds per client read; a judgement, not a measurement.
+# Seconds to open the connection to the product, and as many to send the request.
+CONNECT_SECONDS = 5.0
+# Seconds for each wait for bytes of the product's answer, the first and every
+# later one. The slowest answer measured on staging began after 53.10 seconds,
+# and the parcels probe of deploy.py allows 120: a judgement, not a measurement.
+ANSWER_SECONDS = 120.0
 GZIP_LIMIT = 4_194_304  # bytes of one upstream body the entry will compress.
 PRESENTER_HEADER = "x-eii-presenter-token"
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import inspect
+import math
 import os
 import re
 import subprocess
@@ -14,8 +15,8 @@ from typing import Any
 from unittest.mock import Mock, patch
 
 import test_s3_t28_promotion as promotion
-from s3_t20_support import dead_port
-from s3_t28_support import IDENTITY, WorkspaceCase, fixture_reads, snapshots
+from s3_t20_support import LiveState, dead_port
+from s3_t28_support import IDENTITY, ROOT, WorkspaceCase, fixture_reads, snapshots
 from test_s3_t28_boundaries import FakeClock
 
 from eii_product.store import loader, startup
@@ -25,6 +26,8 @@ from operations import activation, deploy, process
 from operations.common import Refusal
 from operations.config import Environment
 from operations.runtime import app_connection
+
+HEALTHY = {"status": "ok", "release_id": IDENTITY, "release_hash": IDENTITY}
 
 
 class QueryCancelled(Exception):
@@ -164,10 +167,14 @@ class ReadLimits(WorkspaceCase):
 
 
 class ServiceLimits(unittest.TestCase):
-    def operation(self, *, live: bool = False) -> dict[str, str]:
-        fixture = self.fixture = promotion.Promotion()
-        fixture.setUp()
-        self.addCleanup(fixture.doCleanups)
+    def operation(
+        self, *, live: bool = False, fixture: promotion.Promotion | None = None
+    ) -> dict[str, str]:
+        if fixture is None:
+            fixture = promotion.Promotion()
+            fixture.setUp()
+            self.addCleanup(fixture.doCleanups)
+        self.fixture = fixture
         raw = fixture.raw
         if not live:
             port = dead_port()
@@ -211,6 +218,20 @@ class ServiceLimits(unittest.TestCase):
             )
         )
         return clock
+
+    def entry_health(self, clock: FakeClock, needed: float) -> Any:
+        """The service answers at once; through the entry it takes `needed` seconds.
+
+        With less time the probe uses up what it got and gives no answer.
+        """
+
+        def probe(port: int, timeout: float) -> dict[str, str] | None:
+            if port != self.fixture.raw["entry_port"]:
+                return HEALTHY
+            clock.now += min(timeout, needed)
+            return HEALTHY if timeout >= needed else None
+
+        return probe
 
     def real_child(self, source: str) -> None:
         script = self.fixture.root / "scripts/operations/serve.py"
@@ -322,8 +343,8 @@ class ServiceLimits(unittest.TestCase):
             service.kwargs, dict(startup_seconds=3600.0, probe_seconds=4.5)
         )
         self.assertEqual(entry.args[0]["port"], self.fixture.raw["entry_port"])
-        self.assertEqual(entry.kwargs, {})
-        self.assertEqual([call.args[1] for call in probe.call_args_list], [4.5, 1.0])
+        self.assertEqual(entry.kwargs, dict(startup_seconds=60.0, probe_seconds=30.0))
+        self.assertEqual([call.args[1] for call in probe.call_args_list], [4.5, 30.0])
 
     def test_h_publication_and_shutdown_keep_short_limit(self) -> None:
         self.assertEqual(process.READY_SECONDS, 5.0)
@@ -340,3 +361,77 @@ class ServiceLimits(unittest.TestCase):
             with self.assertRaisesRegex(Refusal, "^process_shutdown_failed$"):
                 process.terminate({"pid": 17}, "live")
             poll.return_value.poll.assert_called_once_with(5000)
+
+    def test_i_slow_health_answer_through_the_entry(self) -> None:
+        settings = self.operation(live=True)
+        clock = self.fake_processes()
+        with patch.object(deploy, "health_probe", self.entry_health(clock, 11.0)):
+            try:
+                route = deploy.up(settings)
+            except Refusal as error:
+                if error.reason != "startup_not_ready":
+                    raise
+                self.fail(f"Entry refused as {error.reason} after {clock.now:g} s")
+        self.assertEqual(route["release_id"], IDENTITY)
+        self.assertEqual(clock.now, 11.0)
+        self.stop.assert_not_called()
+
+    def test_i_entry_that_never_answers(self) -> None:
+        settings = self.operation(live=True)
+        clock = self.fake_processes()
+        with (
+            patch.object(deploy, "health_probe", self.entry_health(clock, math.inf)),
+            self.assertRaisesRegex(Refusal, "^startup_not_ready$"),
+        ):
+            deploy.up(settings)
+        self.assertGreaterEqual(clock.now, 60)
+        self.assertLessEqual(clock.now, 60 + 0.02)
+        self.stop.assert_called_once()
+        self.assertEqual(
+            self.stop.call_args.args[0]["port"], self.fixture.raw["entry_port"]
+        )
+
+    def test_i_closed_answer_keeps_its_short_limits(self) -> None:
+        # A loopback route of a really bound state: the entry's own closed answer.
+        live = LiveState(self)
+        live.expose()
+        live.request("restart")
+        settings = self.operation(live=True, fixture=live.fixture)
+        clock = self.fake_processes()
+        given: list[float] = []
+
+        def silent(port: int, timeout: float) -> None:
+            given.append(timeout)
+            clock.now += timeout
+
+        with (
+            patch.object(deploy, "health_probe", return_value=HEALTHY),
+            patch.object(deploy, "entry_probe", silent),
+            self.assertRaisesRegex(Refusal, "^startup_not_ready$"),
+        ):
+            deploy.up(settings)
+        self.assertEqual((given[0], max(given)), (1.0, 1.0))
+        self.assertGreaterEqual(clock.now, 5)
+        self.assertLessEqual(clock.now, 5 + 0.02)
+        self.stop.assert_called_once()
+
+    def test_i_document_13_names_the_entry_limits(self) -> None:
+        document = ROOT / "docs/13_DEPLOYMENT_AND_OPERATIONS.md"
+        paragraphs = [
+            line
+            for line in document.read_text().splitlines()
+            if line.startswith("**Entry readiness.**")
+        ]
+        self.assertEqual(len(paragraphs), 1)
+        named = [float(n) for n in re.findall(r"([0-9]+) seconds?", paragraphs[0])]
+        self.assertEqual(named, [30.0, 60.0, 1.0, 5.0])
+        short = inspect.signature(process.wait_ready).parameters
+        self.assertEqual(
+            named,
+            [
+                process.ENTRY_PROBE_SECONDS,
+                process.ENTRY_READY_SECONDS,
+                short["probe_seconds"].default,
+                short["startup_seconds"].default,
+            ],
+        )

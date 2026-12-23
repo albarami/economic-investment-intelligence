@@ -138,7 +138,7 @@ def handler(state: Path, host: str | None = None) -> type[BaseHTTPRequestHandler
                 self.refuse(refusal.reason)
                 return
             connection = http.client.HTTPConnection(
-                "127.0.0.1", route["backend_port"], timeout=5
+                "127.0.0.1", route["backend_port"], timeout=remote.CONNECT_SECONDS
             )
             try:
                 self.exchange(connection, route, forward, body)
@@ -164,6 +164,8 @@ def handler(state: Path, host: str | None = None) -> type[BaseHTTPRequestHandler
                 if forward.method == "POST":
                     connection.putheader("Content-Length", str(forward.length))
                 connection.endheaders(body or None)
+                # The request is sent; every read from here waits for the product.
+                connection.sock.settimeout(remote.ANSWER_SECONDS)
                 response = connection.getresponse()
                 headers = remote.relay_headers(
                     response.getheaders(), route["exposure"] == "public_entry"

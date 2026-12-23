@@ -24,6 +24,11 @@ READY_SECONDS = 5.0
 SERVICE_READY_SECONDS = 3600.0
 # One health answer can use all 4 seconds of HEALTH_PROBE_BUDGET_SECONDS.
 SERVICE_PROBE_SECONDS = 5.0
+# The entry relays the product's health answer: 11 seconds, measured on staging
+# under load. One answer gets almost three times that, and the whole check leaves
+# room for a second whole answer: a judgement, not a measurement.
+ENTRY_PROBE_SECONDS = 30.0
+ENTRY_READY_SECONDS = 60.0
 PROCESS_SCRIPTS = frozenset(
     {"scripts/operations/serve.py", "scripts/operations/entry.py"}
 )
