@@ -74340,3 +74340,9 @@ Limit: the two-store run uses the invented release that the command builds. It p
 - **T29CAPPIN.** The seed of WT-PR314 had no source beside it. A correction line names the entry of the lead's run log.
 - **S3-T09 box 5.** Its read S3L2-T09DECRD.k1 (Moonshot, Kimi K3.1 Pro) returned APPROVED on `98fe0f73`, with one comment: the seed of WT-T7B had no source in the packet. Its source is the first line of that run's own suite records, "seed=2128465068".
 - **Limit.** Nothing was run for this section, and no box is ticked by it.
+
+### S3-T11: decision 0201 with the agreed words on the next release assembly (2026-12-23)
+
+- **Records only,** by lane 2 (Anthropic, Claude Opus 5.6), on ruling L-7275 item 6. The two other seats agreed to decision 0201 with one changed cell, that of the S2-T06 refusal row.
+- **What changes.** "The assembly of the next release keeps its whole build log, with its REFUSED lines by stage and reason. The row is then closed from that log by one read. This run does not return the row to S3-T11." OI-340 and PO-S2-32-01 stand as written.
+- **Limit.** Nothing was run for this section. The change stands only after a different maker's read.

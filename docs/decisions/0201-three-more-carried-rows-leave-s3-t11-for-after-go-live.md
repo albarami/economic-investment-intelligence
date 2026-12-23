@@ -22,11 +22,11 @@ Decision 0179 lets only its 54 named rows leave S3-T11. PO-S2-32-01 is in neithe
    |---|---|---|
    | OI-340 | Only the tender host can offer a forward-secret suite | Before the next tender acquisition |
    | PO-S2-32-01 | The check is due when the district crosswalk is regenerated under OI-412 | With that regeneration, before the new file is used |
-   | S2-T06 refusal observability / S2-P56 / S2-RDP | The final release build kept no refusal reasons or counts, so there is nothing to compare | The next data build, which must keep its refusal reasons and counts |
+   | S2-T06 refusal observability / S2-P56 / S2-RDP | The final release build kept no refusal reasons or counts, so there is nothing to compare | The assembly of the next release keeps its whole build log, with its REFUSED lines by stage and reason. The row is then closed from that log by one read. This run does not return the row to S3-T11 |
 
 2. The destination is document 14, **ENHANCEMENT BACKLOG**, **S3-T11 rows moved by decision 0201**. Each entry in `OPEN_ITEMS.md` gains one dated line.
-3. A row returns to S3-T11 at once if its later use becomes active before the slice S3 gate, or if a present check fails.
-4. No row is closed or credited. No other row may leave S3-T11 on this record.
+3. A row returns to S3-T11 at once if its later use becomes active before the slice S3 gate, or if a present check fails. One exception: the assembly of the next release does not return the third row, as its cell says.
+4. This record closes and credits no row. No other row may leave S3-T11 on this record.
 
 ## What does not change
 
@@ -46,4 +46,5 @@ A later decision record that names the row returns it to the slice S3 gate, with
 ## Sources
 
 - Ruling L-7272 items 6 and 7, and lead 1's inputs of 2026-12-23.
+- Ruling L-7275 item 6: the agreement of the two other seats, and the words of the third cell in item 1.
 - Decision 0179; decisions 0146 and 0175; the three entries in `OPEN_ITEMS.md`; docs/gate/S2-T10-RECON-2026-12-04.md.

@@ -1261,13 +1261,13 @@ Rows due before a named consumer (background tasks):
 
 ### S3-T11 rows moved by decision 0201
 
-Under [decision 0201](decisions/0201-three-more-carried-rows-leave-s3-t11-for-after-go-live.md), each row below left the slice S3 gate on 2026-12-23 with its identity, full text and NEEDED wording unchanged in `OPEN_ITEMS.md`, where it stays open. No row is closed. A row returns to S3-T11 at once if its later use becomes active before the slice S3 gate or a present check fails.
+Under [decision 0201](decisions/0201-three-more-carried-rows-leave-s3-t11-for-after-go-live.md), each row below left the slice S3 gate on 2026-12-23 with its identity, full text and NEEDED wording unchanged in `OPEN_ITEMS.md`, where it stays open. No row is closed. A row returns to S3-T11 at once if its later use becomes active before the slice S3 gate or a present check fails; the assembly of the next release does not return the third row (decision 0201 item 3).
 
 | Moved row | NEEDED, unchanged | Owner | Due before |
 |---|---|---|---|
 | OI-340 | retain host, cipher and interpreter evidence; when the host offers a forward-secret suite, assess removal in a separately reviewed change with refusal plants. Never broaden cipher lists or disable verification to close this item. | S3-T11; lead 1 accountable | the next tender acquisition |
 | PO-S2-32-01 | a closed-set check on `basis` at load, with a planted violation, when the file is next regenerated. | S3-T11; lead 1 accountable | the use of the next regenerated district crosswalk (OI-412) |
-| S2-T06 refusal observability / S2-P56 / S2-RDP | verifies real retained refusal reasons, place/building rows and final_audit stored values (the row of docs/gate/S2-R6DISP-round8.md) | S3-T11; lead 1 accountable | acceptance of the next data build, which must keep its refusal reasons and counts |
+| S2-T06 refusal observability / S2-P56 / S2-RDP | verifies real retained refusal reasons, place/building rows and final_audit stored values (the row of docs/gate/S2-R6DISP-round8.md) | S3-T11; lead 1 accountable | The assembly of the next release keeps its whole build log, with its REFUSED lines by stage and reason. The row is then closed from that log by one read. This run does not return the row to S3-T11 |
 
 ### Work moved by decision 0153
 
