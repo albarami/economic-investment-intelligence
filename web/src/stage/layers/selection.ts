@@ -3,7 +3,7 @@
  * The overlay publishes; the plate listens.
  */
 
-type Listener = (featureId: string) => void;
+type Listener = (featureId: string, move?: boolean) => void;
 
 let listener: Listener | null = null;
 
@@ -11,6 +11,6 @@ export function bindSelection(next: Listener | null): void {
   listener = next;
 }
 
-export function publishSelection(featureId: string): void {
-  listener?.(featureId);
+export function publishSelection(featureId: string, move?: boolean): void {
+  listener?.(featureId, move);
 }

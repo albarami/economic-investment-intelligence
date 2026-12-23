@@ -21,12 +21,16 @@ it('opens with the decision question and a working guided-story action', async (
 it('offers only the provided site action and guides it into the area scene', () => {
   vi.stubGlobal('fetch', async () => ({ ok: false }));
   const view = render(<MountedPublicShell extractUrl={null} />);
-  const journeys = view.container.querySelectorAll('[data-journey]');
+  const journeys = view.container.querySelectorAll('[data-question="site"]');
   expect(
-    [...journeys].map((node) => node.getAttribute('data-journey')),
+    [...journeys].map((node) => node.getAttribute('data-question')),
   ).toEqual(['site']);
   expect(view.container.querySelector('[data-fact-chip="value"]')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Site choice' }));
+  fireEvent.click(
+    screen.getByRole('button', {
+      name: 'What is around a place I have in mind?',
+    }),
+  );
   expect(view.container.querySelector('[data-scene="area"]')).not.toBeNull();
   expect(
     view.container

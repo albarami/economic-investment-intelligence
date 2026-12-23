@@ -1,3 +1,4 @@
+import { useOpeningLayers } from '../stage/layers/opening';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { loadPublicLayer, type PublicLayerKey } from '../api/public-layer';
@@ -71,11 +72,12 @@ export function MountedPublicShell({
     requestParam('lang') === 'ar' ? 'ar' : 'en',
   );
   const [theme, setTheme] = useState<Theme>(
-    requestParam('theme') === 'light' ? 'light' : 'dark',
+    requestParam('theme') === 'dark' ? 'dark' : 'light',
   );
   const [paused, setPaused] = useState(systemReducesMotion);
   const [scene, setScene] = useState<'opening' | 'area'>('opening');
   const [askKey, setAskKey] = useState(0);
+  const opening = useOpeningLayers(scene === 'opening', askKey);
   const focusPlace = useRef(false);
   /** The Guided story's step; null on the question entry's own path. */
   const [guided, setGuided] = useState<number | null>(null);
@@ -131,6 +133,7 @@ export function MountedPublicShell({
       ? null
       : (loaded?.result ?? null);
   useEffect(() => {
+    if (scene === 'opening') return;
     const token = ++layerGeneration.current;
     const request =
       layer === 'construction_pipeline'
@@ -153,7 +156,7 @@ export function MountedPublicShell({
     return () => {
       layerGeneration.current += 1;
     };
-  }, [layer, areaId, month]);
+  }, [layer, areaId, month, scene]);
   const permits =
     layer === 'construction_pipeline' ? mounted?.payload.layers[0] : undefined;
   const currentStory =
@@ -182,6 +185,11 @@ export function MountedPublicShell({
     [mounted, storyInput, busyness],
   );
   const registry = useMemo(() => createRegistry(input), [input]);
+  function openGazetteer() {
+    focusPlace.current = true;
+    setAskKey((key) => key + 1);
+    setScene('area');
+  }
   function reset() {
     generation.current += 1;
     setAskKey((key) => key + 1);
@@ -199,11 +207,9 @@ export function MountedPublicShell({
     setFailed(false);
     setScene('opening');
     setGuided(null);
-    if (layer !== 'zone_electricity_growth') {
-      setMounted(null);
-      setLayerFailed(false);
-      setLayer('zone_electricity_growth');
-    }
+    setMounted(null);
+    setLayerFailed(false);
+    setLayer('zone_electricity_growth');
   }
   /** Sets only lang and theme; path, other parameters and fragment stay. */
   function keepInUrl(nextLanguage: Language, nextTheme: Theme) {
@@ -276,6 +282,7 @@ export function MountedPublicShell({
     <div
       className="opening-app mounted-opening"
       data-opening-scene={scene}
+      data-loading={opening?.loading || undefined}
       ref={app}
     >
       {/* Keep the camera provider and reset handler while placing the bar
@@ -286,7 +293,8 @@ export function MountedPublicShell({
         theme={theme}
         extractUrl={extractUrl}
         sourceLayers={noLayerData ? null : (mounted?.payload ?? null)}
-        registry={registry}
+        registry={opening?.registry ?? registry}
+        opening={opening}
         quiet={scene === 'opening'}
         rings={currentStory?.rings ?? null}
         renderBrief={(onOpen, resetSheet, inert) => (
@@ -297,11 +305,8 @@ export function MountedPublicShell({
                   inert={inert}
                   language={language}
                   askKey={askKey}
-                  onGazetteer={() => {
-                    focusPlace.current = true;
-                    setAskKey((key) => key + 1);
-                    setScene('area');
-                  }}
+                  opening={!!opening}
+                  onGazetteer={openGazetteer}
                   theme={theme}
                   paused={paused}
                   onTheme={switchTheme}
@@ -318,10 +323,16 @@ export function MountedPublicShell({
                 />,
                 header,
               )}
-            {scene === 'opening' ? (
+            {opening ? (
               <PublicOpening
                 language={language}
-                onStart={() => setScene('area')}
+                key={askKey}
+                opening={opening}
+                onGazetteer={openGazetteer}
+                onStart={(key) => {
+                  setLayer(key);
+                  setScene('area');
+                }}
                 onGuided={() => {
                   setGuided(0);
                   setScene('area');

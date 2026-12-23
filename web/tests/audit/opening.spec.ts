@@ -11,12 +11,29 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { ARABIC_LINE_HEIGHT_FLOOR } from './floors';
 
+// Observe both startup signals on the same frame instead of backing off
+// independently while the map and the two layers finish in parallel.
+async function waitForOpening(page: Page) {
+  const ready =
+    '.mounted-opening:not([data-loading]) .stage[data-state="ready"]';
+  await page.waitForFunction(
+    (selector) => !!document.querySelector(selector),
+    ready,
+  );
+  await page.locator('.stage[data-state="ready"]').waitFor();
+  await page.locator('.mounted-opening:not([data-loading])').waitFor();
+}
+
 async function checkRestingOpening(page: Page, width: number) {
   expect(await page.locator('h1:visible').count(), 'opening headlines').toBe(1);
-  await expect(page.locator('[data-journey="site"]')).toBeVisible();
+  expect(
+    await openingProblems(page),
+    'lit opening and uncovered credits',
+  ).toEqual([]);
+  await expect(page.locator('[data-question="site"]')).toBeVisible();
   await expect(
     page.locator('[data-fragment="opening_electricity_unavailable"]'),
-  ).toBeVisible();
+  ).toHaveCount(0);
   const visible = (selectors: string) =>
     page.locator(selectors).filter({ visible: true }).count();
   expect(
@@ -211,7 +228,7 @@ async function keyboardOpening(page: Page, lang: string) {
     for (const guided of [false, true]) {
       await page
         .locator(
-          guided ? '[data-action="guided-story"]' : '[data-journey="site"]',
+          guided ? '[data-action="guided-story"]' : '[data-question="site"]',
         )
         .press(key);
       await expect(page.locator('[data-scene="area"]')).toBeVisible();
@@ -248,7 +265,7 @@ for (const [width, height] of SIZES)
       }) => {
         await page.setViewportSize({ width, height });
         await page.goto(`${mounted.origin}/?lang=${lang}&theme=${theme}`);
-        await page.locator('.stage[data-state="ready"]').waitFor();
+        await waitForOpening(page);
         await page.evaluate(() => document.fonts.ready);
         await checkRestingOpening(page, width);
         if ([390, 768, 1440, 2560].includes(width))
@@ -275,6 +292,13 @@ for (const [width, height] of SIZES)
           page.locator('[data-action="guided-story"]'),
         ).toBeVisible();
         expect(await openingProblems(page)).toEqual([]);
+        await page.screenshot({
+          path: path.join(
+            EVIDENCE,
+            `opening-${width}x${height}-${lang}-${theme}.png`,
+          ),
+        });
+
         if (width === 390 || width === 1440) await keyboardOpening(page, lang);
         const language = page.locator('[data-action="language"]');
         await language.focus();
@@ -284,13 +308,6 @@ for (const [width, height] of SIZES)
           ),
         ).not.toBe('none');
         mkdirSync(EVIDENCE, { recursive: true });
-        await page.screenshot({
-          path: path.join(
-            EVIDENCE,
-            `opening-${width}x${height}-${lang}-${theme}.png`,
-          ),
-        });
-
         const checkControl = async (control: typeof language) => {
           await expect(control).toBeVisible();
           await expect(control).toBeEnabled();
@@ -308,7 +325,7 @@ for (const [width, height] of SIZES)
           expect(box.height).toBeGreaterThanOrEqual(24);
         };
         await checkControl(
-          page.locator('.topbar [data-part="ask-bar"] > button'),
+          page.locator('.public-opening input[type="search"]'),
         );
         await checkControl(language);
 
@@ -488,15 +505,24 @@ for (const [width, height] of SIZES)
           }),
         );
         await page.goto(`${mounted.origin}/?lang=${lang}&theme=${theme}`);
-        await page.locator('.stage[data-state="ready"]').waitFor();
+        await waitForOpening(page);
         await page.evaluate(() => document.fonts.ready);
+        const field = page.getByRole('searchbox');
+        await checkControl(field);
+        if (width === 390 || width === 1440) await tabOpening(page, lang);
+        await checkControl(language);
+        expect(await openingProblems(page)).toEqual([]);
+        await field.click();
+        await page.keyboard.type('INVENTED-Street');
+        await expect(field).toHaveValue('INVENTED-Street');
+        await page.keyboard.press('Escape');
+        await expect(field).toHaveValue('');
+        await expect(field).toBeFocused();
+        await page.locator('[data-question="site"]').click();
         const toggle = page.locator(
           '.topbar .address-search > button[aria-expanded]',
         );
         await checkControl(toggle);
-        if (width === 390 || width === 1440) await tabOpening(page, lang);
-        await checkControl(language);
-        expect(await openingProblems(page)).toEqual([]);
         await toggle.click();
         const input = page.locator(
           '.topbar .address-search input[type="search"]',
@@ -519,7 +545,7 @@ test('overflow, numeral, origin, Arabic clipping and mirrored-map plants fail th
   mounted,
 }) => {
   await page.goto(mounted.origin + '/?lang=ar');
-  await page.locator('.stage[data-state="ready"]').waitFor();
+  await waitForOpening(page);
   expect(await openingProblems(page)).toEqual([]);
   const probe = await page.evaluateHandle(() => {
     const chip = document.createElement('button');
@@ -617,11 +643,11 @@ for (const theme of ['dark', 'light']) {
       const url = `${mounted.origin}/?lang=${lang}&theme=${theme}`;
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await page.goto(url);
-      await page.locator('.stage[data-state="ready"]').waitFor();
+      await waitForOpening(page);
       const controls = await controlList(page);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(url);
-      await page.locator('.stage[data-state="ready"]').waitFor();
+      await waitForOpening(page);
       await expect(page.locator('html')).toHaveAttribute(
         'data-motion',
         'reduced',
@@ -655,7 +681,7 @@ test('a planted unreadable control fails the contrast audit', async ({
   mounted,
 }) => {
   await page.goto(mounted.origin);
-  await page.locator('.stage[data-state="ready"]').waitFor();
+  await waitForOpening(page);
   await page.locator('[data-action="guided-story"]').evaluate((node) => {
     const button = node as HTMLElement;
     button.style.color = 'rgb(20,20,20)';
@@ -670,7 +696,7 @@ test('map attribution has its own measured plate and a transparent plant is refu
 }) => {
   for (const theme of ['dark', 'light']) {
     await page.goto(mounted.origin + '/?theme=' + theme);
-    await page.locator('.stage[data-state="ready"]').waitFor();
+    await waitForOpening(page);
     const report = await openingReport(page);
     expect(report.problems).toEqual([]);
     const measured = report.contrast.filter(
@@ -693,7 +719,7 @@ test('a planted control cover is rejected when it hides the usable map', async (
   mounted,
 }) => {
   await page.goto(mounted.origin);
-  await page.locator('.stage[data-state="ready"]').waitFor();
+  await waitForOpening(page);
   await page.evaluate(() => {
     const cover = document.createElement('div');
     cover.style.cssText =

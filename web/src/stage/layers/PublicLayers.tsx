@@ -825,7 +825,7 @@ function visibleChain(layer: DrawnLayer) {
   return { key: layer.key, sources, factBySource, links: [...links.values()] };
 }
 
-function splitAttribution({
+export function splitAttribution({
   sourceId,
   attribution,
   retrievalDate,

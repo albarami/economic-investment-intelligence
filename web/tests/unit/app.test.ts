@@ -11,7 +11,9 @@ describe('App', () => {
     const markup = renderToStaticMarkup(createElement(App));
     expect(markup).not.toContain('data-state="asset-absent"');
     expect(markup).toContain('data-state="loading"');
-    expect(markup).toContain('data-fragment="opening_electricity_unavailable"');
+    expect(markup).not.toContain(
+      'data-fragment="opening_electricity_unavailable"',
+    );
     expect(markup).toContain('data-scene="opening"');
     expect(markup).toContain('What decision are you making?');
     expect(markup).toContain('data-action="guided-story"');

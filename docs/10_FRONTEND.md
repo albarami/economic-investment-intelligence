@@ -254,7 +254,7 @@ Names follow the pinned interface vocabulary. Visual specification of each compo
 
 [Decision 0042](decisions/0042-the-front-end-foundation.md) item 10 makes explore mode a first-class Explore screen, with its inspector, search, lenses and restore controls; item 11 adds map-first answers and map input through item 4’s shared validated dispatcher.
 
-Decision 0042 item 7 adds the question "What decision are you making?" over the quiet map, one Public evidence layer with its dated Fact chip, visible actions for site choice, suppliers, talent, competition and forecasts, and Guided story beside Explore. These are entry actions into the existing catalogue, not a replacement of the seven journeys of section 4.9. Public is a backend class here, never an audience label (decision 0035 items 1 and 4). Disclosure proceeds through answer, comparison, then evidence and method; each numerical view resolves to the same fact object (section 5).
+For the first screen, [decision 0207](decisions/0207-the-lit-opening.md) replaces decision 0042 item 7’s quiet map and journey actions with named centres and planned rail, a dated source strip, one search, six questions and Guided story. The seven journeys of section 4.9 stand. Public is a backend class here, never an audience label (decision 0035 items 1 and 4). Disclosure proceeds through answer, comparison, then evidence and method; each numerical view resolves to the same fact object (section 5).
 
 | Component | Responsibility | Inputs | States | Capability |
 |---|---|---|---|---|
@@ -1022,15 +1022,29 @@ size-matrix screenshots or an independent review. Part A is not approved.
 
 The `/` entry mounts the bilingual opening and its existing persistent Stage
 through `MountedPublicShell`. Language changes update `lang`, `dir` and the
-`lang` query parameter without changing routes or rebuilding facts. Only the
-provided site-choice journey becomes an action; the other journey descriptors
-stay closed until their producing slices supply them (decision 0042 item 7).
+`lang` query parameter without changing routes or rebuilding facts.
+Under [decision 0207](decisions/0207-the-lit-opening.md) items 1 to 5, the
+opening starts light on warm paper unless dark is requested. One floating
+card holds search, the six questions and Guided story. The map fills the page
+above a wrapping credit row. Language, Start over, Display, zoom and recentre
+float over it. There is no opening sheet handle or Brief column.
+
+The two opening reads are `health_centres` and `rail_plan`. Only centre points,
+planned lines and planned points are drawn over the basemap. Missing data for
+one does not remove the other. English source names remain left to right.
+Pressing a mark opens its kind, name, publisher, service, retrieval date and
+source chain. The lower inline-end legend folds to marks on phones. The
+national GIS centre credit never folds; Sources opens terms and dates read.
+Search checks drawn names on submission before the existing address search
+and offline place list. Questions open site choice or the health, rail,
+guide land price, construction pipeline or foreign project view. Phones
+show the last three questions on request.
 
 Before the first story frame, bootstrap loads both bundled interface font
 families at their shipped weights with text in their actual scripts. An absent
 font refuses readiness. The method follows the official
 [FontFaceSet.load reference](https://developer.mozilla.org/en-US/docs/Web/API/FontFaceSet/load),
-read before implementation on 2026-11-20. Map controls and the layer inspector
+read before implementation on 2026-11-20. In the area scene, map controls and the layer inspector
 remain reachable in collapsed panels; the phone sheet keeps its own stacking
 context and selected activity/place names remain visible.
 
@@ -1058,11 +1072,8 @@ Returned method, publisher, dataset and licence text in that drawer also use
 reference Fact chips, including any numerals in those fields. The browser fixture
 keeps its operational budget-journal path inside its disposable work directory.
 
-The mounted electricity layer supplies `ranked_ratio`, not the approved Scene 0
-growth slot. Under L-1136 C3, the opening renders the catalogue fragment
-`opening_electricity_unavailable`; it supplies no substitute value. The dated
-opening-chip criterion stays unmet until the lead verifies the actual slot,
-period and wording. Native approval, independent design review and live
+Under decision 0207 the opening requests no electricity layer and does not
+show `opening_electricity_unavailable`. The fragment remains in the catalogue. Native approval, independent design review and live
 release/two-store evidence remain gate requirements. The task's built-bundle
 browser proof uses only invented local assets and a disposable loaded fixture;
 it is not that live evidence. No visual baseline is changed.

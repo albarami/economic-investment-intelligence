@@ -104,7 +104,7 @@
       "## Open questions and assumptions 1": "sha256:3916dfead895b37f622f665f883efa3129fabf2be5095eb0de6b2a6ed5129e65",
       "## Open questions and assumptions 2": "sha256:e3fa7a27bd06edc34869d8696c5f29d43e04feb806b0ca49a0b21db6e8d5eb20",
       "### 3.1 Folders 1": "sha256:4d423c414fd79c942c2629a1d71059dfa06341f824f074d97a4a2d48e4294959",
-      "### 4.1 Shell and session 1": "sha256:0ddd438de00ec1de079463b74dc065d26e5cd878c1d505a7486abaf12aaf1cae",
+      "### 4.1 Shell and session 1": "sha256:adf6cfd00eb4fdcaca5607b57af8f1125e1b4f9443beeab580e3312854bc0e4e",
       "### 4.7 Briefing pack page 1": "sha256:f5198d6e7bbba87467e93204577e2dbd707c0ea6122438284437b431f60872ca",
       "### The golden scenario: an Italian restaurant in Lusail 1": "sha256:0e7d07454c2fb47747ce080bac0ca36c80f23bb776cf2ff5d4cf4572119de15c",
       "### The golden scenario: an Italian restaurant in Lusail 2": "sha256:9b30eaaf689fe3c9490b7cd899db4bd97567d89d0be35c1b2f98eecf1d036f33"
@@ -572,7 +572,7 @@
     "SaleButtons": "sha256:529ccecb350c1d7d4b919ce624697c5e95a167bf8680fb6e9dd49bab1f3dc9ca",
     "accessibleName": "sha256:7619847cc715c4012d820a3b533767dae0a8b810291432e315996aadf0e90956",
     "preamble": "sha256:921d770831beee40fc05c83eff54745a305515cd8ab897c2df9753dfc3d7756e",
-    "splitAttribution": "sha256:62f1be3c9c663e2c71785ecc629ea3103b01ef368c0eea17914dc6626e7a25f0",
+    "splitAttribution": "sha256:384265d571211c6366c986fa9b511218f4737eafd8436f9a3892b5f7c0674f6c",
     "visibleChain": "sha256:161180c3582882eeb53a2602cc872e6ab39df8d1177529050301810b1a6fe2d6"
   },
   "web/src/stage/layers/checks.ts": {
@@ -711,7 +711,7 @@
   },
   "web/tests/audit/answer.spec.ts": "sha256:075f0d705f2a219707ee08e28bfec1de01a264860791cf420d0cd3ce98225c48",
   "web/tests/component/audience-origin.test.tsx": "sha256:6979cded385a0e19c23b36012782bdd766fea59a71fee6a18783dad522267853",
-  "web/tests/component/chain.test.tsx": "sha256:2c36bd9f8efa840ed33f8c8d119d34586503f968fb9c2c2fa1fd125bf2245386",
+  "web/tests/component/chain.test.tsx": "sha256:8331e3fce5d67db4430a46502298978602ad890edb21b618a0ddb038c8090fd4",
   "web/tests/component/layers.test.tsx": "sha256:7ea884f214c91faf76f2c65ca39851fe370cc18a2a4b6941bfdd2dc108d2710e",
   "web/tests/fixtures/audience-origin.ts": {
     "ACCESSIBLE_ATTRIBUTES": "sha256:2ff09ad53f021779f17f99bf201bd2ba712a22a293b1d6211025118970d5a1f6",

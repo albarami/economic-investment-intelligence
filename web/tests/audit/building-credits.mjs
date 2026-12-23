@@ -200,6 +200,7 @@ async function checkView(page, lang, theme) {
   const url = origin + '/api/building-heights';
   const read = page.waitForResponse(url);
   await page.goto(`${origin}/?lang=${lang}&theme=${theme}`);
+  await page.locator('[data-question="site"]').click();
   const response = await read;
   const stage = page.locator('.stage[data-state="ready"]');
   await stage.waitFor();

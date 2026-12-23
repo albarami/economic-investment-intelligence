@@ -26,6 +26,7 @@ export function TopBar({
   onGazetteer,
   askKey,
   inert,
+  opening,
 }: {
   language: Language;
   theme: Theme;
@@ -37,6 +38,7 @@ export function TopBar({
   onGazetteer: () => void;
   askKey: number;
   inert?: boolean;
+  opening?: boolean;
 }) {
   const [displayOpen, setDisplayOpen] = useState(false);
   const glyph = paused ? 'play' : 'pause';
@@ -48,16 +50,20 @@ export function TopBar({
       dir={direction(language)}
       aria-label={text(language, 'topbar.label')}
     >
-      <p className="wordmark" lang="en">
-        {text(language, 'topbar.wordmark')}
-      </p>
-      <div data-part="ask-bar">
-        <AddressSearch key={askKey} language={language}>
-          <button type="button" onClick={onGazetteer}>
-            {text(language, 'draw.gazetteerOnly')}
-          </button>
-        </AddressSearch>
-      </div>
+      {!opening && (
+        <>
+          <p className="wordmark" lang="en">
+            {text(language, 'topbar.wordmark')}
+          </p>
+          <div data-part="ask-bar">
+            <AddressSearch key={askKey} language={language}>
+              <button type="button" onClick={onGazetteer}>
+                {text(language, 'draw.gazetteerOnly')}
+              </button>
+            </AddressSearch>
+          </div>
+        </>
+      )}
       <div
         className="display-controls"
         onBlur={(event) => {
@@ -78,7 +84,7 @@ export function TopBar({
           aria-expanded={displayOpen}
           onClick={() => setDisplayOpen(!displayOpen)}
         >
-          {text(language, 'topbar.label')}
+          {text(language, opening ? 'opening.display' : 'topbar.label')}
         </button>
         <div className="display-options">
           <div
@@ -129,7 +135,7 @@ export function TopBar({
         {text(language, 'language.switch')}
       </button>
       <button type="button" data-control="reset" onClick={onReset}>
-        {text(language, 'story.reset')}
+        {text(language, opening ? 'opening.reset' : 'story.reset')}
       </button>
     </header>
   );

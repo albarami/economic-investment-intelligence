@@ -134,7 +134,7 @@ async function mount(
   );
   await act(async () => undefined);
   return {
-    bar: within(container.querySelector<HTMLElement>('.topbar')!),
+    bar: within(container),
     calls: () =>
       transport.mock.calls.filter(
         ([url]) =>
@@ -142,6 +142,8 @@ async function mount(
             '/api/map-modes',
             '/api/building-heights',
             '/api/layers/zone_electricity_growth',
+            '/api/layers/health_centres',
+            '/api/layers/rail_plan',
           ].includes(url),
       ),
   };
@@ -154,6 +156,17 @@ function picker() {
 }
 
 function openLive(controls: Controls, language: Language = 'en') {
+  const field = controls.queryByRole('searchbox');
+  if (field) {
+    expect(
+      controls.getByRole('searchbox', {
+        name: text(language, 'opening.search'),
+      }),
+    ).toBe(field);
+    expect(field.getAttribute('dir')).toBe('auto');
+    expect(field.getAttribute('autocomplete')).toBe('off');
+    return field;
+  }
   const toggle = controls.queryByRole('button', { name: liveLabel[language] });
   expect(
     toggle,
@@ -195,7 +208,7 @@ it.each([
     if (inPicker)
       fireEvent.click(
         screen.getByRole('button', {
-          name: text(language, 'opening.action.site'),
+          name: text(language, 'opening.ask.site'),
         }),
       );
     const controls = inPicker ? picker() : bar;
@@ -227,9 +240,11 @@ it.each([
     expect(renderer.maps).toHaveLength(1);
     expect(getArea().ownPin).toBeNull();
     expect(browserState()).toEqual(before);
-    fireEvent.click(
-      controls.getByRole('button', { name: text(language, 'drawer.close') }),
-    );
+    if (inPicker)
+      fireEvent.click(
+        controls.getByRole('button', { name: text(language, 'drawer.close') }),
+      );
+    else fireEvent.keyDown(input, { key: 'Escape' });
     expect(controls.queryByText(hit.label)).toBeNull();
     expect(browserState()).toEqual(before);
     expect(openLive(controls, language)).toHaveProperty('value', '');
@@ -254,6 +269,7 @@ it.each(['no_key', 'offline', 'network', 'unknown'])(
   async (reason) => {
     const { bar, calls } = await mount(reason);
     expect(bar.queryByRole('button', { name: liveLabel.en })).toBeNull();
+    submit(openLive(bar));
     const local = bar.queryByRole('button', {
       name: text('en', 'draw.gazetteerOnly'),
     });
@@ -286,6 +302,7 @@ it.each(['no_key', 'offline', 'network', 'unknown'])(
 it('keeps the gazetteer when the stage has no camera', async () => {
   const { bar, calls } = await mount(null, 'en', results, null);
   expect(bar.queryByRole('button', { name: liveLabel.en })).toBeNull();
+  submit(openLive(bar));
   expect(bar.queryByText(text('en', 'draw.gazetteerOnly'))).not.toBeNull();
   expect(calls()).toEqual([]);
 });
@@ -326,7 +343,10 @@ it.each([
     const { bar, calls } = await mount(null, 'en', reply);
     const input = openLive(bar);
     await act(async () => submit(input));
-    expect(bar.queryByRole('status')?.textContent).toBe(
+    expect(bar.getByText(text('en', 'draw.noMatch')).getAttribute('role')).toBe(
+      'status',
+    );
+    expect(bar.getByText(text('en', 'draw.noMatch')).textContent).toBe(
       text('en', 'draw.noMatch'),
     );
     expect(document.body.textContent).not.toContain('SYN-private');
@@ -349,7 +369,11 @@ it('keeps a picker miss separate from the named-place request', async () => {
     'en',
     () => new Response('SYN-private', { status: 404 }),
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Site choice' }));
+  fireEvent.click(
+    screen.getByRole('button', {
+      name: 'What is around a place I have in mind?',
+    }),
+  );
   submit(openLive(picker()));
   expect((await picker().findByRole('status')).textContent).toBe(
     text('en', 'draw.noMatch'),
@@ -368,7 +392,11 @@ it('keeps a picker miss separate from the named-place request', async () => {
 
 it('removes hits when edited and when the containing picker closes', async () => {
   await mount();
-  fireEvent.click(screen.getByRole('button', { name: 'Site choice' }));
+  fireEvent.click(
+    screen.getByRole('button', {
+      name: 'What is around a place I have in mind?',
+    }),
+  );
   const input = openLive(picker());
   submit(input);
   await picker().findByText(hit.label);
@@ -397,13 +425,15 @@ it('drops an outstanding search on close and clears the ask bar on reset', async
   expect(find).toHaveProperty('disabled', true);
   expect(input).toHaveProperty('readOnly', true);
   fireEvent.keyDown(input, { key: 'Escape' });
-  expect(bar.queryByRole('searchbox')).toBeNull();
+  expect(bar.getByRole('searchbox')).toHaveProperty('value', '');
   const next = openLive(bar);
   await act(async () => complete(results()));
   expect(bar.queryByText(hit.label)).toBeNull();
   submit(next);
   await bar.findByText(hit.label);
-  fireEvent.click(bar.getByRole('button', { name: text('en', 'story.reset') }));
+  fireEvent.click(
+    screen.getByRole('button', { name: text('en', 'opening.reset') }),
+  );
   expect(screen.queryByText(hit.label)).toBeNull();
   expect(calls()).toHaveLength(2);
 });

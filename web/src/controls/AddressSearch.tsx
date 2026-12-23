@@ -19,7 +19,11 @@ export interface AddressCamera {
 }
 export const AddressCameraContext = createContext<AddressCamera | null>(null);
 type AddressHit = { label: string; point: MapLngLat };
-type SearchProps = { language: Language; children: ReactElement };
+type SearchProps = {
+  language: Language;
+  children: ReactElement;
+  local?: (query: string, clear: () => void) => ReactElement | null;
+};
 
 /** Validate the whole BE-136 response before offering any camera target. */
 function usableHits(value: unknown): value is AddressHit[] {
@@ -38,6 +42,26 @@ function usableHits(value: unknown): value is AddressHit[] {
 
 export function AddressSearch(props: SearchProps) {
   const camera = useContext(AddressCameraContext);
+  const [revision, reset] = useState(0);
+  if (props.local)
+    return (
+      <div
+        className="address-search"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            reset((n) => n + 1);
+          }
+        }}
+      >
+        <AddressForm
+          {...props}
+          key={`${props.language}:${revision}`}
+          camera={camera}
+          refocus={revision > 0}
+        />
+      </div>
+    );
   return camera ? (
     <LiveSearch key={props.language} camera={camera} {...props} />
   ) : (
@@ -86,14 +110,24 @@ function AddressForm({
   language,
   camera,
   children,
-}: SearchProps & { camera: AddressCamera }) {
+  local,
+  refocus,
+}: SearchProps & { camera: AddressCamera | null; refocus?: boolean }) {
   const id = useId();
   const [query, setQuery] = useState('');
   const [outcome, setOutcome] = useState<
-    'idle' | 'loading' | 'gazetteer_only' | AddressHit[]
+    'idle' | 'loading' | 'gazetteer_only' | AddressHit[] | ReactElement
   >('idle');
 
   async function find() {
+    const matches = local?.(query, () => {
+      setQuery('');
+      setOutcome('idle');
+    });
+    if (matches || !camera) {
+      setOutcome(matches ?? 'gazetteer_only');
+      return;
+    }
     setOutcome('loading');
     const search = createPlaceSearch(postAddressSearch);
     try {
@@ -123,13 +157,18 @@ function AddressForm({
         void find();
       }}
     >
-      <label htmlFor={id}>{text(language, 'draw.liveAddress')}</label>
+      <label
+        className={local && query ? 'visually-hidden' : undefined}
+        htmlFor={id}
+      >
+        {text(language, local ? 'opening.search' : 'draw.liveAddress')}
+      </label>
       <input
         id={id}
         type="search"
         dir="auto"
         autoComplete="off"
-        autoFocus
+        autoFocus={!local || refocus}
         spellCheck={false}
         maxLength={200}
         value={query}
@@ -142,13 +181,14 @@ function AddressForm({
       <button type="submit" disabled={!query.trim() || outcome === 'loading'}>
         {text(language, 'draw.find')}
       </button>
+      {typeof outcome !== 'string' && !Array.isArray(outcome) ? outcome : null}
       {Array.isArray(outcome) ? (
         <div className="picker-results">
           {outcome.map((hit, index) => (
             <button
               key={index}
               type="button"
-              onClick={() => camera.flyTo(hit.point)}
+              onClick={() => camera?.flyTo(hit.point)}
             >
               <FactChip
                 variant="reference"

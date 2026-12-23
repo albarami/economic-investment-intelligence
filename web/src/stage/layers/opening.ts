@@ -1,0 +1,120 @@
+import { useEffect, useMemo, useState } from 'react';
+import { loadPublicLayer } from '../../api/public-layer';
+import { mergeInputs } from '../../api/public-opening';
+import { createRegistry } from '../../facts/registry';
+import { acceptPayload } from './refuse';
+import type { LayerFeature, LayerPayload } from './payload';
+
+const keys = ['health_centres', 'rail_plan'] as const;
+type Key = (typeof keys)[number];
+type Loaded = Awaited<ReturnType<typeof loadPublicLayer>>;
+type Results = Partial<Record<Key, Loaded | null>>;
+
+function drawable(feature: LayerFeature) {
+  return (
+    (feature.geometry_kind === 'point' && feature.position) ||
+    (feature.geometry_kind === 'line' && feature.path)
+  );
+}
+
+function openingView(results: Results, revision: number) {
+  const loaded = keys.flatMap((key) => {
+    const result = results[key];
+    if (!result || result.status === 'NO_DATA') return [];
+    const row = result.payload.layers.find(
+      (layer) => layer.visible && layer.key === key,
+    );
+    const features = row?.features.filter(drawable);
+    if (!row || !features?.length) return [];
+    return [{ key, result, row: { ...row, features } }];
+  });
+  let input;
+  try {
+    input = mergeInputs(loaded.map(({ result }) => result.input));
+  } catch {
+    // Two individually valid layers from different releases cannot share a drawer.
+    loaded.length = 0;
+    input = mergeInputs([]);
+  }
+  const registry = createRegistry(input);
+  const sources = new Map(
+    loaded.flatMap(({ result }) =>
+      result.payload.sources.map(
+        (source) => [source.sourceId, source] as const,
+      ),
+    ),
+  );
+  const payload: LayerPayload = {
+    layers: loaded.map(({ row }) => row),
+    sources: [...sources.values()],
+    gazetteer_points: [],
+  };
+  const accepted = acceptPayload(payload, registry);
+  const layers = accepted.ok ? accepted.draw.layers : [];
+  const points = layers.flatMap((layer) =>
+    layer.features.flatMap((feature) => {
+      const source =
+        layer.sources.find((s) => s.sourceId === feature.source_id) ??
+        layer.sources[0];
+      return feature.geometry_kind === 'point' && feature.position && source
+        ? [
+            {
+              key: layer.key,
+              feature,
+              position: feature.position,
+              source,
+              factId: feature.fact_id ?? layer.sourceChainFactId,
+            },
+          ]
+        : [];
+    }),
+  );
+  return {
+    revision,
+    loading: keys.some((key) => results[key] === undefined),
+    missing: keys.filter(
+      (key) =>
+        results[key] !== undefined &&
+        !layers.some((layer) => layer.key === key),
+    ),
+    sources: [...new Set(layers.flatMap((layer) => layer.sources))],
+    layers,
+    points,
+    registry,
+    payload: layers.length ? payload : null,
+  };
+}
+
+export type OpeningView = ReturnType<typeof openingView>;
+export type OpeningPoint = OpeningView['points'][number];
+
+export function useOpeningLayers(active: boolean, revision: number) {
+  const [results, setResults] = useState<Results>({});
+  useEffect(() => {
+    if (!active) return;
+    let current = true;
+    // Defer until the mount survives the development StrictMode probe.
+    queueMicrotask(() => {
+      if (!current) return;
+      for (const key of keys) {
+        void loadPublicLayer(key)
+          .then((result) =>
+            acceptPayload(result.payload, result.registry).ok ? result : null,
+          )
+          .catch(() => null)
+          .then((result) => {
+            if (current)
+              setResults((previous) => ({ ...previous, [key]: result }));
+          });
+      }
+    });
+    return () => {
+      current = false;
+      setResults({});
+    };
+  }, [active]);
+  return useMemo(
+    () => (active ? openingView(results, revision) : undefined),
+    [active, results, revision],
+  );
+}
