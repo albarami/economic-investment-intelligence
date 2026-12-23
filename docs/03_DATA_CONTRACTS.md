@@ -3407,8 +3407,7 @@ list is bound to the tables only through the lead's manifest pin; raw register
 files are not retained, so a stale receipt list under a fresh pin is not
 detectable by the reader.
 
-First-release profile (proposed decision 0126, first live release only; decision
-0204 admits it for the next Public release, and for no later one):
+First-release profile (proposed decision 0126, first live release only):
 with `EII_PUBLIC_ASSEMBLY_PROFILE=first-release` the `register_tables` phase
 writes its record as `NO_DATA` with reason
 `register_tables_deferred_first_release`, coverage `not_measured` and no

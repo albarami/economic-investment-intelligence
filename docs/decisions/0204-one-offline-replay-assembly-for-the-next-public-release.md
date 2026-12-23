@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Status | Ordered by lead 1 in ruling L-7276, 2026-12-23. It takes effect when this record merges after an independent read by a maker other than its writer |
+| Status | Ordered by lead 1 in rulings L-7276 and L-7277, 2026-12-23. It takes effect when this record merges after an independent read by a maker other than its writer |
 | Date | 2026-12-23 |
 | Owner | Lead 1, who runs it |
-| Amends | AGENTS.md and CLAUDE.md rule 44 and their Status row; [decision 0126](0126-first-live-release-without-the-register-bundle.md) item 6, for the one release named here; document 03, the first-release profile paragraph; document 13, **S3-T28 Public assembly producer** |
-| Does not amend | Decision 0126 items 1 to 5, 7 and 8; any archive, production, accident, audit, privacy or release check; the S2 gate; `scripts/acq38_retained.py`, which stays without authority |
+| Amends | AGENTS.md and CLAUDE.md rule 44 and their Status row; document 13, **S3-T28 Public assembly producer** |
+| Does not amend | [Decision 0126](0126-first-live-release-without-the-register-bundle.md), which this assembly does not use; any archive, production, accident, audit, privacy or release check; the S2 gate; `scripts/acq38_retained.py`, which stays without authority |
 | Purpose | Let the next Public release be assembled once more from the inputs that are already held, with no request to any source |
 | Read first | Decision 0126; OPEN_ITEMS.md PO-S3-ACQ38-RETAINED-RULE44; `scripts/registry_tables_reissue.py`; document 13, **S3-T28 Public assembly producer** |
 
@@ -28,36 +28,27 @@ Fetching the lost pages again could change a number, and no stage needs them. So
        python -I scripts/release_replay.py FORM --inputs FILE --expect-inputs-sha256 HEX
    ```
 
-   `FORM` is `source`, `select`, `run` or `compare`. The inputs file is outside the repository and names: this record and ruling L-7276; the full commit; the seed of the first assembly; the folders that hold the parts; the hash list taken before the first assembly; the expected SHA-256 of the selection file; the expected identity of the `bnd_hdx` receipt; the profile and its omitted units; and the folder of the first release's assembly records. No value of it is committed.
+   `FORM` is `source`, `select`, `run` or `compare`. The inputs file is outside the repository and names: this record and ruling L-7276; the full commit; the seed of the first assembly; the folders that hold the parts; the hash list taken before the first assembly; the expected SHA-256 of the selection file; the expected identity of the `bnd_hdx` receipt; the profile `full` and its empty list of omitted units; and the folder of the first release's assembly records. No value of it is committed.
 3. **The order, each step only after the one before it succeeded.**
    - `source` rebuilds the source folder in a fresh clone. A file is copied only when its SHA-256 equals the recorded list. Files that are not found are written to a list. A file of a pinned key that is not found, or any other difference, stops the step. The folders that hold the parts are only read.
    - `scripts/registry_tables_reissue.py`, in its form of rule 44, writes the receipt of `bnd_hdx` again. Its identity must equal the pinned one.
-   - `select` installs the selection file only when its SHA-256 equals the recorded one.
+   - `select` installs the selection file only when its SHA-256 equals the recorded one. That is the whole selection of the first assembly, its `accident` snapshot included.
    - The two reissue checks and the offline award replay, in their forms of rule 44, each exit 0.
    - `run` makes the assembly.
    - `compare` checks the result against the first release's records (item 6).
 4. **What the run takes from the record.** The recorded outcome of the fetch (`assembly/fetch_archive.json`) and the recorded capture attempts are the fetch result. The fetch log is lost, and two lists came from it. The list of terms is read by no assembly stage and is given empty. The list of terms attempts is read only for the credits of the two building-height sources; its three entries come from the held height manifest, with their times. No other entry of the lost log is used, and the run's record says so.
-5. **What the run refuses.** Every network connection. A checkout that is not clean or not at the named commit. An inputs file with another hash. A cache that already holds a complete new assembly. A profile or a set of omitted units other than the one named. A selection that names an `accident` snapshot, until a ruling settles it. No check of the build is patched, skipped or caught, and the merged final audit runs as it is.
-6. **The proof after the run.** The plan expects a change in five stages: `frame`, `gis_property_singles`, `final_audit`, `draw` and `reports`. Each of the other 14 is compared with the first release's record. A difference there is reported by stage, table and field, without values, and the assembly is not used until it is explained in writing. One is foreseen: the capture audit of `investment_capture` may be shorter, because lost history files no longer stand in the archive. The whole build log is kept, with its REFUSED lines by stage and reason ([decision 0201](0201-three-more-carried-rows-leave-s3-t11-for-after-go-live.md)).
+5. **What the run refuses.** Every network connection. A checkout that is not clean or not at the named commit. An inputs file with another hash. A cache that already holds a complete new assembly. A profile other than `full`, or any omitted unit. A selection file with another hash than the recorded one. No check of the build is patched, skipped or caught, and the merged final audit runs as it is.
+6. **The proof after the run.** The plan expects a change in five stages: `frame`, `gis_property_singles`, `final_audit`, `draw` and `reports`. Each of the other 14 is compared with the first release's record. A difference there is reported by stage, table and field, without values, and the assembly is not used until it is explained in writing. One is foreseen: the capture audit of `investment_capture` may be shorter, because lost history files no longer stand in the archive. The final audit must again omit no unit and pass `require_complete`, and its list of `NO_DATA` rows with their reasons is compared with the first one; a difference is explained in writing. The whole build log is kept, with its REFUSED lines by stage and reason ([decision 0201](0201-three-more-carried-rows-leave-s3-t11-for-after-go-live.md)).
 7. **Merged code.** The run uses a commit of main, never a branch. Before the run, and again before the release build, lead 1 compares the acquisition code, the registered inputs and the producer's inputs with the commit used. A difference stops the step until it is recorded and accepted.
 8. **The machine.** The run is alone on the machine, after the checks of free memory and disk that the first assembly used.
 
-## The profile of this one release
+## The profile, and the accident layer
 
-The setting is `EII_PUBLIC_ASSEMBLY_PROFILE=first-release`, for this release only. Decision 0126 item 6 allowed it for the first live release. That release is served from staging and is never activated live (ruling L-7269), so the next one is the first live release. The profile gives no standing permission: a later release needs `full` or its own record.
+**The profile is `full`.** The first assembly ran with the setting `EII_PUBLIC_ASSEMBLY_PROFILE` unset, which means `full`, and its final audit omits no unit. The replay runs the same way. It needs nothing from decision 0126. In the release step the value `first-release` is used only where the approved release commands already use it, and the audit passes the full check again.
 
-The omitted units must be exactly those that the first release's build record names. They can only come from this closed list, and each is shown as "Not measured":
+**The release holds no accident table.** The recorded selection names an `accident` snapshot, and the first assembly used it. The first release has no accident table: its release cache received the assembly and its supplement, and never the selection file. The next release takes the same form. The release build looks for an `accident` snapshot only through the selection file, so without that file `accident_start_check` does not run. This is something left out. It is not a passed check, and nobody may record it as one.
 
-| Unit | What is missing | Who closes it |
-|---|---|---|
-| `register_tables` | Company register tables and cards | Lead 1, under S2-T49 and S3-T12, after the register bundle is staged (decision 0102) |
-| `fsq` | The second places source | Lead 1, under S2-T15 |
-| `busyness` | Relative busyness of named venues | The S3-T14 lead, under OI-495, after go-live (decision 0169) |
-| `industry_additions` | One table of establishments by size, social and personal services | Lead 1, when its indicator names are confirmed; left out only while they are open |
-| `pub71` | One regression record; its figure is still computed and checked | Lead 1, under S2-T35; left out only while the local expectations file is absent |
-| `method_pins` | The method-card pin file | Lead 1, under S2-T09 and decision 0094; left out only while its inputs are not bound |
-
-An omission closes as decision 0126 item 7 says: a `full` assembly records the unit in use.
+Lead 1 therefore checks two things. Before the build, the release cache holds no `snapshot_pins.json`. After the build, the manifest holds no `pub_accident_zone`; if it does, the release stops. The accident layer comes only with its own complete record under decisions 0189 and 0194, after go-live.
 
 ## The conditions of PO-S3-ACQ38-RETAINED-RULE44
 
@@ -68,7 +59,7 @@ That item waits for a decision on `scripts/acq38_retained.py`. This record gives
 | A decision limits the exception to one run and exact selections | Kept: items 1 and 3 |
 | The exact rule 44 text in both instruction files | Kept: item 2 and the text below |
 | The acquisition code and registered inputs are compared; any difference stops | Kept: item 7 |
-| The accident check is looked at first against the merged code | Kept, before the run. The release build runs `accident_start_check` when the selection names an `accident` snapshot, and then asks for a complete fetch journal and an audit without omissions, which this profile cannot give. Lead 1 therefore checks that the selection names no `accident` snapshot. If it names one, the run does not start until a ruling settles it. The check itself is never weakened |
+| The accident check is looked at first against the merged code | Looked at, and left out. With the selection file present the check would ask for a complete fetch journal, which this fetch does not have. The release therefore holds no accident table (see the section above). The check itself is not changed |
 | A separate admission record, and a disposition of the other incomplete entries | Falls away. They belong to the interrupted fetch of that script. The replay takes the recorded outcome of the fetch behind the first release, and refuses an unavailable entry without its one closed reason |
 | No change to an archive, production, accident, audit or release check | Kept: item 5 |
 | The journal is never rewritten | Kept: the replay writes no fetch journal |
@@ -86,7 +77,7 @@ The script is built and read in its own task. Until it is merged, nobody runs th
 - **Fetch the sources again.** Rejected: a new capture could change a number, and the reviews of the selections would have to be repeated.
 - **Use `scripts/acq38_retained.py`.** Rejected: it is bound to another fetch and another ruling, and it did not make the first release.
 - **Build only the changed stages.** Rejected: the assembly removes every declared output first and has no partial run.
-- **Assemble under `full`.** Rejected for this release: the register bundle, the busyness reading and the second places source are not ready, and the owner's order is to go live.
+- **Assemble under `first-release`.** Rejected: it leaves out the register tables, the busyness reading and the second places source, so it would not repeat the first assembly.
 
 ## Reversal
 
@@ -94,6 +85,6 @@ A later decision record. The first release and its records are not changed by an
 
 ## Sources
 
-- Ruling L-7276 items 1 to 6, and lead 1's measured facts of 2026-12-23 on the held and lost files.
+- Ruling L-7276 items 1 to 6, ruling L-7277, and lead 1's measured facts of 2026-12-23 on the held and lost files, the first assembly's profile and its selection.
 - Ruling L-6884 item 2 (merged code only) and ruling L-7269 (the first release is not activated live).
-- Decisions 0094, 0102, 0126, 0169 and 0201; `custodian/src/eii_custodian/publicdata/release_profile.py`; `custodian/src/eii_custodian/publicdata/accident_start.py`; `custodian/src/eii_custodian/release/assembly.py`; `custodian/src/eii_custodian/publicdata/assembly_inventory.py`.
+- Decisions 0126, 0189, 0194 and 0201; `custodian/src/eii_custodian/publicdata/release_profile.py`; `custodian/src/eii_custodian/publicdata/accident_start.py`; `custodian/src/eii_custodian/release/assembly.py`; `custodian/src/eii_custodian/publicdata/assembly_inventory.py`.

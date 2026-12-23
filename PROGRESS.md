@@ -74500,3 +74500,7 @@ Lane 2 (Anthropic) wrote decision 0205 on lead 1's ruling L-7276 item 8. Records
 | G-4w16 | MissingLink companion | web/src/facts/registry.ts chainOf: if (companion) return refused('companion') removed | `web/tests/component/mounted-chain.test.tsx:172` | one place | T24W2 |
 
 - **Limit.** The plants were made in copies and undone; no product code and no test changed. The box says that each guard fails when it is gone. It says nothing about a guard that nobody listed.
+
+### S3-T28: decision 0204 corrected, the full profile and no accident table (2026-12-23)
+
+Correction to the section on decision 0204 above. Lane 2's first text gave the assembly the `first-release` profile with a list of omissions. That was wrong: lead 1 read the records of the first assembly, which ran with the setting unset, that is `full`, and omitted no unit. The recorded selection also names an `accident` snapshot. Ruling L-7277 settles both, and the record now says: the profile is `full` with no omitted unit; the replay accepts exactly the recorded selection by its hash; the release cache holds no selection file, so the accident check does not run and the release holds no accident table. That is something left out and not a passed check. Document 03 has its earlier words again. Rule 44 did not change. Records only; the independent check of this correction is not recorded here.
