@@ -77,10 +77,11 @@ async function readSelection(responses) {
   for (const id of chains.keys()) assert.ok(emitted.has(id), id);
   for (const [id, { fact, response }] of emitted) {
     if (!chains.has(id)) {
+      const { origin } = new URL(response.url());
       const own = await response
         .frame()
         .page()
-        .request.get(new URL(`/api/facts/${id}/lineage`, response.url()).href);
+        .request.get(`${origin}/api/facts/${id}/lineage`);
       assert.equal(own.status(), 200);
       const chain = await own.json();
       assert.equal(chain.fact_id, id);
