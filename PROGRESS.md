@@ -74790,3 +74790,24 @@ Further plants of the builder: the stylesheet rule removed (8 red); the words ch
 **Final counts.** The 13 test files of the two legends: 222 passed, where the base gave 176. The whole vitest run: 3214 passed in 165 files. `npm run test:checks`: 1065 passed, 0 failed. `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run build`, `npm run check`, `python3 scripts/check_docs.py` and `python3 scripts/check_tree.py`: exit 0 each. The two long runs, `npm run test:checks` and the whole vitest run, ended before this section was appended, and the other checks ran after it; nothing under `web/` reads this file. An earlier `npm run test:checks` run was stopped by the time limit of the builder's tool before it ended and counts as neither red nor green; the run counted here is a later one.
 
 **Browser cases that did not run.** The builder started no browser suite of its own; lead 1 runs the browser cases on the joined head. `npm run test:checks` itself runs the whole files `web/tests/audit/opening.spec.ts` and `web/tests/e2e/opening.spec.ts` through its script tests, and both passed there. The mounted audit (`web/tests/audit/mounted-release.mjs` with `web/tests/audit/permit-layer.mjs`) did not run. No case of the two folders selects the period chip of either legend. These have a legend on screen and should show what they showed before: "Public layers use mounted chains without C37" in both languages (`web/tests/e2e/opening.spec.ts`, passed inside that command); the layer walk and the Enter on the first compact chip in `web/tests/audit/mounted-release.mjs` (not run); the page-wide audit of numerals and names in `web/tests/audit/opening-audit.ts` (passed inside that command, through the end-to-end file). The picture of the layer panel that the mounted audit writes would now show the month as a chip that opens. The press area in pixels, the focus ring and the background of the chip in the mounted application were not measured in a browser.
+
+### The period in the two map legends (S3-T09 box 2): its reads, the measured press area and two corrections (2026-12-23)
+
+The piece was approved as commit `8d0595d0ab2603af259f0a05de61b3045ced93b1`. Lane 2 (Claude Opus 5.6, Anthropic) joined it to the last head of train ten, `e937a8506401`; the changed lines of its eight files are the same. No box is ticked.
+
+**The reads,** both by Astra 6.3 (OpenAI). S3L2-LEGPERRD.rv1 refused the piece: five criteria passed, and one failed because the period button is lower than the number chip beside it. That comparison stood in lane 2's review brief and not in the pack. The measure of the pack is DES-44, DES-74 and FE-73: at least 44 by 44 CSS pixels. The first verdict stays as it was given. S3L2-LEGPERRD2.rv1 then judged the press area alone, on the unchanged commit, with measured rectangles: APPROVED, no finding.
+
+**The measurement, by lead 1.** The cases `test_visible_layer_credits[series]` and `[points]` of `product/tests/test_mounted_browser.py` ran on that commit in a real browser over the invented release, with a temporary block that read the rectangle of each legend button; the block was taken out again. Both passed, exit 0. Each size below is the same at the widths 390, 768 and 1280 and in both themes.
+
+| Legend | English, width × height | Arabic, width × height |
+|---|---:|---:|
+| Night lights, legend of the active layer | 96 × 44 | 76 × 44 |
+| Night lights, layer panel | 112 × 44 | 92 × 44 |
+| Growth of electricity by zone, legend of the active layer | 44 × 44 | 50 × 44 |
+
+**Two corrections of the section above.**
+
+- It says that the picture of the layer panel which the mounted audit writes would show the month as an opening chip. The audit takes that picture only for a layer with more than one source. The night layer has one and the parcels layer has two, so the picture shows the parcels. No picture of the night legend exists yet.
+- It says that the whole Vitest run ended before the section was added. The builder ran it once more after that: 3,214 passed in 165 files, exit 0.
+
+**Still open.** The other places where a chip does not open its source chain belong to the same box and are being planned apart. The checks of a joined head (both pin modules, the listener and deadline guards, the page checks with the planted remote cases, the opening suite, the hosted checks and the whole test) are still to run.
