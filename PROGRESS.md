@@ -75025,3 +75025,22 @@ Two cases of a product that falls silent, before its first byte and inside the b
 **Still open.** The five layers are as slow as before. The longer limit lets their answers arrive and does not accept the wait: they stay open on the list for after go-live. This job did not run the entry in front of a real product, the whole test or the hosted checks; these belong to lead 1.
 
 **Personas and skills.** A senior engineer for reverse proxies and release operations. A strict reviewer who refuses a weaker protection, a wait without an end, an answer cut short with status 200, a limit proved only against a patched number, and a number that no run and no named source holds. Skills: project-orientation, task-standards, sanad-provenance, test-driven-development, verification-before-completion and muhasabah-gate.
+
+### Train eleven of S3 is on main: its hosted checks and its whole test (2026-12-23)
+
+- **Merged.** Pull request 496 at 22:04:50, squash commit `6ac521d738f4`. Its tree `c091adc37f50` is the tree of the approved head `9b59f2b30620`.
+- **Hosted checks on that head:** 23 of 23 passed.
+- **Whole test on that tree:** 16 suites, 43,329 passed, 0 failed, 1 skipped, seed 1751891548.
+- **Confirmation by another maker:** S3L2-TRAIN11CF.k1 (Moonshot AI), APPROVED.
+- Source: lead 1's facts of the merge. No box is ticked here; S3-T12 box 3 was ticked in that train.
+
+### Train twelve of S3: two faults of the stopped release d2c69818aaa5 (S3-T12, S3-T20, S3-T28, 2026-12-24)
+
+- **What was seen.** The release answered on the staging copy at 01:59:51. Lead 1 then asked every layer twice, directly. `construction_pipeline` answered with status 500 and `source_geometry_invalid`, both times. Five other layers answered with status 200 but began after 5 to 53 seconds, and the public entry, which was not part of that measurement, gave up after five. Lead 1 stopped the release at 02:13. It was never activated; the public page stayed on release `c470a5e5d927`.
+- **First correction, the outline.** S3L1-OUTLINELIMIT.b2 (Grok 4.7, xAI), source commit `60c82debfec1`. One municipality outline has 67,398 positions, 67,171 of them in one ring, and both limits were 65,536. Both are now 131,072, in the server and in the page. The first job for it, b1, raised the limit of the whole outline only; it was stopped after four minutes, because the ring alone would still have been refused. Lead 1 ran the corrected bytes over all 561,738 outlines of the stopped release's tables: none that the server checks as a whole is refused. Ten rail lines with many paths are refused by this check in the old and in the new form; the server checks their paths one by one, and that layer answers. Read: S3L2-OUTLINERD.rv1 (OpenAI, gpt-6.3-astra), APPROVED, no finding; its comment on one repeated test case is on the list for after the go-live.
+- **Second correction, the waits of the entry.** S3L2-ENTRYWAIT.b1 (Claude Opus 5.6, Anthropic), source commit `2ba06550cc93`. The entry gave the product five seconds for every wait. Each wait for bytes of the answer now ends after 120 seconds, and opening the connection keeps its five. The start check of the entry gives one relayed health answer 30 seconds and the whole check 60, because lead 1 saw that answer take 11 seconds under load. All these limits are judgements. The job's own section above holds its reds, its eight plants and its counts. Read: S3L2-ENTRYWAITRD.rv1 (OpenAI, gpt-6.3-astra), APPROVED, no finding; its comment on one test assertion is on the same list.
+- **Not proved here:** both corrections on a release. The next release is built from the merge of this train; its staging copy is asked for every layer again, and the entry is tried with a slow layer before the public page moves.
+- **Open:** OI-541, the five slow layers. The longer wait lets them arrive; it does not make them fast.
+- **Personas.** A senior release engineer who joins approved changes only. A strict reader, who refuses a record that calls a longer wait a repair of a slow layer.
+- **Skills.** project-orientation, github-flow, sanad-provenance, verification-before-completion.
+- No box is ticked and no gate is claimed.
