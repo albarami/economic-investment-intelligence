@@ -1968,6 +1968,7 @@ The lead ruled on 2026-11-15 that the rows stay this open item: nothing is added
 - OPTIONS: **Recommendation:** the run of OI-197 records the three answers as header facts and yes-or-no answers only, with no value of a fetched row. If an answer differs from what the reader or the parser expects (a key in a place the reader does not read, a version the pages read do not cover, a column type other than the one the parser expects), the source is refused by its named error and the difference comes back as a ruling; nothing is guessed and no fixture is changed to fit.
 - NEEDED BY: the slice S2 gate; before any task reads `pub_place_fsq` from real data.
 - **CARRIED — OI-202, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- **CLOSED — OI-202, 2026-12-23 (S3-T11, L-7255).** The lead read the headers of the held files of release 2025-02-06 on 2026-12-23, the data file and the metadata file, and no row value. (a) The `geo` key stands in the file key-value metadata of both files, where the reader looks for it. (b) Both files declare GeoParquet version 1.0.0-beta.1, with one geometry column named `geometry`, encoded as WKB, and a recorded bbox. (c) With `enable_geoparquet_conversion` off, the pinned engine (DuckDB 2.0.0) reports that column as BLOB, the type that the parser expects. The package README quotes releases 1.1.0 and 2.0.0 only. The [page of release 1.0.0-beta.1](https://geoparquet.org/releases/v1.0.0-beta.1/), read 2026-12-23, states the same rules for every part that the reader uses: the `geo` key, the `columns` map, the bbox order, the `BYTE_ARRAY` storage and the x, y order of WKB. The lead rules that no code, test or fixture changes. The README names this version and its page in the next change that touches its folder.
 
 ## OI-203 — The human review of the activity spine on the real feeds
 
@@ -5522,6 +5523,7 @@ Proposed review follow-ups only; no new reproduction or closure is claimed. Sour
 - NEEDED: Confirm actual language tags in the owning live inventory task. Keep the reviewed own-path fallback; infer no counterpart. Any variant handling requires its own reviewed change.
 - COMPARISON: This carries the supplied proposal only; no independent defect, new severity or blocking verdict is asserted.
 - **CARRIED — PO-S2-132, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- **CLOSED — PO-S2-132, 2026-12-23 (S3-T11).** The lead read the tags of the held inventory offline on 2026-12-23, counts only: 1,417 distinct pages of `investqa_pages`, 702 Arabic and 715 English. Every page carries exactly one alternate link each for `en`, `ar` and `x-default`, and no page carries a regional form such as `en-US`. So the literal comparison with `en` in `investment_agency.py` finds the declared English link on every held page, and no variant handling is needed. The reviewed own-path fallback stays, and no counterpart is inferred. A later fetch may differ; the fallback then applies as reviewed.
 
 ### PO-S2-133 — Resolve the absent receipt charset field
 
@@ -8473,6 +8475,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - OWNER: lead 1.
 - NEEDED: every whole-test clone excludes `.overnight/` before a run (fixed in that clone and swept across the others on 2026-12-04); the train's fresh-seed whole test on the exact merge result runs green on that suite. A repeat in a clone that excludes the folder reopens this item as a test defect. NEEDED BY: the merge of train S2-72.
 - **CARRIED — OI-472, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E2B.rv1.
+- **CLOSED — OI-472, 2026-12-23 (S3-T11, rule 39).** Cause: the clone's exclude file lacked `.overnight/`, so the hooks test copied the lead's own run files. The two parts of NEEDED: the lead's clone tool has a step that writes the exclude line into a whole-test clone, and the whole-test launcher refuses a clone without it. The fresh-seed whole test of pull request 487 (S3 train 1), head `aa1ad6125295ebc484d57fbfbc3ef703bed0de83`, seed 1474593980, passed with the guard suites that hold `test_hooks_commit.py`: 3,708 passed, 0 failed. Its merge `5e475ef503df` has the same tree. This later run is the receipt. The own whole test of train S2-72 is not cited here, because its receipt was not found in this file. A repeat in a clone that excludes the folder reopens this item as a test defect.
 
 ## OI-479 — Random failure: the generated invalid-layer property exceeded the per-example deadline under load; the deadline guard did not see it
 

@@ -73350,3 +73350,11 @@ Under [decision 0179](docs/decisions/0179-s3-t11-keeps-120-carried-rows-and-name
 - **Group D, receipts of runs:** OI-366: `uv run --locked python -m unittest discover -s scripts/tests -p 'test_clean_environment.py' -v` in an equipped environment on 23 December 2026: 25 tests, exit 0, 385 seconds. OI-277: the count in the report of the live award run of 2 December 2026 is zero. PO-S2-REGM1-b4-01: the check batch LC-batch1 of 26 November 2026, `check_docs.py` exit 0 in a clean clone of `b4d00088`.
 - **Kept open with its exact gap:** FRAMEMEM.b6 R5. Pull request 480 later added a branch in which `write_record` still holds the review inputs while it raises.
 - **Not in this change:** OI-472 waits for its whole-test receipt. OI-178, OI-232, OI-340, PO-S2-38, PO-S2-110, PO-S2-128, PO-S2-T51-01, PO-S2-P69-01, PO-S2-R8D-01, PO-S2-32-01, the S2-T06/S2-P56/S2-RDP row, T29CAPPIN, OI-481, PO-S2-CI-03 and PO-S2-RDP-01 stay open as they are.
+
+### S3-T11 records unit 3 — three late rows: PO-S2-132, OI-202 and OI-472 (2026-12-23)
+
+- **Records only.** Lead 1 (Anthropic, Claude Opus 5.6) read the evidence in its own shell and took the decision on OI-202 (L-7255). Lane 2 (Anthropic, Claude Opus 5.6) wrote this section and the three lines. No product file changes and no S3-T11 box is ticked. The lines stand only after a different maker's read of this change.
+- **PO-S2-132:** an offline count over the held agency pages, one body for each digest: 1,417 pages, each with one `en`, one `ar` and one `x-default` alternate link. No page was fetched for this count.
+- **OI-202:** file headers of the held copy of release 2025-02-06 and the engine's reported column type; no row value was read or recorded.
+- **OI-472:** the guard part of the whole test of pull request 487, seed 1474593980: 3,708 passed, 0 failed. The core part: 2,386 passed, 0 failed. Unit 2 above named this row as waiting for that receipt; the receipt is now here.
+- **Not in this change:** the other open rows that unit 2 names stay open as they are.
