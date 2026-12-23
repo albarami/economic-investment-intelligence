@@ -74307,3 +74307,28 @@ All tests of the first four rows are in `product/tests/test_catalogue_box5.py`. 
 - **Demand ended, no cause claimed (2):** PO-S2-T51-01 and PO-S2-R8D-01.
 - **Moved and still open (3):** OI-340, PO-S2-32-01 and the S2-T06 refusal row, by [decision 0201](docs/decisions/0201-three-more-carried-rows-leave-s3-t11-for-after-go-live.md).
 - **Limit.** The final release build kept no refusal reason and no count. No comparison with the inventory of S2-P56 was made, and none is claimed.
+
+### S3-T02 box 9 and S3-T26 box 7 ticked on existing evidence (2026-12-23)
+
+- **Records only,** by lane 2 (Anthropic, Claude Opus 5.6), on ruling L-7272 items 8 and 9. No product file or test changes. Nothing was run for this section. The two ticks stand only after a different maker's read of this change.
+
+**S3-T02 box 9, the terms columns of the source registry.** Release `c470a5e5d927`, built from `c44dc7c35a4a`.
+
+| Part of the box | Evidence |
+|---|---|
+| Unchanged from each source's own verified receipt | `_source` in `custodian/src/eii_custodian/release/producer.py` checks each receipt against its pinned hash. `_terms_pair` takes both fields from that same receipt and refuses a missing, empty or malformed one. The box 9 commits were read by S3L2-T02B9.rv4 (Moonshot), APPROVED, with their planted failures: **S3-T02 box 9 — train record (2026-12-14)**. The release build ended with exit 0 |
+| For every source, in both stores | `release_check.py` refuses a registry without either column or with an empty value, and compares each table file's hash and row count with the release document. Both stores load from that file. `verify_staged` compares the row counts and a digest over all columns between the two stores. `load-release` stopped with exit 4 at the read-back time limit; `finish-load` ended with exit 0 at 02:04:36, and both stores agree with the receipt and the release |
+| Planted P9 fails in both stores | Hosted job `web-spikes` of pull request 488, head `a674aed047f3`, success. L0: `PASS public-release-load: both stores match`. L1, the planted date: `FAIL public-release-load: source_terms_mismatch duckdb postgres`. L2, restored: `PASS public-release-load: both stores match` |
+
+Limit: the first two rows are proof by reviewed code and exit codes. The planted pair uses an invented release. Nobody compared the real rows with the real receipts, by eye or by a second program, and ruling L-6828 bars that read of the release cache.
+
+**S3-T26 box 7, the selected area.**
+
+| Part of the box | Test | Run |
+|---|---|---|
+| The cases join the live two-store proof | `scripts/tests/live_public_playbook.py`, selected cases `polygon`, `distance`, `walk`, `drive` and `default` on both engines | Hosted `web-spikes` of pull request 488, head `a674aed047f3`: plain form exit 0, `--diverge` exit 3. Recorded in **The two-store proof of the Public queries on the joined head: S3-T24 boxes 5 and 7 and S3-T25 box 7 (2026-12-23)**; ruling L-7272 item 9 lets it stand for this box |
+| The cases join the English and Arabic story | `web/tests/e2e/opening.spec.ts`: `A1 single-pointer pin requests carry mode and cutoff` and `A2 default pin uses the independent walk-5 area`, each in `en` and `ar`; `B selected area identifiers match across English and Arabic`, over all five cases | Lead 1's run of the whole file on the seventh train's head `58b3c418a714`: 132 passed, exit 0. Their planted failures: **S3-T26 box 7 (A7) items A and B — the default control and the same selected identifier in English and Arabic (2026-12-22)** and the b3 and b4 sections after it. Reads of the final bytes: S3L2-T267RD.rv3g (Google) and S3L2-T267RD.rv4d (Cognition), both APPROVED |
+| A planted skipped case fails coverage | `test_selected_case_coverage_is_independent_of_queries` in `scripts/tests/test_live_public_playbook.py`, once for each case, and the plant in the live command itself | S3L2-T26A7PLANT.b1 and b2: `selected_case_missing`, exit 1. Read S3L2-T26A7PLANTRD.k2 (Moonshot), APPROVED |
+| An absent live record prevents a gate-complete claim | `test_absent_live_record_cannot_close_selected_gate` and `test_live_receipt_cannot_close_pending_evidence` in the same file | Suite `python-guards` of the same hosted run, success |
+
+Limit: the two-store run uses the invented release that the command builds. It proves nothing about the installed release.
