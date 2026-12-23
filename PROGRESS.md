@@ -74839,3 +74839,19 @@ Pull request 495 was merged at 20:12:50 (Qatar) as `cf4436eb55f7`. Main has the 
 | `web-unit` | 3,170 | 38.1 | 600 |
 
 The one skipped test is in `python-product-1`. OI-535 and OI-536 are closed by these figures. `python-product-2` used 85.1% of its limit; OI-537 follows it. No box is ticked by this section: S3-T24 box 9 still waits for the decision records 0211 and 0214 (L-7287).
+
+### S3-T12 box 3: a Public statistic on its official geography, and the marked estimate for a drawn area, ticked on its connected proof (2026-12-23)
+
+The box reads: a Public statistic is drawn on its official geography, and a value apportioned to a drawn shape is labelled Inferred with its method and geography. Its tick of 15 December was withdrawn because no production module led from the calculation to the page. **Train S3-16: S3-T12 box 3 stays open, the connecting producer still missing (2026-12-16)** names what was missing. Each part is now on main:
+
+| Missing on 16 December | Now | Read |
+|---|---|---|
+| A producer in a fixed read function | the reader of the building permits (`dbb344a65287`, from `9ec1d8b3f598`), recorded in **The fifth train: three approved pieces of S3-T12 and two of S3-T10 (2026-12-23)** | S3L2-T12B3CONNRD.rv1g (Google): APPROVED |
+| A connected test from the source row to the rendered label, in English and Arabic | **S3-T12 box 3: the three faults on the connected path, repeated on the joined renderer (2026-12-23)** | S3L2-T12B13JOINRD.k1 (Moonshot): APPROVED; it left this box open only because the reader was on no page |
+| Three faults, each red first: the inferred status dropped, the statistic moved off its official geography, the method omitted | Q1, Q2 and Q3 of the same section, red in the Python case and in both web languages | the same read |
+| The layer on the page | **S3-T12 box 3: the building permits layer on the page, and the estimate for a drawn area (2026-12-23)**, commit `0fde023354d0`, on main with pull request 493 | S3L2-T12B3PAGERD.k1 (Moonshot): APPROVED |
+| Both stores, with the permits reads in the set | the hosted job `web-spikes` of pull request 495 on `e937a8506401`, whose tree is the tree of main `cf4436eb55f7`: `live_public_playbook.py` ended with exit 0 and `PASS public-playbook`; with `--diverge` with exit 3 and `PASS public-playbook: divergence detected`. In each run 53 queries ran on each engine, among them `construction_pipeline_permits` and `construction_pipeline_municipalities` | lead 1 read the raw log (SHA-256 starts `7c08aa6c27ce`) and keeps it with the pair record |
+
+- **Limits.** The two stores were compared on the invented Public fixture. This says nothing about the values of an installed release. The Arabic of the two new texts of this layer, `layers.permits.new` and `layers.permits.multiple`, still carries the mark `pending-native-review`; this box does not ask for that review, and it stays due.
+- **Authority.** Lead 1's order of 23 December, 20:14: tick when every other part is in the ledger. The first two-store run on a head with the permits page was the last part.
+- **Records only.** Lane 2 (Anthropic, Claude Opus 5.6) wrote this section and the tick. The tick stands only after a different maker's read of this change. The other open boxes of S3-T12 stay open, and no slice gate is closed.
