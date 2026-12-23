@@ -74688,3 +74688,7 @@ S3L2-T9FIXRD.rv1 (gpt-6.3-astra, OpenAI): REJECTED on `a783e778d52e`. The theme 
 - **Records of the correction** (section on the two red checks). The build brief of S3L2-LITOPEN.b1 holds no `npm run test:checks`. The two pin modules' comparison was a stand-in of lane 2, not a run of the modules. That lane 2 ran no browser and no npm command is lane 2's own statement; no log can show it.
 
 Also: that the digit mask had damaged the fourteenth picture was the first reader's inference. Lead 1 then compared the image data of the original and of the rewritten picture: equal, and the rewritten one was read.
+
+### S3-T10 box 4 part C: map legend guard assertions (2026-12-23)
+
+Senior front-end test engineer; strict independent front-end reviewer from another maker pending. Base `c20c65a3769a22328d0aa7082eedf5c20becf5ae`, Linux, Node v22.22.1, Vitest 5.1.0, invented fixtures, no seed. Test-driven development and verification: from `web/`, `npx --no-install vitest run --maxWorkers=2 tests/unit/stage-fill.test.ts tests/unit/stage-horizon.test.ts tests/unit/stage-legend.test.ts` passed 5 before and 7 after (both exit 0). Four separate deletions failed at assertions (exit 1 each): absent mount and null clock at the boundary checks, missing publication at the released legend, missing night listener at the existing listener count. Each restoration matched byte for byte and the selected case passed (exit 0). No production change.
