@@ -16,12 +16,10 @@ from evals.question_lab.cases import Case
 from evals.question_lab.oracles import accuracy
 
 
-def ring(pin: float) -> list[list[float]]:
+def ring(pin: float, half_width: str = ".01") -> list[list[float]]:
     """Known square wholly within the fixture land polygon, not a real place."""
-    low, high = (
-        float(Decimal(str(pin)) - Decimal(".01")),
-        float(Decimal(str(pin)) + Decimal(".01")),
-    )
+    centre, delta = Decimal(str(pin)), Decimal(half_width)
+    low, high = float(centre - delta), float(centre + delta)
     return [[low, low], [high, low], [high, high], [low, high], [low, low]]
 
 
@@ -225,9 +223,12 @@ def execute_case(
     wanted_area = expected_area(release_id, case)
     if area_id != wanted_area:
         problems.append("map:area_identity")
+    # public_opening_server.route() uses a wider box for drive than walk (S3-T26 A5).
     if case.mode in {"polygon", "walk", "drive"} and payload["outline"] != {
         "type": "Polygon",
-        "coordinates": [ring(case.pin)],
+        "coordinates": [
+            ring(case.pin, ".02") if case.mode == "drive" else ring(case.pin)
+        ],
     }:
         problems.append("map:outline")
     if case.mode == "distance" and payload["outline"] != {

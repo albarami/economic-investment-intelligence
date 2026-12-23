@@ -54,6 +54,11 @@ SOURCE_RETRIEVED = "2026-01-02"
 SOURCE_TERMS_WORDS = "INVENTED terms of this receipt"
 SOURCE_TERMS_READ_ON = "2026-04-05"
 LINEAGE_TRANSFORM = "invented.module.hold@v1"
+# Invented wage value (decimal(33,17)): sixteen digits before the point and
+# seventeen after, so a store that keeps only six places differs from it.
+WAGE_TABLE = "pub_wage_table"
+WAGE_COLUMN = "value"
+WAGE_RAW = Decimal("9876543210123456.98765432101234567")
 # Document 04 names access_score_grid on the worldpop_qat_2020 registry row, so
 # DAT-70 holds the table. Graph tables are not part of this fixture.
 HOLD_ACCESS_SCORE_GRID = True
@@ -234,8 +239,14 @@ def build_fixture(
     scan_places: bool = False,
     s3_opening: bool = False,
     artefacts: tuple[dict[str, str], ...] = (),
+    wage_raw: bool = False,
 ) -> str:
-    """Build the fixture release. Only the S3 opening omits the deferred C37 source."""
+    """Build the fixture release. Only the S3 opening omits the deferred C37 source.
+
+    ``wage_raw`` gives the one ``pub_wage_table`` row the invented value
+    ``WAGE_RAW``, which uses all 17 places of decimal(33,17); every other
+    table and every other caller keeps the default rows.
+    """
     resolver = resolver or scan_places or s3_opening
     sources = (
         _cards_sources(scan_places=scan_places)
@@ -251,6 +262,8 @@ def build_fixture(
         if playbook
         else fixture_tables()
     )
+    if wage_raw:
+        tables = tuple(_with_wage_raw(table) for table in tables)
     if s3_opening:
         sources = tuple(s for s in sources if s["source_id"] != "busy_besttime")
         tables = tuple(
@@ -266,6 +279,17 @@ def build_fixture(
         )
     return write_public_only(
         destination, _scalars(), sources, tables, artefacts=artefacts
+    )
+
+
+def _with_wage_raw(table: TableWrite) -> TableWrite:
+    """The wage table with ``WAGE_RAW`` in its value column; any other table as is."""
+    if table.name != WAGE_TABLE:
+        return table
+    return TableWrite(
+        table.name,
+        table.columns,
+        tuple({**row, WAGE_COLUMN: WAGE_RAW} for row in table.rows),
     )
 
 
@@ -417,6 +441,8 @@ def _one_row(name: str, columns: tuple[ColumnSpec, ...]) -> dict[str, object]:
     row: dict[str, object] = {}
     for column in columns:
         row[column.name] = _value(name, column)
+    if name == "pub_place":
+        row["display_context"] = "outside"
     if name == "source_registry":
         row["source_id"] = SOURCE_ID
         row["title"] = SOURCE_TITLE
@@ -726,8 +752,10 @@ def _playbook_tables() -> tuple[TableWrite, ...]:
     return tuple(tables) + _playbook_frames()
 
 
+_RESIDENTIAL_SOURCE = "prop_resi_units/weekly-residential-units-sales-bulletin"
 _CARD_CREDITS = {
     SOURCE_ID: ("dataset", SOURCE_TERMS_WORDS, SOURCE_TERMS_READ_ON),
+    _RESIDENTIAL_SOURCE: ("dataset", "INVENTED bulletin terms", "2025-12-02"),
     "ntl_blackmarble": ("portal_terms", "terms to be read", "pending"),
     "busy_besttime": ("provider_terms", "INVENTED provider terms", "2025-12-03"),
     "worldpop_qat_agesex": ("owner_decision", "INVENTED grid terms", "2025-11-04"),
@@ -909,6 +937,7 @@ def _scan_rows(
                 source_provider=SOURCE_PUBLISHER,
                 licence=SOURCE_LICENCE,
                 merged_ids=None,
+                display_context="showcase",
             ),
         )
     if name == "pub_place_verification":
@@ -950,6 +979,93 @@ def _scan_rows(
     return rows
 
 
+def invented_register_cards() -> tuple[dict[str, object], ...]:
+    """Two source shapes checked by the register validator before store projection."""
+    import h3
+    from eii_custodian.publicdata.registers.contracts import (
+        CARD_COLUMNS,
+        REGISTRY_KEYS,
+        SCHEMAS,
+    )
+    from eii_custodian.publicdata.registers.provenance import Frame
+    from eii_custodian.publicdata.registers.validate import validate_release
+
+    # All-zero stand-ins for the two distinct numeric key grammars.
+    commerce: dict[str, object] = {
+        name: MARKER + name
+        if SCHEMAS["establishments"].get(name, "").startswith("text")
+        else None
+        for name in CARD_COLUMNS
+    }
+    commerce_cell, centre_cell = (
+        h3.str_to_int(h3.latlng_to_cell(value, value, 9)) for value in (1.5, 2.0)
+    )
+    commerce.update(
+        name_ar="INVENTED-منشأة",
+        name_en="INVENTED-Company 7",
+        registration_issue_date="2024-01-02",
+        registration_expiry_date="2027-01-03",
+        licence_issue_date="2024-02-04",
+        licence_expiry_date="2027-02-05",
+        branches=None,
+        zone="03",
+        lon=1.5,
+        lat=1.5,
+        registration_number="0/000",
+        tax_registered="yes",
+        tax_registration_number="INVENTED-tax-6",
+        tax_classification_year="2025",
+        capital_qar=0,
+        street_number="04",
+        building_number="INVENTED-5",
+        block_en="06",
+        block_ar="07",
+        registered_cell=commerce_cell,
+        source_id="biz_register",
+    )
+    centre: dict[str, object] = dict.fromkeys(CARD_COLUMNS)
+    centre.update(
+        name_en="INVENTED-Centre",
+        name_ar="INVENTED-مركز",
+        licence_status="INVENTED-status",
+        lon=2.0,
+        lat=2.0,
+        registration_number="00000",
+        registered_address="INVENTED-Tower 9",
+        event="INVENTED-notice",
+        notice_expiration_date="2026-05-06",
+        registered_cell=centre_cell,
+        source_id="fc_register",
+    )
+    rows = (commerce, centre)
+    validate_release(
+        {"pub_register_company": rows, "pub_register_snapshot": ()},
+        Frame(frozenset({commerce_cell, centre_cell})),
+    )
+    return tuple({**r, "source_id": REGISTRY_KEYS[str(r["source_id"])]} for r in rows)
+
+
+def _register_card_columns() -> tuple[ColumnSpec, ...]:
+    # The section 7.3 summary names only four columns. Supplement only the
+    # cards variant with the register projection's full ordered schema.
+    from eii_custodian.publicdata.registers.contracts import CARD_COLUMNS
+
+    types = {
+        "lon": "decimal(15,12)",
+        "lat": "decimal(15,12)",
+        "capital_qar": "int",
+        "registered_cell": "cell",
+    }
+    return tuple(
+        ColumnSpec(
+            name,
+            types.get(name, "string"),
+            name not in {"registration_number", "source_id"},
+        )
+        for name in CARD_COLUMNS
+    )
+
+
 def _cards_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
     """S3-T22 invented card/layer inputs; opt-in, never a real source read."""
     from shapely.geometry import Polygon
@@ -978,6 +1094,7 @@ def _cards_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
                 rows.append(row(**values, terms_words=words, terms_read_on=read_on))
         elif table.name == "fact_lineage":
             source_for = {
+                "pub_property_resi": _RESIDENTIAL_SOURCE,
                 "pub_night_lights": "ntl_blackmarble",
                 "pub_venue_busyness": "busy_besttime",
                 "pub_pop_agesex_grid": "worldpop_qat_agesex",
@@ -1012,15 +1129,21 @@ def _cards_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
                 )
             ]
         elif table.name == "pub_register_company":
-            # S3-T12 box 12: one invented register company at a frame cell and
-            # one whose registered location does not resolve (never drawn).
+            # One invented company at a frame cell and one whose location
+            # does not resolve. Leave every unpopulated card field null.
+            table = TableWrite(table.name, _register_card_columns(), ())
+            empty: dict[str, object] = dict.fromkeys(c.name for c in table.columns)
+            empty["source_id"] = SOURCE_ID
             rows = [
-                row(
+                dict(
+                    empty,
+                    name_ar="INVENTED-منشأة",
                     registration_number="INVENTED-register-a",
                     registered_cell=cells[1],
                     establishment_nationality="INVENTED-nationality",
                 ),
-                row(
+                dict(
+                    empty,
                     registration_number="INVENTED-register-b",
                     registered_cell=None,
                     establishment_nationality=None,
@@ -1106,6 +1229,8 @@ def _cards_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
                 row(
                     place_id="INVENTED-venue-" + key,
                     name="INVENTED-venue-" + key,
+                    display_context="outside",
+                    confidence=Decimal("0.9000"),
                     lon=Decimal("1.0"),
                     lat=Decimal("1.0"),
                     cell=cells[0],
@@ -1221,13 +1346,33 @@ def _cards_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
         elif table.name == "pub_property_sale":
             rows = [
                 row(
-                    district_key="INVENTED-district-a",
-                    period="2025-01",
-                    property_type="INVENTED-property",
-                    deal_count=1,
-                    median_price_per_m2=Decimal("40.00"),
+                    district_key="INVENTED-district-" + district,
+                    period=year,
+                    property_type=use,
+                    deal_count=count,
+                    median_price_per_m2=Decimal(price),
+                )
+                for district, year, use, count, price in (
+                    ("a", "2024", "استخدام افتراضي ألف", 3, "41.25"),
+                    ("a", "2024", "استخدام افتراضي باء", 4, "42.50"),
+                    ("a", "2025", "استخدام افتراضي ألف", 5, "43.75"),
+                    ("a", "2025", "استخدام افتراضي باء", 6, "44.25"),
+                    ("b", "2024", "استخدام افتراضي ألف", 7, "45.50"),
+                    ("b", "2024", "استخدام افتراضي باء", 8, "46.75"),
+                    ("b", "2025", "استخدام افتراضي ألف", 9, "47.25"),
+                    ("b", "2025", "استخدام افتراضي باء", 10, "48.50"),
                 )
             ]
+            rows.append(
+                row(
+                    district_key="INVENTED-district-a",
+                    period="2023",
+                    property_type="استخدام افتراضي ألف",
+                    deal_count=0,
+                    median_price_per_m2=None,
+                    as_of=None,
+                )
+            )
         elif table.name == "pub_property_quarter":
             rows = [
                 row(
@@ -1243,12 +1388,32 @@ def _cards_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
                 )
             ]
         elif table.name == "pub_property_resi":
+            # The producer retains the bulletin's source_key and adds source_id.
+            columns = (*table.columns, ColumnSpec("source_key", "string", False))
+            table = TableWrite(table.name, columns, ())
             rows = [
                 row(
-                    district_key="INVENTED-district-a",
-                    period="2025-01",
-                    unit_type="INVENTED-unit",
-                    price_basis="per_unit",
+                    table,
+                    district_key="INVENTED-district-" + district,
+                    period=month,
+                    unit_type=unit,
+                    deal_count=count,
+                    median_price=Decimal(price) if price is not None else None,
+                    price_basis=basis,
+                    source_key=_RESIDENTIAL_SOURCE,
+                    source_id=_RESIDENTIAL_SOURCE,
+                )
+                for district, month, unit, count, price, basis in (
+                    ("a", "2025-11", "residential_unit", 11, "51.25", "per_m2"),
+                    ("b", "2025-11", "residential_unit", 12, "52.50", "per_m2"),
+                    ("a", "2025-12", "residential_unit", 13, "53.75", "per_m2"),
+                    ("b", "2025-12", "residential_unit", 14, "54.25", "per_m2"),
+                    ("a", "2025-11", "unit_invented", 15, "55.50", "per_m2"),
+                    ("b", "2025-11", "unit_invented", 16, "56.75", "per_m2"),
+                    ("a", "2025-12", "unit_invented", 17, "57.25", "per_m2"),
+                    ("b", "2025-12", "unit_invented", 18, "58.50", "per_m2"),
+                    ("a", "2025-10", "residential_unit", 19, "610.00", "per_unit"),
+                    ("b", "2025-10", "residential_unit", 0, None, "per_m2"),
                 )
             ]
         elif table.name in {"pub_poi_comm", "pub_address_point", "pub_place_fsq"}:

@@ -34,6 +34,7 @@ import {
   readUseChoice,
   subscribeUseChoice,
 } from './land-use';
+import { saleView, subscribeSales } from './property-sales';
 
 export interface DrawnPoint {
   position: readonly [number, number];
@@ -75,8 +76,10 @@ export function overlayFor(
     payload && registry ? acceptPayload(payload, registry) : null;
   const drawn = accepted?.ok ? accepted.draw.layers : [];
   const groups = landGroupKeys(drawn);
-  const buildLayers = () =>
-    deckLayers(forUse(drawn, activeUse(groups, readUseChoice())), beforeId);
+  const buildLayers = () => {
+    const layers = forUse(drawn, activeUse(groups, readUseChoice()));
+    return deckLayers(saleView(layers).layers, beforeId);
+  };
   const layers = buildLayers();
   const base = new MapLibreOverlay({ interleaved: true, layers });
   const overlay = clockEnabled
@@ -89,10 +92,15 @@ export function overlayFor(
   const unsubscribe = groups.length
     ? subscribeUseChoice(() => overlay.replaceLayers(buildLayers()))
     : () => {};
+  const hasSales = drawn.some((layer) => layer.key === 'property_prices');
+  const unsubscribeSales = hasSales
+    ? subscribeSales(() => overlay.replaceLayers(buildLayers()))
+    : undefined;
   const remove = overlay.onRemove.bind(overlay);
   return Object.assign(overlay, {
     onRemove(target: LibreMap) {
       unsubscribe();
+      unsubscribeSales?.();
       remove(target);
     },
   });
@@ -212,6 +220,7 @@ function partition(layer: DrawnLayer): {
 
 /** Display radius of a register establishment point; a style, never a value. */
 export const COMPANY_POINT_RADIUS_PX = 4;
+const PATH_WIDTH_PX = 2;
 
 export function deckLayers(
   layers: readonly DrawnLayer[],
@@ -269,6 +278,9 @@ export function deckLayers(
         return new PathLayer({
           ...common,
           widthMinPixels: OUTLINE_WIDTH_PX,
+          widthUnits: 'pixels',
+          getWidth: PATH_WIDTH_PX,
+          getColor: boundaryColor(),
           data: pathRows(part.features).map((row) => ({
             path: row.path.map((pair) => [pair[0], pair[1]]),
             featureId: row.featureId,
@@ -297,7 +309,7 @@ export function deckLayers(
               }),
         });
       }
-      return new ScatterplotLayer({
+      return new ScatterplotLayer<DrawnPoint>({
         ...common,
         data: pointRows(part.features),
         getPosition: (row: DrawnPoint) => row.position,
@@ -317,7 +329,11 @@ export function deckLayers(
                 getFillColor: () => boundaryColor(),
                 radiusUnits: 'pixels' as const,
               }
-            : {}),
+            : {
+                getRadius: COMPANY_POINT_RADIUS_PX,
+                getFillColor: boundaryColor(),
+                radiusUnits: 'pixels' as const,
+              }),
       });
     }),
   ]);
@@ -448,7 +464,12 @@ export function attachClock(overlay: MapLibreOverlay, layers: Layer[]) {
     setClock(next: number) {
       previous = '';
       timestamp = next;
-      const shadow = buildings.length > 0;
+      const shadow = buildings.some(
+        ({ props }) =>
+          (props as { shadowEnabled?: boolean }).shadowEnabled !== false &&
+          Array.isArray(props.data) &&
+          props.data.length > 0,
+      );
       sun = new ClockLight(
         next,
         (direction) => {

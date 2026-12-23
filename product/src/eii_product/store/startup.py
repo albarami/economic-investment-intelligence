@@ -24,6 +24,8 @@ from eii_product.store.release_check import (
 )
 
 Rows = Mapping[str, Sequence[Mapping[str, object]]]
+# One query reads a whole table. Visitor requests keep the connection's 4 seconds.
+READ_LIMIT_SQL = "SET LOCAL statement_timeout = '300s'"
 ROLE_SQL = (
     "SELECT CURRENT_USER, r.rolsuper, r.rolbypassrls FROM pg_catalog.pg_roles AS r "
     "WHERE r.rolname = CURRENT_USER"
@@ -183,7 +185,7 @@ def postgres_snapshot(checked: CheckedRelease, connection: object) -> Snapshot:
     schema = release_schema(str(checked.document["release_id"]))
     execute(connection, "BEGIN READ ONLY")
     try:
-        execute(connection, "SET LOCAL statement_timeout = '4s'")
+        execute(connection, READ_LIMIT_SQL)
         role = execute(connection, ROLE_SQL)
         if len(role) != 1 or len(role[0]) != 3 or role[0] != ("eii_app", False, False):
             raise StartupRefusal("startup_role_refused")

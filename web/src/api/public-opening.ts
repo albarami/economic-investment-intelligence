@@ -25,7 +25,7 @@ import {
   postShape,
   type AreaOutline,
 } from './areas';
-import { loadRegistryInput } from './release';
+import { closed, loadRegistryInput, text } from './release';
 
 export type SelectedArea = PinBody | PlaceBody | ShapeIdBody;
 export type StorySelection =
@@ -125,6 +125,7 @@ export interface StoryRings {
 }
 
 export interface StoryEvidence {
+  chosenArea: string;
   input: RegistryInput;
   cards: ContextPayload[];
   accountingPassed: true;
@@ -305,6 +306,103 @@ export async function storyRings(
   return outline ? { directive, outline } : null;
 }
 
+type AreaCardArgs =
+  | { area_id: string; month_key: string }
+  | { area_id: string; split: 'none' | 'sex' };
+
+async function postAreaCard(
+  family: 'night_lights' | 'population_age_sex',
+  args: AreaCardArgs,
+) {
+  const response = await fetch('/api/tools/' + family, {
+    method: 'POST',
+    credentials: 'same-origin',
+    redirect: 'error',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(args),
+  });
+  if (!response.ok) throw new Error('story_refused');
+  return (await response.json()) as {
+    tool: string;
+    status: string;
+    release_id: string;
+    facts: Fact[];
+    payload: { entries: Record<string, unknown>[] } | null;
+  };
+}
+
+export type PopulationCard = Extract<
+  ContextPayload,
+  {
+    family: 'population_age_sex';
+    state: 'ready';
+  }
+>;
+
+/** A separate read for the verified area. The playbook still owns the totals. */
+export async function loadPopulationSplit(story: StoryEvidence) {
+  const family = 'population_age_sex';
+  const body = await postAreaCard(family, {
+    area_id: story.chosenArea,
+    split: 'sex',
+  });
+  if (body.tool !== family) throw new Error('population_refused:tool');
+  if (body.release_id !== story.input.releases[0]?.releaseId)
+    throw new Error('population_refused:release');
+  if (!Array.isArray(body.facts)) throw new Error('population_refused:facts');
+  if (body.status === 'NO_DATA' && !body.facts.length)
+    return { input: story.input, cards: [] };
+  if (body.status !== 'OK') throw new Error('population_refused:status');
+  const entries = body.payload?.entries;
+  if (!Array.isArray(entries)) throw new Error('population_refused:entries');
+  const input = await loadRegistryInput(body.facts);
+  const registry = createRegistry(input);
+  const cards: PopulationCard[] = [];
+  const remaining = new Set(body.facts.map((fact) => fact.fact_id));
+  if (remaining.size !== body.facts.length)
+    throw new Error('population_refused:duplicate_fact');
+  for (const entry of entries) {
+    if (entry?.status === 'NO_DATA') continue;
+    const { fact_id, age_band, sex } = closed(entry, [
+      'fact_id',
+      'age_band',
+      'sex',
+    ]);
+    const factId = text(fact_id);
+    const resolved = registry.resolve(factId);
+    if (resolved.status !== 'ready') throw new Error('population_refused:fact');
+    if (!remaining.has(factId)) throw new Error('population_refused:duplicate');
+    remaining.delete(factId);
+    if (resolved.binding.fact.geography.area_id !== story.chosenArea)
+      throw new Error('population_refused:area');
+    if (sex !== 'female' && sex !== 'male')
+      throw new Error('population_refused:sex');
+    const ageBand = text(age_band);
+    if (
+      !story.cards.some(
+        (card) =>
+          card.family === family &&
+          card.state === 'ready' &&
+          card.ageBand === ageBand,
+      )
+    )
+      throw new Error('population_refused:band');
+    const card: PopulationCard = {
+      family,
+      state: 'ready',
+      factId,
+      ageBand,
+      sex,
+    };
+    if (!contextAccepted(card, registry))
+      throw new Error('population_refused:binding');
+    cards.push(card);
+  }
+  if (remaining.size || !cards.length)
+    throw new Error('population_refused:incomplete');
+  return { input: mergeInputs([story.input, input]), cards };
+}
+
 export async function runPublicStory(
   activity: string,
   lang: Language,
@@ -354,23 +452,11 @@ export async function runPublicStory(
     }
     const first = wireFacts[0] as Fact | undefined;
     if (!first) throw new Error('story_refused');
-    const args =
+    const args: AreaCardArgs =
       family === 'night_lights'
         ? { area_id: chosenArea, month_key: first.period }
         : { area_id: chosenArea, split: 'none' };
-    const response = await fetch('/api/tools/' + family, {
-      method: 'POST',
-      credentials: 'same-origin',
-      redirect: 'error',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(args),
-    });
-    if (!response.ok) throw new Error('story_refused');
-    const body = (await response.json()) as {
-      tool: string;
-      status: string;
-      facts: Fact[];
-    };
+    const body = await postAreaCard(family, args);
     if (
       body.tool !== family ||
       body.status !== 'OK' ||
@@ -404,7 +490,7 @@ export async function runPublicStory(
   }
   const input = mergeInputs(inputs);
   const rings = await storyRings(frames, selection);
-  return { input, cards, accountingPassed: true, rings };
+  return { chosenArea, input, cards, accountingPassed: true, rings };
 }
 
 /** Card C37 is selected by returned place keys; never joined to a people estimate. */

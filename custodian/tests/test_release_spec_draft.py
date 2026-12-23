@@ -682,7 +682,13 @@ def phase_sets(draw):
     )
     phases = {}
     for name in names:
-        phase = draw(st.sampled_from(["frame", "gis_property_singles", "fsq"]))
+        # The place review of the frame binds to its own named sources, which these
+        # invented records never carry; the refusal test below covers that input
+        # (the random failure of 2026-12-23 drew it).
+        homes = ["frame", "gis_property_singles", "fsq"]
+        if name == producer.place_review.VERIFICATION_TABLE:
+            homes.remove("frame")
+        phase = draw(st.sampled_from(homes))
         width = draw(st.integers(1, 3))
         kinds = [draw(st.sampled_from(_KINDS)) for _ in range(width)]
         rows = []
@@ -693,6 +699,28 @@ def phase_sets(draw):
             rows.append(row)
         phases.setdefault(phase, {})[name] = rows
     return phases
+
+
+def test_frame_place_review_without_its_own_sources_is_refused(tmp_path):
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    chain = json.loads((cache / PHASE).read_bytes())["source_chain"]
+    (cache / PHASE).unlink()
+    name = producer.place_review.VERIFICATION_TABLE
+    assert name in _PUBLIC
+    dump(
+        cache / "assembly" / "frame.json",
+        dict(
+            method="public-assembly.frame",
+            method_version="1",
+            source_chain=chain,
+            table_sources={name: ["INVENTED-source"]},
+            tables={name: [{"c0": False}]},
+        ),
+    )
+    with pytest.raises(ValueError, match=r"\Aproducer_chain_incomplete\Z"):
+        draft(cache, listing)
+    assert not (cache / DRAFT).exists()
 
 
 @settings(max_examples=25, deadline=None)

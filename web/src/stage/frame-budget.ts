@@ -353,6 +353,35 @@ export function scaledCap(cap: number, sampledFrameMs: number): ScaledBudget {
   };
 }
 
+// ASSUMPTION: a third of a second at 60 frames/s, two seconds at 10 frames/s.
+const FRAMES_PER_WINDOW = 20;
+// ASSUMPTION: require two consecutive windows so one slow spell cannot cut the cap.
+const SUSTAINED_WINDOWS = 2;
+
+/** {ms} Slowest sustained frame time on this map. Omit the interval to read it. */
+export function createFrameCollector() {
+  const samples: number[] = [];
+  const medians: number[] = [];
+  let slowestMs: number | undefined;
+  return (frameMs?: number) => {
+    if (frameMs !== undefined && Number.isFinite(frameMs) && frameMs > 0)
+      samples.push(frameMs);
+    if (samples.length === FRAMES_PER_WINDOW) {
+      samples.sort((a, b) => a - b);
+      const middle = FRAMES_PER_WINDOW / 2;
+      const lower = samples[middle - 1]!;
+      medians.push(lower + (samples[middle]! - lower) / 2);
+      samples.length = 0;
+      if (medians.length === SUSTAINED_WINDOWS) {
+        const sustainedMs = Math.min(...medians);
+        slowestMs = Math.max(slowestMs ?? 0, sustainedMs);
+        medians.shift();
+      }
+    }
+    return slowestMs;
+  };
+}
+
 export function createFrameSampler(input: {
   requestFrame: (callback: (nowMs: number) => void) => number;
   cancelFrame: (handle: number) => void;

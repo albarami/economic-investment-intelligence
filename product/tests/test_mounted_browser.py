@@ -1,78 +1,262 @@
 """Built bundle on the real API, disposable loaded invented tables, no API mocks."""
 
+import json
 import os
 import socket
 import subprocess
 import threading
 import time
+from contextlib import closing, contextmanager, nullcontext
+from dataclasses import replace
+from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
+import public_release_fixture as fixture
+import pytest
+from product.tests.make_area_support import _square
 from product.tests.map_assets import write_assets
+from product.tests.test_mounted_credit import FIELDS
 from product.tests.test_mounted_credit import loaded as loaded
+from product.tests.test_mounted_credit import pending_loaded as pending_loaded
+from product.tests.test_mounted_release_http import load_cards
+from product.tests.test_s3_t12_box13_layer_credit import _rows
 from uvicorn import Config, Server
 
 from eii_product.api.app import create_app
+from eii_product.api.area_context import RoutingSource
 from eii_product.api.startup import ServingPolicy
 from eii_product.ledger.local import LocalLedger
 from eii_product.store.embedded import EmbeddedStore
 from eii_product.store.registry import PACKAGED
 
+# Released keys from custodian/src/eii_custodian/publicdata/assembly_sources.py.
+# Only the keys are real. The credits and observations below are invented.
+CHILD_IDS = {
+    "public_places": ["places_fsq/copy"],  # :1083
+    "night_lights": ["ntl_blackmarble/2024-01"],  # :1057
+    "population_age_sex": ["worldpop_qat_agesex/2025/m/25"],  # :1160
+    "property_prices": ["prop_resi_units/weekly-residential-units-sales-bulletin"],
+}
 
-def test_built_browser_uses_mounted_http(loaded, tmp_path):
-    folder, identity, _ = loaded
+
+def _child_tables(bindings, registry):
+    for table in fixture._resolve_tables():
+        if table.name == "fact_lineage":
+            rows = tuple(
+                dict(row, source_id=bindings[row["table_name"]])
+                if row["table_name"] in bindings
+                else row
+                for row in table.rows
+            )
+        elif table.name == "pub_pop_agesex_grid" and table.name in bindings:
+            # C38 cells carry the family id. The file key is in fact_lineage.
+            rows = (dict(table.rows[0], age_band="25", sex="male"),)
+        elif table.name == "source_registry" or "pub_place_fsq" in bindings:
+            # As in the layer proof, isolate the copy and its own chain fact.
+            rows = _rows(table, bindings, registry)
+        else:
+            rows = table.rows
+        yield replace(table, rows=rows)
+
+
+@pytest.fixture(scope="module", params=["layers", "card"])
+def child_release(tmp_path_factory, request):
+    # The story reads native night rows with the family id. Keep that mount
+    # separate from the layer proof, which uses a child-keyed night row.
+    views = (
+        {"public_places": "pub_place_fsq", "night_lights": "pub_night_lights"}
+        if request.param == "layers"
+        else {"population_age_sex": "pub_pop_agesex_grid"}
+    )
+    bindings = {table: CHILD_IDS[key][0] for key, table in views.items()}
+    # The cards fixture already holds the night and population parents.
+    keys = [*bindings.values()]
+    if "public_places" in views:
+        keys.append("places_fsq")
+    folder = tmp_path_factory.mktemp("mounted-children")
+    loaded = _load_children(folder, bindings, keys, {})
+    return loaded, {key: CHILD_IDS[key] for key in views}
+
+
+def _load_children(folder, bindings, keys, terms):
+    # Replace the bulletin already in the cards fixture, keeping one row per key.
+    sources = {s["source_id"]: s for s in fixture._cards_sources()}
+    registry = {}
+    for day, key in enumerate(keys, 1):
+        source = dict(
+            fixture._source_record(),
+            source_id=key,
+            title=f"INVENTED file {key}",
+            publisher=f"INVENTED publisher {key}",
+            licence_basis="provider_terms" if key == "places_fsq" else "dataset",
+            sha256=f"ef{day:x}a" * 16,
+        )
+        sources[key] = source
+        words, read_on = terms.get(
+            key, (f"INVENTED terms for {key}", date(2025, 2, day).isoformat())
+        )
+        registry[key] = dict(
+            source,
+            retrieved_on=date.fromisoformat(source["retrieved_on"]),
+            terms_words=words,
+            terms_read_on=read_on,
+        )
+    identity = fixture.write_public_only(
+        folder,
+        fixture._scalars(),
+        tuple(sources.values()),
+        tuple(_child_tables(bindings, registry)),
+    )
+    return load_cards(folder, identity)
+
+
+def _story_route(mode, minutes, lat, lon):
+    span = Decimal(".02") if mode == "drive" else Decimal(".01")
+    return _square(lat - span, lon - span, lat + span, lon + span)
+
+
+def test_visible_released_children(child_release, tmp_path):
+    loaded, expected = child_release
+    _audit(loaded, tmp_path, expected)
+
+
+@pytest.mark.parametrize(
+    "words,read_on",
+    [
+        pytest.param("INVENTED residential bulletin terms", "2025-02-01", id="dated"),
+        pytest.param("terms to be read", "pending", id="pending"),
+    ],
+)
+def test_residential_sales_credit(tmp_path_factory, tmp_path, words, read_on):
+    (bulletin,) = CHILD_IDS["property_prices"]
+    # The cards lineage already cites the bulletin. Only the registry holds its parent.
+    folder = tmp_path_factory.mktemp("mounted-residential")
+    loaded = _load_children(
+        folder, {}, [bulletin, "prop_resi_units"], {bulletin: (words, read_on)}
+    )
+    _audit(loaded, tmp_path, {"property_prices": [bulletin]})
+
+
+def test_built_browser_uses_mounted_http(loaded, pending_loaded, tmp_path):
+    _audit(loaded, tmp_path, {}, pending=pending_loaded)
+
+
+def test_parent_story_card_credits(tmp_path):
+    folder = tmp_path / "story"
+    folder.mkdir()
+    identity = fixture.build_fixture(folder, resolver=True)
+    _audit(load_cards(folder, identity), tmp_path, {}, parent_story=True)
+
+
+def _audit(loaded, tmp_path, expected, *, parent_story=False, pending=None):
+    _, _, rows = loaded
+    registry = {row["source_id"]: row for row in rows["source_registry"]}
+    fields = {"publisher": "publisher", **FIELDS}
+    credits = {
+        child: {name: registry[child][column] for name, column in fields.items()}
+        for (child,) in expected.values()
+    }
+    routing = (
+        RoutingSource.from_call(_story_route)
+        if "population_age_sex" in expected or parent_story
+        else None
+    )
+    # Only the plain layer run mounts the pending release; it reads that
+    # origin from stdin, and the child and story runs never read stdin.
+    pending_mount = (
+        _mounted_origin(pending, tmp_path, "pending", None)
+        if pending is not None
+        else nullcontext()
+    )
+    with pending_mount as pending_origin:
+        with _mounted_origin(loaded, tmp_path, "dated", routing) as dated_origin:
+            result = subprocess.run(
+                ["node", "tests/audit/mounted-release.mjs"],
+                cwd="web",
+                env={
+                    **os.environ,
+                    "EII_TEST_CHILD_IDS": json.dumps(expected),
+                    "EII_TEST_CHILD_CREDITS": json.dumps(credits),
+                    "EII_TEST_PARENT_STORY": json.dumps(parent_story),
+                    "EII_TEST_ORIGIN": dated_origin,
+                    "PLAYWRIGHT_BROWSERS_PATH": str(
+                        Path("data/tools/playwright").resolve()
+                    ),
+                },
+                input=pending_origin,
+                capture_output=True,
+                text=True,
+                timeout=120,
+            )
+            assert result.returncode == 0, result.stdout + result.stderr
+            assert "PASS mounted-browser: en/ar dark/light" in result.stdout
+            if parent_story:
+                for language in ("en", "ar"):
+                    for theme in ("dark", "light"):
+                        assert f"{language} {theme} activity OK" in result.stdout
+
+
+@contextmanager
+def _mounted_origin(loaded_mount, tmp_path, name, routing):
+    folder, identity, _ = loaded_mount
+    mount_dir = tmp_path / name
+    mount_dir.mkdir()
     store = EmbeddedStore(folder / "release.duckdb", identity, PACKAGED)
-    ledger = LocalLedger(tmp_path / "browser-ledger.sqlite")
     server = None
     thread = None
-    try:
-        write_assets(tmp_path / "tiles", tmp_path / "fonts")
-        app = create_app(
-            tmp_path / "tiles",
+
+    def mounted_app(ledger):
+        return create_app(
+            mount_dir / "tiles",
             store=store,
             ledger=ledger,
             release_dir=folder,
             startup_policy=ServingPolicy("development", store.release_id, lambda: None),
             web_dir=Path("web/dist"),
-            font_dir=tmp_path / "fonts",
+            font_dir=mount_dir / "fonts",
             basemap_name="basemap.pmtiles",
             fc_setting_reader=lambda: None,
             key_reader=lambda: None,
+            routing=routing,
         )
+
+    def serve():
+        # The story's POSTs write to SQLite on the serving thread.
+        nonlocal server
+        with closing(LocalLedger(mount_dir / "browser-ledger.sqlite")) as ledger:
+            server = Server(
+                Config(
+                    mounted_app(ledger),
+                    host="127.0.0.1",
+                    port=port,
+                    log_level="error",
+                    access_log=False,
+                )
+            )
+            server.run()
+
+    try:
+        write_assets(mount_dir / "tiles", mount_dir / "fonts")
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
-        server = Server(
-            Config(
-                app, host="127.0.0.1", port=port, log_level="error", access_log=False
-            )
-        )
-        thread = threading.Thread(target=server.run, daemon=True)
+        thread = threading.Thread(target=serve, daemon=True)
         thread.start()
         deadline = time.monotonic() + 10
-        while not server.started and thread.is_alive() and time.monotonic() < deadline:
+        while (
+            (server is None or not server.started)
+            and thread.is_alive()
+            and time.monotonic() < deadline
+        ):
             time.sleep(0.01)
+        assert server is not None
         assert server.started
-        result = subprocess.run(
-            ["node", "tests/audit/mounted-release.mjs"],
-            cwd="web",
-            env={
-                **os.environ,
-                "EII_TEST_ORIGIN": f"http://127.0.0.1:{port}",
-                "PLAYWRIGHT_BROWSERS_PATH": str(
-                    Path("data/tools/playwright").resolve()
-                ),
-            },
-            capture_output=True,
-            text=True,
-            timeout=120,
-        )
-        assert result.returncode == 0, result.stdout + result.stderr
-        assert "PASS mounted-browser: en/ar dark/light" in result.stdout
+        yield f"http://127.0.0.1:{port}"
     finally:
         if server is not None:
             server.should_exit = True
         if thread is not None:
             thread.join(timeout=10)
             assert not thread.is_alive()
-        ledger.close()
         store.close()

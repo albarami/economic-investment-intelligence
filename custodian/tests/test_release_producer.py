@@ -6,6 +6,7 @@ import hashlib
 import json
 import shutil
 import tempfile
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
@@ -17,6 +18,7 @@ from hypothesis import strategies as st
 from public_assembly_fixture import approve, dump, inputs
 
 from eii_core.manifest import ColumnSpec
+from eii_custodian.publicdata.fetch import private_use
 from eii_custodian.publicdata.fetch.registry import PUBLIC_RECEIPT_KINDS, load_registry
 from eii_custodian.publicdata.frame import live
 from eii_custodian.publicdata.grids.build import (
@@ -1141,6 +1143,95 @@ def test_phase_chain_field_disagreeing_with_receipt_is_refused(tmp_path, field, 
         lambda phase: phase["source_chain"]["INVENTED-source"].update({field: value}),
     )
     refuses_without_candidate(tmp_path, "producer_chain_incomplete")
+
+
+@pytest.fixture
+def listed_entry(monkeypatch):
+    row = replace(
+        next(row for row in load_registry() if row.key == "gis_rail"),
+        key="INVENTED-source",
+        source_id="INVENTED-source",
+        licence_id="INVENTED-licence",
+        licence_basis="dataset",
+    )
+    monkeypatch.setattr(producer, "load_registry", lambda: (row,))
+    monkeypatch.setattr(private_use, "PRIVATE_USE_KEYS", frozenset({row.key}))
+    return row
+
+
+@pytest.fixture
+def private_spec(tmp_path, listed_entry):
+    spec = inputs(tmp_path)
+    change_receipt(
+        tmp_path,
+        spec,
+        lambda receipt: receipt.update(
+            licence_id=private_use.PRIVATE_USE_MARKER,
+            registry_licence_id=listed_entry.licence_id,
+        ),
+    )
+    return spec
+
+
+def test_private_receipt_releases_registry_licence(
+    tmp_path, private_spec, listed_entry
+):
+    candidate = producer.prepare(tmp_path)
+    assert candidate["sources"][0]["licence"] == listed_entry.licence_id
+    assert candidate["sources"][0]["licence"] != private_use.PRIVATE_USE_MARKER
+
+
+def test_private_marker_on_unlisted_key_is_refused(tmp_path, private_spec, monkeypatch):
+    monkeypatch.setattr(private_use, "PRIVATE_USE_KEYS", frozenset())
+    refuses_without_candidate(tmp_path, "producer_receipt_licence_id_invalid")
+
+
+def test_agreeing_wrong_registry_licence_is_refused(tmp_path, private_spec):
+    wrong = "INVENTED-wrong-licence"
+    change_receipt(
+        tmp_path,
+        private_spec,
+        lambda receipt: receipt.update(registry_licence_id=wrong),
+    )
+    change_phase(
+        tmp_path,
+        lambda phase: phase["source_chain"]["INVENTED-source"].update(licence_id=wrong),
+    )
+    refuses_without_candidate(tmp_path, "producer_receipt_registry_licence_id_invalid")
+
+
+def test_private_marker_without_registry_licence_is_refused(tmp_path, private_spec):
+    change_receipt(
+        tmp_path, private_spec, lambda receipt: receipt.pop("registry_licence_id")
+    )
+    refuses_without_candidate(tmp_path, "producer_receipt_registry_licence_id_invalid")
+
+
+def test_listed_original_receipt_refuses_marker_in_phase_link(tmp_path, listed_entry):
+    inputs(tmp_path)
+    change_phase(
+        tmp_path,
+        lambda phase: phase["source_chain"][listed_entry.key].update(
+            licence_id=private_use.PRIVATE_USE_MARKER
+        ),
+    )
+    refuses_without_candidate(tmp_path, "producer_chain_incomplete")
+
+
+def test_private_receipt_without_registry_entry_is_refused(
+    tmp_path, private_spec, monkeypatch
+):
+    monkeypatch.setattr(producer, "load_registry", lambda: ())
+    refuses_without_candidate(tmp_path, "producer_receipt_registry_entry_missing")
+
+
+def test_registry_field_without_marker_is_refused(tmp_path, private_spec, listed_entry):
+    change_receipt(
+        tmp_path,
+        private_spec,
+        lambda receipt: receipt.update(licence_id=listed_entry.licence_id),
+    )
+    refuses_without_candidate(tmp_path, "producer_receipt_licence_id_invalid")
 
 
 def test_citation_without_licence_or_basis_is_refused(tmp_path):

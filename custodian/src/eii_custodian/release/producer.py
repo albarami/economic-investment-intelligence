@@ -16,13 +16,24 @@ from decimal import ROUND_HALF_EVEN, Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
-from eii_core.manifest import ColumnSpec, by_name, canonical_json, schema_document
+from eii_core.manifest import (
+    ColumnSpec,
+    by_name,
+    canonical_json_chunks,
+    schema_document,
+)
 from eii_core.reasons import reason
 from eii_core.source_chain import ChainTable, SourceChainRefusal, require_public_chain
 from eii_custodian.publicdata.assembly_io import local
 from eii_custodian.publicdata.assembly_reports import release_input
 from eii_custodian.publicdata.assembly_sources import SOURCE_COMPONENTS
 from eii_custodian.publicdata.fetch.allowlist import approve as approve_url
+from eii_custodian.publicdata.fetch.private_use import (
+    PRIVATE_USE_MARKER,
+    REGISTRY_FIELD,
+    receipt_licence_disagreement,
+    released_licence_id,
+)
 from eii_custodian.publicdata.fetch.registry import (
     CITATION_PARENTS,
     PUBLIC_RECEIPT_KINDS,
@@ -41,7 +52,8 @@ from eii_custodian.publicdata.fetch.snapshots import (
     utc,
 )
 from eii_custodian.publicdata.grids.build import FACT_LINEAGE, SOURCE_REGISTRY
-from eii_custodian.release import phase_stream, pinned
+from eii_custodian.publicdata.places.display import DISPLAY_CONTEXT_TRANSFORM
+from eii_custodian.release import phase_stream, pinned, place_review
 from eii_custodian.release.approval import approval_reason
 from eii_custodian.release.assembly import decode, read_assembly
 from eii_custodian.release.public_only import (
@@ -249,6 +261,17 @@ def _source(
             raise ValueError("producer_receipt_shape_invalid")
     except (KeyError, TypeError, ValueError, UnicodeError) as error:
         raise ValueError(reason(error, "producer_receipt_shape_invalid")) from None
+    if (
+        key == place_review.PLACE_REVIEW_KEY
+        or receipt.get("key") == place_review.PLACE_REVIEW_KEY
+        or receipt.get("source_id") == place_review.PLACE_REVIEW_KEY
+        or receipt.get("kind") == "reviewed_config"
+    ) and (
+        key != place_review.PLACE_REVIEW_KEY
+        or receipt != place_review.PLACE_REVIEW
+        or receipt.get("commit_allowed") is not False
+    ):
+        raise ValueError("source_link_mismatch")
     sibling = None
     if key in CITATION_PARENTS:
         try:
@@ -269,9 +292,20 @@ def _source(
     ):
         raise ValueError("producer_non_public")
     body = _bound(cache, ref["body"], files)
-    if sibling is None and receipt.get("key") != key + "/listing":
-        entry = next((entry for entry in load_registry() if entry.key == key), None)
-        if entry is not None:
+    private_format = (
+        receipt.get("licence_id") == PRIVATE_USE_MARKER or REGISTRY_FIELD in receipt
+    )
+    listing = receipt.get("key") == key + "/listing"
+    entry = sibling
+    if sibling is None and (private_format or not listing):
+        registry_key = receipt["key"] if listing else key
+        entry = next((row for row in load_registry() if row.key == registry_key), None)
+    if private_format and entry is None:
+        raise ValueError("producer_receipt_registry_entry_missing")
+    if entry is not None:
+        if private_format and (field := receipt_licence_disagreement(entry, receipt)):
+            raise ValueError(f"producer_receipt_{field}_invalid")
+        if sibling is None and not listing:
             try:
                 receipt = relabel_receipt(entry, receipt)
             except ReceiptRelabelError:
@@ -304,7 +338,7 @@ def _source(
         title=receipt["title_en"],
         publisher=receipt["publisher"],
         url=receipt["fetch_url"],
-        licence=receipt["licence_id"],
+        licence=released_licence_id(receipt),
         licence_basis=receipt["licence_basis"],
         terms_words=words,
         terms_read_on=read_on,
@@ -543,6 +577,69 @@ def _bind_graph_sources(data: dict[str, Any]) -> None:
                 raise ValueError("lineage_table_mismatch")
 
 
+def _bind_place_review(cache: Path, data: dict[str, Any], *, draft: bool) -> None:
+    """Complete only the original Overture frame, without changing its file."""
+    table = place_review.VERIFICATION_TABLE
+    key = place_review.PLACE_REVIEW_KEY
+    chain = data.get("source_chain", {})
+    bindings = data.get("table_sources")
+    keys = bindings.get(table) if isinstance(bindings, dict) else None
+    inverse = data.get("source_tables", {})
+    held = isinstance(chain, dict) and key not in chain
+    expected = ["places_ovt", _PRIMARY_SOURCE["pub_place"]]
+    if not held:
+        expected.append(key)
+    if (
+        not isinstance(chain, dict)
+        or not isinstance(keys, list)
+        or not all(isinstance(item, str) for item in keys)
+        or sorted(keys) != expected
+        or any(item not in chain for item in keys)
+        or (
+            not held
+            and chain[key] != place_review.source_link(place_review.PLACE_REVIEW)
+        )
+        or (
+            "source_tables" in data
+            and (
+                not isinstance(inverse, dict)
+                or (held and key in inverse)
+                or any(not isinstance(names, list) for names in inverse.values())
+                or sorted(
+                    k for k, names in inverse.items() for name in names if name == table
+                )
+                != expected
+            )
+        )
+    ):
+        raise ValueError("producer_chain_incomplete")
+    rows = data["tables"][table]
+    body = place_review.place_review_body(rows)
+    if held:
+        if draft:
+            # Only the listing's new inputs may be absent on a pre-fix draft.
+            place_review.stage_place_review(cache, body)
+        place_review.bind_place_review(data)
+    # The other keys establish place membership only. An explicit row key
+    # must also resolve to the one reviewed source of the check.
+    for row in rows:
+        row["source_id"] = _source_key(row.get("source_key") or key, [key], chain)
+
+
+def _bind_place_context(
+    cache: Path, data: dict[str, Any], files: dict[str, str]
+) -> None:
+    """Only the places report bound by the frame can supply the walk method."""
+    path = "places_s2_t06/build_report.json"
+    recorded = data.get("files")
+    digest = recorded.get(path) if isinstance(recorded, dict) else None
+    body = _bound(cache, {"path": path, "sha256": digest}, files)
+    transform = _decode(body).get("display_context_transform")
+    if transform != DISPLAY_CONTEXT_TRANSFORM:
+        raise ValueError("producer_chain_incomplete")
+    data["display_context_transform"] = transform
+
+
 def _phase(
     cache: Path,
     name: str,
@@ -579,6 +676,11 @@ def _phase(
             raise ValueError("producer_path_refused") from None
         raise ValueError("producer_receipt_missing") from None
     files[relative] = digest
+    recorded_tables = data.get("tables")
+    if isinstance(recorded_tables, dict) and "pub_place" in recorded_tables:
+        if name != "frame":
+            raise ValueError("producer_schema_refused")
+        _bind_place_context(cache, data, files)
     if name == _ACCIDENT_PHASE and _accident_selected(cache):
         rows = data.get("tables", {}).get(_ACCIDENT_TABLE)
         if rows is None:
@@ -604,6 +706,8 @@ def _phase(
         _bind_graph_sources(data)
     phase_tables = data.get("tables")
     if isinstance(phase_tables, dict):
+        if name == "frame" and place_review.VERIFICATION_TABLE in phase_tables:
+            _bind_place_review(cache, data, draft=deferred is None)
         data["tables"] = {
             name: rows
             for name, rows in phase_tables.items()
@@ -651,6 +755,22 @@ def _source_key(tag: Any, keys: list[str], receipts: dict[str, Any]) -> str:
     if len(matches) != 1:
         raise ValueError("producer_chain_incomplete")
     return matches[0]
+
+
+def _size_lineage(receipt: dict[str, Any], version: str) -> dict[str, str]:
+    """The series rows appended after the ordinary additions lineage pass."""
+    entry = next((item for item in load_registry() if item.key == "sec_hr_size"), None)
+    if entry is None:
+        raise ValueError("producer_chain_incomplete")
+    return dict(
+        publisher=entry.publisher,
+        licence_id=entry.licence_id,
+        licence_basis=entry.licence_basis,
+        retrieved_utc=receipt["retrieved_utc"],
+        sha256=receipt["sha256"],
+        method="eii_custodian.publicdata.series.establishment."
+        "sec_hr_size_establishment_rows@" + version,
+    )
 
 
 def _recorded_artefacts(phases: dict[str, Any]) -> dict[str, str]:
@@ -795,7 +915,15 @@ def _candidate(cache: Path, fc_register_sha256: str | None) -> dict[str, Any]:
                 if key in CITATION_PARENTS
                 else _SOURCE_FIELDS
             )
-            if any(link.get(field) != receipts[key][field] for field in fields):
+            if any(
+                link.get(field)
+                != (
+                    released_licence_id(receipts[key])
+                    if field == "licence_id"
+                    else receipts[key][field]
+                )
+                for field in fields
+            ):
                 raise ValueError("producer_chain_incomplete")
         bindings = data.get("table_sources", {})
         if name not in bindings and not any(
@@ -811,6 +939,11 @@ def _candidate(cache: Path, fc_register_sha256: str | None) -> dict[str, Any]:
             if declared != set(keys):
                 raise ValueError("producer_chain_incomplete")
         columns = _columns(item["columns"])
+        if (
+            name == "pub_place"
+            and ColumnSpec("display_context", "string", True) not in columns
+        ):
+            raise ValueError("producer_schema_refused")
         if name in deferred:
             used.add(name)
             continue
@@ -833,6 +966,7 @@ def _candidate(cache: Path, fc_register_sha256: str | None) -> dict[str, Any]:
             or not all(isinstance(tag, str) and tag for tag in stored)
         ):
             raise ValueError("producer_chain_incomplete")
+        size_lineage = None
         rounded = _ROUND_AT_WRITE.get(name, frozenset())
         rows = []
         for index, original_row in enumerate(original):
@@ -877,6 +1011,28 @@ def _candidate(cache: Path, fc_register_sha256: str | None) -> dict[str, Any]:
                 if not tag and name in _PRIMARY_SOURCE:
                     tag = _PRIMARY_SOURCE[name]
                 row["source_id"] = _source_key(tag, keys, receipts)
+                if (
+                    phase == "additions"
+                    and name == "pub_establishment_size"
+                    and row.get("source_key") == row["source_id"] == "sec_hr_size"
+                ):
+                    from eii_custodian.publicdata.additions.common import (
+                        AdditionError,
+                        require_lineage,
+                    )
+
+                    if size_lineage is None:
+                        size_lineage = _size_lineage(
+                            receipts[tag], data["method_version"]
+                        )
+                    # Only the unadorned series rows qualify. Partial chains
+                    # still fail the exact column check below.
+                    if size_lineage.keys().isdisjoint(row):
+                        row.update(size_lineage)
+                        try:
+                            require_lineage(row)
+                        except AdditionError as error:
+                            raise ValueError(reason(error)) from None
             if "source_ids" in row:
                 if not isinstance(row["source_ids"], str) or not row["source_ids"]:
                     raise ValueError("producer_chain_incomplete")
@@ -884,18 +1040,30 @@ def _candidate(cache: Path, fc_register_sha256: str | None) -> dict[str, Any]:
                     _source_key(tag, keys, receipts)
             if set(row) != {column.name for column in columns}:
                 raise ValueError("producer_schema_refused")
+            if name == "pub_place" and row["display_context"] not in (
+                None,
+                "absorbed",
+                "showcase",
+                "outside",
+            ):
+                raise ValueError("producer_schema_refused")
             rows.append(
                 {column.name: _value(row[column.name], column) for column in columns}
             )
         tables.append(_table(name, columns, rows))
-        transform = (
-            "eii_custodian.publicdata.accident_producer.build_accident_zones@2"
-            if phase == _ACCIDENT_PHASE
-            else "eii_custodian.publicdata.assembly_adapters.Production."
-            + phase
-            + "@"
-            + data["method_version"]
-        )
+        if name == "pub_place":
+            transform = data["display_context_transform"]
+        elif phase == _ACCIDENT_PHASE:
+            transform = (
+                "eii_custodian.publicdata.accident_producer.build_accident_zones@2"
+            )
+        else:
+            transform = (
+                "eii_custodian.publicdata.assembly_adapters.Production."
+                + phase
+                + "@"
+                + data["method_version"]
+            )
         lineage.extend(_lineage(name, sorted(keys), transform))
         used.add(name)
     # An omitted phase table cannot disappear merely by omitting its spec entry.
@@ -988,7 +1156,8 @@ def _write(cache: Path, name: str, value: object, exists: str | None = None) -> 
             pinned.target(root, name) as leaf,
             pinned.publish(leaf, replace=exists is None) as stream,
         ):
-            stream.write(canonical_json(value).encode())
+            for chunk in canonical_json_chunks(value):
+                stream.write(chunk)
     except FileExistsError:
         raise ValueError(exists or "producer_path_refused") from None
     except OSError:
@@ -1022,13 +1191,17 @@ def produce(cache: Path, *, fc_register_sha256: str | None = None) -> dict[str, 
     if not approval.exists() and not approval.is_symlink():
         raise ValueError("candidate_written_approval_missing")
     review = _read(cache, APPROVAL, {})
+    digest = hashlib.sha256()
+    for chunk in canonical_json_chunks(document):
+        digest.update(chunk)
     refusal = approval_reason(
         review,
         document["scalars"]["code_version"],
-        hashlib.sha256(canonical_json(document).encode()).hexdigest(),
+        digest.hexdigest(),
     )
     if refusal is not None:
         raise ValueError(refusal)
     _write(cache, "assembly/release.json", document)
+    del document
     _write(cache, "assembly/release_review.json", review)
     return read_assembly(cache)

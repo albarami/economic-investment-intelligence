@@ -361,6 +361,7 @@ export interface ShadowView {
 export interface ShadowSelection {
   casting: BuildingRow[];
   limited: boolean;
+  shadowsOff?: boolean;
 }
 
 type Point = readonly [number, number];
@@ -631,6 +632,8 @@ export function verifyBuildingWords(
   const words = (name: string) =>
     (root.querySelector(`[data-words="${name}"]`)?.textContent ?? '') !== '';
   if (!words('heights-estimates')) throw new Error('heights_words_missing');
+  if (selection.shadowsOff && !words('shadow-off'))
+    throw new Error('shadow_off_words_missing');
   if (selection.casting.length > 0 && !words('shadow-estimated'))
     throw new Error('estimated_heights_words_missing');
   if (selection.limited && !words('shadow-limited'))

@@ -13,7 +13,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from eii_core.manifest import ColumnSpec, canonical_json
+from eii_core.manifest import ColumnSpec, canonical_json_chunks
 from eii_core.reasons import reason
 from eii_custodian.release.approval import approval_reason
 from eii_custodian.release.layer_withholding import PATH as WITHHOLDING_PATH
@@ -37,10 +37,13 @@ def read_assembly(cache: Path) -> dict[str, Any]:
             or "assembly/final_audit.json" not in value["files"]
         ):
             raise ValueError("assembly_input_refused")
+        digest = hashlib.sha256()
+        for chunk in canonical_json_chunks(value):
+            digest.update(chunk)
         refusal = approval_reason(
             review,
             value["scalars"]["code_version"],
-            hashlib.sha256(canonical_json(value).encode()).hexdigest(),
+            digest.hexdigest(),
         )
         if refusal is not None:
             raise ValueError(refusal)

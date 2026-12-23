@@ -56,6 +56,7 @@ RESOLVE_ROUTE_QUERIES = frozenset(
         *AREA_QUERIES,
         "layer_public_places",
         "layer_public_places_fsq",
+        "scan_places_verification",
         "layer_commercial_points",
         "layer_address_points",
         "layer_landmarks",

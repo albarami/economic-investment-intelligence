@@ -611,7 +611,7 @@ def _point(lon: float, lat: float) -> dict[str, object]:
 
 def _square() -> dict[str, object]:
     return {
-        "rings": [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]],
+        "rings": [[[0, 0], [0, 1], [1, 1], [1, 0], [0, 0]]],
         "spatialReference": {"wkid": 4326},
     }
 

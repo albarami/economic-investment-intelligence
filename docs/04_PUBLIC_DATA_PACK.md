@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft v0.3, amended by decisions 0016, 0017 and 0019 on 2026-11-12, and by decisions 0022 and 0023 on 2026-11-13, and by decision 0026 on 2026-11-14; amended by decision 0030 on 2026-11-14 (proposed) |
+| Status | Draft v0.3, amended by decisions 0016, 0017 and 0019 on 2026-11-12, and by decisions 0022 and 0023 on 2026-11-13, and by decision 0026 on 2026-11-14; amended by decision 0030 on 2026-11-14 (proposed); amended by decision 0187 on 2026-12-17 |
 | Date | 2026-11-14 |
 | Owner | albarami |
 | Purpose | Define every public source the product uses, how it is fetched, licensed, checked, crosswalked and attributed, and what public data cannot give. |
@@ -93,8 +93,9 @@ Terms used here:
   2026-11-11). The same portal answers the same API and slugs at `www.data.qa`
   ([decision 0017](decisions/0017-public-data-additions-and-public-splits.md)).
 - **Public cache**: `data/public_cache/`, the local, uncommitted store of fetched files.
-- **Registry**: the committed list of sources (`custodian/publicdata/sources.yaml`) and its copy in
-  the release table `source_registry`.
+- The **fetch registry** is `custodian/publicdata/sources.yaml`. The release table
+  `source_registry` cites verified inputs, including the local place review
+  declared in section 3.1.
 - **Licence-activity count**: one activity on one commercial licence. It is not a firm, an
   establishment or a job.
 - **Investment sources**: `fdi_projects` (the FDI projects dashboard) and `investqa_pages` (the
@@ -1395,6 +1396,31 @@ Optional `satellite_cdse_backup` covers Qatar at the owner-targeted resolution w
 
 ### 3.1 Registry and sidecar record
 
+**Local place review (PUB-53 and PUB-54).** `PLACE_REVIEW` in
+`custodian/src/eii_custodian/publicdata/assembly_adapters.py` declares
+`verified_places` as both key and source ID for the Economic Investment
+Intelligence place verification register (PUB-53/PUB-54), published by
+Economic Investment Intelligence (project review). This `reviewed_config`
+input comes from the committed review, so it stays outside the fetch registry
+and never triggers a network request. The [review at its pinned revision](https://github.com/albarami/economic-investment-intelligence/blob/8461307b783c61e0275a31b86bb3add065a578c0/custodian/publicdata/review/verified_places.csv)
+has SHA-256 `bea9110aa6d371b442a1f964391909e561db1b481905f6126869c9de064256c1`.
+Its `retrieved_utc` records the file's publication instant
+`2026-12-11T06:21:52Z`. Each row retains its own check date.
+
+The [licence at that revision](https://github.com/albarami/economic-investment-intelligence/blob/8461307b783c61e0275a31b86bb3add065a578c0/LICENSE),
+read on 2026-12-22, states “No permission is granted to use, copy, modify or
+distribute this repository or any part of it without prior written permission
+from the copyright holder.” The receipt records `All rights reserved`,
+`licence_basis` of `dataset` and `commit_allowed` of `false` for the review
+alone. The underlying place sources retain their own licences.
+
+The draft listing pairs `reviewed_config/verified_places.csv` with
+`reviewed_config/verified_places.meta.json` in `sidecar` format. The frame
+keeps both Overture keys for place membership. Only `verified_places` supplies
+the checks. For an earlier frame the producer checks the original bindings,
+the pinned bytes and every verification row before completing the chain and
+both binding maps in memory. The held frame and its recorded hash stay intact.
+
 For interrupted-build reuse (S2-P94, L-1797), an identical-byte refetch may retain the primary receipt and files from before the journal's start only when that journal records a fetch at or after its start with the same primary digest and fetch host, the receipt names the row's source and still matches its journalled publisher and retrieval time, and every proven file rehashes unchanged; auxiliary receipt age checks remain strict.
 
 **Required large-source intake (S2-P84, L-1717).** Every key admitted by
@@ -2389,7 +2415,7 @@ the build checks every input against the source under PUB-42, without a keyword 
 | ID | Requirement |
 |---|---|
 | PUB-47 | `pub_place` is built only from Overture release 2026-10-21.0, schema 2.0.0. The places layer also takes `places_fsq` as a third source, in a table of its own (`pub_place_fsq`, PUB-102), never merged into `pub_place`; OpenStreetMap points are still never merged (PUB-55). Changing the release is a reviewed registry change that re-runs place verification for the showcase areas. |
-| PUB-48 | `pub_place` holds only source-given `place_id`, names, category, coordinates, cell, source release, `source_provider`, `licence`, `confidence` and reviewed `merged_ids`. Verification is separate in `pub_place_verification`, keyed to `pub_place`, with check date, reviewer role, verification link and status. No synthetic or invented attribute (staffing, licence status, sales, footfall, survival or rating) is ever joined to a named place. A register company is not a `pub_place` record: its card fields come from `pub_register_company`, the employee count of its attached records is shown only on its company card and in lists of register companies (PUB-92, [decision 0022](decisions/0022-real-register-companies-with-a-synthetic-world.md)), and no attached record is joined to a `pub_place` or `pub_place_fsq` record. Published visitor counts of named public venues are Public facts in `pub_venue_visits` (PUB-91) and their relative busyness by hour is a Public fact in `pub_venue_busyness` (PUB-101), never columns of `pub_place` and never footfall. |
+| PUB-48 | `pub_place` holds only source-given `place_id`, names, category, coordinates, cell, source release, `source_provider`, `licence`, `confidence` and reviewed `merged_ids`. `display_context` is allowed solely as derived display metadata from the reviewed walks and the duplicate decisions, with closed values `absorbed`, `showcase` and `outside`, or null ([decision 0187](decisions/0187-release-pub-49-display-context-on-pub-place.md) items 1 and 3). Verification is separate in `pub_place_verification`, keyed to `pub_place`, with check date, reviewer role, verification link and status. No synthetic or invented attribute (staffing, licence status, sales, footfall, survival or rating) is ever joined to a named place. A register company is not a `pub_place` record: its card fields come from `pub_register_company`, the employee count of its attached records is shown only on its company card and in lists of register companies (PUB-92, [decision 0022](decisions/0022-real-register-companies-with-a-synthetic-world.md)), and no attached record is joined to a `pub_place` or `pub_place_fsq` record. Published visitor counts of named public venues are Public facts in `pub_venue_visits` (PUB-91) and their relative busyness by hour is a Public fact in `pub_venue_busyness` (PUB-101), never columns of `pub_place` and never footfall. |
 | PUB-49 | The display threshold is confidence of at least 0.7 outside showcase areas (**ASSUMPTION:** research counts about 11,400 such records; it trims junk while keeping most named places). Inside showcase areas, the verification status overrides confidence. |
 | PUB-50 | Every places answer carries the standing note "Open listings are incomplete": about 26,000 Qatar records against 71,203 establishments counted in Census 2020 (`places_ovt`, `est_census`). Places are named points, never a count of businesses; an absent category reads "not found in public places data". |
 | PUB-51 | De-duplication: two records are duplicate candidates when their normalised names match in either language and they lie within 50 m (**ASSUMPTION:** a typical mall-unit spacing). Outside showcase areas the higher-confidence record is kept and the other recorded in `merged_ids`; inside showcase areas the reviewer decides. |

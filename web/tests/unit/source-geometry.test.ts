@@ -56,26 +56,23 @@ for (const geometry of [
   { type: 'GeometryCollection', coordinates: [] },
   {
     type: 'Polygon',
-    coordinates: [outer, ...Array.from({ length: 64 }, () => hole)],
+    coordinates: [outer, ...Array.from({ length: 1024 }, () => hole)],
   },
   {
     type: 'MultiPolygon',
-    coordinates: Array.from({ length: 65 }, () => [outer]),
+    coordinates: Array.from({ length: 1025 }, () => [outer]),
   },
   {
     type: 'Polygon',
-    coordinates: [Array.from({ length: 4097 }, () => [0, 0])],
+    coordinates: [extendedRing(65_537)],
   },
   {
     type: 'MultiPolygon',
-    coordinates: Array.from({ length: 64 }, () => [
-      outer,
-      ...Array.from({ length: 63 }, () => hole),
-    ]),
+    coordinates: parts(65_537),
   },
   {
     type: 'LineString',
-    coordinates: Array.from({ length: 4097 }, () => [0, 0]),
+    coordinates: Array.from({ length: 65_537 }, () => [0, 0]),
   },
   { type: 'Point', coordinates: [0, 0, 0] },
   { type: 'Point', coordinates: [true, 0] },
@@ -100,23 +97,62 @@ it('refuses simultaneous geometry and legacy ring rather than choosing one', () 
   });
 });
 
+// Subdivide the first edge without changing closure or winding.
+function extendedRing(size: number) {
+  const steps = size - outer.length + 1;
+  return [
+    ...Array.from({ length: steps }, (_, i) => [(3 * i) / steps, 0]),
+    ...outer.slice(1),
+  ];
+}
+
+function parts(total: number) {
+  const holes = Array.from({ length: 63 }, () => hole);
+  const exterior = 1024 - holes.length * hole.length;
+  return Array.from({ length: 64 }, (_, i) => [
+    extendedRing(exterior + (i === 0 ? total - 65_536 : 0)),
+    ...holes,
+  ]);
+}
+
+it('accepts a ring of exactly 65,536 positions', () => {
+  expect(
+    validSourceGeometry({
+      type: 'Polygon',
+      coordinates: [extendedRing(65_536)],
+    }),
+  ).toBe(true);
+});
+
+it('accepts exactly 65,536 positions across all parts', () => {
+  expect(
+    validSourceGeometry({ type: 'MultiPolygon', coordinates: parts(65_536) }),
+  ).toBe(true);
+});
+
 it('accepts the inclusive source bounds', () => {
   expect(
     validSourceGeometry({
       type: 'LineString',
-      coordinates: Array.from({ length: 4096 }, () => [0, 0]),
+      coordinates: Array.from({ length: 65_536 }, () => [0, 0]),
     }),
   ).toBe(true);
+});
+
+it('accepts exactly 1024 polygons', () => {
   expect(
     validSourceGeometry({
       type: 'MultiPolygon',
-      coordinates: Array.from({ length: 64 }, () => [outer]),
+      coordinates: Array.from({ length: 1024 }, () => [outer]),
     }),
   ).toBe(true);
+});
+
+it('accepts exactly 1024 rings', () => {
   expect(
     validSourceGeometry({
       type: 'Polygon',
-      coordinates: [outer, ...Array.from({ length: 63 }, () => hole)],
+      coordinates: [outer, ...Array.from({ length: 1023 }, () => hole)],
     }),
   ).toBe(true);
 });

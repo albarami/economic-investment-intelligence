@@ -263,6 +263,10 @@ export const PLANTS: Record<(typeof REFUSAL_CODES)[number], LayerPayload> = {
           {
             feature_id: 'feat_sale',
             metric_key: 'district_sale',
+            series: 'property_sales',
+            class_group: 'INVENTED-use',
+            year: '2025',
+            deal_count_fact_id: 'INVENTED-count',
             provenance: 'public',
             subject: 'statistic',
             geometry_kind: 'fill',

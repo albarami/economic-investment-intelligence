@@ -137,6 +137,7 @@ def _lineage_layers(source):
         "gis_land_price": {
             "DIST_NO": 14,
             "District_No": 14,
+            "ENAME": "SYN DISTRICT",
             "ResidentialPrices": "1",
             "ResidentialCityCenter": "1",
             "ResidentialPriceFlats": "1",
@@ -178,7 +179,12 @@ def test_gis_parser_branch_binds_its_table_rows_and_entry_key(tmp_path, source, 
     decoy = entry(source="invented_decoy")
     build.receipts = {row.key: receipt(row), decoy.key: receipt(decoy)}
     grid = _grid(10.25, 20.5)
-    build.frame_result = FrameResult({"grid_cell": grid}, [], {})
+    build.frame_result = FrameResult(
+        {"grid_cell": grid, "district": [{"district_key": "syn_one"}]},
+        [],
+        {},
+        map_districts={14: ("SYN DISTRICT", "syn_one")},
+    )
     features = [feature for layer in layers for feature in layer["features"]]
     build.gis_property_singles()
     expected = {
@@ -192,6 +198,9 @@ def test_gis_parser_branch_binds_its_table_rows_and_entry_key(tmp_path, source, 
             features, row.url, as_of=as_of_from_receipt(build.receipts[row.key])
         ),
     }[source]()
+    if source == "gis_land_price":
+        for price in expected:
+            price["district_key"] = "syn_one"
     assert table in build.tables
     assert build.tables[table]
     assert build.tables[table] == expected

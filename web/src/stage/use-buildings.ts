@@ -3,7 +3,7 @@
  * the shadow selection again on every view change, building updates through
  * the persistent map handle, and the picked building for "More evidence".
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { requestLocal } from '../api/address-search.mjs';
 import {
@@ -16,6 +16,11 @@ import {
   type BuildingRow,
   type ShadowSelection,
 } from './buildings3d';
+import {
+  createFrameCollector,
+  createFrameSampler,
+  scaledCap,
+} from './frame-budget';
 import type { MapHandle } from './map-boot';
 import { buildingDraw } from './building-draw';
 
@@ -29,7 +34,32 @@ type HeightsState = BuildingHeightsRead | 'refused' | null;
 
 function signature(selection: ShadowSelection): string {
   const keys = selection.casting.map((row) => row.building_key);
-  return JSON.stringify([keys, selection.limited]);
+  return JSON.stringify([keys, selection.limited, selection.shadowsOff]);
+}
+
+const VIEW_IDLE_MS = 250;
+
+/** Each burst starts with a fresh timestamp, so a pause is never an interval. */
+function motionSampler(onFrame: (frameMs: number) => void) {
+  let sampler: ReturnType<typeof createFrameSampler> | undefined;
+  let idle: ReturnType<typeof setTimeout> | undefined;
+  const stop = () => {
+    clearTimeout(idle);
+    sampler?.stop();
+    sampler = undefined;
+  };
+  return {
+    move() {
+      sampler ??= createFrameSampler({
+        requestFrame: (tick) => requestAnimationFrame(tick),
+        cancelFrame: (id) => cancelAnimationFrame(id),
+        onFrame,
+      });
+      clearTimeout(idle);
+      idle = setTimeout(stop, VIEW_IDLE_MS);
+    },
+    stop,
+  };
 }
 
 /** The heights read once the map is ready; a refused read draws nothing. */
@@ -79,8 +109,16 @@ export function useBuildings({
   const [selection, setSelection] = useState<ShadowSelection>(NO_SHADOWS);
   const [picked, setPicked] = useState<BuildingRow | undefined>(undefined);
   const read = typeof heights === 'object' ? heights : null;
+  const collect = useMemo(() => handle && createFrameCollector(), [handle]);
   useEffect(() => {
-    if (!handle || !isLive(handle) || !ready || !read || hidden) return;
+    if (!handle || !collect || !isLive(handle) || !ready || !read || hidden)
+      return;
+    let sampledMs = collect();
+    let budget =
+      sampledMs === undefined
+        ? { cap, shadowsOn: true }
+        : scaledCap(cap, sampledMs);
+    let rows: BuildingRow[] | undefined;
     let drawn: string | null = null;
     let frame: ReturnType<typeof setTimeout> | null = null;
     const apply = () => {
@@ -91,14 +129,20 @@ export function useBuildings({
         // A fallback height without its credit never draws, and no footprint
         // draws while a contributor lacks its recorded notice (PUB-110). The
         // map credits read the same rows, so no credit names an undrawn source.
-        const rows = buildingDraw(read).rows;
-        const next = shadowSelection(rows, view, cap);
-        if (signature(next) === drawn) return;
-        handle.setBuildings?.(buildingLayers(rows, next, setPicked), cap);
-        drawn = signature(next);
+        rows ??= buildingDraw(read).rows;
+        const next = budget.shadowsOn
+          ? shadowSelection(rows, view, budget.cap)
+          : { ...NO_SHADOWS, shadowsOff: true };
+        const key = signature(next);
+        if (key === drawn) return;
+        handle.setBuildings?.(
+          buildingLayers(rows, next, setPicked),
+          budget.cap,
+        );
+        drawn = key;
         setSelection(next);
       } catch {
-        handle.setBuildings?.([], cap);
+        handle.setBuildings?.([], budget.cap);
         setHeights('refused');
       }
     };
@@ -106,15 +150,30 @@ export function useBuildings({
     const schedule = () => {
       if (frame === null) frame = setTimeout(apply, 0);
     };
+    const sampler = motionSampler((frameMs) => {
+      const measured = collect(frameMs);
+      if (measured === undefined || measured === sampledMs) return;
+      sampledMs = measured;
+      const next = scaledCap(cap, measured);
+      if (next.cap === budget.cap && next.shadowsOn === budget.shadowsOn)
+        return;
+      budget = next;
+      schedule();
+    });
+    const onView = () => {
+      if (rows?.length) sampler.move();
+      schedule();
+    };
     apply();
-    handle.bindView(schedule);
+    handle.bindView(onView);
     return () => {
+      sampler.stop();
       if (frame !== null) clearTimeout(frame);
-      handle.unbindView(schedule);
-      if (isLive(handle)) handle.setBuildings?.([], cap);
+      handle.unbindView(onView);
+      if (isLive(handle)) handle.setBuildings?.([], budget.cap);
       setSelection(NO_SHADOWS);
     };
-  }, [isLive, handle, ready, read, hidden, cap, setHeights]);
+  }, [isLive, handle, ready, read, hidden, cap, collect, setHeights]);
   if (!read || hidden || !handle || !ready) return null;
   return { heights: read, selection, picked };
 }

@@ -103,6 +103,15 @@ SANDBOX = (
             " bubblewrap apparmor-profiles",
         ),
         "timeout-minutes": 15,
+        "id": "install_bubblewrap",
+    },
+    {
+        **run(
+            "Diagnose bubblewrap install failure",
+            "python3 scripts/ci_install_diagnostics.py",
+        ),
+        "if": "failure() && steps.install_bubblewrap.outcome == 'failure'",
+        "timeout-minutes": 2,
     },
     run("Print runner facts", UV + "ci_sandbox.py facts"),
     run(
@@ -114,9 +123,10 @@ SANDBOX = (
     run("Install web dependencies", "npm ci", "web"),
     run("Build the web application", "npm run build", "web"),
 )
-BROWSER = run(
-    "Install the spike browser", "npm run spike:glyphs:install-browser", "web"
-)
+BROWSER = {
+    **run("Install the spike browser", "npm run spike:glyphs:install-browser", "web"),
+    "timeout-minutes": 30,
+}
 SUITE_STEP = {
     **run("Run one suite", './eii test --seed 2026111201 --suite "$SUITE"'),
     "env": {"SUITE": "${{ matrix.suite }}"},
@@ -186,6 +196,71 @@ install -m 600 /dev/null "$RUNNER_TEMP/pgpass"
   tr -d '\\n' < "$RUNNER_TEMP/pg-owner"
   printf '\\n'
 } > "$RUNNER_TEMP/pgpass"
+""",
+    ),
+    run(
+        "Prove the source terms plant (P9) L0",
+        r"""set -euo pipefail
+export PGPASSFILE="$RUNNER_TEMP/pgpass"
+export EII_DATABASE_URL="postgresql://postgres:$(cat "$RUNNER_TEMP/pg-super")@127.0.0.1:55440/postgres"
+uv run --locked python scripts/tests/live_public_release_load.py > "$RUNNER_TEMP/p9-l0.log" 2>&1
+cat "$RUNNER_TEMP/p9-l0.log"
+grep -c -F -x 'PASS public-release-load: both stores match' "$RUNNER_TEMP/p9-l0.log" > "$RUNNER_TEMP/p9-l0-pass-count"
+test "$(tr -d '[:space:]' < "$RUNNER_TEMP/p9-l0-pass-count")" -eq 1
+! grep -F 'source_terms_mismatch' "$RUNNER_TEMP/p9-l0.log"
+""",
+    ),
+    run(
+        "Prove the source terms plant (P9) L1",
+        r"""set -euo pipefail
+export PGPASSFILE="$RUNNER_TEMP/pgpass"
+export EII_DATABASE_URL="postgresql://postgres:$(cat "$RUNNER_TEMP/pg-super")@127.0.0.1:55440/postgres"
+test ! -e scripts/p9_source_terms_plant
+mkdir scripts/p9_source_terms_plant
+cp scripts/tests/live_public_release_load.py scripts/p9_source_terms_plant/live_public_release_load.py
+cp scripts/tests/public_release_fixture.py scripts/p9_source_terms_plant/public_release_fixture.py
+cmp scripts/tests/live_public_release_load.py scripts/p9_source_terms_plant/live_public_release_load.py
+grep -c -F -x '        row["terms_read_on"] = SOURCE_TERMS_READ_ON' scripts/p9_source_terms_plant/public_release_fixture.py > "$RUNNER_TEMP/p9-original-count"
+test "$(tr -d '[:space:]' < "$RUNNER_TEMP/p9-original-count")" -eq 1
+sed -i 's/^        row\["terms_read_on"\] = SOURCE_TERMS_READ_ON$/        row["terms_read_on"] = "pending"/' scripts/p9_source_terms_plant/public_release_fixture.py
+grep -c -F -x '        row["terms_read_on"] = "pending"' scripts/p9_source_terms_plant/public_release_fixture.py > "$RUNNER_TEMP/p9-pending-count"
+test "$(tr -d '[:space:]' < "$RUNNER_TEMP/p9-pending-count")" -eq 1
+! grep -F -x '        row["terms_read_on"] = SOURCE_TERMS_READ_ON' scripts/p9_source_terms_plant/public_release_fixture.py
+diff_code=0
+diff -u scripts/tests/public_release_fixture.py scripts/p9_source_terms_plant/public_release_fixture.py > "$RUNNER_TEMP/p9-fixture.diff" || diff_code=$?
+test "$diff_code" -eq 1
+tail -n +3 "$RUNNER_TEMP/p9-fixture.diff" | grep -c -E '^[+-]' > "$RUNNER_TEMP/p9-diff-changes"
+test "$(tr -d '[:space:]' < "$RUNNER_TEMP/p9-diff-changes")" -eq 2
+grep -c -F -x -- '-        row["terms_read_on"] = SOURCE_TERMS_READ_ON' "$RUNNER_TEMP/p9-fixture.diff" > "$RUNNER_TEMP/p9-diff-removed"
+test "$(tr -d '[:space:]' < "$RUNNER_TEMP/p9-diff-removed")" -eq 1
+grep -c -F -x -- '+        row["terms_read_on"] = "pending"' "$RUNNER_TEMP/p9-fixture.diff" > "$RUNNER_TEMP/p9-diff-added"
+test "$(tr -d '[:space:]' < "$RUNNER_TEMP/p9-diff-added")" -eq 1
+code=0
+uv run --locked python scripts/p9_source_terms_plant/live_public_release_load.py > "$RUNNER_TEMP/p9-l1.log" 2>&1 || code=$?
+cat "$RUNNER_TEMP/p9-l1.log"
+test "$code" -eq 1
+grep -c -F -x 'FAIL public-release-load: source_terms_mismatch duckdb postgres' "$RUNNER_TEMP/p9-l1.log" > "$RUNNER_TEMP/p9-l1-fail-count"
+test "$(tr -d '[:space:]' < "$RUNNER_TEMP/p9-l1-fail-count")" -eq 1
+""",
+    ),
+    run(
+        "Prove the source terms plant (P9) L2",
+        r"""set -euo pipefail
+export PGPASSFILE="$RUNNER_TEMP/pgpass"
+export EII_DATABASE_URL="postgresql://postgres:$(cat "$RUNNER_TEMP/pg-super")@127.0.0.1:55440/postgres"
+rm -r scripts/p9_source_terms_plant
+test ! -e scripts/p9_source_terms_plant
+git show HEAD:scripts/tests/public_release_fixture.py > "$RUNNER_TEMP/p9-head-fixture.py"
+git show HEAD:scripts/tests/live_public_release_load.py > "$RUNNER_TEMP/p9-head-driver.py"
+cmp "$RUNNER_TEMP/p9-head-fixture.py" scripts/tests/public_release_fixture.py
+cmp "$RUNNER_TEMP/p9-head-driver.py" scripts/tests/live_public_release_load.py
+git status --porcelain --untracked-files=all > "$RUNNER_TEMP/p9-status"
+test ! -s "$RUNNER_TEMP/p9-status"
+uv run --locked python scripts/tests/live_public_release_load.py > "$RUNNER_TEMP/p9-l2.log" 2>&1
+cat "$RUNNER_TEMP/p9-l2.log"
+grep -c -F -x 'PASS public-release-load: both stores match' "$RUNNER_TEMP/p9-l2.log" > "$RUNNER_TEMP/p9-l2-pass-count"
+test "$(tr -d '[:space:]' < "$RUNNER_TEMP/p9-l2-pass-count")" -eq 1
+! grep -F 'source_terms_mismatch' "$RUNNER_TEMP/p9-l2.log"
 """,
     ),
     *_live_pair("Load the public release", "public_release_load"),

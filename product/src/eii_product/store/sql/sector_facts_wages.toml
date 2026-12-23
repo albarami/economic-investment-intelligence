@@ -25,7 +25,7 @@ nullable = false
 
 [[tables.columns]]
 name = "value"
-type = "decimal(18,2)"
+type = "decimal(33,17)"
 nullable = false
 
 [[tables.columns]]

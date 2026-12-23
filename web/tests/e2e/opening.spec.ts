@@ -376,7 +376,34 @@ for (const lang of ['en', 'ar'] as const) {
     await page.locator('.stage[data-state="ready"]').waitFor();
     await chooseActivity(page, lang);
     await choosePlace(page, lang);
+    const populationPath = '/api/tools/population_age_sex';
+    const nextPopulation = () =>
+      page.waitForRequest(
+        (req) =>
+          req.method() === 'POST' &&
+          new URL(req.url()).pathname === populationPath,
+      );
+    const chains = new Map<string, Response>();
+    const populationPosts: unknown[] = [];
+    page.on('request', (req) => {
+      if (new URL(req.url()).pathname === populationPath)
+        populationPosts.push(req.postDataJSON());
+    });
+    page.on('response', (res) => {
+      const path = new URL(res.url()).pathname;
+      if (path.startsWith('/api/facts/')) chains.set(path, res);
+    });
+    const events = page.waitForResponse('**/api/answers/*/events');
+    const initial = nextPopulation();
     await page.locator('[data-action="story-next"]').click();
+    const frames = readStoryFrames(await (await events).text());
+    const fly = frames.find(
+      (frame) => frame.kind === 'stage' && frame.data.directive === 'fly',
+    );
+    const { area_id } = fly!.data.target as { area_id: string };
+    expect(area_id).toBeTruthy();
+    const original = await initial;
+    expect(original.postDataJSON()).toEqual({ area_id, split: 'none' });
     await expect(
       page.locator('[data-context-family="night_lights"]'),
     ).toBeVisible();
@@ -384,6 +411,93 @@ for (const lang of ['en', 'ar'] as const) {
     await expect(
       page.locator('[data-context-family="population_age_sex"]').first(),
     ).toBeVisible();
+    type Sex = 'none' | 'female' | 'male';
+    type Population = {
+      facts: Fact[];
+      payload: { entries: { fact_id: string; age_band: string; sex: Sex }[] };
+    };
+    const totals: Population = await (await original.response())!.json();
+    const [first, second] = totals.payload.entries;
+    assert(first && second && first.age_band !== second.age_band);
+    const deck = page.locator('[data-context-deck="population_age_sex"]');
+    const population = deck.locator('article');
+    const label = (sex: Sex) =>
+      fragmentField('context_' + sex, 'template_' + lang)!;
+    const choice = (sex: Sex) =>
+      deck.getByRole('button', { name: label(sex), exact: true });
+    const band = (age: string) =>
+      deck
+        .locator('.context-options')
+        .getByRole('button', { name: age, exact: true });
+
+    async function checkPopulation(body: Population, sex: Sex, age: string) {
+      const entry = body.payload.entries.find(
+        (row) => row.sex === sex && row.age_band === age,
+      );
+      assert(entry);
+      const fact = body.facts.find((row) => row.fact_id === entry.fact_id);
+      assert(fact);
+      expect(fact.geography.area_id).toBe(area_id);
+      const value = population.locator('[data-fact-chip="value"]');
+      await expect(value).toHaveAttribute('data-fact-id', fact.fact_id);
+      await expect(value.locator('.chip-num')).toHaveText(
+        formatted(fact.value, fact.unit, lang),
+      );
+      await expect(choice(sex)).toHaveAttribute('aria-pressed', 'true');
+      await expect(band(age)).toHaveAttribute('aria-pressed', 'true');
+      const meta = population.locator('.context-meta');
+      await expect(meta.getByText(label(sex), { exact: true })).toBeVisible();
+      await expect(meta.locator('[data-kind="published_text"]')).toHaveText(
+        age,
+      );
+      const year = population.locator('[data-kind="calendar_year"]');
+      await expect(year).toHaveAttribute('data-record', fact.fact_id);
+      await expect(year).toHaveText(
+        formatted(fact.period, 'calendar_year', lang),
+      );
+      const chain = chains.get(`/api/facts/${fact.fact_id}/lineage`);
+      assert(chain);
+      expect(await chain.json()).toMatchObject({
+        fact_id: fact.fact_id,
+        binding: { qualifiers: { age_band: age, sex } },
+        lineage: {
+          lineageId: fact.lineage_ref,
+          tableName: 'pub_pop_agesex_grid',
+        },
+      });
+      await value.click();
+      await expect(page.getByRole('dialog')).toHaveAttribute(
+        'data-fact-id',
+        fact.fact_id,
+      );
+      await page.keyboard.press('Escape');
+      await expect(value).toBeFocused();
+      return fact.fact_id;
+    }
+
+    await deck.locator('.context-options summary').press('Enter');
+    await expect(band(first.age_band)).toHaveAttribute('aria-pressed', 'true');
+    await band(second.age_band).press('Space');
+    await expect(choice('female')).toBeVisible();
+    const total = await checkPopulation(totals, 'none', second.age_band);
+    expect(populationPosts).toEqual([{ area_id, split: 'none' }]);
+    const followUp = nextPopulation();
+    await choice('female').click();
+    const request = await followUp;
+    expect(request.postDataJSON()).toEqual({ area_id, split: 'sex' });
+    const split: Population = await (await request.response())!.json();
+    const female = await checkPopulation(split, 'female', second.age_band);
+    await choice('male').press('Enter');
+    const male = await checkPopulation(split, 'male', second.age_band);
+    expect(male).not.toBe(female);
+    await band(first.age_band).press('Enter');
+    await checkPopulation(split, 'male', first.age_band);
+    await choice('female').press('Space');
+    await checkPopulation(split, 'female', first.age_band);
+    await band(second.age_band).press('Enter');
+    await choice('none').press('Enter');
+    expect(await checkPopulation(totals, 'none', second.age_band)).toBe(total);
+    await expectNoBusyness(page, lang);
     await page.locator('[data-context-tab="night_lights"]').click();
     await expect(page.locator('[role="alert"]')).toHaveCount(0);
     const chip = page.locator(
@@ -448,6 +562,10 @@ for (const lang of ['en', 'ar'] as const) {
     await expect(page.locator('[data-context-family]')).toHaveCount(0);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.locator('[data-part="outline"]')).toHaveCount(0);
+    await expect(deck).toHaveCount(0);
+    await expect(
+      page.locator(`[data-fact-id="${female}"], [data-fact-id="${male}"]`),
+    ).toHaveCount(0);
     // Caught same-origin model attempts are still recorded and rejected.
     await page.evaluate(
       "fetch('/api/ask', { method: 'POST' }).catch(() => undefined)",
@@ -911,6 +1029,7 @@ for (const lang of ['en', 'ar'] as const) {
       'health_centres',
       'zoning',
       'commercial_points',
+      'company_points',
       'address_points',
       'landmarks',
       'fdi_projects',
@@ -1123,6 +1242,190 @@ for (const lang of ['en', 'ar'] as const)
       expect(seen.routes.has('/api/tools/venue_busyness')).toBe(false);
     });
   }
+
+type DirectStorySelection =
+  | { shape_id: string }
+  | {
+      pin: { lat: number; lon: number };
+      mode?: 'distance' | 'walk' | 'drive';
+      cutoff?: number;
+    };
+type DirectStoryObservation = {
+  chosen: string;
+  ringIds: string[];
+  cardAreaIds: string[];
+};
+
+async function requestDirectStory(
+  page: Page,
+  origin: string,
+  lang: Language,
+  selection: DirectStorySelection,
+): Promise<
+  DirectStoryObservation & {
+    cardAreaIdsByKind: Record<'night_lights' | 'population_age_sex', string>;
+  }
+> {
+  const started = await page.request.post(
+    origin + '/api/playbooks/site_check',
+    { data: { activity: 'INVENTED-activity', lang, ...selection } },
+  );
+  expect(started.status()).toBe(202);
+  const startedBody = await started.json();
+  expect(typeof startedBody.events_url).toBe('string');
+  const stream = await page.request.get(origin + startedBody.events_url);
+  expect(stream.ok()).toBe(true);
+  const frames = readStoryFrames(await stream.text());
+  const fly = frames.find(
+    (frame) => frame.kind === 'stage' && frame.data.directive === 'fly',
+  );
+  const rings = frames.find(
+    (frame) => frame.kind === 'stage' && frame.data.directive === 'rings',
+  );
+  const chosen = (fly?.data.target as { area_id?: unknown } | undefined)
+    ?.area_id;
+  expect(typeof chosen).toBe('string');
+  const ringIds = rings?.data.area_ids as string[];
+  expect(ringIds).toContain(chosen);
+  const cardAreaIds: string[] = [];
+  const cardAreaIdsByKind = new Map<string, string>();
+  const cardRequestCounts = new Map<string, number>();
+  for (const evidence of frames.filter(
+    (frame) =>
+      frame.kind === 'evidence' &&
+      ['night_lights', 'population_age_sex'].includes(
+        frame.data.kind as string,
+      ),
+  )) {
+    const areaId = evidence.data.area_id;
+    expect(typeof areaId).toBe('string');
+    const facts = evidence.data.facts as Array<{ period?: unknown }>;
+    const kind = evidence.data.kind as 'night_lights' | 'population_age_sex';
+    const data =
+      kind === 'night_lights'
+        ? { area_id: areaId, month_key: facts[0]?.period }
+        : { area_id: areaId, split: 'none' };
+    const card = await page.request.post(origin + '/api/tools/' + kind, {
+      data,
+    });
+    expect(card.ok()).toBe(true);
+    cardAreaIds.push(data.area_id as string);
+    cardAreaIdsByKind.set(kind, data.area_id as string);
+    cardRequestCounts.set(kind, (cardRequestCounts.get(kind) ?? 0) + 1);
+  }
+  expect(cardAreaIds).toHaveLength(2);
+  expect([...cardAreaIdsByKind.keys()].sort()).toEqual([
+    'night_lights',
+    'population_age_sex',
+  ]);
+  for (const kind of ['night_lights', 'population_age_sex'] as const)
+    expect(cardRequestCounts.get(kind)).toBe(1);
+  return {
+    chosen: chosen as string,
+    ringIds,
+    cardAreaIds,
+    cardAreaIdsByKind: {
+      night_lights: cardAreaIdsByKind.get('night_lights') as string,
+      population_age_sex: cardAreaIdsByKind.get('population_age_sex') as string,
+    },
+  };
+}
+
+async function independentWalkArea(
+  page: Page,
+  origin: string,
+  cutoff: number,
+): Promise<string> {
+  const answer = await page.request.post(origin + '/api/tools/make_area', {
+    data: { latitude: 1, longitude: 1, mode: 'walk', cutoff },
+  });
+  expect(answer.ok()).toBe(true);
+  const areaId = (await answer.json()).payload.area_id;
+  expect(typeof areaId).toBe('string');
+  return areaId;
+}
+
+for (const lang of ['en', 'ar'] as const) {
+  test(`A1 single-pointer pin requests carry mode and cutoff (${lang})`, async ({
+    page,
+    mounted,
+  }) => {
+    for (const mode of ['distance', 'walk', 'drive'] as const) {
+      await selectArea(page, mounted.origin, lang, mode);
+      const request = page.waitForRequest(
+        (req) => new URL(req.url()).pathname === '/api/playbooks/site_check',
+      );
+      await page.locator('[data-action="story-next"]').click();
+      const body = (await request).postDataJSON();
+      const checkedBody = body;
+      expect(checkedBody.pin).toBeTruthy();
+      expect(checkedBody.mode).toBe(mode);
+      expect(checkedBody.cutoff).toBe(mode === 'distance' ? 500 : 15);
+    }
+  });
+
+  test(`A2 default pin uses the independent walk-5 area (${lang})`, async ({
+    page,
+    mounted,
+  }) => {
+    await page.goto(mounted.origin + '/?lang=' + lang);
+    const observed = await requestDirectStory(page, mounted.origin, lang, {
+      pin: { lat: 1, lon: 1 },
+    });
+    const expected = await independentWalkArea(page, mounted.origin, 5);
+    expect(observed.chosen).toBe(expected);
+    expect(observed.cardAreaIds).toEqual([expected, expected]);
+  });
+}
+
+test('B selected area identifiers match across English and Arabic', async ({
+  page,
+  mounted,
+}) => {
+  await page.goto(mounted.origin + '/?lang=en');
+  const shape = await page.request.post(mounted.origin + '/api/areas/shapes', {
+    data: {
+      geometry: {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [0.99, 0.99],
+            [0.99, 1.01],
+            [1.01, 1.01],
+            [1.01, 0.99],
+            [0.99, 0.99],
+          ],
+        ],
+      },
+    },
+  });
+  expect(shape.status()).toBe(201);
+  const shapeId = (await shape.json()).shape_id;
+  expect(typeof shapeId).toBe('string');
+  const cases = {
+    polygon: { shape_id: shapeId },
+    distance: { pin: { lat: 1, lon: 1 }, mode: 'distance', cutoff: 500 },
+    walk: { pin: { lat: 1, lon: 1 }, mode: 'walk', cutoff: 15 },
+    drive: { pin: { lat: 1, lon: 1 }, mode: 'drive', cutoff: 15 },
+    default: { pin: { lat: 1, lon: 1 } },
+  } satisfies Record<string, DirectStorySelection>;
+  const observed = {
+    en: {},
+    ar: {},
+  } as Record<Language, Record<keyof typeof cases, DirectStoryObservation>>;
+  for (const lang of ['en', 'ar'] as const)
+    for (const [name, selection] of Object.entries(cases))
+      observed[lang][name as keyof typeof cases] = await requestDirectStory(
+        page,
+        mounted.origin,
+        lang,
+        selection,
+      );
+  for (const name of Object.keys(cases) as (keyof typeof cases)[]) {
+    const actual = observed.ar[name];
+    expect(actual).toEqual(observed.en[name]);
+  }
+});
 
 // S3-T26 A5 (findings 2 and 3): a planted outline answer or a malformed rings
 // frame leaves no ring, no legend and no bound directive.

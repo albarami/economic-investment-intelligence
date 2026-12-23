@@ -6,8 +6,8 @@ from itertools import pairwise
 from typing import Any
 
 POSITION_LIMIT = 65536
-PART_LIMIT = 64
-RING_LIMIT = 64
+PART_LIMIT = 1024
+RING_LIMIT = 1024
 VERTEX_LIMIT = 65536
 
 

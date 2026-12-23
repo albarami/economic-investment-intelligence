@@ -397,6 +397,34 @@ describe('F5 subject kinds', () => {
 });
 
 describe('F6 carried precision', () => {
+  for (const language of ['en', 'ar'] as const) {
+    it.each([
+      [123_456_789_012, '123,456,789,012'],
+      [-73_019, '\u221273,019'],
+    ] as const)(`keeps whole Atlas dollars %i ${language}`, (value, text) => {
+      expect(formatFactValue(value, 'usd_current', language)).toEqual({
+        ok: true,
+        text,
+      });
+    });
+
+    it.each([
+      'kilometres',
+      'usd_thousand',
+      'metric_tons',
+      'usd_current_thousand',
+      'kilograms',
+    ])(
+      `test_reviewed_trade_units_format_without_rescaling %s ${language}`,
+      (unit) => {
+        expect(formatFactValue(73.0125, unit, language)).toEqual({
+          ok: true,
+          text: '73.0125',
+        });
+      },
+    );
+  }
+
   it('formats four decimal places in both languages', () => {
     for (const language of ['en', 'ar'] as const) {
       const formatted = formatFactValue(1.2345, 'ratio', language);

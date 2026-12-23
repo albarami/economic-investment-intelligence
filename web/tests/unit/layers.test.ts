@@ -34,10 +34,17 @@ import {
 } from '../../src/stage/layers/overlay';
 
 import type { RefusalCode } from '../../src/stage/layers/codes';
-import { PLANTS } from '../fixtures/layer-plants';
+import { PLANTS as layerPlants } from '../fixtures/layer-plants';
+import responses from '../fixtures/public-layer-responses.json';
+import type { LayerPayload } from '../../src/stage/layers/payload';
 
 describe('layer refusals', () => {
   it('plants every refusal code', () => {
+    const incomplete = structuredClone(
+      responses.property_prices.payload,
+    ) as unknown as LayerPayload;
+    delete incomplete.layers[0]!.features[0]!.deal_count_fact_id;
+    const PLANTS = { ...layerPlants, sale_fields_missing: incomplete };
     for (const code of REFUSAL_CODES) {
       const result = acceptPayload(PLANTS[code]);
       expect(result.ok, code).toBe(false);
@@ -218,11 +225,19 @@ describe('accepted layers', () => {
                 ? ('line' as const)
                 : entry.key === 'zone_electricity_growth' ||
                     entry.key === 'land_prices' ||
+                    entry.key === 'construction_pipeline' ||
                     entry.key === 'property_prices'
                   ? ('fill' as const)
                   : ('point' as const),
         fact_id: CHAIN_ID,
         year: '2024',
+        ...(entry.key === 'property_prices'
+          ? {
+              series: 'property_sales' as const,
+              class_group: 'INVENTED-use',
+              deal_count_fact_id: factId(1),
+            }
+          : {}),
         cell: entry.key === 'night_lights' ? NIGHT_PARENT : undefined,
         resolution: entry.key === 'night_lights' ? (8 as const) : undefined,
         class_id: 'band_low',
@@ -315,6 +330,10 @@ describe('payload fences', () => {
               {
                 ...basePayload().layers[0]!.features[0]!,
                 metric_key: 'district_sale',
+                series: 'property_sales',
+                class_group: 'INVENTED-use',
+                year: '2025',
+                deal_count_fact_id: factId(1),
                 subject: 'statistic',
                 geometry_kind: 'fill',
                 apportioned_from: 'src_grid',

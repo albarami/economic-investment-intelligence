@@ -28,7 +28,12 @@ from .crosswalk import (
 from .gazetteer import administrative_rows, reviewed_points, validate_frame_tables
 from .geometry import Boundary, release_rows
 from .grid import build_grid
-from .joins import check_census_zones, join_districts, join_municipalities
+from .joins import (
+    check_census_zones,
+    join_districts,
+    join_municipalities,
+    map_districts,
+)
 from .layers import COUNTS, layer_rows
 from .mapping import inspect_source
 from .measures import zone_measures
@@ -212,7 +217,13 @@ def build_live_frame(
         },
     )
     report.append("frame: partial; place points remain")
-    return FrameResult(tables, report, sources, inventory)
+    return FrameResult(
+        tables,
+        report,
+        sources,
+        inventory,
+        map_districts(raw_layers["bnd_district_2020"], district_map),
+    )
 
 
 def frame_grid(

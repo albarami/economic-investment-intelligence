@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactElement } from 'react';
 
 import { FactChip } from '../../facts/FactChip';
+import { Pair, SourceCredit, splitSource } from '../../facts/SourceCredit';
 import type { FactRegistry } from '../../facts/registry';
 import { EvidenceMark, WithheldMark } from '../../facts/ProvenanceMark';
 import { direction, text, type Language } from '../../i18n';
@@ -20,7 +21,8 @@ import {
   landGroupKeys,
   useLandUse,
 } from './land-use';
-import { SegmentText } from './Segments';
+import { chooseSale, saleView, useSaleChoice } from './property-sales';
+import { SegmentText, type SegmentFacts } from './Segments';
 
 const NOT_RANKED_TEXT = {
   below_ranking_floor: 'layers.not_ranked.below_ranking_floor',
@@ -55,6 +57,7 @@ export function PublicLayers({
 }) {
   const accepted = acceptPayload(payload, registry);
   const useChoice = useLandUse();
+  const saleChoice = useSaleChoice();
   const [selected, setSelected] = useState(payload.selected_feature_id ?? '');
   useEffect(() => {
     bindSelection(setSelected);
@@ -76,11 +79,16 @@ export function PublicLayers({
   const draw = accepted.draw;
   const groups = landGroupKeys(draw.layers);
   const active = activeUse(groups, useChoice);
-  const shown = forUse(draw.layers, active);
+  const sales = saleView(forUse(draw.layers, active), saleChoice);
+  const shown = sales.layers;
   const landGroup = shown.find((layer) => layer.key === 'land_prices')
     ?.classBreaks[0];
   const rows = shown.flatMap((layer) =>
-    layer.features.map((feature) => ({ layer, feature })),
+    layer.features.map((feature) => ({
+      layer,
+      feature,
+      chainFactId: feature.fact_id ?? layer.sourceChainFactId,
+    })),
   );
   const notRankedRows = draw.layers.flatMap((layer) =>
     layer.notRanked.map((entry) => ({ layer, entry })),
@@ -94,6 +102,57 @@ export function PublicLayers({
   const places =
     selectedFeature?.layer.key === 'public_places' ||
     selectedFeature?.layer.key === 'commercial_points';
+  const sale =
+    selectedFeature?.layer.key === 'property_prices'
+      ? selectedFeature.feature
+      : undefined;
+  const price = sale?.fact_id ? registry.resolve(sale.fact_id) : undefined;
+  const credit =
+    price?.status === 'ready'
+      ? price.sources.find((source) => source.sourceId === sale?.source_id)
+      : undefined;
+  const seriesName = (series: NonNullable<LayerFeature['series']>) =>
+    text(
+      language,
+      series === 'property_sales'
+        ? 'layers.sales.property'
+        : 'layers.sales.residential',
+    );
+  const saleReference = (value: string, row?: typeof selectedFeature) =>
+    row
+      ? {
+          recordId: row.feature.feature_id,
+          factId: row.chainFactId,
+          onOpen: onOpenChain,
+        }
+      : { recordId: value };
+  const saleType = (use: string, row?: typeof selectedFeature) => (
+    <FactChip
+      variant="reference"
+      language={language}
+      kind="published_text"
+      value={
+        sales.monthly && use === 'residential_unit'
+          ? text(language, 'layers.sales.unit')
+          : use
+      }
+      {...saleReference(use, row)}
+    />
+  );
+  const salePeriod = (period: string, row?: typeof selectedFeature) => (
+    <FactChip
+      variant="reference"
+      language={language}
+      kind={sales.monthly ? 'calendar_month' : 'calendar_year'}
+      value={period}
+      {...saleReference(period, row)}
+    />
+  );
+  function selectSale(next: Parameters<typeof chooseSale>[0]) {
+    // A reset can hide a sale while its old selection is still held.
+    if (sale || (!selectedFeature && !selectedNotRanked)) setSelected('');
+    chooseSale(next);
+  }
   return (
     <LayerPlate language={language} labels={draw.labelsDrawn}>
       <ul data-part="line-samples">
@@ -115,7 +174,7 @@ export function PublicLayers({
           {text(language, 'layers.listings.incomplete')}
         </p>
       ) : null}
-      {draw.layers.map((layer) =>
+      {shown.map((layer) =>
         layer.sourceIds.map((sourceId) => {
           const source = payload.sources.find(
             (row) => row.sourceId === sourceId,
@@ -134,6 +193,8 @@ export function PublicLayers({
               </span>
               <FactChip
                 variant="reference"
+                factId={layer.sourceChainFactId}
+                onOpen={onOpenChain}
                 language={language}
                 kind="calendar_date"
                 value={source.retrievalDate}
@@ -142,6 +203,8 @@ export function PublicLayers({
               {source.sourceRelease ? (
                 <FactChip
                   variant="reference"
+                  factId={layer.sourceChainFactId}
+                  onOpen={onOpenChain}
                   language={language}
                   kind={source.sourceRelease.referenceKind}
                   value={source.sourceRelease.value}
@@ -194,6 +257,46 @@ export function PublicLayers({
             </button>
           ))}
         </div>
+      ) : null}
+      {sales.series && sales.use && sales.period ? (
+        <section data-part="property-sales">
+          <SaleButtons
+            label={text(language, 'layers.sales.series')}
+            options={sales.seriesKeys}
+            active={sales.series}
+            render={seriesName}
+            select={(series) => {
+              if (series === sales.series) return;
+              selectSale({ series });
+            }}
+          />
+          <SaleButtons
+            label={text(
+              language,
+              sales.monthly ? 'layers.sales.type' : 'layers.sales.use',
+            )}
+            render={saleType}
+            options={sales.uses}
+            active={sales.use}
+            select={(use) => {
+              if (use !== sales.use)
+                selectSale({ series: sales.series, use, period: sales.period });
+            }}
+          />
+          <SaleButtons
+            label={text(
+              language,
+              sales.monthly ? 'layers.sales.month' : 'layers.sales.year',
+            )}
+            render={salePeriod}
+            options={sales.periods}
+            active={sales.period}
+            select={(period) => {
+              if (period !== sales.period)
+                selectSale({ series: sales.series, use: sales.use, period });
+            }}
+          />
+        </section>
       ) : null}
       {landGroup ? (
         <section data-part="land-price-legend" data-group={active ?? undefined}>
@@ -348,6 +451,7 @@ export function PublicLayers({
           </p>
           {selectedFeature.layer.key === 'company_points' ? (
             <RegisterCompanyCard
+              facts={{ registry, onOpen: onOpenChain }}
               payload={payload}
               featureId={selectedFeature.feature.feature_id}
               language={language}
@@ -392,6 +496,14 @@ export function PublicLayers({
                 : undefined)
             }
           />
+          {sale ? (
+            <p>
+              {seriesName(sale.series!)}{' '}
+              {saleType(sale.class_group!, selectedFeature)}{' '}
+              {salePeriod(sales.period!, selectedFeature)}
+            </p>
+          ) : null}
+          {sale ? <span>{text(language, 'layers.sales.price')} </span> : null}
           {selectedFeature.feature.fact_id &&
           selectedFeature.feature.metric_key !== 'parcel_area' ? (
             <FactChip
@@ -403,6 +515,35 @@ export function PublicLayers({
               onOpen={onOpenChain}
             />
           ) : null}
+          {sale ? (
+            <p>
+              {text(language, 'layers.sales.count')}{' '}
+              <FactChip
+                variant="value"
+                size="standard"
+                factId={sale.deal_count_fact_id!}
+                registry={registry}
+                language={language}
+                onOpen={onOpenChain}
+              />
+            </p>
+          ) : null}
+          {credit ? (
+            <p>
+              <SourceCredit
+                credit={splitSource(credit).credit}
+                recordId={credit.sourceId}
+                language={language}
+              />
+              <Pair
+                label={text(language, 'drawer.retrieved')}
+                language={language}
+                kind="calendar_date"
+                value={credit.retrievalDate}
+                recordId={credit.sourceId}
+              />
+            </p>
+          ) : null}
           {selectedFeature.feature.apportioned_from ? (
             <p
               data-part="apportion"
@@ -412,6 +553,8 @@ export function PublicLayers({
               <span>{text(language, 'layers.apportion.method')}</span>
               <FactChip
                 variant="reference"
+                factId={selectedFeature.chainFactId}
+                onOpen={onOpenChain}
                 language={language}
                 kind="published_text"
                 value={selectedFeature.feature.method_id ?? ''}
@@ -420,6 +563,8 @@ export function PublicLayers({
               <span>{text(language, 'layers.apportion.geography')}</span>
               <FactChip
                 variant="reference"
+                factId={selectedFeature.chainFactId}
+                onOpen={onOpenChain}
                 language={language}
                 kind="published_text"
                 value={selectedFeature.feature.geography_code ?? ''}
@@ -430,12 +575,7 @@ export function PublicLayers({
           <button
             type="button"
             data-action="source-chain"
-            onClick={() =>
-              onOpenChain(
-                selectedFeature.feature.fact_id ??
-                  selectedFeature.layer.sourceChainFactId,
-              )
-            }
+            onClick={() => onOpenChain(selectedFeature.chainFactId)}
           >
             {text(language, 'layers.chain.action')}
           </button>
@@ -464,7 +604,7 @@ export function PublicLayers({
           />
         </section>
       ) : null}
-      {draw.layers.map((layer) => (
+      {shown.map((layer) => (
         <button
           key={`chain-${layer.key}`}
           type="button"
@@ -505,6 +645,43 @@ export function PublicLayers({
         </section>
       ) : null}
     </LayerPlate>
+  );
+}
+
+function SaleButtons<T extends string>({
+  label,
+  render,
+  options,
+  active,
+  select,
+}: {
+  label: string;
+  render: (key: T) => ReactElement | string;
+  options: T[];
+  active: T;
+  select: (key: T) => void;
+}) {
+  return (
+    <div role="group" aria-label={label}>
+      <span>{label}</span>
+      <div className="comparison-controls">
+        {options.map((key) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={key === active}
+            onClick={() => select(key)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter' && event.key !== ' ') return;
+              event.preventDefault();
+              event.currentTarget.click();
+            }}
+          >
+            {render(key)}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -659,10 +836,12 @@ function AddressNumbers({
 
 /** A tap on an establishment point opens that register company's card. */
 function RegisterCompanyCard({
+  facts,
   payload,
   featureId,
   language,
 }: {
+  facts: SegmentFacts;
   payload: LayerPayload;
   featureId: string;
   language: Language;
@@ -673,6 +852,7 @@ function RegisterCompanyCard({
   if (!card) return null;
   return (
     <CompanyCard
+      facts={facts}
       row={card}
       language={language}
       employeeCount={card.employee_count}

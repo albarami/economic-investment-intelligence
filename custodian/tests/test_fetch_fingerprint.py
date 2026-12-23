@@ -17,7 +17,7 @@ from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 from custodian.tests.singles_entries import tender_entry
@@ -49,6 +49,7 @@ from eii_custodian.publicdata.fetch.fingerprint import (
     scan_run,
 )
 from eii_custodian.publicdata.fetch.registry import Entry
+from eii_custodian.publicdata.fetch.resume import RunRecord
 from eii_custodian.publicdata.fetch.transport import Response, TransportFault
 
 
@@ -339,6 +340,61 @@ def test_git_tracked_refuses_a_spawn_failure(
     root = tmp_path / "checkout"
     with pytest.raises(FingerprintUnavailable, match="tracked_listing_failed"):
         _git_tracked(root, root / "custodian" / "publicdata")
+
+
+@pytest.mark.parametrize("fault", ["utf8", "embedded_nul", "overlong"])
+def test_malformed_listing_never_reuses(
+    harness: Harness, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fault: str
+) -> None:
+    """Strict decoding and an invalid resolved name stop both callers today.
+
+    A component too long for a file instead leaves the proof unavailable.
+    Start with a completed entry that the identical valid listing really reuses.
+    """
+    roots = _stub_roots(tmp_path, monkeypatch)
+    entries = harness.entries
+    first = entries[0]
+    _interrupt(harness, code_roots=roots)
+    publicdata = roots.publicdata
+    roots = replace(roots, tracked=lambda: _git_tracked(tmp_path, publicdata))
+    valid = b"publicdata/syn_data.yaml\0"
+
+    def begin(resume: bool) -> RunRecord:
+        return RunRecord.begin(
+            harness.cache, entries, 17, LATER, resume=resume, roots=roots
+        )
+
+    with _listing_child(valid):
+        control = scan_run(entries, roots, large=False)
+        assert control.records[first.key] is not None
+        assert begin(True).reuse(first, []) is not None
+
+    if fault == "overlong":
+        with _listing_child(valid + b"publicdata/" + b"x" * 4096 + b"\0"):
+            assert scan_run(entries, roots, large=False).records[first.key] is None
+            lines: list[str] = []
+            assert begin(True).reuse(first, lines) is None
+            assert lines == [f"REFETCH {first.key} resume_input_unproven"]
+            fresh = begin(False)
+            assert fresh.scan is not None and fresh.scan.records[first.key] is None
+        return
+
+    if fault == "utf8":
+        # Ignoring the bad byte would silently recreate the reusable listing.
+        listing = valid.replace(b"_", b"\xff_")
+        error, reason = UnicodeDecodeError, "invalid start byte"
+    else:
+        # NUL is the -z delimiter. Inject a malformed name *after* splitting,
+        # leaving the real path resolution and both callers in the test.
+        listing = Mock(spec=bytes)
+        listing.decode.return_value.split.return_value = ["publicdata/syn\0_data.yaml"]
+        error, reason = ValueError, "^lstat: embedded null character in path$"
+    with _listing_child(listing):
+        with pytest.raises(error, match=reason):
+            scan_run(entries, roots, large=False)
+        for resume in (True, False):
+            with pytest.raises(error, match=reason):
+                begin(resume)
 
 
 def test_git_tracked_refuses_publicdata_outside_root(tmp_path: Path) -> None:

@@ -302,6 +302,11 @@ class MountedRelease:
         table = next(iter(names))
         if not any(r["tableName"] == table for r in verified_summary["tables"]):
             raise ValueError("chain_refused")
+        from eii_product.api.public_layers import displaced_child
+
+        held_ids = {str(r["source_id"]) for r in self.rows["source_registry"]}
+        if displaced_child(table, (str(r["source_id"]) for r in lines), held_ids):
+            raise ValueError("chain_refused")
         method, version = next(iter(transforms)).rsplit("@", 1)
         lineage_fields = dict(
             lineageId=fact.lineage_ref,
@@ -414,6 +419,14 @@ class MountedRelease:
                     or source.get("termsReadOn") != held["terms_read_on"]
                 ):
                     raise ValueError("chain_refused")
+            from eii_product.api.public_layers import submitted_displaced_child
+
+            if submitted_displaced_child(
+                body,
+                cast(Mapping[str, Mapping[str, object]], registry),
+                self.rows["fact_lineage"],
+            ):
+                raise ValueError("chain_refused")
         companions: dict[str, str] = {}
         for layer in body["payload"]["layers"]:
             for feature in layer["features"]:
@@ -423,6 +436,7 @@ class MountedRelease:
                 for slot, metric in (
                     ("capex_fact_id", "fdi_capex"),
                     ("jobs_fact_id", "fdi_jobs"),
+                    ("deal_count_fact_id", "district_sale_count"),
                     ("lon_fact_id", "fdi_location"),
                     ("lat_fact_id", "fdi_location"),
                     ("source_zone_fact_id", "accident_source_zone"),
@@ -440,6 +454,13 @@ class MountedRelease:
                     for segment in option["label"]:
                         if segment["kind"] == "reference":
                             companions[segment["recordId"]] = "fdi_field"
+        # These references were sealed against the register entry before
+        # mounting. They live on the cards, never on the points.
+        for card in body["payload"].get("company_cards", ()):
+            for field in card["fields"]:
+                for segment in field["segments"]:
+                    if segment["kind"] == "reference":
+                        companions[segment["recordId"]] = METRICS["company_points"]
         self.register(
             [
                 (

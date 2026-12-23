@@ -17,7 +17,16 @@ import type {
   LayerPayload,
 } from '../../src/stage/layers/payload';
 import { CompanyCard } from '../../src/views/CompanyCard';
-import { factId } from '../fixtures/facts';
+import { text, type StringKey } from '../../src/i18n';
+import {
+  completeInput,
+  factId,
+  makeBinding,
+  makeFact,
+  makeLineage,
+  makeSource,
+  registryFrom,
+} from '../fixtures/facts';
 import { layerRegistry } from '../fixtures/layer-registry';
 import { basePayload, plain } from '../fixtures/layers';
 import type { Provenance } from '../../src/facts/registry';
@@ -616,4 +625,269 @@ describe('specific commerce guards', () => {
     expect(shown?.getAttribute('data-row')).toBe(row.row_id);
     expect(shown?.querySelector('[data-field="employee_count"]')).toBeNull();
   });
+});
+
+// Non-null fields in release order for the two validator-checked examples
+// from invented_register_cards. Both have null branches. Keep cells as text.
+const ESTABLISHMENT = {
+  name_ar: 'INVENTED-منشأة',
+  name_en: 'INVENTED-Company 7',
+  establishment_type: 'INVENTED-establishment_type',
+  establishment_subtype: 'INVENTED-establishment_subtype',
+  legal_form: 'INVENTED-legal_form',
+  business_type: 'INVENTED-business_type',
+  business_category: 'INVENTED-business_category',
+  classification: 'INVENTED-classification',
+  registration_status: 'INVENTED-registration_status',
+  registration_issue_date: '2024-01-02',
+  registration_expiry_date: '2027-01-03',
+  licence_status: 'INVENTED-licence_status',
+  licence_issue_date: '2024-02-04',
+  licence_expiry_date: '2027-02-05',
+  municipality: 'INVENTED-municipality',
+  zone: '03',
+  lon: '1.5',
+  lat: '1.5',
+  registration_number: '0/000',
+  tax_registered: 'yes',
+  tax_registration_number: 'INVENTED-tax-6',
+  tax_classification_year: '2025',
+  tax_type: 'INVENTED-tax_type',
+  capital_qar: '0',
+  establishment_nationality: 'INVENTED-establishment_nationality',
+  street_number: '04',
+  building_number: 'INVENTED-5',
+  establishment_type_ar: 'INVENTED-establishment_type_ar',
+  establishment_subtype_ar: 'INVENTED-establishment_subtype_ar',
+  legal_form_ar: 'INVENTED-legal_form_ar',
+  classification_ar: 'INVENTED-classification_ar',
+  registration_status_ar: 'INVENTED-registration_status_ar',
+  licence_status_ar: 'INVENTED-licence_status_ar',
+  municipality_ar: 'INVENTED-municipality_ar',
+  district_en: 'INVENTED-district_en',
+  district_ar: 'INVENTED-district_ar',
+  block_en: '06',
+  block_ar: '07',
+  establishment_nationality_ar: 'INVENTED-establishment_nationality_ar',
+  registered_cell: '619058741356527615',
+  source_id: 'biz_register',
+};
+const CENTRE = {
+  name_ar: 'INVENTED-مركز',
+  name_en: 'INVENTED-Centre',
+  licence_status: 'INVENTED-status',
+  lon: '2.0',
+  lat: '2.0',
+  registration_number: '00000',
+  registered_address: 'INVENTED-Tower 9',
+  event: 'INVENTED-notice',
+  notice_expiration_date: '2026-05-06',
+  registered_cell: '619059012610555903',
+  source_id: 'fc_register/file',
+};
+
+function publishedCard(
+  row: typeof ESTABLISHMENT | typeof CENTRE,
+  registrationRow = card().row_id,
+) {
+  const tableName = 'pub_register_company';
+  const sourceId = row.source_id;
+  const rowId = card().row_id;
+  const facts = [
+    makeBinding({
+      fact: makeFact({
+        fact_id: POINT,
+        unit: 'calendar_date',
+        value: '2024-03-14',
+      }),
+      metricKey: point().metric_key,
+    }),
+  ];
+  const fields = Object.entries(row).map(([key, value], index) => {
+    if (!/\d/u.test(value)) return { key, segments: [plain(value)] };
+    const recordId =
+      'f_' + 'a'.repeat(30) + index.toString(16).padStart(2, '0');
+    const referenceKind = 'published_text';
+    const owner = key === 'registration_number' ? registrationRow : rowId;
+    facts.push(
+      makeBinding({
+        metricKey: point().metric_key,
+        fact: makeFact({
+          fact_id: recordId,
+          value,
+          unit: referenceKind,
+          reliability: 'not_applicable',
+          geography: { kind: 'public', public_code: `feature:${owner}:${key}` },
+        }),
+      }),
+    );
+    return {
+      key,
+      segments: [{ kind: 'reference', referenceKind, value, recordId }],
+    };
+  });
+  const data = payload(point({ source_id: sourceId }), [cardWith({ fields })]);
+  data.layers[0]!.source_id = sourceId;
+  data.sources[0]!.sourceId = sourceId;
+  const input = completeInput();
+  const bound = registryFrom({
+    ...input,
+    facts,
+    tables: [{ releaseId: makeFact().release_id, tableName }],
+    lineages: [makeLineage({ tableName, sourceIds: [sourceId] })],
+    sources: [makeSource({ sourceId })],
+  });
+  return { data, bound };
+}
+
+describe('published company card', () => {
+  for (const language of ['en', 'ar'] as const) {
+    for (const row of [ESTABLISHMENT, CENTRE]) {
+      it(`renders every held field of ${row.source_id} in ${language}`, () => {
+        const { data, bound } = publishedCard(row);
+        expect(acceptPayload(data, bound).ok).toBe(true);
+        const opened: string[] = [];
+        const { container } = render(
+          <PublicLayers
+            payload={data}
+            language={language}
+            registry={bound}
+            onOpenChain={(id) => opened.push(id)}
+          />,
+        );
+        expect(container.textContent).not.toContain(row.registration_number);
+        fireEvent.click(
+          container.querySelector(`[data-feature="${FEATURE_ID}"]`)!,
+        );
+        const shown = container.querySelector('[data-part="company-card"]')!;
+        const fields = [...shown.querySelectorAll('[data-field]')];
+        expect(fields.map((field) => field.getAttribute('data-field'))).toEqual(
+          [...Object.keys(row), 'employee_count'],
+        );
+        for (const [key, value] of Object.entries(row)) {
+          const field = shown.querySelector(`[data-field="${key}"]`)!;
+          const labelKey =
+            key === 'establishment_nationality'
+              ? 'layers.company.nationality'
+              : (`layers.company.${key}` as StringKey);
+          const label = text(language, labelKey);
+          expect(label).toMatch(
+            language === 'ar' ? /\p{Script=Arabic}/u : /[A-Za-z]/u,
+          );
+          expect(field.querySelector('[data-label]')?.textContent?.trim()).toBe(
+            label,
+          );
+          expect(field.textContent).toBe(`${label} ${value}`);
+          if (!/\d/u.test(value)) continue;
+          const chip = field.querySelector('[data-fact-chip="value"]')!;
+          expect(chip.textContent).toBe(value);
+          fireEvent.click(chip);
+          expect(opened.at(-1)).toBe(chip.getAttribute('data-fact-id'));
+        }
+        const outside = container.cloneNode(true) as Element;
+        outside.querySelector('[data-field="registration_number"]')!.remove();
+        expect(outside.textContent).not.toContain(row.registration_number);
+        shown
+          .querySelectorAll('[data-fact-chip]')
+          .forEach((chip) => chip.remove());
+        expect(shown.textContent).not.toMatch(/\p{Nd}/u);
+        expect(fields.at(-1)?.textContent).toBe(
+          text(language, 'layers.company.employees_absent'),
+        );
+      });
+    }
+  }
+
+  it.each([
+    'person_name',
+    'person_name_ar',
+    'person_name_en',
+    'owner_name',
+    'owner_name_ar',
+    'owner_name_en',
+  ])('excludes person key %s from payload and direct card', (key) => {
+    const field = { key, segments: [plain('INVENTED-private')] };
+    expect(
+      acceptPayload(payload(point(), [fieldWith(field)]), registry()),
+    ).toEqual({
+      ok: false,
+      code: 'wage_or_synthetic_id',
+    });
+    const row = { ...card(), fields: [...card().fields, field] };
+    const { container } = render(
+      <CompanyCard
+        language="en"
+        row={row}
+        employeeCount={row.employee_count}
+      />,
+    );
+    expect(container.textContent).toContain('Invented nationality');
+    expect(container.textContent).not.toContain('INVENTED-private');
+  });
+
+  it.each([
+    ['card', cardWith({ unlisted: 'INVENTED' })],
+    ['field', fieldWith({ unlisted: 'INVENTED' })],
+  ])('refuses an unlisted property on the %s', (_target, planted) => {
+    expect(acceptPayload(payload(point(), [planted]), registry())).toEqual({
+      ok: false,
+      code: 'wage_or_synthetic_id',
+    });
+  });
+
+  it('rejects registration bound to another company', () => {
+    const { data, bound } = publishedCard(CENTRE);
+    expect(acceptPayload(data, bound).ok).toBe(true);
+    const other = publishedCard(CENTRE, 'company-invented-other');
+    expect(acceptPayload(data, other.bound)).toEqual({
+      ok: false,
+      code: 'measure_on_named_feature',
+    });
+  });
+});
+
+it('refuses a card moved onto a different point', () => {
+  const { data, bound } = publishedCard(CENTRE);
+  expect(acceptPayload(data, bound).ok).toBe(true);
+  data.company_cards![0]!.feature_id = 'company_points:other';
+  expect(acceptPayload(data, bound)).toEqual({
+    ok: false,
+    code: 'measure_on_named_feature',
+  });
+});
+
+it('displays only segmented commerce values even when invoked directly', () => {
+  const row = {
+    ...card(),
+    fields: [{ key: 'establishment_nationality', text: 'INVENTED 7' }],
+  };
+  const { container } = render(
+    <CompanyCard language="en" row={row} employeeCount={row.employee_count} />,
+  );
+  expect(container.textContent).not.toContain('INVENTED 7');
+});
+
+it('refuses a registration reference reused as another field', () => {
+  const { data, bound } = publishedCard(CENTRE);
+  expect(acceptPayload(data, bound).ok).toBe(true);
+  const field = data.company_cards![0]!.fields.find(
+    (item) => item.key === 'registration_number',
+  )!;
+  field.key = 'zone';
+  expect(acceptPayload(data, bound)).toEqual({
+    ok: false,
+    code: 'measure_on_named_feature',
+  });
+});
+
+it('withholds a direct commerce field with a digit in a plain segment', () => {
+  const row = card({
+    fields: [
+      { key: 'establishment_nationality', segments: [plain('INVENTED ٧')] },
+    ],
+  });
+  const { container } = render(
+    <CompanyCard language="ar" row={row} employeeCount={row.employee_count} />,
+  );
+  expect(container.textContent).not.toContain('INVENTED ٧');
 });

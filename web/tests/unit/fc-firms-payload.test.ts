@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { FactRegistry } from '../../src/facts/registry';
 import { fcSectionProblem } from '../../src/stage/layers/checks';
-import { overlayFor } from '../../src/stage/layers/overlay';
+import {
+  COMPANY_POINT_RADIUS_PX,
+  overlayFor,
+} from '../../src/stage/layers/overlay';
 import {
   DISTRICT_COUNT_CLASS,
   fcFeatureClass,
@@ -765,9 +768,9 @@ describe('firms per tower payload', () => {
         throw new Error(`${entry.key}:${code}`);
       }
       for (const layer of layers) {
-        expect(layer.props.radiusUnits).toBe('meters');
+        expect(layer.props.radiusUnits).toBe('pixels');
         expect(typeof layer.props.getRadius).toBe('number');
-        expect(layer.props.getRadius).toBe(1);
+        expect(layer.props.getRadius).toBe(COMPANY_POINT_RADIUS_PX);
       }
     }
   });

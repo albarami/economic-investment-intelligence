@@ -5,10 +5,12 @@ from __future__ import annotations
 import hashlib
 import re
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import yaml
+from sandbox_workflow import DIAGNOSTICS, INSTALL_BLOCK, INSTALL_COMMAND
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -19,9 +21,9 @@ WORKFLOW_DIR = ROOT / ".github/workflows"
 WORKFLOW_NAMES = frozenset({"ci.yml", "docs.yml", "sandbox.yml"})
 # A workflow file change changes its pin in the same commit, so it is seen in review.
 PINNED_SHA256 = {
-    "ci.yml": "509cbe237732b7771d2ba89d2eba4f7198a6694bb1aebe0bdab069a1bfdcab43",
+    "ci.yml": "51e254c18b519582490d0ff6628e44ff61918cf6dbf317b9e597dda1f103c09c",
     "docs.yml": "9c3ed0f74b8106e6797d5d010f9da20d4166d52a6f693d195a9920d0e95727a6",
-    "sandbox.yml": "c6d1a19e5cebf69af6ea080d7c2a3130901027019e9e05e7ccc684a511a5bf55",
+    "sandbox.yml": "cb4e683baf7859e7cffbb85cafaa65e9084ae65a1835f2063dd8b4d029f8a6e3",
 }
 PILOT_WORKFLOW = "mutation-pilot.yml"
 PILOT_SHA256 = "3db8ef97ad71b00cb936e205d7390b21560dc362d4e8500081081fad8193179d"
@@ -32,6 +34,8 @@ RULES = (
     "required-steps",
     "no-weakeners",
     "bubblewrap-timeout",
+    "browser-timeout",
+    "install-diagnostics",
     "pilot-workflow",
 )
 REQUIRED_CHECKS: tuple[tuple[str, str, str], ...] = (
@@ -99,9 +103,11 @@ def _parse_workflow(text: str) -> Any:
     return yaml.safe_load(fixed)
 
 
-def _load_workflows(workflows_dir: Path) -> dict[str, Any] | None:
+def _load_workflows(
+    workflows_dir: Path, names: frozenset[str] = WORKFLOW_NAMES
+) -> dict[str, Any] | None:
     documents: dict[str, Any] = {}
-    for name in sorted(WORKFLOW_NAMES):
+    for name in sorted(names):
         path = workflows_dir / name
         if not path.is_file():
             return None
@@ -364,6 +370,8 @@ def check_no_weakeners(raw_texts: dict[str, str]) -> list[str]:
     for name, text in raw_texts.items():
         if name == "ci.yml":
             text = text.replace(AGGREGATE_LINES, "", 1)
+        if name in {"ci.yml", "sandbox.yml"}:
+            text = text.replace(INSTALL_BLOCK, "", 2 if name == "ci.yml" else 1)
         for token in FORBIDDEN_TOKENS:
             if token in text:
                 problems.append(f"{name}: forbidden token {token!r}")
@@ -381,9 +389,13 @@ def check_no_weakeners(raw_texts: dict[str, str]) -> list[str]:
     return problems
 
 
-def check_bubblewrap_timeout(workflows: dict[str, Any]) -> list[str]:
-    """Bound each bubblewrap package-install step to an integer minute limit."""
-    problems: list[str] = []
+_BUBBLEWRAP = re.compile(r"\bapt-get\s+install\b[^;&|\n]*\bbubblewrap\b")
+_BROWSER = re.compile(r"(?<![\w-])npm\s+run\s+spike:glyphs:install-browser(?![\w:-])")
+
+
+def _install_steps(
+    workflows: dict[str, Any], command: re.Pattern[str]
+) -> Iterator[tuple[str, dict[str, Any], dict[str, Any], object]]:
     for filename, document in workflows.items():
         if not isinstance(document, dict):
             continue
@@ -393,20 +405,60 @@ def check_bubblewrap_timeout(workflows: dict[str, Any]) -> list[str]:
         for job_id, job in jobs.items():
             if not isinstance(job, dict):
                 continue
-            for step in job.get("steps") or []:
-                normal = _norm_step(step)
-                if normal[0] != "run" or not re.search(
-                    r"\bapt-get\s+install\b[^;&|\n]*\bbubblewrap\b", str(normal[2])
+            steps = job.get("steps") or []
+            for index, step in enumerate(steps):
+                if not isinstance(step, dict) or not command.search(
+                    str(step.get("run", ""))
                 ):
                     continue
-                label = f"{filename}: job {job_id} step {normal[1]}"
-                timeout = normal[4]
-                if isinstance(step, dict) and "timeout-minutes" not in step:
-                    problems.append(f"{label}: missing timeout-minutes")
-                elif type(timeout) is not int or timeout < 1 or timeout > 15:
-                    problems.append(
-                        f"{label}: timeout-minutes must be an integer from 1 to 15"
-                    )
+                label = f"{filename}: job {job_id} step {step.get('name')}"
+                following = steps[index + 1] if index + 1 < len(steps) else None
+                yield label, job, step, following
+
+
+def _install_timeout(
+    workflows: dict[str, Any], command: re.Pattern[str], maximum: int
+) -> list[str]:
+    problems: list[str] = []
+    for label, _, step, _ in _install_steps(workflows, command):
+        timeout = step.get("timeout-minutes")
+        if "timeout-minutes" not in step:
+            problems.append(f"{label}: missing timeout-minutes")
+        elif type(timeout) is not int or not 1 <= timeout <= maximum:
+            problems.append(
+                f"{label}: timeout-minutes must be an integer from 1 to {maximum}"
+            )
+    return problems
+
+
+def check_bubblewrap_timeout(workflows: dict[str, Any]) -> list[str]:
+    """Bound each bubblewrap package-install step to an integer minute limit."""
+    return _install_timeout(workflows, _BUBBLEWRAP, 15)
+
+
+def check_browser_timeout(workflows: dict[str, Any]) -> list[str]:
+    """Bound each spike browser installation, including non-suite jobs."""
+    return _install_timeout(workflows, _BROWSER, 30)
+
+
+def check_install_diagnostics(workflows: dict[str, Any]) -> list[str]:
+    """An unconditional install must fail the job before evidence can run."""
+    problems: list[str] = []
+    for label, job, step, following in _install_steps(workflows, _BUBBLEWRAP):
+        if (
+            step.get("id") != "install_bubblewrap"
+            or "if" in step
+            or "continue-on-error" in step
+            or "continue-on-error" in job
+            or step["run"] != INSTALL_COMMAND
+        ):
+            problems.append(
+                f"{label}: install must fail the job and have id install_bubblewrap"
+            )
+        if not ci_aggregate.same(following, DIAGNOSTICS):
+            problems.append(
+                f"{label}: expected immediate failure-only install diagnostics"
+            )
     return problems
 
 
@@ -507,7 +559,15 @@ def rule_problems(
     if rule == "workflow-files":
         return check_workflow_files(workflows_dir)
     pinned = pinned_text_problems(workflows_dir) if rule == "required-steps" else []
-    workflows = _load_workflows(workflows_dir)
+    names = WORKFLOW_NAMES
+    if rule in {"browser-timeout", "install-diagnostics"}:
+        # Include the separately pinned pilot and any additional workflow.
+        names = names.union(
+            path.name
+            for path in workflows_dir.glob("*.y*ml")
+            if path.suffix in {".yml", ".yaml"}
+        )
+    workflows = _load_workflows(workflows_dir, names)
     if workflows is None:
         return [*pinned, "workflow files are missing or not valid YAML"]
     raw_texts = {
@@ -522,6 +582,10 @@ def rule_problems(
         return [*pinned, *check_required_steps(workflows, ref)]
     if rule == "bubblewrap-timeout":
         return check_bubblewrap_timeout(workflows)
+    if rule == "browser-timeout":
+        return check_browser_timeout(workflows)
+    if rule == "install-diagnostics":
+        return check_install_diagnostics(workflows)
     if rule == "no-weakeners":
         return check_no_weakeners(raw_texts)
     return [f"unknown rule {rule!r}"]

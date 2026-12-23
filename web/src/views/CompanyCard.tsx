@@ -7,19 +7,23 @@
 import type { ReactElement } from 'react';
 
 import { text, type Language, type StringKey } from '../i18n';
+import { digitInPlain } from '../stage/layers/checks';
 import {
-  COMPANY_CARD_FIELDS,
+  isCompanyCardKey,
+  type CompanyCardField,
   type CompanyEmployeeCount,
   type FcCompanyRow,
 } from '../stage/layers/payload';
-import { SegmentText } from '../stage/layers/Segments';
+import { SegmentText, type SegmentFacts } from '../stage/layers/Segments';
 
 const CARD_FIELDS = new Set(['trade_name', 'activity']);
 
-const COMMERCE_FIELDS = new Set<string>(COMPANY_CARD_FIELDS);
-const FIELD_LABELS: Partial<Record<string, StringKey>> = {
-  establishment_nationality: 'layers.company.nationality',
-};
+function companyLabel(key: CompanyCardField['key']): StringKey {
+  return key === 'establishment_nationality'
+    ? 'layers.company.nationality'
+    : `layers.company.${key}`;
+}
+
 const ABSENT_TEXT: Record<CompanyEmployeeCount['reason_key'], StringKey> = {
   protected_not_in_public_release: 'layers.company.employees_absent',
 };
@@ -28,24 +32,34 @@ export function CompanyCard({
   row,
   language,
   employeeCount,
+  facts,
 }: {
   row: Pick<FcCompanyRow, 'row_id' | 'fields'>;
   language: Language;
   employeeCount?: CompanyEmployeeCount;
+  facts?: SegmentFacts;
 }): ReactElement {
-  const fields = employeeCount ? COMMERCE_FIELDS : CARD_FIELDS;
   return (
     <section data-part="company-card" data-row={row.row_id}>
       {row.fields.map((field) => {
-        if (!fields.has(field.key)) return null;
-        const label = FIELD_LABELS[field.key];
+        const label = isCompanyCardKey(field.key)
+          ? companyLabel(field.key)
+          : null;
+        if (employeeCount) {
+          if (!label || !field.segments || digitInPlain(field.segments))
+            return null;
+        } else if (!CARD_FIELDS.has(field.key)) return null;
         return (
           <p key={field.key} data-field={field.key}>
             {label ? (
               <span data-label={field.key}>{text(language, label)} </span>
             ) : null}
             {field.segments ? (
-              <SegmentText segments={field.segments} language={language} />
+              <SegmentText
+                segments={field.segments}
+                language={language}
+                facts={facts}
+              />
             ) : (
               <bdi>{field.text}</bdi>
             )}

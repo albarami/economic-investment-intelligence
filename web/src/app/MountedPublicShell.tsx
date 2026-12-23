@@ -3,6 +3,9 @@ import { createPortal } from 'react-dom';
 import { loadPublicLayer, type PublicLayerKey } from '../api/public-layer';
 import {
   loadBusyness,
+  loadPopulationSplit,
+  type PopulationCard,
+  type SelectedArea,
   listedPlaceKey,
   mergeInputs,
   runPublicStory,
@@ -48,6 +51,8 @@ export const PUBLIC_LAYERS = [
   'fc_firms_per_tower',
 ] as const;
 type LayerKey = PublicLayerKey | 'fc_firms_per_tower';
+type ActiveStory = StoryEvidence & { selection: SelectedArea };
+type Split = Awaited<ReturnType<typeof loadPopulationSplit>>;
 
 export function MountedPublicShell({
   extractUrl,
@@ -71,10 +76,11 @@ export function MountedPublicShell({
   const [guided, setGuided] = useState<number | null>(null);
   const [layer, setLayer] = useState<LayerKey>('zone_electricity_growth');
   const [layerFailed, setLayerFailed] = useState(false);
-  const [story, setStory] = useState<
-    | (StoryEvidence & { selection: ReturnType<typeof selectedAreaRequest> })
-    | null
-  >(null);
+  const [story, setStory] = useState<ActiveStory | null>(null);
+  const [split, setSplit] = useState<{
+    sex: 'female' | 'male';
+    result: Split | 'loading' | 'unavailable';
+  } | null>(null);
   const [busyness, setBusyness] = useState<{
     input: RegistryInput;
     cards: ContextPayload[];
@@ -138,14 +144,18 @@ export function MountedPublicShell({
         ?.querySelector('.public-context-card')
         ?.scrollIntoView?.({ block: 'start' });
   }, [currentStory]);
+  const result = split?.result;
+  const storyInput =
+    currentStory &&
+    (result && typeof result !== 'string' ? result.input : currentStory.input);
   const input = useMemo(
     () =>
       mergeInputs([
         ...(mounted ? [mounted.input] : []),
-        ...(currentStory ? [currentStory.input] : []),
+        ...(storyInput ? [storyInput] : []),
         ...(busyness ? [busyness.input] : []),
       ]),
-    [mounted, currentStory, busyness],
+    [mounted, storyInput, busyness],
   );
   const registry = useMemo(() => createRegistry(input), [input]);
   function reset() {
@@ -158,12 +168,17 @@ export function MountedPublicShell({
         panel.open = false;
       });
     setStory(null);
+    setSplit(null);
     setBusyness(null);
     setPending(false);
     setFailed(false);
     setScene('opening');
     setGuided(null);
-    setLayer('zone_electricity_growth');
+    if (layer !== 'zone_electricity_growth') {
+      setMounted(null);
+      setLayerFailed(false);
+      setLayer('zone_electricity_growth');
+    }
   }
   /** Sets only lang and theme; path, other parameters and fragment stay. */
   function keepInUrl(nextLanguage: Language, nextTheme: Theme) {
@@ -194,6 +209,7 @@ export function MountedPublicShell({
     setPending(true);
     setFailed(false);
     setStory(null);
+    setSplit(null);
     try {
       const answer = await runPublicStory(activity, language, selection);
       if (token === generation.current && selection === selectedAreaRequest())
@@ -204,6 +220,33 @@ export function MountedPublicShell({
       if (token === generation.current) setPending(false);
     }
   }
+  async function choosePopulation(
+    active: ActiveStory,
+    sex: PopulationCard['sex'],
+  ) {
+    const token = ++generation.current;
+    if (sex === 'none') {
+      setSplit(null);
+      return;
+    }
+    // The same verified response holds both categories for this story.
+    if (result && typeof result !== 'string') {
+      setSplit({ sex, result });
+      return;
+    }
+    setSplit({ sex, result: 'loading' });
+    const answer = await loadPopulationSplit(active).catch(
+      () => 'unavailable' as const,
+    );
+    if (
+      token === generation.current &&
+      active.selection === selectedAreaRequest()
+    )
+      setSplit({ sex, result: answer });
+  }
+  const noLayerData =
+    mounted?.status === 'NO_DATA' &&
+    mounted.payload.layers.every((row) => row.features.length === 0);
   return (
     <div
       className="opening-app mounted-opening"
@@ -217,7 +260,7 @@ export function MountedPublicShell({
         language={language}
         theme={theme}
         extractUrl={extractUrl}
-        sourceLayers={mounted?.payload ?? null}
+        sourceLayers={noLayerData ? null : (mounted?.payload ?? null)}
         registry={registry}
         quiet={scene === 'opening'}
         rings={currentStory?.rings ?? null}
@@ -275,6 +318,17 @@ export function MountedPublicShell({
                     ...(currentStory?.cards ?? []),
                     ...(busyness?.cards ?? []),
                   ]}
+                  population={
+                    currentStory
+                      ? {
+                          sex: split?.sex ?? 'none',
+                          cards:
+                            typeof result === 'string' ? result : result?.cards,
+                          choose: (sex) =>
+                            void choosePopulation(currentStory, sex),
+                        }
+                      : undefined
+                  }
                   pending={pending}
                   failed={failed}
                   onRun={(activity) => {
@@ -305,6 +359,10 @@ export function MountedPublicShell({
                 </label>
                 {layerFailed ? (
                   <p role="alert">{text(language, 'layers.unavailable')}</p>
+                ) : !mounted ? (
+                  <p role="status">{text(language, 'stage.layerLoading')}</p>
+                ) : noLayerData ? (
+                  <p role="status">{text(language, 'draw.reason.noData')}</p>
                 ) : null}
                 {mounted?.payload.layers.flatMap((row) =>
                   row.key === 'public_places' &&

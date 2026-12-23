@@ -341,6 +341,44 @@ def test_selected_accounting_holds_and_forbids_egress(capture, monkeypatch):
     assert attempts == []
 
 
+def test_selected_accounting_egress_trap_records_a_silent_attempt(capture, monkeypatch):
+    import socket
+    import urllib.request
+
+    from eii_product.assistant.playbooks import engine
+
+    client, _ledger, _store, _routing, _bundles = capture
+    attempts = []
+    reached = []
+
+    def forbidden(*args, **kwargs):
+        attempts.append("attempt")
+        raise AssertionError("model_egress")
+
+    monkeypatch.setattr(socket, "create_connection", forbidden)
+    monkeypatch.setattr(urllib.request, "urlopen", forbidden)
+    resolve = engine.resolve
+
+    def silent_attempt(*args, **kwargs):
+        reached.append("reached")
+        try:
+            socket.create_connection(("0.0.0.0", 9), timeout=1.0)
+        except (AssertionError, OSError):
+            pass
+        return resolve(*args, **kwargs)
+
+    monkeypatch.setattr(engine, "resolve", silent_attempt)
+    selected = request_for(client, "distance")
+    response = client.post("/api/playbooks/site_check", json={**BASE, **selected})
+    assert response.status_code == 202
+    events = client.get(response.json()["events_url"]).text
+    assert "event: done" in events
+    assert "event: error" not in events
+    assert "/api/ask" not in events
+    assert reached == ["reached"]
+    assert attempts == ["attempt"]
+
+
 @pytest.mark.parametrize("selection", SELECTIONS)
 def test_selected_coordinates_never_persist_or_log(capture, selection, capsys):
     client, ledger, _store, _routing, _bundles = capture

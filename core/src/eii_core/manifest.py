@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 
 HASH_IGNORED = frozenset({"release_id", "build_id", "built_at"})
@@ -172,6 +172,44 @@ def listed_inputs_reason(value: object) -> str | None:
 def canonical_json(value: object) -> str:
     """Encode canonical JSON. A floating-point value is refused."""
     return _encode(value)
+
+
+def canonical_json_chunks(value: object) -> Iterator[bytes]:
+    """Yield canonical UTF-8 in batches without buffering the whole document."""
+    pieces: list[str] = []
+    length = 0
+    for piece in _iter_canonical_json(value):
+        pieces.append(piece)
+        length += len(piece)
+        if length >= 16_384:
+            yield "".join(pieces).encode("utf-8")
+            pieces.clear()
+            length = 0
+    if pieces:
+        yield "".join(pieces).encode("utf-8")
+
+
+def _iter_canonical_json(value: object) -> Iterator[str]:
+    if type(value) is list or type(value) is tuple:
+        yield "["
+        for index, item in enumerate(value):
+            if index:
+                yield ","
+            yield from _iter_canonical_json(item)
+        yield "]"
+    elif type(value) is dict:
+        yield "{"
+        for index, key in enumerate(sorted(value, key=str)):
+            if type(key) is not str:
+                raise ManifestRefusal("value_not_canonical")
+            if index:
+                yield ","
+            yield _encode(key)
+            yield ":"
+            yield from _iter_canonical_json(value[key])
+        yield "}"
+    else:
+        yield _encode(value)
 
 
 def release_hash(document: Mapping[str, object]) -> str:

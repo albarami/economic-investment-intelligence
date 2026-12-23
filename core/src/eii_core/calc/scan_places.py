@@ -5,6 +5,9 @@ from datetime import date
 from decimal import Decimal
 from typing import cast
 
+CONFIDENCE_MIN = Decimal("0.7000")
+_OPEN = "verified_open"
+
 
 def number(value: object) -> Decimal:
     """Strict finite numeric source cell, never a coercible text or boolean."""
@@ -17,11 +20,24 @@ def number(value: object) -> Decimal:
 
 
 def confidence_passes(value: object) -> bool:
-    """PUB-48: include the threshold itself."""
+    """PUB-49: compare the stored unitless confidence without rounding."""
     confidence = number(value)
     if confidence > 1:
         raise ValueError("confidence_invalid")
-    return confidence >= Decimal("0.7")
+    return confidence >= CONFIDENCE_MIN
+
+
+def place_is_shown(
+    display_context: object = None, *, confidence: object, status: object = None
+) -> bool:
+    """PUB-49. Only a reviewed showcase walk gives the latest check precedence."""
+    if display_context == "absorbed":
+        return False
+    if display_context == "showcase":
+        return status == _OPEN
+    if display_context == "outside":
+        return confidence_passes(confidence)
+    raise ValueError("release_point_refused")
 
 
 def canonical_number(value: object) -> Decimal:

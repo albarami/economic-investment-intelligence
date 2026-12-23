@@ -32,6 +32,8 @@ export function unitWord(language: Language, unit: string): string | null {
 /** Counts of things other than people name their own unit. */
 const COUNT_UNITS: Readonly<Record<string, StringKey>> = {
   firms_per_tower: 'unit.firms',
+  district_sale_count: 'unit.deals',
+  building_permits: 'unit.building_permits',
   building_height_pairs: 'unit.buildings',
 };
 

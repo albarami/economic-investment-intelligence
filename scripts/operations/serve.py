@@ -7,6 +7,7 @@ import json
 import os
 import sys
 from collections.abc import Callable, Mapping
+from contextlib import suppress
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -14,6 +15,7 @@ if TYPE_CHECKING:
     from eii_product.store.protocol import ReleaseStore
     from eii_product.store.release_check import CheckedRelease
     from eii_product.store.startup import Snapshot
+    from operations.config import Environment
 
 # This bootstrap also runs with -S, so no editable-package .pth is evaluated.
 APPLICATION_ROOT = Path(__file__).resolve().parents[2]
@@ -136,6 +138,25 @@ def confirm_mounted_identity(
         raise Refusal("startup_identity_mismatch")
 
 
+def _environment() -> tuple[Environment, dict[str, str]]:
+    from operations.config import read_environment
+
+    clean = {key: value for key, value in os.environ.items() if key != "EII_STORE"}
+    return read_environment(clean), clean
+
+
+def _start_reason(env: Environment, code: str | None) -> None:
+    from operations.common import Refusal, atomic_json
+    from operations.config import write_target
+
+    with suppress(OSError, Refusal):
+        path = write_target(env, env.state / "start-refused.json")
+        if code is None:
+            path.unlink(missing_ok=True)
+        else:
+            atomic_json(path, {"error_code": code})
+
+
 def main() -> int:
     if sys.argv[1:] == ["--verify-runtime"]:
         verify_runtime()
@@ -153,14 +174,14 @@ def main() -> int:
     from eii_product.store.startup import postgres_snapshot, verify_startup
     from operations.activation import entries
     from operations.common import Refusal
-    from operations.config import fc_setting_reader, persistent_paths, read_environment
+    from operations.config import fc_setting_reader, persistent_paths
     from operations.deploy import request_for, staging_probe
     from operations.evidence import exposure, verify_evidence
-    from operations.runtime import app_connection, installed
+    from operations.runtime import app_connection, building_limit, installed
 
     verify_runtime()
-    clean = {key: value for key, value in os.environ.items() if key != "EII_STORE"}
-    env = read_environment(clean)
+    env, clean = _environment()
+    _start_reason(env, None)
     request = request_for(env, clean)
     exposure(env.home, request)
     if (
@@ -226,21 +247,22 @@ def main() -> int:
         ledger.row_count,
         lambda: local_assets(checked, application / "web/dist"),
     )
-    app = create_app(
-        assets.tile_dir,
-        store=store,
-        ledger=ledger,
-        count_path=count_path,
-        web_dir=application / "web/dist",
-        release_dir=env.release,
-        routing=routing_from_release(checked),
-        font_dir=assets.font_dir,
-        basemap_name=assets.basemap_name,
-        startup_policy=policy,
-        health_source=health,
-        key_reader=read_esri_api_key,
-        fc_setting_reader=fc_setting_reader(env.name),
-    )
+    with building_limit(connection):
+        app = create_app(
+            assets.tile_dir,
+            store=store,
+            ledger=ledger,
+            count_path=count_path,
+            web_dir=application / "web/dist",
+            release_dir=env.release,
+            routing=routing_from_release(checked),
+            font_dir=assets.font_dir,
+            basemap_name=assets.basemap_name,
+            startup_policy=policy,
+            health_source=health,
+            key_reader=read_esri_api_key,
+            fc_setting_reader=fc_setting_reader(env.name),
+        )
     import uvicorn
 
     try:
@@ -260,8 +282,13 @@ if __name__ == "__main__":
         from eii_core.reasons import reason
 
         # Never render driver text, credentials, request text or private paths.
+        code = reason(error)
+        if sys.argv[1:] != ["--verify-runtime"]:
+            with suppress(OSError, ValueError):
+                env, _ = _environment()
+                _start_reason(env, code)
         print(
-            json.dumps({"status": "startup_refused", "error_code": reason(error)}),
+            json.dumps({"status": "startup_refused", "error_code": code}),
             file=sys.stderr,
         )
         raise SystemExit(4) from None

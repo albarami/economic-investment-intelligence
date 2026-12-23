@@ -21,6 +21,7 @@ CASES = [(key, table) for key, table in TABLES.items()] + [
     ("public_places", "pub_place_fsq"),
     ("land_prices", "district"),
     ("property_prices", "district"),
+    ("property_prices", "pub_property_resi"),
     ("zone_electricity_growth", "zone"),
     ("fdi_projects", "gazetteer"),
     ("accidents", "zone"),
@@ -52,6 +53,16 @@ def test_omitted_table_is_never_queried(service, monkeypatch, key, table):
     if key == "public_places":
         assert body["status"] == "ok"
         assert body["payload"]["layers"][0]["features"]
+    elif key == "property_prices" and table != "district":
+        assert body["status"] == "ok"
+        remaining = (
+            "property_sales"
+            if table == "pub_property_resi"
+            else "residential_unit_sales"
+        )
+        assert {f["series"] for f in body["payload"]["layers"][0]["features"]} == {
+            remaining
+        }
     elif key == "fdi_projects" and table == "gazetteer":
         assert body["status"] == "ok"
         assert body["payload"]["gazetteer_points"] == []
