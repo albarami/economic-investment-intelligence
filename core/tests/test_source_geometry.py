@@ -60,8 +60,11 @@ def test_geometry_is_unchanged(geometry):
         {"type": "Polygon", "coordinates": [HOLE, OUTER]},
         {"type": "Polygon", "coordinates": [OUTER] + [HOLE] * 1024},
         {"type": "MultiPolygon", "coordinates": [[OUTER]] * 1025},
-        {"type": "LineString", "coordinates": [[1, 2]] * 65537},
-        {"type": "MultiPolygon", "coordinates": [[zone_ring(32768)]] * 3},
+        {"type": "LineString", "coordinates": [[1, 2]] * 131073},
+        {
+            "type": "MultiPolygon",
+            "coordinates": [[zone_ring(65536)], [zone_ring(65537)]],
+        },
         {"type": "Point", "coordinates": [1, 2, 3]},
         {"type": "Point", "coordinates": [True, 2]},
         {"type": "Point", "coordinates": [float("nan"), 2]},
@@ -100,12 +103,12 @@ def test_closed_limits_are_inclusive(limit, excess, monkeypatch):
         }
     elif limit == "vertices":
         # Isolate the per-path guard from the equal whole-geometry budget.
-        monkeypatch.setattr(source_geometry, "POSITION_LIMIT", 65537)
-        geometry = {"type": "Polygon", "coordinates": [zone_ring(65536 + excess)]}
+        monkeypatch.setattr(source_geometry, "POSITION_LIMIT", 131073)
+        geometry = {"type": "Polygon", "coordinates": [zone_ring(131072 + excess)]}
     else:
         geometry = {
             "type": "MultiPolygon",
-            "coordinates": [[zone_ring(32768)], [zone_ring(32768 + excess)]],
+            "coordinates": [[zone_ring(65536)], [zone_ring(65536 + excess)]],
         }
     if excess:
         with pytest.raises(ValueError, match=r"^source_geometry_invalid$"):
@@ -125,6 +128,12 @@ def test_page_and_server_limits_match():
     assert re.findall(r"geometry\.coordinates\.length <= (\d+)", page) == [
         str(source_geometry.PART_LIMIT)
     ]
+    assert [n.replace("_", "") for n in re.findall(r"count <= ([\d_]+)", page)] == [
+        str(source_geometry.POSITION_LIMIT)
+    ]
+    assert [
+        n.replace("_", "") for n in re.findall(r"points\.length <= ([\d_]+)", page)
+    ] == [str(source_geometry.VERTEX_LIMIT)]
 
 
 @pytest.mark.parametrize(

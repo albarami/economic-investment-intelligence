@@ -10,7 +10,8 @@ from hypothesis import strategies as st
 from product.tests.public_http_support import Client
 from product.tests.test_mounted_release_http import load_cards
 from product.tests.test_mounted_release_http import mounted as mounted
-from shapely.geometry import Polygon
+from shapely.geometry import MultiPolygon, Polygon
+from source_geometry_support import zone_ring
 
 from eii_product.store.protocol import QueryResult
 
@@ -349,6 +350,49 @@ def test_absent_polygons(mounted, monkeypatch):
     body = _answer(client)
     assert body.get("status") == "NO_DATA", body
     assert body["facts"] == _layer(body)["features"] == []
+
+
+# One ring over the earlier 65,536-position limit; the raised limit must keep it.
+_LARGE_RING_POSITIONS = 65_537
+_ISLAND = [(2, 0), (3, 0), (3, 1), (2, 1), (2, 0)]
+
+
+def test_municipality_ring_over_former_limit_is_served(mounted, monkeypatch):
+    client, store, _ = mounted
+    outline = MultiPolygon(
+        [Polygon(zone_ring(_LARGE_RING_POSITIONS)), Polygon(_ISLAND)]
+    )
+    geometry_hex = outline.wkb.hex().upper()
+    expected = {
+        "type": "MultiPolygon",
+        "coordinates": [
+            [[list(point) for point in part.exterior.coords]] for part in outline.geoms
+        ],
+    }
+    fetch = store.fetch
+
+    def large_west(query, params):
+        result = fetch(query, params)
+        if query.name != "construction_pipeline_municipalities":
+            return result
+        rows = tuple(
+            (row[0], row[1], row[2], geometry_hex, row[4]) if row[0] == "west" else row
+            for row in result.rows
+        )
+        return QueryResult(result.columns, rows)
+
+    monkeypatch.setattr(store, "fetch", large_west)
+    response = client.get(PATH)
+    assert response.status_code == 200, response.text
+    features = {
+        feature["geography_code"]: feature
+        for feature in _layer(response.json()).get("features", [])
+    }
+    geometry = features["municipality:west"]["geometry"]
+    assert geometry["type"] == "MultiPolygon"
+    assert len(geometry["coordinates"]) == 2
+    assert len(geometry["coordinates"][0][0]) == _LARGE_RING_POSITIONS
+    assert geometry == expected
 
 
 def test_refused_calculation_does_not_escape(mounted, monkeypatch):

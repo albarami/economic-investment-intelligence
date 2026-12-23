@@ -3539,8 +3539,10 @@ positions; `Polygon` has a list of rings, exterior first, then holes;
 No other kind or member is accepted. Every position has exactly two finite,
 non-boolean numbers, longitude in [-180, 180] and latitude in [-90, 90]. The
 maximum coordinate-list depth is four (MultiPolygon), with at most 1,024 polygons,
-1,024 rings per polygon, 65,536 positions per ring or line, and 65,536 positions
+1,024 rings per polygon, 131,072 positions per ring or line, and 131,072 positions
 in the complete geometry (R1-D37; source outlines are retained without repair).
+A published municipality outline has more positions than the earlier limit, and
+outlines are kept without simplification.
 Lines have at least two positions, rings at least four, polygons at least one ring and multipolygons at least one polygon.
 Every ring is closed, exterior rings are counterclockwise and holes clockwise;
 zero signed area is refused. `eii_core.calc.source_geometry` checks these
