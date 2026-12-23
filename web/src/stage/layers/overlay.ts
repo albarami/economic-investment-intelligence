@@ -220,6 +220,7 @@ function partition(layer: DrawnLayer): {
 
 /** Display radius of a register establishment point; a style, never a value. */
 export const COMPANY_POINT_RADIUS_PX = 4;
+const PATH_WIDTH_PX = 2;
 
 export function deckLayers(
   layers: readonly DrawnLayer[],
@@ -277,6 +278,9 @@ export function deckLayers(
         return new PathLayer({
           ...common,
           widthMinPixels: OUTLINE_WIDTH_PX,
+          widthUnits: 'pixels',
+          getWidth: PATH_WIDTH_PX,
+          getColor: boundaryColor(),
           data: pathRows(part.features).map((row) => ({
             path: row.path.map((pair) => [pair[0], pair[1]]),
             featureId: row.featureId,
@@ -305,7 +309,7 @@ export function deckLayers(
               }),
         });
       }
-      return new ScatterplotLayer({
+      return new ScatterplotLayer<DrawnPoint>({
         ...common,
         data: pointRows(part.features),
         getPosition: (row: DrawnPoint) => row.position,
@@ -325,7 +329,11 @@ export function deckLayers(
                 getFillColor: () => boundaryColor(),
                 radiusUnits: 'pixels' as const,
               }
-            : {}),
+            : {
+                getRadius: COMPANY_POINT_RADIUS_PX,
+                getFillColor: boundaryColor(),
+                radiusUnits: 'pixels' as const,
+              }),
       });
     }),
   ]);

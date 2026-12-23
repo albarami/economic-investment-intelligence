@@ -163,7 +163,11 @@ export function MountedPublicShell({
     setFailed(false);
     setScene('opening');
     setGuided(null);
-    setLayer('zone_electricity_growth');
+    if (layer !== 'zone_electricity_growth') {
+      setMounted(null);
+      setLayerFailed(false);
+      setLayer('zone_electricity_growth');
+    }
   }
   /** Sets only lang and theme; path, other parameters and fragment stay. */
   function keepInUrl(nextLanguage: Language, nextTheme: Theme) {
@@ -204,6 +208,9 @@ export function MountedPublicShell({
       if (token === generation.current) setPending(false);
     }
   }
+  const noLayerData =
+    mounted?.status === 'NO_DATA' &&
+    mounted.payload.layers.every((row) => row.features.length === 0);
   return (
     <div
       className="opening-app mounted-opening"
@@ -217,7 +224,7 @@ export function MountedPublicShell({
         language={language}
         theme={theme}
         extractUrl={extractUrl}
-        sourceLayers={mounted?.payload ?? null}
+        sourceLayers={noLayerData ? null : (mounted?.payload ?? null)}
         registry={registry}
         quiet={scene === 'opening'}
         rings={currentStory?.rings ?? null}
@@ -305,6 +312,10 @@ export function MountedPublicShell({
                 </label>
                 {layerFailed ? (
                   <p role="alert">{text(language, 'layers.unavailable')}</p>
+                ) : !mounted ? (
+                  <p role="status">{text(language, 'stage.layerLoading')}</p>
+                ) : noLayerData ? (
+                  <p role="status">{text(language, 'draw.reason.noData')}</p>
                 ) : null}
                 {mounted?.payload.layers.flatMap((row) =>
                   row.key === 'public_places' &&

@@ -34,15 +34,11 @@ function list(value: unknown): unknown[] {
   if (!Array.isArray(value)) throw new Error('chain_refused');
   return value;
 }
-function appendConsistent<T>(
-  rows: T[],
-  row: T,
-  identity: (row: T) => string,
-): void {
-  const existing = rows.find((item) => identity(item) === identity(row));
+function appendConsistent<T>(rows: Map<string, T>, key: string, row: T): void {
+  const existing = rows.get(key);
   if (existing && JSON.stringify(existing) !== JSON.stringify(row))
     throw new Error('chain_refused');
-  if (!existing) rows.push(row);
+  if (!existing) rows.set(key, row);
 }
 
 /** The fifteen fields of document 03's fact object, closed. */
@@ -184,13 +180,93 @@ export function readReleaseSummary(value: unknown) {
   return { releaseId, tables };
 }
 
+function readLineage(
+  value: unknown,
+  fact: Fact,
+  releaseId: string,
+): LineageRow {
+  const citation =
+    typeof value === 'object' &&
+    value !== null &&
+    Object.hasOwn(value, 'rowRetrievalDate');
+  const row = closed(value, [
+    'lineageId',
+    'releaseId',
+    'tableName',
+    'method',
+    'methodVersion',
+    'sourceIds',
+    'inputClasses',
+    ...(citation ? ['rowRetrievalDate', 'providerUpdatedOn'] : []),
+  ]);
+  if (
+    row.lineageId !== fact.lineage_ref ||
+    row.releaseId !== releaseId ||
+    JSON.stringify(row.inputClasses) !== JSON.stringify(['public'])
+  )
+    throw new Error('chain_refused');
+  return {
+    factId: fact.fact_id,
+    lineageId: text(row.lineageId),
+    releaseId,
+    tableName: text(row.tableName),
+    method: text(row.method),
+    methodVersion: text(row.methodVersion),
+    sourceIds: list(row.sourceIds).map(text),
+    inputClasses: ['public'],
+    ...(citation
+      ? {
+          rowRetrievalDate: text(row.rowRetrievalDate),
+          providerUpdatedOn:
+            row.providerUpdatedOn === null ? null : text(row.providerUpdatedOn),
+        }
+      : {}),
+  };
+}
+
+function readBinding(value: unknown, fact: Fact): FactBinding {
+  const companion = closed(value, ['metricKey', 'presentation', 'qualifiers']);
+  if (companion.presentation !== 'ordinary') throw new Error('chain_refused');
+  const qualifiers = companion.qualifiers;
+  if (
+    qualifiers === null ||
+    typeof qualifiers !== 'object' ||
+    Array.isArray(qualifiers)
+  )
+    throw new Error('chain_refused');
+  if (
+    Object.entries(qualifiers).some(
+      ([key, value]) =>
+        !['day_of_week', 'hour', 'age_band', 'sex'].includes(key) ||
+        typeof value !== 'string',
+    )
+  )
+    throw new Error('chain_refused');
+  return {
+    fact,
+    metricKey: text(companion.metricKey),
+    presentation: 'ordinary',
+    qualifiers: qualifiers as FactBinding['qualifiers'],
+  };
+}
+
 export async function loadRegistryInput(
   facts: readonly Fact[],
+  groups?: ReadonlyMap<Fact, { key: string; metricKey: string }>,
 ): Promise<RegistryInput> {
   const { releaseId, tables } = readReleaseSummary(await get('/api/release'));
+  const names = new Set(tables.map((table) => table.tableName));
   const bindings: FactBinding[] = [];
-  const lineages: LineageRow[] = [];
-  const sources: SourceRow[] = [];
+  const bases = new Map<string, LineageRow>();
+  const lineages = new Map<string, LineageRow>();
+  const sources = new Map<string, SourceRow>();
+  const loaded = new Map<
+    string,
+    { lineage: LineageRow; binding: FactBinding }
+  >();
+  function addLineage(row: LineageRow) {
+    appendConsistent(lineages, row.lineageId + ':' + row.factId, row);
+  }
   for (const fact of facts) {
     closed(fact, FACT_KEYS);
     if (
@@ -201,115 +277,54 @@ export async function loadRegistryInput(
       fact.input_classes[0] !== 'public'
     )
       throw new Error('chain_refused');
-    const chain = closed(await get('/api/facts/' + fact.fact_id + '/lineage'), [
-      'fact_id',
-      'release_id',
-      'lineage',
-      'sources',
-      'binding',
-    ]);
-    if (chain.fact_id !== fact.fact_id || chain.release_id !== releaseId)
-      throw new Error('chain_refused');
-    const citation =
-      typeof chain.lineage === 'object' &&
-      chain.lineage !== null &&
-      Object.hasOwn(chain.lineage, 'rowRetrievalDate');
-    const row = closed(chain.lineage, [
-      'lineageId',
-      'releaseId',
-      'tableName',
-      'method',
-      'methodVersion',
-      'sourceIds',
-      'inputClasses',
-      ...(citation ? ['rowRetrievalDate', 'providerUpdatedOn'] : []),
-    ]);
-    if (
-      row.lineageId !== fact.lineage_ref ||
-      row.releaseId !== releaseId ||
-      JSON.stringify(row.inputClasses) !== JSON.stringify(['public'])
-    )
-      throw new Error('chain_refused');
-    const lineage: LineageRow = {
-      factId: fact.fact_id,
-      lineageId: text(row.lineageId),
-      releaseId,
-      tableName: text(row.tableName),
-      method: text(row.method),
-      methodVersion: text(row.methodVersion),
-      sourceIds: list(row.sourceIds).map(text),
-      inputClasses: ['public'],
-      ...(citation
-        ? {
-            rowRetrievalDate: text(row.rowRetrievalDate),
-            providerUpdatedOn:
-              row.providerUpdatedOn === null
-                ? null
-                : text(row.providerUpdatedOn),
-          }
-        : {}),
-    };
-    if (!tables.some((table) => table.tableName === lineage.tableName))
-      throw new Error('chain_refused');
-    const base = (row: LineageRow) => ({
-      lineageId: row.lineageId,
-      releaseId: row.releaseId,
-      tableName: row.tableName,
-      method: row.method,
-      methodVersion: row.methodVersion,
-      sourceIds: row.sourceIds,
-      inputClasses: row.inputClasses,
-    });
-    if (
-      lineages.some(
-        (row) =>
-          row.lineageId === lineage.lineageId &&
-          JSON.stringify(base(row)) !== JSON.stringify(base(lineage)),
-      )
-    )
-      throw new Error('chain_refused');
-    appendConsistent(
-      lineages,
-      lineage,
-      (row) => row.lineageId + ':' + row.factId,
-    );
-    for (const value of list(chain.sources)) {
-      appendConsistent(sources, sourceRow(value), (row) => row.sourceId);
+    const group = groups?.get(fact);
+    let entry = group && loaded.get(group.key);
+    if (entry) {
+      if (entry.lineage.lineageId !== fact.lineage_ref)
+        throw new Error('chain_refused');
+      addLineage({ ...entry.lineage, factId: fact.fact_id });
+    } else {
+      const result = await get('/api/facts/' + fact.fact_id + '/lineage');
+      const chain = closed(result, [
+        'fact_id',
+        'release_id',
+        'lineage',
+        'sources',
+        'binding',
+      ]);
+      if (chain.fact_id !== fact.fact_id || chain.release_id !== releaseId)
+        throw new Error('chain_refused');
+      const lineage = readLineage(chain.lineage, fact, releaseId);
+      if (!names.has(lineage.tableName)) throw new Error('chain_refused');
+      // Row-specific dates may differ, but the stored lineage must agree.
+      appendConsistent(bases, lineage.lineageId, {
+        lineageId: lineage.lineageId,
+        releaseId,
+        tableName: lineage.tableName,
+        method: lineage.method,
+        methodVersion: lineage.methodVersion,
+        sourceIds: lineage.sourceIds,
+        inputClasses: lineage.inputClasses,
+      });
+      addLineage(lineage);
+      for (const value of list(chain.sources)) {
+        const source = sourceRow(value);
+        appendConsistent(sources, source.sourceId, source);
+      }
+      const binding = readBinding(chain.binding, fact);
+      entry = { lineage, binding };
+      if (group) loaded.set(group.key, entry);
     }
-    const companion = closed(chain.binding, [
-      'metricKey',
-      'presentation',
-      'qualifiers',
-    ]);
-    if (companion.presentation !== 'ordinary') throw new Error('chain_refused');
-    const qualifiers = companion.qualifiers;
-    if (
-      qualifiers === null ||
-      typeof qualifiers !== 'object' ||
-      Array.isArray(qualifiers)
-    )
+    if (group && entry.binding.metricKey !== group.metricKey)
       throw new Error('chain_refused');
-    if (
-      Object.entries(qualifiers).some(
-        ([key, value]) =>
-          !['day_of_week', 'hour', 'age_band', 'sex'].includes(key) ||
-          typeof value !== 'string',
-      )
-    )
-      throw new Error('chain_refused');
-    bindings.push({
-      fact,
-      metricKey: text(companion.metricKey),
-      presentation: 'ordinary',
-      qualifiers: qualifiers as FactBinding['qualifiers'],
-    });
+    bindings.push({ ...entry.binding, fact });
   }
   const input: RegistryInput = {
     facts: bindings,
     releases: [{ releaseId }],
     tables,
-    lineages,
-    sources,
+    lineages: [...lineages.values()],
+    sources: [...sources.values()],
   };
   const registry = createRegistry(input);
   if (facts.some((fact) => registry.resolve(fact.fact_id).status !== 'ready'))
