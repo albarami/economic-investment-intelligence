@@ -399,6 +399,16 @@ describe('F5 subject kinds', () => {
 describe('F6 carried precision', () => {
   for (const language of ['en', 'ar'] as const) {
     it.each([
+      [123_456_789_012, '123,456,789,012'],
+      [-73_019, '\u221273,019'],
+    ] as const)(`keeps whole Atlas dollars %i ${language}`, (value, text) => {
+      expect(formatFactValue(value, 'usd_current', language)).toEqual({
+        ok: true,
+        text,
+      });
+    });
+
+    it.each([
       'kilometres',
       'usd_thousand',
       'metric_tons',

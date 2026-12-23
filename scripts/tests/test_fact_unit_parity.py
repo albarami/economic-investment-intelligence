@@ -1,4 +1,4 @@
-"""Pin the distinct Fact unit vocabularies and the decision 0195 additions."""
+"""Pin the distinct Fact unit vocabularies under decisions 0195 and 0200."""
 
 import ast
 import json
@@ -17,7 +17,8 @@ TRADE = {
 CORE = set(
     """announced_jobs calendar_date calendar_month calendar_year count decimal_degree
     metres percent published_text qar qar_per_ft2 qar_per_m2 qar_per_month qar_thousand
-    radiance_nw_cm2_sr ratio relative_index size_band square_metre usd_million""".split()
+    radiance_nw_cm2_sr ratio relative_index size_band square_metre usd_current
+    usd_million""".split()
 ) | set(TRADE.values())
 DOCUMENT = CORE | set(
     """covers_per_day direction index kwh minutes people_per_km2 qar_million qar_per_kg
@@ -98,7 +99,17 @@ def test_unit_lists_match_reviewed_pins() -> None:
     assert sorted(public.values()) == [
         "kilometres",
         "metric_tons",
+        "usd_current",
+        "usd_current",
+        "usd_current",
+        "usd_current",
         "usd_current_thousand",
         "usd_current_thousand",
         "usd_thousand",
     ]
+
+
+def test_atlas_unit_requires_more_than_stored_text() -> None:
+    stored = _literal(f"{PRODUCT}/tools/fact_builder.py", "STORED_UNITS")
+    assert "current USD" not in stored
+    assert "usd_current" not in stored.values()

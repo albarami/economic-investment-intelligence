@@ -44,17 +44,22 @@ UNITS = frozenset(
         "metric_tons",
         "kilometres",
         "usd_current_thousand",
+        "usd_current",
         "kilograms",
         "announced_jobs",
         "decimal_degree",
     }
 )
-TRADE_UNIT_TABLES = {
-    "usd_thousand": "lin_pub_baci_trade",
-    "metric_tons": "lin_pub_baci_trade",
-    "kilometres": "lin_pub_gravity_bilateral",
-    "usd_current_thousand": "lin_pub_gravity_bilateral",
-    "kilograms": "lin_pub_customs_import",
+TRADE_UNIT_TABLES: dict[str, tuple[str, ...]] = {
+    "usd_thousand": ("lin_pub_baci_trade",),
+    "metric_tons": ("lin_pub_baci_trade",),
+    "kilometres": ("lin_pub_gravity_bilateral",),
+    "usd_current_thousand": ("lin_pub_gravity_bilateral",),
+    "kilograms": ("lin_pub_customs_import",),
+    "usd_current": (
+        "lin_pub_atlas_country_product_year",
+        "lin_pub_atlas_country_partner_product_year",
+    ),
 }
 METRIC_KEYS = frozenset(
     (
@@ -296,8 +301,8 @@ class Fact(BaseModel):
             raise ValueError("published_status_invalid")
         if self.unit not in UNITS:
             raise ValueError("unit_unknown")
-        table = TRADE_UNIT_TABLES.get(self.unit)
-        if table is not None and self.lineage_ref != table:
+        tables = TRADE_UNIT_TABLES.get(self.unit)
+        if tables is not None and self.lineage_ref not in tables:
             raise ValueError("trade_unit_table")
         if self.unit in {"usd_million", "announced_jobs", "decimal_degree"}:
             if (

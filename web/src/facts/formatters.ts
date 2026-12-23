@@ -23,6 +23,7 @@ const NUMERIC_UNITS = new Set([
   'usd_million',
   'usd_thousand',
   'usd_current_thousand',
+  'usd_current',
   'metric_tons',
   'kilograms',
   'announced_jobs',

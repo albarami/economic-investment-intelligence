@@ -1657,6 +1657,11 @@ Under [decision 0195](decisions/0195-five-exact-fact-units-for-the-public-trade-
 item 5, `usd_thousand` and `metric_tons` require `lin_pub_baci_trade`,
 `kilometres` and `usd_current_thousand` require `lin_pub_gravity_bilateral`,
 and `kilograms` requires `lin_pub_customs_import`.
+Under [decision 0200](decisions/0200-one-fact-unit-for-atlas-trade-in-whole-current-us-dollars.md)
+items 1–3, `usd_current` preserves whole current US dollars unchanged, including
+the sign. Atlas exports and imports require `lin_pub_atlas_country_product_year`
+for country-product rows and `lin_pub_atlas_country_partner_product_year` for
+country-partner-product rows.
 
 Every number on screen is rendered from one fact. The schema below is binding and lives at
 `contracts/fact.v1.schema.json`.
@@ -1674,7 +1679,7 @@ Every number on screen is rendered from one fact. The schema below is binding an
     "value": {"type": ["number", "string", "null"]},
     "unit": {"enum": ["count", "qar_per_month", "qar", "qar_thousand", "qar_million", "qar_per_kg",
                       "qar_per_m2", "usd_million", "kwh", "riders", "ratio", "percent", "index", "relative_index",
-                      "usd_thousand", "metric_tons", "kilometres", "usd_current_thousand", "kilograms",
+                      "usd_thousand", "metric_tons", "kilometres", "usd_current_thousand", "usd_current", "kilograms",
                       "wage_band", "size_band", "volume_band", "metres", "square_metre", "minutes",
                       "covers_per_day", "people_per_km2", "tonnage", "rank", "direction",
                       "calendar_date", "calendar_month", "calendar_year", "published_text",
@@ -1724,7 +1729,7 @@ Every number on screen is rendered from one fact. The schema below is binding an
     {"if": {"properties": {"unit": {"enum": ["qar_per_month", "qar", "qar_thousand", "qar_million",
                                                 "qar_per_kg", "qar_per_m2", "usd_million", "kwh",
                                                 "usd_thousand", "metric_tons", "kilometres",
-                                                "usd_current_thousand", "kilograms",
+                                                "usd_current_thousand", "usd_current", "kilograms",
                                                 "riders", "ratio", "percent", "index", "relative_index", "metres",
                                                 "minutes", "covers_per_day", "people_per_km2",
                                                 "tonnage", "radiance_nw_cm2_sr", "qar_per_ft2", "years",
@@ -2868,6 +2873,9 @@ the quality measure of DAT-24.
   `pub_baci_trade`, `pub_gravity_bilateral` and `pub_customs_import` only as listed there.
   The four customs map entries await acceptance of the revision in item 4.
   Customs quantity remains withheld pending review of its per-row units.
+  Section 9 admits `usd_current` only for the four Atlas keys in decision 0200
+  item 3. No Atlas value is read while the publisher mapping is pending or
+  shown before both English and Arabic unit labels have been reviewed.
   Missing units for all other added Public tables, including product quantities in
   `pub_manufacturing`, remain open until each source's columns are confirmed.
 - Settled by [decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 10: the public

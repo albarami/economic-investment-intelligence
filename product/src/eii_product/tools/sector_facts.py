@@ -94,7 +94,8 @@ BACI_PRODUCT_PERIODS: Mapping[tuple[str, str], str | None] = {}
 # Each table admits only reviewed (version, revision, year) keys or customs months.
 NATIVE_TRADE_INVENTORY = PACKAGED
 NATIVE_TRADE_PERIODS: Mapping[str, Collection[tuple[str, str, int] | str]] = {}
-# Decision 0195. Table, source key, version, revision, measure and exact unit text.
+# Decisions 0195 and 0200. Match table, source key, version, revision, measure
+# and exact unit text. Atlas reads await the publisher mapping.
 # Customs has no reviewed revision yet. Its existing QAR path stays separate.
 TradeUnitKey = tuple[str, str, str | None, str, str, str]
 PUBLIC_TRADE_UNITS: Mapping[TradeUnitKey, str] = {
@@ -138,6 +139,38 @@ PUBLIC_TRADE_UNITS: Mapping[TradeUnitKey, str] = {
         "gdp_destination",
         "current thousands US$",
     ): "usd_current_thousand",
+    (
+        "pub_atlas_country_product_year",
+        "atlas_complexity",
+        "18",
+        "HS92",
+        "export_value",
+        "current USD",
+    ): "usd_current",
+    (
+        "pub_atlas_country_product_year",
+        "atlas_complexity",
+        "18",
+        "HS92",
+        "import_value",
+        "current USD",
+    ): "usd_current",
+    (
+        "pub_atlas_country_partner_product_year",
+        "atlas_complexity",
+        "18",
+        "HS92",
+        "export_value",
+        "current USD",
+    ): "usd_current",
+    (
+        "pub_atlas_country_partner_product_year",
+        "atlas_complexity",
+        "18",
+        "HS92",
+        "import_value",
+        "current USD",
+    ): "usd_current",
 }
 # Locked to fdi_estimates (document 03 section 9); never a trade unit.
 FDI_LOCKED_UNITS = frozenset({"usd_million", "announced_jobs"})

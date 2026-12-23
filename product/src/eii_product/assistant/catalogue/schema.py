@@ -81,6 +81,7 @@ FACT_UNITS = frozenset(
         "metric_tons",
         "kilometres",
         "usd_current_thousand",
+        "usd_current",
         "kilograms",
         "kwh",
         "riders",
