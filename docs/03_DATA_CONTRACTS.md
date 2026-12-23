@@ -2046,6 +2046,23 @@ chips. Generic Brief slots refuse these metrics. Binding these readers to the
 integrated application remains S3-T10's work; this task adds no store query,
 public fetch or provider integration.
 
+### Fixed Public construction pipeline read (S3-T12)
+
+`eii_product.api.construction_pipeline.read_construction_pipeline` takes an
+in-memory drawn polygon or multipolygon, its release-bound area ID, the release
+ID, official municipality polygons and released `pub_building_permits` rows
+with their source and boundary credits. The strict Fact identity list adds
+`building_permits` as the Public count for `construction_pipeline`, retaining
+document, permit and building type in the breakdown key.
+
+For one supplied building-permit row, the layer payload and Fact registry pair
+the Observed `document_count` on its municipality with the Inferred count on
+the drawing. C18 uses `shape_overlap` and `apportion` with area weights. Both
+features name the municipality. The drawn fact carries `apportioned_from`,
+`apportioned_estimate` and the versioned method lineage (DAT-74, DAT-147).
+Multiple rows return `REFUSED` with `multiple_municipalities`. The read makes
+no selection by intersection size. Nonnumeric outcomes carry no features.
+
 ### Mounted Public transport (S3-T24)
 
 The existing Fact object and tool envelope are unchanged. The API factory accepts an

@@ -125,6 +125,7 @@ METRICS = {
     "landmarks": "landmark_name",
     "fdi_projects": "fdi_company",
     "property_prices": "district_sale",
+    "construction_pipeline": "building_permits",
     "night_lights": "radiance_class",
     "zone_electricity_growth": "electricity_growth_class",
     "company_points": "register_company_point",

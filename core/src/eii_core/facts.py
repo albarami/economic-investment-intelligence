@@ -82,6 +82,7 @@ METRIC_KEYS = frozenset(
         "fdi_field",
         "district_sale",
         "district_sale_count",
+        "building_permits",
         "radiance_class",
         "electricity_growth_class",
         "register_company_point",
@@ -199,6 +200,7 @@ QUALIFIER_KEYS = frozenset(
         "measure",
     }
 )
+PERMIT_AREA_LINEAGE = "lin_pub_building_permits_area_c18_v1"
 KEY = re.compile(r"[a-z][a-z0-9_]*")
 HASH = re.compile(r"[0-9a-f]{64}")
 SIZE_BAND = re.compile(r"(?:no_payroll|s[0-9]{2}_(?:[0-9]{2}|plus))")
@@ -246,9 +248,10 @@ class Fact(BaseModel):
         geo = self.geography
         if geo == {"kind": "national"}:
             pass
-        elif set(geo) == {"kind", "area_id"} and geo["kind"] == "area_shape":
+        elif geo.get("kind") == "area_shape":
             context_area = (
-                self.provenance == "public"
+                set(geo) == {"kind", "area_id"}
+                and self.provenance == "public"
                 and self.input_classes == ["public"]
                 and self.evidence_status == "observed"
                 and "calculated" in self.caveat_keys
@@ -263,9 +266,19 @@ class Fact(BaseModel):
                     )
                 )
             )
+            permit_area = (
+                set(geo) == {"kind", "area_id", "apportioned_from"}
+                and self.unit == "count"
+                and self.provenance == "public"
+                and self.input_classes == ["public"]
+                and self.evidence_status == "inferred"
+                and self.caveat_keys == ["apportioned_estimate"]
+                and self.lineage_ref == PERMIT_AREA_LINEAGE
+                and re.fullmatch(r"municipality:[^\s:,;|]+", geo["apportioned_from"])
+            )
             area_pattern = r"ma1/[0-9a-f]{16}/(?:polygon/[0-9a-f]{64}|(?:distance|walk|drive)/(?:0|[1-9][0-9]*)/(?:none|0|[1-9][0-9]*)/-?(?:0|[1-9][0-9]*)\.[0-9]{6}/-?(?:0|[1-9][0-9]*)\.[0-9]{6})"
             if (
-                not context_area
+                not (context_area or permit_area)
                 or re.fullmatch(area_pattern, geo["area_id"]) is None
                 or geo["area_id"].split("/")[1] != self.release_id[:16]
             ):
@@ -414,6 +427,8 @@ def fact_id(
     """DAT-93: UTF-8, sorted object keys, compact JSON, no tool-call fields."""
     if metric_key not in METRIC_KEYS:
         raise ValueError("metric_unknown")
+    if "apportioned_from" in geography and metric_key != "building_permits":
+        raise ValueError("geography_invalid")
     if any(
         k not in QUALIFIER_KEYS or type(v) is not str for k, v in qualifiers.items()
     ):
@@ -485,6 +500,11 @@ def validate_chain(
             or lineage_ref.startswith("lin_" + table + "_")
         ):
             return "lineage_table_mismatch"
+        if lineage_ref == PERMIT_AREA_LINEAGE and (
+            table != "pub_building_permits"
+            or transform != "eii_core.calc.apportion.apportion@C18-v1"
+        ):
+            return "permit_method_invalid"
         if (
             not isinstance(transform, str)
             or re.fullmatch(
