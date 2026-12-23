@@ -74678,3 +74678,13 @@ Whole test of lead 1 on `4107abdb34290d7905db1c671a7539fb96465bec`, seed 3406496
 The build had not run these two checks: its brief did not name `npm run test:checks`. A brief for a change of `web/index.html` or of the reads of the start page names it from now on.
 
 Lane 2 made the correction (Claude Opus 5.6, Anthropic) and ran no browser and no npm command. Both pin modules, re-derived by a stand-in, are equal without a change. The test runs of the corrected head and its read by another maker are recorded after they have ended.
+
+### Train nine: the read of the correction (2026-12-23)
+
+S3L2-T9FIXRD.rv1 (gpt-6.3-astra, OpenAI): REJECTED on `a783e778d52e`. The theme of the start page passed. Three findings, all closed here; the rows above stay as they were written.
+
+- **A race in the planted story case.** A map layer that answers late could still take the refused release read that is meant for the story. The case now holds the request of the card's tool, for at most ten seconds, until the two layers of the opening and the one of the area have read the release. Without those three reads nothing is refused and the case fails. The expected results are unchanged.
+- **Lead 1's checks of the joined opening** (section on the design reads). The record of 14:52 names the opening browser suite, 136 passed, and the mounted browser file on `41a5665b13ec`, and the build, the static checks and all unit tests on `89eb0f40c541`. The folder `web` of both commits and of `4107abdb3429` is one and the same tree, `cf936fdbb667`. That tree is older than the correction of the two red checks.
+- **Records of the correction** (section on the two red checks). The build brief of S3L2-LITOPEN.b1 holds no `npm run test:checks`. The two pin modules' comparison was a stand-in of lane 2, not a run of the modules. That lane 2 ran no browser and no npm command is lane 2's own statement; no log can show it.
+
+Also: that the digit mask had damaged the fourteenth picture was the first reader's inference. Lead 1 then compared the image data of the original and of the rewritten picture: equal, and the rewritten one was read.
