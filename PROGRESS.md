@@ -73718,3 +73718,16 @@ Both `uv run --locked --offline ruff check product/tests/test_mounted_browser.py
 **Evidence of the build.** The file passed 46 tests. With the string fields skipped in the comparison, the three new cases failed, one for each column, and they passed again after the restore. The test has not been run again on this base; that run belongs to the train that takes this commit.
 
 **Box 5 stays open.** Its live runs on both stores, with exits 0 and 3, are still to be made by the lead.
+
+### S3-T12 company card amendment: the commerce register's points and the company card, ticked on the read of train five (2026-12-23)
+
+- **Records only.** Lane 2 (Anthropic, Claude Opus 5.6) wrote this section and the tick, with lead 1's agreement of 23 December. No product file or test changes here. The tick stands only after a different maker's read of this change.
+- **The box.** The amendment of the register-company task re-plan (OI-162, 2026-11-20) in S3-T12.
+- **The reading of the box.** S3L2-TRAIN5CF.k2 (native Kimi k3.1-pro, Moonshot), rc 0, 924 s, 2026-12-23, APPROVED train five on head `1ccc0520f4b1`. Its criterion 8 judged this box **MET**, clause by clause. Train five carried no tick for it.
+- **The clauses, as that read proved them.**
+  - Points at the registered cell, with no origin meaning, one fixed radius and a neutral boundary colour: `product/tests/test_company_points_layer.py`, `web/tests/component/company-points.test.tsx`.
+  - The order of the layers, after the listed places and just before the financial-centre towers, which stay the scope of S3-T17: `web/src/stage/layers/registry.ts`, `web/tests/unit/layers.test.ts`.
+  - The card with every field the register publishes, and without person or owner names, refused on the server and in the browser: `product/src/eii_product/api/public_layers.py`, `web/src/views/CompanyCard.tsx`, and the two test files of the first clause.
+  - Planted labour, residence, Simulated and Synthetic values on a point or a card are refused: the same two test files.
+- **Limit on the employee count.** A public-only release holds no employee count. The card gives the reason in its place and refuses a number. The clause holds because no other source can supply a count; the count itself has not been shown from a protected release.
+- **Limit.** This is proof on invented and offline data. It says nothing about the real release on staging.
