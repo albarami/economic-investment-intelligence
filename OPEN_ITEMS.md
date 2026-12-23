@@ -9184,6 +9184,7 @@ Choosing a plural category compares a number. Under [AGENTS.md](AGENTS.md) rules
 - WHY: Decision 0026 item 7 shows an investment project in full, including its capital and jobs figures, always labelled as announced estimates, never added to measured figures or shown beside them without that label. Box 6 forbids any estimate attached to an FDI project. Those requirements conflict, so the box cannot be ticked as written.
 - DONE SO FAR: The conflict is recorded by the PROGRESS.md subsection **S3-T12 correction of the public-layer geography and refusal box decision (2026-12-15)** as NEEDS-DECISION. No FDI display, code, test or acceptance wording was changed; box 6 remains unticked.
 - NEEDED BY: S3-T12 box 6.
+- **CLOSED — OI-511, 2026-12-23 (L-7256).** [Decision 0199](docs/decisions/0199-published-figures-of-an-investment-project-and-box-6-of-s3-t12.md) answers the question. A capital or jobs figure that the source itself publishes for an investment project is a Public fact, shown only with its source, its date read and the label "announced estimates". It is not an estimate of this product, so box 6 does not forbid it. Nothing else on a project qualifies, and nothing changes for a place, a business or a building. Decision 0026 item 7 is unchanged. TASKS.md, S3-T12, box 6 carries the new words.
 
 ## S3-T09 box 5: historical updates to OI-237, OI-238, OI-239 and OI-247
 

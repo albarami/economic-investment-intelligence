@@ -73358,3 +73358,16 @@ Under [decision 0179](docs/decisions/0179-s3-t11-keeps-120-carried-rows-and-name
 - **OI-202:** file headers of the held copy of release 2025-02-06 and the engine's reported column type; no row value was read or recorded.
 - **OI-472:** the guard part of the whole test of pull request 487, seed 1474593980: 3,708 passed, 0 failed. The core part: 2,386 passed, 0 failed. Unit 2 above named this row as waiting for that receipt; the receipt is now here.
 - **Not in this change:** the other open rows that unit 2 names stay open as they are.
+
+### S3-T12 box 6: decision 0199, the new words, OI-511 closed and the box ticked (2026-12-23)
+
+- **Records only.** The advisor accepted decision 0199 under the owner's delegation; lead 1 recorded it as L-7256. Lane 2 (Anthropic, Claude Opus 5.6) wrote the draft and this change. No product file, test or check changes here. A senior acceptance auditor tied each clause to its test; the strict reviewer refuses a tick with a clause that has no proof.
+- **The new words** of TASKS.md, S3-T12, box 6 are those of decision 0199 item 4. The old words stay in full in front of them, and the closure line of OI-511 follows its entry.
+- **The proof of each clause**, on the head `93ac372368902849ec8a8d971d6ae6e872facf79` of S3 train 3:
+  - Named places, buildings and FDI projects on the served layers: `product/tests/test_public_layers_named_subjects.py`, one case each for a Synthetic origin, a Simulated origin, an estimate, a share and a score. Lead 1 ran the file: 18 passed.
+  - Businesses: `product/tests/test_company_points_layer.py`, the Synthetic and Simulated plants of `test_planted_violation_is_refused` and `test_exact_refusal`, and `test_business_point_carries_no_estimate`, `test_business_point_carries_no_share` and `test_business_point_carries_no_score`.
+  - The plants: lead 1 ran the eight plants of the build on `e1c6da9b408d915af93385869e95d55ac1800ff6`; 8 of 8 were red and restored. The last case, `test_fdi_project_carries_no_estimate`, came with `93ac37236890`: with its plant 1 failed and 17 passed; restored, 18 passed.
+  - A published capital or jobs figure without its caveat is refused: `core/tests/test_fdi_facts.py`, 28 passed, `test_announced_estimate_caveat_cannot_be_omitted` among them; on the page `web/src/stage/layers/refuse.ts` refuses it as `announced_estimate_unlabelled`, tested in `web/tests/unit/layers.fix3.test.ts`.
+- **Makers and reads.** The tests of `68148add` were built by S3L2-T12B6BUILD.b1 (`qwen3.8-max`, Droid) and read by S3L2-T12B6BUILDRD.rv1g (`gemini-3.1-pro-preview`, Google): APPROVED-WITH-SMALL-FIXES, nine criteria sound; its two small findings concern the text of the builder's return only, and no test byte changed for them. Lead 1 added the last case from lane 2's text; its read is the confirmation below.
+
+**The tick.** Box 6 of S3-T12 is marked `[x]` in this change. The tick stands only after the confirmation of S3 train 3 by a different maker accepts it on the head that holds this record, the last case and the tests. If that read does not accept it, this change is taken out and the train goes on (L-7256 item 4).
