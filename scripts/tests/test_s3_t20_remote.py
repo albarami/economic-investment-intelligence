@@ -151,6 +151,13 @@ def entry_trial(source: str) -> list[tuple[str, str]]:
         for node in tree.body
         if isinstance(node, ast.Assign) and "PUBLIC_ENTRY_PORT" in ast.unparse(node)
     ]
+    # Wherever it stands: module level, async function, lambda and class body too.
+    found += [
+        ("any scope", "try_entry_port")
+        for node in ast.walk(tree)
+        if (isinstance(node, ast.Name) and node.id == "try_entry_port")
+        or (isinstance(node, ast.Attribute) and node.attr == "try_entry_port")
+    ]
     for function in ast.walk(tree):
         if not isinstance(function, ast.FunctionDef):
             continue
@@ -237,6 +244,7 @@ class Host(EntryCase):
         sites = {"deploy.py": ["probe.bind"]}
         trial = [
             ("", "PUBLIC_ENTRY_PORT = 8088"),
+            ("any scope", "try_entry_port"),
             ("public_entry_port", "return PUBLIC_ENTRY_PORT"),
             ("try_entry_port", "probe.bind(('127.0.0.1', port))"),
             ("try_entry_port", "probe.close()"),
@@ -259,6 +267,16 @@ class Host(EntryCase):
             "port of the entry": ("return PUBLIC_ENTRY_PORT", "return 8090"),
             "entry port": ("PUBLIC_ENTRY_PORT = 8088", "PUBLIC_ENTRY_PORT = 8090"),
             "second caller": (source, source + caller),
+            "module caller": (source, source + "\n\ntry_entry_port(8090)\n"),
+            "async caller": (
+                source,
+                source + "\n\nasync def second() -> None:\n    try_entry_port(8090)\n",
+            ),
+            "lambda caller": (source, source + "\n\nlambda: try_entry_port(8090)\n"),
+            "class caller": (
+                source,
+                source + "\n\nclass Second:\n    x = try_entry_port(8090)\n",
+            ),
         }
         for name, (old, new) in plants.items():
             with self.subTest(plant=name):
