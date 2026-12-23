@@ -118,20 +118,22 @@ def verify_transcript(rows: Sequence[Mapping[str, Any]]) -> None:
 
 
 FIRST_EXPOSURE = ("tunnel_stopped", "live_start", "handover")
+HELD_EXPOSURE = ("live_start_held", "tunnel_stopped", "live_start", "handover")
 
 
 def require_tunnel_start(rows: Sequence[Mapping[str, Any]], state: str) -> None:
     """Check the lead's recorded order before a tunnel start (document 13).
 
-    For this live state the record must begin with the tunnel stopped, hold a
-    successful loopback ``up`` and end its exposures with a successful
-    ``expose_public``. Nothing here observes a tunnel: it checks the record.
+    For this live state the record follows the present order, which begins
+    with the tunnel stopped, or the held order of decision 0205, which begins
+    with a held live start. A mixture of the two is refused. Nothing here
+    observes a tunnel: it checks the record.
     """
     own = []
     for row in rows:
         if (
             set(row) != {"step", "state", "exit_code"}
-            or row["step"] not in FIRST_EXPOSURE
+            or row["step"] not in HELD_EXPOSURE
             or type(row["exit_code"]) is not int
             or type(row["state"]) is not str
             or not HEX64.fullmatch(row["state"])
@@ -139,6 +141,14 @@ def require_tunnel_start(rows: Sequence[Mapping[str, Any]], state: str) -> None:
             raise Refusal("runbook_result_invalid")
         if row["state"] == state:
             own.append((row["step"], row["exit_code"]))
+    names = {step for step, _code in own}
+    if "live_start" in names and "live_start_held" in names:
+        raise Refusal("runbook_step_missing")
+    if own[:1] and own[0][0] == "live_start_held":
+        require_held_order(own)
+        return
+    if any(row["step"] == "live_start_held" for row in rows):
+        raise Refusal("runbook_result_invalid")
     if own[:1] != [("tunnel_stopped", 0)]:
         raise Refusal("tunnel_stop_missing")
     started, exposure, before = False, None, False
@@ -152,3 +162,36 @@ def require_tunnel_start(rows: Sequence[Mapping[str, Any]], state: str) -> None:
         raise Refusal("tunnel_start_after_failed_exposure")
     if not before:
         raise Refusal("runbook_step_missing")
+
+
+def require_held_order(own: Sequence[tuple[str, int]]) -> None:
+    """The held start, then a stopped tunnel, then a successful last handover."""
+    held_at = next(
+        (index for index, row in enumerate(own) if row == ("live_start_held", 0)),
+        None,
+    )
+    if held_at is None:
+        raise Refusal("runbook_step_missing")
+    stopped_at = next(
+        (
+            index
+            for index, row in enumerate(own)
+            if row == ("tunnel_stopped", 0) and index > held_at
+        ),
+        None,
+    )
+    exposure, before = None, False
+    last_handover = None
+    for index, (step, code) in enumerate(own):
+        if step == "handover":
+            exposure = code
+            last_handover = index
+            before = stopped_at is not None and stopped_at < index
+    if exposure is None:
+        raise Refusal("tunnel_start_before_exposure")
+    if stopped_at is None or last_handover is None or stopped_at > last_handover:
+        raise Refusal("tunnel_stop_missing")
+    if exposure != 0:
+        raise Refusal("tunnel_start_after_failed_exposure")
+    if not before:
+        raise Refusal("tunnel_stop_missing")

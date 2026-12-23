@@ -39,7 +39,10 @@ MEANINGS: dict[int, str] = {
         "(`source_link_mismatch`); or staged stores that differ in a count, a "
         "digest or the release identity"
     ),
-    5: "API port already in use",
+    5: (
+        "API port already in use (`entry_port_busy` when `up --entry wait` "
+        "finds port 8088 still busy after its wait)"
+    ),
     6: "Network required but unavailable (`build-public` only)",
     7: (
         "Freeze refused because the register conflicts or the recorded human "

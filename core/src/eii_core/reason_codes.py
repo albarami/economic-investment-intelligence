@@ -655,6 +655,7 @@ CODES = frozenset(
         "card_ui_unavailable",
         "content_length_invalid",
         "cookie_policy_refused",
+        "entry_port_busy",
         "entry_route_unavailable",
         "entry_upstream_unavailable",
         "header_syntax_refused",

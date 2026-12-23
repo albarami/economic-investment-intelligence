@@ -279,6 +279,10 @@ class Deployment:
         self.children: list[tuple[int, dict[str, str]]] = []
         self.foreign: set[int] = set()
         self.ports: dict[int, int] = {18088: upstream.port, 18089: upstream.port}
+        self.public_port: int | None = None
+        self.page_stop = threading.Event()
+        self.page_holder: socket.socket | None = None
+        self.page_thread: threading.Thread | None = None
         self.servers: dict[int, Any] = {}
         self.entry_handler: Any = None
         self.healthy = True
@@ -313,11 +317,77 @@ class Deployment:
                     )
                 ),
             ),
+            (
+                "operations.deploy.public_entry_port",
+                dict(side_effect=self.mapped_public_port, create=True),
+            ),
         ):
             patcher = patch(target, **kwargs)
             patcher.start()
             case.addCleanup(patcher.stop)
         case.addCleanup(self.close)
+
+    def mapped_public_port(self) -> int:
+        """The invented loopback port that stands for 8088 in this fixture."""
+        if self.public_port is None:
+            holder = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            holder.bind(("127.0.0.1", 0))
+            self.public_port = int(holder.getsockname()[1])
+            holder.close()
+            self.ports[8088] = self.public_port
+        return self.public_port
+
+    def hold_page(self) -> int:
+        """Bind an invented page on a free loopback port; return that port."""
+        holder = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        holder.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        holder.bind(("127.0.0.1", 0))
+        holder.listen(16)
+        port = int(holder.getsockname()[1])
+        self.public_port = port
+        self.ports[8088] = port
+        self.page_holder = holder
+        self.page_stop = threading.Event()
+
+        def serve() -> None:
+            holder.settimeout(0.2)
+            while not self.page_stop.is_set():
+                try:
+                    client, _ = holder.accept()
+                except TimeoutError:
+                    continue
+                except OSError:
+                    break
+                try:
+                    client.recv(65_536)
+                    body = b"INVENTED-old-page"
+                    client.sendall(
+                        b"HTTP/1.1 200 OK\r\nContent-Length: "
+                        + str(len(body)).encode()
+                        + b"\r\nConnection: close\r\n\r\n"
+                        + body
+                    )
+                except OSError:
+                    pass
+                finally:
+                    client.close()
+
+        thread = threading.Thread(target=serve, daemon=True)
+        thread.start()
+        self.page_thread = thread
+        return port
+
+    def close_page(self) -> None:
+        """Stop the invented page and leave its port free."""
+        self.page_stop.set()
+        holder = getattr(self, "page_holder", None)
+        if holder is not None:
+            holder.close()
+            self.page_holder = None
+        thread = getattr(self, "page_thread", None)
+        if thread is not None:
+            thread.join(5)
+            self.page_thread = None
 
     def request(self, env: Any, environ: Any) -> dict[str, Any]:
         return dict(self.live.fixture.raw)
@@ -368,15 +438,20 @@ class Deployment:
             self.ports[port] = dead_port()
 
     def close(self) -> None:
+        self.close_page()
         for port in list(self.servers):
             self.stop(port)
 
-    def up(self, operation: str, environ: Any = None) -> dict[str, Any]:
+    def up(
+        self, operation: str, environ: Any = None, *, entry: str | None = None
+    ) -> dict[str, Any]:
         from operations import deploy
 
         self.live.request(operation)
         self.live.fixture.bind()
-        return deploy.up(dict(environ or {}))
+        if entry is None:
+            return deploy.up(dict(environ or {}))
+        return deploy.up(dict(environ or {}), entry=entry)
 
     def down(self, environ: Any = None) -> None:
         """The real ``deploy.down``; only the record loop is the fixture's.

@@ -74523,3 +74523,23 @@ Correction to the section on decision 0204 above. Lane 2's first text gave the a
 | S3-T24 box 1, table and tick | `9df6e0bbdeaa` | S3L2-T24BOX1RD.k1 | REJECTED for the row corrected above; all 73 guard rows were found right in substance |
 
 The comment on the staging probe: the 25.87 seconds in its section belong to an earlier required run; the final run, whose log is kept, took 24.73 seconds. Both passed.
+
+### S3-T20, decision 0205: the private start of the next release (2026-12-23)
+
+Job S3L2-HOLDWAIT.b1. Maker: Cursor, Grok 4.7. Personas: senior reliability engineer (builder); strict reviewer who refuses only a real blocker. Skills: project-orientation, task-standards, test-driven-development, spec-to-code-compliance, sharp-edges, systematic-debugging, verification-before-completion, muhasabah-gate.
+
+`./eii up --entry hold` is live only and accepts a loopback request. It does everything `up` does until the route is written, starts no public entry, touches port 8088 in no way, prints `PASS up: the backend is ready on its private port; no public entry was started`, and exits 0. It does not print the present ready-entry line. A wrong environment, a public request, or an unstopped own entry refuses `activation_target_mismatch` before the promotion log is appended.
+
+`./eii up --entry wait` is live only and accepts an `expose_public` request. It makes every check and runs `activate` as today. Then, before the entry starts, it prints `WAIT up: waiting for port 8088`, flushed, and tries a real bind of the entry address with `SO_REUSEADDR` as the entry server sets it, closed at once, for at most 600.0 seconds on the monotonic clock (`ENTRY_WAIT_SECONDS`). When the port is free it starts the entry and waits for readiness by the present path. When the time runs out it refuses `entry_port_busy` with exit 5. No entry is started, no process is signalled, no entry record is written; the backend and the route stay, and the same command given again recovers. The wait does not hold the operation lock. After the wait, under the lock, `up` rechecks the route sequence and authorisation and that the backend is still its own running process.
+
+Without the option every byte of `up` stays. Outside live both forms refuse. The approved host reaches the entry only and is not printed.
+
+`require_tunnel_start` accepts the second order beside the present one. A record that begins with `live_start_held` needs one successful held start, then a successful `tunnel_stopped`, then a last handover that exits 0 after both. A record that begins with `tunnel_stopped` keeps the present answers. A mixture of `live_start` and `live_start_held` refuses `runbook_step_missing`. The new order without a stopped tunnel before the last handover refuses `tunnel_stop_missing`. No new runbook reason was added.
+
+RED FIRST: the first run of `scripts/tests/test_s3_t20_holdwait.py` on the unchanged tree was exit 1, 16 tests, 14 failures; `test_down_during_wait` was then green because its assertion was only that the exit was not 0, and `test_no_forbidden_port_in_this_module` is a static scan. After the down test required the wait line, the current tests on the base production bytes were exit 1, 16 tests, 15 failures; the static scan stayed green.
+
+Plants H1 to H9, each on the final production bytes, each red at its named test, each restored with `cmp` exit 0 and equal SHA-256, then green: H1 `test_hold_starts_no_entry`; H2 `test_whole_switch_through_dispatcher`; H3 `test_busy_port_times_out`; H4 `test_down_during_wait`; H5 `test_route_changed_during_wait`; H6 `test_hold_refuses_public_request`; H7 `test_time_wait_does_not_hold_wait`; H8 `test_held_order_requires_stopped_tunnel` (both `tunnel_stop_missing` guards of the held order taken out together); H9 `test_mixture_refused`. Candidate `deploy.py` SHA-256 `72dc9dc67f2991ce0bcaf5fd39c12ab8faad0af999b2b5abf59e61221c52e382`. Candidate `runbook.py` SHA-256 `d63537b6aed1fec68a945232330ce09f27b441559c5431dc42601b0c5da65434`.
+
+The new tests ran three times in a row, each exit 0, 16 tests. Existing handover tests: 25 OK. `ruff check`, `ruff format --check`, `mypy`, `check_docs.py` and `check_tree.py` each exit 0.
+
+Every process, page and port in the tests is invented. The wait binds a loopback port that `bind(("127.0.0.1", 0))` picked. No real start has used the option. No box is ticked. The independent review of this build is not recorded here.
