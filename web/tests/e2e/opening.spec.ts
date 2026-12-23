@@ -993,12 +993,7 @@ for (const lang of ['en', 'ar'] as const) {
     expect(await credit.getAttribute('data-retrieved')).toBe(
       source.retrievalDate,
     );
-    await expectDate(
-      credit,
-      layer.source_chain_fact_id,
-      source.retrievalDate,
-      lang,
-    );
+    await expectDate(credit, source.sourceId, source.retrievalDate, lang);
     await expectDate(credit, release.recordId, release.value, lang);
     await expect(credit.locator('[data-fact-chip]')).toHaveCount(2);
     await expectChipNumeralsOnly(plate);
