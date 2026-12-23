@@ -73479,3 +73479,18 @@ Under [decision 0179](docs/decisions/0179-s3-t11-keeps-120-carried-rows-and-name
 - **Not ticked.** This record changes no box.
 
 **Still owed before this change merges:** green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result.
+
+## S3-T09 box 2, first half — a period, a type and a method open their source (2026-12-23)
+
+- **What it is.** The chips that name a period, a type, a source date or a method open the same source chain as the number beside them, wherever they stand outside a button and have a fact of their own. The box asks this of every such chip.
+- **The two rounds.**
+  - S3L2-T09B2JOIN.b3 (Codex B gpt-6.3-astra, OpenAI, DONE, rc 0, 875 s, finished 2026-12-22 10:27) gave the reference chip its opener and bound the age band, the layer's dates and the apportionment method and geography. Its read S3L2-T09B2JOINRD.rv1g (Droid gemini-3.1-pro-preview, Google) returned APPROVED, FINDINGS none, at 2026-12-22 10:39.
+  - S3L2-T09B2C.b1 (Codex B gpt-6.3-astra, OpenAI), rc 0, 1,241 s, finished 2026-12-23 05:38, brought that change onto S3 train 3 and added the month and the year of a context card, and the type and period in the panel of a property or residential sale. It returned BLOCKED on one line of form alone: one log of an optional read holds its exit, 0, on the same line as the last line of the file read. Lead 1 decided at 05:38 that this is not a blocker (L-7234 item 1).
+- **What it does not do.** A chip inside a choice button stays plain, so no button stands in a button. In the drawer the period stays plain.
+- **The proofs.** Red first at their own assertions; two false or broken cases of the old test file were found and repaired. Green on the final bytes: 2,914 web unit tests in 159 files, 382 tests of both control modules, the production build, lint, format and typecheck. The seven named plants and six controls are red at their named tests and restored byte for byte.
+- **The pin.** Four entries of `scripts/tests/fixtures/audience_origin_control_pin.json` moved: `ContextFact`, `ContextPeriod` and the preamble of the drawer, and `PublicLayers`. The control's own writer made them (L-7247); 664 of 668 entries are unchanged.
+- **The independent read.** S3L2-T09B2CRD.k1 (native Kimi k3.1-pro, Moonshot; Anthropic and OpenAI excluded), rc 0, 337 s, at 2026-12-23 05:46: **APPROVED**, FINDINGS none, BLOCKED no. Two comments do not block: the period in the legend of the active layer, and the one log line named above.
+- **On this base.** The change is joined to the fourth train of S3 as `8b21f9ada56a`: 13 files, all with the read bytes.
+- **Not ticked.** Box 2 stays open. The company name of the financial centre waits under OI-513, and the period in the legend of the active layer (`web/src/stage/Stage.tsx`) does not open its source yet (after-go-live list).
+
+**Still owed before this change merges:** green required hosted checks on the exact head, the mounted browser tests, and the lead's whole test with a fresh seed on the exact merge result.
