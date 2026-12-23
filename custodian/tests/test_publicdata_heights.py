@@ -42,6 +42,7 @@ from eii_custodian.publicdata.fetch.transport import Response
 from eii_custodian.publicdata.heights.landmarks import (
     LANDMARK_FIXTURE_PATH,
     LANDMARK_HEIGHTS_PATH,
+    LandmarkRecord,
     apply_landmark_heights,
     load_landmark_heights,
     load_landmark_record,
@@ -2801,14 +2802,41 @@ def test_the_fixture_landmark_hand_list_carries_a_full_citation() -> None:
     assert row.citation.height_excerpt
 
 
+def _credit_record(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    page: Entry,
+    building_id: str = "SYN-B-LM01",
+) -> LandmarkRecord:
+    _fixture_registry(
+        monkeypatch,
+        _page_entry(key="syn_other", url="https://other.invalid/page"),
+        page,
+    )
+    document = _landmark_document()
+    row = document["entries"][0]
+    row["building_id"] = building_id
+    row["citation"]["licence_basis"] = "owner_decision"
+    return load_landmark_record(_write_document(tmp_path / "hand.yaml", document))
+
+
 def test_a_landmark_height_reaches_the_manifest_and_wins_the_order(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The hand list sets recorded height; the manifest keeps the citation."""
+    record = _credit_record(
+        tmp_path,
+        monkeypatch,
+        _page_entry(
+            licence_basis="owner_decision",
+            terms_words="  SYN page terms  ",
+            terms_read_on="2024-02-29",
+        ),
+    )
     monkeypatch.setattr(
         "eii_custodian.publicdata.heights.step.load_landmark_record",
-        lambda _path: load_landmark_record(LANDMARK_FIXTURE_PATH),
+        lambda _path: record,
     )
     monkeypatch.setattr(
         "eii_custodian.publicdata.heights.step.verify_landmark_receipts",
@@ -2854,7 +2882,40 @@ def test_a_landmark_height_reaches_the_manifest_and_wins_the_order(
     assert len(block["landmark_heights"]) == 1
     citation = block["landmark_heights"][0]["citation"]
     assert citation["retrieved_on"] == "2026-11-14"
+    original = yaml.safe_load(record.body)["entries"][0]["citation"]
+    assert citation == {
+        **original,
+        "terms_words": "  SYN page terms  ",
+        "terms_read_on": "2024-02-29",
+    }
     assert any("PASS heights" in line for line in lines)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("terms_words", "  "),
+        ("terms_words", None),
+        ("terms_read_on", ""),
+        ("terms_read_on", None),
+        ("terms_read_on", "2025-02-29"),
+    ],
+)
+def test_manifest_refuses_invalid_landmark_terms(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, field: str, value: object
+) -> None:
+    page = _page_entry(licence_basis="owner_decision", **{field: value})
+    rows = _credit_record(tmp_path, monkeypatch, page).rows
+    path = tmp_path / "building.geojson"
+    building = invented.building_feature(
+        "SYN-B-LM01", invented.square(0, 0, 1), None, None
+    )
+    path.write_bytes(invented.buildings_bytes([building]))
+    _refused(
+        lambda: apply_landmark_heights(load_buildings(path), rows),
+        "landmark_heights_citation",
+        "citation_field",
+    )
 
 
 def test_a_landmark_recorded_conflict_is_refused(tmp_path: Path) -> None:

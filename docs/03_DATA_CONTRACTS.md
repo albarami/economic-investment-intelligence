@@ -2179,7 +2179,14 @@ a verified Public contributor, the refusal keeps that contributor's source id
 and the context card names the missing link on that contributor in the
 application's fixed words without showing a value, a source label or any
 dependent geometry. No empty-source or zero fallback is supplied.
-The separate building-heights asset retains its eight citation fields.
+Each source in `GET /api/building-heights` carries the same eleven fields.
+The reader copies `licenceBasis`, `termsWords` and `termsReadOn` from that
+source's own `licence_basis`, `terms_words` and `terms_read_on` in the pinned
+heights manifest (fetched file or landmark citation) or the linked, pinned
+building inventory manifest (each input). Only an older landmark citation
+with both terms keys absent returns `null` for both terms fields. The drawer
+names both gaps and the buildings still draw. A partial pair or any other
+missing or invalid credit refuses the read with `heights_lineage`.
 
 The fixed reads `sector_facts_employer_scale`, `sector_facts_census`,
 `sector_facts_market_context`, `sector_facts_hotels` and

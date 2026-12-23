@@ -7,22 +7,17 @@
 import type { Layer, PickingInfo } from '@deck.gl/core';
 import { SolidPolygonLayer } from '@deck.gl/layers';
 
-import {
-  closed,
-  FACT_KEYS,
-  SOURCE_METADATA_KEYS,
-  sourceMetadata,
-  text,
-} from '../api/release';
+import { closed, FACT_KEYS, sourceFields, text } from '../api/release';
 import { isRecord } from '../guards';
 import { createHeightRegistry, type FactRegistry } from '../facts/registry';
 import type {
   Fact,
   FactBinding,
+  HeightSourceRow,
   LineageRow,
-  SourceMetadata,
 } from '../facts/types';
 import { boundaryColor } from './layers/ramp';
+import { calendarAccepted } from './map-credits';
 
 export const HEIGHT_SOURCES = [
   'recorded',
@@ -66,7 +61,7 @@ export interface BuildingHeightsRead {
   fallback_errors: FallbackError[];
   registry: FactRegistry;
   /** The read's own Public source rows; the map credits read their dates. */
-  sources: SourceMetadata[];
+  sources: HeightSourceRow[];
   /** Record-level footprint datasets with a kept footprint (PUB-110). */
   footprint_datasets: string[];
 }
@@ -220,8 +215,21 @@ function lineageRow(value: unknown, releaseId: string): LineageRow {
   };
 }
 
-function heightSourceRow(value: unknown): SourceMetadata {
-  return sourceMetadata(closed(value, SOURCE_METADATA_KEYS));
+function heightSourceRow(value: unknown): HeightSourceRow {
+  const source = sourceFields(value);
+  if (
+    source.sourceId.startsWith('landmark_heights/') &&
+    source.termsWords === null &&
+    source.termsReadOn === null
+  )
+    return { ...source, termsWords: null, termsReadOn: null };
+  const termsReadOn = text(source.termsReadOn);
+  if (
+    termsReadOn !== 'pending' &&
+    !calendarAccepted(termsReadOn, 'calendar_date')
+  )
+    throw new Error('chain_refused');
+  return { ...source, termsWords: text(source.termsWords), termsReadOn };
 }
 
 /** The read's own chain as a registry; a malformed part refuses it. */

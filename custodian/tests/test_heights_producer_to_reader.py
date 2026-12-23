@@ -13,21 +13,19 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Callable
-from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
-from custodian.tests.test_publicdata_heights import _card_setup
+from custodian.tests.test_publicdata_heights import (
+    _card_setup,
+    _credit_record,
+    _page_entry,
+)
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.publicdata.heights import step
-from eii_custodian.publicdata.heights.landmarks import (
-    LANDMARK_FIXTURE_PATH,
-    LandmarkRecord,
-    load_landmark_heights,
-)
 from eii_custodian.release import heights_artefacts
 from eii_custodian.release.heights_artefacts import stage_heights
 from eii_product.api.building_heights import HeightsRefusal, heights_from_release
@@ -46,11 +44,13 @@ def _dump(value: object) -> bytes:
 @pytest.fixture
 def produced(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Run the producer with one landmark; return the data root."""
-    row = replace(
-        load_landmark_heights(LANDMARK_FIXTURE_PATH)[0], building_id=LANDMARK_BUILDING
+    entry = _page_entry(
+        licence_basis="owner_decision",
+        terms_words="terms to be read",
+        terms_read_on="pending",
     )
     # The base's step reads one landmark record (rows, readiness and bytes).
-    record = LandmarkRecord((row,), "", LANDMARK_FIXTURE_PATH.read_bytes())
+    record = _credit_record(tmp_path, monkeypatch, entry, LANDMARK_BUILDING)
     monkeypatch.setattr(step, "load_landmark_record", lambda _path: record)
     # The page receipt check is the producer's own; it has its own tests.
     monkeypatch.setattr(step, "verify_landmark_receipts", lambda _cache, _rows: None)
@@ -100,6 +100,9 @@ def test_the_producers_output_reads_whole_with_every_chain(produced: Path) -> No
     landmark = sources["landmark_heights/SYN-LM-0001"]
     assert landmark["publisher"] == "Fixture Heights Publisher"
     assert landmark["datasetOrPage"] == "https://syn-heights.invalid/SYN/landmark-page"
+    assert landmark.get("licenceBasis") == "owner_decision"
+    assert landmark.get("termsWords") == "terms to be read"
+    assert landmark.get("termsReadOn") == "pending"
     assert body["lineage"]["sourceIds"] == sorted(sources)
     assert len(body["buildings"]) == 7
     assert body["facts"]

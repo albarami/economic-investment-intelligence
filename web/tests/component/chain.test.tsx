@@ -10,7 +10,11 @@ afterEach(() => {
 import { catalogue, type AnswerDraft } from '../../src/brief/catalogue';
 import { FactChip } from '../../src/facts/FactChip';
 import { text as catalogueText } from '../../src/i18n';
-import type { MissingLink, SourceCreditFields } from '../../src/facts/types';
+import type {
+  MissingLink,
+  SourceCreditFields,
+  SourceMetadata,
+} from '../../src/facts/types';
 import { Pair, SourceCredit, splitSource } from '../../src/facts/SourceCredit';
 import {
   EvidenceMark,
@@ -441,10 +445,14 @@ describe.each(['en', 'ar'] as const)('source credit in %s', (language) => {
     ).container;
   }
 
-  it('names each missing credit field on the eight-key height asset', () => {
+  it('keeps every height credit on its source except the older landmark gaps', () => {
     const body = heightsBody();
+    Object.assign(body.sources[3]!, { termsWords: null, termsReadOn: null });
     const heights = readBuildingHeights(body);
+    expect(heights.ok).toBe(true);
     if (!heights.ok) throw new Error(heights.reason);
+    expect(heights.read.buildings).toEqual(body.buildings);
+    expect(heights.read.sources).toEqual(body.sources);
     const view = render(
       <SourceChainDrawer
         factId={body.facts[0]!.fact.fact_id}
@@ -456,10 +464,58 @@ describe.each(['en', 'ar'] as const)('source credit in %s', (language) => {
     const rows = view.container.querySelectorAll('[data-part="source"]');
     expect(rows).toHaveLength(body.sources.length);
     for (const [index, source] of body.sources.entries()) {
-      expect(Object.keys(source)).toHaveLength(8);
+      expect(Object.keys(source)).toHaveLength(11);
       const row = rows[index]!;
       expect(row.textContent).toContain(source.publisher);
-      const credit = row.querySelector('[data-component="source_credit"]');
+      const credit = row.querySelector('[data-component="source_credit"]')!;
+      const chips = credit.querySelectorAll('[data-fact-chip="reference"]');
+      expect(chips[1]?.textContent).toBe(source.licenceBasis);
+      if (source.sourceId !== 'landmark_heights/SYN-LM-0001') {
+        expect(credit.querySelector('[data-missing]')).toBeNull();
+        expect(chips[2]?.textContent).toBe(source.termsWords);
+        expect(chips[3]?.getAttribute('data-kind')).toBe(
+          source.termsReadOn === 'pending' ? 'published_text' : 'calendar_date',
+        );
+        continue;
+      }
+      expect(chips).toHaveLength(2);
+      expect(credit.querySelectorAll('[data-missing]')).toHaveLength(2);
+      expect(
+        credit.querySelector('[data-missing="terms_words"]')?.textContent,
+      ).toBe(arabic ? 'نص الشروط غير متاح' : 'The terms are missing');
+      expect(
+        credit.querySelector('[data-missing="terms_read_on"]')?.textContent,
+      ).toBe(
+        arabic
+          ? 'تاريخ قراءة الشروط غير متاح'
+          : 'The terms-read date is missing',
+      );
+    }
+  });
+
+  it('names all three gaps when only the eight metadata fields reach the renderer', () => {
+    const body = heightsBody();
+    for (const source of body.sources) {
+      for (const key of ['licenceBasis', 'termsWords', 'termsReadOn'])
+        Reflect.deleteProperty(source, key);
+      expect(Object.keys(source)).toHaveLength(8);
+      const metadata: SourceMetadata = {
+        ...source,
+        kind: 'public_dataset',
+        inputClass: 'public',
+      };
+      const { credit: fields } = splitSource(metadata);
+      const { container } = render(
+        <SourceCredit
+          credit={fields}
+          recordId={source.sourceId}
+          language={language}
+        />,
+      );
+      expect(container.textContent).toContain(source.publisher);
+      const credit = container.querySelector(
+        '[data-component="source_credit"]',
+      );
       expect(
         credit?.querySelector('[data-missing="licence_basis"]')?.textContent,
       ).toBe(catalogueText(language, 'drawer.link.licence_basis'));
@@ -470,6 +526,10 @@ describe.each(['en', 'ar'] as const)('source credit in %s', (language) => {
         credit?.querySelector('[data-missing="terms_read_on"]')?.textContent,
       ).toBe(catalogueText(language, 'drawer.link.terms_read_on'));
     }
+    expect(readBuildingHeights(body)).toEqual({
+      ok: false,
+      reason: 'heights_chain',
+    });
   });
 
   it('binds each publisher, basis and full terms to its own source', () => {

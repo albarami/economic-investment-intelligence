@@ -5,6 +5,7 @@
 import { leastReal } from './least-real';
 import type {
   FactBinding,
+  HeightSourceRow,
   InputClass,
   LineageRow,
   MissingLink,
@@ -55,7 +56,7 @@ function refused(missing: MissingLink, row?: SourceMetadata): Resolution {
 }
 
 type AssetInput = Omit<RegistryInput, 'sources'> & {
-  sources: readonly SourceMetadata[];
+  sources: readonly HeightSourceRow[];
 };
 
 interface ChainInput {
@@ -204,7 +205,7 @@ export function createRegistry(input: RegistryInput): FactRegistry {
   return registry(input, true);
 }
 
-/** Only the independently parsed building-heights asset uses eight fields. */
+/** The height reader already checked the credit, including older landmarks. */
 export function createHeightRegistry(input: AssetInput): FactRegistry {
   return registry(input, false);
 }

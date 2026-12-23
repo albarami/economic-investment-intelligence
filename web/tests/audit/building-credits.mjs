@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 
 const [origin, mount] = process.argv.slice(2);
 assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
-assert.ok(['heights', 'control'].includes(mount));
+assert.ok(['heights', 'older', 'control'].includes(mount));
 
 // Document 04, attribution table (ODbL and CC BY), and the en/ar credit strings.
 const notices = {
@@ -23,6 +23,7 @@ const words = {
     refusal:
       'Fallback building heights are not drawn: their credit is missing.',
     error: 'Mean absolute error',
+    missing: ['The terms are missing', 'The terms-read date is missing'],
   },
   ar: {
     lead: 'بصمات المباني: ',
@@ -31,6 +32,7 @@ const words = {
     refusal:
       'لا تُرسم ارتفاعات المباني البديلة: بيانات الإسناد إلى المصدر غير متوفرة.',
     error: 'متوسط الخطأ المطلق',
+    missing: ['نص الشروط غير متاح', 'تاريخ قراءة الشروط غير متاح'],
   },
 };
 
@@ -38,6 +40,9 @@ const words = {
 const sources = {
   'bldg_3dglobfp/invented-part': [
     'Invented heights publisher',
+    'provider_terms',
+    'Invented height tile terms',
+    { en: 'September 11, 2026', ar: '11 سبتمبر 2026' },
     'https://heights.invalid/globfp/part.zip',
     'CC-BY-4.0',
     { en: 'November 1, 2026', ar: '1 نوفمبر 2026' },
@@ -45,6 +50,9 @@ const sources = {
   ],
   'bldg_ovt/invented-part-0': [
     'Invented inventory publisher',
+    'dataset',
+    'Invented inventory terms',
+    { en: 'September 12, 2026', ar: '12 سبتمبر 2026' },
     'https://inventory.invalid/part-0.json',
     'ODbL-1.0',
     { en: 'October 30, 2026', ar: '30 أكتوبر 2026' },
@@ -52,6 +60,9 @@ const sources = {
   ],
   'bldg_wsf3d/invented-cell': [
     'Invented settlement publisher',
+    'portal_terms',
+    'terms to be read',
+    'pending',
     'https://settlement.invalid/wsf/cell.tif',
     'invented-terms',
     { en: 'November 2, 2026', ar: '2 نوفمبر 2026' },
@@ -59,8 +70,11 @@ const sources = {
   ],
   'landmark_heights/SYN-LM-0001': [
     'Invented landmark publisher',
+    'owner_decision',
+    'Invented landmark terms',
+    { en: 'September 14, 2026', ar: '14 سبتمبر 2026' },
     'https://landmark.invalid/SYN/page',
-    'pending',
+    'owner_decision',
     { en: 'October 29, 2026', ar: '29 أكتوبر 2026' },
     '5555555555555555555555555555555555555555555555555555555555555555',
   ],
@@ -155,7 +169,21 @@ async function expectSourceChain(page, legend, lang) {
     await row.evaluate((node) => node.scrollIntoView({ block: 'center' }));
     const chips = row.locator('[data-fact-chip="reference"]');
     const expected = sources[source].map((value) => value[lang] ?? value);
+    const gap = mount === 'older' && source === 'landmark_heights/SYN-LM-0001';
+    if (gap) expected.splice(2, 2);
     assert.deepEqual(await chips.allInnerTexts(), expected, source);
+    assert.deepEqual(
+      await row.locator('[data-missing]').allInnerTexts(),
+      gap ? words[lang].missing : [],
+      source,
+    );
+    if (!gap) {
+      assert.equal(
+        await chips.nth(3).getAttribute('data-kind'),
+        expected[3] === 'pending' ? 'published_text' : 'calendar_date',
+        source,
+      );
+    }
     const records = await chips.evaluateAll((items) =>
       items.map((chip) => chip.dataset.record),
     );

@@ -9,8 +9,8 @@ matches the hash the building table's record carries. Each fallback's error
 statistic leaves as a Fact whose lineage names the manifest's method and every
 public file behind it: each fetched height file, each input of the building
 inventory and each landmark citation, with its publisher, address, licence,
-retrieval date and hash. The read is whole or refused with one closed reason;
-no value is repaired or defaulted.
+basis, terms, reading date, retrieval date and hash. Only older landmark
+citations can lack both terms fields. No value is repaired or defaulted.
 """
 
 from __future__ import annotations
@@ -22,13 +22,13 @@ import re
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from eii_core.calc.building_heights import FALLBACKS, HEIGHT_SOURCES, NO_PAIRS
-from eii_core.facts import Fact, fact_id
+from eii_core.facts import Fact, fact_id, valid_terms_read_on
 from eii_product.api.results import wire_fact
 
 MANIFEST_SUFFIX = ".json"
@@ -133,54 +133,83 @@ def _text(record: dict[str, Any], name: str) -> str:
     return value
 
 
-def _lineage_row(
-    key: str, publisher: str, url: str, licence: str, retrieved: str, digest: str
-) -> dict[str, str]:
-    """One Public source row from fields ``_text`` required; none defaulted.
+class _SourceRow(TypedDict):
+    sourceId: str
+    kind: str
+    inputClass: str
+    publisher: str
+    datasetOrPage: str
+    licenceOrTerms: str
+    licenceBasis: str
+    termsWords: str | None
+    termsReadOn: str | None
+    retrievalDate: str
+    sha256: str
 
-    The retrieval date must be a real calendar date, not only its shape.
-    """
+
+def _lineage_row(
+    record: dict[str, Any],
+    key: str,
+    url: str,
+    *,
+    landmark: bool = False,
+) -> _SourceRow:
+    """Read all credit fields from this one pinned file, input or citation."""
+    retrieved = _text(record, "retrieved_on" if landmark else "retrieved_utc")
+    digest = _text(record, "page_sha256" if landmark else "sha256")
     if _HASH.fullmatch(digest) is None or _DATE.fullmatch(retrieved[:10]) is None:
         raise HeightsRefusal("heights_lineage")
     try:
         date.fromisoformat(retrieved[:10])
     except ValueError:
         raise HeightsRefusal("heights_lineage") from None
+    basis = _text(record, "licence_basis")
+    if basis not in ("dataset", "portal_terms", "provider_terms", "owner_decision"):
+        raise HeightsRefusal("heights_lineage")
+    if landmark and "terms_words" not in record and "terms_read_on" not in record:
+        words = read_on = None
+    else:
+        words = _text(record, "terms_words")
+        read_on = record.get("terms_read_on")
+        if not valid_terms_read_on(read_on):
+            raise HeightsRefusal("heights_lineage")
     return {
         "sourceId": key,
         "kind": "public_dataset",
         "inputClass": "public",
-        "publisher": publisher,
+        "publisher": _text(record, "publisher"),
         "datasetOrPage": url,
-        "licenceOrTerms": licence,
+        "licenceOrTerms": basis if landmark else _text(record, "licence_id"),
+        "licenceBasis": basis,
+        "termsWords": words,
+        "termsReadOn": read_on,
         "retrievalDate": retrieved[:10],
         "sha256": digest,
     }
 
 
-def _source_row(record: dict[str, Any]) -> dict[str, str]:
+def _source_row(record: dict[str, Any]) -> _SourceRow:
     """A fetched height file of the manifest (S2-T20 ``_file_record``)."""
-    names = ("key", "publisher", "url", "licence_id", "retrieved_utc", "sha256")
-    return _lineage_row(*(_text(record, name) for name in names))
+    return _lineage_row(record, _text(record, "key"), _text(record, "url"))
 
 
-def _inventory_row(link: Any) -> dict[str, str]:
+def _inventory_row(link: Any) -> _SourceRow:
     """One input of the building inventory (S2 ``fingerprint``)."""
     if not isinstance(link, dict):
         raise HeightsRefusal("heights_lineage")
-    names = ("key", "publisher", "fetch_url", "licence_id", "retrieved_utc", "sha256")
-    return _lineage_row(*(_text(link, name) for name in names))
+    return _lineage_row(link, _text(link, "key"), _text(link, "fetch_url"))
 
 
-def _landmark_row(entry: Any) -> dict[str, str]:
+def _landmark_row(entry: Any) -> _SourceRow:
     """One landmark height's public citation (S2-T20 ``apply_landmark_heights``)."""
     citation = entry.get("citation") if isinstance(entry, dict) else None
     if not isinstance(citation, dict):
         raise HeightsRefusal("heights_lineage")
-    names = ("publisher", "page_url", "licence_basis", "retrieved_on", "page_sha256")
     return _lineage_row(
+        citation,
         "landmark_heights/" + _text(entry, "landmark_id"),
-        *(_text(citation, name) for name in names),
+        _text(citation, "page_url"),
+        landmark=True,
     )
 
 
@@ -216,7 +245,7 @@ def _building_link(manifest: dict[str, Any]) -> str:
 
 def _sources(
     manifest: dict[str, Any], inventory: Any, table_sha256: str
-) -> list[dict[str, str]]:
+) -> list[_SourceRow]:
     """Every public source behind the asset: height files, inventory, landmarks.
 
     The two internal records (``building_table``, ``landmark_heights``) carry no

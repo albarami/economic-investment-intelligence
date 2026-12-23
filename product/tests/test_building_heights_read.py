@@ -14,6 +14,7 @@ import math
 import re
 import tempfile
 from collections.abc import Callable
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -75,26 +76,26 @@ ERRORS: dict[str, dict[str, Any]] = {
 FETCHED = [
     {
         "key": "bldg_3dglobfp/invented-part",
-        "licence_basis": "open_licence",
+        "licence_basis": "provider_terms",
         "licence_id": "CC-BY-4.0",
         "publisher": "Invented heights publisher",
         "retrieved_utc": "2026-11-01T08:00:00Z",
         "role": "read",
         "sha256": "1" * 64,
-        "terms_read_on": "2026-11-01",
-        "terms_words": "invented terms words",
+        "terms_read_on": "2026-09-11",
+        "terms_words": "Invented height tile terms",
         "url": "https://heights.invalid/globfp/part.zip",
     },
     {
         "key": "bldg_wsf3d/invented-cell",
-        "licence_basis": "terms_recorded",
+        "licence_basis": "portal_terms",
         "licence_id": "invented-terms",
         "publisher": "Invented settlement publisher",
         "retrieved_utc": "2026-11-02T08:00:00Z",
         "role": "read",
         "sha256": "2" * 64,
-        "terms_read_on": "2026-11-02",
-        "terms_words": "invented terms words",
+        "terms_read_on": "pending",
+        "terms_words": "terms to be read",
         "url": "https://settlement.invalid/wsf/cell.tif",
     },
 ]
@@ -112,8 +113,8 @@ INVENTORY_LINK = {
     "retrieved_utc": "2026-10-30T08:00:00Z",
     "sha256": "4" * 64,
     "source_id": "bldg_ovt",
-    "terms_read_on": "2026-10-30",
-    "terms_words": "invented terms words",
+    "terms_read_on": "2026-09-12",
+    "terms_words": "Invented inventory terms",
     "title_en": "Invented inventory part",
 }
 # A landmark citation (S2-T20 ``apply_landmark_heights``) of SYN-B-0001.
@@ -121,11 +122,13 @@ LANDMARK = {
     "building_id": "SYN-B-0001",
     "citation": {
         "height_excerpt": "Height 30.00 m on the invented page.",
-        "licence_basis": "pending",
+        "licence_basis": "owner_decision",
         "page_sha256": "5" * 64,
         "page_url": "https://landmark.invalid/SYN/page",
         "publisher": "Invented landmark publisher",
         "retrieved_on": "2026-10-29",
+        "terms_words": "Invented landmark terms",
+        "terms_read_on": "2026-09-14",
     },
     "height_m": "30.00",
     "landmark_id": "SYN-LM-0001",
@@ -256,7 +259,97 @@ def test_route_serves_the_committed_web_fixture(tmp_path: Path) -> None:
     app = create_app(tmp_path, heights=ReleasedBuildingHeights(folder, identity))
     response = Client(app).get("/api/building-heights")
     assert response.status_code == 200
-    assert response.json() == json.loads(WEB_FIXTURE.read_text())
+    expected = json.loads(WEB_FIXTURE.read_text())
+    actual = response.json()
+    for source, wanted in zip(actual["sources"], expected["sources"], strict=True):
+        assert source == wanted
+    assert actual == expected
+
+
+def older_landmark(parts: dict[str, Any]) -> None:
+    citation = parts["manifest"]["landmark_heights"][0]["citation"]
+    del citation["terms_words"], citation["terms_read_on"]
+
+
+def test_older_landmark_keeps_buildings_and_names_both_gaps(tmp_path: Path) -> None:
+    heights = ReleasedBuildingHeights(*released(tmp_path, older_landmark))
+    response = Client(create_app(tmp_path, heights=heights)).get(
+        "/api/building-heights"
+    )
+    assert response.status_code == 200
+    expected = json.loads(WEB_FIXTURE.read_text())
+    assert response.json()["buildings"] == expected["buildings"]
+    landmark = expected["sources"][-1]
+    assert landmark["sourceId"] == "landmark_heights/SYN-LM-0001"
+    landmark.update(termsWords=None, termsReadOn=None)
+    assert response.json()["sources"] == expected["sources"]
+
+
+@pytest.mark.parametrize("kind", ["file", "inventory", "landmark"])
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("licence_basis", "absent"),
+        ("licence_basis", "dataset_extra"),
+        ("licence_basis", []),
+        ("terms_words", "absent"),
+        ("terms_words", "  "),
+        ("terms_words", None),
+        ("terms_read_on", "absent"),
+        ("terms_read_on", None),
+        ("terms_read_on", " "),
+        ("terms_read_on", "2025-02-29"),
+        ("terms_read_on", "2026-09-11".replace("-", "")),
+        ("terms_read_on", "2026-09-11T00:00:00Z"),
+    ],
+)
+def test_bad_credit_refuses_only_as_lineage(kind: str, field: str, value: Any) -> None:
+    def change(parts: dict[str, Any]) -> None:
+        record = {
+            "file": parts["manifest"]["files"][0],
+            "inventory": parts["inventory"]["source_chain"][INVENTORY_LINK["key"]],
+            "landmark": parts["manifest"]["landmark_heights"][0]["citation"],
+        }[kind]
+        if value == "absent":
+            del record[field]
+        else:
+            record[field] = value
+
+    assert _refusal(change) == "heights_lineage"
+
+
+def test_bad_credit_nulls_are_not_absent_landmark_keys() -> None:
+    def change(parts: dict[str, Any]) -> None:
+        citation = parts["manifest"]["landmark_heights"][0]["citation"]
+        citation.update(terms_words=None, terms_read_on=None)
+
+    assert _refusal(change) == "heights_lineage"
+
+
+@pytest.mark.parametrize("kind", ["file", "inventory"])
+def test_bad_credit_missing_both_terms_is_only_for_landmarks(kind: str) -> None:
+    def change(parts: dict[str, Any]) -> None:
+        record = (
+            parts["manifest"]["files"][0]
+            if kind == "file"
+            else parts["inventory"]["source_chain"][INVENTORY_LINK["key"]]
+        )
+        del record["terms_words"], record["terms_read_on"]
+
+    assert _refusal(change) == "heights_lineage"
+
+
+@given(day=st.dates(), words=st.text().filter(lambda s: bool(s.strip())))
+def test_credit_text_round_trips(day: date, words: str) -> None:
+    def change(parts: dict[str, Any]) -> None:
+        record = parts["manifest"]["files"][0]
+        record.update(terms_words=words, terms_read_on=day.isoformat())
+
+    with tempfile.TemporaryDirectory() as folder:
+        body = ReleasedBuildingHeights(*released(Path(folder), change)).read()
+    source = body["sources"][0]
+    assert source.get("termsWords") == words
+    assert source.get("termsReadOn") == day.isoformat()
 
 
 def test_route_refuses_an_argument_and_says_absent(tmp_path: Path) -> None:

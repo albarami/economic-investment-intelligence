@@ -21,9 +21,10 @@ values. The hierarchy below remains unchanged.
 1. `recorded` — the building's own recorded height (`Public`, observed),
    including heights from the committed hand list
    (`custodian/publicdata/review/landmark_heights.yaml`), each with its cited
-   public page, publisher and retrieval date in the asset manifest. The list
-   is empty and `pending` until the basemap building ids are confirmed. A
-   cited page must name a registry row with the same publisher and licence
+   public page, publisher, retrieval date and licence basis in the asset
+   manifest. The list stays empty and `pending` until the basemap building
+   ids are confirmed. A cited page must name a registry row with the same
+   publisher and licence
    basis, and resolve through the snapshot verifier to cached page bytes whose
    receipt names that row's source and key, the cited URL, publisher, licence
    basis, retrieval day and page hash; any other case refuses with
@@ -52,6 +53,13 @@ Written under `data/assets/heights/` (uncommitted):
   against recorded heights overall and for the declared class `all`, with `order_status`
   `pending_owner_decision` until OI-310). Both files are sorted and byte-stable:
   identical inputs give identical bytes (FE-98).
+
+Each landmark citation in the heights manifest also carries `terms_words`
+and `terms_read_on` from the registry row matched to its cited page. The
+writer copies both strings unchanged and refuses a missing value with
+`landmark_heights_citation` / `citation_field`. The tie and reviewed hand
+list keep their original citation keys. For older manifest citations with
+neither key, the building-heights route returns both terms fields as null.
 
 The error block of each fallback holds `count`, `mean_signed_error_m`
 (fallback minus recorded), `mean_absolute_error_m` and

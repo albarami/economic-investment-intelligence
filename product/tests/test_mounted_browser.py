@@ -19,6 +19,7 @@ from product.tests import test_building_heights_startup as heights_startup
 from product.tests.make_area_support import _square
 from product.tests.map_assets import CENTER_LAT, CENTER_LON, write_assets
 from product.tests.test_building_heights_read import _square as building_ring
+from product.tests.test_building_heights_read import older_landmark
 from product.tests.test_mounted_credit import ADDRESS_URL, FIELDS
 from product.tests.test_mounted_credit import loaded as loaded
 from product.tests.test_mounted_credit import pending_loaded as pending_loaded
@@ -232,15 +233,24 @@ def _buildings_in_view(parts):
     empty.update(height_m="12.00", height_source="3dglobfp", reason="")
 
 
-def test_building_credits(loaded, tmp_path, monkeypatch):
+def _mounted_heights(tmp_path, monkeypatch, *, older=False):
+    def in_view(parts):
+        _buildings_in_view(parts)
+        if older:
+            older_landmark(parts)
+
     # Change only this call to the startup fixture, before it hashes the asset.
     with monkeypatch.context() as patch:
-        writer = partial(heights_startup.write_asset, change=_buildings_in_view)
+        writer = partial(heights_startup.write_asset, change=in_view)
         patch.setattr(heights_startup, "write_asset", writer)
-        heights = heights_startup._release(tmp_path)
+        return heights_startup._release(tmp_path)
 
+
+def test_building_credits(loaded, tmp_path, monkeypatch):
+    heights = _mounted_heights(tmp_path, monkeypatch)
+    older = _mounted_heights(tmp_path / "older-asset", monkeypatch, older=True)
     browsers = str(Path("data/tools/playwright").resolve())
-    for name, release in (("heights", heights), ("control", loaded)):
+    for name, release in (("heights", heights), ("older", older), ("control", loaded)):
         with _mounted_origin(release, tmp_path, name, None) as origin:
             result = subprocess.run(
                 ["node", "tests/audit/building-credits.mjs", origin, name],
