@@ -234,7 +234,7 @@ def _opening_map(table: TableWrite) -> TableWrite:
     """The generic fixture's coincident points lie outside the invented tile."""
     if table.name not in {"pub_health_centre", "pub_rail_plan"}:
         return table
-    from shapely.geometry import LineString, Point
+    from shapely.geometry import Point, shape
 
     row = dict(table.rows[0])
     if table.name == "pub_health_centre":
@@ -246,8 +246,16 @@ def _opening_map(table: TableWrite) -> TableWrite:
         "feature_kind": "planned_line",
         "feature_key": "fea-abcdefabcdefabce",
         "name_en": "INVENTED-Arc",
-        "geometry": LineString(
-            [(-0.014, 0.025), (0.021, 0.023), (0.036, 0.009), (0.043, -0.018)]
+        "geometry": shape(
+            {
+                "type": "LineString",
+                "coordinates": [
+                    (-0.014, 0.025),
+                    (0.021, 0.023),
+                    (0.036, 0.009),
+                    (0.043, -0.018),
+                ],
+            }
         ).wkb,
     }
     return TableWrite(table.name, table.columns, (row, line))
