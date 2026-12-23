@@ -50,7 +50,7 @@ const creditDates = {
 async function readSelection(responses) {
   const chains = new Map();
   const layers = new Map();
-  const emitted = new Set();
+  const emitted = new Map();
   let summary;
   for (const response of responses.splice(0)) {
     const path = new URL(response.url()).pathname;
@@ -58,7 +58,8 @@ async function readSelection(responses) {
     if (path.startsWith('/api/layers/')) {
       const body = await response.json();
       layers.set(path.slice('/api/layers/'.length), body);
-      for (const fact of body.facts) emitted.add(fact.fact_id);
+      for (const fact of body.facts)
+        emitted.set(fact.fact_id, { fact, response });
     }
     const match = path.match(/^\/api\/facts\/([^/]+)\/lineage$/);
     if (match) {
@@ -68,7 +69,31 @@ async function readSelection(responses) {
     }
   }
   assert.ok(emitted.size > 0);
-  assert.deepEqual([...chains.keys()].sort(), [...emitted].sort());
+  // The page asks once for a chain that several facts share. Every request is
+  // for an emitted fact, and every fact it skips has, on the server, exactly
+  // the lineage and the sources of a chain that the page did load.
+  const loaded = [...chains.values()];
+  assert.ok(loaded.length > 0);
+  for (const id of chains.keys()) assert.ok(emitted.has(id), id);
+  for (const [id, { fact, response }] of emitted) {
+    if (!chains.has(id)) {
+      const own = await response
+        .frame()
+        .page()
+        .request.get(new URL(`/api/facts/${id}/lineage`, response.url()).href);
+      assert.equal(own.status(), 200);
+      const chain = await own.json();
+      assert.equal(chain.fact_id, id);
+      const shared = loaded.find(
+        (row) => row.lineage.lineageId === fact.lineage_ref,
+      );
+      assert.ok(shared, id);
+      assert.deepEqual(chain.lineage, shared.lineage);
+      assert.deepEqual(chain.sources, shared.sources);
+      chains.set(id, chain);
+    }
+    assert.equal(chains.get(id).lineage.lineageId, fact.lineage_ref);
+  }
   return { summary, layers, chains, emitted };
 }
 
