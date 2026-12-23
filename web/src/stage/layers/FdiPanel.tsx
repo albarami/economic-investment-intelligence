@@ -290,6 +290,11 @@ function FdiFields({
         registry={registry}
         onOpenChain={onOpenChain}
       />
+      {feature.year === '' ? (
+        <span data-label="year-not-published">
+          {text(language, 'fdi.yearNotPublished')}
+        </span>
+      ) : null}
       {announced ? (
         <span data-label="announced">
           {text(language, 'layers.fdi.announced')}

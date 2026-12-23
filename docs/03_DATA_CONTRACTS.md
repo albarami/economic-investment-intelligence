@@ -3546,10 +3546,14 @@ verified `fdi_location` facts. This is an acceptance check, not a displayed
 calculation. A project without supported placement remains listed. No address
 or coordinate is invented. The landmarks layer displays only gazetteer rows of kind `landmark`, and calls `layer_fdi_gazetteer` and `layer_fdi_projects` for identity reservation only.
 
-The nullable `announced` and `project_year` columns leave a year-policy gap with
-FE-116. An undated record keeps its absent year and the browser's existing
-`fdi_year_missing` refusal; no year is inferred from retrieval metadata.
-OI-265 asks for the minimal contract decision before those records can display.
+When both `announced` and `project_year` are null, the reader sends `year: ""`
+with no announcement, project year or period filter key. The project appears
+under the usual placement rules. Its card and list row say "The source gives
+no year" in place of a year chip. This is the only exception to the year
+requirement of FE-116. No year is inferred. Choosing a period hides the row.
+The browser still refuses a missing or hidden year, an empty year alongside
+`announced` or a `project_year` field, and a legend count without a year
+(`fdi_year_missing`).
 
 ### Fixed building artefact reads (S3-P1b D0; implementation owed by B3a)
 

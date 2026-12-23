@@ -42,7 +42,7 @@
       "FE-104": "sha256:bc230ec0d39a7422920c582a35dcf55973ead46ce4e4d1e2e0362e581367f19e",
       "FE-105": "sha256:bbfbee2a7cecdd3cb09139cd0f861e41489ffc55e659bbb4a80bc427a9fff78b",
       "FE-113": "sha256:dbb901d21b53e79284ac8eab79eb11028be6aa8f55a25376d18ed1ea1614bea0",
-      "FE-116": "sha256:fd4940e8d1e7ffe34ed69a51cca522e7c53e87d63e0681c126458d3c8b8234b2",
+      "FE-116": "sha256:c72edc6d84eab712a9b28c659f6c4f20393ec91d8d1d30d7a0df158ddad044ea",
       "FE-117": "sha256:91a5abb19825de1861ba12f1aa00492319248bdf843fd289c78cfb3ab205b9ab",
       "FE-120": "sha256:03c0fecb5bff676ccdb8dd3257a99049ad53389bfd6fa0eeba8ef37fb01727ee",
       "FE-126": "sha256:cd4c158c9e6e76095aadeeb276e32dcbf9b71e478dcac80f24fdd2dbe13dace5",
@@ -680,7 +680,7 @@
     "blank": "sha256:7c6f59a5eba0a27ebd1c37bd2f01f89394b19b34422c9621a7222e06dbd2c0fd",
     "classBreakProblem": "sha256:a7e53dd113c825f1e3c4e2a54312dfe6de24cd929152b9b962bc1773974c1217",
     "defaultType": "sha256:1a4242a79c488344b1dacf213c1afac19d1ebd4c723f7687bebff5e48b6e1b93",
-    "featureProblem": "sha256:9edf9a3f2abab3f58ddbc740b024cfb92514177e4b7d6892381e97074d9991fc",
+    "featureProblem": "sha256:9867575b37c7213278f6e9f01bf1e150e6a01a2c68705cf17783af95f3f4eabf",
     "nightProblem": "sha256:6baaa5dd6e7a38b40ee9db354f8dae05ce7a9e9d0333e94c64dd8cfd9ac09649",
     "notRankedProblem": "sha256:48cc2b9366ba1ac04045aefe5263a1b7b7d16b755a4fb61c8dff0b3f720c0589",
     "preamble": "sha256:d02c5e801d581a568764f11127197e4e351b42e0c5ea1e03c313347db071ebcb",
@@ -732,7 +732,7 @@
     "sourceText": "sha256:c889dc6550b3b1b1e1379d87b613eaf5b58bdbff55c05847fde27a4bbdcf546f",
     "textNodes": "sha256:8454d6a948b65514a68cf66b8c155eae3ecc9a49f72b935a9332500222b407a5"
   },
-  "web/tests/unit/fc-firms-payload.test.ts": "sha256:0d39d2be116342763a6421aa12b6cf3b096018ad4f7ba79ac039f7bd4cdbf264",
+  "web/tests/unit/fc-firms-payload.test.ts": "sha256:f0e697ef2d13d01d29cbfa3dd033ab2241e749616a5bc3be6eab1e642e117207",
   "web/tests/unit/layers.test.ts": "sha256:1676957fceff45859c77f20a15360bd9add4cc847c9d884938fc0b7bf56d86b9",
   "web/tests/visual/harness.tsx": "sha256:773c46d034112ca8bb22a5bb19a892a3a51edf86ffa381ed5a0e108e3bc46eed"
 }

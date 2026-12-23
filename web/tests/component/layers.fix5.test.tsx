@@ -468,7 +468,7 @@ it('keeps a point with changed coordinates listed but never places it from the o
   expect(verdict.draw.fdiMarks).not.toContain(direct.feature_id);
 });
 
-it('preserves an absent source year and the existing year refusal pending the contract consultation', () => {
+it('shows an undated project and says the source gives no year', () => {
   const route = cases.undated!;
   expect(route.status).toBe(200);
   expect(route.body.payload.layers[0]!.features[0]!.year).toBe('');
@@ -483,6 +483,10 @@ it('preserves an absent source year and the existing year refusal pending the co
   );
   expect(
     view.container.querySelector('[data-refusal="fdi_year_missing"]'),
-  ).toBeTruthy();
-  expect(view.container.querySelector('[data-part="fdi-panel"]')).toBeNull();
+  ).toBeNull();
+  const panel = view.container.querySelector('[data-part="fdi-panel"]');
+  expect(panel).toBeTruthy();
+  expect(
+    panel?.querySelectorAll('[data-label="year-not-published"]'),
+  ).toHaveLength(2);
 });

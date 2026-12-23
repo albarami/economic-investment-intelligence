@@ -182,7 +182,16 @@ export function featureProblem(
   }
   if (feature.force_invented_mark) return 'invented_point';
   if (feature.omit_mark) return 'fdi_mark_missing';
-  if (feature.subject === 'fdi_project' && (feature.omit_year || !feature.year))
+  if (
+    feature.subject === 'fdi_project' &&
+    (feature.omit_year ||
+      typeof feature.year !== 'string' ||
+      (feature.year === '' &&
+        ('announced' in feature ||
+          'project_year' in feature ||
+          'project_year' in (feature.field_segments ?? {}) ||
+          'project_year' in (feature.words ?? {}))))
+  )
     return 'fdi_year_missing';
   if (
     (ESTIMATE_METRICS.has(feature.metric_key) ||

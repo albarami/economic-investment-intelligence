@@ -65,7 +65,7 @@ export function validSourceGeometry(raw: unknown): raw is SourceGeometry {
       return false;
     count += 1;
     return (
-      count <= 16384 &&
+      count <= 65_536 &&
       point[0] >= -180 &&
       point[0] <= 180 &&
       point[1] >= -90 &&
@@ -76,7 +76,7 @@ export function validSourceGeometry(raw: unknown): raw is SourceGeometry {
     return (
       Array.isArray(points) &&
       points.length >= minimum &&
-      points.length <= 4096 &&
+      points.length <= 65_536 &&
       points.every(position)
     );
   }
