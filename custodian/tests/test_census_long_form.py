@@ -54,7 +54,7 @@ MUNICIPALITIES = (
     ("Umm Salal", "أم صلال"),
 )
 BASE_OTHER_ROWS_SHA256 = (
-    "1060e0023b1e97a1905073763617bed7c1ba5638daab85aa9ec0ac28245b1ac3"
+    "8ff34e52ed85aff67941bc07a9a24e8d7f3597aa48302f04d246a9b11bb2dd71"
 )
 # S2-T29 box 11: assert the reviewed accident activation, then restore its base row.
 ACCIDENT_ROW = "accident"

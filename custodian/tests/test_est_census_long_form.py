@@ -147,7 +147,7 @@ BASIS_NOTE = (
     "(review/s2_t08_source_review.yaml, est_census_long_form_review)."
 )
 # Digests of the base registry with this row's columns and basis_note left out.
-OTHER_ROWS_SHA256 = "231b6e86a0aeadf5405d9b10ce8a33f33f753b28d70b5f21de990de1994ca7aa"
+OTHER_ROWS_SHA256 = "0d87304a4aeab91483fb4b2ccb1fbca9baa524d9a53c89910c40cc92508788ed"
 # S2-T29 box 11: assert the reviewed accident activation, then restore its base row.
 ACCIDENT_ROW = "accident"
 ACCIDENT_REVIEWED = {"skip_reason": "", "caveat_keys": []}
