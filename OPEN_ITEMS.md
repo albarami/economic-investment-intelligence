@@ -10087,6 +10087,17 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - WHY: the design input's list is exact only for today's eight sites.
 - NEEDED BY: the first glyph after pause, play and lock.
 
+## OI-534 — The icons have no wall measurement
+
+- ID: OI-534
+- TYPE: OPEN
+- RAISED BY: lane 2 on 2026-12-23, while the icon build of decision 0193 was prepared; ruled in L-7280
+- CONCERNS: decision 0193 item 7, the **Wall (N5)** test; decision 0208; S10-T03
+- EVIDENCE: at `d8fd7d71fd53` nothing under `web/src` or `web/tests` builds presenter mode or a room scale, so the test has nothing to run on.
+- NEEDED: the test of decision 0208 item 4, red with the ordinary box and with the ordinary stroke, then green at every room scale.
+- WHY: the ordinary sizes are too small to read across a room, and no test shows the larger ones yet.
+- NEEDED BY: the change that first builds presenter mode (S10-T03 as the tasks stand).
+
 ## OI-535 — The hosted web checks were stopped twice at their time limit
 
 - ID: OI-535 (OI-534 is taken by the waiting record of decision 0208)
