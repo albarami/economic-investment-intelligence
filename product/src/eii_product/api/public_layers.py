@@ -28,6 +28,7 @@ from eii_core.layer_text import (
 from eii_core.reasons import closed_code, reason
 from eii_product.api.results import wire_fact
 from eii_product.store.protocol import Param, ReleaseStore
+from eii_product.store.registry import PACKAGED, require_query
 from eii_product.tools.make_area import PublicPoint
 from eii_product.tools.public_context_tools import chain, read
 from eii_product.tools.sector_facts import Context, Inputs
@@ -1427,7 +1428,22 @@ def fdi_fields(
 # centre of the company's registered base cell and carries no origin meaning
 # (decision 0035 item 1). The card holds the register's published fields that
 # the release contract carries (docs/03 section 7.3), person names excluded.
-REGISTER_COMPANY_CARD_FIELDS = ("establishment_nationality",)
+# Both name columns describe the company. Person and owner names stay
+# excluded even if a future query contract adds such a column (BRF-63).
+COMPANY_PERSON_NAMES = (
+    "person_name",
+    "person_name_ar",
+    "person_name_en",
+    "owner_name",
+    "owner_name_ar",
+    "owner_name_en",
+)
+REGISTER_COMPANY_CARD_FIELDS = tuple(
+    column.name
+    for column in require_query(PACKAGED, PACKAGED.lookup("layer_company_points"))
+    .tables[0]
+    .columns
+)
 # The application serves public_only releases only (release.py `Summary`), and
 # `register_company_list` is Protected: the count is absent, never a zero.
 COMPANY_ABSENT_REASON = "protected_not_in_public_release"
@@ -1462,10 +1478,45 @@ class CompanyPointRefusal(ValueError):
 
 
 def _company_token(registration: str) -> str:
-    """An opaque feature token; the register's own key never reaches the wire."""
+    """Keep the register key off the point and out of fact identities."""
     import hashlib
 
     return hashlib.sha256(registration.encode()).hexdigest()[:16]
+
+
+def _company_field(
+    ctx: LayerRead, point: Fact, key: str, value: object
+) -> dict[str, Any]:
+    """A digit-bearing lexeme inherits its point's verified Public chain."""
+    text = str(value)
+    parts = segments(text, point.fact_id)
+    if parts[0]["kind"] == "reference":
+        geography = {
+            "kind": "public",
+            "public_code": point.geography["public_code"] + ":" + key,
+        }
+        identifier = fact_id(
+            release_id=point.release_id,
+            metric_key=METRICS["company_points"],
+            geography=geography,
+            period=point.period,
+            qualifiers={},
+        )
+        try:
+            ctx.facts[identifier] = Fact.model_validate(
+                {
+                    **point.model_dump(),
+                    "fact_id": identifier,
+                    "geography": geography,
+                    "unit": "published_text",
+                    "value": text,
+                }
+            )
+        except ValueError:
+            # Never expose a rejected lexeme in a validation diagnostic.
+            raise CompanyPointRefusal("card_reference_unbound") from None
+        parts[0]["recordId"] = identifier
+    return {"key": key, "segments": parts}
 
 
 def company_points(ctx: LayerRead) -> dict[str, Any]:
@@ -1514,11 +1565,9 @@ def company_points(ctx: LayerRead) -> dict[str, Any]:
             {
                 "feature_id": identifier,
                 "row_id": "company-" + token,
-                # The contract holds no field fact for a card field: a
-                # digit-bearing value leaves here as an unbound reference and
-                # the seal refuses the response (rule 7).
+                # Contract order, omitting nulls without inventing a value.
                 "fields": [
-                    {"key": name, "segments": segments(str(row[name]), identifier)}
+                    _company_field(ctx, fact, name, row[name])
                     for name in REGISTER_COMPANY_CARD_FIELDS
                     if row[name] is not None
                 ],
@@ -1579,6 +1628,9 @@ def seal_company_points(body: dict[str, Any], store: ReleaseStore) -> dict[str, 
                 or feature["geometry_kind"] != "point"
             ):
                 raise CompanyPointRefusal("not_public")
+    # Check the point binding before its derived field facts. If the root
+    # chain disappears, the point itself is unbound.
+    field_facts: list[dict[str, Any]] = []
     for card in body["payload"]["company_cards"]:
         if not isinstance(card, dict) or set(card) != COMPANY_CARD_KEYS:
             raise CompanyPointRefusal("detail_on_card")
@@ -1589,7 +1641,9 @@ def seal_company_points(body: dict[str, Any], store: ReleaseStore) -> dict[str, 
         if not isinstance(card["fields"], list):
             raise CompanyPointRefusal("detail_on_card")
         for field in card["fields"]:
-            _seal_company_field(field, facts, lineage, store.release_id)
+            _seal_company_field(
+                field, card, facts, lineage, store.release_id, field_facts
+            )
         if card["employee_count"] != {
             "state": "absent",
             "reason_key": COMPANY_ABSENT_REASON,
@@ -1603,16 +1657,25 @@ def seal_company_points(body: dict[str, Any], store: ReleaseStore) -> dict[str, 
                 facts.get(feature.get("fact_id")), lineage, store.release_id
             ):
                 raise CompanyPointRefusal("point_fact_unbound")
+    for bound in field_facts:
+        if not _company_entry_fact(bound, lineage, store.release_id):
+            raise CompanyPointRefusal("card_reference_unbound")
     return body
 
 
 def _seal_company_field(
-    field: Any, facts: Mapping[str, Any], lineage: str | None, release_id: str
+    field: Any,
+    card: Mapping[str, Any],
+    facts: Mapping[str, Any],
+    lineage: str | None,
+    release_id: str,
+    field_facts: list[dict[str, Any]],
 ) -> None:
     """One card field: exactly its keys, typed segments, no unbound numeral."""
     if not isinstance(field, dict) or set(field) != COMPANY_FIELD_KEYS:
         raise CompanyPointRefusal("detail_on_card")
-    if field["key"] not in REGISTER_COMPANY_CARD_FIELDS:
+    key = field["key"]
+    if key in COMPANY_PERSON_NAMES or key not in REGISTER_COMPANY_CARD_FIELDS:
         raise CompanyPointRefusal("detail_on_card")
     parts = field["segments"]
     if not isinstance(parts, list) or not parts:
@@ -1638,7 +1701,20 @@ def _seal_company_field(
             or bound["value"] != part["value"]
         ):
             raise CompanyPointRefusal("card_reference_unbound")
-        if not _company_entry_fact(bound, lineage, release_id):
+        if bound["unit"] == "published_text":
+            if bound["geography"] != {
+                "kind": "public",
+                "public_code": f"feature:{card['row_id']}:{key}",
+            }:
+                raise CompanyPointRefusal("card_reference_unbound")
+            field_facts.append(bound)
+        elif not _company_entry_fact(bound, lineage, release_id):
+            raise CompanyPointRefusal("card_reference_unbound")
+    if key == "registration_number":
+        number = "".join(
+            part["text"] if part["kind"] == "plain" else part["value"] for part in parts
+        )
+        if card["feature_id"] != "company_points:" + _company_token(number):
             raise CompanyPointRefusal("card_reference_unbound")
 
 

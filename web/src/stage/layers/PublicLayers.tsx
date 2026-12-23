@@ -22,7 +22,7 @@ import {
   useLandUse,
 } from './land-use';
 import { chooseSale, saleView, useSaleChoice } from './property-sales';
-import { SegmentText } from './Segments';
+import { SegmentText, type SegmentFacts } from './Segments';
 
 const NOT_RANKED_TEXT = {
   below_ranking_floor: 'layers.not_ranked.below_ranking_floor',
@@ -451,6 +451,7 @@ export function PublicLayers({
           </p>
           {selectedFeature.layer.key === 'company_points' ? (
             <RegisterCompanyCard
+              facts={{ registry, onOpen: onOpenChain }}
               payload={payload}
               featureId={selectedFeature.feature.feature_id}
               language={language}
@@ -835,10 +836,12 @@ function AddressNumbers({
 
 /** A tap on an establishment point opens that register company's card. */
 function RegisterCompanyCard({
+  facts,
   payload,
   featureId,
   language,
 }: {
+  facts: SegmentFacts;
   payload: LayerPayload;
   featureId: string;
   language: Language;
@@ -849,6 +852,7 @@ function RegisterCompanyCard({
   if (!card) return null;
   return (
     <CompanyCard
+      facts={facts}
       row={card}
       language={language}
       employeeCount={card.employee_count}
