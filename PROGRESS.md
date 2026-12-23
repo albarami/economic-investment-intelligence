@@ -74408,3 +74408,9 @@ Limit: the two-store run uses the invented release that the command builds. It p
 After the restores, P1 to P5 passed, exit 0.
 
 **Checks.** `uv run --locked --offline ruff check .` exit 0. `uv run --locked --offline ruff format --check .` exit 0 after the two test files were formatted. `uv run --locked --offline --all-packages --group engine mypy` checked 797 source files, exit 0. `python3 scripts/check_docs.py` and `python3 scripts/check_tree.py` each exited 0 on the code and document change, and again after this section. No box is ticked. No live probe is claimed.
+
+### S3-T28: decision 0204, one offline replay assembly for the next Public release (2026-12-23)
+
+Lane 2 (Anthropic) wrote decision 0204 on lead 1's ruling L-7276. Records only: no code, no run, no box. The record gives one run of `scripts/release_replay.py`, the profile of that one release with its omissions and their owners, and the rule 44 text, which stands word for word in AGENTS.md and CLAUDE.md. The two files are byte-identical. Documents 03 and 13, the decision index and the entry PO-S3-ACQ38-RETAINED-RULE44 in OPEN_ITEMS.md name the record.
+
+The counts of held and lost files are lead 1's measurement of 2026-12-23; lane 2 did not read the held files. The script does not exist yet: it is built on invented folders and read in its own task. The exact set of omitted units comes from the first release's build record, which lead 1 reads into the inputs file. The independent read is not recorded here.

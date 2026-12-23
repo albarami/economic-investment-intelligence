@@ -9592,6 +9592,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
   - the separate admission record of the release (S3L2-ACQ38ADMIT.p1) and the disposition of the other incomplete entries;
   - no change to any existing archive, production, accident, audit or release check.
 - NEEDED BY: the first Public release (R1).
+- 2026-12-23: [decision 0204](docs/decisions/0204-one-offline-replay-assembly-for-the-next-public-release.md) gives the next Public release one offline replay by `scripts/release_replay.py` and goes through each condition above. It gives `scripts/acq38_retained.py` no authority. The first release was not made by that script either. This item stays open for the script itself.
 
 ## PO-S3-T10B4A-COMMENTS — the after-go-live comments of the part A read S3L2-T10B4IMPLRD.rvD1 (proposed, 2026-12-20)
 

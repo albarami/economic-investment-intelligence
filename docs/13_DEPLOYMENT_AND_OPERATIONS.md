@@ -529,6 +529,12 @@ limits and the F5 root decision do not close S3-T28 or a slice gate.
 
 ### S3-T28 Public assembly producer
 
+The assembly of the next Public release is one offline replay from held inputs
+under [decision 0204](decisions/0204-one-offline-replay-assembly-for-the-next-public-release.md):
+`scripts/release_replay.py`, in the lead's own shell, with every network connection
+refused and each source file admitted by its recorded hash. The producer below
+reads its output like that of any other assembly.
+
 `eii_custodian.release.producer` adapts the stored table envelopes emitted by
 `publicdata.assembly_adapters.Production.record`. Its closed phases are
 `reviewed_selections`, `frame`, `spine_graph`, `gis_property_singles`, `fsq`, `series_stage`,
