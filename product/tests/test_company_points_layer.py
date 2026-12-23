@@ -813,3 +813,67 @@ def test_exact_refusal(key, expected):
     with pytest.raises(CompanyPointRefusal) as exc:
         _seal(body)
     assert exc.value.reason == expected
+
+
+# S3-T12 box 6, cells 11 to 13: an estimate, a share and a score on an INVENTED
+# Business. Each point field is decimal text: the seal separately refuses a
+# non-string point field with the same reason, so the text form keeps the key
+# guard the refusing one.
+def _planted_point_field(monkeypatch, key, value):
+    """Wrap the real builder and add one point field, as `_planted_builder` does."""
+    import eii_product.api.public_layers as module
+
+    clean = module.company_points
+
+    def planted(ctx):
+        body = clean(ctx)
+        _point(body).update({key: value})
+        return body
+
+    monkeypatch.setattr(module, "company_points", planted)
+
+
+def _body_tokens(node):
+    """Every key and scalar of a decoded body, so a marker is matched whole."""
+    if isinstance(node, dict):
+        return list(node) + [
+            token for value in node.values() for token in _body_tokens(value)
+        ]
+    if isinstance(node, list):
+        return [token for value in node for token in _body_tokens(value)]
+    return [node]
+
+
+def _named_business_cell(service, monkeypatch, key, value):
+    """One box 6 business cell: the seal's key guard refuses the added field."""
+    client, *_ = service
+    assert client.get("/api/layers/company_points").status_code == 200
+    _planted_point_field(monkeypatch, key, value)
+    with pytest.raises(CompanyPointRefusal) as refusal:
+        read_layer(CardStore(), "company_points")
+    assert refusal.value.reason == "detail_on_point"
+    response = client.get("/api/layers/company_points")
+    assert response.status_code == 500
+    body = response.json()
+    # No returned point at all, so neither the marker nor an invented name sits
+    # on one. A bare "0" or "5" occurs inside the opaque `error_id`, so the value
+    # is matched as a whole token of the decoded body and the field name as text.
+    assert set(body) == {"error"}
+    tokens = _body_tokens(body)
+    assert key not in tokens and value not in tokens
+    assert key not in response.text and "INVENTED" not in response.text
+
+
+def test_business_point_carries_no_estimate(service, monkeypatch):
+    """Cell 11, Business x estimate."""
+    _named_business_cell(service, monkeypatch, "estimate_low", "12.5")
+
+
+def test_business_point_carries_no_share(service, monkeypatch):
+    """Cell 12, Business x share; no share even at zero."""
+    _named_business_cell(service, monkeypatch, "share", "0")
+
+
+def test_business_point_carries_no_score(service, monkeypatch):
+    """Cell 13, Business x score; no subject proof can exist for this cell."""
+    _named_business_cell(service, monkeypatch, "score", "5")
