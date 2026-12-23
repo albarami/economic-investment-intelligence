@@ -10066,7 +10066,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 | Train | Red | Cause | Correction |
 |---|---|---|---|
 | seven, `58b3c418a714` | `web/tests/component/chain.test.tsx`: 233 review marks expected, 237 found | the formal Arabic sign-off marked four more texts, and the count did not follow | `96b8e9c9a897` |
-| seven, `96b8e9c9a897` | the audience pin entry of that same test file | the pin modules were not run again after the last commit | `a710e7633db2` |
+| seven, `96b8e9c9a897` | `scripts/tests/test_audience_origin_controls.py::test_real_tree_matches_the_stored_pin` (the audience pin entry of `web/tests/component/chain.test.tsx`) | the pin modules were not run again after the last commit | `a710e7633db2` |
 | eight, `29fe1cae493f` | `test_s3_t20_remote.py` (list of listeners) and `test_test_bootstrap.py` (property tests on files carry no deadline) | a new bind in `deploy.py` and a new property test; neither build ran these guards | `fd8d1d8a9f37`, `45862ba81d5e` |
 | nine, `4107abdb3429` | `shell-document.node-test.mjs` and the case "map: release read 2" of `remote-check-plants.spec.ts` | the lit opening put a script into `web/index.html` and read the release twice; its brief did not name the page checks | `0e82ea76ccef`, `cce4a842a6ac` |
 
