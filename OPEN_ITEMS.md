@@ -2340,6 +2340,7 @@ S2-T10 part A — NOT CLOSED: The stored_confidence float/integer context fix is
 - OPTIONS: **Default:** File the missing pick material if required for the train proof; reconcile marked records, number items, run the shared train checks and exact-merge-result whole test under decision 0032. No result is claimed here.
 - NEEDED BY: Lead’s train preparation and final merge record.
 - **CARRIED — OI-232, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- **CLOSED — OI-232, 2026-12-23 (S3-T11, REV-41).** The missing check now exists: `python3 -B -I scripts/check_docs.py` on a clean checkout of the approved head `b505c2d7299a3134318c2a55fc8240e24df1c093`, run on 2026-12-23, exit 0, 649 text files and 80 Markdown files, OK. The corrected ledger, the status line and the numbered items are in PROGRESS.md since the re-cut of S2-T06, whose section states that every replayed commit has the patch id of its approved commit. No hosted check and no whole test is claimed for that old head.
 
 ## OI-233 — Whole-footprint interpretation of flagship check (a)
 
@@ -4477,6 +4478,7 @@ S2-T10 part A — NOT CLOSED: Both waiting clients now use a whole-response dead
 - EVIDENCE: `graph.py` imports `release_refused` from the registry module and calls it in the title check of `cls_isic4`, and tests the basis against `none_stated`; `test_activity_planted.py` imports and asserts `release_refused` and plants a `none_stated` source; `test_activity_real_shape.py` asserts that the row `cls_isic4` has the basis `none_stated`. S2-T21 removes the function and the basis and holds the row as `owner_decision` with decision record 0026. S2-T21 left train B4 for a join pass on train B4's tree; the lead ruled that where the two meet, the other tasks' code and tests follow the record's loader, each change named in that pass's return.
 - NEEDED: the changed lines of these three files, confirmed for S2-T04 by another maker than the one that makes them, with the train that carries S2-T21; the release bar on the classification file's titles is then stated by the loader's rule and by OI-204, not by the removed basis. Or one line saying why the item is not valid.
 - **CARRIED — PO-S2-38, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- **CLOSED — PO-S2-38, 2026-12-23 (S3-T11, REV-41).** The changed lines of the three files were confirmed by another maker after this item was raised: S2-T21.confirm.join (Cognition SWE-2 High), 2026-11-15 07:31, APPROVED on `d7baf1ae09a8479a87b5edee6b7901b30918bc5d`; its answer K3 covers `graph.py` (the import, `_refuse_release` and `_admitted`), K4 every changed or removed assertion and K5 the forced signature changes. Both test files landed in `4f05fb64` (pull request 60) with the confirmed bytes. `graph.py` landed with two other differences, in `build_graph` and `_check_edge`, which are outside the confirmed lines and are not covered by that read. The read was made for S2-T21, not under the name of S2-T04; it is the confirmation of the same lines.
 
 S2-T10 part A — NOT CLOSED: The graph and its tests follow the S2-T21 loader. Searched train records include a joined review, but a separately identified S2-T04 confirmation of its forced difference was not established. The lead must supply that confirmation under rule 33.
 
@@ -5331,6 +5333,7 @@ Revision-2 record points without extra numbers:
 - COMPARISON: PO-S2-105 concerns secondary agency-page URLs rather than attribution of this gate row; keep the records distinct until the full finding is inspected.
 - NOTE 2026-11-20 (S2-P01-FIX1): interim annotation only — `gate_report.investment_evidence` now states that `investqa_pages:arabic_evidence` is an S2-T39 criterion (decision 0064 item 32) carried on the S2-T12 row; test `custodian/tests/test_gate_records_survivors.py::test_s2_t12_arabic_evidence_documents_s2_t39_attribution`. Verdict-log note N5 is still not attached, so no disposition is recorded; the item stays open.
 - **CARRIED — PO-S2-110, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- **CLOSED — PO-S2-110, 2026-12-23 (S3-T11, REV-41).** The original note is found: S2-T39A.revB (Anthropic), 2026-11-19, under its notes that block nothing, "S2-T12's confirmation row now reads "not recorded" until the Arabic reading exists, although that evidence belongs to S2-T39." The attribution it asks for is on main: the text of `gate_report.investment_evidence` names `investqa_pages:arabic_evidence` as an S2-T39 criterion carried on the S2-T12 row, and `test_s2_t12_arabic_evidence_documents_s2_t39_attribution` holds it.
 
 ### PO-S2-111 — Crosswalk dead lookup and review-reference digit-run note
 
@@ -5484,6 +5487,7 @@ Proposed review follow-ups only; no new reproduction or closure is claimed. Sour
 - NEEDED: Attach actual moved-head and eventual exact merge-result evidence. Retain the old-base failure, deterministic correction and later old-base pass. The supplied moved-head mv1 has launch evidence only.
 - COMPARISON: This carries the supplied proposal only; no independent defect, new severity or blocking verdict is asserted.
 - **CARRIED — PO-S2-128, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- **CLOSED — PO-S2-128, 2026-12-23 (S3-T11, REV-41).** The exact merge-result row and the hosted result of pull request 104 are appended to PROGRESS.md, in **S3-T11 records unit 4**, from the lead's log of 2026-11-20 07:18. That log records the six hosted checks together as green on the head, not one by one.
 
 ### PO-S2-129 — Retain the measured readiness margin for follow-up
 
@@ -7104,6 +7108,7 @@ introduced.
 
 - PO-S2-P69-01 — OPEN (2026-11-23): decision 0101 is judged by hosted and local custodian parts that finish under 70 percent of their new limits with no `FAIL timeout` over the next five whole tests, and by the S2 merge time. Whether another hosted suite is near its limit was not checked; `python-core`, `python-product` and `web-unit` at 600 seconds were not in the failing run.
 - **CARRIED — PO-S2-P69-01, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D4.rv1.
+- **CLOSED — PO-S2-P69-01, 2026-12-23 (S3-T11, REV-41).** The judgement that this item waited for is overtaken, and it was not favourable: [decision 0156](docs/decisions/0156-suite-limits-under-shared-load.md) records six whole-test runs of 2026-12-04 with a custodian part stopped at the 1,800-second limit and replaces items 2 and 3 of decision 0101, and [decision 0157](docs/decisions/0157-custodian-parts-balanced-by-measured-time.md) replaces the five parts by seven balanced by measured time. No claim is made that five whole tests stayed under 70 percent, and no headroom of another suite is claimed.
 - PO-S2-P69-02 — OPEN (2026-11-23, review S2-P69.rv1, non-blocking code practice): `scripts/tests/test_runner_failures.py` has two timeout-recording `fake_launch` test doubles of five lines each; extract one shared double in a later scripts change. No coverage is affected.
 
 - **OI-227 occurrences of 2026-11-23 (append-only).** Train S2-20 round 3 and round 4 guard pre-checks (`./eii test --suite python-guards`, seeds 3830852635 and 2961741039): `test_interrupt_kills_the_process_group` failed each time with "counts unavailable in 30.0 s" and no `FAIL interrupted`. Both were started with `&` from a non-interactive shell, so the pytest process inherited SIGINT as ignored and the runner's own interrupt never arrived (mechanism found and reproduced under `trap '' INT` by the S2-P70 review; the lead confirmed the launch mode). The round 4 whole test, started after a SIGINT reset, passed the same test. A second mechanism, a child that writes its pid file after the watcher's former 20 s window, is fixed by S2-P70 round 1. S2-P70 round 2 makes the test install the default handler itself. TYPE stays OPEN until a whole test runs on the S2-P70 head.
@@ -8568,6 +8573,7 @@ The WDI growth series `NY.GDP.MKTP.KD.ZG` and the WDI inflation series `FP.CPI.T
 - OWNER: lead 1.
 - NEEDED: both gate readers are asked to read this assumption. A later consumer reopens the selection under its own review. NEEDED BY: the slice S2 gate.
 - **CARRIED — OI-481, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E2B.rv1.
+- **CLOSED — OI-481, 2026-12-23 (S3-T11, REV-41).** The selection was read against this entry by two readers of different makers on 2026-12-06: S2L2-T26N10-EVIDENCE.r1 (xAI Grok 4.7) and S2L2-T26N10-EVIDENCE.r2 (Google Gemini 3.1 Pro), both for box 10 of S2-T26. They were not named as the two gate readers. The selection stays an assumption of the lead: a later consumer that needs another series reopens it under its own review, and no series code marked unread above is confirmed by this line.
 
 ## OI-482 — S7-T25 starting-a-business data for Qatar
 
@@ -8758,6 +8764,7 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 
 - UPDATE (2026-12-09, S2-T29WDIPIN): `wb_wdi` is filled under the security review of S2-T29WDIPIN, with the reviewed DER to be placed at the intake path (`intake/wb_wdi/wb_wdi.intermediate.der`) by the lead before merge. `imf_weo` and `ilostat_qat` stay null; their capture moved to S7-T25 by decision 0166. The item stays open until the merged head and the intake receipt are recorded.
 - **CARRIED — T29CAPPIN final merged-head/intake receipt, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E8.rv1.
+- **CLOSED — T29CAPPIN final merged-head/intake receipt, 2026-12-23 (S3-T11, REV-41).** The World Bank leg is complete. Security read of the certificate and its pin: S2L2-T29WDIPIN.rv2 (OpenAI, `gpt-6-astra`), 2026-12-09, APPROVED, no blocking finding. Merged head: pull request 314 on `9cde7d3f`, 20 hosted checks green, whole test WT-PR314 exit 0 with seed 1436168039, on main as `5b15637a786a41eefec139e2b3ff06cbc4760999`. Intake: the lead placed the file at `intake/wb_wdi/wb_wdi.intermediate.der` of the build cache on 2026-12-09 at 20:11:47, 675 bytes, its SHA-256 starting `1dfc1605fbad`, equal to `benchmark_capture_pins.yaml` (rulings L-4471 item 3 and L-4476 items 3 to 5). The capture of `imf_weo` and `ilostat_qat` stays with S7-T25 under decision 0166.
 
 
 ## S2-PORTALSHAPE.b2 — health-centre publisher shape and retained scope choices

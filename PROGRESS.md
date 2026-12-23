@@ -74284,3 +74284,18 @@ All tests of the first four rows are in `product/tests/test_catalogue_box5.py`. 
 - **Reads.** First four rows: S3L1-T09B5P.cf1 (Cognition) and S3L1-T09B5P.rv2 (Moonshot), both APPROVED on `508a5b45`. Rank row: S3L2-T09B5BUILDRD.rv1g (Google), APPROVED, with one non-blocking note on the length of `_project`.
 - **Runs.** The product suites on the seventh train ended with exit 0 (WT-T7, seed 2367021660: 2,179 passed with 1 skipped, and 2,482 passed). On its last head, core passed 2,490 and the web unit suite 3,124, both with exit 0 (WT-T7B, seed 2128465068).
 - **Limit.** Every clause is proved on invented records. A visitor of the first public release sees no company rank and no scenario claim. PO-S3-T09B5-b6 and PO-S3-T09B5-b7 stay open as random failures.
+
+### S3-T11 records unit 4 — seven carried rows closed on evidence found in the run records (2026-12-23)
+
+- **Records only.** Lane 2 (Anthropic, Claude Opus 5.6) wrote this section and the seven lines. No product file or test changes and no S3-T11 box is ticked. The lines stand only after a different maker's read of this change. A senior records engineer tied each line to its receipt; the strict reviewer refuses a closure that claims more than its receipt says.
+- **Rows:** OI-232, PO-S2-38, PO-S2-110, PO-S2-128, PO-S2-P69-01, OI-481 and the T29CAPPIN receipt row. Unit 2 above named them as open for a missing proof.
+- **PO-S2-128, the missing row of MERGE TRAIN S2-7,** from the lead's log of 2026-11-20 07:18:
+
+  | Run | Head | Seed | Exit | Result | Runner |
+  |---|---|---|---|---|---|
+  | S2-7.head1, whole test of the exact merge result | `293c7e2c`, which contains main `aded6a4f` | 3575249656 | 0 | 11,846 passed, 0 failed, 0 problems | the lead, on the build machine |
+
+  Pull request 104 merged pinned to that head as `ff3dd5de85a7`; both commits have the same tree, `0dd0492182a3`, so the tested tree is the merged tree. The log says "six hosted checks green on that head"; it does not list them one by one.
+- **OI-232:** `python3 -B -I scripts/check_docs.py` in a clean checkout of `b505c2d7299a3134318c2a55fc8240e24df1c093`, run by lane 2 on 2026-12-23: exit 0, `checked 649 text files, 80 Markdown files: OK`.
+- **PO-S2-38, bytes compared by lane 2:** `test_activity_planted.py` is `0e44717a5894` and `test_activity_real_shape.py` is `829aab2e0ddc` at both the confirmed commit and `4f05fb64`. `graph.py` is `fe422e7c7ebe` and then `4f20ed991e2d`: the two differences remove a check for a missing title and a check for a lineage end.
+- **Still open from the same list:** OI-178, OI-340, PO-S2-T51-01, PO-S2-RDP-01, PO-S2-CI-03, PO-S2-R8D-01, PO-S2-32-01 and the S2-T06/S2-P56/S2-RDP row.
