@@ -73693,3 +73693,9 @@ Under [decision 0179](docs/decisions/0179-s3-t11-keeps-120-carried-rows-and-name
 Both `uv run --locked --offline ruff check product/tests/test_mounted_browser.py` and `uv run --locked --offline ruff format --check product/tests/test_mounted_browser.py` exited 0. In `web/`, `npm run lint` and `npm run format:check` exited 0. The two test files still matched the saved pre-plant diff.
 
 `python3 scripts/check_docs.py` checked 2,617 text files and 253 Markdown files. `python3 scripts/check_tree.py` checked 8 rules. Both exited 0, as did `git diff --check` and `git diff --exit-code -- web/src product/src core scripts`. Only the two test files and this appended entry changed.
+
+### The fifth train: one more forced line, the label of the permits reader in the reviewed unit list (2026-12-23)
+
+- The lead's group of tests on this train found one red: `scripts/tests/test_fact_unit_parity.py::test_unit_lists_match_reviewed_pins`, for the English strings. The building permits piece brought the label `unit.building_permits` in both languages, and the reviewed list `LABELS` of that test did not name it. The join job S3L2-TRAIN5JOIN.b2 had not run this file.
+- The change adds the one word `building_permits` to `LABELS`; the lines are wrapped again for it. The lists of units (`CORE`, `DOCUMENT` and `WEB`) stay as they are.
+- It is a forced line of the join, for the read of this train. No box is ticked.
