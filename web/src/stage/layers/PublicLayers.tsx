@@ -26,8 +26,14 @@ import {
   landGroupKeys,
   useLandUse,
 } from './land-use';
+import { periodBinding } from './legend-period';
 import { chooseSale, saleView, useSaleChoice } from './property-sales';
-import { SegmentText, type SegmentFacts } from './Segments';
+import {
+  EnglishName,
+  pageName,
+  SegmentText,
+  type SegmentFacts,
+} from './Segments';
 
 const NOT_RANKED_TEXT = {
   below_ranking_floor: 'layers.not_ranked.below_ranking_floor',
@@ -151,10 +157,11 @@ export function PublicLayers({
         />
       </details>
     ) : null;
-  const names = (id: string, original: LayerFeature['name_segments']) =>
-    language === 'ar'
-      ? (permits?.boundaries?.[id]?.name_ar ?? original)
-      : original;
+  const names = (
+    id: string,
+    original: LayerFeature['name_segments'],
+    own?: LayerFeature['name_ar'],
+  ) => pageName(language, original, own ?? permits?.boundaries?.[id]?.name_ar);
   const groups = landGroupKeys(draw.layers);
   const active = activeUse(groups, useChoice);
   const sales = saleView(forUse(draw.layers, active), saleChoice);
@@ -166,12 +173,17 @@ export function PublicLayers({
     layer.features.map((feature) => ({
       layer,
       feature:
-        permits && feature.name_segments
+        (permits || feature.name_ar) && feature.name_segments
           ? {
               ...feature,
-              name_segments: names(feature.feature_id, feature.name_segments)!,
+              name_segments: names(
+                feature.feature_id,
+                feature.name_segments,
+                feature.name_ar,
+              )!,
             }
           : feature,
+      supplied: feature,
       chainFactId: feature.fact_id ?? layer.sourceChainFactId,
     })),
   );
@@ -542,6 +554,11 @@ export function PublicLayers({
               language={language}
             />
           </p>
+          <EnglishName
+            language={language}
+            original={selectedFeature.supplied.name_segments}
+            arabic={selectedFeature.supplied.name_ar}
+          />
           {selectedFeature.layer.key === 'company_points' ? (
             <RegisterCompanyCard
               facts={{ registry, onOpen: onOpenChain }}
@@ -1046,6 +1063,12 @@ function NightLegend({
         kind="calendar_month"
         value={night.month}
         recordId={night.month}
+        {...periodBinding(
+          registry,
+          group?.breaks[0]?.fact_id,
+          night.month,
+          onOpenChain,
+        )}
       />
       {directionKey ? (
         <span data-legend="direction">{text(language, directionKey)}</span>

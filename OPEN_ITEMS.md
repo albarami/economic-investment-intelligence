@@ -10054,6 +10054,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - DONE: decision 0213 divides the suite into two parts with the same limit each. On the build machine they took 589 s and 754 s (PROGRESS.md, **Train ten of S3: its three pieces, their reads and the first runs (2026-12-23)**).
 - NEEDED: decision 0213 on main, and the hosted times of both parts recorded from its pull request.
 - NEEDED BY: the merge of train ten.
+- STATUS 2026-12-23 — CLOSED. Decision 0213 is on main with pull request 495 (`cf4436eb55f7`). Its hosted run took 21 min 21 s for `web-checks-1` and 23 min 43 s for `web-checks-2`, each under the limit of 1,942 s; neither was stopped (PROGRESS.md, **Train ten of S3 is on main: its hosted checks and its whole test (2026-12-23)**).
 
 ## OI-536 — The red tests of trains seven to nine, and the checks that would have shown them earlier
 
@@ -10073,3 +10074,15 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - DONE: the pin modules run on the exact head before every push (L-7274 item 5), the listener and deadline guards run with them (L-7282 item 5), and a brief that touches `web/index.html` or the reads of the start page names `npm run test:checks`.
 - NEEDED: the whole test of train ten with none of these red, recorded in PROGRESS.md.
 - NEEDED BY: the merge of train ten.
+- STATUS 2026-12-23 — CLOSED. The whole test of train ten on `e937a8506401` (seed 2986138087) had none of these red: 43,092 passed, 0 failed, 1 skipped (PROGRESS.md, **Train ten of S3 is on main: its hosted checks and its whole test (2026-12-23)**).
+
+## OI-537 — The suite python-product-2 uses most of its time limit
+
+- ID: OI-537
+- TYPE: OPEN (time limit; no test failed)
+- RAISED BY: lane 2, from the whole test of train ten, 2026-12-23
+- CONCERNS: the suite `python-product-2` and its limit of 600 seconds
+- EVIDENCE: on the build machine it took 510.3 s, 85.1% of its limit, with 2,496 passed, beside the final build of the release. `python-product-1` took 346.3 s, 57.7%. Every other suite stayed under 54%.
+- WHY: a slower machine, or a few more tests, stops the suite although no test fails, as it happened to the web checks (OI-535).
+- NEEDED: its time on a quiet machine and on the hosted machine; then, if it stays above four fifths of the limit, another division of the two product parts. The limit is not raised without a decision.
+- NEEDED BY: the next train that adds product tests.

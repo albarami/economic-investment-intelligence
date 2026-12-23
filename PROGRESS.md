@@ -74762,3 +74762,185 @@ Together they make 1,065, the count of the undivided suite. This closes the word
 **The red events of trains seven to nine** and the two stopped runs of the web checks stand in OPEN_ITEMS.md under OI-535 and OI-536.
 
 **Still to run on the joined head:** both pin modules, the listener and deadline guards, the page checks with the planted remote cases, the opening suite, the six hosted checks and the whole test with a fresh seed.
+
+### S3-T09 box 2, the period in the two map legends opens its source chain (2026-12-23)
+
+S3L2-LEGPER.b3 (Claude Fable 5.2, Anthropic) built this on `c20c65a3769a22328d0aa7082eedf5c20becf5ae` and left it uncommitted for the read by another maker. Every scene of its tests is invented: the route fixtures and the firms fixture of the web tests, and one new scene made from them. No box is ticked and no gate is claimed.
+
+**The two places.** The period chip in the legend of the active layer (`ActiveLegend` in `web/src/stage/Stage.tsx`) and the month chip of the night legend in the layer panel (`NightLegend` in `web/src/stage/layers/PublicLayers.tsx`) now open the source chain of the fact whose period they show. Both give the reference chip the pair of fact and opener that it already takes. The chip, its opener and the drawer are unchanged. For every layer but the night layer the fact is the one the legend had already resolved.
+
+**The rule for the night month.** One function, `periodBinding` in `web/src/stage/layers/legend-period.ts`, serves both legends. The month is bound to a fact of the legend only when that fact is ready and its own period is exactly the month shown: the first class fact, and without classes the fact the legend already uses. Otherwise the chip stays the plain text it was, and no other fact is tried. The night legend of the panel holds class facts only, so without classes its month stays plain.
+
+**What the visitor reads.** The words, their order and the numerals of both legends are the same as before in English and Arabic and in both themes. The chip that opens has the accessible name of every opening chip. One added rule in `web/src/styles/answer.css` gives it the least width of the chips beside it. Row FE-137 of document 10 says in one sentence that the month opens its chain.
+
+**The reds.** `web/tests/component/reference-opener.test.tsx` gained 46 cases, 23 in each language, before the change. On the unchanged code 30 were red, each at its own assertion: 16 press the period and expect the drawer with the literal fact id of the test, 6 send Enter and expect one opening, 8 compare the press area with the chips beside it. The other 16 are true before and after: the month of another period, the fact that is not ready, the legend without a fact, and the unchanged reading. Plants prove them. After the change the file gives 102 passed, and no old case was changed.
+
+**The five plants,** one at a time on the final bytes. Each file was saved and restored with `cp`, compared with `cmp` (exit 0) and had the same SHA-256 before and after; the test file was green again after each.
+
+- No binding for an ordinary layer in the active legend: 14 cases red, in both languages.
+- No binding in the night legend of the panel: 8 cases red, in both languages.
+- The period of the fact not compared with the month: 4 cases red, the month of another period in both legends.
+- A fact that is not ready still makes a button: 2 cases red, the fact that is not ready.
+- The chain of the last class fact instead of the bound one: 12 cases red in the active legend and 6 in the panel, each against the literal fact id.
+
+Further plants of the builder: the stylesheet rule removed (8 red); the words changed when the month opens (4 red in each legend); the fact's own period passed as the month shown (2 red); the guard of an absent fact removed alone (green at run time, because the guard of readiness refuses the same value, and red in the type check) and together with the guard of readiness (4 red).
+
+**The control pin.** Before the pin was rewritten the two control modules gave 49 failed and 333 passed. `scripts/tests/fixtures/audience_origin_control_pin.json` was saved and written again by the module's own writer. Of its 677 leaves three moved: `NightLegend` and the lines before the first declaration of `PublicLayers.tsx` (one added import), and row FE-137 of document 10. Each holds added text only; no origin wording, caveat or credit changed. Both modules then gave 382 passed.
+
+**Final counts.** The 13 test files of the two legends: 222 passed, where the base gave 176. The whole vitest run: 3214 passed in 165 files. `npm run test:checks`: 1065 passed, 0 failed. `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run build`, `npm run check`, `python3 scripts/check_docs.py` and `python3 scripts/check_tree.py`: exit 0 each. The two long runs, `npm run test:checks` and the whole vitest run, ended before this section was appended, and the other checks ran after it; nothing under `web/` reads this file. An earlier `npm run test:checks` run was stopped by the time limit of the builder's tool before it ended and counts as neither red nor green; the run counted here is a later one.
+
+**Browser cases that did not run.** The builder started no browser suite of its own; lead 1 runs the browser cases on the joined head. `npm run test:checks` itself runs the whole files `web/tests/audit/opening.spec.ts` and `web/tests/e2e/opening.spec.ts` through its script tests, and both passed there. The mounted audit (`web/tests/audit/mounted-release.mjs` with `web/tests/audit/permit-layer.mjs`) did not run. No case of the two folders selects the period chip of either legend. These have a legend on screen and should show what they showed before: "Public layers use mounted chains without C37" in both languages (`web/tests/e2e/opening.spec.ts`, passed inside that command); the layer walk and the Enter on the first compact chip in `web/tests/audit/mounted-release.mjs` (not run); the page-wide audit of numerals and names in `web/tests/audit/opening-audit.ts` (passed inside that command, through the end-to-end file). The picture of the layer panel that the mounted audit writes would now show the month as a chip that opens. The press area in pixels, the focus ring and the background of the chip in the mounted application were not measured in a browser.
+
+### The period in the two map legends (S3-T09 box 2): its reads, the measured press area and two corrections (2026-12-23)
+
+The piece was approved as commit `8d0595d0ab2603af259f0a05de61b3045ced93b1`. Lane 2 (Claude Opus 5.6, Anthropic) joined it to the last head of train ten, `e937a8506401`; the changed lines of its eight files are the same. No box is ticked.
+
+**The reads,** both by Astra 6.3 (OpenAI). S3L2-LEGPERRD.rv1 refused the piece: five criteria passed, and one failed because the period button is lower than the number chip beside it. That comparison stood in lane 2's review brief and not in the pack. The measure of the pack is DES-44, DES-74 and FE-73: at least 44 by 44 CSS pixels. The first verdict stays as it was given. S3L2-LEGPERRD2.rv1 then judged the press area alone, on the unchanged commit, with measured rectangles: APPROVED, no finding.
+
+**The measurement, by lead 1.** The cases `test_visible_layer_credits[series]` and `[points]` of `product/tests/test_mounted_browser.py` ran on that commit in a real browser over the invented release, with a temporary block that read the rectangle of each legend button; the block was taken out again. Both passed, exit 0. Each size below is the same at the widths 390, 768 and 1280 and in both themes.
+
+| Legend | English, width × height | Arabic, width × height |
+|---|---:|---:|
+| Night lights, legend of the active layer | 96 × 44 | 76 × 44 |
+| Night lights, layer panel | 112 × 44 | 92 × 44 |
+| Growth of electricity by zone, legend of the active layer | 44 × 44 | 50 × 44 |
+
+**Two corrections of the section above.**
+
+- It says that the picture of the layer panel which the mounted audit writes would show the month as an opening chip. The audit takes that picture only for a layer with more than one source. The night layer has one and the parcels layer has two, so the picture shows the parcels. No picture of the night legend exists yet.
+- It says that the whole Vitest run ended before the section was added. The builder ran it once more after that: 3,214 passed in 165 files, exit 0.
+
+**Still open.** The other places where a chip does not open its source chain belong to the same box and are being planned apart. The checks of a joined head (both pin modules, the listener and deadline guards, the page checks with the planted remote cases, the opening suite, the hosted checks and the whole test) are still to run.
+
+### Train ten of S3 is on main: its hosted checks and its whole test (2026-12-23)
+
+Pull request 495 was merged at 20:12:50 (Qatar) as `cf4436eb55f7`. Main has the tree of the approved head `e937a8506401`. Two reads by Kimi K3.1 Pro (Moonshot) confirmed the train: S3L2-TRAIN10CF.k1 refused one cell of OI-536, which named no test; `e937a8506401` corrected it, and S3L2-TRAIN10CF2.k1 approved that head with no finding.
+
+- **Hosted checks** on `e937a8506401`: 22 of 22 passed. `web-checks-1` took 21 min 21 s and `web-checks-2` 23 min 43 s.
+- **The whole test** on `e937a8506401`, run by lead 1, seed 2986138087: 16 suites, 43,092 passed, 0 failed, 1 skipped.
+
+| Suite | Passed | Time (s) | Limit (s) |
+|---|---:|---:|---:|
+| `python-core` | 2,538 | 8.0 | 600 |
+| `python-custodian-1` | 3,731 | 1,128.8 | 3,600 |
+| `python-custodian-2` | 3,918 | 1,845.0 | 3,600 |
+| `python-custodian-3` | 3,709 | 1,910.7 | 3,600 |
+| `python-custodian-4` | 2,836 | 1,065.9 | 3,600 |
+| `python-custodian-5` | 6,772 | 1,230.2 | 3,600 |
+| `python-custodian-6` | 4,442 | 1,697.6 | 3,600 |
+| `python-custodian-7` | 2,161 | 993.0 | 3,600 |
+| `python-guards-1` | 1,318 | 1,617.3 | 7,200 |
+| `python-guards-2` | 1,123 | 1,719.7 | 7,200 |
+| `python-guards-3` | 1,565 | 1,499.7 | 7,200 |
+| `python-product-1` | 2,248 | 346.3 | 600 |
+| `python-product-2` | 2,496 | 510.3 | 600 |
+| `web-checks-1` | 222 | 586.8 | 1,942 |
+| `web-checks-2` | 843 | 859.6 | 1,942 |
+| `web-unit` | 3,170 | 38.1 | 600 |
+
+The one skipped test is in `python-product-1`. OI-535 and OI-536 are closed by these figures. `python-product-2` used 85.1% of its limit; OI-537 follows it. No box is ticked by this section: S3-T24 box 9 still waits for the decision records 0211 and 0214 (L-7287).
+
+### S3-T12 box 3: a Public statistic on its official geography, and the marked estimate for a drawn area, ticked on its connected proof (2026-12-23)
+
+The box reads: a Public statistic is drawn on its official geography, and a value apportioned to a drawn shape is labelled Inferred with its method and geography. Its tick of 15 December was withdrawn because no production module led from the calculation to the page. **Train S3-16: S3-T12 box 3 stays open, the connecting producer still missing (2026-12-16)** names what was missing. Each part is now on main:
+
+| Missing on 16 December | Now | Read |
+|---|---|---|
+| A producer in a fixed read function | the reader of the building permits (`dbb344a65287`, from `9ec1d8b3f598`), recorded in **The fifth train: three approved pieces of S3-T12 and two of S3-T10 (2026-12-23)** | S3L2-T12B3CONNRD.rv1g (Google): APPROVED |
+| A connected test from the source row to the rendered label, in English and Arabic | **S3-T12 box 3: the three faults on the connected path, repeated on the joined renderer (2026-12-23)** | S3L2-T12B13JOINRD.k1 (Moonshot): APPROVED; it left this box open only because the reader was on no page |
+| Three faults, each red first: the inferred status dropped, the statistic moved off its official geography, the method omitted | Q1, Q2 and Q3 of the same section, red in the Python case and in both web languages | the same read |
+| The layer on the page | **S3-T12 box 3: the building permits layer on the page, and the estimate for a drawn area (2026-12-23)**, commit `0fde023354d0`, on main with pull request 493 | S3L2-T12B3PAGERD.k1 (Moonshot): APPROVED |
+| Both stores, with the permits reads in the set | the hosted job `web-spikes` of pull request 495 on `e937a8506401`, whose tree is the tree of main `cf4436eb55f7`: `live_public_playbook.py` ended with exit 0 and `PASS public-playbook`; with `--diverge` with exit 3 and `PASS public-playbook: divergence detected`. In each run 53 queries ran on each engine, among them `construction_pipeline_permits` and `construction_pipeline_municipalities` | lead 1 read the raw log (SHA-256 starts `7c08aa6c27ce`) and keeps it with the pair record |
+
+- **Limits.** The two stores were compared on the invented Public fixture. This says nothing about the values of an installed release. The Arabic of the two new texts of this layer, `layers.permits.new` and `layers.permits.multiple`, still carries the mark `pending-native-review`; this box does not ask for that review, and it stays due.
+- **Authority.** Lead 1's order of 23 December, 20:14: tick when every other part is in the ledger. The first two-store run on a head with the permits page was the last part.
+- **Records only.** Lane 2 (Anthropic, Claude Opus 5.6) wrote this section and the tick. The tick stands only after a different maker's read of this change. The other open boxes of S3-T12 stay open, and no slice gate is closed.
+
+### S3-T10, the opening keeps its search field after a miss (2026-12-23)
+
+Job S3L2-OPENSRCH.b1, built by Claude Fable 5.2 (Anthropic) on base `15e68480c1f5828f4fadd7d16973b69f48b87587` and left uncommitted for the read of another maker. It closes two comments of the design reads of the lit opening, N1 and C2. No box is ticked and no gate is claimed. Every name, place, reply and layer in its tests is invented; no real record, key, provider or live service was used.
+
+Comment N1, the search keeps its field. In the opening, a typed text that matched no drawn name and ended without an address replaced the form by the sentence, so the field and the typed text were lost. Now `AddressForm` in `web/src/controls/AddressSearch.tsx` keeps its form where the caller passes `local`, which the opening alone does. The field holds the typed text, the sentence `draw.noMatch` stands under it with `role="status"`, and the button of the place list under that. The three ways to a miss (no address service, an answer with nothing usable, a failed service) end in one function, which also puts the focus in the field, after Enter and after a press on Find. A changed text takes the sentence and the button away, the next search works at once, and Escape clears the field as before. The top bar of the area page and the picker are unchanged: after a miss their form goes, as before. The requests are the same as before, and nothing is stored or logged. No style rule, colour, text of the page or other page file changed. Document 10 says it in one sentence of the opening's paragraph.
+
+Comment C2, the contrast of the planned rail line. `web/tests/unit/token-contrast.test.ts` now computes `--eii-map-boundary` against `--eii-map-land` and `--eii-map-water` from the token file in both themes, with the floor of a required graphic, 3 to 1 (DES-15). The four contrasts, computed by the repository's `contrastRatio`: dark on land 3.26, dark on water 3.71, light on land 3.72, light on water 3.03. No colour changed. The dashed line of the same comment waits for another job.
+
+Red first, on the unchanged production code. `web/tests/component/address-search.test.tsx`: 32 failed and 13 passed, exit 1, each red at its own assertion. These are the field and its text in the three ways and both languages (6), the focus after Enter and after Find (12), the changed text (2), the next search with a drawn name (2), and the one changed assertion of the old case "closes ... to the gazetteer without upstream text" (10). The 13 green are the other old cases and the new counter-case of the top bar in both languages, which is true today. The contrast file: 66 passed, its four new cases true today. The new browser test, at 390x844 and 1440x900 in both languages: 4 failed at the assertion that the field stays. After the change the component file gave 45 passed and the browser test 4 passed, with the 4 old cases of "lit centre before search".
+
+Two small corrections to the component tests came after the first plants. The top-bar case got one more assertion, that a field which goes is given no focus, and one test double lost three lines. The file was then run again on the base bytes of the form, put back for that run only: the same 32 failed and 13 passed, and 45 passed after the change. The plants below are those of the final bytes.
+
+The old case changed in one place only. It asserted that no search box is left in the opening after a miss; it now asserts that the same field is left with the typed text. The rest of the case, and every other old case, is unchanged.
+
+The six plants, one at a time on the final bytes. Each was red at its named case with exit 1, restored with `cmp` exit 0 and equal SHA-256, then green with exit 0.
+
+| Plant | Fault | Red |
+|---|---|---|
+| O1 | after a miss in the opening the form is not drawn | the search case, at the field that stays (6) |
+| O2 | the picker and the area page keep their field after a miss too | the old picker case and the new top-bar case, at the field that goes (3) |
+| O3 | the typed text is cleared after a miss | the search case, at the typed text (6) |
+| O4 | the focus is not brought back after a miss | the focus case after a press on Find (6); after Enter it stays green, as the focus never left |
+| O5 | the sentence stays when the text changes | the case of the changed text (2) |
+| O6 | the light theme's `--eii-map-boundary` is lighter than 3 to 1 on water | the contrast case of light on water alone |
+
+O6 was planted in a copy of the token file that the test reads through `EII_TOKEN_CSS`; the token file itself was never changed.
+
+A seventh plant of this job's own, O7, lets the focus call run in the other two places too. It was red at the new assertion of the top-bar case (2), then restored and green. Its first try was not red: the test pressed Find on an empty field, where the button is disabled and takes no focus. The test was corrected once, and every plant on the form was run again.
+
+Three of the plants were also run against the new browser test, as an extra. O3 was red at the typed text, O4 at the focus after a press on Find and O5 at the sentence that goes, each in the four cases, then restored and green. One further browser run, with the test extended for that run only and then restored, gave the opening an invented address service. While its request ran the Find button was disabled, and in the first search of each case the browser had taken the focus away from it. After an answer with nothing usable, and after a failed one, the focus was in the field and the text was kept, in the four cases.
+
+The pictures. One picture after the miss for each of the four browser cases was looked at: the field with its text and its focus ring, the sentence and the place-list button lie whole inside the card, in reading order, mirrored in Arabic. The design rules for the web and for Arabic found no blocker and no major point made by this change.
+
+The browser runs. This job's own runs took only the new test and the old test `lit centre before search`. `npm run test:checks`, one of the final checks, starts the browser suites that it holds, the opening suite (`playwright.opening.config.ts`) among them; its counts are in the return. NOT RUN in this job: the whole test, and the browser cases that only the whole test or the question lab starts, in `web/tests/audit/mounted-release.mjs`, `web/tests/audit/view-credit.mjs` and `web/tests/question_lab/answers.spec.ts`. Lead 1 runs the opening suite and the whole test on the joined head.
+
+Final counts: see the return. Both control pin modules passed with no pin entry moved.
+
+Skills: project-orientation, task-standards, test-driven-development, frontend-design-pro, arabic-rtl, design-audit (its web and Arabic rule packs, applied by hand), webapp-testing, systematic-debugging, sanad-provenance, verification-before-completion and muhasabah-gate. Commands, exits, times, the red-first receipt and `plants.tsv` are in the job's evidence.
+
+### The opening keeps its search field after a miss (S3-T10): its read and the counts of its last run (2026-12-23)
+
+The piece is commit `40ecfb1719811917ce63122dc0281bfd82a95572`. Lane 2 (Claude Opus 5.6, Anthropic) carried the builder's bytes from their base `15e68480c1f5` onto the head of this train. No box is ticked.
+
+**The read,** by Astra 6.3 (OpenAI), S3L2-OPENSRCHRD.rv1: APPROVED on that commit, seven criteria passed, no finding, six comments. The reader opened the 20 pictures of the change and two more of the context cards.
+
+**The counts that the section above leaves to the return.** The whole Vitest run: 3,198 passed. `npm run test:checks`: 1,065 passed. Both control pin modules: 382 passed, and no pin entry moved. These are the builder's runs on the older base; the runs on the joined head belong to lead 1.
+
+**The six comments change nothing here.** Five are for later work:
+
+- a case with an empty answer beside the case with a malformed one, because the malformed one ends in the same branch as a failed service;
+- a slow answer that brings the focus back to the field although the visitor has gone elsewhere;
+- a lasting status region that is tied to the field;
+- an Arabic label for the place-list button that names the action (`draw.gazetteerOnly` is a sentence in progress);
+- one helper for the repeated start of the browser cases.
+
+The sixth is about the builder's way of working: a summary was once written to a temporary file outside its folder and taken away again. The reader could not inspect that removal.
+
+### S3-T10, the Arabic names of health centres and planned stations (2026-12-23)
+
+Two builds made this piece. S3L2-ARNAMES.b1 wrote the tests first and then the change, and was stopped by the runner at its time limit, before its planted faults, its final checks and its return. S3L2-ARNAMES.b2 (Claude Fable 5.2, Anthropic) took the first job's bytes as one commit on the main of 23 December, read them against the eight required results, kept the server, the reader and the drawing of the name as they were, and finished the rest. A maker of another family reads the change before it is committed. The release behind every test is invented, with invented names, and no box is ticked.
+
+**The field.** A feature of `health_centres` or `rail_plan` carries one more optional field, `name_ar`: the segments of the Arabic name that the same row of the same source publishes (`pub_health_centre.name_ar`, `pub_rail_plan.name_ar`), made by the function and with the record id that already make `name_segments`. A name that holds a digit is one published-text reference of its own record. The field is absent when the row holds no Arabic name or a blank one, and when a name that holds a digit is not admitted as published text; the feature then keeps its other name and nothing is withheld for it. No other layer carries the field, and no query, table, metric, order or refusal of the server changed. The reader accepts a payload without the field, as an older server sends it; a value that is not a list, an empty list, a segment of the wrong shape and a digit in a plain segment are refused with the reasons the same faults in `name_segments` carry. Document 08 names the field and when it is absent; document 10 says which name each page shows.
+
+**What each language shows.** The Arabic page names the feature by its Arabic name wherever it showed the English one: the mark's label and accessible name, the card's title, the search result, and the list and the panel of the area scene, marked as Arabic and right to left. The card and the panel show the English name once below it, as one small second line marked as English and left to right. A feature without the field keeps its English name, so marked; nothing is translated, transliterated or joined from another table, and the gap stays visible. The English page is unchanged: the first job wrote its markup of thirteen scenes before and after the change, lane 2 compared the two files (equal bytes), and the second job changed no drawing code. On both pages the opening's search finds a row by either name. The web code holds no matching rule for Arabic text that could be reused, so the typed text is trimmed and compared as typed, without regard to Latin letter case; a text that finds a drawn name is neither sent nor logged. A label follows the rule of the marks: a name that would lie over another is left out until the map is nearer, and none is cut.
+
+**The reds.** The first job ran its new tests on the unchanged code, each red at an assertion of its own: the server file 17 failed and 37 passed, the reader file 53 failed and 8 passed, the page file 26 failed and 21 passed, the opening suite 10 failed and 134 passed, each with exit 1; its receipt lists the line, the actual and the expected value of each. One old browser case changed with it: the lit centre on the Arabic page now expects the Arabic name with its language and direction, and its values on the English page are as before. The second job added three checks, each with a red of its own: the size floor of the names in the opening's audit block (red on a planted smaller size); the English line of a name that holds a digit (red on the unchanged style at both sizes: a bordered, filled and heavier chip in the panel, the first colour in the card); and the card of an Arabic name whose feature carries no other name (red on a planted empty line). It took a console line out of the audit block, and it made the search case read the emptied field at once, so that its red is an assertion and not a wait.
+
+**The plants.** Each plant ran alone on the final bytes: the file saved, the fault planted, the named case red at an assertion, the file restored (`cmp` 0, the same digest before and after), the case green again. The ten named plants, fourteen with their variants: the server fills the Arabic name from the English one; it adds the field to one more layer (three layers); a row without an Arabic name carries an empty list; the reader lets a digit in a plain Arabic segment through; it refuses a payload without the field; the Arabic page shows the English name first; a feature without an Arabic name shows no name; the English page shows the Arabic name; the English line loses its marks; the search compares the English name only. The eleventh takes the style of the card's English line, in three forms: a colour under the floor, a size under the floor, the colour removed. Twenty-seven further plants judge guards that no named plant judges: every refusal of the reader and of the server, the conditions of the English line, the two rules of its style and the emptied search field. One plant of the first job was left out, because each of its two guards is judged alone. The plant table of the job holds 63 lines, all proven; nineteen of them repeat a plant on the last bytes of a test file that changed afterwards.
+
+**The look.** Pictures of the Arabic opening, of a pressed centre and station and of the panel at 390 by 844 and 1440 by 900, light and dark: the Arabic label stands whole on its plate, the card is headed by the Arabic name with the English one below it in the caption size and the second colour, and the second centre keeps its English name. The design audit (two runs, not saturated at two) and the Arabic checklist found no Blocker. One Major lay in this change's own lines, the chip style of an English name that holds a digit; it is corrected, test first. Open, with the reasons in the job's return: an Arabic name that holds a digit carries on its own run the language mark `en` of every published-text chip (shared chip code, outside this piece); the search does not fold Arabic spelling variants, and a hit shows one name; the English line stands nearer to the control below it than to its name; and older points of the card and the search that this change did not make.
+
+**The pin.** The control pin of the audience-origin change set moved in five leaves and gained two, of 679, all in the four layer files of this change: two import lists, the body of `PublicLayers`, the type `LayerFeature`, `featureProblem`, and the new checks `isNameSegment` and `arabicNameProblem`. Each adds a name or a refusal; none removes or loosens a check. The pin of decision 0035 is unchanged.
+
+Final counts, commands and exits: see the return of S3L2-ARNAMES.b2 and its `exits.tsv`. The logs, the pictures, the plant table, the leaf comparison and the audit report are in the job's evidence. The read by another maker and the whole test of the merged result remain with the lead.
+
+### The Arabic names of health centres and planned stations (S3-T10): the read and the counts of the last run (2026-12-23)
+
+The piece is commit `ac6ac12966ba0a5dfcff1d782851df48699c626a`. Lane 2 (Claude Opus 5.6, Anthropic) carried the bytes of both builders from their base onto the head of this train. No box is ticked.
+
+**The read,** by Astra 6.3 (OpenAI), S3L2-ARNFINRD.rv1: REJECTED on one point, with seven of eight criteria passed. The search case that came with the address search (`search keeps its field after a miss` in `web/tests/e2e/opening.spec.ts`) still named the English station on both pages, while the joined Arabic page shows the published Arabic name. The builder's own run is older than the join and could not show it. The correction is the reader's own, one line, in its own commit `bab3d325912b1142f9a5ec0271c317cf1a31a379`: the case expects the name of its page. The exact comparison, both widths, both languages and every other assertion of the case stay. No line of the product changes. The confirmation of this train checks this commit by name; the run of the whole opening suite on it belongs to lead 1.
+
+**Correction to the section above:** the pictures of the opening and of the opened cards exist in the light and the dark theme; those of the area panel exist in the light theme only.
+
+**The counts that the section above leaves to the return.** The whole Vitest run: 3,277 passed. The whole opening suite: 146 passed. The product tests without the mounted browser file: 4,785 passed, 1 skipped by its own older rule. The 29 script test files that name a file of the piece: 691 passed. The six custodian test files that read the fixture: 244 passed. Both control pin modules: 382 passed. These are the builder's runs on the older base; the runs on the joined head belong to lead 1.
+
+**The join.** Five files had moved on both sides. In four of them the lines of this piece went in unchanged. In `scripts/tests/fixtures/audience_origin_control_pin.json` six entries are those of the build, two are those of the train, and the entry `preamble` of `PublicLayers.tsx` was taken from the module's own projection of the joined file. Both control modules are equal on the joined commit.
+
+**Open after this piece:** an English name that holds a digit stands twice in the Arabic area panel, once under the name and once as its fact; where a row has no English name, the Arabic page can show the record key in its place; the shared chip marks an Arabic name that holds a digit as English for a screen reader, as it already does for municipalities; the search does not fold Arabic spelling variants; spacing and the pressed state of the area list. All stand on the list for after go-live.

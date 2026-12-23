@@ -51,6 +51,8 @@ for (const theme of ['dark', 'light']) {
     pairs('text-3', 'text-3', surfaces);
     pairs('line-strong', 'required-graphic', all);
     pairs('accent', 'required-graphic', all);
+    // The planned rail line is the only sign of its layer on the map.
+    pairs('map-boundary', 'required-graphic', map);
     for (const label of ['map-label-1', 'map-label-2'] as const) {
       const name = `--eii-${label}`;
       if (style.getPropertyValue(name)) pairs(label, label, map);

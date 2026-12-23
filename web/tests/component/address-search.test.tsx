@@ -11,7 +11,10 @@ import {
 import { PMTiles, type Header } from 'pmtiles';
 import { afterEach, expect, it, vi } from 'vitest';
 import { MountedPublicShell } from '../../src/app/MountedPublicShell';
+import { AddressCameraContext } from '../../src/controls/AddressSearch';
 import { text, type Language } from '../../src/i18n';
+import { PublicOpening } from '../../src/journeys/PublicOpening';
+import type { OpeningView } from '../../src/stage/layers/opening';
 import { getArea } from '../../src/state/store';
 import { setMotionPaused } from '../../src/state/motion';
 
@@ -351,7 +354,8 @@ it.each([
     );
     expect(document.body.textContent).not.toContain('SYN-private');
     expect(bar.queryByText(hit.label)).toBeNull();
-    expect(bar.queryByRole('searchbox')).toBeNull();
+    expect(bar.queryByRole('searchbox')).toBe(input);
+    expect(input).toHaveProperty('value', query);
     fireEvent.click(
       bar.getByRole('button', { name: text('en', 'draw.gazetteerOnly') }),
     );
@@ -437,3 +441,205 @@ it('drops an outstanding search on close and clears the ask bar on reset', async
   expect(screen.queryByText(hit.label)).toBeNull();
   expect(calls()).toHaveLength(2);
 });
+
+// S3-T10: the opening keeps its field after a miss. A miss comes three ways.
+const languages = ['en', 'ar'] as const;
+const ways = [
+  ['no address service', 'offline', results, 0],
+  [
+    'an answer with nothing usable',
+    null,
+    () => Response.json({ results: [{ label: 'SYN-private' }] }),
+    1,
+  ],
+  ['a failed service', null, () => Promise.reject(new Error('SYN-private')), 1],
+] as const;
+const misses = languages.flatMap((language) =>
+  ways.map(([way, ...rest]) => [way, language, ...rest] as const),
+);
+const drawnName = 'SYN-Harbour';
+
+/** Enter in the field: the form's own submit, with the focus left there. */
+function enter(input: HTMLElement, value = query) {
+  input.focus();
+  fireEvent.change(input, { target: { value } });
+  fireEvent.submit(input.closest('form')!);
+}
+
+it.each(misses)(
+  'keeps the opening field and its text above the sentence and the place list after %s (%s)',
+  async (_, language, reason, reply, sent) => {
+    const { bar, calls } = await mount(reason, language, reply);
+    const before = browserState();
+    const writes = vi.spyOn(Storage.prototype, 'setItem');
+    const logs = (['debug', 'log', 'info', 'warn', 'error'] as const).map(
+      (level) => vi.spyOn(console, level),
+    );
+    const input = openLive(bar, language);
+    await act(async () => enter(input));
+    expect(bar.queryByRole('searchbox'), 'the field stays').toBe(input);
+    expect(input).toHaveProperty('value', query);
+    const sentence = input.closest('form')!.nextElementSibling;
+    expect(sentence?.getAttribute('role')).toBe('status');
+    expect(sentence?.textContent).toBe(text(language, 'draw.noMatch'));
+    expect(sentence?.nextElementSibling).toBe(
+      bar.getByRole('button', { name: text(language, 'draw.gazetteerOnly') }),
+    );
+    expect(document.body.textContent).not.toContain('SYN-private');
+    expect(calls()).toEqual(
+      Array(sent).fill([
+        path,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ text: query, lang: language }),
+        },
+      ]),
+    );
+    expect(browserState()).toEqual(before);
+    expect(writes).not.toHaveBeenCalled();
+    expect(
+      logs.flatMap((spy) => spy.mock.calls.flat().map(String)).join('\n'),
+    ).not.toContain(query);
+  },
+);
+
+it.each(
+  misses.flatMap(([way, language, reason, reply]) =>
+    (['Enter', 'Find'] as const).map(
+      (press) => [press, way, language, reason, reply] as const,
+    ),
+  ),
+)(
+  'leaves the focus in the opening field when %s meets %s (%s)',
+  async (press, _, language, reason, reply) => {
+    const { bar } = await mount(reason, language, reply);
+    const input = openLive(bar, language);
+    const find = input
+      .closest('form')!
+      .querySelector<HTMLElement>('button[type="submit"]')!;
+    fireEvent.change(input, { target: { value: query } });
+    // A pointer press puts the focus on the button; Enter leaves it in the field.
+    (press === 'Find' ? find : input).focus();
+    await act(async () => {
+      if (press === 'Find') fireEvent.click(find);
+      else fireEvent.submit(input.closest('form')!);
+    });
+    expect(bar.queryByText(text(language, 'draw.noMatch'))).not.toBeNull();
+    expect(document.activeElement).toBe(input);
+  },
+);
+
+it.each(languages)(
+  'takes the sentence and the place list away when the text changes, and Escape clears the field (%s)',
+  async (language) => {
+    const { bar } = await mount('offline', language);
+    const input = openLive(bar, language);
+    const noMatch = text(language, 'draw.noMatch');
+    const list = { name: text(language, 'draw.gazetteerOnly') };
+    await act(async () => enter(input));
+    expect(bar.queryByText(noMatch)).not.toBeNull();
+    fireEvent.change(input, { target: { value: 'SYN-other' } });
+    expect(bar.queryByText(noMatch), 'the sentence goes').toBeNull();
+    expect(bar.queryByRole('button', list)).toBeNull();
+    expect(bar.queryByRole('searchbox')).toBe(input);
+    expect(input).toHaveProperty('value', 'SYN-other');
+    await act(async () => enter(input, 'SYN-other'));
+    expect(bar.queryByText(noMatch)).not.toBeNull();
+    fireEvent.keyDown(input, { key: 'Escape' });
+    const cleared = bar.getByRole('searchbox');
+    expect(cleared).toHaveProperty('value', '');
+    expect(document.activeElement).toBe(cleared);
+    expect(bar.queryByText(noMatch)).toBeNull();
+    expect(bar.queryByRole('button', list)).toBeNull();
+  },
+);
+
+it.each(languages)(
+  'shows the hit of a drawn name on the next search, with no further request (%s)',
+  async (language) => {
+    const transport = vi.fn(async () => Response.json({ results: [] }));
+    vi.stubGlobal('fetch', transport);
+    const opening = {
+      points: [
+        {
+          feature: {
+            feature_id: 'SYN-centre',
+            name_segments: [{ kind: 'plain', text: drawnName }],
+          },
+        },
+      ],
+      missing: [],
+    } as unknown as OpeningView;
+    const { container } = render(
+      <AddressCameraContext.Provider value={{ flyTo: vi.fn() }}>
+        <PublicOpening
+          language={language}
+          opening={opening}
+          onStart={vi.fn()}
+          onGuided={vi.fn()}
+          onGazetteer={vi.fn()}
+        />
+      </AddressCameraContext.Provider>,
+    );
+    const bar = within(container);
+    const input = openLive(bar, language);
+    await act(async () => enter(input));
+    expect(bar.queryByText(text(language, 'draw.noMatch'))).not.toBeNull();
+    enter(input, 'yN-hArB');
+    expect(
+      [...container.querySelectorAll('[data-local-hit]')].map(
+        (found) => found.textContent,
+      ),
+    ).toEqual([drawnName]);
+    expect(bar.queryByText(text(language, 'draw.noMatch'))).toBeNull();
+    expect(bar.queryByRole('searchbox')).toBe(input);
+    expect(transport.mock.calls).toEqual([
+      [
+        path,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ text: query, lang: language }),
+        },
+      ],
+    ]);
+  },
+);
+
+it.each(languages)(
+  'closes a miss in the top bar of the area page to the gazetteer, without its field (%s)',
+  async (language) => {
+    const { calls } = await mount(null, language, () =>
+      Response.json({ results: [] }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: text(language, 'opening.ask.site') }),
+    );
+    const top = within(
+      document.querySelector<HTMLElement>('[data-part="ask-bar"]')!,
+    );
+    const input = openLive(top, language);
+    const find = input
+      .closest('form')!
+      .querySelector<HTMLElement>('button[type="submit"]')!;
+    fireEvent.change(input, { target: { value: query } });
+    // A pointer press leaves the field, and a field that goes gets no focus.
+    find.focus();
+    expect(document.activeElement, 'the press leaves the field').toBe(find);
+    const refocused = vi.fn();
+    input.addEventListener('focus', refocused);
+    await act(async () => {
+      fireEvent.click(find);
+    });
+    expect(top.getByRole('status').textContent).toBe(
+      text(language, 'draw.noMatch'),
+    );
+    expect(top.queryByRole('searchbox'), 'the field goes').toBeNull();
+    expect(refocused, 'no focus for a field that goes').not.toHaveBeenCalled();
+    expect(
+      top.queryByRole('button', { name: text(language, 'draw.gazetteerOnly') }),
+    ).not.toBeNull();
+    expect(calls().map(([url]) => url)).toEqual([path]);
+  },
+);

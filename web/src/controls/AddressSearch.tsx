@@ -114,10 +114,17 @@ function AddressForm({
   refocus,
 }: SearchProps & { camera: AddressCamera | null; refocus?: boolean }) {
   const id = useId();
+  const field = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const [outcome, setOutcome] = useState<
     'idle' | 'loading' | 'gazetteer_only' | AddressHit[] | ReactElement
   >('idle');
+
+  /** The opening keeps its field after a miss, and the next try starts there. */
+  function miss() {
+    setOutcome('gazetteer_only');
+    if (local) field.current?.focus();
+  }
 
   async function find() {
     const matches = local?.(query, () => {
@@ -125,7 +132,8 @@ function AddressForm({
       setOutcome('idle');
     });
     if (matches || !camera) {
-      setOutcome(matches ?? 'gazetteer_only');
+      if (matches) setOutcome(matches);
+      else miss();
       return;
     }
     setOutcome('loading');
@@ -133,23 +141,16 @@ function AddressForm({
     try {
       await search.search(query, language);
       const hits = search.results;
-      setOutcome(usableHits(hits) ? hits : 'gazetteer_only');
+      if (usableHits(hits)) setOutcome(hits);
+      else miss();
     } catch {
-      setOutcome('gazetteer_only');
+      miss();
     } finally {
       search.close();
     }
   }
 
-  if (outcome === 'gazetteer_only') {
-    return (
-      <>
-        <p role="status">{text(language, 'draw.noMatch')}</p>
-        {children}
-      </>
-    );
-  }
-  return (
+  const form = (
     <form
       role="search"
       onSubmit={(event) => {
@@ -164,6 +165,7 @@ function AddressForm({
         {text(language, local ? 'opening.search' : 'draw.liveAddress')}
       </label>
       <input
+        ref={field}
         id={id}
         type="search"
         dir="auto"
@@ -202,5 +204,13 @@ function AddressForm({
         </div>
       ) : null}
     </form>
+  );
+  const missed = outcome === 'gazetteer_only';
+  return (
+    <>
+      {missed && !local ? null : form}
+      {missed ? <p role="status">{text(language, 'draw.noMatch')}</p> : null}
+      {missed ? children : null}
+    </>
   );
 }

@@ -231,21 +231,41 @@ def fixture_tables() -> tuple[TableWrite, ...]:
 
 
 def _opening_map(table: TableWrite) -> TableWrite:
-    """The generic fixture's coincident points lie outside the invented tile."""
+    """The generic fixture's coincident points lie outside the invented tile.
+
+    Each named point holds an invented Arabic name beside its English one,
+    except one centre, whose row publishes none. The line publishes none.
+    """
     if table.name not in {"pub_health_centre", "pub_rail_plan"}:
         return table
     from shapely.geometry import Point, shape
 
     row = dict(table.rows[0])
     if table.name == "pub_health_centre":
-        row.update(name_en="INVENTED-Aster", geometry=Point(0.015, -0.009).wkb)
-        return TableWrite(table.name, table.columns, (row,))
-    row.update(name_en="INVENTED-Orbit", geometry=Point(0.036, 0.009).wkb)
+        row.update(
+            name_en="INVENTED-Aster",
+            name_ar="مركز مخترع",
+            geometry=Point(0.015, -0.009).wkb,
+        )
+        alone = {
+            **row,
+            "feature_key": "fea-bcdefabcdefabcdf",
+            "name_en": "INVENTED-Birch",
+            "name_ar": None,
+            "geometry": Point(-0.003, -0.025).wkb,
+        }
+        return TableWrite(table.name, table.columns, (row, alone))
+    row.update(
+        name_en="INVENTED-Orbit",
+        name_ar="محطة مخترعة",
+        geometry=Point(0.036, 0.009).wkb,
+    )
     line = {
         **row,
         "feature_kind": "planned_line",
         "feature_key": "fea-abcdefabcdefabce",
         "name_en": "INVENTED-Arc",
+        "name_ar": None,
         "geometry": shape(
             {
                 "type": "LineString",
