@@ -120,7 +120,7 @@ for (const language of ['en', 'ar'] as const)
     expect(document.documentElement.lang).toBe(language);
     expect(document.documentElement.dataset.theme).toBe('light');
     // The question entry after Reset carries no leftover guided step.
-    fireEvent.click(find('[data-journey]')!);
+    fireEvent.click(find('[data-question="site"]')!);
     expect(find('[data-scene="area"]')).not.toBeNull();
     expect(find('[data-part="guided"]')).toBeNull();
     fireEvent.click(find('[data-control="reset"]')!);

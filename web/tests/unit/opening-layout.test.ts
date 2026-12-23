@@ -18,9 +18,13 @@ function opening() {
   const element = (selector: string) =>
     container.querySelector<HTMLElement>(selector)!;
   return {
+    get toggle() {
+      return element('.sheet-toggle');
+    },
+    ...{ start: () => fireEvent.click(element('[data-question="site"]')) },
     bar: element('.topbar'),
     reset: element('[data-control="reset"]'),
-    toggle: element('.sheet-toggle'),
+
     brief: element('.brief-column'),
   };
 }
@@ -32,15 +36,22 @@ it('keeps the header outside both the sheet and its scroll port', () => {
 });
 
 it('names the mounted scroll port as the target of the sheet control', () => {
-  const { toggle, brief } = opening();
+  const view = opening();
+  expect(view.toggle).toBeNull();
+  view.start();
+  const { toggle, brief } = view;
   const target = document.getElementById(toggle.getAttribute('aria-controls')!);
   expect(target === brief).toBe(true);
 });
 
 it('restores the collapsed sheet in the same action as Reset', () => {
-  const { toggle, reset } = opening();
+  const view = opening();
+  view.start();
+  const { toggle, reset } = view;
   fireEvent.click(toggle);
   expect(toggle.getAttribute('aria-expanded')).toBe('true');
   fireEvent.click(reset);
-  expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  expect(view.toggle).toBeNull();
+  view.start();
+  expect(view.toggle.getAttribute('aria-expanded')).toBe('false');
 });

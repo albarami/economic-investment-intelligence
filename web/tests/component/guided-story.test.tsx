@@ -117,7 +117,11 @@ it('starts on its own first step, distinct from the question entry', () => {
   cleanup();
   vi.stubGlobal('fetch', async () => ({ ok: false }));
   const plain = render(<MountedPublicShell extractUrl={null} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Site choice' }));
+  fireEvent.click(
+    screen.getByRole('button', {
+      name: 'What is around a place I have in mind?',
+    }),
+  );
   expect(plain.container.querySelector('[data-scene="area"]')).not.toBeNull();
   expect(plain.container.querySelector('[data-part="guided"]')).toBeNull();
 });

@@ -230,6 +230,37 @@ def fixture_tables() -> tuple[TableWrite, ...]:
     return tuple(tables)
 
 
+def _opening_map(table: TableWrite) -> TableWrite:
+    """The generic fixture's coincident points lie outside the invented tile."""
+    if table.name not in {"pub_health_centre", "pub_rail_plan"}:
+        return table
+    from shapely.geometry import Point, shape
+
+    row = dict(table.rows[0])
+    if table.name == "pub_health_centre":
+        row.update(name_en="INVENTED-Aster", geometry=Point(0.015, -0.009).wkb)
+        return TableWrite(table.name, table.columns, (row,))
+    row.update(name_en="INVENTED-Orbit", geometry=Point(0.036, 0.009).wkb)
+    line = {
+        **row,
+        "feature_kind": "planned_line",
+        "feature_key": "fea-abcdefabcdefabce",
+        "name_en": "INVENTED-Arc",
+        "geometry": shape(
+            {
+                "type": "LineString",
+                "coordinates": [
+                    (-0.014, 0.025),
+                    (0.021, 0.023),
+                    (0.036, 0.009),
+                    (0.043, -0.018),
+                ],
+            }
+        ).wkb,
+    }
+    return TableWrite(table.name, table.columns, (row, line))
+
+
 def build_fixture(
     destination: Path,
     *,
@@ -273,7 +304,7 @@ def build_fixture(
                 tuple(r for r in table.rows if r["source_id"] != "busy_besttime"),
             )
             if table.name in {"source_registry", "fact_lineage"}
-            else table
+            else _opening_map(table)
             for table in tables
             if table.name != "pub_venue_busyness"
         )

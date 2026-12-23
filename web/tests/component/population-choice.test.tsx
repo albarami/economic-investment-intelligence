@@ -206,14 +206,12 @@ async function mount(story: opening.StoryEvidence) {
   vi.spyOn(opening, 'runPublicStory').mockResolvedValue(story);
   registerInventedArea();
   const view = render(<MountedPublicShell extractUrl={null} />);
-  // Let the initial layer register before submitting an area on it.
-  await act(async () => undefined);
   const action = (name: string) =>
     view.container.querySelector(`[data-action="${name}"]`)!;
   const button = (name: string) =>
     view.getByRole('button', { name, exact: true });
   async function start() {
-    fireEvent.click(action('guided-story'));
+    await act(async () => fireEvent.click(action('guided-story')));
     fireEvent.click(button('INVENTED-activity'));
     await act(() => areas.submitPlaceArea('INVENTED-place', 'walk-a'));
     expect(action('story-next').hasAttribute('disabled')).toBe(false);

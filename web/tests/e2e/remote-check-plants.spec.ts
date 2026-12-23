@@ -486,25 +486,42 @@ test('map: handle', async ({ browser, mounted }) => {
   );
 });
 
-// The first English release read serves the map layer. The second serves
-// the story, so refusing it also prevents the card from being displayed.
-for (const failedRead of [1, 2]) {
-  test(`map: release read ${failedRead}`, async ({ browser, mounted }) => {
+// The opening reads the release for each of its two map layers and the area
+// for its one. The story reads it once more for its card, after it asked the
+// card's tool; refusing that read also prevents the card from being displayed.
+// The tool's request is held until the three layer reads have passed, so that
+// a late layer cannot take the refusal meant for the story.
+const LAYER_READS = 3;
+for (const reader of ['map layer', 'story'] as const) {
+  test(`map: release read of the ${reader}`, async ({ browser, mounted }) => {
+    let passed = 0;
+    let refused = 0;
     const result = await run(browser, mounted.origin, async (context) => {
       const language = await pageLanguage(context);
-      let reads = 0;
+      let armed = reader === 'map layer';
       await context.route('**/api/release', (route) => {
         if (language() !== 'en') return route.fallback();
-        reads += 1;
-        return reads === failedRead
-          ? route.fulfill({ status: 503, json: {} })
-          : route.fallback();
+        if (armed && refused === 0) {
+          refused += 1;
+          return route.fulfill({ status: 503, json: {} });
+        }
+        passed += 1;
+        return route.fallback();
       });
+      if (reader === 'story')
+        await context.route(TOOL, async (route) => {
+          // At most ten seconds; without the three reads nothing is refused.
+          for (let i = 0; i < 100 && passed < LAYER_READS; i += 1)
+            await new Promise((resolve) => setTimeout(resolve, 100));
+          armed = passed === LAYER_READS;
+          return route.fallback();
+        });
     });
+    expect(refused).toBe(1);
     expect(result.items).toEqual(
       changed({
         map_style: { status: 503, reason: 'release_unanswered' },
-        ...(failedRead === 2
+        ...(reader === 'story'
           ? { card: { status: 202, reason: 'card_missing' } }
           : {}),
       }),

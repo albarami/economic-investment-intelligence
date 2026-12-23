@@ -1,3 +1,6 @@
+import { OpeningMarks } from './layers/OpeningMarks';
+import { OpeningCredit, OpeningLegend } from './layers/OpeningCredit';
+import type { OpeningView } from './layers/opening';
 import { FactChip } from '../facts/FactChip';
 /**
  * The map column. With no extract the page draws land and sea and
@@ -17,7 +20,12 @@ import { ScatterplotLayer } from '@deck.gl/layers';
 import { direction, text, type Language } from '../i18n';
 import { directiveAccepted, type AnswerDirective } from '../brief/catalogue';
 import { extractStyle, type BasemapRequest } from './basemap';
-import type { MapHandle, OverlayMount, CameraState } from './map-boot';
+import type {
+  MapHandle,
+  OverlayMount,
+  CameraState,
+  CameraCommand,
+} from './map-boot';
 import type { AddressCamera } from '../controls/AddressSearch';
 import { portFromHandle } from './live-port';
 import {
@@ -100,6 +108,7 @@ export function Stage({
   canvas = null,
   contextRing = null,
   quiet = false,
+  opening,
   compactControls = false,
   buildingCap,
 }: {
@@ -124,6 +133,7 @@ export function Stage({
   /** The resolved outline of the rings directive's distinct wider area. */
   contextRing?: AreaOutline | null;
   quiet?: boolean;
+  opening?: OpeningView;
   compactControls?: boolean;
   /** The shadow cap (S3-T16); the measured default stands without one. */
   buildingCap?: number;
@@ -137,6 +147,13 @@ export function Stage({
   const needsMap = extractUrl !== null || mode !== 'open';
   const [credit, setCredit] = useState({ mode: 'open' as MapMode, text: '' });
   const activeHandle = useRef<MapHandle | null>(null);
+  const home = useRef<CameraState | null>(null);
+  function move(command: CameraCommand) {
+    const handle = activeHandle.current;
+    if (command === 'recentre' && home.current && handle?.restoreCamera) {
+      handle.restoreCamera(home.current);
+    } else handle?.camera?.(command);
+  }
   const [clock, setClock] = useState<number | null>(null);
   const applyClock = useCallback((timestamp: number) => {
     activeHandle.current?.setClock?.(timestamp);
@@ -223,7 +240,7 @@ export function Stage({
               type="button"
               data-camera={command}
               disabled={!needsMap || paused}
-              onClick={() => activeHandle.current?.camera?.(command)}
+              onClick={() => move(command)}
             >
               {text(language, `map.${command}`)}
             </button>
@@ -232,7 +249,7 @@ export function Stage({
       ) : null}
     </div>
   );
-  const visiblePayload = quiet ? null : layerPayload;
+  const visiblePayload = quiet ? (opening?.payload ?? null) : layerPayload;
   const evidence = (
     <LayerChrome
       language={language}
@@ -242,7 +259,38 @@ export function Stage({
       onOpenChain={onOpenChain}
     />
   );
-  const controls = compactControls ? (
+  const controls = opening ? (
+    <>
+      <div className="opening-camera" dir={direction(language)}>
+        {(['zoomIn', 'zoomOut', 'recentre'] as const).map((command) => (
+          <button
+            key={command}
+            type="button"
+            data-camera={command}
+            aria-label={text(language, `map.${command}`)}
+            onClick={() => move(command)}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d={
+                  command === 'recentre'
+                    ? 'M12 2v5m0 10v5M2 12h5m10 0h5M12 5a7 7 0 1 0 0 14 7 7 0 1 0 0-14'
+                    : command === 'zoomIn'
+                      ? 'M4 12h16M12 4v16'
+                      : 'M4 12h16'
+                }
+              />
+            </svg>
+          </button>
+        ))}
+      </div>
+      <OpeningLegend
+        key={opening.revision}
+        view={opening}
+        language={language}
+      />
+    </>
+  ) : compactControls ? (
     <div className="stage-panels" dir={direction(language)}>
       <details className="map-control-panel" dir={direction(language)}>
         <summary>{text(language, 'map.controls')}</summary>
@@ -336,6 +384,8 @@ export function Stage({
         }
         handle = next;
         activeHandle.current = next;
+        // Rebuilding for a locale or theme in the narrower area scene must not change Home.
+        home.current ??= next.cameraState?.() ?? null;
         if (savedView.current) next.restoreCamera?.(savedView.current);
         held.token = registerPort(
           portFromHandle(next, () => {
@@ -406,8 +456,8 @@ export function Stage({
   const buildings = useBuildings({
     isLive,
     handle: result.handle ?? null,
-    ready: phase === 'ready',
-    hidden: mode === 'photoreal',
+    ready: phase === 'ready' && !opening,
+    hidden: !!opening || mode === 'photoreal',
     cap: buildingCap,
   });
 
@@ -582,7 +632,18 @@ export function Stage({
       aria-label={text(language, 'shell.stage')}
       inert={inert ? true : undefined}
     >
-      <div ref={host} className="stage-host" />
+      <div className="map-frame" dir={direction(language)}>
+        <div ref={host} className="stage-host" dir="ltr" />
+      </div>
+      {opening && phase === 'ready' && result.handle && (
+        <OpeningMarks
+          key={opening.revision}
+          view={opening}
+          handle={result.handle}
+          language={language}
+          onOpen={(id) => onOpenChain?.(id)}
+        />
+      )}
       {!compactControls || phase !== 'ready' ? (
         <p className="stage-status">{text(language, phaseKey(phase))}</p>
       ) : null}
@@ -591,6 +652,7 @@ export function Stage({
         language={language}
         mode={mode}
         credit={credit.mode === mode ? credit.text : ''}
+        opening={phase === 'ready' ? opening : undefined}
         heights={buildings?.heights ?? null}
       />
       {!compactControls && evidence}
@@ -907,12 +969,14 @@ export function MapCredits({
   mode = 'open',
   credit = '',
   heights = null,
+  opening,
 }: {
   language: Language;
   mode?: MapMode;
   credit?: string;
   /** The drawn building heights; their fallback credits show while drawn. */
   heights?: BuildingHeightsRead | null;
+  opening?: OpeningView;
 }) {
   // The credits name only the sources of the rows the layers draw (PUB-110).
   const draw = heights ? buildingDraw(heights) : null;
@@ -945,6 +1009,7 @@ export function MapCredits({
           {text(language, 'stage.attribution')}
         </bdi>
       </p>
+      {opening && <OpeningCredit view={opening} language={language} />}
       {heights && draw?.footprints ? (
         <FootprintCredits
           language={language}

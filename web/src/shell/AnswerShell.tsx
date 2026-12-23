@@ -1,3 +1,4 @@
+import type { OpeningView } from '../stage/layers/opening';
 /**
  * Stage, Brief and the source-chain drawer. No fixture is mounted here.
  */
@@ -41,6 +42,7 @@ export function AnswerShell({
   areaClient = null,
   renderBrief,
   quiet = false,
+  opening,
   rings = null,
 }: {
   language: Language;
@@ -61,6 +63,7 @@ export function AnswerShell({
     inert?: boolean,
   ) => ReactElement;
   quiet?: boolean;
+  opening?: OpeningView;
   /** A story's accepted rings directive with its resolved wider outline. */
   rings?: StoryRings | null;
 }) {
@@ -173,8 +176,9 @@ export function AnswerShell({
           )}
           registry={registry}
           onOpenChain={open}
-          canvas={<AreaOutline language={language} />}
+          canvas={opening ? null : <AreaOutline language={language} />}
           quiet={quiet}
+          opening={opening}
           compactControls={Boolean(renderBrief)}
         />
         {!renderBrief ? <DrawTools language={language} /> : null}
@@ -210,26 +214,28 @@ export function AnswerShell({
           sheetControl.current?.focus();
         }}
       >
-        <button
-          ref={sheetControl}
-          type="button"
-          className="sheet-toggle"
-          aria-expanded={expanded}
-          aria-controls={briefId}
-          onFocus={() => {
-            controlFocused.current = true;
-          }}
-          onBlur={() => {
-            // CSS can hide and blur the control before the media event. Retain
-            // that handoff until onResize; ordinary focus moves clear it.
-            if (!window.matchMedia || window.matchMedia(sheetQuery).matches) {
-              controlFocused.current = false;
-            }
-          }}
-          onClick={() => setExpanded((value) => !value)}
-        >
-          {text(language, expanded ? 'sheet.collapse' : 'sheet.expand')}
-        </button>
+        {!opening && (
+          <button
+            ref={sheetControl}
+            type="button"
+            className="sheet-toggle"
+            aria-expanded={expanded}
+            aria-controls={briefId}
+            onFocus={() => {
+              controlFocused.current = true;
+            }}
+            onBlur={() => {
+              // CSS can hide and blur the control before the media event. Retain
+              // that handoff until onResize; ordinary focus moves clear it.
+              if (!window.matchMedia || window.matchMedia(sheetQuery).matches) {
+                controlFocused.current = false;
+              }
+            }}
+            onClick={() => setExpanded((value) => !value)}
+          >
+            {text(language, expanded ? 'sheet.collapse' : 'sheet.expand')}
+          </button>
+        )}
         <div
           className="brief-column"
           id={renderBrief ? briefId : undefined}

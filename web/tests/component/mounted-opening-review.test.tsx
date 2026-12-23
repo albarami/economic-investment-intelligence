@@ -234,7 +234,8 @@ it('P9 drops an area estimate arriving after a layer change or reset', async () 
       );
     await act(async () => undefined);
     const current = api.visible.mock.lastCall?.[0];
-    expect(current?.layers).toEqual([]);
+    if (action === 'reset') expect(current).toBeNull();
+    else expect(current?.layers).toEqual([]);
     await act(async () =>
       late.resolve({
         input: contextInput(),

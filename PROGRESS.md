@@ -74599,3 +74599,92 @@ The reader of each was native Kimi (Moonshot); the builds were made by Cursor Gr
 **The replay script is in this train** (ruling L-7278). Its first read passed the inputs, the derived file, `select`, `run` and the tests, and refused one point of `compare`. That verdict stands as given. The correction and its check are the last two entries of the table. Evidence of the third round: red first 21 failed on the earlier script, then 110 passed; plants S1 to S9 each red at the named test, restored and green. Lead 1 measured on the first assembly's own files: `series_stage.json` 475,695,517 bytes, one whole load peaks at 1.96 GiB; `final_audit.json` 7,300,093 bytes. The finding would not have stopped the run. The fourth round reads both records as a stream, once per side: the four new guard cases failed on the earlier script because it read a held record whole, 144 replay tests pass after the change (110 before), and plants U1 to U8 each went red at the named test and were restored. No form of the script has been run on real files.
 
 The control modules, `scripts/tests/test_public_assembly_command.py` and the whole test run on the final head in lead 1's shell; their results stand in the ledger rows of the merge and not here. No box is ticked by this section.
+
+### S3 train eight, one correction after its confirmation read (2026-12-23)
+
+**Correction to the paragraph "A digest that stood red for four commits" above.** The count is wrong: it was seven commits, `0fb669307bee` to `3654c075e39a`, not four. On each of the seven the SHA-256 of `scripts/operations/deploy.py` differs from the value in `scripts/tests/test_s3_t28_switch_static.py`; from `d1a4807d8388` on they are equal. The other statements of that paragraph stand. Found by the confirmation read S3L2-TRAIN8CF.k1 (APPROVED, Kimi K3.1 Pro of Moonshot through Abacus, on `d46ffa6b57a8`) and checked by lane 2 by comparing file and value on each commit. No code, test or box changes.
+
+### The eighth train of S3: two guard tests that its whole test found red, and their correction (2026-12-23)
+
+The whole test of the tree `cd3a36db590d` (run WT-T8F, seed 3330588842) ended red in one part, `python-guards-2`: 1120 passed and 2 failed, exit 1. Every other lane ended with exit 0. Both come from pieces of the train. Each is an assertion on the text of the repository, so neither is a random failure. The logs, returns and reads of those two builds do not mention either module.
+
+| Test | Why it was red | Correction |
+|---|---|---|
+| `scripts/tests/test_s3_t20_remote.py::Host::test_second_public_port_refused` | the test holds the closed list of listener sites under `scripts/operations`; the bounded wait of decision 0205 (`d1a4807d8388`) added `probe.bind` in `deploy.py` | the list names that site, and the new `test_entry_trial_is_one_closed_loopback_bind` holds its form: one bind on 127.0.0.1, closed at the end, one caller, the port of the one public entry. Fourteen planted faults stand in the test |
+| `scripts/tests/test_test_bootstrap.py::TestBootstrap::test_file_backed_properties_carry_no_deadline` | the property test `test_credit_text_round_trips` (`c995a3c9badb`) writes files and carried no `deadline=None` | `@settings(deadline=None)` on that test; the number of examples stays the default |
+
+The correction is two commits, `fd8d1d8a9f37` and `45862ba81d5e`. The first read, S3L2-T8GUARDRD.k1 (native Kimi, Moonshot), REJECTED the first commit on one finding: a call of the trial bind at module level or in an async function escaped the proof of its one caller. The second commit counts every reference in the whole file and adds four planted faults. The second read, S3L2-T8GUARDRD2.k1 (native Kimi, Moonshot), checked that finding only and returned APPROVED with no finding.
+
+The correction changes two test files and no product or operations code. Before the hand-over lane 2 ran the judging functions and the test bodies by a stand-in without pytest: red on the old bytes, green on the new ones, each planted fault seen.
+
+### Five tested answers for one point on the map (MTH-127) (2026-12-23)
+
+Jobs S3L2-POINTFN.b1 and S3L2-POINTFN.b2 (builder Cursor Grok 4.7, xAI); reads S3L2-POINTFNRD.k1 and S3L2-POINTFN2RD.k2 (native Kimi, Moonshot). Every test uses invented rows. No route, tool or page calls these functions yet, and no box is ticked.
+
+`core/src/eii_core/calc/point_reads.py` holds five functions: the nearest health centre, the health centres within a reach, the nearest planned rail station, the electricity zone of a point, and the published electricity multiple of a zone. Each returns its state, value, unit, period, method, version and sources, or refuses with a reason from a closed list. Document 07 holds the method and a worked example that a test repeats.
+
+| Source commit | What |
+|---|---|
+| `c27948b8445f` | the five functions, their tests and the method text |
+| `fb56294d9c2c` | the four corrections of the first read |
+| `23cef0272218` | the written explanation of two equivalent mutants |
+
+Lane 2 joined the three commits, with their subjects unchanged, on the corrected head of train eight, `45862ba81d5e`, and compared the added and removed lines of each file with the source commit by script: equal, no forced difference.
+
+First build, on `3654c075e39a`. RED FIRST: 28 failed and 1 passed against a stub, exit 1; the one that passed compares the stub with itself. Then the new tests with the purity test, 41 passed, and `core/tests`, 2521 passed. Plants P1 to P8 each red at the named test, restored with `cmp` exit 0 and equal SHA-256, then green. Mutation of `point_reads.py`: 446 made, 446 killed.
+
+First read, S3L2-POINTFNRD.k1: REJECTED, four findings, all accepted. A catchment row could answer as a health centre. Two overlapping zones were called a shared edge. A multiple could pass without its years, and an absent one without its reason. Mixed periods were called "not published".
+
+Second build, on `c27948b8445f`. RED FIRST: 12 failed and 62 passed, exit 1. Then 74 passed, and `core/tests`, 2537 passed. The health reads take kind `centre` only. A shared edge needs the point on the boundary of at least two holding zones, by the new exact predicate `point_on_polygon_boundary` in `eii_core.shapes`; no present function of that file changed. New reasons: `multiple_years_missing`, `multiple_reason_missing` and `period_ambiguous`. Plants Q1 to Q7 each red at the named test, restored and green. Four of the new tests were green at once, and the return names them.
+
+Mutation after the corrections. `point_reads.py`: 476 made, 474 killed, 2 survived, both in the order of the sources; the builder's run therefore ended with exit 1. The third commit explains both as equivalent. Lead 1 repeated the run on `23cef0272218`: exit 0, 474 killed, 2 explained. `shapes.py`: 1003 made, 964 killed, 39 survived, all in lines older than this change and explained before; exit 0.
+
+Second read, S3L2-POINTFN2RD.k2: APPROVED on `23cef0272218`, no finding. Its one comment asked for the repeated mutation run above.
+
+### S3-T10, the lit opening of the new design, decision 0207 (2026-12-23)
+
+S3L2-LITOPEN.b1, uncommitted on `3654c075e39af341ef0585ec1ecc26d3582d0475`, tree `88848b741679`. Senior map design engineer and Arabic accessibility specialist; strict reader requested from a different maker for first press, credit visibility, planned status, bilingual use, intact area and unchanged safeguards. Invented release only, offline, uv 0.11.31, Python 3.14.6, Node v22.22.3 path, npm 10.9.8 and equipped Chromium. No live page checked, no box ticked.
+
+The light opening shows the existing land, named health centres and planned rail lines and points. Names and positions come from accepted layer features, publisher, attribution, service and retrieval date from the drawn source, terms and their own read date from its credit. SegmentText, FactChip and the existing chain drawer render them. Six closed questions, one submitted-name search before the existing address and place fallback, Guided story, camera, language, Display and Start over. No opening electricity, measured figure, outline or building. Missing layers are named separately. The invented opening branch in `scripts/tests/public_release_fixture.py` separates previously coincident points and distinguishes retrieval from reading terms.
+
+Before production edits the component assertions failed 16 times (electricity instead of the two requests, no layers, dark, no field, questions or missing messages), the visible-centre assertion failed at `web/tests/e2e/opening.spec.ts:34` in both languages at 390 and 1440 and the 390 audit failed at `web/tests/audit/opening.spec.ts:19`. The incomplete gesture mock was not counted. Later conflict and stale selection reds were fixed. Final fault plants O1 extra electricity, O2 outline, O3 terms date, O4 folded GIS, O5 unplanned wording, O6 coupled failure, O7 lost Enter, O8 dark default, O9 lost English isolation and O10 covered credit each failed its named assertion (exit 1), restored by copy with matching SHA-256 and cmp 0, then passed (exit 0). Five more negative probes covered validation, merge conflict, empty drawing, failed load and no camera.
+
+Old cases now enter site by question, expect no apology or opening handle, use Start over and the one visible search, enter area for the former toggle, camera, sheet and building checks, settle area layers after story entry and expect no stale area payload after reset. Explicit dark for transition cases; 18 new Arabic review marks. Existing exact view and credit tests caught and drove fixes for basemap line height and area legend overlap. The origin pin moved only for the shell paragraph, the splitAttribution export and the review count (3 of 677 leaves).
+
+From `web/`, `npm run` format:check, lint, typecheck, build, check and check:hosts:dist passed. `npx --no-install vitest run --maxWorkers=4` passed 3,157 in 163 files (65.21 s), `node --test` on opening-browser-contract, check-answer and numerals-rule passed 86 (5.434 s). `npx --no-install playwright test --config playwright.opening.config.ts` before: 132 passed, 451.776 s wall; after: 136 passed, 518.796 s wall. Reporter sums: audit 54 in 226.118 → 54 in 283.170 s (+57.052), e2e 78 in 212.466 → 82 in 222.990 s (+10.524). An intermediate audit took 320.685 s; observing joint readiness on a frame retains both visibility waits. Answer config, three opening consumers: 47 passed (30.9 s). Question Lab config exited 1 at `tests/question_lab/answers.spec.ts:99` before app construction: packet undefined, 1 failed, 4,799 did not run. Approved pixel manifest also absent. Blocked pending supplied run packet and approved CI baselines, no refresh.
+
+Root locked offline engine pytest: named scripts tests 281 passed (30.30 s, seed 1798019858); both control modules 382 passed (121.91 s, seed 1798019889); mounted browser 11 passed (217.56 s, seed 1798021819). Ruff check and format check passed for the fixture. Exact commands and exits in the job return and `exits.tsv`, full logs, before and after pictures, leaf comparison and `plants.tsv` in the job evidence. Skills: orientation and standards, interface and RTL, map encoding, source tracing, design audit, browser testing, red-first development, debugging, spec comparison and verification. Different-maker read and next-release check remain with the lead.
+
+### S3-T10, the lit opening: its design reads (2026-12-23)
+
+Build S3L2-LITOPEN.b1 (Astra 6.3, OpenAI, effort high), joined as one commit. Both reads by Claude Fable 5.2 (Anthropic) at effort max, on the commit `438d1f264d7b`, which holds the same changed lines.
+
+- **S3L2-LITOPENRD.rv1: REJECTED**, with one finding, on the packet and not on the page. Criteria 2 to 7 passed: what a visitor can do, what is drawn and named, the sources, language and access, the tests with their planted faults, and the named skills. Thirteen of the fourteen pictures showed nothing cut, covered or out of place. The fourteenth, the English light opening at 1440 by 900, could not be opened, because the digit mask of the seal had changed its bytes. No change of code was asked.
+- **S3L2-LITOPENRD2.rv1: APPROVED**, no finding, three optional comments, on the one missing picture.
+
+The comments of the first read are on the list for after the go-live. Four of them are questions for the real page: whether a press opens the centre that was meant where many stand close together, whether two long source names leave enough of the map at 390 pixels, whether the test glyphs of the invented base map are gone, and what the card covers at 768 pixels in Arabic. Lead 1 looks at these at the staging step.
+
+Lead 1's checks of the joined opening: the opening browser suite, 136 passed, and the mounted browser file, both on `41a5665b13ec`; the web build, the static checks and all unit and component tests on `89eb0f40c541`. The web files of these commits equal those of this train. No box is ticked.
+
+### Train nine: the whole test found two red web checks of the lit opening (2026-12-23)
+
+Whole test of lead 1 on `4107abdb34290d7905db1c671a7539fb96465bec`, seed 3406496839. The web lane ended with exit 1: `web-checks` 1063 passed, 2 failed; `web-unit` 3168 passed. Both failures come from the opening and neither is random.
+
+| Red check | Cause | Correction |
+|---|---|---|
+| `web/scripts/tests/shell-document.node-test.mjs`, "shell document helper", refusal `inline-script` | `web/index.html` held an inline script that set the theme before the bundle | the same expression stands in `web/src/main.tsx`, before the fonts load and before the first render; the check is unchanged |
+| `web/tests/e2e/remote-check-plants.spec.ts`, "map: release read 2": card reason null, expected `card_missing` | the opening reads the release twice for its own layers, so the second read was no longer the story's | the plant refuses the first release read after the story asked the card's tool, and the test asserts one refused read; the expected results are unchanged |
+
+The build had not run these two checks: its brief did not name `npm run test:checks`. A brief for a change of `web/index.html` or of the reads of the start page names it from now on.
+
+Lane 2 made the correction (Claude Opus 5.6, Anthropic) and ran no browser and no npm command. Both pin modules, re-derived by a stand-in, are equal without a change. The test runs of the corrected head and its read by another maker are recorded after they have ended.
+
+### Train nine: the read of the correction (2026-12-23)
+
+S3L2-T9FIXRD.rv1 (gpt-6.3-astra, OpenAI): REJECTED on `a783e778d52e`. The theme of the start page passed. Three findings, all closed here; the rows above stay as they were written.
+
+- **A race in the planted story case.** A map layer that answers late could still take the refused release read that is meant for the story. The case now holds the request of the card's tool, for at most ten seconds, until the two layers of the opening and the one of the area have read the release. Without those three reads nothing is refused and the case fails. The expected results are unchanged.
+- **Lead 1's checks of the joined opening** (section on the design reads). The record of 14:52 names the opening browser suite, 136 passed, and the mounted browser file on `41a5665b13ec`, and the build, the static checks and all unit tests on `89eb0f40c541`. The folder `web` of both commits and of `4107abdb3429` is one and the same tree, `cf936fdbb667`. That tree is older than the correction of the two red checks.
+- **Records of the correction** (section on the two red checks). The build brief of S3L2-LITOPEN.b1 holds no `npm run test:checks`. The two pin modules' comparison was a stand-in of lane 2, not a run of the modules. That lane 2 ran no browser and no npm command is lane 2's own statement; no log can show it.
+
+Also: that the digit mask had damaged the fourteenth picture was the first reader's inference. Lead 1 then compared the image data of the original and of the rewritten picture: equal, and the rewritten one was read.

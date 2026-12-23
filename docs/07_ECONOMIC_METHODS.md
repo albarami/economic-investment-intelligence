@@ -77,6 +77,30 @@ Each card states its compute cost and which research review measured it. All res
 |---|---|
 | MTH-126 | A classed map layer (`night_lights`, `land_prices`, `zone_electricity_growth`) takes its class keys only from `eii_core.calc.layer_classes`: equal-count classes, five at most (`CLASS_COUNT`), ordered by value then key, ties never split across classes, classes named from `band_low` upward, each class's break shown as the fact of its boundary feature, an empty input refused and the layer `NO_DATA`; a hero zone the calculator does not rank is never an input; the layer sends each present class's key and its boundary feature's fact ID, never a low or high value, and the legend shows only the classes present; no class is chosen in the browser (DES-19); it reproduces the fixtures above. |
 
+### Point reads on the map
+
+**Purpose.** Answer what is near one pressed point: the nearest health centre or centres, the centres within a reach, the nearest planned rail station, the zone or zones that hold the point, and the published electricity multiple of a zone. Method MTH-127 is implemented by `eii_core.calc.point_reads`. Distances are straight-line distances on the sphere (`straight_line_on_sphere`), never a way to walk or drive. No score, ranking or verdict is returned.
+
+**Inputs.** The caller hands over rows already read from the release: a key, a published name in either language or none, a position or a polygon, and the source reference (source id, retrieval date, and the period as published). `pub_health_centre` publishes no period, so a null period is kept. The period of a result is taken from the sources on which that result rests: when every such period is null the result says `period_not_published`; when they publish one and the same period the result says that period; two different published periods, or a published period beside a null, refuse (`period_ambiguous`). A row without a source id or retrieval date refuses the whole call (`source_missing`) and is never skipped. A repeated key refuses (`feature_key_duplicate`). A position outside the valid range, not finite, or of another type refuses (`position_invalid`). Nested parts of a zone refuse (`position_invalid`). A caller never flattens separate parts into rings, because the rings after the first are holes. Health rows of a kind other than `centre`, and a health row with no kind, refuse (`feature_kind_invalid`). One table of the release holds centres and catchments, so the caller selects the centres first. Planned-rail rows of a kind other than `planned_station` refuse (`feature_kind_invalid`). The reach is a positive whole number of metres. Geometry uses `great_circle_m`, `within_radius`, `point_in_polygon` and `point_on_polygon_boundary` only.
+
+**Formula.** Compare and sort unrounded spherical distances. The shown distance is that unrounded value rounded once to a whole metre, half even. Equal unrounded distances keep every tied key, in key order. If two centres show the same whole metres and differ unrounded, the nearer one alone is nearest. The reach is a closed disk: a centre at the cut-off is inside. A count rests on every row looked at, not only on those inside. An empty list of rows is `no_coverage` with reason `rows_empty` and no number. Rows that exist with none inside give the count 0. A point in no zone is `no_zone`. Every zone that holds the point is returned, in key order. `shared_edge` is true only when the point lies on the boundary of at least two of the zones that hold it. Two zones that overlap in their interior still give both keys, and `shared_edge` is false there. The electricity multiple is the published value handed over, unchanged, with its two years; a present multiple that lacks one or both years refuses (`multiple_years_missing`). A zone without a multiple returns its recorded reason; an absent multiple whose reason is not text, or is empty or only spaces, refuses (`multiple_reason_missing`). Nothing is computed again from the source energy values.
+
+**Worked example (invented inputs).** Query point `(0.0, 0.0)`. Health centres of kind `centre`: `inv-hc-a` at `(0.0, 0.01)`, `inv-hc-c` at `(0.01, 0.0)` and `inv-hc-b` at `(0.0, 0.02)`, source `gis_invented` retrieved `2026-01-15`, period null. Planned stations `inv-st-a` at `(0.0, 0.01)` and `inv-st-b` at `(0.0, 0.02)`, period `2024`. Zone `inv-zone-w` is the square of latitudes `-0.02` to `0.02` and longitudes `-0.02` to `0.0`. Reach `1500` m, then `100` m.
+
+| Read | Result |
+|---|---|
+| nearest health centre | keys `inv-hc-a`, `inv-hc-c`; unrounded `1111.9508023353292` m; shown `1112` m; period `period_not_published` |
+| centres within 1500 m | count `2`; list `inv-hc-a`, `inv-hc-c` |
+| centres within 100 m | count `0` |
+| empty centre list | `no_coverage`, reason `rows_empty`, no number |
+| nearest planned station | key `inv-st-a`; shown `1112` m; period `2024` |
+| zone of `(-0.01, -0.01)` | key `inv-zone-w` |
+| electricity multiple of `inv-zone-w` | published `3.34`, years `2021` and `2025`, unchanged |
+
+| ID | Requirement |
+|---|---|
+| MTH-127 | Point reads of one map position take their values only from `eii_core.calc.point_reads`: nearest health centre or centres, centres within a closed reach, nearest planned rail station, zones that hold the point, and the published electricity multiple of a zone; distances are unrounded spherical straight lines shown once in whole metres, half even; ties keep every key; empty rows are `no_coverage` and never the count 0; a missing source refuses the call; health rows other than kind `centre` refuse; `shared_edge` is true only on the boundary of at least two holding zones; a present multiple needs both years and an absent multiple needs a recorded reason; mixed periods refuse `period_ambiguous`; the result carries unit, period or `period_not_published`, method and the source of each row it rests on; it reproduces the fixtures above. |
+
 ## 2. Card overview
 
 | Card | Capability | Tool | Output provenance |

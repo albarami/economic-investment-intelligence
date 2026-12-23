@@ -39,6 +39,7 @@ function bar(container: HTMLElement): HTMLElement {
 }
 
 it('switches theme in place, without navigation, and keeps it in the URL', () => {
+  history.replaceState(null, '', '/?theme=dark');
   const view = mount();
   const before = location.pathname;
   expect(document.documentElement.dataset.theme).toBe('dark');
@@ -113,7 +114,7 @@ it('orders the bar from the inline start in Arabic, mirrored by direction', () =
       item.getAttribute('data-control'),
     ),
   ).toEqual(['theme-dark', 'theme-light', 'motion', 'language', 'reset']);
-  expect(node.firstElementChild?.className).toBe('wordmark');
+  expect(node.firstElementChild?.className).toBe('display-controls');
   expect(screen.getByRole('button', { name: 'داكن' })).not.toBeNull();
   expect(
     screen.getByRole('button', { name: 'إيقاف الحركة مؤقتًا' }),
@@ -143,7 +144,7 @@ for (const control of ['Light', 'العربية'] as const)
     history.replaceState(
       { kept: 'INVENTED' },
       '',
-      '/INVENTED/path?keep=yes&lang=en#INVENTED-part',
+      '/INVENTED/path?keep=yes&lang=en&theme=dark#INVENTED-part',
     );
     mount();
     fireEvent.click(screen.getByRole('button', { name: control }));

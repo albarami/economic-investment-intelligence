@@ -650,7 +650,11 @@ async function proveAreaCards(circle: boolean): Promise<void> {
   installCardFetch(calls, served);
   vi.mocked(publicContextCard.PublicContextCard).mockClear();
   const view = render(<MountedPublicShell extractUrl={null} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Site choice' }));
+  fireEvent.click(
+    screen.getByRole('button', {
+      name: 'What is around a place I have in mind?',
+    }),
+  );
   await waitFor(() =>
     expect(
       view.container.querySelector('[data-part="public-layers"]'),

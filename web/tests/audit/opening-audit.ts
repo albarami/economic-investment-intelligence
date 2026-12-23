@@ -59,13 +59,13 @@ const OPENING_SPEC: AuditSpec = {
   name: 'opening',
   westernChips: true,
   critical:
-    '[data-scene="opening"] h1,[data-action="guided-story"],[data-journey="site"]',
+    '[data-scene="opening"] h1,[data-action="guided-story"],[data-question="site"]',
   clipped:
     '.public-opening h1,.public-story h1,.resolve-picker label,.public-context-card p',
   contrast:
-    '.public-opening button,.public-opening h1,.public-opening p,.topbar button,.camera-controls button,.map-control-panel > summary,.layer-inspector > summary,.stage-credits,.context-legend',
+    '.public-opening input,.opening-legend,.opening-legend button,.stage-credits button,.public-opening button,.public-opening h1,.public-opening p,.topbar button,.camera-controls button,.opening-camera button,.map-control-panel > summary,.layer-inspector > summary,.stage-credits,.context-legend',
   controls:
-    '.public-opening button,.topbar button,.camera-controls button,.map-control-panel > summary,.layer-inspector > summary',
+    '.public-opening button,.public-opening input,.opening-legend button,.stage-credits button,.topbar button,.camera-controls button,.opening-camera button,.map-control-panel > summary,.layer-inspector > summary',
 };
 
 /** Audits actual layout and accessible copy. It is also used on planted defects. */
@@ -80,6 +80,112 @@ export async function auditReport(
     const pairs: ColorPair[] = [];
     if (document.documentElement.scrollWidth > innerWidth)
       problems.push('page-overflow');
+    if (spec.name === 'opening' && document.querySelector('.public-opening')) {
+      const card = document
+        .querySelector('.public-opening')!
+        .getBoundingClientRect();
+      for (const selector of [
+        '.opening-camera button',
+        '.opening-legend',
+        '.stage-credits > button',
+        '.public-opening input',
+        '[data-question="site"]',
+        '[data-question="health"]',
+        '[data-question="rail"]',
+        '[data-action="guided-story"]',
+      ]) {
+        for (const node of document.querySelectorAll<HTMLElement>(selector)) {
+          const r = node.getBoundingClientRect();
+          if (
+            !node.contains(
+              document.elementFromPoint(
+                r.left + r.width / 2,
+                r.top + r.height / 2,
+              ),
+            )
+          )
+            problems.push(`opening-covered:${selector}`);
+        }
+      }
+      const strip = document.querySelector<HTMLElement>('.stage-credits')!;
+      const box = strip.getBoundingClientRect();
+      const inside = (r: DOMRect) =>
+        r.top >= box.top - 1 &&
+        r.bottom <= box.bottom + 1 &&
+        r.left >= box.left - 1 &&
+        r.right <= box.right + 1;
+      if (
+        box.bottom > innerHeight + 1 ||
+        box.top < 0 ||
+        box.left < 0 ||
+        box.right > innerWidth + 1 ||
+        strip.scrollWidth > strip.clientWidth + 1 ||
+        strip.scrollHeight > strip.clientHeight + 1 ||
+        card.bottom > box.top + 1
+      )
+        problems.push('credit-outside');
+      for (const selector of [
+        '.opening-legend',
+        '[data-question="site"]',
+        '[data-question="health"]',
+        '[data-question="rail"]',
+        'input[type="search"]',
+        '[data-camera="zoomIn"]',
+        '[data-camera="zoomOut"]',
+        '[data-camera="recentre"]',
+        '.stage-credits [data-source]',
+        '.stage-credits [data-kind="calendar_date"]',
+        '.stage-credits [data-kind="published_text"]',
+        '.stage-credits [data-action="sources"]',
+      ]) {
+        const element = document.querySelector<HTMLElement>(selector);
+        if (
+          !element?.checkVisibility({
+            visibilityProperty: true,
+            opacityProperty: true,
+          }) ||
+          !element.getClientRects().length
+        )
+          problems.push(`opening-missing:${selector}`);
+      }
+      for (const node of strip.querySelectorAll('p,[data-source],button')) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        for (const r of range.getClientRects()) {
+          if (!r.width || !r.height) continue;
+          if (!inside(r)) problems.push('credit-clipped');
+          for (const x of [r.left + 0.5, r.right - 0.5, r.left + r.width / 2]) {
+            if (
+              !strip.contains(
+                document.elementFromPoint(x, r.top + r.height / 2),
+              )
+            )
+              problems.push('credit-covered');
+          }
+        }
+      }
+      if (innerWidth === 390 && innerHeight === 844) {
+        if (box.top - card.bottom < innerHeight * 0.4)
+          problems.push('free-map');
+        const visible = [
+          ...document.querySelectorAll('[data-mark="health_centres"]'),
+        ].some((mark) => {
+          const r = mark.getBoundingClientRect();
+          return (
+            r.top >= card.bottom &&
+            r.bottom <= box.top &&
+            mark.contains(
+              document.elementFromPoint(
+                r.left + r.width / 2,
+                r.top + r.height / 2,
+              ),
+            )
+          );
+        });
+        if (!visible) problems.push('no-visible-centre');
+      }
+    }
+
     const critical = document.querySelectorAll<HTMLElement>(spec.critical);
     for (const node of critical) {
       const rect = node.getBoundingClientRect();
@@ -101,16 +207,30 @@ export async function auditReport(
       )
     ) {
       const rect = stage.getBoundingClientRect();
-      const sheetBox = sheet?.getBoundingClientRect();
+      const card = document
+        .querySelector('.public-opening')
+        ?.getBoundingClientRect();
+      const sheetBox = card ? undefined : sheet?.getBoundingClientRect();
       const bottom =
         sheetBox && sheetBox.width > 0
           ? Math.min(rect.bottom, sheetBox.top)
           : Math.min(rect.bottom, innerHeight);
+      const start =
+        card && innerWidth < 768 && innerHeight > innerWidth
+          ? card.bottom
+          : rect.top;
+      const end = card
+        ? document.querySelector('.stage-credits')!.getBoundingClientRect().top
+        : bottom;
       const hit = document.elementFromPoint(
-        rect.x + rect.width / 2,
-        rect.y + (bottom - rect.y) / 2,
+        card && start === rect.top
+          ? card.left < innerWidth / 2
+            ? (card.right + rect.right) / 2
+            : card.left / 2
+          : rect.x + rect.width / 2,
+        (start + end) / 2,
       );
-      if (!hit?.closest('.stage-host,.area-overlay'))
+      if (!hit?.closest('.stage-host,.area-overlay,[data-mark]'))
         problems.push('map-hidden-by-controls');
     }
     const html = document.documentElement;

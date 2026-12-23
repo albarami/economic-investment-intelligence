@@ -164,6 +164,18 @@ def point_in_polygon(point: Point, rings: Polygon) -> bool:
     return all(not _strictly_inside(point, hole) for hole in rings[1:])
 
 
+def point_on_polygon_boundary(point: Point, rings: Polygon) -> bool:
+    """True on an edge or a corner of any ring. Exact; no tolerance.
+
+    A hole ring is a ring of the polygon. The test reuses ``_on_boundary``.
+    """
+    point = _as_point(point)
+    for ring in rings:
+        if _on_boundary(point, _closed(_as_ring(ring))):
+            return True
+    return False
+
+
 def point_in_land(point: Point, municipalities: Sequence[Polygon]) -> bool:
     """Inside the union of the municipality polygons. Shared edges count."""
     return any(point_in_polygon(point, polygon) for polygon in municipalities)

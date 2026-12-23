@@ -11,6 +11,129 @@ import { fragmentField } from '../../src/brief/catalogue';
 import { text, unitWord, type Language } from '../../src/i18n';
 import { auditReport, openingProblems, mapView } from '../audit/opening-audit';
 
+for (const language of ['en', 'ar'] as const)
+  for (const [width, height] of [
+    [390, 844],
+    [1440, 900],
+  ] as const)
+    test(`lit centre before search ${width} ${language}`, async ({
+      page,
+      mounted,
+    }) => {
+      await page.setViewportSize({ width, height });
+      let sentLocalQuery = false;
+      page.on('request', (request) => {
+        sentLocalQuery ||= (
+          request.url() + (request.postData() ?? '')
+        ).includes('VeNtEd-OrB');
+      });
+      await page.goto(`${mounted.origin}/?lang=${language}`);
+      await page.locator('.stage[data-state="ready"]').waitFor();
+      await page
+        .locator('[data-opening-scene="opening"]:not([data-loading])')
+        .waitFor();
+      const mark = page.locator('[data-mark="health_centres"]').first();
+      expect(await mark.isVisible(), 'visible centre before search').toBe(true);
+      expect(
+        await mark.evaluate((node) => {
+          const box = node.getBoundingClientRect();
+          return node.contains(
+            document.elementFromPoint(
+              box.left + box.width / 2,
+              box.top + box.height / 2,
+            ),
+          );
+        }),
+      ).toBe(true);
+      const name = mark.locator('.mark-name');
+      expect(
+        await name.evaluate((node) => getComputedStyle(node).opacity),
+      ).toBe('1');
+      expect(await name.getAttribute('lang')).toBe('en');
+      expect(await name.getAttribute('dir')).toBe('ltr');
+      expect(await name.innerText()).toBe('INVENTED-Aster');
+      const card = page.locator('.opening-feature');
+      for (const press of ['pointer', 'Enter', 'Space']) {
+        if (press === 'pointer') {
+          if (width === 390) await mark.tap();
+          else await mark.click();
+        } else {
+          expect(
+            await mark.evaluate((node) => node === document.activeElement),
+          ).toBe(true);
+          await page.keyboard.press(press);
+        }
+        expect(await card.isVisible(), press).toBe(true);
+        expect(await card.locator('h2').innerText()).toBe('INVENTED-Aster');
+        expect(await card.locator('[data-publisher]').innerText()).toBe(
+          'INVENTED-publisher',
+        );
+        expect(
+          await card.locator('[data-kind="published_text"]').innerText(),
+        ).toBe('INVENTED-dataset');
+        expect(
+          await card.locator('[data-kind="calendar_date"]').innerText(),
+        ).toBe(language === 'en' ? 'January 2, 2026' : '2 يناير 2026');
+        const chain = card.locator('[data-action="source-chain"]');
+        expect(await chain.count()).toBe(1);
+        if (press === 'pointer') {
+          await page.screenshot({
+            path: `../.overnight/OUT/shots/centre-${width}-${language}.png`,
+          });
+          await chain.click();
+          await expect(page.getByRole('dialog')).toContainText(
+            'INVENTED-publisher',
+          );
+          await page.keyboard.press('Escape');
+          await expect(chain).toBeFocused();
+          await card.locator('[data-close]').click();
+        } else await page.keyboard.press('Escape');
+        await expect(mark).toBeFocused();
+      }
+      const station = page.locator('[data-mark="rail_plan"]').first();
+      await station.press('Enter');
+      expect(await card.locator('h2').innerText()).toBe('INVENTED-Orbit');
+      expect(await card.locator('strong').innerText()).toContain(
+        language === 'en' ? 'Planned' : 'مخطط',
+      );
+      await page.keyboard.press('Escape');
+      await expect(station).toBeFocused();
+      const strip = page.locator('.stage-credits');
+      await strip.locator('[data-action="sources"]').click();
+      const terms = strip.locator('dialog');
+      expect(await terms.innerText()).toContain(
+        'INVENTED terms of this receipt',
+      );
+      expect(
+        await terms.locator('[data-kind="calendar_date"]').innerText(),
+      ).toBe(language === 'en' ? 'April 5, 2026' : '5 أبريل 2026');
+      await page.keyboard.press('Escape');
+      if (width === 390) {
+        const legend = page.locator('.opening-legend button');
+        await legend.tap();
+        expect(await legend.innerText()).toContain(
+          language === 'en' ? 'Planned' : 'مخطط',
+        );
+        await legend.tap();
+      }
+      await mark.press('Enter');
+      await page.locator('[data-control="reset"]').click();
+      expect(await card.count(), 'start over closes the mark').toBe(0);
+      const input = page.getByRole('searchbox');
+      const before = await mapView(page);
+      await input.fill('VeNtEd-OrB');
+      await input.press('Enter');
+      const hit = page.locator('[data-local-hit]');
+      expect(await hit.allTextContents()).toEqual(['INVENTED-Orbit']);
+      await hit.click();
+      expect(await card.locator('h2').innerText()).toBe('INVENTED-Orbit');
+      expect(await card.innerText()).toContain(
+        language === 'en' ? 'Planned' : 'مخطط',
+      );
+      await expect.poll(() => mapView(page)).not.toEqual(before);
+      expect(sentLocalQuery).toBe(false);
+    });
+
 async function chooseActivity(page: Page, lang: 'en' | 'ar') {
   await page
     .locator('[data-picker="activity"] input')
@@ -425,10 +548,11 @@ for (const lang of ['en', 'ar'] as const) {
     const seen = watch(page, mounted.origin);
     await page.goto(mounted.origin + '/?lang=' + lang);
     await expect(page.locator('[data-scene="opening"] h1')).toBeVisible();
-    await expect(page.locator('[data-journey]')).toHaveCount(1);
+    await expect(page.locator('[data-journey]')).toHaveCount(0);
+    await expect(page.locator('[data-question]')).toHaveCount(6);
     await expect(
       page.locator('[data-fragment="opening_electricity_unavailable"]'),
-    ).toBeVisible();
+    ).toHaveCount(0);
     await expect(page.locator('[data-fact-chip="value"]')).toHaveCount(0);
     await page.locator('[data-action="guided-story"]').click();
     await page.locator('.stage[data-state="ready"]').waitFor();
@@ -2148,6 +2272,8 @@ for (const lang of ['en', 'ar'] as const)
           dir: lang === 'ar' ? 'rtl' : 'ltr',
           theme,
         });
+        expect((await page.locator('.stage').boundingBox())!.width).toBe(width);
+        await page.locator('[data-question="site"]').click();
         await geometry(page, lang);
         await page.locator('.map-control-panel > summary').click();
         const view = () => mapView(page);
@@ -2224,12 +2350,18 @@ for (const lang of ['en', 'ar'] as const) {
       mounted,
     }) => {
       const seen = watch(page, mounted.origin, true);
-      const layer = page.waitForResponse(
-        '**/api/layers/zone_electricity_growth',
+      const layers = Promise.all(
+        ['health_centres', 'rail_plan'].map((key) =>
+          page.waitForResponse('**/api/layers/' + key),
+        ),
       );
       await page.goto(`${mounted.origin}/?lang=${lang}&theme=${theme}`);
       await page.locator('.stage[data-state="ready"]').waitFor();
-      expect((await layer).ok()).toBe(true);
+      for (const layer of await layers) expect(layer.ok()).toBe(true);
+      await page.locator('.opening-legend').waitFor();
+      expect(seen.routes.has('/api/layers/zone_electricity_growth')).toBe(
+        false,
+      );
       await seen.drain();
       console.log('opening Public facts', lang, theme, seen.facts.size);
       await drawArea(page, lang, 'polygon');
@@ -2291,6 +2423,8 @@ for (const lang of ['en', 'ar'] as const) {
   }) => {
     await page.goto(mounted.origin + '/?lang=' + lang);
     await page.locator('.stage[data-state="ready"]').waitFor();
+    await expect(page.locator('.sheet-toggle')).toHaveCount(0);
+    await page.locator('[data-question="site"]').click();
     const toggle = page.locator('.sheet-toggle');
     const sheet = page.locator('.answer-sheet');
     for (const [width, height] of [
@@ -2319,10 +2453,13 @@ for (const lang of ['en', 'ar'] as const) {
     await display.press('Escape');
     await expect(display).toBeFocused();
     await expect(page.locator('[data-control="motion"]')).toBeHidden();
+    await page.locator('[data-control="reset"]').click();
     await page.locator('[data-action="guided-story"]').click();
     await toggle.click();
     await page.locator('[data-control="reset"]').click();
     await expect(page.locator('[data-scene="opening"]')).toBeVisible();
+    await expect(toggle).toHaveCount(0);
+    await page.locator('[data-question="site"]').click();
     expect(await toggle.getAttribute('aria-expanded')).toBe('false');
   });
 

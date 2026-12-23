@@ -17,6 +17,7 @@ from eii_core.shapes import (
     point_in_land,
     point_in_polygon,
     point_in_ring,
+    point_on_polygon_boundary,
     polygon_inside_land,
     reduce_six,
     ring_sha256,
@@ -332,6 +333,34 @@ def test_request_that_encloses_a_hole_is_not_inside() -> None:
         exact_point("0.4", "0.9"),
     )
     assert not polygon_inside_land(buried, land)
+
+
+def test_point_on_polygon_boundary_inside_outside_edge_and_corner() -> None:
+    square = (_square(0, 0, 2, 2),)
+    assert point_on_polygon_boundary(exact_point(1, 1), square) is False
+    assert point_on_polygon_boundary(exact_point(3, 1), square) is False
+    assert point_on_polygon_boundary(exact_point(0, 1), square) is True
+    assert point_on_polygon_boundary(exact_point(0, 0), square) is True
+
+
+def test_point_on_polygon_boundary_hole_edge_and_hole_corner() -> None:
+    polygon = decode_geometry(HOLED)[0]
+    hole_edge = exact_point(Decimal("0.25"), Decimal("0.5"))
+    hole_corner = exact_point(Decimal("0.25"), Decimal("0.25"))
+    hole_inside = exact_point(Decimal("0.5"), Decimal("0.5"))
+    assert point_on_polygon_boundary(hole_edge, polygon) is True
+    assert point_on_polygon_boundary(hole_corner, polygon) is True
+    assert point_on_polygon_boundary(hole_inside, polygon) is False
+    assert point_in_polygon(hole_edge, polygon) is True
+
+
+def test_point_on_polygon_boundary_next_to_an_edge_is_false() -> None:
+    square = (_square(0, 0, 1, 1),)
+    beside = exact_point(Decimal("-0.000001"), Decimal("0.5"))
+    on_edge = exact_point(0, Decimal("0.5"))
+    assert point_on_polygon_boundary(beside, square) is False
+    assert point_on_polygon_boundary(on_edge, square) is True
+    assert point_in_ring(beside, square[0]) is False
 
 
 def _ieee_fraction(raw: bytes) -> Fraction:
