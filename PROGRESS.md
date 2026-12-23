@@ -73879,3 +73879,43 @@ The checklist of decision 0071 item 3 on release `c470a5e5d927faf1d6cbf2fe150a7b
 - Page check on the staging port, kept as it ran: English six of six layers. Arabic: the first run stopped at a screenshot time limit after `commercial_points`; the second run passed five of six, and for `commercial_points` it did not see the source button that the first run saw. The observer saw all six layers with their sources in both languages in an ordinary browser (advisor's decision of 08:10, no third run).
 - Limits: the product's own `promote` command is not run on the real release until the closing check of decision 0127 item 4. Its staging probe reads the layer `parcels`, which needs about 63 seconds against a limit of 4; that repair comes after go-live. The public entry was moved by the operating route of ruling L-7267, which is not this promotion.
 - Records only. Lead 1 (Anthropic, Claude Opus 5.6) wrote this section. The tick stands only after a different maker's read of this change.
+
+### S3-T28 Part C: the acceptance matrix AC1 to AC8 and its lead-only checks (2026-12-23)
+
+This section closes the last remaining line of **S3-T28 — Part C: Public assembly producer** in TASKS.md. It maps each criterion of **S3-T28 — Live and staging setup with continuous promotion** to its offline proof and, where the criterion asks for one, to the lead's record of the first Public release. A test on invented inputs never stands in for a real run.
+
+**The offline proof.** The map is the table of 58 rows in **S3-T28 criteria AC1 to AC8 at main f02ef6b3 and the green local checklist case (2026-12-14)**, read with the correction of the same day (**Correction to S3-T28 open boxes 3, 6, 7 and 8 decided on the train S3-6 head**).
+
+- Every test that the table names is still defined on `c44dc7c35a4a`, the code of the release, and on `09a57e23125b`, the commit below this one. Lane 2 looked up the 58 names in 8 files with a script; that lookup ran no test.
+- Whole test on the code of the release: seed 3931200518, tree `24393562880d`, suite python-guards 3,680 passed, exit 0.
+- Whole test on the joined head `a674aed047f3`: seed 2646546599, suite python-guards 3,754 passed, 0 failed, 0 skipped, exit 0. The 23 files `scripts/tests/test_s3_t28_*.py` hold 281 collected cases there. The commits from that head to `09a57e23125b` change no S3-T28 test, no file of `scripts/operations` and no file of the store code.
+
+| Criterion | Rows of the map | Evidence beyond the offline proof | State |
+|---|---:|---|---|
+| AC1, start on loopback and refusal without approval | 6 | None asked | Box 1 ticked from train S3-3 |
+| AC2, separate environments | 6 | None asked | Box 2 ticked from train S3-3 |
+| AC3, build, load, install and start | 10 | **S3-T28 box 3: build, load, install and start of the first Public release in staging (2026-12-23)** | Box 3 ticked by that record |
+| AC4, a Public-only manifest | 9 | None asked | Box 4 ticked from train S3-3 |
+| AC5, documented steps on invented fixtures | 2 | None asked | Box 5 ticked from train S3-3 |
+| AC6, the promotion checklist | 8 | **S3-T28 box 6: the promotion checklist on the first Public release (2026-12-23)** | Box 6 ticked by that record |
+| AC7, promotion and rollback | 14 | None asked: a real promotion is not a clause of this box (F1 of the correction) | Box 7 ticked on the train S3-6 head |
+| AC8, the boundaries of rule 12 | 10 | None asked | Box 8 ticked on the train S3-6 head |
+
+One test can prove a part of several criteria, so the column adds up to more than 58.
+
+**The lead-only checks** that OPEN_ITEMS.md names in its four S3-T28 sections:
+
+| Check | Evidence |
+|---|---|
+| Load into a real PostgreSQL server, and a planted difference | The hosted job `web-spikes` ended with success on `c44dc7c35a4a`. It runs `scripts/tests/live_public_release_load.py` in its plain form (exit 0) and with `--diverge` (exit 3) on an invented Public release, not on the real one. The real release was loaded into both stores in staging: the box 3 record |
+| Producer, bindings, envelope approval and the actual build | **S3-T28 Part C: the bindings on the real cache, the envelope approval and the actual Public build (2026-12-23)** |
+| Application archive from a clean commit | Archive `3bfaeffc29b8`, built once from `c44dc7c35a4a`, exit 0 on 2026-12-22 at 21:22:46, Python 3.14.6, 2,513 files, equal to its checksum file |
+| Six hosted checks, another maker's approval, whole test with a fresh seed | The box 6 record. The whole test ran on a tree equal to the tree of `c44dc7c35a4a` |
+
+**Limits.**
+
+- The limits of the box 3 and box 6 records hold here too. The load of the real release was finished in two parts.
+- The product's own `promote` command has not run on a real release. It follows at the closing check of decision 0127 item 4.
+- This record closes only the lead evidence owed by the four S3-T28 sections of OPEN_ITEMS.md. OI-347 (closed by decision 0082), OI-353 (carried to S11-T09), the rule 24 review of catalogue meaning and every protected release keep their own states.
+- No slice gate is closed.
+- Records only. Lane 2 (Anthropic, Claude Opus 5.6) wrote this section on the facts of lead 1. The tick stands only after a different maker's read of this change.
