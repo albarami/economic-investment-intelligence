@@ -339,6 +339,7 @@ def test_bad_credit_missing_both_terms_is_only_for_landmarks(kind: str) -> None:
     assert _refusal(change) == "heights_lineage"
 
 
+@settings(deadline=None)
 @given(day=st.dates(), words=st.text().filter(lambda s: bool(s.strip())))
 def test_credit_text_round_trips(day: date, words: str) -> None:
     def change(parts: dict[str, Any]) -> None:

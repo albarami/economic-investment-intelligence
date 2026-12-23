@@ -140,6 +140,37 @@ def listener_sites(sources: dict[str, str]) -> dict[str, list[str]]:
     return {name: sorted(texts) for name, texts in found.items()}
 
 
+ENTRY_TRIAL = ("try_entry_port", "wait_for_public_port")
+
+
+def entry_trial(source: str) -> list[tuple[str, str]]:
+    """Where deploy.py binds the entry port once: the bind, its caller and its port."""
+    tree = ast.parse(source)
+    found = [
+        ("", ast.unparse(node))
+        for node in tree.body
+        if isinstance(node, ast.Assign) and "PUBLIC_ENTRY_PORT" in ast.unparse(node)
+    ]
+    for function in ast.walk(tree):
+        if not isinstance(function, ast.FunctionDef):
+            continue
+        for node in ast.walk(function):
+            text = ast.unparse(node) if isinstance(node, ast.expr | ast.stmt) else ""
+            if isinstance(node, ast.Call) and text.split("(")[0].endswith(".bind"):
+                found.append((function.name, text))
+            elif isinstance(node, ast.Name) and node.id == "try_entry_port":
+                found.append((function.name, "reference"))
+            elif isinstance(node, ast.Call) and text.startswith("try_entry_port("):
+                found.append((function.name, text))
+            elif function.name in ENTRY_TRIAL and text.startswith(("port ", "port:")):
+                found.append((function.name, text))
+            elif function.name == "public_entry_port" and isinstance(node, ast.Return):
+                found.append((function.name, text))
+            elif function.name == "try_entry_port" and isinstance(node, ast.Try):
+                found += [(function.name, ast.unparse(step)) for step in node.finalbody]
+    return sorted(found)
+
+
 class Host(EntryCase):
     def test_remote_host_forms(self) -> None:
         self.assertEqual(remote.remote_host(REMOTE), REMOTE)
@@ -167,6 +198,7 @@ class Host(EntryCase):
         folder = ROOT / "scripts/operations"
         sources = {path.name: path.read_text() for path in sorted(folder.glob("*.py"))}
         expected = {
+            "deploy.py": ["probe.bind"],
             "development.py": ["uvicorn.run"],
             "entry.py": [
                 "LoopbackServer",
@@ -191,6 +223,51 @@ class Host(EntryCase):
             if isinstance(node, ast.Call) and ast.unparse(node.func) == "LoopbackServer"
         ]
         self.assertEqual(binds, ["('127.0.0.1', 8088)"])
+
+    def test_entry_trial_is_one_closed_loopback_bind(self) -> None:
+        # Decision 0205: the bounded wait binds the entry port once and closes it.
+        folder = ROOT / "scripts/operations"
+        users = [
+            path.name
+            for path in sorted(folder.glob("*.py"))
+            if "try_entry_port" in path.read_text()
+        ]
+        self.assertEqual(users, ["deploy.py"])
+        source = (folder / "deploy.py").read_text()
+        sites = {"deploy.py": ["probe.bind"]}
+        trial = [
+            ("", "PUBLIC_ENTRY_PORT = 8088"),
+            ("public_entry_port", "return PUBLIC_ENTRY_PORT"),
+            ("try_entry_port", "probe.bind(('127.0.0.1', port))"),
+            ("try_entry_port", "probe.close()"),
+            ("wait_for_public_port", "port = public_entry_port()"),
+            ("wait_for_public_port", "reference"),
+            ("wait_for_public_port", "try_entry_port(port)"),
+        ]
+        self.assertEqual(listener_sites({"deploy.py": source}), sites)
+        self.assertEqual(entry_trial(source), trial)
+        bind = '        probe.bind(("127.0.0.1", port))\n'
+        caller = "\n\ndef second() -> None:\n    try_entry_port(8088)\n"
+        plants = {
+            "listen": (bind, bind + "        probe.listen()\n"),
+            "second bind": (bind, bind + bind),
+            "address": (bind, bind.replace("127.0.0.1", "0.0.0.0")),
+            "port of the bind": (bind, bind.replace("port", "8090")),
+            "left open": ("        probe.close()\n", "        pass\n"),
+            "port of the wait": ("port = public_entry_port()", "port = 8090"),
+            "port moved": (bind, "        port += 2\n" + bind),
+            "port of the entry": ("return PUBLIC_ENTRY_PORT", "return 8090"),
+            "entry port": ("PUBLIC_ENTRY_PORT = 8088", "PUBLIC_ENTRY_PORT = 8090"),
+            "second caller": (source, source + caller),
+        }
+        for name, (old, new) in plants.items():
+            with self.subTest(plant=name):
+                self.assertEqual(source.count(old), 1)
+                planted = source.replace(old, new)
+                self.assertNotEqual(
+                    (listener_sites({"deploy.py": planted}), entry_trial(planted)),
+                    (sites, trial),
+                )
 
     def test_non_loopback_bind_refused(self) -> None:
         from operations import serve
