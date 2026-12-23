@@ -74052,3 +74052,11 @@ With the same offline uv prefix, `mypy`, `ruff check .` and `ruff format --check
 - The section "S3-T28 box 6: the promotion checklist on the first Public release (2026-12-23)" gives the whole test as "Seed 3931200518, 13 suites exit 0, 41,546 passed". The row leaves out one skipped test. The full result is: 13 suites exit 0, 41,546 passed, **one test skipped in the suite product-1**.
 - Source: lead 1's log line of 2026-12-22 19:58 for pull request 484. The independent read S3L2-RELRECRD.k2 (APPROVED) asked for this line as a comment.
 - The log line does not name the skipped test. No failure is hidden by it, and no box, gate or tick changes. The earlier row stays as it was written.
+
+### S3-T12: the reads of the source buttons and of the source-chain speed (2026-12-23)
+
+- **Records only.** Lane 2 (Anthropic, Claude Opus 5.6) wrote this section. No product file or test changes here.
+- **The source buttons and the two entries of the decision 0035 pin** (`9ad0005b0882` and `de5b41915c6d`). S3L2-FDIBTNRD.k1 (native Kimi, `kimi-code/k3.1-pro`, Moonshot), rc 0, 479 s, **APPROVED**, eight of eight criteria, no finding. It is the one read of both changes that ruling L-7270 asks for; its maker is neither the author of the pin entries (Anthropic) nor of the build (OpenAI).
+- **One read of each source chain for one layer answer** (`3aa214298def`). S3L2-PLSPEEDRD.k1 (the same route), rc 0, 514 s, **APPROVED**, seven of seven criteria, no finding.
+- **Limit.** The readers ran nothing. The whole test of the joined head comes later. The time that the live page needs is measured on the next release and not claimed here.
+- No box is ticked.
