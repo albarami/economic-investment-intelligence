@@ -8034,6 +8034,7 @@ S2-PRIVUSE.b2j — Owner: lead. The branch table at `.overnight/OUT/b2j/branch-t
 - **CLOSED — OI-430, 2026-11-29.** Nine `scripts/tests/test_hooks_commit.py` failures in the lead's whole test of train S2-50, absent from the hosted run. Cause: the lead's hand-made whole-test checkouts lacked the local exclude of the lead's own scratch folder, so the hook test's tree copy took untracked scratch files and the hook's tree and document checks refused them. Proof: the same file gave 9 passed with the exclude and 9 failed without it. No product defect. Every later whole-test checkout verifies the exclude before launch.
 - **OPEN — OI-431, 2026-11-29.** The first records commit of train S2-50 (`474bd816`, on the pull request branch only) carries a private author address. Main is unaffected: merges are squashed under the account's no-reply address. The cause is the lead's separate train clone, which inherited a global git identity. That clone now sets the no-reply identity locally, and an author check before every push is assigned to the lead's push script. Rewriting the published branch would need a force-push, which the project rules forbid, so the commit stays as published. Owner: lead.
 - **CARRIED — OI-431, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- **CLOSED — OI-431, 2026-12-23 (decision 0217).** The check before each push is in place (lead ruling L-7292 item 5): the lead's push wrapper refuses every new commit whose author or committer address is not a no-reply address, below the top commit too, and stops when it cannot read a base or a head. Its planted cases fail without it. A reader of another maker approved it (S3L2-GATERECRD.rv2, Moonshot AI, criterion 6; lead ruling L-7293 item 6). Two limits stay: a direct `git push` goes round the wrapper, and a branch that moves between the check and the push is not seen. The commit `474bd816` stays as published, because the project rules forbid a force-push.
 - **OPEN, LEAD-EVIDENCE — OI-413, 2026-11-30.** Part evidence, from the lead-shell independent C14 replay of S2-T09REC over the selected `prop_sales` receipt (sha256 `9f4867dc61cc14bd2b0f4393c1ed62632a120be1eee617582c8314a9f8c570b1`), for the one crosswalk name of the C14 example only: 2024, 6 published rows, 0 `partial_share_deal`, 6 `share_fields_inconsistent`, 0 kept; 2025, 13 published rows, 1 `partial_share_deal`, 10 `share_fields_inconsistent`, 2 kept. The producer's pin artifact gives the same kept counts ([decision 0141](docs/decisions/0141-c14-example-counts-published-rows-and-kept-deals.md), proposed). The whole-cache comparison of both exclusion counts with the trace stays owed; partial deals stay excluded.
 
 ## Train S2-52 records (2026-11-30)
@@ -9161,6 +9162,7 @@ Part A (ruling L-1514, choice 8) builds only the Comtrade reporter-row binding o
 - WHY: in the first local `./eii test --seed 2026111201 --suite web-unit`, run before that job's build, the Arabic case timed out after 5000 ms at its line 226 while lint overlapped the suite. Its body and controls are byte-identical on the later head. It passed in all six focused runs and in the built suite (2022 passed), and the hosted web-unit job and the lead's whole test later passed. The cause is not known. Under rule 39, a green re-run does not close it.
 - NEEDED: a cause: either a reproduction under the same load with a timing record of the case's waits, or proof that the overlap of lint with the suite alone explains it.
 - NEEDED BY: before the next change to that test file, or at the S3 gate, whichever comes first.
+- STATUS 2026-12-23 (decision 0217 item 3 and table F) — OPEN, moved. New time: first review after the go-live, or the next change to what it names. What it needs is unchanged.
 
 ## OI-512 — the donor branch's stronger audience-origin checks, and six choices where its tests contradict main's, wait for S3-T18
 
@@ -9271,10 +9273,12 @@ Status: proposed, unresolved. S3-T09B5.b6 step 4: the first unrestricted unit/co
 The required npm test:checks run also reports failures: answer browser specs (context-sizes at 844x390 English, missing comparison/drawer words; 189 browser tests passed, one failed), buildings shadow rendering beforeAll timeout, and the none-caster cleanup assertion. The night-lights fact of web/tests/fixtures/public-context.ts is night_lights_radiance, factId(0), period 2024-01; its declared slot is calendar_month with breakdown none, which matches. No existing fixture or expectation was changed. The other failures concern setup/cleanup rather than a resolved slot. The full command outcome is recorded in PROGRESS.md and the return; `.overnight/b6-checks.log` preserves the details. Smallest unblock: lead investigates these broad-check failures and supplies valid step-4 qualification; no timeout, guard, baseline or fixture may be weakened. Different-maker acceptance remains pending.
 
 Final b6 broad-check result: npm run test:checks exited 1, with 1351 tests, 1348 passed, three failed, zero cancelled/skipped/todo (four suites; 842 top-level cases). The later opening/audit, look and performance browser runners passed; they do not erase the three earlier failures. No baseline comparison or root-cause closure is claimed.
+- STATUS 2026-12-23 (decision 0217 item 3 and table F) — OPEN, moved. New time: first review after the go-live. What it needs is unchanged.
 
 ## PO-S3-T09B5-b7-browser-load — b6 browser failures remain unexplained
 
 Status: proposed, OPEN random failure (rule 39). At head `bf4ebc78ff751222539fccf9b172e7b2818a4359`, b6's broad web run failed the context-sizes wording assertion, buildings beforeAll timeout and none-caster cleanup under machine load. The lead's normal-load check passed nine of nine tests, exit 0; this does not establish the cause or close the failures. Sources: `.overnight/b6-checks.log`, `.overnight/IN/lead_lc1.txt`, and PO-S3-T09B5-b6-check-execution. Needed: investigate and record a reproducible causal explanation without relaxing assertions, limits, fixtures or gates. Keep OPEN after any green rerun.
+- STATUS 2026-12-23 (decision 0217 item 3 and table F) — OPEN, moved. New time: first review after the go-live. What it needs is unchanged.
 
 ## S3-T20 build — proposed open items (2026-11-24)
 
@@ -9359,6 +9363,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 
 - STATUS 2026-12-15 (S3L1-T26A5.b1) — OPEN. A clean `b618300ddaacabf15e02b09a5ef0189c1f7f5019` reproduces both nonliteral imports in `web/tests/visual/answer.spec.ts` from S3-T18/T19 and the twelve S3-T21 parity failures. The CSS reader rejects the existing landscape selector with `:is(h1, p)` in `web/src/styles/answer.css`. The added ring rules parse separately. The respective owners need to reconcile the original selectors and imports with the existing checks.
 - The first full Vitest run during browser work also timed out in the English `test_population_source_year_reaches_card_unchanged` in `web/tests/component/public-context-gaps.test.tsx`. The runner was bundling dependencies. No causal finding yet. Keep the existing limit and investigate under the original load. A separate passing execution does not close this observation.
+- STATUS 2026-12-23 (decision 0217 item 3 and table F) — OPEN, moved. New time: first review after the go-live. What it needs is unchanged.
 
 ## PO-S3-15-UMASK — `test_hooks_install` depends on the process umask (proposed, 2026-12-16)
 
@@ -9379,7 +9384,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - The python-guards lane rerun WT15DGRD (the whole python-guards lane, not the test alone) on the PR 387 head `ac4dcbcf72367f95031ad2054e391abe058c2981` with the same seed passed 3,282 of 3,282, exit 0. That rerun does not close this item.
 - NEEDED: the cause, from the measured child time under whole-test load. The fix task S3L2-T28BOUND.b1k is building: it measures first, keeps `timeout=30`, and brings the child within 20 s in three runs. The test's limit changes inside no train.
 - NEEDED BY: before the S3 gate, or the next change to that test file, whichever comes first.
-- STATUS 2026-12-23 (decision 0217) — CLOSED. The cause was measured and the child made shorter with `timeout=30` unchanged: PROGRESS.md, **Train S3-20: S3-T28 bound (rounds one to six), S3-T22 A20 clause (h) and the A20 tick, and the S3-T11 open-items records (2026-12-16)**, merged as `51f172e8b920` (read S3L2-T28BOUNDRD.rv5, APPROVED). The whole test of train ten on `e937a8506401`, seed 2986138087, passed 43,092 tests with 0 failed (PROGRESS.md, **Train ten of S3 is on main: its hosted checks and its whole test (2026-12-23)**). The 20 s target of the round brief was missed under load and stays in OI-518. This closes on the merged fix, not on a re-run.
+- STATUS 2026-12-23 (decision 0217 item 3 and table F) — OPEN, moved. New time: first review after the go-live, or the next change to the S3-T28 tests; with OI-518. What it needs is unchanged.
 
 ## OI-515 — S3-T16: the photorealistic meter panel still shows "To record" for the pricing-page address
 
@@ -9399,6 +9404,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: the job log reads `gitleaks: download failed (TimeoutError)`, then exit code 1, one minute after the fetch began. Earlier steps succeeded (checkout, uv, the engine extensions fetch with both checksum lines, the sandbox probe). No `web-spikes` test ran, so the failure is not a result of that train's change. The advisor's seat reran the failed job once, and it passed. The same class of fault is on record from the PR 215 hosted run: its `custodian-4` job failed at the same step with an HTTP error before any test (lead rulings L-3293 item 4 and L-6428).
 - NEEDED: find whether the download needs a bounded, logged retry of the pinned and checksummed archive, or a cached copy, without changing the pin or the checksum check and without hiding a failure. Record each further sighting here.
 - NEEDED BY: before the S3 gate.
+- STATUS 2026-12-23 (decision 0217 item 3 and table F) — OPEN, moved. New time: first review after the go-live, or the next change to what it names. What it needs is unchanged.
 
 ## OI-517 — S3-T03: the opening is outside the viewport at 640 by 360 on the joined train head
 
@@ -9448,6 +9454,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: in the Codex build sandbox, the full Vitest run exited 1 with 39 worker-response timeouts while the machine load ran from 12 to 36. The four files the fix touches or names passed alone, 238 tests. On the unchanged tree, in the lead's shell at load 4.5, the full run passed 130 files and 2,638 of 2,638 tests, exit 0 (lead rulings L-6521 item 2 and L-6529 items 1 and 3). No test, timeout or configuration was changed.
 - NEEDED: find whether the worker-response timeouts follow load alone, and whether the suite needs a bounded worker count under load (compare OI-518 and decision 0156), without lengthening a test limit to hide a failure. Record each further sighting here.
 - NEEDED BY: before the S3 gate.
+- STATUS 2026-12-23 (decision 0217 item 3 and table F) — OPEN, moved. New time: first review after the go-live, or the next change to what it names. What it needs is unchanged.
 
 ## OI-521 — The answer-browser runner's nested uv call fails inside the Codex build sandbox
 
@@ -9458,6 +9465,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: inside the Codex sandbox, the step failed because its nested `uv` call starts from a fresh environment without the clone's own uv cache variables and reaches the read-only home cache. Every other part of `test:checks` passed. In the lead's shell, on the unchanged tree, `npm run test:checks` passed 1,063 of 1,063, exit 0 (lead rulings L-6521 item 2 and L-6529 item 3). The run also left one empty uv lock file in the clone root, which lead 1 removed by its exact path (lead ruling L-6529 item 2).
 - NEEDED: decide whether the runner passes the clone's own uv cache variables to its nested call, under its own task and review, so a sandboxed build can run the whole step.
 - NEEDED BY: before the S3 gate.
+- STATUS 2026-12-23 (decision 0217 item 3 and table F) — OPEN, moved. New time: first review after the go-live, or the next change to what it names. What it needs is unchanged.
 
 ## OI-522 — Random failure: the hosted pull of the pinned PostGIS image was refused by the registry's pull limit
 
@@ -9468,6 +9476,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: two runs of `web-spikes` failed before any test ran: the pull of the digest-pinned image got `toomanyrequests`, exit 125. The 18 other checks were green. After a cool-down of at least an hour, one targeted rerun on the unchanged head passed, and PR 398 merged (lead rulings L-6509 and L-6536 items 1 and 2). This item is separate from OI-516. The image is pulled anonymously by digest; there is no authorised mirror, cached copy or registry sign-in, and adding one is a workflow change with its own task and review, with any registry token provided by the owner.
 - NEEDED: decide, under its own task and review, whether the hosted jobs need an authorised way to pull the pinned image, without changing the pin. Record each further sighting here.
 - NEEDED BY: before the S3 gate.
+- STATUS 2026-12-23 (decision 0217 item 3 and table F) — OPEN, moved. New time: first review after the go-live, or the next change to what it names. What it needs is unchanged.
 
 ## OI-523 — The lead's whole-test preparation reported success without the pinned PMTiles tool
 
@@ -9478,6 +9487,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: the first whole test of the first joined head of train S3-21 exited 94 before any suite ran. `data/tools/pmtiles/pmtiles` was missing from the test worktree, yet the preparation step that copies the engine extensions and data tools into it had reported success. This is a preparation fault, not a test result, and its result files are kept. The lead then staged the pinned tool by the worktree preparation's own method, with its checksum verified and the head and tree unchanged, and started the second whole test on the same head (lead ruling L-6541 item 4).
 - NEEDED: under its own task and review, make the preparation refuse a test worktree that lacks any pinned tool the whole test needs, `pmtiles` included, instead of reporting success.
 - NEEDED BY: before the next joined whole test on the build machine.
+- STATUS 2026-12-23 (decision 0217 item 3 and table F) — OPEN, moved. New time: first review after the go-live, or the next change to the lead's whole-test preparation. What it needs is unchanged.
 
 ## OI-524 — Random failure: a late response read after its test ended failed the opening end-to-end spec on the hosted web checks
 
@@ -9502,6 +9512,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
   - `web/tests/question_lab/answers.spec.ts` was not run. It is outside `test:checks` and runs only under the question-lab command of rule 44, with its pinned assets and approved baselines. The build has no approved baseline, and none was invented. The return read its selectors (activity input, submit and candidate) against the new markup, and the independent read S3L1-T03PICKRD.rv1 checked that reading and returned APPROVED (lead rulings L-6555 item 3 and L-6565 item 1).
 - NEEDED: run the question-lab command over the picker's answer specs once approved baselines exist, and record its result here; settle the sandbox's `uv` home cache with OI-521.
 - NEEDED BY: before the S3 gate.
+- STATUS 2026-12-23 (decision 0217 item 3 and table F) — OPEN, moved. New time: first review after the go-live, or the next change to what it names. What it needs is unchanged.
 
 ## PO-S3-TALMOVE-PRECHECK — the acquisition precheck refused the reshaped `talent_ext` source (proposed, 2026-12-17)
 
@@ -9511,6 +9522,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - DONE SO FAR: the key is redeclared to the publisher's native long form, and the row change is registered in the three long-form guards: TALENTRESHAPE and TALFU, read APPROVED (lead rulings L-6266 and L-6580).
 - NEEDED: after the merge, the acquisition precheck rerun from the lead's shell, passing on this key with no exception (lead ruling L-6574 item 3(c)); then the acquisition run from a new pin.
 - NEEDED BY: before the rebuilt Public release.
+- STATUS 2026-12-23 (decision 0217) — CLOSED. Both parts of the NEEDED line are met, on receipts read by lead 1. After the merge of the new form as `214554a8d` (pull request 405), the portal sweep on `3c3d42042` ran twice on 2026-12-18 with exit 0 and the same output: MATCH for this key, 2,540 records, no missing and no extra field, and no exception for it. The key was then fetched again on 2026-12-19 at 18:29:16 UTC, sha256 beginning `fc8f4abd5df0`, and the source chain of the next release names this fetch. That evening the acquisition as a whole ended with exit 1 for another source; its files were completed and verified later.
 
 ## PO-S3-SRCGEOM-TIMEOUT — Random failure: the four source-geometry browser cases timed out waiting for `data-ready` in a full `test:checks` run (proposed, 2026-12-18)
 
@@ -9527,6 +9539,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
   - then a fix of that cause with its own plant.
   - The 5,000 ms bound is not loosened. A green rerun does not close this item.
 - NEEDED BY: the S3 slice gate.
+- STATUS 2026-12-23 (decision 0217 item 3 and table F) — OPEN, moved. New time: first review after the go-live, or the next change to what it names. What it needs is unchanged.
 
 ## PO-S3-ACCREFUSE-REASON — the accident partition refusal test accepts any of four reasons (proposed, 2026-12-18)
 
@@ -9546,6 +9559,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
   - a plant showing that a case refused at an earlier reason now goes red.
   - No other refusal, reason or check changes.
 - NEEDED BY: the S3 slice gate.
+- STATUS 2026-12-23 (decision 0217 item 3 and table F) — OPEN, moved. New time: first review after the go-live, or the next change to what it names. What it needs is unchanged.
 
 ## PO-S3-DIGEST256-ORACLE — Random failure: the register digest property drew a withheld key that collides with the `sha256` column name (proposed, 2026-12-19)
 
@@ -9605,6 +9619,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
   - no change to any existing archive, production, accident, audit or release check.
 - NEEDED BY: the first Public release (R1).
 - 2026-12-23: [decision 0204](docs/decisions/0204-one-offline-replay-assembly-for-the-next-public-release.md) gives the next Public release one offline replay by `scripts/release_replay.py` and goes through each condition above. It gives `scripts/acq38_retained.py` no authority. The first release was not made by that script either. This item stays open for the script itself.
+- STATUS 2026-12-23 (decision 0217 item 3 and table F) — OPEN, moved. New time: before any use of `scripts/acq38_retained.py`; decision 0204 gives it none. What it needs is unchanged.
 
 ## PO-S3-T10B4A-COMMENTS — the after-go-live comments of the part A read S3L2-T10B4IMPLRD.rvD1 (proposed, 2026-12-20)
 
@@ -10122,11 +10137,23 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - NEEDED BY: the first release that carries the register (document 14, **Work moved by decision 0216**).
 - OWNER: lead 1; the owner for decision 0188.
 
+## OI-540 — The opening audit has a tight time limit on the hosted machine
+
+- ID: OI-540
+- TYPE: OPEN (time limit; one hosted run failed on it)
+- RAISED BY: lead 1, from the hosted checks on main, 2026-12-23
+- CONCERNS: `web/scripts/browser-suite.mjs`, which stops a browser suite after 600 seconds; the 54 cases of the opening audit in the suite `web-checks-2`; the job limit of the web suites
+- EVIDENCE: on `cf4436eb55f7` the hosted suite `web-checks-2` had 842 passed cases and one failure, the wrapper of the audit, stopped at 600 s with 50 of its 54 cases finished and passed. The same 54 cases take 314 s on the build machine, and the pull request run of the same tree passed. On the release commit `c39505891e44` the undivided suite `web-checks` was stopped at 1,942 s with no failed case. Its repeat passed in 29 min 7 s as a whole job, with no limit raised and no code changed; the same tree had taken 29 min 31 s on its pull request.
+- NOT PROVED: that a slow hosted machine is the only cause. The times fit it.
+- NEEDED: two suites for the cases of the audit, each with the same 600 seconds, together exactly the same 54 cases; a test that counts them and fails when a case stands in none or in both. No case is dropped and no limit is raised. A green repeat does not close this item (project rule 39).
+- NEEDED BY: the next train that adds a case to that audit; planned right after the page change that is in work now.
+- OWNER: lead 1.
+
 ## Rows of S3-T11 moved by decision 0217 (2026-12-23)
 
-By [decision 0217](docs/decisions/0217-the-open-rows-and-boxes-of-slice-s3-and-where-each-one-goes.md) item 3, these 182 rows leave the slice S3 gate and stay OPEN. Each keeps its entry, its NEEDED line and its evidence above. Owner, what is still needed and the later use stand in the tables of that record. This section closes none of them.
+By [decision 0217](docs/decisions/0217-the-open-rows-and-boxes-of-slice-s3-and-where-each-one-goes.md) item 3, these 186 rows leave the slice S3 gate and stay OPEN. Each keeps its entry, its NEEDED line and its evidence above; only its time changes. Owner, what is still needed and the later use stand in the tables of that record. This section closes none of them.
 
-- From slice S2: OI-21; OI-80; OI-151; OI-179; OI-208; OI-218; OI-300; OI-302; OI-309; OI-359; OI-384; OI-391; OI-397; OI-406; OI-411; PO-S2-22; PO-S2-45; PO-S2-73; PO-S2-80; PO-S2-125; PO-S2-126; PO-S2-127; PO-S2-130; PO-S2-131; PO-S2-135; PO-S2-140; PO-S2-146; PO-S2-147; OI-351; OI-352; PO-S2-88; PO-S2-94; PO-S2-98; PO-S2-100; OI-470; OI-480; FRAMEMEM.b6 R4 child PYTHONPATH; FRAMEMEM.b6 R5 encoding-error position; OI-399; OI-442; PO-S2-CI-01; PO-S2-P71-03; PO-S2-33-03; PO-S2-P97-NO-CELL; S2-T49 TST-142 capital wording; S2-T49 published-tower basis; S2-T49 sole-proprietor trade-name assumption; S2-P47 part A real STAC pins/source shape; S2-P52 first answering host; ADDF real replay/review/dispositions and README wording; DRAWMEM review/replay; PLACESMEM review/parity/LC3 scope; FRAMEMEM review/matched-scale/full audit; CITERD reference12/GIS-locator live proof; OUTFIX D1/B/C and D2 lineage; AGENCYPROJ activity crosswalk; AGENCYPROJ `title_ar` nullability; FDICONTRACT fifteen-column contract; AGENCYPARAM vocabulary backlog; AGENCYPARAM negation lookback; PRIVUSE real reissue/replay/admission review; T27 long manufacturing live/review proof; PROPTYPE scales; PORTALSHAPE compensation-field rename review/live proof; OI-471; OI-485; OI-486; OI-491; OI-492; OI-127; OI-163; OI-184; OI-194; OI-205; OI-227; OI-278; OI-362; OI-369; OI-378; OI-428; PO-S2-81; PO-S2-82; PO-S2-90; PO-S2-105; PO-S2-121; OI-409; OI-467; PO-S2-P39-09; PO-S2-T29N16-02; S2-P53.cit3 unexplained SIGTERM; R1PORT10 retained port questions; OI-499.
-- From the reviews of slice S3: PO-S3-T06A-1; PO-S3-T06A-2; PO-S3-T06A-3; PO-S3-T06A-4; PO-S3-T16-BOX7-01; PO-S3-T16-BOX7-02; PO-S3-T14-B7; OI-510; OI-509; PO-S3-T12-B10; PO-S3-T09B5-03; PO-S3-T09B5-b5; PO-S3-T09B5-b6-check-execution; PO-S3-T09B5-b7-browser-load; PO-S3-T20-1; PO-S3-T20-2; PO-S3-T20-3; PO-S3-T20-4; PO-S3-T20-5; PO-S3-T20-6; PO-S3-T20-7; PO-S3-T20-8; PO-S3-T20-9; PO-S3-T20-10; PO-S3-T20-11; PO-S3-T20-12; PO-S3-T20-13; PO-S3-T20-14; OI-513; PO-S3-T26-C3; PO-S3-T26-C4; PO-S3-T26-A5-01; PO-S3-15-UMASK; OI-515; OI-516; OI-518; OI-520; OI-521; OI-522; OI-523; OI-525; PO-S3-SRCGEOM-TIMEOUT; PO-S3-ACCREFUSE-REASON; PO-S3-ACQ38-PHASE-OWNER; PO-S3-ACQ38-INVENTORY-SHAPE; PO-S3-ACQ38-RETAINED-RULE44; PO-S3-T10B4A-COMMENTS; PO-S3-R1PUBTXTP-COMMENTS; PO-S3-T28N6FIX-COMMENTS; PO-S3-T28N6FIX-01; PO-S3-T28N6FIX-02; PO-S3-T27B1-RECEIPT-COMMANDS; PO-S3-T27B1-FINAL-TREE-STEP; PO-S3-T27B1-STALE-HUNK-HEADERS; PO-S3-T27B1-CHECKER-ONLY-GUARDS; PO-S3-T27B1-RESTORE-TREE-CHECK; PO-S3-T27B1-LEDGER-LINE-CONVENTION; PO-S3-T27B1-LIVECHECK-LENGTH; PO-S3-T27B1-REPLAY-PORT; PO-S3-T27B1-REPLAY-RECORDS; PO-S3-T27B1-REVERSAL-COUNT; PO-S3-T27B1-SUMS-TRAILER; PO-S3-T27B1-MIME-LEDGER; PO-S3-T27B1-DRIVER-REPORTING; PO-S3-T27B1-RECEIPT-DERIVATION; PO-S3-T27B1-PORT-RESERVATION; PO-S3-T27B1-SKILLS-RECORDS; PO-S3-T27DELTA-READ-FORM; PO-S3-RP45FIX2-F5; PO-S3-RP45FIX2-F6; PO-S3-RP45FIX2RD-01; PO-S3-RP45FIX2RD-02; PO-S3-G1FIX-C1; PO-S3-G1FIX-C2; PO-S3-G1FIXRD-LENGTH; PO-S3-G1FIXRD-REUSE; PO-S3-G1FIXRD-EXITS; PO-S3-G1FIXRD-ROW-SHAPE; PO-S3-T28TIMINGRD-HELPER; PO-S3-GRIDFIXRD-DRAW-SKIP; PO-S3-GRIDGRAPH-CLONE-ENV; OI-526; OI-527; OI-528; OI-529; OI-530; OI-531; OI-532; OI-533; OI-537.
+- From slice S2: OI-21; OI-80; OI-151; OI-179; OI-208; OI-218; OI-300; OI-302; OI-309; OI-359; OI-384; OI-391; OI-397; OI-406; OI-411; PO-S2-22; PO-S2-45; PO-S2-73; PO-S2-80; PO-S2-125; PO-S2-126; PO-S2-127; PO-S2-130; PO-S2-131; PO-S2-135; PO-S2-140; PO-S2-146; PO-S2-147; OI-351; OI-352; PO-S2-88; PO-S2-94; PO-S2-98; PO-S2-100; OI-470; OI-480; FRAMEMEM.b6 R4 child PYTHONPATH; FRAMEMEM.b6 R5 encoding-error position; OI-399; OI-442; PO-S2-CI-01; PO-S2-P71-03; PO-S2-33-03; PO-S2-P97-NO-CELL; S2-T49 TST-142 capital wording; S2-T49 published-tower basis; S2-T49 sole-proprietor trade-name assumption; S2-P47 part A real STAC pins/source shape; S2-P52 first answering host; ADDF real replay/review/dispositions and README wording; DRAWMEM review/replay; PLACESMEM review/parity/LC3 scope; FRAMEMEM review/matched-scale/full audit; CITERD reference12/GIS-locator live proof; OUTFIX D1/B/C and D2 lineage; AGENCYPROJ activity crosswalk; AGENCYPROJ `title_ar` nullability; FDICONTRACT fifteen-column contract; AGENCYPARAM vocabulary backlog; AGENCYPARAM negation lookback; PRIVUSE real reissue/replay/admission review; T27 long manufacturing live/review proof; PROPTYPE scales; PORTALSHAPE compensation-field rename review/live proof; OI-471; OI-485; OI-486; OI-491; OI-492; OI-127; OI-163; OI-184; OI-194; OI-205; OI-227; OI-278; OI-362; OI-369; OI-378; OI-387; OI-428; PO-S2-81; PO-S2-82; PO-S2-90; PO-S2-105; PO-S2-121; OI-409; OI-443; OI-467; PO-S2-P39-09; PO-S2-T29N16-02; S2-P53.cit3 unexplained SIGTERM; R1PORT10 retained port questions; OI-499.
+- From slice S3: PO-S3-T06A-1; PO-S3-T06A-2; PO-S3-T06A-3; PO-S3-T06A-4; PO-S3-T16-BOX7-01; PO-S3-T16-BOX7-02; PO-S3-T14-B7; OI-510; OI-509; PO-S3-T12-B10; PO-S3-T09B5-03; PO-S3-T09B5-b5; PO-S3-T09B5-b6-check-execution; PO-S3-T09B5-b7-browser-load; PO-S3-T20-1; PO-S3-T20-2; PO-S3-T20-3; PO-S3-T20-4; PO-S3-T20-5; PO-S3-T20-6; PO-S3-T20-7; PO-S3-T20-8; PO-S3-T20-9; PO-S3-T20-10; PO-S3-T20-11; PO-S3-T20-12; PO-S3-T20-13; PO-S3-T20-14; OI-513; PO-S3-T26-C3; PO-S3-T26-C4; PO-S3-T26-A5-01; PO-S3-15-UMASK; PO-S3-16-T28-TIMEOUT; OI-515; OI-516; OI-518; OI-520; OI-521; OI-522; OI-523; OI-525; PO-S3-SRCGEOM-TIMEOUT; PO-S3-ACCREFUSE-REASON; PO-S3-ACQ38-PHASE-OWNER; PO-S3-ACQ38-INVENTORY-SHAPE; PO-S3-ACQ38-RETAINED-RULE44; PO-S3-T10B4A-COMMENTS; PO-S3-R1PUBTXTP-COMMENTS; PO-S3-T28N6FIX-COMMENTS; PO-S3-T28N6FIX-01; PO-S3-T28N6FIX-02; PO-S3-T27B1-RECEIPT-COMMANDS; PO-S3-T27B1-FINAL-TREE-STEP; PO-S3-T27B1-STALE-HUNK-HEADERS; PO-S3-T27B1-CHECKER-ONLY-GUARDS; PO-S3-T27B1-RESTORE-TREE-CHECK; PO-S3-T27B1-LEDGER-LINE-CONVENTION; PO-S3-T27B1-LIVECHECK-LENGTH; PO-S3-T27B1-REPLAY-PORT; PO-S3-T27B1-REPLAY-RECORDS; PO-S3-T27B1-REVERSAL-COUNT; PO-S3-T27B1-SUMS-TRAILER; PO-S3-T27B1-MIME-LEDGER; PO-S3-T27B1-DRIVER-REPORTING; PO-S3-T27B1-RECEIPT-DERIVATION; PO-S3-T27B1-PORT-RESERVATION; PO-S3-T27B1-SKILLS-RECORDS; PO-S3-T27DELTA-READ-FORM; PO-S3-RP45FIX2-F5; PO-S3-RP45FIX2-F6; PO-S3-RP45FIX2RD-01; PO-S3-RP45FIX2RD-02; PO-S3-G1FIX-C1; PO-S3-G1FIX-C2; PO-S3-G1FIXRD-LENGTH; PO-S3-G1FIXRD-REUSE; PO-S3-G1FIXRD-EXITS; PO-S3-G1FIXRD-ROW-SHAPE; PO-S3-T28TIMINGRD-HELPER; PO-S3-GRIDFIXRD-DRAW-SKIP; PO-S3-GRIDGRAPH-CLONE-ENV; OI-526; OI-527; OI-528; OI-529; OI-530; OI-531; OI-532; OI-533; OI-537; OI-540.
 
-Item 2 of the record keeps 7 rows in S3-T11 until their evidence is recorded: OI-434; OI-164; OI-431; OI-387; OI-443; OI-512; PO-S3-TALMOVE-PRECHECK.
+Item 2 of the record keeps 3 rows in S3-T11 until their evidence is recorded: OI-434; OI-164; OI-512.

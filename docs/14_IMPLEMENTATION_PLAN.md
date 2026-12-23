@@ -1320,7 +1320,7 @@ Under PLN-32 and [decision 0216](decisions/0216-two-gate-clauses-the-next-public
 
 ### S3-T11 rows moved by decision 0217
 
-Under PLN-32 and [decision 0217](decisions/0217-the-open-rows-and-boxes-of-slice-s3-and-where-each-one-goes.md) items 3 and 4, the 182 open rows of its tables A, B and C stay open here from 2026-12-23. No row is closed and no box is ticked by the move. Table D of the record names the place of the 56 open boxes of slice S3, whose words stay in TASKS.md.
+Under PLN-32 and [decision 0217](decisions/0217-the-open-rows-and-boxes-of-slice-s3-and-where-each-one-goes.md) items 3 and 4, the 186 open rows of its tables A, B and C stay open here from 2026-12-23. No row is closed and no box is ticked by the move. Table D of the record names the place of the 56 open boxes of slice S3, whose words stay in TASKS.md.
 
 | Moved item | What runs there, unchanged | Open items carried | Owner role | Release |
 |---|---|---|---|---|
