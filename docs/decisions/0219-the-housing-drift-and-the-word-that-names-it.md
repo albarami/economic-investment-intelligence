@@ -30,7 +30,7 @@ F3 compares the housing classes of each municipality with the 2020 shares on the
 ## Reasons
 
 - **The class (2):** document 05 speaks of the share that was 60.0% in 2015 and 46.6% in 2020. That is the labour-camp share, as decision 0050 item 2 names it.
-- **What gives way (3):** a drift added to every class would change the total of the municipality. Institutions hold 2,853 people in 2020, too few to give up points.
+- **What gives way (3):** a drift added to every class would change the total of the municipality. Public housing and institutions together accounted for 2,853 people in 2020, too few to give up points.
 - **The refusal (4):** a cut would change the assumed drift without a word. Decision 0050 item 1 treats refused sweep runs in the same way.
 - **Rounding (5):** document 05 section 9 asks for exact margins in whole people. By this rule no class is off by a whole person, and the total holds.
 - **The count (6):** people of class `unknown` would otherwise be missing from all three exact margins.
@@ -42,8 +42,8 @@ An invented example: a municipality has 1,000 residents, 600, 300 and 100 in the
 - **F3 proves the arithmetic only.** Its target comes from the table that also sets the margins, so it is no independent check of the split.
 - **S4-T03** builds the margins by items 2 to 6 and writes the entries `pop.housing_split`, `pop.housing_split_drift` and `pop.municipal_total` into the manifest. It also builds the people table of all residents. S4-T12 keeps the sole right to write the values of decision 0062.
 - **S4-T12** works out the target of F3 again from the same summed file.
-- **A sweep end can be refused.** In a municipality with less than 5% in labour accommodation, or in family housing, one end of the sweep is outside the range. The report then says so for the whole run.
-- **F3 stays withheld** until lead 1 has confirmed the fields, the types and the places of the census table in a dated note. This record confirms none of them.
+- **A sweep end can be refused.** In a municipality with less than 5% in labour accommodation, or in family housing, at least one end of the sweep is outside the range. The report then says so for the whole run.
+- **F3 stays withheld** until lead 1 has confirmed the fields, the enumerated-person counts, the household types and the places of the census table in a dated note. This record confirms none of them.
 
 ## Not decided here
 
