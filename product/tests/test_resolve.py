@@ -88,7 +88,7 @@ def _place(
     lat: Decimal | None = ORIGIN[0],
     cell: int | None = 1,
 ) -> tuple:
-    return (key, "locality", name_en, name_ar, aliases, lon, lat, cell)
+    return (key, "locality", name_en, name_ar, aliases, lon, lat, cell, "src-invented")
 
 
 def _request(text: str, lang: str = "en", kind: str = "place") -> dict[str, object]:
@@ -114,6 +114,7 @@ def _place_candidate(key: str = "SYN-p") -> dict[str, object]:
         "label_ar": "SYN-label",
         "source": "gazetteer",
         "match": "exact",
+        "source_id": "src-invented",
     }
 
 
@@ -129,6 +130,7 @@ def _activity_candidate() -> dict[str, object]:
         "isic_class": "SYN-isic",
         "place_category": "SYN-cat-a",
         "not_mappable": False,
+        "source_id": "src-invented",
     }
 
 
@@ -140,6 +142,7 @@ def _spine(mapped: bool = True) -> tuple[tuple, tuple]:
             "SYN-it",
             "Italian restaurant",
             "Italian restaurant",
+            "src-invented",
         ),
         (
             "activity_class:SYN-isic",
@@ -147,15 +150,31 @@ def _spine(mapped: bool = True) -> tuple[tuple, tuple]:
             "SYN-isic",
             "SYN-class-label-only",
             "SYN-class-label-only",
+            "src-invented",
         ),
-        ("place_category:SYN-cat-b", "place_category", "SYN-cat-b", "", ""),
-        ("place_category:SYN-cat-a", "place_category", "SYN-cat-a", "", ""),
+        (
+            "place_category:SYN-cat-b",
+            "place_category",
+            "SYN-cat-b",
+            "",
+            "",
+            "src-invented",
+        ),
+        (
+            "place_category:SYN-cat-a",
+            "place_category",
+            "SYN-cat-a",
+            "",
+            "",
+            "src-invented",
+        ),
         (
             "activity_class:UNMAPPABLE",
             "activity_class",
             "UNMAPPABLE",
             "UNMAPPABLE",
             "",
+            "src-invented",
         ),
     ]
     edges = [
@@ -193,7 +212,14 @@ def _spine(mapped: bool = True) -> tuple[tuple, tuple]:
     )
     for status in statuses:
         nodes.append(
-            (f"activity:SYN-{status}", "activity", f"SYN-{status}", status, status)
+            (
+                f"activity:SYN-{status}",
+                "activity",
+                f"SYN-{status}",
+                status,
+                status,
+                "src-invented",
+            )
         )
         edges.append(
             (
@@ -314,7 +340,14 @@ def test_resolve_filters_digit_labels_before_cap(kind, lang, digit, search_lang)
         expected_key = "SYN-5"
     else:
         rows["resolve_graph_node"] = tuple(
-            (f"activity:SYN-{i}", "activity", f"SYN-{i}", pair["en"], pair["ar"])
+            (
+                f"activity:SYN-{i}",
+                "activity",
+                f"SYN-{i}",
+                pair["en"],
+                pair["ar"],
+                "src-invented",
+            )
             for i, pair in enumerate(labels)
         )
         expected_key = "activity:SYN-5"
@@ -348,7 +381,14 @@ def test_place_ranks_before_activity_at_the_same_match() -> None:
     nodes, edges = _spine()
     rows["resolve_graph_node"] = (
         *nodes,
-        ("activity:SYN-a", "activity", "SYN-a", "SYN-shared", "SYN-shared"),
+        (
+            "activity:SYN-a",
+            "activity",
+            "SYN-a",
+            "SYN-shared",
+            "SYN-shared",
+            "src-invented",
+        ),
     )
     rows["resolve_graph_edge"] = (
         *edges,
@@ -542,7 +582,8 @@ def _write(path: Path) -> None:
     connection.execute(
         "CREATE TABLE gazetteer ("
         "place_key VARCHAR, kind VARCHAR, name_en VARCHAR, name_ar VARCHAR, "
-        "aliases VARCHAR, lon DECIMAL(9,6), lat DECIMAL(9,6), cell BIGINT)"
+        "aliases VARCHAR, lon DECIMAL(9,6), lat DECIMAL(9,6), cell BIGINT, "
+        "source_id VARCHAR)"
     )
     connection.execute(
         "CREATE TABLE district (district_key VARCHAR, name_en VARCHAR, name_ar VARCHAR)"
@@ -555,15 +596,26 @@ def _write(path: Path) -> None:
     )
     connection.execute(
         "CREATE TABLE graph_node ("
-        "node_id VARCHAR, node_type VARCHAR, code VARCHAR, label_en VARCHAR, label_ar VARCHAR)"
+        "node_id VARCHAR, node_type VARCHAR, code VARCHAR, label_en VARCHAR, "
+        "label_ar VARCHAR, source_id VARCHAR)"
     )
     connection.execute(
         "CREATE TABLE graph_edge ("
         "edge_id VARCHAR, edge_type VARCHAR, from_node_id VARCHAR, to_node_id VARCHAR)"
     )
     connection.execute(
-        "INSERT INTO gazetteer VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        ["SYN-lusail", "locality", "Lusail", "Lusail", None, "0", "0", None],
+        "INSERT INTO gazetteer VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [
+            "SYN-lusail",
+            "locality",
+            "Lusail",
+            "Lusail",
+            None,
+            "0",
+            "0",
+            None,
+            "src-invented",
+        ],
     )
     connection.execute(
         "INSERT INTO district VALUES ('SYN-d1', 'SYN-district', 'SYN-district')"
@@ -575,7 +627,9 @@ def _write(path: Path) -> None:
             [row["code"], _wkt(row)],
         )
     nodes, edges = _spine()
-    connection.executemany("INSERT INTO graph_node VALUES (?, ?, ?, ?, ?)", list(nodes))
+    connection.executemany(
+        "INSERT INTO graph_node VALUES (?, ?, ?, ?, ?, ?)", list(nodes)
+    )
     connection.executemany("INSERT INTO graph_edge VALUES (?, ?, ?, ?)", list(edges))
     connection.close()
 
@@ -587,8 +641,10 @@ def _write(path: Path) -> None:
 
 _NUMERAL_CATEGORIES = frozenset({"Nd", "Nl", "No"})
 _IDENTIFIER_LEAVES = {
-    "place": frozenset({"key"}),
-    "activity": frozenset({"key", "commerce_code", "isic_class", "place_category"}),
+    "place": frozenset({"key", "source_id"}),
+    "activity": frozenset(
+        {"key", "commerce_code", "isic_class", "place_category", "source_id"}
+    ),
 }
 
 
@@ -640,7 +696,14 @@ def _numbered_rows() -> dict[str, tuple]:
     nodes, edges = _spine()
     rows["resolve_graph_node"] = (
         *nodes,
-        ("activity:SYN-47", "activity", "SYN-4711", "SYN-shared", "SYN-shared"),
+        (
+            "activity:SYN-47",
+            "activity",
+            "SYN-4711",
+            "SYN-shared",
+            "SYN-shared",
+            "src-invented",
+        ),
     )
     rows["resolve_graph_edge"] = (
         *edges,
@@ -749,7 +812,14 @@ def test_a_planted_numeral_label_refuses_the_whole_result() -> None:
     nodes, edges = _spine()
     rows["resolve_graph_node"] = (
         *nodes,
-        ("activity:SYN-n", "activity", "SYN-n", "SYN-shop 24", "SYN-shop 24"),
+        (
+            "activity:SYN-n",
+            "activity",
+            "SYN-n",
+            "SYN-shop 24",
+            "SYN-shop 24",
+            "src-invented",
+        ),
     )
     rows["resolve_graph_edge"] = (
         *edges,

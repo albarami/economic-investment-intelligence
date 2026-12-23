@@ -6,6 +6,8 @@ import {
 } from '../api/areas';
 import { text, type Language } from '../i18n';
 import { AddressSearch } from '../controls/AddressSearch';
+import { ViewCredit } from '../facts/ViewCredit';
+import type { SourceRow } from '../facts/types';
 
 /** Only offline gazetteer/activity candidates can be selected for a story. */
 export function ResolvePicker({
@@ -20,6 +22,7 @@ export function ResolvePicker({
   const id = useId();
   const [query, setQuery] = useState('');
   const [candidates, setCandidates] = useState<readonly ResolveCandidate[]>([]);
+  const [sources, setSources] = useState<readonly SourceRow[]>([]);
   const [state, setState] = useState<'idle' | 'loading' | 'no_data' | 'shown'>(
     'idle',
   );
@@ -32,6 +35,7 @@ export function ResolvePicker({
         event.preventDefault();
         const token = ++generation.current;
         setCandidates([]);
+        setSources([]);
         setState('loading');
         void postResolve(
           { text: query, lang: language, kind },
@@ -43,11 +47,12 @@ export function ResolvePicker({
               setState('no_data');
               return;
             }
-            setCandidates(
+            const found =
               answer.envelope.payload?.candidates.filter(
                 (item) => item.kind === kind,
-              ) ?? [],
-            );
+              ) ?? [];
+            setCandidates(found);
+            setSources(answer.envelope.payload?.sources ?? []);
             setState('shown');
           })
           .catch(() => {
@@ -66,6 +71,7 @@ export function ResolvePicker({
           generation.current += 1;
           setQuery(event.target.value);
           setCandidates([]);
+          setSources([]);
           setState('idle');
         }}
       />
@@ -84,6 +90,7 @@ export function ResolvePicker({
             onClick={() => {
               onSelect(candidate);
               setCandidates([]);
+              setSources([]);
               setQuery('');
               setState('idle');
             }}
@@ -94,6 +101,9 @@ export function ResolvePicker({
           </button>
         ))}
       </div>
+      {sources.map((source) => (
+        <ViewCredit key={source.sourceId} source={source} language={language} />
+      ))}
     </form>
   );
   return (

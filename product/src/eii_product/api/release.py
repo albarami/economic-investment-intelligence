@@ -642,6 +642,25 @@ def _project_sources(sources: list[dict[str, Any]]) -> list[Source]:
     ]
 
 
+def source_records(
+    mount: MountedRelease | None, source_ids: list[str]
+) -> list[dict[str, Any]]:
+    """Project each named registry row once, in the given order."""
+    if mount is None:
+        return []
+    registry = {str(row["source_id"]): row for row in mount.rows["source_registry"]}
+    rows: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for source_id in source_ids:
+        if source_id == "" or source_id not in registry:
+            raise ValueError("chain_refused")
+        if source_id in seen:
+            continue
+        seen.add(source_id)
+        rows.append(registry[source_id])
+    return [item.model_dump() for item in _project_sources(rows)]
+
+
 def build_release_router(mount: MountedRelease | None) -> APIRouter:
     router = APIRouter(route_class=PlaybookRoute)
 

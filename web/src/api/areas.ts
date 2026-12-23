@@ -5,7 +5,9 @@
  * The shapes route is called against a stand-in. This module builds no route.
  */
 import type { PlaceBody } from '../controls/area-request';
+import type { SourceRow } from '../facts/types';
 import { plainHoldsDigit } from '../stage/layers/checks';
+import { sourceRow } from './release';
 
 export interface ShapeGeometryBody {
   geometry: {
@@ -48,6 +50,7 @@ export interface PlaceCandidate {
   label_ar: string;
   source: 'gazetteer';
   match: 'exact' | 'normalised';
+  source_id: string;
 }
 
 export interface ActivityCandidate {
@@ -61,6 +64,7 @@ export interface ActivityCandidate {
   isic_class: string;
   place_category: string;
   not_mappable: boolean;
+  source_id: string;
 }
 
 export type ResolveCandidate = PlaceCandidate | ActivityCandidate;
@@ -73,7 +77,10 @@ export interface ResolveEnvelope {
   facts: readonly never[];
   blocks: readonly never[];
   caveat_keys: readonly never[];
-  payload: { candidates: readonly ResolveCandidate[] } | null;
+  payload: {
+    candidates: readonly ResolveCandidate[];
+    sources: readonly SourceRow[];
+  } | null;
 }
 export type ResolveAnswer =
   | { kind: 'envelope'; envelope: ResolveEnvelope }
@@ -136,22 +143,43 @@ export function readResolveEnvelope(
   }
   if (
     !isRecord(value.payload) ||
-    Object.keys(value.payload).join(',') !== 'candidates' ||
+    Object.keys(value.payload).sort().join(',') !== 'candidates,sources' ||
     !Array.isArray(value.payload.candidates) ||
     value.payload.candidates.length < 1 ||
     value.payload.candidates.length > 5 ||
-    !value.payload.candidates.every(readCandidate)
+    !value.payload.candidates.every(readCandidate) ||
+    !readResolveSources(value.payload.candidates, value.payload.sources)
   )
     return malformed;
   return { kind: 'envelope', envelope: value as unknown as ResolveEnvelope };
+}
+
+function readResolveSources(
+  candidates: readonly ResolveCandidate[],
+  sources: unknown,
+): sources is readonly SourceRow[] {
+  if (!Array.isArray(sources)) return false;
+  const rows: SourceRow[] = [];
+  try {
+    for (const item of sources) rows.push(sourceRow(item));
+  } catch {
+    return false;
+  }
+  const named = new Set(candidates.map((item) => item.source_id));
+  const held = new Set(rows.map((item) => item.sourceId));
+  return (
+    named.size === held.size &&
+    [...named].every((sourceId) => held.has(sourceId)) &&
+    rows.length === held.size
+  );
 }
 
 function readCandidate(value: unknown): value is ResolveCandidate {
   if (!isRecord(value)) return false;
   const place = value.kind === 'place';
   const fields = place
-    ? 'key,kind,label_ar,label_en,match,source'
-    : 'commerce_code,isic_class,key,kind,label_ar,label_en,match,not_mappable,place_category,source';
+    ? 'key,kind,label_ar,label_en,match,source,source_id'
+    : 'commerce_code,isic_class,key,kind,label_ar,label_en,match,not_mappable,place_category,source,source_id';
   if (
     Object.keys(value).sort().join(',') !== fields ||
     (value.kind !== 'place' && value.kind !== 'activity') ||
@@ -161,6 +189,8 @@ function readCandidate(value: unknown): value is ResolveCandidate {
     /^(?:[0-9]{8}|[0-9]{11})$/.test(value.key) ||
     typeof value.label_en !== 'string' ||
     typeof value.label_ar !== 'string' ||
+    typeof value.source_id !== 'string' ||
+    value.source_id.trim() === '' ||
     plainHoldsDigit(value.label_en) ||
     plainHoldsDigit(value.label_ar) ||
     (value.match !== 'exact' && value.match !== 'normalised')
@@ -203,6 +233,7 @@ export interface AreaPayload {
     traffic: string;
     shape: string;
   };
+  sources: readonly SourceRow[];
 }
 
 export type AreaStatus = 'OK' | 'SUPPRESSED' | 'OUT_OF_SCOPE' | 'NO_DATA';
@@ -428,7 +459,19 @@ function readPayload(value: unknown): AreaPayload | null {
       traffic: typeof record.traffic === 'string' ? record.traffic : '',
       shape: typeof record.shape === 'string' ? record.shape : '',
     },
+    sources: readAreaSources(value.sources),
   };
+}
+
+function readAreaSources(value: unknown): readonly SourceRow[] {
+  if (!Array.isArray(value)) return [];
+  const rows: SourceRow[] = [];
+  try {
+    for (const item of value) rows.push(sourceRow(item));
+  } catch {
+    return [];
+  }
+  return rows;
 }
 
 function readOutline(value: unknown): AreaOutline | null {

@@ -23,9 +23,23 @@ const candidate = {
   label_ar: 'حديقة مخترعة',
   source: 'gazetteer',
   match: 'exact',
+  source_id: 'src-invented',
+};
+const credit = {
+  sourceId: 'src-invented',
+  kind: 'public_dataset',
+  inputClass: 'public',
+  publisher: 'INVENTED-publisher',
+  datasetOrPage: 'INVENTED-dataset',
+  licenceOrTerms: 'INVENTED-licence',
+  licenceBasis: 'dataset',
+  termsWords: 'INVENTED terms',
+  termsReadOn: '2026-04-05',
+  retrievalDate: '2026-01-02',
+  sha256: 'ab'.repeat(32),
 };
 function resolved(
-  payload: unknown = { candidates: [candidate] },
+  payload: unknown = { candidates: [candidate], sources: [credit] },
   status = 'OK',
 ) {
   return {
@@ -75,12 +89,18 @@ describe('area client', () => {
     (label) => {
       expect(
         readResolveEnvelope(
-          resolved({ candidates: [{ ...candidate, label_en: label }] }),
+          resolved({
+            candidates: [{ ...candidate, label_en: label }],
+            sources: [credit],
+          }),
         ).kind,
       ).toBe('refused');
       expect(
         readResolveEnvelope(
-          resolved({ candidates: [{ ...candidate, label_ar: label }] }),
+          resolved({
+            candidates: [{ ...candidate, label_ar: label }],
+            sources: [credit],
+          }),
         ).kind,
       ).toBe('refused');
     },
@@ -95,15 +115,20 @@ describe('area client', () => {
       { ...candidate, key: 'register:INVENTED' },
       { ...candidate, match: 'guessed' },
     ])
-      expect(readResolveEnvelope(resolved({ candidates: [bad] })).kind).toBe(
-        'refused',
-      );
-    expect(readResolveEnvelope(resolved({ candidates: [] })).kind).toBe(
-      'refused',
-    );
+      expect(
+        readResolveEnvelope(resolved({ candidates: [bad], sources: [credit] }))
+          .kind,
+      ).toBe('refused');
     expect(
-      readResolveEnvelope(resolved({ candidates: Array(6).fill(candidate) }))
-        .kind,
+      readResolveEnvelope(resolved({ candidates: [], sources: [credit] })).kind,
+    ).toBe('refused');
+    expect(
+      readResolveEnvelope(
+        resolved({
+          candidates: Array(6).fill(candidate),
+          sources: [credit],
+        }),
+      ).kind,
     ).toBe('refused');
     expect(
       readResolveEnvelope({ ...resolved(), facts: [{ value: 1 }] }).kind,
@@ -123,7 +148,9 @@ describe('area client', () => {
       expect(answer.kind === 'envelope' && answer.envelope.status).toBe(status);
       expect(answer.kind === 'envelope' && answer.envelope.payload).toBeNull();
       expect(
-        readResolveEnvelope(resolved({ candidates: [candidate] }, status)).kind,
+        readResolveEnvelope(
+          resolved({ candidates: [candidate], sources: [credit] }, status),
+        ).kind,
       ).toBe('refused');
     },
   );
@@ -138,12 +165,17 @@ describe('area client', () => {
       place_category: '',
       not_mappable: true,
     };
-    expect(readResolveEnvelope(resolved({ candidates: [activity] })).kind).toBe(
-      'envelope',
-    );
     expect(
       readResolveEnvelope(
-        resolved({ candidates: [{ ...activity, not_mappable: 'yes' }] }),
+        resolved({ candidates: [activity], sources: [credit] }),
+      ).kind,
+    ).toBe('envelope');
+    expect(
+      readResolveEnvelope(
+        resolved({
+          candidates: [{ ...activity, not_mappable: 'yes' }],
+          sources: [credit],
+        }),
       ).kind,
     ).toBe('refused');
     expect(readResolveEnvelope(resolved(null, 'UNMAPPABLE')).kind).toBe(

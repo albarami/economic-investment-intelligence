@@ -2179,6 +2179,8 @@ a verified Public contributor, the refusal keeps that contributor's source id
 and the context card names the missing link on that contributor in the
 application's fixed words without showing a value, a source label or any
 dependent geometry. No empty-source or zero fallback is supplied.
+`POST /api/tools/resolve` and `POST /api/tools/make_area` carry the same eleven-field source records in `payload.sources`. Resolve copies each candidate's released `source_id` and projects one record per different id from the mounted `source_registry`. A walking or drive-time area projects the `roads_osm` record; a distance circle and a drawn shape carry an empty list. The area identifier and record stay unchanged. A missing row or an empty candidate `source_id` refuses with `chain_refused`. Without a mount the list is empty.
+
 Each source in `GET /api/building-heights` carries the same eleven fields.
 The reader copies `licenceBasis`, `termsWords` and `termsReadOn` from that
 source's own `licence_basis`, `terms_words` and `terms_read_on` in the pinned

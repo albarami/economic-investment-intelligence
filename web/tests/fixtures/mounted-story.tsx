@@ -26,6 +26,7 @@ export function InventedResolvePicker({
                   not_mappable: false,
                   label_en: 'INVENTED-Craft',
                   label_ar: 'حرفة مخترعة',
+                  source_id: 'src-invented',
                 }
               : {
                   kind,
@@ -34,6 +35,7 @@ export function InventedResolvePicker({
                   label_ar: 'حديقة مخترعة',
                   source: 'gazetteer',
                   match: 'exact',
+                  source_id: 'src-invented',
                 },
           )
         }

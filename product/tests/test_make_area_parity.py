@@ -76,7 +76,7 @@ def _payloads_equal(left: bytes, right: bytes) -> None:
 
 def _resolve_rows() -> dict[str, tuple]:
     places = tuple(
-        (key, "locality", key, key, None, lon, lat, None)
+        (key, "locality", key, key, None, lon, lat, None, "src-invented")
         for key, lon, lat in geometry_rows()["make_area_gazetteer_point"]
     )
     return {
@@ -100,7 +100,7 @@ def _add_resolve_tables(path: Path) -> None:
     connection.execute("ALTER TABLE gazetteer ADD COLUMN cell BIGINT")
     connection.execute(
         "UPDATE gazetteer SET kind = 'locality', "
-        "name_en = place_key, name_ar = place_key"
+        "name_en = place_key, name_ar = place_key, source_id = 'src-invented'"
     )
     connection.execute(
         "CREATE TABLE district (district_key VARCHAR, name_en VARCHAR, name_ar VARCHAR)"
@@ -111,7 +111,7 @@ def _add_resolve_tables(path: Path) -> None:
     connection.execute(
         "CREATE TABLE graph_node ("
         "node_id VARCHAR, node_type VARCHAR, code VARCHAR, "
-        "label_en VARCHAR, label_ar VARCHAR)"
+        "label_en VARCHAR, label_ar VARCHAR, source_id VARCHAR)"
     )
     connection.execute(
         "CREATE TABLE graph_edge ("

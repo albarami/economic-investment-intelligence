@@ -36,6 +36,7 @@ function validAnswer() {
         traffic: 'free_flow',
         shape: 'polygon',
       },
+      sources: [],
     },
   };
 }

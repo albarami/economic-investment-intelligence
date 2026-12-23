@@ -224,6 +224,36 @@ def test_parent_story_card_credits(tmp_path):
     _audit(load_cards(folder, identity), tmp_path, {}, parent_story=True)
 
 
+def test_visible_picker_and_drive_credits(tmp_path):
+    folder = tmp_path / "view-credit"
+    folder.mkdir()
+    identity = fixture.build_fixture(
+        folder, cards=True, resolver=True, scan_places=True
+    )
+    loaded = load_cards(folder, identity)
+    routing = RoutingSource.from_call(_story_route)
+    with _mounted_origin(loaded, tmp_path, "view-credit-origin", routing) as origin:
+        result = subprocess.run(
+            ["node", "tests/audit/view-credit.mjs"],
+            cwd="web",
+            env={
+                **os.environ,
+                "EII_TEST_ORIGIN": origin,
+                "PLAYWRIGHT_BROWSERS_PATH": str(
+                    Path("data/tools/playwright").resolve()
+                ),
+            },
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "PASS view-credit: en/ar dark/light" in result.stdout
+    for language in ("en", "ar"):
+        for theme in ("dark", "light"):
+            assert f"{language} {theme} view-credit OK" in result.stdout
+
+
 def _buildings_in_view(parts):
     # Put the four invented footprints inside map_assets' opening bounds.
     for index, feature in enumerate(parts["table"]["features"]):

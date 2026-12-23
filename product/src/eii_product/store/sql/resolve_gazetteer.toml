@@ -42,3 +42,8 @@ nullable = false
 name = "cell"
 type = "cell"
 nullable = true
+
+[[tables.columns]]
+name = "source_id"
+type = "string"
+nullable = false

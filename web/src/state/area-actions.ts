@@ -322,6 +322,7 @@ async function submitPolygon(
         mode: null,
         cutoff: null,
         freeFlow: false,
+        sources: [],
       },
       filtered: null,
     });
@@ -375,6 +376,7 @@ async function submitPin(
         mode: session.mode,
         cutoff: session.cutoff,
         freeFlow: false,
+        sources: [],
       },
       filtered: null,
     });

@@ -427,6 +427,19 @@ dialog.drawer {
   overflow-wrap: anywhere;
 }
 
+[data-part='view-credit'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--eii-space-2);
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+[data-part='view-credit'] details {
+  max-inline-size: 100%;
+}
+
 .thread {
   margin: 0;
   padding-inline-start: var(--eii-space-5);
