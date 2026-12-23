@@ -1,6 +1,7 @@
 """Closed source geometry bounds, orientation and exact vertex preservation."""
 
 import json
+import re
 from copy import deepcopy
 from fractions import Fraction
 from itertools import pairwise
@@ -57,8 +58,8 @@ def test_geometry_is_unchanged(geometry):
         {"type": "Polygon", "coordinates": [OUTER, list(reversed(HOLE))]},
         {"type": "Polygon", "coordinates": []},
         {"type": "Polygon", "coordinates": [HOLE, OUTER]},
-        {"type": "Polygon", "coordinates": [OUTER] * 65},
-        {"type": "MultiPolygon", "coordinates": [[OUTER]] * 65},
+        {"type": "Polygon", "coordinates": [OUTER] + [HOLE] * 1024},
+        {"type": "MultiPolygon", "coordinates": [[OUTER]] * 1025},
         {"type": "LineString", "coordinates": [[1, 2]] * 65537},
         {"type": "MultiPolygon", "coordinates": [[zone_ring(32768)]] * 3},
         {"type": "Point", "coordinates": [1, 2, 3]},
@@ -91,9 +92,12 @@ def test_large_zone_geometry_is_preserved(sizes):
 @pytest.mark.parametrize("excess", [0, 1])
 def test_closed_limits_are_inclusive(limit, excess, monkeypatch):
     if limit == "parts":
-        geometry = {"type": "MultiPolygon", "coordinates": [[OUTER]] * (64 + excess)}
+        geometry = {"type": "MultiPolygon", "coordinates": [[OUTER]] * (1024 + excess)}
     elif limit == "rings":
-        geometry = {"type": "Polygon", "coordinates": [OUTER] + [HOLE] * (63 + excess)}
+        geometry = {
+            "type": "Polygon",
+            "coordinates": [OUTER] + [HOLE] * (1023 + excess),
+        }
     elif limit == "vertices":
         # Isolate the per-path guard from the equal whole-geometry budget.
         monkeypatch.setattr(source_geometry, "POSITION_LIMIT", 65537)
@@ -107,7 +111,20 @@ def test_closed_limits_are_inclusive(limit, excess, monkeypatch):
         with pytest.raises(ValueError, match=r"^source_geometry_invalid$"):
             validate_source_geometry(geometry)
     else:
-        assert validate_source_geometry(geometry) is geometry
+        try:
+            assert validate_source_geometry(geometry) is geometry
+        except ValueError as error:
+            raise AssertionError(f"inclusive {limit} limit refused") from error
+
+
+def test_page_and_server_limits_match():
+    page = Path("web/src/stage/layers/source-geometry.ts").read_text()
+    assert re.findall(r"rings\.length > (\d+)", page) == [
+        str(source_geometry.RING_LIMIT)
+    ]
+    assert re.findall(r"geometry\.coordinates\.length <= (\d+)", page) == [
+        str(source_geometry.PART_LIMIT)
+    ]
 
 
 @pytest.mark.parametrize(

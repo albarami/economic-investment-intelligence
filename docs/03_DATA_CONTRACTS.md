@@ -3488,14 +3488,18 @@ positions; `Polygon` has a list of rings, exterior first, then holes;
 `MultiPolygon` has a list of polygons in that same ring structure (RFC 7946).
 No other kind or member is accepted. Every position has exactly two finite,
 non-boolean numbers, longitude in [-180, 180] and latitude in [-90, 90]. The
-maximum coordinate-list depth is four (MultiPolygon), with at most 64 polygons,
-64 rings per polygon, 65,536 positions per ring or line, and 65,536 positions
+maximum coordinate-list depth is four (MultiPolygon), with at most 1,024 polygons,
+1,024 rings per polygon, 65,536 positions per ring or line, and 65,536 positions
 in the complete geometry (R1-D37; source outlines are retained without repair).
 Lines have at least two positions, rings at least four, polygons at least one ring and multipolygons at least one polygon.
 Every ring is closed, exterior rings are counterclockwise and holes clockwise;
 zero signed area is refused. `eii_core.calc.source_geometry` checks these
-bounds and orientation before emission. No source island or hole is dropped,
-no ring is reordered, and no vertex is rounded, simplified or repaired.
+bounds and orientation before emission. The release build cuts a ring
+where it revisits a vertex before closure, assigns each counterclockwise hole
+to the smallest clockwise part that covers it and reverses the rings to the
+contract direction. The build keeps every position and edge, and the server
+preserves all parts, holes and ring order without rounding, simplification or
+repair.
 The browser checks orientation exactly for the supplied binary numbers too:
 integer arithmetic at a common binary scale decides acceptance only, never a
 displayed figure. The shared `source-orientation.json` fixture covers thin
@@ -3511,7 +3515,9 @@ exactly `feature_id`, `name_segments`, `reason_key` and either `ring` or polygon
 `geometry`, never both. The browser validates the closed geometry using exact
 BigInt sign arithmetic over the input doubles for orientation and passes all
 rings and parts to its renderer; invalid geometry is refused, never
-projected onto a simpler shape. The LineString renderer uses the existing
+projected onto a simpler shape. The server sends each part of a multipart
+rail line as a separate line feature in source order.
+The LineString renderer uses the existing
 outline-width token as its minimum pixel width. DAT-146 is unchanged: its
 single outer ring and no-hole limit governs drawn areas, not source layers.
 

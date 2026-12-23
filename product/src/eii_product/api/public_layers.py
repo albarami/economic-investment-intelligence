@@ -340,7 +340,7 @@ def announced_kind(value: str) -> str:
     raise ValueError("announced_invalid")
 
 
-def source_geometry(value: str) -> dict[str, Any]:
+def source_geometry(value: str, *, rail_plan: bool = False) -> dict[str, Any]:
     """Decode without dropping, reordering or simplifying source vertices."""
     import shapely
 
@@ -358,6 +358,10 @@ def source_geometry(value: str) -> dict[str, Any]:
         "type": interface["type"],
         "coordinates": lists(interface["coordinates"]),
     }
+    if rail_plan and geometry["type"] == "MultiLineString" and geometry["coordinates"]:
+        for path in geometry["coordinates"]:
+            validate_source_geometry({"type": "LineString", "coordinates": path})
+        return geometry
     return validate_source_geometry(geometry)
 
 
@@ -1214,7 +1218,14 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
                 "recordId": row["source_id"] + "-release",
             }
         if "geometry" in row:
-            geometry = source_geometry(row["geometry"])
+            geometry = source_geometry(row["geometry"], rail_plan=key == "rail_plan")
+            if geometry["type"] == "MultiLineString":
+                for index, path in enumerate(geometry["coordinates"]):
+                    part = {**feature, "geometry_kind": "line", "path": path}
+                    if index:
+                        part["feature_id"] += f":part-{index + 1}"
+                    features.append(part)
+                continue
             if geometry["type"] == "Point":
                 feature.update(
                     geometry_kind="point",

@@ -25,6 +25,7 @@ from operations.install import archive_manifest, relative_file
 SOURCE_PREFIXES = (
     "core/src/",
     "product/src/",
+    "product/assistant/",
     "scripts/operations/",
     "scripts/commands/",
     "evals/prepared/",
