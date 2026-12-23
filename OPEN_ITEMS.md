@@ -9937,3 +9937,51 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - REPAIR: the generator no longer places that table in the frame and still draws it for the other phases. `test_frame_place_review_without_its_own_sources_is_refused` keeps the drawn input as a named refusal. No check of the producer changes.
 - NEEDED: the module green on this head. A green re-run without the repair closes nothing (rule 39).
 - NEEDED BY: the next hosted run and whole test.
+
+## OI-526 — the reviewed wording of the `usd_current` unit label (2026-12-23)
+
+- Status: OPEN.
+- RAISED BY: S3L2-T06ATLASDEC.p2c, open questions for the lead; the lead's answers of 2026-12-22 put it outside decision 0200.
+- EVIDENCE: The English label **Current US dollars** needs its independent review and the Arabic label needs its native review.
+- NEEDED: both reviews, with their reviewers named. No label is installed and no Atlas value is displayed until then.
+- NEEDED BY: before any display of an Atlas value.
+
+## OI-527 — shared or table-specific text metrics for the Atlas dictionaries (2026-12-23)
+
+- Status: OPEN.
+- RAISED BY: S3L2-T06ATLASDEC.p2c, open questions for the lead; the lead's answers of 2026-12-22 put it outside decision 0200.
+- EVIDENCE: The choice between shared and table-specific text metrics belongs to the dictionary binding review.
+- NEEDED: the choice, recorded in the dictionary binding review.
+- NEEDED BY: before the dictionary text Facts are bound.
+
+## OI-528 — the dictionary row's source version and its selected chain (2026-12-23)
+
+- Status: OPEN.
+- RAISED BY: S3L2-T06ATLASDEC.p2c, open questions for the lead; the lead's answers of 2026-12-22 put it outside decision 0200.
+- EVIDENCE: The dictionary row's `source_version` and the representation of the selected chain need review.
+- NEEDED: the reviewed form. Trade version 18 and classification version 12 keep separate lineages.
+- NEEDED BY: before the dictionary text Facts are bound.
+
+## OI-529 — any country mapping from Atlas to BACI (2026-12-23)
+
+- Status: OPEN.
+- RAISED BY: S3L2-T06ATLASDEC.p2c, open questions for the lead; the lead's answers of 2026-12-22 put it outside decision 0200.
+- EVIDENCE: The intended consumer must establish any need for an Atlas-to-BACI country mapping.
+- NEEDED: the need, then a selected and reviewed source. Native keys remain separate until then.
+- NEEDED BY: only when a consumer needs it.
+
+## OI-530 — any product concordance from HS92 to HS17 (2026-12-23)
+
+- Status: OPEN.
+- RAISED BY: S3L2-T06ATLASDEC.p2c, open questions for the lead; the lead's answers of 2026-12-22 put it outside decision 0200.
+- EVIDENCE: The need and the reviewed source for any HS92-to-HS17 concordance are unspecified.
+- NEEDED: the need, then a reviewed source. No concordance is inferred until then.
+- NEEDED BY: only when a consumer needs it.
+
+## OI-531 — the refusals of any later Atlas crosswalk (2026-12-23)
+
+- Status: OPEN.
+- RAISED BY: S3L2-T06ATLASDEC.p2c, open questions for the lead; the lead's answers of 2026-12-22 put it outside decision 0200.
+- EVIDENCE: A later crosswalk specification must define refusals for partial, ambiguous and one-to-many cases.
+- NEEDED: those refusals, defined in that specification. No match is assumed until then.
+- NEEDED BY: with the first crosswalk, if one is ever specified.
