@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 from typing import Any, Literal, cast
 
@@ -119,6 +121,17 @@ class Chain(Closed):
     lineage: Lineage | CitedLineage | ArtefactLineage
     sources: list[Source]
     binding: Binding
+
+
+@dataclass
+class _TableProjection:
+    lineage: Lineage
+    source_rows: list[dict[str, Any]]
+
+    @cached_property
+    def sources(self) -> list[Source]:
+        # The first fact's citation must be checked before projecting its sources.
+        return _project_sources(self.source_rows)
 
 
 def qualifiers(entry: Mapping[str, Any]) -> dict[str, str]:
@@ -243,11 +256,15 @@ class MountedRelease:
         ).model_dump()
 
     def project(self, fact: Fact, binding: Binding) -> dict[str, Any]:
-        return self._project(fact, binding, self.summary)
+        return self._project(fact, binding, self.summary, {}).model_dump()
 
     def _project(
-        self, fact: Fact, binding: Binding, summary: Callable[[], dict[str, Any]]
-    ) -> dict[str, Any]:
+        self,
+        fact: Fact,
+        binding: Binding,
+        summary: Callable[[], dict[str, Any]],
+        tables: dict[str, _TableProjection],
+    ) -> Chain:
         if (
             fact.release_id != self.store.release_id
             or fact.provenance != "public"
@@ -259,6 +276,27 @@ class MountedRelease:
         verified_summary = summary()
         if fact.lineage_ref in self.artefact_lineages:
             return self._project_artefact(fact, binding)
+        projection = tables.get(fact.lineage_ref)
+        if projection is None:
+            projection = self._table_projection(fact, verified_summary)
+            tables[fact.lineage_ref] = projection
+        lineage = projection.lineage
+        if binding.metricKey == "venue_busyness_index":
+            citation = self.citations.get(fact.fact_id)
+            if citation is None or citation["rowRetrievalDate"] != fact.period:
+                raise ValueError("row_citation_missing")
+            lineage = CitedLineage.model_validate({**lineage.model_dump(), **citation})
+        return Chain(
+            fact_id=fact.fact_id,
+            release_id=fact.release_id,
+            lineage=lineage,
+            sources=projection.sources,
+            binding=binding,
+        )
+
+    def _table_projection(
+        self, fact: Fact, verified_summary: dict[str, Any]
+    ) -> _TableProjection:
         lines = read(self.store, "sector_facts_lineage", lineage=fact.lineage_ref)
         sources = read(
             self.store,
@@ -317,21 +355,9 @@ class MountedRelease:
             sourceIds=sorted({r["source_id"] for r in lines}),
             inputClasses=["public"],
         )
-        lineage: Lineage | CitedLineage = Lineage.model_validate(lineage_fields)
-        if binding.metricKey == "venue_busyness_index":
-            citation = self.citations.get(fact.fact_id)
-            if citation is None or citation["rowRetrievalDate"] != fact.period:
-                raise ValueError("row_citation_missing")
-            lineage = CitedLineage.model_validate({**lineage_fields, **citation})
-        return Chain(
-            fact_id=fact.fact_id,
-            release_id=fact.release_id,
-            lineage=lineage,
-            sources=_project_sources(sources),
-            binding=binding,
-        ).model_dump()
+        return _TableProjection(Lineage.model_validate(lineage_fields), sources)
 
-    def _project_artefact(self, fact: Fact, binding: Binding) -> dict[str, Any]:
+    def _project_artefact(self, fact: Fact, binding: Binding) -> Chain:
         lines = [
             r
             for r in self.artefact_lineages[fact.lineage_ref]
@@ -368,7 +394,7 @@ class MountedRelease:
             ),
             sources=_project_sources(sources),
             binding=binding,
-        ).model_dump()
+        )
 
     def checked(
         self, facts: list[tuple[Fact, Binding]]
@@ -382,8 +408,9 @@ class MountedRelease:
                 verified_summary = self.summary()
             return verified_summary
 
+        tables: dict[str, _TableProjection] = {}
         for fact, binding in facts:
-            self._project(fact, binding, summary)
+            self._project(fact, binding, summary, tables)
         return {fact.fact_id: (fact, binding) for fact, binding in facts}
 
     def prepare(self, facts: list[tuple[Fact, Binding]]) -> Callable[[], None]:

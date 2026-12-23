@@ -73994,3 +73994,33 @@ S3L2-T21NATFIX.b1 follows timing commit `013f29f8a75a` and the **REJECTED** read
 **Skills.** Project orientation and task standards set the scope. Frontend design, design audit and Arabic RTL covered existing tokens, focus and direction. Test-driven development and webapp testing covered the component and mounted page. Sanad provenance checked source access. Systematic debugging traced the independent pin mismatch. Spec-to-code compliance, verification before completion and the muhasabah check tied the record to the evidence.
 
 - **After the return (lane 2, 2026-12-23).** The blocker above is closed by the change before this one: two entries of the decision 0035 pin follow decision 0140 (ruling L-7270). The files of this build are carried unchanged. Its one entry of the audience pin (`PublicLayers.tsx`, `LayerChain`) was derived again on this head and is the same value.
+
+### Speed of the public places layer, and a health answer off the event loop (2026-12-23)
+
+**S3L2-PLSPEED.b1** on detached base `7675d527612180cdb3b2571386682c2271467f4f`. The builder worked as a senior Python engineer for web services and data provenance. The independent reader checks unchanged refusals, source chains, health, thread affinity and evidence. The build used project-orientation, task-standards, test-driven-development, sharp-edges, sanad-provenance, spec-to-code-compliance, verification-before-completion and muhasabah-gate.
+
+**Cause and change.** The mount read the same lineage and sources and built the same projection for every fact. It now checks each table lineage once per answer. Release, provenance, input classes, metric and the fact's own dated citation still apply per fact. Artefact checks and the layer reader's validation still run per fact. A refused answer admits nothing. Each second-source place row still checks for a conflicting release date. Each new value goes through strict date validation first. Only the health probe wait moves to a worker. The event-loop thread counts the SQLite ledger. Decision 0174 is unchanged, with a full release check on every successful ping, one probe in flight, a four-second probe budget and five-second ping expiry.
+
+**Measurements.** Both runs of `uv run --locked --offline --all-packages --group engine python -B .overnight/IN/prof.py 65000 300` exited 0. They use invented rows in memory without a database and say nothing about the live service. Each produced 65,000 facts, 65,000 features and 52,617,247 bytes. The fixture omits the second places source.
+
+| Run | Layer build | Mounted check | Encode | Lineage reads | Source reads | All store reads |
+|---|---|---|---|---|---|---|
+| Before | 4.56 s | 6.50 s | 0.35 s | 65,000 | 65,001 | 130,004 |
+| After | 3.48 s | 2.39 s | 0.49 s | 1 | 2 | 6 |
+
+The two named chain reads totalled 130,001 before and 3 after, including one source read in the layer build. The mount alone made 130,000 then 2. The other three store reads were unchanged.
+
+**Behavior and faults.** On unchanged server code, seed 1798003923 gave 3 failures and 28 passes, exit 1. A1 saw two then four reads of each kind for two then four facts. B1 saw health finish before the light request. C1 saw four strict checks for one date. Seed 1798004019 gave 31 passes, exit 0 after the change. A2 to A6, A7, B2, B3 and C2 were passing controls on the base. The 15 mounted HTTP bodies and the repeated-date places body matched the originals byte for byte.
+
+Restoring the old work in A1, B1 and C1 repeated their failures. Checking only the first fact, trusting the first chain or keeping it across answers broke A2 to A6 for late identity, provenance, input classes, metric, credit, held row, citation and changed lineage. Moving the whole read to a worker broke B2 with SQLite's thread error. Ignoring later dates broke both C2 refusals. Each named fault run exited 1, each restored file compared equal and each restored selection exited 0. B3 observed one verification and identical responses for overlapping callers. No timing is a test threshold.
+
+**Final checks.** Linux x86_64, Python 3.14.6, uv 0.11.31, pytest 9.2.0. The pytest command was `uv run --locked --offline --all-packages --group engine python -P -m pytest -c pyproject.toml --rootdir . -p no:cacheprovider`. All four selections below exited 0. Counts overlap.
+
+| Selection | Seed | Result |
+|---|---|---|
+| Mounted release HTTP, layer fetch counts and HTTP, place display, summary, mounted credit, health ledger and startup files | 1798003627 before, 1798004467 after | 277 passed before, 280 after |
+| `product/tests --ignore=product/tests/test_mounted_browser.py` | 1798004539 | 4,651 passed and the existing PostgreSQL parity case skipped under OI-10 |
+| Audience-origin and decision 0035 controls | 1798005430 | 382 passed, one import deprecation warning |
+| Other script tests naming the changed files, their modules or HealthSource | 1798005619 | 244 passed |
+
+With the same offline uv prefix, `mypy`, `ruff check .` and `ruff format --check .` exited 0. The browser file remains with lead 1 for the whole test on the joined head. The independent read remains due. No box or gate is closed.
