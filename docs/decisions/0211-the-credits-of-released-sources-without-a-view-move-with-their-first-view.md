@@ -2,15 +2,15 @@
 
 | | |
 |---|---|
-| Status | Ordered by lead 1 in ruling L-7285, 2026-12-23. It takes effect when this record merges after an independent read by a maker other than its writer |
+| Status | Ordered by lead 1 in rulings L-7285 and L-7286, 2026-12-23. It takes effect when this record merges after an independent read by a maker other than its writer |
 | Date | 2026-12-23 |
 | Owner | Lead 1 |
-| Amends | [TASKS.md](../../TASKS.md): one line in S3-T24 after the line of decision 0173, and one box in each of S6-T10, S7-T07, S7-T08, S7-T09, S7-T10, S7-T11 and S7-T12. [docs/README.md](../README.md): one index row |
+| Amends | [TASKS.md](../../TASKS.md): one line in S3-T24 after the line of decision 0173, and one box in each of S6-T02, S6-T10, S7-T07, S7-T08, S7-T09, S7-T10, S7-T11 and S7-T12. [docs/README.md](../README.md): one index row |
 | Does not amend | The words or state of any existing box; the first carried box of S3-T24 (decision 0154); decisions 0154, 0173 and 0198; the allow-list, any pin, any registry row, any publisher's words, the imagery rule; any code or test |
-| Purpose | Send the visitor's credit of 51 released sources that no page shows yet to the task that first shows each of them, and list the 11 that have no such task |
+| Purpose | Send the visitor's credit of the 62 released sources that no page shows yet to the task that owes it with their first view |
 | Read first | TASKS.md S3-T24, the lines of decisions 0154 and 0173; [decision 0154](0154-s2-t21-visible-credit-moved-to-s3.md) items 3 to 5; [decision 0173](0173-s2-t19-display-constituent-moved-to-s3-t24.md); [decision 0040](0040-public-trade-sources-and-held-tables-in-use.md), the audit table; [decision 0098](0098-s2-sources-follow-their-first-field-reader.md) item 5 and row N6 |
 
-**Authority.** The owner's words of 23 December 2026, relayed by the observer: "i told you any rule can be changes or enhamced for the better of the work and developlemnt if i give a rule and you know thee is something better it can be changed and inform me only" and "the only thing you dont control is adding credit , resets and secutry". On them the advisor and the observer chose the carry, and lead 1 ruled it (L-7285).
+**Authority.** The owner's words of 23 December 2026, relayed by the observer: "i told you any rule can be changes or enhamced for the better of the work and developlemnt if i give a rule and you know thee is something better it can be changed and inform me only" and "the only thing you dont control is adding credit , resets and secutry". On them the advisor and the observer chose the carry, and lead 1 ruled it (L-7285). The receiving tasks of `coverage_ext` and `utilities_ext` are lead 1's ruling L-7286.
 
 ## Context
 
@@ -20,13 +20,14 @@ The approved scope draft of the box (S3L2-T24B9SCOPE.b1k, checked again at `1ccc
 
 ## Decision
 
-1. **What moves.** For the 51 sources of the tables below, exactly the constituent that S3-T24 holds under decision 0173 item 1. It moves unticked and word for word, each source to one receiving task. Nothing is cut.
-2. **How a receiving task was chosen.** Only from accepted words: the task's own text in TASKS.md, or a decision that binds the source to the task. Where several tasks use a family of datasets, the receiver is the task whose words take in the whole family.
-3. **The credit goes with the first view, whoever builds it.** Other tasks may show some of these sources earlier: S6-T12 (district cooling), S7-T01 (`hotel_ext`, `survey_ext` and price indices), S7-T02 (`trade_ext`) and S6-T14 (a forecast series). The change that first shows a source to a visitor owes that source's credit, evidence and plants in the same change. The receiving task then cites that evidence for the source.
-4. **What stays open in S3.** The 11 sources of `coverage_ext` and `utilities_ext`. Decision 0040's audit names tasks for them as well. Decision 0098 is later: its row N6 finds a reader for the other eight families and leaves the use of these two unresolved. OPEN_ITEMS.md repeats that from the slice S2 gate, no record has settled it since, and TASKS.md gives neither family to a task. They keep their place in the S3-T24 box. Each leaves it only when a view shows its credit, or when a later record names its receiving task.
+1. **What moves.** For the 62 sources of the tables below, exactly the constituent that S3-T24 holds under decision 0173 item 1. It moves unticked and word for word, each source to one receiving task. Nothing is cut.
+2. **How a receiving task was chosen.** From accepted words: the task's own text in TASKS.md, or a decision that names the task for the source. For `coverage_ext` and `utilities_ext` those words alone did not settle it, so L-7286 chose between the tasks they name (item 4). Where several tasks use a family of datasets, the receiver is the task whose words take in the whole family.
+3. **The credit goes with the first view, whoever builds it.** Other tasks may show some of these sources earlier: S6-T12 (district cooling), S7-T01 (`hotel_ext`, `survey_ext` and price indices), S7-T02 (`trade_ext`), S7-T12 (`utilities_ext`), S6-T14 (a forecast series) and any map layer of `coverage_ext`. The change that first shows a source to a visitor owes that source's credit, evidence and plants in the same change. The receiving task then cites that evidence for the source.
+4. **Two families whose exact use is still unresolved.** For `coverage_ext` (seven sources) and `utilities_ext` (four), this record settles only who owes the visitor's credit. Where and how a page uses them stays unresolved, as row N6 of decision 0098 and the line N6 of OPEN_ITEMS.md say, and S2-T19's fourteenth box is not changed.
 5. **What each receiving box says.** The box of item 1, for its own sources. The credit is that of decision 0154 item 3: publisher, basis of use, the publisher's terms in its own words, and the date they were read, from the mounted release's own `source_registry` row.
-6. **The gate.** At the slice S3 gate the 51 are moved criteria under PLN-32 and TST-280, for this constituent and these sources only. The gate record lists them as moved, never as met. The 11 are not excluded. In slices S6 and S7 the new boxes are ordinary criteria of their tasks.
-7. **What still holds S3-T24's box open.** This record's acceptance, the credit proofs of the sources that do have a view, and the 11 of item 4.
+6. **The gate.** At the slice S3 gate the 62 are moved criteria under PLN-32 and TST-280, for this constituent and these sources only. The gate record lists them as moved, never as met. In slices S6 and S7 the new boxes are ordinary criteria of their tasks.
+7. **Figures split by sex, nationality or municipality.** They stay Public facts in the source's own categories and on its own geography, with source and year, and are never joined to a synthetic record (rule 10).
+8. **What still holds S3-T24's box open.** This record's acceptance, and the credit proofs of the sources that do have a view. This record ticks nothing.
 
 ## The credit wording
 
@@ -50,7 +51,21 @@ Every word below is the registry's, unchanged. The three texts differ in the pub
 
 If a registry row has changed by the time its view is built, the view shows the row of the release that is mounted then.
 
-## The 51 sources that move
+## The 62 sources that move
+
+### S6-T02: the network-coverage context of the site answer (journey D2)
+
+Binding words: Ruling L-7286 item 2. Its basis: decision 0040's audit row for `coverage_ext` names S6-T02 for "D2 source-grain network-coverage context"; document 03 gives "coverage context in D2" as the use of `pub_coverage_ext`. S3-T12, the other task of that audit row, shows no figure of the family.
+
+| Source key | Publisher | Terms |
+|---|---|---|
+| `coverage_ext/electricity-network-coverage` | KAHRAMAA | T1 |
+| `coverage_ext/electricity-network-coverage-by-municipality` | KAHRAMAA | T1 |
+| `coverage_ext/proportion-of-mobile-network-coverage-at-least-2g-and-at-least-3g-by-gender` | Communications Regulatory Authority | T1 |
+| `coverage_ext/proportion-of-mobile-network-coverage-at-least-2g-and-at-least-3g-by-gender-and-municipality` | Communications Regulatory Authority | T1 |
+| `coverage_ext/sdg-9-c-1-proportion-of-population-covered-by-a-mobile-network-by-technology` | National Planning Council | T1 |
+| `coverage_ext/water-supply-coverage` | KAHRAMAA | T1 |
+| `coverage_ext/water-supply-coverage-by-municipality` | KAHRAMAA | T1 |
 
 ### S6-T10: the bank credit beside the property-price trend (card C41, the `price_measures` card)
 
@@ -106,11 +121,15 @@ Binding words: S7-T09, first box: "tenders from the visitor-readable public port
 
 ### S7-T10: the physical-growth context and the construction pipeline of "Where to grow"
 
-Binding words: S7-T10: "building permits and completion certificates show the construction pipeline by municipality", and its amendment of decision 0045, which names district cooling and completions. Decision 0098 (**Box carry ledger**, row Cooling) and decision 0040's audit bind `dcool_capacity` and `completions_ext` to S7-T10.
+Binding words: S7-T10: "building permits and completion certificates show the construction pipeline by municipality", and its amendment of decision 0045, which names district cooling and completions. Decision 0098 (**Box carry ledger**, row Cooling) and decision 0040's audit bind `dcool_capacity` and `completions_ext` to S7-T10. For `utilities_ext`, ruling L-7286 item 1. Its basis: decision 0040's audit row names S7-T10 for "D1/D6 utilities/capacity context"; document 04 gives "utility context by area in D6"; the amendment of decision 0045 places zone electricity and district cooling beside one another.
 
 | Source key | Publisher | Terms |
 |---|---|---|
 | `dcool_capacity/design-cooling-capacity-by-status-municipality-and-sector-tr` | National Planning Council | T1 |
+| `utilities_ext/operational-peak-district-cooling-load` | KAHRAMAA | T1 |
+| `utilities_ext/sectoral-electricity-consumption-mwh` | KAHRAMAA | T1 |
+| `utilities_ext/total-electricity-consumption-by-sectors` | KAHRAMAA | T1 |
+| `utilities_ext/total-water-consumption-by-sectors` | KAHRAMAA | T1 |
 | `completions_ext/building-completion-certificates-issued-by-type-of-certificate-and-month` | National Planning Council | T1 |
 | `completions_ext/building-completion-certificates-issued-by-type-of-certificate-and-month-al-daayen-municipality` | National Planning Council | T1 |
 | `completions_ext/building-completion-certificates-issued-by-type-of-certificate-and-month-al-khor-and-al-thakhira` | National Planning Council | T1 |
@@ -154,21 +173,6 @@ Binding words: S7-T12, sub-step **national benchmark context**, names `fdi_stats
 
 One key needs a word of explanation. Decision 0040 says that the "earlier 2014–2018 imports have no confirmed source id/table and remain outside version 1". Its row for `trade_ext` left that confirmation to S2-T19. S2-T19 has since registered `trade_ext/qatar-imports-2014-2018` with the table `pub_trade_ext`, so the row's task applies to it.
 
-## The 11 sources that stay open in S3-T24
-
-| Source key | Publisher | Terms |
-|---|---|---|
-| `utilities_ext/operational-peak-district-cooling-load` | KAHRAMAA | T1 |
-| `utilities_ext/sectoral-electricity-consumption-mwh` | KAHRAMAA | T1 |
-| `utilities_ext/total-electricity-consumption-by-sectors` | KAHRAMAA | T1 |
-| `utilities_ext/total-water-consumption-by-sectors` | KAHRAMAA | T1 |
-| `coverage_ext/electricity-network-coverage` | KAHRAMAA | T1 |
-| `coverage_ext/electricity-network-coverage-by-municipality` | KAHRAMAA | T1 |
-| `coverage_ext/proportion-of-mobile-network-coverage-at-least-2g-and-at-least-3g-by-gender` | Communications Regulatory Authority | T1 |
-| `coverage_ext/proportion-of-mobile-network-coverage-at-least-2g-and-at-least-3g-by-gender-and-municipality` | Communications Regulatory Authority | T1 |
-| `coverage_ext/sdg-9-c-1-proportion-of-population-covered-by-a-mobile-network-by-technology` | National Planning Council | T1 |
-| `coverage_ext/water-supply-coverage` | KAHRAMAA | T1 |
-| `coverage_ext/water-supply-coverage-by-municipality` | KAHRAMAA | T1 |
 
 ## The evidence each receiving task owes
 
@@ -191,18 +195,18 @@ The plants are those of decision 0154 item 5. Each is red with the fault and gre
 
 ## Consequences
 
-- S3-T24 no longer waits for eleven tables of figures that no S3 task shows. It does wait for the 11 of item 4.
+- S3-T24 no longer waits for 13 tables of figures that no S3 task shows.
 - Until its view is built, no visitor sees a figure of any of the 62, and so none is shown without its credit.
 - A reader who later sees S3-T24's box ticked must read its line of this record to know which credits were not yet built.
 
 ## What would change this decision
 
-A page of slice S3 that is found to show a figure of one of the 51. That source then returns to S3-T24.
+A page of slice S3 that is found to show a figure of one of the 62. That source then returns to S3-T24.
 
 ## Sources
 
-- L-7285 items 1 to 6, 2026-12-23.
+- L-7285 items 1 to 6 and L-7286 items 1 to 6, 2026-12-23.
 - Decisions 0023 (items A8 and A10), 0040, 0045, 0098, 0154, 0173 and 0198.
 - `custodian/publicdata/sources.yaml` for the publisher, basis, words and date of each key, and for its release table.
-- TASKS.md, S3-T24, S6-T10, S6-T12, S6-T14, S7-T01, S7-T02 and S7-T07 to S7-T12; document 07, **Public trade and benchmark method inputs — decision 0040**; document 12, TST-165, TST-168 and TST-280; document 14, PLN-32; OPEN_ITEMS.md, the line that begins "N6 — BOUND within scope".
+- TASKS.md, S3-T12, S3-T24, S6-T02, S6-T10, S6-T12, S6-T14, S7-T01, S7-T02 and S7-T07 to S7-T12; document 03, the rows of `pub_coverage_ext` and `pub_utilities_ext`; document 04, the rows of the two families and PUB-108; document 07, **Public trade and benchmark method inputs — decision 0040**; document 12, TST-165, TST-168 and TST-280; document 14, PLN-32; OPEN_ITEMS.md, the line that begins "N6 — BOUND within scope".
 - The scope draft S3L2-T24B9SCOPE.b1k. The search before writing covered the hosted pull requests, main, the local clones, the knowledge base and the held data index, and found no earlier record for these sources.
