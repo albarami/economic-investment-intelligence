@@ -74332,3 +74332,11 @@ Limit: the first two rows are proof by reviewed code and exit codes. The planted
 | An absent live record prevents a gate-complete claim | `test_absent_live_record_cannot_close_selected_gate` and `test_live_receipt_cannot_close_pending_evidence` in the same file | Suite `python-guards` of the same hosted run, success |
 
 Limit: the two-store run uses the invented release that the command builds. It proves nothing about the installed release.
+
+### S3-T11: two closing lines corrected after their read (2026-12-23)
+
+- **Records only,** by lane 2 (Anthropic, Claude Opus 5.6). The read S3L2-REC4RD.k1 (Moonshot, Kimi K3.1 Pro) returned REJECTED on two of the fifteen rows and passed the other thirteen, decision 0201 and the ticks of S3-T02 box 9 and S3-T26 box 7.
+- **PO-S2-38.** The closing line called two landed changes of `graph.py` unconfirmed. The confirmation exists: S2-T04.confirm.mutG (Cognition), APPROVED on 2026-11-15. A correction line in `OPEN_ITEMS.md` names it and says what each of the two reads covers.
+- **T29CAPPIN.** The seed of WT-PR314 had no source beside it. A correction line names the entry of the lead's run log.
+- **S3-T09 box 5.** Its read S3L2-T09DECRD.k1 (Moonshot, Kimi K3.1 Pro) returned APPROVED on `98fe0f73`, with one comment: the seed of WT-T7B had no source in the packet. Its source is the first line of that run's own suite records, "seed=2128465068".
+- **Limit.** Nothing was run for this section, and no box is ticked by it.
