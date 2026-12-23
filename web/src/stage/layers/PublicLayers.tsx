@@ -138,8 +138,7 @@ export function PublicLayers({
   );
   function selectSale(next: Parameters<typeof chooseSale>[0]) {
     // A reset can hide a sale while its old selection is still held.
-    if (sale || (!selectedFeature && !selectedNotRanked))
-      setSelected('');
+    if (sale || (!selectedFeature && !selectedNotRanked)) setSelected('');
     chooseSale(next);
   }
   return (

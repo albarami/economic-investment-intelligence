@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, within } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  within,
+} from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { resetArea } from '../../src/state/area-actions';
@@ -129,7 +135,8 @@ function mount(language: 'en' | 'ar', scene = twoSeries()) {
       onOpenChain={open}
     />,
   );
-  const panel = () => view.container.querySelector('[data-part="feature-panel"]');
+  const panel = () =>
+    view.container.querySelector('[data-part="feature-panel"]');
   const listed = () =>
     [...view.container.querySelectorAll('button[data-feature]')].map((b) =>
       b.getAttribute('data-feature'),
@@ -177,8 +184,11 @@ for (const language of ['en', 'ar'] as const) {
       expect(panel.textContent).toContain('INVENTED district');
       expect(panel.textContent).toContain(`INVENTED terms ${source}`);
       const kind = series === monthly ? 'calendar_month' : 'calendar_year';
-      expect(panel.querySelector(`[data-kind="${kind}"]`)?.textContent).toBe(period);
-      const chip = (id: string) => panel.querySelector(`[data-fact-id="${id}"]`)!;
+      expect(panel.querySelector(`[data-kind="${kind}"]`)?.textContent).toBe(
+        period,
+      );
+      const chip = (id: string) =>
+        panel.querySelector(`[data-fact-id="${id}"]`)!;
       const price = chip(factId(index));
       const count = chip(factId(index + rows.length));
       expect(price.textContent).toContain(String(value));
@@ -208,7 +218,10 @@ for (const language of ['en', 'ar'] as const) {
       fireEvent.click(view.getByRole('button', { name: residential }));
       const december = ar ? 'ديسمبر 2025' : 'December 2025';
       const november = ar ? 'نوفمبر 2025' : 'November 2025';
-      const period = view.getByRole('button', { name: december, pressed: true });
+      const period = view.getByRole('button', {
+        name: december,
+        pressed: true,
+      });
       expect(
         period.querySelector('[data-kind="calendar_month"]'),
       ).not.toBeNull();
@@ -219,7 +232,9 @@ for (const language of ['en', 'ar'] as const) {
       fireEvent.click(view.getByRole('button', { name: 'unit_invented' }));
       check(4, residential, december);
       expect(
-        view.panel()?.querySelector('[data-kind="published_text"] bdi[dir="auto"]')
+        view
+          .panel()
+          ?.querySelector('[data-kind="published_text"] bdi[dir="auto"]')
           ?.textContent,
       ).toBe('unit_invented');
     } finally {

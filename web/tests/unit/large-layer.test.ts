@@ -351,7 +351,9 @@ describe('property sales', () => {
     expect(new Set(body.facts.map((fact) => fact.lineage_ref)).size).toBe(2);
     const { ids } = serve(body, chains);
     const { registry } = await loadPublicLayer('property_prices');
-    const monthly = rows.find((row) => row.series === 'residential_unit_sales')!;
+    const monthly = rows.find(
+      (row) => row.series === 'residential_unit_sales',
+    )!;
     expect(ids).toEqual([
       rows[0]!.fact_id,
       rows[0]!.deal_count_fact_id,
