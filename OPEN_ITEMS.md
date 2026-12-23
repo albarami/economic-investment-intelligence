@@ -127,6 +127,7 @@
 - NEEDED BY: slice S3 labels, slice S8 lexicons, slice S10 final gate; OI-15.
 - **CARRIED — OI-09, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T10 (slice S3 path).
 - **ADDED — OI-09, 2026-12-23 (from OI-225).** The Arabic caveat of S2-T06 waits for the same native review as every other prepared string. Its label stays pending-native-review, and no approval is claimed.
+- **AMENDED — OI-09, 2026-12-23 (decision 0140).** The owner decided on 2026-11-29 that the formal sign-off is the recorded review of the actual texts by an independent Gulf-Arabic expert persona from Anthropic or OpenAI, whose maker differs from the translator's. It is recorded as model review, with translator maker, reviewer maker, model, revision, scope and verdict, and is never described as human-labelled or human-approved. A native Arabic editor is an optional enhancement after final go-live. This replaces the reviewer named under NEEDED, DONE SO FAR and OPTIONS above. The record was approved on the branch of pull request 182 at commit 76640a9a and did not reach main; its text is placed here unchanged. This entry approves no string.
 
 ## OI-10 — PostgreSQL on the build machine
 

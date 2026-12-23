@@ -1070,16 +1070,16 @@ S8-T14 is a go-live step after this slice's gate and is excluded from the gate's
 - S10-T01 — Build signed attack replay, `POST /api/proof/scene` (PRV-119) for the complement step, the separate typed-phrase decline, catalogue rejection of one invalid prepared repair, playbook fallback logged from signed fixture identity, and the labelled unprotected replay, with start-up revalidation.
 - S10-T02 — Build the sealed reveal, Proof room, Trust centre, gateway lineage line and prepared answer.
 - S10-T03 — Build the guided story, with scene 7 as the international entrant's headquarters evidence pack (decision 0023 item 15), record and replay, and presenter controls, from which each of the four cases starts.
-- S10-T04 — Complete native Arabic sign-off of every sentence template and every other prepared string.
+- S10-T04 — Complete decision 0140 independent expert persona sign-off, recorded as model review, of every sentence template and every other prepared string.
 - S10-T05 — Build and audit the one-page bilingual briefing pack for the brief of any journey or case.
-- S10-T07 — Remove audience origin marks from proof, story and exports: Proof room, Trust centre, replay, guided scenes, presenter text and bilingual briefing-pack exports; remove visible origin labels, add scripted absence tests with planted violations and verify backend origin/generator metadata and unchanged method honesty (decision 0035). Depends: S9-T07, S10-T01, S10-T02, S10-T03, S10-T05. Runs before S10-T06 and this slice's review follow-up and gate. The slice integration checks rerun after the changes. Changed Arabic strings receive native sign-off again before the gate.
+- S10-T07 — Remove audience origin marks from proof, story and exports: Proof room, Trust centre, replay, guided scenes, presenter text and bilingual briefing-pack exports; remove visible origin labels, add scripted absence tests with planted violations and verify backend origin/generator metadata and unchanged method honesty (decision 0035). Depends: S9-T07, S10-T01, S10-T02, S10-T03, S10-T05. Runs before S10-T06 and this slice's review follow-up and gate. The slice integration checks rerun after the changes. Changed Arabic strings receive decision 0140 persona sign-off as model review again before the gate.
 - S10-T06 — Close every proposed open item of the slice's reviews before the gate (REV-41).
 
 **Parallel work.** T01 owns replay fixtures and the scene-only endpoint; T02 owns proof surfaces; T03 owns story state; T04 owns signed string records; T05 follows the stable fact and string catalogues. T06 runs last. These coarse tasks are refined at the slice S9 gate.
 
 **Gate: all statements must be true.**
 - Replay revalidation passes at start-up.
-- Every prepared Arabic string is signed off by a native reviewer.
+- Every prepared Arabic string is signed off by the independent expert persona as model review (decision 0140).
 - Every briefing-pack figure is traceable.
 - TST-268, TST-271, TST-272, TST-274, TST-275 and TST-276 meet their absolute thresholds on their declared input sets, with TST-275 also using the slice S5, S8 and S9 attack evidence it names and PRV-137 gating any future rolling release.
 - The days 27-30 block repeats in Arabic and English, disconnects the network, loads company inputs and attacks provenance and privacy in that order; no audience origin mark appears, and helper or press counts never become facts.
@@ -1153,7 +1153,7 @@ Never cut:
 | A fact lacks a complete source chain. | Release sanad check or Fact chip validation fails. | Refuse the release fact and refuse rendering until lineage is complete. | Lead accuracy role |
 | A ranking or fit reads as advice or a forecast. | Review finds a rank without its criteria, weights or rank-stability sentence, or wording that advises action. | Reject the card; show only the output of tested code over visible criteria with its rank-stability sentence (MTH-45). | Lead accuracy role |
 | A structured brief escapes the catalogues. | Unknown claim, slot, component or property reaches validation. | Reject once, allow one repair, then use the deterministic template writer. | Lead AI safety role |
-| Arabic is not ready. | A prepared string lacks native sign-off. | Keep the gate closed; OI-09 default identifies the owner reviewer. | Lead language role |
+| Arabic is not ready. | A prepared string lacks decision 0140 persona sign-off. | Keep the gate closed; OI-09 requires the actual-text review by the independent expert persona, recorded as model review. | Language review role |
 | Live model access remains unavailable. | OI-01 stays open or pre-warm fails. | Use template mode and the recorded provider; make no live-quality claim. | Lead AI role |
 | Seat isolation is mistaken for authentication. | Copy or review uses identity or tenant language. | Correct the claim and test only signed-cookie query isolation. | Lead security role |
 | Parallel agents collide. | Two briefs name the same writable file. | Serialize those tasks before either edits the file. | Lead delivery role |
@@ -1355,7 +1355,7 @@ The open points of decisions 0016, 0017 and 0019 are settled at the gates that P
 - OI-06: use neutral record-type source labels.
 - OI-07: settled by [decision 0016](decisions/0016-version-1-covers-the-whole-initiative.md) item 12: named synthetic firms, then marked Synthetic (that audience-mark requirement is withdrawn by decision 0035 items 1 and 6), may be prospects, partners and suppliers; the lead records the closure in OPEN_ITEMS.md. [Decision 0022](decisions/0022-real-register-companies-with-a-synthetic-world.md) retires them: prospects, partners and suppliers are register companies.
 - OI-08: narrowed by [decision 0023](decisions/0023-ten-additions-and-the-data-rule.md): under item 12 the ledger starts empty and holds only questions asked, so there is no seeded history to mark; under item 15 it stays only as the internal question log with no screen, and the oversight screen leaves version 1, so no row is shown (S9-T03; S9-T04 is withdrawn). It stays open for one use: the distinct-organisation minimum of a roll-up of the question log made for the evaluation (PRV-66).
-- OI-09: the owner performs native Arabic review by default.
+- OI-09: decision 0140 chooses independent expert persona formal sign-off as model review; actual-text review remains due, and a native editor is optional after final go-live.
 - OI-10: preflight selects the available database path; CI uses a service container.
 - OI-11: present privacy thresholds as proposals.
 - OI-12: keep Neo4j deferred to L5.
