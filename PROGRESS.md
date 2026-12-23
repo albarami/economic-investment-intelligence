@@ -74046,3 +74046,9 @@ With the same offline uv prefix, `mypy`, `ruff check .` and `ruff format --check
 - **Marks.** The four texts of `ar.json` change their review mark from `pending-native-review` to `model-review`. The texts do not change.
 - **Limits.** The four place names rest on the reviewer's own knowledge; for West Bay the repository holds no source of the Arabic form. The rows of the landmark file still say that a review is pending: that file is an input of the release build, so its marks change with the next build and not here.
 - **Box 4 stays open.** The rows C04 and those of the opening checks are not part of this record.
+
+### S3-T28 box 6: correction of the whole-test row of the promotion checklist (2026-12-23)
+
+- The section "S3-T28 box 6: the promotion checklist on the first Public release (2026-12-23)" gives the whole test as "Seed 3931200518, 13 suites exit 0, 41,546 passed". The row leaves out one skipped test. The full result is: 13 suites exit 0, 41,546 passed, **one test skipped in the suite product-1**.
+- Source: lead 1's log line of 2026-12-22 19:58 for pull request 484. The independent read S3L2-RELRECRD.k2 (APPROVED) asked for this line as a comment.
+- The log line does not name the skipped test. No failure is hidden by it, and no box, gate or tick changes. The earlier row stays as it was written.
