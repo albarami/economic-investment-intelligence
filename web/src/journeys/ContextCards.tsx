@@ -1,5 +1,6 @@
 /** Select a returned observation; the existing card owns every disclosure level. */
 import { useState } from 'react';
+import type { PopulationCard } from '../api/public-opening';
 import {
   PublicContextCard,
   type ContextPayload,
@@ -10,14 +11,36 @@ import { FactChip } from '../facts/FactChip';
 import type { FactRegistry } from '../facts/registry';
 import { text, type Language } from '../i18n';
 
+export interface PopulationChoice {
+  sex: PopulationCard['sex'];
+  cards?: readonly PopulationCard[] | 'loading' | 'unavailable';
+  choose: (sex: PopulationCard['sex']) => void;
+}
+
+/** Keep the original age selector stable across category changes. */
+function populationObservation(
+  total: PopulationCard,
+  choice: PopulationChoice,
+): ContextPayload | 'loading' | 'unavailable' {
+  if (choice.sex === 'none') return total;
+  if (typeof choice.cards === 'string') return choice.cards;
+  return (
+    choice.cards?.find(
+      (card) => card.ageBand === total.ageBand && card.sex === choice.sex,
+    ) ?? { family: total.family, state: 'no_data', reason: 'missing_input' }
+  );
+}
+
 export function ContextCards({
   cards,
+  population,
   registry,
   language,
   onOpen,
   chosenArea = false,
 }: {
   cards: readonly ContextPayload[];
+  population?: PopulationChoice;
   registry: FactRegistry;
   language: Language;
   onOpen: (id: string) => void;
@@ -60,12 +83,42 @@ export function ContextCards({
               card.state === 'ready' && card.factId === selection[family],
           ) ?? options[0];
         if (!selected) return null;
+        const total =
+          selected.family === 'population_age_sex' &&
+          selected.state === 'ready' &&
+          selected.sex === 'none'
+            ? selected
+            : null;
+        const observation =
+          total && population
+            ? populationObservation(total, population)
+            : selected;
         return (
           <div
             key={family}
             data-context-deck={family}
             hidden={family !== shown}
           >
+            {total && population ? (
+              <div
+                className="context-tabs"
+                role="group"
+                aria-label={
+                  fragmentField(family, `template_${language}`) ?? undefined
+                }
+              >
+                {(['none', 'female', 'male'] as const).map((sex) => (
+                  <button
+                    type="button"
+                    key={sex}
+                    aria-pressed={population.sex === sex}
+                    onClick={() => population.choose(sex)}
+                  >
+                    {fragmentField('context_' + sex, `template_${language}`)}
+                  </button>
+                ))}
+              </div>
+            ) : null}
             {options.length > 1 ? (
               <details className="context-options">
                 <summary>
@@ -117,12 +170,18 @@ export function ContextCards({
                 )}
               </details>
             ) : null}
-            <PublicContextCard
-              language={language}
-              registry={registry}
-              payload={selected}
-              onOpen={onOpen}
-            />
+            {observation === 'loading' ? (
+              <p role="status">{text(language, 'story.loading')}</p>
+            ) : observation === 'unavailable' ? (
+              <p role="alert">{text(language, 'story.unavailable')}</p>
+            ) : (
+              <PublicContextCard
+                language={language}
+                registry={registry}
+                payload={observation}
+                onOpen={onOpen}
+              />
+            )}
             {chosenArea && family !== 'venue_busyness' ? (
               <p className="story-caption" data-part="chosen-area">
                 {text(language, 'story.chosenArea')}
