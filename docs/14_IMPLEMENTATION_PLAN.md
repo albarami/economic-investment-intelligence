@@ -1318,6 +1318,14 @@ Under PLN-32 and [decision 0216](decisions/0216-two-gate-clauses-the-next-public
 | Slice S3 gate, "population by age and sex over an area" | The release path writes and checks its tables without holding all of them in memory, inside the memory bound in force. `pub_pop_agesex_grid` and `pub_trade_ext` then leave the producer's `_DEFERRED` list, and the card for a drawn area is proved on the real grid in both languages. | OI-538 | S3-T14 delivery lead for the card and S3-T02 delivery lead for the release path; lead 1 accountable | The first release that holds the grid table |
 | Slice S3 gate, "the financial centre's firms are counted per tower, with district-level firms never drawn as building points" | S3-T17 box 1 with the owner's decision on record 0188, a reviewed producer phase for the staged register, and the count lineage of OI-513. The counts, the district rule and the company list are then proved on that release in both languages. | OI-539, OI-513 | S3-T17 delivery lead; lead 1 accountable; the owner for decision 0188 | The first release that holds the register |
 
+### S3-T11 rows moved by decision 0217
+
+Under PLN-32 and [decision 0217](decisions/0217-the-open-rows-and-boxes-of-slice-s3-and-where-each-one-goes.md) items 3 and 4, the 182 open rows of its tables A, B and C stay open here from 2026-12-23. No row is closed and no box is ticked by the move. Table D of the record names the place of the 56 open boxes of slice S3, whose words stay in TASKS.md.
+
+| Moved item | What runs there, unchanged | Open items carried | Owner role | Release |
+|---|---|---|---|---|
+| S3-T11, the open rows outside the five stops of the go-live | The NEEDED line of each row in `OPEN_ITEMS.md` | The rows of tables A, B and C of decision 0217 | Lead 1; the owner where the table says so | The later use named for each row; else the first review after the go-live |
+
 ### Work carried by decision 0146
 
 Under PLN-32, as [decision 0146](decisions/0146-slice-s2-open-items-carried-to-their-first-consumer.md) amends it for slice S2, and under that record's item 2 and **Carry table**, accepted by the owner on 2026-12-01, the open item below, which no slice needs, is carried here word for word from its `OPEN_ITEMS.md` entry; the tables above keep their words. Nothing is dropped. The item is not closed here: it keeps its owner role, its evidence and the proof it asks for, and its `OPEN_ITEMS.md` entry keeps its full text and its dated carry line.

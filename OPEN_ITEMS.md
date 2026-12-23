@@ -7441,6 +7441,7 @@ run remain pending.
 - NEEDED: the lead accepts or rejects every M2 group and reviews the spelling, article and zone-number proposals in `.overnight/RETURN.md`. No proposal adds a crosswalk row without a later reviewed generation. Unmapped municipality conflicts, missing names and ambiguous names stay excluded.
 - NEEDED BY: before the affected property district figures are treated as fully reviewed.
 - **CARRIED — OI-412, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- STATUS 2026-12-23 (decision 0217) — CLOSED. Lead 1 accepts all 26 groups (lead ruling L-7292 item 2): each of the 19 names that rest on one language equals exactly one official district name in the right municipality, and three sales whose two names differ are settled one by one. Unmapped, missing and ambiguous names stay excluded, and a new spelling enters only by a later reviewed file. PROGRESS.md, **Decision 0217: every open row and box of slice S3 has a proof or a named place (2026-12-23)**.
 
 ## PO-S2-32-01 — A closed set for the district crosswalk basis at load
 
@@ -7464,6 +7465,7 @@ run remain pending.
 - NEEDED: share-field meaning unconfirmed; partial deals are re-admitted only by a later decision. The lead compares the real-cache counts with its trace after independent review.
 - NEEDED BY: any later admission of partial deals.
 - **CARRIED — OI-413, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- STATUS 2026-12-23 (decision 0217) — CLOSED. The comparison is made over the whole file (lead ruling L-7292 item 3): 3,077 partial deals and 264 rows with inconsistent share fields, in agreement with the trace. The counts stand in PROGRESS.md, **Decision 0217: every open row and box of slice S3 has a proof or a named place (2026-12-23)**. The meaning of the share fields stays unconfirmed, nothing on the page depends on it, and partial deals stay excluded until a later decision admits them.
 
 ## PO-S2-33-01 — A public name for the place-file column reader
 
@@ -9035,6 +9037,7 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - NEEDED BY: the S3 slice gate.
 - STATUS 2026-12-15 (S3L1-T26A1.b2) — OPEN on `9865e863ebdc6f045222a7603cadd6dcadc93df1`. All 14 backend reverts produced the expected assertion failures and restored green (cmp 0). The A5 browser row still lacks the card-request, stage and context assertions in `web/tests/e2e/opening.spec.ts`. A1 remains unticked pending those browser proofs and another maker's confirmation. See PROGRESS.md, “S3-T26 A1 — guard replays on the S3-7 train head (S3L1-T26A1.b2, 2026-12-15 Qatar)”.
 - STATUS 2026-12-15 (S3L1-T26A5.b1) — OPEN. The missing browser row now fails at the card ID in both drive cases and at the omitted wider identification in both walk cases. All pass after byte restoration. The different-maker reader of this change is to confirm these replays together with the fourteen backend rows recorded by S3L1-T26A1.b2. Confirmation is pending.
+- STATUS 2026-12-23 (decision 0217) — CLOSED. The confirmation by a different maker is S3L1-AUDT26.k1 (Moonshot; the builders were OpenAI and Anthropic): APPROVED, box 1 PROVED ON MAIN with the backend and the browser reversions. PROGRESS.md, **S3-T26 boxes 1 to 6 ticked on the evidence audit S3L1-AUDT26.k1 (2026-12-22)**.
 
 ## S3-T06 part A — gated parts of decision 0040's "public-source fact bindings" (2026-11-23)
 
@@ -9114,6 +9117,7 @@ Part A (ruling L-1514, choice 8) builds only the Comtrade reporter-row binding o
 - WHY: `product/src/eii_product/api/tools.py:69` also admits `resolve`, and `:82-83` and `:103-107` parse and dispatch it. Decision 0068 item 2 mounts that contract through `POST /api/tools/{tool}` as S3-T25's own dispatch, and says this is not a fifth tool of S3-T22's accepted scope. The box as written and that later route cannot both be ticked.
 - DONE SO FAR: The original four tool contracts remain tested. No route was removed. No other open item names this conflict.
 - NEEDED BY: S3-T22 box A8.
+- STATUS 2026-12-23 (decision 0217) — CLOSED. S3-T22 box A8 is ticked with the reading of decision 0087: PROGRESS.md, **S3-T22 A8 and decision 0087**. The fifth name belongs to S3-T25 and is no tool of S3-T22.
 
 ## PO-S3-T22-A20 — S3-T22 box A20 cannot be ticked as written
 
@@ -9125,6 +9129,7 @@ Part A (ruling L-1514, choice 8) builds only the Comtrade reporter-row binding o
 - NEEDED BY: S3-T22 box A20.
 - 2026-12-15: Decision 0185 is proposed for this item. The proof run of job S3L2-T22A20.b1 and its gaps are in PROGRESS.md under the heading "S3L2-T22A20.b1". This item stays open.
 - 2026-12-15: Decision 0185 is accepted as a lead decision (lead ruling L-6036). Its item 1 reading is added to S3-T22 as an amendment line under box A20. This item stays open until box A20 is ticked under decision 0185 item 3; the gaps (a), (b) and (f) to (j) are recorded in PROGRESS.md.
+- STATUS 2026-12-23 (decision 0217) — CLOSED. S3-T22 box A20 is ticked under decision 0185 item 3: PROGRESS.md, **Train S3-20: S3-T28 bound (rounds one to six), S3-T22 A20 clause (h) and the A20 tick, and the S3-T11 open-items records (2026-12-16)**.
 
 ## PO-S3-T14-B7 — S3-T14 box 7 cannot be ticked as written on the train S3-6 head
 
@@ -9145,6 +9150,7 @@ Part A (ruling L-1514, choice 8) builds only the Comtrade reporter-row binding o
 - WHY: The box texts still say "one view loads at most 600 tiles, and a planted view that requests more fails" and "the refusal at the limit and the view budget are tested without the provider". Decision 0064 item 7 withdraws the per-view budget. Decision 0063, section "Passages amended", the TASKS.md S3-T16 bullet, already gives the replacement wording. OI-306 names the ceiling only. Neither box is reworded here.
 - NEEDED: the lead's records change applying that wording, or a ruling.
 - NEEDED BY: before boxes 12 and 13 can be decided as written.
+- STATUS 2026-12-23 (decision 0217) — CLOSED. TASKS.md S3-T16 boxes 12 and 13 carry the wording of decision 0063 and are ticked: PROGRESS.md, **S3-T16 box 13 ticked on the train S3-13 head (2026-12-15)** and **S3-T16 box 12: no per-view tile budget, the carry on main (2026-12-18)**.
 
 ## OI-510 — the Arabic case of the context-family headline test timed out once at 5000 ms
 
@@ -9331,6 +9337,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - CLOSED BY: a fix round that resolves both helpers outside the generated body, leaving the assertion, the strategy, the profile and the deadline unchanged, with a deterministic regression test that is red on the base. Not a re-run.
 - STATUS 2026-12-16 (S3L1-FLAKERELABEL.b1) — FIXED, closes when this fix merges. Commit `459cef180c88e0941366dc9d7f0099d77653408e` resolves both cached loads before the property and adds `test_slow_cached_loads_stay_outside_the_unreviewed_licence_deadline`, red on the base at its assertion and green with the fix. The strategy, the refusal string, the 200 ms profile deadline and the example count are unchanged. The lead's checks ran the file three times in the project's seed form (`PYTHONHASHSEED=N` with `--hypothesis-seed N`), each 48 passed, exit 0. Independent read S3L1-FLAKERELABELRD.rv1c (OpenAI; the builder was xAI): APPROVED, no findings.
 - STATUS 2026-12-16 (S3L1-FLAKERELABEL.b2c) — REPAIRED, closes when this fix merges. The boundary marker test called the property's Hypothesis inner test, which the fix removed, and failed with `AttributeError` in suite python-custodian-4 on the hosted checks and the lead's whole test. Commit `cafeebabf5b18c14258cb81b7c54ff07beb367c0` calls the property through one module helper; the strategy, deadline, profile and refusal string are unchanged. Read S3L1-FLAKERELABELRD.rv2c APPROVED. A green re-run does not close this item; the merged fix does.
+- STATUS 2026-12-23 (decision 0217) — CLOSED. The fix and its regression test `test_slow_cached_loads_stay_outside_the_unreviewed_licence_deadline`, red on the base, merged as `c20ad9e929db` (pull request 389). Both reads were APPROVED (S3L1-FLAKERELABELRD.rv1c and rv2c). The whole test of train ten on `e937a8506401`, seed 2986138087, passed 43,092 tests with 0 failed (PROGRESS.md, **Train ten of S3 is on main: its hosted checks and its whole test (2026-12-23)**).
 
 
 ## PO-S3-T26-C3 — S3-T26 A5 round 3: confirmation CF1 findings R2-F1 and R2-F2 (proposed, 2026-11-21)
@@ -9372,6 +9379,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - The python-guards lane rerun WT15DGRD (the whole python-guards lane, not the test alone) on the PR 387 head `ac4dcbcf72367f95031ad2054e391abe058c2981` with the same seed passed 3,282 of 3,282, exit 0. That rerun does not close this item.
 - NEEDED: the cause, from the measured child time under whole-test load. The fix task S3L2-T28BOUND.b1k is building: it measures first, keeps `timeout=30`, and brings the child within 20 s in three runs. The test's limit changes inside no train.
 - NEEDED BY: before the S3 gate, or the next change to that test file, whichever comes first.
+- STATUS 2026-12-23 (decision 0217) — CLOSED. The cause was measured and the child made shorter with `timeout=30` unchanged: PROGRESS.md, **Train S3-20: S3-T28 bound (rounds one to six), S3-T22 A20 clause (h) and the A20 tick, and the S3-T11 open-items records (2026-12-16)**, merged as `51f172e8b920` (read S3L2-T28BOUNDRD.rv5, APPROVED). The whole test of train ten on `e937a8506401`, seed 2986138087, passed 43,092 tests with 0 failed (PROGRESS.md, **Train ten of S3 is on main: its hosted checks and its whole test (2026-12-23)**). The 20 s target of the round brief was missed under load and stays in OI-518. This closes on the merged fix, not on a re-run.
 
 ## OI-515 — S3-T16: the photorealistic meter panel still shows "To record" for the pricing-page address
 
@@ -9403,6 +9411,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - DONE SO FAR: the fix S3L2-T03OPEN.b1s (Codex gpt-6.3-astra, OpenAI) keeps the opening inside the viewport at 640 by 360 and strengthens the opening audit. S3L2-T03OPENRD.rv1 (Droid gemini-3.1-pro-preview, Google) read it APPROVED. It joins the re-join of train S3-21 as `eb1e09ef03ba`, with S3-T03 box 4 and the picker markup fix (PROGRESS, "Train S3-21"). The item closes only with a green whole test on that train's joined head.
 - NEEDED: a reviewed S3-T03 fix that keeps the opening inside the viewport at 640 by 360 in both languages and both themes, with its own review and a green whole test on the joined head.
 - NEEDED BY: before S3-T03 returns to a train.
+- STATUS 2026-12-23 (decision 0217) — CLOSED. The reviewed fix `eb1e09ef03ba` (read S3L2-T03OPENRD.rv1, APPROVED) joined train S3-21; pull request 402 merged as `8da321c09273` with 20 green hosted checks, and the whole test on that tree ended with exit 0, seed 1214304053 (lead ruling L-6621).
 
 ## OI-518 — S3-T28 bound: the 20 s round-brief target was exceeded under whole-test load
 
@@ -9480,6 +9489,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - NEEDED: green hosted web checks and a green whole test on the re-joined head, and every further sighting recorded here.
 - NEEDED BY: before train S3-21 merges.
 - CORRECTION 2026-12-17 (lead ruling L-6582): `b8cd2df5ed74` is PR 400's head and train S3-21's first confirmed head; an earlier train head, `0762aa272a13`, preceded it.
+- STATUS 2026-12-23 (decision 0217) — CLOSED. The fix (read S3L1-T10LATERD.rv1, APPROVED) joined train S3-21; pull request 402 merged as `8da321c09273` with 20 green hosted checks, and the whole test on that tree ended with exit 0, seed 1214304053 (lead ruling L-6621). This closes on the merged fix, not on a re-run.
 
 ## OI-525 — S3-T03 picker round: an interrupted first `test:checks` run and an unrun question-lab spec
 
@@ -9551,6 +9561,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
   - then a lead whole test with `python-custodian-4` passing this test.
   - A green rerun alone does not close this item. The scan, its exemptions and the generator are not changed.
 - NEEDED BY: the S3 slice gate.
+- STATUS 2026-12-23 (decision 0217) — CLOSED. The corrected oracle merged as `f76603c8632a` (pull request 433); its tree is the tree of its whole test, seed 1845125963 (lead ruling L-6964). The whole test of train ten on `e937a8506401`, seed 2986138087, passed 43,092 tests with 0 failed (PROGRESS.md, **Train ten of S3 is on main: its hosted checks and its whole test (2026-12-23)**). This closes on the merged fix, not on a re-run.
 
 ## PO-S3-ACQ38-PHASE-OWNER — the phase-owner refusal is told apart by the tuple's type (proposed, 2026-12-19)
 
@@ -9578,6 +9589,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: in the worker's disposable copy the three tests stop at `sandbox_enforcement_failed` (`scripts/operations/build.py:115`), the same way on a fresh base control without the production patch and on the candidate, with matching tracebacks. The worker's environment cannot run the generator sandbox, so these runs prove neither a pass nor a regression; no fallback was attempted. The logs identify the refusal, not which sandbox prerequisite failed.
 - NEEDED: the lead's whole test with a fresh seed on the exact merge result of this change, on the build machine, with these three tests passing and their result recorded here; no sandbox fallback.
 - NEEDED BY: before this change merges.
+- STATUS 2026-12-23 (decision 0217) — CLOSED. Pull request 437 merged as `870b7828e1f2` with the tree that its whole test had tested (lead ruling L-6984). The whole test of train ten on `e937a8506401`, seed 2986138087, passed 43,092 tests with 0 failed (PROGRESS.md, **Train ten of S3 is on main: its hosted checks and its whole test (2026-12-23)**); the one skipped test is in `python-product-1`, so none of the three was skipped.
 ## PO-S3-ACQ38-RETAINED-RULE44 — the ACQ38 retained-receipt assembly command waits for its decision record (proposed, 2026-12-18)
 
 - Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (a merged script whose command is not yet authorised).
@@ -9967,6 +9979,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - REPAIR: the generator no longer places that table in the frame and still draws it for the other phases. `test_frame_place_review_without_its_own_sources_is_refused` keeps the drawn input as a named refusal. No check of the producer changes.
 - NEEDED: the module green on this head. A green re-run without the repair closes nothing (rule 39).
 - NEEDED BY: the next hosted run and whole test.
+- STATUS 2026-12-23 (decision 0217) — CLOSED. The repair is on main. The whole test of train ten on `e937a8506401`, seed 2986138087, passed 43,092 tests with 0 failed (PROGRESS.md, **Train ten of S3 is on main: its hosted checks and its whole test (2026-12-23)**), the module of this item included.
 
 ## OI-526 — the reviewed wording of the `usd_current` unit label (2026-12-23)
 
@@ -10108,3 +10121,12 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - NEEDED: the owner's decision on record 0188 and S3-T17 box 1; the count lineage of OI-513; a reviewed producer phase that carries the staged register of decisions 0102, 0131 and 0147; then the counts per tower, the district rule and the company list of a tower proved on a release that holds the register, in English and Arabic.
 - NEEDED BY: the first release that carries the register (document 14, **Work moved by decision 0216**).
 - OWNER: lead 1; the owner for decision 0188.
+
+## Rows of S3-T11 moved by decision 0217 (2026-12-23)
+
+By [decision 0217](docs/decisions/0217-the-open-rows-and-boxes-of-slice-s3-and-where-each-one-goes.md) item 3, these 182 rows leave the slice S3 gate and stay OPEN. Each keeps its entry, its NEEDED line and its evidence above. Owner, what is still needed and the later use stand in the tables of that record. This section closes none of them.
+
+- From slice S2: OI-21; OI-80; OI-151; OI-179; OI-208; OI-218; OI-300; OI-302; OI-309; OI-359; OI-384; OI-391; OI-397; OI-406; OI-411; PO-S2-22; PO-S2-45; PO-S2-73; PO-S2-80; PO-S2-125; PO-S2-126; PO-S2-127; PO-S2-130; PO-S2-131; PO-S2-135; PO-S2-140; PO-S2-146; PO-S2-147; OI-351; OI-352; PO-S2-88; PO-S2-94; PO-S2-98; PO-S2-100; OI-470; OI-480; FRAMEMEM.b6 R4 child PYTHONPATH; FRAMEMEM.b6 R5 encoding-error position; OI-399; OI-442; PO-S2-CI-01; PO-S2-P71-03; PO-S2-33-03; PO-S2-P97-NO-CELL; S2-T49 TST-142 capital wording; S2-T49 published-tower basis; S2-T49 sole-proprietor trade-name assumption; S2-P47 part A real STAC pins/source shape; S2-P52 first answering host; ADDF real replay/review/dispositions and README wording; DRAWMEM review/replay; PLACESMEM review/parity/LC3 scope; FRAMEMEM review/matched-scale/full audit; CITERD reference12/GIS-locator live proof; OUTFIX D1/B/C and D2 lineage; AGENCYPROJ activity crosswalk; AGENCYPROJ `title_ar` nullability; FDICONTRACT fifteen-column contract; AGENCYPARAM vocabulary backlog; AGENCYPARAM negation lookback; PRIVUSE real reissue/replay/admission review; T27 long manufacturing live/review proof; PROPTYPE scales; PORTALSHAPE compensation-field rename review/live proof; OI-471; OI-485; OI-486; OI-491; OI-492; OI-127; OI-163; OI-184; OI-194; OI-205; OI-227; OI-278; OI-362; OI-369; OI-378; OI-428; PO-S2-81; PO-S2-82; PO-S2-90; PO-S2-105; PO-S2-121; OI-409; OI-467; PO-S2-P39-09; PO-S2-T29N16-02; S2-P53.cit3 unexplained SIGTERM; R1PORT10 retained port questions; OI-499.
+- From the reviews of slice S3: PO-S3-T06A-1; PO-S3-T06A-2; PO-S3-T06A-3; PO-S3-T06A-4; PO-S3-T16-BOX7-01; PO-S3-T16-BOX7-02; PO-S3-T14-B7; OI-510; OI-509; PO-S3-T12-B10; PO-S3-T09B5-03; PO-S3-T09B5-b5; PO-S3-T09B5-b6-check-execution; PO-S3-T09B5-b7-browser-load; PO-S3-T20-1; PO-S3-T20-2; PO-S3-T20-3; PO-S3-T20-4; PO-S3-T20-5; PO-S3-T20-6; PO-S3-T20-7; PO-S3-T20-8; PO-S3-T20-9; PO-S3-T20-10; PO-S3-T20-11; PO-S3-T20-12; PO-S3-T20-13; PO-S3-T20-14; OI-513; PO-S3-T26-C3; PO-S3-T26-C4; PO-S3-T26-A5-01; PO-S3-15-UMASK; OI-515; OI-516; OI-518; OI-520; OI-521; OI-522; OI-523; OI-525; PO-S3-SRCGEOM-TIMEOUT; PO-S3-ACCREFUSE-REASON; PO-S3-ACQ38-PHASE-OWNER; PO-S3-ACQ38-INVENTORY-SHAPE; PO-S3-ACQ38-RETAINED-RULE44; PO-S3-T10B4A-COMMENTS; PO-S3-R1PUBTXTP-COMMENTS; PO-S3-T28N6FIX-COMMENTS; PO-S3-T28N6FIX-01; PO-S3-T28N6FIX-02; PO-S3-T27B1-RECEIPT-COMMANDS; PO-S3-T27B1-FINAL-TREE-STEP; PO-S3-T27B1-STALE-HUNK-HEADERS; PO-S3-T27B1-CHECKER-ONLY-GUARDS; PO-S3-T27B1-RESTORE-TREE-CHECK; PO-S3-T27B1-LEDGER-LINE-CONVENTION; PO-S3-T27B1-LIVECHECK-LENGTH; PO-S3-T27B1-REPLAY-PORT; PO-S3-T27B1-REPLAY-RECORDS; PO-S3-T27B1-REVERSAL-COUNT; PO-S3-T27B1-SUMS-TRAILER; PO-S3-T27B1-MIME-LEDGER; PO-S3-T27B1-DRIVER-REPORTING; PO-S3-T27B1-RECEIPT-DERIVATION; PO-S3-T27B1-PORT-RESERVATION; PO-S3-T27B1-SKILLS-RECORDS; PO-S3-T27DELTA-READ-FORM; PO-S3-RP45FIX2-F5; PO-S3-RP45FIX2-F6; PO-S3-RP45FIX2RD-01; PO-S3-RP45FIX2RD-02; PO-S3-G1FIX-C1; PO-S3-G1FIX-C2; PO-S3-G1FIXRD-LENGTH; PO-S3-G1FIXRD-REUSE; PO-S3-G1FIXRD-EXITS; PO-S3-G1FIXRD-ROW-SHAPE; PO-S3-T28TIMINGRD-HELPER; PO-S3-GRIDFIXRD-DRAW-SKIP; PO-S3-GRIDGRAPH-CLONE-ENV; OI-526; OI-527; OI-528; OI-529; OI-530; OI-531; OI-532; OI-533; OI-537.
+
+Item 2 of the record keeps 7 rows in S3-T11 until their evidence is recorded: OI-434; OI-164; OI-431; OI-387; OI-443; OI-512; PO-S3-TALMOVE-PRECHECK.
