@@ -117,12 +117,13 @@ all timeout values remain unchanged. The list reporter gives individual test
 durations; shared scene setup durations are printed separately and included in
 the measured browser wall time.
 
-The web-checks suite runs Node's test runner with at most two test files in
-flight and the browser run as the first file of the list, in the whole test
-command and in `npm run test:checks` both, so the browser renderer keeps the
-processors of a four-processor timing run while the suite's other test files
-drain alongside it. The suite's file list, its limits and its workflow are
-unchanged.
+The suite `web-checks-1` runs these tests with at most two test files in
+flight, and `npm run test:checks` has the same bound, so the browser renderer
+keeps the processors of a four-processor timing run while the other test files
+drain alongside it. Both name the browser run first. Node sorts the files that
+it selects, so that word does not decide which file starts first. Decision 0213
+divided the suite `web-checks` by folder; its files, its limit and this bound
+are unchanged.
 
 Readiness waits on the same animation-frame condition and captures diagnostics
 in that callback; the host still enforces the same readiness timeout. The
@@ -177,7 +178,7 @@ allowing the repository test run's individual
 browser durations and overall Playwright duration to be inspected without a
 second full browser run. No run of this suite writes the web root's own
 `test-results` folder, so the glyph browser runner running beside this one in
-the web-checks suite cannot collide with these artifacts, and this run cannot
+the suite `web-checks-1` cannot collide with these artifacts, and this run cannot
 change the glyph suite's watched listings. The glyph suite's isolation test
 never writes this spike's live folder either: it maps this run's configured
 destinations (the `outputDir` and the reporter file above) into a disposable

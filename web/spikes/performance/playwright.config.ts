@@ -8,7 +8,7 @@ export default defineConfig({
   // This spike's own artifact folder: Playwright failure contexts, the
   // last-run marker and the JSON report all stay under it, so this run never
   // writes outside this spike and cannot collide with another browser
-  // runner's artifacts when the web-checks suite runs one beside this run.
+  // runner's artifacts when the suite web-checks-1 runs one beside this run.
   outputDir: 'test-results',
   fullyParallel: false,
   retries: 0,

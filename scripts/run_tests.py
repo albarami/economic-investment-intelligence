@@ -97,21 +97,32 @@ SUITES: tuple[Suite, ...] = (
         )
         for part in range(1, 3)
     ),
+    # Each of the four test folders belongs to one web part (decision 0213). At
+    # most one other test file is in flight beside a browser run, so the renderer
+    # keeps the processors of a four-processor timing run while the part's other
+    # files drain alongside it (S2-T10 part B). Node sorts the files that the
+    # words select, so the file named first is not the file started first.
     Suite(
-        "web-checks",
+        "web-checks-1",
         "node",
         "web",
         (
-            # The browser run starts first and at most one other test file is
-            # in flight beside it, so the renderer keeps the processors of a
-            # four-processor timing run while the suite's other files drain
-            # alongside it (S2-T10 part B).
             "--test-concurrency=2",
             "spikes/performance/tests/run.node-test.mjs",
-            "scripts/tests/*.node-test.mjs",
             "tests/credit-place/*.node-test.mjs",
             "spikes/glyphs/tests/*.node-test.mjs",
             "spikes/performance/tests/*.node-test.mjs",
+        ),
+        1942,
+    ),
+    Suite(
+        "web-checks-2",
+        "node",
+        "web",
+        (
+            "--test-concurrency=2",
+            "scripts/tests/remote-check-browser.node-test.mjs",
+            "scripts/tests/*.node-test.mjs",
         ),
         1942,
     ),

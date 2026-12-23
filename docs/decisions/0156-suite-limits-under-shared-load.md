@@ -10,6 +10,10 @@
 | Purpose | Stop a loaded but healthy whole test on the build machine from failing a suite limit, while a hung suite is still killed. |
 | Read first | AGENTS.md rules 12, 33, 36 and 37; decisions 0027, 0086 and 0101; document 12 section 2.1 |
 
+## Amendment — decision 0213
+
+[Decision 0213](0213-the-suite-web-checks-runs-in-two-parts.md) divides the suite `web-checks` into the parts `web-checks-1` and `web-checks-2`. Where items 1 and 3 below give the limit of `web-checks`, each of the two parts now has that limit, 1,942 seconds on every runner. The text below remains historical.
+
 ## Context
 
 The owner's standing words, quoted exactly. On 2026-11-23 08:22: “i say tihs again those ime limtis we chose if it is affecting my develpmented enhance them.” On 2026-12-04 17:57: “why our limit is holding us back alothugh i told you our made up rules if they are affecting us we can adjust”. The choice of method and of the values below is the lead's, applying those words. It is not a choice attributed to the owner.

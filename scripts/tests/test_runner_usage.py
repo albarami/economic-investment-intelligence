@@ -72,15 +72,19 @@ class RunnerUsage(unittest.TestCase):
             (ROOT / "web" / "package.json").read_text(encoding="utf-8")
         )
         words = shlex.split(package["scripts"]["test:checks"])
-        web = next(suite for suite in run_tests.SUITES if suite.name == "web-checks")
-        self.assertEqual(web.args[-1], words[-1])
-        # The browser run is the first test file and Node's test-file
+        web = [suite for suite in run_tests.SUITES if suite.kind == "node"]
+        # Each part names its longest browser run first, and Node's test-file
         # concurrency is bounded to two, in the suite table and the npm
-        # script both (S2-T10 part B).
-        self.assertEqual(words[:2], ["node", "--test"])
-        self.assertEqual(web.args, tuple(words[2:]))
-        self.assertEqual(web.args[0], "--test-concurrency=2")
-        self.assertEqual(web.args[1], "spikes/performance/tests/run.node-test.mjs")
+        # script both (S2-T10 part B). test_web_parts.py proves which files
+        # the two parts and the script select.
+        bound = "--test-concurrency=2"
+        browser = "spikes/performance/tests/run.node-test.mjs"
+        remote = "scripts/tests/remote-check-browser.node-test.mjs"
+        self.assertEqual(
+            [(suite.name, *suite.args[:2]) for suite in web],
+            [("web-checks-1", bound, browser), ("web-checks-2", bound, remote)],
+        )
+        self.assertEqual(words[:4], ["node", "--test", bound, browser])
         spike = "spikes/glyphs/tests/*.node-test.mjs"
         performance = "spikes/performance/tests/*.node-test.mjs"
         script_globs = tuple(word for word in words if word.endswith(".mjs"))
@@ -100,7 +104,8 @@ class RunnerUsage(unittest.TestCase):
             "python-custodian-7",
             "python-product-1",
             "python-product-2",
-            "web-checks",
+            "web-checks-1",
+            "web-checks-2",
             "web-unit",
         )
         self.assertEqual(tuple(names), expected)
@@ -222,6 +227,10 @@ class RunnerUsage(unittest.TestCase):
         )
 
     def test_web_checks_limit_on_a_hosted_runner(self) -> None:
+        parts = [
+            suite for suite in run_tests.SUITES if suite.name.startswith("web-checks-")
+        ]
+        self.assertEqual(len(parts), 2)
         rows: tuple[tuple[dict[str, str], int], ...] = (
             ({}, 1942),
             (
@@ -246,7 +255,7 @@ class RunnerUsage(unittest.TestCase):
             with self.subTest(environ=environ):
                 with patch.dict(os.environ, environ, clear=True):
                     for suite in run_tests.SUITES:
-                        if suite.name == "web-checks":
+                        if suite in parts:
                             self.assertEqual(suite.timeout, 1942)
                             self.assertEqual(
                                 run_tests.suite_timeout(suite, os.environ), expected
