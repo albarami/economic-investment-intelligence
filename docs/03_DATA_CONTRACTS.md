@@ -2063,6 +2063,22 @@ features name the municipality. The drawn fact carries `apportioned_from`,
 Multiple rows return `REFUSED` with `multiple_municipalities`. The read makes
 no selection by intersection size. Nonnumeric outcomes carry no features.
 
+The mounted `construction_pipeline` layer selects `document_type=building_permit`,
+`permit_type=New Building` and `building_type=all`. It returns the sorted
+`months` of this series in `YYYY-MM` form and the selected `month`, defaulting
+to the latest held month. A month outside that list returns `NO_DATA`. Whole
+years are excluded. Each count is a single published row. A municipality
+without a row retains its polygon in `not_ranked` with `missing_input` and no
+fact. Counts and outlines use the credits of their own release rows.
+
+For a drawing returned by `make_area` in this session, the layer checks
+positive overlap against all the municipality polygons, including those
+without a count. Exactly one overlap with a count supplies the row to the
+reader above. The estimate's lineage includes the count and boundary
+sources. Multiple overlaps give `area_reason=multiple_municipalities`.
+No overlap or a missing count gives `area_reason=NO_DATA`. In either case
+the municipalities remain and the drawing has no estimate.
+
 ### Mounted Public transport (S3-T24)
 
 The existing Fact object and tool envelope are unchanged. The API factory accepts an

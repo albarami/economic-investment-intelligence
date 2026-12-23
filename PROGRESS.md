@@ -74136,3 +74136,96 @@ No box is ticked. Box 4 still waits for C04, C12 and the closing design audit. T
 - **The two corrections of the opening test for the source of a place** (`1dcdae183f7e` and `60f748c91151`, the same two changes as on the sixth train, Anthropic). S3L2-P5FIXRD.k1 read the first one: **APPROVED**, five of five criteria. S3L2-P5FIX2RD.k1 read both at `57497e2370c6`: rc 0, 385 s, **APPROVED**, six of six criteria. Neither has a finding; both ran on native Kimi.
 - **Limit.** The readers ran nothing. Lead 1's green opening run (122 passed) is on `57497e2370c6` of the sixth train. The opening test of this head, where the source buttons and the nine checks are added, is still to run.
 - No box is ticked. S3-T10 box 4 still waits for rows C04 and C12 and the closing design audit.
+
+### S3-T12 box 3: the building permits layer on the page, and the estimate for a drawn area (2026-12-23)
+
+S3L2-T12B3PAGE.b1 is an uncommitted build on
+`7ea4b10e661aa7f612804d1f277f121c8b5c4d79` (tree `524aacd0071e`).
+All rows are invented. No box is ticked. The senior public evidence map
+engineer connected the existing reader. The strict reviewer persona checks
+geography, period, series, lineage, session scope, stale selections, Fact
+chips, the Inferred mark and the bilingual page. Another maker's read is
+pending. The worker used project-orientation, task-standards, test-driven-development,
+sanad-provenance, frontend-design-pro, arabic-rtl, design-audit, webapp-testing,
+sharp-edges, property-based-testing, systematic-debugging, spec-to-code-compliance,
+verification-before-completion and muhasabah-gate.
+
+The layer selects `building_permit`, `New Building`, `all` and a held
+`YYYY-MM`, defaulting to the latest month of this series. Whole years are
+excluded. Each Observed count remains on its own municipal polygon. A gap
+keeps the outline with no value. The drawing is resolved by its session ID.
+One positive overlap with a row uses C18 and shows Inferred, the method,
+municipality and both sources. Several overlaps keep the map and explain
+why there is no estimate. No overlap or a missing row gives no data.
+The two additions await native review, “New building permits” / “رخص بناء جديدة”
+and “The area crosses municipal boundaries. No estimate is available.” /
+“تتجاوز المنطقة حدود البلدية. لا يتوفر تقدير.”
+
+Linux, Python 3.14.6, uv 0.11.31 and npm 9.2.0, offline. The command record
+is in the job's exits and times tables. The Python command was
+`uv run --locked --offline --all-packages --group engine python -P -m pytest -c pyproject.toml --rootdir . -p no:cacheprovider`.
+The web suite used `npm_config_offline=true npx --no-install vitest run --maxWorkers=4`.
+The five prior Python modules passed 330 tests with seed 1798007463, and
+the three prior web modules passed 118, both exit 0. On unchanged code,
+P1 to P8 including P3b failed at the route assertions (10 failures with
+both P8 sources, seed 1798007810), and P9 and P10 failed at the missing
+choice (P10 seed 1798007811), exits 1. The mounted route file then passed
+14 tests with seed 1798008796. P9 and the four P10 language and theme
+combinations passed, exits 0. The shots cover 1280 and 390 pixels.
+
+| Case | Defect caught after implementation |
+|---|---|
+| P1 | Swapped municipal polygons |
+| P2 | Other permit types admitted |
+| P3 | Unheld month replaced with the latest |
+| P3b | Whole years admitted to the month list |
+| P4 | Observed on the drawn estimate |
+| P5 | Larger overlap selected |
+| P6 | Zero substituted for a missing count |
+| P7 | Area ID admitted on unrelated layers |
+| P8 | Permit credit substituted for the polygon credit |
+| P9 | Late estimate displayed after changing layer |
+| P10 | Inferred mark omitted |
+
+Each planted case exited 1 at its assertion. Every copy-back compared
+equal and the same case then exited 0. The first P10 deletion left an
+unused import and failed compilation, exit 2. Removing the unused import
+with the mark produced the browser assertion. The evidence records both
+runs separately. The extra isolated guard deletions cover type filters,
+arguments, session recovery, missing rows and outlines, overlaps,
+calculation refusal and incomplete credits.
+
+The real-tree pin test failed before the writer, exit 1. Of 677 leaves,
+eight moved. They are the PublicLayers.tsx preamble, PublicLayers,
+FeatureName, accessibleName and SaleButtons, LayerRequest in payload.ts,
+notRankedProblem in refuse.ts and the pending-key list's component test
+file layers.test.tsx. LayerChain stayed identical. The first combined
+control command ended at 143 without a test summary. After the prescribed
+pin write both control modules passed 382 tests with seed 1798008903,
+exit 0. The store inventory now holds 74 queries, up from 72.
+
+Web build, format:check, lint, typecheck and check all exited 0.
+The full Vitest run passed 3,124 and failed 1, exit 1. The pre-existing
+`chain.test.tsx` assertion in “returns focus to the chip and keeps review
+marks off the page” expects 233 model-review marks. The base has 237,
+including the four stage marks from the preceding opening review.
+With the original catalogues, 58 tests passed and the same assertion
+failed, exit 1. Its expected count and the signed marks are unchanged.
+The earlier broad run had four additional failures in layer state,
+request order and pending-key coverage, all corrected in this build.
+The whole-suite failure blocks the return.
+
+The script modules referring to the changed files passed 307 tests
+beyond the controls with seed 1798009529, exit 0. Ruff check and format
+check (1,639 files) and mypy (797 source files) exited 0.
+
+The additional audience control run passed 135 tests with seed 1798009633,
+exit 0. The final `product/tests` run excluding the mounted browser passed
+4,670 with one existing skip for PostgreSQL layer source ID parity, exit 0.
+The whole mounted browser file passed all 10 tests, exit 0. Both used seed
+1798009519. The browser used only its own loopback fixture. No database
+service was started. The document and tree commands checked 2,626 text
+files, 254 Markdown files and eight tree rules, exits 0. The uncommitted
+result is blocked by the inherited web assertion. No live result is claimed.
+
+Carried by lane 2 onto the seventh train's head `96b8e9c9a897`. That head already corrects the count that blocked the build: `chain.test.tsx` expects 237 there. Two files, `product/tests/test_mounted_browser.py` and `web/src/styles/answer.css`, had changed on the train after the build's base. A script shows that the build's added and removed lines are the same in both, and every other file is byte-equal to the build's. No test was run again by lane 2.

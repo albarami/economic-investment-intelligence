@@ -897,7 +897,7 @@ def _resolve_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
                         "input_class": "public",
                         "transform": LINEAGE_TRANSFORM,
                     }
-                    for name in ("graph_node", "graph_edge", "zone", "municipality")
+                    for name in ("graph_node", "graph_edge", "zone")
                 ),
             )
         if scan_places:
@@ -1118,6 +1118,26 @@ def _cards_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
                     transform=LINEAGE_TRANSFORM,
                 )
             )
+            rows.append(
+                row(
+                    lineage_id="lin_municipality",
+                    table_name="municipality",
+                    source_id=SOURCE_ID,
+                    input_class="public",
+                    transform=LINEAGE_TRANSFORM,
+                )
+            )
+        elif table.name == "pub_building_permits":
+            rows = [
+                row(
+                    municipality_code="v-municipality-municipality_code",
+                    period="2023-12",
+                    document_type="building_permit",
+                    permit_type="New Building",
+                    building_type="all",
+                    document_count=180,
+                )
+            ]
         elif table.name == "gazetteer":
             rows = [
                 row(

@@ -23,6 +23,8 @@ import {
 } from '../journeys/GuidedStory';
 import { TopBar, type Theme } from './TopBar';
 import { setMotionPaused, systemReducesMotion } from '../state/motion';
+import { SaleButtons } from '../stage/layers/PublicLayers';
+import { FactChip } from '../facts/FactChip';
 import { SegmentText } from '../stage/layers/Segments';
 import { resetArea, selectedAreaRequest } from '../state/area-actions';
 import { useArea } from '../state/store';
@@ -47,6 +49,7 @@ export const PUBLIC_LAYERS = [
   'landmarks',
   'fdi_projects',
   'property_prices',
+  'construction_pipeline',
   'company_points',
   'fc_firms_per_tower',
 ] as const;
@@ -59,9 +62,11 @@ export function MountedPublicShell({
 }: {
   extractUrl: string | null;
 }) {
-  const [mounted, setMounted] = useState<Awaited<
-    ReturnType<typeof loadPublicLayer>
-  > | null>(null);
+  const [loaded, setMounted] = useState<{
+    result: Awaited<ReturnType<typeof loadPublicLayer>>;
+    areaId: string | undefined;
+    month: string | undefined;
+  } | null>(null);
   const [language, setLanguage] = useState<Language>(
     requestParam('lang') === 'ar' ? 'ar' : 'en',
   );
@@ -75,6 +80,7 @@ export function MountedPublicShell({
   /** The Guided story's step; null on the question entry's own path. */
   const [guided, setGuided] = useState<number | null>(null);
   const [layer, setLayer] = useState<LayerKey>('zone_electricity_growth');
+  const [month, setMonth] = useState<string>();
   const [layerFailed, setLayerFailed] = useState(false);
   const [story, setStory] = useState<ActiveStory | null>(null);
   const [split, setSplit] = useState<{
@@ -115,12 +121,28 @@ export function MountedPublicShell({
     },
     [],
   );
+  const areaId =
+    layer === 'construction_pipeline' && area.presented?.showLayers
+      ? area.areaId
+      : undefined;
+  const mounted =
+    layer === 'construction_pipeline' &&
+    (loaded?.areaId !== areaId || loaded?.month !== month)
+      ? null
+      : (loaded?.result ?? null);
   useEffect(() => {
     const token = ++layerGeneration.current;
-    void loadPublicLayer(layer)
+    const request =
+      layer === 'construction_pipeline'
+        ? loadPublicLayer(layer, {
+            ...(areaId ? { area_id: areaId } : {}),
+            ...(month ? { month_key: month } : {}),
+          })
+        : loadPublicLayer(layer);
+    void request
       .then((result) => {
         if (token !== layerGeneration.current) return;
-        setMounted(result);
+        setMounted({ result, areaId, month });
         setLayerFailed(false);
       })
       .catch(() => {
@@ -131,7 +153,9 @@ export function MountedPublicShell({
     return () => {
       layerGeneration.current += 1;
     };
-  }, [layer]);
+  }, [layer, areaId, month]);
+  const permits =
+    layer === 'construction_pipeline' ? mounted?.payload.layers[0] : undefined;
   const currentStory =
     story &&
     area.presented?.showLayers &&
@@ -162,6 +186,7 @@ export function MountedPublicShell({
     generation.current += 1;
     setAskKey((key) => key + 1);
     resetArea();
+    setMonth(undefined);
     app.current
       ?.querySelectorAll<HTMLDetailsElement>('details[open]')
       .forEach((panel) => {
@@ -346,6 +371,7 @@ export function MountedPublicShell({
                     value={layer}
                     onChange={(event) => {
                       setMounted(null);
+                      setMonth(undefined);
                       setLayer(event.target.value as LayerKey);
                       setLayerFailed(false);
                     }}
@@ -357,6 +383,35 @@ export function MountedPublicShell({
                     ))}
                   </select>
                 </label>
+                {permits?.month && permits.months ? (
+                  <section data-part="permit-months">
+                    <SaleButtons
+                      label={text(language, 'layers.fdi.filter.period')}
+                      active={permits.month}
+                      options={permits.months}
+                      select={setMonth}
+                      render={(value) => (
+                        <FactChip
+                          variant="reference"
+                          kind="calendar_month"
+                          language={language}
+                          value={value}
+                          recordId={value}
+                        />
+                      )}
+                    />
+                    {permits.area_reason ? (
+                      <p role="status">
+                        {text(
+                          language,
+                          permits.area_reason === 'multiple_municipalities'
+                            ? 'layers.permits.multiple'
+                            : 'draw.reason.noData',
+                        )}
+                      </p>
+                    ) : null}
+                  </section>
+                ) : null}
                 {layerFailed ? (
                   <p role="alert">{text(language, 'layers.unavailable')}</p>
                 ) : !mounted ? (

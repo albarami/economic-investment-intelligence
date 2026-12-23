@@ -168,6 +168,18 @@ export interface LayerRequest {
   source_id: string;
   features: LayerFeature[];
   not_ranked?: readonly NotRankedZone[];
+  months?: string[];
+  month?: string;
+  area_reason?: 'NO_DATA' | 'multiple_municipalities';
+  boundary_method?: string;
+  boundaries?: Record<
+    string,
+    {
+      source_id: string;
+      sha256: string;
+      name_ar: readonly TextSegment[];
+    }
+  >;
   class_breaks?: readonly ClassBreakGroup[];
   filled?: boolean;
   forced_type?: string;

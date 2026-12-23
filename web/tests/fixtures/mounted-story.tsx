@@ -46,35 +46,46 @@ export function InventedResolvePicker({
 
 /** Registers a make_area client that answers with one invented outline. */
 export function registerInventedArea(): void {
-  registerFetch(async () => ({
-    status: 200,
-    json: async () => ({
-      tool: 'make_area',
-      status: 'OK',
-      call_id: 'INVENTED-call',
-      engine: 'embedded',
-      release_id: 'INVENTED-release',
-      blocks: [],
-      facts: [],
-      caveat_keys: [],
-      payload: {
-        area_id: 'INVENTED-area',
-        units: {},
-        snap_report: null,
-        record: { anchor_cell: null, traffic: 'free_flow', shape: 'polygon' },
-        outline: {
-          type: 'Polygon',
-          coordinates: [
-            [
-              [0, 0],
-              [1, 0],
-              [1, 1],
-              [0, 0],
-            ],
-          ],
+  registerFetch(async (path) =>
+    path === '/api/areas/shapes'
+      ? {
+          status: 201,
+          json: async () => ({ shape_id: 'ab'.repeat(32) }),
+        }
+      : {
+          status: 200,
+          json: async () => ({
+            tool: 'make_area',
+            status: 'OK',
+            call_id: 'INVENTED-call',
+            engine: 'embedded',
+            release_id: 'INVENTED-release',
+            blocks: [],
+            facts: [],
+            caveat_keys: [],
+            payload: {
+              area_id: 'INVENTED-area',
+              units: {},
+              snap_report: null,
+              record: {
+                anchor_cell: null,
+                traffic: 'free_flow',
+                shape: 'polygon',
+              },
+              outline: {
+                type: 'Polygon',
+                coordinates: [
+                  [
+                    [0, 0],
+                    [1, 0],
+                    [1, 1],
+                    [0, 0],
+                  ],
+                ],
+              },
+              point_feature_ids: {},
+            },
+          }),
         },
-        point_feature_ids: {},
-      },
-    }),
-  }));
+  );
 }

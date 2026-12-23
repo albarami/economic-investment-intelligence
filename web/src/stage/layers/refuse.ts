@@ -341,7 +341,8 @@ function nightProblem(
 function notRankedProblem(layer: LayerRequest): RefusalCode | null {
   if (layer.not_ranked === undefined) return null;
   if (
-    layer.key !== 'zone_electricity_growth' ||
+    (layer.key !== 'zone_electricity_growth' &&
+      layer.key !== 'construction_pipeline') ||
     !Array.isArray(layer.not_ranked)
   )
     return 'not_ranked_invalid';

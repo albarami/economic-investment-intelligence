@@ -3,17 +3,26 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { AnswerShell } from '../../src/shell/AnswerShell';
 import { MountedPublicShell } from '../../src/app/MountedPublicShell';
-import { createRegistry } from '../../src/facts/registry';
+import { createRegistry, type RegistryInput } from '../../src/facts/registry';
+import { PublicLayers } from '../../src/stage/layers/PublicLayers';
+import type { LayerPayload } from '../../src/stage/layers/payload';
+import permitFixture from '../fixtures/construction-pipeline.json';
 import {
+  dispatch,
+  registerPort,
+  releasePort,
+  submitArea,
   resetArea,
   releaseAreaClient,
   submitPlaceArea,
 } from '../../src/state/area-actions';
 import { contextInput, contextPayloads } from '../fixtures/public-context';
+import { plainPort } from '../fixtures/plain-port';
 import { text } from '../../src/i18n';
 import { registerInventedArea } from '../fixtures/mounted-story';
 
 const api = vi.hoisted(() => ({
+  visible: vi.fn(),
   basemap: vi.fn(),
   layer: vi.fn(),
   story: vi.fn(),
@@ -25,8 +34,12 @@ vi.mock('../../src/api/public-opening', async (original) => ({
   runPublicStory: api.story,
 }));
 vi.mock('../../src/shell/AnswerShell', () => ({
-  AnswerShell: ({ renderBrief }: React.ComponentProps<typeof AnswerShell>) => (
+  AnswerShell: ({
+    renderBrief,
+    sourceLayers,
+  }: React.ComponentProps<typeof AnswerShell>) => (
     <div>
+      {api.visible(sourceLayers)}
       {renderBrief?.(
         () => undefined,
         () => undefined,
@@ -151,3 +164,85 @@ for (const language of ['en', 'ar'] as const) {
     expect(boundaries.classList.contains('story-caption')).toBe(true);
   });
 }
+
+it('P9 drops an area estimate arriving after a layer change or reset', async () => {
+  const view = setup('en');
+  await act(async () => undefined);
+  fireEvent.click(
+    view.container.querySelector('[data-action="guided-story"]')!,
+  );
+  const select = async (value: string) =>
+    act(async () =>
+      fireEvent.change(view.getByRole('combobox'), { target: { value } }),
+    );
+  expect(view.queryByRole('option', { name: 'Building permits' })).toBeTruthy();
+  const { payload, registry } = permitFixture as {
+    payload: LayerPayload;
+    registry: RegistryInput;
+  };
+  const layer = payload.layers[0]!;
+  const official = layer.features[0]!;
+  const published = {
+    layers: [{ ...layer, features: [official] }],
+    sources: payload.sources,
+  };
+  const facts = createRegistry(registry);
+  api.visible.mockImplementation((value) =>
+    value === published || value === payload ? (
+      <PublicLayers
+        payload={value}
+        registry={facts}
+        language="en"
+        onOpenChain={() => undefined}
+      />
+    ) : null,
+  );
+  const port = registerPort(plainPort(320, 320));
+  for (const action of ['switch', 'reset']) {
+    await act(async () => resetArea());
+    api.layer.mockResolvedValueOnce({
+      input: contextInput(),
+      payload: published,
+    });
+    await select('construction_pipeline');
+    fireEvent.click(view.container.querySelector('[data-feature]')!);
+    expect(
+      view.container
+        .querySelector('[data-fact-chip="value"]')
+        ?.getAttribute('data-fact-id'),
+    ).toBe(official.fact_id);
+    const late = Promise.withResolvers<unknown>();
+    api.layer.mockReturnValueOnce(late.promise);
+    await act(async () => {
+      dispatch({ type: 'select-tool', tool: 'polygon' });
+      for (const [x, y] of [
+        [20, 20],
+        [150, 20],
+        [150, 150],
+        [20, 20],
+      ] as const)
+        dispatch({ type: 'pointer', x, y, pointerType: 'mouse' });
+      await submitArea();
+    });
+    expect(api.layer).toHaveBeenLastCalledWith('construction_pipeline', {
+      area_id: 'INVENTED-area',
+    });
+    if (action === 'switch') await select('parcels');
+    else
+      fireEvent.click(
+        view.container.querySelector('[data-action="story-reset"]')!,
+      );
+    await act(async () => undefined);
+    const current = api.visible.mock.lastCall?.[0];
+    expect(current?.layers).toEqual([]);
+    await act(async () =>
+      late.resolve({
+        input: contextInput(),
+        payload,
+      }),
+    );
+    expect(view.container.querySelector('[data-part="apportion"]')).toBeNull();
+    expect(api.visible.mock.lastCall?.[0]).toBe(current);
+  }
+  releasePort(port);
+});

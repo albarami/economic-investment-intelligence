@@ -288,6 +288,9 @@ export function deckLayers(
         });
       }
       if (part.layerType === 'GeoJsonLayer') {
+        const drawing = part.features.find(
+          (row) => row.apportioned_from,
+        )?.feature_id;
         return new GeoJsonLayer({
           ...common,
           data: {
@@ -297,16 +300,29 @@ export function deckLayers(
           filled: !part.outline,
           stroked: true,
           lineWidthMinPixels: OUTLINE_WIDTH_PX,
-          ...(part.outline
+          ...(layer.key === 'construction_pipeline'
             ? {
                 getLineColor: () => boundaryColor(),
-                getLineWidth: OUTLINE_WIDTH_PX,
-                lineWidthUnits: 'pixels' as const,
+                getFillColor: (feature: DeckRow) => {
+                  const [red, green, blue] = boundaryColor();
+                  return [
+                    red,
+                    green,
+                    blue,
+                    feature.properties?.featureId === drawing ? 0 : 64,
+                  ] as [number, number, number, number];
+                },
               }
-            : {
-                getFillColor: (feature: DeckRow) =>
-                  fillColor(feature.properties?.classId ?? ''),
-              }),
+            : part.outline
+              ? {
+                  getLineColor: () => boundaryColor(),
+                  getLineWidth: OUTLINE_WIDTH_PX,
+                  lineWidthUnits: 'pixels' as const,
+                }
+              : {
+                  getFillColor: (feature: DeckRow) =>
+                    fillColor(feature.properties?.classId ?? ''),
+                }),
         });
       }
       return new ScatterplotLayer<DrawnPoint>({

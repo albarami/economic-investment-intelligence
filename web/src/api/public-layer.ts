@@ -21,6 +21,7 @@ export type PublicLayerKey =
   | 'landmarks'
   | 'fdi_projects'
   | 'property_prices'
+  | 'construction_pipeline'
   | 'company_points';
 
 /** Mirror the mounted layer's companion slots. A conflict stays ambiguous. */
@@ -80,16 +81,21 @@ function layerGroups(facts: readonly Fact[], payload: LayerPayload) {
 
 export async function loadPublicLayer(
   key: PublicLayerKey | 'fc_firms_per_tower',
+  selection?: { month_key?: string; area_id?: string },
 ): Promise<{
   payload: LayerPayload;
   registry: FactRegistry;
   input: RegistryInput;
   status: 'ok' | 'NO_DATA';
 }> {
-  const response = await fetch('/api/layers/' + key, {
-    credentials: 'same-origin',
-    redirect: 'error',
-  });
+  const query = new URLSearchParams(selection).toString();
+  const response = await fetch(
+    '/api/layers/' + key + (query ? '?' + query : ''),
+    {
+      credentials: 'same-origin',
+      redirect: 'error',
+    },
+  );
   if (!response.ok) throw new Error('layer_refused');
   const body = (await response.json()) as {
     facts: Fact[];

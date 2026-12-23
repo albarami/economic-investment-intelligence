@@ -33,6 +33,8 @@ from eii_product.tools.make_area import PublicPoint
 from eii_product.tools.public_context_tools import chain, read
 from eii_product.tools.sector_facts import Context, Inputs
 
+MONTH_KEY = re.compile(r"[1-9][0-9]{3}-(0[1-9]|1[0-2])")
+
 PUBLIC_LAYER_KEYS = (
     "public_places",
     "land_prices",
@@ -45,6 +47,7 @@ PUBLIC_LAYER_KEYS = (
     "landmarks",
     "fdi_projects",
     "property_prices",
+    "construction_pipeline",
     "night_lights",
     "zone_electricity_growth",
     "company_points",
@@ -104,6 +107,7 @@ TABLES = {
     "landmarks": "gazetteer",
     "fdi_projects": "fdi_projects",
     "property_prices": "pub_property_sale",
+    "construction_pipeline": "pub_building_permits",
     "night_lights": "pub_night_lights",
     "zone_electricity_growth": "pub_zone_utility",
     "company_points": "pub_register_company",
@@ -502,6 +506,11 @@ class LayerRead:
             )
         )
         self.facts[fact.fact_id] = fact
+        self.credit(sources)
+        return fact
+
+    def credit(self, sources: list[dict[str, Any]]) -> None:
+        """Include the registry credit for a checked value or geometry."""
         for src in sources:
             self.sources.setdefault(
                 src["source_id"],
@@ -517,7 +526,6 @@ class LayerRead:
                     "retrievalDate": str(src["retrieved_on"]),
                 },
             )
-        return fact
 
     def feature(
         self, identifier: str, fact: Fact, metric: str, **fields: Any
@@ -586,9 +594,17 @@ def class_group(
 
 
 def read_layer(
-    store: ReleaseStore, key: str, month_key: str | None = None
+    store: ReleaseStore,
+    key: str,
+    month_key: str | None = None,
+    *,
+    area: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     ctx = LayerRead(store, key)
+    if key == "construction_pipeline":
+        from eii_product.api.construction_pipeline import permit_layer
+
+        return permit_layer(ctx, month_key, area)
     if key == "company_points":
         return seal_company_points(company_points(ctx), store)
     if key == "zone_electricity_growth":

@@ -23,6 +23,7 @@ from product.tests.test_mounted_credit import ADDRESS_URL, FIELDS
 from product.tests.test_mounted_credit import loaded as loaded
 from product.tests.test_mounted_credit import pending_loaded as pending_loaded
 from product.tests.test_mounted_release_http import load_cards
+from product.tests.test_permit_layer import permit_release as permit_release
 from product.tests.test_s3_t12_box13_layer_credit import _rows
 from uvicorn import Config, Server
 
@@ -207,6 +208,10 @@ def test_residential_sales_credit(tmp_path_factory, tmp_path, words, read_on):
     _audit(loaded, tmp_path, {"property_prices": [bulletin]})
 
 
+def test_p10_permits(permit_release, tmp_path):
+    _audit(permit_release, tmp_path, {"construction_pipeline": []})
+
+
 def test_built_browser_uses_mounted_http(loaded, pending_loaded, tmp_path):
     _audit(loaded, tmp_path, {}, pending=pending_loaded)
 
@@ -279,7 +284,9 @@ def _audit(loaded, tmp_path, expected, *, parent_story=False, pending=None):
                 cwd="web",
                 env={
                     **os.environ,
-                    "EII_TEST_SHOTS": str(tmp_path),
+                    "EII_TEST_SHOTS": os.environ.get("EII_TEST_SHOTS", str(tmp_path))
+                    if "construction_pipeline" in expected
+                    else str(tmp_path),
                     "EII_TEST_CHILD_IDS": json.dumps(expected),
                     "EII_TEST_CHILD_CREDITS": json.dumps(credits),
                     "EII_TEST_PARENT_STORY": json.dumps(parent_story),

@@ -1852,3 +1852,39 @@ dialog.drawer {
 .active-legend .chip {
   padding-inline: var(--eii-space-1);
 }
+
+/* The month list stays within the sheet even for long published series. */
+[data-part='permit-months'] .comparison-controls {
+  display: flex;
+  flex-wrap: wrap;
+  max-block-size: 12rem;
+  overflow: auto;
+  gap: var(--eii-space-2);
+}
+[data-part='permit-months'] button[aria-pressed='true'] {
+  border-color: var(--eii-accent);
+  text-decoration: underline;
+}
+[data-part='permit-type'],
+[data-part='feature-panel'][data-layer='construction_pipeline']
+  [data-part='apportion'] {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--eii-space-2);
+}
+[data-part='feature-panel'][data-layer='construction_pipeline']
+  [data-label='name'] {
+  font: var(--eii-type-label);
+}
+[data-part='permit-boundary'] {
+  margin-block: var(--eii-space-3);
+}
+[data-part='permit-boundary'] summary {
+  cursor: pointer;
+}
+.mounted-opening
+  .stage:has(+ .drawing-disclosure)
+  > .stage-panels:has([data-part='permit-type']) {
+  max-inline-size: min(23rem, 86%);
+}

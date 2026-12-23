@@ -116,6 +116,8 @@
     "layers.refused.pending": "This layer has no map in this version",
     "layers.refused.registry": "This layer is hidden because its source chain was not supplied",
     "layers.feature.unnamed": "Listed item",
+    "layers.permits.new": "New building permits",
+    "layers.permits.multiple": "The area crosses municipal boundaries. No estimate is available.",
     "layers.apportion.method": "Apportioned by the recorded method",
     "layers.apportion.geography": "Source geography",
     "layers.night.caveat": "Night-time radiance, not a measure of business activity",
