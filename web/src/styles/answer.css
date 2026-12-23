@@ -453,6 +453,16 @@ dialog.drawer {
   margin-block-end: var(--eii-space-3);
 }
 
+[data-part='layer-chain'] .comparison-controls {
+  gap: var(--eii-space-3);
+  margin-block-end: var(--eii-space-3);
+}
+
+[data-part='layer-chain'] button[aria-disabled='true'] {
+  color: var(--eii-text-2);
+  border-style: dashed;
+}
+
 .visually-hidden {
   position: absolute;
   inline-size: var(--eii-edge);

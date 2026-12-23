@@ -755,9 +755,17 @@ function LayerChain({
   language: Language;
   onOpenChain: (factId: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const LINEAGE_STEP = 50;
+  const [page, setPage] = useState<number | null>(null);
   const id = useId();
+  const name = text(language, `layers.name.${chain.key}` as StringKey);
   const multiple = chain.links.length > 1;
+  const open = multiple && page !== null;
+  const action = open ? 'drawer.close' : 'layers.chain.action';
+  const last = Math.ceil(chain.links.length / LINEAGE_STEP) - 1;
+  const current = Math.min(page ?? 0, last);
+  const start = current * LINEAGE_STEP;
+  const links = open ? chain.links.slice(start, start + LINEAGE_STEP) : null;
   return (
     <section data-part="layer-chain">
       <button
@@ -769,14 +777,12 @@ function LayerChain({
         aria-expanded={multiple ? open : undefined}
         aria-controls={multiple ? id : undefined}
         onClick={() =>
-          multiple ? setOpen(!open) : onOpenChain(chain.links[0]!.factId)
+          multiple
+            ? setPage(open ? null : 0)
+            : onOpenChain(chain.links[0]!.factId)
         }
       >
-        {multiple && open
-          ? text(language, 'drawer.close')
-          : text(language, 'layers.chain.action')}
-        {' · '}
-        {text(language, `layers.name.${chain.key}` as StringKey)}
+        {text(language, action)} · {name}
       </button>
       <div id={id} hidden={multiple && !open}>
         <ol className="thread">
@@ -797,8 +803,26 @@ function LayerChain({
             </li>
           ))}
         </ol>
-        {multiple &&
-          chain.links.map(({ factId, lineage }) => (
+        {open && last > 0 && (
+          <div className="comparison-controls" role="group" aria-label={name}>
+            <button
+              type="button"
+              aria-disabled={current === 0}
+              onClick={current > 0 ? () => setPage(current - 1) : undefined}
+            >
+              {text(language, 'guided.back')}
+            </button>
+            <button
+              type="button"
+              aria-disabled={current === last}
+              onClick={current < last ? () => setPage(current + 1) : undefined}
+            >
+              {text(language, 'guided.next')}
+            </button>
+          </div>
+        )}
+        {links &&
+          links.map(({ factId, lineage }) => (
             <button
               key={factId}
               type="button"
