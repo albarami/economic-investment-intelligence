@@ -74735,3 +74735,30 @@ S3L2-BOX9LAST.b1, uncommitted on `c20c65a3769a22328d0aa7082eedf5c20becf5ae`. Sen
 - `test_annual_sales_credit` checks the initial pressed series, `prop_sales` alone under the layer and in the first visible sale's drawer (`property_sales`, `pub_property_sale`), then the bulletin alone and annual sales alone on switching back. `test_p10_permits` checks the municipal outline block, the official count's sole source and both sources of the area estimate. Both compare publisher, basis, terms and date read against each key's loaded registry row in English and Arabic, dark and light. The invented outline now has distinct terms, basis and date.
 - The in-process probe passed on both mounts after correcting its import path and joining the layer's publisher segments. The four Python modules for permits, mounted credit, layer credit and residential sales passed before and after (85 each, exit 0, seeds 1798037406 and 1798037933, 54.45 s and 67.95 s). Collection only: 13 mounted cases, exit 0. Ruff check and format, mypy, both Node syntax checks, web lint, format check, typecheck and build exited 0.
 - Faults A1–A5 drop the annual drawer row, substitute retrieval date, borrow another credit, show both series and cut the terms. B1–B3 omit the outline credit, borrow the count credit and reuse the count terms. The first B3 edit failed type checking (exit 2, not a behavioural red); it now reads terms through the drawer's credit split. Final dry run: eight planted builds and eight restored builds exited 0, eight byte comparisons matched. Lead 1 runs the mounted page file and the planted reds and restored cases, not run here. No box is ticked.
+
+### Train ten of S3: its three pieces, their reads and the first runs (2026-12-23)
+
+The train stands on main after train nine (pull request 494, tree `c96b3a584640`). Each piece was built on the head of train nine, which has the same tree. Lane 2 joined them (Claude Opus 5.6, Anthropic). No box is ticked.
+
+| Piece | Source commit | Commit of the train | Builder | Read |
+|---|---|---|---|---|
+| Two map legend guards fail at an assertion (S3-T10 box 4 part C) | `451e96d9af2e` | `aad2de9ddb48` | S3L1-T10GUARDS.b1, Astra 6.3 (OpenAI) | S3L2-T10GUARDSRD.k1 (Kimi K3.1 Pro, Moonshot): APPROVED, no finding |
+| The suite `web-checks` runs in two parts (decision 0213) | `31b838d795ea` | `15e68480c1f5` | S3L2-WEBSPLIT.b3, Claude Opus 5.6 (Anthropic) | S3L2-WEBSPLITRD.k1 (Kimi K3.1 Pro, Moonshot): APPROVED, no finding |
+| The credits of the annual sales and of the permits on the mounted page (S3-T24 boxes 8 and 9) | `26533ce0079a` | `2f57f0c49442` | S3L2-BOX9LAST.b1, Astra 6.3 (OpenAI) | S3L2-BOX9RD.k1 (Kimi K3.1 Pro, Moonshot): APPROVED, no finding |
+
+**What the join changed.** A script compared every changed file of the three source commits with the head `2f57f0c49442`. Twenty-two files are byte-equal. The one other file is this ledger: each piece appends its section at the end, so the sections now stand one after another, and the added lines of each are the same. No file outside the three pieces changed. No code, test or document difference was forced.
+
+**The two parts of the web checks, run for real by lead 1.** On the build machine, beside the draft of the release, in the builder's copy, whose changed files equal the approved commit.
+
+| Part | Passed | Failed or skipped | Exit | Time (s) | Limit (s) |
+|---|---:|---:|---:|---:|---:|
+| `web-checks-1` | 222 | 0 | 0 | 589 | 1,942 |
+| `web-checks-2` | 843 | 0 | 0 | 754 | 1,942 |
+
+Together they make 1,065, the count of the undivided suite. This closes the words "NOT RUN in this job" in the section on decision 0213. The times of the hosted machines are not known yet.
+
+**The mounted page, run by lead 1** on the bytes of `26533ce0079a`: the page file passed whole, 13 tests, and the eight planted faults A1 to A5 and B1 to B3 were each red at the named check and green after their restore. Both pin modules on that commit: 561 passed. S3-T24 box 9 stays open until this train and the decision records 0211 and 0214 are on main (L-7287).
+
+**The red events of trains seven to nine** and the two stopped runs of the web checks stand in OPEN_ITEMS.md under OI-535 and OI-536.
+
+**Still to run on the joined head:** both pin modules, the listener and deadline guards, the page checks with the planted remote cases, the opening suite, the six hosted checks and the whole test with a fresh seed.

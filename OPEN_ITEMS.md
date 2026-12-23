@@ -10039,3 +10039,37 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - NEEDED: draw each later glyph, including the three drawing-tool glyphs of DES-173 and the further glyphs of DES-46, to the same box and stroke, keep the same source record and add it to the set's `SOURCE.md`.
 - WHY: the design input's list is exact only for today's eight sites.
 - NEEDED BY: the first glyph after pause, play and lock.
+
+## OI-535 — The hosted web checks were stopped twice at their time limit
+
+- ID: OI-535 (OI-534 is taken by the waiting record of decision 0208)
+- TYPE: OPEN (time limit under load; no test failed)
+- RAISED BY: lead 1, pull request 494 (train nine), 2026-12-23
+- CONCERNS: the suite `web-checks`, its limit of 1,942 seconds and the hosted machines
+- EVIDENCE:
+  - The hosted run was stopped at 1,942 s on `4107abdb3429` and again on `c20c65a3769a`. On the second head 57 of the 64 browser tests of the performance suite had ended, all green.
+  - `a1f177db6b70` finished in 1,356.8 s. It differs from `4107abdb3429` in `scripts/tests/public_release_fixture.py` only, which this suite does not read.
+  - Thirteen timings that all three logs print add up to 184 s, 371 s and 363 s. The hosted machine ran at about half speed.
+  - A second run of the check on `c20c65a3769a` was green. A green second run does not close this item (rule 39).
+- DONE: decision 0213 divides the suite into two parts with the same limit each. On the build machine they took 589 s and 754 s (PROGRESS.md, **Train ten of S3: its three pieces, their reads and the first runs (2026-12-23)**).
+- NEEDED: decision 0213 on main, and the hosted times of both parts recorded from its pull request.
+- NEEDED BY: the merge of train ten.
+
+## OI-536 — The red tests of trains seven to nine, and the checks that would have shown them earlier
+
+- ID: OI-536
+- TYPE: OPEN until the whole test of train ten is recorded. None of these events is random: each failed on every run of its head, and each cause was corrected
+- RAISED BY: lead 1, 2026-12-23
+- CONCERNS: which checks run on a joined head before its push
+- EVIDENCE:
+
+| Train | Red | Cause | Correction |
+|---|---|---|---|
+| seven, `58b3c418a714` | `web/tests/component/chain.test.tsx`: 233 review marks expected, 237 found | the formal Arabic sign-off marked four more texts, and the count did not follow | `96b8e9c9a897` |
+| seven, `96b8e9c9a897` | the audience pin entry of that same test file | the pin modules were not run again after the last commit | `a710e7633db2` |
+| eight, `29fe1cae493f` | `test_s3_t20_remote.py` (list of listeners) and `test_test_bootstrap.py` (property tests on files carry no deadline) | a new bind in `deploy.py` and a new property test; neither build ran these guards | `fd8d1d8a9f37`, `45862ba81d5e` |
+| nine, `4107abdb3429` | `shell-document.node-test.mjs` and the case "map: release read 2" of `remote-check-plants.spec.ts` | the lit opening put a script into `web/index.html` and read the release twice; its brief did not name the page checks | `0e82ea76ccef`, `cce4a842a6ac` |
+
+- DONE: the pin modules run on the exact head before every push (L-7274 item 5), the listener and deadline guards run with them (L-7282 item 5), and a brief that touches `web/index.html` or the reads of the start page names `npm run test:checks`.
+- NEEDED: the whole test of train ten with none of these red, recorded in PROGRESS.md.
+- NEEDED BY: the merge of train ten.
