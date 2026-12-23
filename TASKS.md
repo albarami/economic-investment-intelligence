@@ -1316,7 +1316,7 @@ box is changed by this verification round.
 
 ### S3-T22 — Public routes of slice S3
 
-Fix5's FDI field, source and gazetteer transport corrections are recorded with S3-T12 in PROGRESS.md. OI-265 records the source-year contract conflict; no year is invented and the existing refusal is retained.
+Fix5's FDI field, source and gazetteer transport corrections are recorded with S3-T12 in PROGRESS.md. OI-265 records the source-year contract conflict; no year is invented and the existing refusal is retained. Since 2026-12-23 an undated project is drawn with plain words (FE-116, L-7252 item 3).
 
 **Goal.** Mount on the one API process only the document 08 §8.1 paths that slice S3 draws: `GET /api/layers/{layer}` (S3-T12's Public keys and the hero), `POST /api/tools/{tool}` (`night_lights`, `venue_busyness`, `population_age_sex`, `make_area`), `POST /api/areas/shapes`, `GET /` and `/assets/*`; and add the class method these layers need ([decision 0061](docs/decisions/0061-public-routes-of-slice-s3.md)).
 
