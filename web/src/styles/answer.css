@@ -1870,6 +1870,12 @@ dialog.drawer {
   padding-inline: var(--eii-space-1);
 }
 
+/* A period that opens its chain is as wide a target as the chips beside it. */
+.active-legend > button.chip[data-fact-chip='reference'],
+[data-part='night-legend'] > button.chip[data-fact-chip='reference'] {
+  min-inline-size: var(--eii-target-min);
+}
+
 /* The month list stays within the sheet even for long published series. */
 [data-part='permit-months'] .comparison-controls {
   display: flex;

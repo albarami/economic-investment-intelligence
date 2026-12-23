@@ -1,16 +1,35 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 
 import { PublicContextCard } from '../../src/cards/PublicContextCard';
 import { FactChip } from '../../src/facts/FactChip';
-import { createRegistry } from '../../src/facts/registry';
+import { createRegistry, type FactRegistry } from '../../src/facts/registry';
 import { text, type Language } from '../../src/i18n';
 import { AnswerShell } from '../../src/shell/AnswerShell';
+import { PublicLayers } from '../../src/stage/layers/PublicLayers';
+import { acceptPayload } from '../../src/stage/layers/refuse';
+import { fakeMap, serve } from '../fixtures/building-stage';
 import { factId } from '../fixtures/facts';
+import { fcPayload, fcRegistry } from '../fixtures/fc-firms';
 import { sceneRegistry } from '../fixtures/layer-registry';
 import { basePayload, CHAIN_ID, SAMPLE_CREDITS } from '../fixtures/layers';
 import { contextInput, contextPayloads } from '../fixtures/public-context';
+import { CARD_STYLES } from '../question_lab/styles';
+import { fixture, mountedStage } from '../unit/drawn-stage';
+
+// The renderer has its own tests. A legend needs only its mount point, and the
+// real one would put an unrelated load in front of every legend case.
+vi.mock('../../src/stage/layers/overlay', () => ({
+  firstLabelLayerId: () => null,
+  overlayFor: () => ({ onAdd: vi.fn(), onRemove: vi.fn() }),
+}));
 
 afterEach(cleanup);
 
@@ -349,4 +368,319 @@ for (const language of ['en', 'ar'] as const) {
       },
     );
   }
+}
+
+// The period of the two map legends (S3-T09 box 2). Every scene is invented:
+// the route fixtures and the firms fixture.
+const LEGENDS = {
+  active: '.stage > .active-legend',
+  panel: '[data-part="night-legend"]',
+} as const;
+type Legend = keyof typeof LEGENDS;
+type Scene = ReturnType<typeof fixture>;
+
+const SCENES = {
+  classed: () => fixture('zone_electricity_growth'),
+  unclassed: (): Scene => {
+    const payload = fcPayload();
+    const firms = { ...payload.fc_firms!, breaks: [] };
+    return {
+      layerPayload: { ...payload, fc_firms: firms },
+      registry: fcRegistry(),
+    };
+  },
+  night: () => fixture('night_lights'),
+  // The month shown is the period of no fact of the legend.
+  otherMonth: () => {
+    const scene = fixture('night_lights');
+    scene.layerPayload.night!.month = '2026-02';
+    return scene;
+  },
+  // Nothing to class: the legend of the panel holds no fact.
+  noClasses: () => {
+    const scene = fixture('night_lights');
+    const layer = scene.layerPayload.layers[0]!;
+    layer.features = [];
+    delete layer.class_breaks;
+    return scene;
+  },
+};
+
+const MARCH = { en: 'March 2026', ar: 'مارس 2026' };
+const FEBRUARY = { en: 'February 2026', ar: 'فبراير 2026' };
+const CLASSED_ID = 'f_f33d33b1c25f10b3dc01e14acccbd507';
+const DISTRICT_ID = 'f_efc3d4e5f6a7b8c3d4e5f6a7b8c3d4e5';
+const NIGHT_ID = 'f_5a07a4f92879ea910e9821bc3e65ea4b';
+
+/** Each period chip: its kind, its record, the fact whose chain it opens and its text. */
+const PERIODS = {
+  classed: {
+    kind: 'published_text',
+    record: CLASSED_ID,
+    id: CLASSED_ID,
+    shown: { en: '2025', ar: '2025' },
+  },
+  unclassed: {
+    kind: 'published_text',
+    record: DISTRICT_ID,
+    id: DISTRICT_ID,
+    shown: { en: '2024-03', ar: '2024-03' },
+  },
+  night: {
+    kind: 'calendar_month',
+    record: '2026-03',
+    id: NIGHT_ID,
+    shown: MARCH,
+  },
+};
+type Period = keyof typeof PERIODS;
+
+/** The active legend needs a mounted map; the panel stands in the plain shell. */
+async function mountLegend(
+  legend: Legend,
+  language: Language,
+  theme: 'dark' | 'light',
+  scene: Scene,
+) {
+  const shell = {
+    language,
+    theme,
+    registry: scene.registry,
+    sourceLayers: scene.layerPayload,
+  };
+  if (legend === 'panel')
+    return render(<AnswerShell {...shell} extractUrl={null} />).container;
+  serve(null);
+  onTestFinished(() => vi.unstubAllGlobals());
+  const map = fakeMap();
+  const { container } = render(
+    <AnswerShell
+      {...shell}
+      extractUrl="/SYN-map.pmtiles"
+      mapStarter={() => map.handle}
+      renderBrief={() => null}
+    />,
+  );
+  await waitFor(() =>
+    expect(container.querySelector(LEGENDS.active)).not.toBeNull(),
+  );
+  return container;
+}
+
+/** The period is the second part of either legend, after its title or unit. */
+function periodChip(container: HTMLElement, legend: Legend) {
+  return container.querySelector(LEGENDS[legend])?.children[1] as
+    HTMLElement | undefined;
+}
+
+function expectPeriodOpens(
+  container: HTMLElement,
+  legend: Legend,
+  period: Period,
+  language: Language,
+) {
+  const { kind, record, id, shown } = PERIODS[period];
+  const chip = periodChip(container, legend);
+  expect([
+    chip?.dataset.factChip,
+    chip?.dataset.kind,
+    chip?.dataset.record,
+    chip?.textContent,
+  ]).toEqual(['reference', kind, record, shown[language]]);
+  expectChain(
+    container,
+    `${LEGENDS[legend]} >`,
+    id,
+    0,
+    `[data-kind="${kind}"]`,
+  );
+  const action = text(language, 'chip.open');
+  expect(chip?.getAttribute('aria-label')).toBe(
+    language === 'ar'
+      ? `${shown[language]}، ${action}`
+      : `${shown[language]} ${action}`,
+  );
+}
+
+/** A period that opens nothing, read after a press and Enter. */
+function pressedPlain(container: HTMLElement, legend: Legend) {
+  const chip = periodChip(container, legend);
+  if (!chip) return null;
+  fireEvent.click(chip);
+  fireEvent.keyDown(chip, { key: 'Enter' });
+  return [
+    chip.tagName,
+    chip.dataset.kind,
+    chip.dataset.factId,
+    chip.getAttribute('aria-label'),
+    chip.textContent,
+  ];
+}
+
+const plain = (shown: string) => [
+  'SPAN',
+  'calendar_month',
+  undefined,
+  null,
+  shown,
+];
+
+/**
+ * The panel accepts a layer only while its class facts are ready, so a fact
+ * that is not ready at the legend stopped being ready after acceptance: `id`
+ * resolves truthfully for the reads acceptance makes and as loading after them.
+ */
+function loadingAfterAcceptance(scene: Scene, id: string): FactRegistry {
+  const counted = vi.spyOn(scene.registry, 'resolve');
+  acceptPayload(scene.layerPayload, scene.registry);
+  let ready = counted.mock.calls.filter(([read]) => read === id).length;
+  counted.mockRestore();
+  return {
+    ...scene.registry,
+    resolve(read) {
+      if (read !== id) return scene.registry.resolve(read);
+      ready -= 1;
+      return ready >= 0 ? scene.registry.resolve(read) : { status: 'loading' };
+    },
+  };
+}
+
+/** jsdom keeps each size as the stylesheet writes it, so the press area is compared as written. */
+function pressArea(chip: Element) {
+  const style = getComputedStyle(chip);
+  return [
+    'min-block-size',
+    'min-inline-size',
+    'padding-block',
+    'padding-inline',
+    'box-sizing',
+  ].map((name) => style.getPropertyValue(name));
+}
+
+function withStyles() {
+  const sheet = document.createElement('style');
+  sheet.textContent = CARD_STYLES.join('\n');
+  document.head.append(sheet);
+  onTestFinished(() => sheet.remove());
+}
+
+for (const language of ['en', 'ar'] as const) {
+  for (const theme of ['dark', 'light'] as const) {
+    it.each(['classed', 'unclassed', 'night'] as const)(
+      `opens the chain of the period of the active legend, %s layer, in ${language} ${theme}`,
+      async (period) => {
+        const scene = SCENES[period]();
+        const container = await mountLegend('active', language, theme, scene);
+        expectPeriodOpens(container, 'active', period, language);
+      },
+    );
+
+    it(`opens the chain of the month of the night legend of the panel in ${language} ${theme}`, async () => {
+      const scene = SCENES.night();
+      const container = await mountLegend('panel', language, theme, scene);
+      expectPeriodOpens(container, 'panel', 'night', language);
+    });
+
+    it.each(['active', 'panel'] as const)(
+      `reads the %s legend the same whether its month opens or stays plain in ${language} ${theme}`,
+      async (legend) => {
+        const words = async (scene: Scene) => {
+          const container = await mountLegend(legend, language, theme, scene);
+          const parts = [...container.querySelector(LEGENDS[legend])!.children];
+          const read = parts.map((part) => part.textContent);
+          cleanup();
+          return read.filter((_, index) => index !== 1);
+        };
+        const unbound = await words(SCENES.otherMonth());
+        expect(unbound.length).toBeGreaterThan(3);
+        expect(await words(SCENES.night())).toEqual(unbound);
+      },
+    );
+  }
+
+  it.each([
+    ['active', 'classed'],
+    ['active', 'night'],
+    ['panel', 'night'],
+  ] as const)(
+    `Enter on the period of the %s legend, %s layer, opens its chain once in ${language}`,
+    async (legend, period) => {
+      const view = await mountedStage(language);
+      onTestFinished(() => vi.unstubAllGlobals());
+      await view.change(SCENES[period]());
+      const chip = periodChip(view.container, legend)!;
+      chip.focus();
+      const focused = document.activeElement === chip;
+      fireEvent.keyDown(chip, { key: 'Enter' });
+      expect({ focused, calls: view.chain.mock.calls }).toEqual({
+        focused: true,
+        calls: [[PERIODS[period].id]],
+      });
+    },
+  );
+
+  it.each(['active', 'panel'] as const)(
+    `keeps the month of the %s legend plain when its fact carries another period in ${language}`,
+    async (legend) => {
+      const scene = SCENES.otherMonth();
+      const container = await mountLegend(legend, language, 'dark', scene);
+      expect(pressedPlain(container, legend)).toEqual(
+        plain(FEBRUARY[language]),
+      );
+      expect(screen.queryByRole('dialog')).toBeNull();
+    },
+  );
+
+  it(`keeps the month of the night legend plain while its fact is not ready in ${language}`, () => {
+    const scene = SCENES.night();
+    const open = vi.fn();
+    const { container } = render(
+      <PublicLayers
+        payload={scene.layerPayload}
+        language={language}
+        registry={loadingAfterAcceptance(scene, NIGHT_ID)}
+        onOpenChain={open}
+      />,
+    );
+    const band = container.querySelector(
+      `${LEGENDS.panel} [data-class="band_low"] [data-fact-chip="compact"]`,
+    );
+    expect([
+      band?.getAttribute('data-fact-id'),
+      band?.getAttribute('data-state'),
+    ]).toEqual([NIGHT_ID, 'loading']);
+    expect(pressedPlain(container, 'panel')).toEqual(plain(MARCH[language]));
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it(`keeps the month of the night legend plain when the legend holds no fact in ${language}`, async () => {
+    const scene = SCENES.noClasses();
+    const container = await mountLegend('panel', language, 'dark', scene);
+    expect(pressedPlain(container, 'panel')).toEqual(plain(MARCH[language]));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it.each([
+    ['active', 'classed'],
+    ['active', 'unclassed'],
+    ['active', 'night'],
+    ['panel', 'night'],
+  ] as const)(
+    `gives the period of the %s legend, %s layer, the press area of the chips beside it in ${language}`,
+    async (legend, period) => {
+      withStyles();
+      const scene = SCENES[period]();
+      const container = await mountLegend(legend, language, 'dark', scene);
+      const beside = pressArea(
+        container.querySelector(
+          `${LEGENDS[legend]} button[data-fact-chip="compact"]`,
+        )!,
+      );
+      expect(beside.slice(0, 2)).toEqual([
+        'var(--eii-target-min)',
+        'var(--eii-target-min)',
+      ]);
+      expect(pressArea(periodChip(container, legend)!)).toEqual(beside);
+    },
+  );
 }

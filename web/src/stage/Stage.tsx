@@ -51,6 +51,7 @@ import {
   subscribeUseChoice,
   useLandUse,
 } from './layers/land-use';
+import { periodBinding } from './layers/legend-period';
 import { LayerPlate, PublicLayers } from './layers/PublicLayers';
 import type { FactRegistry } from '../facts/registry';
 import {
@@ -795,6 +796,12 @@ function ActiveLegend({
           kind={draw.night ? 'calendar_month' : 'published_text'}
           value={draw.night?.month ?? value.binding.fact.period}
           recordId={draw.night?.month ?? factId}
+          {...periodBinding(
+            registry,
+            factId,
+            draw.night?.month ?? value.binding.fact.period,
+            onOpen,
+          )}
         />
       )}
       <span data-legend="direction">

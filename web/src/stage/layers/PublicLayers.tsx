@@ -26,6 +26,7 @@ import {
   landGroupKeys,
   useLandUse,
 } from './land-use';
+import { periodBinding } from './legend-period';
 import { chooseSale, saleView, useSaleChoice } from './property-sales';
 import { SegmentText, type SegmentFacts } from './Segments';
 
@@ -1046,6 +1047,12 @@ function NightLegend({
         kind="calendar_month"
         value={night.month}
         recordId={night.month}
+        {...periodBinding(
+          registry,
+          group?.breaks[0]?.fact_id,
+          night.month,
+          onOpenChain,
+        )}
       />
       {directionKey ? (
         <span data-legend="direction">{text(language, directionKey)}</span>
