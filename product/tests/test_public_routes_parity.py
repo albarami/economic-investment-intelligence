@@ -41,6 +41,14 @@ class SecondEngineStandIn:
         return self.store.fetch(query, params)
 
 
+class CreditStandIn(SecondEngineStandIn):
+    def fetch_changed(self, query, params, name):
+        result = self.fetch(query, params)
+        first = list(result.rows[0])
+        first[result.columns.index(name)] += " INVENTED-CHANGED"
+        return replace(result, rows=(tuple(first), *result.rows[1:]))
+
+
 @pytest.fixture(scope="module")
 def executed(tmp_path_factory):
     folder = tmp_path_factory.mktemp("public-route-parity")
@@ -144,6 +152,40 @@ def test_fixed_source_credit_parity(mounted):
         actual = dict(zip(result.columns, values, strict=True))
         assert actual == {key: original[key] for key in result.columns}
         assert all(type(actual[key]) is str for key in credit)
+
+
+@pytest.mark.parametrize("name", ["licence_basis", "terms_words", "terms_read_on"])
+def test_one_credit_column_difference_is_refused(mounted, name):
+    import live_public_playbook as live
+
+    _, store, rows = mounted
+    query = PACKAGED.lookup("sector_facts_sources")
+    params = {"sources": sorted(row["source_id"] for row in rows["source_registry"])}
+    left = store.fetch(query, params)
+    second = CreditStandIn(store)
+    right = second.fetch_changed(query, params, name)
+    unchanged = second.fetch(query, params)
+    left_rows, right_rows, left_rows_copy = (
+        [dict(zip(result.columns, row, strict=True)) for row in result.rows]
+        for result in (left, right, unchanged)
+    )
+    assert type(right_rows[0][name]) is str
+    assert [
+        (index, key)
+        for index, (a, b) in enumerate(zip(left_rows, right_rows, strict=True))
+        for key in left.columns
+        if a[key] != b[key]
+    ] == [(0, name)]
+
+    with pytest.raises(StoreRefusal) as exc:
+        compare_queries(store.release_id, left, second.release_id, right)
+    assert str(exc.value) == f"field mismatch row=0 column={left.columns.index(name)}"
+    assert live.judge(left_rows, right_rows, {}, {}, True) == 3
+    assert live.judge(left_rows, right_rows, {}, {}, False) == 1
+
+    compare_queries(store.release_id, left, second.release_id, unchanged)
+    assert live.judge(left_rows, left_rows_copy, {}, {}, False) == 0
+    assert live.judge(left_rows, left_rows_copy, {}, {}, True) == 1
 
 
 def test_all_named_reads_are_executed(executed):

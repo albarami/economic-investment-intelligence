@@ -73708,3 +73708,13 @@ Both `uv run --locked --offline ruff check product/tests/test_mounted_browser.py
 - Proof: with the earlier digests the test is red at `test_archive_tools_match_pinned_digests`; with the new ones it is green (3 passed); one added line break in `deploy.py`, and then in `package.py`, turns it red again, and each file was restored. The three modules `test_s3_t28_switch_static.py`, `test_s3_t28_boundaries.py` and `test_s3_t28_withholding.py` pass (19 passed, 64 subtests).
 - A search of all tracked files for the earlier SHA-256 of every file that the three trains change finds these two literals only, beside earlier evidence lines of this file.
 - The three trains are one line of commits, and they land together. No box is ticked by this entry.
+
+## S3-T24 box 5: the credit-column divergence test joins main (2026-12-23)
+
+**What changed.** One test file, `product/tests/test_public_routes_parity.py` (+42, no line removed). For each of the three credit columns `licence_basis`, `terms_words` and `terms_read_on`, the test changes one row of the second engine's stand-in. `compare_queries` must refuse that row and name the column, and the judge of the live proof must return its divergence code. An unchanged second read must pass both. The stand-in uses the embedded engine, so this is no evidence from two stores.
+
+**Origin.** Built by S3L2-T24CRDIV.b2 (Codex, `gpt-6.3-astra`) and read by S3L2-T24CRDIVRD.rvD1 (Claude Fable 5.2), which returned APPROVED on 2026-12-17 with criteria 1 to 8 proved (ruling L-6721). The train of 2026-12-18 left it out for a later train. The added lines are the approved ones; the rest of the file is main's own.
+
+**Evidence of the build.** The file passed 46 tests. With the string fields skipped in the comparison, the three new cases failed, one for each column, and they passed again after the restore. The test has not been run again on this base; that run belongs to the train that takes this commit.
+
+**Box 5 stays open.** Its live runs on both stores, with exits 0 and 3, are still to be made by the lead.
