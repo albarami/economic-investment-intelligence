@@ -767,7 +767,7 @@
 - NEEDED: The owner or the lead to name the slice that pins the icon package and vendors the icon files with their licence text, and the files that are served for the two typefaces.
 - WHY: The owner decided on 2026-11-11 that the lead assigns each slice S0 requirement that no task owned to the nearest task; the lead assigned DES-25 and DES-45 to S0-T13. DES-25 (docs/11_DESIGN_DIRECTION.md) says the availability of the weights Regular 400, Medium 500 and SemiBold 600 is "to be confirmed in the font files at slice S0"; DES-45 (docs/11_DESIGN_DIRECTION.md) says "the icons package licence is to be confirmed at slice S0" and that the icons are "vendored locally, with the licence recorded in the repository". The pack names no slice that vendors the icons; FE-97 (docs/10_FRONTEND.md) puts the font licence text in slice S3. The icon package is not a row of `pins.toml` and the notes pin nothing.
 - DONE SO FAR: The section "Confirmations assigned to this task" of `web/REFERENCE_NOTES.md` records, from runs of 2026-11-12, that the two Fontsource packages (version 5.3.0 each, the version `pins.toml` pins) hold the files of the normal style at the weights 400, 500 and 600, as woff2 and woff files, in six subsets for IBM Plex Sans and four for IBM Plex Sans Arabic, and that the package `@carbon/icons` 11.92.0 names the licence Apache-2.0 in its metadata and holds a licence file that begins with the words of the Apache License, Version 2.0, as the licence file of the repository does (page read the same day); no weight is missing and the licence is the one the pack assumes. Nothing was looked at about glyph coverage, font features (the tabular figures that docs/10_FRONTEND.md, section "Bilingual and right-to-left rules", asks to check at slice S1) or the icons themselves (grid and stroke). Proved by the rules `weights` and `icon-licence`, by `test_font_weights`, `test_icon_licence` and `test_real_notes_pass`, and by the second reader's comparison of each font row with its package. The registry metadata of the package @carbon/icons 11.92.0 lists an install script that runs a telemetry command (read on 2026-11-12 with a registry query in a scratch folder); the slice that adds the package decides how it is installed and vendored. The glyph spike of task S1-T01 serves weight 400 only, of the two Plex and the two Noto packages; the other weights, tabular figures, glyph coverage beyond its five names and the icon package are not settled by it.
-- OPTIONS: **Recommendation:** pin the icon package and vendor its files with the licence text in the first slice that uses an icon, and re-run the confirmation there. Alternative: add the icon package to `pins.toml` now.
+- OPTIONS: **Recommendation (amended 2026-12-23 by [decision 0193](docs/decisions/0193-the-projects-own-outline-icon-set-in-place-of-the-carbon-assumption.md)):** deliver the project's own outline icons locally, with their source and licence record, in the change that closes the icon part of S3-T09. No icon package is pinned.
 - NEEDED BY: the first slice that serves a font file or an icon (slice S3 for fonts, FE-97).
 
 ## OI-90 — Hook framework, scanner version and the set of hooks
@@ -9994,3 +9994,27 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: A later crosswalk specification must define refusals for partial, ambiguous and one-to-many cases.
 - NEEDED: those refusals, defined in that specification. No match is assumed until then.
 - NEEDED BY: with the first crosswalk, if one is ever specified.
+
+## OI-532 — The evidence-status word test accepts a missing word
+
+- ID: OI-532
+- TYPE: OPEN (test hardening)
+- RAISED BY: the design read S3L2-T09DESRD.rvD4, comment N3, 2026-12-21
+- CONCERNS: `web/tests/component/chain.test.tsx`, the test "gives every evidence status a word and a shape"
+- EVIDENCE:
+  - S3L2-T09DESRD.rvD4, comment N3, and the design input S3L1-T09DES.b1c, `IN/design/ALERT.md` point (a). The loop renders only English evidence statuses and omits the withheld mark.
+- NEEDED: compare the `.mark-word` text for each status with the catalogue word in English and Arabic. Cover `WithheldMark` with `chip.refused` in both languages. Plant the removal of one word span once and require the comparison to fail.
+- WHY: the present assertion accepts a render with no word. A missing span yields `undefined`, which passes `.not.toBe('')`.
+- NEEDED BY: the change that delivers the icon set (decision 0193).
+
+## OI-533 — The outline icon set stays open to later glyphs
+
+- ID: OI-533
+- TYPE: OPEN
+- RAISED BY: the design read S3L2-T09DESRD.rvD4, comment N4, 2026-12-21
+- CONCERNS: decision 0193, DES-46 and DES-173 in `docs/11_DESIGN_DIRECTION.md`
+- EVIDENCE:
+  - S3L2-T09DESRD.rvD4, comment N4. DES-173 calls for a glyph beside each drawing tool's word and DES-46 names further glyphs.
+- NEEDED: draw each later glyph, including the three drawing-tool glyphs of DES-173 and the further glyphs of DES-46, to the same box and stroke, keep the same source record and add it to the set's `SOURCE.md`.
+- WHY: the design input's list is exact only for today's eight sites.
+- NEEDED BY: the first glyph after pause, play and lock.
