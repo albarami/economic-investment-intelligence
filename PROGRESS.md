@@ -73619,3 +73619,18 @@ Under [decision 0179](docs/decisions/0179-s3-t11-keeps-120-carried-rows-and-name
 
   Every read of the table returned **APPROVED**. The producer on this head is `4464564599d5`.
 - **Not ticked.** The other two parts of that line stay open: the lead's bindings on the real cache with the envelope approval and the actual Public build, and the full S3-T28 acceptance matrix. A read of code is not the approval of a release.
+
+### S3-T12 box 1: registered public places and listings only, the display threshold and the listings note, ticked on the audit and its read (2026-12-23)
+
+- **Records only.** Lane 2 (Anthropic, Claude Opus 5.6) wrote this section, the tick and the closing line of OI-519, on lead 1's order of 23 December. No product file or test changes here. The tick stands only after a different maker's read of this change.
+- **The two readings of the box.** The audit S3L2-OPENBOX.p1c (Codex B gpt-6.3-astra, OpenAI), rc 0, finished 2026-12-23 06:18:34, found the box met. Its read S3L2-OPENBOXRD.k1 (native Kimi k3.1-pro, Moonshot), rc 0, 593 s, 2026-12-23, APPROVED the audit and found every clause of the box proved. It kept the tick back for one reason: OI-519 was still pending.
+- **The clauses.**
+  - Registered places and listings only: `public_places` reads `pub_place` and adds only `pub_place_fsq`, each with its own credit (`product/tests/test_public_layers_http.py`, `product/tests/test_s3_t12_box13_layer_credit.py`, `custodian/tests/test_release_producer.py`).
+  - The display threshold: the served layer calls `place_is_shown` before it draws a place, with the inclusive minimum of 0.7 and the context of decision 0187 (`core/tests/test_scan_places_calc.py`, `product/tests/test_place_display_http.py`).
+  - The note "Open listings are incomplete": it stands on the layer and on the panel of a selected place, from the English and Arabic catalogues (`web/tests/component/layers.test.tsx`).
+- **OI-519 asked for three things before this tick, and all three are done.** They are recorded in **S3-T12 box 1(b) — the PUB-49 display context on `pub_place` under decision 0187 items 1 and 2, carried onto main (2026-12-22)**, in its part **Repair of the walk-method record (2026-12-23)** and in **Train 2 of slice S3**.
+  - The read of the plan: S3L2-T12B1BPLANRD.rv1 (Google), APPROVED.
+  - The accepted decision record: decision 0187, accepted 2026-12-17, after the read S3L2-D0187RD.rv1g (Google), APPROVED.
+  - The build with its own review: S3L2-T12B1B.b2 to b4 (OpenAI), read S3L2-T12B1BRD.rv1g (Google), APPROVED. The carry has the confirmation S3L2-T12B1BCARRYRD.k1 (Moonshot), APPROVED. The repair S3L1-T12PLACEFIX.b1 (OpenAI) has the read S3L2-T12PLACERD.k1 (Moonshot), APPROVED. It merged with train 2 (PR 489).
+- **What the build's read left out.** Its criterion 9 named the separate path of the `pub_place_fsq` copy and the note in both languages as outside that change. The read of 23 December covers both on the present code.
+- **Limit.** This is proof on invented and offline data. It says nothing about the real release on staging.

@@ -9399,6 +9399,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: the plan chooses a served guard in the `ordinary` path of `public_layers.py` on a shared core predicate, with the confidence minimum moving to `eii_core.calc`, and a new nullable `pub_place.display_context` release column. A new release column changes the data contracts, so it needs a decision record ("Release PUB-49 display context on pub_place") before the build. The plan's independent read, S3L2-T12B1BPLANRD.rv1, is running.
 - NEEDED: the plan's read; then the decision record, accepted; then the build with its own review.
 - NEEDED BY: before S3-T12 box 1 (b) is ticked.
+- **CLOSED — OI-519, 2026-12-23 (S3-T12 box 1).** The plan's read, the accepted decision record 0187 and the build with its own review are all done and merged with train 2 (PR 489). PROGRESS.md names each job and verdict in **S3-T12 box 1: registered public places and listings only, the display threshold and the listings note, ticked on the audit and its read (2026-12-23)**.
 
 ## S3-T22 A8 and decision 0087 (2026-12-17)
 
