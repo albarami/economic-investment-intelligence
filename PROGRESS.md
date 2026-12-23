@@ -73566,3 +73566,35 @@ Under [decision 0179](docs/decisions/0179-s3-t11-keeps-120-carried-rows-and-name
   `HOME="$T10HOME" UV_CACHE_DIR="$T10UV" npx --no-install vitest run tests/component/population-choice.test.tsx` passed 34, exit 0, including the unavailable state for a misbound area, age band or total and the late-reply cases. The first component setup failed on source field order and layer registration. The first selection deletion hit an absent-deck helper error. Neither counts as proof. After correction, 27 individual component plants failed at assertions, each exit 1 with `cmp` exit 0. From the root, `HOME="$T10HOME" UV_CACHE_DIR="$T10UV" uv run --locked --offline python -m pytest` with each named case in `product/tests/test_mounted_release_http.py` and `-vv -p no:cacheprovider` (uv 0.11.31, Python 3.14.6) passed `test_card_facts_keep_envelope_and_transport_binding[population_age_sex-args1]` (seed 1797940179) and `test_transport_projection_record` (seed 1797940194), 1 each, exit 0 each.
 
   A second `vitest run` on `tests/unit/public-opening.test.ts` and `tests/component/{context-deck,mounted-opening-review,public-split-fact}.test.tsx` passed all 100 existing tests, exit 0. `npm run typecheck`, `npm run lint` and `npm run format:check` each exited 0. The command logs, including the subsequent `python3 scripts/check_docs.py` and `python3 scripts/check_tree.py`, are under `.overnight/OUT/`. Decision 0183 items 1 and 2 defer relative busyness. The C37 absence, provider and two-request checks remain. No box is ticked. The independent reader and lead 1 decide box 5.
+
+## The fifth train: three approved pieces of S3-T12 and two of S3-T10 (2026-12-23)
+
+- **What it is.** Three changes of S3-T12 were approved on 17 and 18 December and never landed. Lead 1 compared them with the third train and named them on 23 December. They now stand on the fourth train, each as one commit, with their approved lines unchanged.
+- **The accident refusals** (`0d0ee4495b7e`, boxes 5 and 11; from `1827237f28bd`).
+  - Each corrupt accident row is refused under its own registered reason: eight new reason codes, and 15 corrupt cases that each assert their exact key. A feature key that is not declared is refused.
+  - Build S3L2-T12B511.b4 (Codex B gpt-6.3-astra, OpenAI), DONE, rc 0, 360 s, finished 2026-12-17 18:37. Read S3L2-T12B511RD.rv3k (native Kimi k3.1-pro, Moonshot), rc 0, 1,351 s, 2026-12-17 19:04: **APPROVED**, FINDINGS none.
+- **The building permits** (`dbb344a65287`, box 3; from `9ec1d8b3f598`).
+  - A reader of the published permits of a municipality. The published count stays on its official geography. The part that falls to a drawn area is labelled Inferred, with its method and geography, and stays apart from the published count.
+  - Builds S3L2-T12B3CONN.b4 (3,303 s) and b6 (336 s, one line), both Codex B gpt-6.3-astra, finished 2026-12-16. Read S3L2-T12B3CONNRD.rv1g (Droid gemini-3.1-pro-preview, Google), rc 0, 285 s, 2026-12-18 16:59: **APPROVED**, FINDINGS none.
+  - **The reader is not mounted on a page.** That is its approved scope.
+- **The company card** (`77549a3c246d`, box 12; from `1cff7af13f24`).
+  - A tap on a register company shows every field that the register publishes, in both languages. Person names stay excluded, and an absent employee count stays absent.
+  - Build S3L2-T12CARD.b2 (Codex B gpt-6.3-astra), DONE, rc 0, 1,792 s, finished 2026-12-17 04:56. Read S3L2-T12CARDMV.k1 (native Kimi k3.1-pro, Moonshot), rc 0, 2026-12-18 21:22: **APPROVED**.
+- **The join.** Lane 2's script compares every changed line of every file with the approved commit: all equal, in order. Where two pieces add at the same place, both sides are kept.
+- **The checks on the joined bytes.** S3L2-TRAIN5JOIN.b2 (Codex B gpt-6.3-astra), DONE, rc 0, 1,491 s, finished 2026-12-23 06:31:41, ran on the three pieces, before the two commits of S3-T10 below were added:
+  - the whole Vitest suite: 2,956 passed in 160 files; the core and product suites: 7,107 passed, with the one standing skip of OI-10 (no database), without the four cases of `product/tests/test_mounted_browser.py`, which the lead runs; both control modules with the release fixture: 382 passed;
+  - ruff, mypy, typecheck, lint, both format checks, the web build and its check, the catalogue check, the documents check and the tree check: exit 0;
+  - six planted faults, each red at its named test and restored with `cmp` 0. For the owner's name on a company card, each of the two guards alone still refused it.
+- **The forced lines** (`5f47002d6b10`), three files, no product file:
+  - `web/tests/component/layer-chain-walk.test.tsx`: the exact counts of the layer registry, from 15 implemented and 11 other entries to 16 and 10, because the permits reader is now implemented;
+  - `web/tests/component/layers.test.tsx`: the 44 new labels of the company card join the closed list of Arabic strings that wait for a native review;
+  - `scripts/tests/fixtures/audience_origin_control_pin.json`: written again by its own `--write`; ten leaves replaced, two added, none removed, each traced to the hunk that moves it.
+- **S3-T10 box 5: the companies layer and the population card in the opening** (`5547612` and `cded467814`). Two builds of 22 December closed the last two gaps of the box and had not landed. Lane 2 carried them onto this train on 23 December.
+  - The opening run also opens the layer `company_points`. Build S3L2-T10B5D.b1 (Codex B gpt-6.3-astra), rc 0, 1,101 s, 2026-12-22 13:54. Read S3L2-T10B5DRD.k1 (native Kimi k3.1-pro, Moonshot), rc 0, 333 s, 14:03: **APPROVED**.
+  - The population card shows the female and the male figures when the user asks for them, by a separate read of the existing tool. Build S3L2-T10POP.b1 (Codex B gpt-6.3-astra), rc 0, 1,507 s, 2026-12-22 14:56. Read S3L2-T10POPRD.rv1g (Droid gemini-3.1-pro-preview, Google), rc 0, 350 s, 15:10: **APPROVED**.
+  - In all seven files the changed lines are the approved ones. The join forced one order: in `web/src/app/MountedPublicShell.tsx` the constant `noLayerData` of the fourth train stands after the new function `choosePopulation`.
+  - **No test has run on these two commits together with this train yet.** Their own runs, recorded above, were on their own base.
+  - Box 5 stays unticked here (decision 0183).
+- **Not ticked by this section.** It changes no box. The two ticks of this train have their own sections below. The new Arabic strings carry `pending-native-review`.
+
+**Still owed before this change merges:** the read of the forced lines, the joins and the two ticks by another maker, green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result.
