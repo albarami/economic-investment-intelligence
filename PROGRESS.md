@@ -73928,3 +73928,17 @@ One test can prove a part of several criteria, so the column adds up to more tha
 - **The reading of the box.** S3L2-T12B13JOINRD.k1 (native Kimi, `kimi-code/k3.1-pro`, Moonshot), rc 0, 508 s, 2026-12-23, **APPROVED** without findings on `b1ce9c16498a`. It judged this box **MET**: the browser proof with literal source keys covers every served Public layer and the population-grid card, and the plants P1 and P4 fail on a missing credit and on a parent in place of its released child.
 - **What the same read left open.** Box 3, because the reader of building permits is on no page. Box 10, because the official district and zone boundaries come after go-live and the tick is lead 1's decision.
 - **Limit.** The proof uses invented releases. It says nothing about the installed release, where `property_prices` and `zoning` are held.
+
+## S3-T21 box 5: native timing evidence reaches the results packet of the question lab (2026-12-23)
+
+**What changed.** `evals/question_lab/runner.py` used to write empty samples into `timings.json` in every run. It now grades `native-evidence.json` in the run folder with `timing_report`, writes the report with the evidence digest and its problems, and adds those problems to the waiting list. Without that file it still writes the waiting record. `evals/question_lab/timing.py` refuses an empty list, a Boolean, a negative, a non-finite and an out-of-range sample before any pooling, and keeps the count refusals. No budget, limit or existing assertion changed.
+
+**Origin.** Built by S3L1-T21NATVIMPL.b2k and corrected by S3L1-T21NATVIMPLFX.b1k (native Kimi, `kimi-code/k3.1-pro`), on base `368510454adc`, on 2026-12-19. The accepted patch never reached main. The SHA-256 of its two parts starts with `179b8a5a0b1e` (`production.diff`) and `034cd55ff974` (`tests.diff`). It is applied here without an edit: the four files on this base have the same blob ids as on the base of the build.
+
+**Evidence of the build, 2026-12-19.** The focused group of three files passed 210 tests, strict mypy read 770 source files with no issue, and both ruff commands passed, each with exit 0. New cases failed at their own assertion before the change where the change was needed, and each planted fault was red and then green after its restore. These tests have not been run again on this base; that run belongs to the train that takes this commit.
+
+**Read.** S3L1-T21NATVIMPLRD.rv2c (Codex, `gpt-6.3-astra`) returned REJECTED, with one blocking finding, F4, on the records: the citation self-check of the build did not list every skipped reference. It asked for no production or test change. Ruling L-6975 closed F4 with an exact witness that finds each skipped reference present. The verdict word stays as the reader wrote it.
+
+**After go-live.** The two notes of the reader that do not block: one shared call-through spy helper for the timing cases, and the wording of two start times in the build's return.
+
+**Box 5 stays open.** Its budgets are not ratified (`evals/question_lab/budgets.v1.json` says `waiting`), no native stage or phone device is named, and no native measurement exists.
