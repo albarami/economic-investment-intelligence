@@ -10,6 +10,17 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it('draws an ordinary fill with a null clock and no legend listener', async () => {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  const { caught, handle, plate } = await mountedStage('en', promise);
+  const bind = vi.spyOn(handle, 'bindView');
+  await act(async () => resolve());
+  expect(caught()).toBeNull();
+  expect(handle.mountOverlay).toHaveBeenCalled();
+  expect(plate()?.dataset.layer).toBe('zone_electricity_growth');
+  expect(bind).not.toHaveBeenCalled();
+});
+
 it('follows the map horizon at fixed time and detaches when the night fill leaves', async () => {
   const { change, handle, listeners, plate } = await mountedStage();
   const original = listeners.size;

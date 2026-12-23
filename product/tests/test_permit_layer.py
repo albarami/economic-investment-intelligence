@@ -85,6 +85,9 @@ def _credit():
         source_id=BOUNDARY,
         publisher="Invented cartographer",
         title="Invented municipal outlines",
+        licence_basis="portal_terms",
+        terms_words="INVENTED municipal outline terms",
+        terms_read_on="2025-04-13",
         sha256="cd" * 32,
     )
 
@@ -93,10 +96,11 @@ def _credit():
 def permit_release(tmp_path_factory):
     folder = tmp_path_factory.mktemp("permit-map")
     sources = fixture._cards_sources()
+    outline = {key: value for key, value in _credit().items() if key in sources[0]}
     identity = fixture.write_public_only(
         folder,
         fixture._scalars(),
-        (*sources, dict(sources[0], **_credit())),
+        (*sources, dict(sources[0], **outline)),
         tuple(_tables()),
     )
     return load_cards(folder, identity)

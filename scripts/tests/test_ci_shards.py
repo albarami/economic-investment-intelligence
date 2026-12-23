@@ -469,8 +469,8 @@ class Aggregate(unittest.TestCase):
             ),
             (
                 "          - web-unit\n",
-                "          - web-unit\n          - web-checks\n",
-                "FAIL matrix-duplicate: web-checks",
+                "          - web-unit\n          - web-checks-2\n",
+                "FAIL matrix-duplicate: web-checks-2",
             ),
             (
                 GUARDS_LINE + "          - python-guards-3\n",

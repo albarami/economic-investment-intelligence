@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup } from '@testing-library/react';
+import { act, cleanup } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { fixture, mountedStage } from './drawn-stage';
@@ -7,6 +7,20 @@ import { fixture, mountedStage } from './drawn-stage';
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+
+it('withholds the active legend during a pending mount', async () => {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  const { caught, handle, plate, props } = await mountedStage('en', promise);
+  expect(caught()).toBeNull();
+  expect(props.overlayFactory).toHaveBeenCalled();
+  expect(handle.mountOverlay).not.toHaveBeenCalled();
+  expect(plate()).toBeNull();
+
+  await act(async () => resolve());
+  expect(caught()).toBeNull();
+  expect(handle.mountOverlay).toHaveBeenCalled();
+  expect(plate()?.dataset.layer).toBe('zone_electricity_growth');
 });
 
 it('binds the plate to a mounted, accepted fill and removes it on loss of that fill', async () => {

@@ -209,8 +209,16 @@ def test_residential_sales_credit(tmp_path_factory, tmp_path, words, read_on):
     _audit(loaded, tmp_path, {"property_prices": [bulletin]})
 
 
+def test_annual_sales_credit(layer_release, tmp_path):
+    _audit(layer_release, tmp_path, {"property_prices": ["prop_sales"]})
+
+
 def test_p10_permits(permit_release, tmp_path):
-    _audit(permit_release, tmp_path, {"construction_pipeline": []})
+    _audit(
+        permit_release,
+        tmp_path,
+        {"construction_pipeline": ["src-invented", "invented-frame"]},
+    )
 
 
 def test_built_browser_uses_mounted_http(loaded, pending_loaded, tmp_path):

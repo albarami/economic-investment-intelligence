@@ -74688,3 +74688,77 @@ S3L2-T9FIXRD.rv1 (gpt-6.3-astra, OpenAI): REJECTED on `a783e778d52e`. The theme 
 - **Records of the correction** (section on the two red checks). The build brief of S3L2-LITOPEN.b1 holds no `npm run test:checks`. The two pin modules' comparison was a stand-in of lane 2, not a run of the modules. That lane 2 ran no browser and no npm command is lane 2's own statement; no log can show it.
 
 Also: that the digit mask had damaged the fourteenth picture was the first reader's inference. Lead 1 then compared the image data of the original and of the rewritten picture: equal, and the rewritten one was read.
+
+### S3-T10 box 4 part C: map legend guard assertions (2026-12-23)
+
+Senior front-end test engineer; strict independent front-end reviewer from another maker pending. Base `c20c65a3769a22328d0aa7082eedf5c20becf5ae`, Linux, Node v22.22.1, Vitest 5.1.0, invented fixtures, no seed. Test-driven development and verification: from `web/`, `npx --no-install vitest run --maxWorkers=2 tests/unit/stage-fill.test.ts tests/unit/stage-horizon.test.ts tests/unit/stage-legend.test.ts` passed 5 before and 7 after (both exit 0). Four separate deletions failed at assertions (exit 1 each): absent mount and null clock at the boundary checks, missing publication at the released legend, missing night listener at the existing listener count. Each restoration matched byte for byte and the selected case passed (exit 0). No production change.
+
+### S3-support, the suite web-checks runs in two parts (decision 0213, 2026-12-23)
+
+Job S3L2-WEBSPLIT.b3, uncommitted on `c20c65a3769a22328d0aa7082eedf5c20becf5ae`, tree `c96b3a584640`. Builder: Claude Opus 5.6 (Anthropic), as a senior engineer for test runners and hosted checks. The strict reader persona refuses a test file in no part or in both, a changed or dropped limit, bound, test or plant, a new test file that could be left out without a red test, a hosted check that is green while one part did not run, and a number that no measurement holds. The read by another maker is pending. Invented inputs only, offline, provider none; Linux, Python 3.14.6, uv 0.11.31, Node v22.22.3. No box is ticked.
+
+The suite `web-checks` is now two rows of the suite table and two lines of the hosted matrix, in its old place. Each row has `--test-concurrency=2` and the limit of 1,942 seconds that the one row had.
+
+| Suite | Files | Folders under `web/` |
+|---|---:|---|
+| `web-checks-1` | 31 | `spikes/performance/tests/` (23), `spikes/glyphs/tests/` (6), `tests/credit-place/` (2) |
+| `web-checks-2` | 38 | `scripts/tests/` (38) |
+
+Together these are the 69 files of `npm run test:checks`, each once, listed by Node's own glob; no Node test file of `web/` ran in this job. The new guard `scripts/tests/test_web_parts.py` proves the division with the present `assert_partition`. No Node test file, test, bound or limit of the web checks changed, no file is divided and `web/package.json` is unchanged. The pinned SHA-256 of `ci.yml` follows the two matrix lines.
+
+NOT RUN in this job, lead 1's before the merge: the two parts, the time of each part, and the sum of their test counts (1,065 at the base). The commands are `./eii test --seed 2026111201 --suite web-checks-1` and `./eii test --seed 2026111201 --suite web-checks-2`.
+
+Red first, on the unchanged production files: 7 failed and 46 passed, exit 1, each red at its own assertion. These are the partition, the equal rows, the workflow names and the new-file case of the new guard, the table test and the limit test of `test_runner_usage.py`, and the repeated name in `test_ci_shards.py`. After the change the same three modules: 52 passed, exit 0.
+
+The five plants, one at a time on the final bytes. Each was red at its named test with exit 1, restored with `cmp` exit 0 and equal SHA-256, then green with exit 0.
+
+| Plant | Fault | Red |
+|---|---|---|
+| S1 | part 1 loses the glob of `spikes/glyphs/tests/` | partition test: `web-checks parts do not cover the whole collection` |
+| S2 | part 2 also names a glob of part 1 | partition test: `web-checks parts overlap` |
+| S3 | the workflow loses the line `web-checks-2` | workflow test, and `FAIL matrix-missing: web-checks-2` of `scripts/ci_aggregate.py` |
+| S4 | part 2 gets 3,600 seconds | limit test: `3600 != 1942` |
+| S5 | an invented file in a fifth folder joins the words of `test:checks` only | partition test: `web-checks parts do not cover the whole collection` |
+
+Nine further plant runs were red, restored and green in the same way: the refusal cases of the new guard without their guard, an invented file in a fifth folder that no word names, a flag that hides tests in one part, a word lost from `test:checks`, and the two workflow lines in the wrong order and repeated. A small file and then a small folder were moved to the other part by a change of the two rows only: 52 passed each time, and both moves were taken back.
+
+Last runs, all with exit 0. The Python command was `uv run --locked --offline --all-packages --group engine python -P -m pytest -c pyproject.toml --rootdir . -p no:cacheprovider`. `test_runner_usage.py`, `test_runner_failures.py`, `test_guards_parts.py`, `test_ci_shards.py`, `test_ci_workflows.py` and `test_test_bootstrap.py` with the new file: 151 passed (seed 1798037342); without it, before the change, 142. Thirteen further modules that use the runner, the suite table or the workflow: 164 passed. Both control pin modules: 382 passed (seed 1798037471), no pin entry moved. Also `ruff check .`, `ruff format --check .`, `mypy`, `scripts/check_docs.py`, `scripts/check_tree.py`, `scripts/check_versions.py` and, from `web/`, `npm run format:check`.
+
+Two findings. Node sorts the files that it selects, so the performance browser run does not start first, neither in the old row nor in part 1; the comment in the suite table and `web/spikes/performance/README.md` now say so. And `web/tests/node/` holds two Node test files that run in no suite. That was so before; the new guard names them and refuses any other Node test file outside the four folders.
+
+Skills: project-orientation, task-standards, sanad-provenance, test-driven-development, systematic-debugging, verification-before-completion and muhasabah-gate. Commands, exits, times, the red-first receipt and `plants.tsv` are in the job's evidence.
+
+### S3-T24, the visible-credit boxes: the annual property sales and the building permits in the mounted page run (2026-12-23)
+
+S3L2-BOX9LAST.b1, uncommitted on `c20c65a3769a22328d0aa7082eedf5c20becf5ae`. Senior bilingual page-test engineer; independent strict source-credit reviewer to follow. Project orientation and task standards led to reuse of the mounted run; provenance and Arabic checks kept expected credits in the invented releases and button names independent of the page. Test-first, debugging and verification work below is offline, Linux, Python 3.14.6, Node v22.22.3.
+
+- `test_annual_sales_credit` checks the initial pressed series, `prop_sales` alone under the layer and in the first visible sale's drawer (`property_sales`, `pub_property_sale`), then the bulletin alone and annual sales alone on switching back. `test_p10_permits` checks the municipal outline block, the official count's sole source and both sources of the area estimate. Both compare publisher, basis, terms and date read against each key's loaded registry row in English and Arabic, dark and light. The invented outline now has distinct terms, basis and date.
+- The in-process probe passed on both mounts after correcting its import path and joining the layer's publisher segments. The four Python modules for permits, mounted credit, layer credit and residential sales passed before and after (85 each, exit 0, seeds 1798037406 and 1798037933, 54.45 s and 67.95 s). Collection only: 13 mounted cases, exit 0. Ruff check and format, mypy, both Node syntax checks, web lint, format check, typecheck and build exited 0.
+- Faults A1–A5 drop the annual drawer row, substitute retrieval date, borrow another credit, show both series and cut the terms. B1–B3 omit the outline credit, borrow the count credit and reuse the count terms. The first B3 edit failed type checking (exit 2, not a behavioural red); it now reads terms through the drawer's credit split. Final dry run: eight planted builds and eight restored builds exited 0, eight byte comparisons matched. Lead 1 runs the mounted page file and the planted reds and restored cases, not run here. No box is ticked.
+
+### Train ten of S3: its three pieces, their reads and the first runs (2026-12-23)
+
+The train stands on main after train nine (pull request 494, tree `c96b3a584640`). Each piece was built on the head of train nine, which has the same tree. Lane 2 joined them (Claude Opus 5.6, Anthropic). No box is ticked.
+
+| Piece | Source commit | Commit of the train | Builder | Read |
+|---|---|---|---|---|
+| Two map legend guards fail at an assertion (S3-T10 box 4 part C) | `451e96d9af2e` | `aad2de9ddb48` | S3L1-T10GUARDS.b1, Astra 6.3 (OpenAI) | S3L2-T10GUARDSRD.k1 (Kimi K3.1 Pro, Moonshot): APPROVED, no finding |
+| The suite `web-checks` runs in two parts (decision 0213) | `31b838d795ea` | `15e68480c1f5` | S3L2-WEBSPLIT.b3, Claude Opus 5.6 (Anthropic) | S3L2-WEBSPLITRD.k1 (Kimi K3.1 Pro, Moonshot): APPROVED, no finding |
+| The credits of the annual sales and of the permits on the mounted page (S3-T24 boxes 8 and 9) | `26533ce0079a` | `2f57f0c49442` | S3L2-BOX9LAST.b1, Astra 6.3 (OpenAI) | S3L2-BOX9RD.k1 (Kimi K3.1 Pro, Moonshot): APPROVED, no finding |
+
+**What the join changed.** A script compared every changed file of the three source commits with the head `2f57f0c49442`. Twenty-two files are byte-equal. The one other file is this ledger: each piece appends its section at the end, so the sections now stand one after another, and the added lines of each are the same. No file outside the three pieces changed. No code, test or document difference was forced.
+
+**The two parts of the web checks, run for real by lead 1.** On the build machine, beside the draft of the release, in the builder's copy, whose changed files equal the approved commit.
+
+| Part | Passed | Failed or skipped | Exit | Time (s) | Limit (s) |
+|---|---:|---:|---:|---:|---:|
+| `web-checks-1` | 222 | 0 | 0 | 589 | 1,942 |
+| `web-checks-2` | 843 | 0 | 0 | 754 | 1,942 |
+
+Together they make 1,065, the count of the undivided suite. This closes the words "NOT RUN in this job" in the section on decision 0213. The times of the hosted machines are not known yet.
+
+**The mounted page, run by lead 1** on the bytes of `26533ce0079a`: the page file passed whole, 13 tests, and the eight planted faults A1 to A5 and B1 to B3 were each red at the named check and green after their restore. Both pin modules on that commit: 561 passed. S3-T24 box 9 stays open until this train and the decision records 0211 and 0214 are on main (L-7287).
+
+**The red events of trains seven to nine** and the two stopped runs of the web checks stand in OPEN_ITEMS.md under OI-535 and OI-536.
+
+**Still to run on the joined head:** both pin modules, the listener and deadline guards, the page checks with the planted remote cases, the opening suite, the six hosted checks and the whole test with a fresh seed.
