@@ -1234,13 +1234,16 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
             continue
         if table == "pub_place_fsq":
             release = row["source_release"]
-            # Validate the copied reference with the same strict date contract.
-            Fact.model_validate(
-                {**fact.model_dump(), "unit": "calendar_date", "value": release}
-            )
             source_entry = ctx.sources[row["source_id"]]
             previous = source_entry.get("sourceRelease")
-            if previous is not None and previous["value"] != release:
+            # The response holds only validated dates. Validate a changed value
+            # before reporting a conflict, just as for the first row.
+            conflict = previous is not None and previous["value"] != release
+            if previous is None or conflict:
+                Fact.model_validate(
+                    {**fact.model_dump(), "unit": "calendar_date", "value": release}
+                )
+            if conflict:
                 raise ValueError("source_release_conflict")
             source_entry["sourceRelease"] = {
                 "referenceKind": "calendar_date",

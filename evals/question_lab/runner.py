@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import contextlib
+import errno
 import io
 import json
 import os
 import platform
+import stat
 import sys
 import tempfile
 from collections.abc import Mapping
@@ -14,6 +16,7 @@ from dataclasses import asdict
 from datetime import UTC, datetime
 from importlib import import_module
 from pathlib import Path
+from typing import Any, Never
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -36,8 +39,84 @@ from evals.question_lab.packet import (
 )
 from evals.question_lab.plants import plant_results
 from evals.question_lab.safety import child_environment, loopback_only
+from evals.question_lab.timing import timing_report
 
 JUDGEMENTS = ("accuracy", "smoothness", "value", "visual", "map")
+
+
+def _reject_constant(value: str) -> Never:
+    raise ValueError("non-JSON numeric constant")
+
+
+def _decode_evidence(data: bytes) -> dict[str, Any] | None:
+    try:
+        evidence = json.loads(data.decode("utf-8-sig"), parse_constant=_reject_constant)
+    except (ValueError, RecursionError):
+        # Only decoding these bytes can fail here: text, JSON syntax, numeric
+        # literals (ValueError), or excessive nesting (RecursionError).
+        return None
+    if not isinstance(evidence, dict):
+        return None
+    traces = evidence.get("traces", [])
+    if not isinstance(traces, list):
+        return None
+    for row in traces:
+        if not isinstance(row, dict):
+            return None
+        # These fields enter sets. JSON arrays and objects are unhashable.
+        if any(
+            isinstance(row.get(key), (list, dict))
+            for key in ("request_id", "device", "language", "temperature")
+        ):
+            return None
+        shift = row.get("layout_shift")
+        if type(shift) is int and abs(shift) > sys.float_info.max:
+            return None
+        # The device label is copied into the UTF-8 report. JSON escapes can
+        # spell an unpaired surrogate even in an otherwise valid UTF-8 file.
+        device = row.get("device")
+        if isinstance(device, str) and any(0xD800 <= ord(c) <= 0xDFFF for c in device):
+            return None
+    return evidence
+
+
+def _open_artifact(name: str, flags: int) -> int:
+    # Check the opened descriptor before reading. A pipe must never block open.
+    return os.open(name, flags | os.O_NOFOLLOW | os.O_NONBLOCK)
+
+
+def _native_timings(path: Path, raw_budget: bytes) -> dict[str, Any]:
+    packet: dict[str, Any] = {
+        "scope": "native_measurements",
+        "status": "refused",
+        "report": None,
+        "problems": ["timing:evidence_form"],
+    }
+    try:
+        with open(path, "rb", opener=_open_artifact) as source:
+            if not stat.S_ISREG(os.fstat(source.fileno()).st_mode):
+                return packet
+            data = source.read()
+    except FileNotFoundError:
+        return {
+            "scope": "native_measurements",
+            "status": "waiting",
+            "samples": [],
+            "reason": "ratification_commit_and_declared_native_devices_required",
+            "summaries": {"p50": None, "p95": None, "worst": None},
+        }
+    except OSError as error:
+        # Only the evidence file is opened, inspected and read in this block.
+        # O_NOFOLLOW gives ELOOP for both intact and broken links.
+        if error.errno == errno.ELOOP:
+            packet["problems"] = ["timing:evidence_linked"]
+        return packet
+    packet["evidence_sha256"] = digest(data)
+    evidence = _decode_evidence(data)
+    if evidence is not None:
+        report, problems = timing_report(evidence, raw_budget)
+        packet.update(status="graded", report=report, problems=problems)
+    return packet
 
 
 def run_lab(root: Path, environ: Mapping[str, str], n: int, seed: int) -> int:
@@ -206,16 +285,10 @@ def run_lab(root: Path, environ: Mapping[str, str], n: int, seed: int) -> int:
     captures, capture_waiting = capture_answers(root, folder, environ, waiting)
     waiting.extend(capture_waiting)
     write_json(folder / "coverage.json", execution_coverage(cases, rows, captures))
-    write_json(
-        folder / "timings.json",
-        {
-            "scope": "native_measurements",
-            "status": "waiting",
-            "samples": [],
-            "reason": "ratification_commit_and_declared_native_devices_required",
-            "summaries": {"p50": None, "p95": None, "worst": None},
-        },
-    )
+    evidence_path = folder / "native-evidence.json"
+    timings = _native_timings(evidence_path, raw)
+    write_json(folder / "timings.json", timings)
+    waiting.extend(timings.get("problems", []))
     waiting.extend(packet_problems(folder, [case.identity for case in cases]))
     waiting.extend(
         [
@@ -245,11 +318,21 @@ def run_lab(root: Path, environ: Mapping[str, str], n: int, seed: int) -> int:
         },
     )
     write_gallery(folder, captures)
-    artifacts = {
-        path.name: digest(path.read_bytes())
-        for path in sorted(folder.iterdir())
-        if path.is_file()
-    }
+    artifacts = {}
+    for path in sorted(folder.iterdir()):
+        if not path.is_file(follow_symlinks=False):
+            continue
+        if path == evidence_path:
+            if timings["status"] == "graded":
+                artifacts[path.name] = timings["evidence_sha256"]
+        else:
+            try:
+                with open(path, "rb", opener=_open_artifact) as artifact:
+                    artifacts[path.name] = digest(artifact.read())
+            except OSError as error:
+                # A link substituted after is_file is still not an artifact.
+                if error.errno != errno.ELOOP:
+                    raise
     entry = {
         "run": folder.relative_to(root).as_posix(),
         "commit": commit,

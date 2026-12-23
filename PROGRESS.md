@@ -73928,3 +73928,211 @@ One test can prove a part of several criteria, so the column adds up to more tha
 - **The reading of the box.** S3L2-T12B13JOINRD.k1 (native Kimi, `kimi-code/k3.1-pro`, Moonshot), rc 0, 508 s, 2026-12-23, **APPROVED** without findings on `b1ce9c16498a`. It judged this box **MET**: the browser proof with literal source keys covers every served Public layer and the population-grid card, and the plants P1 and P4 fail on a missing credit and on a parent in place of its released child.
 - **What the same read left open.** Box 3, because the reader of building permits is on no page. Box 10, because the official district and zone boundaries come after go-live and the tick is lead 1's decision.
 - **Limit.** The proof uses invented releases. It says nothing about the installed release, where `property_prices` and `zoning` are held.
+
+## S3-T21 box 5: native timing evidence reaches the results packet of the question lab (2026-12-23)
+
+**What changed.** `evals/question_lab/runner.py` used to write empty samples into `timings.json` in every run. It now grades `native-evidence.json` in the run folder with `timing_report`, writes the report with the evidence digest and its problems, and adds those problems to the waiting list. Without that file it still writes the waiting record. `evals/question_lab/timing.py` refuses an empty list, a Boolean, a negative, a non-finite and an out-of-range sample before any pooling, and keeps the count refusals. No budget, limit or existing assertion changed.
+
+**Origin.** Built by S3L1-T21NATVIMPL.b2k and corrected by S3L1-T21NATVIMPLFX.b1k (native Kimi, `kimi-code/k3.1-pro`), on base `368510454adc`, on 2026-12-19. The accepted patch never reached main. The SHA-256 of its two parts starts with `179b8a5a0b1e` (`production.diff`) and `034cd55ff974` (`tests.diff`). It is applied here without an edit: the four files on this base have the same blob ids as on the base of the build.
+
+**Evidence of the build, 2026-12-19.** The focused group of three files passed 210 tests, strict mypy read 770 source files with no issue, and both ruff commands passed, each with exit 0. New cases failed at their own assertion before the change where the change was needed, and each planted fault was red and then green after its restore. These tests have not been run again on this base; that run belongs to the train that takes this commit.
+
+**Read.** S3L1-T21NATVIMPLRD.rv2c (Codex, `gpt-6.3-astra`) returned REJECTED, with one blocking finding, F4, on the records: the citation self-check of the build did not list every skipped reference. It asked for no production or test change. Ruling L-6975 closed F4 with an exact witness that finds each skipped reference present. The verdict word stays as the reader wrote it.
+
+**After go-live.** The two notes of the reader that do not block: one shared call-through spy helper for the timing cases, and the wording of two start times in the build's return.
+
+**Box 5 stays open.** Its budgets are not ratified (`evals/question_lab/budgets.v1.json` says `waiting`), no native stage or phone device is named, and no native measurement exists.
+
+### S3-T21 box 5: three repairs of the timing evidence reader (2026-12-23)
+
+S3L2-T21NATFIX.b1 follows timing commit `013f29f8a75a` and the **REJECTED** read S3L2-T21NATRD.rv1 (criteria 2, 3 and 4). The detached base was `e9f1f8e5302beacf71b5033518935299d6879303`. The builder worked as a senior Python engineer for measurement and evidence pipelines. The strict review brief asks an independent reader to check limit names, withheld statistics, evidence integrity, error attribution, unchanged controls and unchanged gates.
+
+**Changes.** The grader keeps complete valid lists for each measured metric and counts exceedances by device and group even when a sample is invalid. In that case it withholds all statistics, preserves counts and calls neither aggregate function. Malformed containers and missing measured metrics also trigger this rule. The runner refuses linked, nonregular or malformed native evidence, records the reason in both results and qualification and hashes only bytes it read. It excludes links and refused evidence from ledger artifacts and keeps grading outside the decoder's exception handler.
+
+**Tests first.** All inputs were invented. The three question-lab files passed 210 tests on the base. With all new cases and unchanged production code, 34 failed and 4 controls passed (exit 1). A1–A4 lost worst, nearest-rank, strict equality and group-only breaches. B1–B2 returned summaries after malformed or missing lists. C1–C2 graded or ignored linked and nonregular files or recorded links. D1 raised decoding, grading or encoding errors or graded malformed objects. The controls covered one fewer exceedance, missing traces, a program error in the grader (D2) and a vanished artifact. All 38 passed after repair. Seed 721 gave agreement with `percentile` on 400 lists. Both waiting and valid timing and qualification files matched the base byte for byte.
+
+**Faults and restores.** The prescribed faults failed at their test assertions, including the wide catch for D2. For a malformed measured container and for an artifact link, removing either check alone left the test green. Removing both turned it red. Each of 47 experiments ended with `cmp` exit 0 and its tests passing again. The return holds the individual exits and hashes.
+
+**Offline checks.** Linux, Python 3.14.6, uv 0.11.31, provider `none`. The command prefix was `uv run --locked --offline --all-packages --group engine`. With `python -P -m pytest -c pyproject.toml --rootdir . -p no:cacheprovider` and `--hypothesis-seed=721 --tb=short`, the three question-lab files passed 248 tests and the other matching modules passed 306. Under the same prefix `mypy` checked 797 source files, `ruff check .` passed and `ruff format --check .` checked 1637 files. `python3 scripts/check_docs.py` and `python3 scripts/check_tree.py` passed. All final exits were 0.
+
+`project-orientation`, `task-standards`, `github-flow` and `receiving-code-review` set the scope. `systematic-debugging`, `test-driven-development`, `property-based-testing`, `dimensional-analysis` and `sharp-edges` covered threshold counts, units and evidence shapes. `sanad-provenance`, `spec-to-code-compliance`, `verification-before-completion`, `muhasabah-gate` and `requesting-code-review` tied this record and the independent review handoff to the saved results.
+
+**Box 5 stays open.** No native measurement exists. The budgets are not ratified. No limit, tolerance, existing assertion or gate changed.
+
+### S3-T21 box 5: the read of the three repairs of the timing evidence reader (2026-12-23)
+
+- **Records only.** Lane 2 (Anthropic, Claude Opus 5.6) wrote this section. No product file or test changes here.
+- **The read.** S3L2-T21NATFIXRD.k1 (native Kimi, `kimi-code/k3.1-pro`, Moonshot), rc 0, 442 s, 2026-12-23, **APPROVED** without findings the repair that this train holds as `8ec424023938`. Its six criteria are the three findings of the earlier read S3L2-T21NATRD.rv1, the unchanged results for valid and absent evidence, the program errors that still pass through, and the reds, plants and record.
+- **Limit.** The reader ran nothing. It read a copy of the same change on the earlier base. The tests have not run on this train yet; the whole test of the joined head does that.
+- **Box 5 stays open.** No native measurement exists, and the budgets are not ratified.
+
+### Decision 0140: two entries of the decision 0035 control pin follow the rows of document 12 (2026-12-23)
+
+- **Why.** Commit `a83cc7786c0e` changed two rows of document 12 as decision 0140 orders. The control pin `scripts/tests/fixtures/decision_0035_control_pin.json` still held the earlier rows, so `test_decision_0035_controls.py` was red on this train. The build S3L2-FDIBTN.b1 found it and stopped. Ruling L-7270 allows these two entries and no other.
+- **How.** Lane 2 (Anthropic, Claude Opus 5.6) read the values from the control's own `project()` on this tree. Of 1,197 entries exactly two differed. They were replaced, and the file then equals the projection. Two lines of the file change; every other line is unchanged.
+- **The earlier wording, kept here.**
+  - `gates.assertions.TST-118`: "Arabic wording must be signed off by the native reviewer (OI-09). An automated judge may pre-screen but never approves Arabic, because a 2026 study found frontier model judges lenient on Arabic tasks."
+  - `gates.section_5[10].gate` (slice S10): "replay re-validation passes at start-up; every prepared Arabic string is signed off by a native reviewer; every pack figure is traceable"
+- **Limit.** No test, gate, guard or limit changed, and no box is ticked. Lane 2 ran no test: the two control modules and the affected tests of `scripts/tests` run on the joined head, and one read by another maker covers this change.
+
+### The source-chain list of a public layer: no button while it is closed, fifty at a time when it is open (2026-12-23)
+
+**S3L2-FDIBTN.b1** was built offline on `25097d943242f835c5ac718e4ffec37fa25a5d63` by Codex B (OpenAI) as a senior front-end engineer for accessible data interfaces. The strict reviewer role is a reader checking each source and fact, keyboard focus, Arabic order, unchanged assertions and pin scope. A different maker's read remains pending.
+
+**Cause and change.** `LayerChain` hid the containing element while still mounting a button and Fact chip for every lineage. It now keeps the credits mounted, slices the ordered links only while open, resets on close and bounds the selected page on shrink. The existing layer name labels the group. Back and Next use the existing bilingual catalogue entries and stay focusable at either end. The single-link action and feature buttons are unchanged.
+
+**Closed layer.** The same React and jsdom count script ran before and after with 3,780 lineages. Lineage buttons went from 3,780 to 0, all buttons from 7,562 to 3,782 and all elements inside the mount from 18,935 to 7,595. Both runs kept 3,780 feature buttons. These counts come from invented lineages and say nothing about the live page.
+
+**Tests and plants.** From `web/`, `npm_config_offline=true npx --no-install vitest run --maxWorkers=4` passed the five existing files (152 tests, exit 0). On unchanged code, L1–L6 in `layer-chain-steps.test.tsx` failed nine assertions across the cases (exit 1). L1 found 120 closed links, L2 and L4 found 120 in the first group, L3 lacked the disabled Back state, L5 lacked Next and L6 lacked Back at 51. L7 passed as a control for two links and one. All ten passed after the change, with L1–L3 in English and Arabic. The six isolated faults drew closed links, skipped the start of the second group, removed Next at the end, retained the page on close, omitted the bound after shrink and showed controls at 50. Three more exposed the closed controls or allowed movement past either end. Each named run failed at its assertion (exit 1). All nine restores matched with `cmp` exit 0 and the same cases passed again (exit 0).
+
+**Checks.** Linux, Node v22.22.1, npm 9.2.0, Vitest 5.1.0, Python 3.14.6 and uv 0.11.31. The web build passed with a chunk-size warning. `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run check` and the full Vitest suite (3,124 tests in 162 files) exited 0. From the root, `uv run --locked --offline --all-packages --group engine python -P -m pytest -c pyproject.toml --rootdir . -p no:cacheprovider` on `product/tests/test_mounted_browser.py` passed all nine cases (seed 1798004944, exit 0).
+
+**Pin and blocker.** The same pytest command on `scripts/tests/test_audience_origin_controls.py` and `scripts/tests/test_decision_0035_controls.py` first gave 270 passed and 112 failed (seed 1798005204, exit 1). After saving the old pin, `uv run --locked --offline --all-packages --group engine python scripts/tests/test_audience_origin_controls.py --write` exited 0. Of 678 leaves in `audience_origin_control_pin.json`, only `web/src/stage/layers/PublicLayers.tsx` → `LayerChain` moved. No origin protection changed. The two modules then gave 319 passed and 63 failed (seed 1798005415, exit 1). All 63 still compare against the separate decision 0035 pin. The declaring inputs and that pin match the base byte for byte. Document 12 already applies decision 0140 to TST-118 and the slice S10 gate. The stored pin retains the previous Arabic sign-off wording in both places. That pin and the gate are unchanged here. The required check remains blocked pending separate reconciliation by the lead.
+
+**Other checks.** The matching scripts tests gave 260 passed and 46 failed (seed 1798005567, exit 1), all 46 failures at the same comparison against the decision 0035 pin. `uv run --locked --offline ruff check .`, `python3 scripts/check_docs.py` and `python3 scripts/check_tree.py` exited 0. The return records individual commands, locations, exits, counts and restore hashes.
+
+**Skills.** Project orientation and task standards set the scope. Frontend design, design audit and Arabic RTL covered existing tokens, focus and direction. Test-driven development and webapp testing covered the component and mounted page. Sanad provenance checked source access. Systematic debugging traced the independent pin mismatch. Spec-to-code compliance, verification before completion and the muhasabah check tied the record to the evidence.
+
+- **After the return (lane 2, 2026-12-23).** The blocker above is closed by the change before this one: two entries of the decision 0035 pin follow decision 0140 (ruling L-7270). The files of this build are carried unchanged. Its one entry of the audience pin (`PublicLayers.tsx`, `LayerChain`) was derived again on this head and is the same value.
+
+### Speed of the public places layer, and a health answer off the event loop (2026-12-23)
+
+**S3L2-PLSPEED.b1** on detached base `7675d527612180cdb3b2571386682c2271467f4f`. The builder worked as a senior Python engineer for web services and data provenance. The independent reader checks unchanged refusals, source chains, health, thread affinity and evidence. The build used project-orientation, task-standards, test-driven-development, sharp-edges, sanad-provenance, spec-to-code-compliance, verification-before-completion and muhasabah-gate.
+
+**Cause and change.** The mount read the same lineage and sources and built the same projection for every fact. It now checks each table lineage once per answer. Release, provenance, input classes, metric and the fact's own dated citation still apply per fact. Artefact checks and the layer reader's validation still run per fact. A refused answer admits nothing. Each second-source place row still checks for a conflicting release date. Each new value goes through strict date validation first. Only the health probe wait moves to a worker. The event-loop thread counts the SQLite ledger. Decision 0174 is unchanged, with a full release check on every successful ping, one probe in flight, a four-second probe budget and five-second ping expiry.
+
+**Measurements.** Both runs of `uv run --locked --offline --all-packages --group engine python -B .overnight/IN/prof.py 65000 300` exited 0. They use invented rows in memory without a database and say nothing about the live service. Each produced 65,000 facts, 65,000 features and 52,617,247 bytes. The fixture omits the second places source.
+
+| Run | Layer build | Mounted check | Encode | Lineage reads | Source reads | All store reads |
+|---|---|---|---|---|---|---|
+| Before | 4.56 s | 6.50 s | 0.35 s | 65,000 | 65,001 | 130,004 |
+| After | 3.48 s | 2.39 s | 0.49 s | 1 | 2 | 6 |
+
+The two named chain reads totalled 130,001 before and 3 after, including one source read in the layer build. The mount alone made 130,000 then 2. The other three store reads were unchanged.
+
+**Behavior and faults.** On unchanged server code, seed 1798003923 gave 3 failures and 28 passes, exit 1. A1 saw two then four reads of each kind for two then four facts. B1 saw health finish before the light request. C1 saw four strict checks for one date. Seed 1798004019 gave 31 passes, exit 0 after the change. A2 to A6, A7, B2, B3 and C2 were passing controls on the base. The 15 mounted HTTP bodies and the repeated-date places body matched the originals byte for byte.
+
+Restoring the old work in A1, B1 and C1 repeated their failures. Checking only the first fact, trusting the first chain or keeping it across answers broke A2 to A6 for late identity, provenance, input classes, metric, credit, held row, citation and changed lineage. Moving the whole read to a worker broke B2 with SQLite's thread error. Ignoring later dates broke both C2 refusals. Each named fault run exited 1, each restored file compared equal and each restored selection exited 0. B3 observed one verification and identical responses for overlapping callers. No timing is a test threshold.
+
+**Final checks.** Linux x86_64, Python 3.14.6, uv 0.11.31, pytest 9.2.0. The pytest command was `uv run --locked --offline --all-packages --group engine python -P -m pytest -c pyproject.toml --rootdir . -p no:cacheprovider`. All four selections below exited 0. Counts overlap.
+
+| Selection | Seed | Result |
+|---|---|---|
+| Mounted release HTTP, layer fetch counts and HTTP, place display, summary, mounted credit, health ledger and startup files | 1798003627 before, 1798004467 after | 277 passed before, 280 after |
+| `product/tests --ignore=product/tests/test_mounted_browser.py` | 1798004539 | 4,651 passed and the existing PostgreSQL parity case skipped under OI-10 |
+| Audience-origin and decision 0035 controls | 1798005430 | 382 passed, one import deprecation warning |
+| Other script tests naming the changed files, their modules or HealthSource | 1798005619 | 244 passed |
+
+With the same offline uv prefix, `mypy`, `ruff check .` and `ruff format --check .` exited 0. The browser file remains with lead 1 for the whole test on the joined head. The independent read remains due. No box or gate is closed.
+
+### S3-T10 box 4, row C12: the formal Arabic sign-off of the nine open texts of the opening (2026-12-23)
+
+- **What it is.** A model review under decision 0140. No person read or signed these texts. The author of all nine texts is OpenAI; the reviewer is Anthropic, `claude-fable-5-2`, as a Gulf Arabic editor (job S3L2-T10ARSIGN.rv1, 2026-12-23 09:05:47, rc 0, 1,377 s). Verdict: **APPROVED**, nine signed, none refused, none unsure, no finding.
+- **Revision.** The first 12 characters of each SHA-256: `web/src/i18n/ar.json` 255f274f47c2, `product/assistant/catalogue/fragments.yaml` 4c3cf4782652, `custodian/publicdata/review/showcase_gazetteer.yaml` 3ccac3a834ec. The three files are the same on this train up to the four review marks below.
+- **Scope.** The Arabic of nine texts against their English, language only. The 19 strings approved on 13 December were not judged again.
+
+| Text | Signed Arabic |
+|---|---|
+| `stage.attribution` | © OpenStreetMap © Protomaps |
+| `stage.loading` | الخريطة قيد التحميل |
+| `stage.ready` | الخريطة جاهزة |
+| `stage.error` | الخريطة غير متاحة |
+| the opening's electricity sentence in `fragments.yaml` | مؤشر الكهرباء في شاشة البداية غير متاح في هذا الإصدار. |
+| Lusail | لوسيل |
+| West Bay | الخليج الغربي |
+| Msheireb | مشيرب |
+| The Pearl | اللؤلؤة |
+
+- **Marks.** The four texts of `ar.json` change their review mark from `pending-native-review` to `model-review`. The texts do not change.
+- **Limits.** The four place names rest on the reviewer's own knowledge; for West Bay the repository holds no source of the Arabic form. The rows of the landmark file still say that a review is pending: that file is an input of the release build, so its marks change with the next build and not here.
+- **Box 4 stays open.** The rows C04 and those of the opening checks are not part of this record.
+
+### S3-T28 box 6: correction of the whole-test row of the promotion checklist (2026-12-23)
+
+- The section "S3-T28 box 6: the promotion checklist on the first Public release (2026-12-23)" gives the whole test as "Seed 3931200518, 13 suites exit 0, 41,546 passed". The row leaves out one skipped test. The full result is: 13 suites exit 0, 41,546 passed, **one test skipped in the suite product-1**.
+- Source: lead 1's log line of 2026-12-22 19:58 for pull request 484. The independent read S3L2-RELRECRD.k2 (APPROVED) asked for this line as a comment.
+- The log line does not name the skipped test. No failure is hidden by it, and no box, gate or tick changes. The earlier row stays as it was written.
+
+### S3-T12: the reads of the source buttons and of the source-chain speed (2026-12-23)
+
+- **Records only.** Lane 2 (Anthropic, Claude Opus 5.6) wrote this section. No product file or test changes here.
+- **The source buttons and the two entries of the decision 0035 pin** (`9ad0005b0882` and `de5b41915c6d`). S3L2-FDIBTNRD.k1 (native Kimi, `kimi-code/k3.1-pro`, Moonshot), rc 0, 479 s, **APPROVED**, eight of eight criteria, no finding. It is the one read of both changes that ruling L-7270 asks for; its maker is neither the author of the pin entries (Anthropic) nor of the build (OpenAI).
+- **One read of each source chain for one layer answer** (`3aa214298def`). S3L2-PLSPEEDRD.k1 (the same route), rc 0, 514 s, **APPROVED**, seven of seven criteria, no finding.
+- **Limit.** The readers ran nothing. The whole test of the joined head comes later. The time that the live page needs is measured on the next release and not claimed here.
+- No box is ticked.
+
+### S3-T24, the visible-credit box of decision 0154: the credits of the building footprints and heights in the mounted browser run (2026-12-23)
+
+**S3L2-BLDCRED.b2.** Tests only, on detached base `25097d943242f835c5ac718e4ffec37fa25a5d63`, tree `b9cb635a9ec5`. The senior map-interface test engineer used Python and Playwright. The strict reviewer persona checks independent literal wording, readable credits, complete source rows, the exact failing assertions and byte restores. A different maker's read remains due.
+
+**Mounted case.** `product/tests/test_mounted_browser.py::test_building_credits` runs `web/tests/audit/building-credits.mjs` against the built opening page in English and Arabic, dark and light, at 1920×1080. The two temporary invented releases each use the test's own loopback origin. The heights fixture puts its four footprints inside the invented map bounds before hashing and gives the heightless row a 3D-GloBFP height alongside the recorded, floor-count and WSF 3D rows. The control without heights shows only the ordinary basemap attribution.
+
+**What the reader sees.** After the legend reports buildings casting shadows in view, the test checks the full Overture, ODbL, OpenStreetMap, Google Open Buildings and 3D-GloBFP texts against document 04 **Licences and attribution**, PUB-110 and the language strings. It checks text visibility through the nested chips. WSF 3D has no production year in the read. Its visible refusal is `wsf3d_production_year_invalid`, with no WSF 3D credit line. Opening the floor-count mean absolute error checks the same fact in the drawer, exactly four source keys and each key's own publisher, address, licence, retrieval date and hash against invented literals.
+
+**Planted faults.** Each failed by assertion in the new case on the final test bytes, exit 1. Each restore from the saved copy matched by SHA-256 and `cmp` exit 0, then the rebuild and the same case passed, exit 0. The return holds the sites, times, commands and digests.
+
+| Fault | Observed failure | Red seed | Restored seed |
+|---|---|---|---|
+| B1 | Removing the Overture line gave zero `footprints-ovt` lines instead of one. | 1798006031 | 1798006063 |
+| B2 | The 3D-GloBFP credit showed the WSF 3D date of November 2 instead of November 1, 2026. | 1798006110 | 1798006137 |
+| B3 | Allowing WSF 3D without the production year gave one credit instead of zero. | 1798006176 | 1798006204 |
+| B4 | Removing `HeightCredits` gave zero `bldg_3dglobfp` lines instead of one. | 1798006245 | 1798006271 |
+| B5 | Omitting the inventory sources left the buildings drawn and dropped `bldg_ovt/invented-part-0` from the drawer. | 1798006304 | 1798006332 |
+| B6 | Setting opacity to zero kept the text in the document and failed `footprints-ovt visible`. | 1798006371 | 1798006399 |
+
+**Offline evidence.** Linux, Python 3.14.6, uv 0.11.31, Node v22.22.1, npm 9.2.0, equipped headless Chromium, no provider. With `uv run --locked --offline --all-packages --group engine python -P -m pytest -c pyproject.toml --rootdir . -p no:cacheprovider`, the mounted and two building-heights files passed 121 tests before the change (seed 1798005540). The new case passed before the plants (seed 1798005944). The final mounted file passed all 10 tests (seed 1798006443). From `web/`, `npm run build`, `npm run format:check`, `npm run lint`, `npm run typecheck` and `npm run check` all exited 0. With `uv run --locked --offline`, `ruff check .`, `ruff format --check .` (1637 files) and `mypy` (797 source files) exited 0. `python3 scripts/check_docs.py` and `python3 scripts/check_tree.py` exited 0.
+
+**Blocked on an existing control mismatch.** Before this entry, pytest on the Python files in `scripts/tests` naming a changed file gave 260 passed and 46 failed (seed 1798006717, exit 1). All failures were at `test_the_decision_0035_pin_alone_misses_each_plant` in `test_audience_origin_controls.py`. The separate `test_decision_0035_controls.py::test_real_tree_matches_the_stored_pin` also failed (seed 1798006855, exit 1). Every declared input of that comparison matches the base. Its two differences are document 12 TST-118 and the slice S10 Proof and story gate, changed by decision 0140 while the stored pin still names native review. The lead must reconcile those entries separately. No pin or existing check changed here.
+
+**Open limit.** Document 03 **Mounted Public transport (S3-T24)** keeps the heights asset at eight citation fields. Its drawer has no publisher's terms wording or terms-read date. The retrieval date cannot stand in for that date. This evidence covers only the invented mounts. **No box is ticked.** No gate or live result is claimed.
+
+**Skills.** Project orientation and task standards set the scope. Frontend design, design audit, Arabic RTL and webapp testing shaped the checks on both scripts and directions. Sanad provenance and spec-to-code compliance tied the literals to their sources. Test-driven development, systematic debugging, verification before completion and the muhasabah gate separated the six assertion failures from harness errors and the unresolved control mismatch.
+
+- **After the return (lane 2, 2026-12-23).** The blocked item above is closed on this train by `de5b41915c6d`: two entries of the decision 0035 pin follow decision 0140 (ruling L-7270). The two test files of this build are carried unchanged.
+
+### S3-T24, the visible-credit box of decision 0154: the read of the building credits in the mounted browser run (2026-12-23)
+
+- **Records only.** Lane 2 (Anthropic, Claude Opus 5.6) wrote this section. No product file or test changes here.
+- **The read.** S3L2-BLDCREDRD.k1 (native Kimi, `kimi-code/k3.1-pro`, Moonshot), rc 0, 468 s, **APPROVED**, six of six criteria, no finding, on `7905dede6b77`. OpenAI built the change.
+- **Lead 1's checks on the same commit**, after a web build, each exit 0: the whole mounted browser file, 10 passed; the script tests that name a changed file, with the audience-origin and decision 0035 modules, 594 passed. The 46 failures that the build recorded are gone, because two entries of the decision 0035 pin were corrected earlier on this train.
+- **The box stays open.** It asks that every source a visitor's view draws on shows its licence basis, the publisher's terms in its own words and the date they were read. The building-heights asset carries eight citation fields and none of these three. The imagery swipe is open for its own reason: its credit is not read through the closed projections.
+
+### S3-T24, the visible-credit box of decision 0154: correction on the imagery swipe (2026-12-23)
+
+- The section before this one says that the imagery swipe is open for its own reason. **That is wrong for this box.** The box covers the sources that a visitor's view draws on. No visitor sees the imagery history today: `web/src/stage/Stage.tsx` draws the swipe only when it is given a `comparison`, no caller in `web/src` gives one, and neither `scripts/operations/serve.py` nor `scripts/operations/development.py` passes released imagery to `create_app`. Note N6 of the S3-T16 record already said that no shell code supplies it.
+- When the swipe is given to visitors (the open box of S3-T16 on the free choice of imagery dates), its source needs the full credit then.
+- What the box still lacks, as known today: the licence basis, the publisher's terms and their reading date in the source chain of the building heights. The earlier section stays as it was written. No box is ticked.
+
+### S3-T10 box 4: nine checks of the opening page (2026-12-23)
+
+S3L2-T10NINE.b1, following checklist S3L2-T10PAJOIN.k1. Uncommitted on 7675d527612180cdb3b2571386682c2271467f4f. All inputs invented, offline, provider none, equipped Chromium on WSL2, npm 10.9.8 and uv 0.11.31. Builder: senior bilingual front-end engineer (OpenAI); independent reviewer requested: strict reader of bilingual coverage, planted failures and unchanged gates. Project orientation, task standards, GitHub flow and planning scoped the work; design audit, frontend design, Arabic RTL, webapp testing and spec comparison set the measurements; test-driven development, systematic debugging, provenance, verification, review handoff and self-audit governed the evidence.
+
+Each row runs in English and Arabic and both themes. Each fault below failed its own Playwright assertion (exit 1); after each restoration the bytes compared equal and the same test passed (exit 0). The matrix in `web/tests/audit/opening.spec.ts` covers twelve sizes.
+
+| Row | Browser proof and planted fault |
+|---|---|
+| C01 | Opening audit: one largest headline, both actions and no competing scene. N1 added a second headline. |
+| C02 | Opening audit: 14 px non-presenter floor and essential inline margins. N2 restored 16 px tablet bar padding; N3 set text to 12 px. |
+| C03 | Opening audit: ready quiet map and no origin label. Mounted header and drawn reset checks Public facts before Guided story, including five distinct facts in each opening. N4 showed an active legend. Separate JSON cases refuse a wrong provenance or input class. |
+| C07 | Mounted layout header and drawn reset: at 1366x160 the Brief still overflowed by 72 px in English and 65 px in Arabic. Scroll went from 1001 and 1164 px respectively to zero. N5 removed the scroll write and left 72 px. |
+| C08 | Opening audit at 390x844 and 1440x900: Tab rings and order, both activation keys for each path, focus return from display, address search and drawer. N6 removed a ring; N7 reordered the bar in CSS. |
+| C10 | Camera buttons at 1440x900 and 2560x1440: root at bar insertion, mirrored bar and Brief, unchanged camera across a language switch. N8 delayed the existing passive effect until the bar existed; N9 pinned the Brief to the right. The original effect already ran before the portal appeared, so no React correction. |
+| C11 | Opening audit at 390, 768, 1440 and 2560 px: IBM family and loaded weights, section 5.1 role sizes and Arabic leading. N10 set Arabic body to 16 instead of 18 px. |
+| C13 | Opening numeral plants and `answer-figures.spec.ts` G2: both Arabic digit ranges in chip text and names, zero spread across ten digits at five sizes. N11 changed a Western control digit to Arabic-Indic. |
+| C14 | Wall greyscale at 3840x2160: unchanged enabled controls, no running animation or camera drift under reduced motion. N12 hid Reset. |
+
+On the unchanged page the tablet bar margin was 16 px, and the opening Brief margin was 16 px (8 in shallow landscape). `answer.css` now uses 24 px on tablet and 32 px for the opening Brief from 1200 px up. The English wordmark and attribution inside the Arabic page inherited the Arabic face and sizes. They now resolve the body and caption tokens in their own language. No new copy.
+
+For the reader, without a verdict: after a new story at 1440x900, scroll was 816 px in English and 911 px in Arabic, with the guided steps, headings, selection and start of the tabs above the scroll port and the first card 8 px below its top. At 3840x2160 it was zero, with no measured item above and the card starting at 824 and 919 px respectively. At both 1366x768 and 1440x900 the open drawer covered Reset completely and the bar was inert. Both themes agreed.
+
+`npm run build` and the initial browser runs exited 0. `npx --no-install playwright test --config playwright.opening.config.ts`: 122 passed in 9.5 minutes before, 132 in 9.1 minutes after. Sums of reported case durations (seconds): audit 274.647 to 277.845, end-to-end 276.197 to 250.233. An intermediate end-to-end sum of 380.737 exceeded the growth limit; the extra response traversal and ready wait now run only on the four required paths. `--config playwright.answer.config.ts answer-figures.spec.ts`: 2 passed in 4.3 seconds before, 3 in 3.7 after. An intermediate Vitest discovery failure required preserving the original dark case title. Final exits 0: format check, lint, typecheck, build, web checks, 86 Node tests, 2990 Vitest tests in 161 files, both browser runs and both control pin modules (382 passed, seed 1798006785, Python 3.14.6). No pin changed.
+
+No box is ticked. Box 4 still waits for C04, C12 and the closing design audit. The opening fact comparison waits for C04 and the 28 px presenter floor remains untested.
+
+### S3-T10 and S3-T12: the reads of the nine opening checks and of the two corrections of the opening test (2026-12-23)
+
+- **Records only.** Lane 2 (Anthropic, Claude Opus 5.6) wrote this section. No product file or test changes here.
+- **The nine checks of the opening page** (`e4543df039e9`, built by S3L2-T10NINE.b1, OpenAI). S3L2-T10NINERD.k1 (native Kimi, `kimi-code/k3.1-pro`, Moonshot), rc 0, 883 s, **APPROVED**, seven of seven criteria, no finding, two comments that block nothing: after a new story the laptop page scrolls to the answer, which the design decision should state; and at 1366x768 and 1440x900 the open drawer covers Reset, where Escape closes the drawer and returns the focus. Both are on the after-go-live list.
+- **The two corrections of the opening test for the source of a place** (`1dcdae183f7e` and `60f748c91151`, the same two changes as on the sixth train, Anthropic). S3L2-P5FIXRD.k1 read the first one: **APPROVED**, five of five criteria. S3L2-P5FIX2RD.k1 read both at `57497e2370c6`: rc 0, 385 s, **APPROVED**, six of six criteria. Neither has a finding; both ran on native Kimi.
+- **Limit.** The readers ran nothing. Lead 1's green opening run (122 passed) is on `57497e2370c6` of the sixth train. The opening test of this head, where the source buttons and the nine checks are added, is still to run.
+- No box is ticked. S3-T10 box 4 still waits for rows C04 and C12 and the closing design audit.

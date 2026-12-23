@@ -12,6 +12,7 @@ from typing import Literal, cast
 
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.concurrency import run_in_threadpool
 from starlette.responses import JSONResponse
 
 from eii_core.reasons import closed_code, reason
@@ -177,10 +178,17 @@ class HealthSource:
     _probe: _Probe = field(default_factory=_Probe, init=False, repr=False)
 
     def read(self) -> Health:
+        return self._health(*self._probe.read(self.store, self.verify))
+
+    async def read_async(self) -> Health:
+        # Only the probe may wait in a worker. The SQLite ledger belongs to this thread.
+        result = await run_in_threadpool(self._probe.read, self.store, self.verify)
+        return self._health(*result)
+
+    def _health(self, up: bool, parity: Parity) -> Health:
         postgres: Literal["up", "down", "not_used"] = (
             "not_used" if self.store.engine == "embedded" else "up"
         )
-        up, parity = self._probe.read(self.store, self.verify)
         if not up and self.store.engine == "postgres":
             postgres = "down"
         rows = self.local_rows()
@@ -214,7 +222,7 @@ def build_router(source: HealthSource | None) -> APIRouter:
     async def health() -> JSONResponse:
         if source is None:
             return JSONResponse({"error": "STORE_UNAVAILABLE"}, status_code=503)
-        result = source.read()
+        result = await source.read_async()
         return JSONResponse(
             result.model_dump(), status_code=200 if result.status == "ok" else 503
         )

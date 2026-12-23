@@ -668,7 +668,7 @@ describe('shell', () => {
     ).toBe(true);
     expect(
       reviewMarks().filter((mark) => mark === 'model-review'),
-    ).toHaveLength(233);
+    ).toHaveLength(237);
     const chip = view.container.querySelector('.brief [data-fact-chip]');
     if (!(chip instanceof HTMLElement)) throw new Error('missing chip');
     chip.focus();

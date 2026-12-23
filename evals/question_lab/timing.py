@@ -9,12 +9,35 @@ from __future__ import annotations
 
 import json
 import math
-from collections import defaultdict
+import sys
+from collections import Counter, defaultdict
 from collections.abc import Mapping
 from typing import Any
 
 from evals.question_lab.locks import compare_limits, digest
 from evals.question_lab.oracles import percentile
+
+_Series = dict[str, list[float]]
+
+
+def _samples_for(entries: list[_Series], metric: str) -> list[float]:
+    return [value for entry in entries for value in entry.get(metric, [])]
+
+
+def _limit_breaches(entries: list[_Series], limits_ms: Mapping[str, Any]) -> list[str]:
+    """Count exceedances in valid measured lists without producing statistics."""
+    problems = []
+    for metric, limit in limits_ms.items():
+        samples = _samples_for(entries, metric)
+        rank = math.ceil(len(samples) * 0.95)
+        bound = limit["p95"]
+        strict = limit.get("p95_strict", False)
+        over = sum(value >= bound if strict else value > bound for value in samples)
+        if over > len(samples) - rank:
+            problems.append(f"timing:{metric}_p95")
+        if "worst" in limit and any(value > limit["worst"] for value in samples):
+            problems.append(f"timing:{metric}_worst")
+    return problems
 
 
 def timing_report(
@@ -28,10 +51,13 @@ def timing_report(
         problems.append("timing:budget_identity")
     if evidence.get("budget_locked_before_start") is not True:
         problems.append("timing:prior_lock")
-    devices: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    groups: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
+    devices: dict[str, list[_Series]] = defaultdict(list)
+    groups: dict[tuple[str, str, str], list[_Series]] = defaultdict(list)
+    warmups: Counter[str] = Counter()
+    evidence_samples: Counter[str] = Counter()
     seen = set()
-    measured, warmups = 0, 0
+    measured = 0
+    row_samples_invalid = False
     for row in evidence.get("traces", []):
         device = row.get("device")
         declared = budgets.get("native_" + str(device))
@@ -71,48 +97,62 @@ def timing_report(
         valid_group = language in {"en", "ar"} and temperature in {"cold", "warm"}
         if not valid_group:
             problems.append("timing:group")
-        prior = devices[str(device)]
-        if phase == "warmup":
-            warmups += 1
-            if any(item.get("phase") == "measured" for item in prior):
-                problems.append("timing:warmup_order")
-        elif phase == "measured":
-            measured += 1
-            if valid_group:
-                groups[(str(device), str(language), str(temperature))].append(row)
-        else:
-            problems.append("timing:phase")
-        metrics = row.get("metrics_ms", {})
+        valid: _Series = {}
+        metrics = row.get("metrics_ms")
         if not isinstance(metrics, dict):
-            problems.append("timing:invalid_samples")
+            row_samples_invalid = True
             metrics = {}
         for metric in budgets["limits_ms"]:
             if metric not in metrics:
                 problems.append(f"timing:missing_{metric}")
-            elif not isinstance(metrics[metric], list):
-                problems.append("timing:invalid_samples")
-        prior.append(row)
-
-    def samples_for(entries: list[dict[str, Any]], metric: str) -> list[Any]:
-        samples: list[Any] = []
-        for entry in entries:
-            values = entry.get("metrics_ms", {})
-            if not isinstance(values, dict) or not isinstance(values.get(metric), list):
-                problems.append("timing:invalid_samples")
+                if phase == "measured":
+                    row_samples_invalid = True
+                continue
+            values = metrics[metric]
+            if (
+                not isinstance(values, list)
+                or not values
+                or any(
+                    type(value) not in (int, float)
+                    or value < 0
+                    or (type(value) is int and abs(value) > sys.float_info.max)
+                    or not math.isfinite(value)
+                    for value in values
+                )
+            ):
+                row_samples_invalid = True
             else:
-                samples.extend(values[metric])
-        return samples
+                valid[metric] = values
+        if phase == "warmup":
+            warmups[str(device)] += 1
+            if devices[str(device)]:
+                problems.append("timing:warmup_order")
+        elif phase == "measured":
+            measured += 1
+            devices[str(device)].append(valid)
+            if valid_group:
+                groups[(str(device), str(language), str(temperature))].append(valid)
+            # The count check uses the submitted length, even for an invalid list.
+            bundle = metrics.get("evidence_bundle")
+            if isinstance(bundle, list):
+                evidence_samples[str(device)] += len(bundle)
+        else:
+            problems.append("timing:phase")
 
     summaries = []
+    if row_samples_invalid:
+        problems.append("timing:invalid_samples")
     for device in ("stage", "phone"):
-        entries = devices[device]
-        if sum(item.get("phase") == "warmup" for item in entries) != 20:
+        requests = devices[device]
+        if warmups[device] != 20:
             problems.append("timing:warmup_count")
-        requests = [item for item in entries if item.get("phase") == "measured"]
-        if len(requests) < 200:
+        if len(requests) < 200 or evidence_samples[device] < 200:
             problems.append("timing:evidence_sample_count")
+        if row_samples_invalid:
+            problems.extend(_limit_breaches(requests, budgets["limits_ms"]))
+            continue
         samples = {
-            metric: samples_for(requests, metric) for metric in budgets["limits_ms"]
+            metric: _samples_for(requests, metric) for metric in budgets["limits_ms"]
         }
         try:
             _, failures = compare_limits(samples, raw_budget)
@@ -120,9 +160,12 @@ def timing_report(
         except (ValueError, TypeError):
             problems.append("timing:invalid_samples")
     for (device, language, temperature), entries in sorted(groups.items()):
+        if row_samples_invalid:
+            problems.extend(_limit_breaches(entries, budgets["limits_ms"]))
+            continue
         metrics = {}
         for metric, limits in budgets["limits_ms"].items():
-            group_samples = samples_for(entries, metric)
+            group_samples = _samples_for(entries, metric)
             try:
                 stats = percentile(group_samples)
                 metrics[metric] = stats
@@ -145,6 +188,6 @@ def timing_report(
         )
     return {
         "measured_requests": measured,
-        "warmups": warmups,
+        "warmups": sum(warmups.values()),
         "groups": summaries,
     }, sorted(set(problems))

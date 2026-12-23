@@ -10,12 +10,15 @@ from contextlib import closing, contextmanager, nullcontext
 from dataclasses import replace
 from datetime import date
 from decimal import Decimal
+from functools import partial
 from pathlib import Path
 
 import public_release_fixture as fixture
 import pytest
+from product.tests import test_building_heights_startup as heights_startup
 from product.tests.make_area_support import _square
-from product.tests.map_assets import write_assets
+from product.tests.map_assets import CENTER_LAT, CENTER_LON, write_assets
+from product.tests.test_building_heights_read import _square as building_ring
 from product.tests.test_mounted_credit import ADDRESS_URL, FIELDS
 from product.tests.test_mounted_credit import loaded as loaded
 from product.tests.test_mounted_credit import pending_loaded as pending_loaded
@@ -213,6 +216,39 @@ def test_parent_story_card_credits(tmp_path):
     folder.mkdir()
     identity = fixture.build_fixture(folder, resolver=True)
     _audit(load_cards(folder, identity), tmp_path, {}, parent_story=True)
+
+
+def _buildings_in_view(parts):
+    # Put the four invented footprints inside map_assets' opening bounds.
+    for index, feature in enumerate(parts["table"]["features"]):
+        ring = building_ring(CENTER_LON + index * 0.001, CENTER_LAT)
+        feature["geometry"]["coordinates"] = [ring]
+    (empty,) = (row for row in parts["heights"] if row["height_m"] is None)
+    empty.update(height_m="12.00", height_source="3dglobfp", reason="")
+
+
+def test_building_credits(loaded, tmp_path, monkeypatch):
+    # Change only this call to the startup fixture, before it hashes the asset.
+    with monkeypatch.context() as patch:
+        writer = partial(heights_startup.write_asset, change=_buildings_in_view)
+        patch.setattr(heights_startup, "write_asset", writer)
+        heights = heights_startup._release(tmp_path)
+
+    browsers = str(Path("data/tools/playwright").resolve())
+    for name, release in (("heights", heights), ("control", loaded)):
+        with _mounted_origin(release, tmp_path, name, None) as origin:
+            result = subprocess.run(
+                ["node", "tests/audit/building-credits.mjs", origin, name],
+                cwd="web",
+                env={**os.environ, "PLAYWRIGHT_BROWSERS_PATH": browsers},
+                capture_output=True,
+                text=True,
+                timeout=120,
+            )
+        assert result.returncode == 0, result.stdout + result.stderr
+        for language in ("en", "ar"):
+            for theme in ("dark", "light"):
+                assert f"{language} {theme} {name} OK" in result.stdout
 
 
 def _audit(loaded, tmp_path, expected, *, parent_story=False, pending=None):

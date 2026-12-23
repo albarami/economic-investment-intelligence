@@ -28,6 +28,7 @@ export interface AuditSpec {
   order?: readonly AuditOrder[];
   /** Interactive elements that must show a focus ring. */
   focus?: string;
+  westernChips?: boolean;
 }
 
 export interface AuditOrder {
@@ -56,6 +57,7 @@ export interface AuditReport {
 
 const OPENING_SPEC: AuditSpec = {
   name: 'opening',
+  westernChips: true,
   critical:
     '[data-scene="opening"] h1,[data-action="guided-story"],[data-journey="site"]',
   clipped:
@@ -191,6 +193,18 @@ export async function auditReport(
           problems.push('focus-hidden');
       }
     if (prior?.isConnected) prior.focus();
+    const nonWestern = /[\u0660-\u0669\u06f0-\u06f9]/u;
+    if (spec.westernChips) {
+      for (const chip of document.querySelectorAll('[data-fact-chip]')) {
+        if (nonWestern.test(chip.textContent ?? ''))
+          problems.push('chip-non-western-digit');
+        for (const id of chip.getAttribute('aria-labelledby')?.split(/\s+/) ??
+          []) {
+          if (nonWestern.test(document.getElementById(id)?.textContent ?? ''))
+            problems.push('chip-non-western-name');
+        }
+      }
+    }
     const walker = document.createTreeWalker(
       document.body,
       NodeFilter.SHOW_TEXT,
@@ -215,6 +229,8 @@ export async function auditReport(
       for (const name of ['aria-label', 'aria-description', 'title', 'alt']) {
         const value = node.getAttribute(name);
         if (!value) continue;
+        if (spec.westernChips && inChip && nonWestern.test(value))
+          problems.push('chip-non-western-name');
         if (!inChip && /\p{Nd}/u.test(value))
           problems.push('accessible-numeral');
         if (originWord(value)) problems.push('accessible-origin');
@@ -348,6 +364,27 @@ export async function auditReport(
     return { ...pair, floor, ratio };
   });
   return { problems: [...new Set(problems)], contrast };
+}
+
+export function restingControls(page: Page) {
+  return page.locator(
+    '.mounted-opening :is(button,summary,a[href],input,select,textarea,[role="button"]):visible:not(:disabled,[aria-disabled="true"])',
+  );
+}
+
+export async function mapView(page: Page) {
+  return page.evaluate(() => {
+    const map = (globalThis as unknown as { eiiMap: import('maplibre-gl').Map })
+      .eiiMap;
+    const center = map.getCenter();
+    return {
+      lon: center.lng,
+      lat: center.lat,
+      zoom: map.getZoom(),
+      bearing: map.getBearing(),
+      pitch: map.getPitch(),
+    };
+  });
 }
 
 export async function openingReport(page: Page): Promise<AuditReport> {
