@@ -581,6 +581,11 @@ export function bindingProblem(
     slots.push({ id: feature.capex_fact_id, metric: 'fdi_capex' });
   if (feature.jobs_fact_id)
     slots.push({ id: feature.jobs_fact_id, metric: 'fdi_jobs' });
+  if (entry.key === 'property_prices' && feature.deal_count_fact_id)
+    slots.push({
+      id: feature.deal_count_fact_id,
+      metric: 'district_sale_count',
+    });
   if (feature.lon_fact_id)
     slots.push({ id: feature.lon_fact_id, metric: 'fdi_location' });
   if (feature.lat_fact_id)

@@ -7,7 +7,34 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from eii_core.calc.firms_per_tower import CLASS_KEYS, TowerCount, _breaks
-from eii_core.calc.layer_classes import ClassInputError, equal_count_classes
+from eii_core.calc.layer_classes import (
+    ClassInputError,
+    equal_count_classes,
+    positive_count,
+)
+
+
+@pytest.mark.parametrize(
+    "value,expected",
+    [
+        (1, True),
+        (0, False),
+        (-1, False),
+        (True, False),
+        (Decimal("1"), False),
+        (1.0, False),
+        ("1", False),
+        (None, False),
+    ],
+)
+def test_positive_count(value, expected):
+    assert positive_count(value) is expected
+
+
+@given(st.integers(min_value=1))
+def test_positive_count_respects_sign(value):
+    assert positive_count(value) is True
+    assert positive_count(-value) is False
 
 
 @pytest.mark.parametrize(

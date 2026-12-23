@@ -519,6 +519,10 @@ describe('public layer screen', () => {
       'layers.name.company_points',
       'layers.company.nationality',
       'layers.company.employees_absent',
+      'layers.sales.use',
+      'layers.sales.year',
+      'layers.sales.price',
+      'layers.sales.count',
     ] as const;
     for (const key of pendingCompanyKeys)
       expect(ar.review[key], key).toBe('pending-native-review');

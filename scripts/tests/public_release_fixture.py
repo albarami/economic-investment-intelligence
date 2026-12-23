@@ -441,6 +441,8 @@ def _one_row(name: str, columns: tuple[ColumnSpec, ...]) -> dict[str, object]:
     row: dict[str, object] = {}
     for column in columns:
         row[column.name] = _value(name, column)
+    if name == "pub_place":
+        row["display_context"] = "outside"
     if name == "source_registry":
         row["source_id"] = SOURCE_ID
         row["title"] = SOURCE_TITLE
@@ -933,6 +935,7 @@ def _scan_rows(
                 source_provider=SOURCE_PUBLISHER,
                 licence=SOURCE_LICENCE,
                 merged_ids=None,
+                display_context="showcase",
             ),
         )
     if name == "pub_place_verification":
@@ -1130,6 +1133,8 @@ def _cards_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
                 row(
                     place_id="INVENTED-venue-" + key,
                     name="INVENTED-venue-" + key,
+                    display_context="outside",
+                    confidence=Decimal("0.9000"),
                     lon=Decimal("1.0"),
                     lat=Decimal("1.0"),
                     cell=cells[0],
@@ -1245,13 +1250,33 @@ def _cards_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
         elif table.name == "pub_property_sale":
             rows = [
                 row(
-                    district_key="INVENTED-district-a",
-                    period="2025-01",
-                    property_type="INVENTED-property",
-                    deal_count=1,
-                    median_price_per_m2=Decimal("40.00"),
+                    district_key="INVENTED-district-" + district,
+                    period=year,
+                    property_type=use,
+                    deal_count=count,
+                    median_price_per_m2=Decimal(price),
+                )
+                for district, year, use, count, price in (
+                    ("a", "2024", "استخدام افتراضي ألف", 3, "41.25"),
+                    ("a", "2024", "استخدام افتراضي باء", 4, "42.50"),
+                    ("a", "2025", "استخدام افتراضي ألف", 5, "43.75"),
+                    ("a", "2025", "استخدام افتراضي باء", 6, "44.25"),
+                    ("b", "2024", "استخدام افتراضي ألف", 7, "45.50"),
+                    ("b", "2024", "استخدام افتراضي باء", 8, "46.75"),
+                    ("b", "2025", "استخدام افتراضي ألف", 9, "47.25"),
+                    ("b", "2025", "استخدام افتراضي باء", 10, "48.50"),
                 )
             ]
+            rows.append(
+                row(
+                    district_key="INVENTED-district-a",
+                    period="2023",
+                    property_type="استخدام افتراضي ألف",
+                    deal_count=0,
+                    median_price_per_m2=None,
+                    as_of=None,
+                )
+            )
         elif table.name == "pub_property_quarter":
             rows = [
                 row(

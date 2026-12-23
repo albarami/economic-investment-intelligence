@@ -64,6 +64,7 @@ METRIC_KEYS = frozenset(
         "fdi_location",
         "fdi_field",
         "district_sale",
+        "district_sale_count",
         "radiance_class",
         "electricity_growth_class",
         "register_company_point",

@@ -1,0 +1,225 @@
+// @vitest-environment jsdom
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  within,
+} from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+
+import { resetArea } from '../../src/state/area-actions';
+import { PublicLayers } from '../../src/stage/layers/PublicLayers';
+import { overlayFor } from '../../src/stage/layers/overlay';
+import type { LayerFeature } from '../../src/stage/layers/payload';
+import { acceptPayload } from '../../src/stage/layers/refuse';
+import { factId } from '../fixtures/facts';
+import { basePayload, plain } from '../fixtures/layers';
+import { layerRegistry } from '../fixtures/layer-registry';
+import { numeralsOutsideChips } from '../fixtures/numerals';
+
+const first = 'استخدام افتراضي ألف';
+const second = 'استخدام افتراضي باء';
+const rows = [
+  ['INVENTED-a', first, '2025', 43, 5],
+  ['INVENTED-b', first, '2024', 41, 3],
+  ['INVENTED-c', second, '2025', 44, 6],
+  ['INVENTED-d', second, '2024', 42, 4],
+] as const;
+
+function sales() {
+  const features = rows.map<LayerFeature>(([id, use, year], index) => ({
+    feature_id: id,
+    name_segments: [plain('INVENTED district')],
+    subject: 'statistic',
+    geometry_kind: 'fill',
+    ring: [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 0],
+    ],
+    provenance: 'public',
+    class_group: use,
+    year,
+    metric_key: 'district_sale',
+    fact_id: factId(index),
+    deal_count_fact_id: factId(index + rows.length),
+  }));
+  const registry = layerRegistry(
+    rows.flatMap(([, , , price, count], index) => [
+      {
+        id: factId(index),
+        table: 'pub_property_sale',
+        metric: 'district_sale',
+        unit: 'qar_per_m2',
+        value: price,
+      },
+      {
+        id: factId(index + rows.length),
+        table: 'pub_property_sale',
+        metric: 'district_sale_count',
+        unit: 'count',
+        value: count,
+      },
+    ]),
+  );
+  const payload = basePayload({
+    layers: [{ ...basePayload().layers[0]!, key: 'property_prices', features }],
+  });
+  return { features, registry, payload };
+}
+
+afterEach(() => {
+  cleanup();
+  resetArea();
+});
+
+function plate(language: 'en' | 'ar' = 'en', scene = sales()) {
+  const open = vi.fn();
+  const view = render(
+    <PublicLayers
+      language={language}
+      registry={scene.registry}
+      payload={scene.payload}
+      onOpenChain={open}
+    />,
+  );
+  const listed = () =>
+    [...view.container.querySelectorAll('button[data-feature]')].map((node) =>
+      node.getAttribute('data-feature'),
+    );
+  return { ...view, open, listed };
+}
+
+for (const language of ['en', 'ar'] as const) {
+  it(`lists one sale and opens both facts with their own units in ${language}`, () => {
+    const { container, listed, open, getByRole } = plate(language);
+    expect(listed()).toEqual(['INVENTED-a']);
+    const ar = language === 'ar';
+    getByRole('group', { name: ar ? 'استخدام العقار' : 'Property use' });
+    getByRole('group', { name: ar ? 'سنة البيع' : 'Sale year' });
+    fireEvent.click(getByRole('button', { name: 'INVENTED district' }));
+    const panel = container.querySelector('[data-part="feature-panel"]')!;
+    expect(panel.textContent).toContain('INVENTED district');
+    expect(
+      panel.querySelector('[data-kind="published_text"] bdi[dir="auto"]')
+        ?.textContent,
+    ).toBe(first);
+    expect(
+      panel.querySelector('[data-kind="calendar_year"]')?.textContent,
+    ).toBe('2025');
+    const price = panel.querySelector(`[data-fact-id="${factId(0)}"]`)!;
+    expect(price.textContent).toContain('43');
+    expect(price.textContent).toContain(
+      ar ? 'ريال قطري لكل متر مربع' : 'QAR per square metre',
+    );
+    const count = panel.querySelector(`[data-fact-id="${factId(4)}"]`);
+    expect(count).not.toBeNull();
+    expect(count?.textContent).toContain('5');
+    expect(count?.textContent).toContain(ar ? 'صفقات' : 'deals');
+    expect(panel.textContent).not.toContain(ar ? 'أشخاص' : 'people');
+    fireEvent.click(price);
+    fireEvent.click(count!);
+    expect(open.mock.calls).toEqual([[factId(0)], [factId(4)]]);
+    expect(numeralsOutsideChips(container)).toEqual([]);
+  });
+}
+
+it('draws only the active use and year and redraws locally', () => {
+  const scene = sales();
+  const overlay = overlayFor(scene.payload, null, scene.registry);
+  const props = vi.spyOn(overlay, 'setProps');
+  const initial = overlay._props.layers;
+  function drawn(layers: typeof initial) {
+    return layers
+      .find((layer) => layer.id === 'property_prices:GeoJsonLayer')
+      ?.props.data.features.map((f) => f.properties.featureId);
+  }
+  try {
+    expect(drawn(initial)).toEqual(['INVENTED-a']);
+    const view = plate('en', scene);
+    const updated = () =>
+      drawn(props.mock.lastCall![0].layers as typeof initial);
+    fireEvent.click(view.getByRole('button', { name: second }));
+    expect(updated()).toEqual(['INVENTED-c']);
+    fireEvent.click(view.getByRole('button', { name: '2024' }));
+    expect(updated()).toEqual(['INVENTED-d']);
+    act(resetArea);
+    expect(updated()).toEqual(['INVENTED-a']);
+  } finally {
+    overlay.onRemove(null as never);
+  }
+  props.mockClear();
+  act(resetArea);
+  expect(props).not.toHaveBeenCalled();
+});
+
+it('supports click, Enter, Space and reset for both choices and closes hidden panels', () => {
+  const { container, getByRole, queryAllByRole, listed } = plate();
+  expect(queryAllByRole('group')).toHaveLength(2);
+  const uses = within(getByRole('group', { name: 'Property use' }));
+  const years = within(getByRole('group', { name: 'Sale year' }));
+  const panel = () => container.querySelector('[data-part="feature-panel"]');
+  const check = (index: number) => {
+    const [id, use, year] = rows[index]!;
+    expect(listed()).toEqual([id]);
+    expect(uses.getByRole('button', { pressed: true }).textContent).toBe(use);
+    expect(years.getByRole('button', { pressed: true }).textContent).toBe(year);
+    const button = years.getByRole('button', { name: year });
+    expect(button.querySelector('[data-kind="calendar_year"]')).not.toBeNull();
+  };
+  check(0);
+  for (const [name, key, index] of [
+    [second, 'click', 2],
+    ['2024', 'click', 3],
+    [first, 'Enter', 1],
+    ['2025', 'Enter', 0],
+    [second, ' ', 2],
+    ['2024', ' ', 3],
+  ] as const) {
+    fireEvent.click(getByRole('button', { name: 'INVENTED district' }));
+    expect(panel()).not.toBeNull();
+    const button = getByRole('button', { name, pressed: false });
+    button.focus();
+    if (key === 'click') fireEvent.click(button);
+    else fireEvent.keyDown(button, { key });
+    expect(document.activeElement).toBe(button);
+    expect(panel()).toBeNull();
+    check(index);
+  }
+  act(resetArea);
+  check(0);
+});
+
+it('falls back to the first available year of a newly chosen use', () => {
+  const scene = sales();
+  scene.features.pop();
+  const view = plate('en', scene);
+  expect(view.listed()).toEqual(['INVENTED-a']);
+  fireEvent.click(view.getByRole('button', { name: '2024' }));
+  fireEvent.click(view.getByRole('button', { name: second }));
+  expect(view.listed()).toEqual(['INVENTED-c']);
+  expect(view.queryByRole('button', { name: '2024' })).toBeNull();
+});
+
+for (const field of ['class_group', 'year', 'deal_count_fact_id'] as const) {
+  it(`refuses a sale without ${field}`, () => {
+    const { features, payload, registry } = sales();
+    expect(acceptPayload(payload, registry).ok).toBe(true);
+    delete features[0]![field];
+    expect(acceptPayload(payload, registry)).toEqual({
+      ok: false,
+      code: 'sale_fields_missing',
+    });
+  });
+}
+
+it('refuses a price bound as the count', () => {
+  const { features, payload, registry } = sales();
+  features[0]!.deal_count_fact_id = factId(0);
+  expect(acceptPayload(payload, registry)).toEqual({
+    ok: false,
+    code: 'measure_on_named_feature',
+  });
+});

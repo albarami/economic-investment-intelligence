@@ -194,6 +194,13 @@ export function featureProblem(
   }
   if (!entry.metricKeys.includes(feature.metric_key))
     return 'measure_on_named_feature';
+  if (
+    entry.key === 'property_prices' &&
+    [feature.class_group, feature.year, feature.deal_count_fact_id].some(
+      (field) => typeof field !== 'string' || !field.trim(),
+    )
+  )
+    return 'sale_fields_missing';
   if (entry.key === 'rail_plan' && feature.geometry_kind === 'point') {
     if (feature.status_key === 'operating') return 'station_as_operating';
     if (feature.status_key !== 'planned') return 'planned_label_missing';

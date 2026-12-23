@@ -44,6 +44,13 @@ function registry() {
       id: CHAIN_ID,
       metric: 'district_sale',
       table: 'pub_property_sale',
+      unit: 'qar_per_m2',
+    },
+    {
+      id: factId(1),
+      metric: 'district_sale_count',
+      table: 'pub_property_sale',
+      value: 7,
     },
   ]);
 }
@@ -83,6 +90,10 @@ function statistic(
   return {
     feature_id: featureId,
     metric_key: 'district_sale',
+    fact_id: CHAIN_ID,
+    class_group: 'INVENTED-use',
+    year: '2025',
+    deal_count_fact_id: factId(1),
     provenance: 'public',
     subject: 'statistic',
     geometry_kind: 'fill',

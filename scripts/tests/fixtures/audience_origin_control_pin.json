@@ -563,10 +563,11 @@
     "NOT_RANKED_TEXT": "sha256:3c957d8d7082c56277d3bca3e195a02b99917a7b27b04a2095403aac9a82aea2",
     "NightLegend": "sha256:40f38de22f8c5ad39e040e97ad8bcd741f12e3500664697933afff5e1397666e",
     "PlateChild": "sha256:1815d88fcce36b7c3970e7dffde73dc54f86ae0a02a759ed1484c88e5ae230cb",
-    "PublicLayers": "sha256:b42d327ec94d085b6e5dc218b0206b88aee160d01795d3e55af600930fd16d71",
+    "PublicLayers": "sha256:0e4e6a9415c7fe1589d06bffe4ba869412038f451ddba1d00f9d0de1ea4f72e0",
     "RegisterCompanyCard": "sha256:648c893bfdbece619289d4e125355f32e6b7b6c74bd20eec2a1e2bddec6eb52b",
+    "SaleButtons": "sha256:33f717d920be3acd2ba7a653606aea48f04009e5b49a90fad89fada1429335b5",
     "accessibleName": "sha256:59e62d3cfefd261f0cdaf9b824b678ad9ecd5a95bd81f6053a855333230c72b9",
-    "preamble": "sha256:c4e03618d96b171dd43c809e0389a87e23c1c8c9fd0774c6992554e615c49d51"
+    "preamble": "sha256:744010ef31f77a94b9c45ab10e6ee4b1f01e3e73692ab1e9c009c9fcc18b338d"
   },
   "web/src/stage/layers/checks.ts": {
     "BindingCode": "sha256:2e92f6888a2dfb44817ae42d47e1a6a54d31b079368f130693e3beb5f602c23f",
@@ -581,7 +582,7 @@
     "REFERENCE_KINDS": "sha256:54e5c1ac40c0681320b8f42697c72dde2672b93b332e7c4ba9a4e1d7e825dddb",
     "SYNTHETIC_MARK": "sha256:e3c30dcaefd952cd77593d939cf0b82cd4240d59f46119d4c8aee0681fe116ff",
     "SameUnion": "sha256:f876c7af262db1f8f0f2a1ac57f9d5b3bb2f4e2bcdede0eadeaf07571f38a8b8",
-    "bindingProblem": "sha256:162ec601b8ea337c688fe9f46b65115893cbf2ba42e1a945f06ea3d70d81d68f",
+    "bindingProblem": "sha256:a7c233345fcd7a8a833b1221b209879c7c4e76c05de00b63e2a670da96906886",
     "chainProblem": "sha256:e07a738acf70a5b473ad30fea5c3cf39e75d9fd91189d43ee3eaa1ab0b913c96",
     "companyFactProblem": "sha256:8d73f25918de8defe058bf9574c98b19043220ad70ab7b70f7bc24d029568b90",
     "companyPointValuesClosed": "sha256:f28d163689c906f973c5b16057c782e1d768b5e4244ffbbbf01aa43ec7d047ab",
@@ -643,7 +644,7 @@
     "FdiFilterValue": "sha256:3bbc416bc3cbce980218d6c62c28ef123a6962e528de1ff5a2399ccb083fe5f2",
     "GeometryKind": "sha256:7783943bf4cf76590265a1ed8d2a919d7b5255025ebed98a13951bffc87dcb15",
     "InvestmentCredits": "sha256:fdc165c09fd592a7eee8f8594552775c4a2a51e787a733ad17c1183264bbe3bc",
-    "LayerFeature": "sha256:6676aac50e96cab5c78a0cefb975125a87ba3987d6d8dca3d0c07de56a225582",
+    "LayerFeature": "sha256:f92ebb87c34f66bcf69e4136a0c9cc20e1183e8622ea616ecc1013de249548b1",
     "LayerPayload": "sha256:3611fdef04db39173be77d33b5594ca0ad7f958b62a96c663ec03c9c5844b1f0",
     "LayerProvenance": "sha256:93f506d40a2a47ef1c14eccec6aafe2211d935487d171e905377e99fdbcf457b",
     "LayerRequest": "sha256:3aba076a3f057e298f573f41dc586136012300dabb0e892844ababccd0f276bc",
@@ -676,7 +677,7 @@
     "blank": "sha256:7c6f59a5eba0a27ebd1c37bd2f01f89394b19b34422c9621a7222e06dbd2c0fd",
     "classBreakProblem": "sha256:a7e53dd113c825f1e3c4e2a54312dfe6de24cd929152b9b962bc1773974c1217",
     "defaultType": "sha256:1a4242a79c488344b1dacf213c1afac19d1ebd4c723f7687bebff5e48b6e1b93",
-    "featureProblem": "sha256:f944de0e6c1736a8568f97f1f72850242cd3f43c4613849702b052ada3e9d248",
+    "featureProblem": "sha256:9edf9a3f2abab3f58ddbc740b024cfb92514177e4b7d6892381e97074d9991fc",
     "nightProblem": "sha256:6baaa5dd6e7a38b40ee9db354f8dae05ce7a9e9d0333e94c64dd8cfd9ac09649",
     "notRankedProblem": "sha256:48cc2b9366ba1ac04045aefe5263a1b7b7d16b755a4fb61c8dff0b3f720c0589",
     "preamble": "sha256:d02c5e801d581a568764f11127197e4e351b42e0c5ea1e03c313347db071ebcb",
@@ -698,7 +699,7 @@
   "web/tests/audit/answer.spec.ts": "sha256:075f0d705f2a219707ee08e28bfec1de01a264860791cf420d0cd3ce98225c48",
   "web/tests/component/audience-origin.test.tsx": "sha256:6979cded385a0e19c23b36012782bdd766fea59a71fee6a18783dad522267853",
   "web/tests/component/chain.test.tsx": "sha256:1299dd672227e0849335d2213bf2557ffa630f15a34fc4cf917545afcfdf4d02",
-  "web/tests/component/layers.test.tsx": "sha256:83527a2530f9b4143dd133c2772d5cc21d692282b3102fc908bf637aac107c64",
+  "web/tests/component/layers.test.tsx": "sha256:7a9cf0cee3fd96d182db81b165909e07cba336e2167dcfdbbb9b3ca351441bc7",
   "web/tests/fixtures/audience-origin.ts": {
     "ACCESSIBLE_ATTRIBUTES": "sha256:2ff09ad53f021779f17f99bf201bd2ba712a22a293b1d6211025118970d5a1f6",
     "DIGIT_SETS": "sha256:623fd0496de2551620d2bf79b4e700a7c9aa81d857766978feb1411e94f99143",
@@ -729,6 +730,6 @@
     "textNodes": "sha256:8454d6a948b65514a68cf66b8c155eae3ecc9a49f72b935a9332500222b407a5"
   },
   "web/tests/unit/fc-firms-payload.test.ts": "sha256:0d39d2be116342763a6421aa12b6cf3b096018ad4f7ba79ac039f7bd4cdbf264",
-  "web/tests/unit/layers.test.ts": "sha256:dc8b79e5bcf0b273b0b01b8ebfc7317e8f12cac9860f838c2062784d2f2ebf1f",
+  "web/tests/unit/layers.test.ts": "sha256:1676957fceff45859c77f20a15360bd9add4cc847c9d884938fc0b7bf56d86b9",
   "web/tests/visual/harness.tsx": "sha256:773c46d034112ca8bb22a5bb19a892a3a51edf86ffa381ed5a0e108e3bc46eed"
 }
