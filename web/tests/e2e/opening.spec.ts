@@ -376,7 +376,34 @@ for (const lang of ['en', 'ar'] as const) {
     await page.locator('.stage[data-state="ready"]').waitFor();
     await chooseActivity(page, lang);
     await choosePlace(page, lang);
+    const populationPath = '/api/tools/population_age_sex';
+    const nextPopulation = () =>
+      page.waitForRequest(
+        (req) =>
+          req.method() === 'POST' &&
+          new URL(req.url()).pathname === populationPath,
+      );
+    const chains = new Map<string, Response>();
+    const populationPosts: unknown[] = [];
+    page.on('request', (req) => {
+      if (new URL(req.url()).pathname === populationPath)
+        populationPosts.push(req.postDataJSON());
+    });
+    page.on('response', (res) => {
+      const path = new URL(res.url()).pathname;
+      if (path.startsWith('/api/facts/')) chains.set(path, res);
+    });
+    const events = page.waitForResponse('**/api/answers/*/events');
+    const initial = nextPopulation();
     await page.locator('[data-action="story-next"]').click();
+    const frames = readStoryFrames(await (await events).text());
+    const fly = frames.find(
+      (frame) => frame.kind === 'stage' && frame.data.directive === 'fly',
+    );
+    const { area_id } = fly!.data.target as { area_id: string };
+    expect(area_id).toBeTruthy();
+    const original = await initial;
+    expect(original.postDataJSON()).toEqual({ area_id, split: 'none' });
     await expect(
       page.locator('[data-context-family="night_lights"]'),
     ).toBeVisible();
@@ -384,6 +411,93 @@ for (const lang of ['en', 'ar'] as const) {
     await expect(
       page.locator('[data-context-family="population_age_sex"]').first(),
     ).toBeVisible();
+    type Sex = 'none' | 'female' | 'male';
+    type Population = {
+      facts: Fact[];
+      payload: { entries: { fact_id: string; age_band: string; sex: Sex }[] };
+    };
+    const totals: Population = await (await original.response())!.json();
+    const [first, second] = totals.payload.entries;
+    assert(first && second && first.age_band !== second.age_band);
+    const deck = page.locator('[data-context-deck="population_age_sex"]');
+    const population = deck.locator('article');
+    const label = (sex: Sex) =>
+      fragmentField('context_' + sex, 'template_' + lang)!;
+    const choice = (sex: Sex) =>
+      deck.getByRole('button', { name: label(sex), exact: true });
+    const band = (age: string) =>
+      deck
+        .locator('.context-options')
+        .getByRole('button', { name: age, exact: true });
+
+    async function checkPopulation(body: Population, sex: Sex, age: string) {
+      const entry = body.payload.entries.find(
+        (row) => row.sex === sex && row.age_band === age,
+      );
+      assert(entry);
+      const fact = body.facts.find((row) => row.fact_id === entry.fact_id);
+      assert(fact);
+      expect(fact.geography.area_id).toBe(area_id);
+      const value = population.locator('[data-fact-chip="value"]');
+      await expect(value).toHaveAttribute('data-fact-id', fact.fact_id);
+      await expect(value.locator('.chip-num')).toHaveText(
+        formatted(fact.value, fact.unit, lang),
+      );
+      await expect(choice(sex)).toHaveAttribute('aria-pressed', 'true');
+      await expect(band(age)).toHaveAttribute('aria-pressed', 'true');
+      const meta = population.locator('.context-meta');
+      await expect(meta.getByText(label(sex), { exact: true })).toBeVisible();
+      await expect(meta.locator('[data-kind="published_text"]')).toHaveText(
+        age,
+      );
+      const year = population.locator('[data-kind="calendar_year"]');
+      await expect(year).toHaveAttribute('data-record', fact.fact_id);
+      await expect(year).toHaveText(
+        formatted(fact.period, 'calendar_year', lang),
+      );
+      const chain = chains.get(`/api/facts/${fact.fact_id}/lineage`);
+      assert(chain);
+      expect(await chain.json()).toMatchObject({
+        fact_id: fact.fact_id,
+        binding: { qualifiers: { age_band: age, sex } },
+        lineage: {
+          lineageId: fact.lineage_ref,
+          tableName: 'pub_pop_agesex_grid',
+        },
+      });
+      await value.click();
+      await expect(page.getByRole('dialog')).toHaveAttribute(
+        'data-fact-id',
+        fact.fact_id,
+      );
+      await page.keyboard.press('Escape');
+      await expect(value).toBeFocused();
+      return fact.fact_id;
+    }
+
+    await deck.locator('.context-options summary').press('Enter');
+    await expect(band(first.age_band)).toHaveAttribute('aria-pressed', 'true');
+    await band(second.age_band).press('Space');
+    await expect(choice('female')).toBeVisible();
+    const total = await checkPopulation(totals, 'none', second.age_band);
+    expect(populationPosts).toEqual([{ area_id, split: 'none' }]);
+    const followUp = nextPopulation();
+    await choice('female').click();
+    const request = await followUp;
+    expect(request.postDataJSON()).toEqual({ area_id, split: 'sex' });
+    const split: Population = await (await request.response())!.json();
+    const female = await checkPopulation(split, 'female', second.age_band);
+    await choice('male').press('Enter');
+    const male = await checkPopulation(split, 'male', second.age_band);
+    expect(male).not.toBe(female);
+    await band(first.age_band).press('Enter');
+    await checkPopulation(split, 'male', first.age_band);
+    await choice('female').press('Space');
+    await checkPopulation(split, 'female', first.age_band);
+    await band(second.age_band).press('Enter');
+    await choice('none').press('Enter');
+    expect(await checkPopulation(totals, 'none', second.age_band)).toBe(total);
+    await expectNoBusyness(page, lang);
     await page.locator('[data-context-tab="night_lights"]').click();
     await expect(page.locator('[role="alert"]')).toHaveCount(0);
     const chip = page.locator(
@@ -448,6 +562,10 @@ for (const lang of ['en', 'ar'] as const) {
     await expect(page.locator('[data-context-family]')).toHaveCount(0);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.locator('[data-part="outline"]')).toHaveCount(0);
+    await expect(deck).toHaveCount(0);
+    await expect(
+      page.locator(`[data-fact-id="${female}"], [data-fact-id="${male}"]`),
+    ).toHaveCount(0);
     // Caught same-origin model attempts are still recorded and rejected.
     await page.evaluate(
       "fetch('/api/ask', { method: 'POST' }).catch(() => undefined)",
@@ -911,6 +1029,7 @@ for (const lang of ['en', 'ar'] as const) {
       'health_centres',
       'zoning',
       'commercial_points',
+      'company_points',
       'address_points',
       'landmarks',
       'fdi_projects',

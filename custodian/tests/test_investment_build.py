@@ -8,6 +8,7 @@ import json
 import re
 from dataclasses import replace
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 from custodian.tests.repository_root import repository_root
@@ -344,6 +345,61 @@ def test_agency_pages_load_six_record_types(
     assert manifest["snapshot_identity"] == "aggregate_manifest"
     assert len(manifest["pages"]) == 6
     assert all(page["sha256"] and page["retrieved_utc"] for page in manifest["pages"])
+
+
+def test_secondary_rows_resolve_their_own_page_and_receipt(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The five required families include distinct sector and incentive pages."""
+    from eii_custodian.publicdata.investment_build import (
+        read_page_table,
+        selected_page_rows,
+        validate_page_rows,
+    )
+
+    bodies = _agency_transport_bodies()
+    entry = _agency_entry()
+    assert _run(tmp_path, monkeypatch, entry, bodies) == 0
+    directory = tmp_path / "data/public_cache" / entry.key
+    _, manifest, table = _batch(tmp_path, entry.source_id)
+    hashes = {url: hashlib.sha256(body).hexdigest() for url, body in bodies.items()}
+    assert len(set(hashes.values())) == len(bodies)
+    assert {page["url"]: page["sha256"] for page in manifest["pages"]} == hashes
+    secondary = {urlsplit(url).path: url for url in bodies if url != LANDING_URL}
+    assert {row["page_key"] for row in table["rows"]} == set(secondary)
+    for row in table["rows"]:
+        assert row["page_url"] == secondary[row["page_key"]]
+        assert row["retrieved_utc"] == RETRIEVED
+        assert row["terms_sha256"] == hashlib.sha256(TERMS_BODY).hexdigest()
+
+    pages = read_page_table(directory / "evidence", manifest)
+    assert not isinstance(pages, InvestmentFailure)
+    rows = pages["page_rows"]
+    assert {row["page_url"] for row in rows} == set(secondary.values())
+    for row in [*table["rows"], *rows]:
+        url = row["page_url"]
+        assert row["page_sha256"] == hashes[url]
+        snapshot = read_snapshot(directory, row["page_sha256"])
+        assert snapshot.body == bodies[url]
+        receipt = snapshot.sidecar
+        assert receipt["sha256"] == row["page_sha256"]
+        assert receipt["fetch_url"] == url
+        assert receipt["source_id"] == row["source_id"] == entry.source_id
+        assert receipt["retrieved_utc"] == RETRIEVED
+        assert receipt["terms_sha256"] == hashlib.sha256(TERMS_BODY).hexdigest()
+
+    spec = load_source_spec(entry.source_id, url=entry.url)
+    assert not isinstance(spec, InvestmentFailure)
+    extracted, refusals = selected_page_rows(
+        directory, manifest["pages"], spec.furniture
+    )
+    assert refusals == []
+    assert validate_page_rows(rows, extracted) == tuple(rows)
+    planted = [dict(row) for row in rows]
+    planted[0]["page_sha256"] = hashes[LANDING_URL]
+    refusal = validate_page_rows(planted, extracted)
+    assert isinstance(refusal, InvestmentFailure)
+    assert refusal.check == "page_text_mismatch"
 
 
 def test_agency_plants_fail(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

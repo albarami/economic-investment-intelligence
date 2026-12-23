@@ -8,6 +8,7 @@ each is refused before emission.
 
 import json
 from copy import deepcopy
+from hashlib import sha256
 
 import pytest
 from hypothesis import example, given
@@ -16,6 +17,7 @@ from product.tests.test_mounted_release_http import loaded as loaded
 from product.tests.test_mounted_release_http import mounted as mounted
 from product.tests.test_tools_http import CardStore
 from product.tests.test_tools_http import service as service
+from public_release_fixture import _cards_tables, invented_register_cards
 
 from eii_core.facts import Fact, validate_chain
 from eii_product.api.public_layers import (
@@ -29,6 +31,7 @@ from eii_product.api.public_layers import (
 )
 from eii_product.api.results import wire_fact
 from eii_product.store.protocol import QueryResult
+from eii_product.store.registry import PACKAGED
 from eii_product.tools.registry import public_layer_descriptors
 
 
@@ -64,10 +67,8 @@ def test_company_points_served_from_registered_cell(service):
     assert feature["provenance"] == "public"
     assert feature["metric_key"] == "register_company_point"
     assert "words" not in feature and "label_key" not in feature
-    # The register's own key never reaches the wire of the points layer.
-    text = json.dumps(body)
     for row in store.tables["pub_register_company"]:
-        assert row["registration_number"] not in text
+        _assert_registration_scope(body, row)
     for item in body["facts"]:
         fact = Fact.model_validate_json(json.dumps(item))
         assert fact.provenance == "public" and fact.input_classes == ["public"]
@@ -91,7 +92,13 @@ def test_card_shows_published_fields_and_absent_employee_count(service):
     assert [card["feature_id"] for card in cards] == [feature["feature_id"]]
     card = cards[0]
     assert set(card) == {"feature_id", "row_id", "fields", "employee_count"}
-    assert [field["key"] for field in card["fields"]] == ["establishment_nationality"]
+    assert [field["key"] for field in card["fields"]] == [
+        "name_ar",
+        "registration_number",
+        "establishment_nationality",
+        "registered_cell",
+        "source_id",
+    ]
     # public_only holds no register_company_list: the count is absent, with its
     # reason, never a zero and never a figure.
     assert card["employee_count"] == {
@@ -512,17 +519,38 @@ def test_layer_descriptor_refuses_an_unsealed_body(monkeypatch):
         descriptor.run(CardStore(), {})
 
 
-def test_digit_bearing_card_field_is_refused_by_the_production_read(service):
-    """No field fact exists for a card field: a numeral has no fact to bind."""
-    client, _ledger, store, _calls = service
+def test_digit_bearing_card_field_is_refused_by_the_production_read(
+    service, monkeypatch, caplog
+):
+    """T6. Keep the numeral and remove exactly its carried binding."""
+    import eii_product.api.public_layers as module
+
+    client, ledger, store, _calls = service
     for row in store.tables["pub_register_company"]:
         row["establishment_nationality"] = "INVENTED 7 nationality"
+    response = client.get("/api/layers/company_points")
+    assert response.status_code == 200
+    body = response.json()
+    segment = _only_segment(_card(body), "establishment_nationality")
+    assert segment["value"] == "INVENTED 7 nationality"
+    assert _bound_fact(body, segment)["value"] == segment["value"]
+    clean = module.company_points
+
+    def missing(ctx):
+        built = clean(ctx)
+        built["facts"].remove(_bound_fact(built, segment))
+        return built
+
+    monkeypatch.setattr(module, "company_points", missing)
     with pytest.raises(CompanyPointRefusal) as refusal:
         read_layer(store, "company_points")
     assert refusal.value.reason == "card_reference_unbound"
     response = client.get("/api/layers/company_points")
     assert response.status_code == 500
     assert "INVENTED 7" not in response.text
+    assert ledger.rows() == []
+    for row in store.tables["pub_register_company"]:
+        assert row["registration_number"] not in response.text + caplog.text
 
 
 # Review round 4 (server tier, rules 7 and 19). A point's `fact_id` is held to
@@ -813,3 +841,320 @@ def test_exact_refusal(key, expected):
     with pytest.raises(CompanyPointRefusal) as exc:
         _seal(body)
     assert exc.value.reason == expected
+
+
+# S3-T12 box 6, cells 11 to 13: an estimate, a share and a score on an INVENTED
+# Business. Each point field is decimal text: the seal separately refuses a
+# non-string point field with the same reason, so the text form keeps the key
+# guard the refusing one.
+def _planted_point_field(monkeypatch, key, value):
+    """Wrap the real builder and add one point field, as `_planted_builder` does."""
+    import eii_product.api.public_layers as module
+
+    clean = module.company_points
+
+    def planted(ctx):
+        body = clean(ctx)
+        _point(body).update({key: value})
+        return body
+
+    monkeypatch.setattr(module, "company_points", planted)
+
+
+def _body_tokens(node):
+    """Every key and scalar of a decoded body, so a marker is matched whole."""
+    if isinstance(node, dict):
+        return list(node) + [
+            token for value in node.values() for token in _body_tokens(value)
+        ]
+    if isinstance(node, list):
+        return [token for value in node for token in _body_tokens(value)]
+    return [node]
+
+
+def _named_business_cell(service, monkeypatch, key, value):
+    """One box 6 business cell: the seal's key guard refuses the added field."""
+    client, *_ = service
+    assert client.get("/api/layers/company_points").status_code == 200
+    _planted_point_field(monkeypatch, key, value)
+    with pytest.raises(CompanyPointRefusal) as refusal:
+        read_layer(CardStore(), "company_points")
+    assert refusal.value.reason == "detail_on_point"
+    response = client.get("/api/layers/company_points")
+    assert response.status_code == 500
+    body = response.json()
+    # No returned point at all, so neither the marker nor an invented name sits
+    # on one. A bare "0" or "5" occurs inside the opaque `error_id`, so the value
+    # is matched as a whole token of the decoded body and the field name as text.
+    assert set(body) == {"error"}
+    tokens = _body_tokens(body)
+    assert key not in tokens and value not in tokens
+    assert key not in response.text and "INVENTED" not in response.text
+
+
+def test_business_point_carries_no_estimate(service, monkeypatch):
+    """Cell 11, Business x estimate."""
+    _named_business_cell(service, monkeypatch, "estimate_low", "12.5")
+
+
+def test_business_point_carries_no_share(service, monkeypatch):
+    """Cell 12, Business x share; no share even at zero."""
+    _named_business_cell(service, monkeypatch, "share", "0")
+
+
+def test_business_point_carries_no_score(service, monkeypatch):
+    """Cell 13, Business x score; no subject proof can exist for this cell."""
+    _named_business_cell(service, monkeypatch, "score", "5")
+
+
+def _both_registers(store):
+    rows = invented_register_cards()
+    table = "pub_register_company"
+    store.tables[table] = rows
+    sources = store.tables["source_registry"]
+    lines = store.tables["fact_lineage"]
+    original = next(line for line in lines if line["table_name"] == table)
+    source = next(s for s in sources if s["source_id"] == original["source_id"])
+    store.tables["source_registry"] = [
+        *sources,
+        *[dict(source, source_id=row["source_id"]) for row in rows],
+    ]
+    store.tables["fact_lineage"] = [
+        *[line for line in lines if line["table_name"] != table],
+        *[dict(original, source_id=row["source_id"]) for row in rows],
+    ]
+    return rows
+
+
+def _own_card(body, row):
+    token = sha256(row["registration_number"].encode()).hexdigest()[:16]
+    cards = [
+        card
+        for card in body["payload"]["company_cards"]
+        if card["feature_id"] == "company_points:" + token
+    ]
+    assert len(cards) == 1
+    assert cards[0]["row_id"] == "company-" + token
+    return cards[0]
+
+
+def _only_segment(card, key):
+    fields = [field for field in card["fields"] if field["key"] == key]
+    assert len(fields) == 1
+    assert len(fields[0]["segments"]) == 1
+    return fields[0]["segments"][0]
+
+
+def _bound_fact(body, segment):
+    matches = [f for f in body["facts"] if f["fact_id"] == segment["recordId"]]
+    assert len(matches) == 1
+    return matches[0]
+
+
+@pytest.mark.parametrize("index", [0, 1], ids=["establishments", "financial_centre"])
+def test_all_published_fields_in_source_order(service, index):
+    client, _ledger, store, _calls = service
+    row = _both_registers(store)[index]
+    assert row["branches"] is None
+    response = client.get("/api/layers/company_points")
+    assert response.status_code == 200
+    body = response.json()
+    assert len(body["payload"]["company_cards"]) == 2
+    card = _own_card(body, row)
+    expected = [key for key, value in row.items() if value is not None]
+    assert [field["key"] for field in card["fields"]] == expected
+    for key in expected:
+        value = str(row[key])
+        part = _only_segment(card, key)
+        if not any(c.isdigit() for c in value):
+            assert part == {"kind": "plain", "text": value}
+            continue
+        assert part["kind"] == "reference"
+        fact = _bound_fact(body, part)
+        assert fact["value"] == part["value"] == value
+        assert fact["unit"] == part["referenceKind"] == "published_text"
+        assert fact["geography"]["public_code"] == f"feature:{card['row_id']}:{key}"
+        assert fact["provenance"] == "public"
+        assert (
+            validate_chain(
+                fact["lineage_ref"],
+                store.tables["fact_lineage"],
+                store.tables["source_registry"],
+                numerator_table="pub_register_company",
+            )
+            is None
+        )
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "person_name",
+        "person_name_en",
+        "person_name_ar",
+        "owner_name",
+        "owner_name_en",
+        "owner_name_ar",
+    ],
+)
+def test_person_name_is_excluded(key):
+    body = _body()
+    _plant_card_field(body, key)
+    with pytest.raises(CompanyPointRefusal, match=r"^detail_on_card$"):
+        _seal(body)
+
+
+def test_absent_count_envelope_in_builder_and_response():
+    from eii_product.api.public_layers import company_points
+
+    body = company_points(LayerRead(CardStore(), "company_points"))
+    assert _card(body)["employee_count"] == {
+        "state": "absent",
+        "reason_key": "protected_not_in_public_release",
+    }
+    assert _seal(deepcopy(body)) == body
+
+
+@pytest.mark.parametrize("target", [_card, _field])
+def test_unlisted_card_key_has_exact_refusal(target):
+    body = _body()
+    target(body)["unlisted"] = "INVENTED"
+    with pytest.raises(CompanyPointRefusal, match=r"^detail_on_card$"):
+        _seal(body)
+
+
+def _assert_registration_scope(body, row):
+    # Remove only the two authorised leaves, leaving all other lists, fields,
+    # point metadata and even the rest of the same fact in the negative check.
+    outside = deepcopy(body)
+    number = row["registration_number"]
+    if row["registered_cell"] is not None:
+        segment = _only_segment(_own_card(outside, row), "registration_number")
+        if any(c.isdigit() for c in number):
+            assert segment["kind"] == "reference"
+            bound = _bound_fact(outside, segment)
+            assert bound.pop("value") == segment.pop("value") == number
+        else:
+            assert segment.pop("text") == number
+    assert number not in json.dumps(outside)
+
+
+def test_registration_only_on_own_card_and_fact(service, caplog):
+    client, ledger, store, _calls = service
+    rows = _both_registers(store)
+    response = client.get("/api/layers/company_points")
+    assert response.status_code == 200
+    for row in rows:
+        _assert_registration_scope(response.json(), row)
+        assert row["registration_number"] not in caplog.text
+    assert ledger.rows() == []
+
+
+def test_registration_cannot_borrow_a_different_company_fact():
+    store = CardStore()
+    first, second = _both_registers(store)
+    body = _body(store)
+    target = _only_segment(_own_card(body, first), "registration_number")
+    target.update(_only_segment(_own_card(body, second), "registration_number"))
+    with pytest.raises(CompanyPointRefusal, match=r"^card_reference_unbound$"):
+        _seal(body, store)
+
+
+def test_mounted_field_has_register_binding(mounted):
+    client, store, _rows = mounted
+    response = client.get("/api/layers/company_points")
+    assert response.status_code == 200
+    body = response.json()
+    part = _only_segment(_card(body), "registered_cell")
+    fact = _bound_fact(body, part)
+    result = client.get("/api/facts/" + fact["fact_id"] + "/lineage")
+    assert result.status_code == 200
+    chain = result.json()
+    assert chain["lineage"]["tableName"] == "pub_register_company"
+    assert chain["binding"]["metricKey"] == "register_company_point"
+    assert chain["release_id"] == store.release_id
+    assert _point(body)["source_id"] in chain["lineage"]["sourceIds"]
+
+
+def test_card_fixture_matches_query_and_published_contract():
+    columns = next(
+        t.columns for t in _cards_tables() if t.name == "pub_register_company"
+    )
+    query = PACKAGED.get("layer_company_points")
+    assert query is not None
+    published = tuple(invented_register_cards()[0])
+    assert tuple(col.name for col in columns) == published
+    assert [(c.name, c.logical_type, c.nullable) for c in columns] == [
+        (c.name, c.type_name, c.nullable) for c in query.tables[0].columns
+    ]
+    returns = {
+        "cell": "bigint",
+        "int": "bigint",
+        "string": "text",
+        "decimal(15,12)": "numeric",
+    }
+    assert [(c.name, c.type_name) for c in query.returns] == [
+        (c.name, returns[c.logical_type]) for c in columns
+    ]
+
+
+def test_registration_cannot_move_to_another_point():
+    store = CardStore()
+    first, second = _both_registers(store)
+    body = _body(store)
+    target = _own_card(body, first)
+    assert _only_segment(target, "registration_number")["kind"] == "reference"
+    target["feature_id"] = _own_card(body, second)["feature_id"]
+    with pytest.raises(CompanyPointRefusal, match=r"^card_reference_unbound$"):
+        _seal(body, store)
+
+
+def test_unrepresentable_card_numeral_has_no_raw_fallback(service, caplog):
+    client, ledger, store, _calls = service
+    row = next(r for r in store.tables["pub_register_company"] if r["registered_cell"])
+    row["establishment_nationality"] = "INVENTED \u0667"
+    with pytest.raises(CompanyPointRefusal, match=r"^card_reference_unbound$"):
+        _body(store)
+    response = client.get("/api/layers/company_points")
+    assert response.status_code == 500
+    assert row["establishment_nationality"] not in response.text + caplog.text
+    assert row["registration_number"] not in response.text + caplog.text
+    assert ledger.rows() == []
+
+
+def test_scoped_fact_of_another_metric_is_refused():
+    store = CardStore()
+    body = _body(store)
+    part = _only_segment(_card(body), "registered_cell")
+    fact = _bound_fact(body, part)
+    other = LayerRead(store, "company_points").fact(
+        TABLES["company_points"],
+        "landmark_name",
+        fact["value"],
+        fact["unit"],
+        fact["period"],
+        fact["geography"]["public_code"],
+    )
+    assert other is not None
+    body["facts"].append(wire_fact(other))
+    part["recordId"] = other.fact_id
+    with pytest.raises(CompanyPointRefusal, match=r"^card_reference_unbound$"):
+        _seal(body, store)
+
+
+def test_unrelated_plain_registration_does_not_belong_to_card():
+    body = _body()
+    segment = _only_segment(_card(body), "registration_number")
+    segment["text"] = "INVENTED-unrelated"
+    with pytest.raises(CompanyPointRefusal, match=r"^card_reference_unbound$"):
+        _seal(body)
+
+
+def test_registration_fact_cannot_be_reused_as_another_field():
+    store = CardStore()
+    row, _ = _both_registers(store)
+    body = _body(store)
+    card = _own_card(body, row)
+    _only_segment(card, "zone").update(_only_segment(card, "registration_number"))
+    with pytest.raises(CompanyPointRefusal, match=r"^card_reference_unbound$"):
+        _seal(body, store)

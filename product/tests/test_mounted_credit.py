@@ -15,6 +15,11 @@ from eii_product.api.public_layers import read_layer
 from eii_product.store.protocol import QueryResult
 
 ADDRESS = "gis_address"
+ADDRESS_URL = (
+    SOURCE_URL + "/0/query?where=1%3D1&outFields=INVENTED_ID%2CINVENTED_ZONE"
+    "&orderByFields=INVENTED_ID&resultOffset=0&resultRecordCount=1"
+    "&returnGeometry=true&outSR=4326&f=json"
+)
 QUERY = {"zone": "71", "street": "802", "building": "9"}
 FIELDS = {
     "licenceBasis": "licence_basis",
@@ -30,7 +35,7 @@ def _load_credit(folder, terms_words, terms_read_on):
         sha256="cd" * 32,
         publisher="INVENTED address publisher",
         title="INVENTED address points",
-        url=SOURCE_URL,
+        url=ADDRESS_URL,
         licence_basis="owner_decision",
     )
     tables = []
@@ -185,7 +190,8 @@ def test_mounted_address_credit(mounted):
         assert row[key] == held[key]
     assert row["source_sha256"] == held["sha256"]
     assert row["retrieved_on"] == str(held["retrieved_on"]) != row["terms_read_on"]
-    assert row["source_url"] == held["url"]
+    assert row["source_url"] == SOURCE_URL
+    assert held["url"] == ADDRESS_URL
     assert row["licence_id"] == held["licence"]
 
 

@@ -1,5 +1,6 @@
 """Key relations confirmed in L-202 section 3, checked again on every build."""
 
+from collections import Counter
 from typing import Any
 
 from .checks import FrameError
@@ -88,6 +89,21 @@ def join_districts(
     for pair in sorted(licensed.keys() - used):
         report.append(f"bnd_hdx: district_name_pair_unmatched: {pair}")
     return result, report
+
+
+def map_districts(
+    rows: list[dict[str, Any]], district_map: dict[tuple[int, int], str]
+) -> dict[int, tuple[str | None, str | None]]:
+    """Index only unambiguous GIS numbers, retaining the layer's own name."""
+    counts = Counter(row["DIST_NO"] for row in rows)
+    return {
+        row["DIST_NO"]: (
+            row.get("ENAME"),
+            district_map.get((row["KEY_NO"], row["DIST_NO"])),
+        )
+        for row in rows
+        if counts[row["DIST_NO"]] == 1
+    }
 
 
 def check_census_zones(

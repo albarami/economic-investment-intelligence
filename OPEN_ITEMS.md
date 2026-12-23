@@ -126,6 +126,7 @@
 - OPTIONS: **Recommendation:** appoint an independent native reviewer; otherwise the owner must perform and record the full review.
 - NEEDED BY: slice S3 labels, slice S8 lexicons, slice S10 final gate; OI-15.
 - **CARRIED — OI-09, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T10 (slice S3 path).
+- **ADDED — OI-09, 2026-12-23 (from OI-225).** The Arabic caveat of S2-T06 waits for the same native review as every other prepared string. Its label stays pending-native-review, and no approval is claimed.
 
 ## OI-10 — PostgreSQL on the build machine
 
@@ -1715,6 +1716,7 @@
 - OPTIONS: **Recommendation:** keep them; a changed page that breaks one fails the build by source name and is seen at the next fetch.
 - NEEDED BY: the slice S2 gate, with the task's confirmation records.
 - **CARRIED — OI-180, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- **CLOSED — OI-180, 2026-12-23 (S3-T11, L-7251 item 1).** The lead confirms the four loading rules as written: both coordinates exactly 0 load as null; a capex of 0 with an empty currency loads a null unit; the capex unit is `Mn USD` from the page's labels and the record's currency; texts are kept exactly as published, including end white space. They invent no value. A changed page that breaks one of them fails the build by source name.
 
 ## OI-181 — The agency's Arabic pages
 
@@ -1897,6 +1899,7 @@
 - NEEDED BY: the slice S2 gate (PLN-25).
 - **CARRIED — OI-196, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 - **2026-12-16 (S3-T11).** The slice S2 gate does not confirm the S2-T15 corrections as a set; decision 0064 item 14 does not accept the fixed release dated 2025-01-10 or a frozen four-release reading; the column corrections that remain are those in document 03 section **7.3 Columns** and document 04 **PUB-102** (`name_ar` null, semicolon-separated `category_ids` and `category_labels`, nullable dates, no confidence field, selection through `places/_metadata`).
+- **CLOSED under REV-42 — OI-196, 2026-12-21 (S3-T11).** Not valid as a request to confirm the S2-T15 corrections as a set: the entry of 2026-12-16 above records that the slice S2 gate does not confirm them as a set and names what it does not accept, decision 0064 item 14's rejection of the fixed release dated 2025-01-10 and of a frozen four-release reading, while the column corrections of document 03 section **7.3 Columns** and document 04 **PUB-102** remain. Basis: this entry's NEEDED line, "or names the one it does not accept". OI-202 keeps its own three answers and is not closed by this line. Route read: S3L2-FOLLOW3RD.rv1g.
 
 ## OI-197 — The live fetch of `places_fsq` and its checks on real files are owed
 
@@ -1966,6 +1969,7 @@ The lead ruled on 2026-11-15 that the rows stay this open item: nothing is added
 - OPTIONS: **Recommendation:** the run of OI-197 records the three answers as header facts and yes-or-no answers only, with no value of a fetched row. If an answer differs from what the reader or the parser expects (a key in a place the reader does not read, a version the pages read do not cover, a column type other than the one the parser expects), the source is refused by its named error and the difference comes back as a ruling; nothing is guessed and no fixture is changed to fit.
 - NEEDED BY: the slice S2 gate; before any task reads `pub_place_fsq` from real data.
 - **CARRIED — OI-202, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- **CLOSED — OI-202, 2026-12-23 (S3-T11, L-7255).** The lead read the headers of the held files of release 2025-02-06 on 2026-12-23, the data file and the metadata file, and no row value. (a) The `geo` key stands in the file key-value metadata of both files, where the reader looks for it. (b) Both files declare GeoParquet version 1.0.0-beta.1, with one geometry column named `geometry`, encoded as WKB, and a recorded bbox. (c) With `enable_geoparquet_conversion` off, the pinned engine (DuckDB 2.0.0) reports that column as BLOB, the type that the parser expects. The package README quotes releases 1.1.0 and 2.0.0 only. The [page of release 1.0.0-beta.1](https://geoparquet.org/releases/v1.0.0-beta.1/), read 2026-12-23, states the same rules for every part that the reader uses: the `geo` key, the `columns` map, the bbox order, the `BYTE_ARRAY` storage and the x, y order of WKB. The lead rules that no code, test or fixture changes. The README names this version and its page in the next change that touches its folder.
 
 ## OI-203 — The human review of the activity spine on the real feeds
 
@@ -2245,6 +2249,7 @@ S2-T10 part A — NOT CLOSED: No supplied lead disposition of ARC-88 was found. 
 - OPTIONS: **Default:** Keep the pending label and obtain the named review in the bilingual work.
 - NEEDED BY: Native Arabic sign-off; align with OI-09.
 - **CARRIED — OI-225, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- **CLOSED — OI-225, 2026-12-23 (S3-T11, L-7251 item 3).** The pending review of the Arabic caveat of S2-T06 is now named on OI-09, which is where this item asked for it. No Arabic approval is claimed.
 
 ## OI-226 — Four source terms and building attribution record
 
@@ -2679,6 +2684,7 @@ S2-T10 part A — NOT CLOSED: The stored_confidence float/integer context fix is
 - EVIDENCE: The normalisation runs in the ruled order: compatibility form, case fold, whitespace collapse, then punctuation removal. So "Al - Rayyan" keeps a double space while "Al Rayyan" keeps one. Such a name is counted unmatched, with its reason. The error is in the safe direction, because the same registration number must also be equal.
 - NEEDED: At the first live awards-to-register match (task S2-T08 part B), count the unmatched names whose only difference is a double space. If any exist, a later task proposes a second whitespace collapse, with a planted test.
 - **CARRIED — OI-277, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- **CLOSED — OI-277, 2026-12-23 (S3-T11).** The live award run of 2026-12-02 (S2-T29N16, read by S2-T29N16M.rv1k) counts the unmatched names whose only difference is a double space in a field of its own report. That count is zero. By this item's own text no second whitespace collapse is needed, and the order of the normalisation stays as ruled.
 
 - 2026-11-20 P12 disposition: the offline normalisation defect is fixed under decision 0064 item 41 by collapsing whitespace again after punctuation removal. `custodian/tests/test_award_double_space.py` plants the spaced pair in both directions, exercises proof comparison, and retains different-name, different-registration and ambiguous-registration refusals; the receipt counter is retained and documented as remaining mismatches. The complete focused original-defect run exited 1 (19 failed, 47 passed, including four award failures); restoring the fixes exited 0 (66 passed), seed 6724135907. **LEFT OPEN** for the lead's all-link background re-check, recorded live match rate and live registration-match evidence. The existing seeded sample does not prove every link was checked; S2-T29's decision 0064 item 41 box stays unticked. No live input or cache was read here.
 
@@ -2730,6 +2736,7 @@ S2-T10 part A — NOT CLOSED: The stored_confidence float/integer context fix is
 - COMPARISON: OI-168 holds the namespace requirement itself and stays as it is; no existing item records that the runner tests run in no required check.
 - NEEDED: Every check of a change to `scripts/mutation.py` or its runner tests runs `uv run --locked python -m unittest scripts.tests.mutation_runner -v` with the group `mutation`; the slice S2 gate decides whether a required hosted check runs them.
 - **CARRIED — OI-281, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- **DECIDED AND CLOSED — OI-281, 2026-12-23 (S3-T11, L-7251 item 2).** No required hosted check runs the mutation-runner tests, and none runs them today, so no check is removed. Every check of a change to `scripts/mutation.py` or its runner tests still runs `uv run --locked python -m unittest scripts.tests.mutation_runner -v` with the group `mutation`, and its reviewer asks for that log. A change to the runner without the log is not approved. Decision 0055 defers campaigns, not these tests.
 
 ## OI-282 — S2-T09 source-check lineage is not resolved against registry and receipts
 
@@ -3260,6 +3267,7 @@ Revision-2 record dispositions (sources: S2-T08B pass reviews, fix5 return/confi
 - NEEDED: a decision on where the test's copies are placed or how much space it checks for before copying, so the failure is an explicit, named refusal rather than Errno 28; until then the lead runs the scripts suite with `TMPDIR` on disk and records it in each ledger row's environment.
 - NEEDED BY: the next train ledger after S2-12.
 - **CARRIED — OI-366, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- **CLOSED — OI-366, 2026-12-23 (S3-T11, L-5242 item 3).** The ruled design is on main since `c20d3e781836980ea3417c31a8f03eb735aa67bd`: `seed_cache` calls `cache_space.require_space` before it copies, and too little space is refused by the name `insufficient_space`, not by Errno 28. `CacheSpace.test_low_space_is_refused_by_name_before_any_copy` protects it. S3L2-OI366.rv1 (Moonshot) APPROVED the build of S3L2-OI366.b1 (xAI). The lead's run of `scripts/tests/test_clean_environment.py` on 2026-12-23 in an equipped environment: 25 tests passed, exit 0, 385 seconds. An earlier run of the file by the S3L2-T11ROWS1.b1 job was red, because that job's offline cache held no locked packages; it is no proof against the design.
 
 ## OI-367 — the S2-P36-F1 PROGRESS rows still say "uncommitted"
 
@@ -3717,6 +3725,7 @@ No existing open item is closed by this input.
 - NEEDED BY: not recorded.
 - Verification 2026-11-23: the comparison is not recorded until that original evidence and reconciliation are supplied.
 - **CARRIED — OI-401, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- **CLOSED — OI-401, 2026-12-23 (S3-T11, L-7251 item 3).** The original evidence stands in PROGRESS **Train S2-24 merge records — 2026-11-23**: S2-24.cf1 (OpenAI) APPROVED `a92fb8e830`; the lead's whole test on that head, seed 3561210032, exited 0 with 18,988 passed and 0 failed; 17 of 17 hosted checks were green; pull request 131 was merged as `6eddd7fa32`. S2-25.cf2 raised this item because the extract it was given lacked those rows. No earlier row is changed.
 
 ## S2-P79 — Venue identity bootstrap remains pending live evidence
 
@@ -5063,6 +5072,7 @@ S2-T10 part A — NOT CLOSED: The existing busy-venue scan already reads bytes a
 - EVIDENCE: The supplied replacement uses mktemp to create temporary copies. Its opening “writes no file” comment is wrong; it creates no Git objects but is not file-free. Sources: `.overnight/IN/forced/joinproof.sh` and LEAD-ANSWERS.md answer 15. Round-two join confirmation is APPROVED 55ee3c3, findings none; item 2 explicitly distinguishes executed read-only parts from recorded evidence for the temporary-file portion. Sources: extra/verdict.TRAIN-S2-3.joinconf2.md and LEAD-ANSWERS.md answer 6. Existing OI-232 concerns an earlier train's specific missing records; it does not record this script-comment error.
 - NEEDED: Keep this correction as a record, not a code change in train S2-3. Preserve the two earlier rejected join reviews and the bounded round-two approval. The lead's ledger run produces the fresh whole-test result and the hosted checks follow the push for pull request 86; no such result is supplied here. No further fetch/build.py confirmation is owed: it is a clean textual merge covered by joinconf2 item 2. No superseded object-writing proof is run here.
 - **CARRIED — PO-S2-89, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- **CLOSED — PO-S2-89, 2026-12-23.** The join-proof comment correction stays a record: the replacement uses temporary copies, creates no Git objects, and is not file-free (OPEN_ITEMS PO-S2-89). The two earlier rejected join reviews and the round-two APPROVED join confirmation are preserved in PROGRESS train S2-3. The lead's whole test on the merge result, seed 2890868834, exited 0 with 10463 passed. Hosted checks on the head and on merge commit `b380109f0cc29c9fb7d68d0987989cfed8daebbe` of pull request 86 are recorded under PROGRESS **Merge train S2-3: merge record**. Reader: TRAIN-S2-3.joinconf2, OpenAI GPT-6, APPROVED `55ee3c3`.
 
 ### PO-S2-90 — Duplicate redirected launch and fixed-worktree acceptance evidence
 
@@ -5192,6 +5202,7 @@ S2-T10 part A — NOT CLOSED: The existing busy-venue scan already reads bytes a
 - EVIDENCE: At 8814bb0, the reviewer finds str(exc) in SeriesRefused on municipality-name OSError paths. The published line and record already expose only the closed word, covered by test_refusal_text_and_type_never_reach_the_line_or_record. This is an internal-message hardening note, not a demonstrated published-path leak or a rejection. Fix5's eight-file scope does not change series/parse.py. Sources: S2-T08B/review.wP1B.md, P2; commits.fix5.md.
 - NEEDED: If tightened, use the closed word for the exception message too, with an invented path-bearing OSError plant and a positive control; preserve the existing published-line/record protection.
 - **CARRIED — PO-S2-101, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- **CLOSED — PO-S2-101, 2026-12-23 (S3-T11, REV-41).** The names boundary raises the closed word only, for `OSError` and `csv.Error` alike. S3L2-PKSERIES.rv2 (Moonshot) passed this repair on `07af68e627e002c505bfd5f0db21455d2eb837bd` and rejected one missing record. S3L2-PKSERIES.rv3 (Moonshot) APPROVED that record, and its passed answers carry over. `municipality_names` and its test file are the same on main.
 - BUILT, 2026-12-13, S3-T11 packet PK-SERIES (lead-made, pending another maker's review): `municipality_names` in `series/parse.py` now raises `SeriesRefused` with the closed word `municipality_names_refused` as its message too, unchained (`from None`), so an `OSError` path never rides on the exception. Plant first: two invented path-bearing failures (a missing folder; a folder where the names file should be) failed against the old code with the path in the message, then passed; positive control: a readable invented names file still binds its spelling; the published-line and record test (`test_refusal_text_and_type_never_reach_the_line_or_record`) is unchanged and passes. The entry closes only on that review.
 - REPAIRED, 2026-12-13, PK-SERIES review rv1 (REJECTED f21989cf), findings F1 and F5: the names boundary now also turns `csv.Error` into the closed refusal (plant first: an invented field above the CSV field-size limit escaped as `csv.Error`, then passed with the exact word, message, arguments and no chaining); the positive control now asserts the exact mapping of both invented spellings. Still pending another maker's review.
 
@@ -5513,6 +5524,7 @@ Proposed review follow-ups only; no new reproduction or closure is claimed. Sour
 - NEEDED: Confirm actual language tags in the owning live inventory task. Keep the reviewed own-path fallback; infer no counterpart. Any variant handling requires its own reviewed change.
 - COMPARISON: This carries the supplied proposal only; no independent defect, new severity or blocking verdict is asserted.
 - **CARRIED — PO-S2-132, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- **CLOSED — PO-S2-132, 2026-12-23 (S3-T11).** The lead read the tags of the held inventory offline on 2026-12-23, counts only: 1,417 distinct pages of `investqa_pages`, 702 Arabic and 715 English. Every page carries exactly one alternate link each for `en`, `ar` and `x-default`, and no page carries a regional form such as `en-US`. So the literal comparison with `en` in `investment_agency.py` finds the declared English link on every held page, and no variant handling is needed. The reviewed own-path fallback stays, and no counterpart is inferred. A later fetch may differ; the fallback then applies as reviewed.
 
 ### PO-S2-133 — Resolve the absent receipt charset field
 
@@ -5538,6 +5550,7 @@ Proposed review follow-ups only; no new reproduction or closure is claimed. Sour
 - **CARRIED — PO-S2-134, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 - **CLOSED — PO-S2-134, 2026-12-13 (S3-T11, REV-41).** Decision 0120 items 1 to 3 accept the year-range exception, tested in PROGRESS **S2-T39B b1 — Year-range contact reading — 2026-11-25**; the real Arabic rerun of PROGRESS **S2-T12RERUN — Arabic page rerun over the stored pages — 2026-11-29** leaves one refused page of 27.
 - **CORRECTION — PO-S2-134, 2026-12-13 (S3-T11, correction to the REV-41 line above, reader S3L2-T11REC.rv1 F3): REOPENED.** The line above is withdrawn as a closure. Decision 0120 exempts two four-digit years only (items 1 to 3) and keeps every other digit-group refusal (item 2); it does not record the flag this item needs. No record of the ISO-date flag to the live Arabic inventory reviewer was found (bounded searches of PROGRESS, RULINGS and the lead log for the ISO-date case). NEEDED stands: keep the tender-parity scan and its ISO-date refusal unchanged, and record the flag to the live Arabic inventory reviewer (the lead's Arabic expert persona). Owner: S3-T11 lead records. OPEN.
+- **CLOSED — PO-S2-134, 2026-12-23 (S3-T11, REV-41).** The flag is given, on 2026-12-23, to the live Arabic inventory review (the lead's Arabic expert persona; the native reviewer of OI-09 later): the contact scan refuses a page for an ISO date such as `2024-06-15`, because its eight digits have the shape of a contact number. Such a refusal is expected and is no finding against the page. The scan and its refusals stay unchanged. This line is the record of the flag that this item asked for.
 
 ### PO-S2-135 — Confirm whether the page list supplies site order
 
@@ -5638,6 +5651,7 @@ Proposals from the supplied two reviews, preserved without inventing a defect or
 - NEEDED: drop the `NOTE` case from the binding parametrisation, or add a case whose wrong field yields a different value, with a planted removal of the binding showing red. Owning task: S2-T11 (review follow-up).
 - **CARRIED — PO-S2-142, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 - **BUILT — PO-S2-142, 2026-12-13 (S3-T11 PK-TESTC, pending a different maker's review).** The binding test registers the default measure column as a decoy holding a different value beside the declared field, so a parser that ignores the declared field fails both the numeric case and the NOTE case. Plant: the binding replaced by the default field turns both cases red; before this change the NOTE case stayed green under that plant. Evidence: PROGRESS **S3-T11 PK-TESTC**.
+- **CLOSED by fix — PO-S2-142, 2026-12-22 (S3-T11 PK-TESTC reconciliation).** The decoy binding test of the BUILT line above is on main unchanged. `custodian/tests/test_museum_missing_forms.py` is the same blob (`6394cb10ff8f`) at the reviewed build commit `d55ab477578d`, at the train merge `c20d3e781836` and at main `c44dc7c35a4a`. Its imported test module and the parser files under the plant are also unchanged. The independent read S3L2-PKTESTC.rv1 (Moonshot) passed this row: both binding cases decide, the wrong-field plant reaches the new assertion, and nothing was weakened. The rv1 and rv2 rejections concerned PO-S2-103 only. S3L2-PKTESTC.rv3 then approved the last open criterion with no findings. No test was rerun for this record. Evidence: PROGRESS **S3-T11 PK-TESTC reconciliation: PO-S2-142, PO-S2-144 and PO-S2-145 (2026-12-22)**.
 
 ### PO-S2-143 — Bound the company-web contact scanner's fused-text cost
 
@@ -5661,6 +5675,7 @@ Proposals from the supplied two reviews, preserved without inventing a defect or
 - COMPARISON: the host admission itself was separately confirmed at 53c24050; this item does not broaden it.
 - **CARRIED — PO-S2-144, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 - **BUILT — PO-S2-144, 2026-12-13 (S3-T11 PK-TESTC, pending a different maker's review).** PUB-03 already names `www.cepii.fr`; the exact-host test moves it from the baseline set to the document-checked added set, asserts the two sets are disjoint and keeps exact host-set equality. Plant: the PUB-03 mention removed turns the test red; before the move the same plant stayed green. No document change. Evidence: PROGRESS **S3-T11 PK-TESTC**.
+- **CLOSED by fix — PO-S2-144, 2026-12-22 (S3-T11 PK-TESTC reconciliation).** The document-checked host move of the BUILT line above is on main unchanged. `custodian/tests/test_s2_t19_registry.py` changed after the train merge `c20d3e781836`, by one new import, two portal declaration entries and new tests at the end of the file. The deciding function `test_exact_hosts_and_pack_list` is byte-identical at the reviewed build commit `d55ab477578d`, at `c20d3e781836` and at main `c44dc7c35a4a`: the SHA-256 of its source text starts `6cacf2c62e6c`, and it moved from line 218 to line 219. The PUB-03 row of document 04 is the same text at all three commits (SHA-256 starts `521d70ea6d54`); only its line number moved. `fetch/allowlist.py` is the same blob (`e10ef0bc2c85`). The independent read S3L2-PKTESTC.rv1 (Moonshot) passed this row: the host is document-checked, the two sets are disjoint, exact host-set equality holds and the plant reaches the assertion. The rv1 and rv2 rejections concerned PO-S2-103 only. S3L2-PKTESTC.rv3 then approved the last open criterion with no findings. No document change, and no test was rerun for this record. Evidence: PROGRESS **S3-T11 PK-TESTC reconciliation: PO-S2-142, PO-S2-144 and PO-S2-145 (2026-12-22)**.
 
 ### PO-S2-145 — Keep the Atlas containment proof under the no-network fixture
 
@@ -5672,6 +5687,7 @@ Proposals from the supplied two reviews, preserved without inventing a defect or
 - COMPARISON: cf7 CONFIRMED fix 6; this is its expressly non-blocking note, not a reversal of that verdict.
 - **CARRIED — PO-S2-145, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 - **BUILT — PO-S2-145, 2026-12-13 (S3-T11 PK-TESTC, pending a different maker's review).** `test_atlas_fixture_contains_its_height_outputs` installs an explicit `build_opener` refusal before its direct call of the Atlas test; containment and the whole-folder output scan are unchanged. Plant: an opener constructed inside the shared build helper turns the test red; before this change the same plant stayed green. Evidence: PROGRESS **S3-T11 PK-TESTC**.
+- **CLOSED by fix — PO-S2-145, 2026-12-22 (S3-T11 PK-TESTC reconciliation).** The explicit opener refusal of the BUILT line above is on main unchanged. Three files are the same blob at the reviewed build commit `d55ab477578d`, at the train merge `c20d3e781836` and at main `c44dc7c35a4a`: `custodian/tests/test_buildings_support.py` (`0c99df24cf30`), the shared build helper under the plant `custodian/tests/support/fetch_build.py` (`f6f5fce2c322`), and the directly called `custodian/tests/test_atlas_fetch.py` (`7dfdbce039eb`). `fetch/transport.py` changed only by a local body read limit. Its `urllib.request` import and every `build_opener` call site are unchanged, so the patched name is the same. `fetch/build.py` and `custodian/tests/building_fixture.py` also changed; neither change adds or moves an opener construction. The independent read S3L2-PKTESTC.rv1 (Moonshot) passed this row: the opener refusal precedes the direct call, and the plant reaches the assertion. The rv1 and rv2 rejections concerned PO-S2-103 only. S3L2-PKTESTC.rv3 then approved the last open criterion with no findings. No test was rerun for this record. Evidence: PROGRESS **S3-T11 PK-TESTC reconciliation: PO-S2-142, PO-S2-144 and PO-S2-145 (2026-12-22)**.
 
 ### PO-S2-146 — State the full product-plane import guard in TST-60
 
@@ -6441,6 +6457,7 @@ The original unnumbered review-disposition section records S2-T44 placement afte
 
 - OPEN before the S2 gate (review r1 finding 4): cards C22, C30 and C31 use C2's bulk months by reference and inherit decision 0078's rule; C31 applies it to the issued series, which `bulk_months` does not cover; none is in code yet.
 - **CARRIED — S2-T50 C22/C30/C31 bulk months, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E6.rv1.
+- **CLOSED — S2-T50 C22/C30/C31 bulk months, 2026-12-23 (S3-T11, REV-41).** Decision 0180 fixes C31’s issued calendar. The PK-SERIES implementation and consumer tests apply decision 0078 to C22, C30 and each C31 series. S3L2-PKSERIES.rv5 (Moonshot) approved ac6e192ed2988c7946b32528b21848df322ead65, unchanged in the relevant files on main via c20d3e781836980ea3417c31a8f03eb735aa67bd. S3L2-T11ROWS3.b1 passed all 26 consumer tests.
 - BUILT, 2026-12-13, S3-T11 packet PK-SERIES (lead-made, pending another maker's review): `eii_core.calc.public_series` gains `centred_bulk_months` (decision 0078 items 1 and 2, the C2-v2 rule over any stated run of consecutive months, which `bulk_months` now delegates to unchanged), `issued_bulk_months` (card C31: the same rule over the issued series' own national monthly totals, its calendar being the issued series' own first through last dated month) and `span_counts` (cards C22 and C31: a cell's count over a stated span, including and excluding the national bulk months of its own series; `UNDATED` refused). Invented consumer tests pin card C22's worked fixture (8 issues and 7 cancellations; 3 with an invented bulk month excluded), C2-route parity, the own-span window of the issued series against C2's calendar, equality is not bulk, and the C31 route of each series. ASSUMPTION carried from card C31: reading "own national monthly totals" as the issued series' own first-to-last dated span; the reviewer confirms or rejects that reading. The cards' own tools remain S6-T14 and S6-T15 work; this entry closes only on the review.
 - REPAIRED IN PART, 2026-12-13, PK-SERIES review rv1 (REJECTED f21989cf): F4, `span_counts` refuses a monthly row outside the stated span (`invalid monthly count`) instead of dropping it; F5, every refusal test asserts its exact reason. F2 and F3 are not decided: card C31's issued-series calendar (its ends, missing months and a series shorter than seven months) needs a new decision record under decision 0078's change trigger. Until then `issued_bulk_months` refuses every input (`c31_issued_calendar_undecided`) and `centred_bulk_months` refuses a calendar shorter than seven months (`short month calendar`), so no calendar is guessed. The ASSUMPTION reading recorded above is withdrawn. Open: the C31 issued calendar decision.
 - DECIDED AND BUILT, 2026-12-13, [decision 0180](docs/decisions/0180-c31-issued-calendar.md) (the delegated method choice of the advisor and the observer, lead ruling L-5284): card C31's issued calendar is January 2015 through May 2025 inclusive; a missing month of it refuses with `c31_issued_month_missing` and is never zero; a calendar shorter than seven months refuses; months outside it are ignored by C31, not deleted. `issued_bulk_months` now applies decision 0078's rule on that calendar in place of the `c31_issued_calendar_undecided` refusal. C2, C22 and C30 are unchanged. Every guard was planted and caught. The refusal is cleared, and this entry closes, only on a reviewer of a different maker approving the exact implementation.
@@ -6453,6 +6470,7 @@ The original unnumbered review-disposition section records S2-T44 placement afte
 - **CLOSED — S2-T20L whole-suite failures, 2026-12-13 (S3-T11, REV-41).** The old unverified suite is superseded by the clean-clone 13-suite pass, the 20 hosted passes and the reviewed merge at `d8d8c6bc` (PROGRESS **S2-T35 box 1 on gate entry E41 — merge record (2026-12-10)**).
 - **CORRECTION — S2-T20L whole-suite failures, 2026-12-13 (S3-T11, correction to the REV-41 line above, reader S3L2-T11REC.rv1 F4): the original-failure disposition.** The closure rests on this mapping, not on supersession alone. The 217 failures of round two (head `4246390`, abbreviated) were triaged by the lead on 2026-11-20 at 22:27 (lead log, RESULT S2-T20L.f2): 214 equal the heights-fixture failures already present on the join base, cause `building_table_absent` because no shared building-table fixture existed; 3 were new from S2-T20L's building manifest against those fixtures (`test_series_frame` municipalities, two `test_terms_attempts` heights-manifest cases). Owners and fixes: the 214 to S2-P21, fixed by PROGRESS **S2-P21 fix 4 — shared building-table fixture — 2026-11-20** to **S2-P21 fix 6 — CONFIRM-cf6 F1/F2 remediation — 2026-11-20** (different-maker cf7 CONFIRMED `101cb6bf`, whole custodian 8997 passed); the 3 to the join integration, PROGRESS **S2-JOIN3-JF1 — fixture port and binding L-1304 integration** (whole custodian exit 0, 9816 passed, seed 1795213420). Then the later whole test of PROGRESS **S2-T35 box 1 on gate entry E41 — merge record (2026-12-10)**. Limit: the round's node-ID file `.overnight/tmp/f2/failures.txt` was a workspace handoff file and was removed with its worktree, so the mapping is by cause and file, not node by node; see the lead's results file S3L1-T11REC-F4-triage.md. CLOSED stays on this mapping.
 - **CORRECTION 2 — S2-T20L whole-suite failures, 2026-12-13 (S3-T11, second correction, delta reader S3L2-T11REC.rv2 on F4): REOPENED for the historic attribution remainder.** The confirmed fixes of the line above stand: S2-P21 fixes 4 to 6 with cf7 and the join integration of PROGRESS **S2-JOIN3-JF1 — fixture port and binding L-1304 integration**, with their green whole-custodian runs. The closure does not: the round's node-ID file is lost, so which failures of the 217 the 214 inherited ones are cannot be shown, and no reconciliation is inferred from a later list or count. The remainder, the complete attribution of the original 217 failures, is OPEN, owner S3-T11. Its explicit disposition is sought under the reviewed decision 0179 map; no deferral credit is taken.
+- **DISPOSED — S2-T20L whole-suite failures, 2026-12-23 (S3-T11, REV-41).** The lead ends the demand to rebuild the lost list of round two. The original exit 1, the loss named in CORRECTION 2 and the confirmed repairs of S2-P21 and S2-JOIN3-JF1 stand as recorded. Which of the 217 failures had which cause remains unverified. No pass of the past, no attribution and no gate credit is claimed.
 
 
 ## S2-JOIN3-JF1 — proposed lead confirmations after local integration repair
@@ -6624,12 +6642,15 @@ A second reader of another maker (SpaceXAI Grok 4.7, read-only) checked the same
 
 - PO-S2-P39-03 — **PROPOSED OPEN ITEM** (2026-11-21), S2-P39 round 3, recorded for the lead. The file-hash and module-scan caches key `st_mtime_ns`, `st_ctime_ns` and size; the confirmation-2 reviewer's `test_same_tick_same_size_same_mtime_edit` shows a write, hash, rewrite and mtime restore inside one coarse clock tick still returns the cached digest (about 199 of 200 in a no-pause loop). It is unreachable for a repository file older than one tick when hashed at run start, so no tracked fix is built; the attack stays red by design and is not planted in the tracked suite. NEEDED: the lead's disposition — accept the documented residual or bypass the cache in `closure_intact` (which would also remove the tracked test's 50 ms sleep). Evidence: `.overnight/IN/cf2-attacks/test_cf2.py`, decision 0081.
 - **CARRIED — PO-S2-P39-03, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E3.rv1.
+- **CLOSED — PO-S2-P39-03, 2026-12-23 (S3-T11, REV-41).** Accepted as a documented limit under decision 0081: a write, a hash, a rewrite and a restored modification time inside one coarse clock tick can still return the cached digest of a bound module file. It cannot happen to a repository file that is older than one tick when the run hashes it. The delayed and old-file tests do not prove this case, and none is claimed. The fresh check of the shared data by decision 0114 stays as it is.
 
 - PO-S2-P39-04 — **PROPOSED OPEN ITEM** (2026-11-21), S2-P39 round 3, recorded for the lead. The tracked F1 test `test_module_level_load_before_begin_is_bound_by_hash` imports the hidden module itself, so its seven forms exercise one mechanism repeated rather than seven distinct forms; the confirmation-2 review notes the forms inside `syn_preload` decide nothing. NEEDED: the lead's disposition — either load the hidden module only through `syn_preload` for the forms that really load it, or accept the single-mechanism coverage. Evidence: decision 0081, `custodian/tests/test_fetch_fingerprint.py`.
 - **CARRIED — PO-S2-P39-04, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D3.rv1.
+- **CLOSED — PO-S2-P39-04, 2026-12-23 (S3-T11, REV-41).** Accept the common preloaded-module proof in `test_module_level_load_before_begin_is_bound_by_hash` for decision 0081 item 2. The two direct imports precede `syn_preload`. No distinct loading-route coverage is claimed (S2-P39.cf4 and cf5).
 
 - PO-S2-P39-05 — **PROPOSED OPEN ITEM** (2026-11-21), S2-P39 round 4, recorded for the lead. Confirmation 3 found two members of the F6 loaded-modules class that are unreachable in a build: `additions/split_policy.py`'s `workspace_descriptors()` can read `docs/03_DATA_CONTRACTS.md` but nothing under `custodian/src` or `scripts/` calls it, and `places/area_engine.py` and `gis/snapshot_policy.py` start child processes (`python -m valhalla`, `ionice`) that run locked or system tools only — the stated out-of-process limit of decision 0081 item 3. NEEDED: the lead's disposition — name both in the F6 record or accept their unreachable status. Evidence: decision 0081, `custodian/src/eii_custodian/publicdata/additions/split_policy.py`.
 - **CARRIED — PO-S2-P39-05, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D3.rv1.
+- **CLOSED under REV-42 — PO-S2-P39-05, 2026-12-21 (S3-T11).** Out of scope for the in-process build scan of decision 0081 item 3: confirmation 3 records no caller of `workspace_descriptors()` under `custodian/src` or `scripts/`, and the child processes of `places/area_engine.py` and `gis/snapshot_policy.py` run locked or system tools only, the stated out-of-process limit of that item. Basis: this entry's NEEDED line offers "accept their unreachable status". This line excuses no reachable dependency; a later caller of either member brings it under the scan. Route read: S3L2-FOLLOW3RD.rv1g.
 
 - PO-S2-P39-06 — **PROPOSED OPEN ITEM** (2026-11-21), S2-P39 round 4, recorded for the lead. The closed refusal set of decision 0081 item 3 does not name `__code__`, `get_code`, `marshal`, `pydoc`, `site` or any `<module>.sys` chain (for example `logging.sys.modules`); two of them — `type(lambda: 0)(loader.get_code("x"), {})()` and `f.__code__ = loader.get_code("x")` — give stale reuse through unregistered execution, and none of the 209 bound modules uses them today, so they fall under the stated limit of item 3. NEEDED: a separate approved task if a later refusal of these forms is wanted; no code change here. Evidence: decision 0081 item 3, `custodian/src/eii_custodian/publicdata/fetch/fingerprint.py`.
 - **CLOSED under REV-42 — PO-S2-P39-06, 2026-12-12 (S2-T10 box 4).** “The entry requests a separate approved task only if additional execution-form refusals are wanted; it mandates no current code change. That conditional enhancement is outside this closure task; existing fingerprint and provenance requirements remain unchanged.” Basis: Recorded-fact basis: O, NEEDED explicitly says “if a later refusal of these forms is wanted; no code change here.” B’s requested scope disposition is supplied by this proposed line. Proposed decision 0081 is not treated as accepted authority. Route read: S2-EVT10D3.rv1.
@@ -7710,6 +7731,7 @@ independent maker review and every other gate remain required.
   full counts/exits, then obtain the different-maker review. No further owner
   change to count/label policy is requested and no gate is waived.
 - **CARRIED — PO-S2-REGM1-04, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E5.rv1.
+- **CLOSED — PO-S2-REGM1-04, 2026-12-23 (S3-T11, L-2151 item 1).** The lead ran the whole custodian suite on the exact candidate `08f79056` on 2026-11-26 as S2-REGM1.cust1: `./eii test --seed 1337511252` for python-custodian-1 to 5. All five parts exited 0. By L-2151 item 1 the base `659e4213` is run only if the candidate shows a failure, to classify it, so no base run is owed and none is claimed. S2-REGM1.rv3 (Moonshot) APPROVED the final head `9363157053209d8e98fa82769a04d65f52d89968`.
 
 ## Proposed open items — S2-REGM1 b4
 
@@ -7721,6 +7743,7 @@ independent maker review and every other gate remain required.
   result. No exclusion or baseline change is proposed. Different-maker review
   remains pending before admission; no S2-T49 box is ticked.
 - **CARRIED — PO-S2-REGM1-b4-01, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E5.rv1.
+- **CLOSED — PO-S2-REGM1-b4-01, 2026-12-23 (S3-T11, REV-41).** The lead ran the unchanged `python3 scripts/check_docs.py` in a clean clone of the b4 commit `b4d000887557ebde735607f83fbc90f2d22428d2` on 2026-11-26, in the check batch LC-batch1: exit 0. The batch's guard plants were red and restored. S2-REGM1.rv3 (Moonshot) APPROVED the final head `9363157053209d8e98fa82769a04d65f52d89968`. The 290 failures of the b4 job came from its own untracked run files. No exclusion and no baseline was changed.
 
 
 ## S2-R1PORT.b2 follow-up classification — 2026-11-26
@@ -7827,9 +7850,11 @@ change did not finish inside the builder's time limit and must be completed and
 recorded by the lead, and a different maker must review the split.
 - **CARRIED — FDICONTRACT fifteen-column contract, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E7.rv1.
 - **CARRIED — GLFILL full-suite/split review, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E7.rv1.
+- **CLOSED — GLFILL full-suite/split review, 2026-12-23 (S3-T11, REV-41).** The whole test S2-GLFILL2.wt1 on `cc93b250` exited 0 at seed 1751121489. S2-GLFILL.cf1 (OpenAI) and cf2 (Cognition) confirmed the fill. S2-GLFILL-LAND.rv1 (Moonshot) and rv3 (Google) APPROVED the landed split `5a60c287`, which then passed in S2-46.wt3, seed 1974756551. The first failure of the b2 round was never identified, and nothing is inferred about it.
 
 OPEN — S2-T19, owner lead, L-2326 item 2: decide whether a receipt may be amended for equal bytes when a later registry fill changes a recorded field. Interim check: the lead's newest-receipt-versus-registry preflight replay before each audit; no amendment built by S2-RCPTDRIFT.b1a.
 - **CARRIED — RCPTDRIFT equal-bytes receipt-amendment policy, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E7.rv1.
+- **DECIDED AND CLOSED — RCPTDRIFT equal-bytes receipt-amendment policy, 2026-12-23 (S3-T11, L-2326 item 2).** A receipt is never changed after it is written, also when a later registry fill changes a recorded field and the bytes are equal. A new receipt for held bytes needs its own named authority, as decision 0135 item 4 gives for its listed keys. The preflight refusal of every other drift stays.
 
 OPEN — S2-T19 / S2-RCPTDRIFT.b1a BLOCKED: the required tender licence fill conflicts with the unchanged S2-T13 confirmation's empty licence id; exact registry binding refuses pending selection. Authorize the confirmation update through its review process before resuming. The requested test run exits 1: test_build_own_run pending completeness and corrupt-receipt handoff setup, plus test_registry_terms_record's pinned empty GIS licence. The handoff-setup failure's complete cause remains unverified; no rerun closes it. The GIS terms expected value also needs an explicitly scoped exact declaration update. No binding guard, historical digest, confirmation or these failure assertions was changed to pass the run; required plants and other-maker reviews remain pending.
 
@@ -7851,12 +7876,14 @@ OPEN — S2-RCPTDRIFT.b1g / S2-T19: BLOCKED under L-1705. G1 deletes only the re
 
 OPEN — S2-T19 / S2-46.fx1, L-2360 item 1 and decision 0032 item 2: forced test-oracle correction distinguishes absent receipt from licence_id disagreement with literal exact reasons; withholding assertions unchanged. Base red/green and isolated P1/P2 proofs recorded in PROGRESS.md and assigned return; production unchanged. Lead to obtain different-maker confirmation of this forced train diff and run the fresh exact-merge whole test required by L-2360 item 5.
 - **CARRIED — S2-46fx1 forced-oracle difference confirmation, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E7.rv1.
+- **CLOSED — S2-46fx1 forced-oracle difference confirmation, 2026-12-23 (S3-T11, REV-41).** The missing record is supplied here: the lead's whole test S2-46.wt3 on `b413ec321ad770014fa3391e765b5110232fe7cf`, the exact merge result: `./eii test --seed 1974756551`, 21444 passed, 0 failed, 11 suites. S2-46.rv1 and TRAIN-S2-46.cf3 (both Moonshot) APPROVED the forced fix and the head. Pull request 176 merged the same tree as `5ec028f9d4c543d5345ec8abfd1b3179f7d91b83`.
 
 Append-only correction to the OPEN S2-RCPTDRIFT.b1g / S2-T19 BLOCKED line above: the lead's model-free check lc7b on `d922dea4` showed that the substitution case of `test_restricted_gis_verified_bytes_and_truthful_lineage` is refused by three redundant guards (the snapshot receipt-hash check, the `_receipt` licence row and the `validate_lineage` licence check); no one of them alone turns it red, and all three off does. The two-guard plant the brief prescribed was the lead's error (lead ruling L-2361). The b1g test fix stands, approved by a different maker at `d922dea4`; that BLOCKED line is answered.
 
 OPEN — S2-T19 coverage gap (owner: lead; lead ruling L-2361 item 2): each licence guard alone has no test that reaches it on the restricted-GIS substitution path, because the receipt-hash check refuses the case first. Close: an invented case that passes the receipt-hash check and still carries a drifted licence, refused by the `_receipt` licence row alone and by the `validate_lineage` licence check alone, each removed alone turning it red. Predates b1g; not built in train S2-46.
 - **CARRIED — T19 individual-licence guard coverage, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E7.rv1.
 - **BUILT — T19 individual-licence guard coverage, 2026-12-13 (S3-T11 PK-TESTC, pending a different maker's review).** An invented GIS-ZONES snapshot whose receipt licence (`licence_id`, then `licence_basis`) drifted behind a consistent receipt hash passes the snapshot receipt-hash check. With `validate_lineage` removed, the `_receipt` licence row alone refuses it (`receipt_invalid`, and `source_invalid` through `read_gis`); the chain built from that receipt is refused by the `validate_lineage` licence check alone (`lineage_licence`), with a valid registered-licence control. Plants: the two `_receipt` licence rows removed alone, and the `validate_lineage` licence check removed alone, each turn their own tests red. `validate_lineage` is called only after the `_receipt` row, so on the read path its licence check is reachable only directly; that is stated, not changed. Evidence: PROGRESS **S3-T11 PK-TESTC**.
+- **CLOSED — T19 individual-licence guard coverage, 2026-12-23 (S3-T11, REV-41).** Each licence field reaches its own guard behind a consistent receipt hash. S3L2-PKTESTC.rv1 (Moonshot), answers 1 and 2, passed both tests and their plants; its two findings concern PO-S2-103 only. The tests and both guards are the same on main.
 
 ## S2-AGENCYPARAM.b1 — L-2325 classification
 
@@ -7870,6 +7897,7 @@ OPEN — S2-T19 coverage gap (owner: lead; lead ruling L-2361 item 2): each lice
 
 - CORRECTION / OPEN, owners S2-T08 and S2-T12: L-2346 reopens the b1b CLOSED closed-vocabulary-boundary entry under L-2343. S2-AGENCYPARAM.b1c fixes the inflected forms and conjunction negation; this entry stays OPEN until both independent review passes on this round close it. Evidence: `.overnight/OUT/S2-AGENCYPARAM.b1c.RETURN.md`.
 - **CARRIED — AGENCYPARAM token boundaries, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E7.rv1.
+- **CLOSED — AGENCYPARAM token boundaries, 2026-12-23 (S3-T11, REV-41).** S2-AGENCYPARAM.b1j implemented the amended L-2383 item 2 rule. The lead’s lc9 check and both independent passes, S2-AGENCYPARAM.rv13 (Anthropic) and rv14 (Moonshot), cover the final change carried by 66c0ea750d7df8b54b20e8688a8768d52e21c0b1. The token boundary tests and rule remain unchanged.
 - OPEN, owners S2-T08 and S2-T12: vocabulary backlog from S2-AGENCYPARAM.rv3 NOTES, retained by L-2346 item 3: أعوام، عام، ريالاً قطرياً، الغير متوقعة and vowel marks inside a term. Not implemented by S2-AGENCYPARAM.b1c.
 - **CARRIED — AGENCYPARAM vocabulary backlog, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E7.rv1.
 - EVIDENCE CORRECTION, S2-AGENCYPARAM.b1c: an inconsistent فغير deletion-plant exit was caused by timestamp/size bytecode reuse between equal-size mutations; the invented probe in `.overnight/OUT/b1c/bytecode-probe.log` reproduces stale value 1 versus fresh-prefix value 2 (exit 0). Initial plants are not credited; all fourteen final plants use absent per-plant bytecode caches, exit 1 each, restore cmp 0 each (`.overnight/OUT/b1c/plants.json`). This cause is resolved without changing product guards or test expectations; the boundary review item above remains OPEN.
@@ -8056,6 +8084,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - **MOVED — PO-S2-98, 2026-12-01.** Raised by review rev1 of S2-T10 part E-b (N6) and its third confirmation (M1). Under TST-168 it goes to S3-T11 and stays open there with its NEEDED line.
 - **MOVED — PO-S2-99, 2026-12-01.** Raised by review rev1 of S2-T10 part E-c (N2 to N4). Under TST-168 it goes to S3-T11 and stays open there with its NEEDED line.
 - **MOVED — PO-S2-100, 2026-12-01.** Raised by the resolver limits and join-confirmation notes of S2-T10 part E-c. Under TST-168 it goes to S3-T11 and stays open there with its NEEDED line.
+- **DISPOSITION — PO-S2-100, 2026-12-23 (S3-T11).** The reviewed guarantee is bounded: MERGE TRAIN S2-4, batch c and S2-4.conf Q3 on `67311c8` cover the earlier terms only where a direct stage raises or returns a failure. `_fetch_only` writes the current terms on a failure, and a failed seeded assembly writes the fetched terms, or an empty list when there are none. A separate repair of every path, with a planted seeded failure and another maker's confirmation, STAYS OPEN here and is dated after go-live.
 - **MOVED — the line "duplicate scopes of `places_fsq`" of entry E20, 2026-12-01.** Raised by a reader of box S2-T06#7, a gate re-review. Under TST-168 it goes to S3-T11 with its fix (name the two scopes in the next receipt that reports both). The E20 line "what `place_points.json` holds" needs no fix and holds nothing open.
 - OI-372, OI-402 and OI-409 already carry a dated ROUTED line of 2026-11-25 sending them to S3-T11. They, OI-371 and OI-390 were raised by reviews of packages that the S2-T10 Delivery line in `TASKS.md` does not name (S2-P41, S2-P74, S2-P79 and S2-P76), so TST-168 does not move them; they wait for the proposed carry record (pull request 204) with the other carried items; OI-361 already reads CLOSED; the closing lines of OI-432 and PO-S2-20 are already on main. This entry adds no second line for them.
 
@@ -8448,6 +8477,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - OWNER: lead 1.
 - NEEDED: every whole-test clone excludes `.overnight/` before a run (fixed in that clone and swept across the others on 2026-12-04); the train's fresh-seed whole test on the exact merge result runs green on that suite. A repeat in a clone that excludes the folder reopens this item as a test defect. NEEDED BY: the merge of train S2-72.
 - **CARRIED — OI-472, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E2B.rv1.
+- **CLOSED — OI-472, 2026-12-23 (S3-T11, rule 39).** Cause: the clone's exclude file lacked `.overnight/`, so the hooks test copied the lead's own run files. The two parts of NEEDED: the lead's clone tool has a step that writes the exclude line into a whole-test clone, and the whole-test launcher refuses a clone without it. The fresh-seed whole test of pull request 487 (S3 train 1), head `aa1ad6125295ebc484d57fbfbc3ef703bed0de83`, seed 1474593980, passed with the guard suites that hold `test_hooks_commit.py`: 3,708 passed, 0 failed. Its merge `5e475ef503df` has the same tree. This later run is the receipt. The own whole test of train S2-72 is not cited here, because its receipt was not found in this file. A repeat in a clone that excludes the folder reopens this item as a test defect.
 
 ## OI-479 — Random failure: the generated invalid-layer property exceeded the per-example deadline under load; the deadline guard did not see it
 
@@ -8572,6 +8602,7 @@ The WDI growth series `NY.GDP.MKTP.KD.ZG` and the WDI inflation series `FP.CPI.T
 - REVIEW: the counted read S2-T27TRIB.b1.rv1x (OpenAI, builder xAI) returned APPROVED on candidate `e86eb3b332dd3598a1a8a0a1bd7ea48dd2399ee1` with no blocking finding. Its non-blocking finding N1 stays open here: `custodian/tests/test_reference_citation_snapshots.py`, `test_retired_transit_sibling_key_is_absent`, checks the registry and test-table keys but not that `SOURCE_COMPONENTS["ref_transit_hours"]` in `assembly_sources.py` equals the resolved sibling set. The follow-up is one focused assertion in a later round. N2 is answered by the correction in PROGRESS.md.
 - **CARRIED — OI-484, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D2.rv1.
 - **BUILT — OI-484, 2026-12-13 (S3-T11 PK-TESTC, pending a different maker's review).** `test_retired_transit_sibling_key_is_absent` now asserts that `SOURCE_COMPONENTS["ref_transit_hours"]` equals the resolved www sibling key alone, that the key is the hash of the www address, and that the retired key is in no component set. Plant: the retired key restored in `assembly_sources.py` turns the test red; before this change it stayed green. Evidence: PROGRESS **S3-T11 PK-TESTC**.
+- **CLOSED — OI-484, 2026-12-23 (S3-T11, REV-41).** `test_retired_transit_sibling_key_is_absent` pins the www sibling alone. S3L2-PKTESTC.rv1 (Moonshot), answers 1 and 2, passed it with its plant, rv2 answer 3 kept that result, and rv3 APPROVED the packet. The test is the same on main.
 
 ## OI-485 — Ordinary BestTime keyless absence and one-key closed failure
 
@@ -8655,6 +8686,7 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - NEEDED: refuse a port in that guard, test-first with a plant, in the next Comtrade round that touches `replay.py`. NEEDED BY: that round, or the first run of the reader on a retained run folder, whichever comes first.
 - UPDATE 2026-12-06 (S2L2-OI490.b1): the candidate refuses numeric, zero, bare-colon, non-numeric and out-of-range port forms with `url_shape`, and adds `test_url_port_refusal` and `test_url_port_refusal_on_data_receipt`, red first with four planted regressions and byte-identical restores. OI-490 closes when this merges. No task box is ticked and no retained answer is read.
 - **CARRIED — OI-490, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E2B.rv1.
+- **CLOSED — OI-490, 2026-12-23 (S3-T11, REV-41).** S2L2-OI490.b1 added the guarded port refusal and six url_shape cases red first, with four plants. S2L2-OI490.r1 (xAI) and r2 (Google) approved 9033db2075db96c11d5e234c3b938de3a0193d02. PR 275 merged the same tree as e57bbedd83af0f7c889c0f94b92adc5ff5a67fed. Both replay files still match.
 
 
 ## S2-T21REGWORD.b2 — BLOCKED: deletion-plant fallback conflicts with required suffix
@@ -8714,6 +8746,7 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - NEEDED: retain this second guard in the independent review and coordinate both historical pins before any future registry change. The census-pin candidate remains scratch-only because its required script-suite baseline lacks the pinned scanner; the task return records the complete failing check. No guard relaxation or box closure is authorized here.
 - UPDATE (2026-12-07): the candidate is now committed on the PR head from the builder's saved bytes; the second guard named above stays unchanged and is named to the independent reader.
 - **CARRIED — T24CENSUSPIN second historical-guard review, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E8.rv1.
+- **CLOSED — T24CENSUSPIN second historical-guard review, 2026-12-23 (S3-T11, REV-41).** S2L2-T24CENSUSPIN.b1.rv1 and rv2 independently confirmed both historical guards at e7658b127177ada03ecd6cdca69bb1f0a3e7fe40. The equipped check passed 150 tests and 348 subtests. Both guards and the fixture matched merge 52295766d5be709f5430daa62eea3190e547318f. Subsequent registry edits kept both pins coordinated. Keep both checks on future edits.
 
 
 ## S2-T29CAPPIN.b2 — reviewed benchmark capture pins remain pending
@@ -8965,6 +8998,7 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - Source: document 03 section **7.3 Columns** permits both `fdi_projects.announced` and `project_year` to be null; FE-116 requires a year on every FDI chip. The invented `undated` route case in `product/tests/public_layer_render_fixture.py` and mounted test in `web/tests/component/layers.fix5.test.tsx` demonstrate the mismatch; no real release was read to determine whether it contains such a row.
 - Current behavior: the producer preserves the absence and all other available fields; the browser keeps `fdi_year_missing`. No year is copied from a retrieval date, padded or invented, and no year is inferred from the retrieval date, the current date, another project or a default. This is contract evidence only; no real release or fetched source was read in fix5.
 - Minimal decision requested: authorize an explicit unknown-year catalogue treatment for a published announcement whose source supplies no year, or require a source-published year as a release precondition. Until that decision, this nullable case remains undisplayable; all dated cases and unplaced dated projects retain the tested full-field transport.
+- STATUS 2026-12-23 — CLOSED with the page repair (L-7252 item 3, document 03 and FE-116). When the source gives neither a year nor an announcement date, the card and the list row say so in both languages, and no year is inferred. The choice of a period hides the row. A missing or hidden year field, contradictory dates and a legend count without a year are still refused as `fdi_year_missing`.
 
 ## PO-S3-T26-A1-01 — S3-T26 box A1: the guard-local reds on the train head
 
@@ -8991,10 +9025,15 @@ Part A (ruling L-1514, choice 8) builds only the Comtrade reporter-row binding o
 ### S3-T11 PK-ASMIO — the carried assembly I/O and draw-classification items
 
 - **BUILT — DRAWCLS contract/classification and fieldless diagnostic, 2026-12-13 (S3-T11, PK-ASMIO); closes on a different maker's approval of the PK-ASMIO commit.** The contract and classification half was settled by S2-DRAWCLS.b4 and fx1 (L-2306, L-2308, L-2309, L-2312). The open half, `assembly_draw_field_unknown` naming no table or field, is built: both raise sites of `assembly_reports.py` keep the exact closed reason and, when a build log is bound, append one line `DRAW_FIELD_UNKNOWN <table> <field>`. A name is printed only when it is a lower-case code-shaped identifier with no run of eight digits; otherwise the fixed words `table_unnamed` or `field_unnamed` are printed. No value is printed. PROGRESS **S3-T11 PK-ASMIO** records the tests and plants.
+- **CLOSED — DRAWCLS contract/classification and fieldless diagnostic, 2026-12-23 (S3-T11, REV-41).** The contract half was settled by S2-DRAWCLS.b4. S3L2-PKASMIO.rv1 (OpenAI), answer 1, passed the diagnostic on `c5bea82190df72365ced223c40891510750e2ae0`: the closed word stays, only screened names are logged, and both sites are tested. The raising function and its report test are the same on main.
 - **BUILT — FRAMEMEM.b6 R3 row backstop, 2026-12-13 (S3-T11, PK-ASMIO); closes on a different maker's approval of the PK-ASMIO commit.** `PopulationRows` refuses an undeclared sex code when the rows are made, with the same `worldpop_qat_agesex: total or undeclared category` refusal as the category guard of `read_population`, instead of a `KeyError` when a row is read. An isolated test builds the rows directly.
+- **CLOSED — FRAMEMEM.b6 R3 row backstop, 2026-12-23 (S3-T11, REV-41).** The row class and the reader share one category check. S3L2-PKASMIO.rv2 (Moonshot), answer 1, passed it on `d2f5ecf9bdf4c496231b5b936154a17d050bfdc9`. S3L2-PKASMIO.rv5 (Moonshot) APPROVED the packet's final head. `population.py` and its test file are the same on main.
 - **BUILT — FRAMEMEM.b6 R5 encoding-error position, 2026-12-13 (S3-T11, PK-ASMIO); closes on a different maker's approval of the PK-ASMIO commit.** `write_record` reports an encode error at its position in the whole record, as one whole-body encode does, not its position in one chunk.
+- **OPEN — FRAMEMEM.b6 R5 encoding-error position, 2026-12-23 (S3-T11).** The approved fix is on main, but `c5d54ec341d054b1ec8deb4b147cfdbd678dcd59` (pull request 480) later added a branch for the frame file to `write_record` in `custodian/src/eii_custodian/publicdata/assembly_io.py`. There the function still holds the review inputs while it raises, so the promise that no record text is reachable from the error is not proved for that branch. Nothing prints that text. Needed, after go-live: stage the frame in a helper, drop the inputs before either refusal, and cover both in `test_grid_rows_memory.py`. This item does not move under decision 0179.
 - **BUILT — FRAMEMEM.rv5b F2 fdopen-failure descriptor, 2026-12-13 (S3-T11, PK-ASMIO); closes on a different maker's approval of the PK-ASMIO commit.** Reuses the S2-FRAMEMEM.b7 change (commit `8e8249e53c61ba29bfbb6dec0d29361a32dffab3`, builder Cursor, lead check passed, never reviewed or merged): the raw descriptor is closed when `os.fdopen` fails. Its test is red on the base.
+- **CLOSED — FRAMEMEM.rv5b F2 fdopen-failure descriptor, 2026-12-23 (S3-T11, REV-41).** PROGRESS **S3-T11 PK-ASMIO** records the injected `os.fdopen` failure red on the base and green with the descriptor closed. S3L2-PKASMIO.rv5 (Moonshot AI) approved the Anthropic fix4 head `448266b540f00227e3882d9045269de108068e77`, carried by PR 369. The close and `test_writer_closes_descriptor_when_fdopen_fails` remain intact on main. S3L2-T11ROWS2.b1 ran the file with 23 passes and exit 0.
 - **BUILT — FRAMEMEM.rv5b F1 mode/umask matrix, 2026-12-13 (S3-T11, PK-ASMIO); closes on a different maker's approval of the PK-ASMIO commit.** Reuses the same b7 matrix test: prior modes 0o640 and 0o604 under umask 0o022 and 0o077, each equal to the base writer's result. Default access list disposition: the temporary is created with mode 0o666 so the kernel applies the umask and the folder's default access list as the base's `open("w")` does (L-2584 item 2); an existing destination then takes its prior mode by `chmod`, as the base kept it by writing in place. No access-list test is added, because the test runner's file system may not support access lists.
+- **CLOSED — FRAMEMEM.rv5b F1 mode/umask matrix, 2026-12-23 (S3-T11, REV-41).** The existing-mode test covers two prior modes and two umasks, and the default access list is disposed in the BUILT line. S3L2-PKASMIO.rv1 (OpenAI), answer 3, and rv2 (Moonshot), answer 3, passed it. The test is the same on main.
 - **UPDATE — S3-T11 PK-ASMIO fix1, 2026-12-13 (S3L2-PKASMIO.rv1 REJECTED `c5bea82190df72365ced223c40891510750e2ae0` on F1 and F2).** F1: the row class and `read_population` now share one category rule (sex code and decimal age code), so a directly built row set with an undeclared age refuses as the reader does. F2: `write_record` raises `RecordEncodeError`, a `UnicodeError` with fixed wording and whole-record positions only; it holds no record text. N1: the original existing-mode test is parameterized with the matrix and the duplicate is removed. The five lines above still close on a different maker's approval, now of the fix1 head. PROGRESS **S3-T11 PK-ASMIO fix1** records the tests and plants.
 - **CORRECTION — S3-T11 PK-ASMIO fix2, 2026-12-13 (S3L2-PKASMIO.rv2 REJECTED `d2f5ecf9bdf4c496231b5b936154a17d050bfdc9` on F2).** The fix1 line above said `RecordEncodeError` holds no record text. That was not true at fix1: raising it inside the `except` block kept the original `UnicodeEncodeError`, with the record buffer, in its `__context__`. At fix2 the handler keeps only the integer positions and the error is raised after the block, so `__context__` and `__cause__` are both None. The five PK-ASMIO lines still close on a different maker's approval, now of the fix2 head. PROGRESS **S3-T11 PK-ASMIO fix2** records the test and plant.
 - **CORRECTION — S3-T11 PK-ASMIO fix3, 2026-12-13 (S3L2-PKASMIO.rv3 REJECTED `d59039ae3ccf7ca70b13c62b53438eecd61c4e60` on F2-residual).** The fix2 line above said no chained exception holds the record buffer; that held, but the error's traceback still kept the buffer in the encoder frame and the record, its name and its folder in the writer frame. At fix3 the encoder returns integer positions, the inner writer returns them after closing and removing its temporary, and `write_record` releases its record, name and folder before raising `RecordEncodeError` outside every handler. The one translating caller, `write_pin_pair` in `assembly_method_pins.py` (outside the packet's listed files, named by the reader), now refuses with the same type and closed word `pin_output_pair_unwritten` outside its handler, after releasing its inputs. Frames of other callers above `write_record` keep their own inputs, as they always did. The five PK-ASMIO lines close on a different maker's approval of the fix3 head. PROGRESS **S3-T11 PK-ASMIO fix3** records the tests and plants.
@@ -9147,6 +9186,7 @@ Choosing a plural category compares a number. Under [AGENTS.md](AGENTS.md) rules
 - WHY: Decision 0026 item 7 shows an investment project in full, including its capital and jobs figures, always labelled as announced estimates, never added to measured figures or shown beside them without that label. Box 6 forbids any estimate attached to an FDI project. Those requirements conflict, so the box cannot be ticked as written.
 - DONE SO FAR: The conflict is recorded by the PROGRESS.md subsection **S3-T12 correction of the public-layer geography and refusal box decision (2026-12-15)** as NEEDS-DECISION. No FDI display, code, test or acceptance wording was changed; box 6 remains unticked.
 - NEEDED BY: S3-T12 box 6.
+- **CLOSED — OI-511, 2026-12-23 (L-7256).** [Decision 0199](docs/decisions/0199-published-figures-of-an-investment-project-and-box-6-of-s3-t12.md) answers the question. A capital or jobs figure that the source itself publishes for an investment project is a Public fact, shown only with its source, its date read and the label "announced estimates". It is not an estimate of this product, so box 6 does not forbid it. Nothing else on a project qualifies, and nothing changes for a place, a business or a building. Decision 0026 item 7 is unchanged. TASKS.md, S3-T12, box 6 carries the new words.
 
 ## S3-T09 box 5: historical updates to OI-237, OI-238, OI-239 and OI-247
 
@@ -9245,6 +9285,7 @@ Status: proposed, OPEN random failure (rule 39). At head `bf4ebc78ff751222539fcc
 - DONE SO FAR: The contract, the metric, the fixed read and `read_fc_company_field` are in place. The reader is not mounted. Box 2 stays unticked.
 - NEEDED BY: Before the card binds the name.
 - PENDING LEAD CHECK: the lead check of `4bd59a2a23c639d63ab531c1299812171c629a6d` and of correction S3L2-FCNAMEFIX.b1 is still pending.
+- **LEAD CHECK DONE — OI-513, 2026-12-23 (S3-T09).** The change of `4bd59a2a23c6` stands on `39a657a85051` as a replay; the commit itself is not an ancestor. `test_fc_company_name.py`, `test_resolve.py` and `test_facts_model.py`: 181 passed, exit 0. This item stays open: the reader is not mounted, and the count lineage is not reconciled with the assembled table chain.
 
 The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1d1172529efc5.
 
@@ -9358,6 +9399,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: the plan chooses a served guard in the `ordinary` path of `public_layers.py` on a shared core predicate, with the confidence minimum moving to `eii_core.calc`, and a new nullable `pub_place.display_context` release column. A new release column changes the data contracts, so it needs a decision record ("Release PUB-49 display context on pub_place") before the build. The plan's independent read, S3L2-T12B1BPLANRD.rv1, is running.
 - NEEDED: the plan's read; then the decision record, accepted; then the build with its own review.
 - NEEDED BY: before S3-T12 box 1 (b) is ticked.
+- **CLOSED — OI-519, 2026-12-23 (S3-T12 box 1).** The plan's read, the accepted decision record 0187 and the build with its own review are all done and merged with train 2 (PR 489). PROGRESS.md names each job and verdict in **S3-T12 box 1: registered public places and listings only, the display threshold and the listings note, ticked on the audit and its read (2026-12-23)**.
 
 ## S3-T22 A8 and decision 0087 (2026-12-17)
 
@@ -9890,3 +9932,60 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: `docs/07_ECONOMIC_METHODS.md` states that the weight range δ is fixed at slice S2. No recorded value exists at this head. The C11 worked example uses 0.25 and names that figure as not the v1 value.
 - NEEDED: record the slice S2 value of δ and its home. The production binding of the company rank waits for that recorded value and refuses `RANK_DELTA_UNSET` until it exists. Nobody picks a value in this build.
 - NEEDED BY: before the production binding of the company rank.
+
+## PO-S3-PLACE-REVIEW-DRAW — Random failure: the release specification property test can draw the frame's place review without its own sources (proposed, 2026-12-23)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN until the lead's run of the repaired module on this head is recorded.
+- RAISED BY: S3L2-MAINRING.b1, one failure in 1,911 tests; the build does not touch the test, the producer or the drafter.
+- EVIDENCE: `test_any_phase_record_set_drafts_a_spec_the_producer_accepts` in `custodian/tests/test_release_spec_draft.py` drew `{"frame": {"pub_place_verification": [{"c0": False}]}}` with one invented source. `_bind_place_review` in `custodian/src/eii_custodian/release/producer.py` requires the named sources of that table and refuses with `producer_chain_incomplete`. The refusal is right and the drawn input is not a valid phase. The check came with #480, so every later head can draw it, in about one run in five by a simulation of uniform draws.
+- REPAIR: the generator no longer places that table in the frame and still draws it for the other phases. `test_frame_place_review_without_its_own_sources_is_refused` keeps the drawn input as a named refusal. No check of the producer changes.
+- NEEDED: the module green on this head. A green re-run without the repair closes nothing (rule 39).
+- NEEDED BY: the next hosted run and whole test.
+
+## OI-526 — the reviewed wording of the `usd_current` unit label (2026-12-23)
+
+- Status: OPEN.
+- RAISED BY: S3L2-T06ATLASDEC.p2c, open questions for the lead; the lead's answers of 2026-12-22 put it outside decision 0200.
+- EVIDENCE: The English label **Current US dollars** needs its independent review and the Arabic label needs its native review.
+- NEEDED: both reviews, with their reviewers named. No label is installed and no Atlas value is displayed until then.
+- NEEDED BY: before any display of an Atlas value.
+
+## OI-527 — shared or table-specific text metrics for the Atlas dictionaries (2026-12-23)
+
+- Status: OPEN.
+- RAISED BY: S3L2-T06ATLASDEC.p2c, open questions for the lead; the lead's answers of 2026-12-22 put it outside decision 0200.
+- EVIDENCE: The choice between shared and table-specific text metrics belongs to the dictionary binding review.
+- NEEDED: the choice, recorded in the dictionary binding review.
+- NEEDED BY: before the dictionary text Facts are bound.
+
+## OI-528 — the dictionary row's source version and its selected chain (2026-12-23)
+
+- Status: OPEN.
+- RAISED BY: S3L2-T06ATLASDEC.p2c, open questions for the lead; the lead's answers of 2026-12-22 put it outside decision 0200.
+- EVIDENCE: The dictionary row's `source_version` and the representation of the selected chain need review.
+- NEEDED: the reviewed form. Trade version 18 and classification version 12 keep separate lineages.
+- NEEDED BY: before the dictionary text Facts are bound.
+
+## OI-529 — any country mapping from Atlas to BACI (2026-12-23)
+
+- Status: OPEN.
+- RAISED BY: S3L2-T06ATLASDEC.p2c, open questions for the lead; the lead's answers of 2026-12-22 put it outside decision 0200.
+- EVIDENCE: The intended consumer must establish any need for an Atlas-to-BACI country mapping.
+- NEEDED: the need, then a selected and reviewed source. Native keys remain separate until then.
+- NEEDED BY: only when a consumer needs it.
+
+## OI-530 — any product concordance from HS92 to HS17 (2026-12-23)
+
+- Status: OPEN.
+- RAISED BY: S3L2-T06ATLASDEC.p2c, open questions for the lead; the lead's answers of 2026-12-22 put it outside decision 0200.
+- EVIDENCE: The need and the reviewed source for any HS92-to-HS17 concordance are unspecified.
+- NEEDED: the need, then a reviewed source. No concordance is inferred until then.
+- NEEDED BY: only when a consumer needs it.
+
+## OI-531 — the refusals of any later Atlas crosswalk (2026-12-23)
+
+- Status: OPEN.
+- RAISED BY: S3L2-T06ATLASDEC.p2c, open questions for the lead; the lead's answers of 2026-12-22 put it outside decision 0200.
+- EVIDENCE: A later crosswalk specification must define refusals for partial, ambiguous and one-to-many cases.
+- NEEDED: those refusals, defined in that specification. No match is assumed until then.
+- NEEDED BY: with the first crosswalk, if one is ever specified.

@@ -1378,7 +1378,12 @@ source-geography layers remain whole, including rail/protection geometry,
 health-centre catchments, zoning, parcels and property-price fills (L-1036
 item 3). The area cards continue to use the exact outline. Source geometry
 retains holes and every multipart island under document 03's Source-geometry
-extension (L-1060 item 2). Scoped parity cases execute the named reads, with
+extension (L-1060 item 2). For Property transactions, `property_prices` returns
+annual `property_sales` by use followed by monthly `residential_unit_sales`
+by unit type, each price with its own deal count, unit and source.
+The view shows one series at a time, and a sealed omission leaves the other
+series available when it has district geometry and priced rows with counts.
+Scoped parity cases execute the named reads, with
 a second-engine stand-in labelled as ownership/coverage evidence only.
 Mutation campaigns remain open as recorded in PROGRESS.md; this boundary
 asserts neither live two-store parity nor a slice-gate pass.

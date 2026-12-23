@@ -19,8 +19,8 @@ from operations.config import Environment
 from operations.install import install_release, read_layer_withholding
 
 INVENTED_SHA256 = "a1" * 32
-DEPLOY_SHA256 = "e7081a048e9827598989bb4a64f43f9a96bb07610e2bb6306e2efb7e1a5c87b9"
-PACKAGE_SHA256 = "9abe297824ef9d36d2f492f137d90e5afb2a4cf9e93e220e646b25d3f2e14cbb"
+DEPLOY_SHA256 = "d0e6d849e0589c0602aae535f4afd7bf64e0676cb5666ddd5fc8c8a77fc96e94"
+PACKAGE_SHA256 = "b25b4df319b596972ebe97404cf1a0cb43fb94316508dfc175bc9a63f88c0938"
 
 
 def _file_sha256(path: Path) -> str:

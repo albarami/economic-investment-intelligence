@@ -93,7 +93,9 @@ export interface LayerFeature {
     Record<import('./fdi').FdiWordField, readonly TextSegment[]>
   >;
   fact_id?: string;
+  series?: 'property_sales' | 'residential_unit_sales';
   year?: string;
+  month?: string;
   caveat_keys?: string[];
   apportioned_from?: string;
   evidence_status?: 'observed' | 'inferred' | 'still_to_test';
@@ -209,7 +211,72 @@ export interface FcCompanyRow {
  * `register_company_list`; a public_only release holds it as absent, with
  * its reason, and never as a zero (DAT-140).
  */
-export const COMPANY_CARD_FIELDS = ['establishment_nationality'] as const;
+export const COMPANY_CARD_FIELDS = [
+  'name_ar',
+  'name_en',
+  'establishment_type',
+  'establishment_subtype',
+  'legal_form',
+  'business_type',
+  'business_category',
+  'classification',
+  'registration_status',
+  'registration_issue_date',
+  'registration_expiry_date',
+  'licence_status',
+  'licence_issue_date',
+  'licence_expiry_date',
+  'branches',
+  'municipality',
+  'zone',
+  'lon',
+  'lat',
+  'registration_number',
+  'tax_registered',
+  'tax_registration_number',
+  'tax_classification_year',
+  'tax_type',
+  'capital_qar',
+  'establishment_nationality',
+  'street_number',
+  'building_number',
+  'establishment_type_ar',
+  'establishment_subtype_ar',
+  'legal_form_ar',
+  'classification_ar',
+  'registration_status_ar',
+  'licence_status_ar',
+  'municipality_ar',
+  'district_en',
+  'district_ar',
+  'block_en',
+  'block_ar',
+  'establishment_nationality_ar',
+  'registered_address',
+  'event',
+  'notice_expiration_date',
+  'registered_cell',
+  'source_id',
+] as const;
+
+// name_ar and name_en identify the company. Individual and owner names
+// stay excluded even if a later contract adds one of these keys.
+const COMPANY_PERSON_NAMES = [
+  'person_name',
+  'person_name_ar',
+  'person_name_en',
+  'owner_name',
+  'owner_name_ar',
+  'owner_name_en',
+] as const;
+
+export function isCompanyCardKey(key: unknown): key is CompanyCardField['key'] {
+  return (
+    !COMPANY_PERSON_NAMES.some((name) => name === key) &&
+    COMPANY_CARD_FIELDS.some((name) => name === key)
+  );
+}
+
 export const COMPANY_ABSENT_REASON = 'protected_not_in_public_release';
 export interface CompanyEmployeeCount {
   state: 'absent';

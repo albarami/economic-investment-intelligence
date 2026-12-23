@@ -19,6 +19,11 @@ from typing import Any
 from operations.common import Refusal, atomic_json, read_json
 
 READY_SECONDS = 5.0
+# The service checks the whole release before opening its port. This is a
+# judgement, not a measurement. Each poll still refuses a dead child at once.
+SERVICE_READY_SECONDS = 3600.0
+# One health answer can use all 4 seconds of HEALTH_PROBE_BUDGET_SECONDS.
+SERVICE_PROBE_SECONDS = 5.0
 PROCESS_SCRIPTS = frozenset(
     {"scripts/operations/serve.py", "scripts/operations/entry.py"}
 )
@@ -252,13 +257,20 @@ def terminate(record: Mapping[str, Any], environment: str) -> None:
         os.close(descriptor)
 
 
-def wait_ready(record: Mapping[str, Any], environment: str, probe: Any) -> None:
+def wait_ready(
+    record: Mapping[str, Any],
+    environment: str,
+    probe: Any,
+    *,
+    startup_seconds: float = READY_SECONDS,
+    probe_seconds: float = 1.0,
+) -> None:
     # A bounded readiness poll is not a retry of a failed gate/build/test.
-    deadline = time.monotonic() + READY_SECONDS
+    deadline = time.monotonic() + startup_seconds
     while time.monotonic() < deadline:
         require_owned(record, environment)
         result = probe(
-            record["port"], min(1.0, max(0.001, deadline - time.monotonic()))
+            record["port"], min(probe_seconds, max(0.001, deadline - time.monotonic()))
         )
         if result is not None:
             if (

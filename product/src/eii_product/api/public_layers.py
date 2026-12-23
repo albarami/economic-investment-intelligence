@@ -28,6 +28,7 @@ from eii_core.layer_text import (
 from eii_core.reasons import closed_code, reason
 from eii_product.api.results import wire_fact
 from eii_product.store.protocol import Param, ReleaseStore
+from eii_product.store.registry import PACKAGED, require_query
 from eii_product.tools.make_area import PublicPoint
 from eii_product.tools.public_context_tools import chain, read
 from eii_product.tools.sector_facts import Context, Inputs
@@ -125,6 +126,7 @@ METRICS = {
     "landmarks": "landmark_name",
     "fdi_projects": "fdi_company",
     "property_prices": "district_sale",
+    "construction_pipeline": "building_permits",
     "night_lights": "radiance_class",
     "zone_electricity_growth": "electricity_growth_class",
     "company_points": "register_company_point",
@@ -340,7 +342,7 @@ def announced_kind(value: str) -> str:
     raise ValueError("announced_invalid")
 
 
-def source_geometry(value: str) -> dict[str, Any]:
+def source_geometry(value: str, *, rail_plan: bool = False) -> dict[str, Any]:
     """Decode without dropping, reordering or simplifying source vertices."""
     import shapely
 
@@ -358,6 +360,10 @@ def source_geometry(value: str) -> dict[str, Any]:
         "type": interface["type"],
         "coordinates": lists(interface["coordinates"]),
     }
+    if rail_plan and geometry["type"] == "MultiLineString" and geometry["coordinates"]:
+        for path in geometry["coordinates"]:
+            validate_source_geometry({"type": "LineString", "coordinates": path})
+        return geometry
     return validate_source_geometry(geometry)
 
 
@@ -433,6 +439,10 @@ class LayerRead:
         }:
             return "source_missing"
         cited = tuple(item["source_id"] for item in sources)
+        if table == "pub_property_resi" and set(cited) != {
+            "prop_resi_units/weekly-residential-units-sales-bulletin"
+        }:
+            return "source_missing"
         inventory = self.held_source_ids if cited_family_parent(table, cited) else ()
         if displaced_child(table, cited, inventory):
             return "chain_refused"
@@ -652,10 +662,49 @@ def property_sales(ctx: LayerRead) -> dict[str, Any]:
         r["district_key"]: r for r in ctx.rows("district", "layer_district_geometry")
     }
     rows.sort(key=lambda r: (r["property_type"], -int(r["period"]), r["district_key"]))
+    features = _sale_features(ctx, districts, table, rows)
+    features.extend(residential_unit_sales(ctx, districts))
+    return ctx.response(features)
+
+
+def residential_unit_sales(
+    ctx: LayerRead, districts: dict[str, dict[str, Any]]
+) -> list[dict[str, Any]]:
+    table = "pub_property_resi"
+    rows = ctx.rows(table, "layer_property_resi")
+    rows.sort(
+        key=lambda r: (
+            r["unit_type"],
+            -int(r["period"].replace("-", "")),
+            r["district_key"],
+        )
+    )
+    return _sale_features(ctx, districts, table, rows)
+
+
+def _sale_features(
+    ctx: LayerRead,
+    districts: dict[str, dict[str, Any]],
+    table: str,
+    rows: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    monthly = table == "pub_property_resi"
     features = []
     for row in rows:
-        if row["median_price_per_m2"] is None:
+        value = row["median_price" if monthly else "median_price_per_m2"]
+        if value is None:
             continue
+        use = row["unit_type" if monthly else "property_type"]
+        qualifiers = {"use_category": use, "source_table": table}
+        unit = "qar_per_m2"
+        if monthly:
+            basis = row["price_basis"]
+            if basis == "per_unit":
+                unit = "qar"
+            elif basis != "per_m2":
+                ctx.withheld.append({"reason_key": "price_basis_unknown"})
+                continue
+            qualifiers["price_basis"] = basis
         deals = row["deal_count"]
         if not positive_count(deals):
             ctx.withheld.append({"reason_key": "sale_count_missing"})
@@ -664,16 +713,15 @@ def property_sales(ctx: LayerRead) -> dict[str, Any]:
         district = districts.get(key)
         if district is None or not district["geometry"]:
             continue
-        use, year = row["property_type"], row["period"]
-        qualifiers = {"use_category": use, "source_table": table}
+        period = row["period"]
         code = "district:" + key
-        source_id = row["source_id"]
+        source_id = row["source_key" if monthly else "source_id"]
         price = ctx.fact(
             table,
             "district_sale",
-            row["median_price_per_m2"],
-            "qar_per_m2",
-            year,
+            value,
+            unit,
+            period,
             code,
             qualifiers,
             source_id=source_id,
@@ -686,7 +734,7 @@ def property_sales(ctx: LayerRead) -> dict[str, Any]:
             "district_sale_count",
             deals,
             "count",
-            year,
+            period,
             code,
             qualifiers,
             source_id=source_id,
@@ -695,7 +743,7 @@ def property_sales(ctx: LayerRead) -> dict[str, Any]:
         if count is None:
             del ctx.facts[price.fact_id]
             continue
-        identifier = ":".join((table, use, key, year))
+        identifier = ":".join((table, use, key, period))
         features.append(
             ctx.feature(
                 identifier,
@@ -703,13 +751,14 @@ def property_sales(ctx: LayerRead) -> dict[str, Any]:
                 "district_sale",
                 deal_count_fact_id=count.fact_id,
                 class_group=use,
-                year=year,
+                series="residential_unit_sales" if monthly else "property_sales",
+                **{"month" if monthly else "year": period},
                 source_id=source_id,
                 name_segments=segments(district["name_en"], identifier),
                 **polygon_fields(district["geometry"]),
             )
         )
-    return ctx.response(features)
+    return features
 
 
 def land(ctx: LayerRead) -> dict[str, Any]:
@@ -766,6 +815,27 @@ ACCIDENT_REASONS = (
 )
 ACCIDENT_LABELS = ("accident_count_context",)
 _ACCIDENT_COVERAGE = ("counted", "measure_unconfirmed", "geography_missing")
+_ACCIDENT_FEATURE_KEYS = frozenset(
+    {
+        "caveat_keys",
+        "evidence_status",
+        "fact_id",
+        "feature_id",
+        "geography_code",
+        "geometry",
+        "geometry_kind",
+        "label_key",
+        "metric_key",
+        "name_segments",
+        "provenance",
+        "ring",
+        "source_id",
+        "source_zone",
+        "source_zone_fact_id",
+        "subject",
+        "year",
+    }
+)
 
 
 def accident_no_data(
@@ -817,6 +887,12 @@ def accident_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     if len(codes) != len(set(codes)):
         raise ValueError("accident_geography_allocation")
     return latest
+
+
+def seal_accident_feature(feature: Mapping[str, Any]) -> None:
+    """Refuse a key the accident feature does not declare."""
+    if set(feature) - _ACCIDENT_FEATURE_KEYS:
+        raise ValueError("fields_refused")
 
 
 def accidents(ctx: LayerRead) -> dict[str, Any]:
@@ -881,6 +957,7 @@ def accidents(ctx: LayerRead) -> dict[str, Any]:
             name_segments=segments(zone["name_en"], code),
         )
         feature["geometry_kind"] = "outline"
+        seal_accident_feature(feature)
         features.append(feature)
     counts = {
         "counted": len(features),
@@ -1171,7 +1248,14 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
                 "recordId": row["source_id"] + "-release",
             }
         if "geometry" in row:
-            geometry = source_geometry(row["geometry"])
+            geometry = source_geometry(row["geometry"], rail_plan=key == "rail_plan")
+            if geometry["type"] == "MultiLineString":
+                for index, path in enumerate(geometry["coordinates"]):
+                    part = {**feature, "geometry_kind": "line", "path": path}
+                    if index:
+                        part["feature_id"] += f":part-{index + 1}"
+                    features.append(part)
+                continue
             if geometry["type"] == "Point":
                 feature.update(
                     geometry_kind="point",
@@ -1344,7 +1428,22 @@ def fdi_fields(
 # centre of the company's registered base cell and carries no origin meaning
 # (decision 0035 item 1). The card holds the register's published fields that
 # the release contract carries (docs/03 section 7.3), person names excluded.
-REGISTER_COMPANY_CARD_FIELDS = ("establishment_nationality",)
+# Both name columns describe the company. Person and owner names stay
+# excluded even if a future query contract adds such a column (BRF-63).
+COMPANY_PERSON_NAMES = (
+    "person_name",
+    "person_name_ar",
+    "person_name_en",
+    "owner_name",
+    "owner_name_ar",
+    "owner_name_en",
+)
+REGISTER_COMPANY_CARD_FIELDS = tuple(
+    column.name
+    for column in require_query(PACKAGED, PACKAGED.lookup("layer_company_points"))
+    .tables[0]
+    .columns
+)
 # The application serves public_only releases only (release.py `Summary`), and
 # `register_company_list` is Protected: the count is absent, never a zero.
 COMPANY_ABSENT_REASON = "protected_not_in_public_release"
@@ -1379,10 +1478,45 @@ class CompanyPointRefusal(ValueError):
 
 
 def _company_token(registration: str) -> str:
-    """An opaque feature token; the register's own key never reaches the wire."""
+    """Keep the register key off the point and out of fact identities."""
     import hashlib
 
     return hashlib.sha256(registration.encode()).hexdigest()[:16]
+
+
+def _company_field(
+    ctx: LayerRead, point: Fact, key: str, value: object
+) -> dict[str, Any]:
+    """A digit-bearing lexeme inherits its point's verified Public chain."""
+    text = str(value)
+    parts = segments(text, point.fact_id)
+    if parts[0]["kind"] == "reference":
+        geography = {
+            "kind": "public",
+            "public_code": point.geography["public_code"] + ":" + key,
+        }
+        identifier = fact_id(
+            release_id=point.release_id,
+            metric_key=METRICS["company_points"],
+            geography=geography,
+            period=point.period,
+            qualifiers={},
+        )
+        try:
+            ctx.facts[identifier] = Fact.model_validate(
+                {
+                    **point.model_dump(),
+                    "fact_id": identifier,
+                    "geography": geography,
+                    "unit": "published_text",
+                    "value": text,
+                }
+            )
+        except ValueError:
+            # Never expose a rejected lexeme in a validation diagnostic.
+            raise CompanyPointRefusal("card_reference_unbound") from None
+        parts[0]["recordId"] = identifier
+    return {"key": key, "segments": parts}
 
 
 def company_points(ctx: LayerRead) -> dict[str, Any]:
@@ -1431,11 +1565,9 @@ def company_points(ctx: LayerRead) -> dict[str, Any]:
             {
                 "feature_id": identifier,
                 "row_id": "company-" + token,
-                # The contract holds no field fact for a card field: a
-                # digit-bearing value leaves here as an unbound reference and
-                # the seal refuses the response (rule 7).
+                # Contract order, omitting nulls without inventing a value.
                 "fields": [
-                    {"key": name, "segments": segments(str(row[name]), identifier)}
+                    _company_field(ctx, fact, name, row[name])
                     for name in REGISTER_COMPANY_CARD_FIELDS
                     if row[name] is not None
                 ],
@@ -1496,6 +1628,9 @@ def seal_company_points(body: dict[str, Any], store: ReleaseStore) -> dict[str, 
                 or feature["geometry_kind"] != "point"
             ):
                 raise CompanyPointRefusal("not_public")
+    # Check the point binding before its derived field facts. If the root
+    # chain disappears, the point itself is unbound.
+    field_facts: list[dict[str, Any]] = []
     for card in body["payload"]["company_cards"]:
         if not isinstance(card, dict) or set(card) != COMPANY_CARD_KEYS:
             raise CompanyPointRefusal("detail_on_card")
@@ -1506,7 +1641,9 @@ def seal_company_points(body: dict[str, Any], store: ReleaseStore) -> dict[str, 
         if not isinstance(card["fields"], list):
             raise CompanyPointRefusal("detail_on_card")
         for field in card["fields"]:
-            _seal_company_field(field, facts, lineage, store.release_id)
+            _seal_company_field(
+                field, card, facts, lineage, store.release_id, field_facts
+            )
         if card["employee_count"] != {
             "state": "absent",
             "reason_key": COMPANY_ABSENT_REASON,
@@ -1520,16 +1657,25 @@ def seal_company_points(body: dict[str, Any], store: ReleaseStore) -> dict[str, 
                 facts.get(feature.get("fact_id")), lineage, store.release_id
             ):
                 raise CompanyPointRefusal("point_fact_unbound")
+    for bound in field_facts:
+        if not _company_entry_fact(bound, lineage, store.release_id):
+            raise CompanyPointRefusal("card_reference_unbound")
     return body
 
 
 def _seal_company_field(
-    field: Any, facts: Mapping[str, Any], lineage: str | None, release_id: str
+    field: Any,
+    card: Mapping[str, Any],
+    facts: Mapping[str, Any],
+    lineage: str | None,
+    release_id: str,
+    field_facts: list[dict[str, Any]],
 ) -> None:
     """One card field: exactly its keys, typed segments, no unbound numeral."""
     if not isinstance(field, dict) or set(field) != COMPANY_FIELD_KEYS:
         raise CompanyPointRefusal("detail_on_card")
-    if field["key"] not in REGISTER_COMPANY_CARD_FIELDS:
+    key = field["key"]
+    if key in COMPANY_PERSON_NAMES or key not in REGISTER_COMPANY_CARD_FIELDS:
         raise CompanyPointRefusal("detail_on_card")
     parts = field["segments"]
     if not isinstance(parts, list) or not parts:
@@ -1555,7 +1701,20 @@ def _seal_company_field(
             or bound["value"] != part["value"]
         ):
             raise CompanyPointRefusal("card_reference_unbound")
-        if not _company_entry_fact(bound, lineage, release_id):
+        if bound["unit"] == "published_text":
+            if bound["geography"] != {
+                "kind": "public",
+                "public_code": f"feature:{card['row_id']}:{key}",
+            }:
+                raise CompanyPointRefusal("card_reference_unbound")
+            field_facts.append(bound)
+        elif not _company_entry_fact(bound, lineage, release_id):
+            raise CompanyPointRefusal("card_reference_unbound")
+    if key == "registration_number":
+        number = "".join(
+            part["text"] if part["kind"] == "plain" else part["value"] for part in parts
+        )
+        if card["feature_id"] != "company_points:" + _company_token(number):
             raise CompanyPointRefusal("card_reference_unbound")
 
 

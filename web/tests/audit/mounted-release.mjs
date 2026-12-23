@@ -50,7 +50,7 @@ const creditDates = {
 async function readSelection(responses) {
   const chains = new Map();
   const layers = new Map();
-  const emitted = new Set();
+  const emitted = new Map();
   let summary;
   for (const response of responses.splice(0)) {
     const path = new URL(response.url()).pathname;
@@ -58,7 +58,8 @@ async function readSelection(responses) {
     if (path.startsWith('/api/layers/')) {
       const body = await response.json();
       layers.set(path.slice('/api/layers/'.length), body);
-      for (const fact of body.facts) emitted.add(fact.fact_id);
+      for (const fact of body.facts)
+        emitted.set(fact.fact_id, { fact, response });
     }
     const match = path.match(/^\/api\/facts\/([^/]+)\/lineage$/);
     if (match) {
@@ -68,15 +69,61 @@ async function readSelection(responses) {
     }
   }
   assert.ok(emitted.size > 0);
-  assert.deepEqual([...chains.keys()].sort(), [...emitted].sort());
+  // The page asks once for a chain that several facts share. Every request is
+  // for an emitted fact, and every fact it skips has, on the server, exactly
+  // the lineage and the sources of a chain that the page did load.
+  const loaded = [...chains.values()];
+  assert.ok(loaded.length > 0);
+  for (const id of chains.keys()) assert.ok(emitted.has(id), id);
+  for (const [id, { fact, response }] of emitted) {
+    if (!chains.has(id)) {
+      const { origin } = new URL(response.url());
+      const own = await response
+        .frame()
+        .page()
+        .request.get(`${origin}/api/facts/${id}/lineage`);
+      assert.equal(own.status(), 200);
+      const chain = await own.json();
+      assert.equal(chain.fact_id, id);
+      const shared = loaded.find(
+        (row) => row.lineage.lineageId === fact.lineage_ref,
+      );
+      assert.ok(shared, id);
+      assert.deepEqual(chain.lineage, shared.lineage);
+      assert.deepEqual(chain.sources, shared.sources);
+      chains.set(id, chain);
+    }
+    assert.equal(chains.get(id).lineage.lineageId, fact.lineage_ref);
+  }
   return { summary, layers, chains, emitted };
 }
 
-function selectedChain(key, { summary, layers, chains }) {
+async function selectResidentialSale(inspector, lang) {
+  const series = inspector
+    .locator('[data-part="property-sales"]')
+    .getByRole('button', {
+      name: lang === 'ar' ? 'مبيعات الوحدات السكنية' : 'Residential unit sales',
+      exact: true,
+    });
+  await series.click();
+  assert.equal(await series.getAttribute('aria-pressed'), 'true');
+  const first = inspector.locator('button[data-feature]').first();
+  assert.ok(await first.isVisible());
+  return first.getAttribute('data-feature');
+}
+
+function selectedChain(key, { summary, layers, chains }, featureId) {
   const body = layers.get(key);
   assert.ok(body);
   const layer = body.payload.layers.find((row) => row.key === key);
-  const id = layer?.source_chain_fact_id;
+  let id = layer?.source_chain_fact_id;
+  if (key === 'property_prices') {
+    // The layer button follows the first sale shown in the chosen series.
+    const sale = layer.features.find((row) => row.feature_id === featureId);
+    assert.equal(sale?.series, 'residential_unit_sales');
+    assert.equal(sale.source_id, singleSourceId(key));
+    id = sale.fact_id;
+  }
   assert.ok(typeof id === 'string' && id.length > 0);
   const fact = body.facts.find((row) => row.fact_id === id);
   assert.equal(fact?.fact_id, id);
@@ -512,11 +559,17 @@ try {
           const inspector = page.locator('.layer-inspector');
           if (!(await inspector.evaluate((node) => node.open)))
             await inspector.locator(':scope > summary').click();
+          const featureId =
+            key === 'property_prices'
+              ? await selectResidentialSale(inspector, lang)
+              : undefined;
           await button.click();
           await drawer.waitFor({ state: 'visible' });
-          const chain = selectedChain(key, selection);
+          const chain = selectedChain(key, selection, featureId);
           if (key === 'address_points')
             assert.equal(chain.lineage.tableName, 'pub_address_point');
+          if (key === 'property_prices')
+            assert.equal(chain.lineage.tableName, 'pub_property_resi');
           checked += await expectVisibleCredits(drawer, lang, key, chain);
           await page.keyboard.press('Escape');
           await drawer.waitFor({ state: 'hidden' });
@@ -524,8 +577,9 @@ try {
             await button.evaluate((node) => node === document.activeElement),
           );
           if (
-            (key === 'night_lights' || key === 'address_points') &&
-            !childIds[key]
+            key === 'property_prices' ||
+            ((key === 'night_lights' || key === 'address_points') &&
+              !childIds[key])
           )
             await expectExtraCredit(page, key, chain, button);
         }
@@ -637,6 +691,7 @@ function expectLoopbackOrigin(origin) {
 }
 
 function singleSourceId(key) {
+  if (key === 'property_prices') return childIds[key][0];
   if (key === 'address_points') return 'gis_address';
   if (key === 'night_lights') return 'ntl_blackmarble';
   assert.fail(key);

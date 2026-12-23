@@ -34,6 +34,7 @@ function payload(): LayerPayload {
           {
             feature_id: FEATURE_ID,
             metric_key: 'district_sale',
+            series: 'property_sales',
             fact_id: CHAIN_ID,
             class_group: 'INVENTED-use',
             year: '2025',

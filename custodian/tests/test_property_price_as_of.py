@@ -33,6 +33,7 @@ def _assembly_frame() -> FrameResult:
         },
         [],
         {},
+        map_districts={14: ("SYN DISTRICT", "syn_one")},
     )
 
 
@@ -174,6 +175,7 @@ def test_assembly_land_price_rows_carry_receipt_as_of(tmp_path) -> None:
         "attributes": {
             "DIST_NO": 14,
             "District_No": 14,
+            "ENAME": "SYN DISTRICT",
             "ResidentialPrices": "1",
             "ResidentialCityCenter": "1",
             "ResidentialPriceFlats": "1",
@@ -191,6 +193,7 @@ def test_assembly_land_price_rows_carry_receipt_as_of(tmp_path) -> None:
     build.frame_result = _assembly_frame()
     build.gis_property_singles()
     expected = as_of_from_receipt(build.receipts[row.key])
+    assert {r["district_key"] for r in build.tables["pub_land_price"]} == {"syn_one"}
     for land_row in build.tables["pub_land_price"]:
         if land_row.get("guide_price") is not None:
             assert land_row["as_of"] == expected
@@ -217,6 +220,7 @@ def test_assembly_refuses_land_price_missing_as_of(
         "attributes": {
             "DIST_NO": 14,
             "District_No": 14,
+            "ENAME": "SYN DISTRICT",
             "ResidentialPrices": "1",
             "ResidentialCityCenter": "1",
             "ResidentialPriceFlats": "1",

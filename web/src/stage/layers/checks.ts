@@ -8,10 +8,10 @@ import type { Resolution } from '../../facts/types';
 import type { RefusalCode } from './codes';
 import {
   COMPANY_ABSENT_REASON,
-  COMPANY_CARD_FIELDS,
   FC_DIRECTION_KEYS,
   FC_LEGEND_CLASS_KEYS,
   SCREEN_NOTE_KEYS,
+  isCompanyCardKey,
   type FcCardField,
   type FcCompanyRow,
   type FcDirection,
@@ -220,14 +220,21 @@ function companyFactProblem(
 function companyReferenceProblem(
   segments: readonly TextSegment[],
   registry: FactRegistry | undefined,
+  rowId: string,
+  key: string,
 ): BindingCode | null {
   for (const segment of segments) {
     if (segment.kind !== 'reference') continue;
     const resolved = companyFactProblem(segment.recordId, registry);
     if (typeof resolved === 'string') return resolved;
+    const fact = resolved.binding.fact;
+    const code = fact.geography?.public_code;
     if (
-      resolved.binding.fact.unit !== segment.referenceKind ||
-      resolved.binding.fact.value !== segment.value
+      fact.unit !== segment.referenceKind ||
+      fact.value !== segment.value ||
+      ((key === 'registration_number' ||
+        (typeof code === 'string' && code.startsWith('feature:company-'))) &&
+        code !== `feature:${rowId}:${key}`)
     )
       return 'measure_on_named_feature';
   }
@@ -292,7 +299,7 @@ export function companyPointsProblem(
       if (
         !isRecord(field) ||
         !hasExactKeys(field, COMPANY_FIELD_KEYS) ||
-        !isClosedMember(COMPANY_CARD_FIELDS, field.key) ||
+        !isCompanyCardKey(field.key) ||
         !Array.isArray(field.segments) ||
         field.segments.length === 0 ||
         !field.segments.every(isSegment)
@@ -302,7 +309,17 @@ export function companyPointsProblem(
       if (fieldHoldsSynthetic({ key: field.key, segments }))
         return 'wage_or_synthetic_id';
       if (digitInPlain(segments)) return 'numeral_in_plain_segment';
-      const unbound = companyReferenceProblem(segments, registry);
+      if (
+        field.key === 'registration_number' &&
+        card.feature_id !== card.row_id.replace(/^company-/u, 'company_points:')
+      )
+        return 'measure_on_named_feature';
+      const unbound = companyReferenceProblem(
+        segments,
+        registry,
+        card.row_id,
+        field.key,
+      );
       if (unbound) return unbound;
     }
   }
@@ -599,6 +616,14 @@ export function bindingProblem(
     if (resolved.binding.fact.provenance !== feature.provenance)
       return 'not_public';
     if (!tables.includes(resolved.table.tableName))
+      return 'measure_on_named_feature';
+    if (
+      entry.key === 'property_prices' &&
+      resolved.table.tableName !==
+        (feature.series === 'property_sales'
+          ? 'pub_property_sale'
+          : 'pub_property_resi')
+    )
       return 'measure_on_named_feature';
   }
   return null;

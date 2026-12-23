@@ -35,12 +35,23 @@ export interface ReferenceChain {
   }[];
 }
 
-/** The evidence-level reference records of one chain, in chip order: the
- * release table, the method and its version, then each source's eight. */
-export function chainReferences(chain: ReferenceChain): ReferenceRecord[] {
+/** The caption, dated footer and expanded evidence, in each record's chip
+ * order. Closing evidence leaves every visible reference in place. */
+export function chainReferences(
+  chain: ReferenceChain,
+  evidenceOpen = true,
+): ReferenceRecord[] {
   const refs: ReferenceRecord[] = [];
   const add = (record: string, kind: ReferenceKind, value: string) =>
     refs.push({ record, kind, value });
+  for (const source of chain.sources)
+    add(source.sourceId, 'published_text', source.publisher);
+  for (const source of chain.sources) {
+    add(source.sourceId, 'published_text', source.publisher);
+    add(source.sourceId, 'published_text', source.datasetOrPage);
+    add(source.sourceId, 'calendar_date', source.retrievalDate);
+  }
+  if (!evidenceOpen) return refs;
   add(chain.factId, 'published_text', chain.tableName);
   add(chain.lineageId, 'published_text', chain.method);
   add(chain.lineageId, 'published_text', chain.methodVersion);
@@ -287,7 +298,7 @@ export function answerFactId(
 }
 
 /** The trusted records one capture of a night-lights card must bind: the
- * answer level's month, and the citation chain once evidence is open. */
+ * answer month, caption, dated footer and open evidence if present. */
 export function nightLightsReferences(
   refs: ReleaseReferences,
   factId: string,
@@ -295,6 +306,6 @@ export function nightLightsReferences(
 ): ReferenceRecord[] {
   return [
     { record: factId, kind: 'calendar_month', value: refs.period },
-    ...(evidenceOpen ? chainReferences({ ...refs.chain, factId }) : []),
+    ...chainReferences({ ...refs.chain, factId }, evidenceOpen),
   ];
 }

@@ -225,13 +225,18 @@ describe('accepted layers', () => {
                 ? ('line' as const)
                 : entry.key === 'zone_electricity_growth' ||
                     entry.key === 'land_prices' ||
+                    entry.key === 'construction_pipeline' ||
                     entry.key === 'property_prices'
                   ? ('fill' as const)
                   : ('point' as const),
         fact_id: CHAIN_ID,
         year: '2024',
         ...(entry.key === 'property_prices'
-          ? { class_group: 'INVENTED-use', deal_count_fact_id: factId(1) }
+          ? {
+              series: 'property_sales' as const,
+              class_group: 'INVENTED-use',
+              deal_count_fact_id: factId(1),
+            }
           : {}),
         cell: entry.key === 'night_lights' ? NIGHT_PARENT : undefined,
         resolution: entry.key === 'night_lights' ? (8 as const) : undefined,
@@ -325,6 +330,7 @@ describe('payload fences', () => {
               {
                 ...basePayload().layers[0]!.features[0]!,
                 metric_key: 'district_sale',
+                series: 'property_sales',
                 class_group: 'INVENTED-use',
                 year: '2025',
                 deal_count_fact_id: factId(1),

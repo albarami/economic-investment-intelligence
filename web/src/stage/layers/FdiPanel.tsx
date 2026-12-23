@@ -135,6 +135,8 @@ export function FdiBlock({
             {row.year ? (
               <FactChip
                 variant="reference"
+                factId={row.fact_id}
+                onOpen={onOpenChain}
                 language={language}
                 kind="calendar_year"
                 value={row.year}
@@ -290,6 +292,11 @@ function FdiFields({
         registry={registry}
         onOpenChain={onOpenChain}
       />
+      {feature.year === '' ? (
+        <span data-label="year-not-published">
+          {text(language, 'fdi.yearNotPublished')}
+        </span>
+      ) : null}
       {announced ? (
         <span data-label="announced">
           {text(language, 'layers.fdi.announced')}
@@ -332,6 +339,8 @@ function FactSlot({
       {year ? (
         <FactChip
           variant="reference"
+          factId={factId}
+          onOpen={onOpenChain}
           language={language}
           kind="calendar_year"
           value={year}

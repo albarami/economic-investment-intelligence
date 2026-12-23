@@ -12,6 +12,7 @@ import {
   MILLISECONDS_PER_SECOND,
   SHADOW_FRAME_RATE_FLOOR_PER_SECOND,
   capFromTrace,
+  createFrameCollector,
   createFrameSampler,
   ladderFromInventory,
   scaledCap,
@@ -862,6 +863,35 @@ describe('scaledCap (behaviour)', () => {
       expect(reasonOf(() => scaledCap(cap, time))).toBe('frame_time_invalid');
     },
   );
+});
+
+describe('device frame time', () => {
+  it.each([0, -1, NaN, Infinity, -Infinity])(
+    'waits for two full windows, ignoring %s',
+    (invalid) => {
+      const collect = createFrameCollector();
+      for (let i = 0; i < 39; i++) expect(collect(25)).toBeUndefined();
+      expect(collect(invalid)).toBeUndefined();
+      expect(collect(25)).toBe(25);
+    },
+  );
+
+  it('uses the smaller median of adjacent windows and never goes down', () => {
+    const collect = createFrameCollector();
+    const window = (low: number, high = low) => {
+      for (let i = 0; i < 10; i++) {
+        collect(i === 0 ? 5000 : high);
+        collect(low);
+      }
+      return collect();
+    };
+    expect(window(12, 16)).toBeUndefined();
+    expect(window(40)).toBe(14);
+    expect(window(14)).toBe(14);
+    expect(window(30)).toBe(14);
+    expect(window(24, 26)).toBe(25);
+    expect(window(10)).toBe(25);
+  });
 });
 
 describe('createFrameSampler (behaviour)', () => {

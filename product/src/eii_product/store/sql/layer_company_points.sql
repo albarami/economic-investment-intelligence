@@ -1,8 +1,52 @@
 -- name: layer_company_points
 -- params:
--- returns: registration_number text, registered_cell bigint, establishment_nationality text, source_id text
+-- returns: name_ar text, name_en text, establishment_type text, establishment_subtype text, legal_form text, business_type text, business_category text, classification text, registration_status text, registration_issue_date text, registration_expiry_date text, licence_status text, licence_issue_date text, licence_expiry_date text, branches text, municipality text, zone text, lon numeric, lat numeric, registration_number text, tax_registered text, tax_registration_number text, tax_classification_year text, tax_type text, capital_qar bigint, establishment_nationality text, street_number text, building_number text, establishment_type_ar text, establishment_subtype_ar text, legal_form_ar text, classification_ar text, registration_status_ar text, licence_status_ar text, municipality_ar text, district_en text, district_ar text, block_en text, block_ar text, establishment_nationality_ar text, registered_address text, event text, notice_expiration_date text, registered_cell bigint, source_id text
 -- order: registration_number
-SELECT p.registration_number, p.registered_cell, p.establishment_nationality, p.source_id
+SELECT p.name_ar,
+       p.name_en,
+       p.establishment_type,
+       p.establishment_subtype,
+       p.legal_form,
+       p.business_type,
+       p.business_category,
+       p.classification,
+       p.registration_status,
+       p.registration_issue_date,
+       p.registration_expiry_date,
+       p.licence_status,
+       p.licence_issue_date,
+       p.licence_expiry_date,
+       p.branches,
+       p.municipality,
+       p.zone,
+       p.lon,
+       p.lat,
+       p.registration_number,
+       p.tax_registered,
+       p.tax_registration_number,
+       p.tax_classification_year,
+       p.tax_type,
+       p.capital_qar,
+       p.establishment_nationality,
+       p.street_number,
+       p.building_number,
+       p.establishment_type_ar,
+       p.establishment_subtype_ar,
+       p.legal_form_ar,
+       p.classification_ar,
+       p.registration_status_ar,
+       p.licence_status_ar,
+       p.municipality_ar,
+       p.district_en,
+       p.district_ar,
+       p.block_en,
+       p.block_ar,
+       p.establishment_nationality_ar,
+       p.registered_address,
+       p.event,
+       p.notice_expiration_date,
+       p.registered_cell,
+       p.source_id
 FROM pub_register_company AS p
 WHERE p.registered_cell IS NOT NULL
 ORDER BY p.registration_number ASC NULLS LAST

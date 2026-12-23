@@ -680,7 +680,7 @@ describe('the clock overlay takes verified building layers only', () => {
     building('SYN-B-0001', 51.5, 25.3, '30.00'),
     building('SYN-B-0002', 51.52, 25.3, '12.00', 'floor_count'),
   ];
-  it('refuses layers over the cap and lights shadows only with buildings', async () => {
+  async function buildingClock() {
     const { attachClock } = await import('../../src/stage/layers/overlay');
     const { MapLibreOverlay } = await import('@deck.gl/maplibre');
     const overlay = new MapLibreOverlay({ interleaved: true, layers: [] });
@@ -694,6 +694,20 @@ describe('the clock overlay takes verified building layers only', () => {
       };
       return effect.directionalLights[0]?.shadow;
     };
+    return { clock, light };
+  }
+  it('runs the shadow pass only with a nonempty casting layer', async () => {
+    const { clock, light } = await buildingClock();
+    const empty = buildingLayers(rows, { casting: [], limited: false });
+    clock.setBuildings(empty, 1);
+    expect(light()).toBe(false);
+    clock.setBuildings(buildingLayers(rows, shadowSelection(rows, VIEW, 1)), 1);
+    expect(light()).toBe(true);
+    clock.setBuildings(empty, 1);
+    expect(light()).toBe(false);
+  });
+  it('refuses layers over the cap and lights shadows only with buildings', async () => {
+    const { clock, light } = await buildingClock();
     expect(light()).toBe(false);
     const over = buildingLayers(rows, { casting: rows, limited: false });
     expect(() => clock.setBuildings(over, 1)).toThrow('shadow_over_cap');

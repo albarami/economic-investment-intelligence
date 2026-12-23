@@ -9,6 +9,7 @@ import type {
   LineageRow,
   MissingLink,
   RegistryInput,
+  ReleaseTable,
   Resolution,
   SourceCreditFields,
   SourceMetadata,
@@ -57,7 +58,14 @@ type AssetInput = Omit<RegistryInput, 'sources'> & {
   sources: readonly SourceMetadata[];
 };
 
-type ChainInput = AssetInput & { requireCredit: boolean };
+interface ChainInput {
+  requireCredit: boolean;
+  facts: Map<string, FactBinding>;
+  releases: Set<string>;
+  tables: Map<string, Map<string, ReleaseTable>>;
+  lineages: Map<string, Map<string | undefined, LineageRow>>;
+  sources: Map<string, SourceMetadata>;
+}
 
 function sourceProblem(
   row: SourceMetadata & SourceCreditFields,
@@ -88,34 +96,19 @@ function chainOf(
   const fact = binding.fact;
   if (blank(fact.fact_id) || blank(fact.lineage_ref) || blank(fact.release_id))
     return refused('fact');
-  if (input.releases.length === 0) return refused('release');
-  const release = input.releases.find(
-    (row) => row.releaseId === fact.release_id && !blank(row.releaseId),
-  );
-  if (!release) return refused('release_identity');
-  const lineage =
-    input.lineages.find(
-      (row) =>
-        row.lineageId === fact.lineage_ref && row.factId === fact.fact_id,
-    ) ??
-    input.lineages.find(
-      (row) => row.lineageId === fact.lineage_ref && row.factId === undefined,
-    );
+  if (input.releases.size === 0) return refused('release');
+  if (!input.releases.has(fact.release_id)) return refused('release_identity');
+  const rows = input.lineages.get(fact.lineage_ref);
+  const lineage = rows?.get(fact.fact_id) ?? rows?.get(undefined);
   if (!lineage) return refused('lineage');
   if (blank(lineage.method)) return refused('method');
   if (blank(lineage.methodVersion)) return refused('method_version');
   if (lineage.releaseId !== fact.release_id) return refused('release_identity');
-  if (input.tables.length === 0) return refused('table');
-  const table = input.tables.find(
-    (row) =>
-      row.releaseId === fact.release_id && row.tableName === lineage.tableName,
-  );
-  if (!table) {
-    const sameRelease = input.tables.some(
-      (row) => row.releaseId === fact.release_id,
-    );
-    return refused(sameRelease ? 'table' : 'release_identity');
-  }
+  if (input.tables.size === 0) return refused('table');
+  const tables = input.tables.get(fact.release_id);
+  if (!tables) return refused('release_identity');
+  const table = tables.get(lineage.tableName);
+  if (!table) return refused('table');
   if (blank(table.tableName)) return refused('table');
   if (lineage.sourceIds.length === 0) return refused('source');
   if (lineage.inputClasses.length === 0) return refused('input_class_source');
@@ -128,7 +121,7 @@ function chainOf(
   }
   const sources: SourceMetadata[] = [];
   for (const sourceId of lineage.sourceIds) {
-    const row = input.sources.find((item) => item.sourceId === sourceId);
+    const row = input.sources.get(sourceId);
     if (!row) return refused('source');
     const problem = sourceProblem(row, input.requireCredit);
     if (problem) return refused(problem, row);
@@ -166,7 +159,7 @@ function companionGap(
   if (ids === null) return true;
   for (const id of ids) {
     if (stack.has(id)) return true;
-    const next = input.facts.find((item) => item.fact.fact_id === id);
+    const next = input.facts.get(id);
     if (!next) return true;
     const resolved = chainOf(next, input, new Set([...stack, id]));
     if (resolved.status !== 'ready' || resolved.display !== 'value')
@@ -216,29 +209,67 @@ export function createHeightRegistry(input: AssetInput): FactRegistry {
   return registry(input, false);
 }
 
+/** Keep the first matching row, including a lineage without a fact ID. */
+function firstBy<T>(rows: readonly T[], key: (row: T) => string) {
+  const index = new Map<string, T>();
+  for (const row of rows) {
+    const id = key(row);
+    if (!index.has(id)) index.set(id, row);
+  }
+  return index;
+}
+
+function firstByPair<T, K>(
+  rows: readonly T[],
+  outer: (row: T) => string,
+  inner: (row: T) => K,
+) {
+  const index = new Map<string, Map<K, T>>();
+  for (const row of rows) {
+    const group = outer(row);
+    let entries = index.get(group);
+    if (!entries) {
+      entries = new Map<K, T>();
+      index.set(group, entries);
+    }
+    const id = inner(row);
+    if (!entries.has(id)) entries.set(id, row);
+  }
+  return index;
+}
+
 function registry(input: AssetInput, requireCredit: boolean): FactRegistry {
-  const facts = [...input.facts];
   const frozen: ChainInput = {
     requireCredit,
-    facts,
-    releases: [...input.releases],
-    tables: [...input.tables],
-    lineages: [...input.lineages],
-    sources: [...input.sources],
+    facts: firstBy(input.facts, (row) => row.fact.fact_id),
+    releases: new Set(input.releases.map((row) => row.releaseId)),
+    tables: firstByPair(
+      input.tables,
+      (row) => row.releaseId,
+      (row) => row.tableName,
+    ),
+    lineages: firstByPair(
+      input.lineages,
+      (row) => row.lineageId,
+      (row) => row.factId,
+    ),
+    sources: firstBy(input.sources, (row) => row.sourceId),
   };
+  const directions = new Map<string, string[]>();
+  for (const { directionId, fact } of input.facts) {
+    if (directionId === undefined) continue;
+    const parents = directions.get(directionId) ?? [];
+    parents.push(fact.fact_id);
+    directions.set(directionId, parents);
+  }
   return {
     resolve(factId: string): Resolution {
-      const binding = frozen.facts.find((item) => item.fact.fact_id === factId);
+      const binding = frozen.facts.get(factId);
       if (!binding) return { status: 'no_data' };
       return chainOf(binding, frozen, new Set([factId]));
     },
     directionReferencers(directionId: string): readonly string[] {
-      const parents: string[] = [];
-      for (const binding of frozen.facts) {
-        if (binding.directionId === directionId)
-          parents.push(binding.fact.fact_id);
-      }
-      return parents;
+      return directions.get(directionId)?.slice() ?? [];
     },
   };
 }

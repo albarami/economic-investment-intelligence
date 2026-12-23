@@ -359,7 +359,11 @@ def up(environ: Mapping[str, str], *, handover: Any = None) -> dict[str, Any]:
         retain=lambda target: require_retained(env, target),
         start=start,
         ready=lambda record, _: process.wait_ready(
-            cast(dict[str, Any], record), env.name, health_probe
+            cast(dict[str, Any], record),
+            env.name,
+            health_probe,
+            startup_seconds=process.SERVICE_READY_SECONDS,
+            probe_seconds=process.SERVICE_PROBE_SECONDS,
         ),
         stop=lambda record: process.terminate(cast(dict[str, Any], record), env.name),
         retire=retire,

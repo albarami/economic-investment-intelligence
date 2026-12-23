@@ -36,12 +36,14 @@ export function DrawTools({ language }: { language: Language }) {
   const presented = area.presented;
   const presets = presetsFor(session.tool);
   return (
-    <div
+    <details
+      open
       className="draw-tools"
       data-part="draw-tools"
       lang={language}
       dir={direction(language)}
     >
+      <summary>{text(language, 'draw.tools')}</summary>
       <div role="group" aria-label={text(language, 'draw.tools')}>
         {TOOLS.map((tool) => (
           <button
@@ -113,7 +115,7 @@ export function DrawTools({ language }: { language: Language }) {
           />
         </div>
       ) : null}
-    </div>
+    </details>
   );
 }
 

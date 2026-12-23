@@ -90,6 +90,7 @@ function statistic(
   return {
     feature_id: featureId,
     metric_key: 'district_sale',
+    series: 'property_sales',
     fact_id: CHAIN_ID,
     class_group: 'INVENTED-use',
     year: '2025',

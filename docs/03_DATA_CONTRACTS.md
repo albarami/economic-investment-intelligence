@@ -855,7 +855,7 @@ Unknown country labels still refuse `country_unreviewed`.
 | `pub_price_index` | `period`; `group_code` string; `index_value` decimal(10,2) (copied unquantized); `base_period` string (`2018` through period `2026-06`; later periods refuse `price_index_base_unconfirmed`) |
 | `pub_property_resi` | `district_key`; `municipality_code`; `period` (`YYYY-MM`: the weekly bulletins aggregated by month); `unit_type` (published key); `deal_count` int; `median_price` decimal(14,2) (Y, null when `deal_count` is 0); `price_basis` (`per_m2` when `median_price` is per square metre of floor area, where the bulletin rows carry one; `per_unit` when it is per unit sold; one basis for all the sales of a row, and the fact unit is `qar_per_m2` or `qar` accordingly, as C14 names it); transaction and parcel identifiers are dropped before the release (PUB-14) |
 | `pub_property_quarter` | `district_key`; `municipality_code`; `period` (`YYYY-Qn`); `use_key` (a key of the reviewed use mapping of PUB-107); `unit_type` (`all` on the row of the use as a whole; otherwise a published unit-type key of `prop_resi_units`, card C41); `deal_count` int (the kept deals of the row); `deal_value` decimal(16,2) (the sum of their prices, fact unit `qar`); on an `all` row: `median_price_per_ft2` decimal(12,2) (Y, null when no kept deal has a positive floor area; areas converted by the exact factor of C41; fact unit `qar_per_ft2`), `land_deal_count` int (the kept deals whose reviewed property type is land without a building) and `land_median_price_per_ft2` decimal(12,2) (Y: the same median over those deals only, null when `land_deal_count` is 0); on a unit-type row: `median_price` decimal(14,2) (Y, null when `deal_count` is 0) and `price_basis` (`per_unit` or `per_m2`, one basis for all the sales of a row, as in `pub_property_resi`); a column of the other kind of row is null; no transaction or parcel identifier enters it (PUB-14); `as_of` (nullable ISO date: the common UTC retrieval date of all contributing sources, null only when their dates differ); `as_of_prop_sales` (nullable ISO date: the UTC date of `retrieved_utc` on the receipt of the selected `prop_sales` snapshot, set exactly when that source contributes a kept deal); `as_of_prop_resi_units` (nullable ISO date: the same rule for its own selected `prop_resi_units` receipt, including same-date rows; [decision 0171](decisions/0171-quarter-prices-carry-both-source-dates.md) items 1 to 3). The closed marker `built` means a sale of a building or holding whose published label is neither bare land nor a published unit type; it enters use medians only, never the guide-against-deal comparison or a unit-type median, and its mapping has null `unit_type`. |
-| `pub_land_price` | `district_key`; `period` (`YYYY`: the one four-digit year of the service's own name; a service name without exactly one year is refused); `use_category` (published key); `guide_price` decimal(12,2); `price_basis` (`per_ft2`, confirmed by the layer alias in S2-T19; fact unit `qar_per_ft2`); a guide price, never a deal price or a rent; `as_of` (ISO date: the UTC date of `retrieved_utc` on the receipt of the selected snapshot whose hash the row's source names; [decision 0045](decisions/0045-eiis-own-capabilities-and-the-snapshot-archive.md) item 4) |
+| `pub_land_price` | `district_key` (the licensed key of `district`); `period` (`YYYY`: the one four-digit year of the service's own name; a service name without exactly one year is refused); `use_category` (published key); `guide_price` decimal(12,2); `price_basis` (`per_ft2`, confirmed by the layer alias in S2-T19; fact unit `qar_per_ft2`); a guide price, never a deal price or a rent; `as_of` (ISO date: the UTC date of `retrieved_utc` on the receipt of the selected snapshot whose hash the row's source names; [decision 0045](decisions/0045-eiis-own-capabilities-and-the-snapshot-archive.md) item 4). The source number finds a unique district in the 2020 GIS layer and the English name confirms the match. The build omits and counts each district without a unique number match, a confirming name or a licensed key. |
 | `pub_bank_credit` | `activity_key` (published key, matched to a sector only through the reviewed sector crosswalk of C41); `period` (as published); `value` decimal(18,2) (outstanding credit as published); `unit`; national, no area figure |
 | `pub_rail_plan` | `feature_key` string (a key the release build assigns to each feature, never the layer's own object identifier, PUB-14; its form is the `fea-` key of the S2-T19 note of the open-questions list, the same for every table of the GIS centre below); `feature_kind` (`line`, `planned_station`, `protection_zone`); `name_en`, `name_ar` string (Y: as published); `geometry` geometry (line, point or polygon); every row is a plan, and no column says that a line or station operates |
 | `pub_accident_zone` | `source_zone` string (the source's own `zone` number as text, never reassigned); `period` (`YYYY`: the year of `accident_year` at its published precision, a longer date kept to its year and never refined); `zone_code` string (Y: null unless the lead-reviewed crosswalk names exactly one `zone.zone_code` for the source zone; two source zones on one zone are refused, never allocated); `accident_count` int (Y: the sum of the published `total` field over the rows of one source zone and year, only when the lead has confirmed that `total` counts accidents and rows are disjoint; never a row count, never zero for an absent row); `coverage_key` (`counted`, `measure_unconfirmed`, `geography_missing`); `as_of` date (the selected snapshot's receipt date); `source_id`. No street, time, person, vehicle, nationality, coordinate or severity field crosses (DAT-07, rule 10) |
@@ -1653,6 +1653,16 @@ with the canonical ID unchanged. It requires Public, input classes `[public]`,
 unit `metres`, and Observed (recorded) or Inferred (fallback); other status and
 geography rules remain unchanged. The future reader validates ID and release.
 
+Under [decision 0195](decisions/0195-five-exact-fact-units-for-the-public-trade-measures.md)
+item 5, `usd_thousand` and `metric_tons` require `lin_pub_baci_trade`,
+`kilometres` and `usd_current_thousand` require `lin_pub_gravity_bilateral`,
+and `kilograms` requires `lin_pub_customs_import`.
+Under [decision 0200](decisions/0200-one-fact-unit-for-atlas-trade-in-whole-current-us-dollars.md)
+items 1–3, `usd_current` preserves whole current US dollars unchanged, including
+the sign. Atlas exports and imports require `lin_pub_atlas_country_product_year`
+for country-product rows and `lin_pub_atlas_country_partner_product_year` for
+country-partner-product rows.
+
 Every number on screen is rendered from one fact. The schema below is binding and lives at
 `contracts/fact.v1.schema.json`.
 
@@ -1669,6 +1679,7 @@ Every number on screen is rendered from one fact. The schema below is binding an
     "value": {"type": ["number", "string", "null"]},
     "unit": {"enum": ["count", "qar_per_month", "qar", "qar_thousand", "qar_million", "qar_per_kg",
                       "qar_per_m2", "usd_million", "kwh", "riders", "ratio", "percent", "index", "relative_index",
+                      "usd_thousand", "metric_tons", "kilometres", "usd_current_thousand", "usd_current", "kilograms",
                       "wage_band", "size_band", "volume_band", "metres", "square_metre", "minutes",
                       "covers_per_day", "people_per_km2", "tonnage", "rank", "direction",
                       "calendar_date", "calendar_month", "calendar_year", "published_text",
@@ -1717,6 +1728,8 @@ Every number on screen is rendered from one fact. The schema below is binding an
      "then": {"properties": {"value": {"type": ["integer", "null"]}}}},
     {"if": {"properties": {"unit": {"enum": ["qar_per_month", "qar", "qar_thousand", "qar_million",
                                                 "qar_per_kg", "qar_per_m2", "usd_million", "kwh",
+                                                "usd_thousand", "metric_tons", "kilometres",
+                                                "usd_current_thousand", "usd_current", "kilograms",
                                                 "riders", "ratio", "percent", "index", "relative_index", "metres",
                                                 "minutes", "covers_per_day", "people_per_km2",
                                                 "tonnage", "radiance_nw_cm2_sr", "qar_per_ft2", "years",
@@ -2032,6 +2045,23 @@ additional-fact property and renders numbers, periods and dates through Fact
 chips. Generic Brief slots refuse these metrics. Binding these readers to the
 integrated application remains S3-T10's work; this task adds no store query,
 public fetch or provider integration.
+
+### Fixed Public construction pipeline read (S3-T12)
+
+`eii_product.api.construction_pipeline.read_construction_pipeline` takes an
+in-memory drawn polygon or multipolygon, its release-bound area ID, the release
+ID, official municipality polygons and released `pub_building_permits` rows
+with their source and boundary credits. The strict Fact identity list adds
+`building_permits` as the Public count for `construction_pipeline`, retaining
+document, permit and building type in the breakdown key.
+
+For one supplied building-permit row, the layer payload and Fact registry pair
+the Observed `document_count` on its municipality with the Inferred count on
+the drawing. C18 uses `shape_overlap` and `apportion` with area weights. Both
+features name the municipality. The drawn fact carries `apportioned_from`,
+`apportioned_estimate` and the versioned method lineage (DAT-74, DAT-147).
+Multiple rows return `REFUSED` with `multiple_municipalities`. The read makes
+no selection by intersection size. Nonnumeric outcomes carry no features.
 
 ### Mounted Public transport (S3-T24)
 
@@ -2856,9 +2886,15 @@ the quality measure of DAT-24.
   the capex unit are confirmed at slice S2 against a synthetic test page of the same shape
   (decision 0017). The unit `usd_million` is listed for a source that states millions of US
   dollars; the confirmation decides whether the dashboard does.
-- OPEN: units of the added Public tables that the fact unit list lacks, for example product
-  quantities in `pub_manufacturing`, join it when slice S2 confirms each source's columns
-  (PUB-07).
+- OPEN (PUB-07). Section 9 now admits the five units of decision 0195 for
+  `pub_baci_trade`, `pub_gravity_bilateral` and `pub_customs_import` only as listed there.
+  The four customs map entries await acceptance of the revision in item 4.
+  Customs quantity remains withheld pending review of its per-row units.
+  Section 9 admits `usd_current` only for the four Atlas keys in decision 0200
+  item 3. No Atlas value is read while the publisher mapping is pending or
+  shown before both English and Arabic unit labels have been reviewed.
+  Missing units for all other added Public tables, including product quantities in
+  `pub_manufacturing`, remain open until each source's columns are confirmed.
 - Settled by [decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 10: the public
   source of tenders is `tenders_pub`, whose table is `pub_tender` (7.2, DAT-168). S2-T19 reads the
   tender portal's terms and records them in document 04 (PUB-108), listing any permission needed
@@ -3412,15 +3448,17 @@ The layer inventory adds `layer_public_places`, `layer_public_places_fsq`,
 `layer_land_prices`, `layer_rail_plan`, `layer_health_centres`, `layer_zoning`,
 `layer_commercial_points`, `layer_address_points`, `layer_parcels`,
 `layer_landmarks`, `layer_fdi_projects`, `layer_fdi_gazetteer`, `layer_property_prices`,
-`layer_night_lights`, `layer_night_lights_months`, `layer_source_ids`, `layer_district_geometry` and
+`layer_property_resi`, `layer_night_lights`, `layer_night_lights_months`, `layer_source_ids`, `layer_district_geometry` and
 `layer_zone_geometry`. `layer_fc_company_fields` is the separate fixed read of
 **FC register company name (S3-T09 box 2)** and is not one of these mounted
 layer reads. The mounted reads' adjacent contracts bind the section **7.3 Columns**
-projections. The property-price read uses `pub_property_sale`, matching the
-existing browser registry; land prices use `pub_land_price`, and their geometry
-comes from `district`. For each district, the property-price read gives each use
-and year its own price fact and deal count fact, and withholds the price
-without a positive whole deal count. Landmarks read only `gazetteer` rows of kind `landmark`.
+projections. The property-price reads are `layer_property_prices` over
+`pub_property_sale` by use and year and `layer_property_resi` over
+`pub_property_resi` by unit type and month, with the latter taking the unit
+from `price_basis` and the child source from `source_key`.
+Both use `district` geometry, as do land prices from `pub_land_price`.
+Each district row has its own price and deal count facts, with the price
+withheld without a positive whole deal count. Landmarks read only `gazetteer` rows of kind `landmark`.
 The hero reuses `sector_facts_utility` and `sector_facts_utility_national` and
 reads geometry from `zone`; only the calculator's `ranked_unrounded` output
 admits a zone to MTH-126. Excluded zones carry no number or class.
@@ -3475,14 +3513,18 @@ positions; `Polygon` has a list of rings, exterior first, then holes;
 `MultiPolygon` has a list of polygons in that same ring structure (RFC 7946).
 No other kind or member is accepted. Every position has exactly two finite,
 non-boolean numbers, longitude in [-180, 180] and latitude in [-90, 90]. The
-maximum coordinate-list depth is four (MultiPolygon), with at most 64 polygons,
-64 rings per polygon, 65,536 positions per ring or line, and 65,536 positions
+maximum coordinate-list depth is four (MultiPolygon), with at most 1,024 polygons,
+1,024 rings per polygon, 65,536 positions per ring or line, and 65,536 positions
 in the complete geometry (R1-D37; source outlines are retained without repair).
 Lines have at least two positions, rings at least four, polygons at least one ring and multipolygons at least one polygon.
 Every ring is closed, exterior rings are counterclockwise and holes clockwise;
 zero signed area is refused. `eii_core.calc.source_geometry` checks these
-bounds and orientation before emission. No source island or hole is dropped,
-no ring is reordered, and no vertex is rounded, simplified or repaired.
+bounds and orientation before emission. The release build cuts a ring
+where it revisits a vertex before closure, assigns each counterclockwise hole
+to the smallest clockwise part that covers it and reverses the rings to the
+contract direction. The build keeps every position and edge, and the server
+preserves all parts, holes and ring order without rounding, simplification or
+repair.
 The browser checks orientation exactly for the supplied binary numbers too:
 integer arithmetic at a common binary scale decides acceptance only, never a
 displayed figure. The shared `source-orientation.json` fixture covers thin
@@ -3498,7 +3540,9 @@ exactly `feature_id`, `name_segments`, `reason_key` and either `ring` or polygon
 `geometry`, never both. The browser validates the closed geometry using exact
 BigInt sign arithmetic over the input doubles for orientation and passes all
 rings and parts to its renderer; invalid geometry is refused, never
-projected onto a simpler shape. The LineString renderer uses the existing
+projected onto a simpler shape. The server sends each part of a multipart
+rail line as a separate line feature in source order.
+The LineString renderer uses the existing
 outline-width token as its minimum pixel width. DAT-146 is unchanged: its
 single outer ring and no-hole limit governs drawn areas, not source layers.
 
@@ -3513,7 +3557,8 @@ copies the registered source `attribution` text, which preserves its original
 data credit, rather than substituting the publishing organisation.
 
 S3-T12 fix5 completes the S3-T22 producer/renderer binding for announcements
-with a source year (FE-116, FE-139); OI-265 records the undated-year decision.
+with a source year (FE-116, FE-139); the undated project of OI-265 has
+its exception below.
 Every ordinary feature carries its verified record `source_id`. A
 `pub_place_fsq.source_release` is copied as a `calendar_date` reference in that
 source's `sourceRelease` metadata; a missing/invalid date or conflicting dates
@@ -3546,10 +3591,14 @@ verified `fdi_location` facts. This is an acceptance check, not a displayed
 calculation. A project without supported placement remains listed. No address
 or coordinate is invented. The landmarks layer displays only gazetteer rows of kind `landmark`, and calls `layer_fdi_gazetteer` and `layer_fdi_projects` for identity reservation only.
 
-The nullable `announced` and `project_year` columns leave a year-policy gap with
-FE-116. An undated record keeps its absent year and the browser's existing
-`fdi_year_missing` refusal; no year is inferred from retrieval metadata.
-OI-265 asks for the minimal contract decision before those records can display.
+When both `announced` and `project_year` are null, the reader sends `year: ""`
+with no announcement, project year or period filter key. The project appears
+under the usual placement rules. Its card and list row say "The source gives
+no year" in place of a year chip. This is the only exception to the year
+requirement of FE-116. No year is inferred. Choosing a period hides the row.
+The browser still refuses a missing or hidden year, an empty year alongside
+`announced` or a `project_year` field, and a legend count without a year
+(`fdi_year_missing`).
 
 ### Fixed building artefact reads (S3-P1b D0; implementation owed by B3a)
 

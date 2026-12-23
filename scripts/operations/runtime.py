@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -61,6 +62,28 @@ def app_connection(environ: Mapping[str, str]) -> Any:
         raise
     except Exception:
         raise Refusal("postgres_required", 3) from None
+
+
+@contextmanager
+def building_limit(connection: Any) -> Iterator[None]:
+    """Give the build a longer limit and verify the session before serving."""
+    if connection is None:
+        yield
+        return
+    connection.execute("SET statement_timeout = '300s'")
+    built = False
+    try:
+        yield
+        built = True
+    finally:
+        try:
+            connection.execute("RESET statement_timeout")
+            if connection.execute("SHOW statement_timeout").fetchone() != ("4s",):
+                raise Refusal("service_limit_not_restored")
+        except Exception:
+            # A failed build already prevents serving. Preserve its original reason.
+            if built:
+                raise
 
 
 def check_stores(

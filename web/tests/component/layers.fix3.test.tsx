@@ -178,6 +178,7 @@ describe('fix pass 3 screen', () => {
             {
               feature_id: 'feat_sale',
               metric_key: 'district_sale',
+              series: 'property_sales',
               class_group: 'INVENTED-use',
               year: '2025',
               deal_count_fact_id: factId(1),

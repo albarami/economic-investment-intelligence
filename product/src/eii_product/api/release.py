@@ -454,6 +454,13 @@ class MountedRelease:
                     for segment in option["label"]:
                         if segment["kind"] == "reference":
                             companions[segment["recordId"]] = "fdi_field"
+        # These references were sealed against the register entry before
+        # mounting. They live on the cards, never on the points.
+        for card in body["payload"].get("company_cards", ()):
+            for field in card["fields"]:
+                for segment in field["segments"]:
+                    if segment["kind"] == "reference":
+                        companions[segment["recordId"]] = METRICS["company_points"]
         self.register(
             [
                 (

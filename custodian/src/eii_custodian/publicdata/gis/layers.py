@@ -546,8 +546,65 @@ def geometry_shape(geometry: dict[str, object], kind: str) -> BaseGeometry:
         return shape({"type": "MultiLineString", "coordinates": paths})
     if kind == "polygon":
         rings = _paths(geometry.get("rings"))
-        return shape({"type": "Polygon", "coordinates": rings})
+        return _polygon_parts(rings)
     raise LayerError("geometry")
+
+
+def _cut_ring(ring: list[tuple[float, float]]) -> list[list[tuple[float, float]]]:
+    """Close each loop on its exact return vertex, keeping the first edge order."""
+    if ring[0] != ring[-1]:
+        raise LayerError("geometry")
+    active: dict[tuple[float, float], int] = {}
+    walk: list[int] = []
+    loops: dict[int, list[tuple[float, float]]] = {}
+    for index, point in enumerate(ring):
+        if point in active:
+            start = active[point]
+            visits = walk[start:]
+            loops[visits[0]] = [ring[i] for i in visits] + [point]
+            for i in visits:
+                del active[ring[i]]
+            del walk[start:]
+        active[point] = len(walk)
+        walk.append(index)
+    return [loops[i] for i in sorted(loops)]
+
+
+def _polygon_parts(rings: list[list[tuple[float, float]]]) -> BaseGeometry:
+    """The source walks shells clockwise and can list a hole before its shell."""
+    from shapely.geometry import Polygon
+
+    from eii_core.shapes import _signed_area, exact_point
+
+    parts = []
+    sizes = []
+    holes = []
+    for ring in rings:
+        for loop in _cut_ring(ring):
+            # The exact area helper takes latitude first, the source longitude.
+            area = _signed_area([exact_point(y, x) for x, y in loop])
+            if area == 0:
+                raise LayerError("geometry")
+            loop.reverse()
+            if area > 0:
+                holes.append(loop)
+            else:
+                parts.append([loop])
+                sizes.append(-area)
+
+    if holes:
+        shells = [Polygon(part[0]) for part in parts]
+        for hole in holes:
+            polygon = Polygon(hole)
+            covering = [i for i, shell in enumerate(shells) if shell.covers(polygon)]
+            if not covering:
+                raise LayerError("geometry")
+            owner = min(covering, key=sizes.__getitem__)
+            parts[owner].append(hole)
+
+    if len(parts) == 1:
+        return shape({"type": "Polygon", "coordinates": parts[0]})
+    return shape({"type": "MultiPolygon", "coordinates": parts})
 
 
 def _no_sleep(_seconds: float) -> None:
