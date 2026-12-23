@@ -73298,3 +73298,55 @@ Under [decision 0179](docs/decisions/0179-s3-t11-keeps-120-carried-rows-and-name
 | Not moved | 26 rows stay in S3-T11, because a proof that decision 0179 asks for is missing |
 | Counting | no count of S3-T11 changes in this commit |
 | Read | S3L1-T11MOVERD.c1, OpenAI, 2026-12-23: APPROVED for these 28 rows on commit `e020a86e46fc`; it named OI-409 as staying, and that row was taken out by script |
+
+### S3-T11 PK-TESTC reconciliation: PO-S2-142, PO-S2-144 and PO-S2-145 (2026-12-22)
+
+- **Records only, lane 2 (Anthropic, Claude Opus 5.5).** Base: main `c44dc7c35a4ac1fe8e1c1e03f0b82d5d5389c725`, tree `24393562880d8328ecbf8e2c357978c8dc209d69`. A senior test engineer reconciled the existing PK-TESTC evidence for three carried rows with the current main. The strict reviewer refuses a closure whose deciding test, plant site or document row differs from the reviewed build. Lead 1 chose this route: no plant re-run, no new build and no box ticked. Read-only `git rev-parse` and `git show` only; no test, network or other tool was run.
+- **Reviewed evidence.** The build is PROGRESS **S3-T11 PK-TESTC**, commit `d55ab477578dccc6b9e9f0cdaed24060d7d84b78`. Its fix commits are `ea3e8fdd9f58677ba49e97b4b0bbc2a4828b0b9a` and `402b40efafde565f6258e62a07b034852b0eb00b`, which change only `custodian/tests/test_assembly_readers.py` (PO-S2-103) and the two record files. The build and its fixes landed on main in the squashed train merge `c20d3e781836980ea3417c31a8f03eb735aa67bd`, which added the BUILT lines and these PROGRESS rows. Three independent reads, by Moonshot through Devin with `kimi-k3-1-pro-high`, followed it:
+  - S3L2-PKTESTC.rv1, 2026-12-13 20:26 on `d55ab477`, REJECTED PO-S2-103 only. Its criterion 1 found the other five rows pinned correctly, PO-S2-142, PO-S2-144 and PO-S2-145 among them. Criterion 2 (each plant reaches its new assertion) and criterion 3 (nothing weakened) passed.
+  - S3L2-PKTESTC.rv2, 2026-12-13 20:47, passed both PO-S2-103 fixes and rejected only the missing P7 to P9 plant commands.
+  - S3L2-PKTESTC.rv3, 2026-12-13 21:02, APPROVED that last criterion with no findings.
+- **Unchanged files.** Each blob below is the same at `d55ab477`, `ea3e8fdd`, `402b40ef`, `c20d3e78` and `c44dc7c3`.
+
+  | Row | File | Blob |
+  |---|---|---|
+  | PO-S2-142 | `custodian/tests/test_museum_missing_forms.py` (the test, line 97) | `6394cb10ff8f` |
+  | PO-S2-142 | `custodian/tests/test_additions_property_venues.py` (its imported test module) | `3f52e501a01c` |
+  | PO-S2-142 | `custodian/src/eii_custodian/publicdata/additions/property_venues.py` | `ef28c16b3fa3` |
+  | PO-S2-142 | `custodian/src/eii_custodian/publicdata/additions/common.py` | `8c7ae67dbd9b` |
+  | PO-S2-142 | `custodian/src/eii_custodian/publicdata/fetch/kinds.py` | `cd5ac5a302bd` |
+  | PO-S2-144 | `custodian/src/eii_custodian/publicdata/fetch/allowlist.py` | `e10ef0bc2c85` |
+  | PO-S2-145 | `custodian/tests/test_buildings_support.py` (the test, line 170) | `0c99df24cf30` |
+  | PO-S2-145 | `custodian/tests/support/fetch_build.py` (the plant site) | `f6f5fce2c322` |
+  | PO-S2-145 | `custodian/tests/test_atlas_fetch.py` (the directly called test) | `7dfdbce039eb` |
+  | PO-S2-145 | `custodian/src/eii_custodian/publicdata/heights/model.py` | `4ac6ef78cc6d` |
+
+- **Changed files, compared by their relevant parts.**
+  - PO-S2-144: `custodian/tests/test_s2_t19_registry.py` is blob `328474e50486` up to `c20d3e78` and `787724c1c721` at `c44dc7c3`. The changes are the import of `schema_failure`, two `PORTAL_DECLARATIONS` entries and new tests at the end of the file. The source text of `test_exact_hosts_and_pack_list` has SHA-256 starting `6cacf2c62e6c` at both blobs; it spans lines 218 to 304, then 219 to 305.
+  - PO-S2-144: the `| PUB-03 |` row of `docs/04_PUBLIC_DATA_PACK.md` has SHA-256 starting `521d70ea6d54` at `d55ab477`, `c20d3e78` and `c44dc7c3`, at lines 1243, 1273 and 1370. It names `www.cepii.fr`.
+  - PO-S2-145: `custodian/src/eii_custodian/publicdata/fetch/transport.py` changed from `d90de1008fbf` to `fe0ebf8e80ae`, only by a local body read limit (`_BodyLimitFault`, `_METADATA_LIMIT`). Its `import urllib.request` and its seven `urllib.request.build_opener` call sites are unchanged, so the test's `monkeypatch.setattr(transport.urllib.request, "build_opener", forbidden)` patches the same name.
+  - PO-S2-145: `custodian/src/eii_custodian/publicdata/fetch/build.py` (`e707b03e9dd5` to `04e2ed948621`) changed by the Comtrade manifest pass-through, the release profile filter and the map-asset coverage lines. `custodian/tests/building_fixture.py` (`95ec00e2f6a2` to `52a7b40d3312`) changed by footprint credits. In those changes the only opener text is the existing `opener` argument passed through unchanged.
+- **Record.** One **CLOSED by fix** line follows each row's BUILT line in `OPEN_ITEMS.md`. Each row keeps its own disposition, and no earlier line changes. These closures stand only after a different maker's read of this change. PO-S2-103, OI-484 and the T19 licence row keep their own records. No S3-T11 box is ticked. Project orientation and task standards set the scope. Sanad provenance and spec-to-code compliance tie each line to its blob, hash and read. Verification before completion and the muhasabah gate check the final diff.
+
+### S3-T11 records unit 2 — 29 carried rows decided from existing evidence (2026-12-23)
+
+- **Records only.** Lane 2 (Anthropic, Claude Opus 5.6) wrote this section and the lines; lead 1 (Anthropic, Claude Opus 5.6) took the decisions of group C. A senior records engineer tied each line to its receipt. The strict reviewer refuses a closure without its named proof, a changed earlier line and a claim that the proof does not carry. No product file changes, no S3-T11 box is ticked, and the lines stand only after a different maker's read of this change.
+- **Three evidence seats** searched 45 open rows on main `f3bc7b08ef538150c58db3d925db29a37b467a7e` without a change to any file: S3L2-T11ROWS1.b1 (xAI, Cursor, `grok-4.7-high`, rows 8 to 101 of the row list), S3L2-T11ROWS2.b1 and S3L2-T11ROWS3.b1 (OpenAI, Codex, `gpt-6.3-astra`). Lane 2 compared every row, its order and every quote at its place.
+- **Group A, closed by the seats (6):** PO-S2-89; FRAMEMEM.rv5b F2; S2-T50 C22/C30/C31 bulk months; AGENCYPARAM token boundaries; the T24CENSUSPIN second historical-guard review; OI-490.
+- **Group B, the named review was found afterwards (8).** Each seat asked for an earlier review that its packet did not hold. Lane 2 found the receipt and compared the reviewed bytes with main:
+
+  | Row | Review | Bytes against main |
+  |---|---|---|
+  | PO-S2-101 | S3L2-PKSERIES.rv2 and rv3 (Moonshot) | `municipality_names` and `test_public_series.py` equal at `07af68e6` |
+  | FRAMEMEM.b6 R3 | S3L2-PKASMIO.rv2 answer 1, rv5 (Moonshot) | `population.py` and `test_population_grid.py` equal at `d2f5ecf9` |
+  | FRAMEMEM.rv5b F1 | S3L2-PKASMIO.rv1 (OpenAI) and rv2, answer 3 of each | every test of `test_grid_rows_memory.py` equal at `d2f5ecf9`, except the encode-error test |
+  | DRAWCLS diagnostic | S3L2-PKASMIO.rv1 (OpenAI) answer 1 | the raising function and `test_assembly_reports.py` equal at `c5bea821`; `draw_tables` changed later for another reason |
+  | T19 individual-licence guards | S3L2-PKTESTC.rv1 (Moonshot) answers 1 and 2 | the test file, `snapshots.py` and `local_expectations.py` equal at `d55ab477` |
+  | OI-484 | S3L2-PKTESTC.rv1 answers 1 and 2, rv2 answer 3, rv3 (Moonshot) | `test_retired_transit_sibling_key_is_absent` equal at `d55ab477` |
+  | S2-46fx1 | TRAIN-S2-46.cf3 and S2-46.rv1 (Moonshot); the whole test S2-46.wt3 on `b413ec32`, tree `c27353d4`: seed 1974756551, 21,444 passed, 0 failed, 11 suites | merged as `5ec028f9` (pull request 176) |
+  | GLFILL | S2-GLFILL.cf1 (OpenAI), cf2 (Cognition); S2-GLFILL-LAND.rv1 (Moonshot), rv3 (Google) | the whole test S2-GLFILL2.wt1 on `cc93b250`: exit 0, seed 1751121489 |
+
+- **Group C, decisions of the lead on 23 December 2026:** OI-180, OI-281, OI-225 (with its line on OI-09), OI-401, PO-S2-REGM1-04, PO-S2-P39-03, PO-S2-P39-04, S2-T20L, the RCPTDRIFT policy, PO-S2-100 (its repair stays open) and PO-S2-134 (its line is the flag that the item asked for).
+- **Group D, receipts of runs:** OI-366: `uv run --locked python -m unittest discover -s scripts/tests -p 'test_clean_environment.py' -v` in an equipped environment on 23 December 2026: 25 tests, exit 0, 385 seconds. OI-277: the count in the report of the live award run of 2 December 2026 is zero. PO-S2-REGM1-b4-01: the check batch LC-batch1 of 26 November 2026, `check_docs.py` exit 0 in a clean clone of `b4d00088`.
+- **Kept open with its exact gap:** FRAMEMEM.b6 R5. Pull request 480 later added a branch in which `write_record` still holds the review inputs while it raises.
+- **Not in this change:** OI-472 waits for its whole-test receipt. OI-178, OI-232, OI-340, PO-S2-38, PO-S2-110, PO-S2-128, PO-S2-T51-01, PO-S2-P69-01, PO-S2-R8D-01, PO-S2-32-01, the S2-T06/S2-P56/S2-RDP row, T29CAPPIN, OI-481, PO-S2-CI-03 and PO-S2-RDP-01 stay open as they are.
