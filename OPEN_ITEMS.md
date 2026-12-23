@@ -9928,3 +9928,12 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: `docs/07_ECONOMIC_METHODS.md` states that the weight range δ is fixed at slice S2. No recorded value exists at this head. The C11 worked example uses 0.25 and names that figure as not the v1 value.
 - NEEDED: record the slice S2 value of δ and its home. The production binding of the company rank waits for that recorded value and refuses `RANK_DELTA_UNSET` until it exists. Nobody picks a value in this build.
 - NEEDED BY: before the production binding of the company rank.
+
+## PO-S3-PLACE-REVIEW-DRAW — Random failure: the release specification property test can draw the frame's place review without its own sources (proposed, 2026-12-23)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN until the lead's run of the repaired module on this head is recorded.
+- RAISED BY: S3L2-MAINRING.b1, one failure in 1,911 tests; the build does not touch the test, the producer or the drafter.
+- EVIDENCE: `test_any_phase_record_set_drafts_a_spec_the_producer_accepts` in `custodian/tests/test_release_spec_draft.py` drew `{"frame": {"pub_place_verification": [{"c0": False}]}}` with one invented source. `_bind_place_review` in `custodian/src/eii_custodian/release/producer.py` requires the named sources of that table and refuses with `producer_chain_incomplete`. The refusal is right and the drawn input is not a valid phase. The check came with #480, so every later head can draw it, in about one run in five by a simulation of uniform draws.
+- REPAIR: the generator no longer places that table in the frame and still draws it for the other phases. `test_frame_place_review_without_its_own_sources_is_refused` keeps the drawn input as a named refusal. No check of the producer changes.
+- NEEDED: the module green on this head. A green re-run without the repair closes nothing (rule 39).
+- NEEDED BY: the next hosted run and whole test.
