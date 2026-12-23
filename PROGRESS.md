@@ -74811,3 +74811,31 @@ The piece was approved as commit `8d0595d0ab2603af259f0a05de61b3045ced93b1`. Lan
 - It says that the whole Vitest run ended before the section was added. The builder ran it once more after that: 3,214 passed in 165 files, exit 0.
 
 **Still open.** The other places where a chip does not open its source chain belong to the same box and are being planned apart. The checks of a joined head (both pin modules, the listener and deadline guards, the page checks with the planted remote cases, the opening suite, the hosted checks and the whole test) are still to run.
+
+### Train ten of S3 is on main: its hosted checks and its whole test (2026-12-23)
+
+Pull request 495 was merged at 20:12:50 (Qatar) as `cf4436eb55f7`. Main has the tree of the approved head `e937a8506401`. Two reads by Kimi K3.1 Pro (Moonshot) confirmed the train: S3L2-TRAIN10CF.k1 refused one cell of OI-536, which named no test; `e937a8506401` corrected it, and S3L2-TRAIN10CF2.k1 approved that head with no finding.
+
+- **Hosted checks** on `e937a8506401`: 22 of 22 passed. `web-checks-1` took 21 min 21 s and `web-checks-2` 23 min 43 s.
+- **The whole test** on `e937a8506401`, run by lead 1, seed 2986138087: 16 suites, 43,092 passed, 0 failed, 1 skipped.
+
+| Suite | Passed | Time (s) | Limit (s) |
+|---|---:|---:|---:|
+| `python-core` | 2,538 | 8.0 | 600 |
+| `python-custodian-1` | 3,731 | 1,128.8 | 3,600 |
+| `python-custodian-2` | 3,918 | 1,845.0 | 3,600 |
+| `python-custodian-3` | 3,709 | 1,910.7 | 3,600 |
+| `python-custodian-4` | 2,836 | 1,065.9 | 3,600 |
+| `python-custodian-5` | 6,772 | 1,230.2 | 3,600 |
+| `python-custodian-6` | 4,442 | 1,697.6 | 3,600 |
+| `python-custodian-7` | 2,161 | 993.0 | 3,600 |
+| `python-guards-1` | 1,318 | 1,617.3 | 7,200 |
+| `python-guards-2` | 1,123 | 1,719.7 | 7,200 |
+| `python-guards-3` | 1,565 | 1,499.7 | 7,200 |
+| `python-product-1` | 2,248 | 346.3 | 600 |
+| `python-product-2` | 2,496 | 510.3 | 600 |
+| `web-checks-1` | 222 | 586.8 | 1,942 |
+| `web-checks-2` | 843 | 859.6 | 1,942 |
+| `web-unit` | 3,170 | 38.1 | 600 |
+
+The one skipped test is in `python-product-1`. OI-535 and OI-536 are closed by these figures. `python-product-2` used 85.1% of its limit; OI-537 follows it. No box is ticked by this section: S3-T24 box 9 still waits for the decision records 0211 and 0214 (L-7287).
