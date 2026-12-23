@@ -52,7 +52,8 @@ class BoundaryControls(WorkspaceCase):
         route = dict(raw, backend_port=8089)
         report = dict(raw, port=8089)
 
-        def response(port: int, path: str) -> tuple[int, bytes]:
+        def response(port: int, path: str, timeout: float = 4.0) -> tuple[int, bytes]:
+            del timeout
             return 200, encoded(dict(release_id=IDENTITY))
 
         with (
@@ -71,8 +72,10 @@ class BoundaryControls(WorkspaceCase):
         ):
             deploy.staging_probe(self.env(), report)
             for path in ("/", "/api/release", "/api/layers/parcels"):
-                get.side_effect = lambda port, candidate, path=path: (
-                    (503, b"{}") if candidate == path else response(port, candidate)
+                get.side_effect = lambda port, candidate, timeout=4.0, path=path: (
+                    (503, b"{}")
+                    if candidate == path
+                    else response(port, candidate, timeout)
                 )
                 with self.subTest(path=path):
                     self.sensitive(
@@ -80,10 +83,10 @@ class BoundaryControls(WorkspaceCase):
                         (self.env(), report),
                         "promotion_evidence_staging",
                     )
-            get.side_effect = lambda port, path: (
+            get.side_effect = lambda port, path, timeout=4.0: (
                 (200, encoded(dict(release_id="bc" * 32)))
                 if path == "/api/release"
-                else response(port, path)
+                else response(port, path, timeout)
             )
             self.sensitive(
                 deploy.staging_probe, (self.env(), report), "promotion_evidence_staging"
@@ -1051,3 +1054,121 @@ class BoundaryControls(WorkspaceCase):
             probed.clear()
             self.assertEqual(decision(), 0)
             self.assertEqual(probed, [configured])
+
+
+class ProbeLimits(WorkspaceCase):
+    """The staging probe gives parcels its own time limit."""
+
+    def env(self) -> config.Environment:
+        home = self.root / "live"
+        return config.Environment(
+            "live",
+            home / "releases" / IDENTITY,
+            home / "state",
+            config.DEFAULT_PORTS["live"],
+            ("127.0.0.1", 5432, "INVENTED_live"),
+        )
+
+    def probe_report(self) -> tuple[dict[str, Any], dict[str, Any]]:
+        raw = request()
+        route = dict(raw, backend_port=8089)
+        report = dict(raw, port=8089)
+        return route, report
+
+    def timed_get(
+        self, needed: dict[str, float], statuses: dict[str, int] | None = None
+    ) -> Any:
+        status_for = {} if statuses is None else statuses
+
+        def response(port: int, path: str, timeout: float = 4.0) -> tuple[int, bytes]:
+            del port
+            if needed[path] > timeout:
+                raise TimeoutError
+            status = status_for.get(path, 200)
+            return status, encoded(dict(release_id=IDENTITY))
+
+        return response
+
+    def run_probe(self, get_side_effect: Any) -> None:
+        route, report = self.probe_report()
+        with (
+            patch("operations.deploy.active_route", return_value=route),
+            patch("operations.deploy.installed"),
+            patch(
+                "operations.deploy.read_json",
+                return_value=dict(database=["127.0.0.1", 5432, "INVENTED_staging"]),
+            ),
+            patch("operations.deploy.process.require_owned"),
+            patch(
+                "operations.deploy.health_probe",
+                return_value=dict(status="ok", release_id=IDENTITY),
+            ),
+            patch("operations.deploy.get", side_effect=get_side_effect),
+        ):
+            deploy.staging_probe(self.env(), report)
+
+    def test_p1_parcels_63_seconds_passes_staging_probe(self) -> None:
+        needed = {"/": 0.1, "/api/release": 0.1, "/api/layers/parcels": 63.0}
+        self.run_probe(self.timed_get(needed))
+
+    def test_p2_parcels_over_limit_refused(self) -> None:
+        needed = {"/": 0.1, "/api/release": 0.1, "/api/layers/parcels": 120.5}
+        with self.assertRaisesRegex(Refusal, "^promotion_evidence_staging$"):
+            self.run_probe(self.timed_get(needed))
+
+    def test_p3_root_and_release_over_four_seconds_refused(self) -> None:
+        for slow in ("/", "/api/release"):
+            needed = {"/": 0.1, "/api/release": 0.1, "/api/layers/parcels": 0.1}
+            needed[slow] = 4.5
+            with (
+                self.subTest(path=slow),
+                self.assertRaisesRegex(Refusal, "^promotion_evidence_staging$"),
+            ):
+                self.run_probe(self.timed_get(needed))
+
+    def test_p4_parcels_status_501_and_503_refused(self) -> None:
+        needed = {"/": 0.1, "/api/release": 0.1, "/api/layers/parcels": 0.1}
+        for status in (501, 503):
+            with (
+                self.subTest(status=status),
+                self.assertRaisesRegex(Refusal, "^promotion_evidence_staging$"),
+            ):
+                self.run_probe(
+                    self.timed_get(needed, statuses={"/api/layers/parcels": status})
+                )
+
+    def test_p5_get_limit_reaches_the_connection(self) -> None:
+        import threading
+        import time
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        delay = 0.4
+        small = 0.1
+        large = 1.5
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, format: str, *args: Any) -> None:
+                del format, args
+
+            def do_GET(self) -> None:
+                time.sleep(delay)
+                body = b"INVENTED-ok"
+                self.send_response(200)
+                self.send_header("Content-Type", "text/plain")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        worker = threading.Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        try:
+            with self.assertRaises(TimeoutError):
+                deploy.get(server.server_port, "/", small)
+            status, body = deploy.get(server.server_port, "/", large)
+            self.assertEqual(status, 200)
+            self.assertEqual(body, b"INVENTED-ok")
+        finally:
+            server.shutdown()
+            server.server_close()
+            worker.join(timeout=2.0)

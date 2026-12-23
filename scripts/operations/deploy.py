@@ -23,6 +23,10 @@ from operations.evidence import operation
 from operations.install import install_application, install_release, public_kind
 from operations.runtime import check_stores, inspect_schema, installed, verify_peers
 
+# First release parcels answer took about 63 seconds; 120.0 is about twice that.
+# A slower parcels answer is still refused.
+PARCELS_PROBE_SECONDS = 120.0
+
 
 def request_for(env: Environment, environ: Mapping[str, str]) -> dict[str, Any]:
     path = Path(environ.get("EII_OPERATION_RECORD", ""))
@@ -220,7 +224,10 @@ def staging_probe(env: Environment, report: Mapping[str, Any]) -> None:
         ):
             raise ValueError
         for path in ("/", "/api/release", "/api/layers/parcels"):
-            status, body = get(report["port"], path)
+            if path == "/api/layers/parcels":
+                status, body = get(report["port"], path, PARCELS_PROBE_SECONDS)
+            else:
+                status, body = get(report["port"], path)
             if status != 200:
                 raise ValueError
             if (

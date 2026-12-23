@@ -74381,3 +74381,30 @@ Limit: the two-store run uses the invented release that the command builds. It p
 | `flows` leaves the closed keys | `product/src/eii_product/api/layers.py` | `:29` `assert 404 == 501` and `:37`, the list; exit 1 |
 
 - **Limit.** The test covers the layer route only. It says nothing about a layer that has a reader but whose data a release holds back. No box is ticked.
+
+### S3-T28: the staging probe gives the parcels layer its own time limit (2026-12-23)
+
+**S3L2-REL2PROBE.b1.** Uncommitted work on `c995a3c9badbddfad54bfed5d760bb3fc69c9675`. The builder worked as a senior release operations engineer. The independent reader's role is to refuse a wider limit than the one ruled, a path that became optional, a test that waits on the clock, and a plant without its restore. No review verdict is recorded here. Skills used were project-orientation, task-standards, test-driven-development, systematic-debugging, verification-before-completion and muhasabah-gate.
+
+**The fault.** `staging_probe` in `scripts/operations/deploy.py` read `/`, `/api/release` and `/api/layers/parcels` through `get`, whose limit is 4.0 seconds. The first release needed about 63 seconds for parcels (this file, **S3-T28 box 6: the promotion checklist on the first Public release (2026-12-23)**, Limits). The probe would refuse a healthy service with `promotion_evidence_staging`.
+
+**The change.** One named constant `PARCELS_PROBE_SECONDS = 120.0`. Only `/api/layers/parcels` receives that limit. `/` and `/api/release` keep the 4.0 seconds of `get`. Status 200 on each path and the release id of `/api/release` stay required. Document 13, numbered item **Promote**, names the three paths and the two limits.
+
+**Invented inputs only.** Linux, Python 3.14.4, uv 0.11.31, offline. No seed was given. The Python test command was `PYTHONPATH=scripts/tests uv run --locked --offline --all-packages --group engine python -P -m pytest -c pyproject.toml --rootdir . -p no:cacheprovider -q`.
+
+**Red.** On the untouched code, `ProbeLimits::test_p1_parcels_63_seconds_passes_staging_probe` failed at `scripts/operations/deploy.py` line 232 with `Refusal: promotion_evidence_staging`, exit 1, about 2 seconds, 2026-12-23.
+
+**Green.** After the change, P1 to P5 and the existing staging stand-in tests passed, exit 0. The required files of the brief passed 168 tests and 785 subtests in 25.87 seconds, exit 0.
+
+**Plants, each restored with `cmp` exit 0.** The first plant run was before the formatter; the plants were rerun on the formatted files, and the lines below are of that second run.
+
+| Plant | Named test | Failure | Restore |
+|---|---|---|---|
+| (a) constant raised to 100000 seconds | P2 `test_p2_parcels_over_limit_refused` | `scripts/tests/test_s3_t28_boundary_controls.py` line 1116, `AssertionError: Refusal not raised`, exit 1 | `cmp` exit 0 |
+| (b) parcels limit also given to `/` and `/api/release` | P3 `test_p3_root_and_release_over_four_seconds_refused` | same file line 1125, `AssertionError: Refusal not raised` for `/` and `/api/release`, exit 1 | `cmp` exit 0 |
+| (c) status check skips parcels | P4 `test_p4_parcels_status_501_and_503_refused` | same file line 1134, `AssertionError: Refusal not raised` for 501 and 503, exit 1 | `cmp` exit 0 |
+| (d) `get` ignores its limit | P5 `test_p5_get_limit_reaches_the_connection` | same file line 1166, `AssertionError: TimeoutError not raised`, exit 1 | `cmp` exit 0 |
+
+After the restores, P1 to P5 passed, exit 0.
+
+**Checks.** `uv run --locked --offline ruff check .` exit 0. `uv run --locked --offline ruff format --check .` exit 0 after the two test files were formatted. `uv run --locked --offline --all-packages --group engine mypy` checked 797 source files, exit 0. `python3 scripts/check_docs.py` and `python3 scripts/check_tree.py` each exited 0 on the code and document change, and again after this section. No box is ticked. No live probe is claimed.
