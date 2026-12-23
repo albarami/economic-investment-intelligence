@@ -486,25 +486,31 @@ test('map: handle', async ({ browser, mounted }) => {
   );
 });
 
-// The first English release read serves the map layer. The second serves
-// the story, so refusing it also prevents the card from being displayed.
-for (const failedRead of [1, 2]) {
-  test(`map: release read ${failedRead}`, async ({ browser, mounted }) => {
+// The opening and the area read the release for their map layers. The story
+// reads it once more for its card, after it asked the card's tool; refusing
+// that read also prevents the card from being displayed.
+for (const reader of ['map layer', 'story'] as const) {
+  test(`map: release read of the ${reader}`, async ({ browser, mounted }) => {
+    let refused = 0;
     const result = await run(browser, mounted.origin, async (context) => {
       const language = await pageLanguage(context);
-      let reads = 0;
+      let armed = reader === 'map layer';
+      context.on('request', (request) => {
+        if (new URL(request.url()).pathname === '/api/tools/night_lights')
+          armed = true;
+      });
       await context.route('**/api/release', (route) => {
-        if (language() !== 'en') return route.fallback();
-        reads += 1;
-        return reads === failedRead
-          ? route.fulfill({ status: 503, json: {} })
-          : route.fallback();
+        if (language() !== 'en' || !armed || refused > 0)
+          return route.fallback();
+        refused += 1;
+        return route.fulfill({ status: 503, json: {} });
       });
     });
+    expect(refused).toBe(1);
     expect(result.items).toEqual(
       changed({
         map_style: { status: 503, reason: 'release_unanswered' },
-        ...(failedRead === 2
+        ...(reader === 'story'
           ? { card: { status: 202, reason: 'card_missing' } }
           : {}),
       }),
