@@ -74504,3 +74504,22 @@ Lane 2 (Anthropic) wrote decision 0205 on lead 1's ruling L-7276 item 8. Records
 ### S3-T28: decision 0204 corrected, the full profile and no accident table (2026-12-23)
 
 Correction to the section on decision 0204 above. Lane 2's first text gave the assembly the `first-release` profile with a list of omissions. That was wrong: lead 1 read the records of the first assembly, which ran with the setting unset, that is `full`, and omitted no unit. The recorded selection also names an `accident` snapshot. Ruling L-7277 settles both, and the record now says: the profile is `full` with no omitted unit; the replay accepts exactly the recorded selection by its hash; the release cache holds no selection file, so the accident check does not run and the release holds no accident table. That is something left out and not a passed check. Document 03 has its earlier words again. Rule 44 did not change. Records only; the independent check of this correction is not recorded here.
+
+### S3-T24 box 1, correction of one row, and the reads of the eighth train so far (2026-12-23)
+
+**Correction.** In the table of the section "S3-T24 box 1: every guard red with its planted violation on the present code (2026-12-23)" the row G-4w4 names `web/tests/component/mounted-chain.test.tsx:193` under "Red at". The accepted red is at `web/tests/component/mounted-chain.test.tsx:172` (assertion "expected true to be false", 4 failed, exit 1). Line 193 is where the first plant alone failed, before the extra step that the row describes. The table was made by a script that took the first place named in the job's own table; that job, T24W2, recorded both. The other 65 rows of that table name the same place as the reader's own list, compared by a script. No guard, test or plant changes.
+
+**Reads.** Each by a maker that wrote no line of the change:
+
+| Change | Commit | Read | Verdict |
+|---|---|---|---|
+| Permits on the page (S3-T12 box 3) | `0fde023354d0` | S3L2-T12B3PAGERD.k1 | APPROVED |
+| Full credit of the building heights (S3-T24) | `c995a3c9badb` | S3L2-CREDTERMSRD.k1 | APPROVED |
+| Closed layer test | `8641ad05cc65` | S3L2-CLOSEDLAYRD.k1 | APPROVED |
+| Staging probe limit of the parcels layer | `0fb669307bee` | S3L2-REL2PROBERD.k1 | APPROVED, one comment on wording |
+| Decision 0204, first text | `fed47c5fd251` | S3L2-DEC0204RD.k1 | APPROVED |
+| Decision 0204, corrected text | `ab7dbd147aa0` | S3L2-DEC0204CRD.k1 | APPROVED |
+| Decision 0205 | `ede7519bd1b7` | S3L2-DEC0205RD.k1 | APPROVED |
+| S3-T24 box 1, table and tick | `9df6e0bbdeaa` | S3L2-T24BOX1RD.k1 | REJECTED for the row corrected above; all 73 guard rows were found right in substance |
+
+The comment on the staging probe: the 25.87 seconds in its section belong to an earlier required run; the final run, whose log is kept, took 24.73 seconds. Both passed.
