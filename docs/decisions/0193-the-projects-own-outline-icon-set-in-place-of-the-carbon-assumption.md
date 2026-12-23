@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-21. Not accepted: it waits for the owner's answers to the questions below. |
+| Status | Accepted, 2026-12-23: answer A to both questions. Decided jointly by the advisor and the observer under the owner's delegation, on the exact proposal at `1abeb5f7afa3`, which S3L2-T09B6RECRD.k1 (Moonshot) had read and returned APPROVED; recorded by lead 1 as ruling L-7262 |
 | Date | 2026-12-21 |
 | Scope | [Document 11](../11_DESIGN_DIRECTION.md), DES-45 and its two ASSUMPTION rows, [OI-89](../../OPEN_ITEMS.md) and the [TASKS.md](../../TASKS.md) S3-T09 amendment under decision 0064 item 42. |
-| Amends | On acceptance only, four passages (N1). In document 11, the DES-45 design row in “Space, grid, elevation and icons”, the DES-45 row “The Carbon icon set, subject to a licence check at slice S0” in the assumptions list, and the Carbon Design System repository row in the Sources table. In OPEN_ITEMS.md, the recommendation under OPTIONS in OI-89. |
-| Purpose | Put the choice of a local outline set and a withholding symbol to the owner while keeping the grid, strokes, visible words and licence record required by DES-45. |
+| Amends | Four passages, amended in the change that accepts this record (N1). In document 11, the DES-45 design row in “Space, grid, elevation and icons”, the DES-45 row “The Carbon icon set, subject to a licence check at slice S0” in the assumptions list, and the Carbon Design System repository row in the Sources table. In OPEN_ITEMS.md, the recommendation under OPTIONS in OI-89. |
+| Purpose | Choose a local outline set and a withholding symbol while keeping the grid, strokes, visible words and licence record required by DES-45. |
 | Read first | [Decision 0042](0042-the-front-end-foundation.md) item 8, [decision 0064](0064-the-narrowing-rows-decided.md) item 42 and [OPEN_ITEMS.md](../../OPEN_ITEMS.md), OI-43 and OI-89. |
 
 ## Context and evidence
@@ -28,38 +28,38 @@ The design input S3L1-T09DES.b1c, sections 1 to 4, used `d203641bfa14`. The same
 | Inferred | `web/src/facts/ProvenanceMark.tsx`, `EvidenceMark` and the `ring` circle in `Glyph` | Open ring in that key. |
 | Still to test | `web/src/facts/ProvenanceMark.tsx`, `EvidenceMark` and the final path in `Glyph` | DES-69 requires an open diamond. |
 
-The motion button has the ordinary outline. The three drawing tools in `web/src/controls/DrawTools.tsx` currently render words alone. In `web/src/styles/answer.css`, `.mark-glyph` sets `fill: currentColor`. The lock and diamond paths inherit it. Only the ring overrides it. These are source observations. The wall sizes have yet to be measured (N2, N5). The design read S3L2-T09DESRD.rvD4 approved the input with seven non-blocking comments. Both owner choices remain open.
+The motion button has the ordinary outline. The three drawing tools in `web/src/controls/DrawTools.tsx` currently render words alone. In `web/src/styles/answer.css`, `.mark-glyph` sets `fill: currentColor`. The lock and diamond paths inherit it. Only the ring overrides it. These are source observations. The wall sizes have yet to be measured (N2, N5). The design read S3L2-T09DESRD.rvD4 approved the input with seven non-blocking comments.
 
 ## Decision
 
-If the owner selects the project set and accepts this record, the following would apply.
+The project's own set is selected. The following applies. Items 1 to 7 describe the delivery change, which has not been made: it comes after the first live release, as its own reviewed change (L-7262 item 3).
 
-1. **The set.** The project would draw each icon once and reuse it. The set would start with pause, play and lock. That list covers the eight sites above and stays open. Each later glyph, including the polygon, radius and travel-time tools of DES-173 and further icons of DES-46, would follow the same box, stroke and source record and enter `SOURCE.md` (N4, OI-533). The map drawings, line sample and DES-69 evidence key would keep their own roles.
+1. **The set.** The project will draw each icon once and reuse it. The set will start with pause, play and lock. That list covers the eight sites above and stays open. Each later glyph, including the polygon, radius and travel-time tools of DES-173 and further icons of DES-46, will follow the same box, stroke and source record and enter `SOURCE.md` (N4, OI-533). The map drawings, line sample and DES-69 evidence key will keep their own roles.
 
 2. **Source.** The project is the author of the three outline paths (L-7076 item 4). The following locations identify the drawings at the head above.
    - Pause and play in `web/src/app/TopBar.tsx`, `TopBar` paths `MOTION_GLYPH.pause` and `MOTION_GLYPH.play`, blob `4ba2a7fbf84e76baa4866c18aeddee41c2136751`.
    - Lock shackle and body in `web/src/facts/ProvenanceMark.tsx`, the `lock` branch of `Glyph` used by `WithheldMark`, blob `477d1beed2885711b6304af7d266501bd3710de8`.
 
-   At delivery, `SOURCE.md` would record the project authorship and the commit that introduced each path, including any change to the lock drawing (N7).
+   At delivery, `SOURCE.md` will record the project authorship and the commit that introduced each path, including any change to the lock drawing (N7).
 
-3. **Revision and licence.** The internal asset revision would be `1.0.0`, recorded with the source commit and file hashes at delivery. There is no published package or npm pin for the set. The root [LICENSE](../../LICENSE) applies. All rights are reserved. Use, copying, modification or distribution requires prior written permission from the copyright holder. Third-party data and software retain their own licences. If a library is ever imported, decision 0042 item 8 requires the first importing task to read the current official documentation and record an exact pin, retreat pin and reference note.
+3. **Revision and licence.** The internal asset revision will be `1.0.0`, recorded with the source commit and file hashes at delivery. There is no published package or npm pin for the set. The root [LICENSE](../../LICENSE) applies. All rights are reserved. Use, copying, modification or distribution requires prior written permission from the copyright holder. Third-party data and software retain their own licences. If a library is ever imported, decision 0042 item 8 requires the first importing task to read the current official documentation and record an exact pin, retreat pin and reference note.
 
-4. **Local delivery.** A later reviewed change would place one typed `paths.ts` holding exactly `pause`, `play` and `lock` beside `LICENSE` and `SOURCE.md` in `web/src/icons/eii-outline/`. One inline SVG renderer bundled by Vite would draw the paths locally, with no remote request, install or runtime SVG parsing.
+4. **Local delivery.** A later reviewed change will place one typed `paths.ts` holding exactly `pause`, `play` and `lock` beside `LICENSE` and `SOURCE.md` in `web/src/icons/eii-outline/`. One inline SVG renderer bundled by Vite will draw the paths locally, with no remote request, install or runtime SVG parsing.
 
-5. **Rendering.** Each icon would sit beside its visible word in a fixed square, with `viewBox="0 0 24 24"`, `fill="none"`, `stroke="currentColor"`, round joins and caps and `vector-effect="non-scaling-stroke"` on each painted path. The ordinary box is 24 px with a 2 px stroke. Presenter mode alone uses 40 px with a 3 px stroke (DES-01, DES-45). The shared map stroke would stay unchanged.
+5. **Rendering.** Each icon will sit beside its visible word in a fixed square, with `viewBox="0 0 24 24"`, `fill="none"`, `stroke="currentColor"`, round joins and caps and `vector-effect="non-scaling-stroke"` on each painted path. The ordinary box is 24 px with a 2 px stroke. Presenter mode alone uses 40 px with a 3 px stroke (DES-01, DES-45). The shared map stroke will stay unchanged.
 
-6. **Arabic.** The icon and word would follow the reading order. Pause, play and lock would keep their orientation in both languages, including the right-facing play triangle. Only a navigation glyph explicitly marked as directional would mirror. The SVG layer as a whole would never mirror (DES-143, DES-144).
+6. **Arabic.** The icon and word will follow the reading order. Pause, play and lock will keep their orientation in both languages, including the right-facing play triangle. Only a navigation glyph explicitly marked as directional will mirror. The SVG layer as a whole will never mirror (DES-143, DES-144).
 
 7. **Tests owed by the delivery change.** Each test must first fail at its own assertion for the stated violation and pass with the correct rendering.
    - **Computed fill (N2).** Set `fill="none"` on the lock and Still to test diamond. Check all four marks, with the ring also open and the disc filled. Plant a filled lock and a filled diamond separately, then an unfilled disc and a filled ring, one change at a time.
    - **Words (N3, OI-532).** In “gives every evidence status a word and a shape”, keep the shape checks and compare the `.mark-word` text for each status with the catalogue word for `drawer.status.${status}` in English and Arabic. Include `WithheldMark` with `chip.refused` in both languages. Remove one rendered word span once and require failure at the word comparison.
    - **Wall (N5).** At every DES-142 room scale, check each glyph's computed box and stroke width in presenter mode against 40 px and 3 px. Plant the ordinary box and the ordinary stroke separately. If a scale multiplies the stroke, use a separate wall stroke and prove the same values at every scale.
 
-8. **Carbon.** This proposal would leave Carbon unadopted. Its filled paths lack the adjustable stroke, and its 24-unit glyphs omit all three required drawings (L-6356 item 2 and L-6372).
+8. **Carbon.** Carbon is not adopted. Its filled paths lack the adjustable stroke, and its 24-unit glyphs omit all three required drawings (L-6356 item 2 and L-6372).
 
-## The owner's questions
+## The two questions and their answers
 
-Both recommendations are the design input's (section 5). Nothing is decided until the owner answers.
+Both recommendations are the design input's (section 5). **Both answers are A** (2026-12-23, L-7262 item 1).
 
 **Q1. Which disposition should be recorded for the Carbon assumption?**
 
@@ -77,12 +77,13 @@ Both keep the same word, role, sizes and strokes.
 
 ## Consequences
 
-Acceptance would amend all four passages in the header in the same pull request. DES-45 would name the project set, the assumptions list would drop the Carbon entry, the Sources table would credit the project and its root licence in place of Carbon, and OI-89 would recommend local delivery with the source and licence record in place of a package pin. This proposal leaves those passages unchanged.
+The change that accepts this record amends all four passages in the header. DES-45 names the project set, the assumptions list drops the Carbon entry, the Sources table credits the project and its root licence in place of Carbon, and OI-89 recommends local delivery with the source and licence record in place of a package pin.
 
 S3-T09 box 6 (decision 0064 item 42) stays open until the reviewed delivery change lands with its tests. The OI-43 font work and aligned figures in tables remain separate obligations of that box. S3-T09 stays off the release chain (L-7043 item 3 and L-7075 item 3).
 
 ## Sources
 
+- L-7262 items 1 to 3, 2026-12-23: the answers, the delegation they rest on and the order of the delivery.
 - The project, author of the pause, play and lock paths (L-7076 item 4). At the head cited above, `web/src/app/TopBar.tsx` and `web/src/facts/ProvenanceMark.tsx` hold the paths identified in item 2. The root `LICENSE` states the terms.
 - At the same head, `web/package.json` and `web/src` for the Carbon check, `web/src/controls/AreaOutline.tsx` and `web/src/controls/ContextRing.tsx` for overlays and the sample, `web/src/controls/DrawTools.tsx` for the tool buttons, and `web/src/styles/answer.css` and `web/src/styles/tokens.css` for fills and ordinary sizes.
 - `web/src/i18n/en.json` and `web/src/i18n/ar.json`, motion, withholding and evidence-status entries. `web/tests/component/chain.test.tsx`, “gives every evidence status a word and a shape”.
