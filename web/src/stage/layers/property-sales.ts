@@ -1,8 +1,13 @@
-/** Sales use and year are source keys. The route supplies their display order. */
+/** The route orders the series, uses or unit types, and periods. */
 import { useSyncExternalStore } from 'react';
+import type { LayerFeature } from './payload';
 import type { DrawnLayer } from './refuse';
 
-type SaleChoice = { use?: string; year?: string };
+type SaleChoice = {
+  series?: LayerFeature['series'];
+  use?: string;
+  period?: string;
+};
 let choice: SaleChoice = {};
 const listeners = new Set<() => void>();
 
@@ -29,21 +34,37 @@ export function useSaleChoice() {
 export function saleView(layers: DrawnLayer[], selected = choice) {
   const sales = layers.find((layer) => layer.key === 'property_prices');
   const features = sales?.features ?? [];
-  const uses = [...new Set(features.map((feature) => feature.class_group!))];
-  const use = uses.find((key) => key === selected.use) ?? uses[0];
-  const matches = features.filter((feature) => feature.class_group === use);
-  const years = [...new Set(matches.map((feature) => feature.year!))];
-  const year = years.find((key) => key === selected.year) ?? years[0];
-  const shown = matches.filter((feature) => feature.year === year);
+  const seriesKeys = [...new Set(features.map((feature) => feature.series!))];
+  const series =
+    seriesKeys.find((key) => key === selected.series) ?? seriesKeys[0];
+  const current = series === selected.series ? selected : {};
+  const rows = features.filter((feature) => feature.series === series);
+  const uses = [...new Set(rows.map((feature) => feature.class_group!))];
+  const use = uses.find((key) => key === current.use) ?? uses[0];
+  const matches = rows.filter((feature) => feature.class_group === use);
+  const monthly = series === 'residential_unit_sales';
+  const field = monthly ? 'month' : 'year';
+  const periods = [...new Set(matches.map((feature) => feature[field]!))];
+  const period = periods.find((key) => key === current.period) ?? periods[0];
+  const shown = matches.filter((feature) => feature[field] === period);
+  const first = shown[0];
   return {
+    seriesKeys,
+    series,
+    monthly,
     uses,
     use,
-    years,
-    year,
-    layers: sales
-      ? layers.map((layer) =>
-          layer === sales ? { ...layer, features: shown } : layer,
-        )
-      : layers,
+    periods,
+    period,
+    layers: layers.map((layer) =>
+      layer === sales
+        ? {
+            ...layer,
+            features: shown,
+            sourceIds: first?.source_id ? [first.source_id] : layer.sourceIds,
+            sourceChainFactId: first?.fact_id ?? layer.sourceChainFactId,
+          }
+        : layer,
+    ),
   };
 }

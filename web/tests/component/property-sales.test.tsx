@@ -41,6 +41,7 @@ function sales() {
     ],
     provenance: 'public',
     class_group: use,
+    series: 'property_sales',
     year,
     metric_key: 'district_sale',
     fact_id: factId(index),
@@ -157,7 +158,12 @@ it('draws only the active use and year and redraws locally', () => {
 
 it('supports click, Enter, Space and reset for both choices and closes hidden panels', () => {
   const { container, getByRole, queryAllByRole, listed } = plate();
-  expect(queryAllByRole('group')).toHaveLength(2);
+  expect(queryAllByRole('group')).toHaveLength(3);
+  const series = within(getByRole('group', { name: 'Sales series' }));
+  expect(series.getAllByRole('button')).toHaveLength(1);
+  expect(series.getByRole('button', { pressed: true }).textContent).toBe(
+    'Property sales',
+  );
   const uses = within(getByRole('group', { name: 'Property use' }));
   const years = within(getByRole('group', { name: 'Sale year' }));
   const panel = () => container.querySelector('[data-part="feature-panel"]');

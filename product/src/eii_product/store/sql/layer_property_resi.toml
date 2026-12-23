@@ -1,0 +1,44 @@
+[[tables]]
+name = "pub_property_resi"
+anchor = "7.3 Columns"
+key = ["district_key", "period", "unit_type"]
+
+[[tables.columns]]
+name = "district_key"
+type = "string"
+nullable = false
+
+[[tables.columns]]
+name = "municipality_code"
+type = "string"
+nullable = false
+
+[[tables.columns]]
+name = "period"
+type = "string"
+nullable = false
+
+[[tables.columns]]
+name = "unit_type"
+type = "string"
+nullable = false
+
+[[tables.columns]]
+name = "deal_count"
+type = "int"
+nullable = false
+
+[[tables.columns]]
+name = "median_price"
+type = "decimal(14,2)"
+nullable = true
+
+[[tables.columns]]
+name = "price_basis"
+type = "string"
+nullable = false
+
+[[tables.columns]]
+name = "source_key"
+type = "string"
+nullable = false

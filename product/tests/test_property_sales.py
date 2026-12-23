@@ -24,6 +24,11 @@ def sales(service):
     return body, body["payload"]["layers"][0]["features"], store
 
 
+def annual_sales(service):
+    service[2].tables["pub_property_resi"] = []
+    return sales(service)
+
+
 def row_for(store, feature, price):
     return next(
         row
@@ -45,7 +50,7 @@ def identity(row, metric, store):
 
 
 def test_prices_belong_to_their_own_rows(service):
-    body, features, store = sales(service)
+    body, features, store = annual_sales(service)
     assert len(features) == 8
     assert len({f["feature_id"] for f in features}) == 8
     prices = {f["fact_id"]: f for f in body["facts"] if f["unit"] == "qar_per_m2"}
@@ -64,12 +69,20 @@ def test_prices_belong_to_their_own_rows(service):
             [TABLE, row["property_type"], row["district_key"], row["period"]]
         )
     assert "withheld" not in body["payload"]
+
+
+def test_browser_fixture_matches_both_series(service):
+    body, features, _ = sales(service)
+    assert {f["series"] for f in features} == {
+        "property_sales",
+        "residential_unit_sales",
+    }
     fixture = Path("web/tests/fixtures/public-layer-responses.json")
     assert body == json.loads(fixture.read_text())["property_prices"]
 
 
 def test_count_companion_is_the_deal_count(service):
-    body, features, store = sales(service)
+    body, features, store = annual_sales(service)
     assert all(f.get("deal_count_fact_id") for f in features)
     bindings = {b["fact"]["fact_id"]: b for b in registry_input(body, store)["facts"]}
     assert len(bindings) == 16
@@ -92,7 +105,7 @@ def test_count_companion_is_the_deal_count(service):
 def test_missing_count_withholds_price(service, count):
     store = service[2]
     store.tables[TABLE] = [{**store.tables[TABLE][0], "deal_count": count}]
-    body, features, _ = sales(service)
+    body, features, _ = annual_sales(service)
     assert body["facts"] == []
     assert features == []
     assert body["status"] == "NO_DATA"
@@ -100,7 +113,7 @@ def test_missing_count_withholds_price(service, count):
 
 
 def test_use_then_newest_year_then_district(service):
-    body, features, _ = sales(service)
+    body, features, _ = annual_sales(service)
     assert (features[0].get("class_group"), features[0].get("year")) == (FIRST, "2025")
     facts = {f["fact_id"]: f for f in body["facts"]}
     assert [
@@ -136,7 +149,7 @@ def test_sale_gaps_leave_no_orphan(service, missing):
         row["median_price_per_m2"] = None
     else:
         row["source_id"] = "INVENTED-missing-source"
-    body, features, _ = sales(service)
+    body, features, _ = annual_sales(service)
     assert (body["status"], features, body["facts"]) == ("NO_DATA", [], [])
     assert body["payload"].get("withheld", []) == (
         [{"reason_key": "source_missing"}] if missing == "source" else []
@@ -156,6 +169,6 @@ def test_refused_count_binding_leaves_no_price(service, monkeypatch):
         return original(ctx, table, metric, *args, **kwargs)
 
     monkeypatch.setattr(LayerRead, "fact", refuse_count)
-    body, features, _ = sales(service)
+    body, features, _ = annual_sales(service)
     assert (body["status"], features, body["facts"]) == ("NO_DATA", [], [])
     assert body["payload"]["withheld"] == [{"reason_key": "source_missing"}]

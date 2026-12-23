@@ -93,7 +93,9 @@ export interface LayerFeature {
     Record<import('./fdi').FdiWordField, readonly TextSegment[]>
   >;
   fact_id?: string;
+  series?: 'property_sales' | 'residential_unit_sales';
   year?: string;
+  month?: string;
   caveat_keys?: string[];
   apportioned_from?: string;
   evidence_status?: 'observed' | 'inferred' | 'still_to_test';

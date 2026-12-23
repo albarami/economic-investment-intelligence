@@ -166,7 +166,8 @@ def test_all_named_reads_are_executed(executed):
             ("layer_", "night_lights_", "venue_busyness_", "population_age_sex_")
         )
     }
-    assert len(new) == 26
+    assert len(new) == 27
+    assert "layer_property_resi" in new
     assert "layer_fdi_gazetteer" in new
     assert "layer_company_points" in new
     # S3-T09 box 2 step 1 lists this read and does not mount it on a route.

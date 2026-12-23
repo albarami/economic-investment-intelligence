@@ -3423,15 +3423,17 @@ The layer inventory adds `layer_public_places`, `layer_public_places_fsq`,
 `layer_land_prices`, `layer_rail_plan`, `layer_health_centres`, `layer_zoning`,
 `layer_commercial_points`, `layer_address_points`, `layer_parcels`,
 `layer_landmarks`, `layer_fdi_projects`, `layer_fdi_gazetteer`, `layer_property_prices`,
-`layer_night_lights`, `layer_night_lights_months`, `layer_source_ids`, `layer_district_geometry` and
+`layer_property_resi`, `layer_night_lights`, `layer_night_lights_months`, `layer_source_ids`, `layer_district_geometry` and
 `layer_zone_geometry`. `layer_fc_company_fields` is the separate fixed read of
 **FC register company name (S3-T09 box 2)** and is not one of these mounted
 layer reads. The mounted reads' adjacent contracts bind the section **7.3 Columns**
-projections. The property-price read uses `pub_property_sale`, matching the
-existing browser registry; land prices use `pub_land_price`, and their geometry
-comes from `district`. For each district, the property-price read gives each use
-and year its own price fact and deal count fact, and withholds the price
-without a positive whole deal count. Landmarks read only `gazetteer` rows of kind `landmark`.
+projections. The property-price reads are `layer_property_prices` over
+`pub_property_sale` by use and year and `layer_property_resi` over
+`pub_property_resi` by unit type and month, with the latter taking the unit
+from `price_basis` and the child source from `source_key`.
+Both use `district` geometry, as do land prices from `pub_land_price`.
+Each district row has its own price and deal count facts, with the price
+withheld without a positive whole deal count. Landmarks read only `gazetteer` rows of kind `landmark`.
 The hero reuses `sector_facts_utility` and `sector_facts_utility_national` and
 reads geometry from `zone`; only the calculator's `ranked_unrounded` output
 admits a zone to MTH-126. Excluded zones carry no number or class.

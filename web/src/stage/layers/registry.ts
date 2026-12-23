@@ -289,7 +289,7 @@ export const LAYER_ENTRIES: readonly LayerEntry[] = [
   },
   {
     key: 'property_prices',
-    table: 'pub_property_sale',
+    table: 'pub_property_sale, pub_property_resi',
     className: 'Public',
     writer: 'S2-T19',
     implemented: true,
