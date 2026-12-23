@@ -74603,3 +74603,16 @@ The control modules, `scripts/tests/test_public_assembly_command.py` and the who
 ### S3 train eight, one correction after its confirmation read (2026-12-23)
 
 **Correction to the paragraph "A digest that stood red for four commits" above.** The count is wrong: it was seven commits, `0fb669307bee` to `3654c075e39a`, not four. On each of the seven the SHA-256 of `scripts/operations/deploy.py` differs from the value in `scripts/tests/test_s3_t28_switch_static.py`; from `d1a4807d8388` on they are equal. The other statements of that paragraph stand. Found by the confirmation read S3L2-TRAIN8CF.k1 (APPROVED, Kimi K3.1 Pro of Moonshot through Abacus, on `d46ffa6b57a8`) and checked by lane 2 by comparing file and value on each commit. No code, test or box changes.
+
+### The eighth train of S3: two guard tests that its whole test found red, and their correction (2026-12-23)
+
+The whole test of the tree `cd3a36db590d` (run WT-T8F, seed 3330588842) ended red in one part, `python-guards-2`: 1120 passed and 2 failed, exit 1. Every other lane ended with exit 0. Both come from pieces of the train. Each is an assertion on the text of the repository, so neither is a random failure. The logs, returns and reads of those two builds do not mention either module.
+
+| Test | Why it was red | Correction |
+|---|---|---|
+| `scripts/tests/test_s3_t20_remote.py::Host::test_second_public_port_refused` | the test holds the closed list of listener sites under `scripts/operations`; the bounded wait of decision 0205 (`d1a4807d8388`) added `probe.bind` in `deploy.py` | the list names that site, and the new `test_entry_trial_is_one_closed_loopback_bind` holds its form: one bind on 127.0.0.1, closed at the end, one caller, the port of the one public entry. Fourteen planted faults stand in the test |
+| `scripts/tests/test_test_bootstrap.py::TestBootstrap::test_file_backed_properties_carry_no_deadline` | the property test `test_credit_text_round_trips` (`c995a3c9badb`) writes files and carried no `deadline=None` | `@settings(deadline=None)` on that test; the number of examples stays the default |
+
+The correction is two commits, `fd8d1d8a9f37` and `45862ba81d5e`. The first read, S3L2-T8GUARDRD.k1 (native Kimi, Moonshot), REJECTED the first commit on one finding: a call of the trial bind at module level or in an async function escaped the proof of its one caller. The second commit counts every reference in the whole file and adds four planted faults. The second read, S3L2-T8GUARDRD2.k1 (native Kimi, Moonshot), checked that finding only and returned APPROVED with no finding.
+
+The correction changes two test files and no product or operations code. Before the hand-over lane 2 ran the judging functions and the test bodies by a stand-in without pytest: red on the old bytes, green on the new ones, each planted fault seen.
