@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft v0.3, amended by decisions 0016, 0017, 0018 and 0019 on 2026-11-12, and by decisions 0022 and 0023 on 2026-11-13, and by decision 0026 on 2026-11-14; amended by decision 0030 on 2026-11-14 (proposed); amended by decision 0035 on 2026-11-15 |
+| Status | Draft v0.3, amended by decisions 0016, 0017, 0018 and 0019 on 2026-11-12, and by decisions 0022 and 0023 on 2026-11-13, and by decision 0026 on 2026-11-14; amended by decision 0030 on 2026-11-14 (proposed); amended by decision 0035 on 2026-11-15; amended by decision 0193 on 2026-12-23 |
 | Date | 2026-11-14 |
 | Owner | albarami |
 | Purpose | Fix how the product looks, moves and tells its story, with values concrete enough to build from and to audit. |
@@ -222,7 +222,7 @@ Spacing tokens: `--eii-space-1` to `--eii-space-9` are 4, 8, 12, 16, 24, 32, 48,
 | DES-42 | Layout uses the spacing tokens and the grid above. Essential content stays inside the safe margins; only the Stage and the scrim reach the screen edge. |
 | DES-43 | Elevation has four levels, shown by surface tone and a line: level 0 the Stage; level 1 `--eii-surface-1` with a 1 px `--eii-line` edge; level 2 `--eii-surface-2` with the shadow `0 8px 24px rgba(0,0,0,0.45)` (dark) or `0 4px 16px rgba(20,24,29,0.18)` (light); level 3 `--eii-surface-3` above `--eii-scrim`. Panels are opaque: no translucent or blurred panel sits over the map. |
 | DES-44 | Every interactive element meets the target size in the table (the minimums of [10_FRONTEND.md](10_FRONTEND.md); WCAG 2.2 sets 24 px as the minimum and 44 px as the enhanced level), has a visible focus ring, and works by keyboard, pointer and touch. Nothing is revealed by hover alone. |
-| DES-45 | Icons are one outline set on a 24 px grid with a 2 px stroke (wall: 40 px and 3 px), vendored locally, with the licence recorded in the repository. An icon never stands alone for a meaning the user must get: it sits beside its word. ASSUMPTION: the Carbon icon set, whose repository is licensed Apache 2.0 (retrieved 2026-11-11; the icons package licence is to be confirmed at slice S0), because it is the icon set of the design system that uses IBM Plex. |
+| DES-45 | Icons are one outline set on a 24 px grid with a 2 px stroke (wall: 40 px and 3 px), vendored locally, with the licence recorded in the repository. An icon never stands alone for a meaning the user must get: it sits beside its word. The set is the project's own: three outline paths, pause, play and lock, first, and later glyphs drawn to the same box and stroke. Carbon is not used ([decision 0193](decisions/0193-the-projects-own-outline-icon-set-in-place-of-the-carbon-assumption.md)). |
 | DES-46 | Custom glyphs are drawn once and reused everywhere: no provenance line samples (withdrawn by decision 0035 item 1); the lock (Suppressed only); the three evidence-status shapes and the separate Not measured outline; pin; hexagon; dial; thread; receipt; the three role glyphs; the two seat glyphs; play and pause for the Hour control; the three event days; the polygon, radius and travel-time tools; the range mark; the projection's open marker; the case and sample-file glyphs. No glyph depicts an eye, a camera, a tracked person or a vehicle. |
 | DES-47 | No State emblem, ministry lockup, official typeface or national-identity colour scheme is used. The wordmark is the working title set in IBM Plex Sans SemiBold: its short form "EII" in the top bar, the full title on the home screen and the briefing pack (open items OI-05 and OI-06). Any official identity needs written permission from its owner first; the brand guidelines published by the Government Communications Office restrict the emblem and parts of the palette (via the design research). |
 
@@ -842,7 +842,6 @@ Assumptions made in this document, each stated where it is used:
 | Arabic at 1.12 times the Latin size with a line height of 1.6; a room scale of 1.0, 1.15 or 1.3 | DES-28, DES-29 |
 | A fixed digit cell if the font has no tabular figures; ranges with the lower bound on the left in Arabic | DES-31, DES-33 |
 | No scrolling panel on the wall; the Brief pages one section at a time | DES-36 |
-| The Carbon icon set, subject to a licence check at slice S0 | DES-45 |
 | No labels outside Qatar by default; unlabelled roads where a name is missing in the interface language | DES-55, DES-56 |
 | The values of the three lighting presets, and one basemap in the light theme | DES-59 |
 | Limits on how the flow particle layer looks; no scene of the story uses it | DES-62 |
@@ -898,7 +897,7 @@ Questions for the lead, where this document and others in the pack meet: whether
 | Okabe and Ito, Color Universal Design, `https://jfly.uni-koeln.de/color/`; Wong (2011), Points of view: Color blindness, Nature Methods 8, 441 | accent and role colours | 2026-11-11 |
 | Nuñez, Anderton and Renslow (2018), Optimizing colormaps with consideration for color vision deficiency, PLOS ONE 13(7) | reasoning for the blue-to-yellow lightness ramp | 2026-11-11 |
 | IBM, IBM Plex repository, `https://github.com/IBM/plex` | typefaces and their licence | 2026-11-11 |
-| Carbon Design System repository, `https://github.com/carbon-design-system/carbon` | icon set licence | 2026-11-11 |
+| The project, author of its outline icon set; the root [LICENSE](../LICENSE) states the terms ([decision 0193](decisions/0193-the-projects-own-outline-icon-set-in-place-of-the-carbon-assumption.md)) | icon set and its licence | 2026-12-23 |
 | MapLibre Style Specification, light and layers pages, `https://maplibre.org/maplibre-style-spec/`; MapLibre GL JS release notes, version 6.9.0 | light position, building extrusion without shadows, Arabic label shaping | 2026-11-11 |
 | Protomaps documentation, basemap flavours, `https://docs.protomaps.com/basemaps/flavors` | starting flavours of the basemap style | 2026-11-11 |
 | deck.gl documentation, fill style and path style extensions, `https://deck.gl/docs/api-reference/extensions/fill-style-extension` | pixel-sized textures; no dash-phase control; experimental shadows (via the design research) | 2026-11-11 |
