@@ -75433,3 +75433,12 @@ No box is ticked and no gate is claimed.
 - **One correction by lane 2.** The change first computed the digest of the second store. With a bad value in both stores the refusal then named the second one; it names the first again, with a test that is red on the form of before. Called without pytest, all 43 cases of the file pass on these bytes.
 - **Not proved here.** A real load and a real start, the comparison of every table on this commit, `pytest`, `mypy`, `ruff`, the control modules, the whole product suite and a mutation run of `release_check.py`. They are lead 1's. The shorter time of a real start is an estimate until then.
 - No box is ticked and no gate is claimed.
+
+### S3-support, correction of the section on the shorter digest (2026-12-24)
+
+- **The read.** S3L2-QUICKSTARTRD.rv1 (OpenAI) read commit fb8cfdf61714: the digest, the refusals and the checks of both stores PASS; two sentences of the section "a shorter way to the same digest of a release table" said more than the logs show.
+- **The tables that were compared.** 77 of the 78 tables, not all 78. 73 went in one piece and four in slices of 400,000 rows; these four also whole. The table `pub_trade_wr` has no rows in release d2c69818aaa5, so that script computed no digest for it. The digest of a table without rows is held by the test with 0 rows.
+- **The plants.** Each of the eight planted faults failed a named test for the planted reason. Not each at an assertion on a value: for two an expected refusal did not come, and one ended in the loader's own refusal `store_verification_failed`.
+- **The runs of the load and the start.** "Five test files" were five pairs of test runs; one of the pairs holds two test modules.
+- **One test is sharper.** The refusal of a plain value as a shape is now held with its reason, `unsupported scalar`.
+- No box is ticked and no gate is claimed.

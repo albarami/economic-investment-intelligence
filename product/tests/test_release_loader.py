@@ -223,7 +223,7 @@ def test_digest_refuses_plain_values_in_a_column_with_its_own_rule(
 @pytest.mark.parametrize("value", ["plain", 7])
 def test_digest_refuses_plain_values_as_geometry(value: object) -> None:
     columns = (ColumnSpec("value", "geometry", True),)
-    with pytest.raises(StoreRefusal):
+    with pytest.raises(StoreRefusal, match="^unsupported scalar$"):
         digest_rows(({"value": value},), columns, ("value",))
 
 
