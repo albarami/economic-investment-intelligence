@@ -327,6 +327,13 @@ async function checkView(page, lang, theme) {
     return;
   }
   assert.equal(response.status(), 200);
+  // Buildings are raised, with the words on their shadows, from zoom 14 on
+  // (decision 0225): go to the first building of the mount.
+  const [[first]] = (await response.json()).buildings[0].footprint;
+  await page.evaluate(
+    ([lng, lat]) => globalThis.eiiMap.jumpTo({ center: [lng, lat], zoom: 15 }),
+    first,
+  );
   // useBuildings sets a nonempty shadow selection after applying the layers.
   await legend.locator('[data-words="shadow-estimated"]').waitFor();
   await page.evaluate(() => document.fonts.ready);

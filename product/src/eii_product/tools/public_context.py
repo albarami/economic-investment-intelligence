@@ -4,6 +4,7 @@ Read only supplied, verified release projections. Geometry selection is here;
 arithmetic is exclusively in eii_core.calc. There is no custodian import or IO.
 """
 
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
@@ -42,6 +43,7 @@ _BUSY = frozenset(
         "source_id",
     }
 )
+_MONTH_FILE = re.compile(r"ntl_blackmarble/[1-9][0-9]{3}-(0[1-9]|1[0-2])").fullmatch
 DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 
 
@@ -92,6 +94,29 @@ def _date(value: object) -> str | None:
 def _schema(row: Row, keys: frozenset[str], source_id: str) -> None:
     if set(row) != keys or row["source_id"] != source_id:
         raise ValueError("Public context release schema mismatch")
+
+
+def _night_schema(
+    rows: Sequence[Row], lineage_rows: Sequence[Row], lineage_ref: str
+) -> None:
+    """One source a month, held by the table's chain: the family word or its file."""
+    held = {
+        line["source_id"]
+        for line in lineage_rows
+        if line.get("lineage_id") == lineage_ref
+    }
+    named: dict[object, object] = {}
+    for row in rows:
+        source_id = "ntl_blackmarble"
+        monthly = f"{source_id}/{row.get('period')}"
+        if row.get("source_id") == monthly and _MONTH_FILE(monthly):
+            source_id = monthly
+        _schema(row, _NIGHT, source_id)
+        if (
+            source_id not in held
+            or named.setdefault(row["period"], source_id) != source_id
+        ):
+            raise ValueError("Public context release schema mismatch")
 
 
 def _build(
@@ -147,9 +172,9 @@ def read_night_lights(
 ) -> Fact | NoData:
     """Fixed pub_night_lights projection; frame centres, never overlap weights."""
     parse_area_id(area_id, release_id)
+    _night_schema(rows, lineage_rows, source.lineage_ref)
     selected = []
     for row in rows:
-        _schema(row, _NIGHT, "ntl_blackmarble")
         if row["period"] != period:
             continue
         key = row["cell"]

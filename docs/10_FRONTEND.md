@@ -999,6 +999,20 @@ motion. No fact, stored hour or payload changes. The layer retains its own
 month, radiance wording and source acknowledgement; native rendering still
 needs verification.
 
+Under [decision 0225](decisions/0225-the-map-opens-at-midday-and-buildings-keep-their-colour.md)
+the clock stands at midday of its day when the page opens, and Reset returns
+it there: input, slider, light and sky together. While the visitor has set no
+hour, choosing the night-time radiance layer puts the clock at midnight, where
+that layer and its key are shown, and choosing another layer or none puts it
+back at midday. An hour that the visitor set stays through every choice of a
+layer until Reset; text in the field that is no hour changes nothing. On a
+raised building the light is an even light, a weak light from above and the
+sun of the instant while it stands above the horizon; only a building casts or
+takes the sun's shadow, so a data layer keeps the colour of its key. Buildings
+are flat below zoom 14 and only those in view are raised, so the shadows of
+the sun are drawn from zoom 14 on, and the words on them stand only while the
+sun is up.
+
 Official light, sky and setter readings are recorded in
 `web/REFERENCE_NOTES.md`, MapLibre GL JS 6 S22–S24 and deck.gl 9.4 S13–S16.
 Light and sky now cite the official specification source under the checker's
@@ -1092,8 +1106,19 @@ fixed tool projections and matched by fact ID to the checked stream. C37 uses
 a selected listed place's verified Fact geography in the existing `place:`
 namespace, never a feature-ID guess; its returned observations are selected
 without changing the underlying facts. All three cards reuse S3-T14's disclosure
-levels and the shared registry/drawer. A replaced or withdrawn layer payload
-clears the presented area, its filtered layers and its pin, as S3-T13 requires.
+levels and the shared registry/drawer. A layer payload never takes the chosen
+area away
+([decision 0224](decisions/0224-a-map-layer-keeps-the-chosen-area.md)): a
+payload that arrives first, is replaced or is withdrawn keeps the presented
+area, its answer, its pin, its outline and a request on its way. After each
+payload the points shown for the area are chosen again from the new payload by
+the point identifiers that the server gave with this area, never by a test of
+coordinates in the browser, exactly as if that payload had been there before;
+while no payload is held, no filtered layer is shown. Only the visitor's own
+act (another tool, another place or shape, escape, Reset), a refused answer for
+a new request, or a payload of another release clears the area, and an answer
+that a newer request of the visitor overtook never comes back. The building
+permits keep their own rule.
 Returned method, publisher, dataset and licence text in that drawer also use
 reference Fact chips, including any numerals in those fields. The browser fixture
 keeps its operational budget-journal path inside its disposable work directory.

@@ -20,7 +20,7 @@ import { plainPort } from '../fixtures/plain-port';
 
 type AreaResponse = Awaited<ReturnType<FetchLike>>;
 
-function layers(featureId: string): LayerPayload {
+function layers(...featureIds: string[]): LayerPayload {
   return basePayload({
     layers: [
       {
@@ -28,22 +28,20 @@ function layers(featureId: string): LayerPayload {
         visible: true,
         source_chain_fact_id: CHAIN_ID,
         source_id: 'src_places',
-        features: [
-          {
-            feature_id: featureId,
-            metric_key: 'place_listing',
-            provenance: 'public',
-            subject: 'place',
-            geometry_kind: 'point',
-            position: [0.5, 0.5],
-          },
-        ],
+        features: featureIds.map((feature_id) => ({
+          feature_id,
+          metric_key: 'place_listing',
+          provenance: 'public',
+          subject: 'place',
+          geometry_kind: 'point',
+          position: [0.5, 0.5],
+        })),
       },
     ],
   });
 }
 
-function response(featureId: string): AreaResponse {
+function response(...featureIds: string[]): AreaResponse {
   return {
     status: 200,
     json: async () => ({
@@ -57,7 +55,7 @@ function response(featureId: string): AreaResponse {
       release_id: 'rel-draw',
       payload: {
         area_id: 'area-draw',
-        point_feature_ids: { public_places: [featureId] },
+        point_feature_ids: { public_places: featureIds },
         outline: {
           type: 'Circle',
           coordinates: [0.5, 0.5],
@@ -75,14 +73,18 @@ function response(featureId: string): AreaResponse {
   };
 }
 
-function immediateClient(featureId: string): FetchLike {
-  return async () => response(featureId);
+function immediateClient(...featureIds: string[]): FetchLike {
+  return async () => response(...featureIds);
 }
 
-function shell(client: FetchLike, sourceLayers: LayerPayload | null) {
+function shell(
+  client: FetchLike,
+  sourceLayers: LayerPayload | null,
+  language: 'en' | 'ar' = 'en',
+) {
   return (
     <AnswerShell
-      language="en"
+      language={language}
       theme="dark"
       extractUrl={null}
       registry={sceneRegistry()}
@@ -108,15 +110,23 @@ function expectSelected(container: HTMLElement, featureId: string) {
   expect(getArea().ownPin).not.toBeNull();
 }
 
-function expectCleared(container: HTMLElement, featureId: string) {
-  expect(container.querySelector('[data-part="outline"]')).toBeNull();
-  expect(container.querySelector('[data-part="area-summary"]')).toBeNull();
-  expect(container.querySelector(`[data-feature="${featureId}"]`)).toBeNull();
-  expect(getArea().presented).toBeNull();
-  expect(getArea().filtered).toBeNull();
-  expect(getArea().ownPin).toBeNull();
+/** The area stays: its outline, its summary, its answer and its pin. */
+function expectKept(container: HTMLElement) {
+  expect(container.querySelector('[data-part="outline"]')).not.toBeNull();
+  expect(container.querySelector('[data-part="area-summary"]')).not.toBeNull();
+  expect(getArea().presented?.showLayers).toBe(true);
+  expect(getArea().ownPin).not.toBeNull();
 }
 
+function drawn(container: HTMLElement) {
+  return [...container.querySelectorAll('[data-feature]')].map((node) =>
+    node.getAttribute('data-feature'),
+  );
+}
+
+// Decision 0224 amends the clearing of S3-T13 F2: a layer payload that
+// arrives, is replaced or is withdrawn keeps the chosen area, and the points
+// are chosen again from the new payload by the identifiers the answer named.
 describe('area source payload identity', () => {
   let token = 0;
 
@@ -134,34 +144,39 @@ describe('area source payload identity', () => {
     releaseAreaClient();
   });
 
-  it('clears the selected area when payload A is withdrawn', async () => {
+  it('keeps the selected area when payload A is withdrawn, and draws none of its points', async () => {
     const client = immediateClient('feature-a');
     const view = render(shell(client, layers('feature-a')));
     selectRadius();
     await act(async () => submitArea());
     expectSelected(view.container, 'feature-a');
+    const presented = getArea().presented;
 
     view.rerender(shell(client, null));
 
-    expectCleared(view.container, 'feature-a');
+    expectKept(view.container);
+    expect(getArea().presented).toBe(presented);
+    expect(getArea().filtered).toBeNull();
+    expect(drawn(view.container)).toEqual([]);
   });
 
-  it('clears selected payload A when payload B replaces it', async () => {
-    const client = immediateClient('feature-a');
+  it('keeps the selected area when payload B replaces payload A, and draws only the points the answer named', async () => {
+    const client = immediateClient('feature-a', 'feature-c');
     const view = render(shell(client, layers('feature-a')));
     selectRadius();
     await act(async () => submitArea());
     expectSelected(view.container, 'feature-a');
+    const presented = getArea().presented;
 
-    view.rerender(shell(client, layers('feature-b')));
+    view.rerender(shell(client, layers('feature-b', 'feature-c')));
 
-    expectCleared(view.container, 'feature-a');
-    expect(
-      view.container.querySelector('[data-feature="feature-b"]'),
-    ).not.toBeNull();
+    expectKept(view.container);
+    expect(getArea().presented).toBe(presented);
+    // Not the point of payload A, and not the unnamed point of payload B.
+    expect(drawn(view.container)).toEqual(['feature-c']);
   });
 
-  it('does not restore payload A when its late answer arrives after B', async () => {
+  it('presents the late answer over payload B and never restores a point of payload A', async () => {
     let resolve!: (value: AreaResponse) => void;
     const pendingResponse = new Promise<AreaResponse>((done) => {
       resolve = done;
@@ -180,9 +195,29 @@ describe('area source payload identity', () => {
       await submission;
     });
 
-    expectCleared(view.container, 'feature-a');
-    expect(
-      view.container.querySelector('[data-feature="feature-b"]'),
-    ).not.toBeNull();
+    expectKept(view.container);
+    expect(getArea().filtered).not.toBeNull();
+    expect(drawn(view.container)).toEqual([]);
   });
+
+  it.each(['en', 'ar'] as const)(
+    'keeps the area when the first payload arrives after it, and draws the named points (%s)',
+    async (language) => {
+      const client = immediateClient('feature-a');
+      const view = render(shell(client, null, language));
+      selectRadius();
+      await act(async () => submitArea());
+      expectKept(view.container);
+      const presented = getArea().presented;
+      // While no payload is held, no filtered layer is shown.
+      expect(getArea().filtered).toBeNull();
+      expect(drawn(view.container)).toEqual([]);
+
+      view.rerender(shell(client, layers('feature-a', 'feature-b'), language));
+
+      expectKept(view.container);
+      expect(getArea().presented).toBe(presented);
+      expect(drawn(view.container)).toEqual(['feature-a']);
+    },
+  );
 });

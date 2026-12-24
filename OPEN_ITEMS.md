@@ -10172,3 +10172,39 @@ Item 2 of the record keeps 3 rows in S3-T11 until their evidence is recorded: OI
 - NEEDED: for each of the five, what takes the time (the read, the checks of the outlines, or the making of the answer), measured on a release; then an answer that begins in under five seconds on the staging copy, with the same features, facts and sources as today, compared by a script. No outline is simplified and no record is left out to get there.
 - NEEDED BY: the first release after the go-live that changes a map layer.
 - OWNER: lead 1.
+
+## OI-542 — Random failure: the closing step of the test on the invented development server says that a child was still running
+
+- ID: OI-542
+- TYPE: OPEN (random failure; rule 39)
+- RAISED BY: lead 1, 2026-12-24, in `npm run test:checks` on commit `f9713e6452b9` of train fourteen
+- CONCERNS: the closing step (`after`) of `web/scripts/tests/check-dev-server-fake.node-test.mjs`
+- EVIDENCE: the step threw "a child was still running". No test of the file failed. The load average of the machine was 35 at that time. Twenty repeats of the file under load, four at a time, passed. Train fourteen changes neither this file nor what it tests.
+- CAUSE: not proven. ASSUMPTION: the step asks whether a process id still exists, and a child that has ended but that its parent has not yet collected answers yes.
+- NEEDED: a run that shows which child it was and in what state; then a closing step that tells an ended child from a running one, with a plant that leaves a running child behind and stays red. A green repeat does not close this item.
+- NEEDED BY: the next change to the development-server check.
+- OWNER: lead 1.
+
+## OI-544 — Random failure: the start-limits test finds no ended child after a refused start
+
+- ID: OI-544
+- TYPE: OPEN (random failure; rule 39)
+- RAISED BY: lead 1, 2026-12-24, in the whole test of commit `96fe1b7b03c9` of train fourteen (seed 3524378753, part python-guards-1: 1,321 passed, 1 failed)
+- CONCERNS: `ServiceLimits.test_g_uncollected_exit_during_wait` of `scripts/tests/test_startup_limits.py`
+- EVIDENCE: the start refused with `process_identity_mismatch`, as wanted; then `os.waitid` with `WNOHANG` gave no ended child ("unexpectedly None", line 326). The same part passed in the hosted run of the same head. Sixty repeats of the case, six at a time, passed. Train fourteen changes neither this file nor `scripts/operations`.
+- CAUSE: not proven. ASSUMPTION: a process that is ending loses its command line shortly before the system reports it as ended, so the test asks too early.
+- NEEDED: proof of that order of events; then a test that waits for the ended child within a bound. A green repeat does not close this item.
+- NEEDED BY: the next change to the start limits or to that test.
+- OWNER: lead 1.
+
+## OI-545 — The credit of the active map layer is not always visible on a large window
+
+- ID: OI-545
+- TYPE: OPEN (design rule not met)
+- RAISED BY: the early closing design audit S3L2-CLOSEAUDRD.rv2, point A5 (Major), 2026-12-24, on the pictures of release `d2c69818aaa5`
+- CONCERNS: the credit strip below the map (`web/src/stage/Stage.tsx`) while a layer of the menu is on; DES-53 and DES-212
+- EVIDENCE: the strip names the sources of the base map and the buildings. The national GIS centre, the open places and the night lights notice stand behind "Map evidence" and not in the strip while their layer is on. The audit found no number without a source in the chains it could read; the pictures it had did not show the credit of every layer in both languages.
+- WHY: the design rule asks that a required credit is always visible while its layer is on. This is not met, and no record says that it is.
+- NEEDED: a strip that names the publishers of the active layer without taking the room for drawing on the map, also for a layer with five or more sources; pictures of every open layer in both languages.
+- NEEDED BY: the first page change after the first live release.
+- OWNER: lead 1.

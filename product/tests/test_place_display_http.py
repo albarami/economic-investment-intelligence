@@ -129,7 +129,7 @@ def test_missing_context(service):
 def test_null_context(service):
     client, _, store, _ = service
     point = _seed(store, None)
-    _assert_listing(client, point, shown=False, refusal="release_point_refused")
+    _assert_listing(client, point, shown=False, refusal="display_context_unproven")
 
 
 def test_unknown_context(service):

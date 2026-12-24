@@ -22,6 +22,7 @@ import { heightsBody } from '../fixtures/building-heights';
 import { completeRegistry, makeSource } from '../fixtures/facts';
 import { layerSourceRow } from '../fixtures/layer-registry';
 import { plainPort } from '../fixtures/plain-port';
+import { viewport } from '../fixtures/window-size';
 
 // jsdom has the element but no modal methods. Leave keyboard handling and
 // focus restoration to the component. Playwright also drives the native API.
@@ -63,36 +64,6 @@ function longestRead() {
 }
 
 const area = { mountedArea: true, heights: longestRead() };
-
-function viewport(width = 390, height = 844) {
-  const listeners = new Set<() => void>();
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    get matches() {
-      return query.split(' and ').every((part) => {
-        const match = /^\((min|max)-(width|height): (\d+)px\)$/.exec(part);
-        if (!match) throw new Error(query);
-        const size = match[2] === 'width' ? width : height;
-        return match[1] === 'min'
-          ? size >= Number(match[3])
-          : size <= Number(match[3]);
-      });
-    },
-    addEventListener: (type: string, fn: () => void) => {
-      if (type === 'change') listeners.add(fn);
-    },
-    removeEventListener: (type: string, fn: () => void) => {
-      if (type === 'change') listeners.delete(fn);
-    },
-  }));
-  return {
-    listeners,
-    resize(w: number, h: number) {
-      width = w;
-      height = h;
-      act(() => listeners.forEach((notify) => notify()));
-    },
-  };
-}
 
 function strip() {
   return document.querySelector('.stage-credits')!;

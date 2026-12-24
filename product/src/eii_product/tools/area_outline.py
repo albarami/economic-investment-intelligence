@@ -2,12 +2,13 @@
 
 from dataclasses import dataclass
 from decimal import Decimal
+from functools import cached_property
 
 from eii_core.shapes import (
+    PreparedPolygon,
     Ring,
     canonical_ring,
     exact_point,
-    point_in_polygon,
     ring_is_simple,
     within_radius,
 )
@@ -29,6 +30,11 @@ class CircleOutline:
 @dataclass(frozen=True)
 class PolygonOutline:
     ring: Ring
+
+    @cached_property
+    def prepared(self) -> PreparedPolygon:
+        """The ring sorted once for the many cells of one card."""
+        return PreparedPolygon((self.ring,))
 
 
 def _position(raw: object) -> tuple[Decimal, Decimal]:
@@ -89,5 +95,5 @@ def covers(
             float(outline.radius_m),
         )
     if isinstance(outline, PolygonOutline):
-        return point_in_polygon(exact_point(lat, lon), (outline.ring,))
+        return outline.prepared.holds(exact_point(lat, lon))
     raise OutlineError()

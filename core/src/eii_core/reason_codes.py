@@ -67,6 +67,7 @@ CODES = frozenset(
         "cursor",
         "detail_on_card",
         "detail_on_point",
+        "display_context_unproven",
         "distance_required",
         "distance_unit_invalid",
         "duplicate_call",

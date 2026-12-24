@@ -94,8 +94,9 @@ export function MountedPublicShell({
     input: RegistryInput;
     cards: ContextPayload[];
   } | null>(null);
-  const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [running, setRunning] = useState<SelectedArea | null>(null);
+  // The area whose story failed, or the card of a venue; null for none.
+  const [failed, setFailed] = useState<SelectedArea | 'venue' | null>(null);
   const generation = useRef(0);
   const layerGeneration = useRef(0);
   const app = useRef<HTMLDivElement>(null);
@@ -147,6 +148,14 @@ export function MountedPublicShell({
     void request
       .then((result) => {
         if (token !== layerGeneration.current) return;
+        // A server that changed its release while this page was open: the old
+        // answer goes before a layer of the new release is drawn beside it.
+        const release = result.input.releases[0]?.releaseId;
+        setStory((held) =>
+          release && held?.input.releases.some((r) => r.releaseId !== release)
+            ? null
+            : held,
+        );
         setMounted({ result, areaId, month });
         setLayerFailed(false);
       })
@@ -205,8 +214,8 @@ export function MountedPublicShell({
     setStory(null);
     setSplit(null);
     setBusyness(null);
-    setPending(false);
-    setFailed(false);
+    setRunning(null);
+    setFailed(null);
     setScene('opening');
     setGuided(null);
     setMounted(null);
@@ -239,8 +248,8 @@ export function MountedPublicShell({
     const selection = selectedAreaRequest();
     if (!selection) return;
     const token = ++generation.current;
-    setPending(true);
-    setFailed(false);
+    setRunning(selection);
+    setFailed(null);
     setStory(null);
     setSplit(null);
     try {
@@ -248,9 +257,10 @@ export function MountedPublicShell({
       if (token === generation.current && selection === selectedAreaRequest())
         setStory({ ...answer, selection });
     } catch {
-      if (token === generation.current) setFailed(true);
+      if (token === generation.current && selection === selectedAreaRequest())
+        setFailed(selection);
     } finally {
-      if (token === generation.current) setPending(false);
+      if (token === generation.current) setRunning(null);
     }
   }
   async function choosePopulation(
@@ -295,6 +305,7 @@ export function MountedPublicShell({
         theme={theme}
         extractUrl={extractUrl}
         sourceLayers={noLayerData ? null : (mounted?.payload ?? null)}
+        sourceRelease={mounted?.input.releases[0]?.releaseId ?? null}
         registry={opening?.registry ?? registry}
         opening={opening}
         quiet={scene === 'opening'}
@@ -369,8 +380,13 @@ export function MountedPublicShell({
                         }
                       : undefined
                   }
-                  pending={pending}
-                  failed={failed}
+                  pending={
+                    running !== null && running === selectedAreaRequest()
+                  }
+                  failed={
+                    failed !== null &&
+                    (failed === 'venue' || failed === selectedAreaRequest())
+                  }
                   onRun={(activity) => {
                     void run(activity);
                   }}
@@ -459,7 +475,7 @@ export function MountedPublicShell({
                                 })
                                 .catch(() => {
                                   if (token === generation.current)
-                                    setFailed(true);
+                                    setFailed('venue');
                                 });
                             }}
                           >

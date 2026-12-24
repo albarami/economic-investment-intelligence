@@ -168,7 +168,9 @@ function areaEnvelope(outline: ServedOutline, circle: boolean) {
   return {
     tool: 'make_area',
     call_id: 'INVENTED-call',
-    release_id: 'INVENTED-release',
+    // One process serves one release: the area answers from the release of
+    // the layer facts above.
+    release_id: contextInput().facts[0]!.fact.release_id,
     engine: 'embedded',
     status: 'OK',
     blocks: [],

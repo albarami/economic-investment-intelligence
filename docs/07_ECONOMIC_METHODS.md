@@ -3079,7 +3079,7 @@ an area, a release unit or an official geography X:
 
 **Worked example (fixture).** Cell c1 holds the centres of pixels with radiance 2, 4 and 6 and of one fill pixel, so radiance(c1) = (2 + 4 + 6) / 3 = 4. Cell c2 holds one pixel of 10, so radiance(c2) = 10. An area that holds the centres of c1 and c2 has (4 + 10) / 2 = 7. A cell that holds only fill pixels is `NO_DATA`.
 
-**Provenance and status.** Public, `observed` (MTH-05); caveats `calculated` and `night_lights_not_activity`; NASA acknowledged as the source and the product DOI cited. Subject `area` or the official geography. Never blended into C9 or into a protected or Simulated figure. **Compute cost.** Not yet timed.
+**Provenance and status.** Public, `observed` (MTH-05); caveats `calculated` and `night_lights_not_activity`; NASA acknowledged as the source and the product DOI cited. Subject `area` or the official geography. The value of one month rests on the source of that month: the file `ntl_blackmarble/` followed by the month where the release holds one source for each month, else the one source `ntl_blackmarble`. Never blended into C9 or into a protected or Simulated figure. **Compute cost.** Not yet timed.
 
 **Limits and wording.** Radiance measures light seen from orbit at night: street lighting, roads, ports, industry and flares all add to it, and cloud, moonlight and season can disturb a month. It is not business activity, population or footfall. A pixel of about 500 m is coarser than many areas, and a cell's value covers the pixels whose centre lies inside it.
 

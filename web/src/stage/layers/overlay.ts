@@ -2,9 +2,15 @@
  * Interleaved deck overlay. Layers sit before the first label layer.
  * Nothing here requests a tile or a layer route.
  */
-import { LightingEffect, type Layer } from '@deck.gl/core';
+import type { Layer } from '@deck.gl/core';
 import { verifyBuildingLayers } from '../buildings3d';
-import { ClockLight, lightPosition, nightVisible } from '../clock-light';
+import {
+  ClockLight,
+  ClockLightingEffect,
+  lightPosition,
+  nightVisible,
+  sunAbove,
+} from '../clock-light';
 import { MapLibreOverlay } from '@deck.gl/maplibre';
 import { H3HexagonLayer } from '@deck.gl/geo-layers';
 import { GeoJsonLayer, PathLayer, ScatterplotLayer } from '@deck.gl/layers';
@@ -221,6 +227,11 @@ function partition(layer: DrawnLayer): {
 /** Display radius of a register establishment point; a style, never a value. */
 export const COMPANY_POINT_RADIUS_PX = 4;
 const PATH_WIDTH_PX = 2;
+/** Districts with facts but no class, on purpose: one neutral fill for all. */
+const NEUTRAL_FILL_LAYERS = new Set([
+  'construction_pipeline',
+  'property_prices',
+]);
 
 export function deckLayers(
   layers: readonly DrawnLayer[],
@@ -300,7 +311,7 @@ export function deckLayers(
           filled: !part.outline,
           stroked: true,
           lineWidthMinPixels: OUTLINE_WIDTH_PX,
-          ...(layer.key === 'construction_pipeline'
+          ...(NEUTRAL_FILL_LAYERS.has(layer.key)
             ? {
                 getLineColor: () => boundaryColor(),
                 getFillColor: (feature: DeckRow) => {
@@ -480,24 +491,41 @@ export function attachClock(overlay: MapLibreOverlay, layers: Layer[]) {
     setClock(next: number) {
       previous = '';
       timestamp = next;
-      const shadow = buildings.some(
-        ({ props }) =>
-          (props as { shadowEnabled?: boolean }).shadowEnabled !== false &&
-          Array.isArray(props.data) &&
-          props.data.length > 0,
-      );
+      // The sun lights a building and casts its shadow only above the horizon
+      // of the map's centre; an overlay not yet on a map keeps the day.
+      const centre = map?.getCenter();
+      const sunUp = centre
+        ? sunAbove(next, { longitude: centre.lng, latitude: centre.lat })
+        : true;
+      const shadow =
+        sunUp &&
+        buildings.some(
+          ({ props }) =>
+            (props as { shadowEnabled?: boolean }).shadowEnabled !== false &&
+            Array.isArray(props.data) &&
+            props.data.length > 0,
+        );
       sun = new ClockLight(
         next,
         (direction) => {
           if (map) applySun(direction, map);
         },
         shadow,
+        sunUp,
       );
       overlay.setProps({
         layers: shownLayers(),
-        effects: [new LightingEffect({ sun })],
+        effects: [new ClockLightingEffect(sun)],
         onAfterRender: () => {
           if (sun && anchor.context) sun.getProjectedLight({ layer: anchor });
+          // A move can take the centre over the horizon at a fixed hour.
+          const now = map?.getCenter();
+          if (
+            now &&
+            timestamp === next &&
+            sunAbove(next, { longitude: now.lng, latitude: now.lat }) !== sunUp
+          )
+            this.setClock(next);
         },
       });
     },

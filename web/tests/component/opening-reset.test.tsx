@@ -150,15 +150,15 @@ it('Reset clears mode, clock input and land-use selection on the same map', asyn
   const clock = view.getByRole('textbox', {
     name: 'Your inputs',
   }) as HTMLInputElement;
-  fireEvent.change(clock, { target: { value: '0.5' } });
-  expect(clock.value).toBe('0.5');
+  fireEvent.change(clock, { target: { value: '0.25' } });
+  expect(clock.value).toBe('0.25');
   fireEvent.click(photo);
   await waitFor(() => expect(seen.at(-1)).toBe('photoreal'));
   chooseUse('INVENTED-use');
   act(() => resetArea());
   await waitFor(() => expect(seen.at(-1)).toBe('open'));
   expect(readUseChoice()).toEqual({ kind: 'initial' });
-  expect(clock.value).toBe('0');
+  expect(clock.value).toBe('0.5');
   expect(start.mock.results[0]!.value.setClock.mock.calls.at(-1)).toEqual(
     start.mock.results[0]!.value.setClock.mock.calls[0],
   );

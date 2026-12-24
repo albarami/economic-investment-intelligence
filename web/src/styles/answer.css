@@ -1895,11 +1895,14 @@ dialog.drawer {
   list-style: none;
 }
 
+/* An entry is never narrower than its own figure or than the longest word of
+   its label and unit: what does not fit beside it goes to a next row. */
 .active-legend li {
   display: grid;
   flex: 1 1 4rem;
-  min-inline-size: 0;
-  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: min-content;
+  overflow-wrap: break-word;
+  grid-template-columns: minmax(min-content, 1fr);
   justify-items: center;
   align-content: start;
   gap: var(--eii-space-1);
@@ -1925,10 +1928,61 @@ dialog.drawer {
   padding-inline: var(--eii-space-1);
 }
 
+/* A chip breaks a long word only when the key itself is narrower than it. */
+.active-legend li .chip {
+  overflow-wrap: break-word;
+}
+
+/* DES-71: the figure of a legend takes the label size. */
+.active-legend .chip[data-size='compact'] .chip-num {
+  font: var(--eii-type-label);
+  font-variant-numeric: tabular-nums;
+}
+
 /* A period that opens its chain is as wide a target as the chips beside it. */
 .active-legend > button.chip[data-fact-chip='reference'],
 [data-part='night-legend'] > button.chip[data-fact-chip='reference'] {
   min-inline-size: var(--eii-target-min);
+}
+
+/* S3-T10: on a small window the note on building heights is content of the
+   key, with no layer, corner or height limit of its own (FE-52, FE-143,
+   DES-207). Its first sentence follows the head; the others and "More
+   evidence" end the key, whose box scrolls. */
+.active-legend > .buildings-legend {
+  display: contents;
+}
+.active-legend > .buildings-legend > * {
+  inline-size: 100%;
+}
+.active-legend > [data-legend='direction'] ~ :not(.buildings-legend),
+.active-legend > .buildings-legend > :not([data-words='heights-estimates']) {
+  order: 1;
+}
+/* The key leaves the lower map free to draw on. Its head is set closer, the
+   direction beside the year, so that title, year, first sentence and first
+   class value stay in view. Without a key the note takes the key's corner. */
+.stage[data-small] > .active-legend,
+.mounted-opening .stage[data-small] > .buildings-legend {
+  max-block-size: min(calc(100% - var(--eii-space-4)), 15.5rem);
+}
+.stage[data-small] > .active-legend {
+  row-gap: var(--eii-space-1);
+}
+.stage[data-small] > .active-legend > [data-legend='direction'] {
+  flex: 1 1 0;
+}
+/* "More evidence" is a full target in every small window, the wide and low
+   one included (FE-73, DES-44). */
+.stage[data-small] .buildings-legend summary {
+  min-block-size: var(--eii-target-min);
+  align-content: center;
+}
+.mounted-opening .stage[data-small] > .buildings-legend {
+  grid-row: 1 / 3;
+  inset-block: var(--eii-space-2) auto;
+  inset-inline: var(--eii-space-2) auto;
+  max-inline-size: calc(50% - var(--eii-space-4));
 }
 
 /* The month list stays within the sheet even for long published series. */
@@ -2484,4 +2538,72 @@ dialog.drawer {
   .opening-camera button[data-camera] {
     border-radius: var(--eii-space-3);
   }
+}
+
+/*
+ * S3-T10, four faults of the answer page. One block.
+ *
+ * A figure stays whole: no chip takes the leave of a card or of a reference
+ * to break a word anywhere, so the digits, the sign, the separators and the
+ * decimal point of a number stand on one line, and a range turns after its
+ * dash only. A published text keeps that leave. A unit with no room beside
+ * its number goes below it; in a card it keeps the room beside its number
+ * while its own words have a column to turn in there. The chip of the answer
+ * stays inside its card, and only the card that marks a figure too wide for
+ * it at the size of its class sets it one size smaller.
+ */
+.chip-num {
+  overflow-wrap: normal;
+}
+
+.chip[data-kind='published_text'] .chip-num {
+  overflow-wrap: anywhere;
+}
+
+.chip-figure {
+  flex-wrap: wrap;
+}
+
+.public-context-card .chip-figure > .chip-unit {
+  flex: 1 1 8rem;
+  max-inline-size: max-content;
+}
+
+.public-context-card [data-context-level='answer'] .chip {
+  max-inline-size: 100%;
+}
+
+.public-context-card[data-fit='tight'] .chip[data-size='large'] .chip-num {
+  font: var(--eii-num-standard);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The sentence on the dashed line has a row of its own in the flow of the
+ * mounted map column, between the map and the credits: the tools, the panels
+ * and the credits are in that flow, and the colour key and the note on
+ * heights end above it. The row is there only while the ring is drawn. Its
+ * space above is the block padding of the panels, which a map row without
+ * height still keeps. The map box never mirrors, so the sentence takes the
+ * start side of its own writing, as it did in its corner.
+ */
+.mounted-opening .stage-column:has(> .stage > .context-legend) {
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+}
+
+.mounted-opening .stage:has(+ .drawing-disclosure) > .context-legend {
+  position: relative;
+  inset: auto;
+  grid-row: 3;
+  justify-self: self-start;
+  z-index: var(--eii-z-tools);
+  box-sizing: border-box;
+  max-inline-size: calc(100% - var(--eii-space-4));
+  margin: var(--eii-space-4) var(--eii-space-2) 0;
+}
+
+.mounted-opening
+  .stage:has(+ .drawing-disclosure):has(> .context-legend)
+  > .stage-credits {
+  grid-row: 4;
 }

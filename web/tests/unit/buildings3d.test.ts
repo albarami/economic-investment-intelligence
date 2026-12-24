@@ -7,6 +7,7 @@ import {
   BUILDINGS_LAYER,
   SHADOWS_LAYER,
   buildingLayers,
+  buildingsInView,
   footprintDistance,
   footprintInView,
   ownHeight,
@@ -493,6 +494,12 @@ describe('shadowSelection: buildings in view with a height, nearest the centre o
   ])('refuses a view with %s', (_name, view) => {
     expect(() =>
       shadowSelection(rows, view as unknown as ShadowView, 2),
+    ).toThrow('shadow_view_invalid');
+    // Decision 0225: the buildings in view refuse the same view by themselves,
+    // also while the shadows are off and no selection is made.
+    expect(
+      () => buildingsInView(rows, view as unknown as ShadowView),
+      'in_view_refusal',
     ).toThrow('shadow_view_invalid');
   });
   it.each([0, -1, 1.5, Number.NaN])('refuses the cap %s', (cap) => {

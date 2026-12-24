@@ -6,6 +6,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from functools import cached_property
+from types import MappingProxyType
 from typing import Any, Literal, cast
 
 from pydantic import ValidationError
@@ -62,6 +63,9 @@ PUBLIC_POINT_LAYER_KEYS = (
     "landmarks",
     "fdi_projects",
 )
+# A null display context is unreviewed, not broken (decision 0223 item 1).
+CONTEXT_UNPROVEN = "display_context_unproven"
+_SNAPSHOT_LEAVES_OUT = _PUBLISHED_TEXT_WITHHELD_REASONS | {CONTEXT_UNPROVEN}
 # Hex digits become letters so a refused key's token holds no digit run.
 _OPAQUE_HEX = str.maketrans("0123456789", "ghijklmnop")
 
@@ -71,14 +75,17 @@ def public_point_snapshot(store: ReleaseStore) -> Mapping[str, tuple[PublicPoint
 
     Called only after successful make_area validation/geometry. No request may
     supply these points, and a read refusal propagates through the result boundary.
+    The rows that the layer withholds for their published text or for a null
+    display context are left out, as the map leaves them out; any other withheld
+    reason refuses the whole snapshot. The caller cannot change the result.
     """
-    result = {}
+    result: dict[str, tuple[PublicPoint, ...]] = {}
     for key in PUBLIC_POINT_LAYER_KEYS:
         body = read_layer(store, key)
         refused = [
             entry["reason_key"]
             for entry in body["payload"].get("withheld", [])
-            if entry["reason_key"] not in _PUBLISHED_TEXT_WITHHELD_REASONS
+            if entry["reason_key"] not in _SNAPSHOT_LEAVES_OUT
         ]
         if refused:
             raise ValueError(closed_code(refused[0], "chain_refused"))
@@ -92,7 +99,7 @@ def public_point_snapshot(store: ReleaseStore) -> Mapping[str, tuple[PublicPoint
             for feature in features
             if feature["geometry_kind"] == "point" and "position" in feature
         )
-    return result
+    return MappingProxyType(result)
 
 
 TABLES = {
@@ -1142,6 +1149,10 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
         identities = _identity_map(_union_place_keys(ctx, rows))
     for table, row in rows:
         if table == "pub_place":
+            # A row without the column is not a null: place_is_shown refuses it.
+            if "display_context" in row and row["display_context"] is None:
+                ctx.withheld.append({"reason_key": CONTEXT_UNPROVEN})
+                continue
             status = None
             check = checks.get(row["place_id"])
             if check is not None:

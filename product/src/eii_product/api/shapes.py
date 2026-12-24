@@ -6,7 +6,8 @@ from decimal import Decimal
 from fastapi import APIRouter, Request
 from starlette.responses import JSONResponse, Response
 
-from eii_core.shapes import Ring, canonical_ring, polygon_inside_land, ring_is_simple
+from eii_core.shapes import PreparedLand, Ring, canonical_ring, ring_is_simple
+from eii_product.api.area_context import ReadOnce
 from eii_product.api.playbooks import refusal
 from eii_product.api.results import error_response
 from eii_product.api.session_store import CapReached, SessionStore, ShapeLimit
@@ -69,7 +70,16 @@ def _ring(raw: object) -> Ring:
     return ring
 
 
-def build_router(store: ReleaseStore | None, sessions: SessionStore) -> APIRouter:
+def kept_land(store: ReleaseStore | None) -> ReadOnce[PreparedLand]:
+    """The land outline of one serving store, read at the first request."""
+    return ReadOnce(lambda: PreparedLand(read_land(store, PACKAGED)))
+
+
+def build_router(
+    store: ReleaseStore | None,
+    sessions: SessionStore,
+    land: ReadOnce[PreparedLand],
+) -> APIRouter:
     router = APIRouter()
 
     @router.post("/api/areas/shapes", response_model=None)
@@ -93,8 +103,7 @@ def build_router(store: ReleaseStore | None, sessions: SessionStore) -> APIRoute
         try:
             if store is None:
                 return refusal(500, "INTERNAL")
-            land = read_land(store, PACKAGED)
-            inside = polygon_inside_land(ring, land)
+            inside = land().holds_ring(ring)
         except Exception as error:
             return error_response(error)
         if not inside:

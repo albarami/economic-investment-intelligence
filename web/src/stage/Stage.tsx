@@ -12,6 +12,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactElement,
 } from 'react';
 
@@ -30,6 +31,8 @@ import type { AddressCamera } from '../controls/AddressSearch';
 import { portFromHandle } from './live-port';
 import {
   publishViewRevision,
+  subscribeReset,
+  subscribeView,
   registerPort,
   releasePort,
   setFrame,
@@ -64,7 +67,7 @@ import {
 import { requestLocal } from '../api/address-search.mjs';
 import { MapModeSwitch } from './MapModeSwitch';
 import { clockDay, clockTimestamp } from './clock';
-import { ClockLight, nightVisible } from './clock-light';
+import { ClockLight, nightVisible, sunAbove } from './clock-light';
 import { ClockScrubber } from './ClockScrubber';
 import { Swipe, type ComparisonInput } from './Swipe';
 import { useArea } from '../state/store';
@@ -74,7 +77,7 @@ import { BuildingsLegend } from './BuildingsLegend';
 import { FootprintCredits, HeightCredits } from './HeightCredits';
 import { buildingDraw } from './building-draw';
 import { heightCreditInputs } from './map-credits';
-import type { BuildingHeightsRead } from './buildings3d';
+import { NO_SHADOWS, type BuildingHeightsRead } from './buildings3d';
 import { useBuildings } from './use-buildings';
 
 const UNAVAILABLE: MapModes = {
@@ -141,8 +144,15 @@ export function Stage({
 }) {
   const [reportedModes, setModes] = useState<MapModes>(UNAVAILABLE);
   const modes: MapModes = reportedModes;
-  const [fraction, setFraction] = useState('0');
-  const currentFraction = useRef('0');
+  // Decision 0225: the clock stands at midday until the visitor sets an hour,
+  // and at midnight while the night layer is chosen, whose pixels and key are
+  // shown only with the sun down. Reset gives the hour back to this rule.
+  const [ownFraction, setOwnFraction] = useState<string | null>(null);
+  const nightChosen = !!(quiet ? opening?.payload : layerPayload)?.layers.some(
+    (layer) => layer.visible && layer.key === 'night_lights',
+  );
+  const fraction = ownFraction ?? (nightChosen ? '0' : '0.5');
+  const currentFraction = useRef('0.5');
   const [requested, setRequested] = useState<MapMode>('open');
   const mode = selectedMode(requested, modes);
   const needsMap = extractUrl !== null || mode !== 'open';
@@ -160,7 +170,25 @@ export function Stage({
     activeHandle.current?.setClock?.(timestamp);
     setClock(timestamp);
   }, []);
+  useEffect(() => {
+    if (ownFraction !== null) return;
+    currentFraction.current = fraction;
+    const timestamp = clockTimestamp(clockDay(dayBasis), Number(fraction));
+    if (timestamp !== null && activeHandle.current) applyClock(timestamp);
+  }, [ownFraction, fraction, dayBasis, applyClock]);
   const savedView = useRef<CameraState | null>(null);
+  const [resets, setResets] = useState(0);
+  useEffect(
+    () =>
+      subscribeReset(() => {
+        setRequested('open');
+        setOwnFraction(null);
+        setResets((count) => count + 1);
+        // While the map restarts, the next one opens at home.
+        if (!activeHandle.current) savedView.current = home.current;
+      }),
+    [],
+  );
   const selectedArea = useArea();
   const focusedOutline = useRef(selectedArea.presented?.outline ?? null);
   const drawnOn = useRef<MapHandle | null>(null);
@@ -204,9 +232,10 @@ export function Stage({
           language={language}
           dayBasis={dayBasis}
           fraction={fraction}
+          resets={resets}
           onFractionChange={(value) => {
             currentFraction.current = value;
-            setFraction(value);
+            setOwnFraction(value);
           }}
           onChange={applyClock}
         />
@@ -388,15 +417,7 @@ export function Stage({
         // Rebuilding for a locale or theme in the narrower area scene must not change Home.
         home.current ??= next.cameraState?.() ?? null;
         if (savedView.current) next.restoreCamera?.(savedView.current);
-        held.token = registerPort(
-          portFromHandle(next, () => {
-            setRequested('open');
-            currentFraction.current = '0';
-            setFraction('0');
-            const resetClock = clockTimestamp(clockDay(dayBasis), 0);
-            if (resetClock !== null) applyClock(resetClock);
-          }),
-        );
+        held.token = registerPort(portFromHandle(next));
         const measure = (): void => {
           const width = node.clientWidth > 0 ? node.clientWidth : 320;
           const height = node.clientHeight > 0 ? node.clientHeight : 320;
@@ -461,6 +482,14 @@ export function Stage({
     hidden: !!opening || mode === 'photoreal',
     cap: buildingCap,
   });
+  const sunUp = useSunUp(buildings ? result.handle : undefined, clock);
+  // One answer on the small window, for the credits and the heights note.
+  const mountedArea = compactControls && !quiet;
+  const small = useSmallArea(
+    mountedArea,
+    mode,
+    phase === 'ready' ? opening : undefined,
+  );
 
   // Answers replace the overlay on the existing map. Camera, projection and
   // the focused drawing controls survive a new layer payload.
@@ -612,7 +641,8 @@ export function Stage({
         </div>
         {controls}
         <MapCredits
-          mountedArea={compactControls && !quiet}
+          mountedArea={mountedArea}
+          small={small}
           language={language}
           mode={mode}
           credit={credit.mode === mode ? credit.text : ''}
@@ -624,12 +654,23 @@ export function Stage({
     );
   }
 
+  // The words on shadows stand only where the sun casts one.
+  const note = buildings ? (
+    <BuildingsLegend
+      language={language}
+      heights={buildings.heights}
+      selection={sunUp ? buildings.selection : NO_SHADOWS}
+      picked={buildings.picked}
+      onOpenChain={(id) => onOpenChain?.(id, buildings.heights.registry)}
+    />
+  ) : null;
   return (
     <section
       className="stage"
       lang={language}
       dir="ltr"
       data-state={phase}
+      data-small={small || undefined}
       data-directive={bound}
       aria-label={text(language, 'shell.stage')}
       inert={inert ? true : undefined}
@@ -651,7 +692,8 @@ export function Stage({
       ) : null}
       {controls}
       <MapCredits
-        mountedArea={compactControls && !quiet}
+        mountedArea={mountedArea}
+        small={small}
         language={language}
         mode={mode}
         credit={credit.mode === mode ? credit.text : ''}
@@ -669,17 +711,12 @@ export function Stage({
           language={language}
           clock={clock}
           onOpen={onOpenChain ?? (() => undefined)}
+          note={small ? note : null}
         />
-      ) : null}
-      {buildings ? (
-        <BuildingsLegend
-          language={language}
-          heights={buildings.heights}
-          selection={buildings.selection}
-          picked={buildings.picked}
-          onOpenChain={(id) => onOpenChain?.(id, buildings.heights.registry)}
-        />
-      ) : null}
+      ) : (
+        small && note
+      )}
+      {!small && note}
       {canvas}
       {ring}
     </section>
@@ -748,6 +785,13 @@ function useNightFill(handle: MapHandle, clock: number | null) {
   return visible;
 }
 
+/** Whether the sun of the clock stands above the horizon of the view centre. */
+function useSunUp(handle: MapHandle | undefined, clock: number | null) {
+  const read = () =>
+    !handle || clock === null || sunAbove(clock, handle.centre());
+  return useSyncExternalStore(subscribeView, read, read);
+}
+
 interface LegendActions {
   language: Language;
   onOpen: (id: string) => void;
@@ -758,14 +802,20 @@ function ActiveLegend({
   clock,
   language,
   onOpen,
-}: LegendActions & { mounted: MountedLayer; clock: number | null }) {
+  note,
+}: LegendActions & {
+  mounted: MountedLayer;
+  clock: number | null;
+  /** On a small window the heights note is the key's last part (FE-143). */
+  note: ReactElement | null;
+}) {
   const { draw, payload, registry, handle } = mounted;
   const choice = activeUse(landGroupKeys(draw.layers), useLandUse());
   const night = useNightFill(handle, draw.night ? clock : null);
   const layer = forUse(draw.layers, choice).find(
     (row) => row.key === draw.visibleHero,
   );
-  if (!layer || !hasFill(layer) || (draw.night && !night)) return null;
+  if (!layer || !hasFill(layer) || (draw.night && !night)) return note;
   const title = text(
     language,
     FILL_NAMES[layer.key as keyof typeof FILL_NAMES],
@@ -853,6 +903,7 @@ function ActiveLegend({
         registry={registry}
         onOpen={onOpen}
       />
+      {note}
     </section>
   );
 }
@@ -974,7 +1025,17 @@ function LayerChrome({
   );
 }
 
-function useSmallArea(enabled: boolean) {
+/**
+ * The small window of the mounted area view: the open map, narrower than
+ * 768 px or not higher than 500 px. The stage asks once, for its credits
+ * and for the place of the note on building heights.
+ */
+function useSmallArea(
+  mountedArea: boolean,
+  mode: MapMode,
+  opening: OpeningView | undefined,
+) {
+  const enabled = mountedArea && mode === 'open' && !opening;
   const [small, setSmall] = useState(false);
   useLayoutEffect(() => {
     if (!enabled || !window.matchMedia) return;
@@ -1046,9 +1107,12 @@ export function MapCredits({
   credit = '',
   heights = null,
   opening,
+  small: lifted,
 }: {
   language: Language;
   mountedArea?: boolean;
+  /** The stage's answer on the small window; asked here when drawn alone. */
+  small?: boolean;
   mode?: MapMode;
   credit?: string;
   /** The drawn building heights; their fallback credits show while drawn. */
@@ -1056,7 +1120,12 @@ export function MapCredits({
   opening?: OpeningView;
 }) {
   // The credits name only the sources of the rows the layers draw (PUB-110).
-  const small = useSmallArea(mountedArea && mode === 'open' && !opening);
+  const asked = useSmallArea(
+    lifted === undefined && mountedArea,
+    mode,
+    opening,
+  );
+  const small = lifted ?? asked;
   const draw = heights ? buildingDraw(heights) : null;
   if (mode === 'photoreal')
     return (

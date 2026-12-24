@@ -8,7 +8,7 @@ import {
 import path from 'node:path';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-import type { Locator, Page } from '@playwright/test';
+import type { Locator, Page, Route } from '@playwright/test';
 import fixture from '../fixtures/building-heights.json' with { type: 'json' };
 import { text } from '../../src/i18n';
 import react from '@vitejs/plugin-react';
@@ -245,20 +245,25 @@ async function keyboardOpening(page: Page, lang: string) {
   }
 }
 
-/** The guided story from its activity picker to the night-lights answer. */
-async function reachAnswer(page: Page, lang: string) {
-  await page
-    .locator('[data-picker="activity"] input')
-    .fill(lang === 'en' ? 'INVENTED-Craft' : 'حرفة مخترعة');
-  await page.locator('[data-picker="activity"] button[type="submit"]').click();
-  await page.locator('[data-picker="activity"] [data-candidate]').click();
+/** The guided story's place and its area of one preset, up to the enabled Next. */
+async function placeArea(page: Page, lang: string, preset = 'walk-a') {
   await page
     .locator('[data-picker="place"] input')
     .fill(lang === 'en' ? 'INVENTED-Garden' : 'حديقة مخترعة');
   await page.locator('[data-picker="place"] button[type="submit"]').click();
   await page.locator('[data-picker="place"] [data-candidate]').click();
-  await page.locator('[data-place-preset="walk-a"]').click();
+  await page.locator(`[data-place-preset="${preset}"]`).click();
   await expect(page.locator('[data-action="story-next"]')).toBeEnabled();
+}
+
+/** The guided story from its activity picker to the night-lights answer. */
+async function reachAnswer(page: Page, lang: string, preset = 'walk-a') {
+  await page
+    .locator('[data-picker="activity"] input')
+    .fill(lang === 'en' ? 'INVENTED-Craft' : 'حرفة مخترعة');
+  await page.locator('[data-picker="activity"] button[type="submit"]').click();
+  await page.locator('[data-picker="activity"] [data-candidate]').click();
+  await placeArea(page, lang, preset);
   await page.locator('[data-action="story-next"]').click();
   const card = page.locator('[data-context-family="night_lights"]');
   await expect(card).toBeVisible();
@@ -1109,15 +1114,43 @@ for (const [width, height] of LAPTOPS)
 
 // The longest set the mounted page can draw. The read has no production
 // year for WSF, so the last line must remain its specific refusal.
-async function areaCredits(
+/** Degrees that the invented buildings of the area page span, and their middle. */
+const RAISED_SPAN = 0.004;
+const RAISED_MIDDLE = 0.005 + RAISED_SPAN / 2;
+
+async function areaPage(
   page: Page,
   origin: string,
   width: number,
   height: number,
   lang: 'en' | 'ar',
+  inView = 0,
 ) {
   const body = structuredClone(fixture);
   body.buildings[0]!.height_source = '3dglobfp';
+  // Invented buildings inside the area view: over the cap the note says so.
+  // They stand close enough to be in view together from zoom 14 on, where
+  // buildings are raised and the note has its sentences on shadows.
+  const side = Math.ceil(Math.sqrt(inView));
+  for (let index = 0; index < inView; index++) {
+    const x = 0.005 + (RAISED_SPAN * (index % side)) / side;
+    const y = 0.005 + (RAISED_SPAN * Math.floor(index / side)) / side;
+    const d = 0.00002;
+    body.buildings.push({
+      building_key: 'SYN-B-' + (1000 + index),
+      footprint: [
+        [
+          [x, y],
+          [x + d, y],
+          [x + d, y + d],
+          [x, y + d],
+          [x, y],
+        ],
+      ],
+      height_m: '12.00',
+      height_source: 'recorded',
+    });
+  }
   body.footprint_datasets = [
     'OpenStreetMap',
     'unconfirmed',
@@ -1135,9 +1168,17 @@ async function areaCredits(
   await expect(page.locator('[data-scene="area"]')).toBeVisible();
   await expect(page.locator('.buildings-legend')).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
-  const strip = page.locator(
-    '.stage:has(+ .drawing-disclosure) > .stage-credits',
-  );
+  return page.locator('.stage:has(+ .drawing-disclosure) > .stage-credits');
+}
+
+async function areaCredits(
+  page: Page,
+  origin: string,
+  width: number,
+  height: number,
+  lang: 'en' | 'ar',
+) {
+  const strip = await areaPage(page, origin, width, height, lang);
   const form = await strip.evaluate(stripReport);
   const size = { width, height, lang, strip: form.strip, map: form.map };
   console.log('area credits', JSON.stringify(size));
@@ -1348,6 +1389,486 @@ test('area credits 1440x900 keep Arabic licence and author in reading order', as
   }
 });
 
+// S3-T10: on a small window the note on building heights stands in the key
+// (FE-52, FE-143, DES-207). Invented buildings over the shadow cap bring
+// every sentence the page has.
+const OVER_THE_CAP = 2116;
+const NOTE_SENTENCES = [
+  ['heights-estimates', 'shadow-estimated', 'shadow-limited'],
+  ['heights-estimates', 'shadow-off'],
+];
+
+/** The note of the area page, once it has every sentence. */
+async function fullNote(page: Page) {
+  const note = page.locator('.buildings-legend');
+  const sentences = note.locator(':scope > p[data-words]');
+  // Decision 0225: below zoom 14 the buildings are flat and the note keeps
+  // one sentence; the sentences on shadows come where the buildings are raised.
+  await expect(sentences).toHaveCount(1);
+  await page.evaluate((middle) => {
+    const { eiiMap } = globalThis as unknown as {
+      eiiMap: { jumpTo(view: { center: number[]; zoom: number }): void };
+    };
+    eiiMap.jumpTo({ center: [middle, middle], zoom: 14 });
+  }, RAISED_MIDDLE);
+  await expect(sentences.nth(1)).toBeVisible();
+  const words = await sentences.evaluateAll((nodes) =>
+    nodes.map((node) => node.getAttribute('data-words')),
+  );
+  expect(NOTE_SENTENCES).toContainEqual(words);
+  const more = note.locator(':scope > details[data-part="more-evidence"]');
+  return { note, sentences, words, more };
+}
+
+/** The key and the note of the area page, once the note has every sentence. */
+async function keyAndNote(
+  page: Page,
+  origin: string,
+  width: number,
+  height: number,
+  lang: 'en' | 'ar',
+) {
+  await areaPage(page, origin, width, height, lang, OVER_THE_CAP);
+  const key = page.locator('.stage > .active-legend');
+  await expect(key).toBeVisible();
+  return { key, ...(await fullNote(page)) };
+}
+
+/**
+ * The boxes of the map, the key, the note, the drawing tools, each map panel
+ * and the credit strip, and every pair that meets. A note inside the key is
+ * the key's own content and counts as far as the key shows it; a panel
+ * counts as far as its column shows it.
+ */
+function areaBoxes(stage: Element) {
+  type Box = { left: number; top: number; right: number; bottom: number };
+  const box = (node: Element): Box => node.getBoundingClientRect();
+  const shared = (a: Box, b: Box): Box => ({
+    left: Math.max(a.left, b.left),
+    top: Math.max(a.top, b.top),
+    right: Math.min(a.right, b.right),
+    bottom: Math.min(a.bottom, b.bottom),
+  });
+  const area = (a: Box) =>
+    a.right - a.left > 0.5 && a.bottom - a.top > 0.5 ? a : null;
+  const key = stage.querySelector(':scope > .active-legend');
+  const note = stage.querySelector('.buildings-legend')!;
+  const inKey = !!key?.contains(note);
+  const parts = [...note.children].map(box).filter(area);
+  const boxes: Record<string, Box> = {};
+  if (key) boxes.key = box(key);
+  boxes.note = inKey
+    ? shared(box(key!), {
+        left: Math.min(...parts.map((part) => part.left)),
+        top: Math.min(...parts.map((part) => part.top)),
+        right: Math.max(...parts.map((part) => part.right)),
+        bottom: Math.max(...parts.map((part) => part.bottom)),
+      })
+    : box(note);
+  boxes.tools = box(document.querySelector('.drawing-disclosure')!);
+  const column = stage.querySelector(':scope > .stage-panels');
+  for (const [index, panel] of [...(column?.children ?? [])].entries())
+    boxes['panel ' + index] = shared(box(panel), box(column!));
+  boxes.strip = box(stage.querySelector(':scope > .stage-credits')!);
+  const names = Object.keys(boxes).filter((name) => area(boxes[name]!));
+  const meets = [];
+  for (const [index, first] of names.entries())
+    for (const second of names.slice(index + 1))
+      if (
+        !(inKey && first === 'key' && second === 'note') &&
+        area(shared(boxes[first]!, boxes[second]!))
+      )
+        meets.push(first + '|' + second);
+  boxes.map = box(stage);
+  return {
+    inKey,
+    meets,
+    boxes: Object.fromEntries(
+      Object.entries(boxes).map(([name, { left, top, right, bottom }]) => [
+        name,
+        [left, top, right - left, bottom - top].map(Math.round).join(' '),
+      ]),
+    ),
+  };
+}
+
+/**
+ * Bring a part whole into view by scrolling the key's box alone, from its
+ * start and no further than the part needs; the answer is that distance.
+ */
+async function scrollKeyTo(key: Locator, target: Locator) {
+  const found = await key.evaluate(
+    (box, part) => {
+      box.scrollTop = 0;
+      const start = box.getBoundingClientRect().top + box.clientTop;
+      const below = part!.getBoundingClientRect().bottom - start;
+      box.scrollTop = Math.max(0, Math.ceil(below - box.clientHeight));
+      const { top, bottom } = part!.getBoundingClientRect();
+      return {
+        scrolled: box.scrollTop,
+        whole: top >= start && bottom <= start + box.clientHeight,
+      };
+    },
+    await target.elementHandle(),
+  );
+  expect(found.whole, target + ' ' + JSON.stringify(found)).toBe(true);
+  return found.scrolled;
+}
+
+/** A wheel on the key moves the key's box, and the page stays. */
+async function wheelMovesKey(page: Page, key: Locator) {
+  const frame = (await key.boundingBox())!;
+  await page.mouse.move(frame.x + 6, frame.y + 6);
+  // The box reports its own move; one second without one is an answer too.
+  const moved = key.evaluate((box) => {
+    box.scrollTop = 0;
+    return new Promise<number>((done) => {
+      box.addEventListener('scroll', () => {
+        if (box.scrollTop > 0) done(box.scrollTop);
+      });
+      setTimeout(() => done(box.scrollTop), 1000);
+    });
+  });
+  await page.mouse.wheel(0, 48);
+  expect(await moved).toBeGreaterThan(0);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+}
+
+/** The part is on top at its centre and at both ends of its first line. */
+async function readable(key: Locator, target: Locator) {
+  const scrolled = await scrollKeyTo(key, target);
+  await centreHit(target);
+  const ends = await target.evaluate((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const line = range.getClientRects()[0]!;
+    return [line.left + 2, line.right - 2].map((x) => {
+      const hit = document.elementFromPoint(x, line.top + line.height / 2);
+      return node.contains(hit) ? '' : (hit?.outerHTML.slice(0, 150) ?? '-');
+    });
+  });
+  expect(ends, String(target)).toEqual(['', '']);
+  return scrolled;
+}
+
+/** No two boxes meet, and each class value and sentence can be read. */
+async function apartAndReadable(
+  page: Page,
+  { key, sentences, words }: Awaited<ReturnType<typeof keyAndNote>>,
+  label: string,
+) {
+  const found = await page.locator('.stage').evaluate(areaBoxes);
+  console.log('key and note', label, JSON.stringify(found));
+  expect(found.meets, label + ' ' + JSON.stringify(found.boxes)).toEqual([]);
+  await wheelMovesKey(page, key);
+  const values = key.locator('li [data-fact-chip="compact"] .chip-num');
+  await expect(key.locator('li')).toHaveCount(5);
+  await expect(values).toHaveCount(5);
+  for (const value of await values.all()) await readable(key, value);
+  await expect(sentences).toHaveCount(words.length);
+  const scrolled: Record<string, number> = {};
+  for (const [index, sentence] of (await sentences.all()).entries())
+    scrolled[words[index]!] = await readable(key, sentence);
+  console.log('key scrolled', label, JSON.stringify(scrolled));
+}
+
+for (const [width, height, lang] of [
+  [390, 844, 'en'],
+  [390, 844, 'ar'],
+  [320, 740, 'ar'],
+  [844, 390, 'en'],
+  // Wide and low is a small window too: no width condition reaches it.
+  [1280, 480, 'en'],
+] as const) {
+  test(`area credits ${width}x${height} keep the key with its note apart from every box ${lang}`, async ({
+    page,
+    mounted,
+  }) => {
+    const view = await keyAndNote(page, mounted.origin, width, height, lang);
+    const label = `${width}x${height} ${lang}`;
+    await apartAndReadable(page, view, label + ' closed');
+    const summary = view.more.locator(':scope > summary');
+    await scrollKeyTo(view.key, summary);
+    const target = await centreHit(summary);
+    expect(target.height).toBeGreaterThanOrEqual(44);
+    await summary.click();
+    await expect(view.more).toHaveAttribute('open', '');
+    await apartAndReadable(page, view, label + ' open');
+    expect(
+      await view.key.evaluate((node) => node.scrollWidth <= node.clientWidth),
+    ).toBe(true);
+    const chips = view.more.locator('[data-fact-chip]');
+    await expect(chips).not.toHaveCount(0);
+    for (const part of await view.more
+      .locator('[data-fact-chip], p[data-reason]')
+      .all()) {
+      await scrollKeyTo(view.key, part);
+      await centreHit(part);
+    }
+    await scrollKeyTo(view.key, chips.first());
+    await chips.first().click();
+    await expect(await settledDrawer(page)).toHaveAttribute(
+      'data-fact-id',
+      (await chips.first().getAttribute('data-fact-id'))!,
+    );
+  });
+}
+
+// Before the answer of the key's layer the page has no key: the note stands
+// on its own, covers nothing, and is the key's last part once the key comes.
+for (const [width, height, lang] of [
+  [390, 844, 'ar'],
+  [320, 740, 'ar'],
+  [844, 390, 'en'],
+] as const) {
+  test(`area credits ${width}x${height} keep the note on its own apart from every box until the key comes ${lang}`, async ({
+    page,
+    mounted,
+  }) => {
+    const layer = mounted.origin + '/api/layers/zone_electricity_growth**';
+    const held: Route[] = [];
+    await page.route(layer, (route) => void held.push(route));
+    await areaPage(page, mounted.origin, width, height, lang, OVER_THE_CAP);
+    const { note, sentences, words } = await fullNote(page);
+    const key = page.locator('.stage > .active-legend');
+    await expect(key).toHaveCount(0);
+    await expect(note).toHaveCount(1);
+    const label = `${width}x${height} ${lang}`;
+    const alone = await page.locator('.stage').evaluate(areaBoxes);
+    console.log('note alone', label, JSON.stringify(alone));
+    expect(alone.meets, label + ' ' + JSON.stringify(alone.boxes)).toEqual([]);
+    const scrolled: Record<string, number> = {};
+    for (const [index, sentence] of (await sentences.all()).entries())
+      scrolled[words[index]!] = await readable(note, sentence);
+    console.log('note scrolled', label, JSON.stringify(scrolled));
+    await page.unroute(layer);
+    for (const route of held) await route.continue();
+    await expect(key).toBeVisible();
+    await expect(note).toHaveCount(1);
+    const joined = await page.locator('.stage').evaluate(areaBoxes);
+    expect(joined.inKey, label).toBe(true);
+    expect(joined.meets, label + ' ' + JSON.stringify(joined.boxes)).toEqual(
+      [],
+    );
+  });
+}
+
+for (const lang of ['en', 'ar'] as const) {
+  test(`area credits 390x844 leave room to draw beside the full key with the tools open ${lang}`, async ({
+    page,
+    mounted,
+  }) => {
+    const { key } = await keyAndNote(page, mounted.origin, 390, 844, lang);
+    await expect(key.locator('li')).toHaveCount(5);
+    await expect(
+      key.locator('li [data-fact-chip="compact"] .chip-num'),
+    ).toHaveCount(5);
+    const tools = page.locator('.drawing-disclosure');
+    const draw = tools.locator(':scope > summary');
+    await draw.click();
+    await tools.locator('[data-tool="polygon"]').click();
+    await draw.click();
+    await expect(tools).toHaveAttribute('open', '');
+    const overlay = page.locator('.area-overlay.is-live');
+    const grid = await overlay.evaluate(drawingGrid);
+    const found = await page.locator('.stage').evaluate(areaBoxes);
+    console.log('full key grid', lang, JSON.stringify({ grid, found }));
+    expect(grid.free / grid.total).toBeGreaterThanOrEqual(0.25);
+    expect(grid.corners).toHaveLength(2);
+    const map = (await page.locator('.stage').boundingBox())!;
+    expect(grid.corners[0]!.y).toBeGreaterThan(map.y + map.height * 0.6);
+    expect(
+      Math.hypot(
+        grid.corners[0]!.x - grid.corners[1]!.x,
+        grid.corners[0]!.y - grid.corners[1]!.y,
+      ),
+    ).toBeGreaterThanOrEqual(100);
+    expect(found.meets, JSON.stringify(found.boxes)).toEqual([]);
+    const knobs = overlay.locator('[data-part="knob"]');
+    for (const [index, point] of grid.corners.entries()) {
+      await page.touchscreen.tap(point.x, point.y);
+      await expect(knobs).toHaveCount(index + 1);
+    }
+  });
+}
+
+// Invented class limits as long as those of the real night lights layer.
+const LONG_LIMITS = [0, 0.8636, 3.2742, 28.3047, 6185.9981];
+const LONG_FIGURES = ['0', '0.8636', '3.2742', '28.3047', '6,185.9981'];
+
+/** Each figure of the key that leaves its box, meets another or breaks. */
+function keyFaults(key: Element) {
+  type Box = { left: number; top: number; right: number; bottom: number };
+  const box = (node: Element): Box => node.getBoundingClientRect();
+  const drawn = (node: Element) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return range;
+  };
+  const inside = (a: Box, b: Box) =>
+    a.left >= b.left - 0.5 &&
+    a.right <= b.right + 0.5 &&
+    a.top >= b.top - 0.5 &&
+    a.bottom <= b.bottom + 0.5;
+  const rows = (range: Range) =>
+    new Set([...range.getClientRects()].map((line) => Math.round(line.top)))
+      .size;
+  const faults: string[] = [];
+  const chips = [...key.querySelectorAll('li')].map((entry, index) => {
+    const chip = entry.querySelector('[data-fact-chip="compact"]')!;
+    const figure = drawn(chip.querySelector('.chip-num')!);
+    const unit = chip.querySelector('.chip-unit')!;
+    if (!inside(figure.getBoundingClientRect(), box(chip)))
+      faults.push('figure out of box ' + index);
+    if (rows(figure) !== 1) faults.push('figure broken ' + index);
+    if (!inside(drawn(unit).getBoundingClientRect(), box(chip)))
+      faults.push('unit out of box ' + index);
+    if (!inside(box(chip), box(entry)))
+      faults.push('box out of entry ' + index);
+    const walker = document.createTreeWalker(unit, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode())
+      for (const word of walker.currentNode.textContent!.matchAll(/\S+/g)) {
+        const range = document.createRange();
+        range.setStart(walker.currentNode, word.index);
+        range.setEnd(walker.currentNode, word.index + word[0].length);
+        if (rows(range) !== 1)
+          faults.push('word broken ' + index + ' ' + word[0]);
+      }
+    return box(chip);
+  });
+  for (const [index, first] of chips.entries())
+    for (const [step, second] of chips.slice(index + 1).entries()) {
+      const pair = index + '|' + (index + 1 + step);
+      if (
+        first.left < second.right - 0.5 &&
+        second.left < first.right - 0.5 &&
+        first.top < second.bottom - 0.5 &&
+        second.top < first.bottom - 0.5
+      )
+        faults.push('boxes meet ' + pair);
+      // DES-68: low to high from left to right, then the next row.
+      if (second.left < first.right - 0.5 && second.top < first.bottom - 0.5)
+        faults.push('order ' + pair);
+    }
+  if (key.scrollWidth > key.clientWidth) faults.push('key wider than its box');
+  const own = box(key);
+  if (!inside(own, box(key.closest('.stage')!))) faults.push('key off the map');
+  return {
+    faults,
+    key: [own.right - own.left, own.bottom - own.top].map(Math.round).join(' '),
+  };
+}
+
+for (const lang of ['en', 'ar'] as const) {
+  test(`area key keeps each long figure whole inside its own box ${lang}`, async ({
+    page,
+    mounted,
+  }) => {
+    await page.route(
+      mounted.origin + '/api/layers/zone_electricity_growth**',
+      async (route) => {
+        const response = await route.fetch();
+        const body = (await response.json()) as {
+          facts: { fact_id: string; value: number; unit: string }[];
+          payload: {
+            layers: { class_breaks: { breaks: { fact_id: string }[] }[] }[];
+          };
+        };
+        const breaks = body.payload.layers[0]!.class_breaks[0]!.breaks;
+        for (const [index, { fact_id }] of breaks.entries()) {
+          const fact = body.facts.find((row) => row.fact_id === fact_id)!;
+          fact.value = LONG_LIMITS[index]!;
+          fact.unit = 'radiance_nw_cm2_sr';
+        }
+        await route.fulfill({ response, json: body });
+      },
+    );
+    await areaPage(page, mounted.origin, 1440, 900, lang);
+    const key = page.locator('.stage > .active-legend');
+    const figures = key.locator('li [data-fact-chip="compact"] .chip-num');
+    await expect(figures).toHaveText(LONG_FIGURES);
+    const found: Record<string, string[]> = {};
+    for (const [width, height] of [
+      [1440, 900],
+      [1024, 768],
+      [768, 1024],
+      [390, 844],
+      [320, 740],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await expect(
+        page.locator(
+          width < 768 ? '.stage[data-small]' : '.stage:not([data-small])',
+        ),
+      ).toHaveCount(1);
+      const size = `${width}x${height}`;
+      const report = await key.evaluate(keyFaults);
+      console.log('long key', lang, size, JSON.stringify(report));
+      found[size] = report.faults;
+    }
+    expect(found).toEqual({
+      '1440x900': [],
+      '1024x768': [],
+      '768x1024': [],
+      '390x844': [],
+      '320x740': [],
+    });
+    // DES-71: the figure of a legend takes the label size of section 5.1.
+    await expect(figures.first()).toHaveCSS('font-size', '14px');
+  });
+}
+
+for (const [width, height] of [
+  [1440, 900],
+  [768, 1024],
+] as const) {
+  test(`area credits ${width}x${height} keep the note in its own corner, apart from the key`, async ({
+    page,
+    mounted,
+  }) => {
+    for (const lang of ['en', 'ar'] as const) {
+      const { note } = await keyAndNote(
+        page,
+        mounted.origin,
+        width,
+        height,
+        lang,
+      );
+      const found = await page.locator('.stage').evaluate(areaBoxes);
+      const label = `${width}x${height} ${lang}`;
+      console.log('key and note', label, JSON.stringify(found));
+      expect(found.meets, label).not.toContain('key|note');
+      expect(found.inKey, label).toBe(false);
+      // Its own corner: the end edge of the map and the row above the strip.
+      const corner = await note.evaluate((node) => {
+        const stage = node.parentElement!;
+        const own = node.getBoundingClientRect();
+        const map = stage.getBoundingClientRect();
+        const strip = stage
+          .querySelector(':scope > .stage-credits')!
+          .getBoundingClientRect();
+        return {
+          parent: stage.className,
+          position: getComputedStyle(node).position,
+          end: Math.round(
+            getComputedStyle(node).direction === 'rtl'
+              ? own.left - map.left
+              : map.right - own.right,
+          ),
+          above: Math.round(strip.top - own.bottom),
+        };
+      });
+      expect(corner, label).toEqual({
+        parent: 'stage',
+        position: 'absolute',
+        end: 16,
+        above: 24,
+      });
+      await page.unroute(mounted.origin + '/api/building-heights');
+    }
+  });
+}
+
 test('overflow, numeral, origin, Arabic clipping and mirrored-map plants fail their own guards', async ({
   page,
   mounted,
@@ -1536,3 +2057,419 @@ test('a planted control cover is rejected when it hides the usable map', async (
   });
   expect(await openingProblems(page)).toContain('map-hidden-by-controls');
 });
+
+// S3-T10, four faults of the answer page (decision 0224 for the last): the
+// figure of the answer stays whole, the sentence on the dashed line can be
+// read, and a map layer never takes the chosen area away. One block.
+const ANSWER_SIZES = [
+  [1440, 900],
+  [1024, 768],
+  [390, 844],
+  [320, 740],
+] as const;
+// Invented figures: the length of the one seen cut, and the longest form of
+// the card's own column (document 03: radiance decimal(14,4)) with a sign.
+const SEEN_LENGTH = '433.8278';
+const LONGEST_FORM = '\u22121,234,567,890.1234';
+
+async function settled(page: Page, width: number, height: number) {
+  await page.setViewportSize({ width, height });
+  await page.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      ),
+  );
+}
+
+/** Puts an invented text in the figure of the answer. */
+function putFigure(card: Element, invented: string) {
+  card.querySelector(
+    '[data-context-level="answer"] [data-fact-chip="value"] .chip-num',
+  )!.firstChild!.textContent = invented;
+}
+
+/** The figure of the answer, its chip and its card, as they are drawn. */
+function figureBoxes(card: Element) {
+  const chip = card.querySelector(
+    '[data-context-level="answer"] [data-fact-chip="value"]',
+  )!;
+  const figure = chip.querySelector('.chip-num')!;
+  const digits = figure.firstChild!;
+  const range = document.createRange();
+  range.selectNodeContents(digits);
+  const box = (node: Element | Range) => {
+    const { left, top, right, bottom } = node.getBoundingClientRect();
+    return [left, top, right, bottom].map((edge) => Math.round(edge * 10) / 10);
+  };
+  const inside = (inner: number[], outer: number[]) =>
+    inner[0]! >= outer[0]! - 0.5 &&
+    inner[1]! >= outer[1]! - 0.5 &&
+    inner[2]! <= outer[2]! + 0.5 &&
+    inner[3]! <= outer[3]! + 0.5;
+  const unit = chip.querySelector('.chip-unit');
+  const boxes = { digits: box(range), chip: box(chip), card: box(card) };
+  const unitBox = unit ? box(unit) : null;
+  return {
+    text: figure.textContent,
+    // One rectangle for each line box that holds a part of the digits.
+    lines: range.getClientRects().length,
+    ...boxes,
+    unit: unitBox,
+    unitInChip: !unitBox || inside(unitBox, boxes.chip),
+    // The unit shares no area with the digits: beside them or below them.
+    unitApart:
+      !unitBox ||
+      unitBox[2]! <= boxes.digits[0]! + 0.5 ||
+      unitBox[0]! >= boxes.digits[2]! - 0.5 ||
+      unitBox[1]! >= boxes.digits[3]! - 0.5,
+    // Beside: the unit begins above the foot of the line of the digits.
+    unitBeside: unitBox !== null && unitBox[1]! < boxes.digits[3]! - 0.5,
+    inChip: inside(boxes.digits, boxes.chip),
+    inCard: inside(boxes.chip, boxes.card),
+    size: parseFloat(getComputedStyle(figure).fontSize),
+    classSize: parseFloat(
+      getComputedStyle(document.documentElement)
+        .getPropertyValue('--eii-num-large')
+        .split('px')[0]!
+        .split(' ')
+        .at(-1)!,
+    ),
+    // Nothing between the digits and the card clips or scrolls them.
+    clips: [figure, figure.parentElement!, chip, card]
+      .filter((node) => node.scrollWidth > node.clientWidth + 1)
+      .map((node) => node.className),
+  };
+}
+
+for (const lang of ['en', 'ar'] as const)
+  test(`the figure of the answer stays whole on one line inside its chip and card ${lang}`, async ({
+    page,
+    mounted,
+  }) => {
+    await page.goto(`${mounted.origin}/?lang=${lang}`);
+    await waitForOpening(page);
+    await page.evaluate(() => document.fonts.ready);
+    await page.locator('[data-action="guided-story"]').click();
+    const card = await reachAnswer(page, lang);
+    const own = (await card
+      .locator('[data-context-level="answer"] [data-fact-chip="value"]')
+      .locator('.chip-num')
+      .textContent())!;
+    for (const [width, height] of ANSWER_SIZES) {
+      for (const invented of [own, SEEN_LENGTH, LONGEST_FORM]) {
+        await card.evaluate(putFigure, invented);
+        // The page lays the new text out before its boxes are read.
+        await settled(page, width, height);
+        const found = await card.evaluate(figureBoxes);
+        const label = `${width}x${height} ${lang} ${JSON.stringify(found)}`;
+        console.log('answer figure', label);
+        expect.soft(found.lines, `line boxes of the digits ${label}`).toBe(1);
+        expect.soft(found.inChip, `digits inside the chip ${label}`).toBe(true);
+        expect.soft(found.inCard, `chip inside the card ${label}`).toBe(true);
+        expect.soft(found.clips, `cut or scrolled ${label}`).toEqual([]);
+        expect
+          .soft(found.unitInChip, `unit inside the chip ${label}`)
+          .toBe(true);
+        expect.soft(found.unitApart, `unit off the digits ${label}`).toBe(true);
+        // The card's own short figure leaves its unit a column beside it at
+        // every size; a unit goes below only when it has no such column.
+        if (invented === own)
+          expect
+            .soft(found.unitBeside, `unit beside a short figure ${label}`)
+            .toBe(true);
+        expect
+          .soft(found.size, `no larger than its class ${label}`)
+          .toBeLessThanOrEqual(found.classSize);
+        // A figure of the seen length fits each card at the size of its class.
+        if (invented !== LONGEST_FORM)
+          expect
+            .soft(found.size, `the size of its class ${label}`)
+            .toBe(found.classSize);
+      }
+    }
+  });
+
+/** The sentence on the dashed line: its box, its neighbours and what is on top. */
+function sentenceBoxes(sentence: Element) {
+  const box = (node: Element | Range) => {
+    const { left, top, right, bottom } = node.getBoundingClientRect();
+    return [left, top, right, bottom].map((edge) => Math.round(edge * 10) / 10);
+  };
+  const words = [...sentence.childNodes].find(
+    (node) => node.nodeType === Node.TEXT_NODE,
+  )!;
+  const range = document.createRange();
+  range.selectNodeContents(words);
+  const first = range.getClientRects()[0]!;
+  const own = sentence.getBoundingClientRect();
+  const middle = first.top + first.height / 2;
+  const onTop = Object.fromEntries(
+    (
+      [
+        ['centre', own.left + own.width / 2, own.top + own.height / 2],
+        ['lineStart', first.left + 1, middle],
+        ['lineEnd', first.right - 1, middle],
+      ] as const
+    ).map(([name, x, y]) => {
+      const hit = document.elementFromPoint(x, y);
+      return [
+        name,
+        hit && sentence.contains(hit)
+          ? 'sentence'
+          : String(hit?.getAttribute('class') ?? hit?.localName ?? 'nothing'),
+      ];
+    }),
+  );
+  const neighbours = Object.fromEntries(
+    [
+      '.stage-credits',
+      '.stage-credits dialog[open]',
+      '.active-legend',
+      '.buildings-legend',
+      '.drawing-disclosure',
+      '.stage-panels',
+      '.answer-sheet',
+      '.brief-column',
+      '[data-part="topbar"]',
+    ].map((selector) => {
+      const node = document.querySelector(selector);
+      return [selector, node ? box(node) : null];
+    }),
+  );
+  const sample = sentence.querySelector('.context-sample')!;
+  const stage = box(sentence.closest('.stage')!);
+  const credits = neighbours['.stage-credits']!;
+  const whole = (edges: number[]) =>
+    edges[0]! >= 0 &&
+    edges[1]! >= 0 &&
+    edges[2]! <= innerWidth &&
+    edges[3]! <= innerHeight &&
+    edges[2]! > edges[0]! &&
+    edges[3]! > edges[1]!;
+  const mine = box(sentence);
+  return {
+    sentence: mine,
+    sample: box(sample),
+    words: sentence.textContent,
+    window: [innerWidth, innerHeight],
+    whole: whole(mine) && whole(box(sample)),
+    onTop,
+    neighbours,
+    stage,
+    // The room at the sentence's own start side of the map, and at its end.
+    gaps:
+      getComputedStyle(sentence).direction === 'rtl'
+        ? { start: stage[2]! - mine[2]!, end: mine[0]! - stage[0]! }
+        : { start: mine[0]! - stage[0]!, end: stage[2]! - mine[2]! },
+    // The row of the sentence pushes no part of the credits off the map.
+    creditsOnMap:
+      credits[0]! >= stage[0]! &&
+      credits[1]! >= stage[1]! &&
+      credits[2]! <= stage[2]! &&
+      credits[3]! <= stage[3]!,
+    // Boxes that share any area with the sentence, under it or over it.
+    meets: Object.entries(neighbours)
+      .filter(
+        ([, edges]) =>
+          edges !== null &&
+          edges[0]! < mine[2]! &&
+          edges[2]! > mine[0]! &&
+          edges[1]! < mine[3]! &&
+          edges[3]! > mine[1]!,
+      )
+      .map(([selector]) => selector),
+  };
+}
+
+const ALL_ON_TOP = {
+  centre: 'sentence',
+  lineStart: 'sentence',
+  lineEnd: 'sentence',
+};
+
+for (const lang of ['en', 'ar'] as const)
+  test(`the sentence on the dashed line is whole in the window and on top of every box ${lang}`, async ({
+    page,
+    mounted,
+  }) => {
+    // The longest credits and the note on heights, then the story's answer
+    // for a distance around the place: that area has a wider ring.
+    await areaCredits(page, mounted.origin, 1440, 900, lang);
+    await reachAnswer(page, lang, 'distance-a');
+    const sentence = page.locator('[data-part="context-area"]');
+    await expect(page.locator('[data-part="context-ring"]')).toHaveCount(1);
+    await expect(sentence).toHaveText(text(lang, 'story.widerArea'));
+    const check = async (state: string, width: number, height: number) => {
+      const found = await sentence.evaluate(sentenceBoxes);
+      const label = `${state} ${width}x${height} ${lang} ${JSON.stringify(found)}`;
+      console.log('dashed-line sentence', label);
+      expect.soft(found.whole, `whole in the window ${label}`).toBe(true);
+      expect
+        .soft(found.onTop, `the element on top ${label}`)
+        .toEqual(ALL_ON_TOP);
+      expect.soft(found.meets, `shares no area ${label}`).toEqual([]);
+      expect.soft(found.creditsOnMap, `credits on the map ${label}`).toBe(true);
+      // The map never mirrors; the sentence stands at its own start side.
+      expect
+        .soft(found.gaps.start, `at its own start side ${label}`)
+        .toBeLessThanOrEqual(found.gaps.end);
+      return found;
+    };
+    for (const [width, height] of ANSWER_SIZES) {
+      await settled(page, width, height);
+      await expect(page.locator('.buildings-legend')).toBeVisible();
+      const closed = await check('credits closed', width, height);
+      // The tools and both panels open: none of them reaches the sentence.
+      const details = page.locator(
+        '.drawing-disclosure, .stage-panels > details',
+      );
+      await details.evaluateAll((nodes) =>
+        nodes.forEach((node) => ((node as HTMLDetailsElement).open = true)),
+      );
+      await check('tools and panels open', width, height);
+      await details.evaluateAll((nodes) =>
+        nodes.forEach((node) => ((node as HTMLDetailsElement).open = false)),
+      );
+      const trigger = page.locator('.stage-credits > button');
+      if ((await trigger.count()) === 0) continue;
+      // Small windows let the credits open over the map, as a modal box of
+      // the page. It keeps the sentence where it was, and closing it leaves
+      // the sentence on top again.
+      await trigger.click();
+      const box = page.getByRole('dialog', {
+        name: text(lang, 'mapModes.credits'),
+      });
+      await expect(box).toBeVisible();
+      const open = await sentence.evaluate(sentenceBoxes);
+      console.log(
+        'dashed-line sentence',
+        `credits open ${width}x${height} ${lang} ${JSON.stringify(open)}`,
+      );
+      expect.soft(open.sentence, 'kept its place').toEqual(closed.sentence);
+      expect.soft(open.whole, 'whole in the window').toBe(true);
+      await page.keyboard.press('Escape');
+      await expect(box).toBeHidden();
+      await check('credits closed again', width, height);
+    }
+  });
+
+/** Holds back every answer of a map layer from `hold` until `arrive`. */
+async function layerGate(page: Page, origin: string) {
+  let open: Promise<void> = Promise.resolve();
+  let free = () => {};
+  await page.route(origin + '/api/layers/**', async (route) => {
+    await open;
+    await route.continue();
+  });
+  return {
+    hold() {
+      open = new Promise<void>((done) => {
+        free = done;
+      });
+    },
+    arrive() {
+      free();
+    },
+  };
+}
+
+/** What a visitor has of the chosen area, read at once and never waited for. */
+async function areaState(page: Page) {
+  return {
+    outline: await page.locator('[data-part="outline"]').count(),
+    next: await page.locator('[data-action="story-next"]').isEnabled(),
+    answer: await page.locator('[data-context-family="night_lights"]').count(),
+  };
+}
+
+for (const lang of ['en', 'ar'] as const) {
+  test(`a map layer that arrives late keeps the chosen area and its answer ${lang}`, async ({
+    page,
+    mounted,
+  }) => {
+    const loading = page.getByText(text(lang, 'stage.layerLoading'), {
+      exact: true,
+    });
+    const card = page.locator('[data-context-family="night_lights"]');
+    const gate = await layerGate(page, mounted.origin);
+    await page.goto(`${mounted.origin}/?lang=${lang}`);
+    await waitForOpening(page);
+
+    // The layer arrives after the area was used, before Next.
+    gate.hold();
+    await page.locator('[data-action="guided-story"]').click();
+    await expect(loading).toBeVisible();
+    await placeArea(page, lang);
+    expect(await areaState(page)).toEqual({
+      outline: 1,
+      next: true,
+      answer: 0,
+    });
+    gate.arrive();
+    await expect(loading).toBeHidden();
+    expect(
+      await areaState(page),
+      'after the layer arrived, before Next',
+    ).toEqual({ outline: 1, next: true, answer: 0 });
+    await page.locator('[data-action="story-next"]').click();
+    await expect(card).toBeVisible();
+    expect((await areaState(page)).outline, 'the area is still drawn').toBe(1);
+
+    // The layer arrives after Next, over the answer.
+    await page.goto(`${mounted.origin}/?lang=${lang}`);
+    await waitForOpening(page);
+    gate.hold();
+    await page.locator('[data-action="guided-story"]').click();
+    await expect(loading).toBeVisible();
+    await placeArea(page, lang);
+    await page.locator('[data-action="story-next"]').click();
+    await expect(card).toBeVisible();
+    gate.arrive();
+    await expect(loading).toBeHidden();
+    expect(
+      await areaState(page),
+      'after the layer arrived over the answer',
+    ).toEqual({ outline: 1, next: true, answer: 1 });
+  });
+
+  test(`another map layer chosen before Next keeps the chosen area and its answer ${lang}`, async ({
+    page,
+    mounted,
+  }) => {
+    const loading = page.getByText(text(lang, 'stage.layerLoading'), {
+      exact: true,
+    });
+    await page.goto(`${mounted.origin}/?lang=${lang}`);
+    await waitForOpening(page);
+    await page.locator('[data-action="guided-story"]').click();
+    await expect(loading).toBeHidden();
+    await placeArea(page, lang);
+    expect(await areaState(page)).toEqual({
+      outline: 1,
+      next: true,
+      answer: 0,
+    });
+    // The order of the guided story: the map layer comes after the area.
+    const gate = await layerGate(page, mounted.origin);
+    gate.hold();
+    await page.locator('.layer-chooser select').selectOption('public_places');
+    await expect(loading).toBeVisible();
+    expect(
+      await areaState(page),
+      'while the layer before is withdrawn',
+    ).toEqual({ outline: 1, next: true, answer: 0 });
+    gate.arrive();
+    await expect(loading).toBeHidden();
+    expect(await areaState(page), 'after the other layer arrived').toEqual({
+      outline: 1,
+      next: true,
+      answer: 0,
+    });
+    await page.locator('[data-action="story-next"]').click();
+    await expect(
+      page.locator('[data-context-family="night_lights"]'),
+    ).toBeVisible();
+    expect((await areaState(page)).outline, 'the area is still drawn').toBe(1);
+  });
+}

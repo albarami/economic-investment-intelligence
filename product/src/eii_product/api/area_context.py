@@ -8,10 +8,12 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Lock
 
 from fastapi import Depends, Request
 
 from eii_core.reasons import reason
+from eii_core.shapes import PreparedLand
 from eii_product.api.session_store import SessionShapes, SessionStore
 from eii_product.assistant.playbooks.engine import UnregisteredShapes
 from eii_product.config import ConfigError
@@ -157,6 +159,26 @@ def trusted_shapes(request: Request, seat: str | None) -> SessionShapes:
 _SEAT = Depends(trusted_seat)
 
 
+class ReadOnce[Value]:
+    """One read, kept for the life of the serving process (decision 0223).
+
+    One process serves one immutable release, so the value has no age limit. A
+    read that refuses is not kept, and the next caller reads again. Callers at
+    the same moment wait for one read. Each application makes its own.
+    """
+
+    def __init__(self, read: Callable[[], Value]) -> None:
+        self._read = read
+        self._lock = Lock()
+        self._kept: tuple[Value] | None = None
+
+    def __call__(self) -> Value:
+        with self._lock:
+            if self._kept is None:
+                self._kept = (self._read(),)
+            return self._kept[0]
+
+
 class AreaContextFactory:
     def __init__(
         self,
@@ -165,6 +187,7 @@ class AreaContextFactory:
         *,
         point_snapshot: Callable[[], Mapping[str, tuple[PublicPoint, ...]]]
         | None = None,
+        land: Callable[[], PreparedLand] | None = None,
         hosting_off: frozenset[str] = frozenset(),
     ) -> None:
         if routing is not None and not isinstance(routing, RoutingSource):
@@ -172,6 +195,7 @@ class AreaContextFactory:
         self.release_id = release_id
         self.routing = routing
         self.point_snapshot = point_snapshot
+        self.land = land
         self.hosting_off = hosting_off
 
     def _build(self, shapes: ShapePort, name: str) -> MakeAreaContext:
@@ -185,6 +209,7 @@ class AreaContextFactory:
             tile_folder=None if source is None else source.tile_folder,
             routing=_unconfigured if source is None else source.call,
             point_snapshot=self.point_snapshot,
+            land=self.land,
             hosting_off=self.hosting_off,
         )
 

@@ -8,6 +8,8 @@ type SaleChoice = {
   use?: string;
   period?: string;
 };
+/** The use shown before the visitor chooses one, when the release holds it. */
+const FIRST_USE = 'residential';
 let choice: SaleChoice = {};
 const listeners = new Set<() => void>();
 
@@ -40,7 +42,10 @@ export function saleView(layers: DrawnLayer[], selected = choice) {
   const current = series === selected.series ? selected : {};
   const rows = features.filter((feature) => feature.series === series);
   const uses = [...new Set(rows.map((feature) => feature.class_group!))];
-  const use = uses.find((key) => key === current.use) ?? uses[0];
+  const use =
+    uses.find((key) => key === current.use) ??
+    uses.find((key) => key === FIRST_USE) ??
+    uses[0];
   const matches = rows.filter((feature) => feature.class_group === use);
   const monthly = series === 'residential_unit_sales';
   const field = monthly ? 'month' : 'year';

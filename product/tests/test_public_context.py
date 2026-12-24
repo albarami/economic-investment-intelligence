@@ -57,6 +57,7 @@ def chain(table):
 
 def context(table):
     src = chain(table)
+    source_id = "ntl_blackmarble" if table == "pub_night_lights" else "fixture"
     return dict(
         source=src,
         release_id=RELEASE,
@@ -66,12 +67,12 @@ def context(table):
                 table_name=table,
                 transform="fixture.read@v1",
                 input_class="public",
-                source_id="fixture",
+                source_id=source_id,
             )
         ],
         source_rows=[
             dict(
-                source_id="fixture",
+                source_id=source_id,
                 publisher=src.publisher,
                 title=src.dataset,
                 licence=src.licence,

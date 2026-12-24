@@ -24,12 +24,11 @@ def outline(
     minutes: int,
     latitude: float,
     longitude: float,
-) -> tuple[tuple[float, float], ...]:
-    """Return the engine ring as latitude, longitude. The library loads here only."""
+) -> Ring:
+    """Return the accepted engine ring. The library loads here only."""
     if not _ready(tile_folder):
         raise RoutingTilesUnavailable(ROUTING_TILES_UNAVAILABLE)
-    ring = accepted_ring(_isochrone(tile_folder, mode, minutes, latitude, longitude))
-    return tuple((float(lat), float(lon)) for lat, lon in ring)
+    return accepted_ring(_isochrone(tile_folder, mode, minutes, latitude, longitude))
 
 
 def accepted_ring(value: object) -> Ring:

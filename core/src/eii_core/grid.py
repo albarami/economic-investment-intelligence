@@ -12,7 +12,7 @@ from collections.abc import Callable, Sequence
 from fractions import Fraction
 
 import h3
-from eii_core.shapes import Point, Polygon, point_in_polygon, within_radius
+from eii_core.shapes import Point, Polygon, PreparedPolygon, within_radius
 
 type Frame = Sequence[tuple[int, int]]
 
@@ -32,8 +32,9 @@ def base_cell(latitude: float, longitude: float, frame: Frame) -> int | None:
 
 def cells_in_polygon(polygon: Polygon, frame: Frame) -> tuple[int, ...]:
     """Stored cells whose centres lie inside the polygon, at the stored resolution."""
+    prepared = PreparedPolygon(polygon)
     return _selected(
-        lambda centre: point_in_polygon(_float_point(centre), polygon),
+        lambda centre: prepared.holds(_float_point(centre)),
         frame,
     )
 

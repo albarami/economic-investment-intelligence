@@ -251,6 +251,18 @@ function flatten(
   };
 }
 
+/** DES-57: the flat footprints take the building token at this opacity. */
+const BUILDING_FILL = 'buildings';
+const BUILDING_OPACITY = 0.9;
+
+function footprints(layer: LayerSpecification): LayerSpecification {
+  if (layer.id !== BUILDING_FILL || layer.type !== 'fill') return layer;
+  return {
+    ...layer,
+    paint: { ...layer.paint, 'fill-opacity': BUILDING_OPACITY },
+  };
+}
+
 function keep(
   source: LayerSpecification,
   building: string,
@@ -258,7 +270,8 @@ function keep(
   sizes: TypeSizes,
 ): LayerSpecification | null {
   if (isNumericLabel(source) || UNDRAWN.test(source.id)) return null;
-  if (source.type !== 'symbol') return flatten(hairline(source), building);
+  if (source.type !== 'symbol')
+    return footprints(flatten(hairline(source), building));
   if (!(KEPT_LABEL_LAYERS as readonly string[]).includes(source.id))
     return null;
   const layer = label(source, language, sizes);

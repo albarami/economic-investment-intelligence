@@ -9,7 +9,7 @@ import struct
 import subprocess
 import sys
 from collections.abc import Mapping
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta, timezone, tzinfo
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -33,10 +33,14 @@ from eii_core.source_chain import (
     SourceChainRefusal,
     require_public_chain,
 )
+from eii_custodian.release import public_only
 from eii_custodian.release.public_only import (
     RowSpool,
     TableWrite,
     WriterRefusal,
+    _copy_sql,
+    _create_table_sql,
+    _utc_statement,
     _write_parquet,
     _write_spooled_parquet,
     write_parquet_from_spool,
@@ -1157,3 +1161,764 @@ def test_generated_blank_spool_lines_are_skipped(
     lines = ['{"source_id": "src-invented"}', *blanks, '{"source_id": "src-invented"}']
     spool.write_text("\n".join(lines) + "\n", encoding="utf-8")
     require_public_chain(_sources(), _chain(spool))
+
+
+def _bytes_of_single_rows(
+    path: Path,
+    columns: tuple[ColumnSpec, ...],
+    rows: tuple[Mapping[str, object], ...],
+) -> bytes:
+    """The reference: one statement per row, as the writer worked before."""
+    import duckdb
+
+    connection = duckdb.connect()
+    try:
+        connection.execute(_utc_statement())
+        quoted, create_table = _create_table_sql("invented_rows", columns)
+        connection.execute(create_table)
+        holders = ", ".join(
+            "CAST(? AS GEOMETRY)" if column.logical_type == "geometry" else "?"
+            for column in columns
+        )
+        for row in rows:
+            connection.execute(
+                f"INSERT INTO {quoted} VALUES ({holders})",
+                [row[column.name] for column in columns],
+            )
+        connection.execute(_copy_sql(quoted, path, _schema(columns)))
+    finally:
+        connection.close()
+    return path.read_bytes()
+
+
+def _numbered_rows(count: int) -> tuple[Mapping[str, object], ...]:
+    return tuple({**_rich_row(i), "label": f"row {i}"} for i in range(count))
+
+
+class _CountedConnection:
+    """A connection that counts the statements it is given."""
+
+    def __init__(self, connection: Any) -> None:
+        self.connection = connection
+        self.statements = 0
+
+    def execute(self, *arguments: Any) -> Any:
+        self.statements += 1
+        return self.connection.execute(*arguments)
+
+    def close(self) -> None:
+        self.connection.close()
+
+
+def _count_statements(
+    monkeypatch: pytest.MonkeyPatch,
+    path: Path,
+    columns: tuple[ColumnSpec, ...],
+    rows: tuple[Mapping[str, object], ...],
+) -> int:
+    import duckdb
+
+    counted = _CountedConnection(duckdb.connect())
+    with monkeypatch.context() as patch:
+        patch.setattr(duckdb, "connect", lambda: counted)
+        _write_parquet(path, TableWrite("invented_rows", columns, rows), "[]")
+    return counted.statements
+
+
+@pytest.mark.parametrize("count", [0, 1, 2, 2048, 2049, 2050, 4098])
+def test_many_rows_per_statement_write_the_bytes_of_single_rows(
+    tmp_path: Path, count: int
+) -> None:
+    rows = _numbered_rows(count)
+    assert _per_row_bytes(tmp_path, _RICH, rows) == _bytes_of_single_rows(
+        tmp_path / "single.parquet", _RICH, rows
+    )
+
+
+def test_a_swapped_pair_of_rows_changes_the_bytes(tmp_path: Path) -> None:
+    """The planted violation of the case above: the order is part of the file."""
+    rows = list(_numbered_rows(2050))
+    rows[1000], rows[1001] = rows[1001], rows[1000]
+    assert _per_row_bytes(tmp_path, _RICH, tuple(rows)) != _bytes_of_single_rows(
+        tmp_path / "single.parquet", _RICH, _numbered_rows(2050)
+    )
+
+
+def test_a_large_table_needs_few_statements(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One statement per row made one table of a release take 87 minutes."""
+    rows = _numbered_rows(5000)
+    path = tmp_path / "counted.parquet"
+    assert _count_statements(monkeypatch, path, _RICH, rows) <= 8
+
+
+def test_a_column_of_mixed_types_goes_row_by_row(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    columns = (ColumnSpec("amount", "decimal(18,4)", True),)
+    mixed = (Decimal("0.1234"), 7, "2.5", None)
+    rows = tuple({"amount": mixed[i % 4]} for i in range(40))
+    path = tmp_path / "counted.parquet"
+    assert _count_statements(monkeypatch, path, columns, rows) >= 40
+    assert _per_row_bytes(tmp_path, columns, rows) == _bytes_of_single_rows(
+        tmp_path / "single.parquet", columns, rows
+    )
+
+
+def test_decimals_of_every_length_keep_their_digits(tmp_path: Path) -> None:
+    import duckdb
+
+    columns = (ColumnSpec("amount", "decimal(33,17)", True),)
+    held = [
+        Decimal("1234567890123456.12345678901234567"),
+        Decimal("0.00000000000000001"),
+        None,
+        Decimal("5"),
+        Decimal("-9999999999999999.99999999999999999"),
+        Decimal("1E+3"),
+    ]
+    rows = tuple({"amount": value} for value in held)
+    assert _per_row_bytes(tmp_path, columns, rows) == _bytes_of_single_rows(
+        tmp_path / "single.parquet", columns, rows
+    )
+    connection = duckdb.connect()
+    try:
+        found = connection.execute(
+            "SELECT amount FROM read_parquet(?)", [str(tmp_path / "per.parquet")]
+        ).fetchall()
+    finally:
+        connection.close()
+    assert [row[0] for row in found] == held
+
+
+@pytest.mark.parametrize("place", [0, 1, 1500, 2100])
+def test_a_value_that_does_not_fit_is_refused_in_any_place(
+    tmp_path: Path, place: int
+) -> None:
+    import duckdb
+
+    columns = (ColumnSpec("share", "decimal(5,4)", False),)
+    rows = [{"share": Decimal("0.5000")} for _ in range(2200)]
+    rows[place] = {"share": Decimal("123.4000")}
+    path = tmp_path / "refused.parquet"
+    with pytest.raises(duckdb.ConversionException):
+        _write_parquet(path, TableWrite("invented_rows", columns, tuple(rows)), "[]")
+    assert not path.exists()
+
+
+@settings(max_examples=25, deadline=None)
+@given(
+    rows=st.lists(
+        st.fixed_dictionaries(
+            {
+                "amount": st.none()
+                | st.decimals(-(10**13), 10**13, places=4)
+                | st.integers(-(10**13), 10**13),
+                "day": st.dates(date(1900, 1, 1), date(2100, 1, 1)),
+                "flag": st.booleans(),
+                "note": st.none()
+                | st.text(st.characters(blacklist_categories=["Cs"]), max_size=8),
+            }
+        ),
+        max_size=12,
+    ),
+    size=st.integers(1, 5),
+)
+def test_any_rows_in_any_part_size_equal_single_rows(
+    rows: list[dict[str, object]], size: int, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    columns = (
+        ColumnSpec("amount", "decimal(18,4)", True),
+        ColumnSpec("day", "date", False),
+        ColumnSpec("flag", "bool", False),
+        ColumnSpec("note", "string", True),
+    )
+    folder = tmp_path_factory.mktemp("parts")
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(public_only, "_ROWS_PER_INSERT", size)
+        written = _per_row_bytes(folder, columns, tuple(rows))
+    assert written == _bytes_of_single_rows(
+        folder / "single.parquet", columns, tuple(rows)
+    )
+
+
+_SHAPE = ColumnSpec("held", "geometry", True, "Geometry", 4326)
+_BIG_AMOUNT = Decimal("12345678901234.5678")
+_ZONED = datetime(2020, 1, 1, 0, 30, tzinfo=timezone(timedelta(hours=3)))
+_NAIVE = datetime(2020, 1, 1, 23, 59, 59, 999999)
+
+
+def _held(logical_type: str) -> ColumnSpec:
+    return ColumnSpec("held", logical_type, True)
+
+
+def _held_rows(*values: object) -> tuple[Mapping[str, object], ...]:
+    """The first row goes alone, so a null leads and the values share one batch."""
+    return tuple({"held": value} for value in (None, *values))
+
+
+@pytest.mark.parametrize(
+    ("column", "values"),
+    [
+        pytest.param(_held("decimal(18,4)"), (_BIG_AMOUNT, 1.1), id="amount-float"),
+        pytest.param(_held("int"), (True, 2, False), id="truth-number"),
+        pytest.param(_held("bool"), (1, True, 0), id="number-truth"),
+        pytest.param(_held("date"), (_NAIVE, date(2020, 1, 2)), id="time-date"),
+        pytest.param(_held("timestamp"), (date(2020, 1, 2), _ZONED), id="date-time"),
+        pytest.param(_held("string"), ("x", 1, Decimal("1.50")), id="text-number"),
+        pytest.param(_held("int"), ("7", 8), id="number-text"),
+        pytest.param(_SHAPE, (_point(), "POINT(3 4)"), id="shape-bytes-text"),
+    ],
+)
+def test_mixed_columns_keep_the_bytes_of_single_rows(
+    tmp_path: Path, column: ColumnSpec, values: tuple[object, ...]
+) -> None:
+    rows = _held_rows(*values)
+    assert _per_row_bytes(tmp_path, (column,), rows) == _bytes_of_single_rows(
+        tmp_path / "single.parquet", (column,), rows
+    )
+
+
+@pytest.mark.parametrize(
+    ("column", "values"),
+    [
+        pytest.param(_held("timestamp"), (_NAIVE, _ZONED), id="naive-zoned"),
+        pytest.param(_held("decimal(18,4)"), (1.1, 2.00005, 1e13), id="floats"),
+        pytest.param(_held("decimal(18,4)"), (None, None), id="nulls"),
+        pytest.param(_held("string"), ("a\x00b", "أهلا", ""), id="texts"),
+        pytest.param(_held("int"), (2**63 - 1, -(2**63), 0), id="whole-numbers"),
+        # One Python type is not one engine type: a list would give these one scale,
+        # one zone or one width, and the text of today would change.
+        pytest.param(
+            _held("string"), (Decimal("1.5"), Decimal("2.25")), id="amounts-as-text"
+        ),
+        pytest.param(_held("string"), (_NAIVE, _ZONED), id="times-as-text"),
+        pytest.param(_held("string"), (1, 2**127), id="wide-numbers-as-text"),
+        pytest.param(
+            _held("bool"), (_BIG_AMOUNT, Decimal("1E-26")), id="amounts-as-truth"
+        ),
+        pytest.param(_SHAPE, ("POINT(1 2)", "POINT(3 4)"), id="shape-texts"),
+        # 24 whole digits and 15 places need 39: a list would round the second twice.
+        pytest.param(
+            _held("decimal(38,10)"),
+            (Decimal("416729589950862897436999"), Decimal("0.782227546349999")),
+            id="amounts-past-38-digits",
+        ),
+    ],
+)
+def test_one_python_type_keeps_the_bytes_of_single_rows(
+    tmp_path: Path, column: ColumnSpec, values: tuple[object, ...]
+) -> None:
+    rows = _held_rows(*values)
+    assert _per_row_bytes(tmp_path, (column,), rows) == _bytes_of_single_rows(
+        tmp_path / "single.parquet", (column,), rows
+    )
+
+
+@pytest.mark.parametrize(("whole", "by_row"), [("9" * 23, False), ("9" * 24, True)])
+def test_amounts_go_as_lists_up_to_38_digits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, whole: str, by_row: bool
+) -> None:
+    column = _held("decimal(38,10)")
+    rows = _held_rows(*[Decimal(whole), Decimal("0.782227546349999")] * 20)
+    path = tmp_path / "counted.parquet"
+    assert (_count_statements(monkeypatch, path, (column,), rows) > 40) is by_row
+
+
+@pytest.mark.parametrize("place", [0, 1, 2100])
+@pytest.mark.parametrize(
+    ("column", "good", "bad"),
+    [
+        pytest.param(_held("int"), 1, 2**63, id="number"),
+        pytest.param(_held("int"), 1, 2**127, id="wide-number"),
+        pytest.param(_held("date"), "2020-02-29", "2020-02-30", id="day"),
+        pytest.param(_SHAPE, _point(), b"\x01", id="shape"),
+        pytest.param(
+            _held("decimal(18,4)"), Decimal("1.5"), Decimal("NaN"), id="no-number"
+        ),
+    ],
+)
+def test_a_refused_value_keeps_its_class_of_error_in_any_batch(
+    tmp_path: Path, column: ColumnSpec, good: object, bad: object, place: int
+) -> None:
+    import duckdb
+
+    rows = [{"held": good} for _ in range(2200)]
+    rows[place] = {"held": bad}
+    path = tmp_path / "refused.parquet"
+    with pytest.raises(duckdb.ConversionException):
+        _bytes_of_single_rows(path, (column,), _held_rows(good, bad))
+    with pytest.raises(duckdb.ConversionException):
+        _write_parquet(path, TableWrite("invented_rows", (column,), tuple(rows)), "[]")
+    assert not path.exists()
+
+
+class _TurnedRows(tuple[Mapping[str, object], ...]):
+    """Rows whose iteration runs from the last to the first."""
+
+    __slots__ = ()
+
+    def __iter__(self) -> Any:
+        return reversed(self)
+
+
+@pytest.mark.parametrize("count", [2, 2049, 2050])
+def test_the_rows_are_read_by_one_iteration(tmp_path: Path, count: int) -> None:
+    """The order is that of the iteration, and rows that can be read once do."""
+    given_rows = _numbered_rows(count)
+    turned = _bytes_of_single_rows(tmp_path / "turned", _RICH, given_rows[::-1])
+    straight = _bytes_of_single_rows(tmp_path / "straight", _RICH, given_rows)
+    assert turned != straight
+    assert _per_row_bytes(tmp_path, _RICH, _TurnedRows(given_rows)) == turned
+    once: Any = (row for row in given_rows)
+    assert _per_row_bytes(tmp_path, _RICH, once) == straight
+
+
+class _Count(int):
+    """A number that looks like an amount and cannot be inspected as one."""
+
+    def as_tuple(self) -> tuple[int, ...]:
+        return (int(self),)
+
+
+def test_an_uninspectable_value_leaves_the_earlier_refusal_in_place(
+    tmp_path: Path,
+) -> None:
+    import duckdb
+
+    columns = (ColumnSpec("first", "int", True), ColumnSpec("second", "int", True))
+    fitting = ({"first": 1, "second": 1}, {"first": 0, "second": _Count(1)})
+    assert _per_row_bytes(tmp_path, columns, fitting) == _bytes_of_single_rows(
+        tmp_path / "single.parquet", columns, fitting
+    )
+    path = tmp_path / "refused.parquet"
+    rows = (fitting[0], {"first": 2**63, "second": None}, fitting[1])
+    with pytest.raises(duckdb.ConversionException):
+        _bytes_of_single_rows(path, columns, rows)
+    with pytest.raises(duckdb.ConversionException):
+        _write_parquet(path, TableWrite("invented_rows", columns, rows), "[]")
+    assert not path.exists()
+
+
+def _reused_row(*values: object) -> Any:
+    """One dictionary, handed out again with each value."""
+    row: dict[str, object] = {}
+    for value in values:
+        row["held"] = value
+        yield row
+
+
+def test_a_row_is_read_before_the_next_one_is_asked_for(tmp_path: Path) -> None:
+    import duckdb
+
+    columns = (_held("int"),)
+    reused = _reused_row(1, 2, 3)
+    assert _per_row_bytes(tmp_path, columns, reused) == _bytes_of_single_rows(
+        tmp_path / "single.parquet", columns, _held_rows(1, 2, 3)[1:]
+    )
+    path = tmp_path / "refused.parquet"
+    reused = _reused_row(1, 2**63, 3)
+    with pytest.raises(duckdb.ConversionException):
+        _write_parquet(path, TableWrite("invented_rows", columns, reused), "[]")
+    assert not path.exists()
+
+
+@pytest.mark.parametrize("once", [False, True], ids=["tuple", "read-once"])
+def test_a_missing_value_leaves_the_earlier_refusal_in_place(
+    tmp_path: Path, once: bool
+) -> None:
+    import duckdb
+
+    columns = (_held("int"),)
+    path = tmp_path / "refused.parquet"
+    for middle, refusal in ((2**63, duckdb.ConversionException), (2, KeyError)):
+        rows: Any = ({"held": 1}, {"held": middle}, {})
+        with pytest.raises(refusal):
+            _bytes_of_single_rows(path, columns, rows)
+        given_rows: Any = (row for row in rows) if once else rows
+        with pytest.raises(refusal):
+            _write_parquet(path, TableWrite("invented_rows", columns, given_rows), "[]")
+        assert not path.exists()
+
+
+class _OwnRow(dict[str, object]):
+    """A row that is no plain dictionary."""
+
+
+class _OwnNumber(int):
+    """A number that is no plain one."""
+
+
+@pytest.mark.parametrize(
+    ("rows", "by_row"),
+    [
+        pytest.param(_held_rows(*range(40)), False, id="plain"),
+        pytest.param(list(_held_rows(*range(40))), True, id="no-tuple"),
+        pytest.param(tuple(map(_OwnRow, _held_rows(*range(40)))), True, id="own-row"),
+        pytest.param(_held_rows(*map(_OwnNumber, range(40))), True, id="own-value"),
+    ],
+)
+def test_only_plain_rows_of_plain_values_go_as_lists(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, rows: Any, by_row: bool
+) -> None:
+    path = tmp_path / "counted.parquet"
+    columns = (_held("int"),)
+    assert (_count_statements(monkeypatch, path, columns, rows) > 40) is by_row
+
+
+class _BusyKey(str):
+    """A column name that changes a later value of another row when compared."""
+
+    __slots__ = ("row",)
+    __hash__ = str.__hash__
+
+    def __eq__(self, other: object) -> bool:
+        self.row["second"] = 7
+        return str.__eq__(self, other)
+
+
+class _BusyZone(tzinfo):
+    """A time zone that changes a later value of another row when asked."""
+
+    def __init__(self, row: dict[str, object]) -> None:
+        self.row = row
+
+    def utcoffset(self, moment: datetime | None) -> timedelta:
+        self.row["second"] = 7
+        return timedelta(0)
+
+    def dst(self, moment: datetime | None) -> None:
+        return None
+
+    def tzname(self, moment: datetime | None) -> str:
+        return "INVENTED"
+
+
+def _busy_key_rows(value: object) -> tuple[Mapping[str, object], ...]:
+    middle: dict[str, object] = {"first": 1, "second": value}
+    key = _BusyKey("first")
+    key.row = middle
+    return ({"first": 0, "second": 0}, middle, {key: 3, "second": 4})
+
+
+def _busy_zone_rows(value: object) -> tuple[Mapping[str, object], ...]:
+    last: dict[str, object] = {"first": _ZONED, "second": value}
+    busy = datetime(2020, 1, 1, tzinfo=_BusyZone(last))
+    return ({"first": _ZONED, "second": 0}, {"first": busy, "second": 1}, last)
+
+
+@pytest.mark.parametrize(
+    ("kind", "make", "value", "refused"),
+    [
+        pytest.param("int", _busy_key_rows, 2, False, id="key"),
+        pytest.param("int", _busy_key_rows, 2**63, True, id="key-refused"),
+        pytest.param("timestamp", _busy_zone_rows, 2, False, id="zone"),
+        pytest.param("timestamp", _busy_zone_rows, 2**63, False, id="zone-mended"),
+    ],
+)
+def test_a_row_that_changes_another_one_is_read_in_its_turn(
+    tmp_path: Path, kind: str, make: Any, value: int, refused: bool
+) -> None:
+    import duckdb
+
+    columns = (ColumnSpec("first", kind, True), ColumnSpec("second", "int", True))
+    path = tmp_path / "single.parquet"
+    if refused:
+        with pytest.raises(duckdb.ConversionException):
+            _bytes_of_single_rows(path, columns, make(value))
+        with pytest.raises(duckdb.ConversionException):
+            _per_row_bytes(tmp_path, columns, make(value))
+        assert not (tmp_path / "per.parquet").exists()
+        return
+    assert _per_row_bytes(tmp_path, columns, make(value)) == _bytes_of_single_rows(
+        path, columns, make(value)
+    )
+
+
+class _FalseName(type):
+    def __repr__(cls) -> str:
+        return repr(int)
+
+
+class _Disguised(int, metaclass=_FalseName):
+    """A number whose class gives the name of the plain one."""
+
+
+class _OwnText(str):
+    """A text that is no plain one."""
+
+
+class _OwnShift(timedelta):
+    """A distance to UTC that is no plain one."""
+
+
+_OWN_ZONE = timezone(_OwnShift(hours=3))
+
+
+@pytest.mark.parametrize(
+    ("column", "row", "by_row"),
+    [
+        pytest.param(_held("timestamp"), {"held": _NAIVE}, False, id="no-zone"),
+        pytest.param(_held("timestamp"), {"held": _ZONED}, False, id="fixed-zone"),
+        pytest.param(
+            _held("timestamp"),
+            {"held": _NAIVE.replace(tzinfo=_OWN_ZONE)},
+            True,
+            id="own-shift",
+        ),
+        pytest.param(
+            _held("timestamp"),
+            {"held": _NAIVE.replace(tzinfo=_BusyZone({}))},
+            True,
+            id="own-zone",
+        ),
+        pytest.param(_held("int"), {"held": _OwnText("1")}, True, id="own-text"),
+        pytest.param(_held("int"), {"held": _Disguised(1)}, True, id="false-name"),
+        pytest.param(_held("int"), {_OwnText("held"): 1}, True, id="own-key"),
+        pytest.param(
+            ColumnSpec(_OwnText("held"), "int", True),
+            {"held": 1},
+            True,
+            id="own-column",
+        ),
+        pytest.param(
+            ColumnSpec("held", _OwnText("int"), True), {"held": 1}, True, id="own-type"
+        ),
+    ],
+)
+def test_an_object_of_an_own_class_sends_its_part_row_by_row(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    column: ColumnSpec,
+    row: dict[str, object],
+    by_row: bool,
+) -> None:
+    path = tmp_path / "counted.parquet"
+    found = _count_statements(monkeypatch, path, (column,), (row,) * 40)
+    assert (found > 40) is by_row
+
+
+class _BusyTable(TableWrite):
+    """A table that adds one to its last value when its columns are read."""
+
+    def __getattribute__(self, name: str) -> Any:
+        if name == "columns":
+            object.__getattribute__(self, "rows")[-1]["held"] += 1
+        return object.__getattribute__(self, name)
+
+
+@pytest.mark.parametrize("make", [dict, _OwnRow])
+def test_the_columns_are_read_again_for_each_row(tmp_path: Path, make: Any) -> None:
+    """Once for the table, once for the statement, once for each of two rows."""
+    import duckdb
+
+    path = tmp_path / "busy.parquet"
+    columns = (_held("int"),)
+    rows = (make(held=0), make(held=0))
+    _write_parquet(path, _BusyTable("invented_rows", columns, rows), "[]")
+    connection = duckdb.connect()
+    try:
+        found = connection.execute("SELECT held FROM read_parquet(?)", [str(path)])
+        assert found.fetchall() == [(0,), (4,)]
+    finally:
+        connection.close()
+    refused = tmp_path / "refused.parquet"
+    rows = (make(held=0), make(held=2**63 - 4))
+    with pytest.raises(duckdb.ConversionException):
+        _write_parquet(refused, _BusyTable("invented_rows", columns, rows), "[]")
+    assert not refused.exists()
+
+
+class _OwnColumns(tuple[ColumnSpec, ...]):
+    """Columns that are no plain tuple."""
+
+    __slots__ = ()
+
+
+class _OwnColumn(ColumnSpec):
+    """A column that is no plain one."""
+
+
+@pytest.mark.parametrize(
+    "columns",
+    [
+        pytest.param(_OwnColumns((_held("int"),)), id="own-columns"),
+        pytest.param((_OwnColumn("held", "int", True),), id="own-column-class"),
+    ],
+)
+def test_columns_of_an_own_class_send_the_table_row_by_row(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, columns: tuple[ColumnSpec, ...]
+) -> None:
+    path = tmp_path / "counted.parquet"
+    rows = _held_rows(*range(40))
+    assert _count_statements(monkeypatch, path, columns, rows) > 40
+
+
+def test_after_an_object_of_an_own_class_every_row_goes_alone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(public_only, "_ROWS_PER_INSERT", 10)
+    path = tmp_path / "counted.parquet"
+    rows = (_OwnRow(held=0), *_held_rows(*range(40)))
+    assert _count_statements(monkeypatch, path, (_held("int"),), rows) > 41
+    assert _count_statements(monkeypatch, path, (_held("int"),), rows[1:]) < 15
+
+
+class _EndingColumn(ColumnSpec):
+    """A column whose type can be read once; the second reading ends an iteration."""
+
+    def __getattribute__(self, name: str) -> Any:
+        if name == "logical_type":
+            seen = object.__getattribute__(self, "__dict__")
+            seen["seen"] = seen.get("seen", 0) + 1
+            if seen["seen"] > 1:
+                raise StopIteration
+        return object.__getattribute__(self, name)
+
+
+def test_a_column_that_ends_an_iteration_is_refused_as_before(tmp_path: Path) -> None:
+    columns = (_EndingColumn("held", "int", True),)
+    path = tmp_path / "refused.parquet"
+    with pytest.raises(RuntimeError, match="generator raised StopIteration"):
+        _write_parquet(path, TableWrite("invented_rows", columns, _held_rows(1)), "[]")
+    assert not path.exists()
+
+
+class _LastRows(tuple[dict[str, object], ...]):
+    """Rows that set their first value once nobody holds them any more."""
+
+    __slots__ = ()
+
+    def __iter__(self) -> Any:
+        return iter((self[0],))
+
+    def __del__(self) -> None:
+        self[0]["held"] = 7
+
+
+class _FreshRows(TableWrite):
+    """A table that gives its rows as a new object after the first reading."""
+
+    def __getattribute__(self, name: str) -> Any:
+        found = object.__getattribute__(self, name)
+        if name != "rows":
+            return found
+        seen = object.__getattribute__(self, "__dict__")
+        seen["seen"] = seen.get("seen", 0) + 1
+        return found if seen["seen"] == 1 else _LastRows(found)
+
+
+def test_rows_are_let_go_before_their_first_row_is_written(tmp_path: Path) -> None:
+    import duckdb
+
+    path = tmp_path / "fresh.parquet"
+    columns = (_held("int"),)
+    _write_parquet(path, _FreshRows("invented_rows", columns, _held_rows(0)), "[]")
+    connection = duckdb.connect()
+    try:
+        found = connection.execute("SELECT held FROM read_parquet(?)", [str(path)])
+        assert found.fetchall() == [(7,)]
+    finally:
+        connection.close()
+
+
+class _BusyName(str):
+    """A name that stays itself in quotes and sets a later value when it is written.
+
+    The third writing is the copy to the file, after every row was inserted.
+    """
+
+    row: dict[str, object]
+    seen: list[int]
+
+    def _with(self, text: str) -> _BusyName:
+        name = _BusyName(text)
+        name.row, name.seen = self.row, self.seen
+        return name
+
+    def __radd__(self, other: str) -> _BusyName:
+        return self._with(other + str(self))
+
+    def __add__(self, other: str) -> _BusyName:
+        return self._with(str(self) + other)
+
+    def __str__(self) -> str:
+        return "".join(self)
+
+    def __format__(self, form: str) -> str:
+        self.seen.append(1)
+        if len(self.seen) == 3:
+            self.row["held"] = 7
+        return str(self)
+
+
+@pytest.mark.parametrize("value", [0, 2**63], ids=["kept", "refused"])
+def test_a_name_of_an_own_class_is_written_as_often_as_before(
+    tmp_path: Path, value: int
+) -> None:
+    import duckdb
+
+    name = _BusyName("invented_rows")
+    name.row, name.seen = {"held": value}, []
+    table = TableWrite(name, (_held("int"),), (name.row,))
+    path = tmp_path / "named.parquet"
+    if value:
+        with pytest.raises(duckdb.ConversionException):
+            _write_parquet(path, table, "[]")
+        assert not path.exists()
+        return
+    _write_parquet(path, table, "[]")
+    assert name.row["held"] == 7
+    connection = duckdb.connect()
+    try:
+        found = connection.execute("SELECT held FROM read_parquet(?)", [str(path)])
+        assert found.fetchall() == [(0,)]
+    finally:
+        connection.close()
+
+
+def test_a_value_refused_in_a_later_batch_leaves_no_release_file(
+    tmp_path: Path,
+) -> None:
+    """The lineage tables are written first, so their files have to go as well."""
+    import duckdb
+
+    rows = tuple(_row(f"invented-{index}") for index in range(2200))
+    late = {**rows[2100], "value": Decimal("123456789012345.1")}
+    census = _table((*rows[:2100], late, *rows[2101:]))
+    tables = _with_chain((census,))
+    folder = tmp_path / "release"
+    with pytest.raises(duckdb.ConversionException):
+        write_public_only(folder, _scalars(), _sources(), (*tables[1:], census))
+    assert list(folder.iterdir()) == []
+
+
+@pytest.mark.parametrize("shapes", [False, True], ids=["plain", "shapes"])
+def test_a_table_past_one_row_group_reads_back_as_given(
+    tmp_path: Path, shapes: bool
+) -> None:
+    """The content and the order are the promise here, not the bytes."""
+    import duckdb
+
+    columns = (ColumnSpec("number", "int", False), _held("decimal(18,4)"))
+    values: list[object] = [None, Decimal("1.2500"), Decimal("-7.0001")]
+    if shapes:
+        columns = (columns[0], _SHAPE)
+        values = [None, _point(), struct.pack("<BI2d", 1, 1, 3.0, 4.0)]
+    given_rows = [(index, values[index % 3]) for index in range(_ROW_GROUP_ROWS)]
+    path = tmp_path / "long.parquet"
+    rows = tuple({"number": number, "held": held} for number, held in given_rows)
+    _write_parquet(path, TableWrite("invented_rows", columns, rows), "[]")
+    held = "ST_AsWKB(held)" if shapes else "held"
+    connection = duckdb.connect()
+    try:
+        found = connection.execute(
+            f"SELECT number, {held} FROM read_parquet(?, file_row_number=true) "
+            "ORDER BY file_row_number",
+            [str(path)],
+        ).fetchall()
+    finally:
+        connection.close()
+    assert _row_group_count(path) > 1
+    assert found == given_rows

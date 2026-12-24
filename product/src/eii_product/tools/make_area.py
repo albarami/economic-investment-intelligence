@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from pathlib import Path
 from typing import Protocol, cast
@@ -27,13 +27,12 @@ from eii_core.shapes import (
     GeometryTextError,
     Point,
     Polygon,
+    PreparedLand,
+    PreparedPolygon,
     Ring,
     canonical_ring,
     decode_geometry,
     exact_point,
-    point_in_land,
-    point_in_ring,
-    polygon_inside_land,
     reduce_six,
     representative_point,
     ring_is_simple,
@@ -192,6 +191,8 @@ class MakeAreaContext:
     # None means unavailable. This is not a request or a release schema field.
     public_points: Mapping[str, tuple[PublicPoint, ...]] | None = None
     point_snapshot: Callable[[], Mapping[str, tuple[PublicPoint, ...]]] | None = None
+    # The serving product's kept land outline. None reads it from the store.
+    land: Callable[[], PreparedLand] | None = None
     # Sources the serving policy keeps off for a hosted service (S3-T20 B5).
     hosting_off: frozenset[str] = frozenset()
 
@@ -264,7 +265,10 @@ def make_area(
 def decode_area(
     store: object, area_id: str, context: MakeAreaContext
 ) -> MakeAreaResult:
-    """Decode an identifier through the closed schema and the same path."""
+    """Decode an identifier through the closed schema and the same path.
+
+    The point layers are asked only when the identifier equals the rebuilt one.
+    """
     if context.release_mode != PUBLIC_ONLY:
         return _result(context, RELEASE_MODE, "release_not_public_only", None)
     try:
@@ -273,14 +277,17 @@ def decode_area(
         return _invalid(context)
     carries_cell = "cell" in request
     encoded_cell = request.pop("cell") if carries_cell else None
-    result = make_area(store, request, context)
+    unasked = replace(context, public_points=None, point_snapshot=None)
+    result = make_area(store, request, unasked)
     if result.payload is None:
         return result
     if carries_cell and not _encoded_cell_matches(encoded_cell, result.payload):
         return _invalid(context)
     if result.payload["area_id"] != area_id:
         return _invalid(context)
-    return result
+    shape = cast(Mapping[str, object], result.payload["outline"])
+    held = {**result.payload, "point_feature_ids": _membership(context, shape)}
+    return replace(result, payload=held)
 
 
 def _encoded_cell_matches(encoded: object, payload: Mapping[str, object]) -> bool:
@@ -310,6 +317,12 @@ def read_land(store: object, inventory: Inventory) -> tuple[Polygon, ...]:
     return tuple(polygons)
 
 
+def _land(store: object, context: MakeAreaContext) -> PreparedLand:
+    if context.land is not None:
+        return context.land()
+    return PreparedLand(read_land(store, context.inventory))
+
+
 def canonical_payload(result: MakeAreaResult) -> bytes:
     """Byte-stable JSON of the payload. A result without one is the status."""
     body = {
@@ -335,8 +348,8 @@ def _shape_area(
     if isinstance(found, ShapeMiss):
         return _invalid(context)
     ring = _registered_ring(found.ring)
-    land = read_land(store, context.inventory)
-    if not polygon_inside_land(ring, land):
+    land = _land(store, context)
+    if not land.holds_ring(ring):
         return _out(context)
     frame = _frame(store, context.inventory)
     anchor = base_cell(*_floats(representative_point(ring)), frame)
@@ -360,9 +373,9 @@ def _pin_area(
     store: object, parsed: PinRequest, context: MakeAreaContext
 ) -> MakeAreaResult:
     latitude, longitude = _resolve(store, parsed, context)
-    land = read_land(store, context.inventory)
+    land = _land(store, context)
     point = exact_point(latitude, longitude)
-    if not point_in_land(point, land):
+    if not land.holds(point):
         return _out(context)
     frame = _frame(store, context.inventory)
     anchor = base_cell(float(latitude), float(longitude), frame)
@@ -414,9 +427,7 @@ def _with_cell(
         centre = cell_centre(anchor)
         selected = cells_in_circle(centre[0], centre[1], float(parsed.cutoff), frame)
         return selected, _circle_outline(longitude, latitude, parsed.cutoff)
-    ring = accepted_ring(
-        _routing(context, parsed.mode, parsed.cutoff, latitude, longitude)
-    )
+    ring = _routing(context, parsed.mode, parsed.cutoff, latitude, longitude)
     selected = cells_in_polygon((ring,), frame)
     if anchor not in selected:
         selected = tuple(sorted((*selected, anchor)))
@@ -431,9 +442,7 @@ def _pin_outline(
 ) -> dict[str, object]:
     if parsed.mode == "distance":
         return _circle_outline(longitude, latitude, parsed.cutoff)
-    ring = accepted_ring(
-        _routing(context, parsed.mode, parsed.cutoff, latitude, longitude)
-    )
+    ring = _routing(context, parsed.mode, parsed.cutoff, latitude, longitude)
     return _ring_outline(ring)
 
 
@@ -443,9 +452,10 @@ def _routing(
     minutes: int,
     latitude: Decimal,
     longitude: Decimal,
-) -> tuple[tuple[object, object], ...]:
+) -> Ring:
+    """A simple canonical ring. ``outline`` has already asked for its own ring."""
     if context.routing is not None:
-        return context.routing(mode, minutes, latitude, longitude)
+        return accepted_ring(context.routing(mode, minutes, latitude, longitude))
     if context.tile_folder is None:
         raise ValueError("routing_tiles")
     return outline(
@@ -534,14 +544,18 @@ def _ok(
         "record": record,
         "units": {} if cells is None else {"cells": cells},
         "snap_report": snap,
-        "point_feature_ids": _point_feature_ids(
-            context.point_snapshot()
-            if context.point_snapshot is not None
-            else context.public_points,
-            outline_body,
-        ),
+        "point_feature_ids": _membership(context, outline_body),
     }
     return _result(context, "OK", None, payload)
+
+
+def _membership(
+    context: MakeAreaContext, shape: Mapping[str, object]
+) -> dict[str, list[str]] | None:
+    """The points inside the outline, from the snapshot that the context supplies."""
+    if context.point_snapshot is None:
+        return _point_feature_ids(context.public_points, shape)
+    return _point_feature_ids(context.point_snapshot(), shape)
 
 
 def _point_feature_ids(
@@ -569,8 +583,10 @@ def _point_feature_ids(
         rings = cast(list[list[list[Decimal]]], shape["coordinates"])
         ring = tuple(exact_point(lat, lon) for lon, lat in rings[0])
 
+        prepared = PreparedPolygon((ring,))
+
         def inside(latitude: Decimal, longitude: Decimal) -> bool:
-            return point_in_ring(exact_point(latitude, longitude), ring)
+            return prepared.holds(exact_point(latitude, longitude))
 
     return {
         key: sorted(

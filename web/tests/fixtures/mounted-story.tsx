@@ -2,6 +2,7 @@
 // real picker's form and search field, and a successful make_area answer.
 import type { ResolvePicker } from '../../src/journeys/ResolvePicker';
 import { registerFetch } from '../../src/state/area-actions';
+import { contextInput } from './public-context';
 
 export function InventedResolvePicker({
   kind,
@@ -46,8 +47,12 @@ export function InventedResolvePicker({
   );
 }
 
-/** Registers a make_area client that answers with one invented outline. */
+/**
+ * Registers a make_area client that answers with one invented outline, for the
+ * same release as the invented cards and layers: one server answers for one.
+ */
 export function registerInventedArea(): void {
+  const { releaseId } = contextInput().releases[0]!;
   registerFetch(async (path) =>
     path === '/api/areas/shapes'
       ? {
@@ -61,7 +66,7 @@ export function registerInventedArea(): void {
             status: 'OK',
             call_id: 'INVENTED-call',
             engine: 'embedded',
-            release_id: 'INVENTED-release',
+            release_id: releaseId,
             blocks: [],
             facts: [],
             caveat_keys: [],

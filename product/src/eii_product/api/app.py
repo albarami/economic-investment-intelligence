@@ -17,7 +17,7 @@ from eii_product.api.address_search import (
     mounted_addresses,
 )
 from eii_product.api.answers import Gate, default_gate
-from eii_product.api.area_context import AreaContextFactory, RoutingSource
+from eii_product.api.area_context import AreaContextFactory, ReadOnce, RoutingSource
 from eii_product.api.building_heights import (
     ReleasedBuildingHeights,
     building_heights_router,
@@ -44,6 +44,7 @@ from eii_product.api.public_layers import (
 from eii_product.api.release import MountedRelease, build_release_router
 from eii_product.api.session_store import SESSION_CAP, SessionShapes, SessionStore
 from eii_product.api.shapes import build_router as build_shapes_router
+from eii_product.api.shapes import kept_land
 from eii_product.api.startup import ServingPolicy
 from eii_product.api.tiles import build_router
 from eii_product.api.tools import build_tools_router
@@ -150,12 +151,14 @@ def create_app(
         # The checked release's own pinned heights (S3-T16), or none.
         heights = mount.heights
     app.include_router(build_release_router(mount))
+    land = kept_land(store)
     # Catalogue-only construction probes have no serving-store identity.
     app.state.area_contexts = (
         AreaContextFactory(
             store.release_id,
             routing,
-            point_snapshot=lambda: public_point_snapshot(store),
+            point_snapshot=ReadOnce(lambda: public_point_snapshot(store)),
+            land=land,
             hosting_off=frozenset()
             if startup_policy is None
             else startup_policy.hosting_off(),
@@ -163,7 +166,7 @@ def create_app(
         if store is not None and hasattr(store, "release_id")
         else None
     )
-    app.include_router(build_shapes_router(store, sessions))
+    app.include_router(build_shapes_router(store, sessions, land))
     app.include_router(build_router(tile_dir))
     app.include_router(build_health_router(health_source))
     if mount is not None:
