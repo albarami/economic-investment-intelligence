@@ -227,6 +227,11 @@ function partition(layer: DrawnLayer): {
 /** Display radius of a register establishment point; a style, never a value. */
 export const COMPANY_POINT_RADIUS_PX = 4;
 const PATH_WIDTH_PX = 2;
+/** Districts with facts but no class, on purpose: one neutral fill for all. */
+const NEUTRAL_FILL_LAYERS = new Set([
+  'construction_pipeline',
+  'property_prices',
+]);
 
 export function deckLayers(
   layers: readonly DrawnLayer[],
@@ -306,7 +311,7 @@ export function deckLayers(
           filled: !part.outline,
           stroked: true,
           lineWidthMinPixels: OUTLINE_WIDTH_PX,
-          ...(layer.key === 'construction_pipeline'
+          ...(NEUTRAL_FILL_LAYERS.has(layer.key)
             ? {
                 getLineColor: () => boundaryColor(),
                 getFillColor: (feature: DeckRow) => {

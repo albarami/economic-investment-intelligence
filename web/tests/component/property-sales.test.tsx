@@ -12,6 +12,7 @@ import { resetArea } from '../../src/state/area-actions';
 import { PublicLayers } from '../../src/stage/layers/PublicLayers';
 import { overlayFor } from '../../src/stage/layers/overlay';
 import type { LayerFeature } from '../../src/stage/layers/payload';
+import { boundaryColor } from '../../src/stage/layers/ramp';
 import { acceptPayload } from '../../src/stage/layers/refuse';
 import { factId } from '../fixtures/facts';
 import { basePayload, plain } from '../fixtures/layers';
@@ -26,9 +27,10 @@ const rows = [
   ['INVENTED-c', second, '2025', 44, 6],
   ['INVENTED-d', second, '2024', 42, 4],
 ] as const;
+type SaleRow = readonly [string, string, string, number, number];
 
-function sales() {
-  const features = rows.map<LayerFeature>(([id, use, year], index) => ({
+function sales(input: readonly SaleRow[] = rows) {
+  const features = input.map<LayerFeature>(([id, use, year], index) => ({
     feature_id: id,
     name_segments: [plain('INVENTED district')],
     subject: 'statistic',
@@ -45,10 +47,10 @@ function sales() {
     year,
     metric_key: 'district_sale',
     fact_id: factId(index),
-    deal_count_fact_id: factId(index + rows.length),
+    deal_count_fact_id: factId(index + input.length),
   }));
   const registry = layerRegistry(
-    rows.flatMap(([, , , price, count], index) => [
+    input.flatMap(([, , , price, count], index) => [
       {
         id: factId(index),
         table: 'pub_property_sale',
@@ -57,7 +59,7 @@ function sales() {
         value: price,
       },
       {
-        id: factId(index + rows.length),
+        id: factId(index + input.length),
         table: 'pub_property_sale',
         metric: 'district_sale_count',
         unit: 'count',
@@ -157,6 +159,54 @@ it('draws only the active use and year and redraws locally', () => {
   props.mockClear();
   act(resetArea);
   expect(props).not.toHaveBeenCalled();
+});
+
+it('fills every district of the first view in the neutral colour', () => {
+  const scene = sales();
+  const overlay = overlayFor(scene.payload, null, scene.registry);
+  try {
+    const layer = overlay._props.layers.find(
+      (row) => row.id === 'property_prices:GeoJsonLayer',
+    )!;
+    const [red, green, blue] = boundaryColor();
+    expect(layer.props.filled).toBe(true);
+    expect(layer.props.data.features).toHaveLength(1);
+    for (const feature of layer.props.data.features) {
+      expect(layer.props.getFillColor(feature)).toEqual([red, green, blue, 64]);
+      expect(layer.props.getLineColor(feature)).toEqual(boundaryColor());
+    }
+  } finally {
+    overlay.onRemove(null as never);
+  }
+});
+
+it('opens on residential sales until the visitor chooses another use', () => {
+  const scene = sales([
+    ['INVENTED-a', 'agricultural', '2024', 43, 5],
+    ['INVENTED-b', 'commercial', '2026', 41, 3],
+    ['INVENTED-c', 'residential', '2026', 44, 6],
+    ['INVENTED-d', 'residential', '2024', 42, 4],
+  ]);
+  const { getByRole, listed } = plate('en', scene);
+  const uses = within(getByRole('group', { name: 'Property use' }));
+  const pressed = () => uses.getByRole('button', { pressed: true }).textContent;
+  expect(uses.getAllByRole('button').map((row) => row.textContent)).toEqual([
+    'agricultural',
+    'commercial',
+    'residential',
+  ]);
+  expect(pressed()).toBe('residential');
+  expect(listed()).toEqual(['INVENTED-c']);
+  fireEvent.click(getByRole('button', { name: '2024' }));
+  expect(pressed()).toBe('residential');
+  expect(listed()).toEqual(['INVENTED-d']);
+  fireEvent.click(getByRole('button', { name: 'agricultural' }));
+  fireEvent.click(getByRole('button', { name: 'Property sales' }));
+  expect(pressed()).toBe('agricultural');
+  expect(listed()).toEqual(['INVENTED-a']);
+  act(resetArea);
+  expect(pressed()).toBe('residential');
+  expect(listed()).toEqual(['INVENTED-c']);
 });
 
 it('supports click, Enter, Space and reset for both choices and closes hidden panels', () => {
