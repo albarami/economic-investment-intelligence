@@ -390,20 +390,22 @@ describe('no record code is a name (result 2)', () => {
     it(`a zone shows its permitted use, and the signed sentence where none is published (${language})`, () => {
       const body = recorded('zoning');
       const feature = body.payload.layers[0]!.features[0]!;
-      const use = feature.words!.permitted_use!;
       const withUse = plate(body, language);
       press(feature.feature_id);
       expect(
         withUse.answer()!.querySelector('[data-label="permitted"]')
           ?.textContent,
-      ).toBe(use);
+      ).toBe('INVENTED-use');
       expect(
         withUse.answer()!.querySelector('[data-label="unpublished"]'),
       ).toBeNull();
       withUse.unmount();
 
+      // The source keeps the fields of an empty use, each of them blank.
       const bare = recorded('zoning');
-      delete bare.payload.layers[0]!.features[0]!.words;
+      bare.payload.layers[0]!.features[0]!.words = {
+        permitted_use: '{"LU_ARB":" ","LU_ENG":" ","P_COM_OFF":null}',
+      };
       const without = plate(bare, language);
       press(feature.feature_id);
       const sentence = without

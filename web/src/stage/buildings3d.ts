@@ -384,7 +384,7 @@ export interface ShadowSelection {
 type Point = readonly [number, number];
 
 /** Even-odd test; a closed ring's repeated vertex adds a zero-length edge. */
-export function insideRing(point: Point, ring: readonly Point[]): boolean {
+function insideRing(point: Point, ring: readonly Point[]): boolean {
   const [x, y] = point;
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {

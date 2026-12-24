@@ -1,14 +1,33 @@
 // @vitest-environment jsdom
 import { MapLibreOverlay } from '@deck.gl/maplibre';
 import type { Map as LibreMap } from 'maplibre-gl';
-import { afterEach, expect, it, vi } from 'vitest';
-import { attachClock, deckLayers } from '../../src/stage/layers/overlay';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { deckLayers, overlayFor } from '../../src/stage/layers/overlay';
 import type { DrawnLayer } from '../../src/stage/layers/refuse';
-import { bindSelection } from '../../src/stage/layers/selection';
+import { bindSelection, pressCentre } from '../../src/stage/layers/selection';
 
-afterEach(() => bindSelection(null));
+interface Info {
+  x: number;
+  y: number;
+  object?: object;
+  coordinate?: number[];
+  layer?: object;
+}
+type Handler = (info: Info) => unknown;
 
-/** Two invented parcels, drawn as lines only, on the mounted overlay. */
+beforeEach(() => {
+  vi.spyOn(MapLibreOverlay.prototype, 'onAdd').mockReturnValue(
+    document.createElement('div'),
+  );
+  vi.spyOn(MapLibreOverlay.prototype, 'onRemove').mockReturnValue();
+});
+
+afterEach(() => {
+  bindSelection(null);
+  vi.restoreAllMocks();
+});
+
+/** Two invented parcels, drawn as lines only, on the overlay of the map. */
 function pressable() {
   const parcel = (id: string, west: number) => ({
     feature_id: id,
@@ -29,20 +48,20 @@ function pressable() {
     features: [parcel('SYN-west', 51.4), parcel('SYN-east', 51.5)],
   } as unknown as DrawnLayer;
   const layers = deckLayers([drawn], null);
-  const overlay = new MapLibreOverlay({ interleaved: true, layers: [] });
-  vi.spyOn(overlay, 'onAdd').mockReturnValue({} as HTMLDivElement);
-  const props = vi.spyOn(overlay, 'setProps');
-  const clock = attachClock(overlay, []);
-  // The map keeps one overlay; the layers of a payload reach it later.
-  clock.setPayloadLayers(layers);
+  // As the map does it: one empty overlay stays mounted, and the layers of a
+  // payload are handed to it later.
+  const mounted = overlayFor(null, null, undefined, true);
+  if (!('setPayloadLayers' in mounted)) throw new Error('no mounted overlay');
+  mounted.setPayloadLayers(layers);
+  const pick = vi.spyOn(mounted, 'pickObject').mockReturnValue(null);
   const selected: string[] = [];
   bindSelection((id) => selected.push(id));
-  type Press = { object?: object; coordinate: number[] };
-  const press = (info: Press) => {
-    for (const [next] of props.mock.calls)
-      (next.onClick as ((info: Press) => void) | undefined)?.(info);
+  const { _props: props } = mounted as unknown as {
+    _props: { onClick?: Handler };
   };
-  return { clock, layers, press, selected };
+  const press = (info: Omit<Info, 'x' | 'y'>) =>
+    props.onClick?.({ x: 40, y: 50, ...info });
+  return { layers, mounted, pick, press, selected };
 }
 
 it('a press inside a parcel that is drawn as a line selects it', () => {
@@ -67,16 +86,35 @@ it('a press on a building over a parcel selects the parcel it stands on', () => 
   expect(selected, 'parcel_under_building').toEqual(['SYN-west']);
 });
 
-it('a named feature is selected once and a drawing keeps its presses', () => {
-  const { clock, press, selected } = pressable();
-  press({ object: { featureId: 'SYN-east' }, coordinate: [51.45, 25.35] });
-  expect(selected, 'named_by_its_own_layer').toEqual([]);
-  let free = false;
-  const map = { dragPan: { isEnabled: () => free } };
-  clock.onAdd(map as unknown as LibreMap);
-  press({ coordinate: [51.45, 25.35] });
-  expect(selected, 'while_drawing').toEqual([]);
-  free = true;
-  press({ coordinate: [51.45, 25.35] });
-  expect(selected, 'after_drawing').toEqual(['SYN-west']);
+it('a press beside the line of a neighbour selects the parcel that holds it', () => {
+  const { layers, selected } = pressable();
+  const [layer] = layers;
+  const { onClick } = layer!.props as unknown as { onClick: Handler };
+  const handled = onClick({
+    x: 40,
+    y: 50,
+    layer,
+    object: { properties: { featureId: 'SYN-east' } },
+    coordinate: [51.4999, 25.35],
+  });
+  expect(selected, 'holds_the_place').toEqual(['SYN-west']);
+  expect(handled).toBe(true);
+});
+
+it('the layers of the payload that is open now are asked, also from the keyboard', () => {
+  const { layers, mounted, pick, press, selected } = pressable();
+  const target = {
+    getCenter: () => ({ lng: 51.45, lat: 25.35 }),
+    project: () => ({ x: 320, y: 240 }),
+  } as unknown as LibreMap;
+  mounted.onAdd(target);
+  pressCentre();
+  expect(selected, 'middle_of_the_map').toEqual(['SYN-west']);
+  press({ coordinate: [51.75, 25.35] });
+  expect(pick).toHaveBeenCalledWith(
+    expect.objectContaining({ layerIds: layers.map((layer) => layer.id) }),
+  );
+  mounted.onRemove(target);
+  pressCentre();
+  expect(selected, 'after_the_map').toHaveLength(1);
 });

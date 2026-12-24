@@ -25,6 +25,7 @@ import type {
   LayerPayload,
   TextSegment,
 } from './payload';
+import { permittedUse } from './permitted-use';
 import { rampToken } from './ramp';
 import { acceptPayload, type DrawModel, type DrawnLayer } from './refuse';
 import { bindSelection, pressCentre } from './selection';
@@ -285,6 +286,10 @@ export function PublicLayers({
   const selectedFeature = rows.find(
     (row) => row.feature.feature_id === selected,
   );
+  const use = permittedUse(
+    selectedFeature?.feature.words?.permitted_use,
+    language,
+  );
   // A list only of real names, and only of a layer that has few of them.
   const listed = new Map<string, number>();
   const count = (key: string) => listed.set(key, (listed.get(key) ?? 0) + 1);
@@ -444,9 +449,9 @@ export function PublicLayers({
           language={language}
         />
       ) : null}
-      {selectedFeature.feature.words?.permitted_use ? (
+      {use ? (
         <p data-label="permitted">
-          <bdi>{selectedFeature.feature.words.permitted_use}</bdi>
+          <bdi lang={use.lang}>{use.value}</bdi>
         </p>
       ) : selectedFeature.layer.key === 'zoning' ? (
         <p data-label="unpublished">

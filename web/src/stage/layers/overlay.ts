@@ -3,7 +3,7 @@
  * Nothing here requests a tile or a layer route.
  */
 import type { Layer } from '@deck.gl/core';
-import { insideRing, verifyBuildingLayers } from '../buildings3d';
+import { verifyBuildingLayers } from '../buildings3d';
 import {
   ClockLight,
   ClockLightingEffect,
@@ -30,7 +30,7 @@ import {
   pointRadiusPx,
 } from './ramp';
 import { geometryDeckType } from './checks';
-import { pressedShape } from './pressed-shape';
+import { pressedShape, shapeAt, type Press } from './pressed-shape';
 import { motionPaused, ownAnimation } from '../../state/motion';
 import { getArea } from '../../state/store';
 import { acceptPayload, OUTLINE_LAYER_KEYS, type DrawnLayer } from './refuse';
@@ -84,30 +84,29 @@ export function overlayFor(
     payload && registry ? acceptPayload(payload, registry) : null;
   const drawn = accepted?.ok ? accepted.draw.layers : [];
   const groups = landGroupKeys(drawn);
-  // The layers of the open payload as they are drawn now: a press asks them.
-  let open: readonly DrawnLayer[] = [];
-  let openLayers: Layer[] = [];
-  const buildLayers = () => {
-    open = saleView(forUse(drawn, activeUse(groups, readUseChoice()))).layers;
-    openLayers = deckLayers(open, beforeId);
-    return openLayers;
-  };
+  const buildLayers = () =>
+    deckLayers(
+      saleView(forUse(drawn, activeUse(groups, readUseChoice()))).layers,
+      beforeId,
+    );
   const layers = buildLayers();
-  const press = (at: Press, radius: number) =>
-    pressBelow((query) => base.pickObject(query), openLayers, open, at, radius);
-  const base: MapLibreOverlay = new MapLibreOverlay({
+  let plain = layers;
+  const base = new MapLibreOverlay({
     interleaved: true,
     layers,
     pickingRadius: PRESS_RADIUS_PX,
-    onClick: (info) => press(info, PRESS_RADIUS_PX),
   });
-  const overlay = clockEnabled
-    ? attachClock(base, layers)
-    : Object.assign(base, {
+  const clock = clockEnabled ? attachClock(base, layers) : null;
+  const overlay = answerPresses(
+    clock ??
+      Object.assign(base, {
         replaceLayers(next: Layer[]) {
+          plain = next;
           base.setProps({ layers: next });
         },
-      });
+      }),
+    () => clock?.getPayloadLayers() ?? plain,
+  );
   const unsubscribe = groups.length
     ? subscribeUseChoice(() => overlay.replaceLayers(buildLayers()))
     : () => {};
@@ -115,22 +114,9 @@ export function overlayFor(
   const unsubscribeSales = hasSales
     ? subscribeSales(() => overlay.replaceLayers(buildLayers()))
     : undefined;
-  const add = overlay.onAdd.bind(overlay);
   const remove = overlay.onRemove.bind(overlay);
-  let releaseCentre: (() => void) | undefined;
   return Object.assign(overlay, {
-    onAdd(target: LibreMap) {
-      // The keyboard's one control chooses what is in the middle of the map
-      // through the same pick as a press (FE-80).
-      releaseCentre = bindCentre(() => {
-        const centre = target.getCenter();
-        const { x, y } = target.project(centre);
-        press({ x, y, coordinate: [centre.lng, centre.lat] }, CENTRE_REACH_PX);
-      });
-      return add(target);
-    },
     onRemove(target: LibreMap) {
-      releaseCentre?.();
       unsubscribe();
       unsubscribeSales?.();
       remove(target);
@@ -212,20 +198,6 @@ export const PRESS_RADIUS_PX = 6;
 /** Reach of the pick in the middle of the map, which no pointer aims. */
 export const CENTRE_REACH_PX = 24;
 
-interface Press {
-  x: number;
-  y: number;
-  /** Longitude and latitude of the pressed point of the map. */
-  coordinate?: number[];
-}
-
-interface PickQuery {
-  x: number;
-  y: number;
-  radius: number;
-  layerIds: string[];
-}
-
 function rowId(object: DeckRow | undefined): string | undefined {
   return object?.featureId ?? object?.properties?.featureId;
 }
@@ -236,68 +208,76 @@ function drawing(): boolean {
   return phase === 'drawing' || phase === 'editing';
 }
 
-/** A press on a feature of an open layer chooses it, and ends there. */
-function pickedId(info: { object?: DeckRow }): boolean {
-  const id = rowId(info.object);
-  if (!id || drawing()) return false;
+/**
+ * A press on a feature of an open layer chooses it, and ends there. The reach
+ * of a press can meet the line of a neighbour: the shape that holds the place
+ * goes first.
+ */
+function pickedId(info: {
+  object?: DeckRow;
+  layer?: Layer | null;
+  coordinate?: number[];
+}): boolean {
+  if (drawing()) return false;
+  const held =
+    info.layer && info.coordinate
+      ? shapeAt([info.layer], info.coordinate)
+      : null;
+  const id = held ?? rowId(info.object);
+  if (!id) return false;
   publishSelection(id);
   return true;
 }
 
-/** Whether a polygon feature holds a point, by the even-odd rule over its rings. */
-function holds(
-  feature: Pick<LayerFeature, 'geometry' | 'ring'>,
-  point: readonly [number, number],
-): boolean {
-  const { geometry, ring } = feature;
-  const polygons =
-    geometry?.type === 'Polygon'
-      ? [geometry.coordinates]
-      : geometry?.type === 'MultiPolygon'
-        ? geometry.coordinates
-        : ring
-          ? [[ring]]
-          : [];
-  return polygons.some(
-    (rings) => rings.filter((part) => insideRing(point, part)).length % 2 === 1,
-  );
-}
-
-/** The outline or excluded zone of the open layers that holds a point. */
-function holderOf(
-  layers: readonly DrawnLayer[],
-  coordinate: number[] | undefined,
-): string | undefined {
-  const [x, y] = coordinate ?? [];
-  if (x === undefined || y === undefined) return undefined;
-  for (const layer of layers)
-    for (const row of [...layer.features, ...layer.notRanked])
-      if (holds(row, [x, y])) return row.feature_id;
-  return undefined;
-}
-
 /**
- * A press that no open layer took: a building stands over the place, or the
- * pointer missed a thin outline. The open layers answer for the same point:
- * a second pick limited to them, then the outline that holds the point. A
- * press where they have nothing leaves the present choice as it is.
+ * The presses that no open layer took: a building stands over the place, or
+ * the pointer is inside a shape that is drawn as a line. The open layers
+ * answer for the same place: the shape that holds it, then a second pick
+ * limited to them. Where they have nothing the present choice stays.
+ *
+ * The map keeps one overlay and hands it the layers of each payload
+ * (`map-boot.ts`), so they are asked for at the press itself.
  */
-function pressBelow(
-  pick: (query: PickQuery) => { object?: DeckRow } | null,
-  layers: readonly Layer[],
-  drawn: readonly DrawnLayer[],
-  at: Press,
-  radius: number,
-): void {
-  if (layers.length === 0 || drawing()) return;
-  const found = pick({
-    x: at.x,
-    y: at.y,
-    radius,
-    layerIds: layers.map((layer) => layer.id),
+function answerPresses<Overlay extends MapLibreOverlay>(
+  overlay: Overlay,
+  open: () => readonly Layer[],
+) {
+  const answer = (at: Press & { x: number; y: number }, radius: number) => {
+    const layers = open();
+    if (layers.length === 0 || drawing()) return;
+    const { x, y } = at;
+    const layerIds = layers.map((layer) => layer.id);
+    const id =
+      pressedShape(at, layers) ??
+      rowId(
+        overlay.pickObject({ x, y, radius, layerIds })?.object as
+          DeckRow | undefined,
+      );
+    if (id) publishSelection(id);
+  };
+  overlay.setProps({
+    onClick: (info) => answer(info, PRESS_RADIUS_PX),
   });
-  const id = rowId(found?.object) ?? holderOf(drawn, at.coordinate);
-  if (id) publishSelection(id);
+  const onAdd = overlay.onAdd.bind(overlay);
+  const onRemove = overlay.onRemove.bind(overlay);
+  let releaseCentre: (() => void) | undefined;
+  return Object.assign(overlay, {
+    onAdd(target: LibreMap) {
+      // The keyboard's one control chooses what is in the middle of the map
+      // through the same way as a press (FE-80).
+      releaseCentre = bindCentre(() => {
+        const centre = target.getCenter();
+        const { x, y } = target.project(centre);
+        const coordinate = [centre.lng, centre.lat];
+        answer({ x, y, coordinate }, CENTRE_REACH_PX);
+      });
+      return onAdd(target);
+    },
+    onRemove(target: LibreMap) {
+      releaseCentre?.();
+      onRemove(target);
+    },
+  });
 }
 
 function partition(layer: DrawnLayer): {
@@ -564,14 +544,6 @@ export function attachClock(overlay: MapLibreOverlay, layers: Layer[]) {
     });
   };
   followMotion();
-  overlay.setProps({
-    onClick(info) {
-      // While a drawing tool holds the map, its presses belong to the drawing.
-      if (map?.dragPan.isEnabled() === false) return;
-      const id = pressedShape(info, layers);
-      if (id) publishSelection(id);
-    },
-  });
   const onAdd = overlay.onAdd.bind(overlay);
   const onRemove = overlay.onRemove.bind(overlay);
   return Object.assign(overlay, {
