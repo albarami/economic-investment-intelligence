@@ -30,6 +30,7 @@ import {
   pointRadiusPx,
 } from './ramp';
 import { geometryDeckType } from './checks';
+import { pressedShape } from './pressed-shape';
 import { motionPaused, ownAnimation } from '../../state/motion';
 import { acceptPayload, OUTLINE_LAYER_KEYS, type DrawnLayer } from './refuse';
 import { publishSelection } from './selection';
@@ -451,6 +452,14 @@ export function attachClock(overlay: MapLibreOverlay, layers: Layer[]) {
     });
   };
   followMotion();
+  overlay.setProps({
+    onClick(info) {
+      // While a drawing tool holds the map, its presses belong to the drawing.
+      if (map?.dragPan.isEnabled() === false) return;
+      const id = pressedShape(info, layers);
+      if (id) publishSelection(id);
+    },
+  });
   const onAdd = overlay.onAdd.bind(overlay);
   const onRemove = overlay.onRemove.bind(overlay);
   return Object.assign(overlay, {
