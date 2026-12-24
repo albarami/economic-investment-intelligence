@@ -1592,7 +1592,8 @@ for (const lang of ['en', 'ar'] as const) {
     );
     await expect(selected).toHaveCount(0);
     await pickPoint(page, project.position!);
-    await showInspector(page);
+    // The press itself opens the evidence: no second press on its heading.
+    await expect(plate).toBeVisible();
     await expect(selected.locator('[data-fact-chip="value"]')).toHaveAttribute(
       'data-fact-id',
       project.fact_id!,
@@ -1761,7 +1762,8 @@ for (const lang of ['en', 'ar'] as const) {
     );
     await expect(panel).toHaveCount(0);
     await pickPoint(page, point.position!);
-    await showInspector(page);
+    // The press itself opens the evidence: no second press on its heading.
+    await expect(plate).toBeVisible();
     await expect(panel).toBeVisible();
     await expect(panel.locator('[data-label="name"]')).toHaveText(
       segmentText(point.name_segments!),

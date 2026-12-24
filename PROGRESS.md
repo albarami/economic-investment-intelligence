@@ -75861,3 +75861,10 @@ No box is ticked and no gate is claimed.
 - **What did not run here.** Every browser, vitest, the type check, the linter and the formatter: lead 1 runs them on this commit. The two scripts were checked for their syntax only.
 - **Persona.** A senior engineer for browser tests of map pages. A strict reader, who refuses an audit that passes while a credit is missing, cut off or covered.
 - No box is ticked and no gate is claimed.
+
+### S3-T10, two browser cases ask that the press itself opens the evidence (2026-12-24)
+
+- **The difference.** In `web/tests/e2e/opening.spec.ts` the cases P1 (an announced project) and P5 (a listed place) pressed the map and then the heading of "Map evidence". Since the page repair the press on the map opens the evidence, so the second press closed it again. The second press is gone, and both cases now ask that the evidence is visible right after the press on the map. That is stricter than before: a press that opens nothing fails them. The helper `showInspector` stays for the other cases. No code of the page changed.
+- **What ran.** Lead 1 ran both cases in both languages with this difference and reports them green (24 December, 20:18). Lane 2 ran `scripts/check_docs.py` and `scripts/check_tree.py`; no browser, no formatter and no type check.
+- **Persona.** A senior engineer for browser tests of map pages. A strict reader, who refuses a case that opens by hand what the page has to open.
+- No box is ticked and no gate is claimed.
