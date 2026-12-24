@@ -10342,3 +10342,15 @@ By [decision 0231](docs/decisions/0231-the-rows-that-decision-0217-did-not-name-
 - NEEDED: one condition in that query, a test with one closed and one open place, and a look at every other read of the same table; it goes with the work of [decision 0187](docs/decisions/0187-release-pub-49-display-context-on-pub-place.md) on which places are shown.
 - NEEDED BY: the first change of the places after the first live release.
 - OWNER: lead 1.
+
+## OI-553 — A page test ran past its five seconds under load
+
+- ID: OI-553
+- TYPE: OPEN (a random failure of a test; no fault of the page is known)
+- RAISED BY: lead 1, 2026-12-24, 16:16
+- CONCERNS: `web/tests/component/public-context-gaps.test.tsx`, the case `test_population_source_year_reaches_card_unchanged (en)`
+- EVIDENCE: "Test timed out in 5000ms", one case of 3,603, in the page run of lead 1 on `d478e42c0abc`, beside eight other heavy test units. Both whole page runs of the builder of that commit were green. The repeat of this case alone is lead 1's and is written here when it has run.
+- WHY: a green run that follows does not close a random failure (AGENTS.md rule 39).
+- NEEDED: the cause, or a measurement which shows that only the load of the machine made it late; no longer time limit and no retry before that.
+- NEEDED BY: the next change of the page tests after the first live release.
+- OWNER: lead 1.

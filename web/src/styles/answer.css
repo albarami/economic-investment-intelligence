@@ -2602,6 +2602,17 @@ dialog.drawer {
   margin: var(--eii-space-4) var(--eii-space-2) 0;
 }
 
+/*
+ * On a window no higher than 640 pixels the sentence takes the smallest block
+ * padding, so that it leaves the middle of the free map uncovered. Its words,
+ * their size and the space above it stay as they are.
+ */
+@media (max-height: 640px) {
+  .mounted-opening .stage:has(+ .drawing-disclosure) > .context-legend {
+    padding-block: var(--eii-space-1);
+  }
+}
+
 .mounted-opening
   .stage:has(+ .drawing-disclosure):has(> .context-legend)
   > .stage-credits {
