@@ -8,8 +8,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { requestLocal } from '../api/address-search.mjs';
 import {
   buildingLayers,
+  buildingsInView,
   NO_SHADOWS,
   PROVISIONAL_BUILDING_CAP,
+  raisedAt,
   readBuildingHeights,
   shadowSelection,
   type BuildingHeightsRead,
@@ -32,10 +34,23 @@ export interface DrawnBuildings {
 
 type HeightsState = BuildingHeightsRead | 'refused' | null;
 
-function signature(selection: ShadowSelection): string {
-  const keys = selection.casting.map((row) => row.building_key);
-  return JSON.stringify([keys, selection.limited, selection.shadowsOff]);
+/** The raised buildings and their shadows: a move redraws only on a change. */
+function signature(
+  seen: readonly BuildingRow[],
+  selection: ShadowSelection,
+): string {
+  const keys = (rows: readonly BuildingRow[]) =>
+    rows.map((row) => row.building_key);
+  return JSON.stringify([
+    keys(seen),
+    keys(selection.casting),
+    selection.limited,
+    selection.shadowsOff,
+  ]);
 }
+
+/** Drawn state below zoom 14: the basemap shows the footprints flat. */
+const FLAT = 'flat';
 
 const VIEW_IDLE_MS = 250;
 
@@ -130,13 +145,23 @@ export function useBuildings({
         // draws while a contributor lacks its recorded notice (PUB-110). The
         // map credits read the same rows, so no credit names an undrawn source.
         rows ??= buildingDraw(read).rows;
+        // Below zoom 14 no building layer is built or handed over (DES-57).
+        if (!raisedAt(view)) {
+          if (drawn === FLAT) return;
+          handle.setBuildings?.([], budget.cap);
+          drawn = FLAT;
+          setSelection(NO_SHADOWS);
+          return;
+        }
+        // Only the buildings in view are raised, with or without shadows.
+        const seen = buildingsInView(rows, view);
         const next = budget.shadowsOn
-          ? shadowSelection(rows, view, budget.cap)
+          ? shadowSelection(seen, view, budget.cap)
           : { ...NO_SHADOWS, shadowsOff: true };
-        const key = signature(next);
+        const key = signature(seen, next);
         if (key === drawn) return;
         handle.setBuildings?.(
-          buildingLayers(rows, next, setPicked),
+          buildingLayers(seen, next, setPicked),
           budget.cap,
         );
         drawn = key;

@@ -61,6 +61,16 @@ const BOUNDARY_BYTES: [number, number, number, number] = [
 
 export const OUTLINE_WIDTH_PX = 1;
 
+/** Document 11 dark column of `--eii-map-building`, used when the token is absent. */
+const BUILDING_BYTES: [number, number, number, number] = [
+  0x82, 0x8a, 0x96, 255,
+];
+
+/** The colour of a building, raised or flat, before its light (DES-57). */
+export function buildingColor(): [number, number, number, number] {
+  return readToken('--eii-map-building') ?? BUILDING_BYTES;
+}
+
 export function boundaryColor(): [number, number, number, number] {
   return readToken('--eii-map-boundary') ?? BOUNDARY_BYTES;
 }

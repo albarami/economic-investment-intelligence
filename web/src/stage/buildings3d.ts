@@ -16,7 +16,7 @@ import type {
   HeightSourceRow,
   LineageRow,
 } from '../facts/types';
-import { boundaryColor } from './layers/ramp';
+import { buildingColor } from './layers/ramp';
 import { calendarAccepted } from './map-credits';
 
 export const HEIGHT_SOURCES = [
@@ -364,6 +364,15 @@ export interface ShadowView {
   centre: [number, number];
   /** West, south, east and north edges of the view, degrees. */
   bounds: [number, number, number, number];
+  /** Zoom of the view; a map that reports none has its buildings raised. */
+  zoom?: number;
+}
+
+/** DES-57: buildings are raised from this zoom on and stay flat below it. */
+export const RAISED_FROM_ZOOM = 14;
+
+export function raisedAt(view: ShadowView): boolean {
+  return view.zoom === undefined || view.zoom >= RAISED_FROM_ZOOM;
 }
 
 export interface ShadowSelection {
@@ -529,6 +538,47 @@ export function shadowSelection(
   };
 }
 
+/** Ground behind one unit of height at the widest pitch of the map, 60 degrees. */
+const REACH_PER_HEIGHT = Math.tan(Math.PI / 3);
+const METRES_PER_DEGREE = 111_320;
+
+/**
+ * The buildings with a height that the view shows: a footprint inside its
+ * bounds, or a top that a tilted view sees from beyond its edge. The bounds
+ * grow by each building's own reach, so no building is missing at an edge
+ * and no other is raised. Nothing here is a displayed number.
+ */
+export function buildingsInView(
+  rows: readonly BuildingRow[],
+  view: ShadowView,
+): BuildingRow[] {
+  checkView(view);
+  const [west, south, east, north] = view.bounds;
+  const shrink = Math.max(Math.cos((view.centre[1] * Math.PI) / 180), 0.01);
+  return rows.filter((row) => {
+    const height = ownHeight(row);
+    if (height === null) return false;
+    const reach = (height * REACH_PER_HEIGHT) / METRES_PER_DEGREE;
+    const wide = reach / shrink;
+    return footprintInView(row.footprint, [
+      west - wide,
+      south - reach,
+      east + wide,
+      north + reach,
+    ]);
+  });
+}
+
+/** Three quarters of the colour in the even light, no shine (decision 0225). */
+const BUILDING_MATERIAL = {
+  ambient: 0.75,
+  diffuse: 0.45,
+  shininess: 1,
+  specularColor: [0, 0, 0] as [number, number, number],
+};
+/** DES-57: the fill of a building over the map; `basemap.ts` holds the same. */
+const BUILDING_OPACITY = 0.9;
+
 function ownElevation(row: BuildingRow): number {
   const height = ownHeight(row);
   if (height === null) throw new Error('extrusion_not_own_height');
@@ -554,7 +604,9 @@ function buildingLayer(
     elevationScale: 1,
     getPolygon: (part) => part.ring,
     getElevation: (part) => ownElevation(part.row),
-    getFillColor: boundaryColor(),
+    getFillColor: buildingColor(),
+    opacity: BUILDING_OPACITY,
+    material: BUILDING_MATERIAL,
     pickable: true,
     onClick: (info: PickingInfo<BuildingPart>) => {
       if (info.object) onPick?.(info.object.row);

@@ -999,6 +999,17 @@ motion. No fact, stored hour or payload changes. The layer retains its own
 month, radiance wording and source acknowledgement; native rendering still
 needs verification.
 
+Under [decision 0225](decisions/0225-the-map-opens-at-midday-and-buildings-keep-their-colour.md)
+the clock stands at midday of its day when the page opens, and Reset returns
+it there: input, slider, light and sky together. While the visitor has set no
+hour, choosing the night-time radiance layer puts the clock at midnight, where
+that layer and its key are shown, and choosing another layer or none puts it
+back at midday. An hour that the visitor set stays through every choice of a
+layer until Reset. On a building the light is an even light, a weak light from
+above and the sun of the instant while it stands above the horizon; only a
+building casts or takes the sun's shadow, so a data layer keeps the colour of
+its key. Buildings are flat below zoom 14 and only those in view are raised.
+
 Official light, sky and setter readings are recorded in
 `web/REFERENCE_NOTES.md`, MapLibre GL JS 6 S22–S24 and deck.gl 9.4 S13–S16.
 Light and sky now cite the official specification source under the checker's

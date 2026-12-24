@@ -141,8 +141,15 @@ export function Stage({
 }) {
   const [reportedModes, setModes] = useState<MapModes>(UNAVAILABLE);
   const modes: MapModes = reportedModes;
-  const [fraction, setFraction] = useState('0');
-  const currentFraction = useRef('0');
+  // Decision 0225: the clock stands at midday until the visitor sets an hour,
+  // and at midnight while the night layer is chosen, whose pixels and key are
+  // shown only with the sun down. Reset gives the hour back to this rule.
+  const [ownFraction, setOwnFraction] = useState<string | null>(null);
+  const nightChosen = !!(quiet ? opening?.payload : layerPayload)?.layers.some(
+    (layer) => layer.visible && layer.key === 'night_lights',
+  );
+  const fraction = ownFraction ?? (nightChosen ? '0' : '0.5');
+  const currentFraction = useRef('0.5');
   const [requested, setRequested] = useState<MapMode>('open');
   const mode = selectedMode(requested, modes);
   const needsMap = extractUrl !== null || mode !== 'open';
@@ -160,6 +167,12 @@ export function Stage({
     activeHandle.current?.setClock?.(timestamp);
     setClock(timestamp);
   }, []);
+  useEffect(() => {
+    if (ownFraction !== null) return;
+    currentFraction.current = fraction;
+    const timestamp = clockTimestamp(clockDay(dayBasis), Number(fraction));
+    if (timestamp !== null && activeHandle.current) applyClock(timestamp);
+  }, [ownFraction, fraction, dayBasis, applyClock]);
   const savedView = useRef<CameraState | null>(null);
   const selectedArea = useArea();
   const focusedOutline = useRef(selectedArea.presented?.outline ?? null);
@@ -206,7 +219,7 @@ export function Stage({
           fraction={fraction}
           onFractionChange={(value) => {
             currentFraction.current = value;
-            setFraction(value);
+            setOwnFraction(value);
           }}
           onChange={applyClock}
         />
@@ -391,10 +404,7 @@ export function Stage({
         held.token = registerPort(
           portFromHandle(next, () => {
             setRequested('open');
-            currentFraction.current = '0';
-            setFraction('0');
-            const resetClock = clockTimestamp(clockDay(dayBasis), 0);
-            if (resetClock !== null) applyClock(resetClock);
+            setOwnFraction(null);
           }),
         );
         const measure = (): void => {

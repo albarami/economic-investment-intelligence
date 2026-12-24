@@ -44,6 +44,14 @@ vi.mock('maplibre-gl', () => ({
     getPitch() {
       return this.camera.pitch;
     }
+    getBounds() {
+      return {
+        getWest: () => 51.49,
+        getSouth: () => 25.29,
+        getEast: () => 51.51,
+        getNorth: () => 25.31,
+      };
+    }
     style: unknown;
     constructor(options: { style: unknown }) {
       state.events.push('map');
@@ -101,6 +109,20 @@ afterEach(() => {
 it('exposes the started map to the browser proofs as globalThis.eiiMap (S3-T27)', async () => {
   const handle = await startMap({} as HTMLElement, style);
   expect((globalThis as { eiiMap?: unknown }).eiiMap).toBe(state.maps.at(-1));
+  handle.remove();
+});
+
+it('the view of the map gives its zoom with its centre and edges (S3-T16)', async () => {
+  const handle = await startMap({} as HTMLElement, style);
+  const map = state.maps.at(-1) as {
+    jumpTo(camera: { center: object; zoom: number }): void;
+  };
+  map.jumpTo({ center: { lng: 51.5, lat: 25.3 }, zoom: 13.5 });
+  expect(handle.viewBounds!()).toEqual({
+    centre: [51.5, 25.3],
+    zoom: 13.5,
+    bounds: [51.49, 25.29, 51.51, 25.31],
+  });
   handle.remove();
 });
 

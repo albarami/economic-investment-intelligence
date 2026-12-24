@@ -315,6 +315,7 @@ export async function startMap(
       const center = map.getCenter();
       return {
         centre: [center.lng, center.lat],
+        zoom: map.getZoom(),
         bounds: [
           bounds.getWest(),
           bounds.getSouth(),
