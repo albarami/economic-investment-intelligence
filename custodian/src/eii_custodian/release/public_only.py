@@ -403,7 +403,10 @@ def _insert_lists(
     """
     try:
         held = [[row[column.name] for row in part] for column in columns]
-        exact = all(map(_exact_as_list, columns, held))
+        exact = all(
+            _exact_as_list(column, kept)
+            for column, kept in zip(columns, held, strict=True)
+        )
         if exact:
             connection.execute(statement, held)
     except Exception:
