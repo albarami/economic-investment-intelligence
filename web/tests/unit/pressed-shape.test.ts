@@ -162,6 +162,105 @@ describe('the shape around a pressed place', () => {
     expect(pressedShape({ object: { ring } }, layers)).toBe('SYN-own');
   });
 
+  it('finds the ground of a building whose mean meets a corner', () => {
+    const ring: Ring = [
+      [0, 0],
+      [2, 0],
+      [2, 2],
+      [4, 2],
+      [4, 4],
+      [0, 4],
+      [0, 0],
+    ];
+    const layers = [
+      layer([shape('SYN-own', [ring]), shape('SYN-notch', [square(2, 0, 2)])]),
+    ];
+    expect(shapeAt(layers, [2, 2])).toBe('SYN-notch');
+    for (const turned of [ring, [...ring].reverse()]) {
+      const press = { object: { ring: turned }, coordinate: [3, 1] };
+      expect(pressedShape(press, layers)).toBe('SYN-own');
+    }
+  });
+
+  it.each<[string, [number, number][]]>([
+    [
+      'L',
+      [
+        [0, 0],
+        [2, 0],
+        [2, 2],
+        [4, 2],
+        [4, 4],
+        [0, 4],
+      ],
+    ],
+    [
+      'T',
+      [
+        [2, 0],
+        [4, 0],
+        [4, 4],
+        [6, 4],
+        [6, 6],
+        [0, 6],
+        [0, 4],
+        [2, 4],
+      ],
+    ],
+    [
+      'U',
+      [
+        [0, 0],
+        [6, 0],
+        [6, 6],
+        [4, 6],
+        [4, 2],
+        [2, 2],
+        [2, 6],
+        [0, 6],
+      ],
+    ],
+    [
+      'comb',
+      [
+        [0, 0],
+        [10, 0],
+        [10, 5],
+        [8, 5],
+        [8, 2],
+        [6, 2],
+        [6, 5],
+        [4, 5],
+        [4, 2],
+        [2, 2],
+        [2, 5],
+        [0, 5],
+      ],
+    ],
+  ])('is strictly inside in every turn and mirror: %s', (_, corners) => {
+    for (const mirror of [1, -1])
+      for (const [a, b] of [
+        [1, 0],
+        [0, 1],
+        [-1, 0],
+        [0, -1],
+      ] as const) {
+        const ring: Ring = [...corners, corners[0]!].map(([x, y]) => [
+          a * mirror * x - b * y,
+          b * mirror * x + a * y,
+        ]);
+        const own = layer([shape('SYN-own', [ring])]);
+        // Everything around it, the line of the footprint included.
+        const around = layer([
+          shape('SYN-around', [square(-20, -20, 40), ring]),
+        ]);
+        const turn = `${mirror} ${a} ${b}`;
+        const press = { object: { ring } };
+        expect(pressedShape(press, [own]), turn).toBe('SYN-own');
+        expect(pressedShape(press, [around]), turn).toBeNull();
+      }
+  });
+
   it('leaves a named feature alone and reads the ground under a building', () => {
     const layers = [layer([PLAIN, HOLED])];
     const named = { featureId: 'SYN-point' };

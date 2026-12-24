@@ -1,7 +1,7 @@
 import type { Layer } from '@deck.gl/core';
 import { expect, it, vi } from 'vitest';
 import {
-  CENTRE_DEPTH,
+  CENTRE_CELLS,
   CENTRE_REACH_PX,
   inTheMiddle,
   viewOf,
@@ -85,24 +85,78 @@ it('names the shapes that hold the place, then the points in reach', () => {
   expect(pick).not.toHaveBeenCalled();
 });
 
-it('picks in the layers without a place of their own, each name once', () => {
-  const path = [
-    [0, 0],
-    [1, 1],
-  ];
-  const lines = layer('rail', [{ featureId: 'SYN-line', path }]);
+/** A line through places given as `point` gives them. */
+function line(featureId: string, ...at: [number, number][]) {
+  return {
+    featureId,
+    path: at.map(([east, north]) => point('', east, north).position),
+  };
+}
+
+it('names every line in reach, however many lie on one another', () => {
+  // The ends are far outside the reach; the course decides.
+  const ids = Array.from({ length: 101 }, (_, index) => `SYN-line-${index}`);
+  const lines = layer('rail', [
+    line('SYN-beyond', [-900, 25], [900, 25]),
+    ...ids.map((id) => line(id, [-900, 10], [900, 10])),
+    line('SYN-near', [-900, -5], [0, -5], [900, 400]),
+  ]);
+  const pick = none();
+  expect(inTheMiddle(MAP, [lines], pick)).toEqual(['SYN-near', ...ids]);
+  expect(pick).not.toHaveBeenCalled();
+});
+
+it('names a neighbour whose outline is near, also from the same layer', () => {
+  const pick = none();
+  const shapes = layer('parcels', {
+    features: [
+      square('SYN-far', 10, 60),
+      square('SYN-neighbour', 10, 30),
+      square('SYN-own', 15),
+    ],
+  });
+  expect(inTheMiddle(MAP, [shapes], pick)).toEqual([
+    'SYN-own',
+    'SYN-neighbour',
+  ]);
+  expect(pick).not.toHaveBeenCalled();
+});
+
+it('measures on a map that is turned and leaning', () => {
+  // A quarter turn, and a pixel up the map covers three times the ground.
+  const turned = {
+    ...MAP,
+    unproject: ([x, y]: [number, number]) => ({
+      lng: CENTRE.lng + (3 * (y - 240)) / 1000,
+      lat: CENTRE.lat + (x - 320) / 1000,
+    }),
+  } as unknown as typeof MAP;
+  const points = layer('places', [
+    point('SYN-east', 60),
+    point('SYN-north', 0, 20),
+    point('SYN-north-beyond', 0, 30),
+  ]);
+  expect(inTheMiddle(MAP, [points], none())).toEqual(['SYN-north']);
+  expect(inTheMiddle(turned, [points], none())).toEqual([
+    'SYN-north',
+    'SYN-east',
+  ]);
+});
+
+it('picks only in a layer of cells, each name once', () => {
+  const cells = layer('night', [{ cell: 'SYN', classId: 'SYN' }]);
   const points = layer('places', [point('SYN-here', 0)]);
-  const pick = vi.fn(() => ['SYN-line', 'SYN-here', 'SYN-line']);
-  expect(inTheMiddle(MAP, [lines, points], pick)).toEqual([
+  const pick = vi.fn(() => ['SYN-cell', 'SYN-here', 'SYN-cell']);
+  expect(inTheMiddle(MAP, [cells, points], pick)).toEqual([
     'SYN-here',
-    'SYN-line',
+    'SYN-cell',
   ]);
   expect(pick).toHaveBeenCalledExactlyOnceWith({
     x: 320,
     y: 240,
     radius: CENTRE_REACH_PX,
-    depth: CENTRE_DEPTH,
-    layerIds: ['rail'],
+    depth: CENTRE_CELLS,
+    layerIds: ['night'],
   });
 });
 

@@ -119,6 +119,17 @@ function shapesOf({ props }: Layer): readonly DrawnShape[] {
     : [];
 }
 
+/** The drawn rings of a layer, each with the id of its feature. */
+export function drawnRings(layer: Layer): [string, Ring][] {
+  return shapesOf(layer).flatMap((shape) => {
+    const id = shape.properties?.featureId;
+    if (!id) return [];
+    return polygonsOf(shape).flatMap((rings) =>
+      rings.map((ring): [string, Ring] => [id, ring]),
+    );
+  });
+}
+
 /** The ids of the drawn shapes that hold the place, the smallest first. */
 export function shapesAt(layers: readonly Layer[], [x, y]: Position): string[] {
   if (x === undefined || y === undefined) return [];
@@ -147,8 +158,13 @@ export function shapeAt(
   return shapesAt(layers, place)[0] ?? null;
 }
 
-/** The middle of the widest stretch of a closed ring on one latitude. */
-function widestAt(ring: Ring, y: number): Position {
+interface Stretch {
+  place: Position;
+  width: number;
+}
+
+/** The widest stretch of a closed ring on one latitude, by its middle. */
+function widestAt(ring: Ring, y: number): Stretch {
   const crossings = ring
     .slice(1)
     .flatMap((corner, index) => {
@@ -157,33 +173,53 @@ function widestAt(ring: Ring, y: number): Position {
       return ay > y !== by > y ? [ax + ((y - ay) / (by - ay)) * (bx - ax)] : [];
     })
     .sort((a, b) => a - b);
-  let [middle, widest] = [NaN, 0];
+  let widest: Stretch = { place: [NaN, y], width: 0 };
   for (let i = 1; i < crossings.length; i += 2) {
     const [west, east] = [crossings[i - 1]!, crossings[i]!];
-    if (east - west > widest) {
-      [middle, widest] = [(west + east) / 2, east - west];
+    if (east - west > widest.width) {
+      widest = { place: [(west + east) / 2, y], width: east - west };
     }
   }
-  return [middle, y];
+  return widest;
+}
+
+/** A tenth of a millimetre on the ground, far above the rounding of a place. */
+const CLEAR_OF_A_LINE = 1e-9;
+
+/** Inside a ring, and not so near its line that rounding could decide it. */
+function clearlyInside(ring: Ring, [x, y]: Position): boolean {
+  return [0, CLEAR_OF_A_LINE, -CLEAR_OF_A_LINE].every(
+    (step) =>
+      sideOf(ring, x! + step, y!) === 'inside' &&
+      sideOf(ring, x!, y! + step) === 'inside',
+  );
 }
 
 /**
- * A place inside a closed footprint: the mean of its corners. An angled
- * footprint can leave that outside, on the ground of a neighbour. Then it is
- * the middle of the widest stretch on the same latitude, or, where that line
- * only touches the footprint, on the middle latitude of its box.
+ * A place strictly inside a closed footprint: the mean of its corners. An
+ * angled footprint can leave that outside, on the ground of a neighbour. Then
+ * it is the middle of the widest stretch on the same latitude. Where that
+ * meets a side or a corner, the latitudes halfway between two neighbouring
+ * corner latitudes meet none, and the widest stretch of them all counts.
  */
 function insideOf(ring: Ring): Position | undefined {
   const corners = ring.slice(1);
-  const [x, y] = [0, 1].map(
+  const mean = [0, 1].map(
     (axis) =>
       corners.reduce((sum, corner) => sum + corner[axis]!, 0) / corners.length,
-  ) as [number, number];
-  const heights = corners.map((corner) => corner[1]!);
-  const half = (Math.min(...heights) + Math.max(...heights)) / 2;
-  return [[x, y], widestAt(ring, y), widestAt(ring, half)].find(
-    ([east, north]) => sideOf(ring, east!, north!) === 'inside',
   );
+  const latitudes = [...new Set(corners.map((corner) => corner[1]!))].sort(
+    (a, b) => a - b,
+  );
+  const bands = latitudes
+    .slice(1)
+    .map((north, index) => widestAt(ring, (latitudes[index]! + north) / 2))
+    .sort((a, b) => b.width - a.width);
+  return [
+    mean,
+    widestAt(ring, mean[1]!).place,
+    ...bands.map(({ place }) => place),
+  ].find((place) => clearlyInside(ring, place));
 }
 
 /** A tall building hides the ground behind it: its own place answers. */

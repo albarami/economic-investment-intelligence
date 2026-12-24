@@ -692,6 +692,57 @@ describe('the pressed place answers (result 1)', () => {
     });
   }
 
+  it('a click on the centre button answers too, until the map is removed', () => {
+    const body = recorded('address_points');
+    const view = plate(body, 'en');
+    const { target } = middleOf(1, 1);
+    const overlay = held(body);
+    act(() => void overlay.onAdd(target));
+    const centre = view.box.querySelector('[data-action="press-centre"]')!;
+    fireEvent.click(centre);
+    expect(view.answer()?.getAttribute('data-layer')).toBe('address_points');
+    expect(view.box.open).toBe(true);
+    fireEvent.click(
+      view.answer()!.querySelector('[data-action="source-chain"]')!,
+    );
+    expect(view.chain).toHaveBeenLastCalledWith(
+      body.payload.layers[0]!.features[0]!.fact_id,
+    );
+    view.box.open = false;
+    act(() => overlay.onRemove(target));
+    fireEvent.click(centre);
+    expect(view.box.open).toBe(false);
+  });
+
+  it('every line on one course is reached from the keyboard', () => {
+    const body = places(101);
+    const layer = body.payload.layers[0]!;
+    layer.key = 'rail_plan';
+    layer.features = layer.features.map((row) => ({
+      feature_id: row.feature_id.replace('public_places', 'rail_plan'),
+      metric_key: 'rail_feature',
+      provenance: 'public' as const,
+      subject: 'gis_feature' as const,
+      geometry_kind: 'line' as const,
+      name_segments: row.name_segments!,
+      path: [
+        [0.5, 0.4],
+        [0.5, 0.6],
+      ] as [number, number][],
+    }));
+    const view = plate(body, 'en', sceneRegistry());
+    const { target } = middleOf(0.5, 0.5);
+    const overlay = overlayFor(body.payload, null, sceneRegistry());
+    act(() => void overlay.onAdd(target));
+    const centre = view.box.querySelector('[data-action="press-centre"]')!;
+    const names = Array.from({ length: 102 }, () => {
+      fireEvent.keyDown(centre, { key: 'Enter' });
+      return view.answer()!.querySelector('[data-label="name"]')!.textContent;
+    });
+    const expected = Array.from({ length: 101 }, (_, at) => letters(at));
+    expect(names).toEqual([...expected, expected[0]]);
+  });
+
   it('every row of a list that is too long is reached from the keyboard, all on one point', () => {
     const body = places(101);
     const view = plate(body, 'en', sceneRegistry());
