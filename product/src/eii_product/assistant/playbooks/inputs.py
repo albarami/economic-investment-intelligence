@@ -17,7 +17,10 @@ class Pin(BaseModel):
 
 class Inputs(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    activity: Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]+$", max_length=200)]
+    # Optional: left out, the story runs on the area alone. Given, every rule holds.
+    activity: (
+        Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]+$", max_length=200)] | None
+    ) = None
     lang: Literal["en", "ar"] = "en"
     pin: Pin | None = None
     shape_id: str | None = None
@@ -45,6 +48,10 @@ class Inputs(BaseModel):
         if ("mode" in present) != ("cutoff" in present):
             raise ValueError("INVALID_ARGUMENT")
         validate_request(self.area_request(), "site_check")
-        if self.activity.isdigit() and len(self.activity) in {8, 11}:
+        if self.activity is None:
+            # Left out is not the same as an explicit null, which is refused.
+            if "activity" in present:
+                raise ValueError("INVALID_ARGUMENT")
+        elif self.activity.isdigit() and len(self.activity) in {8, 11}:
             raise ValueError("INVALID_ARGUMENT")
         return self

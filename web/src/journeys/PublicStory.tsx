@@ -13,6 +13,7 @@ import {
   WALK_PRESETS,
   DRIVE_PRESETS,
 } from '../controls/presets';
+import { CandidateName } from './CandidateName';
 import { ResolvePicker } from './ResolvePicker';
 import type { ActivityCandidate, PlaceCandidate } from '../api/areas';
 
@@ -33,7 +34,7 @@ export function PublicStory({
   population?: PopulationChoice;
   pending: boolean;
   failed: boolean;
-  onRun: (activity: string) => void;
+  onRun: (activity: string | null) => void;
   onOpen: (factId: string) => void;
   onReset: () => void;
 }) {
@@ -48,7 +49,7 @@ export function PublicStory({
           <span className="selection-caption">
             {text(language, 'story.activityLabel')}
           </span>
-          <bdi>{language === 'ar' ? activity.label_ar : activity.label_en}</bdi>
+          <CandidateName language={language} names={activity} />
         </p>
       ) : null}
       {place ? (
@@ -56,7 +57,7 @@ export function PublicStory({
           <span className="selection-caption">
             {text(language, 'story.placeLabel')}
           </span>
-          <bdi>{language === 'ar' ? place.label_ar : place.label_en}</bdi>
+          <CandidateName language={language} names={place} />
         </p>
       ) : null}
       <details
@@ -121,9 +122,10 @@ export function PublicStory({
       <button
         type="button"
         data-action="story-next"
-        disabled={!activity || !area.presented?.showLayers || pending}
+        disabled={!area.presented?.showLayers || pending}
         onClick={() => {
-          if (activity && selectedAreaRequest()) onRun(activity.commerce_code);
+          // The activity is optional: none chosen runs the story on the area.
+          if (selectedAreaRequest()) onRun(activity?.commerce_code ?? null);
         }}
       >
         {text(language, 'story.next')}

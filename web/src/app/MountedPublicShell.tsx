@@ -235,7 +235,7 @@ export function MountedPublicShell({
     setTheme(next);
     keepInUrl(language, next);
   }
-  async function run(activity: string) {
+  async function run(activity: string | null) {
     const selection = selectedAreaRequest();
     if (!selection) return;
     const token = ++generation.current;

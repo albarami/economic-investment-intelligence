@@ -576,6 +576,46 @@ describe('runPublicStory refusals', () => {
   });
 });
 
+// S3-T10: the activity is optional; a story without one sends no activity key.
+describe('story request body', () => {
+  const drive = { latitude: 1, longitude: 2, mode: 'drive', cutoff: 15 };
+  const sentBody = (fetch: ReturnType<typeof transport>['fetch']) => {
+    const sent = fetch.mock.calls.filter(
+      ([path]) => path === '/api/playbooks/site_check',
+    ) as unknown as [string, { body: string }][];
+    expect(sent).toHaveLength(1);
+    return sent[0]![1].body;
+  };
+  it.each<[string, typeof selected | typeof drive, Record<string, unknown>]>([
+    ['a registered shape', selected, { shape_id: 'INVENTED-shape' }],
+    [
+      'a pin with a drive time',
+      drive,
+      { pin: { lat: 1, lon: 2 }, mode: 'drive', cutoff: 15 },
+    ],
+  ])(
+    'holds exactly the area keys and lang for %s when no activity is chosen',
+    async (_name, area, areaKeys) => {
+      const { fetch } = transport();
+      await runPublicStory(null, 'ar', area);
+      const body = sentBody(fetch);
+      expect(body).not.toContain('activity');
+      expect(JSON.parse(body)).toStrictEqual({ lang: 'ar', ...areaKeys });
+      expect(Object.keys(JSON.parse(body) as object)).toEqual([
+        'lang',
+        ...Object.keys(areaKeys),
+      ]);
+    },
+  );
+  it('holds the chosen activity first, as before', async () => {
+    const { fetch } = transport();
+    await runPublicStory('INVENTED-activity', 'en', selected);
+    expect(sentBody(fetch)).toBe(
+      '{"activity":"INVENTED-activity","lang":"en","shape_id":"INVENTED-shape"}',
+    );
+  });
+});
+
 describe('listed place namespace', () => {
   it.each([
     ['public', 'place:INVENTED-venue-a', 'INVENTED-venue-a'],

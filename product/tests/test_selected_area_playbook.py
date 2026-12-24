@@ -7,12 +7,14 @@ from unittest.mock import patch
 
 import pytest
 from product.tests.public_http_support import Client
+from product.tests.test_playbook_lineage_http import frames
 from product.tests.test_public_playbook import catalogue
 from product.tests.test_public_playbook import loaded_playbook as loaded_playbook
 from product.tests.test_shapes_http import polygon, refused
 from product.tests.test_tools_http import service as service
 
 from eii_product.api.playbooks import Inputs
+from eii_product.assistant.accounting import CHECKS
 from eii_product.assistant.playbooks.engine import execute, require_identical
 from eii_product.assistant.playbooks.registry import load_playbook
 from eii_product.assistant.templates.writer import compose
@@ -567,3 +569,261 @@ def test_playbook_card_dispatch_reuses_closed_tool_models(
         "PLAYBOOK_FAILED",
     )
     assert ledger.rows() == before
+
+
+# S3-T10: the activity is optional. Without one the two steps that would use it
+# end as NO_DATA with a closed reason, and every area result stays what it was.
+ABSENT = {"reason": "activity_absent"}
+ACTIVITY_STEPS = ("resolve", "sector")
+
+
+def story(client, body):
+    started = client.post("/api/playbooks/site_check", json=body)
+    assert started.status_code == 202, started.text
+    return frames(client, started)
+
+
+def sent(events, kind):
+    return [data for name, data in events if name == kind]
+
+
+def area_results(bundle):
+    wire = bundle.wire()
+    return {
+        "steps": [s for s in wire["steps"] if s["key"] not in ACTIVITY_STEPS],
+        "stage": wire["stage"],
+        "area_roles": wire["area_roles"],
+        "cards": wire["cards"],
+        "facts": wire["facts"],
+    }
+
+
+@pytest.mark.parametrize("lang", ["en", "ar"])
+@pytest.mark.parametrize("selection", SELECTIONS)
+def test_story_without_an_activity_keeps_every_area_result(capture, selection, lang):
+    client, _ledger, _store, _routing, bundles = capture
+    selected = request_for(client, selection)
+    with_one = story(client, {**BASE, **selected, "lang": lang})
+    without = story(client, {**selected, "lang": lang})
+    assert "activity" in bundles[-2].inputs and "activity" not in bundles[-1].inputs
+    assert area_results(bundles[-1]) == area_results(bundles[-2])
+    assert bundles[-1].stage
+    # A drawn shape's cards carry no fact in this invented store, with or without.
+    assert bool(bundles[-1].facts) == (selection != "polygon")
+    assert {card["kind"] for card in bundles[-1].cards} == {
+        "night_lights",
+        "population_age_sex",
+    }
+    for kind in ("plan_step", "stage", "evidence"):
+        assert sent(without, kind) == sent(with_one, kind)
+    kinds = [kind for kind, _ in without]
+    assert kinds[-1] == "done" and "error" not in kinds
+    assert sent(without, "done")[0]["brief"] == sent(with_one, "done")[0]["brief"]
+    (receipt,) = sent(without, "receipt")
+    assert receipt["egress"] == []
+    checked = receipt["Checked before display"]
+    assert {key: checked[key] for key in CHECKS} == dict.fromkeys(CHECKS, True)
+    assert "activity" not in checked["assumptions"]
+    assert set(bundles[-1].inputs) <= set(checked["assumptions"])
+
+
+@pytest.mark.parametrize("lang", ["en", "ar"])
+@pytest.mark.parametrize("selection", SELECTIONS)
+def test_story_without_an_activity_ends_its_two_steps_unread(capture, selection, lang):
+    from eii_product.assistant.playbooks import engine
+
+    client, _ledger, _store, _routing, bundles = capture
+    selected = request_for(client, selection)
+    story(client, {**BASE, **selected, "lang": lang})
+    # The counter-case: with an activity each of the two tools is asked once.
+    assert (engine.resolve.call_count, engine.sector_facts.call_count) == (1, 1)
+    story(client, {**selected, "lang": lang})
+    steps = {step["key"]: step for step in bundles[-1].steps}
+    for key in ACTIVITY_STEPS:
+        assert (steps[key]["status"], steps[key]["payload"]) == ("NO_DATA", ABSENT)
+    assert (engine.resolve.call_count, engine.sector_facts.call_count) == (1, 1)
+    assert [card["card_id"] for card in bundles[-1].cards] == ["night", "population"]
+
+
+@pytest.mark.parametrize("lang", ["en", "ar"])
+@pytest.mark.parametrize("selection", SELECTIONS)
+def test_story_without_an_activity_writes_one_row_for_each_step(
+    capture, selection, lang
+):
+    client, ledger, _store, _routing, bundles = capture
+    selected = request_for(client, selection)
+    calls = load_playbook("site_check", catalogue()).calls
+    before = len(ledger.rows())
+    story(client, {**selected, "lang": lang})
+    rows = ledger.rows()[before:]
+    assert [row["tool"] for row in rows] == [call.tool for call in calls]
+    assert [row["status"] for row in rows] == [s["status"] for s in bundles[-1].steps]
+    assert len({row["answer_id"] for row in rows}) == 1
+    by_key = dict(zip((call.key for call in calls), rows, strict=True))
+    for call in calls:
+        if call.key in ACTIVITY_STEPS:
+            row = by_key[call.key]
+            # Only the declared arguments of the playbook: no text, no activity.
+            assert row["arguments"] == call.arguments
+            assert (row["status"], row["fact_ids"]) == ("NO_DATA", [])
+    assert all(row["activity_key"] is None for row in rows)
+    assert all(row["question_text"] is None for row in rows)
+    assert "INVENTED-activity" not in json.dumps(rows)
+
+
+@pytest.mark.parametrize(
+    "activity",
+    [
+        pytest.param(None, id="null"),
+        pytest.param("", id="empty"),
+        pytest.param("INVENTED activity", id="bad-character"),
+        pytest.param("a" * 201, id="too-long"),
+        pytest.param("1" * 8, id="eight-digits"),
+        pytest.param("1" * 11, id="eleven-digits"),
+    ],
+)
+@pytest.mark.parametrize("selection", ["polygon", "default", "drive"])
+def test_a_wrong_activity_is_refused_before_any_step(service, selection, activity):
+    client, ledger, *_ = service
+    selected = request_for(client, selection)
+    with patch("eii_product.api.playbooks.execute") as run:
+        refused(
+            client.post(
+                "/api/playbooks/site_check",
+                json={"activity": activity, "lang": "en", **selected},
+            )
+        )
+    run.assert_not_called()
+    assert ledger.rows() == []
+
+
+@pytest.mark.parametrize(
+    "activity",
+    ["a" * 200, "1" * 7, "1" * 9, "1" * 10, "1" * 12, "INVENTED_activity-1"],
+)
+def test_an_activity_inside_the_rules_is_still_taken(service, activity):
+    client, *_ = service
+    parsed = Inputs.model_validate(
+        {"activity": activity, **request_for(client, "walk")}
+    )
+    assert parsed.activity == activity
+    assert parsed.model_dump(exclude_none=True)["activity"] == activity
+
+
+@pytest.mark.parametrize("selection", SELECTIONS)
+def test_inputs_without_an_activity_keep_the_area_projection(service, selection):
+    client, *_ = service
+    selected = request_for(client, selection)
+    parsed = Inputs.model_validate({"lang": "ar", **selected})
+    assert parsed.activity is None
+    assert "activity" not in parsed.model_dump(exclude_none=True)
+    assert parsed.area_request() == tool_request(selected)
+    with pytest.raises(ValueError, match="INVALID_ARGUMENT"):
+        Inputs.model_validate({"activity": None, "lang": "ar", **selected})
+
+
+@pytest.mark.parametrize("lang", ["en", "ar"])
+def test_loaded_release_asks_neither_activity_tool_without_an_activity(
+    loaded_playbook, lang
+):
+    """The real tools on the loaded invented release, watched and not replaced."""
+    import live_public_playbook as live
+
+    from eii_product.api.area_context import AreaContextFactory, RoutingSource
+    from eii_product.api.session_store import SessionShapes
+    from eii_product.assistant.playbooks import engine
+    from eii_product.store.parity import TracingStore
+    from eii_product.tools import resolve as resolver
+    from eii_product.tools import sector_facts as sector_tool
+
+    store, ledger, definition = loaded_playbook
+    context = AreaContextFactory(
+        store.release_id, RoutingSource.from_call(live.selected_route)
+    ).for_session(SessionShapes())
+    area = {"pin": PIN, "lang": lang}
+    read: dict[str, list[str]] = {"with": [], "without": []}
+    bundles = {}
+    # Each tool is taken from its own module, not from what the engine holds now.
+    with (
+        patch.object(engine, "resolve", wraps=resolver.resolve) as resolved,
+        patch.object(engine, "sector_facts", wraps=sector_tool.sector_facts) as sector,
+    ):
+        for case, inputs in (("with", {**BASE, **area}), ("without", area)):
+            bundles[case] = execute(
+                TracingStore(store, read[case]),
+                definition,
+                inputs,
+                catalogue(),
+                ledger,
+                "INVENTED-optional-" + case + "-" + lang,
+                area_context=context,
+            )
+            # Asked once with an activity, and not again without one.
+            assert (resolved.call_count, sector.call_count) == (1, 1)
+    assert any(name.startswith("resolve_") for name in read["with"])
+    assert not any(name.startswith("resolve_") for name in read["without"])
+    assert set(read["without"]) < set(read["with"])
+    steps = {step["key"]: step for step in bundles["without"].steps}
+    for key in ACTIVITY_STEPS:
+        assert (steps[key]["status"], steps[key]["payload"]) == ("NO_DATA", ABSENT)
+    left, right = area_results(bundles["without"]), area_results(bundles["with"])
+    for part in ("steps", "stage", "area_roles"):
+        assert left[part] == right[part]
+    shown = {"night_lights", "population_age_sex"}
+    assert left["cards"] == [card for card in right["cards"] if card["kind"] in shown]
+    cited = {identity for card in left["cards"] for identity in card["fact_ids"]}
+    assert left["facts"] == [f for f in right["facts"] if f["fact_id"] in cited]
+    # Not an empty comparison: the area has its cards and facts, and the
+    # activity had added its own to the run that named one.
+    assert {card["kind"] for card in left["cards"]} == shown and left["facts"]
+    assert len(right["cards"]) > len(left["cards"])
+    assert len(right["facts"]) > len(left["facts"])
+
+
+@pytest.mark.parametrize("lang", ["en", "ar"])
+def test_invented_release_holds_an_activity_named_in_arabic_only(lang):
+    """As the activities of a release are named: Arabic, no English, no class."""
+    from product.tests.test_resolve_http import ResolveStore
+
+    from eii_product.store.registry import PACKAGED
+    from eii_product.tools.resolve import ResolveContext, resolve
+
+    store = ResolveStore()
+    name = "نشاط مخترع"
+    found = resolve(
+        store,
+        {"kind": "activity", "text": name, "lang": lang},
+        ResolveContext(PACKAGED),
+    )
+    assert found.status == "OK"
+    assert found.payload == {
+        "candidates": [
+            {
+                "kind": "activity",
+                "key": "activity:INVENTED-arabic-only",
+                "label_en": "",
+                "label_ar": name,
+                "source": "activity_spine",
+                "match": "exact",
+                "commerce_code": "INVENTED-arabic-code",
+                "isic_class": "",
+                "place_category": "",
+                "not_mappable": True,
+                "source_id": "src-activity-spine",
+            }
+        ]
+    }
+    # The matching rule is unchanged: a part of the name finds nothing.
+    part = resolve(
+        store,
+        {"kind": "activity", "text": name.split()[0], "lang": lang},
+        ResolveContext(PACKAGED),
+    )
+    assert (part.status, part.payload) == ("NO_DATA", None)
+    # The activity that has both names is found as before.
+    both = resolve(
+        store,
+        {"kind": "activity", "text": "INVENTED-Craft", "lang": lang},
+        ResolveContext(PACKAGED),
+    )
+    assert [c["key"] for c in both.payload["candidates"]] == ["activity:INVENTED-craft"]

@@ -75199,3 +75199,52 @@ Green before the change: the nine named modules, 210 passed in 493.52 seconds, e
 - **Personas and skills.** A senior front-end engineer for accessible bilingual maps and a strict reader of credit completeness, small-screen reach, drawing preservation and unchanged modes. Applied project-orientation, task-standards, writing-plans, github-flow, frontend-design-pro, arabic-rtl, design-audit, sanad-provenance, spec-to-code-compliance, test-driven-development, systematic-debugging, verification-before-completion and muhasabah-gate.
 - No run here exercised a real release, a staged page or a physical phone. An independent read is still due. No box is ticked and no gate is claimed.
 - **Correction after the first full browser run.** `npm run test:checks` exited 1 with 1064 of 1065 passing. The unchanged Arabic outline case found the bottom of the outline at 260 px and the strip starting at 240 px. At 360 × 640 the licence needed 326 px and had 320. Using 8 px of inline padding on each side gave it 328 px. The basemap-only strip then measured 46/220 and started at 266 px. The same end-to-end case passed in both languages along with the six new browser cases. All eleven plants were repeated on the corrected files with the same red, restore and green results. No test threshold changed. See the return for the full run on the correction.
+
+### S3-T10, the guided story runs without an activity and shows Arabic-only names (2026-12-24)
+
+Job S3L2-STORYACT.b1, built by Claude Fable 5.2 (Anthropic) on main after pull request 497 with train twelve, commit `cf9c08fd1760fe90c148082c136215300c9a5ba7`. Every release, activity, place and name behind its tests is invented: nothing was run on a release or on the staged page, and no box is ticked. A maker of another family reads the change before it is committed.
+
+**Why.** Lead 1 counted on the staging copy on 24 December, 02:56 to 03:00: `graph_node` of release `d2c69818aaa5` holds 4,901 activities, 0 with an English name and 4,901 with an Arabic one, and release `c470a5e5d927` holds the same. The search finds an activity by a whole name only. The story kept its last button off until an activity was chosen, so an English visitor could not finish it, and an Arabic visitor only after typing an official name in full. On the English page a found activity was an empty button. The two cards of the answer, night-time radiance and population, do not use the activity, and the server demanded it all the same.
+
+**Why no test had met it.** Every invented activity carried a name in both languages. The invented release now holds one more activity in the form the release has: an Arabic name, an empty English name and no class.
+
+**The rule of the route.** `activity` may be left out of the body of `POST /api/playbooks/site_check`, and the page then sends no such key. A given activity keeps its pattern, its length and the refusal of eight or eleven digits, and an explicit null is refused: each with `422 INVALID_ARGUMENT`, before any step and with no ledger row. Without an activity the steps `resolve` and `sector` end as `NO_DATA` with `{"reason": "activity_absent"}`. They read nothing from the store and give no fact and no card, and each still writes its one ledger row in playbook order, with no text and no activity. The six area steps, the two cards and the stage directives are those of a run with an activity on the same area. The definition of the playbook, the accounting check, the ledger, the resolver and its matching are unchanged. Document 08 says so in **site_check structured area projection** and in the S3-T26 paragraph of its section 7.
+
+**The rule of the names.** One helper decides the name of a found candidate, of the chosen activity and of the chosen place: the name in the page's language first; when that one is empty, the name in the other language, marked with its own language and direction; a candidate with neither name is not offered. A name in the page's language is drawn as before. No name is made, translated or borrowed from a class. With an area presented the button works with and without an activity; without an area, and while an answer is on its way, it stays off. One caption stands under the activity field and nowhere else, and the field points to it: `Optional. The official activity names are in Arabic; enter the full name.` It is the one new key `draw.activityOptional`; its Arabic text has the status `pending-native-review`.
+
+**The reds.** The tests were written first and ran on the unchanged code, each red at its own assertion:
+
+- the route file: 38 failed. A run without an activity was refused with 422 in place of 202 (30 cases, over a pin, a shape and a drive selection in both languages), the inputs refused the missing field (5), and the engine refused it in the cases on the two steps and on the PostgreSQL adapter (3);
+- the invented release: no activity with an empty English name was found, in either language (2);
+- the page files: 21 failed. The button was off with an area and no activity (4), the body held `"activity":null` (2), the name was empty text on the other page (4), a candidate without a name was offered (8), and the caption and its key were missing (3);
+- the browser: the button was off after the area was drawn, on both pages (2); the Arabic name of the new activity found nothing on the base release (1), and with the new row alone it was an empty button (1).
+
+The cases that were true before stayed green on the unchanged code: a chosen activity in the body, a name in the page's language, the place field without a caption, the button off without an area, and each refusal of a wrong activity. Plants prove them. One generator beside the named cases compares every kind of value under the key with the rule of the field as it stood, written out in the test; it is green on the unchanged rule and on the new one.
+
+**The plants.** Each ran alone on the final bytes: the file saved, the fault planted, the named case red at its assertion, the file restored (`cmp` 0, the same digest before and after), the case green again.
+
+| Plant | The fault | The red |
+|---|---|---|
+| A1 | The button asks for an activity again | Off with an area and no activity, both pages |
+| A2 | The page sends `activity: null` when none is chosen | The body holds the key |
+| A3 | The server demands the activity again | 422 in place of 202 |
+| A4 | An explicit null is accepted | 202 in place of 422 |
+| A5 | The sector step without an activity says `OK` | `OK` in place of `NO_DATA` |
+| A6 | The two steps write no ledger entry | Six rows in place of eight |
+| A7 | The English page shows the English name even when it is empty | An empty button |
+| A8 | The name in the other language has no language and no direction | No `lang` on the name |
+| A9 | The field does not point to the caption | The field has no description |
+
+Eighteen further plants judge each refusal and each counter-case alone: the pattern, the length and the digits of a given activity, each against the named cases and against the generator; the candidate without a name; the line that nothing matched; the area and the waiting answer behind the button; a chosen activity dropped from the body; the other language preferred; the caption or its pointer on the place field too; a stricter length. One of them stays green, as it must: the press of the button asks for the area a second time, behind a button that is already off, and without both the cases are red. One green run after a restore failed, and not for the code: the planted text had the length of the original and the restore fell into the same second, so a compiled file of the plant was read. The source was whole (`cmp` 0); its time stamp was renewed, the run was green, and the helper now waits before it plants and before it restores.
+
+**The pins.** Both control pin modules pass, 135 and 247 cases, and none of their entries moved.
+
+**Final counts,** commands and exits: see the return of S3L2-STORYACT.b1 and its `exits.tsv`.
+
+**Not shown by any run here.** The real release and the staged page: the story over the 4,901 real names, once in English and once in Arabic, and the mounted browser file. They belong to lead 1.
+
+**Later work, after go-live.** Reviewed English names of the activities; a search that also finds part of a name; an activity that changes the answer. Until then an activity is found only by its whole official name, and the story's answer is the same with and without one.
+
+**Still open.** One older case of the route file leaves the engine's resolver patched for the rest of its test process. The new cases take the tools from their own modules and do not depend on it; the older case is unchanged, and the return names it with a correction.
+
+**Personas and skills.** A senior full-stack engineer for accessible bilingual pages over typed routes. A strict reviewer who refuses a language or a kind of area with which the story still cannot be finished, an empty button, an Arabic name that an English reader's screen reader speaks as English, a wrong activity taken as none, a refusal of today that is gone, a step without its ledger entry, an area result that changes when the activity is left out, and a name that no source holds. Skills: project-orientation, task-standards, frontend-design-pro, arabic-rtl, design-audit, sanad-provenance, test-driven-development, systematic-debugging, spec-to-code-compliance, sharp-edges, property-based-testing, verification-before-completion and muhasabah-gate.

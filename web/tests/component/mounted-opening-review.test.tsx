@@ -114,6 +114,34 @@ for (const language of ['en', 'ar'] as const) {
     });
   });
 
+  // S3-T10: an area alone is enough; the story then runs with no activity.
+  it(`runs the story once with no activity once an area is presented (${language})`, async () => {
+    const view = setup(language);
+    await act(async () => undefined);
+    fireEvent.click(
+      view.container.querySelector('[data-action="guided-story"]')!,
+    );
+    const answer = () =>
+      view.container.querySelector<HTMLButtonElement>(
+        '[data-action="story-next"]',
+      )!;
+    expect(answer().disabled).toBe(true);
+    await act(async () => submitPlaceArea('INVENTED-a', 'walk-a'));
+    expect(answer().disabled).toBe(false);
+    await act(async () => fireEvent.click(answer()));
+    expect(api.story).toHaveBeenCalledExactlyOnceWith(null, language, {
+      place_key: 'INVENTED-a',
+      mode: 'walk',
+      cutoff: 5,
+    });
+    expect(
+      view.container.querySelector('[data-part="activity-selected"]'),
+    ).toBeNull();
+    expect(
+      view.container.querySelector('[data-context-family]'),
+    ).not.toBeNull();
+  });
+
   it(`a refused night-lights chain is an alert with unavailable wording (${language})`, async () => {
     const view = setup(language);
     await act(async () => undefined);
