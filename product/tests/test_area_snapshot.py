@@ -10,6 +10,7 @@ import threading
 import time
 from collections import Counter
 from collections.abc import Iterator
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -116,6 +117,28 @@ def test_an_invalid_request_reads_nothing(service: Any, reads: Counter[str]) -> 
     assert reads == Counter()
 
 
+@pytest.mark.parametrize(
+    ("place", "spelled"), [(4, "none"), (5, "-0.000000")], ids=["cell", "signed_zero"]
+)
+def test_an_identifier_that_is_not_the_rebuilt_one_reads_no_point_layer(
+    service: Any, reads: Counter[str], place: int, spelled: str
+) -> None:
+    """The product is cold: the first request of all carries the wrong identifier."""
+    client, _ledger, store, _calls = service
+    context = client.app.state.area_contexts.for_session(SessionShapes())
+    pin = PIN if spelled == "none" else {**PIN, "latitude": 0}
+    built = make_area(store, pin, replace(context, point_snapshot=None)).payload
+    assert built is not None
+    area_id = str(built["area_id"])
+    parts = area_id.split("/")
+    parts[place] = spelled
+    assert "/".join(parts) != area_id
+    assert _area(client, {"area_id": "/".join(parts)}).status_code == 422
+    assert reads == Counter({LAND: 1})
+    assert _held(_area(client, {"area_id": area_id})) == _held(_area(client, pin))
+    assert reads == ONCE
+
+
 def test_two_threads_at_once_cause_one_read(service: Any, reads: Counter[str]) -> None:
     client, _ledger, store, _calls = service
     context = client.app.state.area_contexts.for_session(SessionShapes())
@@ -219,8 +242,8 @@ def test_a_null_context_is_left_out_as_the_map_leaves_it_out(service: Any) -> No
     client, _ledger, store, _calls = service
     _places(store, {"display_context": None}, {})
     store.tables["pub_place_fsq"] = ()
-    assert _shown(client) == ["public_places:INVENTED-1"]
     assert _held(_area(client)) == ["public_places:INVENTED-1"]
+    assert _shown(client) == ["public_places:INVENTED-1"]
     assert _withheld(client) == [UNPROVEN]
 
 
@@ -273,5 +296,5 @@ def test_every_other_fault_still_refuses_the_area(
         return rows
 
     with patch.object(public_layers, "read", without_the_column):
-        assert _withheld(client) == [UNPROVEN] * null_first + [expected]
         assert _refusal(_area(client)) == expected
+        assert _withheld(client) == [UNPROVEN] * null_first + [expected]

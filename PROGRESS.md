@@ -75376,3 +75376,27 @@ No box is ticked and no gate is claimed.
 - **Shown by lane 2** by calling the 38 cases of the two files that need no fixture, one by one, without the test runner: 38 passed. With the reader as it was before this change, 3 failed: the bare word outside the lineage, and both words of another lineage. With the question for the `lineage_id` planted out, the 2 cases of the other lineage failed. The file was restored, `cmp` 0.
 - **Not run by lane 2:** the 8 test functions requiring fixtures (2 catalogue, 2 mounted release and 4 in-memory card functions), the product tests under the runner, the type check, lint and format, the mutation run and the real release on this commit; lead 1 runs them.
 - No box is ticked and no gate is claimed.
+
+### S3-support, the area repair after its first independent read (decision 0223, 2026-12-24)
+
+- **Why.** The first independent read, S3L2-AREASNAPRD.rv1 (OpenAI), rejected `3f4c85993f86`. The geometry, the rule for a null context and the decision record passed. One order of steps, some proofs and one sentence of the section of that piece did not.
+- **Correction of that section,** "an area can be made on the real release, and in seconds". It says that the cases that were green on the unchanged code were proved by plants. That was not true for all of them: the invalid request had no plant, no plant was shown at the named rings, the turned rings and the selected cells, and P10 and P12 failed at the layer before an area was asked. The plants below fill these gaps.
+- **Change,** by lane 2 (Anthropic). `decode_area` builds the area of an identifier without the point layers, compares the cell and the whole identifier, and asks the layers only when both are equal. Before, an identifier with a changed cell, or with `-0.000000`, read and kept the layers and was then refused. The answer for a right identifier is the same. Document 08 names this order, and `point_snapshot` as the callback of the serving application.
+- **Tests.** A new case, in two forms, sends such an identifier as the first request of a cold product: 422, no point layer read, the land outline read once. The right identifier then gives the places of its pin, with one read of each layer. Two older cases ask the area before the layer; their assertions are the same.
+- **Plants,** one at a time, each red at the named assertion, the file restored to the same SHA-256, then green:
+
+| Plant | Red at |
+|---|---|
+| The layers are asked before the identifier is compared | the count of reads, both forms |
+| The route asks the layers before it refuses a cut-off | the empty count of the invalid request |
+| The snapshot takes no withheld reason as a refusal | the refusal of the area, all 10 cases |
+| The snapshot alone keeps a place with a null context | the places of the area; the map is not changed |
+| `point_in_ring` answers always yes, then always no | the answers of the named rings, each time |
+| `ring_is_simple` answers always yes | all 6 rings that are not simple |
+| Its last answer is turned round | the 4 simple rings, and 5 others |
+| It leaves out the pairs of the last edge | 4 rings that are not simple |
+| The first selected cell is left out | both cases of the selected cells |
+
+- **Shown by lane 2** by calling the test functions of ten modules (the prepared outline, the area snapshot, the membership, `make_area` and the routed areas) without the test runner: 141 calls, 139 passed. The 2 others build routing tiles with the native engine, which does not start there; they fail in the same way on the base of this piece. With `make_area.py` as it was, both forms of the new case failed.
+- **Not run by lane 2:** the suites under the runner, the type check, lint and format, the mutation runs and the real release on this commit; lead 1 runs them.
+- No box is ticked and no gate is claimed.

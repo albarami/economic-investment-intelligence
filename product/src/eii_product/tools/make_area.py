@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from pathlib import Path
 from typing import Protocol, cast
@@ -265,7 +265,10 @@ def make_area(
 def decode_area(
     store: object, area_id: str, context: MakeAreaContext
 ) -> MakeAreaResult:
-    """Decode an identifier through the closed schema and the same path."""
+    """Decode an identifier through the closed schema and the same path.
+
+    The point layers are asked only when the identifier equals the rebuilt one.
+    """
     if context.release_mode != PUBLIC_ONLY:
         return _result(context, RELEASE_MODE, "release_not_public_only", None)
     try:
@@ -274,14 +277,17 @@ def decode_area(
         return _invalid(context)
     carries_cell = "cell" in request
     encoded_cell = request.pop("cell") if carries_cell else None
-    result = make_area(store, request, context)
+    unasked = replace(context, public_points=None, point_snapshot=None)
+    result = make_area(store, request, unasked)
     if result.payload is None:
         return result
     if carries_cell and not _encoded_cell_matches(encoded_cell, result.payload):
         return _invalid(context)
     if result.payload["area_id"] != area_id:
         return _invalid(context)
-    return result
+    shape = cast(Mapping[str, object], result.payload["outline"])
+    held = {**result.payload, "point_feature_ids": _membership(context, shape)}
+    return replace(result, payload=held)
 
 
 def _encoded_cell_matches(encoded: object, payload: Mapping[str, object]) -> bool:
@@ -538,14 +544,18 @@ def _ok(
         "record": record,
         "units": {} if cells is None else {"cells": cells},
         "snap_report": snap,
-        "point_feature_ids": _point_feature_ids(
-            context.point_snapshot()
-            if context.point_snapshot is not None
-            else context.public_points,
-            outline_body,
-        ),
+        "point_feature_ids": _membership(context, outline_body),
     }
     return _result(context, "OK", None, payload)
+
+
+def _membership(
+    context: MakeAreaContext, shape: Mapping[str, object]
+) -> dict[str, list[str]] | None:
+    """The points inside the outline, from the snapshot that the context supplies."""
+    if context.point_snapshot is None:
+        return _point_feature_ids(context.public_points, shape)
+    return _point_feature_ids(context.point_snapshot(), shape)
 
 
 def _point_feature_ids(
