@@ -9,6 +9,7 @@ import type { LayerPayload } from '../../src/stage/layers/payload';
 import { sceneRegistry } from '../fixtures/layer-registry';
 import { CHAIN_ID, SAMPLE_CREDITS, basePayload } from '../fixtures/layers';
 import { middleOf } from '../fixtures/middle-of-map';
+import { pressFeature } from '../fixtures/press';
 
 afterEach(() => {
   cleanup();
@@ -175,6 +176,28 @@ describe('fix pass 4 screen', () => {
       expect(container.querySelector('[data-label="name"]')).toBeNull();
       const centre = container.querySelector('[data-action="press-centre"]')!;
       fireEvent.keyDown(centre, { key });
+      expect(
+        container.querySelector('[data-label="name"]')?.textContent,
+      ).toContain(name);
+      expect(container.textContent).not.toContain('feat_place_aleph');
+    },
+  );
+
+  it.each([
+    ['en', 'Listed item'],
+    ['ar', 'عنصر مدرج'],
+  ] as const)(
+    'F3 a press on the map on a feature without a name shows it too (%s)',
+    (language, name) => {
+      const { container } = render(
+        <PublicLayers
+          payload={basePayload()}
+          language={language}
+          registry={sceneRegistry()}
+          onOpenChain={() => undefined}
+        />,
+      );
+      pressFeature('feat_place_aleph');
       expect(
         container.querySelector('[data-label="name"]')?.textContent,
       ).toContain(name);

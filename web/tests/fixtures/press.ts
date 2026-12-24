@@ -25,6 +25,14 @@ export function answersTo(container: ParentNode, id: string): boolean {
   return container.querySelector(ANSWER) !== null;
 }
 
+/** Those of the given points that answer, each pressed on the map in turn. */
+export function pressedRows(
+  container: ParentNode,
+  ids: readonly string[],
+): string[] {
+  return ids.filter((id) => answersTo(container, id));
+}
+
 /** The published name of a planted point: with one, the plate lists it. */
 export const plantedName = (id: string) => `INVENTED ${id}`;
 

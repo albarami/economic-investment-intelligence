@@ -75936,3 +75936,15 @@ No box is ticked and no gate is claimed.
 - **What did not run here.** Vitest itself, the type check, the linter, the formatter and every browser: lead 1 runs them on this commit.
 - **Persona.** A senior front-end engineer for map interaction and access by keyboard. A strict reader, who refuses an answer for the place next door and a test that asks for less than before.
 - No box is ticked and no gate is claimed.
+
+### S3-T10, the seventh round of pull request 504: the press on the map after an area is chosen (2026-12-24)
+
+- **What changed.** Tests and this entry only; no file of the page. The points of a chosen area are asked for again by a press on the map: an answer for each point that is in, none for each that is out. This holds for the radius, the walk, the drive and the drawn shape, and for a layer that is taken away, replaced or arrives late, with points that have a published name and with points that have none. The exact ordered lists of the buttons stay beside them.
+- **Correction of the sixth round.** That entry names two lost demands and three smaller ones. One more was lost: an earlier commit of this branch pressed these points on the map, and a later one asked only for their buttons. A press on the map that broke after an area is sent would have passed every test. The page itself was not shown to be wrong.
+- **A second case of the same kind** was found in a walk through every removed line that pressed on the map: the common name of a feature without a published name was asked for by a press, and later only from the keyboard. Both stand now, in both languages.
+- **A fixture put right.** The areas of the test of a layer in two parts carry the kind of geometry that the application really sends.
+- **Tests.** `web/tests/component/area-round2.test.tsx`, `web/tests/component/area-source-identity.test.tsx`, `web/tests/component/layers.fix4.test.tsx`, `web/tests/unit/pressed-overlay.test.ts` and the helper `web/tests/fixtures/press.ts`.
+- **What ran here.** A small script of lane 2, outside the repository, on the installed libraries: 120 of 120 cases of eight test files. With the listener for a press cut off after an area is sent, while the buttons go on working, 13 of the 22 cases of the two area files fail at their own assertion.
+- **What did not run here.** Vitest itself, the type check, the linter, the formatter and every browser: lead 1 runs them on this commit.
+- **Persona.** A senior front-end engineer for map interaction and access by keyboard. A strict reader, who refuses a test that asks for less than before.
+- No box is ticked and no gate is claimed.

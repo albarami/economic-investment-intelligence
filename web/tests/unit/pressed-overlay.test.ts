@@ -123,7 +123,7 @@ function twoParts(features: object[]) {
     features: [
       {
         feature_id: 'SYN-ranked',
-        geometry_kind: 'polygon',
+        geometry_kind: 'fill',
         geometry: area(51.4),
       },
       ...features,
