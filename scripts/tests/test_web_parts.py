@@ -27,12 +27,8 @@ FOLDERS = (
     "spikes/glyphs/tests/",
     "spikes/performance/tests/",
     "tests/credit-place/",
+    "tests/node/",
 )
-# These two run in no suite, as before the division (decision 0213).
-IN_NO_SUITE = [
-    "tests/node/opening-server.node-test.mjs",
-    "tests/node/question-lab.node-test.mjs",
-]
 # Node's test runner expands its words with this glob and this exclusion.
 GLOB = (
     "JSON.stringify(require('node:fs').globSync(process.argv.slice(1),"
@@ -118,11 +114,11 @@ class WebParts(unittest.TestCase):
 
     def test_no_other_folder_holds_a_test_file(self) -> None:
         others = [name for name in node_tests(WEB) if not name.startswith(FOLDERS)]
-        self.assertEqual(others, IN_NO_SUITE)
+        self.assertEqual(others, [])
 
 
 class InventedFolder(unittest.TestCase):
-    """An invented web folder with one new file in each of the four folders."""
+    """An invented web folder with one new file in each of the five folders."""
 
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory(prefix="eii-web-part-")

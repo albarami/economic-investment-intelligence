@@ -76891,3 +76891,36 @@ The commit `86675d84f303` after `44976ebe7685` changes one line of the audience 
 Open. The Arabic words of the credit and of the update notice wait for a native reader. A press on a district in the list still leads to the older area page; the answer beside the map comes with S3-T31. The new design of the whole page (S3-T35) replaces this opening piece by piece.
 
 No box is ticked and no gate is claimed.
+### S3-support, two test files join web-checks-1 (decision 0215, 2026-12-24)
+
+Job S3L2-NODEPARTS.b3, uncommitted on `a1f79f912b3dd8d1fc5b419f6832ed1c335dfcd9`. Builder: Grok 4.7 (xAI), as a senior engineer for test runners and hosted checks. The strict reader persona refuses a test file that runs in no part or in both, a changed or dropped test, bound, limit or plant, a new test file outside the five folders that would go unnoticed, a process or a file that stays behind after the nine tests, and a number that no run of this job and no line of this ledger holds. The read by another maker is pending. Invented inputs only, offline, provider none; Linux, Python 3.14.6, uv 0.11.31, Node v22.22.3. No box is ticked.
+
+The row `web-checks-1` and the script `npm run test:checks` now name the glob `tests/node/*.node-test.mjs` after the glob of `tests/credit-place/`. No other word, limit, order or row changed. The comment above the rows says five folders. `scripts/tests/test_web_parts.py` names `tests/node/` in `FOLDERS`, the list `IN_NO_SUITE` is gone, and `test_no_other_folder_holds_a_test_file` expects no other file.
+
+The two files `web/tests/node/opening-server.node-test.mjs` (seven tests) and `web/tests/node/question-lab.node-test.mjs` (two tests) ran once on the unchanged base from `web/` with `node --test --test-concurrency=2 "tests/node/*.node-test.mjs"`: 9 passed, 0 failed, exit 0, 5.468 seconds. On the final bytes the same command ran three times in a row: 9 passed each time, exit 0, 5.464, 5.466 and 5.497 seconds. After those runs no process of the tests and no temporary folder of theirs stayed behind.
+
+NOT RUN in this job, lead 1's before the merge: the whole part `web-checks-1`, its time and its new test count (222 at the base, so 231 are expected). The command is `./eii test --seed 2026111201 --suite web-checks-1`.
+
+Green before, on the unchanged base: the six modules `test_web_parts.py`, `test_runner_usage.py`, `test_runner_failures.py`, `test_ci_shards.py`, `test_ci_workflows.py` and `test_test_bootstrap.py`, 126 passed, exit 0, 62.529 seconds.
+
+Red first, after `test_web_parts.py` changed and before the rows changed: `test_real_files_are_an_exact_partition` failed at `scripts/tests/custodian_part_support.py` line 64 with `web-checks collection differs from test files`, and `test_a_new_file_falls_into_one_part_of_the_real_rows` failed at the same line for the same reason on the invented folder. 2 failed, 7 passed, exit 1. After the row and the script grew, the same module: 9 passed, exit 0.
+
+The five plants, one at a time on the final bytes. Each was red at its named test with exit 1, restored with `cmp` exit 0 and equal SHA-256, then green with exit 0.
+
+| Plant | Fault | Red |
+|---|---|---|
+| S1 | `web-checks-1` loses the new glob; the script keeps it | partition test: `web-checks parts do not cover the whole collection` |
+| S2 | `web-checks-2` names the new glob too | partition test: `web-checks parts overlap` |
+| S3 | `test:checks` loses the new glob; the row keeps it | partition test: `web-checks parts do not cover the whole collection` |
+| S4 | the first `signalGroup(proc, 'SIGTERM')` of `stopServerGroup` becomes `SIGKILL` | `stop signals the group with SIGTERM before it escalates`: `'R' !== 'T'` at `opening-server.node-test.mjs` line 200 |
+| S5 | the block that pushes `pixel:hash` is taken out of `baselines.mjs` | the first test of `question-lab.node-test.mjs`, at the changed picture: expected `pixel:hash` at line 45 |
+
+After S4, `ps` showed no leftover process of the tests.
+
+On the final bytes: the six modules of the green-before run, 126 passed, exit 0, 61.772 seconds; the nine tests, 9 passed, exit 0, 5.513 seconds; the other modules of `scripts/tests/` that name `web-checks-1`, `test:checks` or `package.json` (`test_preflight_rows.py`, `test_preflight_run.py`, `test_runner_vitest.py`, `test_versions_git.py`, `test_versions_inputs.py`, `test_versions_manifests.py`, `test_versions_npm.py`, `test_versions_real.py`, `test_versions_record.py`), 69 passed, exit 0, 34.011 seconds. Both pin modules: 382 passed, exit 0, 129.797 seconds; no pin entry moved. `ruff check`, `ruff format --check` and `mypy` each exited 0.
+
+No Node test file, test, bound or limit of the web checks changed. The two planted files `web/tests/e2e/opening-server.mjs` and `web/tests/question_lab/baselines.mjs` were restored to their saved bytes.
+- **Personas.** A senior engineer for test runners and hosted checks. A strict reader, who refuses a test file in no part or in both, a changed test, bound, limit or plant, and a number that no measurement holds.
+- **Skills.** project-orientation, task-standards, sanad-provenance, test-driven-development, systematic-debugging, verification-before-completion, muhasabah-gate, spec-to-code-compliance.
+- No box is ticked and no gate is claimed.
+- `python3 scripts/check_docs.py`: checked 2695 text files, 275 Markdown files: OK, exit 0, 3.580 seconds. `python3 scripts/check_tree.py`: checked 8 rules: OK, exit 0, 0.094 seconds. From `web/`: `npm run lint` exit 0, 13.041 seconds; `npm run format:check` exit 0, 5.253 seconds.
