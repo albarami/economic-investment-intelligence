@@ -42,6 +42,7 @@ def tool_keys() -> tuple[str, ...]:
         "night_lights",
         "venue_busyness",
         "population_age_sex",
+        "point_context",
     )
 
 
@@ -319,6 +320,32 @@ def public_card_descriptors(context: MakeAreaContext) -> tuple[ToolDescriptor, .
         return ToolDescriptor(key, run, queries)
 
     return tuple(descriptor_for(key, queries) for key, queries in owned.items())
+
+
+def point_context_descriptor(
+    context: MakeAreaContext, payloads: list[bytes]
+) -> ToolDescriptor:
+    """The human-operated point read; its whole result is recorded, not its facts."""
+    import json
+
+    from eii_product.tools.point_context import POINT_KEY, QUERY_NAMES, point_context
+
+    def run(store: ReleaseStore, inputs: Mapping[str, ToolInput]) -> ToolResult:
+        result = point_context(store, str(inputs["area_id"]), context)
+        body = dict(status=result.status, reason=result.reason, payload=result.payload)
+        payloads.append(
+            json.dumps(body, sort_keys=True, separators=(",", ":")).encode()
+        )
+        return ToolResult(
+            store.engine, POINT_KEY, 0, POINT_KEY, result.status, store.release_id, ()
+        )
+
+    return ToolDescriptor(POINT_KEY, run, QUERY_NAMES)
+
+
+def point_context_parity_cases(area_id: str) -> tuple[ParityCase, ...]:
+    """The caller supplies the identifier of a pin of its own invented release."""
+    return (ParityCase("point_context", (("area_id", area_id),)),)
 
 
 def public_layer_descriptors() -> tuple[ToolDescriptor, ...]:

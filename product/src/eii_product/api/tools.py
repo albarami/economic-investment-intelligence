@@ -1,5 +1,7 @@
 """Public tool dispatch, behind one exact outcome/ledger boundary."""
 
+import json
+import re
 from collections.abc import Mapping
 from functools import partial
 from typing import Any
@@ -18,6 +20,7 @@ from eii_product.api.playbooks import (
 from eii_product.api.release import MountedRelease, source_records
 from eii_product.api.results import PublicResult, error_response, make_answer
 from eii_product.api.session_store import SessionStore
+from eii_product.api.shapes import _pairs
 from eii_product.api.workers import AnswerWorkers
 from eii_product.ledger.local import LocalLedger
 from eii_product.store.protocol import ReleaseStore
@@ -28,6 +31,7 @@ from eii_product.tools.make_area import (
     make_area,
     validate_request,
 )
+from eii_product.tools.point_context import POINT_KEY, point_context
 from eii_product.tools.public_context_tools import CARD_MODELS, PLACE_KEY, run_card
 from eii_product.tools.resolve import (
     ResolveContext,
@@ -38,6 +42,8 @@ from eii_product.tools.resolve import (
 
 _ROUTED_SHAPES = frozenset({"walk", "drive"})
 _ROADS_SOURCE = "roads_osm"
+_POINT_BODY_LIMIT = 1024
+_POINT_ID = re.compile(r"[!-~]{1,256}")
 
 
 def _resolved(
@@ -101,6 +107,24 @@ def _made(
     )
 
 
+async def _point_arguments(request: Request) -> dict[str, Any]:
+    """One bounded ASCII object with one identifier, refused while still raw."""
+    body = bytearray()
+    async for part in request.stream():
+        if len(body) + len(part) > _POINT_BODY_LIMIT:
+            raise ValueError("INVALID_ARGUMENT")
+        body.extend(part)
+    raw = json.loads(body.decode("ascii"), object_pairs_hook=_pairs)
+    if (
+        type(raw) is not dict
+        or set(raw) != {"area_id"}
+        or type(raw["area_id"]) is not str
+        or _POINT_ID.fullmatch(raw["area_id"]) is None
+    ):
+        raise ValueError("INVALID_ARGUMENT")
+    return raw
+
+
 def build_tools_router(
     store: ReleaseStore,
     ledger: LocalLedger,
@@ -119,7 +143,15 @@ def build_tools_router(
     async def call(
         tool: str, request: Request, context: MakeAreaContext = dependency
     ) -> JSONResponse:
-        if tool not in ("resolve", "make_area", *CARD_MODELS):
+        response = await dispatch(tool, request, context)
+        if tool == POINT_KEY:
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    async def dispatch(
+        tool: str, request: Request, context: MakeAreaContext
+    ) -> JSONResponse:
+        if tool not in ("resolve", "make_area", POINT_KEY, *CARD_MODELS):
             return refusal(404, "NOT_FOUND")
         if (
             request.query_params
@@ -128,7 +160,9 @@ def build_tools_router(
         ):
             return refusal(422, "INVALID_ARGUMENT")
         try:
-            raw = await request.json()
+            raw = await (
+                _point_arguments(request) if tool == POINT_KEY else request.json()
+            )
             if not isinstance(raw, dict):
                 return refusal(422, "INVALID_ARGUMENT")
             args: dict[str, Any] = raw
@@ -138,7 +172,7 @@ def build_tools_router(
                 validate_request(
                     args, context.playbook_key, context.hour_keys, context.day_keys
                 )
-            else:
+            elif tool != POINT_KEY:
                 args = (
                     CARD_MODELS[tool].model_validate(raw).model_dump(exclude_none=True)
                 )
@@ -157,10 +191,15 @@ def build_tools_router(
                 if tool == "resolve"
                 else _made(store, args, context, mount)
                 if tool == "make_area"
+                else point_context(store, args["area_id"], context)
+                if tool == POINT_KEY
                 else run_card(store, tool, args, context)
             )
             return result
 
+        prepare = None
+        if mount is not None:
+            prepare = mount.prepare_point if tool == POINT_KEY else mount.prepare_card
         make = partial(
             make_answer,
             run,
@@ -168,7 +207,7 @@ def build_tools_router(
             arguments={k: v for k, v in args.items() if k != "text"}
             if tool == "resolve"
             else args,
-            prepare=mount.prepare_card if mount is not None else None,
+            prepare=prepare,
         )
         try:
             finish = await in_worker_thread(make, limiter)

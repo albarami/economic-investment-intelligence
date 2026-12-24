@@ -9,6 +9,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from eii_core.calc import point_reads
 from eii_core.calc.point_reads import (
     PointFeature,
     PointRead,
@@ -817,3 +818,190 @@ def test_nested_zone_parts_refuse() -> None:
     with pytest.raises(ValueError, match="position_invalid") as err:
         zone_of_point(ORIGIN, [_zone("inv-zone-m", nested)])
     assert str(err.value) == "position_invalid"
+
+
+# A zone of several parts: ``rings`` holds its parts, each an outer ring with
+# its holes. The parts are axis-aligned boxes, so a test can say by plain
+# comparison where a point lies.
+def _box(south: float, west: float, north: float, east: float) -> tuple[object, ...]:
+    return ((south, west), (south, east), (north, east), (north, west))
+
+
+def _multipart(point: tuple[object, object], rows: object) -> PointRead | None:
+    """The adapter's read, or None while core has no adapter."""
+    read = getattr(point_reads, "multipart_zone_of_point", None)
+    return None if read is None else read(point, rows)
+
+
+RING_AND_ISLAND = (
+    (_box(0.0, 0.0, 1.0, 1.0), _box(0.25, 0.25, 0.75, 0.75)),
+    (_box(0.375, 0.375, 0.625, 0.625),),
+)
+CORNER_PARTS = ((_box(2.0, 0.0, 2.5, 0.5),), (_box(2.5, 0.5, 3.0, 1.0),))
+
+
+@pytest.mark.parametrize(
+    ("point", "state", "keys"),
+    [
+        pytest.param((0.5, 0.125), "ok", ("inv-zone-m",), id="ring"),
+        pytest.param((0.5, 0.3125), "no_zone", (), id="hole"),
+        pytest.param((0.25, 0.5), "ok", ("inv-zone-m",), id="edge of the hole"),
+        pytest.param((0.5, 0.5), "ok", ("inv-zone-m",), id="island"),
+        pytest.param((0.375, 0.5), "ok", ("inv-zone-m",), id="edge of the island"),
+        pytest.param((1.5, 0.5), "no_zone", (), id="outside"),
+    ],
+)
+def test_multipart_holes_are_out_and_islands_are_in(point, state, keys) -> None:
+    result = _multipart(point, [_zone("inv-zone-m", RING_AND_ISLAND)])
+    assert result is not None and (result.state, result.keys) == (state, keys)
+    assert result.shared_edge is False
+    assert result.reason == (None if keys else "no_zone")
+    assert result.value == (keys or None)
+    _assert_meta(result, unit=None, period="2024")
+    assert result.sources == (_src("2024"),)
+
+
+def test_multipart_corner_of_two_own_parts_is_one_holder() -> None:
+    corner = (2.5, 0.5)
+    alone = _multipart(corner, [_zone("inv-zone-m", CORNER_PARTS)])
+    assert alone is not None and alone.keys == ("inv-zone-m",)
+    assert alone.shared_edge is False
+    neighbour = _zone("inv-zone-a", ((_box(2.0, 0.5, 2.5, 1.0),),))
+    both = _multipart(corner, [_zone("inv-zone-m", CORNER_PARTS), neighbour])
+    assert both.keys == ("inv-zone-a", "inv-zone-m")
+    assert both.shared_edge is True
+
+
+def test_multipart_later_part_shares_an_edge_with_another_zone() -> None:
+    rows = [
+        _zone("inv-zone-m", ((_box(5.0, 5.0, 6.0, 6.0),), (_box(0.0, 0.0, 1.0, 1.0),))),
+        _zone("inv-zone-e", ((_box(0.0, 1.0, 1.0, 2.0),),)),
+    ]
+    result = _multipart((0.5, 1.0), rows)
+    assert result is not None and result.keys == ("inv-zone-e", "inv-zone-m")
+    assert result.shared_edge is True
+
+
+def test_multipart_overlap_is_not_a_shared_edge() -> None:
+    far = (_box(5.0, 5.0, 6.0, 6.0),)
+    rows = [
+        _zone("inv-zone-m", (far, (_box(0.0, 0.0, 1.0, 1.0),))),
+        _zone("inv-zone-o", ((_box(0.5, 0.5, 1.5, 1.5),),)),
+    ]
+    inside = _multipart((0.75, 0.75), rows)
+    assert inside is not None and inside.keys == ("inv-zone-m", "inv-zone-o")
+    assert inside.shared_edge is False
+    edge_of_one = _multipart((0.75, 1.0), rows)
+    assert edge_of_one.keys == ("inv-zone-m", "inv-zone-o")
+    assert edge_of_one.shared_edge is False
+
+
+def test_multipart_inside_one_overlapping_part_is_not_on_the_edge() -> None:
+    """The first part has the point on its edge, the second has it inside."""
+    overlapping = ((_box(0.0, 0.0, 1.0, 1.0),), (_box(0.0, 0.5, 1.0, 1.5),))
+    rows = [
+        _zone("inv-zone-m", overlapping),
+        _zone("inv-zone-n", ((_box(0.0, 1.0, 1.0, 2.0),),)),
+    ]
+    result = _multipart((0.5, 1.0), rows)
+    assert result is not None and result.keys == ("inv-zone-m", "inv-zone-n")
+    assert result.shared_edge is False
+
+
+def test_multipart_no_zone_and_no_rows_stay_two_states() -> None:
+    first = SourceRef("src-a", "2026-01-15", None)
+    second = SourceRef("src-b", "2026-02-16", None)
+    rows = [
+        ZoneFeature("inv-zone-b", None, None, CORNER_PARTS, second),
+        ZoneFeature("inv-zone-a", None, None, RING_AND_ISLAND, first),
+    ]
+    missed = _multipart((9.0, 9.0), rows)
+    assert missed is not None and (missed.state, missed.reason) == (
+        "no_zone",
+        "no_zone",
+    )
+    assert missed.sources == (first, second)
+    empty = _multipart((9.0, 9.0), [])
+    assert (empty.state, empty.reason) == ("no_coverage", "rows_empty")
+    assert empty.sources == ()
+    held = _multipart((0.5, 0.125), rows)
+    assert held.keys == ("inv-zone-a",) and held.sources == (first,)
+
+
+@pytest.mark.parametrize(
+    "parts",
+    [
+        pytest.param((), id="no part"),
+        pytest.param([(_box(0.0, 0.0, 1.0, 1.0),)], id="a list"),
+        pytest.param(None, id="null"),
+        pytest.param((_box(0.0, 0.0, 1.0, 1.0),), id="one polygon, not in a part"),
+        pytest.param(((_box(0.0, 0.0, 1.0, 1.0),), ()), id="empty later part"),
+        pytest.param(
+            ((_box(0.0, 0.0, 1.0, 1.0),), (((5.0, 5.0), (5.0, 6.0), (6.0, "6")),)),
+            id="broken later part",
+        ),
+    ],
+)
+def test_multipart_broken_parts_refuse(parts) -> None:
+    good = _zone("inv-zone-g", ((_box(0.0, 0.0, 1.0, 1.0),),))
+    with pytest.raises(ValueError, match="position_invalid") as err:
+        _multipart((0.5, 0.5), [good, _zone("inv-zone-m", parts)])
+    assert str(err.value) == "position_invalid"
+
+
+def test_multipart_keeps_the_row_refusals() -> None:
+    parts = RING_AND_ISLAND
+    twice = [_zone("inv-zone-m", parts), _zone("inv-zone-m", CORNER_PARTS)]
+    with pytest.raises(ValueError, match="feature_key_duplicate"):
+        _multipart((0.5, 0.125), twice)
+    unsourced = ZoneFeature(
+        "inv-zone-m", None, None, parts, SourceRef("gis_invented", "", "2024")
+    )
+    with pytest.raises(ValueError, match="source_missing"):
+        _multipart((0.5, 0.125), [unsourced])
+    mixed = [
+        _zone("inv-zone-m", parts),
+        _zone("inv-zone-n", ((_box(0.0, 0.0, 1.0, 1.0),),), period="2025"),
+    ]
+    with pytest.raises(ValueError, match="period_ambiguous"):
+        _multipart((0.5, 0.125), mixed)
+    with pytest.raises(ValueError, match="position_invalid"):
+        _multipart((0.5, "0.125"), [_zone("inv-zone-m", parts)])
+
+
+# Boxes on a grid of whole degrees and points on its half degrees: corners,
+# edges and insides all come up often.
+_BOXES = st.tuples(
+    st.integers(0, 3), st.integers(0, 3), st.integers(1, 3), st.integers(1, 3)
+).map(lambda b: (b[0], b[1], b[0] + b[2], b[1] + b[3]))
+_ZONES = st.lists(st.lists(_BOXES, min_size=1, max_size=3), min_size=1, max_size=4)
+_HALVES = st.integers(-1, 13).map(lambda n: n / 2)
+
+
+@given(_ZONES, _HALVES, _HALVES, st.randoms(use_true_random=False))
+def test_multipart_agrees_with_plain_box_arithmetic(zones, lat, lon, rng) -> None:
+    """The oracle compares numbers only; it uses none of core's geometry."""
+    held, on_edge = [], 0
+    for index, boxes in enumerate(zones):
+        if any(s <= lat <= n and w <= lon <= e for s, w, n, e in boxes):
+            held.append(f"inv-zone-{index}")
+            on_edge += not any(s < lat < n and w < lon < e for s, w, n, e in boxes)
+    rows = [
+        _zone(
+            f"inv-zone-{index}",
+            tuple((_box(*box),) for box in rng.sample(boxes, len(boxes))),
+        )
+        for index, boxes in enumerate(zones)
+    ]
+    rng.shuffle(rows)
+    result = _multipart((lat, lon), rows)
+    assert result is not None and result.keys == tuple(held)
+    assert result.shared_edge is (on_edge >= 2)
+    assert result.state == ("ok" if held else "no_zone")
+
+
+@given(st.lists(_BOXES, min_size=1, max_size=4), _HALVES, _HALVES)
+def test_multipart_of_one_part_is_the_single_read(boxes, lat, lon) -> None:
+    single = [_zone(f"inv-zone-{i}", (_box(*box),)) for i, box in enumerate(boxes)]
+    wrapped = [_zone(row.key, (row.rings,)) for row in single]
+    assert _multipart((lat, lon), wrapped) == zone_of_point((lat, lon), single)

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import ROUND_HALF_EVEN, Decimal
 
 from eii_core.shapes import (
@@ -202,6 +202,23 @@ def zone_of_point(
     )
 
 
+def multipart_zone_of_point(
+    point: tuple[object, object], rows: Sequence[ZoneFeature]
+) -> PointRead:
+    """``zone_of_point`` for rows whose ``rings`` holds complete polygon parts.
+
+    One part stands for its zone, so a key, a source and a boundary count once
+    for each zone, however many of its parts hold the point.
+    """
+    zones: list[ZoneFeature] = []
+    for row in rows:
+        if type(row.rings) is not tuple or not row.rings:
+            raise ValueError("position_invalid")
+        parts = [replace(row, rings=rings) for rings in row.rings]
+        zones.append(parts[0] if len(parts) == 1 else _holding_part(point, parts))
+    return zone_of_point(point, zones)
+
+
 def electricity_multiple_of_zone(row: ZoneMultiple) -> PointRead:
     """Pass through the published multiple, or the zone's recorded reason."""
     _require_source(row.source)
@@ -315,6 +332,23 @@ def _checked_zones(rows: Sequence[ZoneFeature]) -> tuple[_Zone, ...]:
         seen.add(row.key)
         checked.append(_Zone(row.key, _polygon(row.rings), row.source))
     return tuple(checked)
+
+
+def _holding_part(
+    point: tuple[object, object], parts: Sequence[ZoneFeature]
+) -> ZoneFeature:
+    """A part that holds the point, one with it inside before one with it on an edge.
+
+    Every part is read, so a broken later part still refuses.
+    """
+    held = [part for part in parts if zone_of_point(point, (part,)).keys]
+    query = exact_point(*_query_point(point))
+    inside = [
+        part
+        for part in held
+        if not point_on_polygon_boundary(query, _polygon(part.rings))
+    ]
+    return (inside or held or parts)[0]
 
 
 def _polygon(rings: object) -> Polygon:

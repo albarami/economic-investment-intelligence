@@ -7,6 +7,7 @@ from collections.abc import Mapping, Sequence
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 from eii_core.manifest import CATALOGUE, ColumnSpec, by_name
 from eii_core.source_chain import SOURCE_KEYS
@@ -291,12 +292,14 @@ def build_fixture(
     s3_opening: bool = False,
     artefacts: tuple[dict[str, str], ...] = (),
     wage_raw: bool = False,
+    point_zones: bool = False,
 ) -> str:
     """Build the fixture release. Only the S3 opening omits the deferred C37 source.
 
     ``wage_raw`` gives the one ``pub_wage_table`` row the invented value
     ``WAGE_RAW``, which uses all 17 places of decimal(33,17); every other
-    table and every other caller keeps the default rows.
+    table and every other caller keeps the default rows. ``point_zones`` gives
+    the ``cards`` release the zones and the zone chain of ``POINT_ZONES``.
     """
     resolver = resolver or scan_places or s3_opening
     sources = (
@@ -315,6 +318,9 @@ def build_fixture(
     )
     if wage_raw:
         tables = tuple(_with_wage_raw(table) for table in tables)
+    if point_zones:
+        sources = _with_sources(sources, _zone_sources())
+        tables = tuple(_with_point_zones(table) for table in tables)
     if s3_opening:
         sources = tuple(s for s in sources if s["source_id"] != "busy_besttime")
         tables = tuple(
@@ -342,6 +348,114 @@ def _with_wage_raw(table: TableWrite) -> TableWrite:
         table.columns,
         tuple({**row, WAGE_COLUMN: WAGE_RAW} for row in table.rows),
     )
+
+
+def _ring(west: float, south: float, east: float, north: float) -> list[list[float]]:
+    """A closed box, longitude first, counter-clockwise."""
+    return [[west, south], [east, south], [east, north], [west, north], [west, south]]
+
+
+ZONE_SOURCE = "src-invented-zones"
+# Invented zones on the land square of 0 to 3 degrees: the source and the parts,
+# each part an outer ring with its holes (RFC 7946 order). ``a`` is a ring with
+# an island in its hole. It shares an edge with ``b`` and a corner with ``c``;
+# ``c`` and ``d`` overlap; the two parts of ``e`` meet at one corner. The other
+# three lie off the land.
+POINT_ZONES: dict[str, tuple[str, list[list[list[list[float]]]]]] = {
+    "a": (
+        ZONE_SOURCE,
+        [
+            [_ring(0.0, 0.0, 1.0, 1.0), _ring(0.25, 0.25, 0.75, 0.75)[::-1]],
+            [_ring(0.375, 0.375, 0.625, 0.625)],
+        ],
+    ),
+    "b": (SOURCE_ID, [[_ring(1.0, 0.0, 2.0, 1.0)]]),
+    "c": (ZONE_SOURCE, [[_ring(1.0, 1.0, 2.0, 2.0)]]),
+    "d": (SOURCE_ID, [[_ring(1.5, 1.5, 2.5, 2.5)]]),
+    "e": (SOURCE_ID, [[_ring(0.0, 2.0, 0.5, 2.5)], [_ring(0.5, 2.5, 1.0, 3.0)]]),
+    "floor": (SOURCE_ID, [[_ring(5.0, 5.0, 6.0, 6.0)]]),
+    "zero": (SOURCE_ID, [[_ring(6.0, 5.0, 7.0, 6.0)]]),
+    "missing": (SOURCE_ID, [[_ring(7.0, 5.0, 8.0, 6.0)]]),
+}
+
+
+def _zone_sources() -> tuple[dict[str, str], ...]:
+    """A zone source of its own date, and the roads source a routed area cites."""
+    return (
+        {
+            **_source_record(),
+            "licence_basis": "portal_terms",
+            "publisher": "INVENTED zone publisher",
+            "retrieved_on": "2026-02-03",
+            "sha256": "cd" * 32,
+            "source_id": ZONE_SOURCE,
+            "title": "INVENTED zone dataset",
+        },
+        next(
+            s for s in _cards_sources(scan_places=True) if s["source_id"] == "roads_osm"
+        ),
+    )
+
+
+def _with_sources(
+    rows: tuple[Any, ...], added: tuple[dict[str, Any], ...]
+) -> tuple[Any, ...]:
+    """The rows and each added source that they do not hold yet."""
+    held = {row["source_id"] for row in rows}
+    return (*rows, *(row for row in added if row["source_id"] not in held))
+
+
+def _with_point_zones(table: TableWrite) -> TableWrite:
+    """The zone table, its two chain lines and their sources; others as they are."""
+    from shapely.geometry import shape
+
+    rows = table.rows
+    if table.name == "zone":
+        rows = tuple(
+            {
+                **rows[0],
+                "zone_code": "INVENTED-zone-" + key,
+                "name_en": "INVENTED-zone-" + key,
+                "name_ar": "منطقة مخترعة " + key,
+                "geometry": shape(
+                    {"type": "Polygon", "coordinates": parts[0]}
+                    if len(parts) == 1
+                    else {"type": "MultiPolygon", "coordinates": parts}
+                ).wkb,
+                "source_id": source_id,
+            }
+            for key, (source_id, parts) in POINT_ZONES.items()
+        )
+    elif table.name == "fact_lineage":
+        rows = (
+            *rows,
+            *(
+                {
+                    **rows[0],
+                    "lineage_id": "lin_zone",
+                    "table_name": "zone",
+                    "source_id": source_id,
+                    "input_class": "public",
+                    "transform": LINEAGE_TRANSFORM,
+                }
+                for source_id in (SOURCE_ID, ZONE_SOURCE)
+            ),
+        )
+    elif table.name == "source_registry":
+        rows = _with_sources(
+            rows,
+            tuple(
+                {
+                    **rows[0],
+                    **source,
+                    "retrieved_on": date.fromisoformat(source["retrieved_on"]),
+                    "terms_words": "INVENTED zone terms",
+                    "terms_read_on": "2026-01-20",
+                }
+                for source in _zone_sources()
+            ),
+        )
+    return TableWrite(table.name, table.columns, rows)
 
 
 def _scalars() -> dict[str, object]:

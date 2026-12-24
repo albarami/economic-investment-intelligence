@@ -563,6 +563,29 @@ def _scan_projection(
     return descriptor, case, envelope
 
 
+def _point_projection(
+    store: ReleaseStore, area: MakeAreaContext
+) -> tuple[ToolDescriptor, ParityCase, dict[str, Any]]:
+    """The zones of one invented pin that two overlapping zones hold."""
+    from eii_product.tools.registry import (
+        point_context_descriptor,
+        point_context_parity_cases,
+    )
+
+    pin = {"latitude": 1.75, "longitude": 1.75, "mode": "distance", "cutoff": 500}
+    made = make_area(store, pin, area)
+    if made.payload is None:
+        raise ValueError("fixture_area_missing")
+    payloads: list[bytes] = []
+    descriptor = point_context_descriptor(area, payloads)
+    (case,) = point_context_parity_cases(cast(str, made.payload["area_id"]))
+    result = descriptor.run(store, dict(case.inputs))
+    if result.status != "OK":
+        raise ValueError("fixture_card_empty")
+    (payload,) = payloads
+    return descriptor, case, dict(tool=descriptor.key, **json.loads(payload))
+
+
 def _resolve_proof(
     stores: tuple[PostgresStore, EmbeddedStore], ledger: LocalLedger
 ) -> dict[str, tuple[str, ...]]:
@@ -659,6 +682,8 @@ def public_routes_proof(
     for store in stores:
         output, trace, (context, area_id) = public_projection(store, folder)
         found = list(trace)
+        point, point_case, held = _point_projection(TracingStore(store, found), context)
+        output.append(held)
         scan, case, envelope = _scan_projection(
             TracingStore(store, found), context, area_id
         )
@@ -676,8 +701,8 @@ def public_routes_proof(
         (traces, public_query_names(scan_places=True)),
     ):
         cover(
-            tools=(*tools, scan),
-            cases=(*[ParityCase(t.key, ()) for t in tools], case),
+            tools=(*tools, point, scan),
+            cases=(*[ParityCase(t.key, ()) for t in tools], point_case, case),
             traces=executions,
             identities={s.engine: s.release_id for s in stores},
             query_names=names,
@@ -698,7 +723,9 @@ def _run(environ: Mapping[str, str], diverge: bool) -> int:
     target = load_proof._target(environ)
     with tempfile.TemporaryDirectory(prefix="invented-playbook-") as temporary:
         folder = Path(temporary) / "release"
-        identity = build_fixture(folder, resolver=True, scan_places=True)
+        identity = build_fixture(
+            folder, resolver=True, scan_places=True, point_zones=True
+        )
         database = load_proof.proof_database(identity)
         setup = load_proof._open(target, None, target.database)
         created = False

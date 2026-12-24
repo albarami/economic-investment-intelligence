@@ -38,6 +38,7 @@ from eii_product.store.release_check import (
 )
 from eii_product.tools.public_context_tools import read
 
+ZONE_TABLE = "zone"
 FACT_ID = re.compile(r"f_[0-9a-f]{32}\Z")
 
 
@@ -608,6 +609,26 @@ class MountedRelease:
                 )
             )
         return self.prepare(facts)
+
+    def prepare_point(self, result: PublicResult) -> Callable[[], None]:
+        """The credit sent with a point read is that of the mounted files.
+
+        Nothing is admitted: the answer carries no fact.
+        """
+        sent = cast(list[dict[str, Any]], (result.payload or {}).get("sources", []))
+        if sent:
+            ref = next(
+                (
+                    str(row["lineage_id"])
+                    for row in self.rows["fact_lineage"]
+                    if row["table_name"] == ZONE_TABLE
+                ),
+                "",
+            )
+            held = self._table_projection(ref, self.summary()).sources
+            if any(Source.model_validate(record) not in held for record in sent):
+                raise ValueError("chain_refused")
+        return lambda: None
 
     def prepare_answer(self, bundle: Bundle) -> Callable[[str], None]:
         """Bind a playbook answer's facts as its cards' readers bind them; the

@@ -111,6 +111,13 @@ def test_scan_places_live_case_and_coverage(
         assert set(cards) | {c.tool for c in definition.calls} == set(
             registry.tool_keys()
         )
+        # The point read answers with outlines and carries no fact.
+        point = cards.pop("point_context")
+        assert point["status"] == "OK" and "facts" not in point
+        assert [o["feature_id"] for o in point["payload"]["zone"]["outlines"]] == [
+            "zone:INVENTED-zone-c",
+            "zone:INVENTED-zone-d",
+        ]
         assert all(card["status"] == "OK" and card["facts"] for card in cards.values())
         scan = cards["scan_places"]
         assert scan["blocks"]["found_near_reason"] == "neighbours_geography_unreleased"

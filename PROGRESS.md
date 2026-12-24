@@ -76133,6 +76133,28 @@ Not ticked: S3-T10 boxes 4 and 5; S3-T20; S3-T21 box 4; S3-T24 boxes 8 and 9 (re
 - **Record and pack.** Decision 0234, proposed; one sentence each in FE-139, PUB-110, DES-13, DES-19, DES-50, DES-68 and the row Time of the checklist in document 11.
 - **What did not run here.** vitest, the type check, the linter, the formatter, both control modules under pytest and every browser: lead 1 runs them on this commit.
 - **Persona.** A senior engineer for map pages. A strict reader, who refuses a source line lost in the join, and a stored control that takes an entry nobody named.
+### S3-T31, the server names the zones that hold a chosen point, service part (2026-12-24)
+
+- **Job.** S3L2-T31SERVICE.b1 (Claude Opus 5.6, Anthropic), built on `e1d43f9e184a`. Only the zone part of decision 0218 items 10 and 11. The page, the health centres, the rail stations and the electricity figures are not in it.
+- **What it does.** `POST /api/tools/point_context` takes the identifier of an accepted pin and nothing else, reproduces the point and answers with every zone that holds it: each outline whole, with its parts and holes, its name, its source and that source's retrieval date, and whether the point lies on a boundary that at least two zones share. A point in no zone and a release without zone rows are two different answers. No zone near the point is ever offered in place of one that holds it.
+- **How it refuses.** The raw body is bounded and a repeated field is refused before decoding, for this tool only. One broken zone row, name, outline or source chain refuses the whole answer with its own closed reason, also when that zone does not hold the point. The records sent are compared with those of the verified files.
+- **What it keeps to itself.** The identifier encodes a position. It stands in no ledger row, log line, error text or header, and the response says `no-store`. No model is offered the tool.
+- **Core.** One adapter, `multipart_zone_of_point`, reads zones of several parts. The five present point reads did not change.
+- **Tests first.** The new core cases and the new HTTP cases were red on the unchanged code at their own assertions, then green. One counter-case was green before and after: the other tools keep their body rule. Two cases were added after plants found them missing, and each was shown red on the unchanged code.
+- **The plants.** Thirty-eight on the final bytes, each alone: file saved, fault planted, named case run, file restored (`cmp` 0, same digest), case green again. Thirty-seven were red. The remaining one, the ledger's own check switched off alone, stays green as it should, because the redaction before it still holds; with both off the full identifier reaches the ledger and the case is red.
+
+| Plant | The fault | The red |
+|---|---|---|
+| P08 | Accept polygon | 200 in place of 422 |
+| P09 | Read first part only | The zone whose later part holds the point is missing |
+| P12 | Send full ma1 ID to ledger sink | The ledger row holds the identifier |
+
+- **Present tests that follow.** The closed list of registered tools names one more. The offline proof of the two-store script has one more case, an invented pin in two overlapping zones, and that script's invented release now has zones with a source chain.
+- **Documents.** 03, 07 and 08, for the zone part alone.
+- **Final counts:** see the return of the job.
+- **What no run here has shown.** All zones, sources and pins in these tests are invented. Nothing ran on a real release, on real zone coverage, on the live PostgreSQL store or on a device, and the time of an answer over the real outlines was not measured. The live parity run and the mutation runs belong to lead 1.
+- **Personas.** A senior engineer for typed HTTP interfaces and geographic data. A strict reviewer who refuses an empty answer that hides a broken row, a position in a log and a nearest zone in place of a holding one.
+- **Skills.** project-orientation, task-standards, sanad-provenance, test-driven-development, property-based-testing, systematic-debugging, verification-before-completion, muhasabah-gate.
 - No box is ticked and no gate is claimed.
 
 ### S3-T20, the start page asks to be left unchanged on its way (2026-12-25)
