@@ -25,7 +25,7 @@ The plan S3L2-TIEPLAN.p1 compared the present method, the method below and a pub
 3. **The classes.** They are the runs between the cuts, named from `band_low` upward. The last item of a class is its boundary key. Nothing is rounded.
 4. **What this guarantees.** Equal values never split. There are five classes at most and none is empty. One class occurs only when every input is equal. An input with no equal values at a target classifies as before, and no input gets fewer classes than before.
 5. **The worked example** a to j of document 07 becomes five classes: 1 to 2 (boundary c), 3 (d), 5 (e), 8 (h) and 13 to 21 (j). Its other rows stand.
-6. **A map of equal values says so.** A class group with exactly one class shows, in place of the class word: "Only one value occurs here, so the map shows one colour." This holds for the night legend too. The Arabic text gets its own native review. The legend of `fc_firms_per_tower` never shows the sentence while that layer keeps its present rule.
+6. **A map of equal values says so.** A class group with exactly one class shows, in place of the class word: "Every value here is the same, so the map shows a single colour." This holds for the night legend too. The Arabic text gets its own native review. The legend of `fc_firms_per_tower` never shows the sentence while that layer keeps its present rule.
 7. **The legend stays otherwise.** Class names keep their ascending order from `band_low`, also when fewer than five are present. Its native Arabic reading and its night form stay.
 8. **No threshold.** The rule adds no threshold, weight or tuned value, and no extra clause for five values or fewer. The browser still chooses no class.
 9. **The build.** One piece with its own independent read, after the first live release with full activation. Its tests come first and go red on the present code: the changed example row, the list by hand above, a list whose values repeat only at the cuts, and the property that one class means equal inputs. It plants at least these faults: a deleted cut, the lower boundary at equal distance, a target rounded up, equal values split, and the sentence shown by a layer of another rule.
@@ -42,6 +42,7 @@ Nothing changes on a map until the build merges. Then a layer with equal values 
 ## Sources
 
 - L-7281 items 1 to 7, 2026-12-23.
+- L-7289, 2026-12-23: the English words of item 6. The first words held a number word, which the check of the page text refuses (AI-38, FE-40).
 - The plan S3L2-TIEPLAN.p1 (SHA-256 of its text begins with `7661da6ed9ac`), its sections 2 to 7, and lane 2's own check of it: twelve rows of its table by a second method and 60,000 invented lists, all in agreement.
 - `core/src/eii_core/calc/layer_classes.py`, `equal_count_classes`; `product/src/eii_product/api/public_layers.py`, `class_group`; `core/src/eii_core/calc/firms_per_tower.py`, `_breaks`; `web/src/stage/layers/ClassLegend.tsx`.
 - Document 07, "Classes of a classed map layer" and MTH-126; document 11, DES-19; decision 0061 items 4, 7 and 11.
