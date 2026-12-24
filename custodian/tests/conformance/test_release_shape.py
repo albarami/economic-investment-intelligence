@@ -102,14 +102,14 @@ def test_an_unlisted_column_is_refused(tmp_path: Path, name: str) -> None:
 
 def test_an_open_table_may_carry_a_further_column(tmp_path: Path) -> None:
     header = (
-        *(column.name for column in REGISTRY["fdi_projects"].columns),
+        *(column.name for column in REGISTRY["pub_register_company"].columns),
         "further_field",
     )
     release = write_release(
         tmp_path / "open",
         "public_only",
-        {"fdi_projects": []},
-        empty_columns={"fdi_projects": header},
+        {"pub_register_company": []},
+        empty_columns={"pub_register_company": header},
     )
     assert "COLUMN_NOT_ALLOWED" not in _reasons(release)
 

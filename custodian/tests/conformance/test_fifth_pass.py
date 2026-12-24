@@ -203,39 +203,38 @@ def test_each_pattern_refuses_one_break_and_accepts_a_match() -> None:
 def test_open_public_columns_and_names(tmp_path: Path) -> None:
     """A further protected name, a nested type, a person name, and a benign note."""
     base = _row(
-        "fdi_projects",
-        project_key="fdi_" + "ab" * 8,
-        company="alpha",
+        "pub_register_company",
+        registration_number=COMPANY_A,
         source_id="src-alpha",
     )
     protected = write_release(
         tmp_path / "protected-name",
         "public_only",
-        {"fdi_projects": [{**base, "employee_count": "1"}]},
+        {"pub_register_company": [{**base, "employee_count": "1"}]},
     )
     assert "PROTECTED_COLUMN" in _release_reasons(protected)
     named = write_release(
         tmp_path / "person",
         "public_only",
-        {"fdi_projects": [{**base, "owner_name": "alpha"}]},
+        {"pub_register_company": [{**base, "owner_name": "alpha"}]},
     )
     assert "PERSON_NAME" in _release_reasons(named)
     sex = write_release(
         tmp_path / "sex",
         "public_only",
-        {"fdi_projects": [{**base, "owner_sex": "alpha"}]},
+        {"pub_register_company": [{**base, "owner_sex": "alpha"}]},
     )
     assert "NAME_PART" in _release_reasons(sex)
     forbidden = write_release(
         tmp_path / "file",
         "public_only",
-        {"fdi_projects": [{**base, "Person_ID": "alpha"}]},
+        {"pub_register_company": [{**base, "Person_ID": "alpha"}]},
     )
     assert "FORBIDDEN_NAME" in _release_reasons(forbidden)
     note = write_release(
         tmp_path / "note",
         "public_only",
-        {"fdi_projects": [{**base, "brochure_note": "alpha"}]},
+        {"pub_register_company": [{**base, "brochure_note": "alpha"}]},
         complete=True,
     )
     assert _release_reasons(note) == set()

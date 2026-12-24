@@ -8,6 +8,7 @@ tail that names fields with "as int" and "as string" lists those fields too.
 
 from __future__ import annotations
 
+import json
 import re
 from typing import Any
 
@@ -15,7 +16,8 @@ Column = dict[str, Any]
 Table = dict[str, Any]
 
 TYPE_RE = re.compile(
-    r"decimal\(\d+,\d+\)|\bCnt\b|\bcell\b|\bbool\b|\binteger\b|\bint\b|\bdate\b|\bgeometry\b|\bstring\b"
+    r"list of strings|object of string values|decimal\(\d+,\d+\)|\bCnt\b|\bcell\b|"
+    r"\bboolean\b|\bbool\b|\binteger\b|\bint\b|\bdate\b|\bgeometry\b|\bnumber\b|\bstring\b"
 )
 NAME_RE = re.compile(r"`([A-Za-z_][A-Za-z0-9_]*)`")
 
@@ -76,6 +78,8 @@ def logical_of(token: str) -> str:
         return "cnt"
     if token == "integer":
         return "int"
+    if token == "boolean":
+        return "bool"
     if token.startswith("decimal"):
         return token
     return token
@@ -89,6 +93,14 @@ def null_of(spec: str) -> str:
     if re.search(r"null when `?carried_forward`?", spec):
         return "null_when_carried_forward"
     if re.search(r"\(Y\b| Y:|;\s*Y\b|,\s*Y\b", spec):
+        return "nullable"
+    if "null when the source measure is null" in spec:
+        return "nullable"
+    if re.search(r"\bnullable\b", spec):
+        return "nullable"
+    if re.search(r"\bor null\b", spec):
+        return "nullable"
+    if re.search(r"\(optional\b", spec):
         return "nullable"
     return "never"
 
@@ -111,10 +123,112 @@ def _y_values(group: str) -> tuple[str, ...]:
     return ()
 
 
+def _disagreement_open(spec: str) -> bool:
+    """A parenthetical disagreement note adds no closed list, range or pattern."""
+    return re.search(r"disagreement\s+D\d+,\s*open", spec) is not None
+
+
+_NOT_A_CLOSED_VALUE = frozenset(
+    {
+        "country_width",
+        "product_width",
+        "country_widths",
+        "period_first",
+        "period_last",
+        "total_digits",
+        "fractional_digits",
+        "signed",
+        "missing",
+        "flag_missing",
+        "missing_quantity",
+        "qatar_key",
+        "iso3_groups",
+    }
+)
+
+
+def _configured_value(item: str) -> str | None:
+    """The value half of a configured or fixed literal, never a width or a policy path."""
+    if ":" in item:
+        key, value = item.split(":", 1)
+        key = key.strip()
+        if key in _NOT_A_CLOSED_VALUE or key.startswith("policy.") or "missing" in key:
+            return None
+        value = value.strip()
+        return value or None
+    if item in _NOT_A_CLOSED_VALUE or item.startswith("policy."):
+        return None
+    return item
+
+
+def _stated_closed(spec: str) -> tuple[str, ...]:
+    """Exact values a row states with fixed, configured or N: wording."""
+    values: list[str] = []
+    for item in re.findall(r"(?:configured|configuration|fixed) `([^`]+)`", spec):
+        value = _configured_value(item)
+        if value is not None and value not in values:
+            values.append(value)
+    if values:
+        return tuple(values)
+    unit = re.search(r"\(N:\s*(current thousands US\$|current USD)\)", spec)
+    if unit:
+        return (unit.group(1),)
+    marked = re.findall(r"\bN:\s*`([^`]+)`", spec)
+    if len(marked) == 1:
+        return (marked[0],)
+    for label in ("configured selection", "configured constant"):
+        start = spec.find(label)
+        if start < 0:
+            continue
+        tail = spec[start + len(label) :]
+        stop = tail.find(";")
+        if stop < 0:
+            stop = len(tail)
+        for preceding, item in re.findall(r"(?:(\w+)\s+)?`([^`]+)`", tail[:stop]):
+            if preceding in {"from", "in", "of", "on"}:
+                continue
+            if ":" in item:
+                value = _configured_value(item)
+                if value is None:
+                    continue
+                item = value
+            if item and item not in values:
+                values.append(item)
+        if values:
+            return tuple(values)
+    return ()
+
+
+def _stated_range(spec: str) -> tuple[str, str] | None:
+    """Year bounds a row states as period_first/period_last or 'from … through'."""
+    first = re.search(r"period_first:\s*(\d{4})", spec)
+    last = re.search(r"period_last:\s*(\d{4})", spec)
+    if first and last:
+        return (first.group(1), last.group(1))
+    span = re.search(r"from `(\d{4})` through `(\d{4})`", spec)
+    if span:
+        return (span.group(1), span.group(2))
+    return None
+
+
 def closed_of(spec: str) -> tuple[str, ...]:
     # Section 7.3 names the source field here; PUB-48 keeps its published value.
     if spec == "`category` string (`basic_category`)":
         return ()
+    if _disagreement_open(spec):
+        return ()
+    base = re.search(r"\(`([0-9]{4})` through period `", spec)
+    if base:
+        return (base.group(1),)
+    year_fixed = re.search(r"\(`([0-9]{4})`, the year\b", spec)
+    if year_fixed:
+        return (year_fixed.group(1),)
+    version = re.search(r"\(`([A-Za-z0-9_]+@[0-9]+)`", spec)
+    if version:
+        return (version.group(1),)
+    minutes = re.search(r"\b([0-9]+), ([0-9]+) and ([0-9]+) minutes\b", spec)
+    if minutes:
+        return (minutes.group(1), minutes.group(2), minutes.group(3))
     # A closed pair may be `(8 or 9)` or `(8 or 9:` / `(8 or 9;` plus prose.
     or_pair = re.search(r"\((\d+) or (\d+)(?:\)|\s*[:;])", spec)
     if or_pair:
@@ -144,23 +258,37 @@ def closed_of(spec: str) -> tuple[str, ...]:
     if listed:
         return listed
     if re.search(r"\botherwise a\b", group) or re.search(
-        r"null when|only on|minutes:|followed by|as published", group
+        r"null when|only on|minutes:|followed by|as published"
+        r"|canonical `dimension=value` pairs",
+        group,
     ):
         return ()
     either = re.match(r"\s*`([A-Za-z0-9_]+)` or `([A-Za-z0-9_]+)`", group)
     if either and "YYYY" not in group:
         return (either.group(1), either.group(2))
     if ";" in group:
+        parts = [part.strip() for part in group.split(";") if part.strip()]
+        # A list that opens with prose ("as that bulletin publishes it") is not
+        # closed by a later conditional name. One that opens with a value keeps
+        # each value, including one whose "when" clause says which row uses it.
+        opens_with_value = bool(parts) and parts[0].startswith("`")
         names: list[str] = []
-        for part in group.split(";"):
-            part = part.strip()
+        for part in parts:
             if part.startswith("Y"):
+                continue
+            if re.search(r"\bcomes from\b|\bis not mapped to\b", part):
                 continue
             head = re.match(
                 r"(?:or\s+)?((?:`[A-Za-z0-9_]+`\s*,\s*)*`[A-Za-z0-9_]+`)", part
             )
-            if head:
-                names.extend(NAME_RE.findall(head.group(1)))
+            if head is None:
+                continue
+            rest = part[head.end() :].strip().lstrip(",").strip()
+            if re.match(r"^(uses|comes|is)\b", rest):
+                continue
+            if re.match(r"^when\b", rest) and not opens_with_value:
+                continue
+            names.extend(NAME_RE.findall(head.group(1)))
         if names:
             return tuple(names)
     if re.search(r"\bY\b", group):
@@ -244,6 +372,42 @@ def pattern_of(name: str, spec: str) -> str:
     """A pattern section 7.3 states for one column. unit_id stays a contract question."""
     if name in _UNIT_IDS:
         return ""
+    if _disagreement_open(spec):
+        return ""
+    full_match = re.search(r"full-match `([^`]+)`", spec)
+    if full_match:
+        return "^" + full_match.group(1) + "$"
+    if "64 lowercase hexadecimal" in spec or "each from 0123456789abcdef" in spec:
+        return r"^[0-9a-f]{64}$"
+    if "four ASCII digits" in spec:
+        return rf"^{_YEAR}$"
+    if "three capital letters" in spec:
+        groups = re.findall(r"\bto `([A-Za-z0-9]+)`", spec)
+        if groups:
+            return rf"^(?:[A-Z]{{3}}|{'|'.join(groups)})$"
+        return r"^[A-Z]{3}$"
+    if "from 1 through configured `product_width`" in spec:
+        width = re.search(r"product_width`\s*(\d+)", spec)
+        if width:
+            return rf"^.{{1,{width.group(1)}}}$"
+    either_width = re.search(r"\b(\d+) or (\d+) characters\b", spec)
+    if either_width:
+        return rf"^(.{{{either_width.group(1)}}}|.{{{either_width.group(2)}}})$"
+    up_to = re.search(
+        r"1 to `country_width` characters; configured `country_width: (\d+)`",
+        spec,
+    )
+    if up_to:
+        return rf"^.{{1,{up_to.group(1)}}}$"
+    exact_width = re.search(
+        r"exactly `(?:product_width|country_width)` characters; "
+        r"configured `(?:product_width|country_width): (\d+)`",
+        spec,
+    )
+    if exact_width:
+        return rf"^.{{{exact_width.group(1)}}}$"
+    if "ISO date" in spec:
+        return rf"^{_DAY}$"
     if "<node_type>:<code>" in spec:
         return r"^[a-z_]+:[A-Za-z0-9_]+$"
     if "lin_" in spec:
@@ -264,9 +428,17 @@ def pattern_of(name: str, spec: str) -> str:
         return rf"^{_YEAR}-Q[1-4]$"
     if "`YYYY`, `YYYY-MM` or `YYYY-MM-DD`" in spec:
         return rf"^({_YEAR}|{_MONTH}|{_DAY})$"
+    if "`YYYY` or `YYYY-MM`" in spec and "YYYY-MM-DD" not in spec:
+        return rf"^({_YEAR}|{_MONTH})$"
+    # A day-only date, plus the literal the same row names beside it.
+    if "YYYY-MM-DD" in spec and "`pending`" in spec:
+        return rf"^({_DAY}|pending)$"
     # A day-only date. A row that also states `YYYY-MM` keeps the month rule.
     if "YYYY-MM-DD" in spec and "YYYY-MM" not in spec.replace("YYYY-MM-DD", ""):
         return rf"^{_DAY}$"
+    # Two forms, each for a different subject, are not one pattern.
+    if "`YYYY-MM` for " in spec and "`YYYY` for " in spec:
+        return ""
     if "YYYY-MM" in spec:
         return rf"^{_MONTH}$"
     if re.search(r"`YYYY`", spec):
@@ -286,19 +458,25 @@ def _one(piece: str) -> dict[str, Any] | str | None:
     rest = piece[matched.end() :].lstrip()
     type_match = TYPE_RE.match(rest)
     logical = logical_of(type_match.group(0)) if type_match else "string"
-    closed = closed_of(piece)
+    if type_match is None and "ISO date" in piece:
+        logical = "date"
+    disagreed = _disagreement_open(piece)
+    closed = () if disagreed else closed_of(piece)
+    if not closed and not disagreed:
+        closed = _stated_closed(piece)
     if closed and all(
         re.fullmatch(r"Y+|YYYY([-/][A-Z0-9]+)*|UNDATED", item) for item in closed
     ):
         closed = ()
+    ranged = None if disagreed else (range_of(piece) or _stated_range(piece))
     return {
         "name": matched.group(1),
         "logical": logical,
         "null": null_of(piece),
         "closed": closed,
-        "range": range_of(piece),
-        "typed": type_match is not None or "as above" in piece,
-        "pattern": pattern_of(matched.group(1), piece),
+        "range": ranged,
+        "typed": type_match is not None or "as above" in piece or logical == "date",
+        "pattern": "" if disagreed else pattern_of(matched.group(1), piece),
         "null_iff": None,
         "null_when": None,
         "inherited_from": "",
@@ -326,6 +504,27 @@ SHARE = (
 
 def _share(names: set[str]) -> bool:
     return any(names <= group for group in SHARE)
+
+
+def _inherit(column: dict[str, Any], donor: dict[str, Any]) -> None:
+    """Copy one typed column's signature onto a bare name of the same group."""
+    for key in ("logical", "null", "closed", "range", "pattern"):
+        column[key] = donor[key]
+
+
+def _share_comma_groups(columns: list[dict[str, Any]], pieces: list[str]) -> None:
+    """Bare names before a typed comma-group member share its signature."""
+    for index, donor in enumerate(columns):
+        if not donor["typed"]:
+            continue
+        previous = index - 1
+        while (
+            previous >= 0
+            and not columns[previous]["typed"]
+            and NAME_RE.fullmatch(pieces[previous].rstrip("."))
+        ):
+            _inherit(columns[previous], donor)
+            previous -= 1
 
 
 def _bare(
@@ -357,7 +556,7 @@ _AND_TYPE = re.compile(
 )
 _AS_TYPE = re.compile(
     r"fields\s+((?:`[A-Za-z_][A-Za-z0-9_]*`(?:\s*,\s*|\s+and\s+))*`"
-    r"[A-Za-z_][A-Za-z0-9_]*`)\s+as\s+(int|string)\b"
+    r"[A-Za-z_][A-Za-z0-9_]*`)\s+as\s+(non-null\s+|nullable\s+)?(int|string)\b"
 )
 
 
@@ -377,13 +576,19 @@ def _and_type(segment: str) -> list[dict[str, Any]] | None:
 
 
 def _fields_named_as(segment: str) -> list[dict[str, Any]]:
-    """Columns a tail names with 'as int' or 'as string', each nullable."""
+    """Columns a tail names with 'as int' or 'as string'.
+
+    An unqualified 'as int' or 'as string' stays nullable, as the older tail
+    words stated. 'as non-null int' is the null rule of a non-null column.
+    """
     columns: list[dict[str, Any]] = []
     for match in _AS_TYPE.finditer(segment):
-        logical = logical_of(match.group(2))
+        qualifier = (match.group(2) or "").strip()
+        logical = logical_of(match.group(3))
+        null = "never" if qualifier == "non-null" else "nullable"
         for name in NAME_RE.findall(match.group(1)):
             column = _bare(name, logical)
-            column["null"] = "nullable"
+            column["null"] = null
             columns.append(column)
     return columns
 
@@ -393,6 +598,10 @@ def parse_segment(segment: str) -> tuple[list[dict[str, Any]], str]:
         return [], ""
     if "as nullable columns under their own names" in segment:
         return _fields_named_as(segment), "open"
+    # Section 7.3 fdi_projects and DAT-142: the named fields are the columns,
+    # and an unexpected field fails until a contract revision adds it.
+    if "other page fields under their own names" in segment:
+        return _fields_named_as(segment), ""
     if segment.startswith("the area and time keys") or segment.startswith(
         "the keys of"
     ):
@@ -442,15 +651,18 @@ def parse_segment(segment: str) -> tuple[list[dict[str, Any]], str]:
     mentioned = re.search(r"as on `([A-Za-z0-9_]+)`", segment)
     if mentioned and columns:
         columns[-1]["as_on"] = mentioned.group(1)
+    column_pieces = [
+        piece
+        for piece, item in zip(pieces, parsed, strict=True)
+        if isinstance(item, dict)
+    ]
+    _share_comma_groups(columns, column_pieces)
     if len(columns) > 1 and _share({str(item["name"]) for item in columns}):
         donor = next((item for item in columns if item["typed"]), None)
         if donor is None:
             return columns, ""
         for item in columns:
-            item["logical"] = donor["logical"]
-            item["null"] = donor["null"]
-            item["closed"] = donor["closed"]
-            item["range"] = donor["range"]
+            _inherit(item, donor)
     return columns, ""
 
 
@@ -491,9 +703,36 @@ def parse_columns(text: str) -> tuple[dict[str, dict[str, Any]], list[str]]:
                     "stayer_wage_index",
                 }:
                     column["null"] = "null_when_carried_forward"
+        cited = _cited_indicators(text, raw)
+        if cited:
+            indicator = _column(columns, "indicator")
+            if indicator is not None and not indicator["closed"]:
+                indicator["closed"] = cited
         for name in names:
             tables[name] = {"open": open_tail, "columns": columns}
     return tables, notes
+
+
+def _cited_indicators(text: str, raw: str) -> tuple[str, ...] | None:
+    """Indicator names a row cites from DAT-128 and, when it says so, C8."""
+    if "audit pairs of DAT-128" not in raw:
+        return None
+    begin = text.find("| DAT-128 |")
+    finish = text.find("| DAT-129 |", begin)
+    if begin < 0 or finish < 0:
+        return None
+    sentence = re.search(r"are exactly ([^.]+)\.", text[begin:finish])
+    if sentence is None:
+        return None
+    names = re.findall(r"`([A-Za-z_][A-Za-z0-9_]*)`/", sentence.group(1))
+    if "C8" not in raw:
+        return tuple(names)
+    c8_start = text.find("### C8 national census indicator vocabulary")
+    c8_end = text.find("The following closed lists", c8_start)
+    if c8_start < 0 or c8_end < 0:
+        return tuple(names)
+    names.extend(re.findall(r"`([A-Za-z_][A-Za-z0-9_]*)`/", text[c8_start:c8_end]))
+    return tuple(names)
 
 
 def _column(columns: list[dict[str, Any]], name: str) -> dict[str, Any] | None:
@@ -664,6 +903,22 @@ def parse_release_contract(text: str) -> dict[str, dict[str, Any]]:
             ],
         }
     return parsed
+
+
+_ESCAPED_GRAIN = "agency page \\u00d7 language"
+_DECODED_GRAIN = "agency page \u00d7 language"
+
+
+def write_release_registry(reading: dict[str, dict[str, Any]]) -> str:
+    """Serialise a reading in the registry layout.
+
+    The dump uses ensure_ascii false, indent 1 and one final line feed. The
+    grain token ``agency page \\u00d7 language`` is put back by its exact text.
+    """
+    dumped = json.dumps(reading, ensure_ascii=False, indent=1)
+    if not dumped.endswith("\n"):
+        dumped += "\n"
+    return dumped.replace(_DECODED_GRAIN, _ESCAPED_GRAIN, 1)
 
 
 def parse_notes(text: str) -> tuple[str, ...]:

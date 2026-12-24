@@ -126,6 +126,17 @@ def test_a_changed_closed_list_a_range_and_a_pattern_are_drift() -> None:
     target["high"] = "22"
     assert _drift(parsed, closed) == ["access_score"]
     assert _drift(parsed, ranged) == ["presence_count"]
+    patterned = deepcopy(parsed)
+    project = patterned["fdi_projects"]["columns"]
+    assert isinstance(project, list)
+    key = next(
+        column
+        for column in project
+        if isinstance(column, dict) and column.get("name") == "project_key"
+    )
+    assert isinstance(key, dict)
+    key["pattern"] = "^wrong$"
+    assert _drift(parsed, patterned) == ["fdi_projects"]
 
 
 def _column(table: dict[str, object], name: str) -> dict[str, object]:
@@ -202,7 +213,13 @@ def test_a_day_only_date_uses_the_day_pattern() -> None:
 
 
 def test_two_names_joined_by_and_share_a_type_and_a_tail_names_its_fields() -> None:
-    """Section 7.3: `lat` and `lng` share one type; a named tail lists its fields."""
+    """Section 7.3 fdi_projects names the tail; DAT-142 refuses an unexpected field.
+
+    The row says the remaining `_id` fields are non-null int and the text fields
+    are nullable string: "and the other page fields under their own names
+    (DAT-142)". DAT-142 says an unexpected field fails the fetch until a contract
+    revision adds it, so the table is not an open tail.
+    """
     table = _read()["fdi_projects"]
     named = {
         "project_id": ("int", "never"),
@@ -218,11 +235,11 @@ def test_two_names_joined_by_and_share_a_type_and_a_tail_names_its_fields() -> N
         assert (column["logical"], column["null"]) == (logical, null), name
     for name in _FDI_ID_FIELDS:
         column = _column(table, name)
-        assert (column["logical"], column["null"]) == ("int", "nullable"), name
+        assert (column["logical"], column["null"]) == ("int", "never"), name
     for name in _FDI_TEXT_FIELDS:
         column = _column(table, name)
         assert (column["logical"], column["null"]) == ("string", "nullable"), name
-    assert table["open"] is True
+    assert table["open"] is False
 
 
 def test_place_category_names_the_source_field_not_a_literal() -> None:

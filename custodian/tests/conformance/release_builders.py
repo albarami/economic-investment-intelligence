@@ -112,6 +112,8 @@ def _registry_row(source_id: str) -> dict[str, str]:
         "commit_allowed": "true",
         "attribution": "stand-in",
         "public_splits": "",
+        "terms_words": "terms to be read",
+        "terms_read_on": "2026-01-15",
     }
 
 

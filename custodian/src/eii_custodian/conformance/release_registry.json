@@ -2172,7 +2172,11 @@
     "name": "cutoff",
     "logical": "int",
     "null": "never",
-    "closed": [],
+    "closed": [
+     "5",
+     "10",
+     "15"
+    ],
     "low": null,
     "high": null,
     "pattern": "",
@@ -3117,6 +3121,18 @@
     "inherited_from": ""
    },
    {
+    "name": "as_of",
+    "logical": "date",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
     "name": "source_id",
     "logical": "string",
     "null": "never",
@@ -3331,7 +3347,14 @@
     "name": "indicator",
     "logical": "string",
     "null": "never",
-    "closed": [],
+    "closed": [
+     "residents",
+     "households",
+     "establishments",
+     "employees",
+     "private_employed_residents",
+     "employed_residents"
+    ],
     "low": null,
     "high": null,
     "pattern": "",
@@ -3978,7 +4001,9 @@
     "name": "base_period",
     "logical": "string",
     "null": "never",
-    "closed": [],
+    "closed": [
+     "2018"
+    ],
     "low": null,
     "high": null,
     "pattern": "",
@@ -4297,6 +4322,42 @@
     "inherited_from": ""
    },
    {
+    "name": "as_of",
+    "logical": "date",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "as_of_prop_sales",
+    "logical": "date",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "as_of_prop_resi_units",
+    "logical": "date",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
     "name": "source_id",
     "logical": "string",
     "null": "never",
@@ -4374,12 +4435,23 @@
     "logical": "string",
     "null": "never",
     "closed": [
-     "per_ft2",
-     "per_m2"
+     "per_ft2"
     ],
     "low": null,
     "high": null,
     "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "as_of",
+    "logical": "date",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
     "null_iff": null,
     "null_when": null,
     "inherited_from": ""
@@ -4620,11 +4692,11 @@
    {
     "name": "period",
     "logical": "string",
-    "null": "never",
+    "null": "nullable",
     "closed": [],
     "low": null,
     "high": null,
-    "pattern": "^[0-9]{4}$",
+    "pattern": "",
     "null_iff": null,
     "null_when": null,
     "inherited_from": ""
@@ -4689,9 +4761,21 @@
     "inherited_from": ""
    },
    {
-    "name": "permitted_uses",
+    "name": "source_layer",
     "logical": "string",
     "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "permitted_uses",
+    "logical": "string",
+    "null": "nullable",
     "closed": [],
     "low": null,
     "high": null,
@@ -4883,11 +4967,11 @@
  },
  "pub_parcel": {
   "class": "public",
-  "grain": "approved land parcel",
+  "grain": "published land parcel outline",
   "key": [
    "feature_key"
   ],
-  "open": true,
+  "open": false,
   "parquet_catalogue": true,
   "columns": [
    {
@@ -4906,6 +4990,30 @@
     "name": "area_m2",
     "logical": "decimal(14,2)",
     "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "start_date",
+    "logical": "date",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "end_date",
+    "logical": "date",
+    "null": "nullable",
     "closed": [],
     "low": null,
     "high": null,
@@ -4988,7 +5096,7 @@
    {
     "name": "category",
     "logical": "string",
-    "null": "never",
+    "null": "nullable",
     "closed": [],
     "low": null,
     "high": null,
@@ -5053,7 +5161,7 @@
   "key": [
    "tender_key"
   ],
-  "open": true,
+  "open": false,
   "parquet_catalogue": true,
   "columns": [
    {
@@ -5081,8 +5189,92 @@
     "inherited_from": ""
    },
    {
+    "name": "buying_entity_ar",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
     "name": "category",
     "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "category_ar",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "tender_type",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "tender_type_ar",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "title",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "title_ar",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "text_cleaned",
+    "logical": "bool",
     "null": "never",
     "closed": [],
     "low": null,
@@ -5095,11 +5287,11 @@
    {
     "name": "period",
     "logical": "string",
-    "null": "never",
+    "null": "nullable",
     "closed": [],
     "low": null,
     "high": null,
-    "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+    "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
     "null_iff": null,
     "null_when": null,
     "inherited_from": ""
@@ -5108,6 +5300,102 @@
     "name": "closing_date",
     "logical": "date",
     "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "award_date",
+    "logical": "date",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "cancel_date",
+    "logical": "date",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "cancel_reason",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "cancel_reason_ar",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "bond_qar",
+    "logical": "decimal(18,2)",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "documents_value_qar",
+    "logical": "decimal(18,2)",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "company_size",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "lists",
+    "logical": "string",
+    "null": "never",
     "closed": [],
     "low": null,
     "high": null,
@@ -5228,6 +5516,1586 @@
    }
   ]
  },
+ "pub_completions_ext": {
+  "class": "public",
+  "grain": "registry slug × row × declared field",
+  "key": [
+   "source_key",
+   "slug",
+   "row_index",
+   "field_name"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "source_key",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "slug",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "row_index",
+    "logical": "int",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "period_label",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "field_name",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "field_value",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "publisher",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "licence_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "licence_basis",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "retrieved_utc",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "sha256",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   }
+  ]
+ },
+ "pub_coverage_ext": {
+  "class": "public",
+  "grain": "registry slug × row × declared field",
+  "key": [
+   "source_key",
+   "slug",
+   "row_index",
+   "field_name"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "source_key",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "slug",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "row_index",
+    "logical": "int",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "period_label",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "field_name",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "field_value",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "publisher",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "licence_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "licence_basis",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "retrieved_utc",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "sha256",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   }
+  ]
+ },
+ "pub_fdi_stats": {
+  "class": "public",
+  "grain": "registry slug × row × declared field",
+  "key": [
+   "source_key",
+   "slug",
+   "row_index",
+   "field_name"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "source_key",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "slug",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "row_index",
+    "logical": "int",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "period_label",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "field_name",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "field_value",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "publisher",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "licence_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "licence_basis",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "retrieved_utc",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "sha256",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   }
+  ]
+ },
+ "pub_hotel_ext": {
+  "class": "public",
+  "grain": "registry slug × row × declared field",
+  "key": [
+   "source_key",
+   "slug",
+   "row_index",
+   "field_name"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "source_key",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "slug",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "row_index",
+    "logical": "int",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "period_label",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "field_name",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "field_value",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "publisher",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "licence_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "licence_basis",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "retrieved_utc",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "sha256",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   }
+  ]
+ },
+ "pub_jobseekers": {
+  "class": "public",
+  "grain": "registry slug × row × declared field",
+  "key": [
+   "source_key",
+   "slug",
+   "row_index",
+   "field_name"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "source_key",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "slug",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "row_index",
+    "logical": "int",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "period_label",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "field_name",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "field_value",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "publisher",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "licence_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "licence_basis",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "retrieved_utc",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "sha256",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   }
+  ]
+ },
+ "pub_price_ext": {
+  "class": "public",
+  "grain": "registry slug × row × declared field",
+  "key": [
+   "source_key",
+   "slug",
+   "row_index",
+   "field_name"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "source_key",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "slug",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "row_index",
+    "logical": "int",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "period_label",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "field_name",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "field_value",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "publisher",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "licence_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "licence_basis",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "retrieved_utc",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "sha256",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   }
+  ]
+ },
+ "pub_survey_ext": {
+  "class": "public",
+  "grain": "registry slug × row × declared field",
+  "key": [
+   "source_key",
+   "slug",
+   "row_index",
+   "field_name"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "source_key",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "slug",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "row_index",
+    "logical": "int",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "period_label",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "field_name",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "field_value",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "publisher",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "licence_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "licence_basis",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "retrieved_utc",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "sha256",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   }
+  ]
+ },
+ "pub_talent_ext": {
+  "class": "public",
+  "grain": "registry slug × row × declared field",
+  "key": [
+   "source_key",
+   "slug",
+   "row_index",
+   "field_name"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "source_key",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "slug",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "row_index",
+    "logical": "int",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "period_label",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "field_name",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "field_value",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "publisher",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "licence_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "licence_basis",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "retrieved_utc",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "sha256",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   }
+  ]
+ },
+ "pub_trade_ext": {
+  "class": "public",
+  "grain": "registry slug × row × declared field",
+  "key": [
+   "source_key",
+   "slug",
+   "row_index",
+   "field_name"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "source_key",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "slug",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "row_index",
+    "logical": "int",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "period_label",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "field_name",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "field_value",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "publisher",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "licence_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "licence_basis",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "retrieved_utc",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "sha256",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   }
+  ]
+ },
+ "pub_utilities_ext": {
+  "class": "public",
+  "grain": "registry slug × row × declared field",
+  "key": [
+   "source_key",
+   "slug",
+   "row_index",
+   "field_name"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "source_key",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "slug",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "row_index",
+    "logical": "int",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "period_label",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "field_name",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "field_value",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "publisher",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "licence_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "licence_basis",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "retrieved_utc",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "sha256",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   }
+  ]
+ },
  "pub_venue_visits": {
   "class": "public",
   "grain": "venue × period × indicator",
@@ -5246,7 +7114,7 @@
     "closed": [],
     "low": null,
     "high": null,
-    "pattern": "",
+    "pattern": "^venue:[a-z0-9_]+:[1-9][0-9]{0,5}$",
     "null_iff": null,
     "null_when": null,
     "inherited_from": ""
@@ -5321,7 +7189,7 @@
     "closed": [],
     "low": null,
     "high": null,
-    "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+    "pattern": "",
     "null_iff": null,
     "null_when": null,
     "inherited_from": ""
@@ -5413,7 +7281,7 @@
     "closed": [],
     "low": null,
     "high": null,
-    "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+    "pattern": "^([0-9]{4}|[0-9]{4}-(0[1-9]|1[0-2]))$",
     "null_iff": null,
     "null_when": null,
     "inherited_from": ""
@@ -5660,7 +7528,7 @@
    },
    {
     "name": "value",
-    "logical": "decimal(18,4)",
+    "logical": "decimal(18,6)",
     "null": "never",
     "closed": [],
     "low": null,
@@ -5996,9 +7864,7 @@
     "name": "breakdown_key",
     "logical": "string",
     "null": "never",
-    "closed": [
-     "ALL"
-    ],
+    "closed": [],
     "low": null,
     "high": null,
     "pattern": "",
@@ -6204,7 +8070,9 @@
     "null": "never",
     "closed": [
      "population",
+     "population_15_plus",
      "labour_force",
+     "economically_inactive",
      "employed",
      "unemployed"
     ],
@@ -6919,7 +8787,7 @@
     "closed": [],
     "low": null,
     "high": null,
-    "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+    "pattern": "^([0-9]{4}|[0-9]{4}-(0[1-9]|1[0-2]))$",
     "null_iff": null,
     "null_when": null,
     "inherited_from": ""
@@ -7004,7 +8872,7 @@
   "key": [
    "project_key"
   ],
-  "open": true,
+  "open": false,
   "parquet_catalogue": true,
   "columns": [
    {
@@ -7022,7 +8890,7 @@
    {
     "name": "company",
     "logical": "string",
-    "null": "never",
+    "null": "nullable",
     "closed": [],
     "low": null,
     "high": null,
@@ -7274,7 +9142,7 @@
    {
     "name": "tech_level_id",
     "logical": "int",
-    "null": "nullable",
+    "null": "never",
     "closed": [],
     "low": null,
     "high": null,
@@ -7286,7 +9154,7 @@
    {
     "name": "city_id",
     "logical": "int",
-    "null": "nullable",
+    "null": "never",
     "closed": [],
     "low": null,
     "high": null,
@@ -7298,7 +9166,7 @@
    {
     "name": "world_region_id",
     "logical": "int",
-    "null": "nullable",
+    "null": "never",
     "closed": [],
     "low": null,
     "high": null,
@@ -7310,7 +9178,7 @@
    {
     "name": "src_country_id",
     "logical": "int",
-    "null": "nullable",
+    "null": "never",
     "closed": [],
     "low": null,
     "high": null,
@@ -7322,7 +9190,7 @@
    {
     "name": "fdi_sector_id",
     "logical": "int",
-    "null": "nullable",
+    "null": "never",
     "closed": [],
     "low": null,
     "high": null,
@@ -7334,7 +9202,7 @@
    {
     "name": "src_world_region_id",
     "logical": "int",
-    "null": "nullable",
+    "null": "never",
     "closed": [],
     "low": null,
     "high": null,
@@ -7346,7 +9214,7 @@
    {
     "name": "src_state_id",
     "logical": "int",
-    "null": "nullable",
+    "null": "never",
     "closed": [],
     "low": null,
     "high": null,
@@ -7358,7 +9226,7 @@
    {
     "name": "function_id",
     "logical": "int",
-    "null": "nullable",
+    "null": "never",
     "closed": [],
     "low": null,
     "high": null,
@@ -7370,7 +9238,7 @@
    {
     "name": "src_city_id",
     "logical": "int",
-    "null": "nullable",
+    "null": "never",
     "closed": [],
     "low": null,
     "high": null,
@@ -7382,7 +9250,7 @@
    {
     "name": "sector_id",
     "logical": "int",
-    "null": "nullable",
+    "null": "never",
     "closed": [],
     "low": null,
     "high": null,
@@ -7394,7 +9262,7 @@
    {
     "name": "state_id",
     "logical": "int",
-    "null": "nullable",
+    "null": "never",
     "closed": [],
     "low": null,
     "high": null,
@@ -7406,7 +9274,7 @@
    {
     "name": "country_id",
     "logical": "int",
-    "null": "nullable",
+    "null": "never",
     "closed": [],
     "low": null,
     "high": null,
@@ -7418,7 +9286,7 @@
    {
     "name": "parent_company_id",
     "logical": "int",
-    "null": "nullable",
+    "null": "never",
     "closed": [],
     "low": null,
     "high": null,
@@ -7430,7 +9298,7 @@
    {
     "name": "project_type_id",
     "logical": "int",
-    "null": "nullable",
+    "null": "never",
     "closed": [],
     "low": null,
     "high": null,
@@ -7609,6 +9477,186 @@
    },
    {
     "name": "province",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "caveat_keys",
+    "logical": "list of strings",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "provenance",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "publisher",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "page_url",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "licence_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "licence_basis",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "decision_record",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "terms_sha256",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "terms_url",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "retrieved_utc",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "page_sha256",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "method",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "method_version",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "mapping_coverage",
+    "logical": "object of string values",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "crosswalk_sha256",
     "logical": "string",
     "null": "nullable",
     "closed": [],
@@ -7950,7 +9998,7 @@
     "closed": [],
     "low": null,
     "high": null,
-    "pattern": "",
+    "pattern": "^[0-9a-f]{64}$",
     "null_iff": null,
     "null_when": null,
     "inherited_from": ""
@@ -7959,7 +10007,9 @@
     "name": "extractor",
     "logical": "string",
     "null": "never",
-    "closed": [],
+    "closed": [
+     "investqa_page_text@2"
+    ],
     "low": null,
     "high": null,
     "pattern": "",
@@ -8193,7 +10243,11 @@
     "name": "cutoff",
     "logical": "int",
     "null": "never",
-    "closed": [],
+    "closed": [
+     "5",
+     "10",
+     "15"
+    ],
     "low": null,
     "high": null,
     "pattern": "",
@@ -8283,7 +10337,9 @@
     "name": "period",
     "logical": "string",
     "null": "never",
-    "closed": [],
+    "closed": [
+     "2020"
+    ],
     "low": null,
     "high": null,
     "pattern": "",
@@ -8388,6 +10444,18 @@
     "name": "retrieved_on",
     "logical": "date",
     "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "provider_updated_on",
+    "logical": "date",
+    "null": "nullable",
     "closed": [],
     "low": null,
     "high": null,
@@ -8646,6 +10714,2906 @@
     "null_iff": null,
     "null_when": null,
     "inherited_from": "7.3 Every Public table also has source_id"
+   }
+  ]
+ },
+ "pub_comtrade_trade": {
+  "class": "public",
+  "grain": "reporter or mirror trade cell",
+  "key": [
+   "series_role",
+   "reporter_code",
+   "partner_code",
+   "partner2_code",
+   "frequency",
+   "period",
+   "flow_code",
+   "classification",
+   "classification_revision",
+   "product_code",
+   "aggregation_level",
+   "customs_code",
+   "transport_mode_code",
+   "valuation_basis",
+   "measure"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "series_role",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "reporter",
+     "mirror"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "reporter_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "partner_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "partner2_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "frequency",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "annual",
+     "monthly"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "period",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^([0-9]{4}|[0-9]{4}-(0[1-9]|1[0-2]))$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "flow_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "classification",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "classification_revision",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "product_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "aggregation_level",
+    "logical": "int",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "customs_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "transport_mode_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "valuation_basis",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "measure",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "unit",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "value",
+    "logical": "number",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_flags",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_version",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "receipt_sha256",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": "7.3 Every Public table also has source_id"
+   }
+  ]
+ },
+ "pub_baci_trade": {
+  "class": "public",
+  "grain": "source version × HS revision × year × exporter × importer × HS code",
+  "key": [
+   "source_version",
+   "hs_revision",
+   "year",
+   "exporter_code",
+   "importer_code",
+   "hs_code"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "source_version",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "202601"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "hs_revision",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "HS17"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "year",
+    "logical": "int",
+    "null": "never",
+    "closed": [],
+    "low": "2017",
+    "high": "2024",
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "exporter_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^.{1,3}$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "importer_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^.{1,3}$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "hs_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^.{6}$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "value",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "quantity",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "value_unit",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "thousand USD"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "quantity_unit",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "metric tons"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "currency",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "USD"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "valuation_basis",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "quantity_status",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "present",
+     "source_missing"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "cepii_baci"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "member_sha256",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   }
+  ]
+ },
+ "pub_baci_country": {
+  "class": "public",
+  "grain": "source version × country",
+  "key": [
+   "source_version",
+   "country_code"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "cepii_baci"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_version",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "202601"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "country_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^.{1,3}$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_name",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "iso3",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^(?:[A-Z]{3}|S19|R20|ZA1)$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   }
+  ]
+ },
+ "pub_baci_product": {
+  "class": "public",
+  "grain": "source version × HS revision × HS code",
+  "key": [
+   "source_version",
+   "hs_revision",
+   "hs_code"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "cepii_baci"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_version",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "202601"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "hs_revision",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "HS17"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "hs_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^.{6}$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_description",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   }
+  ]
+ },
+ "pub_gravity_bilateral": {
+  "class": "public",
+  "grain": "source version × HS revision × year × origin × destination",
+  "key": [
+   "source_version",
+   "hs_revision",
+   "year",
+   "origin_code",
+   "destination_code"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "source_version",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "202211"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "hs_revision",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "not_applicable"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "hs_detail",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "recorded marker; no revision inferred"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "year",
+    "logical": "int",
+    "null": "never",
+    "closed": [],
+    "low": "1948",
+    "high": "2021",
+    "pattern": "^[0-9]{4}$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "origin_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^(.{3}|.{5})$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "destination_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^(.{3}|.{5})$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "distance",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "distance_unit",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "km"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "distance_status",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "present",
+     "source_missing"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "contig",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "common_language",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "colonial_link",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "trade_agreement",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "gdp_origin",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "gdp_origin_unit",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "current thousands US$"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "gdp_origin_status",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "present",
+     "source_missing"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "gdp_destination",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "gdp_destination_unit",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "current thousands US$"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "gdp_destination_status",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "present",
+     "source_missing"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "cepii_gravity"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "member_sha256",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   }
+  ]
+ },
+ "pub_gravity_country": {
+  "class": "public",
+  "grain": "source version × country",
+  "key": [
+   "source_version",
+   "country_code"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "cepii_gravity"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_version",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "202211"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "country_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^(.{3}|.{5})$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_name",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   }
+  ]
+ },
+ "pub_atlas_country_product_year": {
+  "class": "public",
+  "grain": "source version × HS revision × year × country × product × measure",
+  "key": [
+   "source_version",
+   "hs_revision",
+   "year",
+   "country_code",
+   "product_code",
+   "measure_key"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "atlas_complexity"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_version",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "18"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "grain",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "country_product_year"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "hs_revision",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "HS92"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "hs_detail",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "configured revision only; no concordance inferred"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "year",
+    "logical": "int",
+    "null": "never",
+    "closed": [],
+    "low": "1995",
+    "high": "2023",
+    "pattern": "^[0-9]{4}$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "country_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^.{3}$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "product_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^.{6}$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "measure_key",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "export_value",
+     "import_value",
+     "global_market_share"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "finished_measure",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "measure_unit",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "current USD"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "measure_status",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "present",
+     "source_missing"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "member_sha256",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   }
+  ]
+ },
+ "pub_atlas_country_partner_product_year": {
+  "class": "public",
+  "grain": "source version × HS revision × year × reporter × partner × product × measure",
+  "key": [
+   "source_version",
+   "hs_revision",
+   "year",
+   "reporter_code",
+   "partner_code",
+   "product_code",
+   "measure_key"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "atlas_complexity"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_version",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "18"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "grain",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "country_partner_product_year"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "hs_revision",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "HS92"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "hs_detail",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "configured revision only; no concordance inferred"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "year",
+    "logical": "int",
+    "null": "never",
+    "closed": [],
+    "low": "1995",
+    "high": "2023",
+    "pattern": "^[0-9]{4}$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "reporter_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^.{3}$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "partner_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^.{3}$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "product_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^.{6}$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "measure_key",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "export_value",
+     "import_value"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "finished_measure",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "measure_unit",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "current USD"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "measure_status",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "present",
+     "source_missing"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "member_sha256",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   }
+  ]
+ },
+ "pub_atlas_cpy_country": {
+  "class": "public",
+  "grain": "source version × country-product-year grain × country",
+  "key": [
+   "source_version",
+   "grain",
+   "country_code",
+   "member_sha256"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "atlas_complexity"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_version",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "18"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "grain",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "country_product_year"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "country_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^.{3}$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_name",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "member_sha256",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   }
+  ]
+ },
+ "pub_atlas_cpy_product": {
+  "class": "public",
+  "grain": "source version × country-product-year grain × HS revision × product",
+  "key": [
+   "source_version",
+   "grain",
+   "hs_revision",
+   "product_code",
+   "member_sha256"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "atlas_complexity"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_version",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "18"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "grain",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "country_product_year"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "hs_revision",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "HS92"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "product_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^.{1,6}$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_description",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "member_sha256",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   }
+  ]
+ },
+ "pub_atlas_cppy_country": {
+  "class": "public",
+  "grain": "source version × country-partner-product-year grain × country",
+  "key": [
+   "source_version",
+   "grain",
+   "country_code",
+   "member_sha256"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "atlas_complexity"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_version",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "18"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "grain",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "country_partner_product_year"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "country_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^.{3}$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_name",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "member_sha256",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   }
+  ]
+ },
+ "pub_atlas_cppy_product": {
+  "class": "public",
+  "grain": "source version × country-partner-product-year grain × HS revision × product",
+  "key": [
+   "source_version",
+   "grain",
+   "hs_revision",
+   "product_code",
+   "member_sha256"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "atlas_complexity"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_version",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "18"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "grain",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "country_partner_product_year"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "hs_revision",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "HS92"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "product_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^.{1,6}$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_description",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "member_sha256",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   }
+  ]
+ },
+ "pub_wdi_benchmark": {
+  "class": "public",
+  "grain": "source version × country × indicator × native dimension × frequency × period × publisher status × unit × currency × scale × price basis",
+  "key": [
+   "source_id",
+   "source_version",
+   "country_code",
+   "indicator_code",
+   "dimension_key",
+   "frequency",
+   "period",
+   "publisher_status",
+   "unit",
+   "currency",
+   "scale",
+   "price_basis"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "wb_wdi"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_version",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "WDI Update: November 2026"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "country_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "QAT"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "indicator_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "NY.GDP.MKTP.CD",
+     "NY.GDP.PCAP.CD",
+     "IC.BUS.NDNS.ZS"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "dimension_key",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "total"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "frequency",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "Annual"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "period",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": "1960",
+    "high": "2025",
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "unit",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "current US$",
+     "Share (proportion) [SHARE]"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "currency",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "scale",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "as_published"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "price_basis",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "publisher_status",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "historical",
+     "publisher_estimate",
+     "publisher_forecast",
+     "unclassified"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "historical_value",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "publisher_estimate_value",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "publisher_forecast_value",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "unclassified_value",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "value_status",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "present",
+     "source_missing"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_flags",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "receipt_sha256",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^[0-9a-f]{64}$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_row_key",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   }
+  ]
+ },
+ "pub_unctad_fdi_benchmark": {
+  "class": "public",
+  "grain": "source version × country × indicator × native dimension × frequency × period × publisher status × unit × currency × scale × price basis",
+  "key": [
+   "source_id",
+   "source_version",
+   "country_code",
+   "indicator_code",
+   "dimension_key",
+   "frequency",
+   "period",
+   "publisher_status",
+   "unit",
+   "currency",
+   "scale",
+   "price_basis"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "unctad_fdi"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_version",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "country_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "indicator_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "dimension_key",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "frequency",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "period",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "unit",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "currency",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "scale",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "price_basis",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "publisher_status",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "historical",
+     "publisher_estimate",
+     "publisher_forecast",
+     "unclassified"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "historical_value",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "publisher_estimate_value",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "publisher_forecast_value",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "unclassified_value",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "value_status",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "present",
+     "source_missing"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_flags",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "receipt_sha256",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^[0-9a-f]{64}$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_row_key",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   }
+  ]
+ },
+ "pub_weo_benchmark": {
+  "class": "public",
+  "grain": "source version × country × indicator × native dimension × frequency × period × publisher status × unit × currency × scale × price basis",
+  "key": [
+   "source_id",
+   "source_version",
+   "country_code",
+   "indicator_code",
+   "dimension_key",
+   "frequency",
+   "period",
+   "publisher_status",
+   "unit",
+   "currency",
+   "scale",
+   "price_basis"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "imf_weo"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_version",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "country_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "indicator_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "dimension_key",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "frequency",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "period",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "unit",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "currency",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "scale",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "price_basis",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "publisher_status",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "historical",
+     "publisher_estimate",
+     "publisher_forecast",
+     "unclassified"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "historical_value",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "publisher_estimate_value",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "publisher_forecast_value",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "unclassified_value",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "value_status",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "present",
+     "source_missing"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_flags",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "receipt_sha256",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^[0-9a-f]{64}$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_row_key",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   }
+  ]
+ },
+ "pub_ilostat_benchmark": {
+  "class": "public",
+  "grain": "source version × country × indicator × native dimension × frequency × period × publisher status × unit × currency × scale × price basis",
+  "key": [
+   "source_id",
+   "source_version",
+   "country_code",
+   "indicator_code",
+   "dimension_key",
+   "frequency",
+   "period",
+   "publisher_status",
+   "unit",
+   "currency",
+   "scale",
+   "price_basis"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "ilostat_qat"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_version",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "country_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "indicator_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "dimension_key",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "frequency",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "period",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "unit",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "currency",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "scale",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "price_basis",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "publisher_status",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "historical",
+     "publisher_estimate",
+     "publisher_forecast",
+     "unclassified"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "historical_value",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "publisher_estimate_value",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "publisher_forecast_value",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "unclassified_value",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "value_status",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "present",
+     "source_missing"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_flags",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "receipt_sha256",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^[0-9a-f]{64}$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_row_key",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
    }
   ]
  },
@@ -9303,6 +14271,30 @@
       "simulation_output"
      ]
     },
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "terms_words",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "terms_read_on",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^([0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])|pending)$",
+    "null_iff": null,
     "null_when": null,
     "inherited_from": ""
    },
