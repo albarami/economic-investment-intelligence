@@ -10304,3 +10304,41 @@ By [decision 0231](docs/decisions/0231-the-rows-that-decision-0217-did-not-name-
 - **S3-T10 design tokens:** both points stay open and go with OI-548: the literal `6rem` in three height limits and the literal `4px` of the casing of an area line, in `web/src/styles/answer.css`.
 - **S3-T10 design-audit floors:** closed. The change is on main (pull request 371). The line height of the Arabic title is repaired: 25 on 40 px and 22 on 36 px (`web/src/styles/tokens.css`). The weak edge of the drawing controls stands only on the bare test page, not on the page of the product; it goes with OI-548.
 - **S3-T28, the notes of its parts:** the lead evidence that they owed is recorded in their own lines of 2026-12-23. What such a line still names keeps the place that the line gives it.
+
+## OI-550 — A named place with a travel time ends without a story
+
+- ID: OI-550
+- TYPE: OPEN (a function of the page does not work)
+- RAISED BY: lead 1, 2026-12-24, 14:46, from a check of the release's own data
+- CONCERNS: `storySelection` in `web/src/api/public-opening.ts`; `VERTEX_LIMIT` and the land check in `product/src/eii_product/api/shapes.py`
+- EVIDENCE: the page sends the outline of the area of a named place as a drawn shape. That route takes at most 500 points and nothing outside the land. The area is drawn on the map, and the story ends with "The evidence is unavailable. Read the sources or choose another area.". Read in the code of `3cab97f83bcc` and counted with the road data of the release: 10 minutes by car 58 of 60 landmarks, 15 minutes by car 25 of 25, 5 minutes by car 46 of 100; on foot 5, 15 and 25 of 200 for 5, 10 and 15 minutes. The page itself is not yet run on these cases. The three distances work, and the same question from a click on the map works.
+- WHY: a named place is one of the first things that a visitor tries (ruling L-7234, item 2). No test asked `storySelection` for a named place.
+- NEEDED: the page sends the point of the named place with the chosen mode and time, as a click on the map does; a test for a named place by distance, on foot and by car, with a plant; every other selection unchanged.
+- NEEDED BY: the public switch of the corrected release, or the owner's or the signer's word by name that this release goes with it.
+- OWNER: lead 1; the repair is one small change of its own.
+- REPAIR: in this change; the row closes when lead 1 has seen it on the real release.
+
+## OI-551 — The key of the night lights names the file of another month
+
+- ID: OI-551
+- TYPE: OPEN (a number beside a wrong source)
+- RAISED BY: lead 1, 2026-12-24, 14:46
+- CONCERNS: `LayerRead.response` in `product/src/eii_product/api/public_layers.py`; the layer `night_lights`
+- EVIDENCE: the key says December 2025 and prints beside it the source of the file of January 2024. All 39,019 drawn cells come from the file of December 2025. Cause: `response` names the first source that was credited, and the credits of a table begin with its oldest file. Values, classes, month, publisher, dataset and licence are right.
+- WHY: a number stands beside a source that is not its own (AGENTS.md rules 7 and 19; ruling L-7234, item 2).
+- NEEDED: the layer names the source of the rows that it draws, for the last month and for a chosen one; a test with two files of two months, with a plant; the answers of all other layers unchanged.
+- NEEDED BY: as OI-550.
+- OWNER: lead 1; the same change as OI-550.
+- REPAIR: in this change; the row closes when lead 1 has seen it on the real release.
+
+## OI-552 — Places with a closing date stand on the map
+
+- ID: OI-552
+- TYPE: OPEN (accepted by name for the first live release only, by lead 1, 2026-12-24, 14:47)
+- RAISED BY: lead 1, 2026-12-24, 14:46
+- CONCERNS: `product/src/eii_product/store/sql/layer_public_places_fsq.sql`; the points of the open places
+- EVIDENCE: 1,538 of the 40,135 drawn open places carry a closing date (`date_closed`). The query has no condition on it. No number and no sentence of the page is wrong by it.
+- WHY: a visitor can go to a place that its source calls closed.
+- NEEDED: one condition in that query, a test with one closed and one open place, and a look at every other read of the same table; it goes with the work of [decision 0187](docs/decisions/0187-release-pub-49-display-context-on-pub-place.md) on which places are shown.
+- NEEDED BY: the first change of the places after the first live release.
+- OWNER: lead 1.

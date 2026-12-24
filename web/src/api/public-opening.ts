@@ -18,11 +18,11 @@ import type { Fact } from '../facts/types';
 import type { Language } from '../i18n';
 import type { LayerFeature } from '../stage/layers/payload';
 import type { PinBody, PlaceBody, ShapeIdBody } from '../controls/area-request';
+import { DISTANCE_PRESETS } from '../controls/presets';
 import {
   createSameOriginFetch,
   decodeAreaOutline,
   postMakeArea,
-  postShape,
   type AreaOutline,
 } from './areas';
 import { closed, loadRegistryInput, text } from './release';
@@ -36,7 +36,10 @@ export type StorySelection =
       cutoff: number;
     };
 
-/** Named keys are resolved on the server; persist its exact outline as a session shape. */
+/** A named place starts the story from its stored point, as a click on that
+ * point does. The server answers a named place asked with a distance with a
+ * circle around its stored point, so a walk or a drive asks once with the
+ * smallest distance preset. No outline of a named place is registered. */
 export async function storySelection(
   selected: SelectedArea,
 ): Promise<StorySelection> {
@@ -47,31 +50,23 @@ export async function storySelection(
       mode: selected.mode,
       cutoff: selected.cutoff,
     };
-  const client = createSameOriginFetch();
-  const answer = await postMakeArea(selected, client);
+  const nearest = DISTANCE_PRESETS.reduce((least, preset) =>
+    preset.cutoff < least.cutoff ? preset : least,
+  );
+  const asked: PlaceBody =
+    selected.mode === nearest.mode
+      ? selected
+      : { ...selected, mode: nearest.mode, cutoff: nearest.cutoff };
+  const answer = await postMakeArea(asked, createSameOriginFetch());
   if (
     answer.kind !== 'envelope' ||
     answer.envelope.status !== 'OK' ||
-    !answer.envelope.payload
+    !answer.envelope.payload ||
+    answer.envelope.payload.outline.type !== 'Circle'
   )
     throw new Error('area_refused');
-  if (answer.envelope.payload.outline.type === 'Circle') {
-    const [lon, lat] = answer.envelope.payload.outline.coordinates;
-    return { pin: { lat, lon }, mode: selected.mode, cutoff: selected.cutoff };
-  }
-  const registered = await postShape(
-    {
-      geometry: {
-        type: 'Polygon',
-        coordinates: answer.envelope.payload.outline.coordinates as readonly [
-          readonly (readonly [number, number])[],
-        ],
-      },
-    },
-    client,
-  );
-  if (!registered.ok) throw new Error('area_refused');
-  return { shape_id: registered.shapeId };
+  const [lon, lat] = answer.envelope.payload.outline.coordinates;
+  return { pin: { lat, lon }, mode: selected.mode, cutoff: selected.cutoff };
 }
 
 /** Merge chains, retaining the original fact binding shared by every view. */

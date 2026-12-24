@@ -732,6 +732,13 @@ async function pickPlace(page: Page, lang: 'en' | 'ar') {
   await page.locator('[data-picker="place"] [data-candidate]').click();
   await page.locator('[data-place-preset="walk-a"]').click();
 }
+/** What the story of that place sends, as a click on its point does: the
+ * stored point of the invented place and the walk preset pressed above. */
+const PLACE_STORY = {
+  pin: { lat: 1, lon: 1 },
+  mode: 'walk',
+  cutoff: 5,
+} as const;
 async function choosePlace(page: Page, lang: 'en' | 'ar') {
   await pickPlace(page, lang);
   await expect(page.locator('[data-action="story-next"]')).toBeEnabled();
@@ -1299,13 +1306,17 @@ for (const lang of ['en', 'ar'] as const) {
     for (const route of [
       '/api/tools/resolve',
       '/api/tools/make_area',
-      '/api/areas/shapes',
       '/api/playbooks/site_check',
       '/api/tools/night_lights',
       '/api/tools/population_age_sex',
       '/tiles/basemap.pmtiles',
     ])
       expect(seen.routes.has(route), route).toBe(true);
+    // The story of a named place starts from its stored point: no outline of
+    // the place is registered as a drawn shape.
+    expect(seen.routes.has('/api/areas/shapes'), 'namedPlaceNoShapeProof').toBe(
+      false,
+    );
     expect(
       [...seen.routes].some((route) => route.startsWith('/fonts/')),
       'storyGlyphPathProof',
@@ -3216,10 +3227,7 @@ for (const lang of ['en', 'ar'] as const) {
     await answer.click();
     const body = (await posted).postData() ?? '';
     expect(body).not.toContain('activity');
-    expect(JSON.parse(body)).toEqual({
-      lang,
-      shape_id: expect.any(String) as unknown,
-    });
+    expect(JSON.parse(body)).toEqual({ lang, ...PLACE_STORY });
     await expectTwoCards(page);
     await expect(page.locator('[role="alert"]')).toHaveCount(0);
     await seen.drain();
@@ -3285,7 +3293,7 @@ test('An activity named in Arabic only is chosen by that name on the English pag
   expect((await posted).postDataJSON()).toEqual({
     activity: ARABIC_ONLY.code,
     lang: 'en',
-    shape_id: expect.any(String) as unknown,
+    ...PLACE_STORY,
   });
   await expectTwoCards(page);
   await expect(page.locator('[role="alert"]')).toHaveCount(0);
