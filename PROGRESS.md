@@ -75367,3 +75367,12 @@ Steps of the second story answer: walk area 0.54, drive area 3.88, night lights 
 **Skills.** project-orientation, task-standards, property-based-testing, sanad-provenance, test-driven-development, verification-before-completion, muhasabah-gate.
 
 No box is ticked and no gate is claimed.
+
+### S3-support, the night lights reader asks the table's own chain for both source words (C36, 2026-12-24)
+
+- **Why.** The first independent read, S3L2-NIGHTSRCRD.rv1 (OpenAI), rejected `4cdec16963e0` for one fault: the reader asked the lineage only for the monthly word and took the bare word `ntl_blackmarble` without asking. The card's route refused such a row already, with `source_missing`; a direct call of the reader did not.
+- **Change,** by lane 2 (Anthropic). `_night_schema` now refuses either word when the table's own chain does not hold it: the lineage lines that carry the chain's `lineage_id`. A word that stands only in a line of another lineage does not count. The refusal keeps its text. The route, the calculation and the map are unchanged.
+- **Tests.** The night fixture of `product/tests/test_public_context.py` named the source `fixture` in its lineage and its registry; it now names `ntl_blackmarble`, as its rows do. No assertion changed. In `product/tests/test_night_lights_monthly_source.py` the refusal of a source outside the lineage runs for both words, and a new case plants each word in a line of another lineage only.
+- **Shown by lane 2** by calling the 38 cases of the two files that need no fixture, one by one, without the test runner: 38 passed. With the reader as it was before this change, 3 failed: the bare word outside the lineage, and both words of another lineage. With the question for the `lineage_id` planted out, the 2 cases of the other lineage failed. The file was restored, `cmp` 0, and the 38 passed again.
+- **Not run by lane 2:** the 8 test functions of the two files that need a mounted release, the product tests under the runner, the type check, lint and format, the mutation run and the real release on this commit; lead 1 runs them.
+- No box is ticked and no gate is claimed.

@@ -324,9 +324,35 @@ def test_the_reader_refuses_a_source_that_is_not_of_the_row(source_id):
         read(rows[1:], held=[OWN, source_id])
 
 
-def test_the_reader_refuses_a_source_that_the_lineage_does_not_hold():
+@pytest.mark.parametrize("source_id", [OWN, FAMILY])
+def test_the_reader_refuses_a_source_that_the_lineage_does_not_hold(source_id):
     with pytest.raises(ValueError, match=MISMATCH):
-        read([row(1, "2026-02", OWN)], held=[key_of("2026-01"), key_of("2026-03")])
+        read(
+            [row(1, "2026-02", source_id)],
+            held=[key_of("2026-01"), key_of("2026-03")],
+        )
+
+
+@pytest.mark.parametrize("source_id", [OWN, FAMILY])
+def test_the_reader_refuses_a_source_that_only_another_lineage_holds(source_id):
+    given_ = context(TABLE)
+    (line,), (source,) = given_["lineage_rows"], given_["source_rows"]
+    given_["lineage_rows"] = [
+        dict(line, source_id=key_of("2026-01")),
+        dict(line, source_id=source_id, lineage_id=line["lineage_id"] + "_other"),
+    ]
+    given_["source_rows"] = [
+        dict(source, source_id=key) for key in (key_of("2026-01"), source_id)
+    ]
+    with pytest.raises(ValueError, match=MISMATCH):
+        read_night_lights(
+            [row(1, "2026-02", source_id)],
+            centres={1: (0, 0)},
+            area=square(0, 0, 1, 1),
+            area_id=READER_AREA,
+            period="2026-02",
+            **given_,
+        )
 
 
 @pytest.mark.parametrize("order", [1, -1])
