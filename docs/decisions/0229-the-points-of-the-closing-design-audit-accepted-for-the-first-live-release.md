@@ -21,13 +21,13 @@ The owner has ruled that five failures stop the first live release: a broken pag
 
 1. **The three Blockers are not carried.**
    - A1, the figures of the night-lights key ran over each other, and A2, the layer of property transactions showed no area. Both are repaired in train fourteen (commits `7c1114abf83a`, `eaf5f1d7dcb7` and `90997bcace86`). Both are looked at again on the staged page of the new release, in both languages, before the gate is signed.
-   - A3, Arabic texts without a recorded review. The signer decided them by name on 2026-12-24, on the texts of commit `db5cab8b60c0`. The gate needs the same texts on the release commit. No review mark changes without that evidence.
+   - A3, Arabic texts without a recorded review. The signer decided 26 texts by name on 2026-12-24 at 12:26, on commit `db5cab8b60c0`; PROGRESS.md, **S3-T10: the Arabic texts outside the string file, read under decision 0140 (2026-12-24)**, lists the verdict of each key and the revision of both string files. The gate needs the same texts on the release commit. No review mark changes without that evidence.
 2. **The 17 Major points of table A are carried as unmet, for the first live release only.** The risk is accepted; no point is called wrong, repaired or met. For this release the clause on the design audit is satisfied when no Blocker is open and no Major is open outside table A, as item 3 extends it. The three Minor points are recorded as DES-160 asks.
 3. **The audit is confirmed on the staged page of the new release** by the same maker: the three points of item 1, the pictures of item 4, OI-164, and every difference of the page since `96fe1b7b03c9`. A new Blocker there is repaired first. A new Major joins table A for this release only on three conditions: it stands in the audit of the independent maker, in that reader's own words; lead 1 and the advisor both accept it by name in the gate record before the signature, with its reason, its place and its owner; and that line shows that it is none of the five failures. Without all three it stays open and the clause is not satisfied.
 4. **One named deviation from decision 0216 item 3.** That record asks that the tower layer says that there is no data.
    - Company points says "No data for this request." and meets it.
    - Firms by tower says "This map layer is unavailable." and in Arabic "طبقة الخريطة هذه غير متاحة.". It shows no figure, no zero and no point. The server answers `NO_DATA`; the page does not read that answer and falls back to its general sentence.
-   - The gate table says: **not met word for word, accepted by the signer for this release.** Nobody calls the condition met. The staged pictures show both sentences in both languages.
+   - The gate table says: **not met word for word, accepted by the signer for this release.** Nobody calls the condition met. The staged pictures show both sentences in both languages, and the second look quotes both sentences.
    - The repair is OI-547.
 5. **S3-T10 box 4 stays open.** Its place is no longer "before the gate". It is ticked when the points of table A are repaired and audited again (OI-548).
 6. **The second live release needs its own decision.** Nothing here carries over to it.
@@ -60,9 +60,9 @@ The owner has ruled that five failures stop the first live release: a broken pag
 
 | Point | What | Place |
 |---|---|---|
-| A21 | The date of a source wraps away from its label | With the story card (OI-548) |
-| A22 | Street names over dense roofs are less distinct; their contrast stays above the floor | With the marks on the map (OI-548) |
-| A23 | Open credits on a phone cover the sentence on the dashed line; one press closes them | With phone and tablet (OI-548) |
+| A21 | The date of a source wraps away from its label. The correct source is still identifiable | Slice S3, with the story card of S3-T32 (OI-548) |
+| A22 | Street names over dense roofs are less distinct; their contrast stays above the floor | Slice S3, S3-T10 box 4, with the marks on the map (OI-548) |
+| A23 | Open credits on a phone cover the sentence on the dashed line; one press closes them | Slice S3, S3-T10 box 4, with phone and tablet (OI-548) |
 
 ### Table C: other open items that stand beside the gate
 
@@ -70,7 +70,7 @@ None of these is closed by this record. [Decision 0231](0231-the-rows-that-decis
 
 | Item | Its effect on the first live release |
 |---|---|
-| OI-541, five slow layers | Accepted for this release with a limit in seconds for the second answer in the private look: parcels 75, zoning 75, address points 35, night lights 15, public places 15 (ruling L-7301). Each must answer with status 200 and with features, from the new release, with no other heavy work on the machine. A layer over its limit twice stops the switch. Every other layer keeps 5 seconds |
+| OI-541, five slow layers | Accepted for this release with a limit in seconds for the time to the first byte of the second answer in the private look: parcels 75, zoning 75, address points 35, night lights 15, public places 15 (ruling L-7301). Each must answer with status 200 and with features, from the new release, with no other heavy work on the machine. A layer over its limit is asked once more, alone; over it again, the switch waits and the measurements go back to lead 1. The page says that the layer is loading, and the report of the go-live names the wait. Every other layer keeps 5 seconds |
 | OI-542 and OI-544, two random failures of tests | Both stay open. The required tests must be green on the release commit; a green repeat closes neither |
 | OI-545, the credit of the active layer | Point A5 |
 | OI-546, the word "down" in the health answer | No figure and no layer is in question. The operator asks again before acting on that word |

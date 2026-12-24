@@ -31,7 +31,7 @@ This rests on the tunnel having that single destination. If it has another one, 
 ## Evidence
 
 - An earlier form of the tool was approved by a maker other than its writer on 2026-12-24 (S3L2-SWITCHLIVERD.rv5). Its return reports 25 cases and 11 planted faults seen.
-- On spare ports the door was closed for 0.4 to 0.5 seconds. That is not the measurement of item 6.
+- On spare ports the door was closed for 0.2 to 0.5 seconds. That is not the measurement of item 6.
 
 The rehearsal had not been held when this record was written. Its result goes into the gate record, not into this file.
 

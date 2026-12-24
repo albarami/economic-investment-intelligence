@@ -1333,7 +1333,7 @@ Under PLN-32 and [decision 0231](decisions/0231-the-rows-that-decision-0217-did-
 
 | Moved item | What runs there, unchanged | Open items carried | Owner role | Release |
 |---|---|---|---|---|
-| S3-T11, the rows that decision 0217 did not name | The NEEDED line of each row in `OPEN_ITEMS.md` | The 19 rows of item 2 of decision 0231 | Lead 1 | The later use named for each row |
+| S3-T11, the rows that decision 0217 did not name | The NEEDED line of each row in `OPEN_ITEMS.md` | The 20 rows of item 2 of decision 0231 | Lead 1 | The later use named for each row |
 | S2-T04 boxes 1 and 2, whose words stay in TASKS.md | The sign-off of the activity spine, its audit with zero errors, the final rows of the allow-list and the one full refetch | OI-203, PO-S2-52 | Lead 1; the named signer of the spine | Before S6-T38 starts |
 | S2-T29 box 11 and the live-read part of S2-T28 box 22, whose words stay in TASKS.md | The lead's bounded live read of the accident source, its receipts and its refusals | none | Lead 1 | Before S3-T12 box 11 starts, in the first release that holds the dated accident table |
 

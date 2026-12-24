@@ -855,7 +855,7 @@ Open question to settle in your plan with options: where the archive persists so
   skip. Parsing these sources into release tables
   belongs to the tasks that consume them and is not built here.
 - Depends: S2-T01, S2-T03 (portal datasets), S2-T06 part A (the Overture part rows).
-- Carry of the live-read part of S2-T28#22, renewed by [decision 0231](docs/decisions/0231-the-rows-that-decision-0217-did-not-name-and-two-carries-of-slice-s2.md) item 4: **pending, open and unticked**. It still settles before S3-T12#11 starts, in the first release that holds the dated accident table; it no longer has to settle before the slice S3 gate.
+- Carry of the live-read part of S2-T28#22, renewed by [decision 0231](docs/decisions/0231-the-rows-that-decision-0217-did-not-name-and-two-carries-of-slice-s2.md) item 4: **pending**. The box itself is ticked as decision 0144 amends it (entry E22); only its live read is left, and it stays with S2-T29#11. It still settles before S3-T12#11 starts, in the first release that holds the dated accident table; it no longer has to settle before the slice S3 gate.
 - Requirements: PUB-01 to PUB-16 of document 04 (search each); AGENTS.md rules 3, 5, 7, 10, 13, 14, 19 and 37;
   decisions 0023 item 12, 0026 and 0034.
 - Amendment ([decision 0064](docs/decisions/0064-the-narrowing-rows-decided.md) item 22): [x] the lead confirms the byte bound of the accident table from the publisher's metadata, no bound invented, and the live build reads it, activated through S2-T29's amendment of 2026-11-16 (OI-309).
@@ -1411,7 +1411,7 @@ Fix5's FDI field, source and gazetteer transport corrections are recorded with S
 - Box 5 status (2026-12-19) — S3L2-T11B5TESTSRD.rv1g approved the 16 invented-fixture tests in S3L2-T11B5TESTS.b1c. Box 5 stays open for the reviewed PO-S2-80 partner and product expansion and proof that its confirmed policy passes `activation_check` with the reviewed mapping, selected bounds and publisher-backed reset and quota fields. Decision 0155 items 1, 4 and 5 assign the first selected export and ordinary build to S3-T06.
 - Scope: the files the closures change, and `OPEN_ITEMS.md`.
 - Depends: every other task of slice S3 except S3-T20 (decision 0041), which follows the gate.
-- The rows that decision 0217 did not name are placed by [decision 0231](docs/decisions/0231-the-rows-that-decision-0217-did-not-name-and-two-carries-of-slice-s2.md): 15 are closed, OI-250 waits for its evidence before the gate, 19 move, open, to their later use, and OI-203 goes with boxes 1 and 2 of S2-T04 to S6-T38. It ticks no box.
+- The rows that decision 0217 did not name are placed by [decision 0231](docs/decisions/0231-the-rows-that-decision-0217-did-not-name-and-two-carries-of-slice-s2.md): 14 are closed, OI-250 closes with the two Arabic reads of 2026-12-24, 20 move, open, to their later use, and OI-203 goes with boxes 1 and 2 of S2-T04 to S6-T38. It ticks no box.
 - Requirements: REV-41, TST-168.
 - Delivery: routine; personas as the items require; status queued.
 
