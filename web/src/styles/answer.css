@@ -1849,7 +1849,7 @@ dialog.drawer {
   inset-block-start: var(--eii-space-2);
   z-index: var(--eii-z-tools);
   box-sizing: border-box;
-  inline-size: min(27rem, calc(50% - var(--eii-space-4)));
+  inline-size: min(29rem, calc(50% - var(--eii-space-4)));
   max-block-size: calc(100% - var(--eii-space-4));
   padding: var(--eii-space-2);
   overflow: auto;
@@ -1895,11 +1895,14 @@ dialog.drawer {
   list-style: none;
 }
 
+/* An entry is never narrower than its own figure or than the longest word of
+   its label and unit: what does not fit beside it goes to a next row. */
 .active-legend li {
   display: grid;
   flex: 1 1 4rem;
-  min-inline-size: 0;
-  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: min-content;
+  overflow-wrap: break-word;
+  grid-template-columns: minmax(min-content, 1fr);
   justify-items: center;
   align-content: start;
   gap: var(--eii-space-1);
@@ -1923,6 +1926,12 @@ dialog.drawer {
 
 .active-legend .chip {
   padding-inline: var(--eii-space-1);
+}
+
+/* DES-71: the figure of a legend takes the label size. */
+.active-legend .chip[data-size='compact'] .chip-num {
+  font: var(--eii-type-label);
+  font-variant-numeric: tabular-nums;
 }
 
 /* A period that opens its chain is as wide a target as the chips beside it. */

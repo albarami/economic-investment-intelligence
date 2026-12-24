@@ -1692,6 +1692,132 @@ for (const lang of ['en', 'ar'] as const) {
   });
 }
 
+// Invented class limits as long as those of the real night lights layer.
+const LONG_LIMITS = [0, 0.8636, 3.2742, 28.3047, 6185.9981];
+const LONG_FIGURES = ['0', '0.8636', '3.2742', '28.3047', '6,185.9981'];
+
+/** Each figure of the key that leaves its box, meets another or breaks. */
+function keyFaults(key: Element) {
+  type Box = { left: number; top: number; right: number; bottom: number };
+  const box = (node: Element): Box => node.getBoundingClientRect();
+  const drawn = (node: Element) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return range;
+  };
+  const inside = (a: Box, b: Box) =>
+    a.left >= b.left - 0.5 &&
+    a.right <= b.right + 0.5 &&
+    a.top >= b.top - 0.5 &&
+    a.bottom <= b.bottom + 0.5;
+  const rows = (range: Range) =>
+    new Set([...range.getClientRects()].map((line) => Math.round(line.top)))
+      .size;
+  const faults: string[] = [];
+  const chips = [...key.querySelectorAll('li')].map((entry, index) => {
+    const chip = entry.querySelector('[data-fact-chip="compact"]')!;
+    const figure = drawn(chip.querySelector('.chip-num')!);
+    const unit = chip.querySelector('.chip-unit')!;
+    if (!inside(figure.getBoundingClientRect(), box(chip)))
+      faults.push('figure out of box ' + index);
+    if (rows(figure) !== 1) faults.push('figure broken ' + index);
+    if (!inside(drawn(unit).getBoundingClientRect(), box(chip)))
+      faults.push('unit out of box ' + index);
+    if (!inside(box(chip), box(entry)))
+      faults.push('box out of entry ' + index);
+    const walker = document.createTreeWalker(unit, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode())
+      for (const word of walker.currentNode.textContent!.matchAll(/\S+/g)) {
+        const range = document.createRange();
+        range.setStart(walker.currentNode, word.index);
+        range.setEnd(walker.currentNode, word.index + word[0].length);
+        if (rows(range) !== 1)
+          faults.push('word broken ' + index + ' ' + word[0]);
+      }
+    return box(chip);
+  });
+  for (const [index, first] of chips.entries())
+    for (const [step, second] of chips.slice(index + 1).entries()) {
+      const pair = index + '|' + (index + 1 + step);
+      if (
+        first.left < second.right - 0.5 &&
+        second.left < first.right - 0.5 &&
+        first.top < second.bottom - 0.5 &&
+        second.top < first.bottom - 0.5
+      )
+        faults.push('boxes meet ' + pair);
+      // DES-68: low to high from left to right, then the next row.
+      if (second.left < first.right - 0.5 && second.top < first.bottom - 0.5)
+        faults.push('order ' + pair);
+    }
+  if (key.scrollWidth > key.clientWidth) faults.push('key wider than its box');
+  const own = box(key);
+  if (!inside(own, box(key.closest('.stage')!))) faults.push('key off the map');
+  return {
+    faults,
+    key: [own.right - own.left, own.bottom - own.top].map(Math.round).join(' '),
+  };
+}
+
+for (const lang of ['en', 'ar'] as const) {
+  test(`area key keeps each long figure whole inside its own box ${lang}`, async ({
+    page,
+    mounted,
+  }) => {
+    await page.route(
+      mounted.origin + '/api/layers/zone_electricity_growth**',
+      async (route) => {
+        const response = await route.fetch();
+        const body = (await response.json()) as {
+          facts: { fact_id: string; value: number; unit: string }[];
+          payload: {
+            layers: { class_breaks: { breaks: { fact_id: string }[] }[] }[];
+          };
+        };
+        const breaks = body.payload.layers[0]!.class_breaks[0]!.breaks;
+        for (const [index, { fact_id }] of breaks.entries()) {
+          const fact = body.facts.find((row) => row.fact_id === fact_id)!;
+          fact.value = LONG_LIMITS[index]!;
+          fact.unit = 'radiance_nw_cm2_sr';
+        }
+        await route.fulfill({ response, json: body });
+      },
+    );
+    await areaPage(page, mounted.origin, 1440, 900, lang);
+    const key = page.locator('.stage > .active-legend');
+    const figures = key.locator('li [data-fact-chip="compact"] .chip-num');
+    await expect(figures).toHaveText(LONG_FIGURES);
+    const found: Record<string, string[]> = {};
+    for (const [width, height] of [
+      [1440, 900],
+      [1024, 768],
+      [768, 1024],
+      [390, 844],
+      [320, 740],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await expect(
+        page.locator(
+          width < 768 ? '.stage[data-small]' : '.stage:not([data-small])',
+        ),
+      ).toHaveCount(1);
+      const size = `${width}x${height}`;
+      const report = await key.evaluate(keyFaults);
+      console.log('long key', lang, size, JSON.stringify(report));
+      found[size] = report.faults;
+    }
+    expect(found).toEqual({
+      '1440x900': [],
+      '1024x768': [],
+      '768x1024': [],
+      '390x844': [],
+      '320x740': [],
+    });
+    // DES-71: the figure of a legend takes the label size of section 5.1.
+    await expect(figures.first()).toHaveCSS('font-size', '14px');
+  });
+}
+
 for (const [width, height] of [
   [1440, 900],
   [768, 1024],
