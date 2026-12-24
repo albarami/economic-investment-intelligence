@@ -483,7 +483,7 @@ export function Stage({
     cap: buildingCap,
   });
   const sunUp = useSunUp(buildings ? result.handle : undefined, clock);
-  // One answer on the small window, for the credits and the heights note.
+  // One answer on the small window, for the place of the heights note.
   const mountedArea = compactControls && !quiet;
   const small = useSmallArea(
     mountedArea,
@@ -642,7 +642,6 @@ export function Stage({
         {controls}
         <MapCredits
           mountedArea={mountedArea}
-          small={small}
           language={language}
           mode={mode}
           credit={credit.mode === mode ? credit.text : ''}
@@ -693,7 +692,6 @@ export function Stage({
       {controls}
       <MapCredits
         mountedArea={mountedArea}
-        small={small}
         language={language}
         mode={mode}
         credit={credit.mode === mode ? credit.text : ''}
@@ -1027,8 +1025,8 @@ function LayerChrome({
 
 /**
  * The small window of the mounted area view: the open map, narrower than
- * 768 px or not higher than 500 px. The stage asks once, for its credits
- * and for the place of the note on building heights.
+ * 768 px or not higher than 500 px. The stage asks once, for the place of
+ * the note on building heights; its credits never ask for the window size.
  */
 function useSmallArea(
   mountedArea: boolean,
@@ -1107,12 +1105,9 @@ export function MapCredits({
   credit = '',
   heights = null,
   opening,
-  small: lifted,
 }: {
   language: Language;
   mountedArea?: boolean;
-  /** The stage's answer on the small window; asked here when drawn alone. */
-  small?: boolean;
   mode?: MapMode;
   credit?: string;
   /** The drawn building heights; their fallback credits show while drawn. */
@@ -1120,12 +1115,10 @@ export function MapCredits({
   opening?: OpeningView;
 }) {
   // The credits name only the sources of the rows the layers draw (PUB-110).
-  const asked = useSmallArea(
-    lifted === undefined && mountedArea,
-    mode,
-    opening,
-  );
-  const small = lifted ?? asked;
+  // The mounted area view of the open map keeps the basemap line and its
+  // licence in the open and the complete list behind one button, on every
+  // window (decision 0221 item 2 gives the form).
+  const compact = mountedArea && mode === 'open' && !opening;
   const draw = heights ? buildingDraw(heights) : null;
   if (mode === 'photoreal')
     return (
@@ -1150,7 +1143,7 @@ export function MapCredits({
       <bdi dir="ltr" lang="en">
         {text(language, 'stage.attribution')}
       </bdi>
-      {small && <span> {text(language, 'stage.mapDataLicence')}</span>}
+      {compact && <span> {text(language, 'stage.mapDataLicence')}</span>}
     </p>
   );
   const buildings =
@@ -1175,12 +1168,12 @@ export function MapCredits({
     <div
       className="stage-credits"
       data-part="attribution"
-      data-compact={small || undefined}
+      data-compact={compact || undefined}
       dir={direction(language)}
     >
       {base}
       {opening && <OpeningCredit view={opening} language={language} />}
-      {small && buildings ? (
+      {compact && buildings ? (
         <CreditButton language={language}>
           {base}
           {buildings}

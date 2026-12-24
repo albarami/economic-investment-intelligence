@@ -394,7 +394,10 @@
     "credits.footprints.refused": "لا تُرسم المباني: بيانات الإسناد إلى مصدر بصماتها غير متوفرة.",
     "comparison.history.leftDate": "تاريخ الصورة اليسرى",
     "comparison.history.rightDate": "تاريخ الصورة اليمنى",
-    "comparison.history.unavailable": "مقارنة الصور غير متاحة: لا يتضمن هذا الإصدار صورًا موثقة بتواريخ مختلفة لهذا المكان."
+    "comparison.history.unavailable": "مقارنة الصور غير متاحة: لا يتضمن هذا الإصدار صورًا موثقة بتواريخ مختلفة لهذا المكان.",
+    "layers.press.hint": "اضغط على موضع في الخريطة لقراءة معلوماته هنا.",
+    "layers.press.centre": "اختيار ما في وسط الخريطة",
+    "layers.zoning.unpublished": "لا يوجد استخدام مسموح به منشور لهذه المنطقة."
   },
   "review": {
     "drawer.title": "pending-native-review",
@@ -791,6 +794,9 @@
     "credits.footprints.refused": "pending-native-review",
     "comparison.history.leftDate": "pending-native-review",
     "comparison.history.rightDate": "pending-native-review",
-    "comparison.history.unavailable": "pending-native-review"
+    "comparison.history.unavailable": "pending-native-review",
+    "layers.press.hint": "pending-native-review",
+    "layers.press.centre": "pending-native-review",
+    "layers.zoning.unpublished": "pending-native-review"
   }
 }

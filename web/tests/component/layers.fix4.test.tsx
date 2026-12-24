@@ -7,6 +7,7 @@ import { LAYER_ENTRIES } from '../../src/stage/layers/registry';
 import type { LayerPayload } from '../../src/stage/layers/payload';
 import { sceneRegistry } from '../fixtures/layer-registry';
 import { CHAIN_ID, SAMPLE_CREDITS, basePayload } from '../fixtures/layers';
+import { pressFeature } from '../fixtures/press';
 
 afterEach(() => {
   cleanup();
@@ -153,16 +154,16 @@ describe('fix pass 4 screen', () => {
         onOpenChain={() => undefined}
       />,
     );
-    const button = view.container.querySelector(
-      '[data-feature="feat_place_aleph"]',
-    );
-    expect(button?.textContent).toContain('Listed item');
-    expect(button?.getAttribute('aria-label')).toBe('Listed item');
-    expect(button?.textContent).not.toContain('feat_place_aleph');
-    fireEvent.keyDown(button!, { key: 'Enter' });
+    // A feature without a published name has no button; a press chooses it,
+    // and the catalogue name heads its answer.
+    expect(
+      view.container.querySelector('[data-feature="feat_place_aleph"]'),
+    ).toBeNull();
+    pressFeature('feat_place_aleph');
     expect(
       view.container.querySelector('[data-label="name"]')?.textContent,
     ).toContain('Listed item');
+    expect(view.container.textContent).not.toContain('feat_place_aleph');
     cleanup();
     const arabic = render(
       <PublicLayers
@@ -172,9 +173,9 @@ describe('fix pass 4 screen', () => {
         onOpenChain={() => undefined}
       />,
     );
+    pressFeature('feat_place_aleph');
     expect(
-      arabic.container.querySelector('[data-feature="feat_place_aleph"]')
-        ?.textContent,
+      arabic.container.querySelector('[data-label="name"]')?.textContent,
     ).toContain('عنصر مدرج');
   });
 });

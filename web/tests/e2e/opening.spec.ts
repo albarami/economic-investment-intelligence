@@ -779,8 +779,12 @@ async function expectNoBusyness(page: Page, lang: 'en' | 'ar') {
 async function selectPublicPlaces(page: Page, lang: 'en' | 'ar') {
   await page.locator('.layer-chooser select').selectOption('public_places');
   // The same listed place and its chain must mount before testing absence.
+  // A place named by its record code alone has no button, so the listed
+  // place is the one of the fixture that has a published name.
   await expect(
-    page.locator('[data-feature="public_places:INVENTED-venue-a"]'),
+    page.locator(
+      '[data-feature="public_places:INVENTED-pub_place_fsq-fsq_place_id"]',
+    ),
   ).toBeAttached();
   await expect(
     page.locator(

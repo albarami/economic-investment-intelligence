@@ -42,6 +42,7 @@ import { Stage } from '../../src/stage/Stage';
 import type { MapHandle } from '../../src/stage/map-boot';
 import { areaScene } from '../fixtures/area-source-layers';
 import { basePayload } from '../fixtures/layers';
+import { answersTo } from '../fixtures/press';
 import { completeRegistry, factId } from '../fixtures/facts';
 import { sceneRegistry } from '../fixtures/layer-registry';
 import { routeRegistry } from '../fixtures/public-route-registry';
@@ -396,9 +397,9 @@ describe('round 2 area drawing', () => {
       latitude: pin[1],
       longitude: pin[0],
     });
-    expect(container.querySelector('[data-feature="pin"]')).not.toBeNull();
-    expect(container.querySelector('[data-feature="cutoff"]')).not.toBeNull();
-    expect(container.querySelector('[data-feature="beyond"]')).toBeNull();
+    expect(answersTo(container, 'pin')).toBe(true);
+    expect(answersTo(container, 'cutoff')).toBe(true);
+    expect(answersTo(container, 'beyond')).toBe(false);
   });
 
   it.each(['walk', 'drive'] as const)(
@@ -436,9 +437,9 @@ describe('round 2 area drawing', () => {
         latitude: vertex[1],
         longitude: vertex[0],
       });
-      expect(container.querySelector('[data-feature="vertex"]')).not.toBeNull();
-      expect(container.querySelector('[data-feature="edge"]')).not.toBeNull();
-      expect(container.querySelector('[data-feature="outside"]')).toBeNull();
+      expect(answersTo(container, 'vertex')).toBe(true);
+      expect(answersTo(container, 'edge')).toBe(true);
+      expect(answersTo(container, 'outside')).toBe(false);
     },
   );
 
@@ -489,10 +490,9 @@ describe('round 2 area drawing', () => {
       'kept-a': [0.25, 0.625],
       'kept-b': [0.875, 0.5],
     });
+    // The planted points have no published name, so each is pressed.
     const shown = () =>
-      Array.from(container.querySelectorAll('[data-feature]'), (node) =>
-        node.getAttribute('data-feature'),
-      );
+      ['kept-a', 'kept-b'].filter((id) => answersTo(container, id));
     drawPolygon(a);
     await act(submitArea);
     expect(presented.mock.calls[0]![0]).toMatchObject({
@@ -637,16 +637,10 @@ describe('round 2 area drawing', () => {
       expect(calls.some((call) => call.includes('/api/tools/make_area'))).toBe(
         true,
       );
-      expect(
-        view.container.querySelector('[data-feature="feat_place_in"]'),
-      ).not.toBeNull();
+      expect(answersTo(view.container, 'feat_place_in')).toBe(true);
     });
-    expect(
-      view.container.querySelector('[data-feature="feat_place_in"]'),
-    ).not.toBeNull();
-    expect(
-      view.container.querySelector('[data-feature="feat_place_out"]'),
-    ).toBeNull();
+    expect(answersTo(view.container, 'feat_place_in')).toBe(true);
+    expect(answersTo(view.container, 'feat_place_out')).toBe(false);
   });
 
   it('makes drawing controls inert under the open drawer in both languages', () => {

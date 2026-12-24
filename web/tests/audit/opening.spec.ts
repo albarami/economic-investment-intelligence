@@ -1364,13 +1364,15 @@ test('area credits 844x390 keep both controls reachable', async ({
   await creditControls(page, strip, 'en');
 });
 
-test('area credits 768x1024 show the full strip', async ({ page, mounted }) => {
+// The area view keeps the short strip on every window: on this wide one too
+// the whole list of credits is read behind its control, line by line.
+test('area credits 768x1024 show the short strip and the whole list behind its control', async ({
+  page,
+  mounted,
+}) => {
   const strip = await areaCredits(page, mounted.origin, 768, 1024, 'en');
-  const form = await strip.evaluate(stripReport);
-  expectMountedLines(form.lines);
-  expect(form.lines.every((line) => line.inView)).toBe(true);
-  expect(form.scrolls).toBe(false);
-  await expect(strip.locator('button')).toHaveCount(0);
+  const { trigger } = await creditControls(page, strip, 'en');
+  await readDialog(page, trigger, 'en');
 });
 
 test('area credits 1440x900 keep Arabic licence and author in reading order', async ({
@@ -1378,7 +1380,12 @@ test('area credits 1440x900 keep Arabic licence and author in reading order', as
   mounted,
 }) => {
   const strip = await areaCredits(page, mounted.origin, 1440, 900, 'ar');
+  // The credit is a line of the list behind the control on every window.
+  await strip
+    .getByRole('button', { name: text('ar', 'mapModes.credits') })
+    .click();
   const credit = strip.locator('[data-credit="bldg_3dglobfp"]');
+  await credit.scrollIntoViewIfNeeded();
   for (const [label, number] of [
     ['CC BY', '4.0'],
     ['Che et al.', '2024'],
@@ -2569,3 +2576,105 @@ for (const lang of ['en', 'ar'] as const) {
     expect((await areaState(page)).outline, 'the area is still drawn').toBe(1);
   });
 }
+
+// S3-T10: a press on a drawn place of the map opens the evidence with the
+// answer of that place in view, on the wide and on the small window, under
+// the short credits. The places of the fixture stand at one invented point.
+const PRESSED_PLACE = [1, 1] as const;
+const PRESS_SIZES = [
+  [1440, 900],
+  [390, 844],
+] as const;
+
+/**
+ * Brings a point of the map to the lower middle of the map, clear of the
+ * key and the boxes of its upper corners, and says where it is in the window.
+ */
+function lowerMiddle(position: readonly [number, number]) {
+  const { eiiMap } = globalThis as unknown as {
+    eiiMap: {
+      jumpTo(view: { center: unknown; zoom?: number }): void;
+      project(point: readonly number[]): { x: number; y: number };
+      unproject(point: readonly number[]): unknown;
+      getCanvas(): HTMLCanvasElement;
+    };
+  };
+  const box = eiiMap.getCanvas().getBoundingClientRect();
+  eiiMap.jumpTo({ center: position, zoom: 14 });
+  eiiMap.jumpTo({ center: eiiMap.unproject([box.width / 2, box.height / 4]) });
+  const point = eiiMap.project(position);
+  const x = box.left + point.x;
+  const y = box.top + point.y;
+  return { x, y, under: document.elementFromPoint(x, y)?.localName ?? null };
+}
+
+for (const lang of ['en', 'ar'] as const)
+  test(`a press on a drawn place opens the evidence with its answer in view under the short credits ${lang}`, async ({
+    page,
+    mounted,
+  }) => {
+    const strip = await areaPage(page, mounted.origin, 1440, 900, lang);
+    const inspector = page.locator('.stage-panels > .layer-inspector');
+    const answer = inspector.locator('[data-part="places-panel"]');
+    const name = answer.locator('[data-label="name"]');
+    const shortForm = async (label: string) => {
+      // One line in the open, every credit behind the control, and the
+      // sentence on heights readable without a press.
+      await expect(strip.locator(':scope > p'), label).toHaveCount(1);
+      await expect(
+        strip.getByRole('button', { name: text(lang, 'mapModes.credits') }),
+        label,
+      ).toBeVisible();
+      await expect(
+        strip.locator('[data-credit]').filter({ visible: true }),
+        label,
+      ).toHaveCount(0);
+      await expect(
+        page.locator('[data-words="heights-estimates"]'),
+        label,
+      ).toBeVisible();
+    };
+    await shortForm(`1440x900 ${lang} before the layer`);
+    await page.locator('.layer-chooser select').selectOption('public_places');
+    await expect(
+      page.locator(
+        '[data-action="source-chain"][data-scope="layer"][data-layer="public_places"]',
+      ),
+    ).toBeAttached();
+    for (const [width, height] of PRESS_SIZES) {
+      await settled(page, width, height);
+      const label = `${width}x${height} ${lang}`;
+      await shortForm(label);
+      // The layer that arrived opened nothing: only a press does.
+      await expect(inspector, label).toHaveJSProperty('open', false);
+      const at = await page.evaluate(lowerMiddle, PRESSED_PLACE);
+      await settledLayout(page);
+      console.log('pressed place', label, JSON.stringify(at));
+      expect(at.under, `the map lies under the press ${label}`).toBe('canvas');
+      await page.mouse.click(at.x, at.y);
+      await expect(inspector, label).toHaveJSProperty('open', true);
+      await expect(answer, label).toBeVisible();
+      // The answer lies in the visible part of the box: whole in the window,
+      // on top at its own centre, and inside the edges of the open box.
+      await centreHit(name);
+      const found = await name.evaluate((node) => {
+        const box = node.closest('details')!.getBoundingClientRect();
+        const own = node.getBoundingClientRect();
+        return {
+          inside:
+            own.top >= box.top &&
+            own.bottom <= box.bottom &&
+            own.left >= box.left &&
+            own.right <= box.right,
+          box: [box.top, box.bottom],
+          own: [own.top, own.bottom],
+        };
+      });
+      console.log('pressed answer', label, JSON.stringify(found));
+      expect(found.inside, label).toBe(true);
+      await shortForm(label + ' with the answer');
+      // The evidence closes again before the next window.
+      await inspector.locator(':scope > summary').click();
+      await expect(inspector, label).toHaveJSProperty('open', false);
+    }
+  });

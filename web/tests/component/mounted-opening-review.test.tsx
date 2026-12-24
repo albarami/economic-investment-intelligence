@@ -20,6 +20,7 @@ import {
 import { getArea } from '../../src/state/store';
 import { contextInput, contextPayloads } from '../fixtures/public-context';
 import { plainPort } from '../fixtures/plain-port';
+import { pressFeature } from '../fixtures/press';
 import { text } from '../../src/i18n';
 import { registerInventedArea } from '../fixtures/mounted-story';
 
@@ -347,7 +348,7 @@ it('P9 drops an area estimate arriving after a layer change or reset', async () 
       payload: published,
     });
     await select('construction_pipeline');
-    fireEvent.click(view.container.querySelector('[data-feature]')!);
+    pressFeature(official.feature_id);
     expect(
       view.container
         .querySelector('[data-fact-chip="value"]')

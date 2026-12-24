@@ -17,6 +17,7 @@ import type { LayerPayload } from '../../src/stage/layers/payload';
 import { sceneRegistry } from '../fixtures/layer-registry';
 import { basePayload, CHAIN_ID } from '../fixtures/layers';
 import { plainPort } from '../fixtures/plain-port';
+import { answersTo } from '../fixtures/press';
 
 type AreaResponse = Awaited<ReturnType<FetchLike>>;
 
@@ -103,9 +104,7 @@ function selectRadius() {
 function expectSelected(container: HTMLElement, featureId: string) {
   expect(container.querySelector('[data-part="outline"]')).not.toBeNull();
   expect(container.querySelector('[data-part="area-summary"]')).not.toBeNull();
-  expect(
-    container.querySelector(`[data-feature="${featureId}"]`),
-  ).not.toBeNull();
+  expect(answersTo(container, featureId)).toBe(true);
   expect(getArea().filtered).not.toBeNull();
   expect(getArea().ownPin).not.toBeNull();
 }
@@ -118,10 +117,12 @@ function expectKept(container: HTMLElement) {
   expect(getArea().ownPin).not.toBeNull();
 }
 
+/** Every planted point of this file; none has a published name. */
+const PLANTED = ['feature-a', 'feature-b', 'feature-c'];
+
+/** The planted points the plate answers for, each pressed in turn. */
 function drawn(container: HTMLElement) {
-  return [...container.querySelectorAll('[data-feature]')].map((node) =>
-    node.getAttribute('data-feature'),
-  );
+  return PLANTED.filter((id) => answersTo(container, id));
 }
 
 // Decision 0224 amends the clearing of S3-T13 F2: a layer payload that

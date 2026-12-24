@@ -31,6 +31,7 @@ import {
   basePayload,
   plain,
 } from '../fixtures/layers';
+import { pressFeature } from '../fixtures/press';
 import ar from '../../src/i18n/ar.json';
 import en from '../../src/i18n/en.json';
 
@@ -270,9 +271,8 @@ describe('public layer screen', () => {
         '[data-part="visitor-counts"] [data-part="estimated-people"]',
       ),
     ).toBeNull();
-    fireEvent.click(
-      view.container.querySelector('[data-feature="feat_place_aleph"]')!,
-    );
+    // The place has no published name, so no button: a press chooses it.
+    pressFeature('feat_place_aleph');
     expect(
       view.container.querySelector('[data-part="places-panel"]'),
     ).toBeTruthy();
@@ -732,6 +732,9 @@ describe('public layer screen', () => {
       'layers.name.construction_pipeline',
       'layers.permits.new',
       'layers.permits.multiple',
+      'layers.press.hint',
+      'layers.press.centre',
+      'layers.zoning.unpublished',
     ] as const;
     for (const key of pendingCompanyKeys)
       expect(ar.review[key], key).toBe('pending-native-review');

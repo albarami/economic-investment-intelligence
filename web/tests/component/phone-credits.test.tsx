@@ -103,9 +103,20 @@ for (const language of ['en', 'ar'] as const) {
 
   it(`equal lines in the dialog and full strip (${language})`, () => {
     const media = viewport(768, 501);
-    const view = render(<MapCredits {...area} language={language} />);
+    // The full strip is the page without a mounted area. The mounted area
+    // keeps its short form on every window, this wide one included.
+    const view = render(
+      <MapCredits language={language} heights={area.heights} />,
+    );
     const lines = [...strip().children].slice(1).map((line) => line.outerHTML);
     expect(lines).toHaveLength(9);
+    view.rerender(<MapCredits {...area} language={language} />);
+    const wide = openCredits(language);
+    expect(
+      [...wide.querySelectorAll('p')].slice(1).map((line) => line.outerHTML),
+      'the whole list on the wide window',
+    ).toEqual(lines);
+    fireEvent.click(wide.querySelector('button')!);
     media.resize(390, 844);
     const dialog = openCredits(language);
     expect(dialog.firstElementChild?.textContent).toBe(
@@ -134,12 +145,17 @@ for (const language of ['en', 'ar'] as const) {
     expect(button(language)).toBeNull();
   });
 
-  it(`without matchMedia all lines stay in the open (${language})`, () => {
+  it(`without matchMedia the short strip keeps every line behind its control (${language})`, () => {
     vi.stubGlobal('matchMedia', undefined);
     render(<MapCredits {...area} language={language} />);
-    expect(strip().children).toHaveLength(10);
-    expect(strip().firstElementChild?.textContent).toBe(base);
-    expect(button(language)).toBeNull();
+    // The credits never ask for the window size, so nothing here depends
+    // on matchMedia: one line in the open, the whole list behind the control.
+    expect(strip().querySelectorAll(':scope > p')).toHaveLength(1);
+    expect(strip().firstElementChild?.textContent).toBe(
+      `${base} ${licence[language]}`,
+    );
+    const dialog = openCredits(language);
+    expect(dialog.querySelectorAll('p')).toHaveLength(10);
   });
 
   it(`basemap alone has its licence and no button (${language})`, () => {
@@ -192,17 +208,18 @@ for (const language of ['en', 'ar'] as const) {
   });
 }
 
-it('window follows fractional width and short height both ways, then releases its listener', () => {
+it('the short form stays through fractional width and short height both ways, with no listener', () => {
   const media = viewport(768, 501);
   const view = render(<MapCredits {...area} language="en" />);
-  expect(button()).toBeNull();
+  expect(button(), '768 px').not.toBeNull();
   media.resize(767.5, 501);
   expect(button(), '767.5 px').not.toBeNull();
   media.resize(768, 501);
-  expect(strip().children).toHaveLength(10);
+  expect(strip().querySelectorAll(':scope > p')).toHaveLength(1);
   media.resize(844, 500);
   expect(button(), '500 px high').not.toBeNull();
-  expect(media.listeners.size).toBe(1);
+  // The credits hold no listener of their own on the window size.
+  expect(media.listeners.size).toBe(0);
   view.unmount();
   expect(media.listeners.size).toBe(0);
 });
