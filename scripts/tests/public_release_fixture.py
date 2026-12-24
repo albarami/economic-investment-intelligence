@@ -299,7 +299,8 @@ def build_fixture(
     ``wage_raw`` gives the one ``pub_wage_table`` row the invented value
     ``WAGE_RAW``, which uses all 17 places of decimal(33,17); every other
     table and every other caller keeps the default rows. ``point_zones`` gives
-    the ``cards`` release the zones and the zone chain of ``POINT_ZONES``.
+    the ``cards`` release the zones and the zone chain of ``POINT_ZONES``,
+    and the invented centres and planned stations of the point reads.
     """
     resolver = resolver or scan_places or s3_opening
     sources = (
@@ -378,6 +379,35 @@ POINT_ZONES: dict[str, tuple[str, list[list[list[list[float]]]]]] = {
     "missing": (SOURCE_ID, [[_ring(7.0, 5.0, 8.0, 6.0)]]),
 }
 
+# Invented centres and stations around the point-read query (0.515625, 0.140625).
+# Distances are unrounded spherical metres; shown metres are half-even.
+POINT_QUERY = (0.515625, 0.140625)
+POINT_TIE_N = "fea-c0a1c0a1c0a1c0a1"
+POINT_TIE_S = "fea-c0b2c0b2c0b2c0b2"
+POINT_SHOWN = "fea-c0c3c0c3c0c3c0c3"
+POINT_MID = "fea-c0d4c0d4c0d4c0d4"
+POINT_EDGE = "fea-c0e5c0e5c0e5c0e5"
+POINT_OUT = "fea-c0f6c0f6c0f6c0f6"
+POINT_CATCH = "fea-c107c107c107c107"
+POINT_ST_N = "fea-d0a1d0a1d0a1d0a1"
+POINT_ST_S = "fea-d0b2d0b2d0b2d0b2"
+POINT_ST_LINE = "fea-d0c3d0c3d0c3d0c3"
+POINT_EDGE_LON = 0.1451217839109971
+POINT_CENTRES: dict[str, tuple[str, str, float, float]] = {
+    POINT_TIE_N: ("centre", SOURCE_ID, 0.516625, 0.140625),
+    POINT_TIE_S: ("centre", ZONE_SOURCE, 0.514625, 0.140625),
+    POINT_SHOWN: ("centre", SOURCE_ID, 0.515625, 0.1416251),
+    POINT_MID: ("centre", SOURCE_ID, 0.515625, 0.143625),
+    POINT_EDGE: ("centre", SOURCE_ID, 0.515625, POINT_EDGE_LON - 1e-7),
+    POINT_OUT: ("centre", ZONE_SOURCE, 0.515625, POINT_EDGE_LON + 1e-7),
+    POINT_CATCH: ("catchment", SOURCE_ID, 0.515625, 0.140625),
+}
+POINT_STATIONS: dict[str, tuple[str, str, float, float]] = {
+    POINT_ST_N: ("planned_station", SOURCE_ID, 0.516625, 0.140625),
+    POINT_ST_S: ("planned_station", SOURCE_ID, 0.514625, 0.140625),
+    POINT_ST_LINE: ("line", SOURCE_ID, 0.515625, 0.140625),
+}
+
 
 def _zone_sources() -> tuple[dict[str, str], ...]:
     """A zone source of its own date, and the roads source a routed area cites."""
@@ -405,12 +435,72 @@ def _with_sources(
     return (*rows, *(row for row in added if row["source_id"] not in held))
 
 
+def _point_health_rows(base: Mapping[str, object]) -> tuple[dict[str, object], ...]:
+    """Centres around the query, one catchment, and one centre of the other source."""
+    from shapely.geometry import Point, box
+
+    rows = []
+    for key, (kind, source_id, lat, lon) in POINT_CENTRES.items():
+        geometry = (
+            box(lon - 0.01, lat - 0.01, lon + 0.01, lat + 0.01).wkb
+            if kind == "catchment"
+            else Point(lon, lat).wkb
+        )
+        rows.append(
+            {
+                **base,
+                "feature_key": key,
+                "feature_kind": kind,
+                "name_en": "INVENTED-" + key,
+                "name_ar": None,
+                "period": None,
+                "geometry": geometry,
+                "source_id": source_id,
+            }
+        )
+    return tuple(rows)
+
+
+def _point_rail_rows(base: Mapping[str, object]) -> tuple[dict[str, object], ...]:
+    """Two tied planned stations and one planned line that is never a station."""
+    from shapely.geometry import Point, shape
+
+    rows = []
+    for key, (kind, source_id, lat, lon) in POINT_STATIONS.items():
+        geometry = (
+            shape(
+                {
+                    "type": "LineString",
+                    "coordinates": [(lon, lat), (lon + 0.01, lat)],
+                }
+            ).wkb
+            if kind == "line"
+            else Point(lon, lat).wkb
+        )
+        rows.append(
+            {
+                **base,
+                "feature_key": key,
+                "feature_kind": kind,
+                "name_en": "INVENTED-" + key,
+                "name_ar": None,
+                "geometry": geometry,
+                "source_id": source_id,
+            }
+        )
+    return tuple(rows)
+
+
 def _with_point_zones(table: TableWrite) -> TableWrite:
     """The zone table, its two chain lines and their sources; others as they are."""
     from shapely.geometry import shape
 
     rows = table.rows
-    if table.name == "zone":
+    if table.name == "pub_health_centre":
+        rows = _point_health_rows(rows[0])
+    elif table.name == "pub_rail_plan":
+        rows = _point_rail_rows(rows[0])
+    elif table.name == "zone":
         rows = tuple(
             {
                 **rows[0],
@@ -427,8 +517,13 @@ def _with_point_zones(table: TableWrite) -> TableWrite:
             for key, (source_id, parts) in POINT_ZONES.items()
         )
     elif table.name == "fact_lineage":
+        extra = []
+        for table_name in ("pub_health_centre", "pub_rail_plan"):
+            held = next(row for row in rows if row["table_name"] == table_name)
+            extra.append({**held, "source_id": ZONE_SOURCE})
         rows = (
             *rows,
+            *extra,
             *(
                 {
                     **rows[0],

@@ -152,6 +152,9 @@ METRIC_KEYS = frozenset(
         "building_height_mean_abs_error",
         "building_height_median_abs_error",
         "trade_reporter_measure",
+        "centre_distance",
+        "station_distance",
+        "centres_in_radius",
     )
 )
 QUALIFIER_KEYS = frozenset(
@@ -199,6 +202,7 @@ QUALIFIER_KEYS = frozenset(
         "transport_mode_code",
         "valuation_basis",
         "measure",
+        "feature_key",
     }
 )
 PERMIT_AREA_LINEAGE = "lin_pub_building_permits_area_c18_v1"
@@ -277,9 +281,27 @@ class Fact(BaseModel):
                 and self.lineage_ref == PERMIT_AREA_LINEAGE
                 and re.fullmatch(r"municipality:[^\s:,;|]+", geo["apportioned_from"])
             )
+            point_distance = (
+                set(geo) == {"kind", "area_id"}
+                and self.unit == "metres"
+                and self.provenance == "public"
+                and self.input_classes == ["public", "user_input"]
+                and self.evidence_status == "inferred"
+                and self.caveat_keys == ["your_inputs"]
+                and "apportioned_from" not in geo
+            )
+            point_count = (
+                set(geo) == {"kind", "area_id"}
+                and self.unit == "count"
+                and self.provenance == "public"
+                and self.input_classes == ["public"]
+                and self.evidence_status == "observed"
+                and self.caveat_keys == ["calculated"]
+                and "apportioned_from" not in geo
+            )
             area_pattern = r"ma1/[0-9a-f]{16}/(?:polygon/[0-9a-f]{64}|(?:distance|walk|drive)/(?:0|[1-9][0-9]*)/(?:none|0|[1-9][0-9]*)/-?(?:0|[1-9][0-9]*)\.[0-9]{6}/-?(?:0|[1-9][0-9]*)\.[0-9]{6})"
             if (
-                not (context_area or permit_area)
+                not (context_area or permit_area or point_distance or point_count)
                 or re.fullmatch(area_pattern, geo["area_id"]) is None
                 or geo["area_id"].split("/")[1] != self.release_id[:16]
             ):

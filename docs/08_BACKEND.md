@@ -327,6 +327,8 @@ Every tool is a pure function of its validated input and the release. Input mode
 
 Statuses are exactly `OK`, `SUPPRESSED`, `NO_DATA`, `OUT_OF_SCOPE`. A status is a governed answer; an error (section 12) means the tool could not run. The application, not the model, maps a status and caveat keys to the refusal or caveat template.
 
+A `point_context` answer of decision 0218 item 10 keeps this envelope. Its `facts` hold the distance, count and reused C9 figures; its `payload` holds keys, states, outlines and the ordered series, never a numeral that is not a fact.
+
 | ID | Requirement |
 |---|---|
 | BE-49 | Every numeral a tool returns is the `value` of a fact with all pinned fields; `payload` holds only identifiers, labels, enumerations and geometry for drawing. |
@@ -394,18 +396,18 @@ shape, a refusal and a drive with a `situation`, an `hour_key` or a `day_key` ar
 made at each request and never kept, and the parity comparison makes every area
 on each store itself.
 
-`point_context` (the zone part of decision 0218 item 10; the health, rail and electricity parts are not built)
+`point_context` (decision 0218 items 10 and 11: zones, nearest centres, centres inside a closed distance, nearest planned stations, holding-zone multiples and the zone series)
 
 | Field | Contract |
 |---|---|
 | Caller | A person's choice of a place on the map, through `POST /api/tools/{tool}`. It is offered to no model, stands in no playbook and in no list that a model reads. |
 | Inputs | Exactly `area_id`: the identifier that `make_area` returned on this release for a pin with a distance, walk or free-flow drive preset. The point is reproduced through `decode_area`, with its land and anchor checks; the identifier is never a session credential. For this tool alone the raw body is checked before it is decoded: at most 1,024 bytes, ASCII, one JSON object, no repeated field; the identifier has 1 to 256 printable ASCII characters. |
-| Outputs | `payload.zone` with `state` and `reason`: `ok` with null when a zone holds the point, `no_zone` with `no_zone` when none does, `no_coverage` with `rows_empty` when the release holds no zone row, `shared_edge`, and `outlines`: every zone that holds the point, in key order, each with `feature_id`, `name_segments`, `name_ar` where published, its whole published outline (`ring`, or `geometry` with every part and hole), `source_id` and `retrieval_date`. `payload.sources` as in [03](03_DATA_CONTRACTS.md), Mounted Public transport. No facts. The reads are those of MTH-127. A zone near the point is never returned in place of one that holds it. The answer never repeats the identifier or the point. |
-| Statuses | `OK`, also when the point lies in no zone (`no_zone`); `NO_DATA` with the caveat key `missing_input` when the release holds no zone row; `OUT_OF_SCOPE` with `outside_land` for a point off the mapped land. |
-| Errors | `INVALID_ARGUMENT` for any other body, media type, query, preset, release or inconsistent identifier, and for the identifier of a drawn shape. `INTERNAL` with a closed reason for a broken row, geometry, name, key or source chain: `source_geometry_invalid`, `duplicate_feature_key`, `chain_refused` and the others of section 12. A broken row never gives a shorter or an empty answer. |
-| Reads | The reads of `make_area` for the pin, then `zone`, `fact_lineage`, `source_registry` and the table manifest, through named queries. |
-| Ledger | One row for each governed answer. The identifier encodes a position, so the row holds a fixed word (`area_redacted`) in its place, and it stands in no log line, error text or header. The response carries `Cache-Control: no-store`. |
-| Parity case | An invented pin in two overlapping zones, one of each source: identical states, outlines and sources on both engines. |
+| Outputs | `payload.zone` as the zone part already states. `payload.nearest` and `payload.station`: `state`, `reason`, winning `keys` with ties kept, `fact_ids` and `sources`. `payload.within`: the closed-disk count fact and nearest-first items with their distance facts, or `null` for a walk or drive preset. `payload.multiple`: each holding zone's published C9 multiple, years, fact or named absence. `payload.series`: eligible zone keys from low to high, C9's unrounded order read from its end. `payload.sources` as in [03](03_DATA_CONTRACTS.md), Mounted Public transport, including every examined health and rail row. Distance facts are `centre_distance` or `station_distance` in metres with `feature_key`; the count is `centres_in_radius`. The reads are those of MTH-127; C9 is not computed again. A zone near the point is never returned in place of one that holds it. The answer never repeats the identifier or the point, except as the `area_id` of a fact's geography. |
+| Statuses | `OK` when any of the zone, nearest or station slot is covered, or the series is not empty, including a named gap on one family; `NO_DATA` with `missing_input` when none of those is covered; `OUT_OF_SCOPE` with `outside_land` for a point off the mapped land. A covered empty disk is the count 0. Empty rows are `no_coverage` with `rows_empty` and no number. |
+| Errors | `INVALID_ARGUMENT` for any other body, media type, query, preset, release or inconsistent identifier, and for the identifier of a drawn shape. `INTERNAL` with a closed reason for a broken row, geometry, name, key, kind, period or source chain: `source_geometry_invalid`, `duplicate_feature_key`, `input_type_invalid`, `period mismatch`, `source_missing`, `chain_refused` and the others of section 12. A broken row never gives a shorter or an empty answer. 429 `RATE_LIMITED` at the session cap. |
+| Reads | The reads of `make_area` for the pin, then `zone`, `pub_health_centre`, `pub_rail_plan`, `pub_zone_utility`, `fact_lineage`, `source_registry` and the table manifest, through named queries. |
+| Ledger | One row for each governed answer. The identifier encodes a position, so the row holds a fixed word (`area_redacted`) in its place, and it stands in no log line, error text or header. The response carries `Cache-Control: no-store`. Point facts are indexed for the lineage read only after the ledger commits, and only for the admitted session. |
+| Parity case | An invented pin in two overlapping zones, one of each source, with invented centres and planned stations: identical states, keys, facts, outlines and sources on both engines. |
 
 #### site_check structured area projection
 
@@ -885,7 +887,7 @@ window binding, not authentication. `EventSource` therefore needs no custom seat
 | `POST /api/cases/{case_key}/sample-file` | `{sample_key}` exactly, with no other property: the closed key of one committed synthetic sample file of the case; `case_key` is `c3` or `c4`. No file body is accepted (BE-118) | `201 {case_key, sample_key, sample_sha256}`: the server loaded the committed file that the key names, after checking that its SHA-256 equals the committed value, and holds it in the session store for this session and seat (BE-118); `422 INVALID_ARGUMENT` for another case key, an unknown sample key, an extra property, or a body that carries a file, a path or a URL, with nothing kept; `500 INTERNAL` when the committed file's SHA-256 differs from its committed value or the file fails the case's column schema, with nothing loaded. Not model-callable |
 | `GET /api/cases/{case_key}/sample-file/facts` | none | the facts that `own_records` computes from the loaded file (BE-118); `404 NOT_FOUND` when this session and seat loaded none |
 | `DELETE /api/cases/{case_key}/sample-file` | none | `204`; drops the file, its facts and any brief that used them from the session store |
-| `GET /api/facts/{fact_id}/lineage` | none | The evidence drawer shows the fact’s table, method and version, release and sources under "Source chain". Each source has exactly `sourceId`, `kind`, `inputClass`, `publisher`, `datasetOrPage`, `licenceOrTerms`, `licenceBasis`, `termsWords`, `termsReadOn`, `retrievalDate` and `sha256`. Each credit matches its own verified registry row, preserving `terms to be read` and `pending` as text. A fact requires a complete chain for its `lineage_ref` (BE-104). |
+| `GET /api/facts/{fact_id}/lineage` | none | The evidence drawer shows the fact’s table, method and version, release and sources under "Source chain". Each source has exactly `sourceId`, `kind`, `inputClass`, `publisher`, `datasetOrPage`, `licenceOrTerms`, `licenceBasis`, `termsWords`, `termsReadOn`, `retrievalDate` and `sha256`. Each credit matches its own verified registry row, preserving `terms to be read` and `pending` as text. A fact requires a complete chain for its `lineage_ref` (BE-104). A point-read fact of `point_context` is resolved only for the admitted `eii_session` that received the answer; another session gets `NOT_FOUND`. Its binding adds MTH-127, the contributing row's source and date, and the exact `feature_key` of a distance. |
 | `POST /api/briefs` | `{answer_id}` | `201 {brief_id}` |
 | `GET /api/briefs` | none | own briefs through the company read function |
 | `GET /api/briefs/{brief_id}` | none | brief, or 404 (BE-39) |
@@ -1428,6 +1430,8 @@ Scoped parity cases execute the named reads, with
 a second-engine stand-in labelled as ownership/coverage evidence only.
 Mutation campaigns remain open as recorded in PROGRESS.md; this boundary
 asserts neither live two-store parity nor a slice-gate pass.
+
+Decision 0218 item 10 extends this boundary for `point_context` when it emits point facts. An initial press may precede every playbook. The existing mounted playbook session admission runs after validation inside the ledger transaction. The cap returns 429 `RATE_LIMITED`. A commit failure releases only a newly reserved session. Checked chains and the cookie are kept only after commit. An admitted seat is reused; a body-supplied seat is never taken. There is no process-wide index of point answers.
 
 ### S3 re-cut exact membership integration
 

@@ -208,6 +208,8 @@ def build_tools_router(
             if tool == "resolve"
             else args,
             prepare=prepare,
+            request=request,
+            admit_point=tool == POINT_KEY,
         )
         try:
             finish = await in_worker_thread(make, limiter)

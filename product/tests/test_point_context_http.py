@@ -18,7 +18,25 @@ from product.tests.test_mounted_release_http import load_cards
 from product.tests.test_public_routes_parity import SecondEngineStandIn
 from product.tests.test_shapes_http import refused
 from product.tests.test_tools_http import KEYS, CardStore, shape_area
-from public_release_fixture import POINT_ZONES, SOURCE_ID, ZONE_SOURCE, build_fixture
+from public_release_fixture import (
+    POINT_CATCH,
+    POINT_CENTRES,
+    POINT_EDGE,
+    POINT_MID,
+    POINT_OUT,
+    POINT_QUERY,
+    POINT_SHOWN,
+    POINT_ST_LINE,
+    POINT_ST_N,
+    POINT_ST_S,
+    POINT_STATIONS,
+    POINT_TIE_N,
+    POINT_TIE_S,
+    POINT_ZONES,
+    SOURCE_ID,
+    ZONE_SOURCE,
+    build_fixture,
+)
 from shapely.geometry import GeometryCollection, MultiPolygon, Point, Polygon, box
 
 import h3
@@ -230,7 +248,11 @@ def test_closed_pin(client, mounted, monkeypatch):
     body = accepted.json()
     assert set(body) == KEYS and body["status"] == "OK"
     assert good.split("/")[4] == "none"
-    assert body["facts"] == [] and body["blocks"] == [] and body["caveat_keys"] == []
+    assert (
+        body["facts"]
+        and body["blocks"] == []
+        and body["caveat_keys"] == ["your_inputs"]
+    )
     # A polygon of this very session is a valid area and no pin.
     drawn = shape_area(client)
     assert drawn.split("/")[2] == "polygon"
@@ -258,7 +280,20 @@ def test_closed_pin(client, mounted, monkeypatch):
         for cutoff in cutoffs:
             made = area(client, RING, mode, cutoff)
             assert made.split("/")[2:4] == [mode, str(cutoff)]
-            assert ask(client, made).json()["payload"] == body["payload"]
+            other = ask(client, made).json()["payload"]
+            assert other["zone"] == body["payload"]["zone"]
+            assert other["nearest"]["keys"] == body["payload"]["nearest"]["keys"]
+            assert other["station"]["keys"] == body["payload"]["station"]["keys"]
+            assert other["series"] == body["payload"]["series"]
+            assert [row["zone_key"] for row in other["multiple"]] == [
+                row["zone_key"] for row in body["payload"]["multiple"]
+            ]
+            if mode == "distance" and cutoff == 500:
+                assert [item["key"] for item in other["within"]["items"]] == [
+                    item["key"] for item in body["payload"]["within"]["items"]
+                ]
+            elif mode != "distance":
+                assert other["within"] is None
     # Off the land the point is known and outside the scope: sea and abroad.
     for lat, lon in (("1.500000", "3.500000"), ("-33.000000", "151.000000")):
         outside = ask(client, swap(swap(good, 5, lat), 6, lon))
@@ -398,7 +433,7 @@ def test_zone_parts(client, mounted, monkeypatch, point, keys, shared):
     # The credit of the holders, or of every zone looked at when none holds.
     credited = sorted({POINT_ZONES[key][0] for key in keys or POINT_ZONES})
     held = {row["source_id"]: row for row in rows["source_registry"]}
-    assert body["payload"]["sources"] == [
+    zone_credits = [
         dict(
             sourceId=source_id,
             kind=held[source_id]["kind"],
@@ -414,6 +449,9 @@ def test_zone_parts(client, mounted, monkeypatch, point, keys, shared):
         )
         for source_id in credited
     ]
+    sent = {item["sourceId"]: item for item in body["payload"]["sources"]}
+    for record in zone_credits:
+        assert sent[record["sourceId"]] == record
     # The order is the key order of the read, not the order of the store.
     altered(monkeypatch, store, "layer_zone_geometry", lambda found: found[::-1])
     assert ask(client, area(client, point)).json()["payload"] == body["payload"]
@@ -470,7 +508,7 @@ def test_no_zone_and_no_rows_are_two_states(client, mounted, monkeypatch):
     missed = ask(client, uncovered)
     assert missed.status_code == 200
     assert missed.json()["status"] == "OK"
-    assert missed.json()["caveat_keys"] == []
+    assert missed.json()["caveat_keys"] == ["your_inputs"]
     assert missed.json()["payload"]["zone"] == {
         "state": "no_zone",
         "reason": "no_zone",
@@ -479,17 +517,14 @@ def test_no_zone_and_no_rows_are_two_states(client, mounted, monkeypatch):
     }
     altered(monkeypatch, mounted[1], "layer_zone_geometry", lambda rows: [])
     empty = ask(client, uncovered).json()
-    assert empty["status"] == "NO_DATA"
-    assert empty["payload"] == {
-        "zone": {
-            "state": "no_coverage",
-            "reason": "rows_empty",
-            "shared_edge": False,
-            "outlines": [],
-        },
-        "sources": [],
+    assert empty["status"] == "OK"
+    assert empty["payload"]["zone"] == {
+        "state": "no_coverage",
+        "reason": "rows_empty",
+        "shared_edge": False,
+        "outlines": [],
     }
-    assert empty["caveat_keys"] == ["missing_input"]
+    assert empty["caveat_keys"] == ["your_inputs"]
 
 
 def in_memory(tmp_path, change):
@@ -535,9 +570,8 @@ def test_release_without_the_table_has_no_coverage(tmp_path):
     served, ledger = in_memory(tmp_path / "absent", without_zone)
     try:
         body = ask(served, area(served, RING)).json()
-        assert body["status"] == "NO_DATA"
+        assert body["status"] == "OK"
         assert body["payload"]["zone"]["state"] == "no_coverage"
-        assert body["payload"]["sources"] == []
         assert ledger.row_count() == 2
     finally:
         ledger.close()
@@ -685,7 +719,7 @@ def test_empty_table_without_its_chain_gives_no_answer(client, mounted, monkeypa
     _app, store, ledger, _rows = mounted
     good = area(client, RING)
     altered(monkeypatch, store, "layer_zone_geometry", lambda rows: [])
-    assert ask(client, good).json().get("status") == "NO_DATA"
+    assert ask(client, good).json().get("status") == "OK"
     altered(monkeypatch, store, "public_lineage_for_table", lambda rows: [])
     before = ledger.row_count()
     response = ask(client, good)
@@ -741,7 +775,7 @@ def test_credit_sent_is_the_credit_checked(client, mounted, monkeypatch):
     response = ask(client, good)
     refused(response, 500, "INTERNAL")
     assert response.json()["error"]["message_key"] == "chain_refused"
-    assert len(reads) == 2
+    assert len(reads) == 4
     assert ledger.row_count() == before
 
 
@@ -792,9 +826,12 @@ def test_point_boundary(client, mounted, monkeypatch, capfd, caplog):
     assert [r["answer_id"] for r in rows] == [
         answer.json()["call_id"] for answer in (response, outside)
     ]
-    assert [r["fact_ids"] for r in rows] == [[], []]
-    assert "set-cookie" not in response.headers
-    assert app.state.sessions.count == sessions
+    assert [r["fact_ids"] for r in rows] == [
+        [fact["fact_id"] for fact in response.json()["facts"]],
+        [],
+    ]
+    assert "eii_session" in client.cookies
+    assert app.state.sessions.count == sessions + 1
     fetch = store.fetch
     seen = [response, outside]
     for error, status, code in (
@@ -819,8 +856,19 @@ def test_point_boundary(client, mounted, monkeypatch, capfd, caplog):
     written = capfd.readouterr()
     assert written.out.count('"event":"playbook_refused"') == 4
     assert [r.text for r in seen[2:] if PATH in r.text or "layer_zone" in r.text] == []
+    ok_body = response.json()
+    assert [
+        found for found in positions(good) if found in json.dumps(ok_body["payload"])
+    ] == []
+    for fact in ok_body["facts"]:
+        geography = fact["geography"]
+        if geography.get("kind") == "area_shape":
+            assert geography["area_id"] == good
+        rest = {key: value for key, value in fact.items() if key != "geography"}
+        assert [found for found in positions(good) if found in json.dumps(rest)] == []
     for text in (
-        *(r.text for r in seen),
+        outside.text,
+        *(r.text for r in seen[2:]),
         *(json.dumps(r.headers) for r in seen),
         json.dumps(ledger.rows()),
         written.out,
@@ -841,3 +889,434 @@ def test_no_list_of_a_model_names_the_tool():
     sources = [p for p in assistant.rglob("*") if p.suffix in {".py", ".yaml", ".json"}]
     assert len(sources) > 10
     assert [p.name for p in sources if "point_context" in p.read_text()] == []
+
+
+# --- S3-T32: nearest, disk, facts, hero join, committed chain -----------------
+
+
+def facts_of(body):
+    return {fact["fact_id"]: fact for fact in body["facts"]}
+
+
+def centres_at(point):
+    from eii_core.calc.point_reads import PointFeature, SourceRef, nearest_health_centre
+
+    rows = [
+        PointFeature(
+            key,
+            "INVENTED-" + key,
+            None,
+            lat,
+            lon,
+            SourceRef(
+                source, "2026-01-02" if source == SOURCE_ID else "2026-02-03", None
+            ),
+            kind,
+        )
+        for key, (kind, source, lat, lon) in POINT_CENTRES.items()
+        if kind == "centre"
+    ]
+    return nearest_health_centre(point, rows)
+
+
+def stations_at(point):
+    from eii_core.calc.point_reads import (
+        PointFeature,
+        SourceRef,
+        nearest_planned_rail_station,
+    )
+
+    rows = [
+        PointFeature(
+            key,
+            "INVENTED-" + key,
+            None,
+            lat,
+            lon,
+            SourceRef(source, "2026-01-02", None),
+            kind,
+        )
+        for key, (kind, source, lat, lon) in POINT_STATIONS.items()
+        if kind == "planned_station"
+    ]
+    return nearest_planned_rail_station(point, rows)
+
+
+def test_nearest_metres(client, mounted):
+    """R1: winning keys and sources, ties kept, shown-metre neighbours stay out."""
+    body = ask(client, area(client, RING)).json()
+    assert "nearest" in body["payload"] and "station" in body["payload"]
+    nearest = body["payload"]["nearest"]
+    station = body["payload"]["station"]
+    health = centres_at(POINT_QUERY)
+    rail = stations_at(POINT_QUERY)
+    assert nearest["state"] == "ok" and nearest["reason"] is None
+    assert nearest["keys"] == list(health.keys) == [POINT_TIE_N, POINT_TIE_S]
+    assert POINT_SHOWN not in nearest["keys"]
+    assert station["keys"] == list(rail.keys) == [POINT_ST_N, POINT_ST_S]
+    assert POINT_ST_LINE not in station["keys"]
+    assert POINT_CATCH not in nearest["keys"]
+    held = facts_of(body)
+    for key, metres in zip(nearest["keys"], (health.distance_m,) * 2, strict=True):
+        fact = held[nearest["fact_ids"][nearest["keys"].index(key)]]
+        assert fact["value"] == metres == health.distance_m
+        assert fact["unit"] == "metres"
+    for key in station["keys"]:
+        fact = held[station["fact_ids"][station["keys"].index(key)]]
+        assert fact["value"] == rail.distance_m
+    assert {item["sourceId"] for item in nearest["sources"]} == {SOURCE_ID, ZONE_SOURCE}
+    assert {item["sourceId"] for item in station["sources"]} == {SOURCE_ID}
+
+
+def test_closed_disk(client, mounted, monkeypatch):
+    """R2: closed edge, nearest-first, outside source, zero versus empty, no minutes."""
+    from eii_core.calc.point_reads import PointFeature, SourceRef, centres_within_reach
+    from eii_core.shapes import within_radius
+
+    pin = area(client, RING, "distance", 500)
+    body = ask(client, pin).json()
+    assert "within" in body["payload"]
+    within = body["payload"]["within"]
+    rows = [
+        PointFeature(
+            key,
+            "INVENTED-" + key,
+            None,
+            lat,
+            lon,
+            SourceRef(
+                source, "2026-01-02" if source == SOURCE_ID else "2026-02-03", None
+            ),
+            kind,
+        )
+        for key, (kind, source, lat, lon) in POINT_CENTRES.items()
+        if kind == "centre"
+    ]
+    found = centres_within_reach(POINT_QUERY, rows, 500)
+    assert within["state"] == "ok"
+    assert [item["key"] for item in within["items"]] == [
+        item[0] for item in found.items
+    ]
+    assert POINT_EDGE in [item["key"] for item in within["items"]]
+    assert POINT_OUT not in [item["key"] for item in within["items"]]
+    assert POINT_MID in [item["key"] for item in within["items"]]
+    assert within_radius(
+        POINT_QUERY, (POINT_CENTRES[POINT_EDGE][2], POINT_CENTRES[POINT_EDGE][3]), 500
+    )
+    held = facts_of(body)
+    count = held[within["count_fact_id"]]
+    assert count["value"] == found.value == len(within["items"])
+    assert count["unit"] == "count"
+    credited = {item["sourceId"] for item in within["sources"]}
+    assert ZONE_SOURCE in credited and SOURCE_ID in credited
+    walk = ask(client, area(client, RING, "walk", 5)).json()
+    assert walk["payload"]["within"] is None
+    assert all(
+        fact["unit"] != "count"
+        or fact["geography"]["kind"] != "area_shape"
+        or "centres" not in fact["label_en"].lower()
+        for fact in walk["facts"]
+    )
+    drive = ask(client, area(client, RING, "drive", 5)).json()
+    assert drive["payload"]["within"] is None
+    altered(monkeypatch, mounted[1], "layer_health_centres", lambda rows: [])
+    empty = ask(client, pin).json()
+    assert empty["payload"]["within"]["state"] == "no_coverage"
+    assert empty["payload"]["within"]["reason"] == "rows_empty"
+    assert empty["payload"]["within"]["count_fact_id"] is None
+    assert empty["payload"]["nearest"]["state"] == "no_coverage"
+    monkeypatch.undo()
+
+    def far(rows):
+        moved = []
+        for row in rows:
+            if row["feature_kind"] != "centre":
+                moved.append(row)
+                continue
+            from shapely.geometry import Point
+
+            moved.append({**row, "geometry": Point(2.5, 2.5).wkb.hex()})
+        return moved
+
+    altered(monkeypatch, mounted[1], "layer_health_centres", far)
+    covered = ask(client, pin).json()
+    assert covered["payload"]["within"]["state"] == "ok"
+    assert (
+        facts_of(covered)[covered["payload"]["within"]["count_fact_id"]]["value"] == 0
+    )
+    assert covered["payload"]["within"]["items"] == []
+
+
+def test_fact_binding(client, mounted, monkeypatch):
+    """R3: exact point facts, shared identifiers, and each refusal at its reason."""
+    from eii_core.facts import fact_id
+
+    pin = area(client, RING)
+    response = ask(client, pin)
+    body = response.json()
+    assert "nearest" in body["payload"] and "within" in body["payload"]
+    nearest = body["payload"]["nearest"]
+    within = body["payload"]["within"]
+    held = facts_of(body)
+    key = nearest["keys"][0]
+    fact = held[nearest["fact_ids"][0]]
+    geography = {"kind": "area_shape", "area_id": pin}
+    assert fact["unit"] == "metres"
+    assert fact["period"] == "period_not_published"
+    assert fact["geography"] == geography
+    assert fact["provenance"] == "public"
+    assert fact["input_classes"] == ["public", "user_input"]
+    assert fact["evidence_status"] == "inferred"
+    assert fact["caveat_keys"] == ["your_inputs"]
+    assert fact["fact_id"] == fact_id(
+        release_id=mounted[1].release_id,
+        metric_key="centre_distance",
+        geography=geography,
+        period="period_not_published",
+        qualifiers={"feature_key": key},
+    )
+    shared = next(item for item in within["items"] if item["key"] == key)
+    assert shared["fact_id"] == fact["fact_id"]
+    count = held[within["count_fact_id"]]
+    assert count["input_classes"] == ["public"]
+    assert count["evidence_status"] == "observed"
+    assert count["caveat_keys"] == ["calculated"]
+    assert count["fact_id"] == fact_id(
+        release_id=mounted[1].release_id,
+        metric_key="centres_in_radius",
+        geography=geography,
+        period="period_not_published",
+        qualifiers={},
+    )
+    chain = client.get("/api/facts/" + fact["fact_id"] + "/lineage")
+    assert chain.status_code == 200
+    bound = chain.json()
+    assert bound["binding"]["metricKey"] == "centre_distance"
+    assert bound["binding"]["qualifiers"] == {"feature_key": key}
+    assert bound["binding"]["calculation"] == "MTH-127"
+    assert bound["binding"]["calculationVersion"] == "MTH-127-v1"
+    assert bound["lineage"]["tableName"] == "pub_health_centre"
+    source_id = POINT_CENTRES[key][1]
+    assert bound["binding"]["rowSourceId"] == source_id
+    assert bound["binding"]["rowRetrievalDate"] == (
+        "2026-01-02" if source_id == SOURCE_ID else "2026-02-03"
+    )
+    other = nearest["keys"][1]
+    other_chain = client.get("/api/facts/" + nearest["fact_ids"][1] + "/lineage").json()
+    other_source = POINT_CENTRES[other][1]
+    assert other_chain["binding"]["rowSourceId"] == other_source
+    assert other_source != source_id
+    ledger = mounted[2]
+    good = pin
+    cases = {
+        "source": (
+            "layer_health_centres",
+            lambda rows: one(rows, 0, source_id=""),
+            "source_missing",
+        ),
+        "kind": (
+            "layer_health_centres",
+            lambda rows: one(rows, 0, feature_kind="hospital"),
+            "input_type_invalid",
+        ),
+        "geometry": (
+            "layer_health_centres",
+            lambda rows: one(rows, 0, geometry=None),
+            "source_geometry_invalid",
+        ),
+        "duplicate": (
+            "layer_health_centres",
+            lambda rows: [*rows, rows[0]],
+            "duplicate_feature_key",
+        ),
+        "period": (
+            "layer_health_centres",
+            lambda rows: one(rows, 0, period="2024"),
+            "period mismatch",
+        ),
+    }
+    for query, change, code in cases.values():
+        altered(monkeypatch, mounted[1], query, change)
+        before = ledger.row_count()
+        refused_answer = ask(client, good)
+        refused(refused_answer, 500, "INTERNAL")
+        assert refused_answer.json()["error"]["message_key"] == code
+        assert ledger.row_count() == before
+        monkeypatch.undo()
+
+
+def test_hero_join(client, mounted, monkeypatch):
+    """R10: C9 order reversed, original facts, years, absences, no ticks if none."""
+    from eii_core.calc.point_reads import (
+        SourceRef,
+        ZoneMultiple,
+        electricity_multiple_of_zone,
+    )
+
+    pin = area(client, RING)
+    body = ask(client, pin).json()
+    layer = client.get("/api/layers/zone_electricity_growth").json()
+    ranked = {
+        feature["feature_id"]: feature["fact_id"]
+        for feature in layer["payload"]["layers"][0]["features"]
+    }
+    assert "series" in body["payload"] and "multiple" in body["payload"]
+    series = body["payload"]["series"]
+    from eii_core.calc.public_methods import AnnualEnergy, zone_momentum
+    from eii_product.tools.public_context_tools import read
+    from eii_product.tools.sector_facts import Context, Inputs
+
+    calc_ctx = Context(
+        mounted[1],
+        Inputs(activity="INVENTED", topic="zone_momentum", geography="national"),
+    )
+    utility = read(mounted[1], "sector_facts_utility", periods=["2021", "2025"])
+    totals = read(mounted[1], "sector_facts_utility_national", periods=["2021", "2025"])
+
+    def energy(row, national=False):
+        code = "national" if national else "zone:" + row["zone_code"]
+        reading = calc_ctx.measure(row, "pub_zone_utility", "value", "kwh", code)
+        return AnnualEnergy(
+            code,
+            {"2021": 2021, "2025": 2025}[row["period"]],
+            reading.value,
+            national or row["completeness"] == "complete",
+            reading,
+        )
+
+    national = {row["period"]: energy(row, True) for row in totals}
+    order = zone_momentum(
+        [energy(row) for row in utility], national["2021"], national["2025"]
+    )["order_unrounded"]
+    assert series == list(reversed(order))
+    held = facts_of(body)
+    zone_a = "zone:INVENTED-zone-a"
+    multiple = next(
+        row for row in body["payload"]["multiple"] if row["zone_key"] == zone_a
+    )
+    assert multiple["state"] == "ok"
+    assert multiple["fact_id"] == ranked[zone_a]
+    assert held[multiple["fact_id"]] == next(
+        fact for fact in layer["facts"] if fact["fact_id"] == ranked[zone_a]
+    )
+    assert multiple["year_before"] == 2021 and multiple["year_after"] == 2025
+    altered(
+        monkeypatch,
+        mounted[1],
+        "sector_facts_utility",
+        lambda rows: [
+            {**row, "value": Decimal("0")}
+            if row["zone_code"] == "INVENTED-zone-a" and row["period"] == "2021"
+            else row
+            for row in rows
+        ],
+    )
+    zero = ask(client, pin).json()
+    zero_row = next(
+        row for row in zero["payload"]["multiple"] if row["zone_key"] == zone_a
+    )
+    assert zero_row["reason"] == "no_denominator"
+    altered(
+        monkeypatch,
+        mounted[1],
+        "sector_facts_utility",
+        lambda rows: [row for row in rows if row["zone_code"] != "INVENTED-zone-a"],
+    )
+    absent = ask(client, pin).json()
+    missing_row = next(
+        row for row in absent["payload"]["multiple"] if row["zone_key"] == zone_a
+    )
+    assert missing_row["reason"] == "missing_input"
+    with pytest.raises(ValueError, match="multiple_years_missing"):
+        electricity_multiple_of_zone(
+            ZoneMultiple(
+                zone_a,
+                Decimal("1.1"),
+                None,
+                2025,
+                None,
+                SourceRef(SOURCE_ID, "2026-01-02", None),
+            )
+        )
+    with pytest.raises(ValueError, match="multiple_reason_missing"):
+        electricity_multiple_of_zone(
+            ZoneMultiple(
+                zone_a, None, 2021, 2025, "  ", SourceRef(SOURCE_ID, "2026-01-02", None)
+            )
+        )
+    altered(monkeypatch, mounted[1], "sector_facts_utility", lambda rows: [])
+    none = ask(client, pin).json()
+    assert none["payload"]["series"] == []
+
+
+def test_committed_chain(client, mounted, monkeypatch):
+    """R11: admit on commit, same seat, cap, rollback, other seat, broken hash."""
+    from contextlib import contextmanager
+
+    from eii_product.api.session_store import CapReached, SessionStore
+
+    app, store, ledger, _rows = mounted
+    pin = area(client, RING)
+    unknown = "f_" + "0" * 32
+    assert client.get("/api/facts/" + unknown + "/lineage").status_code == 404
+    first = ask(client, pin)
+    assert first.status_code == 200
+    assert "nearest" in first.json()["payload"]
+    fact_id = first.json()["payload"]["nearest"]["fact_ids"][0]
+    assert "eii_session" in client.cookies
+    assert client.get("/api/facts/" + fact_id + "/lineage").status_code == 200
+    other = Client(app)
+    assert other.get("/api/facts/" + fact_id + "/lineage").status_code == 404
+    sessions = app.state.sessions
+    kept = client.cookies["eii_session"]
+    while not isinstance(sessions.admit(None), CapReached):
+        pass
+    capped = Client(app)
+    full = ask(capped, area(capped, RING))
+    refused(full, 429, "RATE_LIMITED")
+    assert "eii_session" not in capped.cookies
+    client.cookies["eii_session"] = kept
+    app.state.sessions = SessionStore(3)
+    held = Client(app)
+    earlier = ask(held, area(held, RING))
+    seat = held.cookies["eii_session"]
+    earlier_id = earlier.json()["payload"]["nearest"]["fact_ids"][0]
+    transaction = ledger.transaction
+    depth = [0]
+
+    @contextmanager
+    def failing():
+        depth[0] += 1
+        try:
+            with transaction():
+                yield
+                if depth[0] == 1:
+                    raise RuntimeError("INVENTED-commit-failure")
+        finally:
+            depth[0] -= 1
+
+    newcomer = Client(app)
+    new_pin = area(newcomer, RING)
+    count = app.state.sessions.count
+    monkeypatch.setattr(ledger, "transaction", failing)
+    failed = ask(newcomer, new_pin)
+    refused(failed, 500, "INTERNAL")
+    monkeypatch.setattr(ledger, "transaction", transaction)
+    assert dict(newcomer.cookies) == {}
+    assert app.state.sessions.count == count
+    failed_id = None
+    if failed.json().get("payload"):
+        failed_id = failed.json()["payload"]["nearest"]["fact_ids"][0]
+    if failed_id:
+        assert newcomer.get("/api/facts/" + failed_id + "/lineage").status_code == 404
+    assert held.get("/api/facts/" + earlier_id + "/lineage").status_code == 200
+    assert dict(held.cookies) == {"eii_session": seat}
+    altered(
+        monkeypatch,
+        store,
+        "sector_facts_sources",
+        lambda rows: [{**row, "sha256": "ef" * 32} for row in rows],
+    )
+    broken = ask(client, pin)
+    refused(broken, 500, "INTERNAL")
+    assert broken.json()["error"]["message_key"] == "chain_refused"

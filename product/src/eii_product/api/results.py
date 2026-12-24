@@ -7,11 +7,13 @@ from typing import Any, cast
 from uuid import uuid4
 
 from fastapi.encoders import jsonable_encoder
-from starlette.responses import JSONResponse
+from starlette.requests import Request
+from starlette.responses import JSONResponse, Response
 
 from eii_core.facts import Fact
 from eii_core.reasons import closed_code, reason
-from eii_product.api.playbooks import refusal
+from eii_product.api.playbooks import SessionsFull, admit_session, refusal
+from eii_product.api.session_store import SessionKey
 from eii_product.ledger.local import LocalLedger, tool_entry
 from eii_product.ledger.recorder import Recorder
 from eii_product.store.protocol import EngineName, StoreRefusal
@@ -68,11 +70,14 @@ def make_answer(
     *,
     engine: EngineName,
     arguments: dict[str, Any],
-    prepare: Callable[[PublicResult], Callable[[], None]] | None = None,
+    prepare: Callable[[PublicResult], Callable[..., None]] | None = None,
+    request: Request | None = None,
+    admit_point: bool = False,
 ) -> Callable[[LocalLedger], JSONResponse]:
     """Make all of an answer in any thread; the returned call ends it on the loop.
 
     A refusal is told there as well, so that one thread writes the log.
+    A point answer with facts takes its session there too, inside the entry.
     """
     result = run()
     if result.status == "INVALID_ARGUMENT":
@@ -122,10 +127,22 @@ def make_answer(
     )
 
     def finish(ledger: LocalLedger) -> JSONResponse:
-        with ledger.transaction():
-            entries.write_to(ledger)
+        session: SessionKey | None = None
+        try:
+            with ledger.transaction():
+                entries.write_to(ledger)
+                if admit_point and facts and request is not None:
+                    session = admit_session(request)
+        except BaseException:
+            if session is not None:
+                request.app.state.sessions.release(session)  # type: ignore[union-attr]
+            raise
         if admit is not None:
-            admit()
+            if session is not None:
+                admit(session.key)
+                session.keep(cast(Response, response))
+            else:
+                admit()
         return response
 
     return finish
@@ -137,11 +154,22 @@ def respond(
     ledger: LocalLedger,
     engine: EngineName,
     arguments: dict[str, Any],
-    prepare: Callable[[PublicResult], Callable[[], None]] | None = None,
+    prepare: Callable[[PublicResult], Callable[..., None]] | None = None,
+    request: Request | None = None,
+    admit_point: bool = False,
 ) -> JSONResponse:
     """Do not release an envelope until exactly one ledger entry is verified."""
     try:
-        finish = make_answer(run, engine=engine, arguments=arguments, prepare=prepare)
+        finish = make_answer(
+            run,
+            engine=engine,
+            arguments=arguments,
+            prepare=prepare,
+            request=request,
+            admit_point=admit_point,
+        )
         return finish(ledger)
+    except SessionsFull:
+        return refusal(429, "RATE_LIMITED")
     except Exception as error:
         return error_response(error)

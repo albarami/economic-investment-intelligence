@@ -116,6 +116,15 @@ class Binding(Closed):
     qualifiers: dict[str, str]
 
 
+class PointBinding(Binding):
+    """Closed binding of one point-read Fact: table transform plus MTH-127."""
+
+    calculation: Literal["MTH-127"]
+    calculationVersion: Literal["MTH-127-v1"]
+    rowSourceId: str
+    rowRetrievalDate: str
+
+
 class _PermitBinding(Binding):
     """Inputs of the session's C18 calculation, private to its projection."""
 
@@ -129,7 +138,7 @@ class Chain(Closed):
     release_id: str
     lineage: Lineage | CitedLineage | ArtefactLineage
     sources: list[Source]
-    binding: Binding
+    binding: Binding | PointBinding
 
 
 @dataclass
@@ -270,17 +279,29 @@ class MountedRelease:
     def _project(
         self,
         fact: Fact,
-        binding: Binding,
+        binding: Binding | PointBinding,
         summary: Callable[[], dict[str, Any]],
         tables: dict[str, _TableProjection],
     ) -> Chain:
+        point = isinstance(binding, PointBinding)
+        allowed_inputs = (
+            ["public", "user_input"]
+            if point and binding.metricKey in {"centre_distance", "station_distance"}
+            else ["public"]
+        )
         if (
             fact.release_id != self.store.release_id
             or fact.provenance != "public"
-            or fact.input_classes != ["public"]
+            or fact.input_classes != allowed_inputs
         ):
             raise ValueError("chain_refused")
         if binding.metricKey not in METRIC_KEYS:
+            raise ValueError("metric_unbound")
+        if point and binding.metricKey not in {
+            "centre_distance",
+            "station_distance",
+            "centres_in_radius",
+        }:
             raise ValueError("metric_unbound")
         verified_summary = summary()
         if fact.lineage_ref in self.artefact_lineages:
@@ -307,6 +328,22 @@ class MountedRelease:
         sources = projection.sources
         if narrowed:
             sources = [source for source in sources if source.sourceId in kept]
+        if isinstance(binding, PointBinding):
+            held = next(
+                (
+                    row
+                    for row in self.rows["source_registry"]
+                    if row["source_id"] == binding.rowSourceId
+                ),
+                None,
+            )
+            if (
+                held is None
+                or str(held["retrieved_on"]) != binding.rowRetrievalDate
+                or binding.rowSourceId
+                not in {source.sourceId for source in projection.sources}
+            ):
+                raise ValueError("chain_refused")
         return Chain(
             fact_id=fact.fact_id,
             release_id=fact.release_id,
@@ -610,25 +647,82 @@ class MountedRelease:
             )
         return self.prepare(facts)
 
-    def prepare_point(self, result: PublicResult) -> Callable[[], None]:
-        """The credit sent with a point read is that of the mounted files.
-
-        Nothing is admitted: the answer carries no fact.
-        """
+    def prepare_point(self, result: PublicResult) -> Callable[..., None]:
+        """Validate point Facts and their credits; admit them only after commit."""
         sent = cast(list[dict[str, Any]], (result.payload or {}).get("sources", []))
-        if sent:
-            ref = next(
-                (
-                    str(row["lineage_id"])
-                    for row in self.rows["fact_lineage"]
-                    if row["table_name"] == ZONE_TABLE
-                ),
-                "",
-            )
-            held = self._table_projection(ref, self.summary()).sources
-            if any(Source.model_validate(record) not in held for record in sent):
+        registry = {str(row["source_id"]): row for row in self.rows["source_registry"]}
+        for record in sent:
+            held = registry.get(str(record.get("sourceId")))
+            if (
+                held is None
+                or Source.model_validate(record) != _project_sources([held])[0]
+            ):
                 raise ValueError("chain_refused")
-        return lambda: None
+        payload = result.payload or {}
+        facts: list[tuple[Fact, Binding]] = []
+        for fact in result.facts:
+            from eii_product.api.point_bind import feature_of, point_metric
+
+            metric = point_metric(fact, payload)
+            if metric in {"centre_distance", "station_distance", "centres_in_radius"}:
+                key = ""
+                if metric != "centres_in_radius":
+                    key = feature_of(fact.fact_id, payload, metric)
+                source_id, retrieved = self._row_source(metric, key)
+                facts.append(
+                    (
+                        fact,
+                        PointBinding(
+                            metricKey=metric,
+                            qualifiers={}
+                            if metric == "centres_in_radius"
+                            else {"feature_key": key},
+                            calculation="MTH-127",
+                            calculationVersion="MTH-127-v1",
+                            rowSourceId=source_id,
+                            rowRetrievalDate=retrieved,
+                        ),
+                    )
+                )
+            else:
+                facts.append(
+                    (
+                        fact,
+                        Binding(
+                            metricKey="ranked_ratio",
+                            qualifiers={"utility": "electricity"},
+                        ),
+                    )
+                )
+        prepared = self.checked(facts) if facts else {}
+        return lambda seat=None: (
+            None
+            if seat is None
+            else self.answered.setdefault(seat, {}).update(prepared)
+        )
+
+    def _row_source(self, metric: str, key: str) -> tuple[str, str]:
+        """The dated source of the contributing row, never of a neighbour."""
+        table = (
+            "layer_rail_plan"
+            if metric == "station_distance"
+            else "layer_health_centres"
+        )
+        rows = read(self.store, table)
+        if metric == "centres_in_radius":
+            chosen = [row for row in rows if row["feature_kind"] == "centre"]
+            if not chosen:
+                raise ValueError("chain_refused")
+            source_id = str(chosen[0]["source_id"])
+        else:
+            match = next((row for row in rows if row["feature_key"] == key), None)
+            if match is None:
+                raise ValueError("chain_refused")
+            source_id = str(match["source_id"])
+        held = next(
+            row for row in self.rows["source_registry"] if row["source_id"] == source_id
+        )
+        return source_id, str(held["retrieved_on"])
 
     def prepare_answer(self, bundle: Bundle) -> Callable[[str], None]:
         """Bind a playbook answer's facts as its cards' readers bind them; the

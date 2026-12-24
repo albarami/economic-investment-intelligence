@@ -1144,15 +1144,14 @@ def accidents(ctx: LayerRead) -> dict[str, Any]:
     return body
 
 
-def hero(ctx: LayerRead) -> dict[str, Any]:
-    if "pub_zone_utility" not in ctx.declared:
-        return ctx.response([])
+def zone_momentum_result(store: Any) -> tuple[dict[str, Any], Context]:
+    """The C9 result of the published utility series, shared by the hero and the pin."""
     calc_ctx = Context(
-        ctx.store,
+        store,
         Inputs(activity="INVENTED", topic="zone_momentum", geography="national"),
     )
-    rows = read(ctx.store, "sector_facts_utility", periods=["2021", "2025"])
-    totals = read(ctx.store, "sector_facts_utility_national", periods=["2021", "2025"])
+    rows = read(store, "sector_facts_utility", periods=["2021", "2025"])
+    totals = read(store, "sector_facts_utility_national", periods=["2021", "2025"])
 
     def energy(row: Mapping[str, Any], national: bool = False) -> AnnualEnergy:
         code = "national" if national else "zone:" + row["zone_code"]
@@ -1170,6 +1169,13 @@ def hero(ctx: LayerRead) -> dict[str, Any]:
         dict[str, Any],
         zone_momentum([energy(r) for r in rows], national["2021"], national["2025"]),
     )
+    return result, calc_ctx
+
+
+def hero(ctx: LayerRead) -> dict[str, Any]:
+    if "pub_zone_utility" not in ctx.declared:
+        return ctx.response([])
+    result, calc_ctx = zone_momentum_result(ctx.store)
     features = []
     not_ranked = []
     for zone in ctx.rows("zone", "layer_zone_geometry"):

@@ -1,24 +1,32 @@
-"""The closed point read: the zones that hold the point of one area identifier.
+"""The closed point read: holding zones and the evidence near one chosen point.
 
 A person's choice alone calls it; no model is offered it. The identifier encodes
 a position, so nothing here puts it, or the point, into a result or an error.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from typing import Any, cast
 
 from eii_core.calc.point_reads import (
+    CENTRE,
     NO_COVERAGE,
+    PLANNED_STATION,
+    PointFeature,
     SourceRef,
     ZoneFeature,
+    centres_within_reach,
     multipart_zone_of_point,
+    nearest_health_centre,
+    nearest_planned_rail_station,
 )
+from eii_core.facts import Fact, fact_id
 from eii_product.api.public_layers import (
     LayerRead,
     _arabic_name,
     polygon_fields,
     segments,
+    source_geometry,
 )
 from eii_product.api.release import _project_sources
 from eii_product.api.results import PublicResult
@@ -30,26 +38,45 @@ from eii_product.tools.make_area import (
     MakeAreaContext,
     decode_area,
 )
+from eii_product.tools.point_facts import (
+    count_fact,
+    distance_fact,
+    holding_multiples,
+)
 
 POINT_KEY = "point_context"
 ZONE_TABLE = "zone"
+HEALTH_TABLE = "pub_health_centre"
+RAIL_TABLE = "pub_rail_plan"
+HEALTH_KINDS = frozenset({"centre", "catchment"})
+RAIL_KINDS = frozenset({"line", "planned_station", "protection_zone"})
 QUERY_NAMES = (
     "make_area_grid_cells",
-    "make_area_municipalities",
     "public_release_manifest",
     "layer_zone_geometry",
+    "layer_health_centres",
+    "layer_rail_plan",
+    "sector_facts_utility",
+    "sector_facts_utility_national",
     "public_lineage_for_table",
+    "sector_facts_lineage",
     "sector_facts_sources",
 )
+_KEY_DUPLICATE = {
+    "feature_key_duplicate": "duplicate_feature_key",
+    "feature_kind_invalid": "input_type_invalid",
+    "period_ambiguous": "period mismatch",
+    "position_invalid": "coordinate_invalid",
+}
 
 
 def point_context(
     store: ReleaseStore, area_id: str, context: MakeAreaContext
 ) -> PublicResult:
-    """Reproduce the pin through ``decode_area``, then read its holding zones."""
-    if "shape_id" in parse_area_id(area_id, store.release_id):
+    """Reproduce the pin, then read zones, centres, stations and multiples."""
+    parsed = parse_area_id(area_id, store.release_id)
+    if "shape_id" in parsed:
         raise ArgumentError(INVALID_ARGUMENT)
-    # The point layers of an area answer are not part of this read.
     decoded = decode_area(
         store, area_id, replace(context, point_snapshot=None, public_points=None)
     )
@@ -59,22 +86,103 @@ def point_context(
         reason = "outside_land" if decoded.status == "OUT_OF_SCOPE" else decoded.reason
         return PublicResult(POINT_KEY, decoded.status, store.release_id, reason=reason)
     point = cast(Mapping[str, Any], decoded.payload["record"])["request"]["point"]
-    payload = _zones(store, float(point["latitude"]), float(point["longitude"]))
-    covered = payload["zone"]["state"] != NO_COVERAGE
+    latitude, longitude = float(point["latitude"]), float(point["longitude"])
+    mode, cutoff = area_id.split("/")[2:4]
+    built = _answer(store, area_id, latitude, longitude, mode, int(cutoff))
+    covered = (
+        any(
+            slot["state"] != NO_COVERAGE
+            for slot in (
+                built["payload"]["zone"],
+                built["payload"]["nearest"],
+                built["payload"]["station"],
+            )
+        )
+        or built["payload"]["series"] != []
+    )
     return PublicResult(
         POINT_KEY,
         "OK" if covered else "NO_DATA",
         store.release_id,
-        payload,
+        built["payload"],
+        facts=tuple(built["facts"]),
         reason=None if covered else "missing_input",
+        caveat_keys=("your_inputs",) if built["facts"] else (),
     )
 
 
-def _zones(store: ReleaseStore, latitude: float, longitude: float) -> dict[str, Any]:
-    """Every zone row is checked, also one that does not hold the point."""
+def _answer(
+    store: ReleaseStore,
+    area_id: str,
+    latitude: float,
+    longitude: float,
+    mode: str,
+    cutoff: int,
+) -> dict[str, Any]:
     read = LayerRead(store, POINT_KEY)
+    zones = _zones(read, latitude, longitude)
+    health_rows, health_credits = _service_rows(
+        read, HEALTH_TABLE, "layer_health_centres", HEALTH_KINDS, point=True
+    )
+    rail_rows, rail_credits = _service_rows(
+        read, RAIL_TABLE, "layer_rail_plan", RAIL_KINDS, point=False
+    )
+    query = (latitude, longitude)
+    try:
+        nearest = nearest_health_centre(
+            query, [row for row in health_rows if row.feature_kind == CENTRE]
+        )
+        station = nearest_planned_rail_station(
+            query, [row for row in rail_rows if row.feature_kind == PLANNED_STATION]
+        )
+        within = (
+            centres_within_reach(
+                query,
+                [row for row in health_rows if row.feature_kind == CENTRE],
+                cutoff,
+            )
+            if mode == "distance"
+            else None
+        )
+    except ValueError as error:
+        raise ValueError(_closed(error)) from None
+    facts: dict[str, Fact] = {}
+    nearest_slot = _nearest_slot(
+        nearest, health_rows, health_credits, store, area_id, "centre_distance", facts
+    )
+    station_slot = _nearest_slot(
+        station, rail_rows, rail_credits, store, area_id, "station_distance", facts
+    )
+    within_slot = (
+        None
+        if within is None
+        else _within_slot(within, health_credits, store, area_id, facts)
+    )
+    multiple, series, c9_facts = holding_multiples(store, zones["zone"]["outlines"])
+    for fact in c9_facts:
+        facts[fact.fact_id] = fact
+    sources = _merged_sources(
+        zones["sources"],
+        nearest_slot["sources"],
+        station_slot["sources"],
+        [] if within_slot is None else within_slot["sources"],
+    )
+    payload = {
+        "zone": zones["zone"],
+        "nearest": nearest_slot,
+        "within": within_slot,
+        "station": station_slot,
+        "multiple": multiple,
+        "series": series,
+        "sources": sources,
+    }
+    return {"payload": payload, "facts": list(facts.values())}
+
+
+def _zones(read: LayerRead, latitude: float, longitude: float) -> dict[str, Any]:
+    """Every zone row is checked, also one that does not hold the point."""
     rows = read.rows(ZONE_TABLE, "layer_zone_geometry")
-    credits = _credits(read, rows)
+    credits = _credits(read, ZONE_TABLE, rows)
     outlines: dict[str, dict[str, Any]] = {}
     zones = []
     for row in rows:
@@ -98,9 +206,7 @@ def _zones(store: ReleaseStore, latitude: float, longitude: float) -> dict[str, 
     try:
         found = multipart_zone_of_point((latitude, longitude), zones)
     except ValueError as error:
-        if str(error) == "feature_key_duplicate":
-            raise ValueError("duplicate_feature_key") from None
-        raise
+        raise ValueError(_closed(error)) from None
     return {
         "zone": {
             "state": found.state,
@@ -117,25 +223,164 @@ def _zones(store: ReleaseStore, latitude: float, longitude: float) -> dict[str, 
     }
 
 
-def _credits(read: LayerRead, rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """The registry row of each cited source, from the table's checked chain.
+def _service_rows(
+    read: LayerRead,
+    table: str,
+    query: str,
+    kinds: frozenset[str],
+    *,
+    point: bool,
+) -> tuple[list[PointFeature], dict[str, dict[str, Any]]]:
+    rows = read.rows(table, query)
+    credits = _credits(read, table, rows)
+    features = []
+    for row in rows:
+        kind = row["feature_kind"]
+        if kind not in kinds:
+            raise ValueError("input_type_invalid")
+        source_id = row["source_id"]
+        if type(source_id) is not str or source_id not in credits:
+            raise ValueError("source_missing")
+        lat, lon = _position(row["geometry"], point=kind in {CENTRE, PLANNED_STATION})
+        period = row["period"] if "period" in row else None
+        features.append(
+            PointFeature(
+                row["feature_key"],
+                row["name_en"],
+                row["name_ar"],
+                lat,
+                lon,
+                SourceRef(source_id, str(credits[source_id]["retrieved_on"]), period),
+                kind,
+            )
+        )
+    return features, credits
 
-    A declared table needs its chain even without rows; only a sealed omission
-    has none.
-    """
-    if ZONE_TABLE not in read.declared:
+
+def _position(geometry: object, *, point: bool) -> tuple[float, float]:
+    if type(geometry) is not str:
+        raise ValueError("source_geometry_invalid")
+    try:
+        decoded = source_geometry(geometry, rail_plan=not point)
+    except Exception:
+        raise ValueError("source_geometry_invalid") from None
+    if decoded["type"] == "Point":
+        lon, lat = decoded["coordinates"]
+        return float(lat), float(lon)
+    if not point:
+        coords = decoded["coordinates"]
+        first = coords[0][0] if decoded["type"] != "LineString" else coords[0]
+        if decoded["type"] == "Polygon":
+            first = coords[0][0]
+        return float(first[1]), float(first[0])
+    raise ValueError("source_geometry_invalid")
+
+
+def _nearest_slot(
+    found: Any,
+    rows: Sequence[PointFeature],
+    credits: Mapping[str, dict[str, Any]],
+    store: ReleaseStore,
+    area_id: str,
+    metric: str,
+    facts: dict[str, Fact],
+) -> dict[str, Any]:
+    ids = []
+    by_key = {row.key: row for row in rows}
+    for key in found.keys:
+        row = by_key[key]
+        fact = distance_fact(store, area_id, metric, key, found, row)
+        facts[fact.fact_id] = fact
+        ids.append(fact.fact_id)
+    return {
+        "state": found.state,
+        "reason": found.reason,
+        "keys": list(found.keys),
+        "fact_ids": ids,
+        "sources": _credit_list(credits, found.sources),
+    }
+
+
+def _within_slot(
+    found: Any,
+    credits: Mapping[str, dict[str, Any]],
+    store: ReleaseStore,
+    area_id: str,
+    facts: dict[str, Fact],
+) -> dict[str, Any]:
+    items = []
+    count_id = None
+    if found.state != NO_COVERAGE:
+        count = count_fact(store, area_id, found)
+        facts[count.fact_id] = count
+        count_id = count.fact_id
+        for key, _unrounded, shown in found.items:
+            metric_fact = facts.get(
+                fact_id(
+                    release_id=store.release_id,
+                    metric_key="centre_distance",
+                    geography={"kind": "area_shape", "area_id": area_id},
+                    period=found.period,
+                    qualifiers={"feature_key": key},
+                )
+            )
+            if metric_fact is None:
+                metric_fact = distance_fact(
+                    store,
+                    area_id,
+                    "centre_distance",
+                    key,
+                    found,
+                    None,
+                    metres=shown,
+                )
+                facts[metric_fact.fact_id] = metric_fact
+            items.append({"key": key, "fact_id": metric_fact.fact_id})
+    return {
+        "state": found.state,
+        "reason": found.reason,
+        "count_fact_id": count_id,
+        "items": items,
+        "sources": _credit_list(credits, found.sources),
+    }
+
+
+def _credits(
+    read: LayerRead, table: str, rows: list[dict[str, Any]]
+) -> dict[str, dict[str, Any]]:
+    if table not in read.declared:
         return {}
     credits: dict[str, dict[str, Any]] = {}
     for source_id in (None, *sorted({row["source_id"] for row in rows})):
-        checked = read.checked(ZONE_TABLE, source_id)
+        checked = read.checked(table, source_id)
         if isinstance(checked, str):
             raise ValueError(checked)
         credits = {source["source_id"]: source for source in checked[1]}
     return credits
 
 
+def _credit_list(
+    credits: Mapping[str, dict[str, Any]], sources: Sequence[SourceRef]
+) -> list[dict[str, Any]]:
+    ordered = []
+    seen: set[str] = set()
+    for source in sources:
+        if source.source_id in seen or source.source_id not in credits:
+            continue
+        seen.add(source.source_id)
+        ordered.append(credits[source.source_id])
+    return [record.model_dump() for record in _project_sources(ordered)]
+
+
+def _merged_sources(*groups: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    merged: dict[str, Mapping[str, Any]] = {}
+    for group in groups:
+        for record in group:
+            merged.setdefault(str(record["sourceId"]), record)
+    return [dict(merged[key]) for key in sorted(merged)]
+
+
 def _fields(geometry: Any) -> dict[str, Any]:
-    """The outline as the layers send it; one reason for whatever breaks it."""
     try:
         return polygon_fields(geometry)
     except Exception:
@@ -143,7 +388,6 @@ def _fields(geometry: Any) -> dict[str, Any]:
 
 
 def _parts(fields: Mapping[str, Any]) -> tuple[Any, ...]:
-    """Each polygon with its holes, turned from longitude first to latitude first."""
     if "ring" in fields:
         polygons = [[fields["ring"]]]
     elif fields["geometry"]["type"] == "Polygon":
@@ -154,3 +398,8 @@ def _parts(fields: Mapping[str, Any]) -> tuple[Any, ...]:
         tuple(tuple((lat, lon) for lon, lat in ring) for ring in polygon)
         for polygon in polygons
     )
+
+
+def _closed(error: ValueError) -> str:
+    text = str(error)
+    return _KEY_DUPLICATE.get(text, text)
