@@ -14,6 +14,15 @@ from typing import Protocol
 from eii_core.manifest import ColumnSpec, canonical_json, release_hash
 from eii_product.store.normalise import hold_geometry, normalise
 
+# The logical types whose digest scalar has a rule of its own.
+_OWN_RULE = frozenset({"bool", "geometry", "timestamp"})
+_SCALARS = frozenset({type(None), bool, int, str})
+_ENCODE = json.JSONEncoder(
+    ensure_ascii=False, allow_nan=False, sort_keys=True, separators=(",", ":")
+).encode
+# The rows whose text is held at once while a table is hashed.
+_ROWS_PER_PART = 4_096
+
 
 class ParquetResult(Protocol):
     """The result of one statement on a shared Parquet reader (OI-499)."""
@@ -179,16 +188,37 @@ def digest_rows(
     key: Sequence[str],
 ) -> str:
     """SHA-256 of key-ordered rows. Geometry, bool and time are handled here."""
+    named = [(item.name, item, item.logical_type in _OWN_RULE) for item in columns]
     prepared: list[dict[str, object]] = []
     for row in rows:
-        prepared.append(
-            {
-                column.name: digest_value(row.get(column.name), column)
-                for column in columns
-            }
-        )
+        scalars: dict[str, object] = {}
+        for name, column, own_rule in named:
+            value = row.get(name)
+            # digest_value returns a whole number and ASCII text unchanged.
+            if own_rule or (
+                type(value) is not int and not (type(value) is str and value.isascii())
+            ):
+                value = digest_value(value, column)
+            scalars[name] = value
+        prepared.append(scalars)
     prepared.sort(key=lambda item: tuple(_sort_token(item[name]) for name in key))
-    return hashlib.sha256(canonical_json(prepared).encode("utf-8")).hexdigest()
+    digest = hashlib.sha256(b"[")
+    for start in range(0, len(prepared), _ROWS_PER_PART):
+        text = _canonical_part(prepared[start : start + _ROWS_PER_PART])
+        digest.update((("," if start else "") + text).encode("utf-8"))
+    digest.update(b"]")
+    return digest.hexdigest()
+
+
+def _canonical_part(rows: list[dict[str, object]]) -> str:
+    """The text canonical_json gives these rows, without the outer brackets.
+
+    The built-in encoder writes the same text for the four scalar types of a
+    digest. A part with any other type goes to canonical_json, which refuses it.
+    """
+    if all(_SCALARS.issuperset(map(type, row.values())) for row in rows):
+        return _ENCODE(rows)[1:-1]
+    return canonical_json(rows)[1:-1]
 
 
 def digest_value(value: object, column: ColumnSpec) -> object:

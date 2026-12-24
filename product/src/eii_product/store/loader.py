@@ -165,8 +165,12 @@ def verify_staged(
     postgres: Mapping[str, Sequence[Mapping[str, object]]],
     checked: CheckedRelease,
     geometry_srids: Mapping[str, Sequence[object]] | None = None,
-) -> None:
-    """Counts, digests and the release identity must agree. SRID must be 4326."""
+) -> dict[str, str]:
+    """Counts, digests and the release identity must agree. SRID must be 4326.
+
+    Returns the digest both stores agree on, one for each table.
+    """
+    digests: dict[str, str] = {}
     document = checked.document
     tables = document["tables"]
     if type(tables) is not list:
@@ -191,19 +195,19 @@ def verify_staged(
             expected = counts[name]
         if len(left) != expected:
             raise LoadRefusal("store_verification_failed")
-        if digest_rows(left, columns, key) != digest_rows(right, columns, key):
+        digests[name] = digest_rows(left, columns, key)
+        if digest_rows(right, columns, key) != digests[name]:
             raise LoadRefusal("store_verification_failed")
     identity = document["release_id"]
     for side in (embedded["release_manifest"], postgres["release_manifest"]):
         for row in side:
             if row.get("release_id") != identity:
                 raise LoadRefusal("store_verification_failed")
-    if geometry_srids is None:
-        return
-    for srids in geometry_srids.values():
+    for srids in (geometry_srids or {}).values():
         for srid in srids:
             if srid != 4326:
                 raise LoadRefusal("store_verification_failed")
+    return digests
 
 
 def geometry_alter(schema: str, postgis_schema: str, table: str, column: str) -> str:
@@ -245,7 +249,7 @@ def load_checked(connection: object, checked: CheckedRelease) -> None:
         _stage_postgres(connection, checked, staging, postgis_schema)
         embedded_rows = _stage_embedded(checked, partial)
         postgres_rows = _read_postgres(connection, checked, staging, postgis_schema)
-        verify_staged(
+        digests = verify_staged(
             embedded_rows,
             postgres_rows,
             checked,
@@ -264,10 +268,7 @@ def load_checked(connection: object, checked: CheckedRelease) -> None:
             checked.folder,
             identity,
             {name: rows for name, rows in postgres_rows.items()},
-            {
-                name: digest_rows(rows, _columns(checked, name), _key(name))
-                for name, rows in postgres_rows.items()
-            },
+            {name: digests[name] for name in postgres_rows},
             {"embedded": elapsed, "postgres": elapsed},
         )
     except (LoadRefusal, ReleaseRefusal, KeyboardInterrupt, SystemExit):
