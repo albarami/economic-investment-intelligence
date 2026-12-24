@@ -17,7 +17,12 @@ from eii_core.grid import cell_centre
 from eii_product.api.area_context import AreaContextFactory, RoutingSource
 from eii_product.api.session_store import SessionStore
 from eii_product.tools.area_outline import read_outline
-from eii_product.tools.make_area import MakeAreaContext, decode_area, make_area
+from eii_product.tools.make_area import (
+    DISTANCE_M,
+    MakeAreaContext,
+    decode_area,
+    make_area,
+)
 from eii_product.tools.public_context import read_night_lights, read_population_age_sex
 
 
@@ -218,5 +223,76 @@ def test_native_routing_on_actual_tool_endpoints(tmp_path):
             stream = client.get(selected.json()["events_url"]).text
             assert "event: done" in stream and "event: error" not in stream
             assert json.dumps({"area_id": area}, separators=(",", ":")) in stream
+    finally:
+        ledger.close()
+
+
+PLACE = "INVENTED-landmark-a"
+# The stored point of the place: two different coordinates of six decimals.
+PLACE_LAT, PLACE_LON = D("0.999123"), D("1.000456")
+
+
+@pytest.mark.parametrize(("mode", "cutoff"), [("walk", 10), ("drive", 15)])
+def test_a_named_place_and_its_point_give_the_same_area(mode, cutoff, tmp_path):
+    """The page asks a named place for its point and starts the story from it.
+
+    The point is the centre of the circle that the smallest distance around the
+    place gives; the area by the key and the area by that point are one area.
+    """
+    from product.tests.test_tools_http import CardStore
+
+    from eii_product.api.app import create_app
+    from eii_product.ledger.local import LocalLedger
+    from eii_product.store.protocol import QueryResult
+
+    class PlaceStore(CardStore):
+        def fetch(self, query, params):
+            if query.name != "make_area_gazetteer_point":
+                return super().fetch(query, params)
+            found = params["place_key"] == PLACE
+            rows = ((PLACE, PLACE_LON, PLACE_LAT),) if found else ()
+            return QueryResult(("place_key", "lon", "lat"), rows)
+
+    def stand_in(mode, minutes, lat, lon):
+        # Invented geometry: it grows with the minutes and is wider by car.
+        d = D(minutes) / (500 if mode == "drive" else 1000)
+        return (
+            (lat - d, lon - d),
+            (lat - d, lon + d),
+            (lat + d, lon + d),
+            (lat + d, lon - d),
+            (lat - d, lon - d),
+        )
+
+    ledger = LocalLedger(tmp_path / "ledger.sqlite")
+    try:
+        client = Client(
+            create_app(
+                Path("product/tests/fixtures/tiles"),
+                store=PlaceStore(),
+                ledger=ledger,
+                routing=RoutingSource.from_call(stand_in),
+                fc_setting_reader=lambda: None,
+            )
+        )
+
+        def area(**request):
+            response = client.post("/api/tools/make_area", json=request)
+            assert response.status_code == 200, response.text
+            assert response.json()["status"] == "OK", response.text
+            return response.json()["payload"]
+
+        nearest = area(place_key=PLACE, mode="distance", cutoff=min(DISTANCE_M))
+        assert nearest["outline"]["type"] == "Circle"
+        lon, lat = nearest["outline"]["coordinates"]
+        assert (D(str(lat)), D(str(lon))) == (PLACE_LAT, PLACE_LON)
+        by_key = area(place_key=PLACE, mode=mode, cutoff=cutoff)
+        by_point = area(latitude=lat, longitude=lon, mode=mode, cutoff=cutoff)
+        assert by_key["outline"]["type"] == "Polygon"
+        assert by_point["outline"] == by_key["outline"]
+        assert by_point["units"] == by_key["units"] and by_key["units"]["cells"]
+        assert by_point["record"]["request"] == by_key["record"]["request"]
+        assert by_key["record"]["request"]["minutes"] == cutoff
+        assert by_point == by_key
     finally:
         ledger.close()

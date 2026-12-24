@@ -568,6 +568,7 @@ class LayerRead:
         )
 
     def response(self, features: list[dict[str, Any]], **fields: Any) -> dict[str, Any]:
+        """One layer. A ``source_id`` field names the source of the drawn rows."""
         if self.key in {"night_lights", "land_prices", "zone_electricity_growth"}:
             if any(feature.get("class_id") not in CLASS_KEYS for feature in features):
                 raise ValueError("class_missing")
@@ -576,11 +577,12 @@ class LayerRead:
                     set(band) != {"class_id", "fact_id"} for band in group["breaks"]
                 ):
                     raise ValueError("class_break_invalid")
+        named = fields.pop("source_id", None)
         layer = dict(
             key=self.key,
             visible=True,
             source_chain_fact_id=next(iter(self.facts), ""),
-            source_id=next(iter(self.sources), ""),
+            source_id=next(iter(self.sources), "") if named is None else named,
             features=features,
             **fields,
         )
@@ -653,6 +655,8 @@ def read_layer(
             else []
         )
         features = []
+        # The credits hold every monthly file; the key names the file drawn.
+        named: str | None = None
         from h3 import get_resolution, int_to_str
 
         for row in rows:
@@ -678,8 +682,10 @@ def read_layer(
                 )
                 feature["geometry_kind"] = "hex"
                 features.append(feature)
+                named = named or row["source_id"]
         body = ctx.response(
             features,
+            source_id=named,
             **(
                 {"class_breaks": [class_group(features, ctx.facts, None)]}
                 if features

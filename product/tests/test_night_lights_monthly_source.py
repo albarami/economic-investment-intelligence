@@ -203,6 +203,48 @@ def test_the_mounted_card_reads_each_month(mounts, month):
     require_every_file(lineage_of(mounts[True], facts[True]))
 
 
+def night_layer(client, month):
+    """The night layer of the map: the last month, or the chosen one."""
+    query = "" if month is None else "?month_key=" + month
+    response = client.get("/api/layers/night_lights" + query)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    (layer,) = body["payload"]["layers"]
+    return body, layer
+
+
+@pytest.mark.parametrize("month", [None, *MONTHS])
+def test_the_layer_names_the_file_of_the_month_it_draws(mounts, month):
+    """The key of the page takes its title and date from the source so named."""
+    drawn = month or MONTHS[-1]
+    body, layer = night_layer(mounts[True], month)
+    assert layer["features"] and body["payload"]["night"]["month"] == drawn
+    assert layer["source_id"] == key_of(drawn)
+    sources = body["payload"]["sources"]
+    assert [source["sourceId"] for source in sources] == [key_of(m) for m in MONTHS]
+    (named,) = (s for s in sources if s["sourceId"] == layer["source_id"])
+    assert (named["datasetOrPage"], named["retrievalDate"]) == (
+        "INVENTED radiance of " + drawn,
+        RETRIEVED[drawn],
+    )
+
+
+@pytest.mark.parametrize("month", [None, *MONTHS])
+def test_the_layer_names_the_bare_word_that_its_rows_carry(mounts, month):
+    """The name is the word of the drawn rows, never one made from the month."""
+    body, layer = night_layer(mounts[False], month)
+    assert layer["features"]
+    assert layer["source_id"] == FAMILY
+    assert [s["sourceId"] for s in body["payload"]["sources"]] == [FAMILY]
+
+
+def test_the_layer_names_no_source_without_a_drawn_row(mounts):
+    """A month without rows answers as before: no feature and no source."""
+    body, layer = night_layer(mounts[True], "2030-01")
+    assert (body["status"], layer["features"]) == ("NO_DATA", [])
+    assert (layer["source_id"], body["payload"]["sources"]) == ("", [])
+
+
 @pytest.mark.parametrize("month", MONTHS)
 def test_the_calculation_gets_the_source_of_the_month_read(months, month):
     client, _ledger, _store = months

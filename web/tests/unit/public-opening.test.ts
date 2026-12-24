@@ -10,6 +10,7 @@ import {
 } from '../../src/api/public-opening';
 import { loadRegistryInput } from '../../src/api/release';
 import { catalogue } from '../../src/brief/catalogue';
+import { DISTANCE_PRESETS } from '../../src/controls/presets';
 import { createRegistry } from '../../src/facts/registry';
 import { completeInput, factId } from '../fixtures/facts';
 import { contextInput } from '../fixtures/public-context';
@@ -54,6 +55,20 @@ function stream(items: ReturnType<typeof frames>) {
     .join('');
 }
 afterEach(() => vi.unstubAllGlobals());
+
+/** A make_area envelope of the tool route, with the given status and payload. */
+const envelope = (status: string, payload: unknown) =>
+  Response.json({
+    tool: 'make_area',
+    call_id: 'INVENTED-call',
+    release_id: 'INVENTED-release',
+    engine: 'embedded',
+    status,
+    blocks: [],
+    facts: [],
+    caveat_keys: [],
+    payload,
+  });
 
 describe('Public opening accounting boundary', () => {
   it('accepts the template stream only after the receipt and done', () => {
@@ -149,6 +164,128 @@ describe('Public opening accounting boundary', () => {
     expect(await storySelection({ shape_id: 'shape-INVENTED' })).toEqual({
       shape_id: 'shape-INVENTED',
     });
+  });
+});
+
+// S3-T10: the story of a named place starts from its stored point. The server
+// answers a named place asked with a distance with a circle around that point,
+// and a walk or a drive with a shape; no outline of a named place is registered.
+describe('story selection of a named place', () => {
+  const PLACE = 'INVENTED-landmark';
+  // The two coordinates differ, so a swap shows.
+  const POINT = { lat: 3.25, lon: 7.5 };
+  const NEAREST = Math.min(...DISTANCE_PRESETS.map((preset) => preset.cutoff));
+  const shape = {
+    type: 'Polygon',
+    coordinates: [
+      [
+        [POINT.lon - 1, POINT.lat - 1],
+        [POINT.lon + 1, POINT.lat - 1],
+        [POINT.lon + 1, POINT.lat + 1],
+        [POINT.lon - 1, POINT.lat - 1],
+      ],
+    ],
+  };
+  type Asked = { place_key: string; mode: string; cutoff: number };
+  const area = (outline: unknown) =>
+    envelope('OK', {
+      area_id: 'INVENTED-area',
+      outline,
+      record: { anchor_cell: null, traffic: 'free_flow', shape: 'INVENTED' },
+      units: {},
+      snap_report: null,
+      point_feature_ids: null,
+    });
+  /** As the server: a circle around the point for a distance, else a shape. */
+  const served = (asked: Asked) =>
+    area(
+      asked.mode === 'distance'
+        ? {
+            type: 'Circle',
+            coordinates: [POINT.lon, POINT.lat],
+            radius_m: asked.cutoff,
+          }
+        : shape,
+    );
+  /** The page's two area routes; the shapes route registers, as for a drawing. */
+  function routes(makeArea: (asked: Asked) => Response = served) {
+    const fetch = vi.fn(async (path: string, init: { body: string }) => {
+      if (path === '/api/tools/make_area')
+        return makeArea(JSON.parse(init.body) as Asked);
+      if (path === '/api/areas/shapes')
+        return Response.json({ shape_id: 'INVENTED-shape' }, { status: 201 });
+      throw new Error('unexpected_fixture_route');
+    });
+    vi.stubGlobal('fetch', fetch);
+    return (path: string) =>
+      fetch.mock.calls
+        .filter(([asked]) => asked === path)
+        .map(([, init]) => JSON.parse(init.body) as unknown);
+  }
+  /** The one question for the point: a distance, the nearest for a travel time. */
+  const question = (mode: string, cutoff: number) => ({
+    place_key: PLACE,
+    mode: 'distance',
+    cutoff: mode === 'distance' ? cutoff : NEAREST,
+  });
+  const refusal = (code: string) =>
+    Response.json(
+      {
+        error: {
+          code,
+          message_key: 'errors.invalid_argument',
+          error_id: 'INVENTED-error',
+        },
+      },
+      { status: 422 },
+    );
+
+  describe.each([
+    ['distance', 1000],
+    ['walk', 10],
+    ['drive', 15],
+  ] as const)('by %s', (mode, cutoff) => {
+    const selected = { place_key: PLACE, mode, cutoff };
+    it('sends the stored point with the chosen mode and cutoff, as a click on it', async () => {
+      const sent = routes();
+      const story = await storySelection(selected).catch(
+        (error: Error) => error.message,
+      );
+      expect(sent('/api/areas/shapes'), 'no_outline_registered').toEqual([]);
+      expect(
+        sent('/api/tools/make_area'),
+        'one_question_for_the_point',
+      ).toEqual([question(mode, cutoff)]);
+      expect((story as { pin?: unknown }).pin, 'stored_point').toEqual(POINT);
+      expect(story, 'body_of_a_click_on_the_point').toEqual(
+        await storySelection({
+          latitude: POINT.lat,
+          longitude: POINT.lon,
+          mode,
+          cutoff,
+        }),
+      );
+      expect(story).toEqual({ pin: POINT, mode, cutoff });
+    });
+    it.each<[string, (asked: Asked) => Response]>([
+      ['a refused request', () => refusal('INVALID_ARGUMENT')],
+      ['a malformed envelope', () => Response.json({ tool: 'make_area' })],
+      ['an OK answer without a payload', () => envelope('OK', null)],
+      ['NO_DATA', () => envelope('NO_DATA', null)],
+      ['OUT_OF_SCOPE', () => envelope('OUT_OF_SCOPE', null)],
+      ['SUPPRESSED', () => envelope('SUPPRESSED', null)],
+      ['a shape where a circle is due', () => area(shape)],
+    ])(
+      'ends in area_refused for %s and sends nothing more',
+      async (_name, answer) => {
+        const sent = routes(answer);
+        await expect(storySelection(selected)).rejects.toThrow(
+          /^area_refused$/,
+        );
+        expect(sent('/api/tools/make_area')).toEqual([question(mode, cutoff)]);
+        expect(sent('/api/areas/shapes')).toEqual([]);
+      },
+    );
   });
 });
 
@@ -700,18 +837,6 @@ describe('wider outline request', () => {
       ],
     ],
   };
-  const envelope = (status: string, payload: unknown) =>
-    Response.json({
-      tool: 'make_area',
-      call_id: 'INVENTED-call',
-      release_id: 'INVENTED-release',
-      engine: 'embedded',
-      status,
-      blocks: [],
-      facts: [],
-      caveat_keys: [],
-      payload,
-    });
   const ok = (areaId: string) =>
     envelope('OK', {
       area_id: areaId,

@@ -773,6 +773,26 @@ describe.each(['en', 'ar'] as const)(
       },
     );
 
+    it('names in the night key the source that the layer names, not the first of the sources', () => {
+      const { payload, registry } = fileChain();
+      const [first, named] = payload.sources;
+      payload.layers[0]!.source_id = named!.sourceId;
+      const title = (source: typeof named) =>
+        source!.attribution
+          .map((part) => (part.kind === 'plain' ? part.text : part.value))
+          .join('');
+      expect(title(named)).not.toBe(title(first));
+      expect(named!.retrievalDate).not.toBe(first!.retrievalDate);
+      const key = mount(payload, registry).querySelector(
+        '[data-part="night-legend"] [data-credit="night_lights"]',
+      );
+      expect(key?.textContent).toBe(title(named));
+      const accepted = acceptPayload(payload, registry);
+      expect(accepted.ok && accepted.draw.layers[0]?.retrievalDate).toBe(
+        named!.retrievalDate,
+      );
+    });
+
     it('limits land-price credit to the active use when the first fact changes', () => {
       const sources = creditSources('gis_land_price', 'src_second_use');
       const features = ['use_a', 'use_b'].map((class_group, index) => ({
