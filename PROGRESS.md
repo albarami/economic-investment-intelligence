@@ -75915,3 +75915,13 @@ No box is ticked and no gate is claimed.
 - **What did not run here.** The component cases, vitest itself, the type check, the linter, the formatter and every browser: lead 1 runs them on this commit.
 - **Persona.** A senior front-end engineer for map interaction and access by keyboard. A strict reader, who refuses a distance that is only near.
 - No box is ticked and no gate is claimed.
+
+### S3-T10, the fifth round of pull request 504: the chosen period of the sales on the map, and a lost order (2026-12-24)
+
+- **What changed.** The map takes the layers of a payload as they are at one moment. After a choice of the land use it was given the new rows; after a choice of the period, use or series of the property sales it was not, so a press on a district named a row that the evidence no longer held, and no answer came. `web/src/stage/Stage.tsx` now follows both choices in one way. The page has no third choice of this kind. The sales layer is closed in the release of today, so no visitor met this fault.
+- **Tests.** `web/tests/component/property-sales.test.tsx`: on the overlay that stays on the map, a press by pointer and by Enter answers with the fact of 2025, after the change with the fact of 2024, and after the change back with that of 2025, for one name and for 101; the new rows are handed over only while the sales are open. `web/tests/unit/middle.test.ts`: the case of three places on a turned and leaning map, which the round before had replaced, stands again with its exact order and without sorting; its map now has both ways of projection.
+- **Every demand that this pull request took out of a test since main was looked up again,** also those that one of its own commits had added and a later one removed. The order of the three places was the only one without a new place or a decision.
+- **What ran here.** A small script of lane 2, outside the repository, on the installed libraries: 91 of 91 cases of six test files. With `Stage.tsx` of the commit before, four of the five new sales cases fail at their own assertion; the fifth, Enter with one name, uses the button of the list and never needs the map.
+- **What did not run here.** Vitest itself, the type check, the linter, the formatter and every browser: lead 1 runs them on this commit.
+- **Persona.** A senior front-end engineer for map interaction and access by keyboard. A strict reader, who refuses an answer that is missing after a choice, and a test that asks for less than before.
+- No box is ticked and no gate is claimed.

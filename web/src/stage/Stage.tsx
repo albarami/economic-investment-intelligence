@@ -55,6 +55,7 @@ import {
   useLandUse,
 } from './layers/land-use';
 import { periodBinding } from './layers/legend-period';
+import { subscribeSales } from './layers/property-sales';
 import { LayerPlate, PublicLayers } from './layers/PublicLayers';
 import type { FactRegistry } from '../facts/registry';
 import {
@@ -93,6 +94,15 @@ export type MapStarter = (
   container: HTMLElement,
   style: ReturnType<typeof extractStyle>,
 ) => MapHandle | Promise<MapHandle>;
+
+/**
+ * The layers whose drawn rows change with a choice on the plate: the use of
+ * the land, and the period or use of the sales. Each is told by its own list.
+ */
+const ROW_CHOICES: Readonly<Record<string, typeof subscribeUseChoice>> = {
+  land_prices: subscribeUseChoice,
+  property_prices: subscribeSales,
+};
 
 export function Stage({
   language,
@@ -499,7 +509,7 @@ export function Stage({
     const drawn = !!visiblePayload && !!registry;
     if (!drawn && drawnOn.current !== handle) return;
     let current = true;
-    let releaseUse: (() => void) | undefined;
+    let releaseChoice: (() => void) | undefined;
     const style = extractStyle({ theme, language, extractUrl });
     void Promise.resolve()
       .then(() =>
@@ -518,12 +528,10 @@ export function Stage({
               ? mountedLayer(visiblePayload, registry, handle)
               : null;
           // The shared clock overlay takes the payload layers by snapshot.
-          // Forward the updated snapshot after the use selector rebuilds it.
-          if (
-            mounted?.draw.visibleHero === 'land_prices' &&
-            overlay.getPayloadLayers
-          ) {
-            releaseUse = subscribeUseChoice(() => handle.mountOverlay(overlay));
+          // Forward the updated snapshot after a choice has rebuilt it.
+          if (overlay.getPayloadLayers) {
+            const follow = ROW_CHOICES[mounted?.draw.visibleHero ?? ''];
+            releaseChoice = follow?.(() => handle.mountOverlay(overlay));
           }
           setResult({ key: requestKey, phase: 'ready', handle, mounted });
         }
@@ -534,7 +542,7 @@ export function Stage({
       });
     return () => {
       current = false;
-      releaseUse?.();
+      releaseChoice?.();
     };
   }, [
     visiblePayload,

@@ -111,6 +111,31 @@ it('names a neighbour whose outline is near, also from the same layer', () => {
   expect(pick).not.toHaveBeenCalled();
 });
 
+it('measures on a map that is turned and leaning, in order', () => {
+  // A quarter turn, and a pixel up the map covers three times the ground.
+  const turned = {
+    ...MAP,
+    project: ([lng, lat]: [number, number]) => ({
+      x: 320 + (lat - CENTRE.lat) * 1000,
+      y: 240 + ((lng - CENTRE.lng) * 1000) / 3,
+    }),
+    unproject: ([x, y]: [number, number]) => ({
+      lng: CENTRE.lng + (3 * (y - 240)) / 1000,
+      lat: CENTRE.lat + (x - 320) / 1000,
+    }),
+  } as unknown as typeof MAP;
+  const points = layer('places', [
+    point('SYN-east', 60),
+    point('SYN-north', 0, 20),
+    point('SYN-north-beyond', 0, 30),
+  ]);
+  expect(inTheMiddle(MAP, [points], none())).toEqual(['SYN-north']);
+  expect(inTheMiddle(turned, [points], none())).toEqual([
+    'SYN-north',
+    'SYN-east',
+  ]);
+});
+
 it.each([0, 1, 2, 3] as const)(
   'reaches the same distance to every side of a leaning map: %i quarters',
   (quarters) => {
