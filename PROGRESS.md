@@ -75801,3 +75801,12 @@ No box is ticked and no gate is claimed.
 - **What did not run here.** The two test files in their own runner, the formatter, the linter, the type check, the page tests and any browser, and no press on real parcels. Lead 1 runs them on the commit.
 - **Personas.** A senior front-end engineer for map interaction. A strict reader, who refuses a press that names a shape the place does not lie in, a press that answers while the visitor draws, and a record that claims a run that was not made.
 - No box is ticked and no gate is claimed.
+
+### S3-T10, the open map evidence stops at a readable width on a very wide window (2026-12-24)
+
+- **The finding.** Lead 1, on a window of 3413 by 1440 with the width rules of the section on the open map evidence: the box took 1,354 of 2,707 pixels of the map, half of it, and hid the eastern half of the country behind a mostly empty box. The rules knew the half of the map as their only limit.
+- **The change.** One value in `web/src/styles/answer.css`: the column of the open evidence is as wide as before, and never wider than 32 rem. At 1440 by 900 half of the map is less than that, so nothing changes there. The narrower rule of the building permits stays.
+- **The test.** The browser case "the open map evidence keeps its width with very many features", in both languages, now also measures at 1920 by 1080 and at 3413 by 1440: wider than two fifths of the map or 25 rem, whichever is less, and no wider than half of the map or 32 rem, whichever is less. The number of the cases stays 112. Without the new limit the case has to fail at 1920 by 1080, at "no wider than half of the map or 32 rem".
+- **What ran here.** `scripts/check_docs.py` and `scripts/check_tree.py`. No browser, no formatter, no linter and no type check: lead 1 runs them on the commit, with the case once without the limit.
+- **Persona.** A senior front-end engineer for wide screens. A strict reader, who refuses a box that hides the map, and a limit that makes the box of the laptop narrower.
+- No box is ticked and no gate is claimed.

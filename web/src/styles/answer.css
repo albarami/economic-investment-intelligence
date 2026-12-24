@@ -1770,11 +1770,12 @@ dialog.drawer {
 }
 
 /* Open evidence takes its width from the map, never from its content: the
-   widest form of a layer with very many features is too long to lay out. */
+   widest form of a layer with very many features is too long to lay out. On
+   a very wide map it stops at a readable width, so the map stays in view. */
 .mounted-opening
   .stage:has(+ .drawing-disclosure)
   > .stage-panels:has(> .layer-inspector[open]) {
-  inline-size: 100%;
+  inline-size: min(100%, 32rem);
 }
 
 .mounted-opening

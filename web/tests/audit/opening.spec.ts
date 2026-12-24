@@ -2389,6 +2389,7 @@ function evidenceWidths(stage: Element) {
     );
   };
   return {
+    rem: Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
     map: stage.getBoundingClientRect().width,
     panels: box(':scope > .stage-panels').width,
     evidence: box(':scope > .stage-panels > .layer-inspector').width,
@@ -2410,6 +2411,8 @@ for (const lang of ['en', 'ar'] as const)
     const controls = controlPanel.locator(':scope > summary');
     for (const [width, height] of [
       [1440, 900],
+      [1920, 1080],
+      [3413, 1440],
       [390, 844],
     ] as const) {
       await settled(page, width, height);
@@ -2423,12 +2426,12 @@ for (const lang of ['en', 'ar'] as const)
       console.log('open evidence', label);
       expect(
         found.evidence,
-        `wider than two fifths of the map ${label}`,
-      ).toBeGreaterThan(found.map * 0.4);
+        `wider than two fifths of the map or 25 rem ${label}`,
+      ).toBeGreaterThan(Math.min(found.map * 0.4, found.rem * 25));
       expect(
         Math.max(found.evidence, found.panels),
-        `no wider than half of the map ${label}`,
-      ).toBeLessThanOrEqual(found.map * 0.5 + 1);
+        `no wider than half of the map or 32 rem ${label}`,
+      ).toBeLessThanOrEqual(Math.min(found.map * 0.5, found.rem * 32) + 1);
       expect(
         found.heading,
         `the heading of the evidence ${label}`,
