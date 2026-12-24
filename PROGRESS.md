@@ -75442,3 +75442,10 @@ No box is ticked and no gate is claimed.
 - **The runs of the load and the start.** "Five test files" were five pairs of test runs; one of the pairs holds two test modules.
 - **One test is sharper.** The refusal of a plain value as a shape is now held with its reason, `unsupported scalar`.
 - No box is ticked and no gate is claimed.
+
+### S3-support, second correction of the section on the shorter digest (2026-12-24)
+
+- **The read.** S3L2-QUICKSTARTRD2.rv1 (OpenAI) read commit d313002a81e3: the test and the counts of the tables PASS; one sentence on the plants was still wrong.
+- **Taken back.** In the section "correction of the section on the shorter digest": "Not each at an assertion on a value: for two an expected refusal did not come, and one ended in the loader's own refusal `store_verification_failed`."
+- **In its place.** Three plants missed expected refusals: the fourth, the fifth and the seventh. The seventh also failed assertions on values. The eighth raised `LoadRefusal` with `store_verification_failed`.
+- No box is ticked and no gate is claimed.
