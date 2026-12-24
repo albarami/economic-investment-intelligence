@@ -518,6 +518,7 @@ and live receipt remain required; tests use invented shapes only.
 - A lint rule forbids numerals outside the Fact chip.
 - The parity suite is green.
 - The design audit has no Blocker or Major finding.
+  Under [decision 0229](decisions/0229-the-points-of-the-closing-design-audit-accepted-for-the-first-live-release.md), for the first live release only, the 17 Major points of its table A are carried as unmet; no Blocker may be open, and no other Major unless item 3 of that record admits it by name.
 - The map shows real business points, FDI projects and Public statistics on their official geography, each with its source and retrieval date, and attaches no Synthetic or Simulated figure to a real named place, business, building or project.
 - A drawn area, a radius and a walk or drive area return the Public layers for that exact shape.
 - Night-time radiance, the relative busyness of named venues and population by age and sex over an area are shown as Public facts with their source and retrieval date, each worded as its card states it; the busyness of a venue is never a count of people and never shares a component with an estimated-people figure; and no sum of grid cells is a criterion of a ranking or is combined with a protected or Simulated figure.
@@ -1325,6 +1326,16 @@ Under PLN-32 and [decision 0217](decisions/0217-the-open-rows-and-boxes-of-slice
 | Moved item | What runs there, unchanged | Open items carried | Owner role | Release |
 |---|---|---|---|---|
 | S3-T11, the open rows outside the five stops of the go-live | The NEEDED line of each row in `OPEN_ITEMS.md` | The rows of tables A, B and C of decision 0217 | Lead 1; the owner where the table says so | The later use named for each row; else the first review after the go-live |
+
+### S3-T11 rows placed by decision 0231
+
+Under PLN-32 and [decision 0231](decisions/0231-the-rows-that-decision-0217-did-not-name-and-two-carries-of-slice-s2.md) items 2 to 4, the rows below stay open here from 2026-12-24. No row is closed and no box is ticked by the move.
+
+| Moved item | What runs there, unchanged | Open items carried | Owner role | Release |
+|---|---|---|---|---|
+| S3-T11, the rows that decision 0217 did not name | The NEEDED line of each row in `OPEN_ITEMS.md` | The 19 rows of item 2 of decision 0231 | Lead 1 | The later use named for each row |
+| S2-T04 boxes 1 and 2, whose words stay in TASKS.md | The sign-off of the activity spine, its audit with zero errors, the final rows of the allow-list and the one full refetch | OI-203, PO-S2-52 | Lead 1; the named signer of the spine | Before S6-T38 starts |
+| S2-T29 box 11 and the live-read part of S2-T28 box 22, whose words stay in TASKS.md | The lead's bounded live read of the accident source, its receipts and its refusals | none | Lead 1 | Before S3-T12 box 11 starts, in the first release that holds the dated accident table |
 
 ### Work carried by decision 0146
 

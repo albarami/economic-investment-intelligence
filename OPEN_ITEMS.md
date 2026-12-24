@@ -1442,6 +1442,7 @@
 - DONE SO FAR: Nothing is changed. The lead read the alerts in GitHub's answer to a push on 2026-11-14; they are new since 2026-11-13. A lock file changes only inside a task that owns it, and `npm install --package-lock-only` runs only after a change to `web/package.json` (rule 44 of [AGENTS.md](AGENTS.md)). Task S1-T10 read the structure of the lock file for this entry: one copy of `qs`, one package that asks for it, no override of it.
 - OPTIONS: **Recommendation:** add the override at the next change of `web/package.json`, if the web checks and the tests of the web mutation runner stay green with it; otherwise keep the alerts open with that reason. Alternative: leave them until the pin of the mutation tester is next raised.
 - NEEDED BY: the next change of `web/package.json` or the slice S3 gate, whichever is first; not a blocker.
+- **CLOSED — OI-161, 2026-12-24 (S3-T11, decision 0231 item 1).** Closed by the second choice of its NEEDED line: the two alerts stay open on the code host, with this reason. The package is in development scope only and is never served; its parent asks for exactly that version; and mutation testing starts only after the go-live (decision 0055). The override is looked at again when the pin of the mutation tester is next raised.
 
 ## OI-162 — The task that builds the register-company table, card and map points
 
@@ -1996,6 +1997,7 @@ The lead ruled on 2026-11-15 that the rows stay this open item: nothing is added
 - CORRECTION: 2026-11-22, S2-P60 round 5, lead ruling L-1489 amends L-1471's manual-copy step: assembly publishes `refusal.json` and appends the identical object to the working-tree `activity_spine_refusals.json`, keeping earlier record bytes. Every later prepare, draw or assemble refuses `refusal_history_uncommitted` until the lead commits that file, then a fresh preparation is required. Evidence: PROGRESS.md, **S2-P60 round 5 — automatic refusal persistence**. OI-203 remains OPEN.
 - UPDATE: 2026-11-23, S2-P73, [decision 0103](docs/decisions/0103-model-signer-acknowledges-derived-rows.md) ("option b", note owner-relayed-20261123-1434): the model signer may acknowledge the 25 derived acknowledgement rows (18 legacy, 7 invalid prefix) under the same seeded audit. A signer-role acknowledgement row joins the draw, audit and assembly population exactly like a mapped or rejected row; every other model-like role still refuses `acknowledgement_role_invalid`, and a changed derived status, reason or class still refuses `acknowledgement_decision_invalid`. The spine build requires a model-signed acknowledgement row to sit in exactly one bound zero-error audited batch. The seed derivation is unchanged; only the population grows, and a drawn acknowledgement code reaches `audit_packet.json` with its derived status, reason and class. Invented-fixture tests only; no real queue is signed and OI-203 remains OPEN for the lead's real-cache signing and the different-maker audit. Evidence: PROGRESS.md, **S2-P73 — decision 0103, model-signed acknowledgements under the seeded audit**.
 - RESIDUAL, L-1489: deliberately reverting the uncommitted refusal file, or a local reset before push, still hides a refusal. Pushing under rule 40 (no force-push) is what makes the history evidential. Fabricated signed-row free fields (including signing dates, roles and reasons) can change `review_rows_sha256` and P, giving an unbounded seed choice through correctly chained fabricated refusals; the choice is not limited to error counts. The committed archive and its Git history show recorded fabrications but do not authenticate audits. The lead's L-1471 capability-demonstration ruling and actual real-feed signing/different-maker audit obligation remain unchanged.
+- **CARRIED — OI-203, 2026-12-24 (decision 0231 item 3).** The item goes with boxes 1 and 2 of S2-T04 past the gate of slice S3, as decision 0113 item 4 allows, to S6-T38, the first queued task that puts an activity in front of a visitor. No batch is admitted, no box is ticked and no test is counted as passed. A visitor of slice S3 is not misled: an unmapped activity code stays visible as unmapped (S3-T03), the guided story answers without an activity, and the two steps that need one say that no figure is available.
 
 ## OI-204 — The terms of the classification file are not read
 
@@ -2394,6 +2396,7 @@ S2-T10 part A — NOT CLOSED: The stored_confidence float/integer context fix is
 - DONE SO FAR: Shared review rulings section 4 item 3 records the stricter current behaviour; the brief refuses company items and employee-count references, while match_slots remains available outside it.
 - OPTIONS: **Default:** Implement any allowance only in the family task that builds company record templates; do not relax brief isolation.
 - NEEDED BY: Register-company record-family task.
+- **CLOSED — OI-237, 2026-12-24 (S3-T11, decision 0231 item 1).** The refusal and the templates are reconciled in the task that owns them: S3-T09 box 5 (decision 0064 item 40) names this item and is ticked. PROGRESS.md, **S3-T09 box 5 ticked, clause by clause, under decision 0202 (2026-12-23)**, gives the proof: the tested rank, its unmounted action and the visible weight, on invented records. The request path and the screen belong to S7-T07 (decision 0202). The first public release shows no company rank.
 
 ## OI-238 — Off-area estimates, shares and scenarios
 
@@ -2404,6 +2407,7 @@ S2-T10 part A — NOT CLOSED: The stored_confidence float/integer context fix is
 - DONE SO FAR: Shared review rulings section 4 item 4 and slots.subject_refusal record this rule; fixture tests plant off-area metrics and rank units.
 - OPTIONS: **Default:** Retain the stricter rule until a ruled contract change; do not describe it as limited to named places.
 - NEEDED BY: Relevant claim-family task and validator integration.
+- **CLOSED — OI-238, 2026-12-24 (S3-T11, decision 0231 item 1).** The scope is settled by the same ticked box and section: the refusal outside an area stays, except that a scenario subject admits its three cases and an estimate also needs its driver (`test_scenario_public_capacity`, `test_estimate_requires_driver`, `test_other_subjects_still_refuse_scenario_metrics`). No current tool supplies such a fact, so the first public release shows none.
 
 ## OI-239 — Inferred items and still-to-test evidence
 
@@ -2414,6 +2418,7 @@ S2-T10 part A — NOT CLOSED: The stored_confidence float/integer context fix is
 - DONE SO FAR: Shared review rulings section 4 item 5: observed and inferred accepted, still_to_test refused as the stricter reading; test_fix_l_evidence_status_by_section pins all six combinations.
 - OPTIONS: **Default:** Keep the refusal until the contract is settled.
 - NEEDED BY: Release-aware validator.
+- **CLOSED — OI-239, 2026-12-24 (S3-T11, decision 0231 item 1).** Settled by the same ticked box and section: an inferred item may carry a fact that is still to test, with one of that fact's own caveats; without it the brief falls back to the template (`test_still_to_test_accounting_and_writer`, `test_carried_test_specific_refusal_and_template_fallback`, `test_inferred_slot_still_refuses_unknown_evidence_status`).
 
 ## OI-240 — Fly coordinate origin
 
@@ -2434,6 +2439,7 @@ S2-T10 part A — NOT CLOSED: The stored_confidence float/integer context fix is
 - DONE SO FAR: Shared review rulings section 4 item 7 and brief.py establish the actual location; entries.py and directives.py are the two modules beyond the original file list.
 - OPTIONS: **Default:** Keep this implementation location explicit when the later validator calls it.
 - NEEDED BY: Task ledger and validator integration.
+- **CLOSED — OI-241, 2026-12-24 (S3-T11, decision 0231 item 1).** The place is recorded: the brief check is `product/src/eii_product/assistant/catalogue/brief.py`; PROGRESS.md, **S3-T07 — Catalogue foundations: task log (pull request 63)**, criteria 1 and 2. S8-T03 builds on it.
 
 ## OI-242 — Suppressed facts and the slot contract
 
@@ -2484,6 +2490,7 @@ S2-T10 part A — NOT CLOSED: The stored_confidence float/integer context fix is
 - DONE SO FAR: Shared review rulings section 4 item 14 accepts yaml.compose with the safe loader followed by safe_load; the foundation and fix-render tests cover duplicate mappings/entries, forbidden tags, aliases and merge keys.
 - OPTIONS: **Default:** Close as a record point when the implemented behaviour and plants are recorded; no new parser requested.
 - NEEDED BY: S3-T07 ledger publication.
+- **CLOSED — OI-246, 2026-12-24 (S3-T11, decision 0231 item 1).** The reading in two stages is published in PROGRESS.md, **S3-T07 — Catalogue foundations: task log (pull request 63)**, criterion 2: the nodes are composed with the safe loader first, and a repeated key, an alias, a merge key or a tag outside the closed set is refused before any object is made.
 
 ## OI-247 — Catalogue families and caveat-key ownership
 
@@ -2494,6 +2501,7 @@ S2-T10 part A — NOT CLOSED: The stored_confidence float/integer context fix is
 - DONE SO FAR: The original brief expressly requires empty claims, two fragments and three questions; the discarded design review raised caveat-key ownership and family coverage but its plan was not adopted.
 - OPTIONS: **Default:** Populate claims, required caveats and companions in their owning family tasks; confirm the caveat/coverage key source there.
 - NEEDED BY: Public playbook/context families and later family owners; lead to assign exact ownership.
+- **CLOSED — OI-247, 2026-12-24 (S3-T11, decision 0231 item 1).** Each later family and caveat key has its owner by name in a box of S6-T04 or S8-T03. The same ticked box and section record that the first catalogue carries only the families whose facts a current tool returns.
 
 ## OI-248 — Refusal and language-template ownership
 
@@ -2514,6 +2522,7 @@ S2-T10 part A — NOT CLOSED: The stored_confidence float/integer context fix is
 - DONE SO FAR: The original brief takes a folder argument and a repository helper; load.catalogue_directory searches parents for assistant/catalogue. The discarded design review raises packaging; supplied records have no installed-layout catalogue proof.
 - OPTIONS: **Default:** Assign packaging and an installed-layout test to the application archive owner; keep this separate from declaring PyYAML.
 - NEEDED BY: Application archive integration.
+- **CLOSED — OI-249, 2026-12-24 (S3-T11, decision 0231 item 1).** The application archive carries every catalogue source and loads its own copy: `test_unpacked_head_loads_its_own_catalogue` and `test_all_assistant_sources_and_no_custodian` in `scripts/tests/test_archive_catalogue.py`, on main since pull request 488; read S3L2-MAINRINGRD.k1, APPROVED; PROGRESS.md, **The parts and holes of published outlines, the paths of a rail line, and the catalogue in the application archive (S3-T22, 2026-12-23)**.
 
 ## OI-250 — Native Arabic review
 
@@ -2524,6 +2533,7 @@ S2-T10 part A — NOT CLOSED: The stored_confidence float/integer context fix is
 - DONE SO FAR: Both local code verdicts retain P1; the original brief explicitly labels the Arabic as not native-reviewed.
 - OPTIONS: **Default:** Keep the pending designation and obtain native review; no duplicate approval claim.
 - NEEDED BY: Bilingual task and OI-09 closure.
+- **DECISION 0231, 2026-12-24.** This row stays before the slice S3 gate. It closes when the two reads of the 39 Arabic texts outside the string file (S3L2-ARRESTA.rv1 and S3L2-ARRESTB.rv1) are recorded in PROGRESS.md and every refused text is decided by name.
 
 ## OI-251 — Run-time dependency declarations
 
@@ -2544,6 +2554,7 @@ S2-T10 part A — NOT CLOSED: The stored_confidence float/integer context fix is
 - DONE SO FAR: Join confirmation 1 explicitly leaves this to the hosted run; confirmations 2/3 retain seeding and offline rules. No hosted S3-T07 result is supplied; it is the hosted tests job of this pull request. Before it, the lead copied a cache filled only by `uv sync --managed-python --all-packages --locked --group engine` (the form of the hosted tests job, about 0.5 GB) and ran `scripts/tests/test_clean_environment.py` against it: at the eighth commit two tests failed (an offline relock needed registry metadata the cache does not hold), and at fix pass 5 all 16 tests pass, exit 0.
 - OPTIONS: **Default:** Keep the equality guard and offline sync; attach the actual hosted evidence when run.
 - NEEDED BY: S3-T07 hosted checks.
+- **CLOSED — OI-252, 2026-12-24 (S3-T11, decision 0231 item 1).** The hosted proof is recorded in PROGRESS.md, **Catalogue foundations: merge record**: the six required hosted checks, `tests` among them, passed on head `3c0fb0ff73e6` of pull request 63.
 
 ## OI-253 — Clean-environment test ownership at downstream joins
 
@@ -2554,7 +2565,7 @@ S2-T10 part A — NOT CLOSED: The stored_confidence float/integer context fix is
 - DONE SO FAR: The lead’s clean-install ownership ruling assigns this file to S3-T07 and requires S3-T02/S3-T06 to drop their versions; the later S3-base ruling also supersedes S3-T04’s rewrite. Join pass 3 checks resolution-marker forks and selected-extra contexts.
 - OPTIONS: **Default:** Use the approved helper unchanged and validate new declarations through it; do not claim dependent joins completed in this task.
 - NEEDED BY: Dependent task re-cuts.
-
+- **CLOSED — OI-253, 2026-12-24 (S3-T11, decision 0231 item 1).** The dependent joins are done: PROGRESS.md, **S3-T02 — public release load re-cut: merge record (2026-12-11)** and **S3-T06 — sector_facts: merge record (2026-12-11)**. One helper remains, `expected_installed_names` in `scripts/tests/test_clean_environment.py`; there is no second one under `scripts/`, `core/`, `custodian/` or `product/`.
 
 ## OI-254 — A test that copied the user's uv cache filled the temporary folder held in memory
 
@@ -2565,6 +2576,7 @@ S2-T10 part A — NOT CLOSED: The stored_confidence float/integer context fix is
 - DONE SO FAR: Fix pass 4 of this task: child caches keep symbolic and hard links, the user cache is copied at most once per run of the file and every further child cache is made by links; a new test with a planted plain copy proves it, and the lead measured the peak use of the temporary folder against the bound. S3-T06 and S3-T02 drop their own versions of the file at their re-cuts. The lead's mutation campaigns keep their temporary folder on the main disk. A limit found (2026-11-16, at fix pass 5): with no temporary folder set, Python uses the memory-backed `/tmp`, and the one class copy of a large user cache (about 22 GB apparent on the build machine) fails there with error 28 because the file system's table of 1,048,576 file entries runs out, not its bytes. The lead's ledger and head checks set the temporary folder on the disk that holds the cache, where the seed links instead of copying; the hosted tests job's cache is about 0.5 GB.
 - OPTIONS: **Default:** keep the bounded seed; a later task may add a planted-violation check that a test's temporary copies stay under a size bound.
 - NEEDED BY: Before the next joined whole test on the build machine.
+- **CLOSED — OI-254, 2026-12-24 (S3-T11, decision 0231 item 1), with the proof of OI-366.** `seed_cache` calls `cache_space.require_space` before it copies, and too little space is refused by the name `insufficient_space`; on main since `c20d3e781836`; guarded by `CacheSpace.test_low_space_is_refused_by_name_before_any_copy` and `CacheSeeding.test_seed_preserves_links_across_filesystems_and_children`; read S3L2-OI366.rv1, APPROVED. No other test reads the user's cache.
 
 ## OI-257 — Owner recruitment for bilingual usability tests
 
@@ -3546,6 +3558,7 @@ No existing open item is closed by this input.
 - EVIDENCE (2026-12-16): the build S3L2-T28BOUND.b2k of the S3-T28 bound recorded one more `process_identity_mismatch` failure, in `scripts/tests/test_s3_t28_fixn.py::test_n3_matching_ticks_wrong_nonce_is_refused_without_retiring`, unrelated to its change. Still no cause; this item stays open.
 - EVIDENCE (2026-12-16): the build S3L2-T28BOUND.b7n recorded the same failure in the same case, at its profile after-2 (exit 1), the process-identity refusal at `scripts/operations/process.py` line 65, in a file the round did not touch; its other two profiles and its suite run passed. A green rerun does not close it; this item stays open (lead rulings L-6474 item 4 and L-6484 item 2).
 - EVIDENCE (2026-12-20): WT-T28T1 (seed 3162587672) recorded the failure again, in `test_s3_t28_fixn::test_n6_other_user_pid_is_retired_reported_and_never_signalled`, as the process-identity refusal at `scripts/operations/process.py` line 65. The cause found under ruling L-7031 is a spawn race in the tests: each invented `signal.pause()` child was started with `Popen` and its identity read at once, so under load `/proc/PID/cmdline` could still be empty or pre-exec. The test-only fix (S3L2-T28N6FIX.b1g, Cursor grok-4.7-high; read S3L2-T28N6FIXRD.rv2c, Codex B, APPROVED) adds `ready_child` to `scripts/tests/s3_t28_support.py`. It waits for one ready byte, bounded by `process.READY_SECONDS`, fails explicitly on an early exit, an end of file or a timeout, and requires `/proc/PID/cmdline` to equal the child's argv, nonce included. The three call sites use it; `scripts/operations/process.py` is unchanged and every assertion stays. The race has no deterministic red, so this item stays open until a fresh-seed whole test on the merged fix passes these cases.
+- **CLOSED — OI-386, 2026-12-24 (S3-T11, decision 0231 item 1; L-7031).** Cause: a start race in the tests; the identity of an invented child was read before its command line was there. Fix: `ready_child` in `scripts/tests/s3_t28_support.py`, pull request 452, no production file changed; read S3L2-T28N6FIXRD.rv2c, APPROVED. The closing condition of PROGRESS.md, **S3L2-T28N6FIX — OI-386 spawn race in the scripts tests, test-only fix (2026-12-20)** ("only on a fresh-seed whole test of the merged fix"), is met on `e937a8506401`, seed 2986138087: 43,092 passed, 0 failed, 1 skipped (**Train ten of S3 is on main: its hosted checks and its whole test (2026-12-23)**; pull request 495). OI-544 is another case and stays open.
 
 ## OI-387 — Hosted runner hang in the sandbox profile install step
 
@@ -4653,6 +4666,7 @@ S2-T10 part A — NOT CLOSED: L-834 does not choose between the planted-refusal 
 - U10 UPDATE — 2026-11-23: test built, real replay owed after the signed spine. The class-membership seam `class_members` (`eii_custodian.publicdata.review.activity`) admits only mapped rows with an admitted signature and refuses an unknown class, a class with no admitted mapped code, and an unsigned mapped row, each with a fixed reason; the data test `test_pinned_c2_isic_5610` builds the spine from the committed review files exactly as the S2-T04 triage does and asserts 2,510 / 7,878 = 0.32 through `eii_core.calc`. While the spine stays unsigned the test fails with the refusal reason and never skips. This item stays OPEN until the lead's real-cache replay on the signed spine.
 - U10 ROUND-3 UPDATE — 2026-11-23: the second review's findings are fixed. `class_members` now refuses a class with any unreviewed seven-digit code of that class's prefix ("class has an unreviewed code: CODE"), so a part-class answer can no longer pass for the whole class; the data test's numbers go through `licence_churn` with their source chains and through both licence chains, `c2_class_members` refuses when the spine's reviewed snapshots and the method pins name different snapshots, and the spine-and-inputs sequence lives in one helper (`committed_class_members`) instead of three copies. The Hypothesis oracle draws legacy rows, space-only roles, model roles and both classes. The item stays OPEN until the lead's real-cache replay on the signed spine.
 - S2-P74 UPDATE — 2026-11-23 (CF2 follow-ups): N1 and N2 of the round-3 verdict are closed. `committed_activity_inputs` accepts `selections` and uses exactly the map given (`reviewed_selections(cache)` only when it is `None`), and `committed_class_members` passes its `selections` through, so the F3 pin-parity guarantee no longer rests on two reads of the same file; `scripts/spine_review.py` is unchanged. A unit test of `committed_class_members` on an invented cache (`test_committed_class_members_uses_the_selections_map_given`) shows the map given is the map used: a different `lic_active` selection reads a different snapshot and changes the members, and two negative tests refuse a map that names a missing snapshot and an empty map. The round-3 verdict's proposed item 2 is closed by three named tests of the refusal `class has an unreviewed code: CODE`: a 5610 code whose review row claims `outside_review_scope` (a seven-digit 56-prefixed code is always inside the spine's own scope, FOOD_PREFIX, so for class 5610 the claim is the only form "out of scope" can take), a 5610 activity with no review row, and the spine's own outside-the-scope path on a non-food class (4100111, active count zero). Proposed item 3 is recorded only, unchanged: `committed_class_members` builds the spine twice, once through `load_activity_inputs` inside `committed_activity_inputs` and once inside `class_members`, a side effect of sealing `class_members` behind `build_spine`. The item stays OPEN until the lead's real-cache replay on the signed spine; no box is ticked.
+- **CARRIED — PO-S2-52, 2026-12-24 (decision 0231 item 3).** It goes with OI-203 to S6-T38. Its test `test_pinned_c2_isic_5610` fails closed with `spine_refused` until a batch is admitted, and it is counted nowhere as passed. The first release shows no figure by mapped activity.
 
 ### PO-S2-53 — One check value is divided under the caller's decimal context
 
@@ -5983,6 +5997,7 @@ file-level preservation evidence are in `.overnight/join-checks.jsonl` and
 - EVIDENCE: The planning inputs do not establish the mounted release's required electricity growth/benchmark slot, period or wording. A layer field named ranked_ratio alone establishes none of those bindings; no release data was inspected for this documents-only task.
 - NEEDED: The lead and S3-T10 verify the actual fact identity, period, wording and complete chain through S3-T24's transport before binding the dated opening chip. No literal, proxy or substitute hero is allowed. If unavailable, show only the catalogue unavailable sentence and keep the opening-chip criterion unmet.
 - NEEDED BY: S3-T10 end-to-end evidence and slice S3 gate; no criterion or status is changed here.
+- **CLOSED — OI-320, 2026-12-24 (S3-T11, decision 0231 item 1).** Replaced. Decision 0207 item 2 replaced the single evidence slot of the opening by the map of its item 3, where a press on a mark opens its retrieval chip and its source chain. The opening binds no electricity figure. S3-T10 box 6 proves the new form on the staged page.
 
 ## OI-321 — Local basemap and glyph artefacts need a verified serving binding
 
@@ -6003,7 +6018,7 @@ file-level preservation evidence are in `.overnight/join-checks.jsonl` and
 - EVIDENCE: Read-only tip-T22 commit `46387fe393952a52be79a2091c5020abf4be5df6`, decision 0061 **Open matters and change control**, explicitly leaves live route parity pending and distinguishes its second-engine stand-in from real PostgreSQL. Planning inputs do not supply final live receipts or another maker's approval on the joined head. No database or live runner is used by this documents-only change.
 - NEEDED: The lead records actual two-store command exits, exact commit, release identity and every query's execution, including S3-T25 and S3-T26 cases; the divergence proof exits 3 with no new tolerance. Missing live evidence stays pending. Reconcile the S3-T16/S3-T22 reviews and forced differences under rule 33, obtain S3-T09's own fix review and the joined design audit, and retain OI-09 native approval. Local tips certify none of these. Mutation-only debts remain deferred under decision 0055 items 1 to 4 and do not become slice-gate holds.
 - NEEDED BY: S3-T10 end-to-end step and S3-T11 ordinary evidence closure before slice S3 gate; no approval or completion is inferred.
-
+- **CLOSED — OI-322, 2026-12-24 (S3-T11, decision 0231 item 1).** PROGRESS.md, **The two-store proof of the Public queries on the joined head: S3-T24 boxes 5 and 7 and S3-T25 box 7 (2026-12-23)**, records both commands (exit 0, and exit 3 with `--diverge`), the commit, the release identity of the invented fixture and 51 queries on each engine, the selected areas included, with no new tolerance. The joined design audit is S3L2-CLOSEAUDRD.rv2; decision 0229 names its open points. OI-09 keeps the Arabic approval.
 
 ### PO-S2-116 — Closure status for published venue visits
 
@@ -9329,7 +9344,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - Occurrence: the lead's whole test of b26c4c7b with seed 3243881894 (S3FX-J.v5) exited 1 with one failure, `S3-T18 controls hold at 3840x2160 (ar)`: `.drawer-close` had `within: false`. The same test passed in the run of the same head with seed 3753134459.
 - Cause: the drawer enters with the `drawer-in` animation (400 ms, `inset-inline-end` from minus the drawer width to zero). The test measured after `scrollIntoViewIfNeeded`, whose stability check passes when the box holds still for two frames; it does not wait for the animation to end. Planted: the unchanged test with the animation held at 10 ms reproduces the same failure (`.drawer-close`, `within: false`, at 1366x768 en and 3840x2160 ar); held at 200 ms the close control is already inside and it passes. That a loaded machine held the animation still for two frames is the lead's assumption; it was not reproduced under load.
 - Fix: the test waits for every animation of `.drawer` to finish before measuring its resting place. No size, selector, tolerance or assertion changed; a drawer that never comes to rest now fails by the test's time limit (planted: the animation paused, the fixed test fails at its 30 s limit).
-
+- Status: CLOSED — OI-349, 2026-12-24 (S3-T11, decision 0231 item 1). The cause was planted and repaired, and another maker confirmed the repair (the entry above). Its condition is met: the whole test of train ten on `e937a8506401`, seed 2986138087, passed 43,092 tests with 0 failed (PROGRESS.md, **Train ten of S3 is on main: its hosted checks and its whole test (2026-12-23)**).
 
 ## OI-514 — Random failure: the receipt-relabel licence property exceeded the per-example deadline on its first example under load
 
@@ -9631,6 +9646,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
   - C2: S3-T10 box 4 re-audit: at 640x360 and 844x390 check label, value and period of a year-period family in the collapsed mounted sheet; the compact row applies to the month chip only. For the re-audit, no repeat review of part A.
   - C3: S3-T10 mounted shell: decide whether the map-control panel and layer inspector take the Stage-row height bound the drawing menu has, and add a phone case if so. Post-go-live, no repeat review.
 - NEEDED BY: after go-live, except where an entry names the box 4 re-audit.
+- STATUS 2026-12-24 (decision 0231) — OPEN, placed. C2 cannot be checked on this release: the only card whose period is a year is the population card, and the release leaves its table out. C2 goes with OI-538 to the first release that holds the population grid. C1 and C3 keep their time. Six comments of the same read stood only in its return and are added for the first page change after the first live release. C4: give the return of the brief to its start on Reset its own assertion and plant, or remove the line. C5: confirm that the automatic scroll to the first context card is wanted at laptop and wall widths. C8: carry the theme and language attributes on the mounted root. C9: `topbar.label` is now visible text; consider distinct names for the header and the button. C10: a brief of a page repair asks for the whole vitest configuration, `npm run check` and `npm run format:check`. C11: the head file of a packet lists every file that the masks change.
 
 ## PO-S3-R1PUBTXTP-COMMENTS — the after-go-live comments of the R1 published-text reads (proposed, 2026-12-20)
 
@@ -10208,3 +10224,78 @@ Item 2 of the record keeps 3 rows in S3-T11 until their evidence is recorded: OI
 - NEEDED: a strip that names the publishers of the active layer without taking the room for drawing on the map, also for a layer with five or more sources; pictures of every open layer in both languages.
 - NEEDED BY: the first page change after the first live release.
 - OWNER: lead 1.
+
+## OI-543 — Random failure: a run of the product suite was ended from outside, with no cause found
+
+- ID: OI-543
+- TYPE: OPEN (random failure; rule 39)
+- RAISED BY: S3L2-KEPTLAYERS.b1, 2026-12-24, in part 3 of `product/tests` on the kept map layers (decision 0226)
+- CONCERNS: the run, not a named test: no test had failed when it ended
+- EVIDENCE: exit 137 (SIGKILL) after 155 s and 613 cases, at 10:59. The same command, run once more, ended with 1,542 passed and 1 skipped in 427.6 s, exit 0. The builder did not stop it. Lead 1's memory keeper stops no program. The end record of the build's unit, as another seat reads it, counts no kill for want of memory.
+- CAUSE: not known. The kernel log could not be read from the job.
+- NEEDED: the sender of the signal, from a dated record of the machine or of a supervisor. If it comes again, the end record of the unit and the memory of the machine at that second. A green repeat does not close this item.
+- NEEDED BY: the first review after the go-live (decision 0231).
+- OWNER: lead 1.
+
+## OI-546 — The health answer says that the database is down while it is only busy
+
+- ID: OI-546
+- TYPE: OPEN (operation; no figure and no layer is in question)
+- RAISED BY: lane 2 and lead 1, 2026-12-24, after two short intervals of status 503 with `postgres` "down" on the public page, at about noon and at 12:11; the next answers, at 12:03 and 12:13, were healthy without a restart
+- CONCERNS: `product/src/eii_product/api/health.py` (`HEALTH_PROBE_BUDGET_SECONDS`, `POSTGRES_PING_MAX_AGE_SECONDS`) and `ping` and `fetch` in `product/src/eii_product/store/postgres.py`
+- EVIDENCE: read in the code: the service has one database connection and one lock; the health question waits for that lock behind any read, gives up after 4 seconds, and does not count an answer older than 5 seconds; both cases are written as "down". Two large layer answers of a monitoring check overlapped both bad answers of 12:11.
+- ALSO SEEN: in the build S3L2-STARTTHREAD.b2 the present test `test_explicit_embedded_serves_checked_release_without_postgres` got 503 with the log word `health_probe_refused` once, while other jobs ran on the machine; alone it passed, and one timed run of the probe took 3.23 of its 4 seconds. That test uses the embedded store, so the limit alone can give the bad answer without the database.
+- CAUSE: not proven. ASSUMPTION: the lock at 12:11 and the load of the machine at noon. No log line shows either.
+- WHY: an operator may take a healthy release back because of this word.
+- NEEDED: a run on a staging copy that asks for a slow layer and for the health answer beside it; then a health question with a connection of its own, or a word of its own for "no answer in time", with a test that holds the lock and one that ends the database, which must still say "down".
+- NEEDED BY: the first change of the service after the first live release.
+- OWNER: lead 1.
+
+## OI-547 — The page says "unavailable" where the tower layer has no data
+
+- ID: OI-547
+- TYPE: OPEN (wording; no figure, no zero and no point is shown)
+- RAISED BY: lead 1 and the advisor, 2026-12-24; [decision 0229](docs/decisions/0229-the-points-of-the-closing-design-audit-accepted-for-the-first-live-release.md) item 4 names it as a deviation from decision 0216 item 3
+- CONCERNS: `loadPublicLayer` in `web/src/api/public-layer.ts`; the layer `fc_firms_per_tower`
+- EVIDENCE: without a register the server answers with status `NO_DATA`, a reason and an empty list of facts. The page accepts an answer with exactly four other keys, refuses this one and shows "This map layer is unavailable." or "طبقة الخريطة هذه غير متاحة.". Company points, with the same missing table, says "No data for this request.".
+- WHY: decision 0216 item 3 asks that the tower layer says that there is no data. This is not met word for word.
+- NEEDED: the page reads this closed answer as an empty layer and says that there is no data, in both languages, with a test on the server's own answer and a plant; every other answer of a wrong shape stays refused.
+- NEEDED BY: the first page change after the first live release.
+- OWNER: lead 1.
+
+## OI-548 — The points of the closing design audit that the first live release carries
+
+- ID: OI-548
+- TYPE: OPEN (design rules not met)
+- RAISED BY: the early closing design audit S3L2-CLOSEAUDRD.rv2, 2026-12-24
+- CONCERNS: points A4 and A6 to A23 of tables A and B of [decision 0229](docs/decisions/0229-the-points-of-the-closing-design-audit-accepted-for-the-first-live-release.md); point A5 is OI-545, and the tower layer of point A4 is OI-547
+- EVIDENCE: the tables of that record, and the return of the audit
+- WHY: DES-160 asks that no Major finding is open. The first live release carries these, named, by that record alone.
+- ALSO HERE: the two answers of OI-512 that change after the first live release (ruling L-7300 item 6): choice 3, the old wording of a refused layer is retired; choice 7, the word lists of the test fixture are aligned.
+- NEEDED: each point repaired and audited again, in the order of the record: the first page change after the first live release; phone and tablet, A13 first; the story card with S3-T32; the marks on the map; the wall layout; the Arabic button with its signer. S3-T10 box 4 is ticked only then.
+- NEEDED BY: the place that the record names for each point.
+- OWNER: lead 1.
+
+## OI-549 — Random failure: the staged picture run pressed where the map key had come to stand
+
+- ID: OI-549
+- TYPE: OPEN (random failure; rule 39)
+- RAISED BY: lead 1, 2026-12-24, 11:38
+- CONCERNS: `lowCorner` in `web/tests/audit/staged.spec.ts` of the picture tool for the closing audit, which is not on main
+- EVIDENCE: on the wide page in Arabic the tool measured the map before its key had arrived and then pressed where the key had come to stand. Alone, the case passed.
+- CAUSE: read by lead 1 from the run: a busy machine and a tool that does not wait for the key.
+- NEEDED: the tool waits for the key and then measures; the case passes again beside the others. A green repeat does not close this item.
+- NEEDED BY: the picture run of the staged page of the new release.
+- OWNER: lead 1.
+
+## Rows of S3-T11 placed by decision 0231 (2026-12-24)
+
+By [decision 0231](docs/decisions/0231-the-rows-that-decision-0217-did-not-name-and-two-carries-of-slice-s2.md) item 2, these 19 rows leave the slice S3 gate and stay OPEN: OI-236; OI-240; OI-242; OI-243; OI-244; OI-245; OI-248; OI-251; OI-312; OI-321; OI-541; OI-542; OI-543; OI-544; OI-545; OI-546; OI-547; OI-548; OI-549. Each keeps its entry, its NEEDED line and its evidence above; only its time changes. Item 3 of the record carries OI-203 and PO-S2-52. This section closes none of them.
+
+## Notes of slice S3 without a number, placed by decision 0231 (2026-12-24)
+
+- **S3-T13 fix1, timing of the renderer import:** closed. The fixture no longer loads the real renderer behind a stubbed map, and a whole test with a fresh seed has passed since (`e937a8506401`, seed 2986138087, 0 failed).
+- **S3-T13 fix2:** the note on the points of an area answer is closed: the server supplies them (`public_point_snapshot`, given to the area context in `product/src/eii_product/api/app.py`). The other note, a pending request that is dropped more often than needed, is safe; it stays open and goes to the next change of `web/src/state/area-actions.ts`.
+- **S3-T13 fix3 to fix5 and S3-T14, levels fix pass 3:** closed. The work is on main, every box of S3-T13 is ticked, and the two guards that S3-T14 handed over ran in the same whole test.
+- **S3-T16 P1 fix2:** closed with its merge, except two points that stay open: the link to the copyright page of the open map goes with OI-545, and the three time-outs under load go with OI-520.
+- **S3-T10 design tokens:** both points stay open and go with OI-548: the literal `6rem` in three height limits and the literal `4px` of the casing of an area line, in `web/src/styles/answer.css`.

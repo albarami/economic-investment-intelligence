@@ -75683,3 +75683,15 @@ No box is ticked and no gate is claimed.
 - **The exit of the two word checks.** That section says that they end with exit 1 because the two files of a built page are missing. That count is wrong. Both word checks exited 1 because one missing built document, `web/dist/index.html`, left two required extraction surfaces absent, `web.dist.document` and `web.dist.accessible`. The other results of that section stand, and no earlier line is changed.
 - **Found by** the read S3L2-TRAIN14CF5.rv1, which REJECTED `bac1e318d988` on this count alone and closed the two other findings of the read before it. Lead 1 wrote this line; no code changes with it.
 - No box is ticked and no gate is claimed.
+
+### Decisions 0228, 0229 and 0231: the stop of the switch, the points of the closing design audit, and the open rows without a place (S3-T10, S3-T11, S3-T20, 2026-12-24)
+
+- **Records only.** No code, test, limit or box changes. No pin changes.
+- **Decision 0228.** For the switch to the corrected release, the stop of the guarded forwarder is the stop that decision 0205 asks for. It applies only after a successful rehearsal on the real forwarders. No rehearsal was held when this was written.
+- **Decision 0229.** The early closing design audit S3L2-CLOSEAUDRD.rv2 returned REJECTED with 3 Blocker, 17 Major and 3 Minor points. The Blockers are not carried. The 17 Major points are carried as unmet for the first live release only, each with its reason, place and owner (OI-545, OI-547, OI-548). The sentence of the tower layer is a named deviation from decision 0216 item 3. A new Major point can join the list only on the three conditions of item 3.
+- **Decision 0231.** 35 rows of slice S3 stood in no decision: 15 are closed, 19 move, open, to a named later use, and OI-250 waits before the gate. Boxes 1 and 2 of S2-T04, and the accident data of S2-T29 box 11 and S2-T28 box 22, go past the gate, pending and unticked. The rows were found by a read of the whole ledger on commit `6590e5154494` on 24 December, in two halves.
+- **New in the ledger:** OI-543, OI-546, OI-547, OI-548 and OI-549.
+- **Count of the rows, with decision 0217:** 238 rows: 29 closed, 4 waiting before the gate, 205 open with a named later use.
+- **Personas.** A senior release manager for public data products. A strict reader, who refuses a point that is called met without its proof.
+- **Skills.** project-orientation, task-standards, sanad-provenance, verification-before-completion, muhasabah-gate.
+- No box is ticked and no gate is claimed.
