@@ -160,9 +160,15 @@ for (const language of ['en', 'ar'] as const) {
       });
 
       it('keeps the drawer modal on a wide window, where this page has no control beside it', () => {
-        const wide = new EventTarget();
-        Object.defineProperty(wide, 'matches', { value: false });
-        vi.stubGlobal('matchMedia', () => wide);
+        // A wide window by each query's own words: no sheet query holds,
+        // and the drawer's own query for laptop and wall does.
+        vi.stubGlobal('matchMedia', (query: string) => {
+          const list = new EventTarget();
+          Object.defineProperty(list, 'matches', {
+            value: query.startsWith('(min-width: '),
+          });
+          return list;
+        });
         const view = mount();
         const chip = view.container.querySelector<HTMLElement>(
           '.brief [data-fact-chip]',

@@ -36,6 +36,26 @@ import { useArea } from '../state/store';
 import { Stage, type MapStarter } from '../stage/Stage';
 import type { LayerPayload } from '../stage/layers/payload';
 
+/** Laptop and wall, by the very condition of the drawer's rule in answer.css. */
+const BESIDE_QUERY = '(min-width: 1200px)';
+
+/** Whether the query holds; false with no window, or one that cannot be read. */
+function useMedia(query: string): boolean {
+  const [holds, setHolds] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia?.(query).matches === true,
+  );
+  useEffect(() => {
+    const list = window.matchMedia?.(query);
+    if (!list) return;
+    const onChange = () => setHolds(list.matches);
+    list.addEventListener('change', onChange);
+    return () => list.removeEventListener('change', onChange);
+  }, [query]);
+  return holds;
+}
+
 export function AnswerShell({
   language,
   theme,
@@ -96,11 +116,7 @@ export function AnswerShell({
   const sheetQuery = renderBrief ? '(max-width: 1199px)' : '(max-width: 767px)';
   // Laptop and wall: on the mounted page one control stays live beside the
   // open drawer. No window, or one that cannot be read, keeps the modal sheet.
-  const [wide, setWide] = useState(
-    () =>
-      typeof window !== 'undefined' &&
-      window.matchMedia?.(sheetQuery).matches === false,
-  );
+  const wide = useMedia(BESIDE_QUERY);
   const besideRef = useRef<HTMLButtonElement>(null);
   const beside = renderBrief && wide ? besideRef : undefined;
 
@@ -114,7 +130,6 @@ export function AnswerShell({
     const sheet = window.matchMedia?.(sheetQuery);
     if (!sheet) return;
     const onResize = () => {
-      setWide(!sheet.matches);
       // The sheet control disappears on larger screens. Keep focus on the answer.
       if (
         !sheet.matches &&

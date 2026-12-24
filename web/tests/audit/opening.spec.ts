@@ -9,6 +9,8 @@ import path from 'node:path';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 import type { Page } from '@playwright/test';
+import react from '@vitejs/plugin-react';
+import { build } from 'vite';
 import { ARABIC_LINE_HEIGHT_FLOOR } from './floors';
 
 // Observe both startup signals on the same frame instead of backing off
@@ -721,6 +723,380 @@ for (const [width, height] of LAPTOPS)
       await expectStartedOver(page);
     });
   }
+
+/** The page's answer on the area page, by the guided story. */
+async function openAnswer(page: Page, origin: string, lang: string) {
+  await page.goto(`${origin}/?lang=${lang}`);
+  await waitForOpening(page);
+  await page.evaluate(() => document.fonts.ready);
+  await page.locator('[data-action="guided-story"]').click();
+  return reachAnswer(page, lang);
+}
+
+/** The lower edges of the bar and of Reset, and what is hit just inside Reset's. */
+async function lowerEdges(page: Page) {
+  return page.locator('[data-control="reset"]').evaluate((reset) => {
+    const box = reset.getBoundingClientRect();
+    return {
+      barBottom: reset.closest('[data-part="topbar"]')!.getBoundingClientRect()
+        .bottom,
+      resetBottom: box.bottom,
+      drawerTop: document
+        .querySelector('[role="dialog"]')!
+        .getBoundingClientRect().top,
+      hitAtLowerEdge: reset.contains(
+        document.elementFromPoint(box.x + box.width / 2, box.bottom - 1),
+      ),
+    };
+  });
+}
+
+/** Two frames: the style, the layout and the size observers have run. */
+async function settledLayout(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      ),
+  );
+}
+
+// S3-T10: a bar taller than its least height. The style is the test's own:
+// it narrows Reset until its words break into more lines, under the open
+// drawer, so the drawer has to follow the bar's new lower edge.
+const TALLER_BAR =
+  '.topbar [data-control="reset"]{inline-size:2.75rem;white-space:normal}';
+for (const scene of ['area', 'opening'] as const)
+  for (const lang of ['en', 'ar'] as const) {
+    test(`the open drawer follows a bar made taller by a label in more lines ${scene} 1366x768 ${lang}`, async ({
+      page,
+      mounted,
+    }) => {
+      await page.setViewportSize({ width: 1366, height: 768 });
+      if (scene === 'area') {
+        const card = await openAnswer(page, mounted.origin, lang);
+        await card.locator('[data-fact-chip="value"]').click();
+      } else {
+        await page.goto(`${mounted.origin}/?lang=${lang}`);
+        await waitForOpening(page);
+        await page.evaluate(() => document.fonts.ready);
+        await page
+          .locator('[data-mark="health_centres"]')
+          .first()
+          .press('Enter');
+        await page
+          .locator('.opening-feature [data-action="source-chain"]')
+          .press('Enter');
+      }
+      await settledDrawer(page);
+      await expect(
+        page.locator(`.mounted-opening[data-opening-scene="${scene}"]`),
+      ).toBeVisible();
+      await expectDrawerRule(page, 1366);
+      const least = await lowerEdges(page);
+      await page.addStyleTag({ content: TALLER_BAR });
+      await settledLayout(page);
+      const taller = await lowerEdges(page);
+      const label = `least ${JSON.stringify(least)} taller ${JSON.stringify(taller)}`;
+      // The test's own bar: lower by more than the gap under the floating bar.
+      expect(taller.barBottom - least.barBottom, label).toBeGreaterThan(16);
+      expect(taller.resetBottom, label).toBeGreaterThan(least.resetBottom);
+      await expectDrawerRule(page, 1366);
+      expect(taller.drawerTop, label).toBeGreaterThanOrEqual(taller.barBottom);
+      expect(taller.hitAtLowerEdge, label).toBe(true);
+      expect(await besideDrawer(page)).toEqual({
+        live: ['reset'],
+        hit: ['reset'],
+      });
+      await page.locator('[data-control="reset"]').click();
+      await expectStartedOver(page);
+    });
+  }
+
+// S3-T10: display scaling and zoom give a window a width between two whole
+// numbers. The test browser rounds its own window to whole pixels, so the
+// page is shown in a frame that is then zoomed to 1.25: a frame of 1199.2 px
+// is 1499 pixels of the window wide and keeps its fraction, as one of
+// 1599.2 px does. The pointer needs whole pixels, so the answer is reached
+// before the zoom, and the keys and the page's own scripts act after it.
+const ZOOM = 1.25;
+test.describe('a window between two whole widths', () => {
+  /** The mounted page's answer in a frame resized to that width, and the frame. */
+  async function framedAnswer(
+    page: Page,
+    origin: string,
+    lang: string,
+    [width, height]: readonly [number, number],
+  ) {
+    await page.setViewportSize({
+      width: Math.ceil(width * ZOOM) + 1,
+      height: Math.ceil(height * ZOOM),
+    });
+    await page.route(`${origin}/SYN-frame.html`, (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body:
+          '<!doctype html><body style="margin:0">' +
+          `<iframe src="/?lang=${lang}" style="display:block;border:0;` +
+          `width:${Math.ceil(width)}px;height:${height}px"></iframe>`,
+      }),
+    );
+    await page.goto(`${origin}/SYN-frame.html`);
+    const holder = page.locator('iframe');
+    const frame = await (await holder.elementHandle())!.contentFrame();
+    // The helpers use only what a frame has too: locators, roles and scripts.
+    const view = frame as unknown as Page;
+    await waitForOpening(view);
+    await view.evaluate(() => document.fonts.ready);
+    await view.locator('[data-action="guided-story"]').click();
+    const card = await reachAnswer(view, lang);
+    await holder.evaluate(
+      (node, [zoom, width]) => {
+        (node as HTMLElement).style.setProperty('zoom', String(zoom));
+        (node as HTMLElement).style.setProperty('width', `${width}px`);
+      },
+      [ZOOM, width] as const,
+    );
+    await settledLayout(view);
+    return { view, chip: card.locator('[data-fact-chip="value"]') };
+  }
+
+  /** Whether neither the rule up to that width nor the rule from the next holds. */
+  const between = (view: Page, below: number) =>
+    view.evaluate(
+      (below) =>
+        !matchMedia(`(max-width: ${below}px)`).matches &&
+        !matchMedia(`(min-width: ${below + 1}px)`).matches,
+      below,
+    );
+
+  for (const lang of ['en', 'ar'] as const) {
+    test(`between 1199 and 1200 px the open drawer is the modal sheet ${lang}`, async ({
+      page,
+      mounted,
+    }) => {
+      const { view, chip } = await framedAnswer(
+        page,
+        mounted.origin,
+        lang,
+        [1199.2, 768],
+      );
+      expect(await between(view, 1199), 'a width between 1199 and 1200').toBe(
+        true,
+      );
+      await chip.press('Enter');
+      await settledDrawer(view);
+      await expectDrawerRule(view, 1199);
+      expect((await besideDrawer(view)).live).toEqual([]);
+    });
+
+    test(`between 1599 and 1600 px the laptop text sizes hold and the open drawer leaves Reset free ${lang}`, async ({
+      page,
+      mounted,
+    }) => {
+      const { view, chip } = await framedAnswer(
+        page,
+        mounted.origin,
+        lang,
+        [1599.2, 900],
+      );
+      expect(await between(view, 1599), 'a width between 1599 and 1600').toBe(
+        true,
+      );
+      expect(
+        await view
+          .locator('[data-control="reset"]')
+          .evaluate((node) => getComputedStyle(node).fontSize),
+      ).toBe(lang === 'ar' ? '16px' : '14px');
+      await chip.press('Enter');
+      await settledDrawer(view);
+      await expectDrawerRule(view, 1599);
+      const edges = await lowerEdges(view);
+      expect(edges.hitAtLowerEdge, JSON.stringify(edges)).toBe(true);
+      expect(await besideDrawer(view)).toEqual({
+        live: ['reset'],
+        hit: ['reset'],
+      });
+    });
+  }
+});
+
+/** The invented strip fixture as one script, built once for the file. */
+let stripFixture: Promise<string> | undefined;
+function builtStripFixture(): Promise<string> {
+  stripFixture ??= build({
+    configFile: false,
+    logLevel: 'error',
+    plugins: [react()],
+    build: {
+      write: false,
+      rollupOptions: {
+        input: path.resolve('tests/audit/credit-strip-entry.tsx'),
+        output: { format: 'iife', inlineDynamicImports: true },
+      },
+    },
+  }).then((built) => {
+    const chunk = [built]
+      .flat()
+      .flatMap((part) => ('output' in part ? part.output : []))
+      .find((part) => part.type === 'chunk');
+    if (!chunk || chunk.type !== 'chunk')
+      throw new Error('fixture: no strip script');
+    return chunk.code;
+  });
+  return stripFixture;
+}
+
+/** The credit strip against the map area, and each of its lines. */
+function stripReport(strip: Element) {
+  const map = strip.closest('.stage')!.getBoundingClientRect();
+  const box = strip.getBoundingClientRect();
+  const within = (inner: DOMRect) =>
+    inner.top >= map.top &&
+    inner.bottom <= map.bottom &&
+    inner.left >= map.left &&
+    inner.right <= map.right;
+  const range = document.createRange();
+  /** Every run of text of the line is drawn, in the map area and uncovered. */
+  const inView = (line: Element) => {
+    const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (!node.textContent?.trim()) continue;
+      if (
+        !node.parentElement!.checkVisibility({
+          opacityProperty: true,
+          visibilityProperty: true,
+        })
+      )
+        return false;
+      range.selectNodeContents(node);
+      const runs = [...range.getClientRects()].filter((run) => run.width > 0);
+      if (runs.length === 0) return false;
+      for (const run of runs)
+        if (
+          !within(run) ||
+          !line.contains(
+            document.elementFromPoint(
+              (run.left + run.right) / 2,
+              run.top + run.height / 2,
+            ),
+          )
+        )
+          return false;
+    }
+    return true;
+  };
+  const plain = (chip: Element) => {
+    const style = getComputedStyle(chip);
+    return (
+      style.display === 'inline' &&
+      style.minBlockSize === '0px' &&
+      style.paddingBlockStart === '0px' &&
+      style.borderBlockStartWidth === '0px'
+    );
+  };
+  const lines = [...strip.children];
+  return {
+    strip: box.height,
+    map: map.height,
+    inside: within(box),
+    scrolls:
+      strip.scrollHeight > strip.clientHeight + 1 ||
+      strip.scrollWidth > strip.clientWidth + 1,
+    boxed: [...strip.querySelectorAll('.chip')].filter((chip) => !plain(chip))
+      .length,
+    blocks: lines.filter((line) => getComputedStyle(line).display !== 'inline')
+      .length,
+    lines: lines.map((line) => ({
+      name: line.getAttribute('data-credit') ?? 'basemap',
+      words: (line.textContent ?? '').trim(),
+      link: line.querySelector('a')?.getAttribute('href') ?? null,
+      inView: inView(line),
+    })),
+  };
+}
+
+// S3-T10: the longest credit strip that the credit components can draw, in
+// the strip of the area page: the map's own credit, every footprint notice
+// and both fallback heights, the second with its link. The lines come from
+// the invented fixture web/tests/audit/credit-strip-entry.tsx.
+const LONGEST_STRIP = [
+  'basemap',
+  'footprints-ovt',
+  'footprints-licence',
+  'footprints-osm',
+  'footprint:Google Open Buildings',
+  'footprint:Instituto Geográfico Nacional (España)',
+  'footprint:Microsoft ML Buildings',
+  'footprint:USGS Lidar',
+  'bldg_3dglobfp',
+  'bldg_wsf3d',
+];
+for (const [width, height] of LAPTOPS)
+  for (const lang of ['en', 'ar'] as const)
+    for (const theme of ['dark', 'light'] as const) {
+      test(`the longest credit strip is a low strip of the area page ${width}x${height} ${lang} ${theme}`, async ({
+        page,
+        mounted,
+      }) => {
+        await page.setViewportSize({ width, height });
+        const script = await builtStripFixture();
+        await page.route(`${mounted.origin}/SYN-credit-strip.js`, (route) =>
+          route.fulfill({ contentType: 'text/javascript', body: script }),
+        );
+        await page.goto(`${mounted.origin}/?lang=${lang}&theme=${theme}`);
+        await waitForOpening(page);
+        await page.locator('[data-question="site"]').click();
+        await expect(page.locator('[data-scene="area"]')).toBeVisible();
+        const strip = page.locator(
+          '.stage:has(+ .drawing-disclosure) > .stage-credits',
+        );
+        await expect(strip).toBeVisible();
+        await page.addScriptTag({ url: '/SYN-credit-strip.js' });
+        // The map's own credit stays; the fixture's lines follow it.
+        await strip.evaluate((node, lang) => {
+          for (const line of [...node.children].slice(1)) line.remove();
+          const lines = (
+            window as unknown as {
+              inventedCreditLines: (language: string) => string;
+            }
+          ).inventedCreditLines(lang);
+          node.insertAdjacentHTML('beforeend', lines);
+        }, lang);
+        await page.evaluate(() => document.fonts.ready);
+        const form = await strip.evaluate(stripReport);
+        const label = `${width}x${height} ${lang} ${theme} ${JSON.stringify(form)}`;
+        console.log(
+          'longest credit strip',
+          JSON.stringify({
+            width,
+            height,
+            lang,
+            theme,
+            strip: form.strip,
+            map: form.map,
+            quarter: form.map / 4,
+          }),
+        );
+        expect(
+          form.lines.map((line) => line.name),
+          label,
+        ).toEqual(LONGEST_STRIP);
+        expect(form.lines.at(-1)!.link, label).toBe(
+          'https://wsf3d-landing.invalid/',
+        );
+        for (const line of form.lines) {
+          expect(line.words, `${line.name} ${label}`).not.toBe('');
+          expect(line.inView, `${line.name} ${label}`).toBe(true);
+        }
+        expect(form.inside, label).toBe(true);
+        expect(form.scrolls, label).toBe(false);
+        expect(form.boxed, label).toBe(0);
+        expect(form.blocks, label).toBe(0);
+        expect(form.strip, label).toBeLessThanOrEqual(form.map / 4);
+      });
+    }
 
 test('overflow, numeral, origin, Arabic clipping and mirrored-map plants fail their own guards', async ({
   page,

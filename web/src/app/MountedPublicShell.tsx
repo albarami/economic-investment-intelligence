@@ -23,6 +23,7 @@ import {
   showGuidedStep,
 } from '../journeys/GuidedStory';
 import { TopBar, type Theme } from './TopBar';
+import { useBarEdge } from './bar-edge';
 import { setMotionPaused, systemReducesMotion } from '../state/motion';
 import { SaleButtons } from '../stage/layers/PublicLayers';
 import { FactChip } from '../facts/FactChip';
@@ -103,6 +104,7 @@ export function MountedPublicShell({
     undefined,
   );
   const area = useArea();
+  useBarEdge(app, header, scene, language);
   useEffect(() => {
     setMotionPaused(paused);
   }, [paused]);

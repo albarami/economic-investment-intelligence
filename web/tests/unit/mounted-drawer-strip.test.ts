@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 // S3-T10: the declared rules that start the mounted source drawer below the
 // top bar on laptop and wall, and that run the map credits of the area page
-// as plain lines. jsdom reads declarations and lays nothing out. A browser
-// must still prove: that the drawer's upper edge is at or below the bar's
-// lower edge and its lower edge inside the window, that Reset is hit at its
-// centre (web/tests/audit/opening.spec.ts), and that the strip is at most a
-// quarter of the map area with every credit line readable
+// as plain lines; the one width rule that the shell and the stylesheet share;
+// and the text sizes that hold below 1600 px. jsdom reads declarations and
+// lays nothing out. A browser must still prove: that the drawer's upper edge
+// is at or below the bar's lower edge and its lower edge inside the window,
+// that Reset is hit at its centre and at its lower edge
+// (web/tests/audit/opening.spec.ts), and that the strip is at most a quarter
+// of the map area with every credit line readable
 // (web/tests/audit/building-credits.mjs).
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { afterAll, expect, it } from 'vitest';
 
 const sheet = document.createElement('style');
@@ -19,9 +21,12 @@ const LAPTOP = '(min-width: 1200px)';
 const SMALLER = '(max-width: 1199px)';
 const MOUNTED = '.mounted-opening';
 const OPENING = `${MOUNTED}[data-opening-scene="opening"]`;
+const AREA = `${MOUNTED}[data-opening-scene="area"]`;
 // The source drawer is an aside. The browser's own dialog of the Brief
 // ("Why can't I see this?") carries the same class and must not move.
 const DRAWER = 'aside.drawer';
+// The row under the bar, while the source drawer is open in it.
+const AREA_ROW = `${AREA} .shell:has(> ${DRAWER})`;
 const STRIP = `${MOUNTED} .stage:has(+ .drawing-disclosure) > .stage-credits`;
 const OPENING_STRIP = '[data-opening-scene="opening"] .stage-credits';
 const VARIABLE = /^var\(--[a-z-]+\)$/;
@@ -88,16 +93,42 @@ function flat(value: string | undefined): string | undefined {
     .replace(/\s+\)/g, ')');
 }
 
-it('starts the mounted source drawer where the bar ends, by the bar’s own height variable', () => {
-  const bar = declared(`${MOUNTED} .topbar`, 'min-block-size');
-  expect(bar).toMatch(VARIABLE);
-  expect(declared(`${MOUNTED} ${DRAWER}`, 'inset-block-start', LAPTOP)).toBe(
-    bar,
+/** A mounted page in one scene, with the source drawer open in its shell. */
+function mountedPage(scene: 'area' | 'opening') {
+  const page = document.createElement('div');
+  page.className = 'opening-app mounted-opening';
+  page.dataset.openingScene = scene;
+  const shell = page.appendChild(document.createElement('div'));
+  shell.className = 'shell';
+  const drawer = shell.appendChild(document.createElement('aside'));
+  drawer.className = 'drawer';
+  return { page, shell, drawer };
+}
+
+it('starts the drawer of the area page at the lower edge of the bar’s row, by the layout and by no length', () => {
+  // The bar's row sizes itself, and the row under it takes the rest.
+  expect(declared(`.opening-app${MOUNTED}`, 'grid-template-rows')).toBe(
+    'auto minmax(0, 1fr)',
   );
+  // That row holds the open drawer, so the fixed sheet is placed inside it.
+  expect(declared(AREA_ROW, 'contain', LAPTOP)).toBe('layout');
+  expect(declared('.drawer', 'position')).toBe('fixed');
+  expect(declared('.drawer', 'inset-block')).toBe('0px');
+  // No rule gives the drawer of the area page an upper edge of its own.
+  const { drawer } = mountedPage('area');
+  const edges = rules.filter(
+    (rule) =>
+      ['inset', 'inset-block', 'inset-block-start', 'top'].some(
+        (name) => rule.style.getPropertyValue(name) !== '',
+      ) && drawer.matches(rule.selector),
+  );
+  expect(edges.map((rule) => [rule.selector, rule.media])).toEqual([
+    ['.drawer', null],
+  ]);
 });
 
-// The variable is the bar's whole height only while the bar is one row of
-// one-line buttons. A browser must still prove that no label breaks in two.
+// A bar of one row; a label that breaks in two makes that row taller, and the
+// drawer follows its real edge (the browser cases with the taller bar).
 it('keeps the bar in one row on laptop and wall, so that no second row moves its lower edge', () => {
   const wrapping = rules.filter(
     (rule) =>
@@ -110,29 +141,40 @@ it('keeps the bar in one row on laptop and wall, so that no second row moves its
   expect(declared(`${OPENING} .topbar`, 'flex-wrap')).toBe('nowrap');
 });
 
-it('starts it below the floating bar of the opening, by that bar’s own inset and its buttons’ own height', () => {
+it('starts it below the floating bar of the opening, by that bar’s measured lower edge, and by its inset and its buttons’ height while nothing is measured', () => {
   const inset = declared(`${OPENING} .topbar`, 'inset-block-start');
   const button = declared('.opening-app button', 'min-block-size');
   expect(inset).toMatch(VARIABLE);
   expect(button).toMatch(VARIABLE);
+  // The property that the page's script writes, read from its source.
+  const helper = 'src/app/bar-edge.ts';
+  const edge = /export const BAR_EDGE = '(--[a-z-]+)';/.exec(
+    existsSync(helper) ? readFileSync(helper, 'utf8') : '',
+  )?.[1];
+  expect(edge, 'the property of the measured edge').toBeDefined();
   expect(
     flat(declared(`${OPENING} ${DRAWER}`, 'inset-block-start', LAPTOP)),
-  ).toBe(`calc(${inset} + ${button} + var(--eii-space-4))`);
+  ).toBe(`calc(var(${edge}, calc(${inset} + ${button})) + var(--eii-space-4))`);
 });
 
 it('moves the drawer on laptop and wall only, and leaves it a fixed sheet that ends at the window and scrolls', () => {
+  // Every rule that places the source drawer: by the row that holds it on
+  // the area page, by its own upper edge in the opening.
+  const placing = rules.filter((rule) => rule.selector.includes(DRAWER));
+  expect(
+    placing.map((rule) => [rule.selector, Array.from(rule.style)]),
+  ).toEqual([
+    [AREA_ROW, ['contain', 'z-index']],
+    [`${OPENING} ${DRAWER}`, ['inset-block-start']],
+  ]);
+  for (const rule of placing) expect(rule.media, rule.selector).toBe(LAPTOP);
   // Every rule that places a drawer under something else, by any element.
   const scoped = rules.filter((rule) => /\s\S*\.drawer$/.test(rule.selector));
-  expect(scoped.map((rule) => rule.selector)).toEqual([
-    `${MOUNTED} ${DRAWER}`,
-    `${OPENING} ${DRAWER}`,
-  ]);
-  for (const rule of scoped) {
-    expect(rule.media, rule.selector).toBe(LAPTOP);
-    expect(Array.from(rule.style), rule.selector).toEqual([
-      'inset-block-start',
-    ]);
-  }
+  expect(scoped.map((rule) => rule.selector)).toEqual([`${OPENING} ${DRAWER}`]);
+  // The row keeps the drawer above the bar's own panels, as before.
+  expect(declared(AREA_ROW, 'z-index', LAPTOP)).toBe(
+    declared('.drawer', 'z-index'),
+  );
   expect(declared('.drawer', 'position')).toBe('fixed');
   expect(declared('.drawer', 'inset-block')).toBe('0px');
   expect(declared('.drawer', 'overflow')).toBe('auto');
@@ -154,14 +196,74 @@ it('moves the source drawer alone, never the browser’s own dialog of the same 
       rule.style.getPropertyValue('inset-block-start') !== '' &&
       drawer.matches(rule.selector),
   );
-  expect(moving.map((rule) => rule.selector)).toEqual([
-    `${MOUNTED} ${DRAWER}`,
-    `${OPENING} ${DRAWER}`,
-  ]);
+  expect(moving.map((rule) => rule.selector)).toEqual([`${OPENING} ${DRAWER}`]);
   for (const rule of rules)
     if (rule.style.getPropertyValue('inset-block-start') !== '')
       expect(dialog.matches(rule.selector), rule.selector).toBe(false);
+  // The row of the area page holds the open source drawer, and nothing else:
+  // not the same row with the browser's dialog in it, not the opening's.
+  const area = mountedPage('area');
+  expect(area.shell.matches(AREA_ROW)).toBe(true);
+  area.drawer.replaceWith(dialog);
+  expect(area.shell.matches(AREA_ROW)).toBe(false);
+  expect(mountedPage('opening').shell.matches(AREA_ROW)).toBe(false);
 });
+
+it('frees Reset in the shell by the very condition that lowers the drawer in the stylesheet', () => {
+  const shell = readFileSync('src/shell/AnswerShell.tsx', 'utf8');
+  // The state that frees Reset is one read of one named query.
+  const read = /\n {2}const wide = useMedia\((\w+)\);\n/.exec(shell);
+  expect(read, 'the state that frees Reset').not.toBeNull();
+  const query = new RegExp(`\\nconst ${read?.[1]} = '([^']+)';\\n`).exec(
+    shell,
+  )?.[1];
+  expect(query, 'the query of that state').toBeDefined();
+  // The stylesheet places the drawer under that condition and no other.
+  const placing = rules.filter((rule) => rule.selector.includes(DRAWER));
+  expect(placing.length).toBeGreaterThan(0);
+  expect([...new Set(placing.map((rule) => rule.media))]).toEqual([query]);
+});
+
+const tokens = document.createElement('style');
+tokens.textContent = readFileSync('src/styles/tokens.css', 'utf8');
+document.head.append(tokens);
+afterAll(() => tokens.remove());
+
+/** Whether a width condition of the token file holds in a window that wide. */
+function holdsAt(media: string, width: number): boolean {
+  const not = /^not all and (.+)$/.exec(media);
+  if (not) return !holdsAt(not[1]!, width);
+  const edge = /^\((max|min)-width: (\d+)px\)$/.exec(media);
+  if (!edge) throw new Error(`fixture: unread condition ${media}`);
+  const at = Number(edge[2]);
+  return edge[1] === 'max' ? width <= at : width >= at;
+}
+
+/** The text sizes of one language in a window that wide: the last rule wins. */
+function sizesAt(width: number, language: 'en' | 'ar'): Record<string, string> {
+  const found: Record<string, string> = {};
+  for (const rule of placed(tokens.sheet!.cssRules)) {
+    if (rule.media !== null && !holdsAt(rule.media, width)) continue;
+    if (rule.selector !== ':root' && rule.selector !== `:lang(${language})`)
+      continue;
+    for (const name of Array.from(rule.style))
+      if (/^--eii-(type|num)-/.test(name))
+        found[name] = rule.style.getPropertyValue(name).trim();
+  }
+  return found;
+}
+
+for (const language of ['en', 'ar'] as const)
+  it(`holds the laptop text sizes at every width below 1600 px, a fraction below it too (${language})`, () => {
+    const laptop = sizesAt(1440, language);
+    expect(laptop['--eii-type-label']).toBe(
+      language === 'en'
+        ? '500 14px/20px var(--eii-font-latin)'
+        : '500 16px/26px var(--eii-font-arabic)',
+    );
+    for (const width of [1200, 1599, 1599.2, 1599.98, 1600])
+      expect(sizesAt(width, language), `${width} px`).toEqual(laptop);
+  });
 
 it('runs the credit texts of the area page as plain text, as the opening does', () => {
   for (const name of [

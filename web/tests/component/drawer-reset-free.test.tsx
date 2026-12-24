@@ -564,3 +564,170 @@ for (const language of LANGUAGES) {
     expect(reachable(page)).toEqual([page.reset]);
   });
 }
+
+/** A width between two whole numbers, as display scaling and zoom give it. */
+const BETWEEN = 1199.5;
+
+/** The rule from 1200 px: Reset alone is live beside a drawer that is not modal. */
+function expectFreeReset(page: Page) {
+  expect(page.bar.hasAttribute('inert')).toBe(false);
+  expect(page.reset.closest('[inert]')).toBeNull();
+  expect(page.dialog.hasAttribute('aria-modal')).toBe(false);
+  expect(reachable(page)).toEqual([page.reset]);
+}
+
+for (const language of LANGUAGES) {
+  it(`at 1199.5 px, a fraction below the least laptop width, the drawer is the modal sheet and Tab stays inside it (${language})`, async () => {
+    const page = await openDrawer(language, BETWEEN);
+    expectModalSheet(page);
+    expect(document.activeElement).toBe(page.close);
+    expect(tab()).toBe(false);
+    expect(document.activeElement).toBe(page.close);
+    expect(tab(true)).toBe(false);
+    expect(document.activeElement).toBe(page.close);
+  });
+
+  it(`a window that crosses 1200 px from 1199.5 px and back keeps the same drawer and has the rule of each width (${language})`, async () => {
+    const page = await openDrawer(language, BETWEEN);
+    const fact = page.dialog.getAttribute('data-fact-id');
+    const expectSameDrawer = () => {
+      expect(page.find('[role="dialog"]')).toBe(page.dialog);
+      expect(page.dialog.getAttribute('data-fact-id')).toBe(fact);
+    };
+    expectModalSheet(page);
+    act(() => page.resize!(EDGE));
+    expectSameDrawer();
+    expectFreeReset(page);
+    // The focus on Reset, then a fraction below 1200 px: the sheet takes it.
+    page.reset.focus();
+    expect(document.activeElement).toBe(page.reset);
+    act(() => page.resize!(BETWEEN));
+    expectSameDrawer();
+    expectModalSheet(page);
+    expect(document.activeElement).toBe(page.close);
+    expect(tab()).toBe(false);
+    expect(document.activeElement).toBe(page.close);
+    expect(tab(true)).toBe(false);
+    expect(document.activeElement).toBe(page.close);
+    act(() => page.resize!(EDGE));
+    expectSameDrawer();
+    expectFreeReset(page);
+  });
+
+  it(`listens to the sheet's query and to the drawer's own, and stops both when the page goes (${language})`, async () => {
+    const add = vi.spyOn(EventTarget.prototype, 'addEventListener');
+    const remove = vi.spyOn(EventTarget.prototype, 'removeEventListener');
+    /** The media lists that were given, or relieved of, a change listener. */
+    const heard = (spy: typeof add) =>
+      spy.mock.calls
+        .map(([type, listener], index) => ({
+          media: (spy.mock.contexts[index] as { media?: string }).media,
+          type,
+          listener,
+        }))
+        .filter((call) => call.media !== undefined && call.type === 'change');
+    const page = await openDrawer(language, LAPTOP);
+    const added = heard(add);
+    expect(added.map((call) => call.media).sort()).toEqual([
+      '(max-width: 1199px)',
+      '(min-width: 1200px)',
+    ]);
+    expect(heard(remove)).toEqual([]);
+    page.view.unmount();
+    expect(heard(remove)).toEqual(added);
+  });
+}
+
+/** The bar's box by scene and language, in invented pixels from the window's top. */
+const BAR_BOTTOM = { opening: 64, area: 56 } as const;
+const BAR_EDGE = '--eii-bar-edge';
+
+for (const language of LANGUAGES) {
+  it(`gives the stylesheet the bar's measured lower edge, renews it for a new scene, language, bar size and window, and takes it away with the page (${language})`, async () => {
+    let taller = 0;
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: Element) {
+        if (!this.matches('[data-part="topbar"]')) return new DOMRect();
+        const scene = this.closest<HTMLElement>('[data-opening-scene]')?.dataset
+          .openingScene as keyof typeof BAR_BOTTOM | undefined;
+        // A bar taken off its page keeps a box here, so that a listener left
+        // behind would still write an edge.
+        const bottom = scene ? BAR_BOTTOM[scene] : 44;
+        const height =
+          44 + taller + (this.getAttribute('dir') === 'rtl' ? 6 : 0);
+        return new DOMRect(0, bottom - 44, 320, height);
+      },
+    );
+    const observed: { target: Element; renew: () => void; ended: boolean }[] =
+      [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        private readonly own: typeof observed = [];
+        constructor(private readonly renew: () => void) {}
+        observe(target: Element) {
+          const entry = { target, renew: this.renew, ended: false };
+          this.own.push(entry);
+          observed.push(entry);
+        }
+        disconnect() {
+          for (const entry of this.own) entry.ended = true;
+        }
+      },
+    );
+    const page = await openDrawer(language, LAPTOP);
+    const root = page.find('.mounted-opening');
+    const edge = () => root.style.getPropertyValue(BAR_EDGE);
+    const turned = language === 'ar' ? 6 : 0;
+    // The area page: the bar's own row.
+    expect(root.dataset.openingScene).toBe('area');
+    expect(edge()).toBe(`${BAR_BOTTOM.area + turned}px`);
+    // A new scene: Reset brings the opening and its floating bar.
+    await press(page.reset);
+    expect(root.dataset.openingScene).toBe('opening');
+    expect(edge()).toBe(`${BAR_BOTTOM.opening + turned}px`);
+    // The bar changes its size: its observer renews the edge.
+    const watching = observed.filter(
+      (entry) => entry.target === page.bar && !entry.ended,
+    );
+    expect(watching).toHaveLength(1);
+    taller = 20;
+    expect(edge()).toBe(`${BAR_BOTTOM.opening + turned}px`);
+    act(() => watching[0]!.renew());
+    expect(edge()).toBe(`${BAR_BOTTOM.opening + turned + 20}px`);
+    // The window changes.
+    taller = 8;
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+    });
+    expect(edge()).toBe(`${BAR_BOTTOM.opening + turned + 8}px`);
+    // The other language.
+    await press(page.find('[data-control="language"]'));
+    const other = language === 'ar' ? 0 : 6;
+    expect(page.bar.getAttribute('dir')).toBe(
+      language === 'ar' ? 'ltr' : 'rtl',
+    );
+    expect(edge()).toBe(`${BAR_BOTTOM.opening + other + 8}px`);
+    // The page goes: no observer, no listener, no property.
+    page.view.unmount();
+    expect(observed.filter((entry) => entry.target === page.bar)).not.toEqual(
+      [],
+    );
+    expect(
+      observed.filter((entry) => entry.target === page.bar && !entry.ended),
+    ).toEqual([]);
+    expect(edge()).toBe('');
+    taller = 30;
+    window.dispatchEvent(new Event('resize'));
+    expect(edge()).toBe('');
+  });
+
+  it(`writes no edge while the bar has no box to measure, so the stylesheet's own sum stands (${language})`, async () => {
+    const page = await openDrawer(language, LAPTOP);
+    expect(page.bar.getBoundingClientRect().height).toBe(0);
+    expect(page.find('.mounted-opening').style.getPropertyValue(BAR_EDGE)).toBe(
+      '',
+    );
+    expect(page.find('.mounted-opening').hasAttribute('style')).toBe(false);
+  });
+}
