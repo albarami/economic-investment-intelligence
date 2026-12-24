@@ -10,7 +10,8 @@ import type { LayerPayload } from '../../src/stage/layers/payload';
 import type { Fact } from '../../src/facts/types';
 import { text } from '../../src/i18n';
 type Body = { facts: Fact[]; payload: LayerPayload };
-const SENTENCE = 'Only one value occurs here, so the map shows one colour.';
+const SENTENCE =
+  'Every value here is the same, so the map shows a single colour.';
 const LANGUAGES = ['en', 'ar'] as const;
 // Keep the lowest `count` classes of a one-group layer, with their own breaks.
 function cut(source: unknown, count: number): Body {

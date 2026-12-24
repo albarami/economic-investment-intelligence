@@ -123,7 +123,9 @@ describe('fix pass 3 screen', () => {
     expect(legend?.textContent).not.toContain('highest');
     expect(
       legend?.querySelector('li[data-class="band_high"]')?.textContent,
-    ).toContain('Only one value occurs here, so the map shows one colour.');
+    ).toContain(
+      'Every value here is the same, so the map shows a single colour.',
+    );
     expect(legend?.textContent).toContain('Sample night acknowledgement');
   });
 
