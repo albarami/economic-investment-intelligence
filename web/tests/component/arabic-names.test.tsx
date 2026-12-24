@@ -374,11 +374,6 @@ describe('the opening of the Arabic page', () => {
   });
 });
 
-const KIND = {
-  health_centres: 'opening.health',
-  rail_plan: 'opening.station',
-} as const;
-
 /** The server's own fallback: a row without an English name sends its code. */
 const CODES = [
   ['in letters', 'INVENTED-code', plain('INVENTED-code')],

@@ -37,11 +37,7 @@ import {
   useLandUse,
 } from './land-use';
 import { periodBinding } from './legend-period';
-import {
-  publishedOriginal,
-  recordCode,
-  segmentWords,
-} from './published-name';
+import { publishedOriginal, recordCode, segmentWords } from './published-name';
 import { chooseSale, saleView, useSaleChoice } from './property-sales';
 import {
   EnglishName,
