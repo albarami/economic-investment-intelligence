@@ -1,4 +1,12 @@
-import { useEffect, useId, useRef, useState, type ReactElement } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactElement,
+} from 'react';
 
 import { FactChip } from '../../facts/FactChip';
 import { Pair, SourceCredit, splitSource } from '../../facts/SourceCredit';
@@ -8,17 +16,19 @@ import { direction, text, type Language, type StringKey } from '../../i18n';
 import { CompanyCard } from '../../views/CompanyCard';
 import { unimplementedReason } from './checks';
 import { ClassLegend } from './ClassLegend';
-import { FcFirmsChrome } from './FcFirmsTowerPanel';
+import { FcFirmsChrome, FcFirmsTowerPanel } from './FcFirmsTowerPanel';
 import { FdiBlock } from './FdiPanel';
 import type {
   AttributionSource,
   ClassBreakGroup,
   LayerFeature,
   LayerPayload,
+  TextSegment,
 } from './payload';
+import { permittedUse } from './permitted-use';
 import { rampToken } from './ramp';
-import { acceptPayload, type DrawnLayer } from './refuse';
-import { bindSelection } from './selection';
+import { acceptPayload, type DrawModel, type DrawnLayer } from './refuse';
+import { bindSelection, pressCentre } from './selection';
 import {
   activeUse,
   chooseUse,
@@ -27,6 +37,7 @@ import {
   useLandUse,
 } from './land-use';
 import { periodBinding } from './legend-period';
+import { publishedOriginal, recordCode, segmentWords } from './published-name';
 import { chooseSale, saleView, useSaleChoice } from './property-sales';
 import {
   EnglishName,
@@ -55,6 +66,64 @@ const NIGHT_DIRECTION = {
   equal: 'direction.equal',
 } as const;
 
+/**
+ * The most named features of one layer that stand as a list of buttons. A
+ * layout choice, never a displayed number: a longer list helps nobody.
+ */
+export const FEATURE_BUTTON_LIMIT = 100;
+
+const ADDRESS_FIELDS = [
+  ['zone', 'layers.company.zone'],
+  ['street', 'layers.company.street_number'],
+  ['building', 'layers.company.building_number'],
+] as const;
+
+/** The key of a line pattern stands only while a drawn feature carries it. */
+export function drawnSamples(draw: DrawModel): DrawModel['lineSamples'] {
+  return draw.lineSamples.filter((sample) =>
+    draw.layers.some((layer) =>
+      layer.features.some(
+        (feature) => feature.display_rule === sample.stateKey,
+      ),
+    ),
+  );
+}
+
+/** The key of the drawn line patterns; nothing where none is drawn. */
+export function LineSamples({
+  samples,
+  language,
+}: {
+  samples: DrawModel['lineSamples'];
+  language: Language;
+}) {
+  if (!samples.length) return null;
+  return (
+    <ul data-part="line-samples">
+      {samples.map((sample) => (
+        <li
+          key={sample.stateKey}
+          className="layer-sample"
+          data-pattern={sample.pattern}
+          data-colour={sample.colour}
+        >
+          <span className="layer-hatch" aria-hidden="true" />
+          <WithheldMark language={language} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Enter and Space choose, as a press does (FE-80). */
+function onChoiceKey(choose: () => void) {
+  return (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    choose();
+  };
+}
+
 export function PublicLayers({
   payload,
   language,
@@ -69,22 +138,34 @@ export function PublicLayers({
   const accepted = acceptPayload(payload, registry);
   const useChoice = useLandUse();
   const saleChoice = useSaleChoice();
-  const [selected, setSelected] = useState(payload.selected_feature_id ?? '');
+  const [choice, setChoice] = useState({
+    id: payload.selected_feature_id ?? '',
+    presses: 0,
+  });
+  const selected = choice.id;
+  const setSelected = useCallback(
+    (id: string) => setChoice((held) => ({ id, presses: held.presses + 1 })),
+    [],
+  );
   const panel = useRef<HTMLElement>(null);
+  // Only a press or a choice opens the evidence and brings its answer into
+  // view, each time; a layer that arrives, changes or goes opens nothing. The
+  // estimate of a drawn area arrives chosen and is shown as before.
   useEffect(() => {
+    const answer = panel.current;
     if (
-      !panel.current ||
-      !panel.current.querySelector('[data-part="apportion"]')
+      !answer ||
+      (!choice.presses && !answer.querySelector('[data-part="apportion"]'))
     )
       return;
-    const inspector = panel.current.closest('details');
+    const inspector = answer.closest('details');
     if (inspector) inspector.open = true;
-    panel.current.scrollIntoView?.({ block: 'nearest' });
-  }, [selected]);
+    answer.scrollIntoView?.({ block: 'nearest' });
+  }, [choice.presses]);
   useEffect(() => {
     bindSelection(setSelected);
     return () => bindSelection(null);
-  }, []);
+  }, [setSelected]);
   if (!accepted.ok) {
     const reason =
       accepted.code === 'not_implemented' && accepted.layerKey
@@ -170,22 +251,26 @@ export function PublicLayers({
   const landGroup = shown.find((layer) => layer.key === 'land_prices')
     ?.classBreaks[0];
   const rows = shown.flatMap((layer) =>
-    layer.features.map((feature) => ({
-      layer,
-      feature:
-        (permits || feature.name_ar) && feature.name_segments
+    layer.features.map((supplied) => {
+      const feature =
+        (permits || supplied.name_ar) && supplied.name_segments
           ? {
-              ...feature,
+              ...supplied,
               name_segments: names(
-                feature.feature_id,
-                feature.name_segments,
-                feature.name_ar,
+                supplied.feature_id,
+                supplied.name_segments,
+                supplied.name_ar,
               )!,
             }
-          : feature,
-      supplied: feature,
-      chainFactId: feature.fact_id ?? layer.sourceChainFactId,
-    })),
+          : supplied;
+      return {
+        layer,
+        feature,
+        supplied,
+        chainFactId: supplied.fact_id ?? layer.sourceChainFactId,
+        name: publishedName(layer.key, feature, language),
+      };
+    }),
   );
   const notRankedRows = draw.layers.flatMap((layer) =>
     layer.notRanked.map((entry) => ({
@@ -202,6 +287,22 @@ export function PublicLayers({
   const selectedFeature = rows.find(
     (row) => row.feature.feature_id === selected,
   );
+  const use = permittedUse(
+    selectedFeature?.feature.words?.permitted_use,
+    language,
+  );
+  // A list only of real names, and only of a layer that has few of them.
+  const listed = new Map<string, number>();
+  const count = (key: string) => listed.set(key, (listed.get(key) ?? 0) + 1);
+  for (const { layer } of notRankedRows) count(layer.key);
+  for (const row of rows) if (isNamed(row.name)) count(row.layer.key);
+  const lists = (key: string) => (listed.get(key) ?? 0) <= FEATURE_BUTTON_LIMIT;
+  const zoneButtons = notRankedRows.filter(({ layer }) => lists(layer.key));
+  const buttons = rows.filter(
+    (row) => isNamed(row.name) && lists(row.layer.key),
+  );
+  const pressOnly =
+    buttons.length < rows.length || zoneButtons.length < notRankedRows.length;
   const places =
     selectedFeature?.layer.key === 'public_places' ||
     selectedFeature?.layer.key === 'commercial_points';
@@ -253,30 +354,247 @@ export function PublicLayers({
   );
   function selectSale(next: Parameters<typeof chooseSale>[0]) {
     // A reset can hide a sale while its old selection is still held.
-    if (sale || (!selectedFeature && !selectedNotRanked)) setSelected('');
+    if (sale || (!selectedFeature && !selectedNotRanked))
+      setChoice((held) => ({ ...held, id: '' }));
     chooseSale(next);
   }
-  return (
-    <LayerPlate language={language} labels={draw.labelsDrawn}>
-      <ul data-part="line-samples">
-        {draw.lineSamples.map((sample) => (
-          <li
-            key={sample.stateKey}
-            className="layer-sample"
-            data-pattern={sample.pattern}
-            data-colour={sample.colour}
+  // The fact of a row that publishes no name carries its record code as the
+  // value: it stays in the source chain and is no figure of the answer.
+  const own = selectedFeature?.feature.fact_id
+    ? registry.resolve(selectedFeature.feature.fact_id)
+    : undefined;
+  const codeOnly =
+    own?.status === 'ready' &&
+    String(own.binding.fact.value) ===
+      recordCode(
+        selectedFeature!.layer.key,
+        selectedFeature!.feature.feature_id,
+      );
+  // The chosen place answers first, whatever kind of answer it is.
+  const answer = !selectedFeature ? (
+    selectedNotRanked ? (
+      <section
+        ref={panel}
+        data-part="not-ranked-panel"
+        data-zone={selectedNotRanked.entry.feature_id}
+        data-reason={selectedNotRanked.entry.reason_key}
+      >
+        <SegmentText
+          segments={selectedNotRanked.entry.name_segments}
+          language={language}
+        />
+        <p>
+          {text(
+            language,
+            permits
+              ? 'draw.reason.noData'
+              : NOT_RANKED_TEXT[selectedNotRanked.entry.reason_key],
+          )}
+        </p>
+        {permits ? (
+          boundaryChain
+        ) : (
+          <button
+            type="button"
+            data-action="source-chain"
+            onClick={() =>
+              onOpenChain(selectedNotRanked.layer.sourceChainFactId)
+            }
           >
-            <span className="layer-hatch" aria-hidden="true" />
-            <WithheldMark language={language} />
-          </li>
-        ))}
-      </ul>
-      <p data-part="boundaries">{text(language, 'layers.boundaries.absent')}</p>
-      {draw.listingsNote ? (
+            {text(language, 'layers.chain.action')}
+          </button>
+        )}
+      </section>
+    ) : null
+  ) : selectedFeature.layer.key === 'fc_firms_per_tower' ? (
+    <FcFirmsTowerPanel
+      ref={panel}
+      language={language}
+      registry={registry}
+      feature={selectedFeature.feature}
+      companies={payload.fc_firms?.companies ?? []}
+      onOpenChain={onOpenChain}
+    />
+  ) : (
+    <section
+      ref={panel}
+      data-part={places ? 'places-panel' : 'feature-panel'}
+      data-layer={selectedFeature.layer.key}
+    >
+      {places ? (
         <p data-note="listings">
           {text(language, 'layers.listings.incomplete')}
         </p>
       ) : null}
+      <p data-label="name">
+        <FeatureName
+          name={selectedFeature.name}
+          layerKey={selectedFeature.layer.key}
+          language={language}
+        />
+      </p>
+      <EnglishName
+        language={language}
+        original={publishedOriginal(
+          selectedFeature.layer.key,
+          selectedFeature.supplied,
+        )}
+        arabic={selectedFeature.supplied.name_ar}
+      />
+      {selectedFeature.layer.key === 'company_points' ? (
+        <RegisterCompanyCard
+          facts={{ registry, onOpen: onOpenChain }}
+          payload={payload}
+          featureId={selectedFeature.feature.feature_id}
+          language={language}
+        />
+      ) : null}
+      {use ? (
+        <p data-label="permitted">
+          <bdi lang={use.lang}>{use.value}</bdi>
+        </p>
+      ) : selectedFeature.layer.key === 'zoning' ? (
+        <p data-label="unpublished">
+          {text(language, 'layers.zoning.unpublished')}
+        </p>
+      ) : null}
+      {selectedFeature.layer.key === 'rail_plan' &&
+      selectedFeature.feature.geometry_kind === 'point' ? (
+        <p data-label="station">{text(language, 'layers.station.planned')}</p>
+      ) : null}
+      {selectedFeature.feature.status_key === 'permitted_empty' ? (
+        <p data-label="plot">
+          {text(language, 'layers.plot.label')}
+          <span data-caveat="plot">{text(language, 'layers.plot.caveat')}</span>
+        </p>
+      ) : null}
+      {selectedFeature.feature.metric_key === 'parcel_area' &&
+      selectedFeature.feature.fact_id ? (
+        <FactChip
+          variant="value"
+          size="standard"
+          factId={selectedFeature.feature.fact_id}
+          registry={registry}
+          language={language}
+          onOpen={onOpenChain}
+        />
+      ) : null}
+      <AddressNumbers
+        language={language}
+        address={
+          selectedFeature.feature.address ??
+          (selectedFeature.layer.key === 'address_points'
+            ? payload.address_numbers
+            : undefined)
+        }
+      />
+      {sale ? (
+        <p>
+          {seriesName(sale.series!)}{' '}
+          {saleType(sale.class_group!, selectedFeature)}{' '}
+          {salePeriod(sales.period!, selectedFeature)}
+        </p>
+      ) : null}
+      {sale ? <span>{text(language, 'layers.sales.price')} </span> : null}
+      {permits?.month ? (
+        <p data-part="permit-type">
+          <FactChip
+            variant="reference"
+            kind="published_text"
+            language={language}
+            value={text(language, 'layers.permits.new')}
+            {...saleReference(permits.month, selectedFeature)}
+          />{' '}
+          <FactChip
+            variant="reference"
+            kind="calendar_month"
+            language={language}
+            value={permits.month}
+            {...saleReference(permits.month, selectedFeature)}
+          />
+        </p>
+      ) : null}
+      {selectedFeature.feature.fact_id &&
+      selectedFeature.feature.metric_key !== 'parcel_area' &&
+      !codeOnly ? (
+        <FactChip
+          variant="value"
+          size="standard"
+          factId={selectedFeature.feature.fact_id}
+          registry={registry}
+          language={language}
+          onOpen={onOpenChain}
+        />
+      ) : null}
+      {sale ? (
+        <p>
+          {text(language, 'layers.sales.count')}{' '}
+          <FactChip
+            variant="value"
+            size="standard"
+            factId={sale.deal_count_fact_id!}
+            registry={registry}
+            language={language}
+            onOpen={onOpenChain}
+          />
+        </p>
+      ) : null}
+      {credit ? (
+        <p>
+          <SourceCredit
+            credit={splitSource(credit).credit}
+            recordId={credit.sourceId}
+            language={language}
+          />
+          <Pair
+            label={text(language, 'drawer.retrieved')}
+            language={language}
+            kind="calendar_date"
+            value={credit.retrievalDate}
+            recordId={credit.sourceId}
+          />
+        </p>
+      ) : null}
+      {boundaryChain}
+      {selectedFeature.feature.apportioned_from ? (
+        <p
+          data-part="apportion"
+          data-geography={selectedFeature.feature.geography_code}
+        >
+          <EvidenceMark status="inferred" language={language} />
+          <span>{text(language, 'layers.apportion.method')}</span>
+          <FactChip
+            variant="reference"
+            factId={selectedFeature.chainFactId}
+            onOpen={onOpenChain}
+            language={language}
+            kind="published_text"
+            value={selectedFeature.feature.method_id ?? ''}
+            recordId="apportion-method"
+          />
+          <span>{text(language, 'layers.apportion.geography')}</span>
+          <FactChip
+            variant="reference"
+            factId={selectedFeature.chainFactId}
+            onOpen={onOpenChain}
+            language={language}
+            kind="published_text"
+            value={selectedFeature.feature.geography_code ?? ''}
+            recordId="apportion-geography"
+          />
+        </p>
+      ) : null}
+      <button
+        type="button"
+        data-action="source-chain"
+        onClick={() => onOpenChain(selectedFeature.chainFactId)}
+      >
+        {text(language, 'layers.chain.action')}
+      </button>
+    </section>
+  );
+  return (
+    <LayerPlate language={language} labels={draw.labelsDrawn}>
       {chains.map((layer) =>
         layer.sources.map((source) => (
           <p
@@ -313,6 +631,14 @@ export function PublicLayers({
           </p>
         )),
       )}
+      {answer}
+      <LineSamples samples={drawnSamples(draw)} language={language} />
+      <p data-part="boundaries">{text(language, 'layers.boundaries.absent')}</p>
+      {draw.listingsNote ? (
+        <p data-note="listings">
+          {text(language, 'layers.listings.incomplete')}
+        </p>
+      ) : null}
       {draw.night ? (
         <NightLegend
           language={language}
@@ -434,65 +760,23 @@ export function PublicLayers({
           </ul>
         </section>
       ) : null}
-      {notRankedRows.map(({ entry }) => (
+      {zoneButtons.map(({ entry }) => (
         <button
           key={entry.feature_id}
           type="button"
           data-not-ranked={entry.feature_id}
           onClick={() => setSelected(entry.feature_id)}
-          onKeyDown={(event) => {
-            if (event.key !== 'Enter' && event.key !== ' ') return;
-            event.preventDefault();
-            setSelected(entry.feature_id);
-          }}
+          onKeyDown={onChoiceKey(() => setSelected(entry.feature_id))}
         >
           <SegmentText segments={entry.name_segments} language={language} />
           {text(language, permits ? 'chip.noData' : 'layers.not_ranked.name')}
         </button>
       ))}
-      {!selectedFeature && selectedNotRanked ? (
-        <section
-          data-part="not-ranked-panel"
-          data-zone={selectedNotRanked.entry.feature_id}
-          data-reason={selectedNotRanked.entry.reason_key}
-        >
-          <SegmentText
-            segments={selectedNotRanked.entry.name_segments}
-            language={language}
-          />
-          <p>
-            {text(
-              language,
-              permits
-                ? 'draw.reason.noData'
-                : NOT_RANKED_TEXT[selectedNotRanked.entry.reason_key],
-            )}
-          </p>
-          {permits ? (
-            boundaryChain
-          ) : (
-            <button
-              type="button"
-              data-action="source-chain"
-              onClick={() =>
-                onOpenChain(selectedNotRanked.layer.sourceChainFactId)
-              }
-            >
-              {text(language, 'layers.chain.action')}
-            </button>
-          )}
-        </section>
-      ) : null}
       <FcFirmsChrome
         language={language}
         registry={registry}
         payload={payload}
         hero={draw.visibleHero}
-        selected={
-          selectedFeature?.layer.key === 'fc_firms_per_tower'
-            ? selectedFeature.feature
-            : undefined
-        }
         onOpenChain={onOpenChain}
       />
       {draw.layers.some(
@@ -506,22 +790,31 @@ export function PublicLayers({
       ) ? (
         <p data-legend="station">{text(language, 'layers.station.planned')}</p>
       ) : null}
-      {rows.map(({ feature }) => (
+      {buttons.map(({ layer, feature, name }) => (
         <button
           key={feature.feature_id}
           type="button"
           data-feature={feature.feature_id}
-          aria-label={accessibleName(feature, language)}
+          aria-label={accessibleName(name)}
           onClick={() => setSelected(feature.feature_id)}
-          onKeyDown={(event) => {
-            if (event.key !== 'Enter' && event.key !== ' ') return;
-            event.preventDefault();
-            setSelected(feature.feature_id);
-          }}
+          onKeyDown={onChoiceKey(() => setSelected(feature.feature_id))}
         >
-          <FeatureName feature={feature} language={language} />
+          <FeatureName name={name} layerKey={layer.key} language={language} />
         </button>
       ))}
+      {pressOnly ? (
+        <>
+          <p data-part="press-hint">{text(language, 'layers.press.hint')}</p>
+          <button
+            type="button"
+            data-action="press-centre"
+            onClick={pressCentre}
+            onKeyDown={onChoiceKey(pressCentre)}
+          >
+            {text(language, 'layers.press.centre')}
+          </button>
+        </>
+      ) : null}
       {draw.fdiListed.length > 0 ? (
         <FdiBlock
           language={language}
@@ -538,179 +831,6 @@ export function PublicLayers({
           selectedId={selected}
           onOpenChain={onOpenChain}
         />
-      ) : null}
-      {selectedFeature && selectedFeature.layer.key !== 'fc_firms_per_tower' ? (
-        <section
-          ref={panel}
-          data-part={places ? 'places-panel' : 'feature-panel'}
-          data-layer={selectedFeature.layer.key}
-        >
-          {places ? (
-            <p data-note="listings">
-              {text(language, 'layers.listings.incomplete')}
-            </p>
-          ) : null}
-          <p data-label="name">
-            <FeatureName
-              feature={selectedFeature.feature}
-              language={language}
-            />
-          </p>
-          <EnglishName
-            language={language}
-            original={selectedFeature.supplied.name_segments}
-            arabic={selectedFeature.supplied.name_ar}
-          />
-          {selectedFeature.layer.key === 'company_points' ? (
-            <RegisterCompanyCard
-              facts={{ registry, onOpen: onOpenChain }}
-              payload={payload}
-              featureId={selectedFeature.feature.feature_id}
-              language={language}
-            />
-          ) : null}
-          {selectedFeature.feature.words?.permitted_use ? (
-            <p data-label="permitted">
-              <bdi>{selectedFeature.feature.words.permitted_use}</bdi>
-            </p>
-          ) : null}
-          {selectedFeature.layer.key === 'rail_plan' &&
-          selectedFeature.feature.geometry_kind === 'point' ? (
-            <p data-label="station">
-              {text(language, 'layers.station.planned')}
-            </p>
-          ) : null}
-          {selectedFeature.feature.status_key === 'permitted_empty' ? (
-            <p data-label="plot">
-              {text(language, 'layers.plot.label')}
-              <span data-caveat="plot">
-                {text(language, 'layers.plot.caveat')}
-              </span>
-            </p>
-          ) : null}
-          {selectedFeature.feature.metric_key === 'parcel_area' &&
-          selectedFeature.feature.fact_id ? (
-            <FactChip
-              variant="value"
-              size="standard"
-              factId={selectedFeature.feature.fact_id}
-              registry={registry}
-              language={language}
-              onOpen={onOpenChain}
-            />
-          ) : null}
-          <AddressNumbers
-            language={language}
-            address={
-              selectedFeature.feature.address ??
-              (selectedFeature.layer.key === 'address_points'
-                ? payload.address_numbers
-                : undefined)
-            }
-          />
-          {sale ? (
-            <p>
-              {seriesName(sale.series!)}{' '}
-              {saleType(sale.class_group!, selectedFeature)}{' '}
-              {salePeriod(sales.period!, selectedFeature)}
-            </p>
-          ) : null}
-          {sale ? <span>{text(language, 'layers.sales.price')} </span> : null}
-          {permits?.month ? (
-            <p data-part="permit-type">
-              <FactChip
-                variant="reference"
-                kind="published_text"
-                language={language}
-                value={text(language, 'layers.permits.new')}
-                {...saleReference(permits.month, selectedFeature)}
-              />{' '}
-              <FactChip
-                variant="reference"
-                kind="calendar_month"
-                language={language}
-                value={permits.month}
-                {...saleReference(permits.month, selectedFeature)}
-              />
-            </p>
-          ) : null}
-          {selectedFeature.feature.fact_id &&
-          selectedFeature.feature.metric_key !== 'parcel_area' ? (
-            <FactChip
-              variant="value"
-              size="standard"
-              factId={selectedFeature.feature.fact_id}
-              registry={registry}
-              language={language}
-              onOpen={onOpenChain}
-            />
-          ) : null}
-          {sale ? (
-            <p>
-              {text(language, 'layers.sales.count')}{' '}
-              <FactChip
-                variant="value"
-                size="standard"
-                factId={sale.deal_count_fact_id!}
-                registry={registry}
-                language={language}
-                onOpen={onOpenChain}
-              />
-            </p>
-          ) : null}
-          {credit ? (
-            <p>
-              <SourceCredit
-                credit={splitSource(credit).credit}
-                recordId={credit.sourceId}
-                language={language}
-              />
-              <Pair
-                label={text(language, 'drawer.retrieved')}
-                language={language}
-                kind="calendar_date"
-                value={credit.retrievalDate}
-                recordId={credit.sourceId}
-              />
-            </p>
-          ) : null}
-          {boundaryChain}
-          {selectedFeature.feature.apportioned_from ? (
-            <p
-              data-part="apportion"
-              data-geography={selectedFeature.feature.geography_code}
-            >
-              <EvidenceMark status="inferred" language={language} />
-              <span>{text(language, 'layers.apportion.method')}</span>
-              <FactChip
-                variant="reference"
-                factId={selectedFeature.chainFactId}
-                onOpen={onOpenChain}
-                language={language}
-                kind="published_text"
-                value={selectedFeature.feature.method_id ?? ''}
-                recordId="apportion-method"
-              />
-              <span>{text(language, 'layers.apportion.geography')}</span>
-              <FactChip
-                variant="reference"
-                factId={selectedFeature.chainFactId}
-                onOpen={onOpenChain}
-                language={language}
-                kind="published_text"
-                value={selectedFeature.feature.geography_code ?? ''}
-                recordId="apportion-geography"
-              />
-            </p>
-          ) : null}
-          <button
-            type="button"
-            data-action="source-chain"
-            onClick={() => onOpenChain(selectedFeature.chainFactId)}
-          >
-            {text(language, 'layers.chain.action')}
-          </button>
-        </section>
       ) : null}
       {payload.visitor_fact_id ? (
         <section data-part="visitor-counts">
@@ -869,9 +989,7 @@ export function splitAttribution({
     geographyCode,
     credit: {
       ...terms,
-      publisher: publisher
-        .map((s) => (s.kind === 'plain' ? s.text : s.value))
-        .join(''),
+      publisher: segmentWords(publisher),
     },
   };
 }
@@ -1002,37 +1120,61 @@ export function LayerPlate({
   );
 }
 
-function accessibleName(
-  feature: LayerFeature,
-  language: Language,
-): string | undefined {
-  if (feature.apportioned_from) return text(language, 'draw.summary.polygon');
-  if (feature.words?.name) return feature.words.name;
-  if (feature.name_segments && feature.name_segments.length > 0)
-    return undefined;
-  if (feature.words?.company && feature.words.company.trim() !== '') {
-    return feature.words.company;
-  }
-  return text(language, 'layers.feature.unnamed');
+type ShownName = { segments: readonly TextSegment[] } | { words: string };
+/** A published name, the mark of a row that sent only its record code, or none. */
+type RowName = ShownName | 'record_code' | null;
+
+function isNamed(name: RowName): name is ShownName {
+  return name !== null && name !== 'record_code';
 }
 
+/**
+ * The name a feature publishes. Where a row has none the server sends its
+ * record identifier: that is no name, in any layer, and is neither shown nor
+ * read out. A published name that holds a digit is still a name.
+ */
+function publishedName(
+  layerKey: string,
+  feature: LayerFeature,
+  language: Language,
+): RowName {
+  if (feature.apportioned_from)
+    return { words: text(language, 'draw.summary.polygon') };
+  const sent: ShownName[] = [];
+  if (feature.words?.name) sent.push({ words: feature.words.name });
+  if (feature.name_segments && feature.name_segments.length > 0)
+    sent.push({ segments: feature.name_segments });
+  if (feature.words?.company && feature.words.company.trim() !== '')
+    sent.push({ words: feature.words.company });
+  const code = recordCode(layerKey, feature.feature_id);
+  const real = sent.find(
+    (name) =>
+      ('words' in name ? name.words : segmentWords(name.segments)) !== code,
+  );
+  return real ?? (sent.length > 0 ? 'record_code' : null);
+}
+
+/** Words need their own accessible name; segments are read as they stand. */
+function accessibleName(name: RowName): string | undefined {
+  return isNamed(name) && 'words' in name ? name.words : undefined;
+}
+
+/** A row without a name of its own is headed by the name of its layer. */
 function FeatureName({
-  feature,
+  name,
+  layerKey,
   language,
 }: {
-  feature: LayerFeature;
+  name: RowName;
+  layerKey: string;
   language: Language;
 }) {
-  if (feature.apportioned_from)
-    return <bdi>{text(language, 'draw.summary.polygon')}</bdi>;
-  if (feature.words?.name) return <bdi>{feature.words.name}</bdi>;
-  if (feature.name_segments && feature.name_segments.length > 0) {
-    return <SegmentText segments={feature.name_segments} language={language} />;
-  }
-  if (feature.words?.company && feature.words.company.trim() !== '') {
-    return <bdi>{feature.words.company}</bdi>;
-  }
-  return <bdi>{text(language, 'layers.feature.unnamed')}</bdi>;
+  if (name === null)
+    return <bdi>{text(language, 'layers.feature.unnamed')}</bdi>;
+  if (name === 'record_code')
+    return <bdi>{text(language, `layers.name.${layerKey}` as StringKey)}</bdi>;
+  if ('words' in name) return <bdi>{name.words}</bdi>;
+  return <SegmentText segments={name.segments} language={language} />;
 }
 
 function NightLegend({
@@ -1109,27 +1251,18 @@ function AddressNumbers({
   if (!address) return null;
   return (
     <section data-part="address-panel">
-      <FactChip
-        variant="reference"
-        language={language}
-        kind="published_text"
-        value={address.zone}
-        recordId="address-zone"
-      />
-      <FactChip
-        variant="reference"
-        language={language}
-        kind="published_text"
-        value={address.street}
-        recordId="address-street"
-      />
-      <FactChip
-        variant="reference"
-        language={language}
-        kind="published_text"
-        value={address.building}
-        recordId="address-building"
-      />
+      {ADDRESS_FIELDS.map(([field, label]) => (
+        <p key={field}>
+          <span data-address-label={field}>{text(language, label)}</span>{' '}
+          <FactChip
+            variant="reference"
+            language={language}
+            kind="published_text"
+            value={address[field]}
+            recordId={`address-${field}`}
+          />
+        </p>
+      ))}
     </section>
   );
 }

@@ -68,6 +68,15 @@ CONTEXT_UNPROVEN = "display_context_unproven"
 _SNAPSHOT_LEAVES_OUT = _PUBLISHED_TEXT_WITHHELD_REASONS | {CONTEXT_UNPROVEN}
 # Hex digits become letters so a refused key's token holds no digit run.
 _OPAQUE_HEX = str.maketrans("0123456789", "ghijklmnop")
+# Listed places left out while the source states no category (decision 0233).
+LISTED_PLACES_LEFT_OUT = frozenset(
+    {"minlhdmplplmdalglpnoekmldlbdimfalnekdljlegkfbckbgfjjoncnlkppnoof"}
+)
+
+
+def listed_place_key(place_id: str) -> str:
+    """One-way key of a source place id; no name and no id is kept here."""
+    return hashlib.sha256(place_id.encode()).hexdigest().translate(_OPAQUE_HEX)
 
 
 def public_point_snapshot(store: ReleaseStore) -> Mapping[str, tuple[PublicPoint, ...]]:
@@ -1181,6 +1190,13 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
                     {"reason_key": reason(error, "release_point_refused")}
                 )
                 continue
+        elif (
+            table == "pub_place_fsq"
+            and not row["category_ids"]
+            and listed_place_key(row["fsq_place_id"]) in LISTED_PLACES_LEFT_OUT
+        ):
+            ctx.withheld.append({"reason_key": CONTEXT_UNPROVEN})
+            continue
         identifier = (
             row["project_key"]
             if key == "fdi_projects"

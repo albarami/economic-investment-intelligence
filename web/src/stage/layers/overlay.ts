@@ -30,9 +30,12 @@ import {
   pointRadiusPx,
 } from './ramp';
 import { geometryDeckType } from './checks';
+import { inTheMiddle, viewOf } from './middle';
+import { pressedShape, shapeAt, type Press } from './pressed-shape';
 import { motionPaused, ownAnimation } from '../../state/motion';
+import { getArea } from '../../state/store';
 import { acceptPayload, OUTLINE_LAYER_KEYS, type DrawnLayer } from './refuse';
-import { publishSelection } from './selection';
+import { bindCentre, publishSelection } from './selection';
 import {
   activeUse,
   forUse,
@@ -72,6 +75,18 @@ function isSymbol(layer: LayerSpecification): boolean {
   return layer.type === 'symbol';
 }
 
+/**
+ * What counts as a press. deck.gl gives a press 250 ms, counted while the page
+ * looks for what lies under the pointer, and takes two pixels of movement for
+ * a drag: a heavy layer or a calm hand then lost the press without a word.
+ * Here a press has no time limit, like the click of a browser, and it becomes
+ * a drag after three pixels, where the map itself starts to move.
+ */
+const PRESS_GESTURE = {
+  click: { time: Infinity, threshold: 4 },
+  pan: { threshold: 3 },
+};
+
 export function overlayFor(
   payload: LayerPayload | null,
   beforeId: string | null,
@@ -82,19 +97,30 @@ export function overlayFor(
     payload && registry ? acceptPayload(payload, registry) : null;
   const drawn = accepted?.ok ? accepted.draw.layers : [];
   const groups = landGroupKeys(drawn);
-  const buildLayers = () => {
-    const layers = forUse(drawn, activeUse(groups, readUseChoice()));
-    return deckLayers(saleView(layers).layers, beforeId);
-  };
+  const buildLayers = () =>
+    deckLayers(
+      saleView(forUse(drawn, activeUse(groups, readUseChoice()))).layers,
+      beforeId,
+    );
   const layers = buildLayers();
-  const base = new MapLibreOverlay({ interleaved: true, layers });
-  const overlay = clockEnabled
-    ? attachClock(base, layers)
-    : Object.assign(base, {
+  let plain: Layer[] = layers;
+  const base = new MapLibreOverlay({
+    interleaved: true,
+    layers,
+    pickingRadius: PRESS_RADIUS_PX,
+    eventRecognizerOptions: PRESS_GESTURE,
+  });
+  const clock = clockEnabled ? attachClock(base, layers) : null;
+  const overlay = answerPresses(
+    clock ??
+      Object.assign(base, {
         replaceLayers(next: Layer[]) {
+          plain = next;
           base.setProps({ layers: next });
         },
-      });
+      }),
+    () => clock?.getPayloadLayers() ?? plain,
+  );
   const unsubscribe = groups.length
     ? subscribeUseChoice(() => overlay.replaceLayers(buildLayers()))
     : () => {};
@@ -181,10 +207,103 @@ interface DeckRow {
   properties?: { featureId?: string; classId?: string };
 }
 
-function pickedId(info: { object?: DeckRow }): void {
-  const object = info.object;
-  const id = object?.featureId ?? object?.properties?.featureId;
-  if (id) publishSelection(id);
+/** Reach of a press around the pointer, in pixels: a style, never a value. */
+export const PRESS_RADIUS_PX = 6;
+
+function rowId(object: DeckRow | undefined): string | undefined {
+  return object?.featureId ?? object?.properties?.featureId;
+}
+
+/** While an area is drawn or edited, a press belongs to the drawing. */
+function drawing(): boolean {
+  const { phase } = getArea().session;
+  return phase === 'drawing' || phase === 'editing';
+}
+
+/**
+ * A press on a feature of an open layer chooses it, and ends there. The reach
+ * of a press can meet the line of a neighbour: the shape that holds the place
+ * goes first. One layer can draw its areas in two parts, with and without a
+ * class, so both are asked. A pressed point or line answers for itself, also
+ * over an area.
+ */
+function pickedIn(parts: () => readonly Layer[]) {
+  return (info: {
+    object?: DeckRow;
+    layer?: Layer | null;
+    coordinate?: number[];
+  }): boolean => {
+    if (drawing()) return false;
+    const held =
+      info.layer instanceof GeoJsonLayer && info.coordinate
+        ? shapeAt(parts(), info.coordinate)
+        : null;
+    const id = held ?? rowId(info.object);
+    if (!id) return false;
+    publishSelection(id);
+    return true;
+  };
+}
+
+/**
+ * The presses that no open layer took: a building stands over the place, or
+ * the pointer is inside a shape that is drawn as a line. The open layers
+ * answer for the same place: the shape that holds it, then a second pick
+ * limited to them. Where they have nothing the present choice stays.
+ *
+ * The map keeps one overlay and hands it the layers of each payload
+ * (`map-boot.ts`), so they are asked for at the press itself.
+ */
+function answerPresses<Overlay extends MapLibreOverlay>(
+  overlay: Overlay,
+  open: () => readonly Layer[],
+) {
+  const answer = (at: Press & { x: number; y: number }) => {
+    const layers = open();
+    if (layers.length === 0 || drawing()) return;
+    const { x, y } = at;
+    const layerIds = layers.map((layer) => layer.id);
+    const id =
+      pressedShape(at, layers) ??
+      rowId(
+        overlay.pickObject({ x, y, radius: PRESS_RADIUS_PX, layerIds })
+          ?.object as DeckRow | undefined,
+      );
+    if (id) publishSelection(id);
+  };
+  overlay.setProps({
+    onClick: (info) => answer(info),
+  });
+  const onAdd = overlay.onAdd.bind(overlay);
+  const onRemove = overlay.onRemove.bind(overlay);
+  let releaseCentre: (() => void) | undefined;
+  return Object.assign(overlay, {
+    onAdd(target: LibreMap) {
+      // The keyboard's one control chooses what is in the middle of the map
+      // (FE-80). Pressed again over the same view it takes the next, and
+      // after the last the first, so features on one point are all reached.
+      let last: { view: string; id: string } | null = null;
+      releaseCentre = bindCentre(() => {
+        if (drawing()) return;
+        const ids = inTheMiddle(target, open(), (query) =>
+          overlay
+            .pickMultipleObjects(query)
+            .flatMap(({ object }) => rowId(object as DeckRow) ?? []),
+        );
+        const view = viewOf(target);
+        const after = last?.view === view ? ids.indexOf(last.id) + 1 : 0;
+        const id = ids[after] ?? ids[0];
+        if (!id) return;
+        last = { view, id };
+        publishSelection(id);
+      });
+      return onAdd(target);
+    },
+    onRemove(target: LibreMap) {
+      releaseCentre?.();
+      onRemove(target);
+    },
+  });
 }
 
 function partition(layer: DrawnLayer): {
@@ -233,11 +352,13 @@ const NEUTRAL_FILL_LAYERS = new Set([
   'property_prices',
 ]);
 
-export function deckLayers(
-  layers: readonly DrawnLayer[],
+/** The drawn parts of one layer; `onClick` is the press on each of them. */
+function partsOf(
+  layer: DrawnLayer,
   beforeId: string | null,
+  onClick: ReturnType<typeof pickedIn>,
 ) {
-  return layers.flatMap((layer) => [
+  return [
     ...(layer.notRanked.length
       ? [
           new GeoJsonLayer({
@@ -245,7 +366,7 @@ export function deckLayers(
             beforeId: beforeId ?? undefined,
             loadOptions: NO_WORKER_LOAD,
             pickable: true,
-            onClick: pickedId,
+            onClick,
             filled: false,
             stroked: true,
             getLineColor: () => boundaryColor(),
@@ -272,7 +393,7 @@ export function deckLayers(
         beforeId: beforeId ?? undefined,
         loadOptions: NO_WORKER_LOAD,
         pickable: true,
-        onClick: pickedId,
+        onClick,
       };
       if (part.layerType === 'H3HexagonLayer') {
         return new H3HexagonLayer({
@@ -363,7 +484,21 @@ export function deckLayers(
               }),
       });
     }),
-  ]);
+  ];
+}
+
+export function deckLayers(
+  layers: readonly DrawnLayer[],
+  beforeId: string | null,
+) {
+  return layers.flatMap((layer) => {
+    const parts: ReturnType<typeof partsOf> = partsOf(
+      layer,
+      beforeId,
+      pickedIn(() => parts),
+    );
+    return parts;
+  });
 }
 
 /** Attach geometry clock to the existing overlay, preserving payload and facts. */

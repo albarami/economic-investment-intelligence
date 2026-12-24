@@ -9,15 +9,19 @@ import {
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { resetArea } from '../../src/state/area-actions';
+import { chooseUse } from '../../src/stage/layers/land-use';
 import { PublicLayers } from '../../src/stage/layers/PublicLayers';
 import { overlayFor } from '../../src/stage/layers/overlay';
 import type { LayerFeature } from '../../src/stage/layers/payload';
+import { chooseSale } from '../../src/stage/layers/property-sales';
 import { boundaryColor } from '../../src/stage/layers/ramp';
 import { acceptPayload } from '../../src/stage/layers/refuse';
 import { factId } from '../fixtures/facts';
 import { basePayload, plain } from '../fixtures/layers';
 import { layerRegistry } from '../fixtures/layer-registry';
+import { middleOf } from '../fixtures/middle-of-map';
 import { numeralsOutsideChips } from '../fixtures/numerals';
+import { mountedStage } from '../unit/drawn-stage';
 
 const first = 'استخدام افتراضي ألف';
 const second = 'استخدام افتراضي باء';
@@ -77,6 +81,8 @@ function sales(input: readonly SaleRow[] = rows) {
 afterEach(() => {
   cleanup();
   resetArea();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 function plate(language: 'en' | 'ar' = 'en', scene = sales()) {
@@ -159,6 +165,102 @@ it('draws only the active use and year and redraws locally', () => {
   props.mockClear();
   act(resetArea);
   expect(props).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['pointer', 1],
+  ['pointer', 101],
+  ['Enter', 1],
+  ['Enter', 101],
+] as const)(
+  'the mounted map answers a press with the fact of the chosen year: %s, %i names',
+  async (way, districts) => {
+    const scene = sales(rows.slice(0, 2));
+    // Many districts on one place, each with the two rows of its two years.
+    scene.payload.layers[0]!.features = scene.features.flatMap((feature) =>
+      Array.from({ length: districts }, (_, index) => ({
+        ...feature,
+        feature_id: `${feature.feature_id}-${index}`,
+      })),
+    );
+    // As map-boot.ts does it: one overlay stays on the map, and it takes the
+    // layers of the overlay of each payload as they are at that moment.
+    const { target } = middleOf(0.6, 0.3);
+    const mounted = overlayFor(null, null, undefined, true);
+    if (!('setPayloadLayers' in mounted)) throw new Error('no mounted overlay');
+    const { chain, change, container, getByRole, handle } =
+      await mountedStage();
+    vi.mocked(handle.mountOverlay).mockImplementation((overlay) =>
+      mounted.setPayloadLayers(overlay.getPayloadLayers!()),
+    );
+    act(() => void mounted.onAdd(target));
+    await change({
+      layerPayload: scene.payload,
+      registry: scene.registry,
+      overlayFactory: (payload, registry) =>
+        overlayFor(payload, null, registry ?? undefined, true),
+    });
+    const panel = () => container.querySelector('[data-part="feature-panel"]');
+    const press = () => {
+      if (way === 'pointer') {
+        // The click of deck.gl: the handler of the drawn layer itself.
+        const [layer] = mounted.getPayloadLayers();
+        const { data, onClick } = layer!.props as unknown as {
+          data: { features: object[] };
+          onClick: (info: object) => unknown;
+        };
+        const [object] = data.features;
+        const at = { x: 320, y: 240, coordinate: [0.6, 0.3] };
+        act(() => void onClick({ ...at, layer, object }));
+        return;
+      }
+      const centre = container.querySelector('[data-action="press-centre"]');
+      expect(centre === null, 'a short list has buttons').toBe(districts === 1);
+      const key = centre ?? container.querySelector('button[data-feature]')!;
+      fireEvent.keyDown(key, { key: 'Enter' });
+    };
+    const answers = (year: string, fact: string) => {
+      press();
+      expect(
+        panel()?.querySelector('[data-kind="calendar_year"]')?.textContent,
+        `the year of the answer in ${year}`,
+      ).toBe(year);
+      fireEvent.click(panel()!.querySelector('[data-fact-chip="value"]')!);
+      expect(chain).toHaveBeenLastCalledWith(fact);
+    };
+    answers('2025', factId(0));
+    fireEvent.click(getByRole('button', { name: '2024' }));
+    expect(panel(), 'the answer of the other year is gone').toBeNull();
+    answers('2024', factId(1));
+    fireEvent.click(getByRole('button', { name: '2025' }));
+    answers('2025', factId(0));
+    act(() => mounted.onRemove(target));
+  },
+);
+
+it('hands the map the new rows only while the sales are open', async () => {
+  const { change, handle, unmount } = await mountedStage();
+  const snapshot = {
+    onAdd: vi.fn(),
+    onRemove: vi.fn(),
+    getPayloadLayers: () => [],
+  };
+  const overlayFactory = () => snapshot;
+  const mount = vi.mocked(handle.mountOverlay);
+  const { payload: layerPayload, registry } = sales();
+  for (const leave of [() => change({ overlayFactory }), unmount]) {
+    await change({ layerPayload, registry, overlayFactory });
+    mount.mockClear();
+    act(() => chooseSale({ series: 'property_sales', period: '2024' }));
+    expect(mount).toHaveBeenCalledExactlyOnceWith(snapshot);
+    // The use of the land is no choice of this layer.
+    act(() => chooseUse(first));
+    expect(mount).toHaveBeenCalledTimes(1);
+    await leave();
+    mount.mockClear();
+    act(() => chooseSale({}));
+    expect(mount).not.toHaveBeenCalled();
+  }
 });
 
 it('fills every district of the first view in the neutral colour', () => {

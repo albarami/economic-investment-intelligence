@@ -779,8 +779,12 @@ async function expectNoBusyness(page: Page, lang: 'en' | 'ar') {
 async function selectPublicPlaces(page: Page, lang: 'en' | 'ar') {
   await page.locator('.layer-chooser select').selectOption('public_places');
   // The same listed place and its chain must mount before testing absence.
+  // A place named by its record code alone has no button, so the listed
+  // place is the one of the fixture that has a published name.
   await expect(
-    page.locator('[data-feature="public_places:INVENTED-venue-a"]'),
+    page.locator(
+      '[data-feature="public_places:INVENTED-pub_place_fsq-fsq_place_id"]',
+    ),
   ).toBeAttached();
   await expect(
     page.locator(
@@ -1588,7 +1592,8 @@ for (const lang of ['en', 'ar'] as const) {
     );
     await expect(selected).toHaveCount(0);
     await pickPoint(page, project.position!);
-    await showInspector(page);
+    // The press itself opens the evidence: no second press on its heading.
+    await expect(plate).toBeVisible();
     await expect(selected.locator('[data-fact-chip="value"]')).toHaveAttribute(
       'data-fact-id',
       project.fact_id!,
@@ -1757,7 +1762,8 @@ for (const lang of ['en', 'ar'] as const) {
     );
     await expect(panel).toHaveCount(0);
     await pickPoint(page, point.position!);
-    await showInspector(page);
+    // The press itself opens the evidence: no second press on its heading.
+    await expect(plate).toBeVisible();
     await expect(panel).toBeVisible();
     await expect(panel.locator('[data-label="name"]')).toHaveText(
       segmentText(point.name_segments!),

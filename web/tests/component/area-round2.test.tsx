@@ -41,7 +41,13 @@ import { clearArea, getArea } from '../../src/state/store';
 import { Stage } from '../../src/stage/Stage';
 import type { MapHandle } from '../../src/stage/map-boot';
 import { areaScene } from '../fixtures/area-source-layers';
-import { basePayload } from '../fixtures/layers';
+import { basePayload, plain } from '../fixtures/layers';
+import {
+  answersTo,
+  listedRows,
+  plantedName,
+  pressedRows,
+} from '../fixtures/press';
 import { completeRegistry, factId } from '../fixtures/facts';
 import { sceneRegistry } from '../fixtures/layer-registry';
 import { routeRegistry } from '../fixtures/public-route-registry';
@@ -120,13 +126,15 @@ function areaReply(
   };
 }
 
-function mountPlaces(points: Record<string, [number, number]>) {
+/** With `named` false no point has a published name, so none has a button. */
+function mountPlaces(points: Record<string, [number, number]>, named = true) {
   const layers = basePayload();
   const places = layers.layers[0]!;
   const sample = places.features[0]!;
   places.features = Object.entries(points).map(([feature_id, position]) => ({
     ...sample,
     feature_id,
+    ...(named && { name_segments: [plain(plantedName(feature_id))] }),
     position,
   }));
   const { container } = render(
@@ -141,7 +149,7 @@ function mountPlaces(points: Record<string, [number, number]>) {
   return container;
 }
 
-async function usePreset(
+async function choosePreset(
   container: HTMLElement,
   mode: 'distance' | 'walk' | 'drive',
 ) {
@@ -165,6 +173,14 @@ function drawPolygon(ring: readonly (readonly [number, number])[]) {
       });
   });
 }
+
+/** Each mode with points that have a published name, and with none. */
+const TRAVEL = [
+  ['walk', true],
+  ['walk', false],
+  ['drive', true],
+  ['drive', false],
+] as const;
 
 describe('round 2 area drawing', () => {
   let token = 0;
@@ -374,7 +390,7 @@ describe('round 2 area drawing', () => {
     ).toEqual(['inside']);
   });
 
-  it('shows the radius membership and hides the point beyond it', async () => {
+  async function radiusMembership(named: boolean) {
     const pin: [number, number] = [0.015625, 0.015625];
     const reply = areaReply(
       'ma-radius',
@@ -384,26 +400,42 @@ describe('round 2 area drawing', () => {
     );
     const client = vi.fn<FetchLike>().mockResolvedValue(reply);
     registerFetch(client);
-    const container = mountPlaces({
-      pin,
-      cutoff: [0.015742666983703777, 0.017870219691019346],
-      beyond: [0.015625, 1.015625],
-    });
-    await usePreset(container, 'distance');
+    const container = mountPlaces(
+      {
+        pin,
+        cutoff: [0.015742666983703777, 0.017870219691019346],
+        beyond: [0.015625, 1.015625],
+      },
+      named,
+    );
+    await choosePreset(container, 'distance');
     expect(JSON.parse(client.mock.calls[0]![1].body)).toEqual({
       mode: 'distance',
       cutoff: 250,
       latitude: pin[1],
       longitude: pin[0],
     });
+    // A press on the map asks for the same membership, with a name or without.
+    expect(answersTo(container, 'pin')).toBe(true);
+    expect(answersTo(container, 'cutoff')).toBe(true);
+    expect(answersTo(container, 'beyond')).toBe(false);
+    if (!named) return;
     expect(container.querySelector('[data-feature="pin"]')).not.toBeNull();
     expect(container.querySelector('[data-feature="cutoff"]')).not.toBeNull();
     expect(container.querySelector('[data-feature="beyond"]')).toBeNull();
+  }
+
+  it('shows the radius membership and hides the point beyond it', async () => {
+    await radiusMembership(true);
   });
 
-  it.each(['walk', 'drive'] as const)(
-    'shows walk and drive membership and hides the outside point',
-    async (mode) => {
+  it('shows the radius membership of points without a name', async () => {
+    await radiusMembership(false);
+  });
+
+  it.each(TRAVEL)(
+    'shows walk and drive membership and hides the outside point (%s, named %s)',
+    async (mode, named) => {
       const vertex: [number, number] = [0.015625, 0.015625];
       const reply = areaReply(
         `ma-${mode}`,
@@ -424,25 +456,32 @@ describe('round 2 area drawing', () => {
       );
       const client = vi.fn<FetchLike>().mockResolvedValue(reply);
       registerFetch(client);
-      const container = mountPlaces({
-        vertex,
-        edge: [0.01563, 0.015625],
-        outside: [0.015625, 1.015625],
-      });
-      await usePreset(container, mode);
+      const container = mountPlaces(
+        {
+          vertex,
+          edge: [0.01563, 0.015625],
+          outside: [0.015625, 1.015625],
+        },
+        named,
+      );
+      await choosePreset(container, mode);
       expect(JSON.parse(client.mock.calls[0]![1].body)).toEqual({
         mode,
         cutoff: 5,
         latitude: vertex[1],
         longitude: vertex[0],
       });
+      expect(answersTo(container, 'vertex')).toBe(true);
+      expect(answersTo(container, 'edge')).toBe(true);
+      expect(answersTo(container, 'outside')).toBe(false);
+      if (!named) return;
       expect(container.querySelector('[data-feature="vertex"]')).not.toBeNull();
       expect(container.querySelector('[data-feature="edge"]')).not.toBeNull();
       expect(container.querySelector('[data-feature="outside"]')).toBeNull();
     },
   );
 
-  it('the rendered points are the membership of the returned area id', async () => {
+  async function returnedMembership(named: boolean) {
     const a = [
       [0, 0],
       [1, 0],
@@ -485,14 +524,19 @@ describe('round 2 area drawing', () => {
       .mockReturnValueOnce(late);
     registerFetch(client);
     const presented = vi.spyOn(presentation, 'presentAnswer');
-    const container = mountPlaces({
-      'kept-a': [0.25, 0.625],
-      'kept-b': [0.875, 0.5],
-    });
-    const shown = () =>
-      Array.from(container.querySelectorAll('[data-feature]'), (node) =>
-        node.getAttribute('data-feature'),
-      );
+    const container = mountPlaces(
+      {
+        'kept-a': [0.25, 0.625],
+        'kept-b': [0.875, 0.5],
+      },
+      named,
+    );
+    // The points that answer to a press; with names, the list is the same.
+    const shown = () => {
+      const pressed = pressedRows(container, ['kept-a', 'kept-b']);
+      expect(listedRows(container)).toEqual(named ? pressed : []);
+      return pressed;
+    };
     drawPolygon(a);
     await act(submitArea);
     expect(presented.mock.calls[0]![0]).toMatchObject({
@@ -536,6 +580,14 @@ describe('round 2 area drawing', () => {
     expect(getArea().filtered).toBeNull();
     expect(getArea().presented).toBeNull();
     expect(shown()).toEqual(['kept-a', 'kept-b']);
+  }
+
+  it('the rendered points are the membership of the returned area id', async () => {
+    await returnedMembership(true);
+  });
+
+  it('points without a name answer for the returned area id too', async () => {
+    await returnedMembership(false);
   });
 
   it('posts through the shell button without a registered client', async () => {
@@ -561,7 +613,9 @@ describe('round 2 area drawing', () => {
           release_id: 'rel-draw',
           payload: {
             area_id: 'area-draw',
-            point_feature_ids: { public_places: ['feat_place_in'] },
+            point_feature_ids: {
+              public_places: ['feat_place_in', 'feat_bare_in'],
+            },
             outline: {
               type: 'Polygon',
               coordinates: [
@@ -595,6 +649,7 @@ describe('round 2 area drawing', () => {
           features: [
             {
               feature_id: 'feat_place_in',
+              name_segments: [plain(plantedName('feat_place_in'))],
               metric_key: 'place_listing',
               provenance: 'public',
               subject: 'place',
@@ -603,6 +658,23 @@ describe('round 2 area drawing', () => {
             },
             {
               feature_id: 'feat_place_out',
+              name_segments: [plain(plantedName('feat_place_out'))],
+              metric_key: 'place_listing',
+              provenance: 'public',
+              subject: 'place',
+              geometry_kind: 'point',
+              position: [2, 2],
+            },
+            {
+              feature_id: 'feat_bare_in',
+              metric_key: 'place_listing',
+              provenance: 'public',
+              subject: 'place',
+              geometry_kind: 'point',
+              position: [0.2, 0.2],
+            },
+            {
+              feature_id: 'feat_bare_out',
               metric_key: 'place_listing',
               provenance: 'public',
               subject: 'place',
@@ -647,6 +719,10 @@ describe('round 2 area drawing', () => {
     expect(
       view.container.querySelector('[data-feature="feat_place_out"]'),
     ).toBeNull();
+    expect(answersTo(view.container, 'feat_place_in')).toBe(true);
+    expect(answersTo(view.container, 'feat_place_out')).toBe(false);
+    expect(answersTo(view.container, 'feat_bare_in')).toBe(true);
+    expect(answersTo(view.container, 'feat_bare_out')).toBe(false);
   });
 
   it('makes drawing controls inert under the open drawer in both languages', () => {

@@ -608,8 +608,11 @@ function buildingLayer(
     opacity: BUILDING_OPACITY,
     material: BUILDING_MATERIAL,
     pickable: true,
+    // The building answers with its own height and source and leaves the
+    // press unhandled: the layer open below it answers for the same point.
     onClick: (info: PickingInfo<BuildingPart>) => {
       if (info.object) onPick?.(info.object.row);
+      return false;
     },
     // deck.gl's shadow pass draws every layer whose shadowEnabled is not false.
     ...({ shadowEnabled } as object),

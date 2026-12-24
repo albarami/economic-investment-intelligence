@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, render } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 
 import { createRegistry, type RegistryInput } from '../../src/facts/registry';
@@ -11,6 +11,7 @@ import { PublicLayers } from '../../src/stage/layers/PublicLayers';
 import { acceptPayload } from '../../src/stage/layers/refuse';
 import fixture from '../fixtures/construction-pipeline.json';
 import { numeralsOutsideChips } from '../fixtures/numerals';
+import { pressFeature } from '../fixtures/press';
 
 const { payload, registry } = fixture as {
   payload: LayerPayload;
@@ -91,9 +92,7 @@ for (const language of ['en', 'ar'] as const) {
         ?.textContent,
     ).toBe(unit);
     expect(numeralsOutsideChips(container)).toEqual([]);
-    fireEvent.click(
-      container.querySelector(`[data-feature="${official!.feature_id}"]`)!,
-    );
+    pressFeature(official!.feature_id);
     expect(container.querySelector('[data-part="apportion"]')).toBeNull();
     const chip = container.querySelector('[data-fact-chip="value"]');
     expect(chip?.getAttribute('data-fact-id')).toBe(official?.fact_id);
