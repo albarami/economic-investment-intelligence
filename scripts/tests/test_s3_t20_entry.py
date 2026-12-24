@@ -7,10 +7,13 @@ exact closed body and proves the invented upstream was not reached.
 from __future__ import annotations
 
 import gzip
+import http.client
+import re
 import socket
 import threading
 import time
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from http.server import BaseHTTPRequestHandler
 from typing import Any
@@ -30,6 +33,7 @@ from s3_t20_support import (
     reply,
     wire,
 )
+from s3_t28_support import ROOT
 
 from operations import entry, serve
 from operations.activation import active_route
@@ -44,6 +48,13 @@ FORWARDING = (
     ("X-Forwarded-Proto", "https"),
     ("X-Forwarded-Host", "third.s3-t20.invalid"),
 )
+# One real wait of a slow product: longer than the five seconds in which its
+# connection must open, so one limit for both would end it.
+LATE = 5.5
+PATIENT = 20.0  # seconds per read of the clients that sit through such waits.
+SILENT = 3.0  # seconds within which a product that never answers is refused.
+FIRST, REST = b"INVENTED first part. " * 40, b"INVENTED rest. " * 40
+DOCUMENT_13 = ROOT / "docs/13_DEPLOYMENT_AND_OPERATIONS.md"
 
 
 def answered(
@@ -55,6 +66,24 @@ def answered(
 ) -> None:
     """An invented upstream answer, bound by ``partial`` to one case."""
     reply(handler, status, headers, body)
+
+
+def first_part(handler: BaseHTTPRequestHandler) -> None:
+    """The head of the whole invented answer and its first part, nothing more."""
+    whole = str(len(FIRST + REST))
+    headers = [("Content-Type", "text/plain"), ("Content-Length", whole)]
+    reply(handler, 200, headers, FIRST, length=False)
+    handler.wfile.flush()
+
+
+def late(
+    handler: BaseHTTPRequestHandler, seen: dict[str, Any], *, before: float
+) -> None:
+    """An invented answer: ``before`` seconds to its first byte, then a pause."""
+    time.sleep(before)
+    first_part(handler)
+    time.sleep(LATE)
+    handler.wfile.write(REST)
 
 
 # One changed thing per case, on the unbound loopback entry.
@@ -170,6 +199,12 @@ def cookies(answer: bytes) -> list[str]:
 
 def field(answer: bytes, wanted: str) -> list[str]:
     return [value for name, value in lowered(parsed(answer)[1]) if name == wanted]
+
+
+def read_body(answer: bytes) -> bytes:
+    """The body as the client reads it, compressed on the way or not."""
+    body = parsed(answer)[2]
+    return gzip.decompress(body) if field(answer, "content-encoding") else body
 
 
 class Loopback(EntryCase):
@@ -571,6 +606,138 @@ class Public(EntryCase):
             self.upstream.names() & dropped,
             {"x-forwarded-for", "x-forwarded-proto", "x-forwarded-host"},
         )
+
+
+class SlowProduct(EntryCase):
+    """Rows 1 and 4 before a product slower than the limit of its connection."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.upstream = Upstream(self)
+        loopback, public = LiveState(self), LiveState(self)
+        public.expose()
+        local = self.serve_entry(loopback.state, None, self.upstream)
+        shown = self.serve_entry(public.state, REMOTE, self.upstream)
+        packed = ("Accept-Encoding", "gzip")
+        self.clients = {
+            "loopback": (local, [("Host", LOCAL)]),
+            "public": (shown, [("Host", REMOTE)]),
+            "public, compressed": (shown, [("Host", REMOTE), packed]),
+        }
+
+    def ask(self, timeout: float = PATIENT) -> dict[str, bytes]:
+        """Every client at the same time, so each real wait is waited once."""
+        with ThreadPoolExecutor(len(self.clients)) as pool:
+            asked = {
+                label: pool.submit(
+                    wire, port, message(headers=headers), timeout=timeout
+                )
+                for label, (port, headers) in self.clients.items()
+            }
+            return {label: answer.result() for label, answer in asked.items()}
+
+    def test_slow_answer_arrives_whole(self) -> None:
+        self.upstream.answer = partial(late, before=LATE)
+        for label, answer in self.ask().items():
+            with self.subTest(client=label):
+                self.assertEqual(parsed(answer)[0], 200)
+                self.assertEqual(read_body(answer), FIRST + REST)
+
+    def test_pause_inside_the_body_cuts_nothing(self) -> None:
+        # The first byte comes at once: only the later reads have to wait.
+        self.upstream.answer = partial(late, before=0.0)
+        for label, answer in self.ask().items():
+            with self.subTest(client=label):
+                self.assertEqual(len(read_body(answer)), len(FIRST + REST))
+                self.assertEqual(parsed(answer)[0], 200)
+                self.assertEqual(read_body(answer), FIRST + REST)
+
+    def ask_silent(self, *, begun: bool) -> dict[str, bytes]:
+        """A product that falls silent, before or after the first part it sends."""
+        release = threading.Event()
+        self.addCleanup(release.set)
+
+        def silent(handler: BaseHTTPRequestHandler, seen: dict[str, Any]) -> None:
+            if begun:
+                first_part(handler)
+            release.wait(PATIENT)
+
+        self.upstream.answer = silent
+        with patch("operations.remote.ANSWER_SECONDS", 0.3):
+            began = time.monotonic()
+            try:
+                answers = self.ask(SILENT)
+            except TimeoutError:
+                self.fail(f"a silent product is still awaited after {SILENT} seconds")
+            spent = time.monotonic() - began
+        self.assertGreaterEqual(spent, 0.3)
+        self.assertLess(spent, SILENT)
+        return answers
+
+    def test_silent_product_is_refused_at_the_limit(self) -> None:
+        for label, answer in self.ask_silent(begun=False).items():
+            with self.subTest(client=label):
+                self.refused(answer, "entry_upstream_unavailable")
+
+    def test_silence_inside_the_body_ends_at_the_limit(self) -> None:
+        answers = self.ask_silent(begun=True)
+        # Nothing was relayed yet to the client whose answer is compressed.
+        self.refused(answers.pop("public, compressed"), "entry_upstream_unavailable")
+        for label, answer in answers.items():
+            with self.subTest(client=label):
+                # The part that was sent stands, and its length says what is missing.
+                self.assertEqual((parsed(answer)[0], read_body(answer)), (200, FIRST))
+                whole = str(len(FIRST + REST))
+                self.assertEqual(field(answer, "content-length"), [whole])
+
+    def test_two_limits_on_the_real_connection(self) -> None:
+        """No limit is patched here: these are the seconds that are in force."""
+        from operations import remote
+
+        opened: list[float | None] = []
+        waited: list[float | None] = []
+
+        class Response(http.client.HTTPResponse):
+            def __init__(self, sock: socket.socket, *args: Any, **rest: Any) -> None:
+                self.limit = sock.gettimeout
+                super().__init__(sock, *args, **rest)
+
+            def begin(self) -> None:
+                waited.append(self.limit())
+                super().begin()
+
+            def read1(self, n: int = -1) -> bytes:
+                waited.append(self.limit())
+                return super().read1(n)
+
+        class Connection(http.client.HTTPConnection):
+            response_class = Response
+
+            def connect(self) -> None:
+                opened.append(self.timeout)
+                super().connect()
+
+        with patch("http.client.HTTPConnection", Connection):
+            answers = self.ask()
+        self.assertEqual({parsed(answer)[0] for answer in answers.values()}, {200})
+        self.assertEqual(opened, [5.0] * len(self.clients))
+        # The first wait of each answer and the later ones of the streamed two.
+        self.assertGreater(len(waited), len(opened))
+        self.assertEqual(set(waited), {120.0})
+        self.assertEqual((remote.CONNECT_SECONDS, remote.ANSWER_SECONDS), (5.0, 120.0))
+
+    def test_document_13_names_the_two_limits(self) -> None:
+        from operations import remote
+
+        rows = re.findall(
+            r"^\| (The upstream answers.*) \| `entry_upstream_unavailable` \(503\) \|$",
+            DOCUMENT_13.read_text(),
+            re.M,
+        )
+        self.assertEqual(len(rows), 1)
+        named = [float(number) for number in re.findall(r"([0-9]+) seconds", rows[0])]
+        self.assertEqual(named, [5.0, 120.0])
+        self.assertEqual(named, [remote.CONNECT_SECONDS, remote.ANSWER_SECONDS])
 
 
 class Server(EntryCase):

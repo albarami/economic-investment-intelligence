@@ -74964,3 +74964,83 @@ The piece is commit `ac6ac12966ba0a5dfcff1d782851df48699c626a`. Lane 2 (Claude O
 - **Corrected after the first read.** The read S3L2-GATERECRD.rv2 (Moonshot AI, Kimi K3.1 Pro, 2026-12-23) REJECTED the first form on three points. PO-S3-16-T28-TIMEOUT had been closed although its 20 s are not met: it is open again and moved. Twelve other rows had been moved past their own time, or with failed web checks in their history, without a word on it: item 3 now says which times change, and table F gives the old time, the new one and the reason (lead ruling L-7293). A search through all moved rows for the same fault found one more, PO-S3-ACQ38-RETAINED-RULE44, and table F names it too. The run times that the read gives for the child of S3-T28 are not in this ledger; the record uses the measured ones of the section on train S3-20. The criterion on the author check was met, so OI-431 is closed with its two limits.
 - **Limit.** The short texts of tables A and B come from the task's own map of its rows; the NEEDED line of each entry decides.
 - **Personas.** A senior records editor who counts before writing. A strict gate reviewer, who refuses a closing line without a proof on main and a moved row that hides one of the five stops.
+
+## S3L1-OUTLINELIMIT: municipality outline position limits raised to 131,072 (S3-T12, 2026-12-24)
+
+- The whole-geometry limit and the limit of one ring or line are both 131,072 in `eii_core.calc.source_geometry` and in the page's `source-geometry.ts`. The ring and part limits stay 1,024. Outlines are kept without simplification.
+- A published municipality outline has more positions than the earlier 65,536 limit. The construction layer refused that outline with `source_geometry_invalid`.
+- `test_page_and_server_limits_match` now compares the whole-geometry limit and the ring or line limit of the page with the server. One permit-layer case serves an invented MultiPolygon whose one ring has 65,537 positions and keeps every part and position.
+- Personas: a senior geodata engineer; a strict reviewer of another maker follows. Skills: project-orientation, task-standards, test-driven-development, sanad-provenance, spec-to-code-compliance, sharp-edges, property-based-testing, dimensional-analysis, verification-before-completion, muhasabah-gate.
+- Commands, reds, plants and hashes are in the job return of S3L1-OUTLINELIMIT.b2. No box is ticked.
+
+### S3-T20 and S3-T28, the public entry waits for a slow answer of the product (2026-12-24)
+
+Job S3L2-ENTRYWAIT.b1, built by Claude Opus 5.6 (Anthropic) on main after pull request 497, commit `51e7f19eafba2ad4f95775d454d7d7d3f0dc77e5`. Every product, service and process behind its tests is invented: no real product was asked through the entry, nothing was run on a release, and no box is ticked. A maker of another family reads the change before it is committed.
+
+**Why.** The entry gave the product five seconds for everything: to open the connection, for the first byte of the answer and for every later read. Lead 1 measured the seconds to the first byte on the staging copy on 24 December, 02:06 to 02:11, two requests for each layer: parcels 52.26 and 53.10, zoning 50.09 and 49.33, address points 19.37 and 22.19, night lights 5.57 and 8.44, public places 4.97 and 5.32. With these times the entry would have refused the first four layers each time and public places at times. The start check of the entry was as short, one second for a health answer and five in all, while lead 1 measured the health answer of the same copy at 0.52 to 0.62 s on a quiet machine and at 11 s under load.
+
+**The limits.** All of them are judgements, not measurements.
+
+| The wait | Before | Now |
+|---|---|---|
+| To open the connection to the product, and to send the request | 5 s | 5 s, now named `CONNECT_SECONDS` |
+| For bytes of the product's answer, the first and every later time | 5 s | 120 s, `ANSWER_SECONDS` |
+| For one health answer through the entry, when `up` starts it | 1 s | 30 s, `ENTRY_PROBE_SECONDS` |
+| For that whole check | 5 s | 60 s, `ENTRY_READY_SECONDS` |
+| For the entry's own closed answer: one answer, the whole check | 1 s, 5 s | unchanged |
+
+No wait is without an end. A product that opens the connection and stays silent is refused with `entry_upstream_unavailable` (503) after 120 s, and a product that is not there at once. Once the head of an answer has been relayed, a wait that runs out closes the connection, as before. An entry that never answers is refused with `startup_not_ready` at 60 s and stopped. Document 13 names the limits. No rule on host, origin, header, cookie, request or body changed, and no refusal was added or taken away.
+
+One run outside the test files let the real 120 seconds pass, with nothing patched. A product that was silent from the start: refused to all three clients after 120.11 s. A product that fell silent after 840 of 1,440 bytes: given up after 120.11 s; the two plain answers ended with those 840 bytes under a head that names 1,440, and the compressed one was refused with 503.
+
+**The reds.** The tests were written first and ran on the unchanged code, each red at its own assertion:
+
+- a slow answer: 503 in place of 200 on the loopback route, on the public route and on the public route with compression;
+- a pause inside the body: 840 of 1,440 bytes on the two plain routes, and the closed 503 body with compression;
+- the limit read from the real connection while the answer is awaited: 5 s in place of 120;
+- document 13: no limit named in the row on the product's answer, and none in the paragraph on the entry's readiness;
+- a slow health answer through the entry: refused with `startup_not_ready` after 5.02 s;
+- an entry that never answers: given up at 5.02 s in place of 60;
+- the older case `test_h_only_service_gets_long_wait`, which now expects the two limits of the entry: none were passed.
+
+Two cases of a product that falls silent, before its first byte and inside the body, patch the new name and cannot be red there; plant W2 proves them. The case of the entry's closed answer is true before and after; plant W8 proves it.
+
+**The plants.** Each ran alone on the final bytes: the file saved, the fault planted, the named case red at its assertion, the file restored (`cmp` 0, the same digest before and after), the case green again.
+
+| Plant | The fault | The red |
+|---|---|---|
+| W1 | The wait for the answer is five seconds again | 503 in place of 200, all three clients |
+| W2 | The wait for the answer has no limit | The silent product is still awaited after 3 s, in both cases |
+| W3 | Only the first byte has the long limit | 840 of 1,440 bytes |
+| W4 | Opening the connection has the long limit too | 120 s in place of 5 |
+| W5 | The constant says 60, document 13 still 120 | The two numbers differ |
+| W6 | The entry's health check takes the defaults again | `startup_not_ready` after 5.02 s |
+| W7 | The entry's whole check gets the hour of the service | Given up at 3,600.02 s in place of 60 |
+| W8, added by the job | The closed answer gets the long limits too | 30 s for one answer in place of 1 |
+
+**Final counts,** on the final bytes, each exit 0, with no failure, no skip and no second try. The nine modules that the brief names: 161 passed, 151 before the change. The entry module holds 29 cases in place of 23 and took 41.56 s in place of 19.78, because its slow answers are real waits. The eight other modules that name the changed files: 152 passed. Nine neighbours of them: 114 passed. The five timed cases, three times in a row: 5 passed each time. `ruff check`, `ruff format --check`, `mypy` (803 source files), `check_docs.py` and `check_tree.py` pass. Command form of the tests: `uv run --locked --offline --all-packages --group engine python -P -m pytest -c pyproject.toml --rootdir . -p no:cacheprovider MODULE`, with Python 3.14.6 and uv 0.11.31. No seed was given; each log names the one its run took. The commands and exits stand in the job's `exits.tsv`.
+
+**The pins.** `DEPLOY_SHA256` in `scripts/tests/test_s3_t28_switch_static.py` follows the one changed call of `deploy.py` and is now `c2f945912484c24928573118d1ab0be21c7565aa86cf503629afd11f90be5027`. Both control pin modules pass, 135 and 247 cases, and none of their entries moved.
+
+**Still open.** The five layers are as slow as before. The longer limit lets their answers arrive and does not accept the wait: they stay open on the list for after go-live. This job did not run the entry in front of a real product, the whole test or the hosted checks; these belong to lead 1.
+
+**Personas and skills.** A senior engineer for reverse proxies and release operations. A strict reviewer who refuses a weaker protection, a wait without an end, an answer cut short with status 200, a limit proved only against a patched number, and a number that no run and no named source holds. Skills: project-orientation, task-standards, sanad-provenance, test-driven-development, verification-before-completion and muhasabah-gate.
+
+### Train eleven of S3 is on main: its hosted checks and its whole test (2026-12-23)
+
+- **Merged.** Pull request 496 at 22:04:50, squash commit `6ac521d738f4`. Its tree `c091adc37f50` is the tree of the approved head `9b59f2b30620`.
+- **Hosted checks on that head:** 23 of 23 passed.
+- **Whole test on that tree:** 16 suites, 43,329 passed, 0 failed, 1 skipped, seed 1751891548.
+- **Confirmation by another maker:** S3L2-TRAIN11CF.k1 (Moonshot AI), APPROVED.
+- Source: lead 1's facts of the merge. No box is ticked here; S3-T12 box 3 was ticked in that train.
+
+### Train twelve of S3: two faults of the stopped release d2c69818aaa5 (S3-T12, S3-T20, S3-T28, 2026-12-24)
+
+- **What was seen.** The release answered on the staging copy at 01:59:51. Lead 1 then asked every layer twice, directly. `construction_pipeline` answered with status 500 and `source_geometry_invalid`, both times. Five other layers answered with status 200 but began after 5 to 53 seconds, and the public entry, which was not part of that measurement, gave up after five. Lead 1 stopped the release at 02:13. It was never activated; the public page stayed on release `c470a5e5d927`.
+- **First correction, the outline.** S3L1-OUTLINELIMIT.b2 (Grok 4.7, xAI), source commit `60c82debfec1`. One municipality outline has 67,398 positions, 67,171 of them in one ring, and both limits were 65,536. Both are now 131,072, in the server and in the page. The first job for it, b1, raised the limit of the whole outline only; it was stopped after four minutes, because the ring alone would still have been refused. Lead 1 ran the corrected bytes over all 561,738 outlines of the stopped release's tables: none that the server checks as a whole is refused. Ten rail lines with many paths are refused by this check in the old and in the new form; the server checks their paths one by one, and that layer answers. Read: S3L2-OUTLINERD.rv1 (OpenAI, gpt-6.3-astra), APPROVED, no finding; its comment on one repeated test case is on the list for after the go-live.
+- **Second correction, the waits of the entry.** S3L2-ENTRYWAIT.b1 (Claude Opus 5.6, Anthropic), source commit `2ba06550cc93`. The entry gave the product five seconds for every wait. Each wait for bytes of the answer now ends after 120 seconds, and opening the connection keeps its five. The start check of the entry gives one relayed health answer 30 seconds and the whole check 60, because lead 1 saw that answer take 11 seconds under load. All these limits are judgements. The job's own section above holds its reds, its eight plants and its counts. Read: S3L2-ENTRYWAITRD.rv1 (OpenAI, gpt-6.3-astra), APPROVED, no finding; its comment on one test assertion is on the same list.
+- **Not proved here:** both corrections on a release. The next release is built from the merge of this train; its staging copy is asked for every layer again, and the entry is tried with a slow layer before the public page moves.
+- **Open:** OI-541, the five slow layers. The longer wait lets them arrive; it does not make them fast.
+- **Personas.** A senior release engineer who joins approved changes only. A strict reader, who refuses a record that calls a longer wait a repair of a slow layer.
+- **Skills.** project-orientation, github-flow, sanad-provenance, verification-before-completion.
+- No box is ticked and no gate is claimed.

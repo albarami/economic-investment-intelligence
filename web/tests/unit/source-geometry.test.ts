@@ -64,15 +64,15 @@ for (const geometry of [
   },
   {
     type: 'Polygon',
-    coordinates: [extendedRing(65_537)],
+    coordinates: [extendedRing(131_073)],
   },
   {
     type: 'MultiPolygon',
-    coordinates: parts(65_537),
+    coordinates: parts(131_073),
   },
   {
     type: 'LineString',
-    coordinates: Array.from({ length: 65_537 }, () => [0, 0]),
+    coordinates: Array.from({ length: 131_073 }, () => [0, 0]),
   },
   { type: 'Point', coordinates: [0, 0, 0] },
   { type: 'Point', coordinates: [true, 0] },
@@ -109,24 +109,24 @@ function extendedRing(size: number) {
 function parts(total: number) {
   const holes = Array.from({ length: 63 }, () => hole);
   const exterior = 1024 - holes.length * hole.length;
-  return Array.from({ length: 64 }, (_, i) => [
-    extendedRing(exterior + (i === 0 ? total - 65_536 : 0)),
+  return Array.from({ length: 128 }, (_, i) => [
+    extendedRing(exterior + (i === 0 ? total - 131_072 : 0)),
     ...holes,
   ]);
 }
 
-it('accepts a ring of exactly 65,536 positions', () => {
+it('accepts a ring of exactly 131,072 positions', () => {
   expect(
     validSourceGeometry({
       type: 'Polygon',
-      coordinates: [extendedRing(65_536)],
+      coordinates: [extendedRing(131_072)],
     }),
   ).toBe(true);
 });
 
-it('accepts exactly 65,536 positions across all parts', () => {
+it('accepts exactly 131,072 positions across all parts', () => {
   expect(
-    validSourceGeometry({ type: 'MultiPolygon', coordinates: parts(65_536) }),
+    validSourceGeometry({ type: 'MultiPolygon', coordinates: parts(131_072) }),
   ).toBe(true);
 });
 
@@ -134,7 +134,7 @@ it('accepts the inclusive source bounds', () => {
   expect(
     validSourceGeometry({
       type: 'LineString',
-      coordinates: Array.from({ length: 65_536 }, () => [0, 0]),
+      coordinates: Array.from({ length: 131_072 }, () => [0, 0]),
     }),
   ).toBe(true);
 });

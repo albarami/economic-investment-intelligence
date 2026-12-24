@@ -507,7 +507,13 @@ def up(
                     route["exposure"], remote.bound(env.state)
                 )
                 if closed is None:
-                    process.wait_ready(expected, env.name, health_probe)
+                    process.wait_ready(
+                        expected,
+                        env.name,
+                        health_probe,
+                        startup_seconds=process.ENTRY_READY_SECONDS,
+                        probe_seconds=process.ENTRY_PROBE_SECONDS,
+                    )
                 else:
                     process.wait_closed(expected, env.name, entry_probe, closed)
             except BaseException:
