@@ -10196,3 +10196,15 @@ Item 2 of the record keeps 3 rows in S3-T11 until their evidence is recorded: OI
 - NEEDED: proof of that order of events; then a test that waits for the ended child within a bound. A green repeat does not close this item.
 - NEEDED BY: the next change to the start limits or to that test.
 - OWNER: lead 1.
+
+## OI-545 — The credit of the active map layer is not always visible on a large window
+
+- ID: OI-545
+- TYPE: OPEN (design rule not met)
+- RAISED BY: the early closing design audit S3L2-CLOSEAUDRD.rv2, point A5 (Major), 2026-12-24, on the pictures of release `d2c69818aaa5`
+- CONCERNS: the credit strip below the map (`web/src/stage/Stage.tsx`) while a layer of the menu is on; DES-53 and DES-212
+- EVIDENCE: the strip names the sources of the base map and the buildings. The national GIS centre, the open places and the night lights notice stand behind "Map evidence" and not in the strip while their layer is on. The audit found no number without a source in the chains it could read; the pictures it had did not show the credit of every layer in both languages.
+- WHY: the design rule asks that a required credit is always visible while its layer is on. This is not met, and no record says that it is.
+- NEEDED: a strip that names the publishers of the active layer without taking the room for drawing on the map, also for a layer with five or more sources; pictures of every open layer in both languages.
+- NEEDED BY: the first page change after the first live release.
+- OWNER: lead 1.

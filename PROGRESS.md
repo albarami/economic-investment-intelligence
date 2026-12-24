@@ -75653,3 +75653,15 @@ No box is ticked and no gate is claimed.
 - **Personas.** A senior front-end engineer for bilingual map pages; a senior release engineer for the writer. A strict reader, who refuses a figure that leaves its box at any width.
 - **Skills.** arabic-rtl, design-audit, test-driven-development, sanad-provenance, verification-before-completion.
 - No box is ticked and no gate is claimed.
+
+### Train fourteen of S3, a third late correction: the property sales on the map (S3-T10, S3-T24, 2026-12-24)
+
+- **Why the head moved again.** The early closing design audit, S3L2-CLOSEAUDRD.rv2 (gpt-6.3-astra, OpenAI), read the pictures of release `d2c69818aaa5` in lead 1's local copy and REJECTED the page: 3 blockers and 17 major points. By its own table two of them are a broken page or layer in the sense of L-7234: the figures of the night key, repaired by the section above named "two late corrections", and the layer of property sales, which showed nothing. This section is on the second. The third blocker is the signature on Arabic texts that a visitor meets; it is with the signer.
+- **What was wrong.** Two faults, one on top of the other. (1) A sale carries no class, on purpose (decision 0198 item 1), and the page painted a shape without a class fully transparent. (2) The first view was the first use in the alphabet with its newest year: agricultural, 2024, one district, which lies outside the opening view of Doha. Lead 1 counted this on the release: 1,257 sales, every one with a shape and none with a class; residential sales of 2026 stand in 109 districts.
+- **The repair,** commit `90997bcace86` of this train, on lead 1's decision of 12:07 in four points. The sales take the neutral fill and outline that the permits layer has; no class and no scale is added. The first use is residential when the release holds it, else the first use as before; it is a fixed word, and the page counts nothing. Series and period are chosen as before, and the visitor's own choice always counts.
+- **Its tests,** in `web/tests/component/property-sales.test.tsx`: `fills every district of the first view in the neutral colour` and `opens on residential sales until the visitor chooses another use`. The case of a release without residential sales was there before (`lists one sale and opens both facts with their own units`).
+- **By lane 2 on that commit:** the two pin modules say EQUAL and the word check of the page is clean. The choice of the first use, called directly in the old and in the new form: agricultural of 2024 before, residential of 2026 now; a chosen use stays. Lane 2 ran no page test; lead 1 runs them, and no result was in when this was written.
+- **Not done, and named.** The visible credit of the active layer is OI-545. No other point of the audit changes this head; lead 1 rules on each major point by name.
+- **Personas.** A senior front-end engineer for bilingual map pages. A strict reader, who refuses a layer that a visitor cannot see.
+- **Skills.** systematic-debugging, test-driven-development, design-audit, sanad-provenance, verification-before-completion.
+- No box is ticked and no gate is claimed.
