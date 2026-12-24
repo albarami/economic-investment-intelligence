@@ -598,14 +598,25 @@ def test_loaded_http_route_and_ledger(loaded_playbook, monkeypatch, plant, capsy
     asyncio.run(run())
 
 
-def test_loaded_fixture_through_postgres_adapter(loaded_playbook, monkeypatch):
+@pytest.mark.parametrize(
+    "chosen",
+    [
+        pytest.param({"activity": "INVENTED-activity"}, id="with-activity"),
+        pytest.param({}, id="without-activity"),
+    ],
+)
+def test_loaded_fixture_through_postgres_adapter(loaded_playbook, monkeypatch, chosen):
     """Recorded driver rows exercise the adapter; live parity remains separate."""
+    from eii_product.assistant.playbooks import engine
     from eii_product.assistant.playbooks.engine import execute, require_identical
     from eii_product.assistant.templates.writer import compose
     from eii_product.store.postgres import PostgresStore
     from eii_product.store.registry import PACKAGED, bind, require_query
+    from eii_product.tools import resolve as resolver
     from eii_product.tools.areas import canonical_json
 
+    # The resolver of its own module, not what an earlier case left in the engine.
+    monkeypatch.setattr(engine, "resolve", resolver.resolve)
     store, ledger, definition = loaded_playbook
     captured = {}
     original = store.fetch
@@ -615,16 +626,21 @@ def test_loaded_fixture_through_postgres_adapter(loaded_playbook, monkeypatch):
         spec = require_query(PACKAGED, query)
         sql, bound = bind(spec, params, "postgres", postgis_schema='"public"')
         captured[(sql, canonical_json(bound))] = result
+        read.append(spec.name)
         return result
 
     monkeypatch.setattr(store, "fetch", fetch)
-    inputs = {
-        "activity": "INVENTED-activity",
-        "pin": {"lat": 25, "lon": 51},
-        "lang": "en",
-    }
+    read: list[str] = []
+    inputs = {**chosen, "pin": {"lat": 25, "lon": 51}, "lang": "en"}
+    # One answer identifier per case: the module's ledger is shared.
+    case = "" if chosen else "-optional"
     left = execute(
-        store, definition, inputs, catalogue(), ledger, "INVENTED-driver-embedded"
+        store,
+        definition,
+        inputs,
+        catalogue(),
+        ledger,
+        "INVENTED-driver-embedded" + case,
     )
 
     class Cursor:
@@ -664,13 +680,31 @@ def test_loaded_fixture_through_postgres_adapter(loaded_playbook, monkeypatch):
 
     postgres = PostgresStore(Connection(), store.release_id, PACKAGED)
     right = execute(
-        postgres, definition, inputs, catalogue(), ledger, "INVENTED-driver-postgres"
+        postgres,
+        definition,
+        inputs,
+        catalogue(),
+        ledger,
+        "INVENTED-driver-postgres" + case,
     )
     require_identical(left.wire(), right.wire())
     require_identical(
         compose(left, definition, catalogue()).wire(),
         compose(right, definition, catalogue()).wire(),
     )
+    # S3-T10: without an activity both stores end the two steps unread.
+    asked = [name for name in read if name.startswith("resolve_")]
+    ended = [
+        (step["status"], step["payload"])
+        for step in right.steps
+        if step["key"] in {"resolve", "sector"}
+    ]
+    if chosen:
+        assert asked and "activity" in right.inputs
+    else:
+        assert asked == [] and "activity" not in right.inputs
+        assert ended == [("NO_DATA", {"reason": "activity_absent"})] * 2
+        assert [card["card_id"] for card in right.cards] == ["night", "population"]
 
 
 def test_uuid7_unavailable_refuses_without_fallback(monkeypatch):

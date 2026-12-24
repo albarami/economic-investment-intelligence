@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft v0.3, amended by decisions 0016, 0017 and 0019 on 2026-11-12, and by decisions 0021, 0022 and 0023 on 2026-11-13, and by decision 0026 on 2026-11-14; amended by decision 0030 on 2026-11-14 (proposed); amended by decision 0202 on 2026-12-23 |
+| Status | Draft v0.3, amended by decisions 0016, 0017 and 0019 on 2026-11-12, and by decisions 0021, 0022 and 0023 on 2026-11-13, and by decision 0026 on 2026-11-14; amended by decision 0030 on 2026-11-14 (proposed); amended by decision 0202 on 2026-12-23; amended by decision 0210 on 2026-12-23 |
 | Date | 2026-11-14 |
 | Owner | albarami |
 | Purpose | Define every economic, location, footfall, traffic and labour-market method the product computes: inputs, formula, worked example (a regression test), provenance, honesty limits, allowed wording and measured cost. |
@@ -62,20 +62,20 @@ Each card states its compute cost and which research review measured it. All res
 
 **Inputs.** Nonempty unique key/value pairs, with finite `Decimal` or integer values only; booleans and floats are refused. A hero zone the calculator does not rank is never an input.
 
-**Formula.** Order by value, then key. With `n` items and `CLASS_COUNT = 5`, slice `i` is `ordered[floor(i*n/5):floor((i+1)*n/5)]`, for `i` from zero through four. Drop empty slices. Merge a slice into the preceding merged slice when its first value equals that slice's last value. Name the resulting classes from `band_low` upward. The last item in each class is its boundary key. Round nothing. Routes use class keys and boundary keys only; low and high values are not sent. The legend shows each boundary feature's existing fact, with no empty band.
+**Formula.** Order by value, then key. With `n` items and `CLASS_COUNT = 5`, target `i` is `floor(i*n/5)`, for `i` from one through four. A boundary is a position `b`, with `0 < b < n`, at which `ordered[b-1]` and `ordered[b]` have different values. With no boundary there is one class. Otherwise each target moves to the boundary with the smallest `|b - target|`, and to the higher one when two are equally near; the cuts are the distinct boundaries reached, and the classes are the runs between them (decision 0210 items 1 to 3). Name the resulting classes from `band_low` upward. The last item in each class is its boundary key. Round nothing. Routes use class keys and boundary keys only; low and high values are not sent. The legend shows each boundary feature's existing fact, with no empty band. The firms per tower layer (`fc_firms_per_tower`) keeps its own rule, which deletes a cut that falls between two equal values, until its own decision record.
 
 **Worked example (invented inputs).**
 
 | Input | Classes |
 |---|---|
-| a 1, b 2, c 2, d 3, e 5, f 8, g 8, h 8, i 13, j 21 | `band_low` 1–3 (boundary d); `band_mid_low` 5–8 (h); `band_mid` 13–21 (j) |
+| a 1, b 2, c 2, d 3, e 5, f 8, g 8, h 8, i 13, j 21 | `band_low` 1–2 (boundary c); `band_mid_low` 3–3 (d); `band_mid` 5–5 (e); `band_mid_high` 8–8 (h); `band_high` 13–21 (j) |
 | p 4, q 4, r 4, s 7, t 7 | `band_low` 4–4 (r); `band_mid_low` 7–7 (t) |
 | u 9 | `band_low` 9–9 (u) |
 | empty | refused `class_input_empty` |
 
 | ID | Requirement |
 |---|---|
-| MTH-126 | A classed map layer (`night_lights`, `land_prices`, `zone_electricity_growth`) takes its class keys only from `eii_core.calc.layer_classes`: equal-count classes, five at most (`CLASS_COUNT`), ordered by value then key, ties never split across classes, classes named from `band_low` upward, each class's break shown as the fact of its boundary feature, an empty input refused and the layer `NO_DATA`; a hero zone the calculator does not rank is never an input; the layer sends each present class's key and its boundary feature's fact ID, never a low or high value, and the legend shows only the classes present; no class is chosen in the browser (DES-19); it reproduces the fixtures above. |
+| MTH-126 | A classed map layer (`night_lights`, `land_prices`, `zone_electricity_growth`) takes its class keys only from `eii_core.calc.layer_classes`: equal-count classes, five at most (`CLASS_COUNT`), ordered by value then key, ties never split across classes, each class cut at the boundary between two different values nearest to its equal-count target and one class only when every input is equal (decision 0210), classes named from `band_low` upward, each class's break shown as the fact of its boundary feature, an empty input refused and the layer `NO_DATA`; a hero zone the calculator does not rank is never an input; the layer sends each present class's key and its boundary feature's fact ID, never a low or high value, and the legend shows only the classes present; no class is chosen in the browser (DES-19); it reproduces the fixtures above. |
 
 ### Point reads on the map
 

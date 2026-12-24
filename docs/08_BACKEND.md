@@ -388,7 +388,7 @@ Statuses are exactly `OK`, `SUPPRESSED`, `NO_DATA`, `OUT_OF_SCOPE`. A status is 
 #### site_check structured area projection
 
 S3-T26 projects the existing `POST /api/playbooks/site_check` body onto
-`make_area`, without adding a route. The body has `activity`, optional `lang`
+`make_area`, without adding a route. The body has optional `activity`, optional `lang`
 (`en` by default), and exactly one area alternative: a same-session `shape_id`,
 or `pin: {lat, lon}`. Only the pin alternative accepts the paired fields `mode`
 and `cutoff`; both absent selects walk with the existing default cutoff of five
@@ -400,6 +400,17 @@ only, with the cutoffs already specified above. This projection accepts no seat,
 release, routing, raw geometry, situation or provider field. A gazetteer choice
 continues through its existing typed tool path; this projection invents no pin
 from a named candidate.
+
+S3-T10 makes `activity` optional: the key may be left out, and the story then
+runs on the area alone. A given `activity` keeps every rule of the field: its
+pattern, its length and the refusal of a bare run of eight or eleven digits. An
+explicit null is refused like every other explicit null field. Without the key
+the `resolve` and `sector_facts` steps end as `NO_DATA` with the payload
+`{"reason": "activity_absent"}`, the form `context_pin_absent` has: they read
+nothing from the store and give no fact and no card, and each still writes its
+one ledger row in playbook order, holding no activity and no text. The area
+steps, the two cards and the stage directives are those of a run with an
+activity on the same area.
 
 The route uses the same trusted area-context dependency as the mounted tools,
 including its release, routing and Public-point snapshot. Shapes are looked up
@@ -801,7 +812,10 @@ no protected block, simulated block, comparison, forecast or recommendation.
 Template narrative remains buffered by the unchanged accounting gate, and each
 tool outcome keeps its own identifier-only ledger row. Invalid arguments and
 execution failures retain atomic rollback and sanitized logs. No model or
-`/api/ask` call is part of this path.
+`/api/ask` call is part of this path. Without an `activity` (section 6.2,
+**site_check structured area projection**) the `resolve` and `sector_facts`
+steps are `NO_DATA` with `activity_absent` and the bundle holds no sector
+context; the definition, the area steps and the two cards are unchanged.
 
 The template writer and the model path share the versioned catalogues under
 `product/assistant/catalogue/`: `claims.yaml`, `components.yaml`, `fragments.yaml` and

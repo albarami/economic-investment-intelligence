@@ -612,6 +612,7 @@ export function Stage({
         </div>
         {controls}
         <MapCredits
+          mountedArea={compactControls && !quiet}
           language={language}
           mode={mode}
           credit={credit.mode === mode ? credit.text : ''}
@@ -650,6 +651,7 @@ export function Stage({
       ) : null}
       {controls}
       <MapCredits
+        mountedArea={compactControls && !quiet}
         language={language}
         mode={mode}
         credit={credit.mode === mode ? credit.text : ''}
@@ -813,6 +815,7 @@ function ActiveLegend({
           language={language}
           registry={registry}
           onOpenChain={onOpen}
+          sayOneValue={!firms}
         />
       ) : (
         district?.fact_id && (
@@ -971,14 +974,81 @@ function LayerChrome({
   );
 }
 
+function useSmallArea(enabled: boolean) {
+  const [small, setSmall] = useState(false);
+  useLayoutEffect(() => {
+    if (!enabled || !window.matchMedia) return;
+    const large = window.matchMedia(
+      '(min-width: 768px) and (min-height: 501px)',
+    );
+    const update = () => setSmall(!large.matches);
+    update();
+    large.addEventListener('change', update);
+    return () => large.removeEventListener('change', update);
+  }, [enabled]);
+  return enabled && small;
+}
+
+function CreditButton({
+  language,
+  children,
+}: {
+  language: Language;
+  children: ReactElement[];
+}) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  const label = text(language, 'mapModes.credits');
+  useLayoutEffect(() => {
+    if (open) dialog.current?.showModal();
+  }, [open]);
+  return (
+    <>
+      <button
+        type="button"
+        ref={trigger}
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        {label}
+      </button>
+      {open && (
+        <dialog
+          ref={dialog}
+          aria-label={label}
+          onKeyDown={(event) => {
+            // AreaOutline listens for Escape on the document.
+            if (event.key !== 'Escape') return;
+            event.stopPropagation();
+            event.preventDefault();
+            event.currentTarget.close();
+          }}
+          onClose={() => {
+            setOpen(false);
+            trigger.current?.focus();
+          }}
+        >
+          <button type="button" onClick={() => dialog.current?.close()}>
+            {text(language, 'drawer.close')}
+          </button>
+          {children}
+        </dialog>
+      )}
+    </>
+  );
+}
+
 export function MapCredits({
   language,
+  mountedArea = false,
   mode = 'open',
   credit = '',
   heights = null,
   opening,
 }: {
   language: Language;
+  mountedArea?: boolean;
   mode?: MapMode;
   credit?: string;
   /** The drawn building heights; their fallback credits show while drawn. */
@@ -986,6 +1056,7 @@ export function MapCredits({
   opening?: OpeningView;
 }) {
   // The credits name only the sources of the rows the layers draw (PUB-110).
+  const small = useSmallArea(mountedArea && mode === 'open' && !opening);
   const draw = heights ? buildingDraw(heights) : null;
   if (mode === 'photoreal')
     return (
@@ -1005,31 +1076,49 @@ export function MapCredits({
         ) : null}
       </p>
     );
+  const base = (
+    <p>
+      <bdi dir="ltr" lang="en">
+        {text(language, 'stage.attribution')}
+      </bdi>
+      {small && <span> {text(language, 'stage.mapDataLicence')}</span>}
+    </p>
+  );
+  const buildings =
+    heights && draw && (draw.footprints || draw.heights.length > 0) ? (
+      <>
+        {draw.footprints && (
+          <FootprintCredits
+            language={language}
+            datasets={heights.footprint_datasets}
+          />
+        )}
+        {draw.heights.length > 0 && (
+          <HeightCredits
+            language={language}
+            drawn={draw.heights}
+            inputs={heightCreditInputs(heights.sources)}
+          />
+        )}
+      </>
+    ) : null;
   return (
     <div
       className="stage-credits"
       data-part="attribution"
+      data-compact={small || undefined}
       dir={direction(language)}
     >
-      <p>
-        <bdi dir="ltr" lang="en">
-          {text(language, 'stage.attribution')}
-        </bdi>
-      </p>
+      {base}
       {opening && <OpeningCredit view={opening} language={language} />}
-      {heights && draw?.footprints ? (
-        <FootprintCredits
-          language={language}
-          datasets={heights.footprint_datasets}
-        />
-      ) : null}
-      {heights && draw && draw.heights.length > 0 ? (
-        <HeightCredits
-          language={language}
-          drawn={draw.heights}
-          inputs={heightCreditInputs(heights.sources)}
-        />
-      ) : null}
+      {small && buildings ? (
+        <CreditButton language={language}>
+          {base}
+          {buildings}
+        </CreditButton>
+      ) : (
+        buildings
+      )}
       {mode === 'satellite' && credit ? (
         <details>
           <summary>{text(language, 'mapModes.credits')}</summary>

@@ -2,7 +2,14 @@ import type { OpeningView } from '../stage/layers/opening';
 /**
  * Stage, Brief and the source-chain drawer. No fixture is mounted here.
  */
-import { useEffect, useId, useRef, useState, type ReactElement } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactElement,
+  type RefObject,
+} from 'react';
 
 import { Brief } from '../brief/Brief';
 import type { AnswerDraft } from '../brief/catalogue';
@@ -28,6 +35,26 @@ import {
 import { useArea } from '../state/store';
 import { Stage, type MapStarter } from '../stage/Stage';
 import type { LayerPayload } from '../stage/layers/payload';
+
+/** Laptop and wall, by the very condition of the drawer's rule in answer.css. */
+const BESIDE_QUERY = '(min-width: 1200px)';
+
+/** Whether the query holds; false with no window, or one that cannot be read. */
+function useMedia(query: string): boolean {
+  const [holds, setHolds] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia?.(query).matches === true,
+  );
+  useEffect(() => {
+    const list = window.matchMedia?.(query);
+    if (!list) return;
+    const onChange = () => setHolds(list.matches);
+    list.addEventListener('change', onChange);
+    return () => list.removeEventListener('change', onChange);
+  }, [query]);
+  return holds;
+}
 
 export function AnswerShell({
   language,
@@ -61,6 +88,8 @@ export function AnswerShell({
     open: (factId: string) => void,
     resetSheet: () => void,
     inert?: boolean,
+    /** The control that stays live beside the open drawer, on laptop and wall. */
+    beside?: RefObject<HTMLButtonElement | null>,
   ) => ReactElement;
   quiet?: boolean;
   opening?: OpeningView;
@@ -85,6 +114,11 @@ export function AnswerShell({
   const controlFocused = useRef(false);
   const briefId = useId();
   const sheetQuery = renderBrief ? '(max-width: 1199px)' : '(max-width: 767px)';
+  // Laptop and wall: on the mounted page one control stays live beside the
+  // open drawer. No window, or one that cannot be read, keeps the modal sheet.
+  const wide = useMedia(BESIDE_QUERY);
+  const besideRef = useRef<HTMLButtonElement>(null);
+  const beside = renderBrief && wide ? besideRef : undefined;
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -243,7 +277,7 @@ export function AnswerShell({
         >
           {renderBrief ? (
             <AddressCameraContext.Provider value={addressCamera}>
-              {renderBrief(open, resetSheet, openId !== null)}
+              {renderBrief(open, resetSheet, openId !== null, beside)}
             </AddressCameraContext.Provider>
           ) : (
             <Brief
@@ -264,6 +298,7 @@ export function AnswerShell({
           registry={openChain.registry}
           language={language}
           receiptHref={receiptHref}
+          outside={beside}
           onClose={close}
         />
       ) : null}

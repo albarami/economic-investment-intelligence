@@ -404,17 +404,19 @@ export async function loadPopulationSplit(story: StoryEvidence) {
 }
 
 export async function runPublicStory(
-  activity: string,
+  activity: string | null,
   lang: Language,
   selected: SelectedArea,
 ): Promise<StoryEvidence> {
   const selection = await storySelection(selected);
+  // No activity chosen: the key is left out, never sent as null or empty text.
+  const chosen = activity === null ? {} : { activity };
   const response = await fetch('/api/playbooks/site_check', {
     method: 'POST',
     credentials: 'same-origin',
     redirect: 'error',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ activity, lang, ...selection }),
+    body: JSON.stringify({ ...chosen, lang, ...selection }),
   });
   if (response.status !== 202) throw new Error('story_refused');
   const started = (await response.json()) as Record<string, unknown>;

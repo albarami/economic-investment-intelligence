@@ -513,7 +513,13 @@ describe('label sizes by role (DES-27, DES-28; R1-LABELS.rv1 F3)', () => {
   const PLACES = ['places_locality', 'places_subplace'] as const;
   const SCALES = [
     { name: 'wall', css: '', en: 28, ar: 31, floor: 28 },
-    { name: 'laptop', query: '(max-width: 1599px)', en: 14, ar: 16, floor: 14 },
+    {
+      name: 'laptop',
+      query: 'not all and (min-width: 1600px)',
+      en: 14,
+      ar: 16,
+      floor: 14,
+    },
     { name: 'wide', query: '(min-width: 1600px)', en: 14, ar: 16, floor: 14 },
     { name: 'tablet', query: '(max-width: 1199px)', en: 14, ar: 16, floor: 14 },
   ] as const;

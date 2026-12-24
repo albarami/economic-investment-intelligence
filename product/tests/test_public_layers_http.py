@@ -113,11 +113,13 @@ def test_hero_and_land_integration_fixtures(service):
             "feature_id"
         ].rsplit(":", 1)[-1]
         for b in land["class_breaks"][0]["breaks"]
-    ] == list("dhj")
+    ] == list("cdehj")
     assert [b["class_id"] for b in land["class_breaks"][0]["breaks"]] == [
         "band_low",
         "band_mid_low",
         "band_mid",
+        "band_mid_high",
+        "band_high",
     ]
     for g in land["class_breaks"]:
         assert all(set(b) == {"class_id", "fact_id"} for b in g["breaks"])

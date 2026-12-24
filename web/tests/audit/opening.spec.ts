@@ -8,7 +8,11 @@ import {
 import path from 'node:path';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+import fixture from '../fixtures/building-heights.json' with { type: 'json' };
+import { text } from '../../src/i18n';
+import react from '@vitejs/plugin-react';
+import { build } from 'vite';
 import { ARABIC_LINE_HEIGHT_FLOOR } from './floors';
 
 // Observe both startup signals on the same frame instead of backing off
@@ -241,6 +245,131 @@ async function keyboardOpening(page: Page, lang: string) {
   }
 }
 
+/** The guided story from its activity picker to the night-lights answer. */
+async function reachAnswer(page: Page, lang: string) {
+  await page
+    .locator('[data-picker="activity"] input')
+    .fill(lang === 'en' ? 'INVENTED-Craft' : 'حرفة مخترعة');
+  await page.locator('[data-picker="activity"] button[type="submit"]').click();
+  await page.locator('[data-picker="activity"] [data-candidate]').click();
+  await page
+    .locator('[data-picker="place"] input')
+    .fill(lang === 'en' ? 'INVENTED-Garden' : 'حديقة مخترعة');
+  await page.locator('[data-picker="place"] button[type="submit"]').click();
+  await page.locator('[data-picker="place"] [data-candidate]').click();
+  await page.locator('[data-place-preset="walk-a"]').click();
+  await expect(page.locator('[data-action="story-next"]')).toBeEnabled();
+  await page.locator('[data-action="story-next"]').click();
+  const card = page.locator('[data-context-family="night_lights"]');
+  await expect(card).toBeVisible();
+  return card;
+}
+
+/** The open source drawer, once its slide has ended. */
+async function settledDrawer(page: Page) {
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await dialog.evaluate((node) =>
+    Promise.all(node.getAnimations().map((animation) => animation.finished)),
+  );
+  return dialog;
+}
+
+/**
+ * S3-T10, the rule of the open source drawer by window width. Laptop and
+ * wall: it starts at or below the bar's lower edge, ends inside the window
+ * and scrolls in itself, and Reset beside it is live and hit at its centre.
+ * Below 1200 px: the modal sheet, with Reset held behind it.
+ */
+async function expectDrawerRule(page: Page, width: number) {
+  const found = await page.getByRole('dialog').evaluate((node) => {
+    const bar = document.querySelector('[data-part="topbar"]')!;
+    const reset = bar.querySelector('[data-control="reset"]')!;
+    const box = reset.getBoundingClientRect();
+    const drawer = node.getBoundingClientRect();
+    return {
+      top: drawer.top,
+      bottom: drawer.bottom,
+      barBottom: bar.getBoundingClientRect().bottom,
+      windowBottom: innerHeight,
+      scroll: getComputedStyle(node).overflowY,
+      modal: node.getAttribute('aria-modal'),
+      held: reset.closest('[inert]') !== null,
+      hit: reset.contains(
+        document.elementFromPoint(
+          box.x + box.width / 2,
+          box.y + box.height / 2,
+        ),
+      ),
+    };
+  });
+  const label = `drawer ${JSON.stringify(found)}`;
+  if (width < 1200) {
+    expect(found.modal, label).toBe('true');
+    expect(found.held, label).toBe(true);
+    expect(found.hit, label).toBe(false);
+    return;
+  }
+  expect(found.top, label).toBeGreaterThanOrEqual(found.barBottom);
+  expect(found.bottom, label).toBeLessThanOrEqual(found.windowBottom);
+  expect(found.scroll, label).toBe('auto');
+  expect(found.modal, label).toBeNull();
+  expect(found.held, label).toBe(false);
+  expect(found.hit, label).toBe(true);
+}
+
+/** Every visible control outside the open drawer that is live, and that is hit. */
+async function besideDrawer(page: Page) {
+  return page.getByRole('dialog').evaluate((dialog) => {
+    const name = (node: Element) =>
+      node.getAttribute('data-control') ??
+      node.getAttribute('data-action') ??
+      (node.className || node.localName);
+    const controls = [
+      ...document.querySelectorAll(
+        'button,summary,a[href],input,select,textarea,[tabindex]',
+      ),
+    ].filter((node) => !dialog.contains(node) && node.checkVisibility());
+    return {
+      live: controls.filter((node) => !node.closest('[inert]')).map(name),
+      hit: controls
+        .filter((node) => {
+          const box = node.getBoundingClientRect();
+          return node.contains(
+            document.elementFromPoint(
+              box.x + box.width / 2,
+              box.y + box.height / 2,
+            ),
+          );
+        })
+        .map(name),
+    };
+  });
+}
+
+/** Where the focus is while the drawer is open: Reset, the drawer, or elsewhere. */
+async function focusPlace(page: Page) {
+  return page.evaluate(() => {
+    const active = document.activeElement;
+    if (active?.matches('[data-control="reset"]')) return 'reset';
+    return document.querySelector('[role="dialog"]')?.contains(active)
+      ? 'drawer'
+      : (active?.localName ?? 'nothing');
+  });
+}
+
+/** After Reset: no drawer and no answer, the opening again, the focus on Reset. */
+async function expectStartedOver(page: Page) {
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('[data-scene="opening"]')).toBeVisible();
+  await expect(page.locator('[data-scene="area"]')).toHaveCount(0);
+  await expect(page.locator('[data-context-family]')).toHaveCount(0);
+  const reset = page.locator('[data-control="reset"]');
+  await expect(reset).toBeFocused();
+  await expect(reset).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.topbar [inert]')).toHaveCount(0);
+}
+
 const SIZES = [
   [360, 640],
   [640, 360],
@@ -338,25 +467,7 @@ for (const [width, height] of SIZES)
             `area-${width}x${height}-${lang}-${theme}.png`,
           ),
         });
-        await page
-          .locator('[data-picker="activity"] input')
-          .fill(lang === 'en' ? 'INVENTED-Craft' : 'حرفة مخترعة');
-        await page
-          .locator('[data-picker="activity"] button[type="submit"]')
-          .click();
-        await page.locator('[data-picker="activity"] [data-candidate]').click();
-        await page
-          .locator('[data-picker="place"] input')
-          .fill(lang === 'en' ? 'INVENTED-Garden' : 'حديقة مخترعة');
-        await page
-          .locator('[data-picker="place"] button[type="submit"]')
-          .click();
-        await page.locator('[data-picker="place"] [data-candidate]').click();
-        await page.locator('[data-place-preset="walk-a"]').click();
-        await expect(page.locator('[data-action="story-next"]')).toBeEnabled();
-        await page.locator('[data-action="story-next"]').click();
-        const card = page.locator('[data-context-family="night_lights"]');
-        await expect(card).toBeVisible();
+        const card = await reachAnswer(page, lang);
         if (width === 1440 || width === 3840)
           console.log(
             'story scroll',
@@ -433,39 +544,14 @@ for (const [width, height] of SIZES)
           });
         }
         await chip.click();
-        const dialog = page.getByRole('dialog');
-        await expect(dialog).toBeVisible();
-        await dialog.evaluate((node) =>
-          Promise.all(
-            node.getAnimations().map((animation) => animation.finished),
-          ),
-        );
+        const dialog = await settledDrawer(page);
         const drawer = await dialog.boundingBox();
         expect(drawer).not.toBeNull();
         if (width >= 1200)
           expect(
             lang === 'ar' ? drawer!.x : drawer!.x + drawer!.width,
           ).toBeCloseTo(lang === 'ar' ? 0 : width, 0);
-        if (width === 1366 || width === 1440)
-          console.log(
-            'drawer over Reset',
-            width,
-            lang,
-            theme,
-            await dialog.evaluate((node) => {
-              const reset = document.querySelector('[data-control="reset"]')!;
-              const box = reset.getBoundingClientRect();
-              const drawer = node.getBoundingClientRect();
-              return {
-                covered:
-                  drawer.left <= box.left &&
-                  drawer.right >= box.right &&
-                  drawer.top <= box.top &&
-                  drawer.bottom >= box.bottom,
-                inert: !!reset.closest('[inert]'),
-              };
-            }),
-          );
+        await expectDrawerRule(page, width);
         const pairs = await dialog.locator('.chain-pair').evaluateAll((nodes) =>
           nodes.map((node) => ({
             align: getComputedStyle(node).alignItems,
@@ -539,6 +625,728 @@ for (const [width, height] of SIZES)
         expect(await openingProblems(page)).toEqual([]);
       });
     }
+
+// S3-T10: Reset beside the open source drawer on a laptop, in both scenes.
+const LAPTOPS = [
+  [1366, 768],
+  [1440, 900],
+] as const;
+for (const [width, height] of LAPTOPS)
+  for (const lang of ['en', 'ar'] as const)
+    for (const theme of ['dark', 'light'] as const) {
+      test(`Reset beside the open drawer ${width}x${height} ${lang} ${theme}`, async ({
+        page,
+        mounted,
+      }) => {
+        await page.setViewportSize({ width, height });
+        const reset = page.locator('[data-control="reset"]');
+        // A fresh page each time, then the answer and its source drawer.
+        const openSources = async () => {
+          await page.goto(`${mounted.origin}/?lang=${lang}&theme=${theme}`);
+          await waitForOpening(page);
+          await page.evaluate(() => document.fonts.ready);
+          await page.locator('[data-action="guided-story"]').click();
+          const card = await reachAnswer(page, lang);
+          await card.locator('[data-fact-chip="value"]').click();
+          return settledDrawer(page);
+        };
+
+        // By pointer: only Reset is live and hit, and a press starts over.
+        await openSources();
+        await expectDrawerRule(page, width);
+        expect(await besideDrawer(page)).toEqual({
+          live: ['reset'],
+          hit: ['reset'],
+        });
+        await reset.click();
+        await expectStartedOver(page);
+
+        // By keyboard: backwards from Close to Reset and into the drawer,
+        // forwards through the drawer to Reset and to Close again.
+        const dialog = await openSources();
+        const close = dialog.locator('.drawer-close');
+        await expect(close).toBeFocused();
+        await page.keyboard.press('Shift+Tab');
+        await expect(reset).toBeFocused();
+        expect(
+          await reset.evaluate((node) => getComputedStyle(node).outlineStyle),
+        ).not.toBe('none');
+        await page.keyboard.press('Shift+Tab');
+        expect(await focusPlace(page)).toBe('drawer');
+        await page.keyboard.press('Tab');
+        await expect(reset).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(close).toBeFocused();
+        const stops = await dialog
+          .locator('a[href],button,summary,input,select,textarea,[tabindex]')
+          .count();
+        const walk: string[] = [];
+        while (walk.at(-1) !== 'reset' && walk.length <= stops) {
+          await page.keyboard.press('Tab');
+          walk.push(await focusPlace(page));
+        }
+        expect(walk.at(-1), walk.join(' ')).toBe('reset');
+        expect(
+          walk.slice(0, -1).filter((place) => place !== 'drawer'),
+          walk.join(' '),
+        ).toEqual([]);
+        await page.keyboard.press('Enter');
+        await expectStartedOver(page);
+      });
+    }
+
+for (const [width, height] of LAPTOPS)
+  for (const lang of ['en', 'ar'] as const) {
+    test(`Reset beside the open drawer of the opening ${width}x${height} ${lang}`, async ({
+      page,
+      mounted,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(`${mounted.origin}/?lang=${lang}`);
+      await waitForOpening(page);
+      await page.evaluate(() => document.fonts.ready);
+      // The keys open the mark's card and its sources: no pointer is needed
+      // before the press on Reset that this case is about.
+      await page.locator('[data-mark="health_centres"]').first().press('Enter');
+      await page
+        .locator('.opening-feature [data-action="source-chain"]')
+        .press('Enter');
+      await settledDrawer(page);
+      // An open mark's card hides the Brief, so the page's scene mark is read.
+      await expect(
+        page.locator('.mounted-opening[data-opening-scene="opening"]'),
+      ).toBeVisible();
+      await expectDrawerRule(page, width);
+      expect(await besideDrawer(page)).toEqual({
+        live: ['reset'],
+        hit: ['reset'],
+      });
+      await page.locator('[data-control="reset"]').click();
+      await expectStartedOver(page);
+    });
+  }
+
+/** The page's answer on the area page, by the guided story. */
+async function openAnswer(page: Page, origin: string, lang: string) {
+  await page.goto(`${origin}/?lang=${lang}`);
+  await waitForOpening(page);
+  await page.evaluate(() => document.fonts.ready);
+  await page.locator('[data-action="guided-story"]').click();
+  return reachAnswer(page, lang);
+}
+
+/** The lower edges of the bar and of Reset, and what is hit just inside Reset's. */
+async function lowerEdges(page: Page) {
+  return page.locator('[data-control="reset"]').evaluate((reset) => {
+    const box = reset.getBoundingClientRect();
+    return {
+      barBottom: reset.closest('[data-part="topbar"]')!.getBoundingClientRect()
+        .bottom,
+      resetBottom: box.bottom,
+      drawerTop: document
+        .querySelector('[role="dialog"]')!
+        .getBoundingClientRect().top,
+      hitAtLowerEdge: reset.contains(
+        document.elementFromPoint(box.x + box.width / 2, box.bottom - 1),
+      ),
+    };
+  });
+}
+
+/** Two frames: the style, the layout and the size observers have run. */
+async function settledLayout(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      ),
+  );
+}
+
+// S3-T10: a bar taller than its least height. The style is the test's own:
+// it narrows Reset until its words break into more lines, under the open
+// drawer, so the drawer has to follow the bar's new lower edge.
+const TALLER_BAR =
+  '.topbar [data-control="reset"]{inline-size:2.75rem;white-space:normal}';
+for (const scene of ['area', 'opening'] as const)
+  for (const lang of ['en', 'ar'] as const) {
+    test(`the open drawer follows a bar made taller by a label in more lines ${scene} 1366x768 ${lang}`, async ({
+      page,
+      mounted,
+    }) => {
+      await page.setViewportSize({ width: 1366, height: 768 });
+      if (scene === 'area') {
+        const card = await openAnswer(page, mounted.origin, lang);
+        await card.locator('[data-fact-chip="value"]').click();
+      } else {
+        await page.goto(`${mounted.origin}/?lang=${lang}`);
+        await waitForOpening(page);
+        await page.evaluate(() => document.fonts.ready);
+        await page
+          .locator('[data-mark="health_centres"]')
+          .first()
+          .press('Enter');
+        await page
+          .locator('.opening-feature [data-action="source-chain"]')
+          .press('Enter');
+      }
+      await settledDrawer(page);
+      await expect(
+        page.locator(`.mounted-opening[data-opening-scene="${scene}"]`),
+      ).toBeVisible();
+      await expectDrawerRule(page, 1366);
+      const least = await lowerEdges(page);
+      await page.addStyleTag({ content: TALLER_BAR });
+      await settledLayout(page);
+      const taller = await lowerEdges(page);
+      const label = `least ${JSON.stringify(least)} taller ${JSON.stringify(taller)}`;
+      // The test's own bar: lower by more than the gap under the floating bar.
+      expect(taller.barBottom - least.barBottom, label).toBeGreaterThan(16);
+      expect(taller.resetBottom, label).toBeGreaterThan(least.resetBottom);
+      await expectDrawerRule(page, 1366);
+      expect(taller.drawerTop, label).toBeGreaterThanOrEqual(taller.barBottom);
+      expect(taller.hitAtLowerEdge, label).toBe(true);
+      expect(await besideDrawer(page)).toEqual({
+        live: ['reset'],
+        hit: ['reset'],
+      });
+      await page.locator('[data-control="reset"]').click();
+      await expectStartedOver(page);
+    });
+  }
+
+// S3-T10: display scaling and zoom give a window a width between two whole
+// numbers. The test browser rounds its own window to whole pixels, so the
+// page is shown in a frame that is then zoomed to 1.25: a frame of 1199.2 px
+// is 1499 pixels of the window wide and keeps its fraction, as one of
+// 1599.2 px does. The pointer needs whole pixels, so the answer is reached
+// before the zoom, and the keys and the page's own scripts act after it.
+const ZOOM = 1.25;
+test.describe('a window between two whole widths', () => {
+  /** The mounted page's answer in a frame resized to that width, and the frame. */
+  async function framedAnswer(
+    page: Page,
+    origin: string,
+    lang: string,
+    [width, height]: readonly [number, number],
+  ) {
+    await page.setViewportSize({
+      width: Math.ceil(width * ZOOM) + 1,
+      height: Math.ceil(height * ZOOM),
+    });
+    await page.route(`${origin}/SYN-frame.html`, (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body:
+          '<!doctype html><body style="margin:0">' +
+          `<iframe src="/?lang=${lang}" style="display:block;border:0;` +
+          `width:${Math.ceil(width)}px;height:${height}px"></iframe>`,
+      }),
+    );
+    await page.goto(`${origin}/SYN-frame.html`);
+    const holder = page.locator('iframe');
+    const frame = await (await holder.elementHandle())!.contentFrame();
+    // The helpers use only what a frame has too: locators, roles and scripts.
+    const view = frame as unknown as Page;
+    await waitForOpening(view);
+    await view.evaluate(() => document.fonts.ready);
+    await view.locator('[data-action="guided-story"]').click();
+    const card = await reachAnswer(view, lang);
+    await holder.evaluate(
+      (node, [zoom, width]) => {
+        (node as HTMLElement).style.setProperty('zoom', String(zoom));
+        (node as HTMLElement).style.setProperty('width', `${width}px`);
+      },
+      [ZOOM, width] as const,
+    );
+    await settledLayout(view);
+    return { view, chip: card.locator('[data-fact-chip="value"]') };
+  }
+
+  /** Whether neither the rule up to that width nor the rule from the next holds. */
+  const between = (view: Page, below: number) =>
+    view.evaluate(
+      (below) =>
+        !matchMedia(`(max-width: ${below}px)`).matches &&
+        !matchMedia(`(min-width: ${below + 1}px)`).matches,
+      below,
+    );
+
+  for (const lang of ['en', 'ar'] as const) {
+    test(`between 1199 and 1200 px the open drawer is the modal sheet ${lang}`, async ({
+      page,
+      mounted,
+    }) => {
+      const { view, chip } = await framedAnswer(
+        page,
+        mounted.origin,
+        lang,
+        [1199.2, 768],
+      );
+      expect(await between(view, 1199), 'a width between 1199 and 1200').toBe(
+        true,
+      );
+      await chip.press('Enter');
+      await settledDrawer(view);
+      await expectDrawerRule(view, 1199);
+      expect((await besideDrawer(view)).live).toEqual([]);
+    });
+
+    test(`between 1599 and 1600 px the laptop text sizes hold and the open drawer leaves Reset free ${lang}`, async ({
+      page,
+      mounted,
+    }) => {
+      const { view, chip } = await framedAnswer(
+        page,
+        mounted.origin,
+        lang,
+        [1599.2, 900],
+      );
+      expect(await between(view, 1599), 'a width between 1599 and 1600').toBe(
+        true,
+      );
+      expect(
+        await view
+          .locator('[data-control="reset"]')
+          .evaluate((node) => getComputedStyle(node).fontSize),
+      ).toBe(lang === 'ar' ? '16px' : '14px');
+      await chip.press('Enter');
+      await settledDrawer(view);
+      await expectDrawerRule(view, 1599);
+      const edges = await lowerEdges(view);
+      expect(edges.hitAtLowerEdge, JSON.stringify(edges)).toBe(true);
+      expect(await besideDrawer(view)).toEqual({
+        live: ['reset'],
+        hit: ['reset'],
+      });
+    });
+  }
+});
+
+/** The invented strip fixture as one script, built once for the file. */
+let stripFixture: Promise<string> | undefined;
+function builtStripFixture(): Promise<string> {
+  stripFixture ??= build({
+    configFile: false,
+    logLevel: 'error',
+    plugins: [react()],
+    build: {
+      write: false,
+      rollupOptions: {
+        input: path.resolve('tests/audit/credit-strip-entry.tsx'),
+        output: { format: 'iife', inlineDynamicImports: true },
+      },
+    },
+  }).then((built) => {
+    const chunk = [built]
+      .flat()
+      .flatMap((part) => ('output' in part ? part.output : []))
+      .find((part) => part.type === 'chunk');
+    if (!chunk || chunk.type !== 'chunk')
+      throw new Error('fixture: no strip script');
+    return chunk.code;
+  });
+  return stripFixture;
+}
+
+/** The credit strip against the map area, and each of its lines. */
+function stripReport(strip: Element) {
+  const map = (
+    strip.closest('dialog') ?? strip.closest('.stage')!
+  ).getBoundingClientRect();
+  const box = strip.getBoundingClientRect();
+  const within = (inner: DOMRect) =>
+    inner.top >= map.top &&
+    inner.bottom <= map.bottom &&
+    inner.left >= map.left &&
+    inner.right <= map.right;
+  const range = document.createRange();
+  /** Every run of text of the line is drawn, in the map area and uncovered. */
+  const inView = (line: Element) => {
+    const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (!node.textContent?.trim()) continue;
+      if (
+        !node.parentElement!.checkVisibility({
+          opacityProperty: true,
+          visibilityProperty: true,
+        })
+      )
+        return false;
+      range.selectNodeContents(node);
+      const runs = [...range.getClientRects()].filter((run) => run.width > 0);
+      if (runs.length === 0) return false;
+      for (const run of runs)
+        if (
+          !within(run) ||
+          !line.contains(
+            document.elementFromPoint(
+              (run.left + run.right) / 2,
+              run.top + run.height / 2,
+            ),
+          )
+        )
+          return false;
+    }
+    return true;
+  };
+  const plain = (chip: Element) => {
+    const style = getComputedStyle(chip);
+    return (
+      style.display === 'inline' &&
+      style.minBlockSize === '0px' &&
+      style.paddingBlockStart === '0px' &&
+      style.borderBlockStartWidth === '0px'
+    );
+  };
+  const lines = strip.matches('dialog')
+    ? [...strip.querySelectorAll('p')]
+    : [...strip.children];
+  return {
+    strip: box.height,
+    map: map.height,
+    inside: within(box),
+    scrolls:
+      strip.scrollHeight > strip.clientHeight + 1 ||
+      strip.scrollWidth > strip.clientWidth + 1,
+    boxed: [...strip.querySelectorAll('.chip')].filter((chip) => !plain(chip))
+      .length,
+    blocks: lines.filter((line) => getComputedStyle(line).display !== 'inline')
+      .length,
+    lines: lines.map((line) => ({
+      name:
+        line.getAttribute('data-credit') ??
+        line.getAttribute('data-height-credit-refused') ??
+        'basemap',
+      words: (line.textContent ?? '').trim(),
+      link: line.querySelector('a')?.getAttribute('href') ?? null,
+      inView: inView(line),
+    })),
+  };
+}
+
+// S3-T10: the longest credit strip that the credit components can draw, in
+// the strip of the area page: the map's own credit, every footprint notice
+// and both fallback heights, the second with its link. The lines come from
+// the invented fixture web/tests/audit/credit-strip-entry.tsx.
+const LONGEST_STRIP = [
+  'basemap',
+  'footprints-ovt',
+  'footprints-licence',
+  'footprints-osm',
+  'footprint:Google Open Buildings',
+  'footprint:Instituto Geográfico Nacional (España)',
+  'footprint:Microsoft ML Buildings',
+  'footprint:USGS Lidar',
+  'bldg_3dglobfp',
+  'bldg_wsf3d',
+];
+for (const [width, height] of LAPTOPS)
+  for (const lang of ['en', 'ar'] as const)
+    for (const theme of ['dark', 'light'] as const) {
+      test(`the longest credit strip is a low strip of the area page ${width}x${height} ${lang} ${theme}`, async ({
+        page,
+        mounted,
+      }) => {
+        await page.setViewportSize({ width, height });
+        const script = await builtStripFixture();
+        await page.route(`${mounted.origin}/SYN-credit-strip.js`, (route) =>
+          route.fulfill({ contentType: 'text/javascript', body: script }),
+        );
+        await page.goto(`${mounted.origin}/?lang=${lang}&theme=${theme}`);
+        await waitForOpening(page);
+        await page.locator('[data-question="site"]').click();
+        await expect(page.locator('[data-scene="area"]')).toBeVisible();
+        const strip = page.locator(
+          '.stage:has(+ .drawing-disclosure) > .stage-credits',
+        );
+        await expect(strip).toBeVisible();
+        await page.addScriptTag({ url: '/SYN-credit-strip.js' });
+        // The map's own credit stays; the fixture's lines follow it.
+        await strip.evaluate((node, lang) => {
+          for (const line of [...node.children].slice(1)) line.remove();
+          const lines = (
+            window as unknown as {
+              inventedCreditLines: (language: string) => string;
+            }
+          ).inventedCreditLines(lang);
+          node.insertAdjacentHTML('beforeend', lines);
+        }, lang);
+        await page.evaluate(() => document.fonts.ready);
+        const form = await strip.evaluate(stripReport);
+        const label = `${width}x${height} ${lang} ${theme} ${JSON.stringify(form)}`;
+        console.log(
+          'longest credit strip',
+          JSON.stringify({
+            width,
+            height,
+            lang,
+            theme,
+            strip: form.strip,
+            map: form.map,
+            quarter: form.map / 4,
+          }),
+        );
+        expect(
+          form.lines.map((line) => line.name),
+          label,
+        ).toEqual(LONGEST_STRIP);
+        expect(form.lines.at(-1)!.link, label).toBe(
+          'https://wsf3d-landing.invalid/',
+        );
+        for (const line of form.lines) {
+          expect(line.words, `${line.name} ${label}`).not.toBe('');
+          expect(line.inView, `${line.name} ${label}`).toBe(true);
+        }
+        expect(form.inside, label).toBe(true);
+        expect(form.scrolls, label).toBe(false);
+        expect(form.boxed, label).toBe(0);
+        expect(form.blocks, label).toBe(0);
+        expect(form.strip, label).toBeLessThanOrEqual(form.map / 4);
+      });
+    }
+
+// The longest set the mounted page can draw. The read has no production
+// year for WSF, so the last line must remain its specific refusal.
+async function areaCredits(
+  page: Page,
+  origin: string,
+  width: number,
+  height: number,
+  lang: 'en' | 'ar',
+) {
+  const body = structuredClone(fixture);
+  body.buildings[0]!.height_source = '3dglobfp';
+  body.footprint_datasets = [
+    'OpenStreetMap',
+    'unconfirmed',
+    ...LONGEST_STRIP.filter((id) => id.startsWith('footprint:')).map((id) =>
+      id.slice('footprint:'.length),
+    ),
+  ];
+  await page.setViewportSize({ width, height });
+  await page.route(origin + '/api/building-heights', (route) =>
+    route.fulfill({ json: body }),
+  );
+  await page.goto(origin + '/?lang=' + lang);
+  await waitForOpening(page);
+  await page.locator('[data-action="guided-story"]').click();
+  await expect(page.locator('[data-scene="area"]')).toBeVisible();
+  await expect(page.locator('.buildings-legend')).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const strip = page.locator(
+    '.stage:has(+ .drawing-disclosure) > .stage-credits',
+  );
+  const form = await strip.evaluate(stripReport);
+  const size = { width, height, lang, strip: form.strip, map: form.map };
+  console.log('area credits', JSON.stringify(size));
+  expect(form.inside, JSON.stringify(size)).toBe(true);
+  expect(form.strip, JSON.stringify(size)).toBeLessThanOrEqual(form.map / 4);
+  return strip;
+}
+
+async function centreHit(target: Locator) {
+  await expect(target).toBeVisible();
+  await expect(target).toBeInViewport({ ratio: 1 });
+  const result = await target.evaluate((node) => {
+    const { x, y, width, height } = node.getBoundingClientRect();
+    const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+    return {
+      width,
+      height,
+      hit: node.contains(hit),
+      cover: hit?.outerHTML.slice(0, 150),
+    };
+  });
+  expect(result.hit, target + ' ' + JSON.stringify(result)).toBe(true);
+  return result;
+}
+
+async function creditControls(page: Page, strip: Locator, lang: 'en' | 'ar') {
+  const base = strip.locator(':scope > p');
+  expect(await base.count()).toBe(1);
+  await expect(base.locator('bdi').first()).toHaveText(
+    text(lang, 'stage.attribution'),
+  );
+  await centreHit(base.locator('bdi').first());
+  const licence =
+    lang === 'en'
+      ? 'Map data: Open Database License (ODbL)'
+      : 'بيانات الخريطة: رخصة قاعدة البيانات المفتوحة (ODbL)';
+  await centreHit(base.getByText(licence, { exact: true }));
+  const trigger = strip.getByRole('button', {
+    name: text(lang, 'mapModes.credits'),
+  });
+  const { width, height } = await centreHit(trigger);
+  expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+  const draw = page.locator('.drawing-disclosure > summary');
+  await centreHit(draw);
+  return { trigger, draw };
+}
+
+/** Count the whole visible map, including the controls and credit strip. */
+function drawingGrid(overlay: Element) {
+  const map = overlay.closest('.stage')!.getBoundingClientRect();
+  const boxes: Record<string, number> = {};
+  const free = [];
+  let total = 0;
+  // Sample inside the spacing scale as well as on the boxes it separates.
+  const step = 8;
+  for (let y = map.top + step / 2; y < map.bottom; y += step) {
+    for (let x = map.left + step / 2; x < map.right; x += step) {
+      const hit = document.elementFromPoint(x, y);
+      total++;
+      if (hit === overlay) free.push({ x, y });
+      else {
+        const box =
+          hit?.closest('.stage > *, .drawing-disclosure')?.className ?? 'other';
+        boxes[box] = (boxes[box] ?? 0) + 1;
+      }
+    }
+  }
+  // A touch needs clearance from nearby controls, not just a free pixel.
+  const interior = free.filter(
+    ({ x, y }) =>
+      x >= map.left + 24 &&
+      x <= map.right - 24 &&
+      y >= map.top + 24 &&
+      [-step, step].every(
+        (d) =>
+          document.elementFromPoint(x + d, y) === overlay &&
+          document.elementFromPoint(x, y + d) === overlay,
+      ),
+  );
+  const lower = interior.filter((p) => p.y >= map.top + map.height * 0.65);
+  for (const first of lower) {
+    const second = interior.find(
+      (p) => p.y <= first.y - 100 && Math.abs(p.x - first.x) >= 100,
+    );
+    if (second)
+      return { total, free: free.length, boxes, corners: [first, second] };
+  }
+  return { total, free: free.length, boxes, corners: [] };
+}
+
+function expectMountedLines(lines: { name: string }[]) {
+  expect(lines.map((line) => line.name)).toEqual([
+    ...LONGEST_STRIP.slice(0, -1),
+    'wsf3d_production_year_invalid',
+  ]);
+}
+
+async function readDialog(page: Page, trigger: Locator, lang: 'en' | 'ar') {
+  await trigger.click();
+  const dialog = page.getByRole('dialog', {
+    name: text(lang, 'mapModes.credits'),
+  });
+  await expect(dialog).toBeInViewport({ ratio: 1 });
+  expect(await dialog.evaluate((node) => node.matches(':modal'))).toBe(true);
+  expect(
+    await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth),
+  ).toBe(true);
+  expectMountedLines((await dialog.evaluate(stripReport)).lines);
+  for (const [index, line] of (await dialog.locator('p').all()).entries()) {
+    await line.scrollIntoViewIfNeeded();
+    const report = await dialog.evaluate(stripReport);
+    const current = report.lines[index]!;
+    expect(current.words).not.toBe('');
+    expect(current.inView, current.name).toBe(true);
+  }
+  await dialog
+    .getByRole('button', { name: text(lang, 'drawer.close') })
+    .click();
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+}
+
+for (const lang of ['en', 'ar'] as const) {
+  test(`area credits 390x844 leave room to draw ${lang}`, async ({
+    page,
+    mounted,
+  }) => {
+    const strip = await areaCredits(page, mounted.origin, 390, 844, lang);
+    const { trigger, draw } = await creditControls(page, strip, lang);
+    await trigger.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(trigger).toBeFocused();
+    expect(
+      await trigger.evaluate((node) => getComputedStyle(node).outlineStyle),
+    ).not.toBe('none');
+    await centreHit(page.locator('[data-words="heights-estimates"]'));
+    await centreHit(
+      page
+        .locator('.active-legend [data-fact-chip="compact"] .chip-num')
+        .first(),
+    );
+    await draw.click();
+    await page.locator('.drawing-disclosure [data-tool="polygon"]').click();
+    const overlay = page.locator('.area-overlay.is-live');
+    const grid = await overlay.evaluate(drawingGrid);
+    console.log('drawing grid', lang, JSON.stringify(grid));
+    expect(grid.free / grid.total).toBeGreaterThanOrEqual(0.25);
+    expect(grid.corners).toHaveLength(2);
+    const knobs = overlay.locator('[data-part="knob"]');
+    for (const [index, point] of grid.corners.entries()) {
+      await page.touchscreen.tap(point.x, point.y);
+      await expect(knobs).toHaveCount(index + 1);
+      if (index === 0) {
+        const position = await knobs.first().getAttribute('style');
+        await readDialog(page, trigger, lang);
+        await expect(knobs).toHaveCount(1);
+        expect(await knobs.first().getAttribute('style')).toBe(position);
+      }
+    }
+    await trigger.click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(knobs).toHaveCount(2);
+  });
+}
+
+test('area credits 320x740 fit the narrow dialog', async ({
+  page,
+  mounted,
+}) => {
+  const strip = await areaCredits(page, mounted.origin, 320, 740, 'en');
+  const { trigger } = await creditControls(page, strip, 'en');
+  await readDialog(page, trigger, 'en');
+});
+
+test('area credits 844x390 keep both controls reachable', async ({
+  page,
+  mounted,
+}) => {
+  const strip = await areaCredits(page, mounted.origin, 844, 390, 'en');
+  await creditControls(page, strip, 'en');
+});
+
+test('area credits 768x1024 show the full strip', async ({ page, mounted }) => {
+  const strip = await areaCredits(page, mounted.origin, 768, 1024, 'en');
+  const form = await strip.evaluate(stripReport);
+  expectMountedLines(form.lines);
+  expect(form.lines.every((line) => line.inView)).toBe(true);
+  expect(form.scrolls).toBe(false);
+  await expect(strip.locator('button')).toHaveCount(0);
+});
+
+test('area credits 1440x900 keep Arabic licence and author in reading order', async ({
+  page,
+  mounted,
+}) => {
+  const strip = await areaCredits(page, mounted.origin, 1440, 900, 'ar');
+  const credit = strip.locator('[data-credit="bldg_3dglobfp"]');
+  for (const [label, number] of [
+    ['CC BY', '4.0'],
+    ['Che et al.', '2024'],
+  ] as const) {
+    const word = await credit.getByText(label, { exact: true }).boundingBox();
+    const chip = await credit.getByText(number, { exact: true }).boundingBox();
+    expect(word!.x, label).toBeLessThan(chip!.x);
+  }
+});
 
 test('overflow, numeral, origin, Arabic clipping and mirrored-map plants fail their own guards', async ({
   page,

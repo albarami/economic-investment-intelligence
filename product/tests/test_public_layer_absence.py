@@ -254,8 +254,9 @@ def test_other_fact_refusals_still_fail_the_layer(service, key, table, field):
             "791cd4fc81d9a925c0608283ada4d254dfa27c4df12d48f5bd1035b6db676dea",
         ),
         (
+            # Decision 0210: only the commercial class ids and breaks differ from main.
             "land_prices",
-            "9376691d6741de18aa0c541850a002fdc0db0a562fd6f134c74cf0737a7d81ff",
+            "38650d9f1586f46423a8196c6d1558d1927f9bd7b562b2ee57af64a0dd5d9fba",
         ),
         (
             "zone_electricity_growth",

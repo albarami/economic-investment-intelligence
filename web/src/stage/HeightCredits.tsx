@@ -30,7 +30,15 @@ export function HeightCredits({
     }
     return credits.lines.map((line) => (
       <p key={line.sourceId} data-credit={line.sourceId}>
-        <SegmentText segments={line.segments} language={language} />
+        {line.parts.map((part, index) =>
+          Array.isArray(part) ? (
+            <bdi key={index} dir="ltr" lang="en">
+              <SegmentText segments={part} language={language} />
+            </bdi>
+          ) : (
+            <SegmentText key={index} segments={[part]} language={language} />
+          ),
+        )}
         {line.link ? (
           <>
             {' '}

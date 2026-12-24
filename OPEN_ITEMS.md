@@ -10114,6 +10114,8 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - WHY: a slower machine, or a few more tests, stops the suite although no test fails, as it happened to the web checks (OI-535).
 - NEEDED: its time on a quiet machine and on the hosted machine; then, if it stays above four fifths of the limit, another division of the two product parts. The limit is not raised without a decision.
 - NEEDED BY: the next train that adds product tests.
+- EVENT 2026-12-24: on the first hosted run of pull request 498 (head `cf9c08fd1760`) the suite `python-product-2` was stopped at 600.1 s, after it had printed its last file at 100 percent. No test failed. `python-product-1` took 354.2 s there. In the local whole test of the same head `python-product-2` took 483.7 s. The second hosted attempt passed 2,550 tests in 569.5 s, 94.9 percent of the limit.
+- STATUS 2026-12-24 (decision 0222): the suite runs in three parts by measured time in train thirteen; the limit is unchanged. Run side by side on the build machine on 24 December from 04:58, on commit `0e67f3e11c77`, they took 404.3 s, 290.4 s and 335.5 s: 1,687, 1,592 and 1,520 tests passed and 1 was skipped, 4,800 in all. A green repeat of the stopped job does not close this item. It closes when the hosted times of the three parts are on record.
 
 ## OI-538 — The Public release leaves out the population grid by age and sex
 
@@ -10148,6 +10150,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - NEEDED: two suites for the cases of the audit, each with the same 600 seconds, together exactly the same 54 cases; a test that counts them and fails when a case stands in none or in both. No case is dropped and no limit is raised. A green repeat does not close this item (project rule 39).
 - NEEDED BY: the next train that adds a case to that audit; planned right after the page change that is in work now.
 - OWNER: lead 1.
+- STATUS 2026-12-24: the opening audit runs in two browser suites of 38 and 44 cases, each with the unchanged limit of 600 s (S3L2-AUDSPLIT.b1, xAI; read S3L2-AUDSPLITRD.rv1, Anthropic, APPROVED). Its 82 cases took 439 s on the build machine before the division. The phone credits of the same train add six cases, one of them in the first suite: 39 and 49 cases, 88 in all. This item closes when the hosted times of both runs are on record. On the build machine the two runs took 175.8 s and 203.1 s on commit `f19775df61a6`, each inside `npm run test:checks`.
 
 ## Rows of S3-T11 moved by decision 0217 (2026-12-23)
 

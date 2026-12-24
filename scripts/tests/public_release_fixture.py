@@ -935,6 +935,15 @@ def _resolve_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
                         "INVENTED-Category",
                         "صنف مخترع",
                     ),
+                    # As the activities of a release are named: the official
+                    # Arabic name, an empty English name and no class.
+                    (
+                        "activity:INVENTED-arabic-only",
+                        "activity",
+                        "INVENTED-arabic-code",
+                        "",
+                        "نشاط مخترع",
+                    ),
                 )
             )
         elif table.name == "graph_edge":

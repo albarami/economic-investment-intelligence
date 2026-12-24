@@ -28,7 +28,7 @@ const words = {
   ar: {
     lead: 'بصمات المباني: ',
     globfp:
-      'ارتفاعات المباني: 3D-GloBFP\u200f، \u2066Che et al.\u2069 2024\u200f، \u2066CC BY\u2069 4.0، استُرجعت في 1 نوفمبر 2026. الارتفاعات تقديرات.',
+      'ارتفاعات المباني: 3D-GloBFP، Che et al. 2024، CC BY 4.0، استُرجعت في 1 نوفمبر 2026. الارتفاعات تقديرات.',
     refusal:
       'لا تُرسم ارتفاعات المباني البديلة: بيانات الإسناد إلى المصدر غير متوفرة.',
     error: 'متوسط الخطأ المطلق',
@@ -78,6 +78,24 @@ const sources = {
     { en: 'October 29, 2026', ar: '29 أكتوبر 2026' },
     '5555555555555555555555555555555555555555555555555555555555555555',
   ],
+};
+
+// S3-T10: the laptop windows at which the credit strip of the area page is
+// measured, and the recorded notices of map-credits.ts that this mount does
+// not carry. With them the strip holds the longest set the page can show:
+// the WSF 3D credit cannot draw until a release records its year and its
+// landing page, so its refusal stands in its place.
+const laptops = [
+  [1366, 768],
+  [1440, 900],
+];
+const others = {
+  'footprint:Instituto Geográfico Nacional (España)':
+    'Work derived from BTN 2024 ign.es. Available under CC BY 4.0',
+  'footprint:Microsoft ML Buildings':
+    'Global ML Building Footprints. Licensed by Microsoft under the Open Database License.',
+  'footprint:USGS Lidar':
+    'USGS 3D Elevation Program Digital Elevation Program.',
 };
 
 // A paragraph can have a visible box even when a nested chip is hidden or
@@ -137,6 +155,89 @@ async function expectMapCredits(block, lang) {
     await refused.getAttribute('data-height-credit-refused'),
     'wsf3d_production_year_invalid',
   );
+}
+
+// The strip against the map area, and whether its texts run as plain lines.
+function stripForm(strip) {
+  const map = strip.closest('.stage').getBoundingClientRect();
+  const box = strip.getBoundingClientRect();
+  const boxed = (chip) => {
+    const style = getComputedStyle(chip);
+    return (
+      style.display !== 'inline' ||
+      style.minBlockSize !== '0px' ||
+      style.paddingBlockStart !== '0px' ||
+      style.borderBlockStartWidth !== '0px'
+    );
+  };
+  return {
+    strip: box.height,
+    map: map.height,
+    inside:
+      box.top >= map.top &&
+      box.bottom <= map.bottom &&
+      box.left >= map.left &&
+      box.right <= map.right,
+    scrolls:
+      strip.scrollHeight > strip.clientHeight + 1 ||
+      strip.scrollWidth > strip.clientWidth + 1,
+    boxes: [...strip.querySelectorAll('.chip')].filter(boxed).length,
+    blocks: [...strip.querySelectorAll(':scope > p')].filter(
+      (line) => getComputedStyle(line).display !== 'inline',
+    ).length,
+  };
+}
+
+// The notices the mount lacks, each as a copy of the page's own last
+// footprint line with the other notice in its chip, in the owed order.
+function addNotices(strip, notices) {
+  let last = strip.querySelector('[data-credit^="footprint:"]');
+  for (const [id, notice] of Object.entries(notices)) {
+    const line = last.cloneNode(true);
+    line.dataset.credit = id;
+    line.dataset.probe = '';
+    line.querySelector('.chip-num').textContent = notice;
+    last.after(line);
+    last = line;
+  }
+}
+
+// Result 6 and 7 of S3-T10 on a laptop: the strip is at most a quarter of
+// the map area, inside it, with every credit a plain line in view.
+async function expectLowStrip(page, block, lang, theme) {
+  for (const [width, height] of laptops) {
+    await page.setViewportSize({ width, height });
+    for (const set of ['mounted', 'longest']) {
+      if (set === 'longest') await block.evaluate(addNotices, others);
+      const form = await block.evaluate(stripForm);
+      const label = `${set} set ${width}x${height} ${lang} ${JSON.stringify(form)}`;
+      console.log(lang, theme, mount, 'strip', label);
+      assert.ok(form.strip <= form.map / 4, `strip over a quarter: ${label}`);
+      assert.equal(form.inside, true, `strip outside the map: ${label}`);
+      assert.equal(form.scrolls, false, `strip scrolls: ${label}`);
+      assert.equal(form.boxes, 0, `boxed credit text: ${label}`);
+      assert.equal(form.blocks, 0, `credit on a row of its own: ${label}`);
+      await expectMapCredits(block, lang);
+      const lines = block.locator(':scope > p');
+      for (let index = 0; index < (await lines.count()); index++) {
+        assert.equal(
+          await lines.nth(index).evaluate(readable),
+          true,
+          `line ${index} visible: ${label}`,
+        );
+      }
+      if (set === 'mounted') continue;
+      for (const [id, notice] of Object.entries(others)) {
+        const line = block.locator(`[data-credit="${id}"]`);
+        await expectLine(line, words[lang].lead + notice, id);
+      }
+      await block.evaluate((strip) => {
+        for (const line of strip.querySelectorAll('[data-probe]'))
+          line.remove();
+      });
+    }
+  }
+  await page.setViewportSize({ width: 1920, height: 1080 });
 }
 
 async function expectSourceChain(page, legend, lang) {
@@ -231,6 +332,7 @@ async function checkView(page, lang, theme) {
   await page.evaluate(() => document.fonts.ready);
   assert.equal(await block.isVisible(), true, 'map attribution visible');
   await expectMapCredits(block, lang);
+  await expectLowStrip(page, block, lang, theme);
   await expectSourceChain(page, legend, lang);
 }
 

@@ -86,7 +86,11 @@ def execute(
         arguments = dict(call.arguments)
         identities: list[str] = []
         payload: object = None
-        if call.tool == "resolve":
+        if call.tool in {"resolve", "sector_facts"} and selected.activity is None:
+            # No activity was given: the step reads nothing and says why.
+            status = "NO_DATA"
+            payload = {"reason": "activity_absent"}
+        elif call.tool == "resolve":
             arguments.update(text=inputs["activity"], lang=inputs["lang"])
             resolved = resolve(store, arguments, ResolveContext(PACKAGED))
             status, payload = resolved.status, resolved.payload

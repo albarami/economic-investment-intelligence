@@ -8,6 +8,7 @@ import { text, type Language } from '../i18n';
 import { AddressSearch } from '../controls/AddressSearch';
 import { ViewCredit } from '../facts/ViewCredit';
 import type { SourceRow } from '../facts/types';
+import { CandidateName, shownName } from './CandidateName';
 
 /** Only offline gazetteer/activity candidates can be selected for a story. */
 export function ResolvePicker({
@@ -20,6 +21,7 @@ export function ResolvePicker({
   onSelect: (candidate: ResolveCandidate) => void;
 }) {
   const id = useId();
+  const noteId = useId();
   const [query, setQuery] = useState('');
   const [candidates, setCandidates] = useState<readonly ResolveCandidate[]>([]);
   const [sources, setSources] = useState<readonly SourceRow[]>([]);
@@ -47,10 +49,16 @@ export function ResolvePicker({
               setState('no_data');
               return;
             }
+            // A candidate with no name in either language is not offered.
             const found =
               answer.envelope.payload?.candidates.filter(
-                (item) => item.kind === kind,
+                (item) =>
+                  item.kind === kind && shownName(language, item) !== null,
               ) ?? [];
+            if (!found.length) {
+              setState('no_data');
+              return;
+            }
             setCandidates(found);
             setSources(answer.envelope.payload?.sources ?? []);
             setState('shown');
@@ -67,6 +75,7 @@ export function ResolvePicker({
         id={id}
         value={query}
         autoComplete="off"
+        aria-describedby={kind === 'activity' ? noteId : undefined}
         onChange={(event) => {
           generation.current += 1;
           setQuery(event.target.value);
@@ -75,6 +84,11 @@ export function ResolvePicker({
           setState('idle');
         }}
       />
+      {kind === 'activity' ? (
+        <p className="story-caption" id={noteId}>
+          {text(language, 'draw.activityOptional')}
+        </p>
+      ) : null}
       <button type="submit" disabled={!query.trim() || state === 'loading'}>
         {text(language, 'draw.find')}
       </button>
@@ -95,9 +109,7 @@ export function ResolvePicker({
               setState('idle');
             }}
           >
-            <bdi>
-              {language === 'ar' ? candidate.label_ar : candidate.label_en}
-            </bdi>
+            <CandidateName language={language} names={candidate} />
           </button>
         ))}
       </div>

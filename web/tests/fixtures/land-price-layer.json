@@ -366,7 +366,7 @@
                 "text": "INVENTED-district-d"
               }
             ],
-            "class_id": "band_low"
+            "class_id": "band_mid_low"
           },
           {
             "feature_id": "land:invented_commercial:e",
@@ -389,7 +389,7 @@
                 "text": "INVENTED-district-e"
               }
             ],
-            "class_id": "band_mid_low"
+            "class_id": "band_mid"
           },
           {
             "feature_id": "land:invented_commercial:f",
@@ -412,7 +412,7 @@
                 "text": "INVENTED-district-f"
               }
             ],
-            "class_id": "band_mid_low"
+            "class_id": "band_mid_high"
           },
           {
             "feature_id": "land:invented_commercial:g",
@@ -435,7 +435,7 @@
                 "text": "INVENTED-district-g"
               }
             ],
-            "class_id": "band_mid_low"
+            "class_id": "band_mid_high"
           },
           {
             "feature_id": "land:invented_commercial:h",
@@ -458,7 +458,7 @@
                 "text": "INVENTED-district-h"
               }
             ],
-            "class_id": "band_mid_low"
+            "class_id": "band_mid_high"
           },
           {
             "feature_id": "land:invented_commercial:i",
@@ -481,7 +481,7 @@
                 "text": "INVENTED-district-i"
               }
             ],
-            "class_id": "band_mid"
+            "class_id": "band_high"
           },
           {
             "feature_id": "land:invented_commercial:j",
@@ -504,7 +504,7 @@
                 "text": "INVENTED-district-j"
               }
             ],
-            "class_id": "band_mid"
+            "class_id": "band_high"
           },
           {
             "feature_id": "land:invented_residential:j",
@@ -536,14 +536,22 @@
             "breaks": [
               {
                 "class_id": "band_low",
-                "fact_id": "f_a85043e9f42450178e6eb186a7a64a80"
+                "fact_id": "f_cdf65f51c8fea61f1ca7502142cb8bf6"
               },
               {
                 "class_id": "band_mid_low",
-                "fact_id": "f_81f6c332c534f086612d86872aca1949"
+                "fact_id": "f_a85043e9f42450178e6eb186a7a64a80"
               },
               {
                 "class_id": "band_mid",
+                "fact_id": "f_8c088a49a8e74288263755f0221e3c4c"
+              },
+              {
+                "class_id": "band_mid_high",
+                "fact_id": "f_81f6c332c534f086612d86872aca1949"
+              },
+              {
+                "class_id": "band_high",
                 "fact_id": "f_ada95f61355314218d6f072a5b0de502"
               }
             ]

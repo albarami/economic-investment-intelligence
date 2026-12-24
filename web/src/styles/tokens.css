@@ -57,7 +57,7 @@
 }
 
 /* Laptop sizes, document 11 section 5.1, for 1200–1599 px (DES-01). Brief 448 px at 1440, section 6. */
-@media (max-width: 1599px) {
+@media not all and (min-width: 1600px) {
   :root,
   :lang(en) {
     --eii-type-display: 600 40px/48px var(--eii-font-latin);

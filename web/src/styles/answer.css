@@ -993,6 +993,25 @@ dialog.drawer {
   padding-inline: var(--eii-space-6);
   min-block-size: var(--eii-button-height);
 }
+/* Laptop and wall: the source drawer starts where the bar really ends, so
+   Reset stays in reach however tall the bar is. On the area page the row
+   under the bar holds the open drawer and stays above the bar's own panels.
+   The bar of the opening floats: the drawer starts one gap below its
+   measured lower edge (bar-edge.ts), or below its inset and the least height
+   of its buttons while nothing is measured. The browser's own dialog of that
+   class stays. */
+@media (min-width: 1200px) {
+  .mounted-opening[data-opening-scene='area'] .shell:has(> aside.drawer) {
+    contain: layout;
+    z-index: var(--eii-z-drawer);
+  }
+  .mounted-opening[data-opening-scene='opening'] aside.drawer {
+    inset-block-start: calc(
+      var(--eii-bar-edge, calc(var(--inset) + var(--eii-target-min))) +
+        var(--eii-space-4)
+    );
+  }
+}
 .mounted-opening .topbar .wordmark {
   margin: 0;
   font: var(--eii-type-body);
@@ -1760,6 +1779,42 @@ dialog.drawer {
   inset: auto;
   justify-self: self-end;
   margin: var(--eii-space-2);
+  max-inline-size: none;
+}
+
+/* The area strip keeps the basemap line and licence beside its control. */
+.mounted-opening .stage-credits[data-compact] {
+  display: flex;
+  align-items: center;
+  gap: var(--eii-space-2);
+  padding: 0 var(--eii-space-2);
+  overflow-wrap: anywhere;
+  --paper: var(--eii-surface-2);
+}
+.mounted-opening
+  .stage:has(+ .drawing-disclosure)
+  > .stage-credits[data-compact]
+  > p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--eii-space-1);
+}
+.mounted-opening .stage-credits[data-compact] > button {
+  flex: none;
+}
+.mounted-opening .stage-credits[data-compact] dialog {
+  overflow: auto;
+}
+.mounted-opening .stage-credits[data-compact] dialog p {
+  margin-block-start: var(--eii-space-3);
+}
+
+.mounted-opening .stage:has(+ .drawing-disclosure) > .stage-credits > p {
+  display: inline;
+}
+.mounted-opening .stage:has(+ .drawing-disclosure) > .stage-credits > p + p {
+  margin-inline-start: var(--eii-space-2);
 }
 
 .mounted-opening .drawing-disclosure .draw-tools,
@@ -1969,7 +2024,8 @@ dialog.drawer {
 [data-opening-scene='opening'] .stage-credits span.chip,
 [data-opening-scene='opening'] .opening-feature span.chip,
 [data-opening-scene='opening'] .opening-marks span.chip,
-[data-label='name-english'] span.chip {
+[data-label='name-english'] span.chip,
+.mounted-opening .stage:has(+ .drawing-disclosure) > .stage-credits span.chip {
   display: inline;
   padding: 0;
   min-inline-size: 0;
@@ -1979,7 +2035,8 @@ dialog.drawer {
   font: inherit;
   white-space: normal;
 }
-[data-opening-scene='opening'] .stage-credits dialog {
+[data-opening-scene='opening'] .stage-credits dialog,
+.mounted-opening .stage-credits[data-compact] dialog {
   max-inline-size: min(28rem, 80vw);
   max-block-size: 65dvh;
   background: var(--paper);
@@ -2329,6 +2386,10 @@ dialog.drawer {
 }
 [data-opening-scene='opening']
   .stage-credits
+  span.chip[data-kind='calendar_date'],
+.mounted-opening
+  .stage:has(+ .drawing-disclosure)
+  > .stage-credits
   span.chip[data-kind='calendar_date'] {
   white-space: nowrap;
 }
@@ -2370,7 +2431,8 @@ dialog.drawer {
     inset-block-start: 58px;
   }
 }
-[data-opening-scene='opening'] .stage-credits bdi {
+[data-opening-scene='opening'] .stage-credits bdi,
+.mounted-opening .stage:has(+ .drawing-disclosure) > .stage-credits bdi {
   font: var(--eii-type-caption);
 }
 [data-opening-scene='opening']

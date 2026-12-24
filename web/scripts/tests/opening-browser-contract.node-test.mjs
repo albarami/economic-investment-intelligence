@@ -5,6 +5,9 @@ import { fileURLToPath } from 'node:url';
 
 const webRoot = fileURLToPath(new URL('../..', import.meta.url));
 const stub = new URL('./fixtures/opening-timeout-stub.mjs', import.meta.url);
+const playwrightCli = fileURLToPath(
+  new URL('../../node_modules/playwright/cli.js', import.meta.url),
+);
 const run = spawnSync(
   process.execPath,
   [
@@ -22,25 +25,77 @@ const run = spawnSync(
   },
 );
 
+function stubLaunches() {
+  // Node's TAP reporter doubles every backslash in a comment line.
+  return [...run.stdout.matchAll(/^# launch (.+)$/gm)].map((match) =>
+    JSON.parse(match[1].replaceAll('\\\\', '\\')),
+  );
+}
+
+function listedTitles(output) {
+  const titles = [];
+  for (const line of output.split('\n')) {
+    const at = line.indexOf('] › ');
+    if (at === -1) continue;
+    const rest = line.slice(at + 4);
+    const sep = rest.indexOf(' › ');
+    titles.push(sep === -1 ? rest.trim() : rest.slice(sep + 3).trim());
+  }
+  return titles;
+}
+
+function listCases(args) {
+  const listed = spawnSync(
+    process.execPath,
+    [playwrightCli, ...args, '--list'],
+    {
+      cwd: webRoot,
+      encoding: 'utf8',
+      env: { PATH: process.env.PATH ?? '', LANG: 'C' },
+    },
+  );
+  assert.equal(listed.status, 0, listed.stdout + listed.stderr);
+  return listedTitles(listed.stdout);
+}
+
 test('opening proofs launch separately in order with their own 600 s limits', () => {
   assert.ifError(run.error);
   assert.equal(run.status, 1, run.stdout + run.stderr);
   assert.match(run.stdout, /code: 'ERR_ASSERTION'/);
-  const launches = [...run.stdout.matchAll(/^# launch (.+)$/gm)].map((match) =>
-    JSON.parse(match[1]),
-  );
-  assert.deepEqual(
-    launches,
-    ['audit', 'e2e'].map((spec) => [
+  const launches = stubLaunches();
+  assert.deepEqual(launches, [
+    [
       [
         'test',
         '--config',
         'playwright.opening.config.ts',
-        `${spec}/opening.spec.ts`,
+        'audit/opening.spec.ts',
+        '--grep',
+        '\\ben\\b',
       ],
       600_000,
-    ]),
-  );
+    ],
+    [
+      [
+        'test',
+        '--config',
+        'playwright.opening.config.ts',
+        'audit/opening.spec.ts',
+        '--grep-invert',
+        '\\ben\\b',
+      ],
+      600_000,
+    ],
+    [
+      [
+        'test',
+        '--config',
+        'playwright.opening.config.ts',
+        'e2e/opening.spec.ts',
+      ],
+      600_000,
+    ],
+  ]);
 });
 
 test('opening proofs report a distinct exact timeout reason for each spec', () => {
@@ -48,7 +103,40 @@ test('opening proofs report a distinct exact timeout reason for each spec', () =
     ...run.stdout.matchAll(/opening_\w*timeout: no result within \d+ ms/g),
   ].map((match) => match[0]);
   assert.deepEqual(messages, [
-    'opening_audit_proof_timeout: no result within 600000 ms',
+    'opening_audit_en_proof_timeout: no result within 600000 ms',
+    'opening_audit_rest_proof_timeout: no result within 600000 ms',
     'opening_e2e_proof_timeout: no result within 600000 ms',
   ]);
+});
+
+test('the two audit launches partition every opening audit case by title', () => {
+  const launches = stubLaunches();
+  const auditLaunches = launches.filter((entry) =>
+    entry[0].includes('audit/opening.spec.ts'),
+  );
+  assert.equal(
+    auditLaunches.length,
+    2,
+    'the runner must print two audit launches',
+  );
+  const first = listCases(auditLaunches[0][0]);
+  const second = listCases(auditLaunches[1][0]);
+  const whole = listCases([
+    'test',
+    '--config',
+    'playwright.opening.config.ts',
+    'audit/opening.spec.ts',
+  ]);
+  assert.ok(first.length > 0, 'the first audit list is empty');
+  assert.ok(second.length > 0, 'the second audit list is empty');
+  const leftOut = whole.filter(
+    (title) => !first.includes(title) && !second.includes(title),
+  );
+  assert.deepEqual(leftOut, [], `cases left out: ${leftOut.join(' | ')}`);
+  const shared = first.filter((title) => second.includes(title));
+  assert.deepEqual(shared, [], `cases in both runs: ${shared.join(' | ')}`);
+  assert.deepEqual([...first, ...second].sort(), [...whole].sort());
+  // A case that is dropped must be a decision, so the whole list is pinned.
+  const OPENING_AUDIT_CASE_COUNT = 88;
+  assert.equal(whole.length, OPENING_AUDIT_CASE_COUNT);
 });

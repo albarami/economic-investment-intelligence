@@ -23,6 +23,7 @@ import {
   showGuidedStep,
 } from '../journeys/GuidedStory';
 import { TopBar, type Theme } from './TopBar';
+import { useBarEdge } from './bar-edge';
 import { setMotionPaused, systemReducesMotion } from '../state/motion';
 import { SaleButtons } from '../stage/layers/PublicLayers';
 import { FactChip } from '../facts/FactChip';
@@ -103,6 +104,7 @@ export function MountedPublicShell({
     undefined,
   );
   const area = useArea();
+  useBarEdge(app, header, scene, language);
   useEffect(() => {
     setMotionPaused(paused);
   }, [paused]);
@@ -233,7 +235,7 @@ export function MountedPublicShell({
     setTheme(next);
     keepInUrl(language, next);
   }
-  async function run(activity: string) {
+  async function run(activity: string | null) {
     const selection = selectedAreaRequest();
     if (!selection) return;
     const token = ++generation.current;
@@ -297,12 +299,14 @@ export function MountedPublicShell({
         opening={opening}
         quiet={scene === 'opening'}
         rings={currentStory?.rings ?? null}
-        renderBrief={(onOpen, resetSheet, inert) => (
+        renderBrief={(onOpen, resetSheet, inert, beside) => (
           <>
             {header &&
               createPortal(
                 <TopBar
                   inert={inert}
+                  resetFree={beside !== undefined}
+                  resetRef={beside}
                   language={language}
                   askKey={askKey}
                   opening={!!opening}

@@ -3,7 +3,7 @@
  * wordmark at the inline start, search, display controls, the other language
  * and Reset. The bar follows the language's direction, so Arabic mirrors it.
  */
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { direction, text, type Language } from '../i18n';
 import { AddressSearch } from '../controls/AddressSearch';
 
@@ -26,6 +26,8 @@ export function TopBar({
   onGazetteer,
   askKey,
   inert,
+  resetFree,
+  resetRef,
   opening,
 }: {
   language: Language;
@@ -38,24 +40,29 @@ export function TopBar({
   onGazetteer: () => void;
   askKey: number;
   inert?: boolean;
+  /** Laptop and wall: Reset stays live while the open drawer holds the rest. */
+  resetFree?: boolean;
+  resetRef?: Ref<HTMLButtonElement>;
   opening?: boolean;
 }) {
   const [displayOpen, setDisplayOpen] = useState(false);
   const glyph = paused ? 'play' : 'pause';
+  // With Reset free each other part is held alone; otherwise the whole bar is.
+  const held = inert && resetFree ? true : undefined;
   return (
     <header
       className="topbar"
-      inert={inert}
+      inert={inert && !resetFree}
       data-part="topbar"
       dir={direction(language)}
       aria-label={text(language, 'topbar.label')}
     >
       {!opening && (
         <>
-          <p className="wordmark" lang="en">
+          <p className="wordmark" lang="en" inert={held}>
             {text(language, 'topbar.wordmark')}
           </p>
-          <div data-part="ask-bar">
+          <div data-part="ask-bar" inert={held}>
             <AddressSearch key={askKey} language={language}>
               <button type="button" onClick={onGazetteer}>
                 {text(language, 'draw.gazetteerOnly')}
@@ -66,6 +73,7 @@ export function TopBar({
       )}
       <div
         className="display-controls"
+        inert={held}
         onBlur={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget))
             setDisplayOpen(false);
@@ -129,12 +137,22 @@ export function TopBar({
         type="button"
         data-control="language"
         data-action="language"
+        inert={held}
         lang={language === 'en' ? 'ar' : 'en'}
         onClick={onLanguage}
       >
         {text(language, 'language.switch')}
       </button>
-      <button type="button" data-control="reset" onClick={onReset}>
+      <button
+        type="button"
+        data-control="reset"
+        ref={resetRef}
+        onClick={(event) => {
+          // Pressed beside the open drawer, Reset keeps the focus in view.
+          if (held) event.currentTarget.focus();
+          onReset();
+        }}
+      >
         {text(language, opening ? 'opening.reset' : 'story.reset')}
       </button>
     </header>

@@ -19,12 +19,16 @@ export function ClassLegend({
   language,
   registry,
   onOpenChain,
+  sayOneValue = false,
 }: {
   group: ClassBreakGroup;
   language: Language;
   registry: FactRegistry;
   onOpenChain: (id: string) => void;
+  /** MTH-126 layers only: one class there means that every value is equal. */
+  sayOneValue?: boolean;
 }) {
+  const oneValue = sayOneValue && group.breaks.length === 1;
   return (
     <section data-part="class-legend" data-group={group.group_key ?? undefined}>
       {group.group_key ? (
@@ -49,7 +53,12 @@ export function ClassLegend({
                 background: `var(${rampToken(band.class_id)})`,
               }}
             />
-            <span>{text(language, CLASS_TEXT[band.class_id])}</span>
+            <span>
+              {text(
+                language,
+                oneValue ? 'stage.scale.single' : CLASS_TEXT[band.class_id],
+              )}
+            </span>
             <FactChip
               variant="compact"
               factId={band.fact_id}

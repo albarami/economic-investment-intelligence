@@ -38,8 +38,12 @@ describe('closed present-class breaks', () => {
     if (plant === 'repeat') g.breaks.push(g.breaks[0]!);
     if (plant === 'low') g.breaks[0]!.low = 1;
     if (plant === 'unbound') g.breaks[0]!.fact_id = 'INVENTED-missing';
-    if (plant === 'empty')
-      g.breaks.push({ class_id: 'band_high', fact_id: g.breaks[0]!.fact_id });
+    if (plant === 'empty') {
+      // The commercial group holds all five classes, so the residential one
+      // carries this plant past the order check to the empty-band check.
+      const r = l.class_breaks![1]!;
+      r.breaks.push({ class_id: 'band_high', fact_id: r.breaks[0]!.fact_id });
+    }
     if (plant === 'group') l.class_breaks!.push(g);
     if (plant === 'no_group') {
       delete l.features[0]!.class_group;

@@ -2,7 +2,7 @@
  * One fact's source chain. The receipt address is injected.
  * Dates, codes and hashes render through the reference chip.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 
 import { contextFamilies } from '../cards/public-context-contract';
 import { direction, text, type Language, type StringKey } from '../i18n';
@@ -39,19 +39,29 @@ export function SourceChainDrawer({
   registry,
   language,
   receiptHref,
+  outside,
   onClose,
 }: {
   factId: string;
   registry: FactRegistry;
   language: Language;
   receiptHref?: string;
+  /**
+   * A control beside the drawer that stays live while it is open. With one
+   * the drawer is not modal: Tab walks the drawer, then that control.
+   */
+  outside?: RefObject<HTMLElement | null>;
   onClose: () => void;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
+  const opened = useRef(false);
   const resolution = registry.resolve(factId);
   useEffect(() => {
-    closeRef.current?.focus();
+    // Opening takes the focus; a later pass leaves it on the control beside.
+    if (!opened.current || document.activeElement !== outside?.current)
+      closeRef.current?.focus();
+    opened.current = true;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
       if (event.key !== 'Tab') return;
@@ -63,27 +73,26 @@ export function SourceChainDrawer({
       const last = items[items.length - 1];
       if (!first || !last) return;
       const active = document.activeElement;
-      if (event.shiftKey && (active === first || !root.contains(active))) {
-        event.preventDefault();
-        last.focus();
-      } else if (
-        !event.shiftKey &&
-        (active === last || !root.contains(active))
-      ) {
-        event.preventDefault();
-        first.focus();
-      }
+      const beside = outside?.current ?? null;
+      // The ring: the drawer's own controls, then the control beside it.
+      const [edge, entry] = event.shiftKey ? [first, last] : [last, first];
+      let next: HTMLElement | null = null;
+      if (active === edge) next = beside ?? entry;
+      else if (active === beside || !root.contains(active)) next = entry;
+      if (!next) return;
+      event.preventDefault();
+      next.focus();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, outside]);
 
   return (
     <aside
       ref={dialogRef}
       className="drawer"
       role="dialog"
-      aria-modal="true"
+      aria-modal={outside ? undefined : 'true'}
       aria-labelledby="source-chain-title"
       data-fact-id={factId}
     >

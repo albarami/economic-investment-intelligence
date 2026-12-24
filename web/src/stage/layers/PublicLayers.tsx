@@ -404,6 +404,7 @@ export function PublicLayers({
             language={language}
             registry={registry}
             onOpenChain={onOpenChain}
+            sayOneValue
           />
         </section>
       ) : null}
@@ -419,6 +420,7 @@ export function PublicLayers({
                 language={language}
                 registry={registry}
                 onOpenChain={onOpenChain}
+                sayOneValue
               />
             ))}
           <ul>
@@ -1073,7 +1075,7 @@ function NightLegend({
       {directionKey ? (
         <span data-legend="direction">{text(language, directionKey)}</span>
       ) : null}
-      {classKey ? (
+      {classKey && group?.breaks.length !== 1 ? (
         <span data-legend="class" data-ramp={token}>
           {text(language, classKey)}
         </span>
@@ -1087,6 +1089,7 @@ function NightLegend({
           language={language}
           registry={registry}
           onOpenChain={onOpenChain}
+          sayOneValue
         />
       ) : null}
       <p data-credit="night_lights">
