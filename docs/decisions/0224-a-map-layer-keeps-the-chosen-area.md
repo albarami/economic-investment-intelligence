@@ -30,7 +30,7 @@ A page that gives no answer for the story's own order does not work for the visi
 
 The shell names the release of each layer payload to the area state; a payload whose release is not named is compared with nothing and keeps the area.
 
-Item 3 holds in full for the visitor's own acts. Another tool or another place takes the area, its outline, its cards and its request away together, so no figure stands under the name of another place and Next is never offered without an area. Before this piece another tool ended the request alone, and another place changed only the name. An area drawn on the map carries no place name. The last preset pressed counts, also while an earlier request runs.
+Item 3 holds in full for the visitor's own acts. Another tool or another place takes the area, its outline, its cards and its request away together, so no figure stands under the name of another place and Next is never offered without an area. Before this piece another tool ended the request alone, and another place changed only the name. An area drawn on the map carries no place name. The drawing goes with its area too, also one whose request still runs. The last press counts, of a preset or of a drawing, also while an earlier request runs. The sentence that a story failed stands only for the area whose story failed.
 
 When a layer of another release arrives, the open story of the old release goes in the same step, and the old request is closed: no page is drawn with facts of two releases.
 

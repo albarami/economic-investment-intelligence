@@ -95,7 +95,8 @@ export function MountedPublicShell({
     cards: ContextPayload[];
   } | null>(null);
   const [running, setRunning] = useState<SelectedArea | null>(null);
-  const [failed, setFailed] = useState(false);
+  // The area whose story failed, or the card of a venue; null for none.
+  const [failed, setFailed] = useState<SelectedArea | 'venue' | null>(null);
   const generation = useRef(0);
   const layerGeneration = useRef(0);
   const app = useRef<HTMLDivElement>(null);
@@ -214,7 +215,7 @@ export function MountedPublicShell({
     setSplit(null);
     setBusyness(null);
     setRunning(null);
-    setFailed(false);
+    setFailed(null);
     setScene('opening');
     setGuided(null);
     setMounted(null);
@@ -248,7 +249,7 @@ export function MountedPublicShell({
     if (!selection) return;
     const token = ++generation.current;
     setRunning(selection);
-    setFailed(false);
+    setFailed(null);
     setStory(null);
     setSplit(null);
     try {
@@ -257,7 +258,7 @@ export function MountedPublicShell({
         setStory({ ...answer, selection });
     } catch {
       if (token === generation.current && selection === selectedAreaRequest())
-        setFailed(true);
+        setFailed(selection);
     } finally {
       if (token === generation.current) setRunning(null);
     }
@@ -382,7 +383,10 @@ export function MountedPublicShell({
                   pending={
                     running !== null && running === selectedAreaRequest()
                   }
-                  failed={failed}
+                  failed={
+                    failed !== null &&
+                    (failed === 'venue' || failed === selectedAreaRequest())
+                  }
                   onRun={(activity) => {
                     void run(activity);
                   }}
@@ -471,7 +475,7 @@ export function MountedPublicShell({
                                 })
                                 .catch(() => {
                                   if (token === generation.current)
-                                    setFailed(true);
+                                    setFailed('venue');
                                 });
                             }}
                           >

@@ -213,6 +213,18 @@ function parts({ container }: ReturnType<typeof setup>) {
 }
 const PLACE = { place_key: 'INVENTED-place', mode: 'walk', cutoff: 5 };
 
+/** Closes a square with the chosen polygon tool and uses it. */
+async function closeSquare() {
+  for (const [x, y] of [
+    [20, 20],
+    [150, 20],
+    [150, 150],
+    [20, 20],
+  ] as const)
+    dispatch({ type: 'pointer', x, y, pointerType: 'mouse' });
+  await submitArea();
+}
+
 for (const language of ['en', 'ar'] as const) {
   // Decision 0224 item 3: the visitor's own act takes the old area away.
   it(`another place takes the old area and its cards with it (${language})`, async () => {
@@ -254,6 +266,22 @@ for (const language of ['en', 'ar'] as const) {
     expect(api.story.mock.calls[1]?.[2]).toEqual(PLACE);
   });
 
+  it(`a story that failed says so for its own area only (${language})`, async () => {
+    const view = setup(language);
+    const page = parts(view);
+    api.story.mockRejectedValueOnce(new Error('INVENTED'));
+    await page.open();
+    await act(async () => submitPlaceArea('INVENTED-a', 'walk-a'));
+    await act(async () => fireEvent.click(page.next()));
+    expect(view.getByRole('alert').textContent).toBe(
+      text(language, 'story.unavailable'),
+    );
+    await page.choosePlace();
+    await act(async () => fireEvent.click(page.preset()!));
+    expect(selectedAreaRequest()).toEqual(PLACE);
+    expect(view.queryByRole('alert')).toBeNull();
+  });
+
   it(`another tool takes the area and Next away; a drawn area has no place name (${language})`, async () => {
     const page = parts(setup(language));
     const port = registerPort(plainPort(320, 320));
@@ -266,16 +294,7 @@ for (const language of ['en', 'ar'] as const) {
     expect(getArea().presented).toBeNull();
     expect(page.cards()).toBeNull();
     expect(page.next().disabled).toBe(true);
-    await act(async () => {
-      for (const [x, y] of [
-        [20, 20],
-        [150, 20],
-        [150, 150],
-        [20, 20],
-      ] as const)
-        dispatch({ type: 'pointer', x, y, pointerType: 'mouse' });
-      await submitArea();
-    });
+    await act(closeSquare);
     expect(selectedAreaRequest()).toEqual({ shape_id: 'ab'.repeat(32) });
     expect(page.next().disabled).toBe(false);
     expect(page.named()).toBeNull();
@@ -338,14 +357,7 @@ it('P9 drops an area estimate arriving after a layer change or reset', async () 
     api.layer.mockReturnValueOnce(late.promise);
     await act(async () => {
       dispatch({ type: 'select-tool', tool: 'polygon' });
-      for (const [x, y] of [
-        [20, 20],
-        [150, 20],
-        [150, 150],
-        [20, 20],
-      ] as const)
-        dispatch({ type: 'pointer', x, y, pointerType: 'mouse' });
-      await submitArea();
+      await closeSquare();
     });
     expect(api.layer).toHaveBeenLastCalledWith('construction_pipeline', {
       area_id: 'INVENTED-area',

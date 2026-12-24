@@ -21,10 +21,12 @@ import { text, type Language } from '../../src/i18n';
 import { PublicStory } from '../../src/journeys/PublicStory';
 import { AnswerShell } from '../../src/shell/AnswerShell';
 import {
+  dispatch,
   registerFetch,
   registerPort,
   releaseAreaClient,
   releasePort,
+  submitArea,
 } from '../../src/state/area-actions';
 import { clearArea, getArea } from '../../src/state/store';
 import { plainPort } from '../fixtures/plain-port';
@@ -151,6 +153,27 @@ function scene(container: HTMLElement): HTMLElement {
   return node!;
 }
 
+/** Searches with the real picker and takes the named candidate. */
+async function choosePlace(
+  group: HTMLElement,
+  language: Language,
+  candidate: typeof CANDIDATE,
+) {
+  const input = within(group).getByLabelText(text(language, 'draw.namedPlace'));
+  fireEvent.change(input, {
+    target: {
+      value: language === 'ar' ? candidate.label_ar : candidate.label_en,
+    },
+  });
+  fireEvent.submit(input.closest('form')!);
+  await waitFor(() =>
+    expect(
+      group.querySelector(`[data-candidate="${candidate.key}"]`),
+    ).not.toBeNull(),
+  );
+  fireEvent.click(group.querySelector(`[data-candidate="${candidate.key}"]`)!);
+}
+
 describe.each(['en', 'ar'] as const)('drawing an area in %s', (language) => {
   it('offers a named-area choice beside the drawing tools', () => {
     const { container } = mountScene(language);
@@ -218,25 +241,8 @@ describe.each(['en', 'ar'] as const)('drawing an area in %s', (language) => {
   it('drops the area of the first place when another place is chosen', async () => {
     const { container } = mountScene(language);
     const group = scene(container);
-    const choose = async (candidate: typeof CANDIDATE) => {
-      const input = within(group).getByLabelText(
-        text(language, 'draw.namedPlace'),
-      );
-      fireEvent.change(input, {
-        target: {
-          value: language === 'ar' ? candidate.label_ar : candidate.label_en,
-        },
-      });
-      fireEvent.submit(input.closest('form')!);
-      await waitFor(() =>
-        expect(
-          group.querySelector(`[data-candidate="${candidate.key}"]`),
-        ).not.toBeNull(),
-      );
-      fireEvent.click(
-        group.querySelector(`[data-candidate="${candidate.key}"]`)!,
-      );
-    };
+    const choose = (candidate: typeof CANDIDATE) =>
+      choosePlace(group, language, candidate);
     const next = () =>
       group.querySelector<HTMLButtonElement>('[data-action="story-next"]')!;
     await choose(CANDIDATE);
@@ -255,6 +261,47 @@ describe.each(['en', 'ar'] as const)('drawing an area in %s', (language) => {
     );
     expect(getArea().presented).toBeNull();
     expect(next().disabled).toBe(true);
+  });
+
+  it('drops a drawing on its way when a place is chosen', async () => {
+    const { container } = mountScene(language);
+    let finish!: (reply: Awaited<ReturnType<FetchLike>>) => void;
+    registerFetch(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const drawn = () => [
+      container.querySelectorAll('[data-part="progress-ring"]').length,
+      container.querySelectorAll('[data-part="knob"]').length,
+    ];
+    act(() => {
+      dispatch({ type: 'select-tool', tool: 'polygon' });
+      for (const [x, y] of [
+        [20, 20],
+        [150, 20],
+        [150, 150],
+        [20, 20],
+      ] as const)
+        dispatch({ type: 'pointer', x, y, pointerType: 'mouse' });
+    });
+    expect(drawn()).toEqual([1, 3]);
+    let sent!: Promise<void>;
+    act(() => {
+      sent = submitArea();
+    });
+    await choosePlace(scene(container), language, NEXT_CANDIDATE);
+    expect(drawn()).toEqual([0, 0]);
+    await act(async () => {
+      finish({
+        status: 201,
+        json: async () => ({ shape_id: 'ab'.repeat(32) }),
+      });
+      await sent;
+    });
+    expect(drawn()).toEqual([0, 0]);
+    expect(getArea().presented).toBeNull();
   });
 
   it('places vertices by single clicks and moves one by select-then-click', () => {

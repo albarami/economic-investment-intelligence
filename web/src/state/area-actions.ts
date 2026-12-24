@@ -41,7 +41,7 @@ let answered: {
   points: PublicPointIds | null;
 } | null = null;
 let lastDriveBody: unknown = null;
-/** The submission on its way, with the body of a named place; null for none. */
+/** The submission on its way: the body of a named place, '' for a drawing. */
 let submission: { place: string } | null = null;
 let requestGeneration = 0;
 let selectedRequest: import('../api/public-opening').SelectedArea | null = null;
@@ -240,13 +240,15 @@ function leaveRequest(): void {
 
 /**
  * The visitor's own act leaves the chosen area: another tool, another place,
- * escape (decision 0224 item 3). Its answer, outline, pin, points and request
- * go together, so nothing of the old area stands beside the new choice.
+ * escape (decision 0224 item 3). Its answer, outline, pin, points, request and
+ * drawing go together, so nothing of the old area stands beside the new choice.
  */
 export function leaveArea(): void {
   leaveRequest();
+  port?.restoreGestures();
+  const { frameWidth, frameHeight } = getArea().session;
   replaceArea({
-    session: getArea().session,
+    session: idleSession(frameWidth, frameHeight),
     presented: null,
     filtered: null,
     ownPin: null,
@@ -254,19 +256,32 @@ export function leaveArea(): void {
 }
 
 export function dispatch(event: SessionEvent): void {
-  if (event.type === 'escape' || event.type === 'select-tool') leaveArea();
+  const leaves = event.type === 'escape' || event.type === 'select-tool';
   const active = port;
-  if (!active) return;
-  const area = getArea();
+  if (!active) {
+    if (leaves) leaveArea();
+    return;
+  }
+  if (leaves) leaveRequest();
+  const area: ReturnType<typeof getArea> = leaves
+    ? {
+        session: getArea().session,
+        presented: null,
+        filtered: null,
+        ownPin: null,
+      }
+    : getArea();
   const result = step(area.session, event, active);
   if (
     result.session !== area.session &&
     event.type !== 'focus-knob' &&
     event.type !== 'focus-knob-clear' &&
-    event.type !== 'escape' &&
-    event.type !== 'select-tool'
-  )
+    !leaves
+  ) {
+    // The drawing on its way is no longer this one: it frees the next press.
     requestGeneration += 1;
+    submission = null;
+  }
   applyGesture(result.gesture, active);
   replaceArea({ ...area, session: result.session });
 }
@@ -293,7 +308,8 @@ export function setFrame(width: number, height: number): void {
 }
 
 export async function submitArea(): Promise<void> {
-  if (submission) return;
+  // The last press counts: only this same drawing waits for its answer.
+  if (submission?.place === '') return;
   const active = port;
   const fetchLike = fetchImpl;
   if (!active || !fetchLike) return;

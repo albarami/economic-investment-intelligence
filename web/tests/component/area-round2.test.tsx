@@ -535,6 +535,7 @@ describe('round 2 area drawing', () => {
     });
     expect(getArea().filtered).toBeNull();
     expect(getArea().presented).toBeNull();
+    expect(shown()).toEqual(['kept-a', 'kept-b']);
   });
 
   it('posts through the shell button without a registered client', async () => {

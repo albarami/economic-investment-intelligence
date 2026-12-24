@@ -3,14 +3,17 @@ import {
   registerFetch,
   registerLayers,
   releaseAreaClient,
+  registerPort,
+  releasePort,
   resetArea,
-  leaveArea,
+  submitArea,
   submitPlaceArea,
   dispatch,
   selectedAreaRequest,
 } from '../../src/state/area-actions';
 import { getArea, replaceArea } from '../../src/state/store';
 import type { LayerPayload } from '../../src/stage/layers/payload';
+import { plainPort } from '../fixtures/plain-port';
 
 afterEach(() => {
   resetArea();
@@ -337,11 +340,10 @@ function held() {
   return asked;
 }
 
-it('another place leaves the request on its way and is asked at once', async () => {
+it('another place is asked at once while the first is on its way', async () => {
   registerLayers(places(['of-a', 'of-b']));
   const asked = held();
   const first = submitPlaceArea('INVENTED-place-a', 'walk-a');
-  leaveArea();
   const second = submitPlaceArea('INVENTED-place-b', 'walk-a');
   expect(asked.map((row) => row.body)).toEqual([
     { place_key: 'INVENTED-place-a', mode: 'walk', cutoff: 5 },
@@ -397,4 +399,106 @@ it('a request that Escape left does not hold the same press back', async () => {
   await left;
   expect(getArea().presented?.showLayers).toBe(true);
   expect(selectedAreaRequest()).toEqual(PLACE);
+});
+
+/** Selects the polygon tool and closes a square on an invented map. */
+function drawSquare() {
+  dispatch({ type: 'select-tool', tool: 'polygon' });
+  for (const [x, y] of [
+    [20, 20],
+    [150, 20],
+    [150, 150],
+    [20, 20],
+  ] as const)
+    dispatch({ type: 'pointer', x, y, pointerType: 'mouse' });
+}
+
+/** The stored shape of the drawing that was asked for as number `index`. */
+const stored = (index: number) => ({
+  status: 201,
+  json: async () => ({ shape_id: String(index).repeat(64) }),
+});
+
+/** Answers each area request by its shape and holds every shape back. */
+function heldShapes() {
+  const asked: ((reply: ReturnType<typeof stored>) => void)[] = [];
+  registerFetch((path) =>
+    path.endsWith('/shapes')
+      ? new Promise((resolve) => {
+          asked.push(resolve);
+        })
+      : Promise.resolve(named(['inside'])),
+  );
+  return asked;
+}
+
+it.each(['first', 'last'] as const)(
+  'a drawing changed on its way is asked again, the %s one answered first',
+  async (early) => {
+    const token = registerPort(plainPort(320, 320));
+    const asked = heldShapes();
+    drawSquare();
+    const first = submitArea();
+    dispatch({ type: 'drag-knob', index: 1, x: 200, y: 40 });
+    const last = submitArea();
+    // The same drawing pressed once more is asked once.
+    void submitArea();
+    expect(asked).toHaveLength(2);
+    const answers = [
+      async () => {
+        asked[0]!(stored(1));
+        await first;
+      },
+      async () => {
+        asked[1]!(stored(2));
+        await last;
+      },
+    ];
+    if (early === 'last') answers.reverse();
+    for (const answer of answers) await answer();
+    expect(selectedAreaRequest()).toEqual({ shape_id: '2'.repeat(64) });
+    expect(getArea().presented?.showLayers).toBe(true);
+    releasePort(token);
+  },
+);
+
+it('a drawing used while a preset is on its way is asked at once', async () => {
+  const token = registerPort(plainPort(320, 320));
+  const shapes: string[] = [];
+  let finish!: (reply: ReturnType<typeof named>) => void;
+  registerFetch((path, init) => {
+    const body = JSON.parse(String(init.body)) as { place_key?: string };
+    if (body.place_key)
+      return new Promise((resolve) => {
+        finish = resolve;
+      });
+    if (!path.endsWith('/shapes')) return Promise.resolve(named(['inside']));
+    shapes.push(path);
+    return Promise.resolve(stored(1));
+  });
+  drawSquare();
+  const preset = submitPlaceArea('INVENTED-place', 'walk-a');
+  await submitArea();
+  expect(shapes).toHaveLength(1);
+  finish(named(['inside']));
+  await preset;
+  expect(selectedAreaRequest()).toEqual({ shape_id: '1'.repeat(64) });
+  releasePort(token);
+});
+
+it('a tool chosen while no map is there takes the old drawing away', async () => {
+  const first = registerPort(plainPort(320, 320));
+  const asked = heldShapes();
+  drawSquare();
+  const left = submitArea();
+  releasePort(first);
+  dispatch({ type: 'select-tool', tool: 'radius' });
+  const next = registerPort(plainPort(320, 320));
+  expect(getArea().session.vertices).toEqual([]);
+  expect(getArea().session.phase).toBe('idle');
+  asked[0]!(stored(1));
+  await left;
+  expect(getArea().session.vertices).toEqual([]);
+  expect(getArea().presented).toBeNull();
+  releasePort(next);
 });
