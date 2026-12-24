@@ -1928,6 +1928,11 @@ dialog.drawer {
   padding-inline: var(--eii-space-1);
 }
 
+/* A chip breaks a long word only when the key itself is narrower than it. */
+.active-legend li .chip {
+  overflow-wrap: break-word;
+}
+
 /* DES-71: the figure of a legend takes the label size. */
 .active-legend .chip[data-size='compact'] .chip-num {
   font: var(--eii-type-label);
