@@ -3,9 +3,13 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { test } from 'node:test';
 
-// Locally the opening audit took 213.2 s and the end-to-end proof took 151.1 s.
-// Hosted web-checks took 1.24× as long on PR 387 as on main. Give each proof
-// its own budget so a timeout identifies the stalled spec.
+// The opening proofs are three sequential runs: the audit cases whose title
+// holds the word en, the remaining audit cases, and the end-to-end proof.
+// On 23 December the build machine took 314 s for 54 audit cases, and the
+// hosted machine stopped that one audit run at 600 s. On 24 December the
+// build machine took 439 s for 82 audit cases. Each run keeps its own 600 s
+// limit so a slow hosted machine cannot stop a still-correct audit, and a
+// timeout still names the stalled run.
 const LIMIT_MS = 600_000;
 
 export function browserSuite(label, config, timeoutReason) {
