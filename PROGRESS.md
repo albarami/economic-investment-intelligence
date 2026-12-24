@@ -75850,3 +75850,14 @@ No box is ticked and no gate is claimed.
 - **What did not run here.** vitest, the type check, the linter, the formatter and every browser: lead 1 runs them on this commit, with real presses on the staged copy.
 - **Persona.** A senior engineer for map pages. A strict reader, who refuses a press that names another feature than the one under it, and a test that passes on an overlay which the page never mounts.
 - No box is ticked and no gate is claimed.
+
+### S3-T10, the short credits on every window: the record, the pack and two browser audits (2026-12-24)
+
+- **Record.** [Decision 0232](docs/decisions/0232-map-credits-in-their-short-form-on-every-window.md), written by lead 1 with the advisor's written yes, carries the short form of decision 0221 to every window. FE-139, the supplement of document 10 on the area views and PUB-110 of document 04 now say "on every window"; no other sentence of the pack changes.
+- **Two audits still read the old strip.** `web/tests/audit/building-credits.mjs` (run by `test_building_credits` of `product/tests/test_mounted_browser.py`) and the eight cases of `web/tests/audit/opening.spec.ts` on the longest strip expected every credit in the strip of a wide window. Both now ask for the short strip (one line with its licence words, at most a quarter of the map, inside it, no credit beside it) and read the complete list behind its control line by line, with its words, its order and its link. The first reads it at 1920 by 1080 too. The longest invented set stays the same; it now stands in the list. No case is dropped and the count stays 114.
+- **What left the audits.** That each credit of the strip runs on without a row of its own: the strip holds one line now. The check that no credit stands in a chip's box moves to the list.
+- **Read and not changed.** `web/tests/audit/mounted-release.mjs` presses the first button of the property sales, which keep their list; `web/tests/audit/permit-layer.mjs`, which that file calls, waits for the second of two areas, and both have a published name in its invented release.
+- **Type.** One declaration in `web/src/stage/layers/overlay.ts` names its type (`Layer[]`); lead 1 found that the build refused it without.
+- **What did not run here.** Every browser, vitest, the type check, the linter and the formatter: lead 1 runs them on this commit. The two scripts were checked for their syntax only.
+- **Persona.** A senior engineer for browser tests of map pages. A strict reader, who refuses an audit that passes while a credit is missing, cut off or covered.
+- No box is ticked and no gate is claimed.

@@ -90,7 +90,7 @@ export function overlayFor(
       beforeId,
     );
   const layers = buildLayers();
-  let plain = layers;
+  let plain: Layer[] = layers;
   const base = new MapLibreOverlay({
     interleaved: true,
     layers,

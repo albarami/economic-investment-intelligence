@@ -1031,10 +1031,11 @@ function stripReport(strip: Element) {
   };
 }
 
-// S3-T10: the longest credit strip that the credit components can draw, in
-// the strip of the area page: the map's own credit, every footprint notice
-// and both fallback heights, the second with its link. The lines come from
-// the invented fixture web/tests/audit/credit-strip-entry.tsx.
+// S3-T10: the longest list of credits that the credit components can draw,
+// behind the control of the short strip of the area page: the map's own
+// credit, every footprint notice and both fallback heights, the second with
+// its link. The lines come from the invented fixture
+// web/tests/audit/credit-strip-entry.tsx.
 const LONGEST_STRIP = [
   'basemap',
   'footprints-ovt',
@@ -1050,27 +1051,44 @@ const LONGEST_STRIP = [
 for (const [width, height] of LAPTOPS)
   for (const lang of ['en', 'ar'] as const)
     for (const theme of ['dark', 'light'] as const) {
-      test(`the longest credit strip is a low strip of the area page ${width}x${height} ${lang} ${theme}`, async ({
+      test(`the short credit strip is low and its list holds the longest set ${width}x${height} ${lang} ${theme}`, async ({
         page,
         mounted,
       }) => {
-        await page.setViewportSize({ width, height });
         const script = await builtStripFixture();
         await page.route(`${mounted.origin}/SYN-credit-strip.js`, (route) =>
           route.fulfill({ contentType: 'text/javascript', body: script }),
         );
-        await page.goto(`${mounted.origin}/?lang=${lang}&theme=${theme}`);
-        await waitForOpening(page);
-        await page.locator('[data-question="site"]').click();
-        await expect(page.locator('[data-scene="area"]')).toBeVisible();
-        const strip = page.locator(
-          '.stage:has(+ .drawing-disclosure) > .stage-credits',
+        const strip = await areaPage(
+          page,
+          mounted.origin,
+          width,
+          height,
+          lang,
+          0,
+          `&theme=${theme}`,
         );
-        await expect(strip).toBeVisible();
         await page.addScriptTag({ url: '/SYN-credit-strip.js' });
+        const { trigger } = await creditControls(page, strip, lang);
+        const low = await strip.evaluate(stripReport);
+        const size = `${width}x${height} ${lang} ${theme}`;
+        console.log(
+          'short credit strip',
+          size,
+          JSON.stringify({ strip: low.strip, map: low.map }),
+        );
+        expect(low.inside, size).toBe(true);
+        expect(low.scrolls, size).toBe(false);
+        expect(low.strip, size).toBeLessThanOrEqual(low.map / 4);
+        await trigger.click();
+        const list = page.getByRole('dialog', {
+          name: text(lang, 'mapModes.credits'),
+        });
+        await expect(list).toBeInViewport({ ratio: 1 });
         // The map's own credit stays; the fixture's lines follow it.
-        await strip.evaluate((node, lang) => {
-          for (const line of [...node.children].slice(1)) line.remove();
+        await list.evaluate((node, lang) => {
+          for (const line of [...node.querySelectorAll('p')].slice(1))
+            line.remove();
           const lines = (
             window as unknown as {
               inventedCreditLines: (language: string) => string;
@@ -1078,21 +1096,8 @@ for (const [width, height] of LAPTOPS)
           ).inventedCreditLines(lang);
           node.insertAdjacentHTML('beforeend', lines);
         }, lang);
-        await page.evaluate(() => document.fonts.ready);
-        const form = await strip.evaluate(stripReport);
-        const label = `${width}x${height} ${lang} ${theme} ${JSON.stringify(form)}`;
-        console.log(
-          'longest credit strip',
-          JSON.stringify({
-            width,
-            height,
-            lang,
-            theme,
-            strip: form.strip,
-            map: form.map,
-            quarter: form.map / 4,
-          }),
-        );
+        const form = await list.evaluate(stripReport);
+        const label = `${size} ${JSON.stringify(form)}`;
         expect(
           form.lines.map((line) => line.name),
           label,
@@ -1100,15 +1105,17 @@ for (const [width, height] of LAPTOPS)
         expect(form.lines.at(-1)!.link, label).toBe(
           'https://wsf3d-landing.invalid/',
         );
-        for (const line of form.lines) {
-          expect(line.words, `${line.name} ${label}`).not.toBe('');
-          expect(line.inView, `${line.name} ${label}`).toBe(true);
-        }
-        expect(form.inside, label).toBe(true);
-        expect(form.scrolls, label).toBe(false);
         expect(form.boxed, label).toBe(0);
-        expect(form.blocks, label).toBe(0);
-        expect(form.strip, label).toBeLessThanOrEqual(form.map / 4);
+        expect(
+          await list.evaluate((node) => node.scrollWidth <= node.clientWidth),
+          label,
+        ).toBe(true);
+        for (const [index, line] of (await list.locator('p').all()).entries()) {
+          await line.scrollIntoViewIfNeeded();
+          const read = (await list.evaluate(stripReport)).lines[index]!;
+          expect(read.words, `${read.name} ${size}`).not.toBe('');
+          expect(read.inView, `${read.name} ${size}`).toBe(true);
+        }
       });
     }
 
@@ -1125,6 +1132,7 @@ async function areaPage(
   height: number,
   lang: 'en' | 'ar',
   inView = 0,
+  query = '',
 ) {
   const body = structuredClone(fixture);
   body.buildings[0]!.height_source = '3dglobfp';
@@ -1162,7 +1170,7 @@ async function areaPage(
   await page.route(origin + '/api/building-heights', (route) =>
     route.fulfill({ json: body }),
   );
-  await page.goto(origin + '/?lang=' + lang);
+  await page.goto(origin + '/?lang=' + lang + query);
   await waitForOpening(page);
   await page.locator('[data-action="guided-story"]').click();
   await expect(page.locator('[data-scene="area"]')).toBeVisible();

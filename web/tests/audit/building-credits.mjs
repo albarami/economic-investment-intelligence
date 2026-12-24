@@ -17,6 +17,8 @@ const notices = {
 };
 const words = {
   en: {
+    licence: 'Map data: Open Database License (ODbL)',
+    credits: 'Map credits',
     lead: 'Building footprints: ',
     globfp:
       'Building heights: 3D-GloBFP, Che et al. 2024, CC BY 4.0, retrieved November 1, 2026. Heights are estimates.',
@@ -26,6 +28,8 @@ const words = {
     missing: ['The terms are missing', 'The terms-read date is missing'],
   },
   ar: {
+    licence: 'بيانات الخريطة: رخصة قاعدة البيانات المفتوحة (ODbL)',
+    credits: 'مصادر الخريطة',
     lead: 'بصمات المباني: ',
     globfp:
       'ارتفاعات المباني: 3D-GloBFP، Che et al. 2024، CC BY 4.0، استُرجعت في 1 نوفمبر 2026. الارتفاعات تقديرات.',
@@ -80,12 +84,13 @@ const sources = {
   ],
 };
 
-// S3-T10: the laptop windows at which the credit strip of the area page is
-// measured, and the recorded notices of map-credits.ts that this mount does
-// not carry. With them the strip holds the longest set the page can show:
-// the WSF 3D credit cannot draw until a release records its year and its
-// landing page, so its refusal stands in its place.
-const laptops = [
+// S3-T10: the wide windows at which the credits of the area page are read,
+// and the recorded notices of map-credits.ts that this mount does not carry.
+// With them the list holds the longest set the page can show: the WSF 3D
+// credit cannot draw until a release records its year and its landing page,
+// so its refusal stands in its place.
+const windows = [
+  [1920, 1080],
   [1366, 768],
   [1440, 900],
 ];
@@ -131,6 +136,7 @@ function readable(root) {
 
 async function expectLine(line, expected, label) {
   assert.equal(await line.count(), 1, label);
+  await line.evaluate((node) => node.scrollIntoView({ block: 'center' }));
   assert.equal(await line.textContent(), expected, label);
   // Chromium inserts layout breaks around the inline-flex reference chips.
   assert.equal((await line.innerText()).replaceAll('\n', ''), expected, label);
@@ -157,19 +163,10 @@ async function expectMapCredits(block, lang) {
   );
 }
 
-// The strip against the map area, and whether its texts run as plain lines.
+// The strip against the map area.
 function stripForm(strip) {
   const map = strip.closest('.stage').getBoundingClientRect();
   const box = strip.getBoundingClientRect();
-  const boxed = (chip) => {
-    const style = getComputedStyle(chip);
-    return (
-      style.display !== 'inline' ||
-      style.minBlockSize !== '0px' ||
-      style.paddingBlockStart !== '0px' ||
-      style.borderBlockStartWidth !== '0px'
-    );
-  };
   return {
     strip: box.height,
     map: map.height,
@@ -181,17 +178,26 @@ function stripForm(strip) {
     scrolls:
       strip.scrollHeight > strip.clientHeight + 1 ||
       strip.scrollWidth > strip.clientWidth + 1,
-    boxes: [...strip.querySelectorAll('.chip')].filter(boxed).length,
-    blocks: [...strip.querySelectorAll(':scope > p')].filter(
-      (line) => getComputedStyle(line).display !== 'inline',
-    ).length,
   };
+}
+
+// The credits whose text does not run as a plain line.
+function boxedChips(list) {
+  return [...list.querySelectorAll('.chip')].filter((chip) => {
+    const style = getComputedStyle(chip);
+    return (
+      style.display !== 'inline' ||
+      style.minBlockSize !== '0px' ||
+      style.paddingBlockStart !== '0px' ||
+      style.borderBlockStartWidth !== '0px'
+    );
+  }).length;
 }
 
 // The notices the mount lacks, each as a copy of the page's own last
 // footprint line with the other notice in its chip, in the owed order.
-function addNotices(strip, notices) {
-  let last = strip.querySelector('[data-credit^="footprint:"]');
+function addNotices(list, notices) {
+  let last = list.querySelector('[data-credit^="footprint:"]');
   for (const [id, notice] of Object.entries(notices)) {
     const line = last.cloneNode(true);
     line.dataset.credit = id;
@@ -202,40 +208,56 @@ function addNotices(strip, notices) {
   }
 }
 
-// Result 6 and 7 of S3-T10 on a laptop: the strip is at most a quarter of
-// the map area, inside it, with every credit a plain line in view.
-async function expectLowStrip(page, block, lang, theme) {
-  for (const [width, height] of laptops) {
-    await page.setViewportSize({ width, height });
-    for (const set of ['mounted', 'longest']) {
-      if (set === 'longest') await block.evaluate(addNotices, others);
-      const form = await block.evaluate(stripForm);
-      const label = `${set} set ${width}x${height} ${lang} ${JSON.stringify(form)}`;
-      console.log(lang, theme, mount, 'strip', label);
-      assert.ok(form.strip <= form.map / 4, `strip over a quarter: ${label}`);
-      assert.equal(form.inside, true, `strip outside the map: ${label}`);
-      assert.equal(form.scrolls, false, `strip scrolls: ${label}`);
-      assert.equal(form.boxes, 0, `boxed credit text: ${label}`);
-      assert.equal(form.blocks, 0, `credit on a row of its own: ${label}`);
-      await expectMapCredits(block, lang);
-      const lines = block.locator(':scope > p');
-      for (let index = 0; index < (await lines.count()); index++) {
-        assert.equal(
-          await lines.nth(index).evaluate(readable),
-          true,
-          `line ${index} visible: ${label}`,
-        );
-      }
-      if (set === 'mounted') continue;
-      for (const [id, notice] of Object.entries(others)) {
-        const line = block.locator(`[data-credit="${id}"]`);
-        await expectLine(line, words[lang].lead + notice, id);
-      }
-      await block.evaluate((strip) => {
-        for (const line of strip.querySelectorAll('[data-probe]'))
-          line.remove();
-      });
+// The basemap line keeps its licence words in the open.
+async function expectBaseLine(strip, lang) {
+  const base = strip.locator(':scope > p');
+  assert.equal(await base.count(), 1, 'one line in the open');
+  assert.equal(
+    await base.textContent(),
+    `© OpenStreetMap © Protomaps ${words[lang].licence}`,
+  );
+  assert.equal(await base.evaluate(readable), true, 'basemap line visible');
+}
+
+// The whole list behind the control: every credit in full, line by line.
+async function expectCreditList(page, strip, lang, label) {
+  await strip
+    .getByRole('button', { name: words[lang].credits, exact: true })
+    .click();
+  const list = strip.locator('dialog[open]');
+  await list.waitFor();
+  for (const set of ['mounted', 'longest']) {
+    if (set === 'longest') await list.evaluate(addNotices, others);
+    assert.equal(await list.evaluate(boxedChips), 0, `${set} ${label}`);
+    await expectMapCredits(list, lang);
+    for (const line of await list.locator('p').all()) {
+      await line.evaluate((node) => node.scrollIntoView({ block: 'center' }));
+      assert.equal(await line.evaluate(readable), true, `${set} ${label}`);
     }
+    if (set === 'mounted') continue;
+    for (const [id, notice] of Object.entries(others)) {
+      const line = list.locator(`[data-credit="${id}"]`);
+      await expectLine(line, words[lang].lead + notice, id);
+    }
+  }
+  await page.keyboard.press('Escape');
+  await list.waitFor({ state: 'detached' });
+}
+
+// S3-T10 on a wide window: the strip holds one line and the control, at most
+// a quarter of the map area and inside it, and the list holds every credit.
+async function expectShortStrip(page, strip, lang, theme) {
+  for (const [width, height] of windows) {
+    await page.setViewportSize({ width, height });
+    const form = await strip.evaluate(stripForm);
+    const label = `${width}x${height} ${lang} ${JSON.stringify(form)}`;
+    console.log(lang, theme, mount, 'strip', label);
+    assert.ok(form.strip <= form.map / 4, `strip over a quarter: ${label}`);
+    assert.equal(form.inside, true, `strip outside the map: ${label}`);
+    assert.equal(form.scrolls, false, `strip scrolls: ${label}`);
+    await expectBaseLine(strip, lang);
+    assert.equal(await strip.locator('[data-credit]').count(), 0, label);
+    await expectCreditList(page, strip, lang, label);
   }
   await page.setViewportSize({ width: 1920, height: 1080 });
 }
@@ -323,7 +345,8 @@ async function checkView(page, lang, theme) {
     assert.equal(await legend.count(), 0);
     assert.equal(await block.isVisible(), true);
     assert.equal(await block.locator('[data-credit]').count(), 0);
-    assert.equal(await block.textContent(), '© OpenStreetMap © Protomaps');
+    await expectBaseLine(block, lang);
+    assert.equal(await block.locator('button').count(), 0);
     return;
   }
   assert.equal(response.status(), 200);
@@ -338,8 +361,7 @@ async function checkView(page, lang, theme) {
   await legend.locator('[data-words="shadow-estimated"]').waitFor();
   await page.evaluate(() => document.fonts.ready);
   assert.equal(await block.isVisible(), true, 'map attribution visible');
-  await expectMapCredits(block, lang);
-  await expectLowStrip(page, block, lang, theme);
+  await expectShortStrip(page, block, lang, theme);
   await expectSourceChain(page, legend, lang);
 }
 
