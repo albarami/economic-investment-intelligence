@@ -1466,7 +1466,7 @@ Under [decision 0229](docs/decisions/0229-the-points-of-the-closing-design-audit
 - Scope: Extend the opening, search, controls, existing map and area state under `web/`, the mounted Public dispatcher and parity registry under `product/`, and the narrow multipart adaptation of MTH-127 in `core/`. Include tests, contracts and audit evidence. S3-T29 retains the deferred locator. S6-T38 extends this same field to broader place, street, activity and register-company search and typo tolerance. S8-T15 retains assistant composition.
 - Depends: S3-T03, S3-T04, S3-T09, S3-T10 opening and joined source drawer, S3-T12, S3-T13, S3-T24, S3-T25, S3-T26 and S2-T51 for structured address lookup.
 - Requirements: decisions 0207 and 0218, items 1–6 and 9–13. DES-53, DES-131, DES-132, DES-134, DES-135, DES-144, DES-173, DES-212. FE-39–45, FE-69–73, FE-80–87, FE-108, FE-139, FE-142 and FE-153. DAT-94, DAT-146, DAT-147, BE-86, BE-91, BE-95, BE-104, BE-116, MTH-127 and TST-40–43.
-- Trigger: after the first live release and after decision 0218 takes effect. None of the three holds the slice S3 gate.
+- Trigger: may be built before or after the first live release; merges only after it and after decision 0218 has taken effect. None of the three holds the slice S3 gate.
 - Delivery: hard; personas Frontend and Backend; status queued.
 
 ### S3-T32 — The answer beside the map
@@ -1475,7 +1475,7 @@ Under [decision 0229](docs/decisions/0229-the-points-of-the-closing-design-audit
 - Scope: Extend T31's point binding, Fact schema and registry, existing shell, map selection, source drawer integration, context cards, styles and tests. Keep the complete story and existing accounting intact. S3-T33 owns the two-place view. S8-T15 owns catalogue composition, closed next questions and any evidence-only step list.
 - Depends: S3-T31, S3-T09, S3-T12, S3-T14 and S3-T24. Preserve decision 0217's owners and timing, including the Arabic count review before the affected card is shown.
 - Requirements: decision 0218 items 5–13, decisions 0035, 0049, 0182, 0183, 0207 and 0216. DES-05, DES-53, DES-60, DES-61, DES-68, DES-82, DES-88, DES-95, DES-133, DES-144 and DES-212. FE-37, FE-39–49, FE-69–73, FE-80–87, FE-108, FE-139 and FE-153. DAT-90–95, DAT-147, DAT-155, BE-95, BE-104, BE-109, BE-116, MTH-41, MTH-126, MTH-127 and TST-40–43.
-- Trigger: after the first live release and after decision 0218 takes effect. None of the three holds the slice S3 gate.
+- Trigger: may be built before or after the first live release; merges only after it and after decision 0218 has taken effect. None of the three holds the slice S3 gate.
 - Delivery: hard; personas Frontend and Backend; status queued.
 
 ### S3-T33 — Compare two places
@@ -1484,7 +1484,7 @@ Under [decision 0229](docs/decisions/0229-the-points-of-the-closing-design-audit
 - Scope: Two transient Public selections in the same map state and a single table. S6-T39 extends that state for the compare tray, lenses, saved views and sharing. Protected second-site comparison and shared reach stay with S7-T05. S8-T15 retains assistant answers and directives.
 - Depends: S3-T32.
 - Requirements: decision 0218 item 13, decisions 0035 and 0049, DES-53, DES-72, DES-138, DES-144, FE-39–45, FE-49, FE-69–73, FE-80–87, DAT-93, DAT-94, DAT-134, BE-95 and BE-104.
-- Trigger: after the first live release and after decision 0218 takes effect. None of the three holds the slice S3 gate.
+- Trigger: may be built before or after the first live release; merges only after it and after decision 0218 has taken effect. None of the three holds the slice S3 gate.
 - Delivery: hard; personas Frontend; status queued.
 
 ## slice S4 — Synthetic world, months, presence and traffic
