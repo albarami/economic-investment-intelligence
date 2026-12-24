@@ -31,7 +31,11 @@ from eii_product.api.public_layers import (
 from eii_product.api.release import _project_sources
 from eii_product.api.results import PublicResult
 from eii_product.store.protocol import ReleaseStore
-from eii_product.tools.areas import INVALID_ARGUMENT, parse_area_id
+from eii_product.tools.areas import (
+    INVALID_ARGUMENT,
+    parse_area_id,
+    require_own_spelling,
+)
 from eii_product.tools.make_area import (
     RELEASE_MODE,
     ArgumentError,
@@ -77,6 +81,7 @@ def point_context(
     parsed = parse_area_id(area_id, store.release_id)
     if "shape_id" in parsed:
         raise ArgumentError(INVALID_ARGUMENT)
+    require_own_spelling(parsed)
     decoded = decode_area(
         store, area_id, replace(context, point_snapshot=None, public_points=None)
     )
@@ -181,7 +186,7 @@ def _answer(
 
 def _zones(read: LayerRead, latitude: float, longitude: float) -> dict[str, Any]:
     """Every zone row is checked, also one that does not hold the point."""
-    rows = read.rows(ZONE_TABLE, "layer_zone_geometry")
+    rows = _keyed(read.rows(ZONE_TABLE, "layer_zone_geometry"), "zone_code")
     credits = _credits(read, ZONE_TABLE, rows)
     outlines: dict[str, dict[str, Any]] = {}
     zones = []
@@ -231,7 +236,7 @@ def _service_rows(
     *,
     point: bool,
 ) -> tuple[list[PointFeature], dict[str, dict[str, Any]]]:
-    rows = read.rows(table, query)
+    rows = _keyed(read.rows(table, query), "feature_key")
     credits = _credits(read, table, rows)
     features = []
     for row in rows:
@@ -255,6 +260,13 @@ def _service_rows(
             )
         )
     return features, credits
+
+
+def _keyed(rows: list[dict[str, Any]], field: str) -> list[dict[str, Any]]:
+    """The rows, unless the key of one of them is blank text."""
+    if any(type(row[field]) is str and row[field].strip() == "" for row in rows):
+        raise ValueError("chain_refused")
+    return rows
 
 
 def _position(geometry: object, *, point: bool) -> tuple[float, float]:

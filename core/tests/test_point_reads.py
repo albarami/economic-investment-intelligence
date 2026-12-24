@@ -944,9 +944,13 @@ def test_multipart_no_zone_and_no_rows_stay_two_states() -> None:
 )
 def test_multipart_broken_parts_refuse(parts) -> None:
     good = _zone("inv-zone-g", ((_box(0.0, 0.0, 1.0, 1.0),),))
-    with pytest.raises(ValueError, match="position_invalid") as err:
+    told = None
+    try:
         _multipart((0.5, 0.5), [good, _zone("inv-zone-m", parts)])
-    assert str(err.value) == "position_invalid"
+    except Exception as error:
+        told = (type(error), str(error))
+    # Another exception is a wrong answer here, not an error of the test.
+    assert told == (ValueError, "position_invalid")
 
 
 def test_multipart_keeps_the_row_refusals() -> None:

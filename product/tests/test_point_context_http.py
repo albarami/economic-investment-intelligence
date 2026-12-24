@@ -6,6 +6,8 @@ case is a stand-in, so nothing here is two-store evidence.
 
 import asyncio
 import json
+from contextlib import closing, contextmanager
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -40,12 +42,15 @@ from public_release_fixture import (
 from shapely.geometry import GeometryCollection, MultiPolygon, Point, Polygon, box
 
 import h3
+from eii_custodian.release import public_only
+from eii_product.api import tools as tool_routes
 from eii_product.api.app import create_app
 from eii_product.api.area_context import RoutingSource
+from eii_product.api.release import MountedRelease
 from eii_product.api.startup import developer_policy
 from eii_product.ledger.local import LocalLedger
 from eii_product.store.embedded import EmbeddedStore
-from eii_product.store.parity import run_parity
+from eii_product.store.parity import TracingStore, run_parity
 from eii_product.store.protocol import QueryResult, StoreRefusal
 from eii_product.store.registry import PACKAGED, Inventory
 from eii_product.tools import registry
@@ -77,25 +82,31 @@ def route(mode, minutes, lat, lon):
     )
 
 
+@contextmanager
+def released(folder, change=None):
+    """The mounted application over one invented release, closed at the end."""
+    identity = build_fixture(folder, cards=True, point_zones=True, change=change)
+    _folder, _identity, rows = load_cards(folder, identity)
+    with (
+        closing(EmbeddedStore(folder / "release.duckdb", identity, PACKAGED)) as store,
+        closing(LocalLedger(folder.with_name(folder.name + ".sqlite"))) as ledger,
+    ):
+        app = create_app(
+            TILES,
+            store=store,
+            ledger=ledger,
+            routing=RoutingSource.from_call(route),
+            fc_setting_reader=lambda: None,
+            release_dir=folder,
+            startup_policy=developer_policy(folder),
+        )
+        yield app, store, ledger, rows
+
+
 @pytest.fixture(scope="module")
 def mounted(tmp_path_factory):
-    folder = tmp_path_factory.mktemp("point-context")
-    identity = build_fixture(folder, cards=True, point_zones=True)
-    _folder, _identity, rows = load_cards(folder, identity)
-    store = EmbeddedStore(folder / "release.duckdb", identity, PACKAGED)
-    ledger = LocalLedger(folder.parent / "point-context-ledger.sqlite")
-    app = create_app(
-        TILES,
-        store=store,
-        ledger=ledger,
-        routing=RoutingSource.from_call(route),
-        fc_setting_reader=lambda: None,
-        release_dir=folder,
-        startup_policy=developer_policy(folder),
-    )
-    yield app, store, ledger, rows
-    ledger.close()
-    store.close()
+    with released(tmp_path_factory.mktemp("point-context")) as held:
+        yield held
 
 
 @pytest.fixture
@@ -105,7 +116,7 @@ def client(mounted):
 
 def area(client, point, mode="distance", cutoff=500):
     """The identifier of an accepted pin, from the present make_area path."""
-    body = client.post(
+    response = client.post(
         "/api/tools/make_area",
         json={
             "latitude": point[0],
@@ -113,13 +124,20 @@ def area(client, point, mode="distance", cutoff=500):
             "mode": mode,
             "cutoff": cutoff,
         },
-    ).json()
+    )
+    body = answered(response)
     assert body["status"] == "OK"
     return body["payload"]["area_id"]
 
 
 def ask(client, area_id):
     return client.post(PATH, json={"area_id": area_id})
+
+
+def answered(response):
+    """The body of an answer; the status is looked at before any field."""
+    assert response.status_code == 200
+    return response.json()
 
 
 def swap(area_id, index, piece):
@@ -280,7 +298,7 @@ def test_closed_pin(client, mounted, monkeypatch):
         for cutoff in cutoffs:
             made = area(client, RING, mode, cutoff)
             assert made.split("/")[2:4] == [mode, str(cutoff)]
-            other = ask(client, made).json()["payload"]
+            other = answered(ask(client, made))["payload"]
             assert other["zone"] == body["payload"]["zone"]
             assert other["nearest"]["keys"] == body["payload"]["nearest"]["keys"]
             assert other["station"]["keys"] == body["payload"]["station"]["keys"]
@@ -454,7 +472,7 @@ def test_zone_parts(client, mounted, monkeypatch, point, keys, shared):
         assert sent[record["sourceId"]] == record
     # The order is the key order of the read, not the order of the store.
     altered(monkeypatch, store, "layer_zone_geometry", lambda found: found[::-1])
-    assert ask(client, area(client, point)).json()["payload"] == body["payload"]
+    assert answered(ask(client, area(client, point)))["payload"] == body["payload"]
 
 
 CELLS = {h3.latlng_to_cell(at, at, 9) for at in (1, 1.5, 2, 2.9)}
@@ -516,7 +534,7 @@ def test_no_zone_and_no_rows_are_two_states(client, mounted, monkeypatch):
         "outlines": [],
     }
     altered(monkeypatch, mounted[1], "layer_zone_geometry", lambda rows: [])
-    empty = ask(client, uncovered).json()
+    empty = answered(ask(unmounted(mounted), uncovered))
     assert empty["status"] == "OK"
     assert empty["payload"]["zone"] == {
         "state": "no_coverage",
@@ -525,6 +543,24 @@ def test_no_zone_and_no_rows_are_two_states(client, mounted, monkeypatch):
         "outlines": [],
     }
     assert empty["caveat_keys"] == ["your_inputs"]
+
+
+def unmounted(held):
+    """The same store and ledger without a mounted release: nothing to compare.
+
+    What the tool makes of altered rows is seen here; on the mounted release the
+    same rows are refused.
+    """
+    _app, store, ledger, _rows = held
+    return Client(
+        create_app(
+            TILES,
+            store=store,
+            ledger=ledger,
+            routing=RoutingSource.from_call(route),
+            fc_setting_reader=lambda: None,
+        )
+    )
 
 
 def in_memory(tmp_path, change):
@@ -560,7 +596,7 @@ def test_release_without_the_table_has_no_coverage(tmp_path):
     """A sealed omission is named absence; the same release with the table answers."""
     served, ledger = in_memory(tmp_path, lambda tables: None)
     try:
-        body = ask(served, area(served, RING)).json()
+        body = answered(ask(served, area(served, RING)))
         assert body.get("status") == "OK"
         assert len(body["payload"]["zone"]["outlines"]) == 8
         assert [s["sourceId"] for s in body["payload"]["sources"]] == [SOURCE_ID]
@@ -569,7 +605,7 @@ def test_release_without_the_table_has_no_coverage(tmp_path):
     (tmp_path / "absent").mkdir()
     served, ledger = in_memory(tmp_path / "absent", without_zone)
     try:
-        body = ask(served, area(served, RING)).json()
+        body = answered(ask(served, area(served, RING)))
         assert body["status"] == "OK"
         assert body["payload"]["zone"]["state"] == "no_coverage"
         assert ledger.row_count() == 2
@@ -719,7 +755,7 @@ def test_empty_table_without_its_chain_gives_no_answer(client, mounted, monkeypa
     _app, store, ledger, _rows = mounted
     good = area(client, RING)
     altered(monkeypatch, store, "layer_zone_geometry", lambda rows: [])
-    assert ask(client, good).json().get("status") == "OK"
+    assert answered(ask(unmounted(mounted), good)).get("status") == "OK"
     altered(monkeypatch, store, "public_lineage_for_table", lambda rows: [])
     before = ledger.row_count()
     response = ask(client, good)
@@ -816,7 +852,7 @@ def test_point_boundary(client, mounted, monkeypatch, capfd, caplog):
     caplog.clear()
     before, sessions = ledger.row_count(), app.state.sessions.count
     response = ask(client, good)
-    assert json.loads(payloads[0])["payload"] == response.json()["payload"]
+    assert json.loads(payloads[0])["payload"] == answered(response)["payload"]
     outside = ask(client, swap(good, 6, "3.500000"))
     rows = ledger.rows()[before:]
     assert [(r["tool"], r["status"], r["arguments"]) for r in rows] == [
@@ -877,6 +913,45 @@ def test_point_boundary(client, mounted, monkeypatch, capfd, caplog):
     ):
         assert [found for found in positions(good) if found in text] == []
     assert {r.headers.get("cache-control") for r in seen} == {"no-store"}
+
+
+def test_point_read_owns_no_land_query(mounted):
+    """The outline is the application's own read: the first time and when kept."""
+    held, store, ledger, _rows = mounted
+    good = area(Client(held), RING)
+    app = create_app(
+        TILES,
+        store=store,
+        ledger=ledger,
+        routing=RoutingSource.from_call(route),
+        fc_setting_reader=lambda: None,
+    )
+    context = app.state.area_contexts.for_session(app.state.sessions.shapes(None))
+    assert (
+        "make_area_municipalities"
+        not in registry.point_context_descriptor(context, []).queries
+    )
+
+    def asked(context):
+        """Queries of the tool's own store, and the land reads of any store."""
+        own, land = [], []
+        fetch = store.fetch
+
+        def counted(query, params):
+            if query.name == "make_area_municipalities":
+                land.append(query.name)
+            return fetch(query, params)
+
+        tool = registry.point_context_descriptor(context, [])
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(store, "fetch", counted)
+            tool.run(TracingStore(store, own), {"area_id": good})
+        return set(own) - set(tool.queries), len(land)
+
+    assert asked(context) == (set(), 1)
+    assert asked(context) == (set(), 0)
+    # Without the application's outline the tool's store would be asked.
+    assert asked(replace(context, land=None)) == ({"make_area_municipalities"}, 1)
 
 
 def test_no_list_of_a_model_names_the_tool():
@@ -944,7 +1019,7 @@ def stations_at(point):
 
 def test_nearest_metres(client, mounted):
     """R1: winning keys and sources, ties kept, shown-metre neighbours stay out."""
-    body = ask(client, area(client, RING)).json()
+    body = answered(ask(client, area(client, RING)))
     assert "nearest" in body["payload"] and "station" in body["payload"]
     nearest = body["payload"]["nearest"]
     station = body["payload"]["station"]
@@ -974,7 +1049,7 @@ def test_closed_disk(client, mounted, monkeypatch):
     from eii_core.shapes import within_radius
 
     pin = area(client, RING, "distance", 500)
-    body = ask(client, pin).json()
+    body = answered(ask(client, pin))
     assert "within" in body["payload"]
     within = body["payload"]["within"]
     rows = [
@@ -1009,7 +1084,7 @@ def test_closed_disk(client, mounted, monkeypatch):
     assert count["unit"] == "count"
     credited = {item["sourceId"] for item in within["sources"]}
     assert ZONE_SOURCE in credited and SOURCE_ID in credited
-    walk = ask(client, area(client, RING, "walk", 5)).json()
+    walk = answered(ask(client, area(client, RING, "walk", 5)))
     assert walk["payload"]["within"] is None
     assert all(
         fact["unit"] != "count"
@@ -1017,10 +1092,10 @@ def test_closed_disk(client, mounted, monkeypatch):
         or "centres" not in fact["label_en"].lower()
         for fact in walk["facts"]
     )
-    drive = ask(client, area(client, RING, "drive", 5)).json()
+    drive = answered(ask(client, area(client, RING, "drive", 5)))
     assert drive["payload"]["within"] is None
     altered(monkeypatch, mounted[1], "layer_health_centres", lambda rows: [])
-    empty = ask(client, pin).json()
+    empty = answered(ask(unmounted(mounted), pin))
     assert empty["payload"]["within"]["state"] == "no_coverage"
     assert empty["payload"]["within"]["reason"] == "rows_empty"
     assert empty["payload"]["within"]["count_fact_id"] is None
@@ -1039,12 +1114,15 @@ def test_closed_disk(client, mounted, monkeypatch):
         return moved
 
     altered(monkeypatch, mounted[1], "layer_health_centres", far)
-    covered = ask(client, pin).json()
+    covered = answered(ask(unmounted(mounted), pin))
     assert covered["payload"]["within"]["state"] == "ok"
     assert (
         facts_of(covered)[covered["payload"]["within"]["count_fact_id"]]["value"] == 0
     )
     assert covered["payload"]["within"]["items"] == []
+    # No centre is inside; the rows that were examined keep their credit.
+    examined = {item["sourceId"] for item in covered["payload"]["within"]["sources"]}
+    assert examined == {SOURCE_ID, ZONE_SOURCE}
 
 
 def test_fact_binding(client, mounted, monkeypatch):
@@ -1053,7 +1131,7 @@ def test_fact_binding(client, mounted, monkeypatch):
 
     pin = area(client, RING)
     response = ask(client, pin)
-    body = response.json()
+    body = answered(response)
     assert "nearest" in body["payload"] and "within" in body["payload"]
     nearest = body["payload"]["nearest"]
     within = body["payload"]["within"]
@@ -1102,7 +1180,9 @@ def test_fact_binding(client, mounted, monkeypatch):
         "2026-01-02" if source_id == SOURCE_ID else "2026-02-03"
     )
     other = nearest["keys"][1]
-    other_chain = client.get("/api/facts/" + nearest["fact_ids"][1] + "/lineage").json()
+    other_chain = answered(
+        client.get("/api/facts/" + nearest["fact_ids"][1] + "/lineage")
+    )
     other_source = POINT_CENTRES[other][1]
     assert other_chain["binding"]["rowSourceId"] == other_source
     assert other_source != source_id
@@ -1145,6 +1225,35 @@ def test_fact_binding(client, mounted, monkeypatch):
         monkeypatch.undo()
 
 
+@pytest.mark.parametrize(
+    "values",
+    [
+        pytest.param({"rowRetrievalDate": "2026-02-04"}, id="another date"),
+        pytest.param({"rowSourceId": ZONE_SOURCE}, id="date of another source"),
+        pytest.param({"rowSourceId": "src-invented-other"}, id="unknown source"),
+        pytest.param(
+            {"rowSourceId": "roads_osm"}, id="registered source of another table"
+        ),
+    ],
+)
+def test_binding_that_is_not_the_registered_row_is_refused(client, mounted, values):
+    """The mount itself refuses a dated source that its registry does not hold."""
+    app, _store, _ledger, rows = mounted
+    mount = app.state.release_mount
+    body = answered(ask(client, area(client, RING)))
+    nearest = body["payload"]["nearest"]
+    key = nearest["fact_ids"][nearest["keys"].index(POINT_TIE_N)]
+    seat = app.state.sessions.shapes(client.cookies["eii_session"]).seat
+    fact, binding = mount.find(key, seat)
+    assert list(mount.checked([(fact, binding)])) == [key]
+    if values == {"rowSourceId": "roads_osm"}:
+        (held,) = [r for r in rows["source_registry"] if r["source_id"] == "roads_osm"]
+        values = {**values, "rowRetrievalDate": str(held["retrieved_on"])}
+    other = binding.model_copy(update=values)
+    with pytest.raises(ValueError, match=r"^chain_refused$"):
+        mount.checked([(fact, other)])
+
+
 def test_hero_join(client, mounted, monkeypatch):
     """R10: C9 order reversed, original facts, years, absences, no ticks if none."""
     from eii_core.calc.point_reads import (
@@ -1154,8 +1263,8 @@ def test_hero_join(client, mounted, monkeypatch):
     )
 
     pin = area(client, RING)
-    body = ask(client, pin).json()
-    layer = client.get("/api/layers/zone_electricity_growth").json()
+    body = answered(ask(client, pin))
+    layer = answered(client.get("/api/layers/zone_electricity_growth"))
     ranked = {
         feature["feature_id"]: feature["fact_id"]
         for feature in layer["payload"]["layers"][0]["features"]
@@ -1211,7 +1320,7 @@ def test_hero_join(client, mounted, monkeypatch):
             for row in rows
         ],
     )
-    zero = ask(client, pin).json()
+    zero = answered(ask(unmounted(mounted), pin))
     zero_row = next(
         row for row in zero["payload"]["multiple"] if row["zone_key"] == zone_a
     )
@@ -1222,7 +1331,7 @@ def test_hero_join(client, mounted, monkeypatch):
         "sector_facts_utility",
         lambda rows: [row for row in rows if row["zone_code"] != "INVENTED-zone-a"],
     )
-    absent = ask(client, pin).json()
+    absent = answered(ask(unmounted(mounted), pin))
     missing_row = next(
         row for row in absent["payload"]["multiple"] if row["zone_key"] == zone_a
     )
@@ -1245,7 +1354,7 @@ def test_hero_join(client, mounted, monkeypatch):
             )
         )
     altered(monkeypatch, mounted[1], "sector_facts_utility", lambda rows: [])
-    none = ask(client, pin).json()
+    none = answered(ask(unmounted(mounted), pin))
     assert none["payload"]["series"] == []
 
 
@@ -1256,6 +1365,8 @@ def test_committed_chain(client, mounted, monkeypatch):
     from eii_product.api.session_store import CapReached, SessionStore
 
     app, store, ledger, _rows = mounted
+    # The filled store and the small one below end with this case.
+    monkeypatch.setitem(app.state._state, "sessions", SessionStore())
     pin = area(client, RING)
     unknown = "f_" + "0" * 32
     assert client.get("/api/facts/" + unknown + "/lineage").status_code == 404
@@ -1280,7 +1391,7 @@ def test_committed_chain(client, mounted, monkeypatch):
     held = Client(app)
     earlier = ask(held, area(held, RING))
     seat = held.cookies["eii_session"]
-    earlier_id = earlier.json()["payload"]["nearest"]["fact_ids"][0]
+    earlier_id = answered(earlier)["payload"]["nearest"]["fact_ids"][0]
     transaction = ledger.transaction
     depth = [0]
 
@@ -1320,3 +1431,563 @@ def test_committed_chain(client, mounted, monkeypatch):
     broken = ask(client, pin)
     refused(broken, 500, "INTERNAL")
     assert broken.json()["error"]["message_key"] == "chain_refused"
+
+
+# --- Every read is the verified release, or there is no answer ----------------
+
+ZONE_ROWS = ("layer_zone_geometry", "zone_code")
+CENTRE_ROWS = ("layer_health_centres", "feature_key")
+STATION_ROWS = ("layer_rail_plan", "feature_key")
+
+
+def refused_chain(held, area_id):
+    """A newcomer gets the one closed reason: no row, no session, nothing named."""
+    app, _store, ledger, _rows = held
+    rows, sessions = ledger.row_count(), app.state.sessions.count
+    newcomer = Client(app)
+    response = ask(newcomer, area_id)
+    assert response.status_code == 500
+    assert response.json()["error"]["message_key"] == "chain_refused"
+    refused(response, 500, "INTERNAL")
+    assert ledger.row_count() == rows
+    assert app.state.sessions.count == sessions
+    assert dict(newcomer.cookies) == {}
+    named = (*positions(area_id), "INVENTED", "fea-", "src-", "layer_", "pub_")
+    assert [name for name in named if name in response.text] == []
+
+
+# At RING zone ``a`` holds the point and ``b`` does not; the two tied centres and
+# the two tied stations win; the shown centre and the line do not.
+EXCHANGED = {
+    "holding zone": (ZONE_ROWS, "INVENTED-zone-a", SOURCE_ID),
+    "zone that does not hold": (ZONE_ROWS, "INVENTED-zone-b", ZONE_SOURCE),
+    "nearest centre": (CENTRE_ROWS, POINT_TIE_N, ZONE_SOURCE),
+    "centre that is not nearest": (CENTRE_ROWS, POINT_SHOWN, ZONE_SOURCE),
+    "catchment": (CENTRE_ROWS, POINT_CATCH, ZONE_SOURCE),
+    "nearest station": (STATION_ROWS, POINT_ST_N, ZONE_SOURCE),
+    "line that is no station": (STATION_ROWS, POINT_ST_LINE, ZONE_SOURCE),
+}
+
+
+def rewritten(field, key, **values):
+    """The change of one row, found by its key."""
+
+    def change(rows):
+        assert [row[field] for row in rows].count(key) == 1
+        return [{**row, **values} if row[field] == key else row for row in rows]
+
+    return change
+
+
+@pytest.mark.parametrize("name", EXCHANGED)
+def test_source_of_another_row_gives_no_answer(client, mounted, monkeypatch, name):
+    """A source of the same table is refused when it is not the row's own."""
+    (query, field), key, source_id = EXCHANGED[name]
+    good = area(client, RING)
+    assert ask(client, good).status_code == 200
+    altered(monkeypatch, mounted[1], query, rewritten(field, key, source_id=source_id))
+    refused_chain(mounted, good)
+
+
+@pytest.mark.parametrize("query", [ZONE_ROWS[0], CENTRE_ROWS[0], STATION_ROWS[0]])
+def test_same_rows_in_another_order_are_answered(client, mounted, monkeypatch, query):
+    """Rows are compared by key: the order of a store is no difference."""
+    good = area(client, RING)
+    first = ask(client, good)
+    assert first.status_code == 200
+    altered(monkeypatch, mounted[1], query, lambda rows: rows[::-1])
+    again = ask(client, good)
+    assert again.status_code == 200
+    assert again.json()["payload"] == first.json()["payload"]
+
+
+def without(field, key):
+    """The rows without the one row of that key."""
+
+    def change(rows):
+        assert [row[field] for row in rows].count(key) == 1
+        return [row for row in rows if row[field] != key]
+
+    return change
+
+
+ABSENT = {
+    "holding zone": (ZONE_ROWS, "INVENTED-zone-a"),
+    "zone that does not hold": (ZONE_ROWS, "INVENTED-zone-b"),
+    "nearest centre": (CENTRE_ROWS, POINT_TIE_N),
+    "centre that is not nearest": (CENTRE_ROWS, POINT_OUT),
+    "nearest station": (STATION_ROWS, POINT_ST_N),
+    "line that is no station": (STATION_ROWS, POINT_ST_LINE),
+}
+
+
+@pytest.mark.parametrize("name", ABSENT)
+def test_missing_row_gives_no_answer(client, mounted, monkeypatch, name):
+    """A row of the release that the store does not give is refused."""
+    (query, field), key = ABSENT[name]
+    good = area(client, RING)
+    assert ask(client, good).status_code == 200
+    altered(monkeypatch, mounted[1], query, without(field, key))
+    refused_chain(mounted, good)
+
+
+@pytest.mark.parametrize("query", [ZONE_ROWS[0], CENTRE_ROWS[0], STATION_ROWS[0]])
+def test_emptied_table_gives_no_answer(client, mounted, monkeypatch, query):
+    """A table that the release holds with rows is not taken for an empty one."""
+    good = area(client, RING)
+    assert ask(client, good).status_code == 200
+    altered(monkeypatch, mounted[1], query, lambda rows: [])
+    refused_chain(mounted, good)
+
+
+BLANK = {
+    "holding zone": (ZONE_ROWS, "INVENTED-zone-a"),
+    "zone that does not hold": (ZONE_ROWS, "INVENTED-zone-b"),
+    "nearest centre": (CENTRE_ROWS, POINT_TIE_N),
+    "centre that is not nearest": (CENTRE_ROWS, POINT_OUT),
+    "nearest station": (STATION_ROWS, POINT_ST_N),
+    "line that is no station": (STATION_ROWS, POINT_ST_LINE),
+}
+
+
+@pytest.mark.parametrize("blank", ["", " \t"], ids=["empty", "spaces"])
+@pytest.mark.parametrize("name", BLANK)
+def test_blank_key_gives_no_answer(client, mounted, monkeypatch, name, blank):
+    """A row without a readable key cannot be compared with its own row."""
+    (query, field), key = BLANK[name]
+    good = area(client, RING)
+    assert ask(client, good).status_code == 200
+    altered(monkeypatch, mounted[1], query, rewritten(field, key, **{field: blank}))
+    refused_chain(mounted, good)
+
+
+LAYERS = {
+    "zone": ZONE_ROWS,
+    "pub_health_centre": CENTRE_ROWS,
+    "pub_rail_plan": STATION_ROWS,
+}
+
+
+def tables_with(changes):
+    """A release whose own tables hold the changed rows; None leaves a table out."""
+
+    def change(tables):
+        gone = {name for name, rows in changes.items() if rows is None}
+        written = []
+        for table in tables:
+            if table.name in gone:
+                continue
+            rows = table.rows
+            if table.name in changes:
+                rows = tuple(changes[table.name](list(rows)))
+            elif table.name == "fact_lineage":
+                rows = tuple(row for row in rows if row["table_name"] not in gone)
+            written.append(replace(table, rows=rows))
+        return tuple(written)
+
+    return change
+
+
+@pytest.fixture(scope="module")
+def empty(tmp_path_factory):
+    """A release that declares the three tables and holds no row of them.
+
+    By default the writer's engine drops the type of a geometry column without
+    rows, and the loader cannot open it; this form of the file keeps the type.
+    """
+    plain = public_only._copy_sql
+
+    def typed(*args):
+        return plain(*args, extra="GEOPARQUET_VERSION 'BOTH'")
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(public_only, "_copy_sql", typed)
+        with released(
+            tmp_path_factory.mktemp("point-empty"),
+            tables_with(dict.fromkeys(LAYERS, lambda rows: [])),
+        ) as held:
+            yield held
+
+
+@pytest.fixture(scope="module")
+def left_out(tmp_path_factory):
+    """A release that leaves the three tables out, with their chains."""
+    with released(
+        tmp_path_factory.mktemp("point-left-out"),
+        tables_with(dict.fromkeys(LAYERS)),
+    ) as held:
+        yield held
+
+
+NOTHING = {"state": "no_coverage", "reason": "rows_empty"}
+
+
+@pytest.mark.parametrize("release", ["empty", "left_out"])
+def test_true_absence_is_still_answered(request, release):
+    """An empty table and a table left out stay what the release itself says."""
+    held = request.getfixturevalue(release)
+    client = Client(held[0])
+    response = ask(client, area(client, RING))
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "OK" and body["facts"] == []
+    payload = body["payload"]
+    assert payload["zone"] == {**NOTHING, "shared_edge": False, "outlines": []}
+    for slot in ("nearest", "station"):
+        assert payload[slot] == {**NOTHING, "keys": [], "fact_ids": [], "sources": []}
+    assert payload["within"] == {
+        **NOTHING,
+        "count_fact_id": None,
+        "items": [],
+        "sources": [],
+    }
+    assert payload["multiple"] == [] and payload["series"] != []
+    assert payload["sources"] == []
+
+
+@pytest.mark.parametrize("release", ["mounted", "empty"])
+@pytest.mark.parametrize("table", LAYERS)
+def test_table_out_of_the_store_manifest_gives_no_answer(
+    request, monkeypatch, release, table
+):
+    """A table that the store stops naming is not one that the release left out."""
+    held = request.getfixturevalue(release)
+    client = Client(held[0])
+    good = area(client, RING)
+    assert ask(client, good).status_code == 200
+    altered(
+        monkeypatch, held[1], "public_release_manifest", without("table_name", table)
+    )
+    refused_chain(held, good)
+
+
+@pytest.mark.parametrize("release", ["mounted", "left_out"])
+def test_no_data_is_compared_like_an_answer(request, monkeypatch, release):
+    """NO_DATA is given only when the release holds none of the four tables."""
+    held = request.getfixturevalue(release)
+    client = Client(held[0])
+    good = area(client, RING)
+    assert ask(client, good).status_code == 200
+    out = {*LAYERS, "pub_zone_utility"}
+    altered(
+        monkeypatch,
+        held[1],
+        "public_release_manifest",
+        lambda rows: [row for row in rows if row["table_name"] not in out],
+    )
+    refused_chain(held, good)
+
+
+def test_release_without_the_four_tables_has_no_data(tmp_path):
+    """The opposite of the case above: the release itself leaves them out."""
+    gone = dict.fromkeys([*LAYERS, "pub_zone_utility"])
+    with released(tmp_path / "none", tables_with(gone)) as held:
+        client = Client(held[0])
+        response = ask(client, area(client, RING))
+        assert response.status_code == 200
+        body = response.json()
+        assert body["status"] == "NO_DATA" and body["facts"] == []
+        assert body["payload"]["series"] == []
+
+
+# A difference in the chain of a declared table without rows; no credit goes out.
+CHAINS = {
+    "publisher": ("sector_facts_sources", {"publisher": "INVENTED other publisher"}),
+    "address": ("sector_facts_sources", {"url": "https://invented.invalid/other"}),
+    "method": ("public_lineage_for_table", {"transform": "invented.other.hold@v2"}),
+}
+
+
+@pytest.mark.parametrize("name", CHAINS)
+def test_empty_table_with_another_chain_gives_no_answer(empty, monkeypatch, name):
+    query, values = CHAINS[name]
+    client = Client(empty[0])
+    good = area(client, RING)
+    assert ask(client, good).status_code == 200
+    changed = []
+
+    def change(rows):
+        changed.extend(row for row in rows if row["source_id"] == ZONE_SOURCE)
+        if not any(row["source_id"] == ZONE_SOURCE for row in rows):
+            return rows
+        chosen = (
+            {ZONE_SOURCE}
+            if query == "sector_facts_sources"
+            else {
+                ZONE_SOURCE,
+                SOURCE_ID,
+            }
+        )
+        return [
+            {**row, **values} if row["source_id"] in chosen else row for row in rows
+        ]
+
+    altered(monkeypatch, empty[1], query, change)
+    refused_chain(empty, good)
+    assert changed
+
+
+def test_lineage_line_missing_from_the_store_gives_no_answer(
+    client, mounted, monkeypatch
+):
+    """A chain that lost the line of a source it does not need here is refused."""
+    good = area(client, RING)
+    assert ask(client, good).status_code == 200
+    altered(
+        monkeypatch,
+        mounted[1],
+        "layer_zone_geometry",
+        lambda rows: [row for row in rows if row["source_id"] == ZONE_SOURCE],
+    )
+    altered(
+        monkeypatch,
+        mounted[1],
+        "public_lineage_for_table",
+        lambda rows: [
+            row
+            for row in rows
+            if row["table_name"] != "zone" or row["source_id"] == ZONE_SOURCE
+        ],
+    )
+    refused_chain(mounted, good)
+
+
+def test_later_read_that_differs_gives_no_answer(client, mounted, monkeypatch):
+    """Every read of a request is compared, also the second one of a table."""
+    good = area(client, RING)
+    assert ask(client, good).status_code == 200
+    reads = []
+
+    def later(rows):
+        reads.append(len(rows))
+        return rows if len(reads) == 1 else rows[:-1]
+
+    altered(monkeypatch, mounted[1], "public_release_manifest", later)
+    refused_chain(mounted, good)
+    assert len(reads) > 1
+
+
+def of_zone_a(row):
+    return row["zone_code"] == "INVENTED-zone-a"
+
+
+UTILITY = {
+    "changed value": (
+        "sector_facts_utility",
+        lambda rows: one(rows, 0, value=rows[0]["value"] + 1),
+    ),
+    "missing zone": (
+        "sector_facts_utility",
+        lambda rows: [row for row in rows if not of_zone_a(row)],
+    ),
+    "national total": (
+        "sector_facts_utility_national",
+        lambda rows: one(rows, 0, value=rows[0]["value"] + 1),
+    ),
+    "method of its chain": (
+        "sector_facts_lineage",
+        lambda rows: [{**row, "transform": "invented.other@v2"} for row in rows],
+    ),
+}
+
+
+@pytest.mark.parametrize("name", UTILITY)
+def test_other_utility_rows_give_no_answer(client, mounted, monkeypatch, name):
+    """The multiple and its series are calculated from the verified rows alone."""
+    query, change = UTILITY[name]
+    good = area(client, RING)
+    assert ask(client, good).status_code == 200
+    altered(monkeypatch, mounted[1], query, change)
+    refused_chain(mounted, good)
+
+
+def test_value_that_no_digest_takes_gives_no_answer(client, mounted, monkeypatch):
+    """A value outside the closed scalars, in a column that the tool never uses."""
+    good = area(client, RING)
+    assert ask(client, good).status_code == 200
+    altered(
+        monkeypatch,
+        mounted[1],
+        "layer_zone_geometry",
+        lambda rows: one(rows, 0, municipality_code=b"INVENTED"),
+    )
+    refused_chain(mounted, good)
+
+
+def test_read_that_nothing_compares_gives_no_answer(client, mounted, monkeypatch):
+    """A new read of the tool is refused until its comparison is written."""
+    good = area(client, RING)
+    present = tool_routes.point_context
+
+    def more(store, area_id, context):
+        store.fetch(PACKAGED.lookup("layer_night_lights_months"), {})
+        return present(store, area_id, context)
+
+    assert ask(client, good).status_code == 200
+    monkeypatch.setattr(tool_routes, "point_context", more)
+    refused_chain(mounted, good)
+
+
+def test_mount_holds_only_rows_that_the_receipt_counts(tmp_path):
+    """The rows that a read is compared with are the ones that were loaded."""
+    folder = tmp_path / "own"
+    with released(folder) as (_app, store, _ledger, _rows):
+        path = folder / "load_receipt.json"
+        saved = path.read_text(encoding="utf-8")
+        told = {}
+        for table in (None, *LAYERS, "pub_zone_utility"):
+            receipt = json.loads(saved)
+            if table is not None:
+                receipt["digests"][table] = "ef" * 32
+            path.write_text(json.dumps(receipt), encoding="utf-8")
+            try:
+                MountedRelease(store, folder)
+                told[table] = "mounted"
+            except ValueError as error:
+                told[table] = str(error)
+    assert told == {
+        None: "mounted",
+        **dict.fromkeys((*LAYERS, "pub_zone_utility"), "mount_unverified"),
+    }
+
+
+def test_release_that_holds_the_changed_rows_is_answered(tmp_path):
+    """The very rows refused above are answered when they are the release's own."""
+    a, b = "INVENTED-zone-a", "INVENTED-zone-b"
+
+    def zones(rows):
+        rows = rewritten("zone_code", a, source_id=SOURCE_ID)(rows)
+        return without("zone_code", b)(rows)
+
+    def centres(rows):
+        rows = rewritten("feature_key", POINT_TIE_N, source_id=ZONE_SOURCE)(rows)
+        return without("feature_key", POINT_OUT)(rows)
+
+    changes = {
+        "zone": zones,
+        "pub_health_centre": centres,
+        "pub_rail_plan": without("feature_key", POINT_ST_N),
+        "pub_zone_utility": lambda rows: one(rows, 0, value=rows[0]["value"] + 1),
+    }
+    with released(tmp_path / "changed", tables_with(changes)) as held:
+        client = Client(held[0])
+        response = ask(client, area(client, RING))
+        assert response.status_code == 200
+        payload = response.json()["payload"]
+        assert [o["source_id"] for o in payload["zone"]["outlines"]] == [SOURCE_ID]
+        assert payload["nearest"]["keys"] == [POINT_TIE_N, POINT_TIE_S]
+        assert payload["station"]["keys"] == [POINT_ST_S]
+
+
+@pytest.mark.parametrize(
+    ("table", "key"),
+    [
+        ("zone", "INVENTED-zone-b"),
+        ("pub_health_centre", POINT_OUT),
+        ("pub_rail_plan", POINT_ST_LINE),
+    ],
+)
+def test_blank_key_of_the_release_itself_gives_no_answer(tmp_path, table, key):
+    """Rows that agree with the release are refused too when a key is blank."""
+    field = LAYERS[table][1]
+    changes = {table: rewritten(field, key, **{field: ""})}
+    with released(tmp_path / "blank", tables_with(changes)) as held:
+        refused_chain(held, area(Client(held[0]), RING))
+
+
+OTHERS = st.none() | st.text(max_size=8) | st.sampled_from([SOURCE_ID, ZONE_SOURCE])
+
+
+@settings(deadline=None)
+@given(data=st.data(), table=st.sampled_from(sorted(LAYERS)))
+def test_no_changed_value_of_a_row_is_ever_answered(mounted, data, table):
+    """Any one field of any one row: a value that is not the row's gives no answer."""
+    app, store, ledger, _rows = mounted
+    query, _field = LAYERS[table]
+    result = store.fetch(PACKAGED.lookup(query), {})
+    place = data.draw(st.integers(0, len(result.rows) - 1))
+    column = data.draw(st.integers(0, len(result.columns) - 1))
+    held = result.rows[place][column]
+    others = OTHERS | st.sampled_from([row[column] for row in result.rows])
+    value = data.draw(others.filter(lambda drawn: drawn != held))
+    good = area(Client(app), RING)
+    before = ledger.row_count()
+    with pytest.MonkeyPatch.context() as patch:
+        altered(
+            patch,
+            store,
+            query,
+            lambda rows: one(rows, place, **{result.columns[column]: value}),
+        )
+        response = ask(Client(app), good)
+    assert response.status_code == 500
+    refused(response, 500, "INTERNAL")
+    # The comparison, or the refusal that the broken field already had.
+    assert response.json()["error"]["message_key"] in {
+        "chain_refused",
+        "duplicate_feature_key",
+        "input_type_invalid",
+        "operation_failed",
+        "period mismatch",
+        "source_geometry_invalid",
+        "source_missing",
+    }
+    assert ledger.row_count() == before
+
+
+# --- One spelling of a place --------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("latitude", "longitude", "status"),
+    [
+        pytest.param("0.000000", "3.500000", "OUT_OF_SCOPE", id="latitude, off"),
+        pytest.param("3.500000", "0.000000", "OUT_OF_SCOPE", id="longitude, off"),
+        pytest.param("0.000000", "0.500000", "OK", id="latitude, on"),
+        pytest.param("0.500000", "0.000000", "OK", id="longitude, on"),
+    ],
+)
+def test_negative_zero_is_no_place(
+    client, mounted, monkeypatch, latitude, longitude, status
+):
+    """Refused before anything is decoded; the plain zero stays what it is."""
+    app, store, ledger, _rows = mounted
+    if status == "OK":
+        plain = area(client, (float(latitude), float(longitude)))
+    else:
+        plain = swap(swap(area(client, RING), 5, latitude), 6, longitude)
+    accepted = ask(client, plain)
+    assert accepted.status_code == 200 and accepted.json()["status"] == status
+    index = 5 if latitude == "0.000000" else 6
+    signed = swap(plain, index, "-0.000000")
+    # The other tools keep their present answer to the same spelling.
+    other = client.post("/api/tools/make_area", json={"area_id": signed})
+    if status == "OK":
+        refused(other)
+    else:
+        assert other.status_code == 200 and other.json()["status"] == status
+    reads = []
+    fetch = store.fetch
+
+    def counted(query, params):
+        reads.append(query.name)
+        return fetch(query, params)
+
+    monkeypatch.setattr(store, "fetch", counted)
+    decoded = []
+    from eii_product.tools import point_context as tool
+
+    decode = tool.decode_area
+
+    def seen(*args):
+        decoded.append(len(args))
+        return decode(*args)
+
+    monkeypatch.setattr(tool, "decode_area", seen)
+    before, sessions = ledger.row_count(), app.state.sessions.count
+    response = ask(Client(app), signed)
+    assert response.status_code == 422
+    refused(response)
+    assert response.json()["error"]["message_key"] == "invalid_argument"
+    assert (decoded, reads) == ([], [])
+    assert (ledger.row_count(), app.state.sessions.count) == (before, sessions)

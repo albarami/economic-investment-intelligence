@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -293,6 +293,7 @@ def build_fixture(
     artefacts: tuple[dict[str, str], ...] = (),
     wage_raw: bool = False,
     point_zones: bool = False,
+    change: Callable[[tuple[TableWrite, ...]], tuple[TableWrite, ...]] | None = None,
 ) -> str:
     """Build the fixture release. Only the S3 opening omits the deferred C37 source.
 
@@ -301,6 +302,7 @@ def build_fixture(
     table and every other caller keeps the default rows. ``point_zones`` gives
     the ``cards`` release the zones and the zone chain of ``POINT_ZONES``,
     and the invented centres and planned stations of the point reads.
+    ``change`` is given all the tables and returns those that are written.
     """
     resolver = resolver or scan_places or s3_opening
     sources = (
@@ -322,6 +324,8 @@ def build_fixture(
     if point_zones:
         sources = _with_sources(sources, _zone_sources())
         tables = tuple(_with_point_zones(table) for table in tables)
+    if change is not None:
+        tables = change(tables)
     if s3_opening:
         sources = tuple(s for s in sources if s["source_id"] != "busy_besttime")
         tables = tuple(

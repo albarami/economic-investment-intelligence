@@ -22,6 +22,7 @@ import json
 import re
 from collections.abc import Mapping
 from decimal import Decimal
+from typing import cast
 
 INVALID_ARGUMENT = "INVALID_ARGUMENT"
 _PREFIX = 16
@@ -108,6 +109,18 @@ def format_six(value: Decimal) -> str:
     fraction = (fraction + "000000")[:6]
     sign = "-" if value < 0 else ""
     return f"{sign}{whole}.{fraction}"
+
+
+def require_own_spelling(parsed: Mapping[str, object]) -> None:
+    """Refuse a coordinate that ``format_six`` writes otherwise: negative zero.
+
+    ``area_id`` text matches the grammar already; only the point tool asks for
+    the one spelling, and it asks before anything is read.
+    """
+    for name in ("latitude", "longitude"):
+        value = cast(Decimal, parsed[name])
+        if format_six(value) != format(value, "f"):
+            raise AreaIdError(INVALID_ARGUMENT)
 
 
 def canonical_json(value: object) -> bytes:

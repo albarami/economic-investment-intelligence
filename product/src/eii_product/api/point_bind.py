@@ -1,9 +1,125 @@
-"""Closed helpers that name the metric and feature of one point Fact."""
+"""Closed helpers of one point read: its Facts' bindings and its verified rows."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 from eii_core.facts import Fact
+from eii_core.manifest import ColumnSpec, by_name
+from eii_product.store.parity import TracingStore
+from eii_product.store.protocol import Param, QueryResult, ReleaseStore
+from eii_product.store.registry import QueryName
+from eii_product.store.release_check import RELEASE_MANIFEST_KEY, digest_rows
+
+UTILITY_TABLE = "pub_zone_utility"
+_LAYERS = {
+    "layer_zone_geometry": "zone",
+    "layer_health_centres": "pub_health_centre",
+    "layer_rail_plan": "pub_rail_plan",
+}
+# The tables whose rows the mounted release holds for this comparison.
+POINT_TABLES = (*_LAYERS.values(), UTILITY_TABLE)
+# The answer to "is this land" of every area tool; no row of it is a credit.
+_LAND_CELLS = "make_area_grid_cells"
+
+
+@dataclass(frozen=True)
+class StoreRead:
+    """One read of the tool, exactly as the store answered it."""
+
+    name: str
+    params: Mapping[str, Param]
+    result: QueryResult
+
+
+class PointReads(TracingStore):
+    """The store of one request, which keeps every read for the comparison."""
+
+    def __init__(self, inner: ReleaseStore) -> None:
+        super().__init__(inner, [])
+        self.reads: list[StoreRead] = []
+
+    def fetch(self, query: QueryName, params: Mapping[str, Param]) -> QueryResult:
+        result = super().fetch(query, params)
+        self.reads.append(StoreRead(query.name, dict(params), result))
+        return result
+
+
+def refuse_other_rows(
+    reads: Sequence[StoreRead],
+    rows: Mapping[str, Sequence[Mapping[str, Any]]],
+    columns: Mapping[str, Sequence[ColumnSpec]],
+) -> None:
+    """Refuse the answer unless every row read is the verified release's own."""
+    for read in reads:
+        if read.name == _LAND_CELLS:
+            continue
+        table, expected = _verified(read, rows)
+        names = read.result.columns
+        types = {column.name: column for column in columns.get(table, ())}
+        # A column that a query derives is text; "completeness" is the only one.
+        specs = [types.get(name) or ColumnSpec(name, "string", True) for name in names]
+        entry = by_name(table)
+        key = RELEASE_MANIFEST_KEY if entry is None else entry.key
+        key = tuple(name for name in key if name in names)
+        found = [dict(zip(names, row, strict=True)) for row in read.result.rows]
+        try:
+            same = digest_rows(found, specs, key) == digest_rows(expected, specs, key)
+        except Exception:
+            same = False
+        if not same:
+            raise ValueError("chain_refused")
+
+
+def _verified(
+    read: StoreRead, rows: Mapping[str, Sequence[Mapping[str, Any]]]
+) -> tuple[str, Sequence[Mapping[str, Any]]]:
+    """The table of one named read and the rows it must have answered."""
+    name, params = read.name, read.params
+    if name == "public_release_manifest":
+        return "release_manifest", rows["release_manifest"]
+    if name in _LAYERS:
+        return _LAYERS[name], rows.get(_LAYERS[name], ())
+    if name in {"sector_facts_utility", "sector_facts_utility_national"}:
+        chosen = _utility(rows.get(UTILITY_TABLE, ()), params["periods"])
+        national = name == "sector_facts_utility_national"
+        return UTILITY_TABLE, _national(chosen) if national else chosen
+    for query, table, field, wanted in (
+        ("public_lineage_for_table", "fact_lineage", "table_name", "table_name"),
+        ("sector_facts_lineage", "fact_lineage", "lineage_id", "lineage"),
+        ("sector_facts_sources", "source_registry", "source_id", "sources"),
+    ):
+        if name == query:
+            value: Any = params[wanted]
+            asked = [value] if isinstance(value, str) else value
+            return table, [row for row in rows[table] if row[field] in asked]
+    raise ValueError("chain_refused")
+
+
+def _utility(rows: Sequence[Mapping[str, Any]], periods: Any) -> list[dict[str, Any]]:
+    """The rows that the query of the multiple selects, with its derived column."""
+    return [
+        {**row, "completeness": "partial" if row["partial_year"] else "complete"}
+        for row in rows
+        if row["period"] in periods and row["utility"] == "electricity"
+    ]
+
+
+def _national(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """The exact sum of each period; a period of nulls alone sums to null."""
+    values: dict[str, list[Any]] = {}
+    for row in rows:
+        values.setdefault(row["period"], []).append(row["value"])
+    return [
+        {
+            "period": period,
+            "utility": "electricity",
+            "value": sum(held)
+            if (held := [v for v in found if v is not None])
+            else None,
+        }
+        for period, found in values.items()
+    ]
 
 
 def point_metric(fact: Fact, payload: Mapping[str, Any]) -> str:

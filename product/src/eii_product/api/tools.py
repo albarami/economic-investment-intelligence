@@ -14,9 +14,11 @@ from eii_product.api.area_context import AreaContextFactory
 from eii_product.api.playbooks import (
     TOOLS_AT_ONCE,
     PlaybookRoute,
+    SessionsFull,
     in_worker_thread,
     refusal,
 )
+from eii_product.api.point_bind import PointReads
 from eii_product.api.release import MountedRelease, source_records
 from eii_product.api.results import PublicResult, error_response, make_answer
 from eii_product.api.session_store import SessionStore
@@ -185,13 +187,15 @@ def build_tools_router(
         except Exception as error:
             return error_response(error)
 
+        reads = PointReads(store)
+
         def run() -> PublicResult | MakeAreaResult:
             result = (
                 _resolved(store, args, resolve_context, mount)
                 if tool == "resolve"
                 else _made(store, args, context, mount)
                 if tool == "make_area"
-                else point_context(store, args["area_id"], context)
+                else point_context(reads, args["area_id"], context)
                 if tool == POINT_KEY
                 else run_card(store, tool, args, context)
             )
@@ -199,7 +203,11 @@ def build_tools_router(
 
         prepare = None
         if mount is not None:
-            prepare = mount.prepare_point if tool == POINT_KEY else mount.prepare_card
+            prepare = (
+                partial(mount.prepare_point, reads=reads.reads)
+                if tool == POINT_KEY
+                else mount.prepare_card
+            )
         make = partial(
             make_answer,
             run,
@@ -214,6 +222,8 @@ def build_tools_router(
         try:
             finish = await in_worker_thread(make, limiter)
             return finish(ledger)
+        except SessionsFull:
+            return refusal(429, "RATE_LIMITED")
         except Exception as error:
             return error_response(error)
 

@@ -9,7 +9,7 @@ GET accepts no inputs.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
@@ -21,10 +21,18 @@ from pydantic import BaseModel, ConfigDict
 from starlette.responses import JSONResponse
 
 from eii_core.facts import METRIC_KEYS, Fact, validate_artefact_chain, validate_chain
+from eii_core.manifest import CatalogueTable, by_name
 from eii_core.reasons import reason
 from eii_product.api.area_context import trusted_seat, trusted_shapes
 from eii_product.api.building_heights import heights_from_release
 from eii_product.api.playbooks import PlaybookRoute, refusal
+from eii_product.api.point_bind import (
+    POINT_TABLES,
+    StoreRead,
+    feature_of,
+    point_metric,
+    refuse_other_rows,
+)
 from eii_product.api.results import PublicResult, error_response
 from eii_product.assistant.playbooks.models import Bundle
 from eii_product.store.loader import _parquet_rows
@@ -224,14 +232,11 @@ class MountedRelease:
                 name: _parquet_rows(
                     folder / ("tables/" + name + ".parquet"), checked.schemas[name]
                 )
-                for name in ("fact_lineage", "source_registry")
+                for name in ("fact_lineage", "source_registry", *POINT_TABLES)
+                if name in checked.schemas
             }
             for name, rows in self.rows.items():
-                key = (
-                    ("lineage_id", "source_id")
-                    if name == "fact_lineage"
-                    else ("source_id",)
-                )
+                key = cast(CatalogueTable, by_name(name)).key
                 if digest_rows(rows, checked.schemas[name], key) != digests[name]:
                     raise ValueError("mount_unverified")
             if (
@@ -239,6 +244,10 @@ class MountedRelease:
                 != digests["release_manifest"]
             ):
                 raise ValueError("mount_unverified")
+            self.point_columns = {
+                **{name: checked.schemas[name] for name in self.rows},
+                "release_manifest": RELEASE_MANIFEST_COLUMNS,
+            }
             self.summary()
         except Exception as error:
             raise ValueError(reason(error, "mount_unverified")) from None
@@ -647,8 +656,16 @@ class MountedRelease:
             )
         return self.prepare(facts)
 
-    def prepare_point(self, result: PublicResult) -> Callable[..., None]:
-        """Validate point Facts and their credits; admit them only after commit."""
+    def prepare_point(
+        self, result: PublicResult, reads: Sequence[StoreRead]
+    ) -> Callable[..., None]:
+        """Compare every read first, whatever the answer is; then validate the
+        point Facts and their credits, and admit them only after commit."""
+        refuse_other_rows(
+            reads,
+            {**self.rows, "release_manifest": self.manifest},
+            self.point_columns,
+        )
         sent = cast(list[dict[str, Any]], (result.payload or {}).get("sources", []))
         registry = {str(row["source_id"]): row for row in self.rows["source_registry"]}
         for record in sent:
@@ -661,8 +678,6 @@ class MountedRelease:
         payload = result.payload or {}
         facts: list[tuple[Fact, Binding]] = []
         for fact in result.facts:
-            from eii_product.api.point_bind import feature_of, point_metric
-
             metric = point_metric(fact, payload)
             if metric in {"centre_distance", "station_distance", "centres_in_radius"}:
                 key = ""
@@ -703,12 +718,8 @@ class MountedRelease:
 
     def _row_source(self, metric: str, key: str) -> tuple[str, str]:
         """The dated source of the contributing row, never of a neighbour."""
-        table = (
-            "layer_rail_plan"
-            if metric == "station_distance"
-            else "layer_health_centres"
-        )
-        rows = read(self.store, table)
+        table = "pub_rail_plan" if metric == "station_distance" else "pub_health_centre"
+        rows = self.rows[table]
         if metric == "centres_in_radius":
             chosen = [row for row in rows if row["feature_kind"] == "centre"]
             if not chosen:
