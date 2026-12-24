@@ -94,7 +94,7 @@ export function MountedPublicShell({
     input: RegistryInput;
     cards: ContextPayload[];
   } | null>(null);
-  const [pending, setPending] = useState(false);
+  const [running, setRunning] = useState<SelectedArea | null>(null);
   const [failed, setFailed] = useState(false);
   const generation = useRef(0);
   const layerGeneration = useRef(0);
@@ -213,7 +213,7 @@ export function MountedPublicShell({
     setStory(null);
     setSplit(null);
     setBusyness(null);
-    setPending(false);
+    setRunning(null);
     setFailed(false);
     setScene('opening');
     setGuided(null);
@@ -247,7 +247,7 @@ export function MountedPublicShell({
     const selection = selectedAreaRequest();
     if (!selection) return;
     const token = ++generation.current;
-    setPending(true);
+    setRunning(selection);
     setFailed(false);
     setStory(null);
     setSplit(null);
@@ -256,9 +256,10 @@ export function MountedPublicShell({
       if (token === generation.current && selection === selectedAreaRequest())
         setStory({ ...answer, selection });
     } catch {
-      if (token === generation.current) setFailed(true);
+      if (token === generation.current && selection === selectedAreaRequest())
+        setFailed(true);
     } finally {
-      if (token === generation.current) setPending(false);
+      if (token === generation.current) setRunning(null);
     }
   }
   async function choosePopulation(
@@ -378,7 +379,9 @@ export function MountedPublicShell({
                         }
                       : undefined
                   }
-                  pending={pending}
+                  pending={
+                    running !== null && running === selectedAreaRequest()
+                  }
                   failed={failed}
                   onRun={(activity) => {
                     void run(activity);

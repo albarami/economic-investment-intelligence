@@ -4,6 +4,7 @@ import {
   registerLayers,
   releaseAreaClient,
   resetArea,
+  leaveArea,
   submitPlaceArea,
   dispatch,
   selectedAreaRequest,
@@ -279,10 +280,13 @@ function accepted() {
 }
 
 it.each(['escape', 'select-tool'] as const)(
-  '%s forgets the request of an accepted area',
+  '%s leaves the accepted area and its request',
   async (type) => {
-    registerFetch(async () => accepted());
+    registerLayers(places(['inside', 'outside']));
+    registerFetch(async () => named(['inside']));
     await submitPlaceArea('INVENTED-place-a', 'walk-a');
+    expect(getArea().presented?.showLayers).toBe(true);
+    expect(shown()).toEqual(['inside']);
     expect(selectedAreaRequest()).toEqual({
       place_key: 'INVENTED-place-a',
       mode: 'walk',
@@ -290,6 +294,9 @@ it.each(['escape', 'select-tool'] as const)(
     });
     dispatch(type === 'escape' ? { type } : { type, tool: 'polygon' });
     expect(selectedAreaRequest()).toBeNull();
+    expect(getArea().presented).toBeNull();
+    expect(shown()).toBeNull();
+    expect(getArea().ownPin).toBeNull();
   },
 );
 
@@ -306,7 +313,6 @@ it('a late area answer cannot remember an escaped selection before the next acce
   finish(accepted());
   await pendingA;
   expect(selectedAreaRequest()).toBeNull();
-  // Submissions are serialized by the existing lock: B is accepted after A settles.
   registerFetch(async () => accepted());
   await submitPlaceArea('INVENTED-place-b', 'walk-a');
   expect(selectedAreaRequest()).toEqual({
@@ -314,4 +320,81 @@ it('a late area answer cannot remember an escaped selection before the next acce
     mode: 'walk',
     cutoff: 5,
   });
+});
+
+/** Holds every area request back; each is answered when the test says so. */
+function held() {
+  const asked: {
+    body: unknown;
+    answer: (reply: ReturnType<typeof named>) => void;
+  }[] = [];
+  registerFetch(
+    (_path, init) =>
+      new Promise((resolve) => {
+        asked.push({ body: JSON.parse(String(init.body)), answer: resolve });
+      }),
+  );
+  return asked;
+}
+
+it('another place leaves the request on its way and is asked at once', async () => {
+  registerLayers(places(['of-a', 'of-b']));
+  const asked = held();
+  const first = submitPlaceArea('INVENTED-place-a', 'walk-a');
+  leaveArea();
+  const second = submitPlaceArea('INVENTED-place-b', 'walk-a');
+  expect(asked.map((row) => row.body)).toEqual([
+    { place_key: 'INVENTED-place-a', mode: 'walk', cutoff: 5 },
+    { place_key: 'INVENTED-place-b', mode: 'walk', cutoff: 5 },
+  ]);
+  asked[1]!.answer(named(['of-b']));
+  await second;
+  const presented = getArea().presented;
+  expect(shown()).toEqual(['of-b']);
+  asked[0]!.answer(named(['of-a']));
+  await first;
+  expect(getArea().presented).toBe(presented);
+  expect(shown()).toEqual(['of-b']);
+  expect(selectedAreaRequest()).toEqual({
+    place_key: 'INVENTED-place-b',
+    mode: 'walk',
+    cutoff: 5,
+  });
+});
+
+it('the last preset counts, and the same press again asks once', async () => {
+  const asked = held();
+  const first = submitPlaceArea('INVENTED-place', 'walk-a');
+  void submitPlaceArea('INVENTED-place', 'walk-a');
+  expect(asked).toHaveLength(1);
+  const last = submitPlaceArea('INVENTED-place', 'distance-a');
+  expect(asked).toHaveLength(2);
+  asked[0]!.answer(named(['inside']));
+  await first;
+  // The answer that was overtaken shows nothing and frees nothing.
+  expect(getArea().presented).toBeNull();
+  void submitPlaceArea('INVENTED-place', 'distance-a');
+  expect(asked).toHaveLength(2);
+  asked[1]!.answer(named(['inside']));
+  await last;
+  expect(getArea().presented?.shapeKind).toBe('radius');
+  expect(selectedAreaRequest()).toEqual({
+    place_key: 'INVENTED-place',
+    mode: 'distance',
+    cutoff: 250,
+  });
+});
+
+it('a request that Escape left does not hold the same press back', async () => {
+  const asked = held();
+  const left = submitPlaceArea('INVENTED-place', 'walk-a');
+  dispatch({ type: 'escape' });
+  const next = submitPlaceArea('INVENTED-place', 'walk-a');
+  expect(asked).toHaveLength(2);
+  asked[1]!.answer(named(['inside']));
+  await next;
+  asked[0]!.answer(named(['inside']));
+  await left;
+  expect(getArea().presented?.showLayers).toBe(true);
+  expect(selectedAreaRequest()).toEqual(PLACE);
 });

@@ -523,8 +523,8 @@ describe('round 2 area drawing', () => {
     expect(getArea().presented?.outline).toEqual(payload.outline);
     expect(shown()).toEqual(payload.point_feature_ids!.public_places);
 
-    // The submit lock serialises requests. Edit a pending replay of A so its
-    // late response is stale while B is still the last submitted result.
+    // Another tool leaves B (decision 0224 item 3). Edit a pending replay of A
+    // so that its late response is stale: neither of the two comes back.
     drawPolygon(a);
     const replay = submitArea();
     await waitFor(() => expect(client).toHaveBeenCalledTimes(6));
@@ -533,8 +533,8 @@ describe('round 2 area drawing', () => {
       finish(first);
       await replay;
     });
-    expect(shown()).toEqual(['kept-b']);
-    expect(getArea().presented?.outline).toEqual(payload.outline);
+    expect(getArea().filtered).toBeNull();
+    expect(getArea().presented).toBeNull();
   });
 
   it('posts through the shell button without a registered client', async () => {

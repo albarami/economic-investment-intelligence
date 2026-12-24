@@ -41,7 +41,8 @@ let answered: {
   points: PublicPointIds | null;
 } | null = null;
 let lastDriveBody: unknown = null;
-let submitLock = false;
+/** The submission on its way, with the body of a named place; null for none. */
+let submission: { place: string } | null = null;
 let requestGeneration = 0;
 let selectedRequest: import('../api/public-opening').SelectedArea | null = null;
 
@@ -161,7 +162,7 @@ export function submitUseClick(detail: number): void {
     return;
   }
   compatibilityClick = false;
-  if (submitLock) void submitArea();
+  if (submission) void submitArea();
 }
 
 /** The shell named the held payload as of another release than this answer. */
@@ -230,11 +231,30 @@ export function lastPostedDriveBody(): unknown {
   return lastDriveBody;
 }
 
+/** A request that was left never comes back and never holds the next one. */
+function leaveRequest(): void {
+  requestGeneration += 1;
+  selectedRequest = null;
+  submission = null;
+}
+
+/**
+ * The visitor's own act leaves the chosen area: another tool, another place,
+ * escape (decision 0224 item 3). Its answer, outline, pin, points and request
+ * go together, so nothing of the old area stands beside the new choice.
+ */
+export function leaveArea(): void {
+  leaveRequest();
+  replaceArea({
+    session: getArea().session,
+    presented: null,
+    filtered: null,
+    ownPin: null,
+  });
+}
+
 export function dispatch(event: SessionEvent): void {
-  if (event.type === 'escape' || event.type === 'select-tool')
-    requestGeneration += 1;
-  if (event.type === 'escape' || event.type === 'select-tool')
-    selectedRequest = null;
+  if (event.type === 'escape' || event.type === 'select-tool') leaveArea();
   const active = port;
   if (!active) return;
   const area = getArea();
@@ -248,14 +268,7 @@ export function dispatch(event: SessionEvent): void {
   )
     requestGeneration += 1;
   applyGesture(result.gesture, active);
-  const session = result.session;
-  replaceArea(
-    event.type === 'escape' ||
-      (event.type === 'select-tool' &&
-        layers?.layers[0]?.key === 'construction_pipeline')
-      ? { session, presented: null, filtered: null, ownPin: null }
-      : { ...area, session },
-  );
+  replaceArea({ ...area, session: result.session });
 }
 
 export function restoreOnUnmount(): void {
@@ -280,11 +293,11 @@ export function setFrame(width: number, height: number): void {
 }
 
 export async function submitArea(): Promise<void> {
-  if (submitLock) return;
+  if (submission) return;
   const active = port;
   const fetchLike = fetchImpl;
   if (!active || !fetchLike) return;
-  submitLock = true;
+  const own = (submission = { place: '' });
   const generation = ++requestGeneration;
   const session = getArea().session;
   try {
@@ -305,7 +318,7 @@ export async function submitArea(): Promise<void> {
       generation,
     );
   } finally {
-    submitLock = false;
+    if (submission === own) submission = null;
   }
 }
 
@@ -315,8 +328,11 @@ export async function submitPlaceArea(
   presetId: string,
 ): Promise<void> {
   const body = assemblePlaceBody(placeKey, presetId);
-  if (submitLock || !fetchImpl || !body) return;
-  submitLock = true;
+  if (!fetchImpl || !body) return;
+  // The last press counts: only the same request again waits for its answer.
+  const place = JSON.stringify(body);
+  if (submission?.place === place) return;
+  const own = (submission = { place });
   const generation = ++requestGeneration;
   const session: ReturnType<typeof getArea>['session'] = {
     ...getArea().session,
@@ -340,7 +356,7 @@ export async function submitPlaceArea(
       true,
     );
   } finally {
-    submitLock = false;
+    if (submission === own) submission = null;
   }
 }
 
@@ -494,10 +510,9 @@ function publish(
 }
 
 export function resetArea(): void {
-  requestGeneration += 1;
+  leaveRequest();
   resetUseChoice();
   chooseSale({});
-  selectedRequest = null;
   lastDriveBody = null;
   compatibilityClick = false;
   port?.restoreGestures();

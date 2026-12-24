@@ -6,7 +6,7 @@
 | Date | 2026-12-24 |
 | Owner | Lead 1 |
 | Amends | [Document 10](../10_FRONTEND.md), S3-T10 Public opening implementation, its sentence on a replaced or withdrawn layer payload; the clearing that the area state of task S3-T13 was built with |
-| Does not amend | What the visitor's own acts clear; the building permits' payload for a drawn area; the point membership that the server gives with an area ([document 08](../08_BACKEND.md)) and `filterPublicToOutline`; any table, contract, playbook, credit or text |
+| Does not amend | Which acts of the visitor clear the area; the building permits' payload for a drawn area; the point membership that the server gives with an area ([document 08](../08_BACKEND.md)) and `filterPublicToOutline`; any table, contract, playbook, credit or text |
 | Purpose | Let the answer of the guided story appear whatever the order in which the map layer and the area arrive |
 | Read first | Document 10, S3-T10 Public opening implementation; TASKS.md, S3-T13 and S3-T10 |
 
@@ -29,6 +29,8 @@ A page that gives no answer for the story's own order does not work for the visi
 ## Consequences
 
 The shell names the release of each layer payload to the area state; a payload whose release is not named is compared with nothing and keeps the area.
+
+Item 3 holds in full for the visitor's own acts. Another tool or another place takes the area, its outline, its cards and its request away together, so no figure stands under the name of another place and Next is never offered without an area. Before this piece another tool ended the request alone, and another place changed only the name. An area drawn on the map carries no place name. The last preset pressed counts, also while an earlier request runs.
 
 When a layer of another release arrives, the open story of the old release goes in the same step, and the old request is closed: no page is drawn with facts of two releases.
 

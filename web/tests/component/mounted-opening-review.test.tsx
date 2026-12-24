@@ -15,7 +15,9 @@ import {
   resetArea,
   releaseAreaClient,
   submitPlaceArea,
+  selectedAreaRequest,
 } from '../../src/state/area-actions';
+import { getArea } from '../../src/state/store';
 import { contextInput, contextPayloads } from '../fixtures/public-context';
 import { plainPort } from '../fixtures/plain-port';
 import { text } from '../../src/i18n';
@@ -190,6 +192,99 @@ for (const language of ['en', 'ar'] as const) {
     );
     expect(boundaries.closest('.story-selection')).not.toBeNull();
     expect(boundaries.classList.contains('story-caption')).toBe(true);
+  });
+}
+
+/** The parts of the mounted page that the visitor's choice of an area moves. */
+function parts({ container }: ReturnType<typeof setup>) {
+  const find = (part: string) => container.querySelector<HTMLElement>(part);
+  return {
+    next: () => find('[data-action="story-next"]') as HTMLButtonElement,
+    cards: () => find('[data-context-family]'),
+    named: () => find('[data-part="place-selected"]'),
+    preset: () => find('[data-place-preset="walk-a"]'),
+    choosePlace: () =>
+      act(async () =>
+        fireEvent.click(find('[data-picker="place"] button[type="button"]')!),
+      ),
+    open: () =>
+      act(async () => fireEvent.click(find('[data-action="guided-story"]')!)),
+  };
+}
+const PLACE = { place_key: 'INVENTED-place', mode: 'walk', cutoff: 5 };
+
+for (const language of ['en', 'ar'] as const) {
+  // Decision 0224 item 3: the visitor's own act takes the old area away.
+  it(`another place takes the old area and its cards with it (${language})`, async () => {
+    const page = parts(setup(language));
+    await page.open();
+    await act(async () => submitPlaceArea('INVENTED-a', 'walk-a'));
+    await act(async () => fireEvent.click(page.next()));
+    expect(page.cards()).not.toBeNull();
+    await page.choosePlace();
+    expect(page.named()).not.toBeNull();
+    expect(page.cards()).toBeNull();
+    expect(page.next().disabled).toBe(true);
+    expect(getArea().presented).toBeNull();
+    await act(async () => fireEvent.click(page.preset()!));
+    expect(selectedAreaRequest()).toEqual(PLACE);
+    // The same place chosen once more is no other place.
+    await page.choosePlace();
+    expect(selectedAreaRequest()).toEqual(PLACE);
+    expect(page.next().disabled).toBe(false);
+  });
+
+  it(`the story of the place before neither holds nor fails the next (${language})`, async () => {
+    const view = setup(language);
+    const page = parts(view);
+    const late = Promise.withResolvers<unknown>();
+    api.story.mockReturnValueOnce(late.promise);
+    await page.open();
+    await act(async () => submitPlaceArea('INVENTED-a', 'walk-a'));
+    await act(async () => fireEvent.click(page.next()));
+    expect(page.next().disabled).toBe(true);
+    await page.choosePlace();
+    await act(async () => fireEvent.click(page.preset()!));
+    expect(page.next().disabled).toBe(false);
+    await act(async () => late.reject(new Error('INVENTED')));
+    expect(view.queryByRole('alert')).toBeNull();
+    expect(page.cards()).toBeNull();
+    await act(async () => fireEvent.click(page.next()));
+    expect(page.cards()).not.toBeNull();
+    expect(api.story.mock.calls[1]?.[2]).toEqual(PLACE);
+  });
+
+  it(`another tool takes the area and Next away; a drawn area has no place name (${language})`, async () => {
+    const page = parts(setup(language));
+    const port = registerPort(plainPort(320, 320));
+    await page.open();
+    await page.choosePlace();
+    await act(async () => fireEvent.click(page.preset()!));
+    await act(async () => fireEvent.click(page.next()));
+    expect(page.cards()).not.toBeNull();
+    await act(async () => dispatch({ type: 'select-tool', tool: 'polygon' }));
+    expect(getArea().presented).toBeNull();
+    expect(page.cards()).toBeNull();
+    expect(page.next().disabled).toBe(true);
+    await act(async () => {
+      for (const [x, y] of [
+        [20, 20],
+        [150, 20],
+        [150, 150],
+        [20, 20],
+      ] as const)
+        dispatch({ type: 'pointer', x, y, pointerType: 'mouse' });
+      await submitArea();
+    });
+    expect(selectedAreaRequest()).toEqual({ shape_id: 'ab'.repeat(32) });
+    expect(page.next().disabled).toBe(false);
+    expect(page.named()).toBeNull();
+    expect(page.preset()).toBeNull();
+    // The same place chosen again after the drawing is another place.
+    await page.choosePlace();
+    expect(page.named()).not.toBeNull();
+    expect(getArea().presented).toBeNull();
+    releasePort(port);
   });
 }
 

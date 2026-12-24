@@ -7,7 +7,11 @@ import { FactChip } from '../facts/FactChip';
 import type { FactRegistry } from '../facts/registry';
 import { text, type Language } from '../i18n';
 import { useArea } from '../state/store';
-import { selectedAreaRequest, submitPlaceArea } from '../state/area-actions';
+import {
+  leaveArea,
+  selectedAreaRequest,
+  submitPlaceArea,
+} from '../state/area-actions';
 import {
   DISTANCE_PRESETS,
   WALK_PRESETS,
@@ -40,7 +44,10 @@ export function PublicStory({
 }) {
   const area = useArea();
   const [activity, setActivity] = useState<ActivityCandidate | null>(null);
-  const [place, setPlace] = useState<PlaceCandidate | null>(null);
+  const [chosen, setPlace] = useState<PlaceCandidate | null>(null);
+  // An area drawn on the map is not the place that was named before it.
+  const place =
+    area.presented?.showLayers && !area.presented.namedPlace ? null : chosen;
   return (
     <section className="public-story" data-scene="area">
       <h1>{text(language, 'opening.action.site')}</h1>
@@ -77,7 +84,10 @@ export function PublicStory({
           language={language}
           kind="place"
           onSelect={(candidate) => {
-            if (candidate.kind === 'place') setPlace(candidate);
+            if (candidate.kind !== 'place') return;
+            // The area and the cards of the place before go with its name.
+            if (candidate.key !== place?.key) leaveArea();
+            setPlace(candidate);
           }}
         />
         <p className="story-caption">

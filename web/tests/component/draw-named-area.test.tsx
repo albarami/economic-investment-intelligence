@@ -38,6 +38,12 @@ const CANDIDATE = {
   match: 'exact',
   source_id: 'src-invented',
 };
+const NEXT_CANDIDATE = {
+  ...CANDIDATE,
+  key: 'district:INVENTED-harbour',
+  label_en: 'INVENTED-Harbour',
+  label_ar: 'ميناء مخترع',
+};
 const CREDIT = {
   sourceId: 'src-invented',
   kind: 'public_dataset',
@@ -91,7 +97,10 @@ beforeEach(() => {
         JSON.stringify({
           ...made('OK'),
           tool: 'resolve',
-          payload: { candidates: [CANDIDATE], sources: [CREDIT] },
+          payload: {
+            candidates: [CANDIDATE, NEXT_CANDIDATE],
+            sources: [CREDIT],
+          },
         }),
         { status: 200 },
       );
@@ -204,6 +213,48 @@ describe.each(['en', 'ar'] as const)('drawing an area in %s', (language) => {
       cutoff: 250,
     });
     expect(getArea().presented).toMatchObject({ namedPlace: true });
+  });
+
+  it('drops the area of the first place when another place is chosen', async () => {
+    const { container } = mountScene(language);
+    const group = scene(container);
+    const choose = async (candidate: typeof CANDIDATE) => {
+      const input = within(group).getByLabelText(
+        text(language, 'draw.namedPlace'),
+      );
+      fireEvent.change(input, {
+        target: {
+          value: language === 'ar' ? candidate.label_ar : candidate.label_en,
+        },
+      });
+      fireEvent.submit(input.closest('form')!);
+      await waitFor(() =>
+        expect(
+          group.querySelector(`[data-candidate="${candidate.key}"]`),
+        ).not.toBeNull(),
+      );
+      fireEvent.click(
+        group.querySelector(`[data-candidate="${candidate.key}"]`)!,
+      );
+    };
+    const next = () =>
+      group.querySelector<HTMLButtonElement>('[data-action="story-next"]')!;
+    await choose(CANDIDATE);
+    await act(async () => {
+      fireEvent.click(group.querySelector('[data-place-preset="distance-a"]')!);
+    });
+    expect(next().disabled).toBe(false);
+    // The same place again is no other place.
+    await choose(CANDIDATE);
+    expect(next().disabled).toBe(false);
+    await choose(NEXT_CANDIDATE);
+    expect(
+      group.querySelector('[data-part="place-selected"]')?.textContent,
+    ).toContain(
+      language === 'ar' ? NEXT_CANDIDATE.label_ar : NEXT_CANDIDATE.label_en,
+    );
+    expect(getArea().presented).toBeNull();
+    expect(next().disabled).toBe(true);
   });
 
   it('places vertices by single clicks and moves one by select-then-click', () => {
