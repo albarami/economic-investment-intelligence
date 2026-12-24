@@ -75677,3 +75677,9 @@ No box is ticked and no gate is claimed.
 - **Personas.** A senior front-end engineer for bilingual map pages. A strict reader, who refuses a sentence without its proof.
 - **Skills.** design-audit, sanad-provenance, receiving-code-review, verification-before-completion.
 - No box is ticked and no gate is claimed.
+
+### Train fourteen of S3, a correction to the section "a fourth late correction" (S3-T10, S3-T28, 2026-12-24)
+
+- **The exit of the two word checks.** That section says that they end with exit 1 because the two files of a built page are missing. That count is wrong. Both word checks exited 1 because one missing built document, `web/dist/index.html`, left two required extraction surfaces absent, `web.dist.document` and `web.dist.accessible`. The other results of that section stand, and no earlier line is changed.
+- **Found by** the read S3L2-TRAIN14CF5.rv1, which REJECTED `bac1e318d988` on this count alone and closed the two other findings of the read before it. Lead 1 wrote this line; no code changes with it.
+- No box is ticked and no gate is claimed.
