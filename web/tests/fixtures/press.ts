@@ -1,4 +1,5 @@
-import { act } from '@testing-library/react';
+import { act, fireEvent } from '@testing-library/react';
+import { expect } from 'vitest';
 
 import { publishSelection } from '../../src/stage/layers/selection';
 
@@ -22,4 +23,25 @@ export function pressFeature(id: string): void {
 export function answersTo(container: ParentNode, id: string): boolean {
   pressFeature(id);
   return container.querySelector(ANSWER) !== null;
+}
+
+/** The published name of a planted point: with one, the plate lists it. */
+export const plantedName = (id: string) => `INVENTED ${id}`;
+
+/**
+ * The planted points that the plate lists, exactly and in its order. Each is
+ * chosen, and the answer that opens must be its own.
+ */
+export function listedRows(container: ParentNode): string[] {
+  const rows = [...container.querySelectorAll('[data-feature]')];
+  return rows.map((row) => {
+    const id = row.getAttribute('data-feature')!;
+    fireEvent.click(row);
+    expect(
+      container.querySelector(ANSWER)?.querySelector('[data-label="name"]')
+        ?.textContent,
+      `the answer of ${id}`,
+    ).toBe(plantedName(id));
+    return id;
+  });
 }

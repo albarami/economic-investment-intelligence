@@ -41,8 +41,8 @@ import { clearArea, getArea } from '../../src/state/store';
 import { Stage } from '../../src/stage/Stage';
 import type { MapHandle } from '../../src/stage/map-boot';
 import { areaScene } from '../fixtures/area-source-layers';
-import { basePayload } from '../fixtures/layers';
-import { answersTo } from '../fixtures/press';
+import { basePayload, plain } from '../fixtures/layers';
+import { listedRows, plantedName } from '../fixtures/press';
 import { completeRegistry, factId } from '../fixtures/facts';
 import { sceneRegistry } from '../fixtures/layer-registry';
 import { routeRegistry } from '../fixtures/public-route-registry';
@@ -128,6 +128,7 @@ function mountPlaces(points: Record<string, [number, number]>) {
   places.features = Object.entries(points).map(([feature_id, position]) => ({
     ...sample,
     feature_id,
+    name_segments: [plain(plantedName(feature_id))],
     position,
   }));
   const { container } = render(
@@ -397,9 +398,9 @@ describe('round 2 area drawing', () => {
       latitude: pin[1],
       longitude: pin[0],
     });
-    expect(answersTo(container, 'pin')).toBe(true);
-    expect(answersTo(container, 'cutoff')).toBe(true);
-    expect(answersTo(container, 'beyond')).toBe(false);
+    expect(container.querySelector('[data-feature="pin"]')).not.toBeNull();
+    expect(container.querySelector('[data-feature="cutoff"]')).not.toBeNull();
+    expect(container.querySelector('[data-feature="beyond"]')).toBeNull();
   });
 
   it.each(['walk', 'drive'] as const)(
@@ -437,9 +438,9 @@ describe('round 2 area drawing', () => {
         latitude: vertex[1],
         longitude: vertex[0],
       });
-      expect(answersTo(container, 'vertex')).toBe(true);
-      expect(answersTo(container, 'edge')).toBe(true);
-      expect(answersTo(container, 'outside')).toBe(false);
+      expect(container.querySelector('[data-feature="vertex"]')).not.toBeNull();
+      expect(container.querySelector('[data-feature="edge"]')).not.toBeNull();
+      expect(container.querySelector('[data-feature="outside"]')).toBeNull();
     },
   );
 
@@ -490,9 +491,7 @@ describe('round 2 area drawing', () => {
       'kept-a': [0.25, 0.625],
       'kept-b': [0.875, 0.5],
     });
-    // The planted points have no published name, so each is pressed.
-    const shown = () =>
-      ['kept-a', 'kept-b'].filter((id) => answersTo(container, id));
+    const shown = () => listedRows(container);
     drawPolygon(a);
     await act(submitArea);
     expect(presented.mock.calls[0]![0]).toMatchObject({
@@ -595,6 +594,7 @@ describe('round 2 area drawing', () => {
           features: [
             {
               feature_id: 'feat_place_in',
+              name_segments: [plain(plantedName('feat_place_in'))],
               metric_key: 'place_listing',
               provenance: 'public',
               subject: 'place',
@@ -603,6 +603,7 @@ describe('round 2 area drawing', () => {
             },
             {
               feature_id: 'feat_place_out',
+              name_segments: [plain(plantedName('feat_place_out'))],
               metric_key: 'place_listing',
               provenance: 'public',
               subject: 'place',
@@ -637,10 +638,16 @@ describe('round 2 area drawing', () => {
       expect(calls.some((call) => call.includes('/api/tools/make_area'))).toBe(
         true,
       );
-      expect(answersTo(view.container, 'feat_place_in')).toBe(true);
+      expect(
+        view.container.querySelector('[data-feature="feat_place_in"]'),
+      ).not.toBeNull();
     });
-    expect(answersTo(view.container, 'feat_place_in')).toBe(true);
-    expect(answersTo(view.container, 'feat_place_out')).toBe(false);
+    expect(
+      view.container.querySelector('[data-feature="feat_place_in"]'),
+    ).not.toBeNull();
+    expect(
+      view.container.querySelector('[data-feature="feat_place_out"]'),
+    ).toBeNull();
   });
 
   it('makes drawing controls inert under the open drawer in both languages', () => {

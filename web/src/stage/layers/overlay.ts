@@ -30,6 +30,7 @@ import {
   pointRadiusPx,
 } from './ramp';
 import { geometryDeckType } from './checks';
+import { inTheMiddle, viewOf } from './middle';
 import { pressedShape, shapeAt, type Press } from './pressed-shape';
 import { motionPaused, ownAnimation } from '../../state/motion';
 import { getArea } from '../../state/store';
@@ -208,8 +209,6 @@ interface DeckRow {
 
 /** Reach of a press around the pointer, in pixels: a style, never a value. */
 export const PRESS_RADIUS_PX = 6;
-/** Reach of the pick in the middle of the map, which no pointer aims. */
-export const CENTRE_REACH_PX = 24;
 
 function rowId(object: DeckRow | undefined): string | undefined {
   return object?.featureId ?? object?.properties?.featureId;
@@ -255,7 +254,7 @@ function answerPresses<Overlay extends MapLibreOverlay>(
   overlay: Overlay,
   open: () => readonly Layer[],
 ) {
-  const answer = (at: Press & { x: number; y: number }, radius: number) => {
+  const answer = (at: Press & { x: number; y: number }) => {
     const layers = open();
     if (layers.length === 0 || drawing()) return;
     const { x, y } = at;
@@ -263,13 +262,13 @@ function answerPresses<Overlay extends MapLibreOverlay>(
     const id =
       pressedShape(at, layers) ??
       rowId(
-        overlay.pickObject({ x, y, radius, layerIds })?.object as
-          DeckRow | undefined,
+        overlay.pickObject({ x, y, radius: PRESS_RADIUS_PX, layerIds })
+          ?.object as DeckRow | undefined,
       );
     if (id) publishSelection(id);
   };
   overlay.setProps({
-    onClick: (info) => answer(info, PRESS_RADIUS_PX),
+    onClick: (info) => answer(info),
   });
   const onAdd = overlay.onAdd.bind(overlay);
   const onRemove = overlay.onRemove.bind(overlay);
@@ -277,12 +276,22 @@ function answerPresses<Overlay extends MapLibreOverlay>(
   return Object.assign(overlay, {
     onAdd(target: LibreMap) {
       // The keyboard's one control chooses what is in the middle of the map
-      // through the same way as a press (FE-80).
+      // (FE-80). Pressed again over the same view it takes the next, and
+      // after the last the first, so features on one point are all reached.
+      let last: { view: string; id: string } | null = null;
       releaseCentre = bindCentre(() => {
-        const centre = target.getCenter();
-        const { x, y } = target.project(centre);
-        const coordinate = [centre.lng, centre.lat];
-        answer({ x, y, coordinate }, CENTRE_REACH_PX);
+        if (drawing()) return;
+        const ids = inTheMiddle(target, open(), (query) =>
+          overlay
+            .pickMultipleObjects(query)
+            .flatMap(({ object }) => rowId(object as DeckRow) ?? []),
+        );
+        const view = viewOf(target);
+        const after = last?.view === view ? ids.indexOf(last.id) + 1 : 0;
+        const id = ids[after] ?? ids[0];
+        if (!id) return;
+        last = { view, id };
+        publishSelection(id);
       });
       return onAdd(target);
     },

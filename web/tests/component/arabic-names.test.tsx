@@ -374,6 +374,81 @@ describe('the opening of the Arabic page', () => {
   });
 });
 
+const KIND = {
+  health_centres: 'opening.health',
+  rail_plan: 'opening.station',
+} as const;
+
+/** The server's own fallback: a row without an English name sends its code. */
+const CODES = [
+  ['in letters', 'INVENTED-code', plain('INVENTED-code')],
+  [
+    'with a digit',
+    'INVENTED-code-7',
+    {
+      kind: 'reference',
+      referenceKind: 'published_text',
+      value: 'INVENTED-code-7',
+      recordId: 'INVENTED-code-7',
+    },
+  ],
+] as const satisfies readonly (readonly [string, string, TextSegment])[];
+
+const coded =
+  (code: string, segment: TextSegment): Change =>
+  (features, key) => {
+    features[0]!.feature_id = `${key}:${code}`;
+    features[0]!.name_segments = [segment];
+  };
+
+describe('a record code in the place of the English name', () => {
+  for (const key of KEYS)
+    for (const [form, code, segment] of CODES) {
+      it(`is no second name on the Arabic ${key} card (${form})`, async () => {
+        const root = await open('ar', coded(code, segment));
+        fireEvent.click(marks(root, key).both);
+        const shown = card(root);
+        expect(shown.querySelector('h2')?.textContent).toBe(NAMES[key].arabic);
+        expect(shown.querySelector('[data-label="name-english"]')).toBeNull();
+        expect(root.textContent).not.toContain(code);
+        expect(find(root, code)).toEqual([]);
+      });
+
+      it(`is no name on the English ${key} mark, card and hit (${form})`, async () => {
+        const root = await open('en', coded(code, segment));
+        expect(nameOf(marks(root, key).both).textContent).toBe('');
+        fireEvent.click(marks(root, key).both);
+        const kind = text('en', KIND[key]);
+        expect(card(root).querySelector('h2')?.textContent).toBe(kind);
+        expect(find(root, code)).toEqual([]);
+        const hits = find(root, NAMES[key].arabic);
+        expect(hits.map((hit) => hit.textContent)).toEqual([kind]);
+        expect(root.textContent).not.toContain(code);
+      });
+
+      it(`is no second name in the ${key} answer of the area scene (${form})`, () => {
+        const row = response(key, coded(code, segment));
+        const { container } = render(
+          <PublicLayers
+            payload={row.payload}
+            registry={row.registry}
+            language="ar"
+            onOpenChain={() => undefined}
+          />,
+        );
+        fireEvent.click(
+          container.querySelector(`[data-feature="${key}:${code}"]`)!,
+        );
+        const answer = container.querySelector('[data-part="feature-panel"]')!;
+        expect(answer.querySelector('[data-label="name"]')?.textContent).toBe(
+          NAMES[key].arabic,
+        );
+        expect(answer.querySelector('[data-label="name-english"]')).toBeNull();
+        expect(answer.textContent).not.toContain(code);
+      });
+    }
+});
+
 describe('the opening of the English page', () => {
   for (const key of KEYS) {
     it(`names a ${key} mark and its card in English only`, async () => {

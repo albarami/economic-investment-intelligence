@@ -37,6 +37,11 @@ import {
   useLandUse,
 } from './land-use';
 import { periodBinding } from './legend-period';
+import {
+  publishedOriginal,
+  recordCode,
+  segmentWords,
+} from './published-name';
 import { chooseSale, saleView, useSaleChoice } from './property-sales';
 import {
   EnglishName,
@@ -434,11 +439,10 @@ export function PublicLayers({
       </p>
       <EnglishName
         language={language}
-        original={
-          selectedFeature.name === 'record_code'
-            ? undefined
-            : selectedFeature.supplied.name_segments
-        }
+        original={publishedOriginal(
+          selectedFeature.layer.key,
+          selectedFeature.supplied,
+        )}
         arabic={selectedFeature.supplied.name_ar}
       />
       {selectedFeature.layer.key === 'company_points' ? (
@@ -1118,25 +1122,6 @@ export function LayerPlate({
       {children}
     </div>
   );
-}
-
-function segmentWords(segments: readonly TextSegment[]): string {
-  return segments
-    .map((part) => (part.kind === 'plain' ? part.text : part.value))
-    .join('');
-}
-
-const PART_MARK = /:part-\d+$/;
-
-/**
- * The record identifier of a feature: its id without the layer key and
- * without the mark of one part of a line.
- */
-function recordCode(layerKey: string, featureId: string): string {
-  const own = featureId.startsWith(`${layerKey}:`)
-    ? featureId.slice(layerKey.length + 1)
-    : featureId;
-  return own.replace(PART_MARK, '');
 }
 
 type ShownName = { segments: readonly TextSegment[] } | { words: string };

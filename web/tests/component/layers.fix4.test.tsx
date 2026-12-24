@@ -1,16 +1,18 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { overlayFor } from '../../src/stage/layers/overlay';
 import { PublicLayers } from '../../src/stage/layers/PublicLayers';
 import { LAYER_ENTRIES } from '../../src/stage/layers/registry';
 import type { LayerPayload } from '../../src/stage/layers/payload';
 import { sceneRegistry } from '../fixtures/layer-registry';
 import { CHAIN_ID, SAMPLE_CREDITS, basePayload } from '../fixtures/layers';
-import { pressFeature } from '../fixtures/press';
+import { middleOf } from '../fixtures/middle-of-map';
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
 });
 
 const NIGHT: NonNullable<LayerPayload['night']> = {
@@ -145,37 +147,38 @@ describe('fix pass 4 screen', () => {
     expect(view.container.textContent).not.toContain('feat_south');
   });
 
-  it('F3 shows the unnamed catalogue name when a feature has no name', () => {
-    const view = render(
-      <PublicLayers
-        payload={basePayload()}
-        language="en"
-        registry={sceneRegistry()}
-        onOpenChain={() => undefined}
-      />,
-    );
-    // A feature without a published name has no button; a press chooses it,
-    // and the catalogue name heads its answer.
-    expect(
-      view.container.querySelector('[data-feature="feat_place_aleph"]'),
-    ).toBeNull();
-    pressFeature('feat_place_aleph');
-    expect(
-      view.container.querySelector('[data-label="name"]')?.textContent,
-    ).toContain('Listed item');
-    expect(view.container.textContent).not.toContain('feat_place_aleph');
-    cleanup();
-    const arabic = render(
-      <PublicLayers
-        payload={basePayload()}
-        language="ar"
-        registry={sceneRegistry()}
-        onOpenChain={() => undefined}
-      />,
-    );
-    pressFeature('feat_place_aleph');
-    expect(
-      arabic.container.querySelector('[data-label="name"]')?.textContent,
-    ).toContain('عنصر مدرج');
-  });
+  it.each([
+    ['en', 'Enter', 'Listed item'],
+    ['ar', ' ', 'عنصر مدرج'],
+  ] as const)(
+    'F3 shows the unnamed catalogue name when a feature has no name (%s)',
+    (language, key, name) => {
+      const payload = basePayload();
+      payload.layers[0]!.features[0]!.position = [0.5, 0.5];
+      const { container } = render(
+        <PublicLayers
+          payload={payload}
+          language={language}
+          registry={sceneRegistry()}
+          onOpenChain={() => undefined}
+        />,
+      );
+      // A feature without a published name has no button of its own; the
+      // control for the middle of the map chooses it from the keyboard, and
+      // the catalogue name heads its answer.
+      expect(
+        container.querySelector('[data-feature="feat_place_aleph"]'),
+      ).toBeNull();
+      const { target } = middleOf(0.5, 0.5);
+      const overlay = overlayFor(payload, null, sceneRegistry());
+      act(() => void overlay.onAdd(target));
+      expect(container.querySelector('[data-label="name"]')).toBeNull();
+      const centre = container.querySelector('[data-action="press-centre"]')!;
+      fireEvent.keyDown(centre, { key });
+      expect(
+        container.querySelector('[data-label="name"]')?.textContent,
+      ).toContain(name);
+      expect(container.textContent).not.toContain('feat_place_aleph');
+    },
+  );
 });

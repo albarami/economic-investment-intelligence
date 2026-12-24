@@ -12,7 +12,6 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import { MapLibreOverlay } from '@deck.gl/maplibre';
 import type { Map as LibreMap } from 'maplibre-gl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -24,11 +23,7 @@ import {
   readBuildingHeights,
   type BuildingPart,
 } from '../../src/stage/buildings3d';
-import {
-  CENTRE_REACH_PX,
-  overlayFor,
-  PRESS_RADIUS_PX,
-} from '../../src/stage/layers/overlay';
+import { overlayFor, PRESS_RADIUS_PX } from '../../src/stage/layers/overlay';
 import type {
   LayerFeature,
   LayerPayload,
@@ -52,6 +47,7 @@ import { heightsBody } from '../fixtures/building-heights';
 import { fakeMap, serve } from '../fixtures/building-stage';
 import { sceneRegistry } from '../fixtures/layer-registry';
 import { basePayload, CHAIN_ID, plain } from '../fixtures/layers';
+import { middleOf } from '../fixtures/middle-of-map';
 import { plainPort } from '../fixtures/plain-port';
 import responses from '../fixtures/public-layer-responses.json';
 import { routeRegistry } from '../fixtures/public-route-registry';
@@ -648,44 +644,68 @@ describe('the pressed place answers (result 1)', () => {
       expect(scrolled).not.toHaveBeenCalled();
     });
 
-    it(`the centre button chooses what is in the middle of the map through the same pick (${language})`, () => {
-      const body = recorded('address_points');
-      const feature = body.payload.layers[0]!.features[0]!;
+    it(`Enter and Space on the centre button name each row on one point in turn (${language})`, () => {
+      // The recorded places: two that carry only their record code and one
+      // with a name, all on the same point.
+      const body = recorded('public_places');
+      const rows = body.payload.layers[0]!.features;
+      expect(rows.map((row) => row.position)).toEqual([
+        [1, 1],
+        [1, 1],
+        [1, 1],
+      ]);
       const view = plate(body, language);
+      const map = middleOf(1, 1);
+      const overlay = held(body);
+      act(() => void overlay.onAdd(map.target));
       const centre = view.box.querySelector<HTMLButtonElement>(
         'button[data-action="press-centre"]',
-      );
-      expect(centre, 'the one button of a layer without a list').not.toBeNull();
-      vi.spyOn(MapLibreOverlay.prototype, 'onAdd').mockReturnValue(
-        document.createElement('div'),
-      );
-      vi.spyOn(MapLibreOverlay.prototype, 'onRemove').mockReturnValue();
-      const overlay = held(body);
-      overlay.pickObject = vi.fn(() => ({
-        object: { featureId: feature.feature_id },
-      }));
-      const map = {
-        getCenter: () => ({ lng: 51.5, lat: 25.3 }),
-        project: vi.fn(() => ({ x: 320, y: 240 })),
-      } as unknown as LibreMap;
-      overlay.onAdd(map);
-      centre!.focus();
-      fireEvent.click(centre!);
-      expect(overlay.pickObject).toHaveBeenCalledWith({
-        x: 320,
-        y: 240,
-        radius: CENTRE_REACH_PX,
-        layerIds: overlay._props.layers.map((layer) => layer.id),
-      });
-      expect(view.answer()?.getAttribute('data-layer')).toBe('address_points');
-      expect(view.box.open).toBe(true);
-      // A removed map takes its pick with it.
-      overlay.onRemove(map);
-      vi.mocked(overlay.pickObject).mockClear();
-      fireEvent.click(centre!);
-      expect(overlay.pickObject).not.toHaveBeenCalled();
+      )!;
+      centre.focus();
+      const chosen = (key: string) => {
+        view.box.open = false;
+        fireEvent.keyDown(centre, { key });
+        expect(view.box.open, 'the answer is open').toBe(true);
+        expect(document.activeElement, 'the focus stays').toBe(centre);
+        // Each row has a fact of its own: its source chain names the row.
+        fireEvent.click(
+          view.answer()!.querySelector('[data-action="source-chain"]')!,
+        );
+        return view.chain.mock.lastCall![0] as string;
+      };
+      const facts = rows.map((row) => row.fact_id);
+      expect(new Set(facts).size).toBe(3);
+      expect(['Enter', ' ', 'Enter', ' '].map(chosen)).toEqual([
+        ...facts,
+        facts[0],
+      ]);
+      // Another view starts again with its own first row.
+      map.move(1.00001, 1);
+      expect(chosen('Enter')).toBe(facts[0]);
+      // Another key chooses nothing, and a removed map takes its pick along.
+      view.box.open = false;
+      fireEvent.keyDown(centre, { key: 'a' });
+      expect(view.box.open).toBe(false);
+      act(() => overlay.onRemove(map.target));
+      fireEvent.keyDown(centre, { key: 'Enter' });
+      expect(view.box.open).toBe(false);
     });
   }
+
+  it('every row of a list that is too long is reached from the keyboard, all on one point', () => {
+    const body = places(101);
+    const view = plate(body, 'en', sceneRegistry());
+    expect(view.box.querySelector('button[data-feature]')).toBeNull();
+    const { target } = middleOf(0.5, 0.5);
+    const overlay = overlayFor(body.payload, null, sceneRegistry());
+    act(() => void overlay.onAdd(target));
+    const centre = view.box.querySelector('[data-action="press-centre"]')!;
+    const names = Array.from({ length: 101 }, () => {
+      fireEvent.keyDown(centre, { key: 'Enter' });
+      return view.answer()!.querySelector('[data-label="name"]')!.textContent;
+    });
+    expect(names).toEqual(Array.from({ length: 101 }, (_, at) => letters(at)));
+  });
 
   it('a building over a feature gives the press to the open layer and keeps its own answer', () => {
     const body = recorded('address_points');

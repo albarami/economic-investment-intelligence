@@ -105,7 +105,9 @@ it('the layers of the payload that is open now are asked, also from the keyboard
   const { layers, mounted, pick, press, selected } = pressable();
   const target = {
     getCenter: () => ({ lng: 51.45, lat: 25.35 }),
+    getZoom: () => 15,
     project: () => ({ x: 320, y: 240 }),
+    unproject: () => ({ lng: 51.45, lat: 25.35 }),
   } as unknown as LibreMap;
   mounted.onAdd(target);
   pressCentre();

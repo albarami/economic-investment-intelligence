@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { AddressSearch } from '../controls/AddressSearch';
 import { text, type Language } from '../i18n';
 import type { OpeningView } from '../stage/layers/opening';
+import { PointName } from '../stage/layers/PointName';
 import { publishSelection } from '../stage/layers/selection';
-import { nameMark, pageName, SegmentText } from '../stage/layers/Segments';
 
 const questions = {
   site: 'zone_electricity_growth',
@@ -50,28 +50,17 @@ export function PublicOpening({
           const hits = matches(query);
           return hits.length ? (
             <div className="picker-results">
-              {hits.map(({ feature }) => (
+              {hits.map((point) => (
                 <button
                   type="button"
-                  key={feature.feature_id}
+                  key={point.feature.feature_id}
                   data-local-hit=""
                   onClick={() => {
                     clear();
-                    publishSelection(feature.feature_id, true);
+                    publishSelection(point.feature.feature_id, true);
                   }}
                 >
-                  <bdi {...nameMark(language, feature.name_ar)}>
-                    <SegmentText
-                      language={language}
-                      segments={
-                        pageName(
-                          language,
-                          feature.name_segments,
-                          feature.name_ar,
-                        ) ?? []
-                      }
-                    />
-                  </bdi>
+                  <PointName as="bdi" point={point} language={language} />
                 </button>
               ))}
             </div>

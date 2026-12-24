@@ -15,9 +15,9 @@ import {
 import { clearArea, getArea } from '../../src/state/store';
 import type { LayerPayload } from '../../src/stage/layers/payload';
 import { sceneRegistry } from '../fixtures/layer-registry';
-import { basePayload, CHAIN_ID } from '../fixtures/layers';
+import { basePayload, CHAIN_ID, plain } from '../fixtures/layers';
 import { plainPort } from '../fixtures/plain-port';
-import { answersTo } from '../fixtures/press';
+import { listedRows, plantedName } from '../fixtures/press';
 
 type AreaResponse = Awaited<ReturnType<FetchLike>>;
 
@@ -31,6 +31,7 @@ function layers(...featureIds: string[]): LayerPayload {
         source_id: 'src_places',
         features: featureIds.map((feature_id) => ({
           feature_id,
+          name_segments: [plain(plantedName(feature_id))],
           metric_key: 'place_listing',
           provenance: 'public',
           subject: 'place',
@@ -104,7 +105,9 @@ function selectRadius() {
 function expectSelected(container: HTMLElement, featureId: string) {
   expect(container.querySelector('[data-part="outline"]')).not.toBeNull();
   expect(container.querySelector('[data-part="area-summary"]')).not.toBeNull();
-  expect(answersTo(container, featureId)).toBe(true);
+  expect(
+    container.querySelector(`[data-feature="${featureId}"]`),
+  ).not.toBeNull();
   expect(getArea().filtered).not.toBeNull();
   expect(getArea().ownPin).not.toBeNull();
 }
@@ -115,14 +118,6 @@ function expectKept(container: HTMLElement) {
   expect(container.querySelector('[data-part="area-summary"]')).not.toBeNull();
   expect(getArea().presented?.showLayers).toBe(true);
   expect(getArea().ownPin).not.toBeNull();
-}
-
-/** Every planted point of this file; none has a published name. */
-const PLANTED = ['feature-a', 'feature-b', 'feature-c'];
-
-/** The planted points the plate answers for, each pressed in turn. */
-function drawn(container: HTMLElement) {
-  return PLANTED.filter((id) => answersTo(container, id));
 }
 
 // Decision 0224 amends the clearing of S3-T13 F2: a layer payload that
@@ -158,7 +153,7 @@ describe('area source payload identity', () => {
     expectKept(view.container);
     expect(getArea().presented).toBe(presented);
     expect(getArea().filtered).toBeNull();
-    expect(drawn(view.container)).toEqual([]);
+    expect(listedRows(view.container)).toEqual([]);
   });
 
   it('keeps the selected area when payload B replaces payload A, and draws only the points the answer named', async () => {
@@ -174,7 +169,7 @@ describe('area source payload identity', () => {
     expectKept(view.container);
     expect(getArea().presented).toBe(presented);
     // Not the point of payload A, and not the unnamed point of payload B.
-    expect(drawn(view.container)).toEqual(['feature-c']);
+    expect(listedRows(view.container)).toEqual(['feature-c']);
   });
 
   it('presents the late answer over payload B and never restores a point of payload A', async () => {
@@ -198,7 +193,7 @@ describe('area source payload identity', () => {
 
     expectKept(view.container);
     expect(getArea().filtered).not.toBeNull();
-    expect(drawn(view.container)).toEqual([]);
+    expect(listedRows(view.container)).toEqual([]);
   });
 
   it.each(['en', 'ar'] as const)(
@@ -212,13 +207,13 @@ describe('area source payload identity', () => {
       const presented = getArea().presented;
       // While no payload is held, no filtered layer is shown.
       expect(getArea().filtered).toBeNull();
-      expect(drawn(view.container)).toEqual([]);
+      expect(listedRows(view.container)).toEqual([]);
 
       view.rerender(shell(client, layers('feature-a', 'feature-b'), language));
 
       expectKept(view.container);
       expect(getArea().presented).toBe(presented);
-      expect(drawn(view.container)).toEqual(['feature-a']);
+      expect(listedRows(view.container)).toEqual(['feature-a']);
     },
   );
 });

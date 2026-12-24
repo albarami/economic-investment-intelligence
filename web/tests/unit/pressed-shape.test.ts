@@ -78,6 +78,90 @@ describe('the shape around a pressed place', () => {
     expect(shapeAt([layer([], { data: [{ id: 'SYN' }] })], [1, 1])).toBeNull();
   });
 
+  it.each<[string, Ring]>([
+    [
+      'an angle',
+      [
+        [0, 0],
+        [4, 0],
+        [4, 1],
+        [1, 1],
+        [1, 4],
+        [0, 4],
+        [0, 0],
+      ],
+    ],
+    [
+      'a yard open to the north, its western wing the wider one',
+      [
+        [0, 0],
+        [8, 0],
+        [8, 6],
+        [7, 6],
+        [7, 1],
+        [3, 1],
+        [3, 6],
+        [0, 6],
+        [0, 0],
+      ],
+    ],
+  ])('reads the ground of a building and not of its notch: %s', (_, ring) => {
+    // The notch is a parcel of its own, and the mean of the corners is in it.
+    const corners = ring.slice(1);
+    const mean = [0, 1].map(
+      (axis) =>
+        corners.reduce((sum, corner) => sum + corner[axis]!, 0) /
+        corners.length,
+    );
+    const notch: Ring =
+      corners.length === 6
+        ? square(1, 1, 3)
+        : [
+            [3, 1],
+            [7, 1],
+            [7, 6],
+            [3, 6],
+            [3, 1],
+          ];
+    const layers = [
+      layer([shape('SYN-own', [ring]), shape('SYN-notch', [notch])]),
+    ];
+    expect(shapeAt(layers, mean)).toBe('SYN-notch');
+    const press = { object: { ring }, coordinate: [90, 90] };
+    expect(pressedShape(press, layers)).toBe('SYN-own');
+    // The direction of the ring decides nothing.
+    const turned = { ring: [...ring].reverse() };
+    expect(pressedShape({ object: turned }, layers)).toBe('SYN-own');
+  });
+
+  it('takes the middle of the box where the line of the mean only touches', () => {
+    // A bar over a yard open to the south: the mean of the corners lies on
+    // the southern side of the bar, which is the northern side of the yard.
+    const ring: Ring = [
+      [0, 0],
+      [2, 0],
+      [2, 4],
+      [6, 4],
+      [6, 0],
+      [8, 0],
+      [8, 12],
+      [0, 12],
+      [0, 0],
+    ];
+    const yard: Ring = [
+      [2, 0],
+      [6, 0],
+      [6, 4],
+      [2, 4],
+      [2, 0],
+    ];
+    const layers = [
+      layer([shape('SYN-own', [ring]), shape('SYN-yard', [yard])]),
+    ];
+    expect(shapeAt(layers, [4, 4])).toBe('SYN-yard');
+    expect(pressedShape({ object: { ring } }, layers)).toBe('SYN-own');
+  });
+
   it('leaves a named feature alone and reads the ground under a building', () => {
     const layers = [layer([PLAIN, HOLED])];
     const named = { featureId: 'SYN-point' };
