@@ -28,6 +28,7 @@ import {
   plain,
 } from '../fixtures/layers';
 import { numeralsOutsideChips } from '../fixtures/numerals';
+import { text } from '../../src/i18n';
 import type { LayerPayload } from '../../src/stage/layers/payload';
 import '../../src/styles/answer.css';
 
@@ -815,10 +816,26 @@ describe.each(['en', 'ar'] as const)(
         [...root.querySelectorAll('[data-credit="land_prices"]')].map((row) =>
           row.getAttribute('data-source'),
         );
+      // One class in a use: the sentence, its swatch and the use's own fact.
+      const expectOneValue = (index: number) => {
+        const legend = root.querySelector('[data-part="land-price-legend"]')!;
+        const words = legend.querySelectorAll(
+          'li[data-class] > span:not([data-swatch])',
+        );
+        expect([...words].map((node) => node.textContent)).toEqual([
+          text(language, 'stage.scale.single'),
+        ]);
+        expect(legend.querySelectorAll('[data-swatch]')).toHaveLength(1);
+        const chip = legend.querySelector('li[data-class] [data-fact-id]');
+        expect(chip?.getAttribute('data-fact-id')).toBe(factId(index));
+        expect(chip?.getAttribute('data-state')).toBe('ready');
+      };
       try {
         expect(ids()).toEqual(['gis_land_price']);
+        expectOneValue(0);
         fireEvent.click(root.querySelector('[data-use="use_b"]')!);
         expect(ids()).toEqual(['src_second_use']);
+        expectOneValue(1);
         expect(root.textContent).not.toContain(sources[0]!.termsWords);
       } finally {
         act(resetUseChoice);
