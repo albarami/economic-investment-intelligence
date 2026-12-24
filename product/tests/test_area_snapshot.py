@@ -255,6 +255,36 @@ def test_an_area_is_made_when_every_context_is_null(service: Any) -> None:
     assert _withheld(client) == [UNPROVEN] * 3
 
 
+@pytest.mark.parametrize(
+    ("categories", "shown"),
+    [("", ["INVENTED-b"]), ("INVENTED-shop", ["INVENTED-a", "INVENTED-b"])],
+    ids=["no_category", "a_category"],
+)
+def test_a_listed_place_is_left_out_by_its_key_while_it_has_no_category(
+    service: Any, categories: str, shown: list[str]
+) -> None:
+    """Two invented rows; the key of the first is in the set (decision 0233)."""
+    client, _ledger, store, _calls = service
+    place = store.tables["pub_place_fsq"][0]
+    store.tables["pub_place"] = ()
+    store.tables["pub_place_fsq"] = (
+        {**place, "fsq_place_id": "INVENTED-a", "category_ids": categories},
+        {**place, "fsq_place_id": "INVENTED-b", "category_ids": ""},
+    )
+    held = frozenset({public_layers.listed_place_key("INVENTED-a")})
+    expected = ["public_places:" + name for name in shown]
+    with patch.object(public_layers, "LISTED_PLACES_LEFT_OUT", held):
+        assert _shown(client) == expected
+        assert _held(_area(client)) == expected
+        assert _withheld(client) == [UNPROVEN] * (2 - len(shown))
+
+
+def test_the_set_of_listed_places_holds_one_unreadable_key() -> None:
+    (key,) = public_layers.LISTED_PLACES_LEFT_OUT
+    assert len(key) == len(public_layers.listed_place_key("INVENTED"))
+    assert key.isalpha()
+
+
 @pytest.mark.parametrize("null_first", [False, True], ids=["alone", "after_a_null"])
 @pytest.mark.parametrize(
     ("fault", "expected"),

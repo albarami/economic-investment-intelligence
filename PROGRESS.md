@@ -75810,3 +75810,12 @@ No box is ticked and no gate is claimed.
 - **What ran here.** `scripts/check_docs.py` and `scripts/check_tree.py`. No browser, no formatter, no linter and no type check: lead 1 runs them on the commit, with the case once without the limit.
 - **Persona.** A senior front-end engineer for wide screens. A strict reader, who refuses a box that hides the map, and a limit that makes the box of the laptop narrower.
 - No box is ticked and no gate is claimed.
+
+### S3-T10, one listed place without a category is left out (2026-12-24)
+
+- **What changed.** `ordinary()` in `product/src/eii_product/api/public_layers.py` withholds a row of `pub_place_fsq` when the key of its source identifier stands in a closed set of one and its category is empty (decision 0233). The reason is the existing `display_context_unproven`, so an area leaves out the same row.
+- **Tests.** `product/tests/test_area_snapshot.py`, on invented rows: the row without a category is left out of the layer and of the area, the same row with a category is shown, a second row without a category stays, and the area is not refused; and the set holds one key without a digit. Before the rule was added, with the set and its key function in place, the case without a category failed at `assert _shown(client) == expected`.
+- **What ran here.** A small stand-in for the test runner called 228 cases of five modules (`test_area_snapshot`, `test_place_display_http`, `test_public_layer_absence`, `test_public_layer_fetch_counts`, `test_public_layers_arabic_names`): 227 passed. The other is a property test that the stand-in cannot start.
+- **What did not run here.** pytest, mypy, ruff and the count on the real release: lead 1 runs them on this commit.
+- **Persona.** A senior engineer for data services. A strict reader, who refuses a rule that hides a second place, a name in a record, and an area that stops because of the row.
+- No box is ticked and no gate is claimed.
