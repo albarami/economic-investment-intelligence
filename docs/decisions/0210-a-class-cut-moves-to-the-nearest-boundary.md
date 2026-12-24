@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Ordered by lead 1 in ruling L-7281, 2026-12-23. It takes effect when this record merges after an independent read by a maker other than its writers. The build is one later piece, after the first live release with full activation |
+| Status | Ordered by lead 1 in ruling L-7281, 2026-12-23. It takes effect when this record merges after an independent read by a maker other than its writers. The build merges with it, before the first live release with full activation (ruling L-7296, 2026-12-24) |
 | Date | 2026-12-23 |
 | Owner | Lead 1 |
 | Amends | [Document 07](../07_ECONOMIC_METHODS.md), "Classes of a classed map layer": the **Formula**, the row a to j of the worked example, and MTH-126. [Decision 0061](0061-public-routes-of-slice-s3.md) item 4: the class method it names is the one amended here. The documents change in the build and not in this record |
@@ -16,7 +16,13 @@ MTH-126 sorts the areas by value and cuts them into five groups of equal size. E
 
 By hand, with invented values: 1, 1, 1, 1, 1, 2 has its four cuts between two ones each time. All four are deleted, and the 1s and the 2 share one class.
 
-The plan S3L2-TIEPLAN.p1 compared the present method, the method below and a published quantile method on thirteen invented cases. How often equal values stand at a cut in the real layers is **not measured**.
+The plan S3L2-TIEPLAN.p1 compared the present method, the method below and a published quantile method on thirteen invented cases. Lead 1 then measured the three layers of the release `d2c69818aaa5`, which never went live, on 2026-12-24 with both methods, on the values as the page is served them:
+
+| Layer | Present method | Method below |
+|---|---|---|
+| `zone_electricity_growth`, 88 zones, 0.9 to 6.5 | one class; the legend writes "lowest" beside 6.5, the highest value | five classes of 9, 34, 12, 18 and 15 zones |
+| `land_prices`, 269 places, over all values | one class | five classes of 45, 48, 69, 35 and 72 places |
+| `night_lights`, 39,019 cells | four classes; the word for the highest class is never used | five classes |
 
 ## Decision
 
@@ -28,7 +34,7 @@ The plan S3L2-TIEPLAN.p1 compared the present method, the method below and a pub
 6. **A map of equal values says so.** A class group with exactly one class shows, in place of the class word: "Every value here is the same, so the map shows a single colour." This holds for the night legend too. The Arabic text gets its own native review. The legend of `fc_firms_per_tower` never shows the sentence while that layer keeps its present rule.
 7. **The legend stays otherwise.** Class names keep their ascending order from `band_low`, also when fewer than five are present. Its native Arabic reading and its night form stay.
 8. **No threshold.** The rule adds no threshold, weight or tuned value, and no extra clause for five values or fewer. The browser still chooses no class.
-9. **The build.** One piece with its own independent read, after the first live release with full activation. Its tests come first and go red on the present code: the changed example row, the list by hand above, a list whose values repeat only at the cuts, and the property that one class means equal inputs. It plants at least these faults: a deleted cut, the lower boundary at equal distance, a target rounded up, equal values split, and the sentence shown by a layer of another rule.
+9. **The build.** One piece with its own independent read, before the first live release with full activation. Its tests come first and go red on the present code: the changed example row, the list by hand above, a list whose values repeat only at the cuts, and the property that one class means equal inputs. It plants at least these faults: a deleted cut, the lower boundary at equal distance, a target rounded up, equal values split, and the sentence shown by a layer of another rule.
 
 ## Not decided here
 
@@ -42,6 +48,7 @@ Nothing changes on a map until the build merges. Then a layer with equal values 
 ## Sources
 
 - L-7281 items 1 to 7, 2026-12-23.
+- L-7296, 2026-12-24: the time of the build, and lead 1's measurement of the three layers.
 - L-7289, 2026-12-23: the English words of item 6. The first words held a number word, which the check of the page text refuses (AI-38, FE-40).
 - The plan S3L2-TIEPLAN.p1 (SHA-256 of its text begins with `7661da6ed9ac`), its sections 2 to 7, and lane 2's own check of it: twelve rows of its table by a second method and 60,000 invented lists, all in agreement.
 - `core/src/eii_core/calc/layer_classes.py`, `equal_count_classes`; `product/src/eii_product/api/public_layers.py`, `class_group`; `core/src/eii_core/calc/firms_per_tower.py`, `_breaks`; `web/src/stage/layers/ClassLegend.tsx`.
