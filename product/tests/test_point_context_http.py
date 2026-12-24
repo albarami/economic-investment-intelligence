@@ -6,11 +6,15 @@ case is a stand-in, so nothing here is two-store evidence.
 
 import asyncio
 import json
+import re
+from collections import deque
+from collections.abc import Mapping
 from contextlib import closing, contextmanager
 from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from hypothesis import given, settings
@@ -39,7 +43,16 @@ from public_release_fixture import (
     ZONE_SOURCE,
     build_fixture,
 )
-from shapely.geometry import GeometryCollection, MultiPolygon, Point, Polygon, box
+from shapely.geometry import (
+    GeometryCollection,
+    LineString,
+    MultiLineString,
+    MultiPoint,
+    MultiPolygon,
+    Point,
+    Polygon,
+    box,
+)
 
 import h3
 from eii_custodian.release import public_only
@@ -818,33 +831,37 @@ def test_credit_sent_is_the_credit_checked(client, mounted, monkeypatch):
 # --- P12: the boundary: parity, ledger, failures ------------------------------
 
 
-def positions(area_id):
+def positions(area_id, point=RING):
     """Every text that would give the chosen point away."""
-    return ("ma1/", area_id, *area_id.split("/")[5:7], *(str(v) for v in RING))
+    return ("ma1/", area_id, *area_id.split("/")[5:7], *(str(v) for v in point))
+
+
+def point_parity(app, store, area_id, payloads):
+    """The tool on the store and on its stand-in second engine, Facts compared."""
+    context = app.state.area_contexts.for_session(app.state.sessions.shapes(None))
+    tool = registry.point_context_descriptor(context, payloads)
+    names = set(tool.queries)
+    return run_parity(
+        (store, SecondEngineStandIn(store)),
+        (tool,),
+        registry.point_context_parity_cases(area_id),
+        Inventory(
+            tuple(q for q in PACKAGED.queries if q.name in names),
+            PACKAGED.token,
+            tuple(q for q in PACKAGED.names if q.name in names),
+        ),
+        unit_precision=dict.fromkeys(("metres", "count", "ratio"), 0),
+        round_fact=lambda value, places: value,
+    )
 
 
 def test_point_boundary(client, mounted, monkeypatch, capfd, caplog):
     """P12: one canonical result, one redacted row, and failures that name nothing."""
     app, store, ledger, _rows = mounted
     assert registry.tool_keys().count("point_context") == 1
-    context = app.state.area_contexts.for_session(app.state.sessions.shapes(None))
     payloads = []
-    tool = registry.point_context_descriptor(context, payloads)
     good = area(client, RING)
-    cases = registry.point_context_parity_cases(good)
-    names = set(tool.queries)
-    result = run_parity(
-        (store, SecondEngineStandIn(store)),
-        (tool,),
-        cases,
-        Inventory(
-            tuple(q for q in PACKAGED.queries if q.name in names),
-            PACKAGED.token,
-            tuple(q for q in PACKAGED.names if q.name in names),
-        ),
-        unit_precision={},
-        round_fact=lambda value, places: value,
-    )
+    result = point_parity(app, store, good, payloads)
     assert result.coverage.passed and result.coverage.tools == 1
     assert [r.status for r in result.results] == ["OK"]
     assert len(payloads) == 2 and payloads[0] == payloads[1]
@@ -971,6 +988,18 @@ def test_no_list_of_a_model_names_the_tool():
 
 def facts_of(body):
     return {fact["fact_id"]: fact for fact in body["facts"]}
+
+
+def bound(client, body, key):
+    """One Fact of an answer and its binding, as the answer and its chain give them."""
+    from eii_core.facts import Fact
+    from eii_product.api.release import PointBinding
+
+    chain = answered(client.get("/api/facts/" + key + "/lineage"))
+    return (
+        Fact.model_validate(facts_of(body)[key]),
+        PointBinding.model_validate(chain["binding"]),
+    )
 
 
 def centres_at(point):
@@ -1234,17 +1263,21 @@ def test_fact_binding(client, mounted, monkeypatch):
         pytest.param(
             {"rowSourceId": "roads_osm"}, id="registered source of another table"
         ),
+        pytest.param(
+            {"rowSourceId": ZONE_SOURCE, "rowRetrievalDate": "2026-02-03"},
+            id="source and date of the tied neighbour",
+        ),
     ],
 )
 def test_binding_that_is_not_the_registered_row_is_refused(client, mounted, values):
-    """The mount itself refuses a dated source that its registry does not hold."""
+    """The mount itself refuses a dated source that is not the one of the row."""
     app, _store, _ledger, rows = mounted
     mount = app.state.release_mount
     body = answered(ask(client, area(client, RING)))
     nearest = body["payload"]["nearest"]
     key = nearest["fact_ids"][nearest["keys"].index(POINT_TIE_N)]
-    seat = app.state.sessions.shapes(client.cookies["eii_session"]).seat
-    fact, binding = mount.find(key, seat)
+    assert POINT_CENTRES[POINT_TIE_S][1] == ZONE_SOURCE != POINT_CENTRES[POINT_TIE_N][1]
+    fact, binding = bound(client, body, key)
     assert list(mount.checked([(fact, binding)])) == [key]
     if values == {"rowSourceId": "roads_osm"}:
         (held,) = [r for r in rows["source_registry"] if r["source_id"] == "roads_osm"]
@@ -1435,25 +1468,33 @@ def test_committed_chain(client, mounted, monkeypatch):
 
 # --- Every read is the verified release, or there is no answer ----------------
 
+ERROR_ID = re.compile(
+    "[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"
+)
 ZONE_ROWS = ("layer_zone_geometry", "zone_code")
 CENTRE_ROWS = ("layer_health_centres", "feature_key")
 STATION_ROWS = ("layer_rail_plan", "feature_key")
 
 
-def refused_chain(held, area_id):
+def refused_chain(held, area_id, reason="chain_refused"):
     """A newcomer gets the one closed reason: no row, no session, nothing named."""
     app, _store, ledger, _rows = held
     rows, sessions = ledger.row_count(), app.state.sessions.count
     newcomer = Client(app)
     response = ask(newcomer, area_id)
     assert response.status_code == 500
-    assert response.json()["error"]["message_key"] == "chain_refused"
+    assert response.json()["error"]["message_key"] == reason
     refused(response, 500, "INTERNAL")
     assert ledger.row_count() == rows
     assert app.state.sessions.count == sessions
     assert dict(newcomer.cookies) == {}
     named = (*positions(area_id), "INVENTED", "fea-", "src-", "layer_", "pub_")
-    assert [name for name in named if name in response.text] == []
+    # The identifier of the error is drawn at random and can spell the start of
+    # a feature key: its form is checked, and the rest of the body is searched.
+    error_id = response.json()["error"]["error_id"]
+    assert ERROR_ID.fullmatch(error_id)
+    told = response.text.replace(error_id, "")
+    assert [name for name in named if name in told] == []
 
 
 # At RING zone ``a`` holds the point and ``b`` does not; the two tied centres and
@@ -1991,3 +2032,1007 @@ def test_negative_zero_is_no_place(
     assert response.json()["error"]["message_key"] == "invalid_argument"
     assert (decoded, reads) == ([], [])
     assert (ledger.row_count(), app.state.sessions.count) == (before, sessions)
+
+
+# --- The second repair: what the read of the whole tool found ------------------
+
+
+def test_tool_without_a_mounted_release_opens_no_session(mounted):
+    """A session is opened to keep a chain; without a mounted release none is kept."""
+    newcomer = Client(mounted[0])
+    kept = mounted[0].state.sessions.count
+    assert answered(ask(newcomer, area(newcomer, RING)))["facts"]
+    assert mounted[0].state.sessions.count == kept + 1
+    assert "eii_session" in newcomer.cookies
+    served = unmounted(mounted)
+    sessions = served.app.state.sessions
+    before = sessions.count
+    body = answered(ask(served, area(served, RING)))
+    assert body["status"] == "OK" and body["facts"]
+    assert sessions.count == before
+    assert dict(served.cookies) == {}
+
+
+# At NORTH one centre of the first publisher is nearest, and the closed distance
+# of 250 holds two centres of that publisher; the count looked at the centres of
+# both. At FAR, in zone ``e``, every zone and every winner is of the first
+# publisher. APART shares its digits with no row of the release.
+NORTH = (0.517625, 0.140625)
+FAR = (2.25, 0.140625)
+APART = (0.546875, 0.171875)
+POINT_GUARD = "fea-d0e5d0e5d0e5d0e5"
+
+
+def without_ids(value):
+    """The same answer without the identifiers that carry a release or a pin."""
+    if isinstance(value, dict):
+        return {
+            key: without_ids(item)
+            for key, item in value.items()
+            if key not in {"fact_id", "fact_ids", "count_fact_id"}
+        }
+    if isinstance(value, list):
+        return [without_ids(item) for item in value]
+    return value
+
+
+def shown(body):
+    """The unit and the value of each Fact, in the order of the answer."""
+    return [(fact["unit"], fact["value"]) for fact in body["facts"]]
+
+
+# --- A source lost in a later read ---------------------------------------------
+
+
+def lost_line(lineage, source_id=ZONE_SOURCE):
+    """The later read of one chain, without the line of one of its publishers."""
+
+    def change(rows):
+        if {row["lineage_id"] for row in rows} != {lineage}:
+            return rows
+        assert [row["source_id"] for row in rows].count(source_id) == 1
+        return [row for row in rows if row["source_id"] != source_id]
+
+    return change
+
+
+# The pin, its closed distance, the chain that loses a line, and the slot of
+# the Fact whose chain is opened.
+LOST = {
+    "count of two publishers": (NORTH, 250, "lin_pub_health_centre", "within"),
+    "publisher that no station has": (RING, 500, "lin_pub_rail_plan", "station"),
+}
+
+
+def lost_case(client, name):
+    """The pin of one case, the chain that loses a line, and a Fact of that chain."""
+    point, cutoff, lineage, slot = LOST[name]
+    good = area(client, point, "distance", cutoff)
+    payload = answered(ask(client, good))["payload"]
+    if slot == "station":
+        assert {s["sourceId"] for s in payload[slot]["sources"]} == {SOURCE_ID}
+        return good, lineage, payload[slot]["fact_ids"][0]
+    # Every Fact is bound to the first publisher; the count looked at both.
+    assert payload["nearest"]["keys"] == [POINT_TIE_N]
+    assert [item["key"] for item in payload[slot]["items"]] == [
+        POINT_TIE_N,
+        POINT_SHOWN,
+    ]
+    assert {s["sourceId"] for s in payload[slot]["sources"]} == {
+        SOURCE_ID,
+        ZONE_SOURCE,
+    }
+    return good, lineage, payload[slot]["count_fact_id"]
+
+
+@pytest.mark.parametrize("name", LOST)
+def test_line_lost_in_the_later_read_gives_no_answer(
+    client, mounted, monkeypatch, name
+):
+    """A chain is whole when the Facts are prepared, or there is no answer."""
+    good, lineage, _key = lost_case(client, name)
+    altered(monkeypatch, mounted[1], "sector_facts_lineage", lost_line(lineage))
+    refused_chain(mounted, good)
+
+
+def opened_without(held, client, key, lineage, monkeypatch):
+    """The chain of one Fact opens whole; without a line it is refused."""
+    app, store, ledger, _rows = held
+    path = "/api/facts/" + key + "/lineage"
+    whole = answered(client.get(path))
+    assert whole["lineage"]["sourceIds"] == [SOURCE_ID, ZONE_SOURCE]
+    assert sorted(s["sourceId"] for s in whole["sources"]) == [SOURCE_ID, ZONE_SOURCE]
+    altered(monkeypatch, store, "sector_facts_lineage", lost_line(lineage))
+    before = (ledger.row_count(), app.state.sessions.count)
+    opened = client.get(path)
+    assert opened.status_code == 500
+    refused(opened, 500, "INTERNAL")
+    assert opened.json()["error"]["message_key"] == "chain_refused"
+    assert (ledger.row_count(), app.state.sessions.count) == before
+
+
+@pytest.mark.parametrize("name", LOST)
+def test_line_lost_when_a_chain_is_opened_is_refused(
+    client, mounted, monkeypatch, name
+):
+    """A chain is whole when it is opened, or it is refused like a broken one."""
+    _good, lineage, key = lost_case(client, name)
+    opened_without(mounted, client, key, lineage, monkeypatch)
+
+
+def second_publisher(rows):
+    """The chain of the utility table with a line of the second publisher."""
+    (line,) = [row for row in rows if row["lineage_id"] == "lin_pub_zone_utility"]
+    return [*rows, {**line, "source_id": ZONE_SOURCE}]
+
+
+def test_line_lost_from_a_chain_that_a_layer_has_shown_is_refused(
+    tmp_path, monkeypatch
+):
+    """The multiple of a point answer is opened whole, whoever showed it first."""
+    change = tables_with({"fact_lineage": second_publisher})
+    with released(tmp_path / "shown", change) as held:
+        visitor = Client(held[0])
+        layer = answered(visitor.get("/api/layers/zone_electricity_growth"))
+        shown_first = {
+            feature["fact_id"] for feature in layer["payload"]["layers"][0]["features"]
+        }
+        body = answered(ask(visitor, area(visitor, RING)))
+        (multiple,) = body["payload"]["multiple"]
+        assert multiple["state"] == "ok" and multiple["fact_id"] in shown_first
+        opened_without(
+            held, visitor, multiple["fact_id"], "lin_pub_zone_utility", monkeypatch
+        )
+
+
+def test_no_part_of_a_chain_is_ever_enough(client, mounted):
+    """Any distance or count of an answer, any part of its chain, either read."""
+    app, store, ledger, rows = mounted
+    good = area(client, NORTH, "distance", 250)
+    facts = [
+        fact for fact in answered(ask(client, good))["facts"] if fact["unit"] != "ratio"
+    ]
+    assert sorted({fact["lineage_ref"] for fact in facts}) == [
+        "lin_pub_health_centre",
+        "lin_pub_rail_plan",
+    ]
+
+    @settings(deadline=None)
+    @given(data=st.data())
+    def never(data):
+        fact = facts[data.draw(st.integers(0, len(facts) - 1))]
+        named = sorted(
+            row["source_id"]
+            for row in rows["fact_lineage"]
+            if row["lineage_id"] == fact["lineage_ref"]
+        )
+        kept = data.draw(st.sets(st.sampled_from(named), max_size=len(named) - 1))
+
+        def part(found):
+            if {row["lineage_id"] for row in found} != {fact["lineage_ref"]}:
+                return found
+            return [row for row in found if row["source_id"] in kept]
+
+        before = (ledger.row_count(), app.state.sessions.count)
+        with pytest.MonkeyPatch.context() as patch:
+            altered(patch, store, "sector_facts_lineage", part)
+            opened = client.get("/api/facts/" + fact["fact_id"] + "/lineage")
+            asked = ask(Client(app), good)
+        for response in (opened, asked):
+            assert response.status_code == 500
+            refused(response, 500, "INTERNAL")
+            assert response.json()["error"]["message_key"] == "chain_refused"
+        assert (ledger.row_count(), app.state.sessions.count) == before
+
+    never()
+
+
+# --- A shape of several parts ---------------------------------------------------
+
+
+def outline(count):
+    """One box, or several boxes that do not touch."""
+    boxes = [box(0.2 + part, 0.2, 0.21 + part, 0.21) for part in range(count)]
+    return boxes[0] if count == 1 else MultiPolygon(boxes)
+
+
+OUTLINES = {
+    "catchment": ("pub_health_centre", POINT_CATCH, "catchment"),
+    "protection zone": ("pub_rail_plan", POINT_GUARD, "protection_zone"),
+}
+
+
+def outlined(name, count):
+    """A release whose one row of the second publisher is an outline of that kind."""
+    table, key, kind = OUTLINES[name]
+
+    def own(rows):
+        return [
+            {**row, "source_id": SOURCE_ID} for row in rows if row["feature_key"] != key
+        ]
+
+    def with_outline(rows):
+        row = {
+            **rows[0],
+            "feature_key": key,
+            "feature_kind": kind,
+            "name_en": "INVENTED-" + key,
+            "name_ar": None,
+            "geometry": outline(count).wkb,
+            "source_id": ZONE_SOURCE,
+        }
+        return [*own(rows), row]
+
+    return {"pub_health_centre": own, "pub_rail_plan": own, table: with_outline}
+
+
+@pytest.mark.parametrize("name", OUTLINES)
+def test_outline_of_several_parts_answers_like_one_part(tmp_path, monkeypatch, name):
+    """An outline is compared and credited, and no position is read of it."""
+    table, key, _kind = OUTLINES[name]
+    answers = {}
+    for count in (1, 2):
+        change = tables_with(outlined(name, count))
+        with released(tmp_path / str(count), change) as held:
+            visitor = Client(held[0])
+            good = area(visitor, RING)
+            body = answered(ask(visitor, good))
+            assert body["status"] == "OK"
+            answers[count] = (without_ids(body["payload"]), shown(body))
+            if count == 1:
+                continue
+            # The outline is compared like every row, whatever its shape.
+            altered(
+                monkeypatch,
+                held[1],
+                LAYERS[table][0],
+                rewritten("feature_key", key, source_id=SOURCE_ID),
+            )
+            refused_chain(held, good)
+            monkeypatch.undo()
+    assert answers[1][0]["nearest"]["keys"] == [POINT_TIE_N, POINT_TIE_S]
+    assert answers[1][0]["station"]["keys"] == [POINT_ST_N, POINT_ST_S]
+    assert answers[2] == answers[1]
+
+
+@pytest.mark.parametrize("name", OUTLINES)
+def test_outline_keeps_its_credit(tmp_path, name):
+    """The publisher of an outline alone is still a publisher of the answer."""
+    with released(tmp_path / "far", tables_with(outlined(name, 2))) as held:
+        visitor = Client(held[0])
+        payload = answered(ask(visitor, area(visitor, FAR, "walk", 5)))["payload"]
+        assert [o["source_id"] for o in payload["zone"]["outlines"]] == [SOURCE_ID]
+        assert [s["sourceId"] for s in payload["sources"]] == [SOURCE_ID, ZONE_SOURCE]
+
+
+def reshaped(key, shape):
+    """One row of the store with another shape."""
+    return rewritten("feature_key", key, geometry=shape.wkb.hex())
+
+
+def guarded(shape):
+    """The rail rows of the store and a protection zone of that shape."""
+
+    def change(rows):
+        row = {
+            **rows[0],
+            "feature_key": POINT_GUARD,
+            "feature_kind": "protection_zone",
+            "geometry": shape.wkb.hex(),
+        }
+        return [*rows, row]
+
+    return change
+
+
+LINE = LineString([(0.2, 0.2), (0.21, 0.2)])
+SPOT = Point(0.2, 0.2)
+# The first two are refused on any code; the others had a position read of them.
+WRONG_SHAPES = {
+    "centre as an outline": (CENTRE_ROWS, reshaped(POINT_TIE_N, outline(1))),
+    "station as a line": (STATION_ROWS, reshaped(POINT_ST_N, LINE)),
+    "catchment as a point": (CENTRE_ROWS, reshaped(POINT_CATCH, SPOT)),
+    "catchment as a line": (CENTRE_ROWS, reshaped(POINT_CATCH, LINE)),
+    "line as a point": (STATION_ROWS, reshaped(POINT_ST_LINE, SPOT)),
+    "line as an outline": (STATION_ROWS, reshaped(POINT_ST_LINE, outline(2))),
+    "protection zone as a line": (STATION_ROWS, guarded(LINE)),
+    "protection zone as a point": (STATION_ROWS, guarded(SPOT)),
+}
+
+
+@pytest.mark.parametrize("name", WRONG_SHAPES)
+def test_shape_that_its_kind_may_not_have_gives_no_answer(mounted, monkeypatch, name):
+    """What the tool makes of a row: each kind has the shapes of its release."""
+    (query, _field), change = WRONG_SHAPES[name]
+    served = unmounted(mounted)
+    good = area(served, RING)
+    assert answered(ask(served, good))["status"] == "OK"
+    altered(monkeypatch, mounted[1], query, change)
+    before = (mounted[2].row_count(), served.app.state.sessions.count)
+    response = ask(served, good)
+    assert response.status_code == 500
+    refused(response, 500, "INTERNAL")
+    assert response.json()["error"]["message_key"] == "source_geometry_invalid"
+    assert (mounted[2].row_count(), served.app.state.sessions.count) == before
+
+
+ALLOWED_SHAPES = {
+    "line of several parts": (
+        STATION_ROWS,
+        reshaped(POINT_ST_LINE, MultiLineString([LINE, [(0.3, 0.2), (0.31, 0.2)]])),
+    ),
+    "catchment of several parts": (CENTRE_ROWS, reshaped(POINT_CATCH, outline(3))),
+    "protection zone of one part": (STATION_ROWS, guarded(outline(1))),
+    "protection zone of several parts": (STATION_ROWS, guarded(outline(2))),
+}
+
+
+@pytest.mark.parametrize("name", ALLOWED_SHAPES)
+def test_shape_that_its_kind_may_have_is_answered(mounted, monkeypatch, name):
+    """The opposite of the refusals above, on the same rows of the store."""
+    (query, _field), change = ALLOWED_SHAPES[name]
+    served = unmounted(mounted)
+    good = area(served, RING)
+    usual = answered(ask(served, good))
+    altered(monkeypatch, mounted[1], query, change)
+    body = answered(ask(served, good))
+    assert body["status"] == "OK"
+    assert body["payload"] == usual["payload"] and shown(body) == shown(usual)
+
+
+# One row of each kind of the two tables, and the shapes that the kind may have.
+KINDS = {
+    "centre": (CENTRE_ROWS, POINT_TIE_N, {"Point"}),
+    "catchment": (CENTRE_ROWS, POINT_CATCH, {"Polygon", "MultiPolygon"}),
+    "planned_station": (STATION_ROWS, POINT_ST_N, {"Point"}),
+    "line": (STATION_ROWS, POINT_ST_LINE, {"LineString", "MultiLineString"}),
+    "protection_zone": (STATION_ROWS, None, {"Polygon", "MultiPolygon"}),
+}
+
+
+@st.composite
+def shapes(draw):
+    """A point, a line or an outline: of one part, of several, or a mixture."""
+    west = 0.2 + draw(st.integers(0, 32)) / 64
+    family = draw(st.sampled_from(["point", "line", "outline", "mixture"]))
+    parts = []
+    for part in range(draw(st.integers(1, 3))):
+        if family in {"point", "mixture"}:
+            parts.append(Point(west + part, 0.2))
+        elif family == "line":
+            parts.append(LineString([(west + part, 0.2), (west + part + 0.01, 0.2)]))
+        else:
+            parts.append(box(west + part, 0.2, west + part + 0.01, 0.21))
+    if family == "mixture":
+        return GeometryCollection(parts)
+    if len(parts) == 1:
+        return parts[0]
+    return {"point": MultiPoint, "line": MultiLineString, "outline": MultiPolygon}[
+        family
+    ](parts)
+
+
+def test_shape_is_answered_exactly_when_its_kind_may_have_it(mounted):
+    """Any kind with any shape: an answer when the kind may have it, else none."""
+    _app, store, ledger, _rows = mounted
+    served = unmounted(mounted)
+    good = area(served, RING)
+
+    @settings(deadline=None)
+    @given(kind=st.sampled_from(sorted(KINDS)), shape=shapes())
+    def exactly(kind, shape):
+        (query, _field), key, allowed = KINDS[kind]
+        change = guarded(shape) if key is None else reshaped(key, shape)
+        before = (ledger.row_count(), served.app.state.sessions.count)
+        with pytest.MonkeyPatch.context() as patch:
+            altered(patch, store, query, change)
+            response = ask(served, good)
+        if shape.geom_type in allowed:
+            assert answered(response)["status"] == "OK"
+            return
+        assert response.status_code == 500
+        refused(response, 500, "INTERNAL")
+        assert response.json()["error"]["message_key"] == "source_geometry_invalid"
+        assert (ledger.row_count(), served.app.state.sessions.count) == before
+
+    exactly()
+
+
+# --- No electricity rows --------------------------------------------------------
+
+NO_ELECTRICITY = {
+    "empty": lambda rows: [],
+    "water alone": lambda rows: [{**row, "utility": "water"} for row in rows],
+}
+
+
+@pytest.fixture(scope="module", params=sorted(NO_ELECTRICITY))
+def unlit(request, tmp_path_factory):
+    """A release that declares the utility table and holds no electricity row."""
+    change = tables_with({"pub_zone_utility": NO_ELECTRICITY[request.param]})
+    with released(tmp_path_factory.mktemp("point-unlit"), change) as held:
+        yield held
+
+
+def test_table_without_electricity_is_an_absence(unlit, client):
+    """No eligible row is no multiple; the other three reads answer as always."""
+    usual = answered(ask(client, area(client, OVERLAP)))
+    assert [row["state"] for row in usual["payload"]["multiple"]] == ["ok", "ok"]
+    served = Client(unlit[0])
+    body = answered(ask(served, area(served, OVERLAP)))
+    assert body["status"] == "OK"
+    payload = body["payload"]
+    assert payload["multiple"] == [
+        {
+            "zone_key": "zone:INVENTED-zone-" + key,
+            "state": "no_multiple",
+            "reason": "missing_input",
+            "fact_id": None,
+            "year_before": None,
+            "year_after": None,
+        }
+        for key in "cd"
+    ]
+    assert payload["series"] == []
+    for slot in ("zone", "nearest", "within", "station", "sources"):
+        assert without_ids(payload[slot]) == without_ids(usual["payload"][slot])
+    assert shown(body) == [pair for pair in shown(usual) if pair[0] != "ratio"]
+
+
+def test_hero_layer_without_electricity_answers_as_before(unlit):
+    """The layer of the same release keeps the answer that it had."""
+    layer = Client(unlit[0]).get("/api/layers/zone_electricity_growth")
+    assert layer.status_code == 500
+    refused(layer, 500, "INTERNAL")
+    assert layer.json()["error"]["message_key"] == "input_key_missing"
+
+
+CONTRADICTED = {
+    "totals without their rows": (
+        "sector_facts_utility",
+        lambda rows: [],
+        "chain_refused",
+    ),
+    "rows without their totals": (
+        "sector_facts_utility_national",
+        lambda rows: [],
+        "input_key_missing",
+    ),
+    "rows with one national year": (
+        "sector_facts_utility_national",
+        lambda rows: rows[:1],
+        "input_key_missing",
+    ),
+}
+
+
+@pytest.mark.parametrize("name", CONTRADICTED)
+def test_utility_rows_that_contradict_each_other_give_no_answer(
+    client, mounted, monkeypatch, name
+):
+    """Rows without totals, or totals without rows, are no absence."""
+    query, change, code = CONTRADICTED[name]
+    good = area(client, RING)
+    assert ask(client, good).status_code == 200
+    altered(monkeypatch, mounted[1], query, change)
+    refused_chain(mounted, good, code)
+
+
+# --- A credit belongs to its own row -------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def two_station_publishers(tmp_path_factory):
+    """Centres of one publisher; the southern station of the tie has the other."""
+    changes = {
+        "pub_health_centre": lambda rows: [
+            {**row, "source_id": SOURCE_ID} for row in rows
+        ],
+        "pub_rail_plan": rewritten("feature_key", POINT_ST_S, source_id=ZONE_SOURCE),
+    }
+    folder = tmp_path_factory.mktemp("point-stations")
+    with released(folder, tables_with(changes)) as held:
+        yield held
+
+
+def test_binding_of_a_station_is_the_one_of_its_own_row(two_station_publishers):
+    """Two stations tie; the dated source of the one is refused for the other."""
+    app, _store, ledger, _rows = two_station_publishers
+    mount = app.state.release_mount
+    visitor = Client(app)
+    body = answered(ask(visitor, area(visitor, RING)))
+    station = body["payload"]["station"]
+    assert station["keys"] == [POINT_ST_N, POINT_ST_S]
+    north, south = (bound(visitor, body, key) for key in station["fact_ids"])
+    assert (north[1].rowSourceId, north[1].rowRetrievalDate) == (
+        SOURCE_ID,
+        "2026-01-02",
+    )
+    assert (south[1].rowSourceId, south[1].rowRetrievalDate) == (
+        ZONE_SOURCE,
+        "2026-02-03",
+    )
+    assert list(mount.checked([north, south])) == station["fact_ids"]
+    neighbour = north[1].model_copy(
+        update={
+            "rowSourceId": south[1].rowSourceId,
+            "rowRetrievalDate": south[1].rowRetrievalDate,
+        }
+    )
+    before = (ledger.row_count(), app.state.sessions.count)
+    with pytest.raises(ValueError, match=r"^chain_refused$"):
+        mount.checked([(north[0], neighbour)])
+    assert (ledger.row_count(), app.state.sessions.count) == before
+
+
+def test_neighbour_that_the_server_itself_names_gives_no_answer(
+    two_station_publishers, monkeypatch
+):
+    """The same through the tool: the binding that the server makes is checked."""
+    mount = two_station_publishers[0].state.release_mount
+    visitor = Client(two_station_publishers[0])
+    good = area(visitor, RING)
+    station = answered(ask(visitor, good))["payload"]["station"]
+    assert station["keys"] == [POINT_ST_N, POINT_ST_S]
+    present = mount._row_source
+
+    def of_the_neighbour(metric, key):
+        return present(metric, POINT_ST_S if key == POINT_ST_N else key)
+
+    assert present("station_distance", POINT_ST_N) == (SOURCE_ID, "2026-01-02")
+    assert of_the_neighbour("station_distance", POINT_ST_N) == (
+        ZONE_SOURCE,
+        "2026-02-03",
+    )
+    monkeypatch.setattr(mount, "_row_source", of_the_neighbour)
+    refused_chain(two_station_publishers, good)
+
+
+def recast(fact, binding, **changes):
+    """The Fact with other fields, under the identifier that its binding gives."""
+    from eii_core.facts import fact_id
+
+    other = fact.model_copy(update=changes)
+    identifier = fact_id(
+        release_id=other.release_id,
+        metric_key=binding.metricKey,
+        geography=other.geography,
+        period=other.period,
+        qualifiers=binding.qualifiers,
+    )
+    return other.model_copy(update={"fact_id": identifier})
+
+
+def retold(fact, binding, **values):
+    """Another binding, and the Fact under the identifier of that binding."""
+    other = binding.model_copy(update=values)
+    return recast(fact, other), other
+
+
+def unbound(fact, binding):
+    from eii_product.api.release import Binding
+
+    return fact, Binding(metricKey=binding.metricKey, qualifiers=binding.qualifiers)
+
+
+# The slot of the Fact, the change of the pair, and the reason of its refusal.
+NOT_ITS_ROW = {
+    "chain of another table": (
+        "nearest",
+        lambda fact, binding: (
+            fact.model_copy(update={"lineage_ref": "lin_pub_rail_plan"}),
+            binding,
+        ),
+        "chain_refused",
+    ),
+    "period of another row": (
+        "nearest",
+        lambda fact, binding: (recast(fact, binding, period="2024"), binding),
+        "chain_refused",
+    ),
+    "identifier of another Fact": (
+        "nearest",
+        lambda fact, binding: (
+            fact.model_copy(update={"fact_id": "f_" + "0" * 32}),
+            binding,
+        ),
+        "chain_refused",
+    ),
+    "feature that the release does not hold": (
+        "nearest",
+        lambda fact, binding: retold(
+            fact, binding, qualifiers={"feature_key": "fea-0000000000000000"}
+        ),
+        "chain_refused",
+    ),
+    "feature that is no centre": (
+        "nearest",
+        lambda fact, binding: retold(
+            fact, binding, qualifiers={"feature_key": POINT_CATCH}
+        ),
+        "chain_refused",
+    ),
+    "distance of no feature": (
+        "nearest",
+        lambda fact, binding: retold(fact, binding, qualifiers={}),
+        "chain_refused",
+    ),
+    "count of one feature": (
+        "within",
+        lambda fact, binding: retold(
+            fact, binding, qualifiers={"feature_key": POINT_TIE_N}
+        ),
+        "chain_refused",
+    ),
+    "count of the second publisher": (
+        "within",
+        lambda fact, binding: (
+            fact,
+            binding.model_copy(
+                update={"rowSourceId": ZONE_SOURCE, "rowRetrievalDate": "2026-02-03"}
+            ),
+        ),
+        "chain_refused",
+    ),
+    "count without the binding of a point": ("within", unbound, "metric_unbound"),
+    "count of an apportioned area": (
+        "within",
+        lambda fact, binding: (
+            fact.model_copy(
+                update={
+                    "geography": {
+                        **fact.geography,
+                        "apportioned_from": "municipality:INVENTED",
+                    }
+                }
+            ),
+            binding,
+        ),
+        "chain_refused",
+    ),
+    # Refused on any code: the binding of a point is of the three metrics alone.
+    "binding of a point for another metric": (
+        "within",
+        lambda fact, binding: (
+            fact,
+            binding.model_copy(update={"metricKey": "ranked_ratio"}),
+        ),
+        "metric_unbound",
+    ),
+}
+
+
+@pytest.mark.parametrize("name", NOT_ITS_ROW)
+def test_binding_that_is_not_of_its_own_row_is_refused(client, mounted, name):
+    """A Fact is bound to the verified row of its feature, or it is refused."""
+    app, _store, ledger, _rows = mounted
+    mount = app.state.release_mount
+    slot, change, reason = NOT_ITS_ROW[name]
+    body = answered(ask(client, area(client, RING)))
+    payload = body["payload"]
+    key = payload["within"]["count_fact_id"]
+    if slot == "nearest":
+        nearest = payload["nearest"]
+        key = nearest["fact_ids"][nearest["keys"].index(POINT_TIE_N)]
+    fact, binding = bound(client, body, key)
+    assert list(mount.checked([(fact, binding)])) == [key]
+    before = (ledger.row_count(), app.state.sessions.count)
+    with pytest.raises(ValueError, match=rf"^{reason}$"):
+        mount.checked([change(fact, binding)])
+    assert (ledger.row_count(), app.state.sessions.count) == before
+
+
+# --- The session keeps no position ---------------------------------------------
+
+
+def everything(*roots):
+    """Each text, number and run of bytes that the objects hold, however deep."""
+    seen, leaves, queue = set(), [], list(roots)
+    while queue:
+        value = queue.pop()
+        if isinstance(value, (str, bytes, int, float, Decimal)):
+            leaves.append(value)
+        elif value is None or id(value) in seen or callable(value):
+            continue
+        elif isinstance(value, Mapping):
+            queue.extend([*value.keys(), *value.values()])
+        elif isinstance(value, (list, tuple, set, frozenset, deque)):
+            queue.extend(value)
+        else:
+            queue.extend(getattr(value, "__dict__", {}).values())
+            names = getattr(type(value), "__slots__", ())
+            queue.extend(getattr(value, name, None) for name in names)
+        seen.add(id(value))
+    return leaves
+
+
+def kept_for(app):
+    """What the mounted release and the session store hold; never the store."""
+    mount = app.state.release_mount
+    held = [value for name, value in vars(mount).items() if name != "store"]
+    return everything(held, app.state.sessions)
+
+
+def named_in(leaves, area_id, point):
+    """The texts and numbers among them that name the chosen place."""
+    texts = [
+        leaf if isinstance(leaf, str) else leaf.decode("latin-1")
+        for leaf in leaves
+        if isinstance(leaf, (str, bytes))
+    ]
+    told = [name for name in positions(area_id, point) if name in "\n".join(texts)]
+    numbers = [
+        leaf for leaf in leaves if isinstance(leaf, (float, Decimal)) and leaf in point
+    ]
+    return told, numbers
+
+
+class Slotted:
+    """An object that keeps one value without a dictionary of its own."""
+
+    __slots__ = ("at",)
+
+    def __init__(self, at):
+        self.at = at
+
+
+def test_walk_finds_a_position_that_is_kept(tmp_path):
+    """The walk itself: a text, a number or a key at any depth is found."""
+    with released(tmp_path / "walk") as held:
+        app = held[0]
+        good = area(Client(app), APART)
+        assert named_in(kept_for(app), good, APART) == ([], [])
+        hidden = {
+            "text below a seat": {"INVENTED-seat": {"f_invented": [(good,)]}},
+            "key": {good.split("/")[5]: None},
+            "number": {"INVENTED-seat": [{"at": Decimal(str(APART[1]))}]},
+            "slot": [Slotted(APART[0])],
+            "field": SimpleNamespace(at=SimpleNamespace(area_id=good)),
+            "bytes": (good.encode(),),
+            "queue": deque([{"at": APART[0]}]),
+        }
+        for name, value in hidden.items():
+            with pytest.MonkeyPatch.context() as patch:
+                patch.setitem(app.state.release_mount.citations, "INVENTED", value)
+                assert named_in(kept_for(app), good, APART) != ([], []), name
+        assert named_in(kept_for(app), good, APART) == ([], [])
+
+
+def test_session_keeps_no_position(tmp_path, capfd, caplog):
+    """After an answer with Facts nothing kept for the seat names the place."""
+    with released(tmp_path / "kept") as held:
+        app, _store, ledger, _rows = held
+        visitor = Client(app)
+        good = area(visitor, APART)
+        capfd.readouterr()
+        caplog.clear()
+        body = answered(ask(visitor, good))
+        assert sorted({fact["unit"] for fact in body["facts"]}) == [
+            "count",
+            "metres",
+            "ratio",
+        ]
+        # The answer itself keeps the identifier in the geography of its Facts.
+        assert good in {fact["geography"].get("area_id") for fact in body["facts"]}
+        seat = app.state.sessions.shapes(visitor.cookies["eii_session"]).seat
+        for opened in (False, True):
+            leaves = kept_for(app)
+            # The walk reaches what is kept for this seat: its key, each Fact.
+            assert seat in leaves
+            assert {fact["fact_id"] for fact in body["facts"]} <= set(leaves)
+            assert named_in(leaves, good, APART) == ([], [])
+            if opened:
+                break
+            for fact in body["facts"]:
+                path = "/api/facts/" + fact["fact_id"] + "/lineage"
+                assert visitor.get(path).status_code == 200
+        written = capfd.readouterr()
+        for text in (
+            json.dumps(ledger.rows()),
+            written.out,
+            written.err,
+            caplog.text,
+        ):
+            assert [found for found in positions(good, APART) if found in text] == []
+
+
+def credit(row):
+    """The wire form of one source of the release's own registry."""
+    return dict(
+        sourceId=row["source_id"],
+        kind=row["kind"],
+        inputClass="public",
+        publisher=row["publisher"],
+        datasetOrPage=row["title"],
+        licenceOrTerms=row["licence"],
+        licenceBasis=row["licence_basis"],
+        termsWords=row["terms_words"],
+        termsReadOn=row["terms_read_on"],
+        retrievalDate=str(row["retrieved_on"]),
+        sha256=row["sha256"],
+    )
+
+
+def chain_of(held, fact, binding):
+    """The body of the chain of one Fact, written out from the release's rows."""
+    _app, store, _ledger, rows = held
+    lines = [
+        row for row in rows["fact_lineage"] if row["lineage_id"] == fact["lineage_ref"]
+    ]
+    (transform,) = {row["transform"] for row in lines}
+    (table,) = {row["table_name"] for row in lines}
+    method, version = transform.rsplit("@", 1)
+    named = sorted({row["source_id"] for row in lines})
+    registry = {row["source_id"]: row for row in rows["source_registry"]}
+    return {
+        "fact_id": fact["fact_id"],
+        "release_id": store.release_id,
+        "lineage": {
+            "lineageId": fact["lineage_ref"],
+            "releaseId": store.release_id,
+            "tableName": table,
+            "method": method,
+            "methodVersion": version,
+            "sourceIds": named,
+            "inputClasses": ["public"],
+        },
+        "sources": [credit(registry[source_id]) for source_id in named],
+        "binding": {"presentation": "ordinary", **binding},
+    }
+
+
+def test_every_chain_of_an_answer_opens_for_its_seat_alone(tmp_path):
+    """The body of each chain, field by field; another seat is told nothing."""
+    with released(tmp_path / "chains") as held:
+        app = held[0]
+        visitor = Client(app)
+        body = answered(ask(visitor, area(visitor, RING)))
+        payload = body["payload"]
+        own = {"calculation": "MTH-127", "calculationVersion": "MTH-127-v1"}
+        dated = {SOURCE_ID: "2026-01-02", ZONE_SOURCE: "2026-02-03"}
+        bindings = {
+            payload["within"]["count_fact_id"]: {
+                **own,
+                "metricKey": "centres_in_radius",
+                "qualifiers": {},
+                "rowSourceId": SOURCE_ID,
+                "rowRetrievalDate": dated[SOURCE_ID],
+            },
+            payload["multiple"][0]["fact_id"]: {
+                "metricKey": "ranked_ratio",
+                "qualifiers": {"utility": "electricity"},
+            },
+        }
+        for metric, rows, pairs in (
+            (
+                "centre_distance",
+                POINT_CENTRES,
+                [(item["key"], item["fact_id"]) for item in payload["within"]["items"]],
+            ),
+            (
+                "station_distance",
+                POINT_STATIONS,
+                zip(
+                    payload["station"]["keys"],
+                    payload["station"]["fact_ids"],
+                    strict=True,
+                ),
+            ),
+        ):
+            for key, identifier in pairs:
+                bindings[identifier] = {
+                    **own,
+                    "metricKey": metric,
+                    "qualifiers": {"feature_key": key},
+                    "rowSourceId": rows[key][1],
+                    "rowRetrievalDate": dated[rows[key][1]],
+                }
+        assert set(bindings) == set(facts_of(body)) and len(bindings) == 9
+        other = Client(app)
+        assert answered(ask(other, area(other, OVERLAP)))["facts"]
+        assert "eii_session" in other.cookies
+        for identifier, fact in facts_of(body).items():
+            path = "/api/facts/" + identifier + "/lineage"
+            assert answered(visitor.get(path)) == chain_of(
+                held, fact, bindings[identifier]
+            )
+            for stranger in (other, Client(app)):
+                refused(stranger.get(path), 404, "NOT_FOUND")
+
+
+# --- The two stores are compared by value --------------------------------------
+
+
+@pytest.mark.parametrize("unit", ["metres", "count", "ratio"])
+def test_parity_compares_the_value_of_each_fact(client, mounted, monkeypatch, unit):
+    """One value that differs on the second engine alone fails the comparison."""
+    from eii_product.tools import point_context as tool
+
+    app, store, _ledger, _rows = mounted
+    good = area(client, RING)
+    assert point_parity(app, store, good, []).coverage.passed
+    present = tool.point_context
+
+    def other(read, *args):
+        result = present(read, *args)
+        if read.engine != "postgres":
+            return result
+        facts = list(result.facts)
+        place = [fact.unit for fact in facts].index(unit)
+        facts[place] = facts[place].model_copy(update={"value": facts[place].value + 1})
+        return replace(result, facts=tuple(facts))
+
+    monkeypatch.setattr(tool, "point_context", other)
+    with pytest.raises(StoreRefusal, match=r"^field mismatch row=[0-9]+ column=2$"):
+        point_parity(app, store, good, [])
+
+
+# --- Credits of every row that was looked at ------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("release", "slot", "loser"),
+    [
+        pytest.param("mounted", "nearest", POINT_TIE_S, id="centre that did not win"),
+        pytest.param(
+            "two_station_publishers",
+            "station",
+            POINT_ST_S,
+            id="station that did not win",
+        ),
+    ],
+)
+def test_credits_name_the_publisher_of_every_row_looked_at(
+    request, release, slot, loser
+):
+    """A centre or a station that did not win is credited like one that did."""
+    held = request.getfixturevalue(release)
+    visitor = Client(held[0])
+    payload = answered(ask(visitor, area(visitor, FAR, "walk", 5)))["payload"]
+    # No zone and no winner at this point is of the second publisher.
+    assert [o["source_id"] for o in payload["zone"]["outlines"]] == [SOURCE_ID]
+    assert payload["within"] is None
+    for name in ("nearest", "station"):
+        assert [s["sourceId"] for s in payload[name]["sources"]] == [SOURCE_ID]
+    assert payload[slot]["keys"] and loser not in payload[slot]["keys"]
+    assert [s["sourceId"] for s in payload["sources"]] == [SOURCE_ID, ZONE_SOURCE]
+
+
+def test_multiple_names_the_source_of_the_utility_row(client, mounted, monkeypatch):
+    """The multiple is of the utility table; the outline has a source of its own."""
+    from eii_product.tools import point_facts
+
+    passed = []
+    present = point_facts.electricity_multiple_of_zone
+
+    def seen(multiple):
+        passed.append(multiple)
+        return present(multiple)
+
+    monkeypatch.setattr(point_facts, "electricity_multiple_of_zone", seen)
+    body = answered(ask(client, area(client, RING)))
+    (found,) = body["payload"]["zone"]["outlines"]
+    assert (found["source_id"], found["retrieval_date"]) == (ZONE_SOURCE, "2026-02-03")
+    (multiple,) = passed
+    assert multiple.zone_key == "zone:INVENTED-zone-a"
+    utility = mounted[0].state.release_mount.rows["pub_zone_utility"]
+    assert {row["source_id"] for row in utility} == {SOURCE_ID}
+    assert (multiple.source.source_id, multiple.source.retrieval_date) == (
+        SOURCE_ID,
+        "2026-01-02",
+    )
+
+
+# --- An absence is of the release, never of the store alone ---------------------
+
+
+def test_utility_reads_that_the_store_alone_emptied_give_no_answer(
+    client, mounted, monkeypatch
+):
+    """No row and no total from the store is no absence of a release that has them."""
+    good = area(client, RING)
+    (usual,) = answered(ask(client, good))["payload"]["multiple"]
+    assert usual["state"] == "ok"
+    for query in ("sector_facts_utility", "sector_facts_utility_national"):
+        altered(monkeypatch, mounted[1], query, lambda rows: [])
+    refused_chain(mounted, good)

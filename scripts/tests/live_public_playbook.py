@@ -583,7 +583,19 @@ def _point_projection(
     if result.status != "OK":
         raise ValueError("fixture_card_empty")
     (payload,) = payloads
-    return descriptor, case, dict(tool=descriptor.key, **json.loads(payload))
+    held = json.loads(payload)
+    # The three point metrics are there, each a whole Fact of its own unit;
+    # the two engines are then compared field by field, the value among them.
+    units = {fact["fact_id"]: fact["unit"] for fact in held["facts"]}
+    slots = held["payload"]
+    for keys, unit in (
+        (slots["nearest"]["fact_ids"], "metres"),
+        (slots["station"]["fact_ids"], "metres"),
+        ([slots["within"]["count_fact_id"]], "count"),
+    ):
+        if not keys or any(units.get(key) != unit for key in keys):
+            raise ValueError("fixture_card_empty")
+    return descriptor, case, dict(tool=descriptor.key, **held)
 
 
 def _resolve_proof(

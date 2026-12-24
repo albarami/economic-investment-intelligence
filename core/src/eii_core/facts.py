@@ -206,6 +206,10 @@ QUALIFIER_KEYS = frozenset(
     }
 )
 PERMIT_AREA_LINEAGE = "lin_pub_building_permits_area_c18_v1"
+# The chains of the three point metrics: the distance to a centre and the count
+# of centres are of the health table, the distance to a station of the rail plan.
+POINT_HEALTH_LINEAGE = "lin_pub_health_centre"
+POINT_RAIL_LINEAGE = "lin_pub_rail_plan"
 KEY = re.compile(r"[a-z][a-z0-9_]*")
 HASH = re.compile(r"[0-9a-f]{64}")
 SIZE_BAND = re.compile(r"(?:no_payroll|s[0-9]{2}_(?:[0-9]{2}|plus))")
@@ -281,8 +285,12 @@ class Fact(BaseModel):
                 and self.lineage_ref == PERMIT_AREA_LINEAGE
                 and re.fullmatch(r"municipality:[^\s:,;|]+", geo["apportioned_from"])
             )
+            # A pin names its mode; the pattern below checks the rest of it.
+            pin_mode = geo.get("area_id", "").split("/")[2:3]
             point_distance = (
                 set(geo) == {"kind", "area_id"}
+                and pin_mode in (["distance"], ["walk"], ["drive"])
+                and self.lineage_ref in (POINT_HEALTH_LINEAGE, POINT_RAIL_LINEAGE)
                 and self.unit == "metres"
                 and self.provenance == "public"
                 and self.input_classes == ["public", "user_input"]
@@ -292,6 +300,8 @@ class Fact(BaseModel):
             )
             point_count = (
                 set(geo) == {"kind", "area_id"}
+                and pin_mode == ["distance"]
+                and self.lineage_ref == POINT_HEALTH_LINEAGE
                 and self.unit == "count"
                 and self.provenance == "public"
                 and self.input_classes == ["public"]

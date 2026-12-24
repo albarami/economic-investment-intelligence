@@ -13,7 +13,11 @@ from eii_core.calc.point_reads import (
 )
 from eii_core.calc.public_methods import reliability
 from eii_core.facts import Fact, fact_id
-from eii_product.api.public_layers import zone_momentum_result
+from eii_product.api.public_layers import (
+    UtilityRows,
+    zone_momentum_result,
+    zone_utility_rows,
+)
 from eii_product.store.protocol import ReleaseStore
 
 HEALTH_TABLE = "pub_health_centre"
@@ -97,9 +101,17 @@ def count_fact(store: ReleaseStore, area_id: str, found: Any) -> Fact:
 def holding_multiples(
     store: ReleaseStore, outlines: Sequence[Mapping[str, Any]]
 ) -> tuple[list[dict[str, Any]], list[str], list[Fact]]:
-    """C9 ratios of the holding zones, and the series from low to high."""
+    """C9 ratios of the holding zones, and the series from low to high.
+
+    A release without the table, or with no electricity row of the two years,
+    has no multiple: that is an absence. Rows without their national totals,
+    or totals without rows, are no absence and fail as they did.
+    """
     declared = {row["table_name"] for row in read_manifest(store)}
-    if "pub_zone_utility" not in declared:
+    held: UtilityRows = ([], [])
+    if "pub_zone_utility" in declared:
+        held = zone_utility_rows(store)
+    if held == ([], []):
         return (
             [
                 {
@@ -115,15 +127,21 @@ def holding_multiples(
             [],
             [],
         )
-    result, calc_ctx = zone_momentum_result(store)
+    result, calc_ctx = zone_momentum_result(store, held)
     series = list(reversed(result["order_unrounded"]))
     facts: list[Fact] = []
     slots: list[dict[str, Any]] = []
+    # The multiple is of the utility table: the source of the zone's own row,
+    # or of the table when the zone has none; never the source of the outline.
+    _ref, lines, credits = calc_ctx.chain("pub_zone_utility")
+    dated = {row["source_id"]: str(row["retrieved_on"]) for row in credits}
+    of_zone = {"zone:" + row["zone_code"]: row["source_id"] for row in held[0]}
     for outline in outlines:
         key = outline["feature_id"]
         values = result["zones"].get(key)
         ratio = values.get("ranked_ratio") if isinstance(values, dict) else None
-        source = SourceRef(outline["source_id"], outline["retrieval_date"], None)
+        source_id = of_zone.get(key, lines[0]["source_id"])
+        source = SourceRef(source_id, dated[source_id], None)
         if isinstance(values, dict) and values["ranked_unrounded"] is True:
             built = calc_ctx.calculated(
                 cast(CalculationFact, ratio),

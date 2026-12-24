@@ -111,13 +111,25 @@ def test_scan_places_live_case_and_coverage(
         assert set(cards) | {c.tool for c in definition.calls} == set(
             registry.tool_keys()
         )
-        # The point read answers with outlines and carries no fact.
+        # The point read answers with outlines and with each Fact, value and all.
         point = cards.pop("point_context")
-        assert point["status"] == "OK" and "facts" not in point
+        assert point["status"] == "OK" and point.get("facts")
         assert [o["feature_id"] for o in point["payload"]["zone"]["outlines"]] == [
             "zone:INVENTED-zone-c",
             "zone:INVENTED-zone-d",
         ]
+        held = {fact["fact_id"]: fact for fact in point["facts"]}
+        assert all(len(fact) == 15 for fact in held.values())
+        slots = point["payload"]
+        assert [
+            [held[key]["unit"] for key in keys]
+            for keys in (
+                slots["nearest"]["fact_ids"],
+                slots["station"]["fact_ids"],
+                [slots["within"]["count_fact_id"]],
+                [row["fact_id"] for row in slots["multiple"]],
+            )
+        ] == [["metres"], ["metres"], ["count"], ["ratio", "ratio"]]
         assert all(card["status"] == "OK" and card["facts"] for card in cards.values())
         scan = cards["scan_places"]
         assert scan["blocks"]["found_near_reason"] == "neighbours_geography_unreleased"
@@ -194,6 +206,57 @@ def test_scan_places_rejects_incomplete_envelope(
 
     with (
         patch.object(registry, "scan_places", change),
+        pytest.raises(ValueError, match=f"^{reason}$"),
+    ):
+        live.public_routes_proof(*offline_pair, proof_ledger)
+
+
+@pytest.mark.parametrize(
+    ("plant", "reason"),
+    (
+        ("metres", "bundle_mismatch"),
+        ("count", "bundle_mismatch"),
+        ("ratio", "bundle_mismatch"),
+        ("label", "bundle_mismatch"),
+        ("no fact", "fixture_card_empty"),
+        ("no distance", "fixture_card_empty"),
+        ("no count", "fixture_card_empty"),
+    ),
+)
+def test_point_read_is_compared_fact_by_fact(
+    offline_pair: Pair, plant: str, reason: str, proof_ledger: LocalLedger
+) -> None:
+    """One field of one Fact on one engine, or a metric that both engines lack."""
+    from eii_product.tools import point_context as tool
+
+    present = tool.point_context
+
+    def change(store: ReleaseStore, *args: Any) -> PublicResult:
+        result = present(store, *args)
+        facts = list(result.facts)
+        if plant == "no fact":
+            return replace(result, facts=())
+        if plant in {"no distance", "no count"}:
+            gone = "metres" if plant == "no distance" else "count"
+            kept = tuple(fact for fact in facts if fact.unit != gone)
+            assert len(kept) < len(facts)
+            return replace(result, facts=kept)
+        if store.engine != "embedded":
+            return result
+        place = [fact.unit for fact in facts].index(
+            "metres" if plant == "label" else plant
+        )
+        value = cast(int, facts[place].value)
+        update: dict[str, Any] = (
+            {"label_en": "INVENTED other label"}
+            if plant == "label"
+            else {"value": value + 1}
+        )
+        facts[place] = facts[place].model_copy(update=update)
+        return replace(result, facts=tuple(facts))
+
+    with (
+        patch.object(tool, "point_context", change),
         pytest.raises(ValueError, match=f"^{reason}$"),
     ):
         live.public_routes_proof(*offline_pair, proof_ledger)

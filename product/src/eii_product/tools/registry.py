@@ -325,19 +325,35 @@ def public_card_descriptors(context: MakeAreaContext) -> tuple[ToolDescriptor, .
 def point_context_descriptor(
     context: MakeAreaContext, payloads: list[bytes]
 ) -> ToolDescriptor:
-    """The human-operated point read; its whole result is recorded, not its facts."""
+    """The human-operated point read: its whole result is recorded with each
+    Fact as the answer sends it, and its Facts go to the comparison by value."""
     import json
 
+    from eii_product.api.results import wire_fact
     from eii_product.tools.point_context import POINT_KEY, QUERY_NAMES, point_context
 
     def run(store: ReleaseStore, inputs: Mapping[str, ToolInput]) -> ToolResult:
         result = point_context(store, str(inputs["area_id"]), context)
-        body = dict(status=result.status, reason=result.reason, payload=result.payload)
+        body = dict(
+            status=result.status,
+            reason=result.reason,
+            payload=result.payload,
+            facts=[wire_fact(fact) for fact in result.facts],
+        )
         payloads.append(
             json.dumps(body, sort_keys=True, separators=(",", ":")).encode()
         )
         return ToolResult(
-            store.engine, POINT_KEY, 0, POINT_KEY, result.status, store.release_id, ()
+            store.engine,
+            POINT_KEY,
+            0,
+            POINT_KEY,
+            result.status,
+            store.release_id,
+            tuple(
+                Fact(f.fact_id, f.unit, cast(NormalValue, f.value))
+                for f in result.facts
+            ),
         )
 
     return ToolDescriptor(POINT_KEY, run, QUERY_NAMES)

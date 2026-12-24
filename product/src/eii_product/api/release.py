@@ -20,7 +20,14 @@ from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, ConfigDict
 from starlette.responses import JSONResponse
 
-from eii_core.facts import METRIC_KEYS, Fact, validate_artefact_chain, validate_chain
+from eii_core.calc.point_reads import PERIOD_ABSENT
+from eii_core.facts import (
+    METRIC_KEYS,
+    Fact,
+    fact_id,
+    validate_artefact_chain,
+    validate_chain,
+)
 from eii_core.manifest import CatalogueTable, by_name
 from eii_core.reasons import reason
 from eii_product.api.area_context import trusted_seat, trusted_shapes
@@ -28,6 +35,7 @@ from eii_product.api.building_heights import heights_from_release
 from eii_product.api.playbooks import PlaybookRoute, refusal
 from eii_product.api.point_bind import (
     POINT_TABLES,
+    PointReads,
     StoreRead,
     feature_of,
     point_metric,
@@ -48,6 +56,12 @@ from eii_product.tools.public_context_tools import read
 
 ZONE_TABLE = "zone"
 FACT_ID = re.compile(r"f_[0-9a-f]{32}\Z")
+# The table and the kind of the rows that each point metric is calculated from.
+POINT_ROWS = {
+    "centre_distance": ("pub_health_centre", "centre"),
+    "station_distance": ("pub_rail_plan", "planned_station"),
+    "centres_in_radius": ("pub_health_centre", "centre"),
+}
 
 
 class Closed(BaseModel):
@@ -149,6 +163,17 @@ class Chain(Closed):
     binding: Binding | PointBinding
 
 
+@dataclass(frozen=True)
+class _KeptChain:
+    """What a session keeps of one Fact of a point answer: its chain alone.
+
+    The Fact holds the identifier of the chosen place and is never kept.
+    """
+
+    lineage_ref: str
+    binding: Binding
+
+
 @dataclass
 class _TableProjection:
     lineage: Lineage
@@ -193,6 +218,8 @@ class MountedRelease:
         self.emitted: dict[str, tuple[Fact, Binding]] = {}
         # Playbook answer facts, by the admitted session's seat.
         self.answered: dict[str, dict[str, tuple[Fact, Binding]]] = {}
+        # The chains of point answers, by seat and Fact identifier; no Fact.
+        self.kept: dict[str, dict[str, _KeptChain]] = {}
         self.artefact_lineages: dict[str, list[dict[str, Any]]] = {}
         self.citations: dict[str, dict[str, Any]] = {}
         try:
@@ -291,6 +318,8 @@ class MountedRelease:
         binding: Binding | PointBinding,
         summary: Callable[[], dict[str, Any]],
         tables: dict[str, _TableProjection],
+        *,
+        whole: bool = False,
     ) -> Chain:
         point = isinstance(binding, PointBinding)
         allowed_inputs = (
@@ -306,11 +335,7 @@ class MountedRelease:
             raise ValueError("chain_refused")
         if binding.metricKey not in METRIC_KEYS:
             raise ValueError("metric_unbound")
-        if point and binding.metricKey not in {
-            "centre_distance",
-            "station_distance",
-            "centres_in_radius",
-        }:
+        if point != (binding.metricKey in POINT_ROWS):
             raise ValueError("metric_unbound")
         verified_summary = summary()
         if fact.lineage_ref in self.artefact_lineages:
@@ -319,7 +344,9 @@ class MountedRelease:
             return self._project_permit(fact, binding, verified_summary)
         projection = tables.get(fact.lineage_ref)
         if projection is None:
-            projection = self._table_projection(fact.lineage_ref, verified_summary)
+            projection = self._table_projection(
+                fact.lineage_ref, verified_summary, whole=whole or point
+            )
             tables[fact.lineage_ref] = projection
         lineage = projection.lineage
         from eii_product.api.public_layers import own_month_sources
@@ -338,20 +365,21 @@ class MountedRelease:
         if narrowed:
             sources = [source for source in sources if source.sourceId in kept]
         if isinstance(binding, PointBinding):
-            held = next(
-                (
-                    row
-                    for row in self.rows["source_registry"]
-                    if row["source_id"] == binding.rowSourceId
-                ),
-                None,
-            )
-            if (
-                held is None
-                or str(held["retrieved_on"]) != binding.rowRetrievalDate
-                or binding.rowSourceId
-                not in {source.sourceId for source in projection.sources}
-            ):
+            rows = self._bound(binding, projection)
+            # The identity that DAT-93 gives this metric, place, period and
+            # feature; the period is the one that the rows publish, or none.
+            try:
+                identity = fact_id(
+                    release_id=fact.release_id,
+                    metric_key=binding.metricKey,
+                    geography=fact.geography,
+                    period=fact.period,
+                    qualifiers=binding.qualifiers,
+                )
+            except ValueError:
+                raise ValueError("chain_refused") from None
+            periods = {row.get("period") or PERIOD_ABSENT for row in rows}
+            if fact.fact_id != identity or periods != {fact.period}:
                 raise ValueError("chain_refused")
         return Chain(
             fact_id=fact.fact_id,
@@ -394,15 +422,49 @@ class MountedRelease:
             ),
         )
 
+    def _bound(
+        self, binding: PointBinding, projection: _TableProjection
+    ) -> list[dict[str, Any]]:
+        """The verified rows of one point Fact, or a refusal of its binding.
+
+        A distance is bound to the row of its feature and to that row's dated
+        source; the count to every centre that was looked at. The source of a
+        neighbour, right in itself, is not the source of this row.
+        """
+        table, kind = POINT_ROWS[binding.metricKey]
+        rows = [row for row in self.rows.get(table, ()) if row["feature_kind"] == kind]
+        wanted: set[str] = set()
+        if binding.metricKey != "centres_in_radius":
+            wanted = {"feature_key"}
+            key = binding.qualifiers.get("feature_key")
+            rows = [row for row in rows if row["feature_key"] == key]
+        if set(binding.qualifiers) != wanted or not rows:
+            raise ValueError("chain_refused")
+        dated = {source.sourceId: source.retrievalDate for source in projection.sources}
+        own = str(rows[0]["source_id"])
+        if (
+            projection.lineage.tableName != table
+            or binding.rowSourceId != own
+            or binding.rowRetrievalDate != dated.get(own)
+            or any(str(row["source_id"]) not in dated for row in rows)
+        ):
+            raise ValueError("chain_refused")
+        return rows
+
     def _table_projection(
-        self, ref: str, verified_summary: dict[str, Any]
+        self, ref: str, verified_summary: dict[str, Any], *, whole: bool = False
     ) -> _TableProjection:
-        lines = read(self.store, "sector_facts_lineage", lineage=ref)
+        store: ReleaseStore = PointReads(self.store) if whole else self.store
+        lines = read(store, "sector_facts_lineage", lineage=ref)
         sources = read(
-            self.store,
+            store,
             "sector_facts_sources",
             sources=sorted({r["source_id"] for r in lines}),
         )
+        if isinstance(store, PointReads):
+            # The chain of a point answer is the whole chain of the release:
+            # a line that is gone counts as much as one that is changed.
+            refuse_other_rows(store.reads, self.rows, self.point_columns)
         if (
             validate_chain(ref, lines, sources, require_credit=True) is not None
             or not lines
@@ -496,7 +558,7 @@ class MountedRelease:
         )
 
     def checked(
-        self, facts: list[tuple[Fact, Binding]]
+        self, facts: list[tuple[Fact, Binding]], *, whole: bool = False
     ) -> dict[str, tuple[Fact, Binding]]:
         """Validate the whole response before any fact is admitted."""
         verified_summary: dict[str, Any] | None = None
@@ -509,7 +571,7 @@ class MountedRelease:
 
         tables: dict[str, _TableProjection] = {}
         for fact, binding in facts:
-            self._project(fact, binding, summary, tables)
+            self._project(fact, binding, summary, tables, whole=whole)
         return {fact.fact_id: (fact, binding) for fact, binding in facts}
 
     def prepare(self, facts: list[tuple[Fact, Binding]]) -> Callable[[], None]:
@@ -523,6 +585,30 @@ class MountedRelease:
         if found is None and seat is not None:
             found = self.answered.get(seat, {}).get(fact_id)
         return found
+
+    def opened(self, fact_id: str, seat: str | None) -> dict[str, Any] | None:
+        """The chain of a Fact that this seat was answered or this process emitted.
+
+        A chain kept of a point answer comes first, also when a layer has shown
+        the same Fact: it is read again as a whole and bound again to its
+        verified rows, and gives the body that the Fact itself would give.
+        """
+        kept = None if seat is None else self.kept.get(seat, {}).get(fact_id)
+        if kept is None:
+            found = self.find(fact_id, seat)
+            return None if found is None else self.project(*found)
+        projection = self._table_projection(
+            kept.lineage_ref, self.summary(), whole=True
+        )
+        if isinstance(kept.binding, PointBinding):
+            self._bound(kept.binding, projection)
+        return Chain(
+            fact_id=fact_id,
+            release_id=self.store.release_id,
+            lineage=projection.lineage,
+            sources=projection.sources,
+            binding=kept.binding,
+        ).model_dump()
 
     def register(self, facts: list[tuple[Fact, Binding]]) -> None:
         self.prepare(facts)()
@@ -660,7 +746,8 @@ class MountedRelease:
         self, result: PublicResult, reads: Sequence[StoreRead]
     ) -> Callable[..., None]:
         """Compare every read first, whatever the answer is; then validate the
-        point Facts and their credits, and admit them only after commit."""
+        point Facts and their credits against whole chains, and keep after
+        commit only the chain of each Fact, never the Fact with its place."""
         refuse_other_rows(
             reads,
             {**self.rows, "release_manifest": self.manifest},
@@ -709,11 +796,13 @@ class MountedRelease:
                         ),
                     )
                 )
-        prepared = self.checked(facts) if facts else {}
+        prepared = self.checked(facts, whole=True) if facts else {}
+        kept = {
+            key: _KeptChain(fact.lineage_ref, binding)
+            for key, (fact, binding) in prepared.items()
+        }
         return lambda seat=None: (
-            None
-            if seat is None
-            else self.answered.setdefault(seat, {}).update(prepared)
+            None if seat is None else self.kept.setdefault(seat, {}).update(kept)
         )
 
     def _row_source(self, metric: str, key: str) -> tuple[str, str]:
@@ -839,11 +928,12 @@ def build_release_router(mount: MountedRelease | None) -> APIRouter:
             return refusal(422, "INVALID_ARGUMENT")
         if mount is None:
             return refusal(503, "STORE_UNAVAILABLE")
-        emitted = mount.find(fact_id, trusted_shapes(request, seat).seat)
-        if emitted is None:
-            return refusal(404, "NOT_FOUND")
+        own = trusted_shapes(request, seat).seat
         try:
-            return response(mount.project(*emitted), Chain)
+            chain = mount.opened(fact_id, own)
+            if chain is None:
+                return refusal(404, "NOT_FOUND")
+            return response(chain, Chain)
         except Exception as error:
             return error_response(error)
 

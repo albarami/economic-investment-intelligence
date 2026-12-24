@@ -52,8 +52,15 @@ POINT_KEY = "point_context"
 ZONE_TABLE = "zone"
 HEALTH_TABLE = "pub_health_centre"
 RAIL_TABLE = "pub_rail_plan"
-HEALTH_KINDS = frozenset({"centre", "catchment"})
-RAIL_KINDS = frozenset({"line", "planned_station", "protection_zone"})
+# The shapes that each kind of feature has in the release; the layers of the
+# public source say which. A position is read only of a kind that is a point.
+_OUTLINE = frozenset({"Polygon", "MultiPolygon"})
+HEALTH_SHAPES = {CENTRE: frozenset({"Point"}), "catchment": _OUTLINE}
+RAIL_SHAPES = {
+    PLANNED_STATION: frozenset({"Point"}),
+    "line": frozenset({"LineString", "MultiLineString"}),
+    "protection_zone": _OUTLINE,
+}
 QUERY_NAMES = (
     "make_area_grid_cells",
     "public_release_manifest",
@@ -126,11 +133,11 @@ def _answer(
 ) -> dict[str, Any]:
     read = LayerRead(store, POINT_KEY)
     zones = _zones(read, latitude, longitude)
-    health_rows, health_credits = _service_rows(
-        read, HEALTH_TABLE, "layer_health_centres", HEALTH_KINDS, point=True
+    health_rows, health_credits, health_looked = _service_rows(
+        read, HEALTH_TABLE, "layer_health_centres", HEALTH_SHAPES
     )
-    rail_rows, rail_credits = _service_rows(
-        read, RAIL_TABLE, "layer_rail_plan", RAIL_KINDS, point=False
+    rail_rows, rail_credits, rail_looked = _service_rows(
+        read, RAIL_TABLE, "layer_rail_plan", RAIL_SHAPES
     )
     query = (latitude, longitude)
     try:
@@ -166,11 +173,12 @@ def _answer(
     multiple, series, c9_facts = holding_multiples(store, zones["zone"]["outlines"])
     for fact in c9_facts:
         facts[fact.fact_id] = fact
+    # The publisher of every row that was looked at, also of one that did
+    # not win; each slot above keeps the credit of its own winners.
     sources = _merged_sources(
         zones["sources"],
-        nearest_slot["sources"],
-        station_slot["sources"],
-        [] if within_slot is None else within_slot["sources"],
+        _credit_list(health_credits, health_looked),
+        _credit_list(rail_credits, rail_looked),
     )
     payload = {
         "zone": zones["zone"],
@@ -232,34 +240,41 @@ def _service_rows(
     read: LayerRead,
     table: str,
     query: str,
-    kinds: frozenset[str],
-    *,
-    point: bool,
-) -> tuple[list[PointFeature], dict[str, dict[str, Any]]]:
+    shapes: Mapping[str, frozenset[str]],
+) -> tuple[list[PointFeature], dict[str, dict[str, Any]], list[SourceRef]]:
+    """The centres or stations, the credits, and the source of every row.
+
+    Every row is checked: its kind, its source and the shape that its kind may
+    have. A line or an outline stays in the credits and has no position.
+    """
     rows = _keyed(read.rows(table, query), "feature_key")
     credits = _credits(read, table, rows)
     features = []
+    looked = []
     for row in rows:
         kind = row["feature_kind"]
-        if kind not in kinds:
+        if kind not in shapes:
             raise ValueError("input_type_invalid")
         source_id = row["source_id"]
         if type(source_id) is not str or source_id not in credits:
             raise ValueError("source_missing")
-        lat, lon = _position(row["geometry"], point=kind in {CENTRE, PLANNED_STATION})
+        position = _position(row["geometry"], shapes[kind], rail=table == RAIL_TABLE)
         period = row["period"] if "period" in row else None
+        source = SourceRef(source_id, str(credits[source_id]["retrieved_on"]), period)
+        looked.append(source)
+        if position is None:
+            continue
         features.append(
             PointFeature(
                 row["feature_key"],
                 row["name_en"],
                 row["name_ar"],
-                lat,
-                lon,
-                SourceRef(source_id, str(credits[source_id]["retrieved_on"]), period),
+                *position,
+                source,
                 kind,
             )
         )
-    return features, credits
+    return features, credits, looked
 
 
 def _keyed(rows: list[dict[str, Any]], field: str) -> list[dict[str, Any]]:
@@ -269,23 +284,22 @@ def _keyed(rows: list[dict[str, Any]], field: str) -> list[dict[str, Any]]:
     return rows
 
 
-def _position(geometry: object, *, point: bool) -> tuple[float, float]:
+def _position(
+    geometry: object, allowed: frozenset[str], *, rail: bool
+) -> tuple[float, float] | None:
+    """The position of a point; None of a line or an outline that is allowed."""
     if type(geometry) is not str:
         raise ValueError("source_geometry_invalid")
     try:
-        decoded = source_geometry(geometry, rail_plan=not point)
+        decoded = source_geometry(geometry, rail_plan=rail)
     except Exception:
         raise ValueError("source_geometry_invalid") from None
-    if decoded["type"] == "Point":
-        lon, lat = decoded["coordinates"]
-        return float(lat), float(lon)
-    if not point:
-        coords = decoded["coordinates"]
-        first = coords[0][0] if decoded["type"] != "LineString" else coords[0]
-        if decoded["type"] == "Polygon":
-            first = coords[0][0]
-        return float(first[1]), float(first[0])
-    raise ValueError("source_geometry_invalid")
+    if decoded["type"] not in allowed:
+        raise ValueError("source_geometry_invalid")
+    if decoded["type"] != "Point":
+        return None
+    lon, lat = decoded["coordinates"]
+    return float(lat), float(lon)
 
 
 def _nearest_slot(

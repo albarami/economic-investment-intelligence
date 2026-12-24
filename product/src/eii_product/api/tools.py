@@ -217,7 +217,8 @@ def build_tools_router(
             else args,
             prepare=prepare,
             request=request,
-            admit_point=tool == POINT_KEY,
+            # A session is opened to keep the chains; an unmounted release keeps none.
+            admit_point=tool == POINT_KEY and mount is not None,
         )
         try:
             finish = await in_worker_thread(make, limiter)

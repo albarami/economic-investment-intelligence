@@ -1144,14 +1144,28 @@ def accidents(ctx: LayerRead) -> dict[str, Any]:
     return body
 
 
-def zone_momentum_result(store: Any) -> tuple[dict[str, Any], Context]:
-    """The C9 result of the published utility series, shared by the hero and the pin."""
+UtilityRows = tuple[list[dict[str, Any]], list[dict[str, Any]]]
+
+
+def zone_utility_rows(store: Any) -> UtilityRows:
+    """The electricity rows of the two C9 years, and their national totals."""
+    rows = read(store, "sector_facts_utility", periods=["2021", "2025"])
+    totals = read(store, "sector_facts_utility_national", periods=["2021", "2025"])
+    return rows, totals
+
+
+def zone_momentum_result(
+    store: Any, held: UtilityRows | None = None
+) -> tuple[dict[str, Any], Context]:
+    """The C9 result of the published utility series, shared by the hero and the pin.
+
+    The pin has looked at the rows before it asks; the hero reads them here.
+    """
     calc_ctx = Context(
         store,
         Inputs(activity="INVENTED", topic="zone_momentum", geography="national"),
     )
-    rows = read(store, "sector_facts_utility", periods=["2021", "2025"])
-    totals = read(store, "sector_facts_utility_national", periods=["2021", "2025"])
+    rows, totals = zone_utility_rows(store) if held is None else held
 
     def energy(row: Mapping[str, Any], national: bool = False) -> AnnualEnergy:
         code = "national" if national else "zone:" + row["zone_code"]

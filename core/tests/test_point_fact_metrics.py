@@ -155,3 +155,87 @@ def test_present_area_shape_forms_stay_closed():
                 evidence_status="inferred",
             )
         )
+
+
+# --- The two point forms are open to the three point metrics alone ------------
+
+DRAWN = f"ma1/{RELEASE[:16]}/polygon/{'0' * 64}"
+WALKED = f"ma1/{RELEASE[:16]}/walk/5/none/0.515625/0.140625"
+DRIVEN = f"ma1/{RELEASE[:16]}/drive/10/none/0.515625/0.140625"
+
+
+def shape(area_id):
+    return {"geography": {"kind": "area_shape", "area_id": area_id}}
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        pytest.param({}, id="centre from a closed distance"),
+        pytest.param({"lineage_ref": "lin_pub_rail_plan"}, id="station"),
+        pytest.param(shape(WALKED), id="centre from a walk"),
+        pytest.param(
+            {**shape(DRIVEN), "lineage_ref": "lin_pub_rail_plan"},
+            id="station from a drive",
+        ),
+    ],
+)
+def test_point_distance_is_open_to_its_two_metrics(changes):
+    from eii_core.facts import Fact
+
+    assert Fact.model_validate(distance_row(**changes)).unit == "metres"
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        pytest.param(shape(DRAWN), id="from a drawn shape"),
+        pytest.param({"lineage_ref": "lin_pub_night_lights"}, id="of night lights"),
+        pytest.param({"lineage_ref": "lin_zone"}, id="of the zones"),
+        pytest.param(
+            {"lineage_ref": "lin_pub_health_centre_other"}, id="of a longer name"
+        ),
+    ],
+)
+def test_point_distance_is_closed_to_another_metric(changes):
+    from eii_core.facts import Fact
+
+    with pytest.raises(ValueError, match="geography_invalid"):
+        Fact.model_validate(distance_row(**changes))
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        pytest.param(shape(DRAWN), id="in a drawn shape"),
+        pytest.param(shape(WALKED), id="of a walk"),
+        pytest.param(shape(DRIVEN), id="of a drive"),
+        pytest.param({"lineage_ref": "lin_pub_rail_plan"}, id="of the rail plan"),
+        pytest.param(
+            {"lineage_ref": "lin_pub_pop_agesex_grid"},
+            id="of people without the caveat of its cells",
+        ),
+        pytest.param(
+            {**shape(DRAWN), "lineage_ref": "lin_pub_pop_agesex_grid"},
+            id="of people in a drawn shape without the caveat of its cells",
+        ),
+    ],
+)
+def test_point_count_is_closed_to_another_metric(changes):
+    from eii_core.facts import Fact
+
+    with pytest.raises(ValueError, match="geography_invalid"):
+        Fact.model_validate(count_row(**changes))
+
+
+@pytest.mark.parametrize("area_id", [AREA, DRAWN, WALKED])
+def test_count_of_people_keeps_the_caveat_of_its_cells(area_id):
+    """The opposite: the count of another kind is admitted in its own form."""
+    from eii_core.facts import Fact
+
+    people = count_row(
+        **shape(area_id),
+        lineage_ref="lin_pub_pop_agesex_grid",
+        caveat_keys=["calculated", "grid_cells_summed"],
+    )
+    assert Fact.model_validate(people).unit == "count"
