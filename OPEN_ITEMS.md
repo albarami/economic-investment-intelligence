@@ -10184,3 +10184,15 @@ Item 2 of the record keeps 3 rows in S3-T11 until their evidence is recorded: OI
 - NEEDED: a run that shows which child it was and in what state; then a closing step that tells an ended child from a running one, with a plant that leaves a running child behind and stays red. A green repeat does not close this item.
 - NEEDED BY: the next change to the development-server check.
 - OWNER: lead 1.
+
+## OI-544 — Random failure: the start-limits test finds no ended child after a refused start
+
+- ID: OI-544
+- TYPE: OPEN (random failure; rule 39)
+- RAISED BY: lead 1, 2026-12-24, in the whole test of commit `96fe1b7b03c9` of train fourteen (seed 3524378753, part python-guards-1: 1,321 passed, 1 failed)
+- CONCERNS: `ServiceLimits.test_g_uncollected_exit_during_wait` of `scripts/tests/test_startup_limits.py`
+- EVIDENCE: the start refused with `process_identity_mismatch`, as wanted; then `os.waitid` with `WNOHANG` gave no ended child ("unexpectedly None", line 326). The same part passed in the hosted run of the same head. Sixty repeats of the case, six at a time, passed. Train fourteen changes neither this file nor `scripts/operations`.
+- CAUSE: not proven. ASSUMPTION: a process that is ending loses its command line shortly before the system reports it as ended, so the test asks too early.
+- NEEDED: proof of that order of events; then a test that waits for the ended child within a bound. A green repeat does not close this item.
+- NEEDED BY: the next change to the start limits or to that test.
+- OWNER: lead 1.
