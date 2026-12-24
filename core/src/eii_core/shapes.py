@@ -16,6 +16,10 @@ equals the cut-off is inside. The comparison is ``<=`` and it is the only one.
 A ring is simple when no two non-adjacent edges share a point and adjacent
 edges share only their common vertex. ``ring_is_simple`` decides that on these
 exact rationals. ``canonical_ring`` does not, so the hash of a valid ring stays.
+
+``PreparedPolygon`` is one outline sorted once and asked for many points. It
+gives the answers of ``point_in_polygon``, which stays the measure. So does
+``PreparedLand`` for ``point_in_land`` and ``polygon_inside_land``.
 """
 
 from __future__ import annotations
@@ -24,13 +28,17 @@ import hashlib
 import itertools
 import math
 import struct
-from collections.abc import Sequence
+from bisect import bisect_left
+from collections.abc import Callable, Iterator, Sequence
 from decimal import ROUND_HALF_EVEN, Decimal
 from fractions import Fraction
+from functools import cached_property
 
 type Point = tuple[Fraction, Fraction]
 type Ring = tuple[Point, ...]
 type Polygon = tuple[Ring, ...]
+type _Edge = tuple[Point, Point]
+type _Box = tuple[Fraction, Fraction, Fraction, Fraction]
 
 GEOMETRY_REFUSED = "geometry text refused"
 SIX_PLACES = Decimal("0.000001")
@@ -99,7 +107,8 @@ def ring_is_simple(points: Sequence[tuple[object, object]]) -> bool:
     vertex on a non-adjacent edge is not simple. Orientation and on-segment
     tests use the exact rationals. There is no float, tolerance or sample.
     ``canonical_ring`` does not call this, so a caller chooses the refusal and
-    ``ring_sha256`` of an already valid ring does not change.
+    ``ring_sha256`` of an already valid ring does not change. Only edges whose
+    boxes share a point are compared, since no other two edges can meet.
     """
     if len(points) == 0:
         return False
@@ -116,18 +125,12 @@ def ring_is_simple(points: Sequence[tuple[object, object]]) -> bool:
             vertices[(index + 2) % count],
         ):
             return False
-    for left in range(count):
-        for right in range(left + 1, count):
-            if _cycle_adjacent(left, right, count):
-                continue
-            if _edges_share_point(
-                vertices[left],
-                vertices[(left + 1) % count],
-                vertices[right],
-                vertices[(right + 1) % count],
-            ):
-                return False
-    return True
+    edges = list(itertools.pairwise((*vertices, vertices[0])))
+    return not any(
+        _edges_share_point(*edges[left], *edges[right])
+        for left, right in _box_pairs(edges)
+        if not _cycle_adjacent(left, right, count)
+    )
 
 
 def ring_sha256(points: Sequence[tuple[object, object]]) -> str:
@@ -162,6 +165,161 @@ def point_in_polygon(point: Point, rings: Polygon) -> bool:
     if not point_in_ring(point, rings[0]):
         return False
     return all(not _strictly_inside(point, hole) for hole in rings[1:])
+
+
+class PreparedPolygon:
+    """The answers of ``point_in_polygon`` for many points and one polygon.
+
+    A ring is a polygon of one ring, and then the answers are those of
+    ``point_in_ring``. Every comparison is exact.
+    """
+
+    def __init__(self, rings: Polygon) -> None:
+        self._rings = tuple(_PreparedRing(ring) for ring in rings)
+
+    def holds(self, point: Point) -> bool:
+        """Inside the outer ring and not strictly inside a hole."""
+        point = _as_point(point)
+        if not self._rings[0].holds(point):
+            return False
+        return not any(hole.strictly_holds(point) for hole in self._rings[1:])
+
+
+class _PreparedRing:
+    """A closed ring whose edges are sorted by the latitudes that they reach.
+
+    Place ``2 * i`` is corner latitude ``i`` and place ``2 * i + 1`` the band from
+    it to the next one. An edge covers one run of places. The run is split over
+    the halvings of all places, so an edge is kept at most twice for each halving,
+    and one place meets exactly the edges that cover it. An edge that does not
+    reach the latitude of a point can neither hold it nor cross its ray.
+
+    The search compares whole numbers: the corners times one common denominator.
+    """
+
+    def __init__(self, ring: Sequence[Point]) -> None:
+        self._closed = _closed(_as_ring(ring))
+        edges = tuple(itertools.pairwise(self._closed))
+        # The plain form finds every point on an edge of no length.
+        self._plain = any(
+            start[_LAT] == end[_LAT] and start[_LON] == end[_LON]
+            for start, end in edges
+        )
+        self._scale = math.lcm(*(part.denominator for part in _parts(self._closed)))
+        longitudes = [self._whole(corner[_LON])[0] for corner in self._closed]
+        self._west = min(longitudes, default=0)
+        self._east = max(longitudes, default=0)
+        latitudes = [self._whole(corner[_LAT])[0] for corner in self._closed]
+        self._latitudes = sorted(set(latitudes))
+        self._places = 2 * len(self._latitudes)
+        self._covering: dict[int, list[_Edge]] = {}
+        rank = {latitude: index for index, latitude in enumerate(self._latitudes)}
+        ranks = itertools.pairwise(rank[latitude] for latitude in latitudes)
+        for edge, reached in zip(edges, ranks, strict=True):
+            self._cover(edge, 2 * min(reached), 2 * max(reached) + 1)
+
+    def _cover(self, edge: _Edge, first: int, end: int) -> None:
+        """Keep the edge at the largest halves that make up its run of places."""
+        low, high = first + self._places, end + self._places
+        while low < high:
+            if low % 2:
+                self._covering.setdefault(low, []).append(edge)
+                low += 1
+            if high % 2:
+                high -= 1
+                self._covering.setdefault(high, []).append(edge)
+            low, high = low // 2, high // 2
+
+    def _covered(self, place: int) -> Sequence[_Edge]:
+        """Every edge that covers the place, each once."""
+        found: list[_Edge] = []
+        half = place + self._places
+        while half:
+            found.extend(self._covering.get(half, ()))
+            half //= 2
+        return found
+
+    def holds(self, point: Point) -> bool:
+        """The answer of ``point_in_ring``."""
+        if self._plain:
+            return point_in_ring(point, self._closed)
+        edges = self._reached(point)
+        return _on_any(point, edges) or _crossed_oddly(point, edges)
+
+    def strictly_holds(self, point: Point) -> bool:
+        """The answer of ``_strictly_inside``."""
+        if self._plain:
+            return _strictly_inside(point, self._closed)
+        edges = self._reached(point)
+        return not _on_any(point, edges) and _crossed_oddly(point, edges)
+
+    def _whole(self, part: Fraction) -> tuple[int, int]:
+        """The scaled number rounded down, and what is left: zero when exact."""
+        return divmod(part.numerator * self._scale, part.denominator)
+
+    def _reached(self, point: Point) -> Sequence[_Edge]:
+        """The edges at the latitude of the point; none outside the ring's box.
+
+        A whole corner is at or above the number exactly when it is at or above
+        the number rounded up, so nothing is lost by the whole numbers.
+        """
+        below, left = self._whole(point[_LAT])
+        index = bisect_left(self._latitudes, below + (left > 0))
+        if index == len(self._latitudes):
+            return ()
+        west, east_left = self._whole(point[_LON])
+        if west < self._west or west + (east_left > 0) > self._east:
+            return ()
+        if left == 0 and self._latitudes[index] == below:
+            return self._covered(2 * index)
+        return self._covered(2 * index - 1) if index > 0 else ()
+
+
+class PreparedLand:
+    """The answers of ``point_in_land`` and ``polygon_inside_land`` for one land.
+
+    The land is sorted once, and a ring meets only the land edges near it.
+    """
+
+    def __init__(self, municipalities: Sequence[Polygon]) -> None:
+        self._land = tuple(municipalities)
+        self._polygons = tuple(PreparedPolygon(polygon) for polygon in self._land)
+
+    def holds(self, point: Point) -> bool:
+        """The answer of ``point_in_land``."""
+        return any(polygon.holds(point) for polygon in self._polygons)
+
+    def holds_ring(self, ring: Sequence[Point]) -> bool:
+        """The answer of ``polygon_inside_land``, by the same three tests."""
+        closed = _closed(_as_ring(ring))
+        if not all(self.holds(corner) for corner in closed[:-1]):
+            return False
+        if not closed:
+            return True
+        # An edge that meets no side can neither cross one nor end on one.
+        hull = _box(*closed)
+        near = [item for item in self._boxed_edges if _boxes_meet(item[0], hull)]
+        for start, end in itertools.pairwise(closed):
+            around = _box(start, end)
+            edges = [edge for box, edge in near if _boxes_meet(box, around)]
+            if not _pieces_inside(start, end, edges, self.holds):
+                return False
+        # A border whose middle lies outside the ring leaves no gap inside it.
+        prepared = PreparedPolygon((closed,))
+        return not any(
+            prepared.holds(middle) and _complement_inside(*edge, closed)
+            for middle, edge in self._borders
+        )
+
+    @cached_property
+    def _boxed_edges(self) -> tuple[tuple[_Box, _Edge], ...]:
+        return tuple((_box(*edge), edge) for edge in _edges(self._land))
+
+    @cached_property
+    def _borders(self) -> tuple[tuple[Point, _Edge], ...]:
+        """Each border of the union with its middle."""
+        half = Fraction(1, 2)
+        return tuple((_lerp(*edge, half), edge) for edge in _boundary(self._land))
 
 
 def point_on_polygon_boundary(point: Point, rings: Polygon) -> bool:
@@ -299,6 +457,46 @@ def _closed(ring: Sequence[Point]) -> Ring:
     return (*ring, ring[0])
 
 
+def _parts(points: Sequence[Point]) -> Iterator[Fraction]:
+    for point in points:
+        yield point[_LAT]
+        yield point[_LON]
+
+
+def _box(*points: Point) -> _Box:
+    """The closed box of the points: south, north, west, east."""
+    latitudes = [point[_LAT] for point in points]
+    longitudes = [point[_LON] for point in points]
+    return min(latitudes), max(latitudes), min(longitudes), max(longitudes)
+
+
+def _boxes_meet(one: _Box, other: _Box) -> bool:
+    """True when two closed boxes share a point; touching is sharing."""
+    return (
+        one[0] <= other[1]
+        and other[0] <= one[1]
+        and one[2] <= other[3]
+        and other[2] <= one[3]
+    )
+
+
+def _box_pairs(edges: Sequence[_Edge]) -> Iterator[tuple[int, int]]:
+    """Each pair of edges, lower number first, whose closed boxes share a point.
+
+    The boxes are sorted by their least latitude, so the search from one box ends
+    at the first box that starts above it.
+    """
+    boxes = [(_box(*edge), number) for number, edge in enumerate(edges)]
+    boxes.sort(key=lambda item: item[0][0])
+    for index, (box, number) in enumerate(boxes):
+        for place in range(index + 1, len(boxes)):
+            other_box, other = boxes[place]
+            if other_box[0] > box[1]:
+                break
+            if _boxes_meet(box, other_box):
+                yield (number, other) if number < other else (other, number)
+
+
 def _cycle_adjacent(left: int, right: int, count: int) -> bool:
     return right == left + 1 or (left == 0 and right == count - 1)
 
@@ -360,6 +558,15 @@ def _on_boundary(point: Point, closed: Sequence[Point]) -> bool:
     return any(
         _on_segment(point, start, end) for start, end in itertools.pairwise(closed)
     )
+
+
+def _on_any(point: Point, edges: Sequence[_Edge]) -> bool:
+    return any(_on_segment(point, start, end) for start, end in edges)
+
+
+def _crossed_oddly(point: Point, edges: Sequence[_Edge]) -> bool:
+    """``_ray_inside`` over single edges: each crossing changes the side."""
+    return sum(_ray_inside(point, edge) for edge in edges) % 2 == 1
 
 
 def _ray_inside(point: Point, closed: Sequence[Point]) -> bool:
@@ -437,10 +644,22 @@ def _edges(land: Sequence[Polygon]) -> tuple[tuple[Point, Point], ...]:
 
 
 def _segment_inside(start: Point, end: Point, land: Sequence[Polygon]) -> bool:
+    return _pieces_inside(
+        start, end, _edges(land), lambda point: point_in_land(point, land)
+    )
+
+
+def _pieces_inside(
+    start: Point,
+    end: Point,
+    edges: Sequence[_Edge],
+    on_land: Callable[[Point], bool],
+) -> bool:
+    """Cut the segment where an edge meets it and ask for each piece's middle."""
     if start == end:
-        return point_in_land(start, land)
+        return on_land(start)
     marks = [Fraction(0), Fraction(1)]
-    for edge_start, edge_end in _edges(land):
+    for edge_start, edge_end in edges:
         tee = _segment_t(start, end, edge_start, edge_end)
         if tee is not None:
             marks.append(tee)
@@ -452,7 +671,7 @@ def _segment_inside(start: Point, end: Point, land: Sequence[Polygon]) -> bool:
     for left, right in itertools.pairwise(ordered):
         if left == right:
             continue
-        if not point_in_land(_lerp(start, end, (left + right) / 2), land):
+        if not on_land(_lerp(start, end, (left + right) / 2)):
             return False
     return True
 

@@ -837,6 +837,10 @@ def _collision_identities(client, store, accepted_first):
 def test_accepted_place_key_cannot_share_generated_identity(service):
     client, _ledger, store, _calls = service
     seed_contract_rows(store)
+    # Two row orders stand for two releases, so each area reads the layers again.
+    client.app.state.area_contexts.point_snapshot = lambda: (
+        public_layers.public_point_snapshot(store)
+    )
     first = _collision_identities(client, store, True)
     second = _collision_identities(client, store, False)
     assert first == second

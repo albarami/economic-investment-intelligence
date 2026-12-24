@@ -75319,3 +75319,51 @@ Each file was restored from its saved copy, `cmp` 0, and its case ran green.
 - **Open.** The population and the busyness readers still ask for one exact word each; their tables are not in the next release.
 - **Personas and skills.** A senior Python engineer for data lineage. A strict reviewer who refuses a row of another source or month that is counted, a value that rests on the source of another month, a refusal of today that is gone for another reason, a changed figure, a present test release with other bytes, and a weaker old assertion. Skills: project-orientation, task-standards, test-driven-development, property-based-testing, sanad-provenance, systematic-debugging, verification-before-completion and muhasabah-gate.
 - No box is ticked and no gate is claimed.
+
+### S3-support, an area can be made on the real release, and in seconds (decision 0223, 2026-12-24)
+
+Job S3L2-AREASNAP.b1, on base `f500444c7eb3c58cc19cd7e774252047db28ca73`. Invented data only, offline. An independent read by another maker is still to come.
+
+**What lead 1 measured on a local copy of release `d2c69818aaa5`** (his measurements, not repeated here). Every area was refused with `release_point_refused`: `display_context` is null in all 24,918 rows of `pub_place`. With that reason admitted in an experiment, a radius took 18.5 to 23.9 s, the cells of a ten-minute drive outline alone 324.0 s, the test that this outline does not cross itself 17.7 s and again 18.8 s, a drive area did not end within 540 s, and the story had no answer after 460 s.
+
+**The refusal.** A null context means that the walks were not reviewed. The layer now withholds such a row as `display_context_unproven`, and the area leaves out this reason beside the three text reasons and no other. A missing column, an unknown value, an unusable confidence, a missing source and a broken check refuse the area as before, also behind a null row. The map shows the same points. Decision 0223 records it.
+
+**The time, four causes.**
+
+- Each cell and each point met every edge of the outline. `PreparedPolygon` sorts the edges once, and an item meets only the edges at its latitude.
+- The test that a ring is simple compared every pair of edges. Now only edges whose boxes share a point are compared, and an engine outline is asked once.
+- Each request read the five layers and the land outline again. One serving product now reads them once, under a lock; a read that refuses is not kept.
+- Found by measuring: a drawn shape met every edge of the land outline. `PreparedLand` gives the same answer from the edges near the shape.
+
+All comparisons stay exact; the plain functions stay unchanged as the measure in the tests.
+
+**Seconds on this machine,** invented data: 72,000 cells, 160,000 address points, 40,000 places, a land outline of 20,000 corners, outlines of 12 corners (walk, drawn) and 1,100 (drive). The store answers from memory, so the time of a database is not in these numbers. The base ran without null rows, which it refuses, and with four other cases beside it; the new code ran with 25,000 null rows and alone.
+
+| Case | Base, first | Base, second | New, first | New, second |
+|---|---|---|---|---|
+| Radius 500 m | 12.93 | 10.86 | 12.69 | 0.25 |
+| Walk 5 minutes | 24.42 | 21.77 | 16.60 | 0.70 |
+| Drive 10 minutes | not ended in 180 | not reached | 17.71 | 4.27 |
+| Drawn shape, area | 30.48 | 29.57 | 11.21 | 1.00 |
+| Drawn shape, registration | 9.37 | not asked | 0.63 | not asked |
+| Whole story answer | not ended in 180 | not reached | 17.52 | 5.82 |
+
+Steps of the second story answer: walk area 0.54, drive area 3.88, night lights 0.83, population 0.55. The first call of a process reads the five layers and stays above 5 s.
+
+**Memory kept:** 78.4 MB for the snapshot and 33.4 MB for the land outline; 151.5 MB for an outline of 100,000 corners. My first layout kept 830.8 MB there, growing with the square of the corners; a case holds the new bound.
+
+**Red first.** On unchanged production files 9 of 23 core cases and 10 of 19 product cases were red at their own assertions; the 10 cases of the land part were red before `PreparedLand` existed, and the memory case was red on my first layout (10,549,144 bytes against 4,000,000). The cases that were green are counter-cases, proved by plants.
+
+**Plants.** P1 to P12 of the brief and 18 more, 30 in all, one at a time on the final bytes: each red at its named case, restored with `cmp` 0 and equal SHA-256, and green. One plant was first green: land edges whose boxes only touch were left out. A random search of 1,395,823 small cases found no difference between the prepared and the plain land, and 549 for the plant; one of them is now a named case. The search was repeated on the final bytes: 1,375,254 cases, no difference, and 529 for the plant.
+
+**Final counts.** `core/tests` 2,587 passed. `product/tests` without the mounted browser file 4,870 passed, 1 skipped (no database, an older case). Sixteen modules of `scripts/tests` 340 passed, 1 deselected because it starts a server of its own. The two control pin modules 382 passed, no entry moved. `ruff`, format, `mypy` and both document checks exit 0.
+
+**One older case changed its set-up, not its assertion.** `test_accepted_place_key_cannot_share_generated_identity` reorders the tables of one running app and stands for two releases; it now asks for a fresh snapshot.
+
+**Not proved here, and lead 1's:** the seconds and the memory on the real release, the journeys there, the mounted browser file, the whole test, and the mutation runs of `shapes.py`, `grid.py` and `make_area.py`.
+
+**Personas.** A senior Python engineer for geographic services that must stay exact. A strict reader who refuses an area with one point or cell more or less, a rounding that decides, a refused snapshot that is kept, and points of one release that answer for another.
+
+**Skills.** project-orientation, task-standards, property-based-testing, sanad-provenance, test-driven-development, verification-before-completion, muhasabah-gate.
+
+No box is ticked and no gate is claimed.

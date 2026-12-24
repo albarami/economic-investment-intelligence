@@ -27,13 +27,12 @@ from eii_core.shapes import (
     GeometryTextError,
     Point,
     Polygon,
+    PreparedLand,
+    PreparedPolygon,
     Ring,
     canonical_ring,
     decode_geometry,
     exact_point,
-    point_in_land,
-    point_in_ring,
-    polygon_inside_land,
     reduce_six,
     representative_point,
     ring_is_simple,
@@ -192,6 +191,8 @@ class MakeAreaContext:
     # None means unavailable. This is not a request or a release schema field.
     public_points: Mapping[str, tuple[PublicPoint, ...]] | None = None
     point_snapshot: Callable[[], Mapping[str, tuple[PublicPoint, ...]]] | None = None
+    # The serving product's kept land outline. None reads it from the store.
+    land: Callable[[], PreparedLand] | None = None
     # Sources the serving policy keeps off for a hosted service (S3-T20 B5).
     hosting_off: frozenset[str] = frozenset()
 
@@ -310,6 +311,12 @@ def read_land(store: object, inventory: Inventory) -> tuple[Polygon, ...]:
     return tuple(polygons)
 
 
+def _land(store: object, context: MakeAreaContext) -> PreparedLand:
+    if context.land is not None:
+        return context.land()
+    return PreparedLand(read_land(store, context.inventory))
+
+
 def canonical_payload(result: MakeAreaResult) -> bytes:
     """Byte-stable JSON of the payload. A result without one is the status."""
     body = {
@@ -335,8 +342,8 @@ def _shape_area(
     if isinstance(found, ShapeMiss):
         return _invalid(context)
     ring = _registered_ring(found.ring)
-    land = read_land(store, context.inventory)
-    if not polygon_inside_land(ring, land):
+    land = _land(store, context)
+    if not land.holds_ring(ring):
         return _out(context)
     frame = _frame(store, context.inventory)
     anchor = base_cell(*_floats(representative_point(ring)), frame)
@@ -360,9 +367,9 @@ def _pin_area(
     store: object, parsed: PinRequest, context: MakeAreaContext
 ) -> MakeAreaResult:
     latitude, longitude = _resolve(store, parsed, context)
-    land = read_land(store, context.inventory)
+    land = _land(store, context)
     point = exact_point(latitude, longitude)
-    if not point_in_land(point, land):
+    if not land.holds(point):
         return _out(context)
     frame = _frame(store, context.inventory)
     anchor = base_cell(float(latitude), float(longitude), frame)
@@ -414,9 +421,7 @@ def _with_cell(
         centre = cell_centre(anchor)
         selected = cells_in_circle(centre[0], centre[1], float(parsed.cutoff), frame)
         return selected, _circle_outline(longitude, latitude, parsed.cutoff)
-    ring = accepted_ring(
-        _routing(context, parsed.mode, parsed.cutoff, latitude, longitude)
-    )
+    ring = _routing(context, parsed.mode, parsed.cutoff, latitude, longitude)
     selected = cells_in_polygon((ring,), frame)
     if anchor not in selected:
         selected = tuple(sorted((*selected, anchor)))
@@ -431,9 +436,7 @@ def _pin_outline(
 ) -> dict[str, object]:
     if parsed.mode == "distance":
         return _circle_outline(longitude, latitude, parsed.cutoff)
-    ring = accepted_ring(
-        _routing(context, parsed.mode, parsed.cutoff, latitude, longitude)
-    )
+    ring = _routing(context, parsed.mode, parsed.cutoff, latitude, longitude)
     return _ring_outline(ring)
 
 
@@ -443,9 +446,10 @@ def _routing(
     minutes: int,
     latitude: Decimal,
     longitude: Decimal,
-) -> tuple[tuple[object, object], ...]:
+) -> Ring:
+    """A simple canonical ring. ``outline`` has already asked for its own ring."""
     if context.routing is not None:
-        return context.routing(mode, minutes, latitude, longitude)
+        return accepted_ring(context.routing(mode, minutes, latitude, longitude))
     if context.tile_folder is None:
         raise ValueError("routing_tiles")
     return outline(
@@ -569,8 +573,10 @@ def _point_feature_ids(
         rings = cast(list[list[list[Decimal]]], shape["coordinates"])
         ring = tuple(exact_point(lat, lon) for lon, lat in rings[0])
 
+        prepared = PreparedPolygon((ring,))
+
         def inside(latitude: Decimal, longitude: Decimal) -> bool:
-            return point_in_ring(exact_point(latitude, longitude), ring)
+            return prepared.holds(exact_point(latitude, longitude))
 
     return {
         key: sorted(
