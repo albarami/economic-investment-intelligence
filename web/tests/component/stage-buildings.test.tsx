@@ -7,6 +7,7 @@
 import {
   act,
   cleanup,
+  fireEvent,
   render,
   renderHook,
   waitFor,
@@ -970,3 +971,37 @@ it('raises a tall building whose top reaches into a tilted view from beyond its 
   expect(keys(layers[1]).sort()).toEqual(NEAR_KEYS);
   verifyBuildingLayers(layers, cap);
 });
+
+it.each([
+  ['over the cap', 2, LIMITED_WORDS],
+  ['under the cap', 4, LIMITED_WORDS.slice(0, 2)],
+] as const)(
+  'the note speaks of shadows only while the sun is up, by the hour and by the centre of the view (%s)',
+  async (_, cap, words) => {
+    serve(creditedBody());
+    const map = fakeMap();
+    const view = stage(map.handle, cap);
+    await waitFor(() => expect(map.setBuildings).toHaveBeenCalled());
+    const day = words.map((key) => text('en', key));
+    const night = [text('en', 'buildings.estimates')];
+    const slider = view.container.querySelector('[data-clock] [type="range"]')!;
+    const hour = (value: string) =>
+      fireEvent.change(slider, { target: { value } });
+    await waitFor(() =>
+      expect(sentences(view.container), 'midday').toEqual(day),
+    );
+    hour('0');
+    expect(sentences(view.container), 'midnight').toEqual(night);
+    hour('0.5');
+    expect(sentences(view.container), 'midday_again').toEqual(day);
+    const draws = map.setBuildings.mock.calls.length;
+    const centre = vi.mocked(map.handle.centre);
+    centre.mockReturnValue({ longitude: 180, latitude: 0 });
+    await map.move(NEAR);
+    expect(sentences(view.container), 'centre_in_the_dark').toEqual(night);
+    centre.mockReturnValue({ longitude: 0, latitude: 0 });
+    await map.move(NEAR);
+    expect(sentences(view.container), 'centre_in_the_light').toEqual(day);
+    expect(map.setBuildings.mock.calls.length, 'same_buildings').toBe(draws);
+  },
+);

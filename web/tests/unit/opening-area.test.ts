@@ -8,6 +8,8 @@ import {
   resetArea,
   submitArea,
   submitPlaceArea,
+  submitUseClick,
+  submitUsePointer,
   dispatch,
   selectedAreaRequest,
 } from '../../src/state/area-actions';
@@ -502,3 +504,33 @@ it('a tool chosen while no map is there takes the old drawing away', async () =>
   expect(getArea().presented).toBeNull();
   releasePort(next);
 });
+
+it.each(['touch', 'pen'] as const)(
+  'a preset pressed before the late click of a %s on Use stays the last press',
+  async (pointer) => {
+    const token = registerPort(plainPort(320, 320));
+    const shapes: ((reply: ReturnType<typeof stored>) => void)[] = [];
+    let finish!: (reply: ReturnType<typeof named>) => void;
+    registerFetch((path) =>
+      path.endsWith('/shapes')
+        ? new Promise((resolve) => {
+            shapes.push(resolve);
+          })
+        : new Promise((resolve) => {
+            finish = resolve;
+          }),
+    );
+    drawSquare();
+    submitUsePointer(pointer);
+    const preset = submitPlaceArea('INVENTED-place', 'walk-a');
+    submitUseClick(1);
+    expect(shapes).toHaveLength(1);
+    finish(named(['inside']));
+    await preset;
+    shapes[0]!(stored(1));
+    await Promise.resolve();
+    expect(selectedAreaRequest()).toEqual(PLACE);
+    expect(getArea().presented?.showLayers).toBe(true);
+    releasePort(token);
+  },
+);

@@ -513,6 +513,14 @@ export function attachClock(overlay: MapLibreOverlay, layers: Layer[]) {
         effects: [new ClockLightingEffect(sun)],
         onAfterRender: () => {
           if (sun && anchor.context) sun.getProjectedLight({ layer: anchor });
+          // A move can take the centre over the horizon at a fixed hour.
+          const now = map?.getCenter();
+          if (
+            now &&
+            timestamp === next &&
+            sunAbove(next, { longitude: now.lng, latitude: now.lat }) !== sunUp
+          )
+            this.setClock(next);
         },
       });
     },

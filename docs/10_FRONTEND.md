@@ -1005,10 +1005,13 @@ it there: input, slider, light and sky together. While the visitor has set no
 hour, choosing the night-time radiance layer puts the clock at midnight, where
 that layer and its key are shown, and choosing another layer or none puts it
 back at midday. An hour that the visitor set stays through every choice of a
-layer until Reset. On a building the light is an even light, a weak light from
-above and the sun of the instant while it stands above the horizon; only a
-building casts or takes the sun's shadow, so a data layer keeps the colour of
-its key. Buildings are flat below zoom 14 and only those in view are raised.
+layer until Reset; text in the field that is no hour changes nothing. On a
+raised building the light is an even light, a weak light from above and the
+sun of the instant while it stands above the horizon; only a building casts or
+takes the sun's shadow, so a data layer keeps the colour of its key. Buildings
+are flat below zoom 14 and only those in view are raised, so the shadows of
+the sun are drawn from zoom 14 on, and the words on them stand only while the
+sun is up.
 
 Official light, sky and setter readings are recorded in
 `web/REFERENCE_NOTES.md`, MapLibre GL JS 6 S22–S24 and deck.gl 9.4 S13–S16.

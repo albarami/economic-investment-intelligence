@@ -22,6 +22,8 @@ import {
 import { useBuildings } from '../../src/stage/use-buildings';
 import { DAY, ORIGIN, ZONES, ZONE_CLASSES, type View } from './geometry';
 import '../../src/styles/tokens.css';
+// The five-class ramp of each theme (DES-19) is declared with the answer styles.
+import '../../src/styles/answer.css';
 
 const params = new URL(location.href).searchParams;
 const theme = params.get('theme') === 'light' ? 'light' : 'dark';

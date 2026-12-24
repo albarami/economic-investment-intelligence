@@ -1114,6 +1114,10 @@ for (const [width, height] of LAPTOPS)
 
 // The longest set the mounted page can draw. The read has no production
 // year for WSF, so the last line must remain its specific refusal.
+/** Degrees that the invented buildings of the area page span, and their middle. */
+const RAISED_SPAN = 0.004;
+const RAISED_MIDDLE = 0.005 + RAISED_SPAN / 2;
+
 async function areaPage(
   page: Page,
   origin: string,
@@ -1125,10 +1129,12 @@ async function areaPage(
   const body = structuredClone(fixture);
   body.buildings[0]!.height_source = '3dglobfp';
   // Invented buildings inside the area view: over the cap the note says so.
+  // They stand close enough to be in view together from zoom 14 on, where
+  // buildings are raised and the note has its sentences on shadows.
   const side = Math.ceil(Math.sqrt(inView));
   for (let index = 0; index < inView; index++) {
-    const x = 0.005 + (0.02 * (index % side)) / side;
-    const y = 0.005 + (0.02 * Math.floor(index / side)) / side;
+    const x = 0.005 + (RAISED_SPAN * (index % side)) / side;
+    const y = 0.005 + (RAISED_SPAN * Math.floor(index / side)) / side;
     const d = 0.00002;
     body.buildings.push({
       building_key: 'SYN-B-' + (1000 + index),
@@ -1396,6 +1402,15 @@ const NOTE_SENTENCES = [
 async function fullNote(page: Page) {
   const note = page.locator('.buildings-legend');
   const sentences = note.locator(':scope > p[data-words]');
+  // Decision 0225: below zoom 14 the buildings are flat and the note keeps
+  // one sentence; the sentences on shadows come where the buildings are raised.
+  await expect(sentences).toHaveCount(1);
+  await page.evaluate((middle) => {
+    const { eiiMap } = globalThis as unknown as {
+      eiiMap: { jumpTo(view: { center: number[]; zoom: number }): void };
+    };
+    eiiMap.jumpTo({ center: [middle, middle], zoom: 14 });
+  }, RAISED_MIDDLE);
   await expect(sentences.nth(1)).toBeVisible();
   const words = await sentences.evaluateAll((nodes) =>
     nodes.map((node) => node.getAttribute('data-words')),

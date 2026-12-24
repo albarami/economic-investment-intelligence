@@ -54,6 +54,7 @@ let compatibilityClick = false;
 const portListeners = new Set<() => void>();
 let viewRevision = 0;
 const viewListeners = new Set<() => void>();
+const resetListeners = new Set<() => void>();
 
 export function registerPort(next: MapPort): number {
   portToken += 1;
@@ -99,9 +100,15 @@ function readViewRevision(): number {
   return viewRevision;
 }
 
-function subscribeView(listener: () => void): () => void {
+export function subscribeView(listener: () => void): () => void {
   viewListeners.add(listener);
   return () => viewListeners.delete(listener);
+}
+
+/** Follows Reset, also while no map is there to take it. */
+export function subscribeReset(listener: () => void): () => void {
+  resetListeners.add(listener);
+  return () => resetListeners.delete(listener);
 }
 
 /** Bumps the overlay after a map camera or resize event. No drawing event. */
@@ -153,8 +160,9 @@ export function submitUsePointer(pointerType: string): void {
 
 /**
  * Click on Use. A touch or pen compatibility click submits only through the
- * pointerup above. While the lock is held the click still enters submitArea,
- * which rejects it. Keyboard activation has detail 0 and always submits.
+ * pointerup above and never sends a drawing again: a preset pressed between
+ * the two stays the last press. Keyboard activation has detail 0 and always
+ * submits.
  */
 export function submitUseClick(detail: number): void {
   if (detail === 0 || !compatibilityClick) {
@@ -162,7 +170,6 @@ export function submitUseClick(detail: number): void {
     return;
   }
   compatibilityClick = false;
-  if (submission) void submitArea();
 }
 
 /** The shell named the held payload as of another release than this answer. */
@@ -532,6 +539,7 @@ export function resetArea(): void {
   lastDriveBody = null;
   compatibilityClick = false;
   port?.restoreGestures();
+  for (const listener of resetListeners) listener();
   port?.recentre?.();
   clearArea();
   if (port) {

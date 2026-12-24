@@ -164,8 +164,9 @@ describe('the lights of the clock on the buildings (decision 0225)', () => {
     const overlay = new MapLibreOverlay({ interleaved: true, layers: [data] });
     vi.spyOn(overlay, 'onAdd').mockReturnValue({} as HTMLDivElement);
     const clock = attachClock(overlay, [data]);
+    const centre = { lng: PLACE.longitude, lat: PLACE.latitude };
     clock.onAdd({
-      getCenter: () => ({ lng: PLACE.longitude, lat: PLACE.latitude }),
+      getCenter: () => centre,
       setLight: vi.fn(),
       setSky: vi.fn(),
       getContainer: () => document.documentElement,
@@ -182,7 +183,14 @@ describe('the lights of the clock on the buildings (decision 0225)', () => {
     const effect = () =>
       (overlay as unknown as { _props: { effects: Effect[] } })._props
         .effects[0]!;
-    return { clock, effect, data, buildings };
+    /** Moves the centre of the map and draws one more picture. */
+    const drawAt = (lng: number) => {
+      centre.lng = lng;
+      (
+        overlay as unknown as { _props: { onAfterRender: () => void } }
+      )._props.onAfterRender();
+    };
+    return { clock, effect, data, buildings, drawAt };
   }
 
   afterEach(() => {
@@ -235,6 +243,18 @@ describe('the lights of the clock on the buildings (decision 0225)', () => {
       }
     },
   );
+
+  it('a move over the horizon at a fixed hour takes the sun and its shadow away and brings them back', async () => {
+    const { clock, effect, drawAt } = await litClock('dark');
+    clock.setClock(clockTimestamp('2026-06-01', 0.5)!);
+    const day = effect();
+    drawAt(PLACE.longitude);
+    expect(effect(), 'same_picture').toBe(day);
+    drawAt(PLACE.longitude - 180);
+    expect(effect().props.sun.shadow, 'shadow_in_the_dark').toBe(false);
+    drawAt(PLACE.longitude);
+    expect(effect().props.sun.shadow, 'shadow_in_the_light').toBe(true);
+  });
 
   it('the effect that the renderer keeps follows the hour of each later one', async () => {
     const { clock, effect, buildings } = await litClock('dark');

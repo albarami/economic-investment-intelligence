@@ -49,6 +49,38 @@ const SHADED_ROOF: [number, number, number] = [
   SHADED.height ?? 0,
 ];
 
+/**
+ * While the sun is up it still lights the wall turned to it more than the
+ * wall turned away, the tower casts its shadow on the low roof, and at midday
+ * a roof is lighter than by night.
+ */
+function sunIsSeen(
+  hour: string,
+  faces: Record<'roof' | 'wallToSun' | 'wallAway' | 'shaded', string>,
+  roofBesideTheShade: string,
+  roofByNight: string,
+): void {
+  expect
+    .soft(
+      luminance(faces.wallToSun) > luminance(faces.wallAway),
+      `${hour}_sun_on_the_wall_turned_to_it`,
+    )
+    .toBe(true);
+  expect
+    .soft(
+      luminance(faces.shaded) < luminance(roofBesideTheShade),
+      `${hour}_low_roof_in_the_shadow_of_the_tower`,
+    )
+    .toBe(true);
+  if (hour === 'midday')
+    expect
+      .soft(
+        luminance(faces.roof) > luminance(roofByNight),
+        'midday_roof_lit_by_the_sun',
+      )
+      .toBe(true);
+}
+
 for (const theme of ['dark', 'light'] as const) {
   for (const size of ['desktop', 'phone'] as const) {
     test(`${theme} ${size}: a building keeps its colour and is seen at midnight, midday and dusk`, async ({
@@ -126,31 +158,8 @@ for (const theme of ['dark', 'light'] as const) {
           expect
             .soft(Math.max(...bytes(faces.roof)), `${hour}_roof_no_white_block`)
             .toBeLessThanOrEqual(235);
-        if (fraction === 0) {
-          roofByNight = faces.roof;
-          continue;
-        }
-        // While the sun is up it still lights the wall turned to it more than
-        // the wall turned away, and the tower casts its shadow on the low roof.
-        expect
-          .soft(
-            luminance(faces.wallToSun) > luminance(faces.wallAway),
-            `${hour}_sun_on_the_wall_turned_to_it`,
-          )
-          .toBe(true);
-        expect
-          .soft(
-            luminance(faces.shaded) < luminance(east.colours.roof!),
-            `${hour}_low_roof_in_the_shadow_of_the_tower`,
-          )
-          .toBe(true);
-        if (hour === 'midday')
-          expect
-            .soft(
-              luminance(faces.roof) > luminance(roofByNight),
-              'midday_roof_lit_by_the_sun',
-            )
-            .toBe(true);
+        if (fraction === 0) roofByNight = faces.roof;
+        else sunIsSeen(hour, faces, east.colours.roof!, roofByNight);
       }
     });
   }
@@ -161,12 +170,19 @@ for (const theme of ['dark', 'light'] as const) {
     await page.setViewportSize(SIZES.desktop);
     await openScene(page, dist, `theme=${theme}`);
     const scene = await page.evaluate(() => globalThis.buildingsScene.colours);
+    // The ramp of each theme (DES-19) runs from dark to light in the dark
+    // theme and from light to dark in the light one; the roofs are read over
+    // its two darkest classes.
+    const light = (zone: (typeof ZONES)[number]) =>
+      luminance(scene.ramp[ZONES.indexOf(zone)]!);
+    expect(new Set(scene.ramp).size, 'five_key_colours').toBe(ZONES.length);
+    expect(light(ZONES[0]!) < light(ZONES.at(-1)!), 'ramp_of_the_theme').toBe(
+      theme === 'dark',
+    );
+    const darkest = [...ZONES].sort((a, b) => light(a) - light(b)).slice(0, 2);
     const points: Points = Object.fromEntries([
       ...ZONES.map((zone) => [zone.classId, zone.sample]),
-      ...ZONES.slice(0, 2).map((zone) => [
-        `roof_${zone.classId}`,
-        roofOf(zone.low),
-      ]),
+      ...darkest.map((zone) => [`roof_${zone.classId}`, roofOf(zone.low)]),
     ]);
     for (const [hour, fraction] of HOURS) {
       const drawn = await capture(page, ZONE_VIEW, fraction, points);
@@ -189,7 +205,7 @@ for (const theme of ['dark', 'light'] as const) {
         under: ZONES.map((zone) => drawn.colours[zone.classId]),
         bare: ZONES.map((zone) => bare.colours[zone.classId]),
         // The roof of a low block read over the two darkest zone colours.
-        roofOverDarkest: ZONES.slice(0, 2).map((zone) => ({
+        roofOverDarkest: darkest.map((zone) => ({
           roof: drawn.colours[`roof_${zone.classId}`],
           zone: bare.colours[zone.classId],
           contrast: two(

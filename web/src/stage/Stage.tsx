@@ -12,6 +12,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactElement,
 } from 'react';
 
@@ -30,6 +31,8 @@ import type { AddressCamera } from '../controls/AddressSearch';
 import { portFromHandle } from './live-port';
 import {
   publishViewRevision,
+  subscribeReset,
+  subscribeView,
   registerPort,
   releasePort,
   setFrame,
@@ -64,7 +67,7 @@ import {
 import { requestLocal } from '../api/address-search.mjs';
 import { MapModeSwitch } from './MapModeSwitch';
 import { clockDay, clockTimestamp } from './clock';
-import { ClockLight, nightVisible } from './clock-light';
+import { ClockLight, nightVisible, sunAbove } from './clock-light';
 import { ClockScrubber } from './ClockScrubber';
 import { Swipe, type ComparisonInput } from './Swipe';
 import { useArea } from '../state/store';
@@ -74,7 +77,7 @@ import { BuildingsLegend } from './BuildingsLegend';
 import { FootprintCredits, HeightCredits } from './HeightCredits';
 import { buildingDraw } from './building-draw';
 import { heightCreditInputs } from './map-credits';
-import type { BuildingHeightsRead } from './buildings3d';
+import { NO_SHADOWS, type BuildingHeightsRead } from './buildings3d';
 import { useBuildings } from './use-buildings';
 
 const UNAVAILABLE: MapModes = {
@@ -174,6 +177,18 @@ export function Stage({
     if (timestamp !== null && activeHandle.current) applyClock(timestamp);
   }, [ownFraction, fraction, dayBasis, applyClock]);
   const savedView = useRef<CameraState | null>(null);
+  const [resets, setResets] = useState(0);
+  useEffect(
+    () =>
+      subscribeReset(() => {
+        setRequested('open');
+        setOwnFraction(null);
+        setResets((count) => count + 1);
+        // While the map restarts, the next one opens at home.
+        if (!activeHandle.current) savedView.current = home.current;
+      }),
+    [],
+  );
   const selectedArea = useArea();
   const focusedOutline = useRef(selectedArea.presented?.outline ?? null);
   const drawnOn = useRef<MapHandle | null>(null);
@@ -217,6 +232,7 @@ export function Stage({
           language={language}
           dayBasis={dayBasis}
           fraction={fraction}
+          resets={resets}
           onFractionChange={(value) => {
             currentFraction.current = value;
             setOwnFraction(value);
@@ -401,12 +417,7 @@ export function Stage({
         // Rebuilding for a locale or theme in the narrower area scene must not change Home.
         home.current ??= next.cameraState?.() ?? null;
         if (savedView.current) next.restoreCamera?.(savedView.current);
-        held.token = registerPort(
-          portFromHandle(next, () => {
-            setRequested('open');
-            setOwnFraction(null);
-          }),
-        );
+        held.token = registerPort(portFromHandle(next));
         const measure = (): void => {
           const width = node.clientWidth > 0 ? node.clientWidth : 320;
           const height = node.clientHeight > 0 ? node.clientHeight : 320;
@@ -471,6 +482,7 @@ export function Stage({
     hidden: !!opening || mode === 'photoreal',
     cap: buildingCap,
   });
+  const sunUp = useSunUp(buildings ? result.handle : undefined, clock);
   // One answer on the small window, for the credits and the heights note.
   const mountedArea = compactControls && !quiet;
   const small = useSmallArea(
@@ -642,11 +654,12 @@ export function Stage({
     );
   }
 
+  // The words on shadows stand only where the sun casts one.
   const note = buildings ? (
     <BuildingsLegend
       language={language}
       heights={buildings.heights}
-      selection={buildings.selection}
+      selection={sunUp ? buildings.selection : NO_SHADOWS}
       picked={buildings.picked}
       onOpenChain={(id) => onOpenChain?.(id, buildings.heights.registry)}
     />
@@ -770,6 +783,13 @@ function useNightFill(handle: MapHandle, clock: number | null) {
     return () => handle.unbindView(refresh);
   }, [handle, clock]);
   return visible;
+}
+
+/** Whether the sun of the clock stands above the horizon of the view centre. */
+function useSunUp(handle: MapHandle | undefined, clock: number | null) {
+  const read = () =>
+    !handle || clock === null || sunAbove(clock, handle.centre());
+  return useSyncExternalStore(subscribeView, read, read);
 }
 
 interface LegendActions {

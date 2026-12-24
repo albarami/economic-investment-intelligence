@@ -9,6 +9,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 
+import type { MapHandle } from '../../src/stage/map-boot';
 import { Stage } from '../../src/stage/Stage';
 import { resetArea } from '../../src/state/area-actions';
 import { fakeMap, serve } from '../fixtures/building-stage';
@@ -28,9 +29,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function clockStage(more: Partial<StageProps> = {}) {
+async function clockStage(
+  more: Partial<StageProps> = {},
+  handle: Partial<MapHandle> = {},
+) {
   const fetcher = serve(null);
   const map = fakeMap();
+  Object.assign(map.handle, handle);
   const props: StageProps = {
     language: 'en',
     theme: 'dark',
@@ -56,6 +61,7 @@ async function clockStage(more: Partial<StageProps> = {}) {
   return {
     container,
     change,
+    handle: map.handle,
     slider,
     input,
     setClock,
@@ -63,6 +69,7 @@ async function clockStage(more: Partial<StageProps> = {}) {
     lastClock: () => setClock.mock.lastCall?.[0],
     key: () => container.querySelector(KEY)?.getAttribute('data-layer'),
     scrub: (value: string) => fireEvent.change(slider, { target: { value } }),
+    type: (value: string) => fireEvent.change(input, { target: { value } }),
   };
 }
 
@@ -158,4 +165,64 @@ it('an hour that the visitor set stays through every layer choice until Reset, a
   expect(stage.fetcher.mock.calls.length, 'requests_with_the_clock').toBe(
     requests,
   );
+});
+
+it.each(['', 'bad', '2'])(
+  'the text "%s" in the hour field is no hour of the visitor: the night layer still brings its picture and key',
+  async (typed) => {
+    const stage = await clockStage(fixture('zone_electricity_growth'));
+    stage.type(typed);
+    expect(stage.input.value, 'text_stays_in_the_field').toBe(typed);
+    expect(stage.slider.value, 'slider_with_no_hour').toBe('0.5');
+    expect(stage.lastClock(), 'clock_with_no_hour').toBe(MIDDAY);
+    await stage.change(fixture('night_lights'));
+    expect(stage.lastClock(), 'clock_with_the_night_layer').toBe(MIDNIGHT);
+    expect(stage.key(), 'night_key').toBe('night_lights');
+    expect(stage.slider.value).toBe('0');
+    expect(stage.input.value, 'field_with_the_night_layer').toBe('0');
+    stage.type(typed);
+    act(() => resetArea());
+    expect(stage.input.value, 'field_after_reset').toBe('0');
+  },
+);
+
+it('a map made anew keeps the last hour of the visitor while the field holds no hour', async () => {
+  const stage = await clockStage();
+  stage.scrub('0.25');
+  stage.type('');
+  const drawn = stage.setClock.mock.calls.length;
+  await stage.change({ theme: 'light' });
+  expect(stage.setClock.mock.calls.length, 'new_map').toBeGreaterThan(drawn);
+  expect(stage.lastClock(), 'clock_on_the_new_map').toBe(
+    MIDNIGHT + 6 * HOUR_MS,
+  );
+  expect(stage.slider.value).toBe('0.25');
+});
+
+it('Reset while the map restarts gives the hour and the view back', async () => {
+  const home = { center: [51, 25], zoom: 8, bearing: 0, pitch: 0 } as const;
+  const away = { ...home, zoom: 15 };
+  const restoreCamera = vi.fn();
+  const stage = await clockStage(
+    {},
+    {
+      cameraState: vi.fn().mockReturnValueOnce(home).mockReturnValue(away),
+      restoreCamera,
+    },
+  );
+  stage.scrub('0.25');
+  let finish!: (handle: MapHandle) => void;
+  await stage.change({
+    theme: 'light',
+    mapStarter: () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  });
+  act(() => resetArea());
+  expect(stage.slider.value, 'slider_after_reset').toBe('0.5');
+  expect(stage.input.value, 'input_after_reset').toBe('0.5');
+  await act(async () => finish(stage.handle));
+  expect(stage.lastClock(), 'clock_on_the_new_map').toBe(MIDDAY);
+  expect(restoreCamera, 'view_on_the_new_map').toHaveBeenLastCalledWith(home);
 });
