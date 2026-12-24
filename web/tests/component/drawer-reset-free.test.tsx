@@ -631,6 +631,7 @@ for (const language of LANGUAGES) {
     expect(added.map((call) => call.media).sort()).toEqual([
       '(max-width: 1199px)',
       '(min-width: 1200px)',
+      '(min-width: 768px) and (min-height: 501px)',
     ]);
     expect(heard(remove)).toEqual([]);
     page.view.unmount();
