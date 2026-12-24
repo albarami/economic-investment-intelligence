@@ -10,6 +10,10 @@
 | Purpose | Give every guard part the same measured work, so the longest suite finishes sooner when the parts run beside each other. |
 | Read first | AGENTS.md rules 12, 36, 37 and 44; decisions 0109, 0156 and 0157; document 12 section 2.1 |
 
+## Amendment — decision 0222
+
+[Decision 0222](0222-the-product-suite-runs-in-three-parts-by-measured-time.md) replaces the last sentence of item 4 below: the product parts no longer stay on the SHA-256 rule modulo 2. They are assigned by a committed module-to-part table, and a module the table lacks falls back to the SHA-256 rule modulo 3. The text below remains historical.
+
 ## Context
 
 The suite `python-guards` was the longest suite of the whole test. One green run of that suite on this tree collected 3,802 test cases, failed none and skipped none, and took 3,559.593 seconds. The packet's junit file is a reduced copy of that run: class, name and time of each case, nothing else. Its SHA-256 is `9a0cb8473ad8e053e98a6be1ee0d4bdc5763419ed9fc234b3c6d36468763dd7a`. The summed testcase times of that copy are 3,553.194 seconds across 187 modules. Greedy longest-first over exact decimal sums with three parts gives 1,184.398 seconds of summed testcase time per part. The largest module is 568.910 seconds. Each part stays at or below the largest module plus one third of the sum (1,753.308 seconds).

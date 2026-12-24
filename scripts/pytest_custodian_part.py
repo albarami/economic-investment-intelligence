@@ -10,29 +10,26 @@ from typing import Any, cast
 
 import pytest
 
-PART_COUNTS = {"custodian": 7, "product": 2, "guards": 3}
+PART_COUNTS = {"custodian": 7, "product": 3, "guards": 3}
 TABLE_NAME = "custodian_part_table.json"
 GUARDS_TABLE_NAME = "guards_part_table.json"
+PRODUCT_TABLE_NAME = "product_part_table.json"
 _TABLE_KEYS = frozenset({"format", "parts", "inputs", "modules"})
 _INPUT_KEYS = frozenset({"name", "sha256"})
 _TABLES = {
     "custodian": (TABLE_NAME, ("custodian", "tests"), "custodian/tests/"),
     "guards": (GUARDS_TABLE_NAME, ("scripts", "tests"), "scripts/tests/"),
+    "product": (PRODUCT_TABLE_NAME, ("product", "tests"), "product/tests/"),
 }
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
     """An omitted option leaves the whole collection unchanged."""
     for suite, count in PART_COUNTS.items():
-        if suite in _TABLES:
-            help_text = (
-                f"select {suite} part 1 to {count} by the committed module table, "
-                "or by SHA-256 of the module path when the table lacks it"
-            )
-        else:
-            help_text = (
-                f"select {suite} part 1 to {count} by SHA-256 of the module path"
-            )
+        help_text = (
+            f"select {suite} part 1 to {count} by the committed module table, "
+            "or by SHA-256 of the module path when the table lacks it"
+        )
         parser.addoption(
             f"--{suite}-part",
             choices=tuple(str(part) for part in range(1, count + 1)),
@@ -53,6 +50,10 @@ def _table_file() -> Path:
 
 def _guards_table_file() -> Path:
     return Path(__file__).resolve().parent / GUARDS_TABLE_NAME
+
+
+def _product_table_file() -> Path:
+    return Path(__file__).resolve().parent / PRODUCT_TABLE_NAME
 
 
 def _shape_ok(parsed: object) -> bool:
@@ -152,6 +153,11 @@ def load_guards_modules() -> dict[str, int]:
     return _load_modules("guards", _guards_table_file())
 
 
+def load_product_modules() -> dict[str, int]:
+    """Read the committed product table, or refuse a missing or malformed one."""
+    return _load_modules("product", _product_table_file())
+
+
 def _table_part(path: str, assigned: Mapping[str, int], count: int) -> int:
     """Look up a module in a validated mapping, then apply the hash fallback."""
     found = assigned.get(path)
@@ -162,14 +168,6 @@ def custodian_part(path: str, assigned: Mapping[str, int] | None = None) -> int:
     """Return the table part; batch oracles pass one freshly validated mapping."""
     mapping = load_custodian_modules() if assigned is None else assigned
     return _table_part(path, mapping, PART_COUNTS["custodian"])
-
-
-def _part_of(
-    path: str, suite: str, count: int, assigned: Mapping[str, int] | None
-) -> int:
-    if assigned is not None:
-        return _table_part(path, assigned, count)
-    return module_part(path, count)
 
 
 @pytest.hookimpl(trylast=True)
@@ -187,16 +185,17 @@ def pytest_collection_modifyitems(
     if len(chosen) > 1:
         raise pytest.UsageError("only one part option may be given")
     suite, count, part = chosen[0]
-    assigned = None
     if suite == "custodian":
         assigned = load_custodian_modules()
     elif suite == "guards":
         assigned = load_guards_modules()
+    else:
+        assigned = load_product_modules()
     kept: list[pytest.Item] = []
     deselected: list[pytest.Item] = []
     for item in items:
         path = item.path.relative_to(config.rootpath).as_posix()
-        selected = _part_of(path, suite, count, assigned) == part
+        selected = _table_part(path, assigned, count) == part
         (kept if selected else deselected).append(item)
     if not kept:
         raise pytest.UsageError(f"{suite} part {part} selected no tests")

@@ -92,6 +92,7 @@ jobs:
           - python-custodian-7
           - python-product-1
           - python-product-2
+          - python-product-3
           - web-checks-1
           - web-checks-2
           - web-unit
