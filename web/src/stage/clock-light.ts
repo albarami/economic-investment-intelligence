@@ -60,6 +60,15 @@ function isBuilding(layer: Layer): boolean {
  * so the hour is read from the sun of the props and never from a field.
  */
 export class ClockLightingEffect extends LightingEffect {
+  /**
+   * A press on the map asks the light too. deck.gl 9.4.1 leaves an effect
+   * without this mark out of the pass that finds what lies under a press
+   * (passes/pick-layers-pass), and while the sun casts a shadow every layer
+   * needs what the effect hands it: without it the renderer draws no layer
+   * in that pass, and nothing on the map can be chosen.
+   */
+  readonly useInPicking = true;
+
   private readonly even = new AmbientLight({
     color: [255, 255, 255],
     intensity: EVEN_LIGHT,
@@ -77,6 +86,8 @@ export class ClockLightingEffect extends LightingEffect {
   }
 
   override preRender(options: Parameters<LightingEffect['preRender']>[0]) {
+    // A press reads the shadow of the last drawn picture and draws no new one.
+    if (options.isPicking) return;
     super.preRender({ ...options, layers: options.layers.filter(isBuilding) });
   }
 
