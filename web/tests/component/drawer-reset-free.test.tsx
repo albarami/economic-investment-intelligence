@@ -238,6 +238,12 @@ for (const language of LANGUAGES) {
 
   it(`on a laptop the open drawer keeps every other control of the bar, the map and the Brief out of reach (${language})`, async () => {
     const page = await openDrawer(language, LAPTOP);
+    // The bar itself is live; each of its parts but Reset is held, the
+    // wordmark too, so nothing of the bar but Reset can be read or reached.
+    expect(page.bar.hasAttribute('inert')).toBe(false);
+    expect(
+      [...page.bar.children].filter((part) => !part.hasAttribute('inert')),
+    ).toEqual([page.reset]);
     const controls = page.bar.querySelectorAll('button, input, select, a');
     expect(controls.length).toBeGreaterThan(1);
     for (const control of controls)
@@ -306,6 +312,19 @@ for (const language of LANGUAGES) {
     page.view.rerender(<MountedPublicShell extractUrl={null} />);
     expect(page.find('[role="dialog"]')).toBe(page.dialog);
     expect(document.activeElement).toBe(page.reset);
+  });
+
+  it(`on a laptop Reset with no drawer open starts over as before and leaves the focus where it was (${language})`, async () => {
+    const page = await openDrawer(language, LAPTOP);
+    fireEvent.keyDown(page.close, { key: 'Escape' });
+    expect(page.has('[role="dialog"]')).toBe(false);
+    expect(page.bar.querySelector('[inert]')).toBeNull();
+    const other = page.find('[data-control="language"]');
+    other.focus();
+    await press(page.reset);
+    expectStartedOver(page, language);
+    expect(other.isConnected).toBe(true);
+    expect(document.activeElement).toBe(other);
   });
 
   it(`below 1200 px the drawer stays a modal sheet and Reset is out of reach (${language})`, async () => {

@@ -19,9 +19,13 @@ const LAPTOP = '(min-width: 1200px)';
 const SMALLER = '(max-width: 1199px)';
 const MOUNTED = '.mounted-opening';
 const OPENING = `${MOUNTED}[data-opening-scene="opening"]`;
+// The source drawer is an aside. The browser's own dialog of the Brief
+// ("Why can't I see this?") carries the same class and must not move.
+const DRAWER = 'aside.drawer';
 const STRIP = `${MOUNTED} .stage:has(+ .drawing-disclosure) > .stage-credits`;
 const OPENING_STRIP = '[data-opening-scene="opening"] .stage-credits';
 const VARIABLE = /^var\(--[a-z-]+\)$/;
+const SPACE = /^var\(--eii-space-\d\)$/;
 
 interface Placed {
   selector: string;
@@ -87,7 +91,23 @@ function flat(value: string | undefined): string | undefined {
 it('starts the mounted source drawer where the bar ends, by the bar’s own height variable', () => {
   const bar = declared(`${MOUNTED} .topbar`, 'min-block-size');
   expect(bar).toMatch(VARIABLE);
-  expect(declared(`${MOUNTED} .drawer`, 'inset-block-start', LAPTOP)).toBe(bar);
+  expect(declared(`${MOUNTED} ${DRAWER}`, 'inset-block-start', LAPTOP)).toBe(
+    bar,
+  );
+});
+
+// The variable is the bar's whole height only while the bar is one row of
+// one-line buttons. A browser must still prove that no label breaks in two.
+it('keeps the bar in one row on laptop and wall, so that no second row moves its lower edge', () => {
+  const wrapping = rules.filter(
+    (rule) =>
+      rule.selector.endsWith(' .topbar') &&
+      rule.style.getPropertyValue('flex-wrap') === 'wrap',
+  );
+  expect(wrapping.map((rule) => [rule.selector, rule.media])).toEqual([
+    [`${MOUNTED} .topbar`, '(max-width: 767px)'],
+  ]);
+  expect(declared(`${OPENING} .topbar`, 'flex-wrap')).toBe('nowrap');
 });
 
 it('starts it below the floating bar of the opening, by that bar’s own inset and its buttons’ own height', () => {
@@ -96,15 +116,16 @@ it('starts it below the floating bar of the opening, by that bar’s own inset a
   expect(inset).toMatch(VARIABLE);
   expect(button).toMatch(VARIABLE);
   expect(
-    flat(declared(`${OPENING} .drawer`, 'inset-block-start', LAPTOP)),
+    flat(declared(`${OPENING} ${DRAWER}`, 'inset-block-start', LAPTOP)),
   ).toBe(`calc(${inset} + ${button} + var(--eii-space-4))`);
 });
 
 it('moves the drawer on laptop and wall only, and leaves it a fixed sheet that ends at the window and scrolls', () => {
-  const scoped = rules.filter((rule) => rule.selector.endsWith(' .drawer'));
+  // Every rule that places a drawer under something else, by any element.
+  const scoped = rules.filter((rule) => /\s\S*\.drawer$/.test(rule.selector));
   expect(scoped.map((rule) => rule.selector)).toEqual([
-    `${MOUNTED} .drawer`,
-    `${OPENING} .drawer`,
+    `${MOUNTED} ${DRAWER}`,
+    `${OPENING} ${DRAWER}`,
   ]);
   for (const rule of scoped) {
     expect(rule.media, rule.selector).toBe(LAPTOP);
@@ -118,6 +139,28 @@ it('moves the drawer on laptop and wall only, and leaves it a fixed sheet that e
   // Below 1200 px the sheet keeps the whole height of the window.
   expect(declared('.drawer', 'block-size', SMALLER)).toBe('100%');
   expect(declared('.drawer', 'inset-inline', SMALLER)).toBe('0px');
+});
+
+it('moves the source drawer alone, never the browser’s own dialog of the same class', () => {
+  const page = document.createElement('div');
+  page.className = 'opening-app mounted-opening';
+  page.dataset.openingScene = 'opening';
+  const drawer = page.appendChild(document.createElement('aside'));
+  const dialog = page.appendChild(document.createElement('dialog'));
+  drawer.className = dialog.className = 'drawer';
+  const moving = rules.filter(
+    (rule) =>
+      rule.media === LAPTOP &&
+      rule.style.getPropertyValue('inset-block-start') !== '' &&
+      drawer.matches(rule.selector),
+  );
+  expect(moving.map((rule) => rule.selector)).toEqual([
+    `${MOUNTED} ${DRAWER}`,
+    `${OPENING} ${DRAWER}`,
+  ]);
+  for (const rule of rules)
+    if (rule.style.getPropertyValue('inset-block-start') !== '')
+      expect(dialog.matches(rule.selector), rule.selector).toBe(false);
 });
 
 it('runs the credit texts of the area page as plain text, as the opening does', () => {
@@ -146,9 +189,29 @@ it('runs the credit texts of the area page as plain text, as the opening does', 
   expect(declared(`${STRIP} bdi`, 'font')).toBe(run);
 });
 
-it('lets one credit follow another on the same line, each ended by a space', () => {
+it('lets one credit follow another on the same line', () => {
   expect(declared(`${STRIP} > p`, 'display')).toBe('inline');
-  expect(declared(`${STRIP} > p::after`, 'content')).toBe('" "');
+});
+
+it('parts one credit from the next by a gap of the spacing scale', () => {
+  const gap = declared(`${STRIP} > p + p`, 'margin-inline-start');
+  expect(gap, 'the gap before a following credit').toBeDefined();
+  expect(gap).toMatch(SPACE);
+});
+
+// The reader of the two-language contract (tests/question_lab/css.ts) refuses
+// a stylesheet with a pseudo-element, so the gap is a margin, not a text.
+it('writes no text of its own between the credits', () => {
+  expect(
+    rules
+      .map((rule) => rule.selector)
+      .filter((name) => name.includes('.stage-credits') && name.includes('::')),
+  ).toEqual([]);
+});
+
+it('lets the strip take the width of the map area between its own margins', () => {
+  expect(declared(STRIP, 'margin')).toMatch(SPACE);
+  expect(declared(STRIP, 'max-inline-size')).toBe('none');
 });
 
 it('hides, clamps and scrolls nothing of the strip', () => {

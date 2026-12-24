@@ -297,12 +297,14 @@ export function MountedPublicShell({
         opening={opening}
         quiet={scene === 'opening'}
         rings={currentStory?.rings ?? null}
-        renderBrief={(onOpen, resetSheet, inert) => (
+        renderBrief={(onOpen, resetSheet, inert, beside) => (
           <>
             {header &&
               createPortal(
                 <TopBar
                   inert={inert}
+                  resetFree={beside !== undefined}
+                  resetRef={beside}
                   language={language}
                   askKey={askKey}
                   opening={!!opening}

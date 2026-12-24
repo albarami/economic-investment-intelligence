@@ -241,6 +241,131 @@ async function keyboardOpening(page: Page, lang: string) {
   }
 }
 
+/** The guided story from its activity picker to the night-lights answer. */
+async function reachAnswer(page: Page, lang: string) {
+  await page
+    .locator('[data-picker="activity"] input')
+    .fill(lang === 'en' ? 'INVENTED-Craft' : 'حرفة مخترعة');
+  await page.locator('[data-picker="activity"] button[type="submit"]').click();
+  await page.locator('[data-picker="activity"] [data-candidate]').click();
+  await page
+    .locator('[data-picker="place"] input')
+    .fill(lang === 'en' ? 'INVENTED-Garden' : 'حديقة مخترعة');
+  await page.locator('[data-picker="place"] button[type="submit"]').click();
+  await page.locator('[data-picker="place"] [data-candidate]').click();
+  await page.locator('[data-place-preset="walk-a"]').click();
+  await expect(page.locator('[data-action="story-next"]')).toBeEnabled();
+  await page.locator('[data-action="story-next"]').click();
+  const card = page.locator('[data-context-family="night_lights"]');
+  await expect(card).toBeVisible();
+  return card;
+}
+
+/** The open source drawer, once its slide has ended. */
+async function settledDrawer(page: Page) {
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await dialog.evaluate((node) =>
+    Promise.all(node.getAnimations().map((animation) => animation.finished)),
+  );
+  return dialog;
+}
+
+/**
+ * S3-T10, the rule of the open source drawer by window width. Laptop and
+ * wall: it starts at or below the bar's lower edge, ends inside the window
+ * and scrolls in itself, and Reset beside it is live and hit at its centre.
+ * Below 1200 px: the modal sheet, with Reset held behind it.
+ */
+async function expectDrawerRule(page: Page, width: number) {
+  const found = await page.getByRole('dialog').evaluate((node) => {
+    const bar = document.querySelector('[data-part="topbar"]')!;
+    const reset = bar.querySelector('[data-control="reset"]')!;
+    const box = reset.getBoundingClientRect();
+    const drawer = node.getBoundingClientRect();
+    return {
+      top: drawer.top,
+      bottom: drawer.bottom,
+      barBottom: bar.getBoundingClientRect().bottom,
+      windowBottom: innerHeight,
+      scroll: getComputedStyle(node).overflowY,
+      modal: node.getAttribute('aria-modal'),
+      held: reset.closest('[inert]') !== null,
+      hit: reset.contains(
+        document.elementFromPoint(
+          box.x + box.width / 2,
+          box.y + box.height / 2,
+        ),
+      ),
+    };
+  });
+  const label = `drawer ${JSON.stringify(found)}`;
+  if (width < 1200) {
+    expect(found.modal, label).toBe('true');
+    expect(found.held, label).toBe(true);
+    expect(found.hit, label).toBe(false);
+    return;
+  }
+  expect(found.top, label).toBeGreaterThanOrEqual(found.barBottom);
+  expect(found.bottom, label).toBeLessThanOrEqual(found.windowBottom);
+  expect(found.scroll, label).toBe('auto');
+  expect(found.modal, label).toBeNull();
+  expect(found.held, label).toBe(false);
+  expect(found.hit, label).toBe(true);
+}
+
+/** Every visible control outside the open drawer that is live, and that is hit. */
+async function besideDrawer(page: Page) {
+  return page.getByRole('dialog').evaluate((dialog) => {
+    const name = (node: Element) =>
+      node.getAttribute('data-control') ??
+      node.getAttribute('data-action') ??
+      (node.className || node.localName);
+    const controls = [
+      ...document.querySelectorAll(
+        'button,summary,a[href],input,select,textarea,[tabindex]',
+      ),
+    ].filter((node) => !dialog.contains(node) && node.checkVisibility());
+    return {
+      live: controls.filter((node) => !node.closest('[inert]')).map(name),
+      hit: controls
+        .filter((node) => {
+          const box = node.getBoundingClientRect();
+          return node.contains(
+            document.elementFromPoint(
+              box.x + box.width / 2,
+              box.y + box.height / 2,
+            ),
+          );
+        })
+        .map(name),
+    };
+  });
+}
+
+/** Where the focus is while the drawer is open: Reset, the drawer, or elsewhere. */
+async function focusPlace(page: Page) {
+  return page.evaluate(() => {
+    const active = document.activeElement;
+    if (active?.matches('[data-control="reset"]')) return 'reset';
+    return document.querySelector('[role="dialog"]')?.contains(active)
+      ? 'drawer'
+      : (active?.localName ?? 'nothing');
+  });
+}
+
+/** After Reset: no drawer and no answer, the opening again, the focus on Reset. */
+async function expectStartedOver(page: Page) {
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('[data-scene="opening"]')).toBeVisible();
+  await expect(page.locator('[data-scene="area"]')).toHaveCount(0);
+  await expect(page.locator('[data-context-family]')).toHaveCount(0);
+  const reset = page.locator('[data-control="reset"]');
+  await expect(reset).toBeFocused();
+  await expect(reset).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.topbar [inert]')).toHaveCount(0);
+}
+
 const SIZES = [
   [360, 640],
   [640, 360],
@@ -338,25 +463,7 @@ for (const [width, height] of SIZES)
             `area-${width}x${height}-${lang}-${theme}.png`,
           ),
         });
-        await page
-          .locator('[data-picker="activity"] input')
-          .fill(lang === 'en' ? 'INVENTED-Craft' : 'حرفة مخترعة');
-        await page
-          .locator('[data-picker="activity"] button[type="submit"]')
-          .click();
-        await page.locator('[data-picker="activity"] [data-candidate]').click();
-        await page
-          .locator('[data-picker="place"] input')
-          .fill(lang === 'en' ? 'INVENTED-Garden' : 'حديقة مخترعة');
-        await page
-          .locator('[data-picker="place"] button[type="submit"]')
-          .click();
-        await page.locator('[data-picker="place"] [data-candidate]').click();
-        await page.locator('[data-place-preset="walk-a"]').click();
-        await expect(page.locator('[data-action="story-next"]')).toBeEnabled();
-        await page.locator('[data-action="story-next"]').click();
-        const card = page.locator('[data-context-family="night_lights"]');
-        await expect(card).toBeVisible();
+        const card = await reachAnswer(page, lang);
         if (width === 1440 || width === 3840)
           console.log(
             'story scroll',
@@ -433,39 +540,14 @@ for (const [width, height] of SIZES)
           });
         }
         await chip.click();
-        const dialog = page.getByRole('dialog');
-        await expect(dialog).toBeVisible();
-        await dialog.evaluate((node) =>
-          Promise.all(
-            node.getAnimations().map((animation) => animation.finished),
-          ),
-        );
+        const dialog = await settledDrawer(page);
         const drawer = await dialog.boundingBox();
         expect(drawer).not.toBeNull();
         if (width >= 1200)
           expect(
             lang === 'ar' ? drawer!.x : drawer!.x + drawer!.width,
           ).toBeCloseTo(lang === 'ar' ? 0 : width, 0);
-        if (width === 1366 || width === 1440)
-          console.log(
-            'drawer over Reset',
-            width,
-            lang,
-            theme,
-            await dialog.evaluate((node) => {
-              const reset = document.querySelector('[data-control="reset"]')!;
-              const box = reset.getBoundingClientRect();
-              const drawer = node.getBoundingClientRect();
-              return {
-                covered:
-                  drawer.left <= box.left &&
-                  drawer.right >= box.right &&
-                  drawer.top <= box.top &&
-                  drawer.bottom >= box.bottom,
-                inert: !!reset.closest('[inert]'),
-              };
-            }),
-          );
+        await expectDrawerRule(page, width);
         const pairs = await dialog.locator('.chain-pair').evaluateAll((nodes) =>
           nodes.map((node) => ({
             align: getComputedStyle(node).alignItems,
@@ -539,6 +621,103 @@ for (const [width, height] of SIZES)
         expect(await openingProblems(page)).toEqual([]);
       });
     }
+
+// S3-T10: Reset beside the open source drawer on a laptop, in both scenes.
+const LAPTOPS = [
+  [1366, 768],
+  [1440, 900],
+] as const;
+for (const [width, height] of LAPTOPS)
+  for (const lang of ['en', 'ar'] as const)
+    for (const theme of ['dark', 'light'] as const) {
+      test(`Reset beside the open drawer ${width}x${height} ${lang} ${theme}`, async ({
+        page,
+        mounted,
+      }) => {
+        await page.setViewportSize({ width, height });
+        const reset = page.locator('[data-control="reset"]');
+        // A fresh page each time, then the answer and its source drawer.
+        const openSources = async () => {
+          await page.goto(`${mounted.origin}/?lang=${lang}&theme=${theme}`);
+          await waitForOpening(page);
+          await page.evaluate(() => document.fonts.ready);
+          await page.locator('[data-action="guided-story"]').click();
+          const card = await reachAnswer(page, lang);
+          await card.locator('[data-fact-chip="value"]').click();
+          return settledDrawer(page);
+        };
+
+        // By pointer: only Reset is live and hit, and a press starts over.
+        await openSources();
+        await expectDrawerRule(page, width);
+        expect(await besideDrawer(page)).toEqual({
+          live: ['reset'],
+          hit: ['reset'],
+        });
+        await reset.click();
+        await expectStartedOver(page);
+
+        // By keyboard: backwards from Close to Reset and into the drawer,
+        // forwards through the drawer to Reset and to Close again.
+        const dialog = await openSources();
+        const close = dialog.locator('.drawer-close');
+        await expect(close).toBeFocused();
+        await page.keyboard.press('Shift+Tab');
+        await expect(reset).toBeFocused();
+        expect(
+          await reset.evaluate((node) => getComputedStyle(node).outlineStyle),
+        ).not.toBe('none');
+        await page.keyboard.press('Shift+Tab');
+        expect(await focusPlace(page)).toBe('drawer');
+        await page.keyboard.press('Tab');
+        await expect(reset).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(close).toBeFocused();
+        const stops = await dialog
+          .locator('a[href],button,summary,input,select,textarea,[tabindex]')
+          .count();
+        const walk: string[] = [];
+        while (walk.at(-1) !== 'reset' && walk.length <= stops) {
+          await page.keyboard.press('Tab');
+          walk.push(await focusPlace(page));
+        }
+        expect(walk.at(-1), walk.join(' ')).toBe('reset');
+        expect(
+          walk.slice(0, -1).filter((place) => place !== 'drawer'),
+          walk.join(' '),
+        ).toEqual([]);
+        await page.keyboard.press('Enter');
+        await expectStartedOver(page);
+      });
+    }
+
+for (const [width, height] of LAPTOPS)
+  for (const lang of ['en', 'ar'] as const) {
+    test(`Reset beside the open drawer of the opening ${width}x${height} ${lang}`, async ({
+      page,
+      mounted,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(`${mounted.origin}/?lang=${lang}`);
+      await waitForOpening(page);
+      await page.evaluate(() => document.fonts.ready);
+      // The keys open the mark's card and its sources: no pointer is needed
+      // before the press on Reset that this case is about.
+      await page.locator('[data-mark="health_centres"]').first().press('Enter');
+      await page
+        .locator('.opening-feature [data-action="source-chain"]')
+        .press('Enter');
+      await settledDrawer(page);
+      await expect(page.locator('[data-scene="opening"]')).toBeVisible();
+      await expectDrawerRule(page, width);
+      expect(await besideDrawer(page)).toEqual({
+        live: ['reset'],
+        hit: ['reset'],
+      });
+      await page.locator('[data-control="reset"]').click();
+      await expectStartedOver(page);
+    });
+  }
 
 test('overflow, numeral, origin, Arabic clipping and mirrored-map plants fail their own guards', async ({
   page,

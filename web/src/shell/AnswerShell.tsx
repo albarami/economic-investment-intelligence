@@ -2,7 +2,14 @@ import type { OpeningView } from '../stage/layers/opening';
 /**
  * Stage, Brief and the source-chain drawer. No fixture is mounted here.
  */
-import { useEffect, useId, useRef, useState, type ReactElement } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactElement,
+  type RefObject,
+} from 'react';
 
 import { Brief } from '../brief/Brief';
 import type { AnswerDraft } from '../brief/catalogue';
@@ -61,6 +68,8 @@ export function AnswerShell({
     open: (factId: string) => void,
     resetSheet: () => void,
     inert?: boolean,
+    /** The control that stays live beside the open drawer, on laptop and wall. */
+    beside?: RefObject<HTMLButtonElement | null>,
   ) => ReactElement;
   quiet?: boolean;
   opening?: OpeningView;
@@ -85,6 +94,15 @@ export function AnswerShell({
   const controlFocused = useRef(false);
   const briefId = useId();
   const sheetQuery = renderBrief ? '(max-width: 1199px)' : '(max-width: 767px)';
+  // Laptop and wall: on the mounted page one control stays live beside the
+  // open drawer. No window, or one that cannot be read, keeps the modal sheet.
+  const [wide, setWide] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia?.(sheetQuery).matches === false,
+  );
+  const besideRef = useRef<HTMLButtonElement>(null);
+  const beside = renderBrief && wide ? besideRef : undefined;
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -96,6 +114,7 @@ export function AnswerShell({
     const sheet = window.matchMedia?.(sheetQuery);
     if (!sheet) return;
     const onResize = () => {
+      setWide(!sheet.matches);
       // The sheet control disappears on larger screens. Keep focus on the answer.
       if (
         !sheet.matches &&
@@ -243,7 +262,7 @@ export function AnswerShell({
         >
           {renderBrief ? (
             <AddressCameraContext.Provider value={addressCamera}>
-              {renderBrief(open, resetSheet, openId !== null)}
+              {renderBrief(open, resetSheet, openId !== null, beside)}
             </AddressCameraContext.Provider>
           ) : (
             <Brief
@@ -264,6 +283,7 @@ export function AnswerShell({
           registry={openChain.registry}
           language={language}
           receiptHref={receiptHref}
+          outside={beside}
           onClose={close}
         />
       ) : null}
