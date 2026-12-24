@@ -114,7 +114,10 @@ const PLANTED = ['feature-a', 'feature-b', 'feature-c'];
 
 /** The planted points that answer to a press on the map, named or not. */
 function pressed(container: HTMLElement) {
-  return pressedRows(container, PLANTED.flatMap((id) => [id, bare(id)]));
+  return pressedRows(
+    container,
+    PLANTED.flatMap((id) => [id, bare(id)]),
+  );
 }
 
 function expectSelected(container: HTMLElement, featureId: string) {

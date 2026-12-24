@@ -149,7 +149,7 @@ function mountPlaces(points: Record<string, [number, number]>, named = true) {
   return container;
 }
 
-async function usePreset(
+async function choosePreset(
   container: HTMLElement,
   mode: 'distance' | 'walk' | 'drive',
 ) {
@@ -408,7 +408,7 @@ describe('round 2 area drawing', () => {
       },
       named,
     );
-    await usePreset(container, 'distance');
+    await choosePreset(container, 'distance');
     expect(JSON.parse(client.mock.calls[0]![1].body)).toEqual({
       mode: 'distance',
       cutoff: 250,
@@ -464,7 +464,7 @@ describe('round 2 area drawing', () => {
         },
         named,
       );
-      await usePreset(container, mode);
+      await choosePreset(container, mode);
       expect(JSON.parse(client.mock.calls[0]![1].body)).toEqual({
         mode,
         cutoff: 5,
