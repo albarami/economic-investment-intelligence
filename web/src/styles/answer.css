@@ -1769,6 +1769,21 @@ dialog.drawer {
   overflow-wrap: anywhere;
 }
 
+/* Open evidence takes its width from the map, never from its content: the
+   widest form of a layer with very many features is too long to lay out. */
+.mounted-opening
+  .stage:has(+ .drawing-disclosure)
+  > .stage-panels:has(> .layer-inspector[open]) {
+  inline-size: 100%;
+}
+
+.mounted-opening
+  .stage:has(+ .drawing-disclosure)
+  > .stage-panels
+  > .layer-inspector[open] {
+  justify-self: stretch;
+}
+
 .mounted-opening .stage:has(+ .drawing-disclosure) > .buildings-legend {
   grid-row: 2 / 3;
 }

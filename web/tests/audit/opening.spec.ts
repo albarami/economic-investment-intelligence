@@ -2354,6 +2354,99 @@ for (const lang of ['en', 'ar'] as const)
     }
   });
 
+/**
+ * Fills the open map evidence with invented feature buttons. The page lists
+ * every feature of a layer as one button, and the widest form of the evidence
+ * is all of them in one line. The buttons here are few and wide: in one line
+ * they come to 40 million pixels, more than the layout can hold as one length.
+ */
+function manyFeatures(plate: Element) {
+  plate.querySelectorAll('[data-invented]').forEach((node) => node.remove());
+  const many = document.createDocumentFragment();
+  for (let index = 0; index < 4000; index++) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.invented = 'SYN-F-' + index;
+    button.textContent = 'SYN-F';
+    button.style.cssText = 'inline-size:10000px;max-inline-size:100%';
+    many.append(button);
+  }
+  plate.append(many);
+}
+
+/** The widths of the map, of its two boxes and of what shows of each heading. */
+function evidenceWidths(stage: Element) {
+  const box = (selector: string) =>
+    stage.querySelector(selector)!.getBoundingClientRect();
+  // A heading keeps its least width inside a box that is itself a thin line,
+  // so the part of the heading inside its own box is what counts.
+  const shown = (panel: string) => {
+    const outer = box(panel);
+    const inner = box(panel + ' > summary');
+    return Math.max(
+      0,
+      Math.min(outer.right, inner.right) - Math.max(outer.left, inner.left),
+    );
+  };
+  return {
+    map: stage.getBoundingClientRect().width,
+    panels: box(':scope > .stage-panels').width,
+    evidence: box(':scope > .stage-panels > .layer-inspector').width,
+    heading: shown(':scope > .stage-panels > .layer-inspector'),
+    controls: shown(':scope > .stage-panels > .map-control-panel'),
+  };
+}
+
+for (const lang of ['en', 'ar'] as const)
+  test(`the open map evidence keeps its width with very many features ${lang}`, async ({
+    page,
+    mounted,
+  }) => {
+    await areaPage(page, mounted.origin, 1440, 900, lang);
+    const inspector = page.locator('.stage-panels > .layer-inspector');
+    const heading = inspector.locator(':scope > summary');
+    const plate = inspector.locator('[data-part="public-layers"]');
+    const controlPanel = page.locator('.stage-panels > .map-control-panel');
+    const controls = controlPanel.locator(':scope > summary');
+    for (const [width, height] of [
+      [1440, 900],
+      [390, 844],
+    ] as const) {
+      await settled(page, width, height);
+      await heading.click();
+      await expect(plate).toBeVisible();
+      await plate.evaluate(manyFeatures);
+      // The page lays the new buttons out before its boxes are read.
+      await settled(page, width, height);
+      const found = await page.locator('.stage').evaluate(evidenceWidths);
+      const label = `${width}x${height} ${lang} ${JSON.stringify(found)}`;
+      console.log('open evidence', label);
+      expect(
+        found.evidence,
+        `wider than two fifths of the map ${label}`,
+      ).toBeGreaterThan(found.map * 0.4);
+      expect(
+        Math.max(found.evidence, found.panels),
+        `no wider than half of the map ${label}`,
+      ).toBeLessThanOrEqual(found.map * 0.5 + 1);
+      expect(
+        found.heading,
+        `the heading of the evidence ${label}`,
+      ).toBeGreaterThanOrEqual(44);
+      expect(
+        found.controls,
+        `the heading of the controls ${label}`,
+      ).toBeGreaterThanOrEqual(44);
+      // Both boxes can still be pressed, and the evidence closes again.
+      await controls.click();
+      await expect(controlPanel).toHaveJSProperty('open', true);
+      await controls.click();
+      await expect(controlPanel).toHaveJSProperty('open', false);
+      await heading.click();
+      await expect(plate).toBeHidden();
+    }
+  });
+
 /** Holds back every answer of a map layer from `hold` until `arrive`. */
 async function layerGate(page: Page, origin: string) {
   let open: Promise<void> = Promise.resolve();

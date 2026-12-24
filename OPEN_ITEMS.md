@@ -10354,3 +10354,15 @@ By [decision 0231](docs/decisions/0231-the-rows-that-decision-0217-did-not-name-
 - NEEDED: the cause, or a measurement which shows that only the load of the machine made it late; no longer time limit and no retry before that.
 - NEEDED BY: the next change of the page tests after the first live release.
 - OWNER: lead 1.
+
+## OI-554 — Four smaller points of the second closing look at the page
+
+- ID: OI-554
+- TYPE: OPEN (a design matter; no number is wrong and every layer can be used)
+- RAISED BY: the second look of the closing design audit, S3L2-CLOSEAUDRD2.rv2 (OpenAI), 2026-12-24, on the staged release `9b30d0f6dc74`
+- CONCERNS: the mounted page, `web/src/styles/answer.css`, `web/src/stage/Stage.tsx`, `web/src/stage/layers/PublicLayers.tsx`, `web/src/app/MountedPublicShell.tsx`
+- EVIDENCE: four points by the names of that look. A27: at 1440 by 900 the note on building heights lies over the lower part of the open map evidence and covers choices until the visitor scrolls. A28: the neutral districts of the sales and the building permits have no key that names their fill. A29: on a phone in Arabic the sentence that a layer is loading stands outside the visible part of the page. A30: in the open evidence of the night lights the words "higher" and "highest" stand together without a space, in both languages. Its Blocker, A26, is repaired by the change that brings this row.
+- WHY: lead 1 accepts the four points by name for the first live release (2026-12-24, 17:37); the gate paper of the slice holds the final word on each.
+- NEEDED: a row of its own for the note on heights; one neutral sample with the layer's name; the loading sentence on the map or the head of the sheet; a space between the two words.
+- NEEDED BY: the first change of the page after the first live release.
+- OWNER: lead 1.
