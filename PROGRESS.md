@@ -75868,3 +75868,14 @@ No box is ticked and no gate is claimed.
 - **What ran.** Lead 1 ran both cases in both languages with this difference and reports them green (24 December, 20:18). Lane 2 ran `scripts/check_docs.py` and `scripts/check_tree.py`; no browser, no formatter and no type check.
 - **Persona.** A senior engineer for browser tests of map pages. A strict reader, who refuses a case that opens by hand what the page has to open.
 - No box is ticked and no gate is claimed.
+
+### S3-T10, a press on the map is not lost when the page is slow or the hand is calm (2026-12-24)
+
+- **The finding.** Lead 1, on the staged copy: about one press in fifteen on parcels or zones had no answer within twelve seconds, although the layer was drawn, and the next press worked.
+- **The cause that was found.** The page takes its presses from the click of deck.gl 9.4.1, and that click is a tap of mjolnir.js 3.1.1 with a limit of 250 ms between down and up, counted by the clock when the script handles each event. On the way down deck.gl first looks for what lies under the pointer, and that time counts. A heavy layer, or a visitor who holds the button for a quarter of a second, lost the press without a word. The library also takes a movement of two pixels for a drag, while the map itself starts to move after three.
+- **The change.** `PRESS_GESTURE` in `web/src/stage/layers/overlay.ts`, handed to the one overlay that the map keeps: a press has no time limit, like the click of a browser, and it becomes a drag after three pixels.
+- **The new test.** `web/tests/unit/press-gesture.test.ts`, six cases on the library's own recognisers with the settings of the mounted overlay: a short press, a press held for 900 ms, a look that takes 900 ms, a movement of two and of three pixels, and a drag of twenty pixels that stays a drag.
+- **What ran here.** A small script of lane 2, outside the repository, that runs the cases of this file on the installed libraries: with the overlay of the commit before, 4 of 6 cases are red at their own assertion (no click, or a drag); with this change 6 of 6 hold. `scripts/check_docs.py`, `scripts/check_tree.py`.
+- **What is not proven here.** That the presses lead 1 lost were these; the probe on the staged copy decides that. The test in its own runner, the type check, the linter, the formatter, the page tests and every browser: lead 1 runs them on this commit.
+- **Persona.** A senior front-end engineer for map interaction. A strict reader, who refuses a press that disappears without a word, and a drag that counts as a press.
+- No box is ticked and no gate is claimed.

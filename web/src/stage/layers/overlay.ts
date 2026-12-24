@@ -74,6 +74,18 @@ function isSymbol(layer: LayerSpecification): boolean {
   return layer.type === 'symbol';
 }
 
+/**
+ * What counts as a press. deck.gl gives a press 250 ms, counted while the page
+ * looks for what lies under the pointer, and takes two pixels of movement for
+ * a drag: a heavy layer or a calm hand then lost the press without a word.
+ * Here a press has no time limit, like the click of a browser, and it becomes
+ * a drag after three pixels, where the map itself starts to move.
+ */
+const PRESS_GESTURE = {
+  click: { time: Infinity, threshold: 4 },
+  pan: { threshold: 3 },
+};
+
 export function overlayFor(
   payload: LayerPayload | null,
   beforeId: string | null,
@@ -95,6 +107,7 @@ export function overlayFor(
     interleaved: true,
     layers,
     pickingRadius: PRESS_RADIUS_PX,
+    eventRecognizerOptions: PRESS_GESTURE,
   });
   const clock = clockEnabled ? attachClock(base, layers) : null;
   const overlay = answerPresses(
