@@ -75292,3 +75292,30 @@ Eighteen further plants judge each refusal and each counter-case alone: the patt
 - **Why it came late.** The pieces and the joined heads ran the control modules of this check and not the check of the real tree. From now on a piece that changes a word of the page runs it too.
 - **Not run by lane 2:** the page's tests, the check over the built page, the control modules under their own command and the whole test on this head; lead 1 runs them.
 - No box is ticked and no gate is claimed.
+
+### S3-support, the night lights card reads the monthly sources of the real release (C36, 2026-12-24)
+
+- **Job.** S3L2-NIGHTSRC.b1, built by Claude Opus 5.6 (Anthropic) on base `4de8e175eb0707687ff4ad7e2d4aafba8060f0b4`. Invented inputs only, offline.
+- **Lead 1's finding, his and not repeated here** (`night-lights-card.txt`, 24 December 06:56): on a local copy of release `d2c69818aaa5`, with the area repaired in an experiment, `POST /api/playbooks/site_check` ended with status 500 and `operation_failed`, in English and in Arabic. `pub_night_lights` there holds 937,731 rows with 24 source ids, one for each month, and no row with the bare family word.
+- **Cause.** The card's reader asked for the exact word `ntl_blackmarble` and refused `ntl_blackmarble/` followed by a month with "Public context release schema mismatch". The invented releases carried the bare word, so no test saw it. A second fault stood behind it: the calculation got the source of the first lineage line of the table, the oldest month, whatever month was read.
+- **Change.** `read_night_lights` accepts the family word, or that word, a slash and exactly the month of the row, when the lineage of the table holds that key; the two forms never stand together in one month. `run_card` hands the calculation the source of the rows it read; `chain` still checks the whole chain first, and its other callers get what they got. A bare word that the lineage does not hold is now refused by the card with `source_missing`; before, the card rested it on the first line of the table. The map layer, the calculation and the shared fixture are unchanged. Document 07, C36, says in one sentence which source a month rests on.
+- **Red first,** in the new file `product/tests/test_night_lights_monthly_source.py`: 14 of 37 cases failed on the unchanged code. The story in both languages, with and without an activity, and the card of three months over a mounted invented release ended with 500; the reader refused its own form; a bare word outside the lineage was answered. The other 23 are refusals of today and the month without rows; they were green before and stay green. The first month was red as well, by the refusal of the word; that only the later months rest on a wrong source is shown by plant P3.
+
+| Plant | The fault | The red |
+|---|---|---|
+| P1 | Any text after the family word and a slash is accepted | The source of another month no longer refuses |
+| P2 | Any text that begins with the family word is accepted | Another family no longer refuses |
+| P3 | The calculation gets the first line of the table | Two later months rest on the file of the first |
+| P4 | A source outside the lineage is accepted | It no longer refuses at the reader |
+| P5 | The two forms in one month are accepted | They no longer refuse, in either order |
+| X1 | A period that is no month is accepted | Four such periods no longer refuse |
+| X2 | The card falls back to the first source | 200 in place of 500 |
+| X3 | A month without rows asks for a source | 500 in place of `NO_DATA` |
+
+Each file was restored from its saved copy, `cmp` 0, and its case ran green.
+
+- **Final counts.** New file: 37 passed. `product/tests` without the mounted browser file, in four parts that ran side by side: 4,888 passed, 1 skipped (`OI-10 no database`, an older skip), 0 failed. Script modules: 356 passed with 893 subtests under pytest, and 114 passed in ten `unittest` modules. `test_s3_t28_identity_binding.py` did not load when discovered alone (exit 1, no module named `operations`, which that way of starting does not put on the path); under pytest its 5 cases pass. The two control pin modules: 382 passed, no entry moved.
+- **Not proved here, and lead 1's to run:** the real release and the journeys on it, the mounted browser file, the mutation run of `public_context.py` and the whole test.
+- **Open.** The population and the busyness readers still ask for one exact word each; their tables are not in the next release.
+- **Personas and skills.** A senior Python engineer for data lineage. A strict reviewer who refuses a row of another source or month that is counted, a value that rests on the source of another month, a refusal of today that is gone for another reason, a changed figure, a present test release with other bytes, and a weaker old assertion. Skills: project-orientation, task-standards, test-driven-development, property-based-testing, sanad-provenance, systematic-debugging, verification-before-completion and muhasabah-gate.
+- No box is ticked and no gate is claimed.

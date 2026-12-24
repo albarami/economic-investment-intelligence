@@ -79,23 +79,29 @@ def chain(
     if broken is not None:
         raise ValueError(closed_code(broken, "chain_refused"))
     line = next(r for r in lines if r["table_name"] == table)
-    src = next(r for r in sources if r["source_id"] == line["source_id"])
+    return source_chain(lines, sources, line["source_id"]), lines, sources
+
+
+def source_chain(
+    lines: list[dict[str, Any]], sources: list[dict[str, Any]], source_id: str
+) -> SourceChain:
+    """The record of one source that the checked lines of a table name."""
+    line = next((r for r in lines if r["source_id"] == source_id), None)
+    if line is None:
+        raise ValueError("source_missing")
+    src = next(r for r in sources if r["source_id"] == source_id)
     method, version = line["transform"].rsplit("@", 1)
-    return (
-        SourceChain(
-            ref,
-            table,
-            method,
-            version,
-            src["publisher"],
-            src["title"],
-            src["url"],
-            src["licence"],
-            str(src["retrieved_on"]),
-            src["sha256"],
-        ),
-        lines,
-        sources,
+    return SourceChain(
+        line["lineage_id"],
+        line["table_name"],
+        method,
+        version,
+        src["publisher"],
+        src["title"],
+        src["url"],
+        src["licence"],
+        str(src["retrieved_on"]),
+        src["sha256"],
     )
 
 
@@ -143,6 +149,9 @@ def run_card(
     entries: list[dict[str, object]] = []
     if tool == "night_lights":
         rows = read(store, "night_lights_cells", month_key=args["month_key"])
+        if rows:
+            # One file a month: the value rests on the file of the month read.
+            common["source"] = source_chain(lines, sources, rows[0]["source_id"])
         centres = {
             r["cell"]: cell_centre(r["cell"])
             for r in read(store, "make_area_grid_cells")
