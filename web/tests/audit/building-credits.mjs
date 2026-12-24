@@ -346,6 +346,11 @@ async function checkView(page, lang, theme) {
     assert.equal(await block.isVisible(), true);
     assert.equal(await block.locator('[data-credit]').count(), 0);
     await expectBaseLine(block, lang);
+    assert.equal(
+      await block.textContent(),
+      `© OpenStreetMap © Protomaps ${words[lang].licence}`,
+      'nothing beside the basemap line',
+    );
     assert.equal(await block.locator('button').count(), 0);
     return;
   }

@@ -101,6 +101,81 @@ it('a press beside the line of a neighbour selects the parcel that holds it', ()
   expect(handled).toBe(true);
 });
 
+/** An invented layer that draws one set of areas in two parts. */
+function twoParts(features: object[]) {
+  const area = (west: number) => ({
+    type: 'Polygon',
+    coordinates: [
+      [
+        [west, 25.3],
+        [west + 0.1, 25.3],
+        [west + 0.1, 25.4],
+        [west, 25.4],
+        [west, 25.3],
+      ],
+    ],
+  });
+  const drawn = {
+    key: 'construction_pipeline',
+    hexes: [],
+    marks: [],
+    notRanked: [{ feature_id: 'SYN-missing', geometry: area(51.5) }],
+    features: [
+      {
+        feature_id: 'SYN-ranked',
+        geometry_kind: 'polygon',
+        geometry: area(51.4),
+      },
+      ...features,
+    ],
+  } as unknown as DrawnLayer;
+  const layers = deckLayers([drawn], null);
+  const selected: string[] = [];
+  bindSelection((id) => selected.push(id));
+  const press = (part: string, object: object, coordinate: number[]) => {
+    const layer = layers.find(({ id }) => id.endsWith(`:${part}`))!;
+    const { onClick } = layer.props as unknown as { onClick: Handler };
+    return onClick({ x: 40, y: 50, layer, object, coordinate });
+  };
+  return { press, selected };
+}
+
+it.each([
+  ['without a figure', 'GeoJsonLayer', 'SYN-ranked', 51.5001, 'SYN-missing'],
+  ['with a figure', 'not_ranked', 'SYN-missing', 51.4999, 'SYN-ranked'],
+])(
+  'a press just inside an area %s answers for it, not for the neighbour in the other part',
+  (_, part, featureId, east, holder) => {
+    const { press, selected } = twoParts([]);
+    const handled = press(part, { properties: { featureId } }, [east, 25.35]);
+    expect(selected, 'holds_the_place').toEqual([holder]);
+    expect(handled).toBe(true);
+  },
+);
+
+it.each([
+  [
+    'point',
+    'ScatterplotLayer',
+    { geometry_kind: 'point', position: [51.55, 25.35] },
+  ],
+  [
+    'line',
+    'PathLayer',
+    {
+      geometry_kind: 'line',
+      path: [
+        [51.41, 25.35],
+        [51.59, 25.35],
+      ],
+    },
+  ],
+])('a pressed %s over an area answers for itself', (_, part, drawn) => {
+  const { press, selected } = twoParts([{ feature_id: 'SYN-over', ...drawn }]);
+  expect(press(part, { featureId: 'SYN-over' }, [51.55, 25.35])).toBe(true);
+  expect(selected, 'over_an_area').toEqual(['SYN-over']);
+});
+
 it('the layers of the payload that is open now are asked, also from the keyboard', () => {
   const { layers, mounted, pick, press, selected } = pressable();
   const target = {

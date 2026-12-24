@@ -692,27 +692,39 @@ describe('the pressed place answers (result 1)', () => {
     });
   }
 
-  it('a click on the centre button answers too, until the map is removed', () => {
-    const body = recorded('address_points');
-    const view = plate(body, 'en');
-    const { target } = middleOf(1, 1);
-    const overlay = held(body);
-    act(() => void overlay.onAdd(target));
-    const centre = view.box.querySelector('[data-action="press-centre"]')!;
-    fireEvent.click(centre);
-    expect(view.answer()?.getAttribute('data-layer')).toBe('address_points');
-    expect(view.box.open).toBe(true);
-    fireEvent.click(
-      view.answer()!.querySelector('[data-action="source-chain"]')!,
-    );
-    expect(view.chain).toHaveBeenLastCalledWith(
-      body.payload.layers[0]!.features[0]!.fact_id,
-    );
-    view.box.open = false;
-    act(() => overlay.onRemove(target));
-    fireEvent.click(centre);
-    expect(view.box.open).toBe(false);
-  });
+  it.each(LANGUAGES)(
+    'a click on the centre button answers too, until the map is removed (%s)',
+    (language) => {
+      const body = recorded('address_points');
+      const view = plate(body, language);
+      const { target } = middleOf(1, 1);
+      const asked = vi.spyOn(target, 'getCenter');
+      const overlay = held(body);
+      act(() => void overlay.onAdd(target));
+      const centre = view.box.querySelector<HTMLButtonElement>(
+        'button[data-action="press-centre"]',
+      );
+      expect(centre, 'the one button of a layer without a list').not.toBeNull();
+      centre!.focus();
+      fireEvent.click(centre!);
+      expect(asked, 'the middle of the map').toHaveBeenCalled();
+      expect(view.answer()?.getAttribute('data-layer')).toBe('address_points');
+      expect(view.box.open).toBe(true);
+      fireEvent.click(
+        view.answer()!.querySelector('[data-action="source-chain"]')!,
+      );
+      expect(view.chain).toHaveBeenLastCalledWith(
+        body.payload.layers[0]!.features[0]!.fact_id,
+      );
+      // A removed map takes its pick with it, and is not asked again.
+      view.box.open = false;
+      act(() => overlay.onRemove(target));
+      asked.mockClear();
+      fireEvent.click(centre!);
+      expect(view.box.open).toBe(false);
+      expect(asked).not.toHaveBeenCalled();
+    },
+  );
 
   it.each<[string, 1 | undefined, number]>([
     ['in the middle', undefined, 0],
@@ -868,9 +880,15 @@ describe('the pressed place answers (result 1)', () => {
       expect(view.box.open).toBe(false);
       expect(overlay.pickObject).not.toHaveBeenCalled();
       act(() => dispatch({ type: 'escape' }));
-      deckClick(overlay, onFeature);
-      expect(view.answer()?.getAttribute('data-layer')).toBe('address_points');
-      expect(view.box.open).toBe(true);
+      // After the drawing both kinds of a press choose again.
+      for (const info of [{ x: 12, y: 14, layer: null }, onFeature]) {
+        view.box.open = false;
+        deckClick(overlay, info);
+        expect(view.answer()?.getAttribute('data-layer')).toBe(
+          'address_points',
+        );
+        expect(view.box.open).toBe(true);
+      }
     } finally {
       releasePort(token);
     }

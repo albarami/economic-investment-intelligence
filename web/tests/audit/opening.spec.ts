@@ -1096,6 +1096,7 @@ for (const [width, height] of LAPTOPS)
           ).inventedCreditLines(lang);
           node.insertAdjacentHTML('beforeend', lines);
         }, lang);
+        await expect(list, 'with the longest set').toBeInViewport({ ratio: 1 });
         const form = await list.evaluate(stripReport);
         const label = `${size} ${JSON.stringify(form)}`;
         expect(
@@ -1379,6 +1380,7 @@ test('area credits 768x1024 show the short strip and the whole list behind its c
   mounted,
 }) => {
   const strip = await areaCredits(page, mounted.origin, 768, 1024, 'en');
+  expect((await strip.evaluate(stripReport)).scrolls).toBe(false);
   const { trigger } = await creditControls(page, strip, 'en');
   await readDialog(page, trigger, 'en');
 });

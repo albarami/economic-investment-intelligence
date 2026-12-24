@@ -75925,3 +75925,14 @@ No box is ticked and no gate is claimed.
 - **What did not run here.** Vitest itself, the type check, the linter, the formatter and every browser: lead 1 runs them on this commit.
 - **Persona.** A senior front-end engineer for map interaction and access by keyboard. A strict reader, who refuses an answer that is missing after a choice, and a test that asks for less than before.
 - No box is ticked and no gate is claimed.
+
+### S3-T10, the sixth round of pull request 504: a neighbour's answer across two parts, and two lost demands (2026-12-24)
+
+- **What changed.** A layer can draw its areas in two parts: those with a figure and those without one. A press just inside an area of the one part, within the reach of the pointer from an area of the other, answered for that neighbour, because only the part that was hit was asked which area holds the place. `web/src/stage/layers/overlay.ts` now asks all parts of the same layer. This holds for every layer that is drawn in two parts: today the building permits and the growth of electricity use. A pressed point or line answers for itself, also over an area.
+- **Correction of the fifth round.** That entry says that the order of the three places was the only demand without a new place. This was wrong. Two more were lost: that the closed strip of credits does not scroll at 768 by 1024, and that a click on the button for the middle of the map answers in Arabic too. Both stand again, the click with the focus on the button first and with no further question to a removed map.
+- **Three smaller demands were found in a second walk through the removed lines** and stand again: the list of credits with the longest set lies whole in the window; nothing stands beside the basemap line while no building is drawn; after a drawing a press on the map that names no feature chooses again, not only a press on a feature.
+- **Tests.** `web/tests/unit/pressed-overlay.test.ts` (both directions between the two parts, a point and a line over an area), `web/tests/component/owner-page.test.tsx`, `web/tests/audit/opening.spec.ts` and `web/tests/audit/building-credits.mjs`.
+- **What ran here.** A small script of lane 2, outside the repository, on the installed libraries: 96 of 96 cases of six test files. With `overlay.ts` of the commit before, both cases between the two parts fail at their own assertion; when points and lines ask the areas too, both of their cases fail; with a dead click on the Arabic page, the Arabic click case fails and the English one passes.
+- **What did not run here.** Vitest itself, the type check, the linter, the formatter and every browser: lead 1 runs them on this commit.
+- **Persona.** A senior front-end engineer for map interaction and access by keyboard. A strict reader, who refuses an answer for the place next door and a test that asks for less than before.
+- No box is ticked and no gate is claimed.

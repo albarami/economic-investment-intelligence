@@ -223,22 +223,26 @@ function drawing(): boolean {
 /**
  * A press on a feature of an open layer chooses it, and ends there. The reach
  * of a press can meet the line of a neighbour: the shape that holds the place
- * goes first.
+ * goes first. One layer can draw its areas in two parts, with and without a
+ * class, so both are asked. A pressed point or line answers for itself, also
+ * over an area.
  */
-function pickedId(info: {
-  object?: DeckRow;
-  layer?: Layer | null;
-  coordinate?: number[];
-}): boolean {
-  if (drawing()) return false;
-  const held =
-    info.layer && info.coordinate
-      ? shapeAt([info.layer], info.coordinate)
-      : null;
-  const id = held ?? rowId(info.object);
-  if (!id) return false;
-  publishSelection(id);
-  return true;
+function pickedIn(parts: () => readonly Layer[]) {
+  return (info: {
+    object?: DeckRow;
+    layer?: Layer | null;
+    coordinate?: number[];
+  }): boolean => {
+    if (drawing()) return false;
+    const held =
+      info.layer instanceof GeoJsonLayer && info.coordinate
+        ? shapeAt(parts(), info.coordinate)
+        : null;
+    const id = held ?? rowId(info.object);
+    if (!id) return false;
+    publishSelection(id);
+    return true;
+  };
 }
 
 /**
@@ -348,11 +352,13 @@ const NEUTRAL_FILL_LAYERS = new Set([
   'property_prices',
 ]);
 
-export function deckLayers(
-  layers: readonly DrawnLayer[],
+/** The drawn parts of one layer; `onClick` is the press on each of them. */
+function partsOf(
+  layer: DrawnLayer,
   beforeId: string | null,
+  onClick: ReturnType<typeof pickedIn>,
 ) {
-  return layers.flatMap((layer) => [
+  return [
     ...(layer.notRanked.length
       ? [
           new GeoJsonLayer({
@@ -360,7 +366,7 @@ export function deckLayers(
             beforeId: beforeId ?? undefined,
             loadOptions: NO_WORKER_LOAD,
             pickable: true,
-            onClick: pickedId,
+            onClick,
             filled: false,
             stroked: true,
             getLineColor: () => boundaryColor(),
@@ -387,7 +393,7 @@ export function deckLayers(
         beforeId: beforeId ?? undefined,
         loadOptions: NO_WORKER_LOAD,
         pickable: true,
-        onClick: pickedId,
+        onClick,
       };
       if (part.layerType === 'H3HexagonLayer') {
         return new H3HexagonLayer({
@@ -478,7 +484,21 @@ export function deckLayers(
               }),
       });
     }),
-  ]);
+  ];
+}
+
+export function deckLayers(
+  layers: readonly DrawnLayer[],
+  beforeId: string | null,
+) {
+  return layers.flatMap((layer) => {
+    const parts: ReturnType<typeof partsOf> = partsOf(
+      layer,
+      beforeId,
+      pickedIn(() => parts),
+    );
+    return parts;
+  });
 }
 
 /** Attach geometry clock to the existing overlay, preserving payload and facts. */
