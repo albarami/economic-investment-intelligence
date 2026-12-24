@@ -5663,6 +5663,21 @@ Proposals from the supplied two reviews, preserved without inventing a defect or
 - EVIDENCE: document 04 section 2 says the page transport refuses credentials, but the page-scoped refusal is not invoked on the tender path. The reviewer identifies the actual guarantee as passing no token and sending only Accept-Language. Its verdict remains APPROVED and it labels this a non-rejecting record item.
 - NEEDED: reword that parenthetical to the actual tender path and attach the exact documentation correction and source inspection in OI-340’s pull request. The proposed wording is information for the lead, not a tracked edit made by this preparation.
 - COMPARISON: this explanation correction does not broaden transport behavior or resolve the lack of forward secrecy recorded by OI-340.
+### OI-265 — S4-T01 CSV quoted line breaks were discarded
+
+- ID: OI-265
+- TYPE: OPEN
+- RAISED BY: the S4-T01 quoted-line-break fix pass, from the mutation-pass finding supplied in the task brief
+- CONCERNS: `custodian/src/eii_custodian/conformance/readers.py`, `read_csv_table`; document 03 section 3.1 (RFC 4180 CSV); task S4-T01
+- EVIDENCE: The mutation pass found that splitting decoded CSV with `str.splitlines()` discarded a quoted field's line break. No earlier test pinned quoted line breaks. On the unchanged reader, the new quoted-CRLF and quoted-LF tests each failed because the returned field was `inventedcontinuation`; the unterminated-quote test failed because nothing was refused. Bare CR/LF record boundaries and empty/BOM-only files already passed. The fix disables newline translation when decoding and passes an intact text stream to strict CSV parsing; parser errors use the existing `UNREADABLE` reason. All these regression cases pass after the fix. The fix's two other behaviour changes are pinned in `custodian/tests/conformance/test_readers_survivors.py`: characters after a closing quote are refused as `UNREADABLE`, and line boundaries other than LF and CRLF (VT, FF, FS, GS, RS, NEL, LS, PS) stay inside a field, quoted or not.
+- NEEDED: the merge of task S4-T01; the fix and its tests are approved by two review lenses of other makers, and the task's ledger holds the red and green evidence.
+
+### S4RC-A — re-cut confirmation and offline check limits (proposed ledger record)
+
+- TYPE: OPEN; no numbered open-item identifier is assigned by this worker.
+- CONCERNS: S4-T01, S4-T02, S4-T03 and S4-T11 build-ahead re-cut; the task statuses are unchanged.
+- EVIDENCE: PROGRESS.md section S4RC-A re-cut evidence records the exact approved inputs, code-check commits, commands, exits, seeds, retained P4 profile failures, additional T03 snapshot-boundary failure and script-guard limitations. The brief-named T11 input is called rejected by supplied L-664; its later fixes are carried by approved covering tips and explicitly attributed.
+- NEEDED: the lead imports the four-commit bundle, obtains independent confirmation of every forced difference and T11 attribution, assigns any needed ledger identifiers, resolves offline environment/collection limits and handles P5 step 5 repairs separately. No failed test, privacy invariant or security control is weakened; no merge readiness is claimed.
 - CLOSED 2026-11-20 (S2-P01-FIX1): cause — tender transport paragraph overstated credential refusal and claimed only `Accept-Language` is sent; fix — reworded to: "Requests on the tender path pass no token and add no cookie or authorization header; the only header the reader adds is the English `Accept-Language` named above (Arabic requests add none), beside the standard library's default request headers; the pages are public."; deciding test — `custodian/tests/test_tenders.py::test_tender_path_wording_matches_accept_language_only_guarantee` and `python3 scripts/check_docs.py`; red then green — failed while the old parenthetical or missing "Arabic requests add none" remained, then passed (pytest 1/1; check_docs exit 0; seed 5829103746).
 
 ### PO-S2-142 — Field-binding plant of the additions parser
