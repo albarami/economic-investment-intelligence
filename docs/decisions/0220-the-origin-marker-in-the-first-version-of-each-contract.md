@@ -6,9 +6,9 @@
 | Date | 2026-12-24 |
 | Owner | Lead 1 |
 | Amends | [Document 03](../03_DATA_CONTRACTS.md): the class `PROV` in section 1.3, one paragraph of section 3.1, the feed file hash of DAT-106 and the opening sentence of section 13. [Decision 0106](0106-c12-parameters-fixed-at-slice-s2.md) **Size** and item 8, in the name of the task only. [TASKS.md](../../TASKS.md): S4-T01, S5-T03, S5-T04, S5-T06, S5-T07, S5-T10, S6-T13, S8-T08 and S9-T01, and the new task S5-T14. [Document 14](../14_IMPLEMENTATION_PLAN.md): the same tasks where it names them. The [decision index](../README.md) by one row |
-| Opens for S4-T01 | For items 1 to 3 only: "Explicit backend origin", sections 3.1 to 3.3, 6.2 to 6.5, 7.1 (DAT-70, DAT-71), 7.3 and 8, DAT-140 and DAT-153 of document 03; the example manifest and the sentence after ARC-141 in [document 02](../02_ARCHITECTURE.md); TST-207 and the row "Register companies" of [document 12](../12_TESTING_AND_QUALITY.md). They change in the pull request that brings the schemas |
+| Opens for S4-T01 | For items 1 to 3 only: "Explicit backend origin", sections 3.1 to 3.3, 6.2 to 6.5, 7.1 (DAT-70, DAT-71), 7.3 and 8, DAT-140 and DAT-153 of document 03; the example manifest and the sentence after ARC-141 in [document 02](../02_ARCHITECTURE.md); TST-207, the row "Register companies" and one new row for the marker tests, all in [document 12](../12_TESTING_AND_QUALITY.md). They change in the pull request that brings the schemas |
 | Does not amend | Any privacy rule, minimum, treatment, scan, attack or tolerance; the formula of `window_key`, of `protected_sha256` or of `release_id`; the export register; the four provenance classes; AGENTS.md and CLAUDE.md |
-| Purpose | Settle, before a contract file or a generator is merged, where the marker of decision 0035 stands, which bytes a feed's hash covers, from when the version rules bind a contract, and which task writes six late outputs |
+| Purpose | Settle, before a contract file or a generator is merged, where the marker of decision 0035 stands, which bytes a feed's hash covers, from when the version rules bind a contract, and which task writes seven late outputs |
 | Read first | [Decision 0035](0035-what-the-audience-sees-names-no-data-origin-and-the-backend-marks-it.md) items 3 and 7; document 03 sections 1.3, 3.1, 7.3, 8 and 13; decisions 0105, 0106 and 0123 |
 
 ## Context
@@ -77,13 +77,13 @@ The three feed columns carry the class `PROV`, whose words gain "origin, generat
 
 - **A column and not one statement for all rows (1):** a row that is copied, filtered or joined loses what only its file said. The checker on main lets no level inherit.
 - **The files and not the bundle (4):** two builds of one seed must give one `window_key`, or the register would refuse the second. A hash over the two wage files in one stream would not show where the first one ends.
-- **Merge and not commit (5):** the contracts of S4-T01 were first committed on a branch in November. By the literal words every correction made there before its merge would need a second major version.
+- **Merge and not commit (5):** the contracts of S4-T01 were first committed on a branch in November. By the literal words the crossing-class change of item 6 would need `release.v2` under DAT-122, before a first version stands on main.
 - **The order (7):** S5-T06 and S6-T13 wait for S5-T04 through S5-T05, S6-T07 and S6-T08, while S5-T04 needs their tables. No task could have been first.
 
 ## Consequences
 
 - **S4-T01** builds the places, the refusals and the one function of item 4, each with its planted violation. It names four new refusal reasons under a new requirement in document 03, and DAT-70 gets by name the five tables that main already refuses in a `public_only` release.
-- **The hashes of three feeds change once,** with the values built on them. No window is frozen and no world is built, so nothing that exists is lost. After a freeze a changed generator needs a new `world_seed`, as before.
+- **The hashes of the three protected feeds that enter `window_key` change once,** with the values built on them. No window is frozen and no world is built, so nothing that exists is lost. After a freeze a changed generator needs a new `world_seed`, as before.
 - **S5-T10** builds `register_company_list` with the three columns and widens the second closed list of that table in the register code.
 - **The boxes 3 and 4 of S3-T18 and S3-T19 stay open.** Decision 0217 names their later tasks; this record closes none.
 - **S6-T13** has two boxes less. What the records call its box 2 now stands first.
@@ -91,13 +91,15 @@ The three feed columns carry the class `PROV`, whose words gain "origin, generat
 ## Not decided here
 
 - **The task that builds `access_score_grid`.** Document 03 names `publicdata` as its producer, and no task names the table. S5-T14 supplies the calculation.
-- **The publisher of a generated source** (DAT-106) and the column that keeps the marker of a stored ledger row. S5-T04 and S9-T01 settle them.
+- **How an output shows its producing pipeline and version** without a publisher field of its own. DAT-106 fixes the publisher of a generated source in the registry: the feed producer. S5-T04 settles the rest.
+- **The column that keeps the marker of a stored ledger row.** S9-T01 settles it.
+- **Whether `table_name` joins the key of `survival_report`.** PRV-80 asks for one row for each parameter set, table and partition; the engine key of document 03 names only the first and the last. S4-T01 settles it.
 - **Whether earlier work holds the C12 calculation.** The project's log names a candidate of S6-T13 of November. S5-T14 searches for it before it builds.
 
 ## Rejected
 
 - **A footer alone.** A record would have no marker of its own, and the feed hash would change all the same.
-- **Never null in the feeds.** At go-live that would force a second major version (DAT-120 lets a revision add a nullable field and nothing else).
+- **Never null in the feeds.** At go-live that would force a second major version (DAT-120 permits adding a nullable field or a new table that no existing consumer reads; it does not permit changing whether an existing field may be null).
 - **`v1` as the version.** It needs the owner's word for one more typed column (decision 0105).
 - **Coverage in the hash.** A corrected sentence in a declaration would give a frozen seed a second `window_key`, although no record changed.
 
