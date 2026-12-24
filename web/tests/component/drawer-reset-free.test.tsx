@@ -626,6 +626,9 @@ for (const language of LANGUAGES) {
           listener,
         }))
         .filter((call) => call.media !== undefined && call.type === 'change');
+    /** One order for both sides: React may stop one listener before another. */
+    const byMedia = (calls: ReturnType<typeof heard>) =>
+      [...calls].sort((a, b) => (a.media ?? '').localeCompare(b.media ?? ''));
     const page = await openDrawer(language, LAPTOP);
     const added = heard(add);
     expect(added.map((call) => call.media).sort()).toEqual([
@@ -635,7 +638,7 @@ for (const language of LANGUAGES) {
     ]);
     expect(heard(remove)).toEqual([]);
     page.view.unmount();
-    expect(heard(remove)).toEqual(added);
+    expect(byMedia(heard(remove))).toEqual(byMedia(added));
   });
 }
 

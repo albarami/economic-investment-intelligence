@@ -75275,3 +75275,11 @@ Eighteen further plants judge each refusal and each counter-case alone: the patt
 - **Personas.** A senior release engineer who joins approved changes only. A strict reader, who refuses a record that calls a refused read an approval.
 - **Skills.** project-orientation, github-flow, sanad-provenance, verification-before-completion.
 - No box is ticked and no gate is claimed.
+
+### Train thirteen of S3: one more line of the drawer case (S3-T10, 2026-12-24)
+
+- **Red a second time.** Lead 1 ran the whole page suite again on `f500444c7eb3`: 3,477 passed and 2 failed of 3,479, the same case in both languages, now in its second half (`drawer-reset-free.test.tsx`, line 638). The page is right. The case compared the listeners that the page stops with those that it had started, in the order of the calls, and React stops the listener of the phone credits before the two of the drawer.
+- **The repair is in the test alone.** Both lists are brought into one order by their window query. The case still asks for the same queries, each stopped once, with the function that was given.
+- **Shown by lane 2 on that one file, 50 cases:** unchanged, 2 failed; repaired, 50 passed; with the line planted out that stops the listener of the phone credits, 2 failed at the repaired line; with that listener stopped through another function, 2 failed at the repaired line; restored, 50 passed. Format and lint of the file and the type check of the page exit 0.
+- **Not run by lane 2:** the whole page suite, the control modules, the guards and the whole test on this head; lead 1 runs them.
+- No box is ticked and no gate is claimed.
