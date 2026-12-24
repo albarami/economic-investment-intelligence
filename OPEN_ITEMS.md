@@ -10172,3 +10172,15 @@ Item 2 of the record keeps 3 rows in S3-T11 until their evidence is recorded: OI
 - NEEDED: for each of the five, what takes the time (the read, the checks of the outlines, or the making of the answer), measured on a release; then an answer that begins in under five seconds on the staging copy, with the same features, facts and sources as today, compared by a script. No outline is simplified and no record is left out to get there.
 - NEEDED BY: the first release after the go-live that changes a map layer.
 - OWNER: lead 1.
+
+## OI-542 — Random failure: the closing step of the test on the invented development server says that a child was still running
+
+- ID: OI-542
+- TYPE: OPEN (random failure; rule 39)
+- RAISED BY: lead 1, 2026-12-24, in `npm run test:checks` on commit `f9713e6452b9` of train fourteen
+- CONCERNS: the closing step (`after`) of `web/scripts/tests/check-dev-server-fake.node-test.mjs`
+- EVIDENCE: the step threw "a child was still running". No test of the file failed. The load average of the machine was 35 at that time. Twenty repeats of the file under load, four at a time, passed. Train fourteen changes neither this file nor what it tests.
+- CAUSE: not proven. ASSUMPTION: the step asks whether a process id still exists, and a child that has ended but that its parent has not yet collected answers yes.
+- NEEDED: a run that shows which child it was and in what state; then a closing step that tells an ended child from a running one, with a plant that leaves a running child behind and stays red. A green repeat does not close this item.
+- NEEDED BY: the next change to the development-server check.
+- OWNER: lead 1.
