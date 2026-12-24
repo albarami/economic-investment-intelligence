@@ -393,6 +393,7 @@ RELEASE_CATALOGUE = frozenset(
         "pub_visitor_markets",
         "fdi_projects",
         "pub_investqa_record",
+        "pub_investqa_page",
         "zone_type",
         "access_score_grid",
         "pub_venue_busyness",

@@ -3254,7 +3254,10 @@
     "name": "indicator",
     "logical": "string",
     "null": "never",
-    "closed": [],
+    "closed": [
+     "residents",
+     "employed"
+    ],
     "low": null,
     "high": null,
     "pattern": "",
@@ -3278,7 +3281,9 @@
     "name": "unit",
     "logical": "string",
     "null": "never",
-    "closed": [],
+    "closed": [
+     "persons"
+    ],
     "low": null,
     "high": null,
     "pattern": "",
@@ -7829,6 +7834,141 @@
    },
    {
     "name": "page_url",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": "7.3 Every Public table also has source_id"
+   }
+  ]
+ },
+ "pub_investqa_page": {
+  "class": "public",
+  "grain": "agency page \u00d7 language",
+  "key": [
+   "page_key",
+   "page_language"
+  ],
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "page_key",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "page_language",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "en",
+     "ar"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "sequence",
+    "logical": "int",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "page_title",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "page_url",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "retrieved_on",
+    "logical": "date",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "page_sha256",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "extractor",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "page_text",
     "logical": "string",
     "null": "never",
     "closed": [],

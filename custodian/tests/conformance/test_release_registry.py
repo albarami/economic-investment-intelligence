@@ -4,6 +4,7 @@ import json
 from copy import deepcopy
 from pathlib import Path
 
+import pytest
 from custodian.tests.repository_root import repository_root
 
 from eii_custodian.conformance.release_parse import parse_release_contract
@@ -74,6 +75,16 @@ def test_the_registry_matches_sections_7_2_and_7_3() -> None:
     parsed = parse_release_contract(DOCUMENT.read_text(encoding="utf-8"))
     snapshot = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     assert _drift(parsed, snapshot) == []
+
+
+def test_executable_catalogue_matches_section_7_2() -> None:
+    """The manifest gate must admit exactly the document's catalogue too."""
+    from eii_custodian.conformance.constants import RELEASE_CATALOGUE
+    from eii_custodian.conformance.release_parse import parse_catalogue
+
+    assert RELEASE_CATALOGUE == frozenset(
+        parse_catalogue(DOCUMENT.read_text(encoding="utf-8"))
+    )
 
 
 def test_a_removed_column_and_a_changed_type_are_drift() -> None:
@@ -241,3 +252,33 @@ def test_fsq_dates_share_the_document_type_and_null_rule() -> None:
         ("date_refreshed", "date", "nullable"),
         ("date_closed", "date", "nullable"),
     ]
+
+
+def test_untyped_pair_shares_its_explicit_each_nullable_rule() -> None:
+    """Section 7.3 fdi_projects: both crosswalk targets may be unmapped."""
+    from eii_custodian.conformance.release_parse import parse_segment
+
+    columns, note = parse_segment(
+        "`municipality_code` and `place_key` (each Y: null when unmapped)"
+    )
+    assert note == ""
+    assert [(c["name"], c["logical"], c["null"]) for c in columns] == [
+        ("municipality_code", "string", "nullable"),
+        ("place_key", "string", "nullable"),
+    ]
+    for name in ("municipality_code", "place_key"):
+        assert _column(_read()["fdi_projects"], name)["null"] == "nullable"
+
+
+@pytest.mark.parametrize("table", ["pub_investqa_page", "pub_population_municipality"])
+def test_main_contract_additions_still_detect_planted_drift(table: str) -> None:
+    """The new page contract and closed population dimensions are enforced."""
+    parsed = _read()
+    snapshot = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
+    assert _drift(parsed, snapshot) == []
+    planted = deepcopy(snapshot)
+    if table == "pub_investqa_page":
+        del planted[table]
+    else:
+        _column(planted[table], "indicator")["closed"] = ["residents"]
+    assert _drift(parsed, planted) == [table]

@@ -362,12 +362,14 @@ _AS_TYPE = re.compile(
 
 
 def _and_type(segment: str) -> list[dict[str, Any]] | None:
-    """Two names joined by 'and' before one type share that type and null rule."""
+    """Two names share a type or an explicit 'each Y:' null rule."""
     matched = _AND_TYPE.match(segment)
     if matched is None:
         return None
     right = _one(f"`{matched.group(2)}` {matched.group(3)}")
-    if not isinstance(right, dict) or not right["typed"]:
+    if not isinstance(right, dict) or (
+        not right["typed"] and not matched.group(3).startswith("(each Y:")
+    ):
         return None
     left = dict(right)
     left["name"] = matched.group(1)
