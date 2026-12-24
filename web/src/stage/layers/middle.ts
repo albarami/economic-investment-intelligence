@@ -59,36 +59,87 @@ function hasCells(layer: Layer): boolean {
   );
 }
 
-/**
- * How far a place is from the middle of the map, right and down in pixels, by
- * the scale, the turn and the lean of the map in its middle.
- */
-function offsetsFrom(map: View) {
+/** The ground around the middle that holds everything in reach, as a box. */
+function groundInReach(map: View): { low: Place; high: Place } {
   const { lng, lat } = map.getCenter();
   const { x, y } = map.project([lng, lat]);
-  const right = map.unproject([x + CENTRE_REACH_PX, y]);
-  const down = map.unproject([x, y + CENTRE_REACH_PX]);
-  const [a, b] = [right.lng - lng, down.lng - lng];
-  const [c, d] = [right.lat - lat, down.lat - lat];
-  const scale = CENTRE_REACH_PX / (a * d - b * c);
-  return ([placeLng, placeLat]: Place): [number, number] => {
-    const [east, north] = [placeLng! - lng, placeLat! - lat];
-    return [(d * east - b * north) * scale, (a * north - c * east) * scale];
+  // One pixel more on each side, so rounding cuts nothing off at the edge.
+  const sides = [-CENTRE_REACH_PX - 1, CENTRE_REACH_PX + 1];
+  const corners = sides.flatMap((right) =>
+    sides.map((down) => map.unproject([x + right, y + down])),
+  );
+  const lngs = corners.map((corner) => corner.lng);
+  const lats = corners.map((corner) => corner.lat);
+  return {
+    low: [Math.min(...lngs), Math.min(...lats)],
+    high: [Math.max(...lngs), Math.max(...lats)],
   };
 }
 
-/** The distance of a point or of the nearest part of a line from the middle. */
-function distance(places: readonly [number, number][]): number {
-  let nearest = Infinity;
-  places.forEach(([x, y], index) => {
-    const [fromX, fromY] = places[Math.max(0, index - 1)]!;
-    const [dx, dy] = [x - fromX, y - fromY];
-    const length = dx * dx + dy * dy;
-    const along = length ? -(fromX * dx + fromY * dy) / length : 0;
-    const at = Math.min(1, Math.max(0, along));
-    nearest = Math.min(nearest, Math.hypot(fromX + at * dx, fromY + at * dy));
-  });
-  return nearest;
+const DEGREE = Math.PI / 180;
+
+/** A place on the flat plane of the map, on which a drawn line is straight. */
+function onPlane([lng, lat]: Place): Place {
+  return [lng!, Math.asinh(Math.tan(lat! * DEGREE))];
+}
+
+function fromPlane([lng, y]: Place): Place {
+  return [lng!, Math.atan(Math.sinh(y!)) / DEGREE];
+}
+
+/** The ends of the part of a stretch that lies in a box; none beside it. */
+function partIn(low: Place, high: Place, from: Place, to: Place): Place[] {
+  for (const axis of [0, 1]) {
+    const [a, b] = [from[axis]!, to[axis]!];
+    if (Math.max(a, b) < low[axis]! || Math.min(a, b) > high[axis]!) return [];
+  }
+  const [first, last] = [onPlane(from), onPlane(to)];
+  const box = [onPlane(low), onPlane(high)];
+  let [start, end] = [0, 1];
+  for (const axis of [0, 1]) {
+    const [a, b] = [first[axis]!, last[axis]!];
+    if (a === b) continue;
+    const edges = box.map((edge) => (edge[axis]! - a) / (b - a));
+    start = Math.max(start, Math.min(...edges));
+    end = Math.min(end, Math.max(...edges));
+  }
+  if (start > end) return [];
+  return [start, end].map((part) =>
+    fromPlane(
+      [0, 1].map((axis) => first[axis]! + part * (last[axis]! - first[axis]!)),
+    ),
+  );
+}
+
+/**
+ * The distance on the screen from the middle of the map to a point or to the
+ * nearest part of a line, by the map's own projection. Only the part near the
+ * middle is projected: on a leaning map the rest can lie behind the viewer.
+ */
+function distanceOn(map: View): (places: readonly Place[]) => number {
+  const { lng, lat } = map.getCenter();
+  const middle = map.project([lng, lat]);
+  const { low, high } = groundInReach(map);
+  return (places) => {
+    let nearest = Infinity;
+    places.forEach((place, index) => {
+      const part = partIn(low, high, places[Math.max(0, index - 1)]!, place);
+      if (!part.length) return;
+      const [from, to] = part.map(([east, north]) => {
+        const at = map.project([east!, north!]);
+        return { x: at.x - middle.x, y: at.y - middle.y };
+      }) as [{ x: number; y: number }, { x: number; y: number }];
+      const [dx, dy] = [to.x - from.x, to.y - from.y];
+      const length = dx * dx + dy * dy;
+      const along = length ? -(from.x * dx + from.y * dy) / length : 0;
+      const at = Math.min(1, Math.max(0, along));
+      nearest = Math.min(
+        nearest,
+        Math.hypot(from.x + at * dx, from.y + at * dy),
+      );
+    });
+    return nearest;
+  };
 }
 
 /**
@@ -104,10 +155,10 @@ export function inTheMiddle(
   pick: (query: Query) => string[],
 ): string[] {
   const { lng, lat } = map.getCenter();
-  const offset = offsetsFrom(map);
+  const distance = distanceOn(map);
   const near = layers
     .flatMap(drawnOf)
-    .map(([id, places]) => ({ id, away: distance(places.map(offset)) }))
+    .map(([id, places]) => ({ id, away: distance(places) }))
     .filter(({ away }) => away <= CENTRE_REACH_PX)
     .sort((a, b) => a.away - b.away)
     .map(({ id }) => id);

@@ -714,7 +714,13 @@ describe('the pressed place answers (result 1)', () => {
     expect(view.box.open).toBe(false);
   });
 
-  it('every line on one course is reached from the keyboard', () => {
+  it.each<[string, 1 | undefined, number]>([
+    ['in the middle', undefined, 0],
+    ['23 pixels up on a leaning map', 1, -23],
+    ['24 pixels down on a leaning map', 1, 24],
+  ])('every line on one course is reached by key: %s', (_, turned, down) => {
+    const { target } = middleOf(0.5, 0.5, turned);
+    const { lng } = target.unproject([320, 240 + down]);
     const body = places(101);
     const layer = body.payload.layers[0]!;
     layer.key = 'rail_plan';
@@ -726,12 +732,11 @@ describe('the pressed place answers (result 1)', () => {
       geometry_kind: 'line' as const,
       name_segments: row.name_segments!,
       path: [
-        [0.5, 0.4],
-        [0.5, 0.6],
+        [lng, 0.4],
+        [lng, 0.6],
       ] as [number, number][],
     }));
     const view = plate(body, 'en', sceneRegistry());
-    const { target } = middleOf(0.5, 0.5);
     const overlay = overlayFor(body.payload, null, sceneRegistry());
     act(() => void overlay.onAdd(target));
     const centre = view.box.querySelector('[data-action="press-centre"]')!;

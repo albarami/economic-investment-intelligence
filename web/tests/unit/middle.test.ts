@@ -6,22 +6,11 @@ import {
   inTheMiddle,
   viewOf,
 } from '../../src/stage/layers/middle';
+import { projectionOver } from '../fixtures/projection-over';
 
 const CENTRE = { lng: 10, lat: 20 };
 
-/** One pixel for each thousandth of a degree; the middle is at 320, 240. */
-const MAP = {
-  getCenter: () => CENTRE,
-  getZoom: () => 15,
-  project: ([lng, lat]: [number, number]) => ({
-    x: 320 + (lng - CENTRE.lng) * 1000,
-    y: 240 - (lat - CENTRE.lat) * 1000,
-  }),
-  unproject: ([x, y]: [number, number]) => ({
-    lng: CENTRE.lng + (x - 320) / 1000,
-    lat: CENTRE.lat - (y - 240) / 1000,
-  }),
-} as unknown as Parameters<typeof inTheMiddle>[0];
+const MAP = projectionOver(() => CENTRE);
 
 function layer(id: string, data: unknown): Layer {
   return { id, props: { pickable: true, data } } as unknown as Layer;
@@ -122,25 +111,57 @@ it('names a neighbour whose outline is near, also from the same layer', () => {
   expect(pick).not.toHaveBeenCalled();
 });
 
-it('measures on a map that is turned and leaning', () => {
-  // A quarter turn, and a pixel up the map covers three times the ground.
-  const turned = {
-    ...MAP,
-    unproject: ([x, y]: [number, number]) => ({
-      lng: CENTRE.lng + (3 * (y - 240)) / 1000,
-      lat: CENTRE.lat + (x - 320) / 1000,
-    }),
-  } as unknown as typeof MAP;
-  const points = layer('places', [
-    point('SYN-east', 60),
-    point('SYN-north', 0, 20),
-    point('SYN-north-beyond', 0, 30),
+it.each([0, 1, 2, 3] as const)(
+  'reaches the same distance to every side of a leaning map: %i quarters',
+  (quarters) => {
+    const map = projectionOver(() => CENTRE, quarters);
+    // Places all around, given by where they stand on the screen.
+    const ring = (name: string, reach: number) =>
+      Array.from({ length: 24 }, (_, index) => {
+        const angle = (index * Math.PI) / 12;
+        const { lng, lat } = map.unproject([
+          320 + reach * Math.cos(angle),
+          240 + reach * Math.sin(angle),
+        ]);
+        return { featureId: `SYN-${name}-${index}`, position: [lng, lat] };
+      });
+    const inside = ring('inside', CENTRE_REACH_PX - 0.1);
+    const outside = ring('outside', CENTRE_REACH_PX + 0.1);
+    const places = layer('places', [...outside, ...inside]);
+    expect(inTheMiddle(map, [places], none()).sort()).toEqual(
+      inside.map(({ featureId }) => featureId).sort(),
+    );
+  },
+);
+
+it.each([-23, 24])(
+  'names every line in reach on a leaning map: %i pixels down',
+  (down) => {
+    const map = projectionOver(() => CENTRE, 1);
+    const course = (pixels: number): [number, number][] => {
+      const east = (map.unproject([320, 240 + pixels]).lng - CENTRE.lng) * 1000;
+      return [
+        [east, -100],
+        [east, 100],
+      ];
+    };
+    const beyond = Math.sign(down) * (CENTRE_REACH_PX + 0.1);
+    const ids = Array.from({ length: 101 }, (_, index) => `SYN-line-${index}`);
+    const lines = layer('rail', [
+      line('SYN-beyond', ...course(beyond)),
+      ...ids.map((id) => line(id, ...course(down))),
+    ]);
+    expect(inTheMiddle(map, [lines], none())).toEqual(ids);
+  },
+);
+
+it('names a line through the middle that ends far behind the viewer', () => {
+  const map = projectionOver(() => CENTRE, 1);
+  const lines = layer('rail', [
+    line('SYN-through', [-9000, -90], [9000, 90]),
+    line('SYN-beside', [-9000, 100], [9000, 100]),
   ]);
-  expect(inTheMiddle(MAP, [points], none())).toEqual(['SYN-north']);
-  expect(inTheMiddle(turned, [points], none())).toEqual([
-    'SYN-north',
-    'SYN-east',
-  ]);
+  expect(inTheMiddle(map, [lines], none())).toEqual(['SYN-through']);
 });
 
 it('picks only in a layer of cells, each name once', () => {
