@@ -33,8 +33,11 @@ export type HeightCreditReason =
   | 'wsf3d_production_year_invalid'
   | 'wsf3d_landing_page_invalid';
 
+type HeightPart = TextSegment | [TextSegment, TextSegment];
+
 export interface HeightCreditLine {
   sourceId: FallbackHeightSource;
+  parts: HeightPart[];
   segments: TextSegment[];
   /** The landing page the credit must link to, where document 04 asks one. */
   link?: string;
@@ -100,39 +103,52 @@ function date(value: string, recordId: string): TextSegment {
   return { kind: 'reference', referenceKind: 'calendar_date', value, recordId };
 }
 
+// Keep the translated prefix and its punctuation in the page direction.
+// Only the trailing Latin label and its reference form a left-to-right pair.
+function labelled(label: string, value: TextSegment): HeightPart[] {
+  const start = label.search(/\p{Script=Latin}[\p{Script=Latin}. ]*$/u);
+  return [plain(label.slice(0, start)), [plain(label.slice(start)), value]];
+}
+
+function heightLine(...parts: HeightPart[]) {
+  return { parts, segments: parts.flat() };
+}
+
 function globfpLine(language: Language, input: HeightCreditInput) {
   const id = input.recordId;
-  return [
+  return heightLine(
     plain(text(language, 'credits.heights.lead')),
     token(GLOBFP_NAME, id),
-    plain(text(language, 'credits.globfp.author')),
-    token(GLOBFP_YEAR, id),
-    plain(text(language, 'credits.licence')),
-    token(LICENCE_VERSION, id),
+    ...labelled(
+      text(language, 'credits.globfp.author'),
+      token(GLOBFP_YEAR, id),
+    ),
+    ...labelled(text(language, 'credits.licence'), token(LICENCE_VERSION, id)),
     plain(text(language, 'credits.retrieved')),
     date(input.retrievalDate, id),
     plain(text(language, 'credits.heights.estimates')),
-  ];
+  );
 }
 
 function wsfLine(language: Language, input: HeightCreditInput, year: string) {
   const id = input.recordId;
-  return [
+  return heightLine(
     plain(text(language, 'credits.heights.lead')),
     token(WSF_NAME, id),
-    plain(text(language, 'credits.wsf3d.publisher')),
-    token(LICENCE_VERSION, id),
+    ...labelled(
+      text(language, 'credits.wsf3d.publisher'),
+      token(LICENCE_VERSION, id),
+    ),
     plain(text(language, 'credits.retrieved')),
     date(input.retrievalDate, id),
     plain(text(language, 'credits.heights.estimates')),
-    plain(text(language, 'credits.wsf3d.copyright')),
-    {
+    ...labelled(text(language, 'credits.wsf3d.copyright'), {
       kind: 'reference',
       referenceKind: 'calendar_year',
       value: year,
       recordId: id,
-    },
-  ] satisfies TextSegment[];
+    }),
+  );
 }
 
 /** The credits owed by the drawn height sources, or the reason none may draw. */
@@ -157,7 +173,7 @@ export function heightCredits(
       return { kind: 'refused', reason: 'height_retrieval_date_invalid' };
     }
     if (sourceId === 'bldg_3dglobfp') {
-      lines.push({ sourceId, segments: globfpLine(language, input) });
+      lines.push({ sourceId, ...globfpLine(language, input) });
       continue;
     }
     const year = input.productionYear ?? '';
@@ -169,7 +185,7 @@ export function heightCredits(
     }
     lines.push({
       sourceId,
-      segments: wsfLine(language, input, year),
+      ...wsfLine(language, input, year),
       link: input.landingPage,
     });
   }

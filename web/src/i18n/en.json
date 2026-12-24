@@ -68,6 +68,7 @@
     "stage.land": "Land",
     "stage.sea": "Sea",
     "stage.attribution": "© OpenStreetMap © Protomaps",
+    "stage.mapDataLicence": "Map data: Open Database License (ODbL)",
     "brief.rewriting": "Rewriting",
     "brief.observed": "Observed",
     "brief.inferred": "Inferred",

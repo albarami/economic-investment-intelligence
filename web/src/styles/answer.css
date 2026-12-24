@@ -1782,7 +1782,34 @@ dialog.drawer {
   max-inline-size: none;
 }
 
-/* One low strip: each credit follows the last as plain text, none hidden. */
+/* The area strip keeps the basemap line and licence beside its control. */
+.mounted-opening .stage-credits[data-compact] {
+  display: flex;
+  align-items: center;
+  gap: var(--eii-space-2);
+  padding: 0 var(--eii-space-2);
+  overflow-wrap: anywhere;
+  --paper: var(--eii-surface-2);
+}
+.mounted-opening
+  .stage:has(+ .drawing-disclosure)
+  > .stage-credits[data-compact]
+  > p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--eii-space-1);
+}
+.mounted-opening .stage-credits[data-compact] > button {
+  flex: none;
+}
+.mounted-opening .stage-credits[data-compact] dialog {
+  overflow: auto;
+}
+.mounted-opening .stage-credits[data-compact] dialog p {
+  margin-block-start: var(--eii-space-3);
+}
+
 .mounted-opening .stage:has(+ .drawing-disclosure) > .stage-credits > p {
   display: inline;
 }
@@ -2008,7 +2035,8 @@ dialog.drawer {
   font: inherit;
   white-space: normal;
 }
-[data-opening-scene='opening'] .stage-credits dialog {
+[data-opening-scene='opening'] .stage-credits dialog,
+.mounted-opening .stage-credits[data-compact] dialog {
   max-inline-size: min(28rem, 80vw);
   max-block-size: 65dvh;
   background: var(--paper);

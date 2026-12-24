@@ -8,7 +8,9 @@ import {
 import path from 'node:path';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+import fixture from '../fixtures/building-heights.json' with { type: 'json' };
+import { text } from '../../src/i18n';
 import react from '@vitejs/plugin-react';
 import { build } from 'vite';
 import { ARABIC_LINE_HEIGHT_FLOOR } from './floors';
@@ -949,7 +951,9 @@ function builtStripFixture(): Promise<string> {
 
 /** The credit strip against the map area, and each of its lines. */
 function stripReport(strip: Element) {
-  const map = strip.closest('.stage')!.getBoundingClientRect();
+  const map = (
+    strip.closest('dialog') ?? strip.closest('.stage')!
+  ).getBoundingClientRect();
   const box = strip.getBoundingClientRect();
   const within = (inner: DOMRect) =>
     inner.top >= map.top &&
@@ -996,7 +1000,9 @@ function stripReport(strip: Element) {
       style.borderBlockStartWidth === '0px'
     );
   };
-  const lines = [...strip.children];
+  const lines = strip.matches('dialog')
+    ? [...strip.querySelectorAll('p')]
+    : [...strip.children];
   return {
     strip: box.height,
     map: map.height,
@@ -1009,7 +1015,10 @@ function stripReport(strip: Element) {
     blocks: lines.filter((line) => getComputedStyle(line).display !== 'inline')
       .length,
     lines: lines.map((line) => ({
-      name: line.getAttribute('data-credit') ?? 'basemap',
+      name:
+        line.getAttribute('data-credit') ??
+        line.getAttribute('data-height-credit-refused') ??
+        'basemap',
       words: (line.textContent ?? '').trim(),
       link: line.querySelector('a')?.getAttribute('href') ?? null,
       inView: inView(line),
@@ -1097,6 +1106,247 @@ for (const [width, height] of LAPTOPS)
         expect(form.strip, label).toBeLessThanOrEqual(form.map / 4);
       });
     }
+
+// The longest set the mounted page can draw. The read has no production
+// year for WSF, so the last line must remain its specific refusal.
+async function areaCredits(
+  page: Page,
+  origin: string,
+  width: number,
+  height: number,
+  lang: 'en' | 'ar',
+) {
+  const body = structuredClone(fixture);
+  body.buildings[0]!.height_source = '3dglobfp';
+  body.footprint_datasets = [
+    'OpenStreetMap',
+    'unconfirmed',
+    ...LONGEST_STRIP.filter((id) => id.startsWith('footprint:')).map((id) =>
+      id.slice('footprint:'.length),
+    ),
+  ];
+  await page.setViewportSize({ width, height });
+  await page.route(origin + '/api/building-heights', (route) =>
+    route.fulfill({ json: body }),
+  );
+  await page.goto(origin + '/?lang=' + lang);
+  await waitForOpening(page);
+  await page.locator('[data-action="guided-story"]').click();
+  await expect(page.locator('[data-scene="area"]')).toBeVisible();
+  await expect(page.locator('.buildings-legend')).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const strip = page.locator(
+    '.stage:has(+ .drawing-disclosure) > .stage-credits',
+  );
+  const form = await strip.evaluate(stripReport);
+  const size = { width, height, lang, strip: form.strip, map: form.map };
+  console.log('area credits', JSON.stringify(size));
+  expect(form.inside, JSON.stringify(size)).toBe(true);
+  expect(form.strip, JSON.stringify(size)).toBeLessThanOrEqual(form.map / 4);
+  return strip;
+}
+
+async function centreHit(target: Locator) {
+  await expect(target).toBeVisible();
+  await expect(target).toBeInViewport({ ratio: 1 });
+  const result = await target.evaluate((node) => {
+    const { x, y, width, height } = node.getBoundingClientRect();
+    const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+    return {
+      width,
+      height,
+      hit: node.contains(hit),
+      cover: hit?.outerHTML.slice(0, 150),
+    };
+  });
+  expect(result.hit, target + ' ' + JSON.stringify(result)).toBe(true);
+  return result;
+}
+
+async function creditControls(page: Page, strip: Locator, lang: 'en' | 'ar') {
+  const base = strip.locator(':scope > p');
+  expect(await base.count()).toBe(1);
+  await expect(base.locator('bdi').first()).toHaveText(
+    text(lang, 'stage.attribution'),
+  );
+  await centreHit(base.locator('bdi').first());
+  const licence =
+    lang === 'en'
+      ? 'Map data: Open Database License (ODbL)'
+      : 'بيانات الخريطة: رخصة قاعدة البيانات المفتوحة (ODbL)';
+  await centreHit(base.getByText(licence, { exact: true }));
+  const trigger = strip.getByRole('button', {
+    name: text(lang, 'mapModes.credits'),
+  });
+  const { width, height } = await centreHit(trigger);
+  expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+  const draw = page.locator('.drawing-disclosure > summary');
+  await centreHit(draw);
+  return { trigger, draw };
+}
+
+/** Count the whole visible map, including the controls and credit strip. */
+function drawingGrid(overlay: Element) {
+  const map = overlay.closest('.stage')!.getBoundingClientRect();
+  const boxes: Record<string, number> = {};
+  const free = [];
+  let total = 0;
+  // Sample inside the spacing scale as well as on the boxes it separates.
+  const step = 8;
+  for (let y = map.top + step / 2; y < map.bottom; y += step) {
+    for (let x = map.left + step / 2; x < map.right; x += step) {
+      const hit = document.elementFromPoint(x, y);
+      total++;
+      if (hit === overlay) free.push({ x, y });
+      else {
+        const box =
+          hit?.closest('.stage > *, .drawing-disclosure')?.className ?? 'other';
+        boxes[box] = (boxes[box] ?? 0) + 1;
+      }
+    }
+  }
+  // A touch needs clearance from nearby controls, not just a free pixel.
+  const interior = free.filter(
+    ({ x, y }) =>
+      x >= map.left + 24 &&
+      x <= map.right - 24 &&
+      y >= map.top + 24 &&
+      [-step, step].every(
+        (d) =>
+          document.elementFromPoint(x + d, y) === overlay &&
+          document.elementFromPoint(x, y + d) === overlay,
+      ),
+  );
+  const lower = interior.filter((p) => p.y >= map.top + map.height * 0.65);
+  for (const first of lower) {
+    const second = interior.find(
+      (p) => p.y <= first.y - 100 && Math.abs(p.x - first.x) >= 100,
+    );
+    if (second)
+      return { total, free: free.length, boxes, corners: [first, second] };
+  }
+  return { total, free: free.length, boxes, corners: [] };
+}
+
+function expectMountedLines(lines: { name: string }[]) {
+  expect(lines.map((line) => line.name)).toEqual([
+    ...LONGEST_STRIP.slice(0, -1),
+    'wsf3d_production_year_invalid',
+  ]);
+}
+
+async function readDialog(page: Page, trigger: Locator, lang: 'en' | 'ar') {
+  await trigger.click();
+  const dialog = page.getByRole('dialog', {
+    name: text(lang, 'mapModes.credits'),
+  });
+  await expect(dialog).toBeInViewport({ ratio: 1 });
+  expect(await dialog.evaluate((node) => node.matches(':modal'))).toBe(true);
+  expect(
+    await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth),
+  ).toBe(true);
+  expectMountedLines((await dialog.evaluate(stripReport)).lines);
+  for (const [index, line] of (await dialog.locator('p').all()).entries()) {
+    await line.scrollIntoViewIfNeeded();
+    const report = await dialog.evaluate(stripReport);
+    const current = report.lines[index]!;
+    expect(current.words).not.toBe('');
+    expect(current.inView, current.name).toBe(true);
+  }
+  await dialog
+    .getByRole('button', { name: text(lang, 'drawer.close') })
+    .click();
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+}
+
+for (const lang of ['en', 'ar'] as const) {
+  test(`area credits 390x844 leave room to draw ${lang}`, async ({
+    page,
+    mounted,
+  }) => {
+    const strip = await areaCredits(page, mounted.origin, 390, 844, lang);
+    const { trigger, draw } = await creditControls(page, strip, lang);
+    await trigger.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(trigger).toBeFocused();
+    expect(
+      await trigger.evaluate((node) => getComputedStyle(node).outlineStyle),
+    ).not.toBe('none');
+    await centreHit(page.locator('[data-words="heights-estimates"]'));
+    await centreHit(
+      page
+        .locator('.active-legend [data-fact-chip="compact"] .chip-num')
+        .first(),
+    );
+    await draw.click();
+    await page.locator('.drawing-disclosure [data-tool="polygon"]').click();
+    const overlay = page.locator('.area-overlay.is-live');
+    const grid = await overlay.evaluate(drawingGrid);
+    console.log('drawing grid', lang, JSON.stringify(grid));
+    expect(grid.free / grid.total).toBeGreaterThanOrEqual(0.25);
+    expect(grid.corners).toHaveLength(2);
+    const knobs = overlay.locator('[data-part="knob"]');
+    for (const [index, point] of grid.corners.entries()) {
+      await page.touchscreen.tap(point.x, point.y);
+      await expect(knobs).toHaveCount(index + 1);
+      if (index === 0) {
+        const position = await knobs.first().getAttribute('style');
+        await readDialog(page, trigger, lang);
+        await expect(knobs).toHaveCount(1);
+        expect(await knobs.first().getAttribute('style')).toBe(position);
+      }
+    }
+    await trigger.click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(knobs).toHaveCount(2);
+  });
+}
+
+test('area credits 320x740 fit the narrow dialog', async ({
+  page,
+  mounted,
+}) => {
+  const strip = await areaCredits(page, mounted.origin, 320, 740, 'en');
+  const { trigger } = await creditControls(page, strip, 'en');
+  await readDialog(page, trigger, 'en');
+});
+
+test('area credits 844x390 keep both controls reachable', async ({
+  page,
+  mounted,
+}) => {
+  const strip = await areaCredits(page, mounted.origin, 844, 390, 'en');
+  await creditControls(page, strip, 'en');
+});
+
+test('area credits 768x1024 show the full strip', async ({ page, mounted }) => {
+  const strip = await areaCredits(page, mounted.origin, 768, 1024, 'en');
+  const form = await strip.evaluate(stripReport);
+  expectMountedLines(form.lines);
+  expect(form.lines.every((line) => line.inView)).toBe(true);
+  expect(form.scrolls).toBe(false);
+  await expect(strip.locator('button')).toHaveCount(0);
+});
+
+test('area credits 1440x900 keep Arabic licence and author in reading order', async ({
+  page,
+  mounted,
+}) => {
+  const strip = await areaCredits(page, mounted.origin, 1440, 900, 'ar');
+  const credit = strip.locator('[data-credit="bldg_3dglobfp"]');
+  for (const [label, number] of [
+    ['CC BY', '4.0'],
+    ['Che et al.', '2024'],
+  ] as const) {
+    const word = await credit.getByText(label, { exact: true }).boundingBox();
+    const chip = await credit.getByText(number, { exact: true }).boundingBox();
+    expect(word!.x, label).toBeLessThan(chip!.x);
+  }
+});
 
 test('overflow, numeral, origin, Arabic clipping and mirrored-map plants fail their own guards', async ({
   page,
