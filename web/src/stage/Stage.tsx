@@ -813,6 +813,7 @@ function ActiveLegend({
           language={language}
           registry={registry}
           onOpenChain={onOpen}
+          sayOneValue={!firms}
         />
       ) : (
         district?.fact_id && (

@@ -99,7 +99,7 @@ function nightScene(): LayerPayload {
 }
 
 describe('fix pass 3 screen', () => {
-  it('F8 renders the night unit, month, direction, class and acknowledgement', () => {
+  it('F8 renders the night unit, month, direction, one-class sentence and acknowledgement', () => {
     const view = render(
       <PublicLayers
         payload={nightScene()}
@@ -118,9 +118,12 @@ describe('fix pass 3 screen', () => {
     expect(
       legend?.querySelector('[data-legend="direction"]')?.textContent,
     ).toBe('higher');
-    expect(legend?.querySelector('[data-legend="class"]')?.textContent).toBe(
-      'highest',
-    );
+    // This scene holds one class, so the sentence stands for the class word.
+    expect(legend?.querySelector('[data-legend="class"]')).toBeNull();
+    expect(legend?.textContent).not.toContain('highest');
+    expect(
+      legend?.querySelector('li[data-class="band_high"]')?.textContent,
+    ).toContain('Only one value occurs here, so the map shows one colour.');
     expect(legend?.textContent).toContain('Sample night acknowledgement');
   });
 

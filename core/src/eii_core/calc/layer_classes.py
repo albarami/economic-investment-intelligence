@@ -34,7 +34,7 @@ def positive_count(value: object) -> TypeGuard[int]:
 
 
 def equal_count_classes(pairs: Sequence[tuple[str, Decimal | int]]) -> LayerClasses:
-    """Sort value/key, slice five ways, merge touching ties and drop empties."""
+    """Sort value/key; move each fifth to the nearest change of value, upward if tied."""
     if not pairs:
         raise ClassInputError("class_input_empty")
     seen: set[str] = set()
@@ -48,17 +48,16 @@ def equal_count_classes(pairs: Sequence[tuple[str, Decimal | int]]) -> LayerClas
             raise ClassInputError("class_value_nonfinite")
     ordered = sorted(pairs, key=lambda item: (item[1], item[0]))
     count = len(ordered)
-    merged: list[list[tuple[str, Decimal | int]]] = []
-    for index in range(CLASS_COUNT):
-        group = ordered[
-            index * count // CLASS_COUNT : (index + 1) * count // CLASS_COUNT
-        ]
-        if not group:
-            continue
-        if merged and merged[-1][-1][1] == group[0][1]:
-            merged[-1].extend(group)
-        else:
-            merged.append(list(group))
+    edges = [at for at in range(1, count) if ordered[at - 1][1] != ordered[at][1]]
+    cuts: set[int] = set()
+    for index in range(1, CLASS_COUNT if edges else 1):
+        target = index * count // CLASS_COUNT
+        cuts.add(min(edges, key=lambda at: (abs(at - target), -at)))
+    marks = sorted(cuts)
+    merged = [
+        ordered[low:high]
+        for low, high in zip([0, *marks], [*marks, count], strict=True)
+    ]
     bands = []
     classes: dict[str, str] = {}
     for index, group in enumerate(merged):

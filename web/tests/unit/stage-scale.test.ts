@@ -58,3 +58,59 @@ it('follows the active land group, the district fill and the night clock in both
     resetUseChoice();
   }
 });
+
+it('shows the sentence on the real stage when a classed group has one class', async () => {
+  for (const language of ['en', 'ar'] as const) {
+    const { change, plate, unmount } = await mountedStage(language);
+    const hero = fixture('zone_electricity_growth');
+    const layer = hero.layerPayload.layers[0]!;
+    layer.features = layer.features.slice(0, 1);
+    layer.class_breaks = [
+      { group_key: null, breaks: layer.class_breaks![0]!.breaks.slice(0, 1) },
+    ];
+    await change(hero);
+    expect(plate()?.dataset.layer).toBe('zone_electricity_growth');
+    const bands = [...plate()!.querySelectorAll('li[data-class]')];
+    expect(bands).toHaveLength(1);
+    expect(bands[0]!.textContent).toContain(
+      text(language, 'stage.scale.single'),
+    );
+    expect(bands[0]!.textContent).not.toContain(
+      text(language, 'layers.night.class.band_low'),
+    );
+    expect(bands[0]!.querySelector('[data-swatch="band_low"]')).not.toBeNull();
+    expect(bands[0]!.querySelector('[data-fact-id]')).not.toBeNull();
+    unmount();
+  }
+});
+
+it('keeps the class word of the firms per tower layer when it has one break', async () => {
+  for (const language of ['en', 'ar'] as const) {
+    const { change, container, plate, unmount } = await mountedStage(language);
+    const firms = fcPayload();
+    for (const feature of firms.layers[0]!.features)
+      feature.class_id = 'band_low';
+    firms.fc_firms = {
+      ...firms.fc_firms!,
+      breaks: firms.fc_firms!.breaks.slice(0, 1),
+    };
+    await change({ layerPayload: firms, registry: fcRegistry() });
+    expect(plate()?.dataset.layer).toBe('fc_firms_per_tower');
+    const bands = [...plate()!.querySelectorAll('li[data-class]')];
+    expect(bands).toHaveLength(1);
+    expect(bands[0]!.textContent).toContain(
+      text(language, 'layers.night.class.band_low'),
+    );
+    const word = text(language, 'layers.night.class.band_low');
+    for (const legend of container.querySelectorAll(
+      '[data-part="fc-firms-legend"]',
+    ))
+      expect(legend.querySelector('li[data-class]')?.textContent).toContain(
+        word,
+      );
+    expect(container.textContent).not.toContain(
+      text(language, 'stage.scale.single'),
+    );
+    unmount();
+  }
+});

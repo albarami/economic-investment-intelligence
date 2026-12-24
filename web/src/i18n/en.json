@@ -198,6 +198,7 @@
     "layers.not_ranked.name": "Not ranked",
     "layers.hero.name": "Zone electricity growth",
     "stage.scale.order": "Low to high",
+    "stage.scale.single": "Only one value occurs here, so the map shows one colour.",
     "unit.qar_per_ft2": "QAR per square foot",
     "unit.square_metre": "Square metres",
     "unit.qar_per_m2": "QAR per square metre",
