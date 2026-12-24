@@ -591,7 +591,9 @@ class MountedRelease:
 
         A chain kept of a point answer comes first, also when a layer has shown
         the same Fact: it is read again as a whole and bound again to its
-        verified rows, and gives the body that the Fact itself would give.
+        verified rows. Only then is its binding chosen, from that one read: the
+        binding of the layer when a layer emitted this Fact with this lineage,
+        in either order of the two requests, and the kept one otherwise.
         """
         kept = None if seat is None else self.kept.get(seat, {}).get(fact_id)
         if kept is None:
@@ -602,12 +604,16 @@ class MountedRelease:
         )
         if isinstance(kept.binding, PointBinding):
             self._bound(kept.binding, projection)
+        binding = kept.binding
+        shown = self.emitted.get(fact_id)
+        if shown is not None and shown[0].lineage_ref == kept.lineage_ref:
+            binding = shown[1]
         return Chain(
             fact_id=fact_id,
             release_id=self.store.release_id,
             lineage=projection.lineage,
             sources=projection.sources,
-            binding=kept.binding,
+            binding=binding,
         ).model_dump()
 
     def register(self, facts: list[tuple[Fact, Binding]]) -> None:

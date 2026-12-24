@@ -3036,3 +3036,167 @@ def test_utility_reads_that_the_store_alone_emptied_give_no_answer(
     for query in ("sector_facts_utility", "sector_facts_utility_national"):
         altered(monkeypatch, mounted[1], query, lambda rows: [])
     refused_chain(mounted, good)
+
+
+# --- One Fact of a layer and of a point answer ---------------------------------
+
+HERO = "/api/layers/zone_electricity_growth"
+OF_THE_LAYER = {"metricKey": "electricity_growth_class", "qualifiers": {}}
+OF_THE_POINT = {"metricKey": "ranked_ratio", "qualifiers": {"utility": "electricity"}}
+ORDERS = {
+    "point first, then the layer": ("point", "layer"),
+    "the layer first, then the point": ("layer", "point"),
+}
+
+
+def chain(client, key):
+    return answered(client.get("/api/facts/" + key + "/lineage"))
+
+
+def both(held, order, point=RING):
+    """One visitor's pin, then the answer of its point and the layer, in this order."""
+    visitor = Client(held[0])
+    good = area(visitor, point)
+    got = {
+        step: answered(visitor.get(HERO) if step == "layer" else ask(visitor, good))
+        for step in order
+    }
+    return visitor, good, got.get("layer"), got.get("point")
+
+
+def asked_by_the_page(layer):
+    """The Fact whose chain the page asks for a group of a layer answer: the
+    first of its lineage and metric, in the order of the answer."""
+    metric = {
+        feature["fact_id"]: feature["metric_key"]
+        for feature in layer["payload"]["layers"][0]["features"]
+    }
+    first = {}
+    for fact in layer["facts"]:
+        group = (fact["lineage_ref"], metric[fact["fact_id"]])
+        first.setdefault(group, fact["fact_id"])
+    return list(first.values())
+
+
+@pytest.fixture(scope="module")
+def layer_alone(tmp_path_factory):
+    """The release and each chain of the layer where nobody asked for a point."""
+    with released(tmp_path_factory.mktemp("layer-alone")) as held:
+        visitor = Client(held[0])
+        layer = answered(visitor.get(HERO))
+        yield held[1].release_id, {key: chain(visitor, key) for key in facts_of(layer)}
+
+
+@pytest.mark.parametrize("name", ORDERS)
+def test_fact_of_a_layer_and_of_a_point_answer_opens_as_the_layer_shows_it(
+    tmp_path, layer_alone, name
+):
+    """Whichever was asked first, the layer's chains are those of a layer alone."""
+    release_id, alone = layer_alone
+    with released(tmp_path / "both") as held:
+        assert held[1].release_id == release_id
+        visitor, _good, layer, body = both(held, ORDERS[name])
+        (multiple,) = body["payload"]["multiple"]
+        shared = set(facts_of(layer)) & set(facts_of(body))
+        assert shared == {multiple["fact_id"]}
+        assert asked_by_the_page(layer) == [multiple["fact_id"]]
+        assert set(facts_of(layer)) == set(alone)
+        for key in facts_of(layer):
+            opened = chain(visitor, key)
+            assert opened["binding"] == {"presentation": "ordinary", **OF_THE_LAYER}
+            assert opened == alone[key]
+
+
+def test_multiple_that_no_layer_has_shown_opens_as_the_point_answer_binds_it(
+    tmp_path,
+):
+    """A chain that only a point answer holds keeps the binding of that answer."""
+    with released(tmp_path / "alone") as held:
+        visitor, _good, _layer, body = both(held, ("point",))
+        (multiple,) = body["payload"]["multiple"]
+        key = multiple["fact_id"]
+        assert multiple["state"] == "ok"
+        assert key not in held[0].state.release_mount.emitted
+        assert chain(visitor, key) == chain_of(held, facts_of(body)[key], OF_THE_POINT)
+
+
+def test_line_lost_from_a_chain_that_a_layer_shows_later_is_refused(
+    tmp_path, monkeypatch
+):
+    """The other order: the point first, then the layer; the chain opens whole."""
+    change = tables_with({"fact_lineage": second_publisher})
+    with released(tmp_path / "shown-later", change) as held:
+        visitor, _good, layer, body = both(held, ORDERS["point first, then the layer"])
+        (multiple,) = body["payload"]["multiple"]
+        assert multiple["state"] == "ok" and multiple["fact_id"] in facts_of(layer)
+        opened_without(
+            held, visitor, multiple["fact_id"], "lin_pub_zone_utility", monkeypatch
+        )
+
+
+def test_layer_fact_of_another_lineage_gives_its_binding_to_no_kept_chain(
+    tmp_path, monkeypatch
+):
+    """The binding of a layer goes only with the lineage that the layer showed."""
+    from eii_core.facts import Fact
+    from eii_product.api.release import Binding
+
+    with released(tmp_path / "other-lineage") as held:
+        visitor, _good, _layer, body = both(held, ("point",))
+        key = body["payload"]["multiple"][0]["fact_id"]
+        fact = Fact.model_validate(facts_of(body)[key])
+        assert fact.lineage_ref == "lin_pub_zone_utility"
+        other = fact.model_copy(update={"lineage_ref": "lin_pub_health_centre"})
+        monkeypatch.setitem(
+            held[0].state.release_mount.emitted, key, (other, Binding(**OF_THE_LAYER))
+        )
+        assert chain(visitor, key) == chain_of(held, facts_of(body)[key], OF_THE_POINT)
+
+
+@pytest.mark.parametrize("name", ORDERS)
+def test_session_keeps_no_position_beside_a_layer(tmp_path, name):
+    """After both requests and every opening nothing kept names the place."""
+    with released(tmp_path / "walked") as held:
+        app = held[0]
+        visitor, good, layer, body = both(held, ORDERS[name], APART)
+        assert set(facts_of(layer)) & set(facts_of(body))
+        for key in facts_of(body):
+            chain(visitor, key)
+        seat = app.state.sessions.shapes(visitor.cookies["eii_session"]).seat
+        leaves = kept_for(app)
+        assert seat in leaves
+        assert set(facts_of(body)) | set(facts_of(layer)) <= set(leaves)
+        assert named_in(leaves, good, APART) == ([], [])
+
+
+def test_any_order_of_requests_gives_the_shared_fact_one_binding(tmp_path):
+    """Any order of point and layer requests: the layer's binding once it is shown."""
+    with released(tmp_path / "orders") as held:
+        mount = held[0].state.release_mount
+        visitor, stranger = Client(held[0]), Client(held[0])
+        good = area(visitor, RING)
+
+        @settings(deadline=None, max_examples=25)
+        @given(steps=st.lists(st.sampled_from(["point", "layer"]), max_size=4))
+        def one_binding(steps):
+            with pytest.MonkeyPatch.context() as patch:
+                patch.setattr(mount, "emitted", {})
+                patch.setattr(mount, "kept", {})
+                key = None
+                for step in steps:
+                    if step == "layer":
+                        key = asked_by_the_page(answered(stranger.get(HERO)))[0]
+                    else:
+                        body = answered(ask(visitor, good))
+                        key = body["payload"]["multiple"][0]["fact_id"]
+                path = "/api/facts/" + str(key) + "/lineage"
+                if "layer" in steps:
+                    expected = {"presentation": "ordinary", **OF_THE_LAYER}
+                    assert answered(stranger.get(path))["binding"] == expected
+                elif key is not None:
+                    expected = {"presentation": "ordinary", **OF_THE_POINT}
+                    refused(stranger.get(path), 404, "NOT_FOUND")
+                if "point" in steps:
+                    assert chain(visitor, key)["binding"] == expected
+
+        one_binding()
