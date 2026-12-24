@@ -449,6 +449,22 @@ for (const language of LANGUAGES) {
     expect(document.activeElement).toBe(find('.drawer-close'));
   });
 
+  it(`takes a focus that is on neither the drawer nor the free control back into the ring, forwards and backwards (${language})`, () => {
+    const { close, receipt, outside } = beside(language, true);
+    // A press on the held page leaves the focus on the page's body.
+    close.blur();
+    expect(document.activeElement).toBe(document.body);
+    expect(tab()).toBe(false);
+    expect(document.activeElement).toBe(close);
+    close.blur();
+    expect(document.activeElement).toBe(document.body);
+    expect(tab(true)).toBe(false);
+    expect(document.activeElement).toBe(receipt);
+    // The ring goes on from there: the free control is still its next stop.
+    expect(tab()).toBe(false);
+    expect(document.activeElement).toBe(outside);
+  });
+
   it(`without a free control the drawer keeps Tab inside itself and stays modal, as before (${language})`, () => {
     const { dialog, close, receipt, outside } = beside(language, false);
     expect(dialog.getAttribute('aria-modal')).toBe('true');
@@ -533,5 +549,18 @@ for (const language of LANGUAGES) {
       held: false,
       parts: untouched,
     });
+  });
+}
+
+/** The least laptop width; the last width of the sheet has its case above. */
+const EDGE = 1200;
+
+for (const language of LANGUAGES) {
+  it(`at 1200 px, the least laptop width, Reset is free and the drawer is not modal (${language})`, async () => {
+    const page = await openDrawer(language, EDGE);
+    expect(page.bar.hasAttribute('inert')).toBe(false);
+    expect(page.reset.closest('[inert]')).toBeNull();
+    expect(page.dialog.hasAttribute('aria-modal')).toBe(false);
+    expect(reachable(page)).toEqual([page.reset]);
   });
 }

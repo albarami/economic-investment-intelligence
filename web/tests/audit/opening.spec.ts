@@ -708,7 +708,10 @@ for (const [width, height] of LAPTOPS)
         .locator('.opening-feature [data-action="source-chain"]')
         .press('Enter');
       await settledDrawer(page);
-      await expect(page.locator('[data-scene="opening"]')).toBeVisible();
+      // An open mark's card hides the Brief, so the page's scene mark is read.
+      await expect(
+        page.locator('.mounted-opening[data-opening-scene="opening"]'),
+      ).toBeVisible();
       await expectDrawerRule(page, width);
       expect(await besideDrawer(page)).toEqual({
         live: ['reset'],

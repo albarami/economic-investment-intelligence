@@ -158,6 +158,23 @@ for (const language of ['en', 'ar'] as const) {
           ).toBe(false);
         }
       });
+
+      it('keeps the drawer modal on a wide window, where this page has no control beside it', () => {
+        const wide = new EventTarget();
+        Object.defineProperty(wide, 'matches', { value: false });
+        vi.stubGlobal('matchMedia', () => wide);
+        const view = mount();
+        const chip = view.container.querySelector<HTMLElement>(
+          '.brief [data-fact-chip]',
+        );
+        if (!chip) throw new Error('missing chip');
+        fireEvent.click(chip);
+        expect(
+          view.container
+            .querySelector('[role="dialog"]')
+            ?.getAttribute('aria-modal'),
+        ).toBe('true');
+      });
     });
   }
 }
