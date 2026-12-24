@@ -1849,7 +1849,7 @@ dialog.drawer {
   inset-block-start: var(--eii-space-2);
   z-index: var(--eii-z-tools);
   box-sizing: border-box;
-  inline-size: min(29rem, calc(50% - var(--eii-space-4)));
+  inline-size: min(27rem, calc(50% - var(--eii-space-4)));
   max-block-size: calc(100% - var(--eii-space-4));
   padding: var(--eii-space-2);
   overflow: auto;
