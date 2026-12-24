@@ -75665,3 +75665,15 @@ No box is ticked and no gate is claimed.
 - **Personas.** A senior front-end engineer for bilingual map pages. A strict reader, who refuses a layer that a visitor cannot see.
 - **Skills.** systematic-debugging, test-driven-development, design-audit, sanad-provenance, verification-before-completion.
 - No box is ticked and no gate is claimed.
+
+### Train fourteen of S3, a fourth late correction: the width of the map key, and what the two sections before may claim (S3-T10, S3-T24, S3-T28, 2026-12-24)
+
+- **Why the head moved again.** The read S3L2-TRAIN14CF4.rv1 REJECTED `db5cab8b60c0` on three points: the wider key takes more of the map, and two kinds of statements in the ledger had no proof in its packet. It passed the release writer, the figures of the key, their test and the layer of property sales.
+- **The key,** commit `b1070ea7435a` of this train. The section "two late corrections: the figures of the map key, and one line of the release writer" says that the key may be 29rem wide instead of 27rem. That is taken back: the width is 27rem again. At 1024 px the key was 464 px wide and is 432 px again, as before that section. Everything else of commits `7c1114abf83a` and `eaf5f1d7dcb7` stays.
+- **Measured by lead 1 at 12:31** with 27rem on `7c1114abf83a` and the rule of `eaf5f1d7dcb7`: `area key keeps each long figure whole inside its own box` passed in both languages, with no fault at 1440, 1024, 768, 390 and 320 px. No other test had run on this commit when this was written.
+- **Results of lane 2 that are withdrawn,** because their output was not kept with its commit. In the section named above: that the two pin modules say EQUAL and the word check is clean on `7c1114abf83a`, and 126 of 129 cases of the writer's file. In the section "a third late correction: the property sales on the map": the same two checks on `90997bcace86`, and the direct call of the first use. The results of lead 1 in both sections stand.
+- **New runs of lane 2, 24 December, 12:30 to 12:31, on the same two commits, with their output kept for the read.** On both commits the two pin modules say EQUAL, exit 0. The word check says clean for the words of the page, the server and the method; it ends with exit 1, because the two files of a built page are missing in a clone without a build. The cases of the writer's file on `7c1114abf83a`, called directly without `pytest`: 126 of 129 passed, and three property tests stopped because this way of calling gives them no temporary folder. The choice of the first use with four invented sales: agricultural of 2024 before `90997bcace86`, residential of 2026 on it; a chosen use stays.
+- **The model names of the earlier reads** come from the runner's status lines, not from the returns, which name only the maker. The lines of S3L2-TRAIN14CF.rv1, S3L2-TRAIN14CF2.rv1, S3L2-CLOSEAUDRD.rv2 and S3L2-TRAIN14CF4.rv1 name gpt-6.3-astra.
+- **Personas.** A senior front-end engineer for bilingual map pages. A strict reader, who refuses a sentence without its proof.
+- **Skills.** design-audit, sanad-provenance, receiving-code-review, verification-before-completion.
+- No box is ticked and no gate is claimed.
