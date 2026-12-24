@@ -52,6 +52,12 @@ _SCHEMA_KEY = "eii_logical_schema"
 _WRITER_THREADS = 1
 _WRITER_MEMORY_LIMIT = "2GB"
 _READ_CHUNK = 65536
+# One statement per row costs about a millisecond: millions of rows took hours.
+_ROWS_PER_INSERT = 2_048
+# These columns take any value as it reads alone; a list first gives all its values
+# one scale, zone or width. So they go as lists of their own type only.
+_LISTED_ONLY_AS = {"VARCHAR": str, "BOOLEAN": bool, "GEOMETRY": bytes}
+_LIST_DIGITS = 38
 
 
 class WriterRefusal(Exception):
@@ -269,6 +275,11 @@ def write_parquet_from_spool(
 
 
 def _write_parquet(path: Path, table: TableWrite, schema_text: str) -> None:
+    """Write one table from its rows: as lists if all in it is plain, else in turn.
+
+    The promise is the content and its order: past one row group the bytes can
+    differ from a file written row by row, whose groups depended on the load.
+    """
     import duckdb
 
     connection = duckdb.connect()
@@ -277,19 +288,145 @@ def _write_parquet(path: Path, table: TableWrite, schema_text: str) -> None:
         quoted, create_table = _create_table_sql(table.name, table.columns)
         connection.execute(create_table)
         if table.rows:
-            holders = ", ".join(
-                "CAST(? AS GEOMETRY)" if column.logical_type == "geometry" else "?"
-                for column in table.columns
-            )
-            insert = f"INSERT INTO {quoted} VALUES ({holders})"
-            for row in table.rows:
-                connection.execute(
-                    insert,
-                    [row[column.name] for column in table.columns],
+            if _plain_table(connection, table):
+                _insert_batches(connection, quoted, table)
+            else:
+                holders = ", ".join(
+                    "CAST(? AS GEOMETRY)" if column.logical_type == "geometry" else "?"
+                    for column in table.columns
                 )
+                insert = f"INSERT INTO {quoted} VALUES ({holders})"
+                for row in table.rows:
+                    connection.execute(
+                        insert,
+                        [row[column.name] for column in table.columns],
+                    )
         connection.execute(_copy_sql(quoted, path, schema_text))
     finally:
         connection.close()
+
+
+def _plain_table(connection: Any, table: TableWrite) -> bool:
+    """True when no code of a caller can run while the table is read.
+
+    The assembly builds such tables only. This looks with "is" alone: a comparison,
+    a hash or a text of an own object could already change a row not yet read.
+    """
+    if not (
+        type(table) is TableWrite
+        and type(table.name) is str
+        and type(table.columns) is tuple
+        and type(table.rows) is tuple
+    ):
+        return False
+    for column in table.columns:
+        if not (
+            type(column) is ColumnSpec
+            and type(column.name) is str
+            and type(column.logical_type) is str
+        ):
+            return False
+    # The types of a day, a time, an amount, a fixed zone and its shift.
+    first, second, third = connection.execute(
+        "SELECT DATE '2000-01-01', TIMESTAMP '2000-01-01', CAST(0.5 AS DECIMAL(2,1))"
+    ).fetchone()
+    day, moment, amount = type(first), type(second), type(third)
+    zone = type(second.fromisoformat("2000-01-01T00:00:00+00:00").tzinfo)
+    shift = type(second - second)
+    for row in table.rows:
+        if type(row) is not dict:
+            return False
+        for key in row:
+            if type(key) is not str:
+                return False
+        for value in row.values():
+            kind = type(value)
+            if kind is moment:
+                held: Any = value
+                if held.tzinfo is not None and not (
+                    type(held.tzinfo) is zone and type(held.utcoffset()) is shift
+                ):
+                    return False
+            elif not (
+                value is None
+                or kind is str
+                or kind is int
+                or kind is amount
+                or kind is float
+                or kind is day
+                or kind is bool
+                or kind is bytes
+            ):
+                return False
+    return True
+
+
+def _insert_batches(connection: Any, quoted: str, table: TableWrite) -> None:
+    """Insert the rows of a plain table in their order, as lists where that is exact.
+
+    The first row goes alone: a geometry table then keeps its row groups.
+    """
+    rows, columns = table.rows, table.columns
+    single = [
+        "CAST(? AS GEOMETRY)" if column.logical_type == "geometry" else "?"
+        for column in columns
+    ]
+    one_row = f"INSERT INTO {quoted} VALUES ({', '.join(single)})"
+    listed = [
+        # Geometry travels as its bytes.
+        f"unnest(CAST(? AS {_duck_type(column).replace('GEOMETRY', 'BLOB')}[])) "
+        f"AS v{place}"
+        for place, column in enumerate(columns)
+    ]
+    values = [text.replace("?", f"v{place}") for place, text in enumerate(single)]
+    many_rows = (
+        f"INSERT INTO {quoted} SELECT {', '.join(values)} "
+        f"FROM (SELECT {', '.join(listed)})"
+    )
+    for start in (0, *range(1, len(rows), _ROWS_PER_INSERT)):
+        part = rows[start : start + _ROWS_PER_INSERT if start else 1]
+        if not _insert_lists(connection, many_rows, columns, part):
+            for row in part:
+                connection.execute(one_row, [row[column.name] for column in columns])
+
+
+def _insert_lists(
+    connection: Any,
+    statement: str,
+    columns: tuple[ColumnSpec, ...],
+    part: tuple[Mapping[str, object], ...],
+) -> bool:
+    """Insert the part as one list per column. False: nothing went, go row by row.
+
+    A part with a missing value, or one that the engine refuses as lists, goes row
+    by row too, and the statement for one row then accepts or refuses as before.
+    """
+    try:
+        held = [[row[column.name] for row in part] for column in columns]
+        exact = all(map(_exact_as_list, columns, held))
+        if exact:
+            connection.execute(statement, held)
+    except Exception:
+        return False
+    return exact
+
+
+def _exact_as_list(column: ColumnSpec, values: list[object]) -> bool:
+    """True when a list keeps each value as it is alone: one type beside null.
+
+    The engine gives a list of decimals one type of at most 38 digits, so their
+    longest whole part and their longest fraction have to fit into it together.
+    """
+    kinds = {type(value) for value in values if value is not None}
+    only = _LISTED_ONLY_AS.get(_duck_type(column))
+    if len(kinds) > 1 or (only is not None and not kinds <= {only}):
+        return False
+    amounts: list[Any] = [value for value in values if hasattr(value, "as_tuple")]
+    if not all(amount.is_finite() for amount in amounts):
+        return False
+    whole = max((amount.adjusted() + 1 for amount in amounts), default=0)
+    places = max((-amount.as_tuple().exponent for amount in amounts), default=0)
+    return max(whole, 0) + max(places, 0) <= _LIST_DIGITS
 
 
 def _write_spooled_parquet(
