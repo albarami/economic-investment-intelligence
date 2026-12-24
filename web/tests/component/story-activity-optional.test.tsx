@@ -42,8 +42,8 @@ const otherOf = (language: Language): Language =>
 
 const LINE_KEY = 'draw.activityOptional';
 const LINE = {
-  en: 'Optional. The official activity names are in Arabic; enter the full name.',
-  ar: 'اختياري. أسماء الأنشطة الرسمية بالعربية؛ اكتب الاسم كاملًا.',
+  en: 'Optional. The activity names are in Arabic; enter the full name.',
+  ar: 'اختياري. أسماء الأنشطة بالعربية؛ اكتب الاسم كاملًا.',
 } as const;
 /** The only name of the candidate that has none in the other language. */
 const ONLY = { en: 'INVENTED-Trade', ar: 'نشاط مخترع' } as const;

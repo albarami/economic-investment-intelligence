@@ -3120,8 +3120,8 @@ test('Standalone opening roots keep their tablet grid without a header', async (
 // S3-T10: the story is finished with an area and no activity, and an activity
 // that the release names in Arabic only is found and shown by that name.
 const ACTIVITY_LINE = {
-  en: 'Optional. The official activity names are in Arabic; enter the full name.',
-  ar: 'اختياري. أسماء الأنشطة الرسمية بالعربية؛ اكتب الاسم كاملًا.',
+  en: 'Optional. The activity names are in Arabic; enter the full name.',
+  ar: 'اختياري. أسماء الأنشطة بالعربية؛ اكتب الاسم كاملًا.',
 } as const;
 /** The invented activity that has an Arabic name, no English one and no class. */
 const ARABIC_ONLY = {

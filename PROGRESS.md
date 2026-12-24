@@ -75283,3 +75283,12 @@ Eighteen further plants judge each refusal and each counter-case alone: the patt
 - **Shown by lane 2 on that one file, 50 cases:** unchanged, 2 failed; repaired, 50 passed; with the line planted out that stops the listener of the phone credits, 2 failed at the repaired line; with that listener stopped through another function, 2 failed at the repaired line; restored, 50 passed. Format and lint of the file and the type check of the page exit 0.
 - **Not run by lane 2:** the whole page suite, the control modules, the guards and the whole test on this head; lead 1 runs them.
 - No box is ticked and no gate is claimed.
+
+### Train thirteen of S3: the line under the activity field loses one word (S3-T10, S3-T24, 2026-12-24)
+
+- **Red in the whole test.** Lead 1's run on the joined head `4de8e175eb07`, seed 1193398270, suite `python-guards-2`: 1,139 passed, 3 failed, all in `scripts/tests/test_audience_origin.py` (lines 760, 814 and 890). The guided story had brought the line "Optional. The official activity names are in Arabic; enter the full name." and its Arabic form. The check of the page's words refuses the claim "official" in both languages (decision 0035 item 4).
+- **The repair is in the words.** The line now says "Optional. The activity names are in Arabic; enter the full name.", and the Arabic line leaves out the same word. The two test files that hold the line follow. The check, its lists and the page code are unchanged. The Arabic line keeps the mark `pending-native-review`.
+- **Shown by lane 2** with `scripts/check_audience_origin.py --tree`: before, 2 findings of the group "method", these two lines; after, none. Both of these runs also report that the built page is absent, because this clone holds no build.
+- **Why it came late.** The pieces and the joined heads ran the control modules of this check and not the check of the real tree. From now on a piece that changes a word of the page runs it too.
+- **Not run by lane 2:** the page's tests, the check over the built page, the control modules under their own command and the whole test on this head; lead 1 runs them.
+- No box is ticked and no gate is claimed.

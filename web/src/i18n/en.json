@@ -234,7 +234,7 @@
     "draw.namedPlace": "Choose a named place",
     "draw.liveAddress": "Search live addresses",
     "draw.activity": "Choose an activity",
-    "draw.activityOptional": "Optional. The official activity names are in Arabic; enter the full name.",
+    "draw.activityOptional": "Optional. The activity names are in Arabic; enter the full name.",
     "draw.find": "Find",
     "draw.gazetteerOnly": "Search the offline place list",
     "draw.noMatch": "No matching entry",
