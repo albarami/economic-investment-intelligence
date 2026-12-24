@@ -66,6 +66,7 @@ export function AnswerShell({
   paused = false,
   mapStarter,
   sourceLayers = null,
+  sourceRelease = null,
   areaClient = null,
   renderBrief,
   quiet = false,
@@ -82,6 +83,8 @@ export function AnswerShell({
   mapStarter?: MapStarter;
   /** Layers the Stage already holds. Null when this base has none. */
   sourceLayers?: LayerPayload | null;
+  /** The release of those layers, for the area state. Null names none. */
+  sourceRelease?: string | null;
   /** Stand-in for a shell test. Production leaves this unset. */
   areaClient?: FetchLike | null;
   renderBrief?: (
@@ -153,9 +156,9 @@ export function AnswerShell({
 
   useEffect(() => {
     if (!sourceLayers) return;
-    registerLayers(sourceLayers);
+    registerLayers(sourceLayers, sourceRelease);
     return () => registerLayers(null);
-  }, [sourceLayers]);
+  }, [sourceLayers, sourceRelease]);
 
   function open(factId: string, from?: FactRegistry) {
     setOpener(

@@ -147,6 +147,14 @@ export function MountedPublicShell({
     void request
       .then((result) => {
         if (token !== layerGeneration.current) return;
+        // A server that changed its release while this page was open: the old
+        // answer goes before a layer of the new release is drawn beside it.
+        const release = result.input.releases[0]?.releaseId;
+        setStory((held) =>
+          release && held?.input.releases.some((r) => r.releaseId !== release)
+            ? null
+            : held,
+        );
         setMounted({ result, areaId, month });
         setLayerFailed(false);
       })
@@ -295,6 +303,7 @@ export function MountedPublicShell({
         theme={theme}
         extractUrl={extractUrl}
         sourceLayers={noLayerData ? null : (mounted?.payload ?? null)}
+        sourceRelease={mounted?.input.releases[0]?.releaseId ?? null}
         registry={opening?.registry ?? registry}
         opening={opening}
         quiet={scene === 'opening'}

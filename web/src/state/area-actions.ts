@@ -1,7 +1,7 @@
 /**
  * Applies a drawing event, then posts the typed body when the person submits.
  */
-import type { FetchLike, AreaAnswer } from '../api/areas';
+import type { FetchLike, AreaAnswer, PublicPointIds } from '../api/areas';
 import { postMakeArea, postShape } from '../api/areas';
 import {
   assembleDriveBody,
@@ -18,7 +18,7 @@ import {
   type MapPort,
   type SessionEvent,
 } from '../controls/draw-session';
-import { presentAnswer } from '../controls/present';
+import { presentAnswer, type Presented } from '../controls/present';
 import { filterPublicToOutline } from '../stage/layers/area-filter';
 import { resetUseChoice } from '../stage/layers/land-use';
 import { chooseSale } from '../stage/layers/property-sales';
@@ -32,6 +32,14 @@ let portToken = 0;
 let fetchImpl: FetchLike | null = null;
 let clientOwned = false;
 let layers: LayerPayload | null = null;
+/** The release of the held payload; null when its shell named none. */
+let layersRelease: string | null = null;
+/** What the server said of the presented area: its release and its points. */
+let answered: {
+  presented: Presented;
+  release: string;
+  points: PublicPointIds | null;
+} | null = null;
 let lastDriveBody: unknown = null;
 let submitLock = false;
 let requestGeneration = 0;
@@ -156,10 +164,43 @@ export function submitUseClick(detail: number): void {
   if (submitLock) void submitArea();
 }
 
-export function registerLayers(next: LayerPayload | null): void {
+/** The shell named the held payload as of another release than this answer. */
+function otherRelease(presented: Presented | null): boolean {
+  return (
+    answered?.presented === presented &&
+    layersRelease !== null &&
+    answered.release !== layersRelease
+  );
+}
+
+/**
+ * The points of the held payload that the server named with this area.
+ * Null while no payload is held, and for a payload of another release.
+ */
+function areaLayers(presented: Presented | null): LayerPayload | null {
+  if (!layers || !presented?.showLayers || !presented.outline) return null;
+  if (otherRelease(presented)) return null;
+  return filterPublicToOutline(
+    layers,
+    presented.outline,
+    answered?.presented === presented ? answered.points : null,
+  );
+}
+
+/**
+ * A layer payload never takes the chosen area away (decision 0224). The
+ * area, its answer, its pin and a request on its way stay; the points shown
+ * are chosen again from each payload. Only a payload that its shell names
+ * as of another release than the answer clears the area.
+ */
+export function registerLayers(
+  next: LayerPayload | null,
+  release: string | null = null,
+): void {
   if (layers === next) return;
   const wasPermits = layers?.layers[0]?.key === 'construction_pipeline';
   layers = next;
+  layersRelease = next ? release : null;
   const area = getArea();
   // Keep the server's selection through the gap between layer responses.
   // A permit response already contains this exact drawing and its polygons.
@@ -170,13 +211,19 @@ export function registerLayers(next: LayerPayload | null): void {
     replaceArea({ ...area, filtered: next });
     return;
   }
-  requestGeneration += 1;
-  replaceArea({
-    session: area.session,
-    presented: null,
-    filtered: null,
-    ownPin: null,
-  });
+  if (otherRelease(area.presented)) {
+    requestGeneration += 1;
+    answered = null;
+    selectedRequest = null;
+    replaceArea({
+      session: area.session,
+      presented: null,
+      filtered: null,
+      ownPin: null,
+    });
+    return;
+  }
+  replaceArea({ ...area, filtered: areaLayers(area.presented) });
 }
 
 export function lastPostedDriveBody(): unknown {
@@ -420,17 +467,15 @@ function publish(
     ownRing: session.vertices,
     pin: session.pin,
   });
-  const outline = presented.outline;
-  const filtered =
-    presented.showLayers && outline && layers
-      ? filterPublicToOutline(
-          layers,
-          outline,
-          envelope.kind === 'envelope'
-            ? (envelope.envelope.payload?.point_feature_ids ?? null)
-            : null,
-        )
+  answered =
+    presented.showLayers && envelope.kind === 'envelope'
+      ? {
+          presented,
+          release: envelope.envelope.release_id,
+          points: envelope.envelope.payload?.point_feature_ids ?? null,
+        }
       : null;
+  const filtered = areaLayers(presented);
   replaceArea({
     session: {
       ...session,

@@ -2525,3 +2525,71 @@ dialog.drawer {
     border-radius: var(--eii-space-3);
   }
 }
+
+/*
+ * S3-T10, four faults of the answer page. One block.
+ *
+ * A figure stays whole: no chip takes the leave of a card or of a reference
+ * to break a word anywhere, so the digits, the sign, the separators and the
+ * decimal point of a number stand on one line, and a range turns after its
+ * dash only. A published text keeps that leave. A unit with no room beside
+ * its number goes below it; in a card it keeps the room beside its number
+ * while its own words have a column to turn in there. The chip of the answer
+ * stays inside its card, and only the card that marks a figure too wide for
+ * it at the size of its class sets it one size smaller.
+ */
+.chip-num {
+  overflow-wrap: normal;
+}
+
+.chip[data-kind='published_text'] .chip-num {
+  overflow-wrap: anywhere;
+}
+
+.chip-figure {
+  flex-wrap: wrap;
+}
+
+.public-context-card .chip-figure > .chip-unit {
+  flex: 1 1 8rem;
+  max-inline-size: max-content;
+}
+
+.public-context-card [data-context-level='answer'] .chip {
+  max-inline-size: 100%;
+}
+
+.public-context-card[data-fit='tight'] .chip[data-size='large'] .chip-num {
+  font: var(--eii-num-standard);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The sentence on the dashed line has a row of its own in the flow of the
+ * mounted map column, between the map and the credits: the tools, the panels
+ * and the credits are in that flow, and the colour key and the note on
+ * heights end above it. The row is there only while the ring is drawn. Its
+ * space above is the block padding of the panels, which a map row without
+ * height still keeps. The map box never mirrors, so the sentence takes the
+ * start side of its own writing, as it did in its corner.
+ */
+.mounted-opening .stage-column:has(> .stage > .context-legend) {
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+}
+
+.mounted-opening .stage:has(+ .drawing-disclosure) > .context-legend {
+  position: relative;
+  inset: auto;
+  grid-row: 3;
+  justify-self: self-start;
+  z-index: var(--eii-z-tools);
+  box-sizing: border-box;
+  max-inline-size: calc(100% - var(--eii-space-4));
+  margin: var(--eii-space-4) var(--eii-space-2) 0;
+}
+
+.mounted-opening
+  .stage:has(+ .drawing-disclosure):has(> .context-legend)
+  > .stage-credits {
+  grid-row: 4;
+}

@@ -377,6 +377,57 @@ function SourceField({
   );
 }
 
+/**
+ * The first source of each different publisher, in the order of the sources.
+ * Names are compared as published: one differing character is another name.
+ */
+function firstOfEachPublisher(sources: SourceMetadata[]): SourceMetadata[] {
+  return sources.filter(
+    (source, index) =>
+      sources.findIndex((row) => row.publisher === source.publisher) === index,
+  );
+}
+
+/**
+ * Marks the card whose figure cannot fit it at the size of its class; the
+ * stylesheet alone sets that figure smaller. It is measured again, with the
+ * mark taken off first, at each change of the card's text, of the window, of
+ * the loaded fonts and of the card's own box, which a hidden deck gives it
+ * only when it is shown. No digit is read or counted.
+ */
+function watchFigureFit(card: HTMLElement | null) {
+  if (!card) return;
+  const measure = () => {
+    card.removeAttribute('data-fit');
+    const chip = card.querySelector(
+      '[data-context-level="answer"] [data-fact-chip="value"]',
+    );
+    if (chip && chip.scrollWidth > chip.clientWidth)
+      card.setAttribute('data-fit', 'tight');
+  };
+  measure();
+  const changes = new MutationObserver(measure);
+  changes.observe(card, {
+    characterData: true,
+    childList: true,
+    subtree: true,
+  });
+  // The mark may change the height of the card, so its box is answered in
+  // the next frame and never inside the observer's own delivery.
+  const box =
+    typeof ResizeObserver === 'undefined'
+      ? null
+      : new ResizeObserver(() => requestAnimationFrame(measure));
+  box?.observe(card);
+  window.addEventListener('resize', measure);
+  void document.fonts?.ready.then(measure);
+  return () => {
+    changes.disconnect();
+    box?.disconnect();
+    window.removeEventListener('resize', measure);
+  };
+}
+
 function ContextFooter({
   sources,
   language,
@@ -431,6 +482,7 @@ export function PublicContextCard({
   return (
     <article
       className="public-context-card"
+      ref={watchFigureFit}
       data-context-family={payload.family}
       lang={language}
       dir={language === 'ar' ? 'rtl' : 'ltr'}
@@ -555,7 +607,7 @@ export function PublicContextCard({
       {resolved.status === 'ready' ? (
         <div className="context-caption">
           <span>{text(language, 'drawer.source')}</span>
-          {resolved.sources.map((source) => (
+          {firstOfEachPublisher(resolved.sources).map((source) => (
             <SourceField
               key={source.sourceId}
               field="publisher"

@@ -806,7 +806,7 @@ async function drawArea(
   await page.locator('[data-action="guided-story"]').click();
   await page.locator('.stage[data-state="ready"]').waitFor();
   await chooseActivity(page, lang);
-  // A layer change clears the selection (S3-T13 F2). Load it before drawing.
+  // The places layer is loaded before the drawing, as a visitor would.
   if (withPlaces) await selectPublicPlaces(page, lang);
   await page.evaluate(() => {
     const map = (
@@ -1968,6 +1968,7 @@ for (const lang of ['en', 'ar'] as const)
       // site_check: near, then wider). Walk and distance stories draw the wider
       // member as a dashed ring with its legend; a drive story is itself the wider
       // area and a shape has none, so neither draws or requests a wider ring.
+      let ring: Outline | null = null;
       if (mode === 'walk' || mode === 'distance') {
         expect(ringIds).toHaveLength(2);
         expect(ringIds[0]).toBe(chosen);
@@ -1977,6 +1978,7 @@ for (const lang of ['en', 'ar'] as const)
         expect(answer.request().postDataJSON()).toEqual({ area_id: wider });
         const payload = (await answer.json()).payload;
         expect(payload.area_id).toBe(wider);
+        ring = payload.outline;
         await expectRing(page, lang, payload.outline);
         expect(decoded).toEqual([{ area_id: wider }]);
       } else {
@@ -2006,11 +2008,24 @@ for (const lang of ['en', 'ar'] as const)
           '[data-context-deck="night_lights"] [data-part="chosen-area"]',
         ),
       ).toHaveCount(1);
+      const outline = page.locator('[data-part="outline"]');
+      const drawn = await outline.count();
       await page
         .locator('.layer-chooser select')
         .selectOption('zone_electricity_growth');
-      await expect(page.locator('[data-part="chosen-area"]')).toHaveCount(0);
-      await expectNoRing(page);
+      // Decision 0224 turns the clearing of S3-T13 F2: once the other layer
+      // has arrived, the chosen area, its cards and its wider ring are kept.
+      await expect(
+        page
+          .locator(
+            '[data-action="source-chain"][data-scope="layer"][data-layer="zone_electricity_growth"]',
+          )
+          .first(),
+      ).toBeAttached();
+      await expect(page.locator('[data-part="chosen-area"]')).toHaveCount(2);
+      await expect(outline).toHaveCount(drawn);
+      if (ring) await expectRing(page, lang, ring);
+      else await expectNoRing(page);
       await seen.drain();
       expect(seen.routes.has('/api/tools/venue_busyness')).toBe(false);
     });

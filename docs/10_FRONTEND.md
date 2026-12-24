@@ -1092,8 +1092,19 @@ fixed tool projections and matched by fact ID to the checked stream. C37 uses
 a selected listed place's verified Fact geography in the existing `place:`
 namespace, never a feature-ID guess; its returned observations are selected
 without changing the underlying facts. All three cards reuse S3-T14's disclosure
-levels and the shared registry/drawer. A replaced or withdrawn layer payload
-clears the presented area, its filtered layers and its pin, as S3-T13 requires.
+levels and the shared registry/drawer. A layer payload never takes the chosen
+area away
+([decision 0224](decisions/0224-a-map-layer-keeps-the-chosen-area.md)): a
+payload that arrives first, is replaced or is withdrawn keeps the presented
+area, its answer, its pin, its outline and a request on its way. After each
+payload the points shown for the area are chosen again from the new payload by
+the point identifiers that the server gave with this area, never by a test of
+coordinates in the browser, exactly as if that payload had been there before;
+while no payload is held, no filtered layer is shown. Only the visitor's own
+act (another tool, another place or shape, escape, Reset), a refused answer for
+a new request, or a payload of another release clears the area, and an answer
+that a newer request of the visitor overtook never comes back. The building
+permits keep their own rule.
 Returned method, publisher, dataset and licence text in that drawer also use
 reference Fact chips, including any numerals in those fields. The browser fixture
 keeps its operational budget-journal path inside its disposable work directory.
