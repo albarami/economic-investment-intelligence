@@ -8,7 +8,7 @@ import {
 import path from 'node:path';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-import type { Locator, Page } from '@playwright/test';
+import type { Locator, Page, Route } from '@playwright/test';
 import fixture from '../fixtures/building-heights.json' with { type: 'json' };
 import { text } from '../../src/i18n';
 import react from '@vitejs/plugin-react';
@@ -1109,15 +1109,37 @@ for (const [width, height] of LAPTOPS)
 
 // The longest set the mounted page can draw. The read has no production
 // year for WSF, so the last line must remain its specific refusal.
-async function areaCredits(
+async function areaPage(
   page: Page,
   origin: string,
   width: number,
   height: number,
   lang: 'en' | 'ar',
+  inView = 0,
 ) {
   const body = structuredClone(fixture);
   body.buildings[0]!.height_source = '3dglobfp';
+  // Invented buildings inside the area view: over the cap the note says so.
+  const side = Math.ceil(Math.sqrt(inView));
+  for (let index = 0; index < inView; index++) {
+    const x = 0.005 + (0.02 * (index % side)) / side;
+    const y = 0.005 + (0.02 * Math.floor(index / side)) / side;
+    const d = 0.00002;
+    body.buildings.push({
+      building_key: 'SYN-B-' + (1000 + index),
+      footprint: [
+        [
+          [x, y],
+          [x + d, y],
+          [x + d, y + d],
+          [x, y + d],
+          [x, y],
+        ],
+      ],
+      height_m: '12.00',
+      height_source: 'recorded',
+    });
+  }
   body.footprint_datasets = [
     'OpenStreetMap',
     'unconfirmed',
@@ -1135,9 +1157,17 @@ async function areaCredits(
   await expect(page.locator('[data-scene="area"]')).toBeVisible();
   await expect(page.locator('.buildings-legend')).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
-  const strip = page.locator(
-    '.stage:has(+ .drawing-disclosure) > .stage-credits',
-  );
+  return page.locator('.stage:has(+ .drawing-disclosure) > .stage-credits');
+}
+
+async function areaCredits(
+  page: Page,
+  origin: string,
+  width: number,
+  height: number,
+  lang: 'en' | 'ar',
+) {
+  const strip = await areaPage(page, origin, width, height, lang);
   const form = await strip.evaluate(stripReport);
   const size = { width, height, lang, strip: form.strip, map: form.map };
   console.log('area credits', JSON.stringify(size));
@@ -1347,6 +1377,351 @@ test('area credits 1440x900 keep Arabic licence and author in reading order', as
     expect(word!.x, label).toBeLessThan(chip!.x);
   }
 });
+
+// S3-T10: on a small window the note on building heights stands in the key
+// (FE-52, FE-143, DES-207). Invented buildings over the shadow cap bring
+// every sentence the page has.
+const OVER_THE_CAP = 2116;
+const NOTE_SENTENCES = [
+  ['heights-estimates', 'shadow-estimated', 'shadow-limited'],
+  ['heights-estimates', 'shadow-off'],
+];
+
+/** The note of the area page, once it has every sentence. */
+async function fullNote(page: Page) {
+  const note = page.locator('.buildings-legend');
+  const sentences = note.locator(':scope > p[data-words]');
+  await expect(sentences.nth(1)).toBeVisible();
+  const words = await sentences.evaluateAll((nodes) =>
+    nodes.map((node) => node.getAttribute('data-words')),
+  );
+  expect(NOTE_SENTENCES).toContainEqual(words);
+  const more = note.locator(':scope > details[data-part="more-evidence"]');
+  return { note, sentences, words, more };
+}
+
+/** The key and the note of the area page, once the note has every sentence. */
+async function keyAndNote(
+  page: Page,
+  origin: string,
+  width: number,
+  height: number,
+  lang: 'en' | 'ar',
+) {
+  await areaPage(page, origin, width, height, lang, OVER_THE_CAP);
+  const key = page.locator('.stage > .active-legend');
+  await expect(key).toBeVisible();
+  return { key, ...(await fullNote(page)) };
+}
+
+/**
+ * The boxes of the map, the key, the note, the drawing tools, each map panel
+ * and the credit strip, and every pair that meets. A note inside the key is
+ * the key's own content and counts as far as the key shows it; a panel
+ * counts as far as its column shows it.
+ */
+function areaBoxes(stage: Element) {
+  type Box = { left: number; top: number; right: number; bottom: number };
+  const box = (node: Element): Box => node.getBoundingClientRect();
+  const shared = (a: Box, b: Box): Box => ({
+    left: Math.max(a.left, b.left),
+    top: Math.max(a.top, b.top),
+    right: Math.min(a.right, b.right),
+    bottom: Math.min(a.bottom, b.bottom),
+  });
+  const area = (a: Box) =>
+    a.right - a.left > 0.5 && a.bottom - a.top > 0.5 ? a : null;
+  const key = stage.querySelector(':scope > .active-legend');
+  const note = stage.querySelector('.buildings-legend')!;
+  const inKey = !!key?.contains(note);
+  const parts = [...note.children].map(box).filter(area);
+  const boxes: Record<string, Box> = {};
+  if (key) boxes.key = box(key);
+  boxes.note = inKey
+    ? shared(box(key!), {
+        left: Math.min(...parts.map((part) => part.left)),
+        top: Math.min(...parts.map((part) => part.top)),
+        right: Math.max(...parts.map((part) => part.right)),
+        bottom: Math.max(...parts.map((part) => part.bottom)),
+      })
+    : box(note);
+  boxes.tools = box(document.querySelector('.drawing-disclosure')!);
+  const column = stage.querySelector(':scope > .stage-panels');
+  for (const [index, panel] of [...(column?.children ?? [])].entries())
+    boxes['panel ' + index] = shared(box(panel), box(column!));
+  boxes.strip = box(stage.querySelector(':scope > .stage-credits')!);
+  const names = Object.keys(boxes).filter((name) => area(boxes[name]!));
+  const meets = [];
+  for (const [index, first] of names.entries())
+    for (const second of names.slice(index + 1))
+      if (
+        !(inKey && first === 'key' && second === 'note') &&
+        area(shared(boxes[first]!, boxes[second]!))
+      )
+        meets.push(first + '|' + second);
+  boxes.map = box(stage);
+  return {
+    inKey,
+    meets,
+    boxes: Object.fromEntries(
+      Object.entries(boxes).map(([name, { left, top, right, bottom }]) => [
+        name,
+        [left, top, right - left, bottom - top].map(Math.round).join(' '),
+      ]),
+    ),
+  };
+}
+
+/**
+ * Bring a part whole into view by scrolling the key's box alone, from its
+ * start and no further than the part needs; the answer is that distance.
+ */
+async function scrollKeyTo(key: Locator, target: Locator) {
+  const found = await key.evaluate(
+    (box, part) => {
+      box.scrollTop = 0;
+      const start = box.getBoundingClientRect().top + box.clientTop;
+      const below = part!.getBoundingClientRect().bottom - start;
+      box.scrollTop = Math.max(0, Math.ceil(below - box.clientHeight));
+      const { top, bottom } = part!.getBoundingClientRect();
+      return {
+        scrolled: box.scrollTop,
+        whole: top >= start && bottom <= start + box.clientHeight,
+      };
+    },
+    await target.elementHandle(),
+  );
+  expect(found.whole, target + ' ' + JSON.stringify(found)).toBe(true);
+  return found.scrolled;
+}
+
+/** A wheel on the key moves the key's box, and the page stays. */
+async function wheelMovesKey(page: Page, key: Locator) {
+  const frame = (await key.boundingBox())!;
+  await page.mouse.move(frame.x + 6, frame.y + 6);
+  // The box reports its own move; one second without one is an answer too.
+  const moved = key.evaluate((box) => {
+    box.scrollTop = 0;
+    return new Promise<number>((done) => {
+      box.addEventListener('scroll', () => {
+        if (box.scrollTop > 0) done(box.scrollTop);
+      });
+      setTimeout(() => done(box.scrollTop), 1000);
+    });
+  });
+  await page.mouse.wheel(0, 48);
+  expect(await moved).toBeGreaterThan(0);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+}
+
+/** The part is on top at its centre and at both ends of its first line. */
+async function readable(key: Locator, target: Locator) {
+  const scrolled = await scrollKeyTo(key, target);
+  await centreHit(target);
+  const ends = await target.evaluate((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const line = range.getClientRects()[0]!;
+    return [line.left + 2, line.right - 2].map((x) => {
+      const hit = document.elementFromPoint(x, line.top + line.height / 2);
+      return node.contains(hit) ? '' : (hit?.outerHTML.slice(0, 150) ?? '-');
+    });
+  });
+  expect(ends, String(target)).toEqual(['', '']);
+  return scrolled;
+}
+
+/** No two boxes meet, and each class value and sentence can be read. */
+async function apartAndReadable(
+  page: Page,
+  { key, sentences, words }: Awaited<ReturnType<typeof keyAndNote>>,
+  label: string,
+) {
+  const found = await page.locator('.stage').evaluate(areaBoxes);
+  console.log('key and note', label, JSON.stringify(found));
+  expect(found.meets, label + ' ' + JSON.stringify(found.boxes)).toEqual([]);
+  await wheelMovesKey(page, key);
+  const values = key.locator('li [data-fact-chip="compact"] .chip-num');
+  await expect(key.locator('li')).toHaveCount(5);
+  await expect(values).toHaveCount(5);
+  for (const value of await values.all()) await readable(key, value);
+  await expect(sentences).toHaveCount(words.length);
+  const scrolled: Record<string, number> = {};
+  for (const [index, sentence] of (await sentences.all()).entries())
+    scrolled[words[index]!] = await readable(key, sentence);
+  console.log('key scrolled', label, JSON.stringify(scrolled));
+}
+
+for (const [width, height, lang] of [
+  [390, 844, 'en'],
+  [390, 844, 'ar'],
+  [320, 740, 'ar'],
+  [844, 390, 'en'],
+  // Wide and low is a small window too: no width condition reaches it.
+  [1280, 480, 'en'],
+] as const) {
+  test(`area credits ${width}x${height} keep the key with its note apart from every box ${lang}`, async ({
+    page,
+    mounted,
+  }) => {
+    const view = await keyAndNote(page, mounted.origin, width, height, lang);
+    const label = `${width}x${height} ${lang}`;
+    await apartAndReadable(page, view, label + ' closed');
+    const summary = view.more.locator(':scope > summary');
+    await scrollKeyTo(view.key, summary);
+    const target = await centreHit(summary);
+    expect(target.height).toBeGreaterThanOrEqual(44);
+    await summary.click();
+    await expect(view.more).toHaveAttribute('open', '');
+    await apartAndReadable(page, view, label + ' open');
+    expect(
+      await view.key.evaluate((node) => node.scrollWidth <= node.clientWidth),
+    ).toBe(true);
+    const chips = view.more.locator('[data-fact-chip]');
+    await expect(chips).not.toHaveCount(0);
+    for (const part of await view.more
+      .locator('[data-fact-chip], p[data-reason]')
+      .all()) {
+      await scrollKeyTo(view.key, part);
+      await centreHit(part);
+    }
+    await scrollKeyTo(view.key, chips.first());
+    await chips.first().click();
+    await expect(await settledDrawer(page)).toHaveAttribute(
+      'data-fact-id',
+      (await chips.first().getAttribute('data-fact-id'))!,
+    );
+  });
+}
+
+// Before the answer of the key's layer the page has no key: the note stands
+// on its own, covers nothing, and is the key's last part once the key comes.
+for (const [width, height, lang] of [
+  [390, 844, 'ar'],
+  [320, 740, 'ar'],
+  [844, 390, 'en'],
+] as const) {
+  test(`area credits ${width}x${height} keep the note on its own apart from every box until the key comes ${lang}`, async ({
+    page,
+    mounted,
+  }) => {
+    const layer = mounted.origin + '/api/layers/zone_electricity_growth**';
+    const held: Route[] = [];
+    await page.route(layer, (route) => void held.push(route));
+    await areaPage(page, mounted.origin, width, height, lang, OVER_THE_CAP);
+    const { note, sentences, words } = await fullNote(page);
+    const key = page.locator('.stage > .active-legend');
+    await expect(key).toHaveCount(0);
+    await expect(note).toHaveCount(1);
+    const label = `${width}x${height} ${lang}`;
+    const alone = await page.locator('.stage').evaluate(areaBoxes);
+    console.log('note alone', label, JSON.stringify(alone));
+    expect(alone.meets, label + ' ' + JSON.stringify(alone.boxes)).toEqual([]);
+    const scrolled: Record<string, number> = {};
+    for (const [index, sentence] of (await sentences.all()).entries())
+      scrolled[words[index]!] = await readable(note, sentence);
+    console.log('note scrolled', label, JSON.stringify(scrolled));
+    await page.unroute(layer);
+    for (const route of held) await route.continue();
+    await expect(key).toBeVisible();
+    await expect(note).toHaveCount(1);
+    const joined = await page.locator('.stage').evaluate(areaBoxes);
+    expect(joined.inKey, label).toBe(true);
+    expect(joined.meets, label + ' ' + JSON.stringify(joined.boxes)).toEqual(
+      [],
+    );
+  });
+}
+
+for (const lang of ['en', 'ar'] as const) {
+  test(`area credits 390x844 leave room to draw beside the full key with the tools open ${lang}`, async ({
+    page,
+    mounted,
+  }) => {
+    const { key } = await keyAndNote(page, mounted.origin, 390, 844, lang);
+    await expect(key.locator('li')).toHaveCount(5);
+    await expect(
+      key.locator('li [data-fact-chip="compact"] .chip-num'),
+    ).toHaveCount(5);
+    const tools = page.locator('.drawing-disclosure');
+    const draw = tools.locator(':scope > summary');
+    await draw.click();
+    await tools.locator('[data-tool="polygon"]').click();
+    await draw.click();
+    await expect(tools).toHaveAttribute('open', '');
+    const overlay = page.locator('.area-overlay.is-live');
+    const grid = await overlay.evaluate(drawingGrid);
+    const found = await page.locator('.stage').evaluate(areaBoxes);
+    console.log('full key grid', lang, JSON.stringify({ grid, found }));
+    expect(grid.free / grid.total).toBeGreaterThanOrEqual(0.25);
+    expect(grid.corners).toHaveLength(2);
+    const map = (await page.locator('.stage').boundingBox())!;
+    expect(grid.corners[0]!.y).toBeGreaterThan(map.y + map.height * 0.6);
+    expect(
+      Math.hypot(
+        grid.corners[0]!.x - grid.corners[1]!.x,
+        grid.corners[0]!.y - grid.corners[1]!.y,
+      ),
+    ).toBeGreaterThanOrEqual(100);
+    expect(found.meets, JSON.stringify(found.boxes)).toEqual([]);
+    const knobs = overlay.locator('[data-part="knob"]');
+    for (const [index, point] of grid.corners.entries()) {
+      await page.touchscreen.tap(point.x, point.y);
+      await expect(knobs).toHaveCount(index + 1);
+    }
+  });
+}
+
+for (const [width, height] of [
+  [1440, 900],
+  [768, 1024],
+] as const) {
+  test(`area credits ${width}x${height} keep the note in its own corner, apart from the key`, async ({
+    page,
+    mounted,
+  }) => {
+    for (const lang of ['en', 'ar'] as const) {
+      const { note } = await keyAndNote(
+        page,
+        mounted.origin,
+        width,
+        height,
+        lang,
+      );
+      const found = await page.locator('.stage').evaluate(areaBoxes);
+      const label = `${width}x${height} ${lang}`;
+      console.log('key and note', label, JSON.stringify(found));
+      expect(found.meets, label).not.toContain('key|note');
+      expect(found.inKey, label).toBe(false);
+      // Its own corner: the end edge of the map and the row above the strip.
+      const corner = await note.evaluate((node) => {
+        const stage = node.parentElement!;
+        const own = node.getBoundingClientRect();
+        const map = stage.getBoundingClientRect();
+        const strip = stage
+          .querySelector(':scope > .stage-credits')!
+          .getBoundingClientRect();
+        return {
+          parent: stage.className,
+          position: getComputedStyle(node).position,
+          end: Math.round(
+            getComputedStyle(node).direction === 'rtl'
+              ? own.left - map.left
+              : map.right - own.right,
+          ),
+          above: Math.round(strip.top - own.bottom),
+        };
+      });
+      expect(corner, label).toEqual({
+        parent: 'stage',
+        position: 'absolute',
+        end: 16,
+        above: 24,
+      });
+      await page.unroute(mounted.origin + '/api/building-heights');
+    }
+  });
+}
 
 test('overflow, numeral, origin, Arabic clipping and mirrored-map plants fail their own guards', async ({
   page,

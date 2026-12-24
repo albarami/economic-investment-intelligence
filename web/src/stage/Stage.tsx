@@ -461,6 +461,13 @@ export function Stage({
     hidden: !!opening || mode === 'photoreal',
     cap: buildingCap,
   });
+  // One answer on the small window, for the credits and the heights note.
+  const mountedArea = compactControls && !quiet;
+  const small = useSmallArea(
+    mountedArea,
+    mode,
+    phase === 'ready' ? opening : undefined,
+  );
 
   // Answers replace the overlay on the existing map. Camera, projection and
   // the focused drawing controls survive a new layer payload.
@@ -612,7 +619,8 @@ export function Stage({
         </div>
         {controls}
         <MapCredits
-          mountedArea={compactControls && !quiet}
+          mountedArea={mountedArea}
+          small={small}
           language={language}
           mode={mode}
           credit={credit.mode === mode ? credit.text : ''}
@@ -624,12 +632,22 @@ export function Stage({
     );
   }
 
+  const note = buildings ? (
+    <BuildingsLegend
+      language={language}
+      heights={buildings.heights}
+      selection={buildings.selection}
+      picked={buildings.picked}
+      onOpenChain={(id) => onOpenChain?.(id, buildings.heights.registry)}
+    />
+  ) : null;
   return (
     <section
       className="stage"
       lang={language}
       dir="ltr"
       data-state={phase}
+      data-small={small || undefined}
       data-directive={bound}
       aria-label={text(language, 'shell.stage')}
       inert={inert ? true : undefined}
@@ -651,7 +669,8 @@ export function Stage({
       ) : null}
       {controls}
       <MapCredits
-        mountedArea={compactControls && !quiet}
+        mountedArea={mountedArea}
+        small={small}
         language={language}
         mode={mode}
         credit={credit.mode === mode ? credit.text : ''}
@@ -669,17 +688,12 @@ export function Stage({
           language={language}
           clock={clock}
           onOpen={onOpenChain ?? (() => undefined)}
+          note={small ? note : null}
         />
-      ) : null}
-      {buildings ? (
-        <BuildingsLegend
-          language={language}
-          heights={buildings.heights}
-          selection={buildings.selection}
-          picked={buildings.picked}
-          onOpenChain={(id) => onOpenChain?.(id, buildings.heights.registry)}
-        />
-      ) : null}
+      ) : (
+        small && note
+      )}
+      {!small && note}
       {canvas}
       {ring}
     </section>
@@ -758,14 +772,20 @@ function ActiveLegend({
   clock,
   language,
   onOpen,
-}: LegendActions & { mounted: MountedLayer; clock: number | null }) {
+  note,
+}: LegendActions & {
+  mounted: MountedLayer;
+  clock: number | null;
+  /** On a small window the heights note is the key's last part (FE-143). */
+  note: ReactElement | null;
+}) {
   const { draw, payload, registry, handle } = mounted;
   const choice = activeUse(landGroupKeys(draw.layers), useLandUse());
   const night = useNightFill(handle, draw.night ? clock : null);
   const layer = forUse(draw.layers, choice).find(
     (row) => row.key === draw.visibleHero,
   );
-  if (!layer || !hasFill(layer) || (draw.night && !night)) return null;
+  if (!layer || !hasFill(layer) || (draw.night && !night)) return note;
   const title = text(
     language,
     FILL_NAMES[layer.key as keyof typeof FILL_NAMES],
@@ -853,6 +873,7 @@ function ActiveLegend({
         registry={registry}
         onOpen={onOpen}
       />
+      {note}
     </section>
   );
 }
@@ -974,7 +995,17 @@ function LayerChrome({
   );
 }
 
-function useSmallArea(enabled: boolean) {
+/**
+ * The small window of the mounted area view: the open map, narrower than
+ * 768 px or not higher than 500 px. The stage asks once, for its credits
+ * and for the place of the note on building heights.
+ */
+function useSmallArea(
+  mountedArea: boolean,
+  mode: MapMode,
+  opening: OpeningView | undefined,
+) {
+  const enabled = mountedArea && mode === 'open' && !opening;
   const [small, setSmall] = useState(false);
   useLayoutEffect(() => {
     if (!enabled || !window.matchMedia) return;
@@ -1046,9 +1077,12 @@ export function MapCredits({
   credit = '',
   heights = null,
   opening,
+  small: lifted,
 }: {
   language: Language;
   mountedArea?: boolean;
+  /** The stage's answer on the small window; asked here when drawn alone. */
+  small?: boolean;
   mode?: MapMode;
   credit?: string;
   /** The drawn building heights; their fallback credits show while drawn. */
@@ -1056,7 +1090,12 @@ export function MapCredits({
   opening?: OpeningView;
 }) {
   // The credits name only the sources of the rows the layers draw (PUB-110).
-  const small = useSmallArea(mountedArea && mode === 'open' && !opening);
+  const asked = useSmallArea(
+    lifted === undefined && mountedArea,
+    mode,
+    opening,
+  );
+  const small = lifted ?? asked;
   const draw = heights ? buildingDraw(heights) : null;
   if (mode === 'photoreal')
     return (

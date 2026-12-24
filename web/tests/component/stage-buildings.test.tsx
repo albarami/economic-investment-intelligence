@@ -12,9 +12,10 @@ import {
   waitFor,
 } from '@testing-library/react';
 import type { Layer, PickingInfo } from '@deck.gl/core';
+import type { ComponentProps } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { text } from '../../src/i18n';
+import { text, type Language } from '../../src/i18n';
 import { Stage } from '../../src/stage/Stage';
 import {
   BUILDINGS_LAYER,
@@ -29,6 +30,8 @@ import type { MapHandle } from '../../src/stage/map-boot';
 import { useBuildings } from '../../src/stage/use-buildings';
 import { heightsBody } from '../fixtures/building-heights';
 import { EMPTY, fakeMap, serve } from '../fixtures/building-stage';
+import { viewport } from '../fixtures/window-size';
+import { fixture } from '../unit/drawn-stage';
 
 afterEach(() => {
   cleanup();
@@ -42,7 +45,13 @@ function keys(layer: Layer | undefined): string[] {
   );
 }
 
-function stage(handle: MapHandle, buildingCap?: number) {
+type StageProps = ComponentProps<typeof Stage>;
+
+function stage(
+  handle: MapHandle,
+  buildingCap?: number,
+  more: Partial<StageProps> = {},
+) {
   const starter = () => handle;
   const props = {
     language: 'en' as const,
@@ -51,11 +60,14 @@ function stage(handle: MapHandle, buildingCap?: number) {
     dayBasis: '2026-06-01',
     mapStarter: starter,
     buildingCap,
+    ...more,
   };
   const view = render(<Stage {...props} />);
   return {
     ...view,
     pause: () => view.rerender(<Stage {...props} paused />),
+    change: (update: Partial<StageProps>) =>
+      act(async () => view.rerender(<Stage {...props} {...update} />)),
   };
 }
 
@@ -100,11 +112,14 @@ function fakeFrames(map: ReturnType<typeof fakeMap>) {
   return { move, tick, request, pending };
 }
 
-async function movingStage(body = creditedBody()) {
+async function movingStage(
+  body = creditedBody(),
+  more: Partial<StageProps> = {},
+) {
   serve(body);
   const map = fakeMap();
   const frames = fakeFrames(map);
-  const view = stage(map.handle, 4);
+  const view = stage(map.handle, 4, more);
   await act(async () => {});
   expect(map.setBuildings).toHaveBeenCalled();
   return { map, frames, view };
@@ -585,3 +600,173 @@ it('names no GloBFP or footprint source while an unlisted contributor withholds 
   await drawnNothing(map);
   expect(sourceCredits(view)).toEqual([]);
 });
+
+// S3-T10: where the note on building heights stands. In a small window with a
+// key it is the last part of the key's own box; in a large window, or without
+// a key, it stands on its own (FE-52, FE-143, DES-207). The key is the one of
+// the invented electricity layer; three own-height buildings stand over a cap
+// of two, so the view is limited and all three sentences are shown.
+const NOTE = '[data-part="buildings-legend"]';
+const KEY = '.stage > .active-legend';
+const LIMITED_WORDS = [
+  'buildings.estimates',
+  'buildings.shadowEstimated',
+  'buildings.shadowLimited',
+] as const;
+
+/** The mounted area view with the key of the invented electricity layer. */
+function areaView(language: Language): Partial<StageProps> {
+  return {
+    language,
+    compactControls: true,
+    overlayFactory: () => ({ onAdd: vi.fn(), onRemove: vi.fn() }),
+    ...fixture('zone_electricity_growth'),
+  };
+}
+
+async function keyedStage(language: Language, width: number, height: number) {
+  const media = viewport(width, height);
+  serve(creditedBody());
+  const map = fakeMap();
+  const view = stage(map.handle, 2, areaView(language));
+  await view.change({});
+  return { ...view, map, media };
+}
+
+/** The one note of the page: where it stands and what it says in the open. */
+function noteOf(container: HTMLElement) {
+  const notes = container.querySelectorAll<HTMLElement>(NOTE);
+  expect(notes).toHaveLength(1);
+  const note = notes[0]!;
+  const more = note.querySelector<HTMLDetailsElement>(
+    ':scope > details[data-part="more-evidence"]',
+  )!;
+  return {
+    note,
+    inKey: note.parentElement === container.querySelector(KEY),
+    onStage: note.parentElement === container.querySelector('.stage'),
+    sentences: [...note.querySelectorAll(':scope > p[data-words]')].map(
+      (line) => line.textContent,
+    ),
+    everySentence: container.querySelectorAll('[data-words]').length,
+    more,
+  };
+}
+
+for (const language of ['en', 'ar'] as const) {
+  const limited = LIMITED_WORDS.map((key) => text(language, key));
+
+  it(`in a small window the note is the last part of the key, once, with every sentence (${language})`, async () => {
+    const { container } = await keyedStage(language, 390, 844);
+    const key = container.querySelector(KEY);
+    expect(key).not.toBeNull();
+    const found = noteOf(container);
+    expect(found.inKey).toBe(true);
+    expect(key!.lastElementChild).toBe(found.note);
+    expect(found.sentences).toEqual(limited);
+    expect(found.everySentence).toBe(3);
+    expect(found.more.open).toBe(false);
+    expect(found.more.querySelector(':scope > summary')?.textContent).toBe(
+      text(language, 'buildings.moreEvidence'),
+    );
+    expect(found.more.querySelector('[data-words]')).toBeNull();
+    expect(key!.firstElementChild?.tagName).toBe('STRONG');
+    verifyBuildingWords(key!, {
+      casting: [creditedBody().buildings[0]!] as never,
+      limited: true,
+    });
+  });
+
+  it(`in a large window the note stands outside the key, as before (${language})`, async () => {
+    const { container } = await keyedStage(language, 1440, 900);
+    const key = container.querySelector(KEY);
+    expect(key).not.toBeNull();
+    const found = noteOf(container);
+    expect(found.inKey).toBe(false);
+    expect(found.onStage).toBe(true);
+    expect(key!.querySelector('[data-words]')).toBeNull();
+    expect(found.sentences).toEqual(limited);
+    expect(found.everySentence).toBe(3);
+    expect(found.more.open).toBe(false);
+  });
+
+  for (const [width, height] of [
+    [390, 844],
+    [1440, 900],
+  ] as const) {
+    it(`without a key the note stands on its own at ${width}x${height} and never twice as the key comes and goes (${language})`, async () => {
+      const { container, change, map } = await keyedStage(
+        language,
+        width,
+        height,
+      );
+      const withKey = () => noteOf(container).inKey;
+      expect(withKey()).toBe(width === 390);
+      for (const [reason, update] of Object.entries({
+        'before an answer': { layerPayload: null },
+        'no fill': fixture('public_places'),
+        'below the horizon': fixture('night_lights'),
+      })) {
+        await change(update);
+        if (reason === 'below the horizon') {
+          expect(container.querySelector(KEY), reason).not.toBeNull();
+          vi.mocked(map.handle.centre).mockReturnValue({
+            longitude: 180,
+            latitude: 0,
+          });
+          act(() => map.listeners.forEach((listener) => listener()));
+        }
+        expect(container.querySelector(KEY), reason).toBeNull();
+        const alone = noteOf(container);
+        expect(alone.onStage, reason).toBe(true);
+        expect(alone.sentences, reason).toEqual(limited);
+        expect(alone.everySentence, reason).toBe(3);
+        expect(alone.more.open, reason).toBe(false);
+        vi.mocked(map.handle.centre).mockReturnValue({
+          longitude: 0,
+          latitude: 0,
+        });
+        await change({});
+        expect(container.querySelector(KEY), reason).not.toBeNull();
+        expect(withKey(), reason).toBe(width === 390);
+      }
+    });
+  }
+}
+
+it('a turn of the window moves the note into the key and out again, and leaves one note', async () => {
+  // 600 x 900 is narrower than the large window; turned, it is large.
+  const { container, media } = await keyedStage('en', 600, 900);
+  expect(noteOf(container).inKey).toBe(true);
+  media.resize(900, 600);
+  expect(noteOf(container).inKey).toBe(false);
+  expect(noteOf(container).onStage).toBe(true);
+  media.resize(600, 900);
+  expect(noteOf(container).inKey).toBe(true);
+  // A phone stays a small window either way up.
+  media.resize(844, 390);
+  expect(noteOf(container).inKey).toBe(true);
+  expect(noteOf(container).sentences).toEqual(
+    LIMITED_WORDS.map((key) => text('en', key)),
+  );
+});
+
+for (const language of ['en', 'ar'] as const) {
+  it(`in the key the note says in its own sentence that shadows are off (${language})`, async () => {
+    viewport(390, 844);
+    const { frames, view } = await movingStage(
+      creditedBody(),
+      areaView(language),
+    );
+    await view.change({});
+    frames.move(41, 40);
+    const found = noteOf(view.container);
+    expect(found.inKey).toBe(true);
+    expect(found.sentences).toEqual([
+      text(language, 'buildings.estimates'),
+      text(language, 'buildings.shadowOff'),
+    ]);
+    expect(found.everySentence).toBe(2);
+    expect(found.more.open).toBe(false);
+  });
+}
