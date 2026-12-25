@@ -99,6 +99,9 @@ export default defineConfig({
     wait: {
       stdout: new RegExp(`Local:\\s+http://127\\.0\\.0\\.1:${port}/`),
     },
+    // Playwright takes colour marks out of each piece of output on its own, so a
+    // mark cut in two would hide the line above. The server prints without them.
+    env: { NO_COLOR: '1', FORCE_COLOR: '0' },
     reuseExistingServer: false,
     timeout: 30_000,
   },

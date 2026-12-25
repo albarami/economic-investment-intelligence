@@ -13,6 +13,7 @@ const STAND_IN_CONFIG = path.join(
   'tests/fixtures/answer-own-server.playwright.ts',
 );
 const PROBE_MARK = 'ANSWER_OWN_SERVER_PROBE_RAN';
+const TIMED_END_MARK = 'ANSWER_STAND_IN_TIMED_END';
 const TOUCHED = [
   'EII_ANSWER_PORT',
   'TEST_WORKER_INDEX',
@@ -36,6 +37,7 @@ type Loaded = {
   waitStdout: string | null;
   hasUrl: boolean;
   hasPort: boolean;
+  env: Record<string, string> | null;
   reuseExistingServer: boolean;
   stored: string | null;
 };
@@ -65,6 +67,7 @@ function loadConfig(overrides: Record<string, string | undefined>): {
       waitStdout: config.webServer.wait?.stdout?.source ?? null,
       hasUrl: Object.hasOwn(config.webServer, 'url'),
       hasPort: Object.hasOwn(config.webServer, 'port'),
+      env: config.webServer.env ?? null,
       reuseExistingServer: config.webServer.reuseExistingServer,
       stored: process.env.EII_ANSWER_PORT ?? null,
     }));
@@ -135,7 +138,7 @@ function systemPort(): Promise<number> {
   });
 }
 
-function runStandIn(printLine: boolean): {
+function runStandIn(print: '0' | '1' | 'split'): {
   status: number | null;
   output: string;
 } {
@@ -153,7 +156,7 @@ function runStandIn(printLine: boolean): {
       env: childEnv({
         TEST_WORKER_INDEX: undefined,
         EII_ANSWER_PORT: undefined,
-        EII_ANSWER_STAND_IN_PRINT: printLine ? '1' : '0',
+        EII_ANSWER_STAND_IN_PRINT: print,
       }),
       timeout: 15_000,
     },
@@ -234,6 +237,7 @@ describe('answer browser port', () => {
     const entry = loaded.loaded!;
     expect(entry.hasUrl).toBe(false);
     expect(entry.hasPort).toBe(false);
+    expect(entry.env).toEqual({ NO_COLOR: '1', FORCE_COLOR: '0' });
     const port = portOf(entry);
     const wait = new RegExp(entry.waitStdout!);
     const otherPort = port === 65535 ? port - 1 : port + 1;
@@ -244,16 +248,24 @@ describe('answer browser port', () => {
   });
 
   it('does not run a probe for a foreign HTTP answer', () => {
-    const result = runStandIn(false);
+    const result = runStandIn('0');
     expect(result.status, result.output).not.toBe(0);
     expect(result.output).toContain(
       'Process from config.webServer was not able to start',
     );
+    expect(result.output).toContain(TIMED_END_MARK);
     expect(result.output).not.toContain(PROBE_MARK);
   }, 15_000);
 
   it('runs the probe for its own printed Vite line', () => {
-    const result = runStandIn(true);
+    const result = runStandIn('1');
+    expect(result.status, result.output).toBe(0);
+    expect(result.output).toContain(PROBE_MARK);
+    expect(result.output).toContain('1 passed');
+  }, 15_000);
+
+  it('knows the line of its own server when it arrives in two pieces', () => {
+    const result = runStandIn('split');
     expect(result.status, result.output).toBe(0);
     expect(result.output).toContain(PROBE_MARK);
     expect(result.output).toContain('1 passed');
