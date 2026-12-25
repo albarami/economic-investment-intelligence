@@ -3595,7 +3595,7 @@ copies the registered source `attribution` text, which preserves its original
 data credit, rather than substituting the publishing organisation.
 
 S3-T12 fix5 completes the S3-T22 producer/renderer binding for announcements
-with a source year (FE-116, FE-139); the undated project of OI-265 has
+with a source year (FE-116, FE-139); the undated project of OI-564 has
 its exception below.
 Every ordinary feature carries its verified record `source_id`. A
 `pub_place_fsq.source_release` is copied as a `calendar_date` reference in that

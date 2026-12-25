@@ -76171,3 +76171,38 @@ Not ticked: S3-T10 boxes 4 and 5; S3-T20; S3-T21 box 4; S3-T24 boxes 8 and 9 (re
 - **OI-551 is closed** on the look of lead 1 at the live release. **OI-563 is new:** more than half of the small night cells are blank. The counts are lead 1's; this change counted nothing.
 - **Checks.** `python3 scripts/check_docs.py` and `python3 scripts/check_tree.py`, exit 0; both stored controls equal by script. No test, browser or release ran.
 - No box is ticked and no gate is claimed.
+
+### Slices S3 and S4, corrections after the read of the live record, one number and one box (documents only, 2026-12-25)
+
+S3L2-LIVEDOCSRD.rv3 (OpenAI, gpt-6.3-astra) returned APPROVED on the records of the first live release, with eleven comments. This section answers them. No earlier line of this ledger is changed.
+
+- **OI-434.** The record of the release calls it closed. It is closed in part: the build and the refusal are shown, the measured places of four tables are not. So eleven of the rows that the record names are closed whole and one in part. The four ticks of S3-T11 stay, with a note beside them.
+- **Row M5 of the gate table** gives 29 closed, four waiting and 205 moved. That was the count before OI-250 closed on 24 December. After it the count is 29 closed, three waiting and 206 moved, as decision 0231 item 8 says. The signed table stays as it was signed.
+- **The switch and its rehearsal.** The guarded forwarder refused a connection at 04:16:22 while the tunnel's own service was running. The 0.9 s are those of the live switch, not of the rehearsal. Of the rehearsal of 24 December this ledger holds only that the door was closed and opened again, once, with exit 0. Its measured interruption is not recorded here.
+- **The six layers asked by another seat.** "The same facts and the same sizes in bytes" should read: the same number of facts and the same length in bytes. The first attempt of that check, with another client, was refused; the second answered 200 for all six.
+- **The timing message (OI-562).** "It is added on the way" is an inference. Seen are the message in two journeys, and a start page without it when the two releases are asked directly on this machine. The row says now what is seen and what is inferred.
+- **The box that was named.** "S3-T27 box 8" does not exist: that task has seven boxes. Meant are S3-T27 boxes 4 and 6, and S3-T16 box 8 for the open map without a network. On the staged copy no request to another machine was seen (row R9).
+- **Record 0219.** "Three words" should read: three passages. The checks on that commit were `scripts/check_docs.py`, `scripts/check_tree.py` and the comparison of the two stored controls.
+- **OI-558.** Three hosted times are taken out of the row, because no receipt of them was supplied.
+- **The Arabic texts K09, K21, K37 and K38.** Recorded is that these four were refused, and when each is written anew. Which reader proposed new words for which of them is not shown in the records; the sentences on that in the two earlier sections are not to be used.
+- **Places of open points.** The cleanup warning goes to S2-T36, the four comments on the drawing menu to S3-T10, OI-89 to the icon part of S3-T09. The row of the imagery provider in document 04 is overdue (OI-132).
+
+**The first train after the live release** was moved once more before its merge. Its joined head `91b21f4e56c7` became `ee622a2f3e4d`; that head passed the 22 hosted jobs and the whole test of lead 1 (seed 4214567079, all six lanes exit 0) and is on main as `73ba796e6297`, pull request 506.
+
+**One number for one row.** Two rows had the number OI-265. The row on a source year for undated investment projects is now OI-564. Document 03 and two lines of `TASKS.md` follow. The sections of S3-T12 above that say OI-265 mean OI-564.
+
+**S3-T24 box 9 is ticked.** It is the box that came from S2-T19 with decision 0173. Ruling L-7287 item 6 names three conditions:
+
+| Condition | Where it is met |
+|---|---|
+| The build S3L2-BOX9LAST.b1 is approved | S3L2-BOX9RD.k1 (Moonshot, Kimi K3.1 Pro): APPROVED, no finding, on `26533ce0079a` |
+| It is merged | **Train ten of S3**, above; `test_annual_sales_credit` stands in `product/tests/test_mounted_browser.py` on main |
+| Records 0211 and 0214 are on main | both, since the change that recorded the first live release |
+
+The credits that the two records moved, 62 sources and the imagery history, are not met by this tick. They stay open with their first view.
+
+**Start conditions.** Document 14, slice S4, has a table of the boxes of slice S2 that hold tasks of that slice.
+
+- **Persona.** A senior records editor for release evidence. A strict reader, who refuses a tick without a receipt, and a sentence that says more than its paper.
+- **Skills.** project-orientation, sanad-provenance, strict-reviewer, verification-before-completion, muhasabah-gate.
+- **Checks.** `python3 scripts/check_docs.py` and `python3 scripts/check_tree.py`, exit 0; both stored controls equal by script. No test, browser or release ran.

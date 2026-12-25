@@ -673,6 +673,16 @@ The slice gate includes these tasks and their planted violations; no existing ga
 
 **Parallel work.** T02 and T04 may run after T01 in disjoint generator modules. T03 follows T02. T08 follows T04 and owns the flow generator; T07 follows T04 and owns the visitor calibration; T09 follows T04 and T07 and owns the pooled-shape and weather modulation; T10 follows T02 and owns the weight reader. T05 integrates all slice S4 outputs and runs alone. T06 runs last. These coarse tasks are refined at the slice S3 gate.
 
+**Boxes of slice S2 that hold tasks of this slice, and when each can start.** Accepted by lead 1 on 2026-12-25. The boxes stay where they are, open, and this table ticks none.
+
+| Box | It holds | It starts when |
+|---|---|---|
+| S2-T14 box 3 | S4-T09 | its guard is carried to main and the held receipt is handed over |
+| S2-T16 boxes 13 and 14 | S4-T09 | OI-495 is solved; until then S4-T09 names the shape that it uses |
+| S2-T29 boxes 1 and 2, the two event calendars | S4-T08 boxes 8 and 9 | each calendar has a reviewed size bound and a proven record shape, then its captures exist. For the first calendar one page was measured on 2026-12-25: 1,322,788 bytes, after one redirect on the same host. The record shape of the second is not shown |
+| S2-T36 boxes 1 and 2 | S4-T05; S4-T02 box 12 | the register of the financial centre is carried, with its pin and its receipt |
+| S2-T04 boxes 1 and 2 | the first full world build from real public inputs | a batch of the activity spine is admitted with zero errors. Decision 0231 item 3 places these boxes at S6-T38; lead 1 ordered the earlier place on 2026-12-25, and a decision record of its own brings it |
+
 **Gate: all statements must be true.**
 - Every feed passes conformance.
 - Fidelity is within tolerances written before the run.
