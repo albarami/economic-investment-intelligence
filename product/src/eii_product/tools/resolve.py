@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from typing import Protocol, cast
 
@@ -25,6 +25,7 @@ from eii_core.shapes import (
 from eii_core.text import normalise
 from eii_product.store.protocol import NormalValue, QueryResult
 from eii_product.store.registry import Inventory
+from eii_product.tools.withdrawn_places import WITHDRAWN_PLACES
 
 GAZETTEER_QUERY = "resolve_gazetteer"
 DISTRICT_QUERY = "resolve_district"
@@ -166,7 +167,7 @@ class ResolveContext:
 
 def load_index(store: object, inventory: Inventory) -> ResolveIndex:
     """Read the six tables through named queries. Matching does not read again."""
-    places = _places(_fetch(store, inventory, GAZETTEER_QUERY))
+    places = _replace_withdrawn(_places(_fetch(store, inventory, GAZETTEER_QUERY)))
     districts = _names(_fetch(store, inventory, DISTRICT_QUERY))
     zones = _names(_fetch(store, inventory, ZONE_QUERY))
     land = _land(_fetch(store, inventory, MUNICIPALITY_QUERY))
@@ -402,6 +403,26 @@ def _places(result: QueryResult) -> tuple[_Place, ...]:
             )
         )
     return tuple(rows)
+
+
+def _replace_withdrawn(places: tuple[_Place, ...]) -> tuple[_Place, ...]:
+    """Keep a withdrawn name only on its released replacement district."""
+    by_key = {place.key: place for place in places}
+    kept: list[_Place] = []
+    for place in places:
+        replacement_key = WITHDRAWN_PLACES.get(place.key)
+        if replacement_key is None:
+            kept.append(place)
+        elif (replacement := by_key.get(replacement_key)) is not None:
+            kept.append(
+                replace(
+                    replacement,
+                    name_en=place.name_en,
+                    name_ar=place.name_ar,
+                    aliases=place.aliases,
+                )
+            )
+    return tuple(kept)
 
 
 def _activities(
