@@ -1049,8 +1049,17 @@ one does not remove the other. English source names remain left to right.
 Pressing a mark opens its kind, name, publisher, service, retrieval date and
 source chain. The lower inline-end legend folds to marks on phones. The
 national GIS centre credit never folds; Sources opens terms and dates read.
-Search checks drawn names on submission before the existing address search
-and offline place list. Questions open site choice or the health, rail,
+Search checks drawn names on submission. A text that finds none goes once to
+the page's own named place list (`/api/tools/resolve`, kind `place`): the
+places found stand under the field in the order of the answer, named as the
+place picker names them, with the credit of their source. A press opens the
+area scene with that place chosen and named, its sizes in view and the focus
+on the first size; no area is asked before a size is pressed, and an area
+chosen before is left. A text that the list does not find, refuses or cannot
+answer goes on to the existing address search where that is on, and otherwise
+to the sentence and the offline place list. A late answer of the list changes
+nothing once the text, the language or the scene has changed or Escape was
+pressed. Questions open site choice or the health, rail,
 guide land price, construction pipeline or foreign project view. Phones
 show the last three questions on request.
 After a miss the search field and its text stay.
@@ -1073,7 +1082,10 @@ corrected or joined from another table, and the gap stays visible. The English
 page shows the English name only, whatever the payload carries. On both pages
 the opening's search finds a drawn row by either published name; the typed
 text is trimmed and compared as typed, without regard to letter case, and a
-text that finds a drawn name is neither logged nor sent. A label follows the
+text that finds a drawn name is neither logged nor sent. A text that finds
+none stands in the body of one request to the page's own named place list,
+and of the address search where that is asked next; it is never logged,
+stored, kept in the history or put in an address. A label follows the
 rule of the marks: a name that would lie over another mark, label or control,
 or would not fit whole inside the map, is left out until the map is nearer,
 and none is cut. One function picks the name for these two layers and for the

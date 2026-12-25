@@ -1,6 +1,7 @@
 import { useOpeningLayers } from '../stage/layers/opening';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import type { PlaceCandidate } from '../api/areas';
 import { loadPublicLayer, type PublicLayerKey } from '../api/public-layer';
 import {
   loadBusyness,
@@ -28,7 +29,11 @@ import { setMotionPaused, systemReducesMotion } from '../state/motion';
 import { SaleButtons } from '../stage/layers/PublicLayers';
 import { FactChip } from '../facts/FactChip';
 import { SegmentText } from '../stage/layers/Segments';
-import { resetArea, selectedAreaRequest } from '../state/area-actions';
+import {
+  leaveArea,
+  resetArea,
+  selectedAreaRequest,
+} from '../state/area-actions';
 import { useArea } from '../state/store';
 import { AnswerShell } from '../shell/AnswerShell';
 
@@ -80,6 +85,8 @@ export function MountedPublicShell({
   const [askKey, setAskKey] = useState(0);
   const opening = useOpeningLayers(scene === 'opening', askKey);
   const focusPlace = useRef(false);
+  /** The place pressed under the search of the opening; Reset forgets it. */
+  const [named, setNamed] = useState<PlaceCandidate | null>(null);
   /** The Guided story's step; null on the question entry's own path. */
   const [guided, setGuided] = useState<number | null>(null);
   const [layer, setLayer] = useState<LayerKey>('zone_electricity_growth');
@@ -201,9 +208,16 @@ export function MountedPublicShell({
     setAskKey((key) => key + 1);
     setScene('area');
   }
+  /** The area scene opens with that place chosen; an area chosen before goes. */
+  function openPlace(place: PlaceCandidate) {
+    leaveArea();
+    setNamed(place);
+    setScene('area');
+  }
   function reset() {
     generation.current += 1;
     setAskKey((key) => key + 1);
+    setNamed(null);
     resetArea();
     setMonth(undefined);
     app.current
@@ -344,6 +358,7 @@ export function MountedPublicShell({
                 key={askKey}
                 opening={opening}
                 onGazetteer={openGazetteer}
+                onPlace={openPlace}
                 onStart={(key) => {
                   setLayer(key);
                   setScene('area');
@@ -395,6 +410,7 @@ export function MountedPublicShell({
                     resetSheet();
                     reset();
                   }}
+                  named={named}
                 />
                 <label className="layer-chooser">
                   {text(language, 'layers.select')}

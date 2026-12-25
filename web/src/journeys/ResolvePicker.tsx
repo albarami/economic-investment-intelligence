@@ -1,14 +1,9 @@
 import { useId, useRef, useState } from 'react';
-import {
-  createSameOriginFetch,
-  postResolve,
-  type ResolveCandidate,
-} from '../api/areas';
+import type { ResolveCandidate } from '../api/areas';
 import { text, type Language } from '../i18n';
 import { AddressSearch } from '../controls/AddressSearch';
-import { ViewCredit } from '../facts/ViewCredit';
 import type { SourceRow } from '../facts/types';
-import { CandidateName, shownName } from './CandidateName';
+import { findListed, ListedCandidates } from './ListedCandidates';
 
 /** Only offline gazetteer/activity candidates can be selected for a story. */
 export function ResolvePicker({
@@ -39,33 +34,16 @@ export function ResolvePicker({
         setCandidates([]);
         setSources([]);
         setState('loading');
-        void postResolve(
-          { text: query, lang: language, kind },
-          createSameOriginFetch(),
-        )
-          .then((answer) => {
-            if (token !== generation.current) return;
-            if (answer.kind !== 'envelope' || answer.envelope.status !== 'OK') {
-              setState('no_data');
-              return;
-            }
-            // A candidate with no name in either language is not offered.
-            const found =
-              answer.envelope.payload?.candidates.filter(
-                (item) =>
-                  item.kind === kind && shownName(language, item) !== null,
-              ) ?? [];
-            if (!found.length) {
-              setState('no_data');
-              return;
-            }
-            setCandidates(found);
-            setSources(answer.envelope.payload?.sources ?? []);
-            setState('shown');
-          })
-          .catch(() => {
-            if (token === generation.current) setState('no_data');
-          });
+        void findListed(query, language, kind).then((found) => {
+          if (token !== generation.current) return;
+          if (!found) {
+            setState('no_data');
+            return;
+          }
+          setCandidates(found.candidates);
+          setSources(found.sources);
+          setState('shown');
+        });
       }}
     >
       <label htmlFor={id}>
@@ -95,27 +73,18 @@ export function ResolvePicker({
       {state === 'no_data' ? (
         <p role="status">{text(language, 'draw.noMatch')}</p>
       ) : null}
-      <div className="picker-results">
-        {candidates.map((candidate) => (
-          <button
-            type="button"
-            key={candidate.key}
-            data-candidate={candidate.key}
-            onClick={() => {
-              onSelect(candidate);
-              setCandidates([]);
-              setSources([]);
-              setQuery('');
-              setState('idle');
-            }}
-          >
-            <CandidateName language={language} names={candidate} />
-          </button>
-        ))}
-      </div>
-      {sources.map((source) => (
-        <ViewCredit key={source.sourceId} source={source} language={language} />
-      ))}
+      <ListedCandidates
+        language={language}
+        candidates={candidates}
+        sources={sources}
+        onSelect={(candidate) => {
+          onSelect(candidate);
+          setCandidates([]);
+          setSources([]);
+          setQuery('');
+          setState('idle');
+        }}
+      />
     </form>
   );
   return (

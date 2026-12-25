@@ -1458,11 +1458,19 @@ is tested separately; final real PostgreSQL/embedded evidence is the lead's
 S3-T24 run. This section records an implementation seam, not live parity,
 native-language approval or a slice gate.
 
-The key validator also accepts the frame builder's existing administrative
-namespaces (`district:`, `zone:` and `municipality:`), including their numeric
-or underscored identifier suffixes. It refuses foreign namespaces, path syntax
-and forbidden identifier digit runs before any read. The selected key still
-resolves only by the existing bound gazetteer query; no key is rewritten to a
-landmark key or converted to a client-supplied coordinate. This is a validator
-correction for the existing gazetteer-key input, with the make-area algorithm
-and its existing tests retained.
+The key validator accepts every form of key that the frame builder writes to
+the gazetteer. A key with a prefix carries one of five: `district:`, `zone:`
+and `municipality:` of the administrative rows, and `landmark:` and `building:`
+of the reviewed showcase places (OI-560). After the colon stands a letter or a
+digit, and then letters, digits, `_` and `-`. A key without a prefix starts
+with a letter and may hold an underscore after it, as the tie suffix of a
+landmark key does. It refuses foreign namespaces, an empty part after the
+colon, path syntax and forbidden identifier digit runs before any read. The
+selected key still resolves only by the existing bound gazetteer query; no key
+is rewritten to a landmark key or converted to a client-supplied coordinate.
+The page holds the same rule in `assemblePlaceBody`. One file of cases,
+`web/tests/fixtures/place-keys.json`, runs through both rules, and
+`scripts/tests/test_place_key_forms.py` holds it against the keys of the two
+reviewed files and of the functions that make the other forms. This is a
+validator correction for the existing gazetteer-key input, with the make-area
+algorithm and its existing tests retained.

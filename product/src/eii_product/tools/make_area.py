@@ -69,7 +69,8 @@ QUERY_NAMES = (GRID_QUERY, MUNICIPALITY_QUERY, GAZETTEER_QUERY)
 
 _SHAPE_ID = re.compile(r"[0-9a-f]{64}\Z")
 _PLACE_KEY = re.compile(
-    r"(?:[A-Za-z][A-Za-z0-9-]*|(?:district|zone|municipality):[A-Za-z0-9][A-Za-z0-9_-]*)\Z"
+    r"(?:[A-Za-z][A-Za-z0-9_-]*"
+    r"|(?:district|zone|municipality|landmark|building):[A-Za-z0-9][A-Za-z0-9_-]*)\Z"
 )
 _FORBIDDEN_KEY_DIGITS = re.compile(r"(?<![0-9])(?:[0-9]{8}|[0-9]{11})(?![0-9])")
 _PIN_KEYS = frozenset(
