@@ -124,8 +124,9 @@ def check_feed(
         coverage_months,
         reference_period,
         tally,
-        manifest,
     )
+    for name, rows in tables.items():
+        check_rows(tally, contract, name, rows, adapter, manifest)
     _quarantine(tables, tally)
     forbidden = tuple(
         token
@@ -220,7 +221,9 @@ def _tables(
             tally.once("DAT-09", "MISSING_FILE")
         path, located = _locate(bundle, name, listed, tally)
         if located is not None:
-            check_level(tally, contract, located, manifest, "DAT-09", "MANIFEST_INVALID")
+            check_level(
+                tally, contract, located, manifest, "DAT-09", "MANIFEST_INVALID"
+            )
         if path is not None:
             allowed.add(path.name)
         if path is None:
@@ -367,7 +370,6 @@ def _semantics(
     coverage_months: tuple[tuple[str, str], ...],
     reference_period: str,
     tally: Tally,
-    manifest: Json,
 ) -> None:
     for name, rows in tables.items():
         schema = load_schema(contract, name)
@@ -380,7 +382,6 @@ def _semantics(
                     tally.hit("DAT-05", "NO_REFERENCE_PERIOD", name, index)
             _omission(tally, schema, name, index, row)
             _identifiers(tally, name, index, row, main_numbers, fc_numbers)
-        check_rows(tally, contract, name, rows, adapter, manifest)
         _grain(tally, name, rows)
     _periods(tally, contract, tables, reference_period)
     if contract == "business_register.v1":

@@ -17,6 +17,7 @@ def _headerless_bundle(directory: Path, adapter: str) -> Path:
         "employment.v1",
         {"employment_spell": []},
         adapter=adapter,
+        file_override={"employment_spell": "employment_spell.csv"},
     )
     table = bundle / "employment_spell.csv"
     table.write_text("2026-01,body,body\n", encoding="utf-8")
@@ -80,7 +81,10 @@ def test_two_adapter_values_share_the_headerless_reason(tmp_path: Path) -> None:
             GROUPS,
         )
         reasons.append({entry.reason for entry in report.entries})
-    assert reasons == [{"HEADER_MISSING"}, {"HEADER_MISSING"}]
+    assert reasons == [
+        {"HEADER_MISSING", "MARKER_MISSING"},
+        {"HEADER_MISSING", "MARKER_MISSING"},
+    ]
 
 
 def test_headerless_csv_fails_with_header_missing(tmp_path: Path) -> None:

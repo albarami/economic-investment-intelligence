@@ -397,6 +397,7 @@ def occupation_map(path: Path, rows: tuple[tuple[str, str, str, str], ...]) -> P
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
 
+
 def change_marker(
     bundle: Path,
     level: str,

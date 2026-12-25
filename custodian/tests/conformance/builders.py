@@ -92,7 +92,9 @@ def write_bundle(
             write_parquet(path, tuple(header), rows, types, metadata=marks)
         else:
             with path.open("w", newline="", encoding="utf-8") as handle:
-                writer = csv.DictWriter(handle, fieldnames=header, extrasaction="ignore")
+                writer = csv.DictWriter(
+                    handle, fieldnames=header, extrasaction="ignore"
+                )
                 writer.writeheader()
                 for row in rows:
                     writer.writerow({column: row.get(column, "") for column in header})
@@ -219,10 +221,10 @@ def _write_parquet(
             f"SELECT {casts} FROM (VALUES {', '.join(values)}) AS t({names})"
         )
     geo = [column for column in columns if logical.get(column) == "BLOB"]
-    if metadata:
+    if geo and geoparquet:
+        _copy_geoparquet(connection, relation, path, geo, metadata)
+    elif metadata:
         _copy_metadata(connection, relation, path, metadata)
-    elif geo and geoparquet:
-        _copy_geoparquet(connection, relation, path, geo)
     else:
         relation.write_parquet(str(path))
 
@@ -241,7 +243,11 @@ def _parquet_cast(column: str, logical: dict[str, str]) -> str:
 
 
 def _copy_geoparquet(
-    connection: object, relation: object, path: Path, columns: list[str]
+    connection: object,
+    relation: object,
+    path: Path,
+    columns: list[str],
+    metadata: dict[str, str | bytes] | None = None,
 ) -> None:
     """Write GeoParquet 1.1. The geometry bytes stay WKB; the geo key names the encoding."""
     meta = json.dumps(
@@ -255,7 +261,7 @@ def _copy_geoparquet(
         },
         separators=(",", ":"),
     )
-    _copy_metadata(connection, relation, path, {"geo": meta})
+    _copy_metadata(connection, relation, path, {**(metadata or {}), "geo": meta})
 
 
 def _copy_metadata(

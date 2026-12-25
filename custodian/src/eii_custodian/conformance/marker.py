@@ -46,10 +46,16 @@ def _formed(key: str, value: object) -> bool:
     return any(value == marks[key] for marks in CONTRACT_MARKERS.values())
 
 
-def _differs(document: Mapping[str, object], manifest: Mapping[str, object]) -> bool:
+def _differs(
+    document: Mapping[str, object],
+    manifest: Mapping[str, object],
+    *,
+    known_only: bool = False,
+) -> bool:
+    valid = _formed if known_only else _text
     return any(
-        _formed(key, document.get(key))
-        and _formed(key, manifest.get(key))
+        valid(key, document.get(key))
+        and valid(key, manifest.get(key))
         and document[key] != manifest[key]
         for key in MARKER_KEYS
     )
@@ -63,7 +69,7 @@ def check_level(
     rule: str,
     missing: str,
 ) -> None:
-    """Check one level's own keys, then compare its well-formed values."""
+    """Check one level's own keys, then compare every nonblank name and origin."""
     expected = CONTRACT_MARKERS.get(contract)
     if expected is None:
         if contract == "business_register.v1" and any(
@@ -113,12 +119,17 @@ def check_file(
     """Read the footer, or the CSV's own rows; never borrow manifest keys."""
     if path.suffix == ".parquet":
         check_level(
-            tally, contract, _footer(path, reader), manifest, "DAT-173", "MARKER_MISSING"
+            tally,
+            contract,
+            _footer(path, reader),
+            manifest,
+            "DAT-173",
+            "MARKER_MISSING",
         )
     elif contract in CONTRACT_MARKERS:
         if not rows:
             tally.once("DAT-173", "MARKER_MISSING")
-        elif _differs(_csv_marker(rows), manifest):
+        elif _differs(_csv_marker(rows), manifest, known_only=True):
             tally.once("DAT-173", "MARKER_DIFFERS")
 
 
@@ -138,7 +149,7 @@ def check_rows(
             key in row and not row[key].strip() for key in MARKER_KEYS
         ):
             tally.hit("DAT-173", "MARKER_BLANK", table, index)
-        if _differs(row, manifest):
+        if _differs(row, manifest, known_only=True):
             tally.hit("DAT-173", "MARKER_DIFFERS", table, index)
 
 
@@ -159,20 +170,30 @@ def _evidence_member(
 ) -> tuple[dict[str, Any], dict[str, Any], tuple[dict[str, str], ...]]:
     entries = listed if isinstance(listed, list) else []
     entry = next(
-        (item for item in entries if isinstance(item, dict) and item.get("name") == name),
+        (
+            item
+            for item in entries
+            if isinstance(item, dict) and item.get("name") == name
+        ),
         {},
     )
     relative = entry.get("file")
     if not isinstance(relative, str):
         relative = next(
-            (name + suffix for suffix in (".csv", ".parquet") if (bundle / (name + suffix)).is_file()),
+            (
+                name + suffix
+                for suffix in (".csv", ".parquet")
+                if (bundle / (name + suffix)).is_file()
+            ),
             name + ".parquet",
         )
     table = {**_keys(entry), "name": name}
     try:
         path = resolve_inside(bundle, relative)
         _header, rows, _physical = read_table(path, reader)
-        metadata = _footer(path, reader) if path.suffix == ".parquet" else _csv_marker(rows)
+        metadata = (
+            _footer(path, reader) if path.suffix == ".parquet" else _csv_marker(rows)
+        )
     except (PathRefusal, ReadFailure):
         rows, metadata = (), {}
     file = {**_keys(metadata), "name": relative}
@@ -193,11 +214,17 @@ def bundle_evidence(bundle: Path, contract: str) -> dict[str, Any] | None:
     empty: list[dict[str, Any]] = []
     with ParquetReader() as reader:
         for name in CONTRACT_TABLES[contract]:
-            file, table, rows = _evidence_member(bundle, name, manifest.get("tables"), reader)
+            file, table, rows = _evidence_member(
+                bundle, name, manifest.get("tables"), reader
+            )
             if rows:
                 table["records"] = [dict(row) for row in rows]
                 file["tables"] = [table]
                 tree["files"].append(file)
             else:
                 empty.append({"name": name, "file": file, "table": table})
-    return {"bundle": tree, "coverage": _json(bundle / "coverage.json"), "empty_tables": empty}
+    return {
+        "bundle": tree,
+        "coverage": _json(bundle / "coverage.json"),
+        "empty_tables": empty,
+    }

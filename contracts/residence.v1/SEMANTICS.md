@@ -9,5 +9,12 @@ No address, street, building, unit or coordinate column is accepted. The frame j
 DAT-173 checks `origin` (`synthetic`), `generator_name` (`worldgen`) and
 `generator_version` (`v` and one to four lowercase letters) independently in the bundle root,
 each table entry, each Parquet footer or uniform CSV columns, coverage root and every record.
-Missing, blank or differing markers are refused; a header-only CSV has no file marker. The
-nullable record columns have no named-adapter exception today. No level fills another's keys.
+Missing, blank or differing markers are refused; a header-only CSV has no file marker.
+Every nonblank origin and generator name at an entry, footer or coverage root is compared
+with the bundle root, including unknown words. Unknown row words fail the schema alone;
+known differing row markers are compared even on schema-rejected rows, before the
+quarantine threshold is checked. CSV rows receive no second file refusal for an unknown
+word. Coverage checked without a manifest compares its origin and generator name with
+the contract. The nullable record columns have no named-adapter exception today.
+No level fills another's keys. These are conformance requirements, not a claim that a
+generator already writes the markers.

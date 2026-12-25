@@ -86,7 +86,7 @@ def read_coverage(
         return ()
     document = cast(Json, loaded)
     _structure(document, tally, contract, reference_period)
-    check_level(tally, contract, document, manifest or {}, "DAT-06", "COVERAGE_INVALID")
+    check_level(tally, contract, document, manifest, "DAT-06", "COVERAGE_INVALID")
     return _months(document.get("months"), tally, reference_period)
 
 

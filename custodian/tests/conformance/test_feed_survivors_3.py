@@ -159,9 +159,11 @@ def test_public_column_guard_reports_requirement_and_header_defect(
         contract,
         {name: [] for name in names[contract]},
         extra_columns={table: (column,)},
+        file_override={table: table + ".csv"},
     )
     report = checked(bundle, contract)
     expected = [
+        Entry("DAT-173", "MARKER_MISSING", 1, "refuse"),
         Entry(rule, reason, 1, "refuse"),
         Entry("DAT-08", "HEADER_MISSING", 1, "refuse"),
     ]

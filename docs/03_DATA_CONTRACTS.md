@@ -199,13 +199,16 @@ inputs (section 8). `feed_manifest.json` fields: `contract` (for example
 `wages.v1`), `contract_revision`, `reference_period`, `adapter`, `produced_at` (provenance only,
 DAT-05), `seed` (synthetic feeds only) and `tables` (list of `{name, file, format, row_count, sha256}`).
 
-Each generated bundle states `origin`, `generator_name` and `generator_version` at the root of
+Each generated bundle must state `origin`, `generator_name` and `generator_version` at the root of
 `feed_manifest.json` and in each `tables[]` entry. Each Parquet file states the same three keys in
 its footer; a CSV states them in its three columns, with one value per column across all rows.
 A CSV with only a header states no file marker. Every record states its own three columns.
 Labour and residence use `synthetic` and `worldgen`; movement uses `simulated` and `mobility`.
-The version is `v` followed by one to four lowercase letters, initially `va`. Every well-formed
-value agrees with the bundle root; no level inherits a missing key from another.
+The version is `v` followed by one to four lowercase letters, initially `va`. Every nonblank
+text origin or generator name in an entry, footer or coverage root is compared with the bundle
+root, including unknown words; well-formed versions are also compared. Row comparisons cover
+known words and well-formed versions, including rows already set aside by the schema. Unknown
+row words fail the schema alone. No level inherits a missing key from another.
 `business_register.v1` carries none of the three keys (DAT-173).
 
 
@@ -225,7 +228,8 @@ item 4).
 known), `exclusions_none_reason` (null unless `exclusions` is empty), `known_gaps` (list of
 sentences), `months` (list of `{month, status}` with status `complete` or `incomplete`).
 For a generated contract the root also states `origin`, `generator_name` and `generator_version`,
-with the values of section 3.1. The register coverage carries none.
+with the values of section 3.1. When coverage is checked without a manifest, its origin and
+generator name are compared with the contract instead. The register coverage carries none.
 
 ### 3.3 Feed rules
 
@@ -234,7 +238,7 @@ with the values of section 3.1. The register coverage carries none.
 | DAT-09 | A feed bundle holds `feed_manifest.json`, `coverage.json` and exactly the tables its contract names; every file's SHA-256 and row count match the bundle manifest. | Extra file, missing file, hash mismatch and row-count mismatch fixtures each fail. |
 | DAT-10 | Conformance runs before any record enters the vault. One failed test stops the build. A row-level failure quarantines the row; a feed whose quarantined rows exceed 1% of any table fails (ASSUMPTION: a proposed acceptance threshold). Reports print rule names and row counts only, never record values or identifiers. | A failing fixture stops `./eii build-world`; a 2% placeholder fixture fails the feed; a log scan finds no `SYN-` token and no field value in the report. |
 | DAT-11 | A field whose crossing class is `NEVER`, `LINK` or `QC` never appears as a column, or as a value, in any release table. | The loader check DAT-83 runs over every release; the release builder test also scans every string column for the identifier pattern of section 4, with no exception since [decision 0022](decisions/0022-real-register-companies-with-a-synthetic-world.md) retired `firm_list.firm_key`, and checks that a `registration_number` appears only in `register_company_list`, `pub_register_company` and `pub_register_snapshot` (DAT-83, DAT-140, DAT-164). |
-| DAT-173 | Every generated feed states the three markers of section 3.1 at each level, and all well-formed values agree with the bundle root; its origin and name agree with the contract. An absent, non-text, blank or malformed version in a manifest root or entry is `DAT-09 MANIFEST_INVALID`, and in coverage is `DAT-06 COVERAGE_INVALID`. An absent or invalid Parquet footer, including non-UTF-8 metadata, or a header-only CSV is `MARKER_MISSING`. A null record marker is `MARKER_BLANK`, once per bad row, which is quarantined; the named-adapter exception list is empty. A differing well-formed marker is `MARKER_DIFFERS`, once outside records and once per differing row, including schema-rejected rows. CSV blanks and disagreements are refused at their rows without a second file refusal. A marker on a register manifest, entry, footer or coverage is `MARKER_ON_PUBLIC`; a register marker column fails the existing header check. Missing generated columns fail the header, and other words or forms fail the schema. | Separate controls and plants remove, blank or change each key at each level; every generated contract and both wage files are covered. A planted null fails for an unknown adapter; the empty closed adapter list and a temporarily named invented adapter prove the exception. Inventory-based evidence preserves missing keys for the independent backend checker. |
+| DAT-173 | Every generated feed states the three markers of section 3.1 at each level, and all nonblank text origins and generator names and well-formed versions at metadata levels agree with the bundle root; its origin and name agree with the contract. An absent, non-text, blank or malformed version in a manifest root or entry is `DAT-09 MANIFEST_INVALID`, and in coverage is `DAT-06 COVERAGE_INVALID`. Absent, non-text or blank Parquet marker values, a malformed footer version, non-UTF-8 metadata, or a header-only CSV produce `MARKER_MISSING`. A null record marker is `MARKER_BLANK`, once per bad row, which is quarantined; the named-adapter exception list is empty. A differing metadata marker, including an unknown origin or generator name, is `MARKER_DIFFERS`, once outside records. A differing known row marker is `MARKER_DIFFERS` once per differing row, including schema-rejected rows; unknown row words fail the schema alone. Row comparisons run before the quarantine threshold is checked. CSV blanks, unknown words and nonuniform column disagreements are refused at their rows without a second file refusal; a uniform known column value also supplies the CSV file marker. A marker on a register manifest, entry, footer or coverage is `MARKER_ON_PUBLIC`; a register marker column fails the existing header check. Missing generated columns fail the header, and unknown record words or malformed record values fail the schema. | Separate controls and plants remove, blank or change each key at each level; every generated contract and both wage files are covered. A planted null fails for an unknown adapter; the empty closed adapter list and a temporarily named invented adapter prove the exception. Inventory-based evidence preserves missing keys for the independent backend checker. |
 
 
 ## 4. Identifiers for synthetic entities
