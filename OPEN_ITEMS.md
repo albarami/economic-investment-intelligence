@@ -1577,7 +1577,7 @@
 - TYPE: OPEN
 - NEEDED: A rule, in its own decision record, for placing a location whose point has no base cell under [decision 0030](docs/decisions/0030-frame-grid-by-index-ownership-and-two-nullable-keys.md) item 2: a register company's registered location, a case sample file's depot and a synthetic record. What a pin, a gazetteer key with a null `cell`, the release unit of a site under PRV-126 and card C33, and the candidate depot of card C29 get is already decided (no protected or Simulated figure, PRV-135; item 10), and so is a Public supply point of a Simulated access layer (item 11, put to the owner with its default); they are not part of this item.
 - WHY: The fixed grid does not cover the land exactly. On the real boundaries, 460 resolution-9 places with their centre in the mapped land area, about 48.45 km² in three municipalities outside Greater Doha that reach the coast or the border, have no owner, and edge pieces of places centred at sea or beyond the border have no cell, in Greater Doha too (decision 0030 item 12). PRV-11 fails the build for a contributor whose cell is not a row of `grid_cell`, and no cell is substituted for a point (item 2), so a location there can be neither placed nor moved.
-- DONE SO FAR: Decision 0030 records the question under "What is not decided" and "Open questions and assumptions", and ruling L-280 part (6) enters it here. Until the first task that places such a location decides it in its own record, three things hold: PRV-11 fails the build for a contributor; DAT-164's null `registered_cell` puts a register company in no area; the build report counts such locations first, so the size of the case is known before a rule is chosen. No generator moves a contributor into a neighbouring cell. Nothing is built.
+- DONE SO FAR: Decision 0030 records the question under "What is not decided" and "Open questions and assumptions", and ruling L-280 part (6) enters it here. Until the first task that places such a location decides it in its own record, three things hold: PRV-11 fails the build for a contributor; DAT-164's null `registered_cell` puts a register company in no area; the build report counts such locations first, so the size of the case is known before a rule is chosen. No generator moves a contributor into a neighbouring cell. Nothing is built. For a register company, [decision 0240](docs/decisions/0240-the-companies-of-the-invented-world.md) item 4 (2026-12-25) keeps the cell empty, counts the two cases apart and lets every protected build with such a company refuse until task S4-T19 has its reviewed rule. The item stays open.
 - OPTIONS: **Default until decided:** the three holds above. The rule is decided by the first task that places such a location, after its build report has counted the cases; the lead's default owner for the register companies' registered locations is task S4-T02. For a case sample file's depot and for a synthetic record no owner task is named: the task that first places one names this item in its plan.
 - NEEDED BY: the first task that places such a location (task S4-T02 by default, for the register companies), before its build places one.
 
@@ -1587,7 +1587,7 @@
 - TYPE: OPEN
 - NEEDED: When the generator of SYN-32 (family-housing residents sorted mildly by wage toward districts with higher median sale prices, at the rank correlation `res.wage_sorting`) and its fidelity check F15 (the rank correlation of family-housing wage with district sale price, within 0.1 of `res.wage_sorting`) are built, their fixtures include a cell with a null `district_key` in a reviewed district-free zone; a missing district price is never substituted, and no fidelity tolerance is relaxed for it.
 - WHY: Under [decision 0030](docs/decisions/0030-frame-grid-by-index-ownership-and-two-nullable-keys.md) item 7, `grid_cell.district_key` is null for a cell whose centre lies in a zone listed in `zones_without_districts.csv`; the real frame has five such cells, all in zone 99. A reader that finds the null gives no district context and substitutes no neighbouring district (item 9), so SYN-32 and F15, which read a district's sale price, meet cells without one.
-- DONE SO FAR: Proposed by the one design review of decision 0030 (OpenAI GPT-6 Astra through Codex) and entered as an open item by ruling L-294; the record carries it under "Open questions and assumptions". Nothing is built.
+- DONE SO FAR: Proposed by the one design review of decision 0030 (OpenAI GPT-6 Astra through Codex) and entered as an open item by ruling L-294; the record carries it under "Open questions and assumptions". Nothing is built. [decision 0243](docs/decisions/0243-the-homes-of-the-invented-workers.md) item 2 (2026-12-25) names task S4-T03 as the owner of this item, and lets a cell without a district give no price and be counted.
 - OPTIONS: **Default:** the fixture and the two prohibitions of NEEDED are part of the owning task's tests. The owner is the task whose plan first covers the generator of SYN-32 and check F15; no task of TASKS.md lists SYN-32 in its Requirements line on main, so the plan of that task names this item.
 - NEEDED BY: that task, before its first world build.
 
@@ -1782,7 +1782,7 @@
 - TYPE: OPEN
 - NEEDED: A later decision record on the new read-only mount roles of the `build-world` profile, with a security review.
 - WHY: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 9 leaves this part of document 05 Q11 to its own pass; it does not decide those roles.
-- DONE SO FAR: Part A proves the existing proofs unchanged, explicit input arguments or settings, and snapshot staging in an explicitly supplied scratch folder.
+- DONE SO FAR: Part A proves the existing proofs unchanged, explicit input arguments or settings, and snapshot staging in an explicitly supplied scratch folder. [decision 0241](docs/decisions/0241-what-the-world-build-may-read-of-the-owners-calibration-set.md) item 7 (2026-12-25) decides the roles for the calibration set. This item closes only with their build and the sandbox proof.
 - OPTIONS: **Default until decided:** S4-T02's “sandbox proof passes” criterion is NOT PROVED for the new inputs. The later record and security review must rule the roles before that criterion can be claimed.
 - NEEDED BY: before task S4-T02's pull request claims that criterion.
 
@@ -1792,7 +1792,7 @@
 - TYPE: OWNER DECISION
 - NEEDED: Whether another number the register publishes can key a company whose row has no registration number.
 - WHY: Document 03 section 6.1 makes the registration number non-null and the key joining attached records to their company; DAT-12 governs its validation.
-- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 1 records 1,458 such rows in the commercial file as read on 2026-11-15.
+- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 1 records 1,458 such rows in the commercial file as read on 2026-11-15. [decision 0240](docs/decisions/0240-the-companies-of-the-invented-world.md) item 2 (2026-12-25) replaces the licence key of decision 0074 item 5 by the row identity of the public card. The rows enter the finished world; the code is still to be built.
 - OPTIONS: **Default until the owner says otherwise:** count these rows and leave them out of the snapshot and stock, with their reason. An owner's decision on another published number would replace that default; no alternative key is settled here.
 - NEEDED BY: before the first real world build.
 - CLOSED: 2026-11-20, decision 0074 item 5. Cause: rows without a registration number needed an alternative key. Owner: "for nubmer 1 yes, for number 2 alow , for website he should make clis to do the search by company name qatar and will prbably find their adress . for number 4i confirm."
@@ -1817,7 +1817,7 @@
 - TYPE: OPEN
 - NEEDED: The owner's step: a person's review of the register's 78 category texts and 8 type texts to ISIC sections.
 - WHY: A company's ISIC section comes only through the reviewed activity map keyed by normalised activity text, never through a model, keyword or prefix (DAT-22; DAT-24).
-- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 2 sets published category text as activity text, with type text where the category is empty.
+- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 2 sets published category text as activity text, with type text where the category is empty. [decision 0240](docs/decisions/0240-the-companies-of-the-invented-world.md) item 7 (2026-12-25) replaces the owner's own reading: one maker drafts the map and a reader of another maker reads every row. Proposed [decision 0244](docs/decisions/0244-what-the-register-shows-of-a-companys-state-dates-and-nationality.md) item 8 (2026-12-25) has it drafted from public vocabulary alone, without sight of the register's texts. The map itself is still to be made.
 - OPTIONS: **Default pending review:** only the reviewed activity map may place a company in an ISIC section. The person's review supplies that mapping; it does not replace it with inferred codes.
 - NEEDED BY: before the first real world build can place a company in an activity cell of the calibration table.
 
@@ -1827,7 +1827,7 @@
 - TYPE: OWNER DECISION
 - NEEDED: An approved specification of the workers' nationality shares, answering document 05 Q17.
 - WHY: A share needed by the build cannot be supplied without an approved specification; any committed share must be an ASSUMED manifest entry under SYN-06, with no real origin or origin in a Public split under SYN-13.
-- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 4 routes group keys through `EII_NATIONALITY_GROUPS_FILE`, read by key and SHA-256.
+- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 4 routes group keys through `EII_NATIONALITY_GROUPS_FILE`, read by key and SHA-256. [decision 0241](docs/decisions/0241-what-the-world-build-may-read-of-the-owners-calibration-set.md) items 3 to 5 (2026-12-25) replace the separate file of group names: the checked mix gives the groups, a closed list of public words confirms them, and the cited Public share leads. The setting goes with the piece that builds it. [decision 0240](docs/decisions/0240-the-companies-of-the-invented-world.md) item 8 names the same source of the shares.
 - OPTIONS: **Default until the owner says otherwise:** commit no share; refuse with `missing_calibration` when a needed share lacks an approved specification. The approved specification would supply what is missing under the stated constraints.
 - NEEDED BY: before the first real world build.
 
@@ -1837,7 +1837,7 @@
 - TYPE: OPEN
 - NEEDED: How the financial centre's companies stand in the feed when their register publishes no activity, under DAT-21 and DAT-23.
 - WHY: Their resolved share alone is below the suite's quality line, and their activity treatment remains open under document 05 Q19.
-- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 5 requires them to be read, counted, name-checked for SYN-20 and given identifiers in canonical order.
+- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 5 requires them to be read, counted, name-checked for SYN-20 and given identifiers in canonical order. Proposed [decision 0244](docs/decisions/0244-what-the-register-shows-of-a-companys-state-dates-and-nationality.md) item 7 (2026-12-25) keeps this open: no invented text and no substitute, and no month that holds the companies of the financial centre is finished before its own decision.
 - OPTIONS: **Default in Part A:** give them no jobs, report their count and exclude them from the December snapshot. Owner task S4-T01 or a later decision record must settle their feed treatment; Part B may add their rows.
 - NEEDED BY: Part B of task S4-T02.
 - CLOSED: 2026-11-20, decision 0074 items 7 and 8. Cause: how the financial centre's companies stand in the feed — no registration or establishment number is needed (item 7), and name, address, website and activity are taken from the public web under task S2-T48 (item 8). Owner: "for qfc its ok if he doesnt find a cr or eid number . the name and adress and wesbsite he can fetch the web and find their adress im sure we dicussed this before and even if not let him do it"
@@ -1859,7 +1859,7 @@
 - TYPE: OPEN
 - NEEDED: A reviewed mapping from the register's two nationality columns to the closed list of `establishment_nationality`, read with OI-154.
 - WHY: Neither column's values are keys of the owner's group list. The register holds nationality columns, so section 6.1's “null when the register shows none” is not the reason for Part A's null.
-- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 8 leaves both columns unread in Part A.
+- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 8 leaves both columns unread in Part A. Proposed [decision 0244](docs/decisions/0244-what-the-register-shows-of-a-companys-state-dates-and-nationality.md) item 6 (2026-12-25) gives the reading; the reviewed table is still to be made.
 - OPTIONS: **Default in Part A:** keep the field null and name it as not read in the snapshot's README and `coverage.json`. The reviewed mapping must settle how the published values reach the closed list.
 - NEEDED BY: Part B of task S4-T02.
 - **CARRIED — OI-192, 2026-12-01.** Decision 0146 item 4 carries this item to S4-T02 (background S4).
@@ -1870,7 +1870,7 @@
 - TYPE: OPEN
 - NEEDED: A later decision record ruling the reading of the register's two statuses and two licence dates.
 - WHY: Section 6.1 allows null statuses when no register file shows them; here the file does. Its date nulls mean not recorded or open-ended, neither of which Part A's unread fields establish.
-- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 8 names the later record as drafted, not yet in the pack.
+- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 8 names the later record as drafted, not yet in the pack. Proposed [decision 0244](docs/decisions/0244-what-the-register-shows-of-a-companys-state-dates-and-nationality.md) items 1 to 5 (2026-12-25) give the reading; the reviewed table is still to be made.
 - OPTIONS: **Default in Part A:** leave `registration_status`, `licence_status`, `licence_valid_from` and `licence_valid_to` null as “not read”, named in the README and `coverage.json`. Part B fills them after the later record rules their reading; no release uses this interim snapshot.
 - NEEDED BY: Part B of task S4-T02.
 - **CARRIED — OI-193, 2026-12-01.** Decision 0146 item 4 carries this item to S4-T02 (background S4).
