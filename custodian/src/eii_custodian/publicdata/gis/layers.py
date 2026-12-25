@@ -37,7 +37,7 @@ _MONEY = Decimal("0.01")
 _COORD = Decimal("0.000001")
 _MILLIS = 1000
 _PRICE = re.compile(r"^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$")
-_PRICE_RANGE = re.compile(r"^\d+-\d+$")
+_PRICE_RANGE = re.compile(rf"({_PRICE.pattern[1:-1]})-({_PRICE.pattern[1:-1]})")
 _PRICE_FIELDS = (
     "ResidentialPrices",
     "ResidentialCityCenter",
@@ -191,6 +191,39 @@ def parse_guide_price(field: str, value: object) -> Decimal:
     return amount.quantize(_MONEY, rounding=ROUND_HALF_EVEN)
 
 
+def _guide_price_columns(field: str, value: object) -> dict[str, Decimal | None]:
+    """Keep one QAR/ft² price or both published bounds, at the same scale."""
+    match = _PRICE_RANGE.fullmatch(value) if isinstance(value, str) else None
+    if match is None:
+        return {
+            "guide_price": parse_guide_price(field, value),
+            "guide_price_low": None,
+            "guide_price_high": None,
+        }
+    low, high = (parse_guide_price(field, part) for part in match.groups())
+    if low >= high:
+        raise LayerError("guide_price_range_order")
+    return {"guide_price": None, "guide_price_low": low, "guide_price_high": high}
+
+
+def land_price_missing(features: list[dict[str, object]]) -> list[dict[str, object]]:
+    """Count source districts with a published null, separately for each use."""
+    return [
+        {
+            "reason": "price_not_published",
+            "use_category": field,
+            "count": len(
+                {
+                    _attributes(feature)["DIST_NO"]
+                    for feature in features
+                    if _attributes(feature)[field] is None
+                }
+            ),
+        }
+        for field in _PRICE_FIELDS
+    ]
+
+
 def assign_feature_keys(rows: list[dict[str, object]]) -> list[dict[str, object]]:
     """Assign fea- keys from the release columns. Ties gain _2, _3, and so on."""
     seen: dict[str, int] = {}
@@ -224,18 +257,13 @@ def land_price_rows(
         district = _district_key(attributes)
         for field in _PRICE_FIELDS:
             served = attributes.get(field)
-            if field in attributes and (
-                served is None
-                or (isinstance(served, str) and _PRICE_RANGE.fullmatch(served))
-            ):
-                # R1: a use with no published price, or a published range
-                # (not a single guide price), gives no row; counts after go-live.
+            if field in attributes and served is None:
                 continue
-            row = {
+            row: dict[str, object] = {
                 "district_key": district,
                 "period": period,
                 "use_category": field,
-                "guide_price": parse_guide_price(field, attributes.get(field)),
+                **_guide_price_columns(field, served),
                 "price_basis": "per_ft2",
             }
             row["as_of"] = as_of

@@ -56,6 +56,30 @@ _COLUMNS = (
 )
 
 
+@pytest.mark.parametrize(
+    "figures",
+    [(1, 2, None), (None, 2, None), (None, None, 3), (None, None, None), (None, 3, 2)],
+)
+def test_land_price_writer_refuses_invalid_forms(figures) -> None:
+    columns = tuple(
+        ColumnSpec(name, "decimal(12,2)", True)
+        for name in ("guide_price", "guide_price_low", "guide_price_high")
+    )
+    row = dict(zip((column.name for column in columns), figures, strict=True))
+    with pytest.raises(WriterRefusal, match=r"^guide_price_form_invalid$"):
+        public_only._refuse_table(TableWrite("pub_land_price", columns, (row,)))
+
+
+@pytest.mark.parametrize("figures", [(1, None, None), (None, 2, 3)])
+def test_land_price_writer_accepts_exactly_two_forms(figures) -> None:
+    columns = tuple(
+        ColumnSpec(name, "decimal(12,2)", True)
+        for name in ("guide_price", "guide_price_low", "guide_price_high")
+    )
+    row = dict(zip((column.name for column in columns), figures, strict=True))
+    public_only._refuse_table(TableWrite("pub_land_price", columns, (row,)))
+
+
 def _scalars(**extra: object) -> dict[str, object]:
     fields: dict[str, object] = {
         "build_id": "build-invented",

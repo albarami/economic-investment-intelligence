@@ -32,6 +32,7 @@ _REASONS = frozenset(
         "forbidden_manifest_field",
         "forbidden_table_class",
         "geometry_srid_invalid",
+        "guide_price_form_invalid",
         "manifest_key_case",
         "manifest_type_invalid",
         "null_not_allowed",
@@ -224,6 +225,8 @@ def _refuse_table(table: TableWrite) -> None:
     for row in table.rows:
         if set(row) != set(expected):
             raise WriterRefusal("column_mismatch")
+        if table.name == "pub_land_price":
+            _refuse_land_price(row)
         for column in table.columns:
             value = row[column.name]
             if value is None and not column.nullable:
@@ -234,6 +237,18 @@ def _refuse_table(table: TableWrite) -> None:
                     _SRID,
                 }:
                     raise WriterRefusal("geometry_srid_invalid")
+
+
+def _refuse_land_price(row: Mapping[str, Any]) -> None:
+    """Refuse a mixed, incomplete, empty or unordered guide-price form."""
+    single, low, high = (
+        row.get(name) for name in ("guide_price", "guide_price_low", "guide_price_high")
+    )
+    if not (
+        (single is not None and low is None and high is None)
+        or (single is None and low is not None and high is not None and low < high)
+    ):
+        raise WriterRefusal("guide_price_form_invalid")
 
 
 def _embedded_srid(value: bytes) -> int | None:

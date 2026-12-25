@@ -123,6 +123,55 @@ def test_mounted_release_closed_projection(mounted):
     assert "access-control-allow-origin" not in response.headers
 
 
+def test_land_price_range_load_read_and_unchanged_layer(mounted, loaded):
+    import duckdb
+
+    from eii_product.store.loader import _create_table
+
+    client, store, rows = mounted
+    ranges = [row for row in rows["pub_land_price"] if row["guide_price"] is None]
+    assert len(ranges) == 1
+    assert (ranges[0]["guide_price_low"], ranges[0]["guide_price_high"]) == (
+        Decimal("300.00"),
+        Decimal("400.00"),
+    )
+    checked = check_release(loaded[0])
+    columns = checked.schemas["pub_land_price"]
+    for name in ("guide_price", "guide_price_low", "guide_price_high"):
+        column = next(column for column in columns if column.name == name)
+        assert column.logical_type == "decimal(12,2)" and column.nullable
+        assert f'"{name}" numeric(12,2) NULL' in _create_table(
+            "invented", "pub_land_price", columns
+        )
+    with duckdb.connect(str(loaded[0] / "release.duckdb"), read_only=True) as db:
+        types = {
+            row[0]: row[1] for row in db.execute("DESCRIBE pub_land_price").fetchall()
+        }
+        assert {
+            types[name]
+            for name in ("guide_price", "guide_price_low", "guide_price_high")
+        } == {"DECIMAL(12,2)"}
+        assert db.execute(
+            "SELECT guide_price, guide_price_low, guide_price_high FROM pub_land_price WHERE guide_price IS NULL"
+        ).fetchall() == [(None, Decimal("300.00"), Decimal("400.00"))]
+    query = PACKAGED.lookup("layer_land_prices")
+    result = store.fetch(query, {})
+    assert result.columns == (
+        "district_key",
+        "period",
+        "use_category",
+        "guide_price",
+        "price_basis",
+        "source_id",
+    )
+    assert len(result.rows) == 13
+    assert sum(row[3] is None for row in result.rows) == 1
+    answer = client.get("/api/layers/land_prices").json()
+    assert answer["status"] == "ok"
+    assert len(answer["facts"]) == 12
+    assert "invented_range" not in json.dumps(answer)
+
+
 @pytest.mark.parametrize("key", PUBLIC_LAYER_KEYS)
 def test_emitted_fact_chain_comes_from_loaded_rows(mounted, key):
     client, store, rows = mounted

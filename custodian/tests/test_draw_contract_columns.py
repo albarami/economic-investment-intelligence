@@ -9,6 +9,7 @@ import ast
 import re
 from pathlib import Path
 
+import pytest
 from custodian.tests.repository_root import repository_root
 
 from eii_custodian.publicdata import assembly_reports as reports
@@ -262,6 +263,25 @@ def test_every_draw_contract_column_is_classified() -> None:
     assert not failures, "unclassified or overlapping: " + ", ".join(
         sorted(set(failures))
     )
+
+
+def test_land_price_contract_and_draw_include_bounds() -> None:
+    assert contract_columns()["pub_land_price"] == {
+        "district_key",
+        "period",
+        "use_category",
+        "guide_price",
+        "guide_price_low",
+        "guide_price_high",
+        "price_basis",
+        "as_of",
+    }
+    assert {"guide_price_low", "guide_price_high"} <= reports.MONEY_FIELDS
+
+
+@pytest.mark.parametrize("field", ["guide_price_low", "guide_price_high"])
+def test_land_price_bounds_are_price_draw_fields(field) -> None:
+    assert field in reports.MONEY_FIELDS
 
 
 def test_nonleading_contract_lists_are_complete() -> None:
