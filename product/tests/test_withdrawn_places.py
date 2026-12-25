@@ -5,9 +5,11 @@ from decimal import Decimal
 
 import pytest
 from product.tests.public_layer_render_fixture import seed_contract_rows
-from product.tests.test_resolve_http import request
+from product.tests.test_resolve_http import ResolveStore, request
 from product.tests.test_resolve_http import service as service
 from product.tests.test_tools_http import CardStore
+from product.tests.test_view_credit_http import SPINE_SOURCE
+from product.tests.test_view_credit_http import mounted as mounted
 
 from eii_product.api.public_layers import public_point_snapshot, read_layer
 from eii_product.store.registry import PACKAGED
@@ -16,6 +18,125 @@ from eii_product.tools.resolve import load_index
 
 OLD = "landmark:0"
 DISTRICT = "district:QAT001069812"
+
+
+@pytest.fixture
+def namesakes(mounted, monkeypatch):
+    """Use the existing invented mount and its registry, changing only point rows."""
+    client, store, _ = mounted
+    projection = ResolveStore()
+    base = projection.tables["gazetteer"][0]
+    rows = []
+    for key, en, ar, source in (
+        ("landmark:3", "The Pearl", "اللؤلؤة", "src-activity-spine"),
+        ("district:INVENTED-pearl", "The Pearl", "اللؤلؤة", "src-activity-spine"),
+        ("lm-INVENTED-pearl", "The Pearl", "اللؤلؤة", "gis_landmarks"),
+        ("landmark:2", "Msheireb", "مشيرب", "src-activity-spine"),
+        ("lm-8ca0-c7ea-cb8a-759e", "Musheireb", "مشيرب", "gis_landmarks"),
+        ("lm-INVENTED-other", "INVENTED Other", "مشيرب", "gis_landmarks"),
+    ):
+        rows.append(
+            {
+                **base,
+                "place_key": key,
+                "name_en": en,
+                "name_ar": ar,
+                "aliases": None,
+                "source_id": source,
+                "lon": base["lon"] + (Decimal(".1") if key.startswith("lm-") else 0),
+            }
+        )
+    projection.tables["gazetteer"] = rows
+    original_fetch = store.fetch
+
+    def fetch(query, params):
+        if query.name in {"resolve_gazetteer", "make_area_gazetteer_point"}:
+            return projection.fetch(query, params)
+        return original_fetch(query, params)
+
+    monkeypatch.setattr(store, "fetch", fetch)
+    return client, projection
+
+
+@pytest.mark.parametrize(
+    "lang,text,key",
+    [
+        ("en", "The Pearl", "landmark:3"),
+        ("ar", "اللؤلؤة", "landmark:3"),
+        ("ar", "مشيرب", "landmark:2"),
+    ],
+)
+def test_namesake_http_source_and_selected_point(namesakes, lang, text, key):
+    client, store = namesakes
+    response = client.post("/api/tools/resolve", json=request(text, lang))
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "OK"
+    assert [c["key"] for c in body["payload"]["candidates"]] == [key]
+    assert body["payload"]["sources"] == [SPINE_SOURCE]
+    candidate = body["payload"]["candidates"][0]
+    row = next(r for r in store.tables["gazetteer"] if r["place_key"] == key)
+    assert (candidate["label_en"], candidate["label_ar"], candidate["source_id"]) == (
+        row["name_en"],
+        row["name_ar"],
+        row["source_id"],
+    )
+    made = client.post(
+        "/api/tools/make_area",
+        json={"place_key": candidate["key"], "mode": "distance", "cutoff": 250},
+    ).json()
+    assert made["status"] == "OK"
+    assert made["payload"]["outline"]["coordinates"] == [
+        float(row["lon"]),
+        float(row["lat"]),
+    ]
+
+
+@pytest.mark.parametrize("lang", ["en", "ar"])
+def test_namesake_search_replacement_owns_all_fields(namesakes, lang):
+    client, _ = namesakes
+    body = client.post("/api/tools/resolve", json=request("Musheireb", lang)).json()
+    assert body["status"] == "OK"
+    assert body["payload"]["candidates"] == [
+        {
+            "kind": "place",
+            "key": "landmark:2",
+            "label_en": "Msheireb",
+            "label_ar": "مشيرب",
+            "source": "gazetteer",
+            "match": "exact",
+            "source_id": "src-activity-spine",
+        }
+    ]
+    assert body["payload"]["sources"] == [SPINE_SOURCE]
+
+
+@pytest.mark.parametrize("lang", ["en", "ar"])
+def test_namesake_missing_search_replacement_never_falls_back(namesakes, lang):
+    client, store = namesakes
+    store.tables["gazetteer"] = [
+        r for r in store.tables["gazetteer"] if r["place_key"] != "landmark:2"
+    ]
+    body = client.post("/api/tools/resolve", json=request("Musheireb", lang)).json()
+    assert body["status"] == "NO_DATA"
+    assert body["payload"] is None
+
+
+def test_namesake_search_replacement_keeps_original_make_area(namesakes):
+    client, store = namesakes
+    key = "lm-8ca0-c7ea-cb8a-759e"
+    row = next(r for r in store.tables["gazetteer"] if r["place_key"] == key)
+    response = client.post(
+        "/api/tools/make_area",
+        json={"place_key": key, "mode": "distance", "cutoff": 250},
+    )
+    assert response.status_code == 200
+    made = response.json()
+    assert made["status"] == "OK"
+    assert made["payload"]["outline"]["coordinates"] == [
+        float(row["lon"]),
+        float(row["lat"]),
+    ]
 
 
 @pytest.fixture
