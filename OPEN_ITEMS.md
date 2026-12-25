@@ -10367,6 +10367,18 @@ By [decision 0231](docs/decisions/0231-the-rows-that-decision-0217-did-not-name-
 - NEEDED BY: the first change of the page after the first live release.
 - OWNER: lead 1.
 
+## OI-559 — The check of the map credits counts them a moment too early
+
+- ID: OI-559
+- TYPE: OPEN (a random failure of a check; the page is right)
+- RAISED BY: lead 1, 2026-12-24, 22:34
+- CONCERNS: `web/tests/audit/building-credits.mjs`, called by `test_building_credits` of `product/tests/test_mounted_browser.py`
+- EVIDENCE: the hosted part `python-product-1` on `7fd90da2fec5` ended with "8 !== 0" in one window (1440 by 900, English, dark), one of 1,688 tests; the same part passed in the lead's whole test on the same commit. The check presses Escape and waits until no open list stands on the page. The browser takes the mark "open" away at once; the page removes the list only with the close event that follows. On a slow machine the next window is counted in between. Shown in a real browser with the close event held back by 1,500 ms: the check as it stood failed with "8 !== 0"; the check that waits for the list itself to be gone passed.
+- WHY: a green run that follows does not close a random failure (AGENTS.md rule 39).
+- NEEDED: the repaired wait, which comes with this row, on main, and that part passed there.
+- NEEDED BY: the first change of the page after the first live release.
+- OWNER: lead 1.
+
 ## OI-560 — Twelve showcase places are found by name and then refused
 
 - ID: OI-560

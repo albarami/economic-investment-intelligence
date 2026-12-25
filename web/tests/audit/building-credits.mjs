@@ -241,7 +241,9 @@ async function expectCreditList(page, strip, lang, label) {
     }
   }
   await page.keyboard.press('Escape');
-  await list.waitFor({ state: 'detached' });
+  // The browser closes the list at once; the page takes it away with the
+  // close event a moment later. Wait for the list itself to be gone.
+  await strip.locator('dialog').waitFor({ state: 'detached' });
 }
 
 // S3-T10 on a wide window: the strip holds one line and the control, at most
