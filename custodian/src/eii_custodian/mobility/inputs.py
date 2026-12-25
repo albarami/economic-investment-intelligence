@@ -3,7 +3,7 @@
 import hashlib
 import json
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, fields
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -29,6 +29,7 @@ from eii_custodian.mobility.models import (
     MobilityRefusal,
     NationalityCount,
     PlantedRecord,
+    PresenceRequest,
     Schedule,
     ShapeWeight,
     SourceChain,
@@ -59,6 +60,17 @@ SCHEDULE_FIELDS = (
     ("sched.school_day_end", "school_end"),
     ("sched.friday_prayer_start", "friday_prayer_start"),
     ("sched.friday_closure_minutes", "friday_closure_minutes"),
+)
+Numbered = (
+    ZoneStock
+    | LabourPlacement
+    | TravelCost
+    | NationalityCount
+    | CellWeight
+    | CategoryWeight
+    | ShapeWeight
+    | Calibration
+    | EventNumbers
 )
 AGGREGATE_FIELDS = frozenset(
     item.name
@@ -353,8 +365,6 @@ def load_events(path: Path) -> tuple[dict[str, str], dict[str, tuple[int, ...]]]
 
 def admit_inputs(request: object) -> CheckedInputs:
     """Check the gate, then the aggregates. A protected total is refused."""
-    from eii_custodian.mobility.models import PresenceRequest
-
     if type(request) is not PresenceRequest:
         raise MobilityRefusal("person_row")
     if request.protected_total is not None:
@@ -379,6 +389,8 @@ def admit_inputs(request: object) -> CheckedInputs:
         raise MobilityRefusal("person_row")
     if type(request.calibration) is not Calibration:
         raise MobilityRefusal("person_row")
+    _numbers(request)
+    _once(request)
     split_rule = load_split_rule(request.manifest_path)
     schedule = load_schedule(request.manifest_path)
     ages, genders = admit_anchor(ANCHOR_ROLE, request.age_chain)
@@ -437,6 +449,50 @@ def _exact(rows: tuple[object, ...], typ: type[object]) -> None:
     for row in rows:
         if type(row) is not typ:
             raise MobilityRefusal("person_row")
+
+
+def _numbers(request: PresenceRequest) -> None:
+    """Every decimal is a finite number before anything compares or adds it."""
+    handed: tuple[Iterable[Numbered], ...] = (
+        request.stocks,
+        request.labour,
+        request.costs,
+        request.nationality,
+        request.cell_weights,
+        request.calibration.attraction,
+        request.calibration.shapes,
+        (request.calibration,),
+        request.events.values(),
+    )
+    for rows in handed:
+        for row in rows:
+            for item in fields(row):
+                value = getattr(row, item.name)
+                if item.type not in (Decimal, Decimal | None):
+                    continue
+                if value is None and item.type != Decimal:
+                    continue
+                if type(value) is not Decimal or not value.is_finite():
+                    raise MobilityRefusal("negative_count")
+
+
+def _once(request: PresenceRequest) -> None:
+    """A repeated key would replace a number, or count its people twice."""
+    keys: tuple[tuple[object, ...], ...] = (
+        tuple(row.zone for row in request.stocks),
+        tuple((row.home_zone, row.job_zone, row.activity) for row in request.labour),
+        tuple((row.origin_zone, row.destination_zone) for row in request.costs),
+        tuple((row.zone, row.cell, row.kind) for row in request.cell_weights),
+        tuple((row.cell, row.category) for row in request.calibration.attraction),
+        tuple(
+            (row.category, row.day_type, row.hour) for row in request.calibration.shapes
+        ),
+    )
+    if any(len(set(found)) != len(found) for found in keys):
+        raise MobilityRefusal("repeated_row")
+    margins = tuple((row.zone, row.group) for row in request.nationality)
+    if len(set(margins)) != len(margins):
+        raise MobilityRefusal("missing_nationality_margin")
 
 
 def _frame(

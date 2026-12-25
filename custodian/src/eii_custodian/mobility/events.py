@@ -95,7 +95,7 @@ def _move_day(
             zone_people = by_zone[zone]
             if allocated == 0 or zone_people == 0:
                 continue
-            for activity in VISITOR_ACTIVITIES:
+            for activity in sorted(VISITOR_ACTIVITIES):
                 count = stocks.get((activity, zone), Decimal(0))
                 take = fraction * allocated * count / zone_people
                 if take == 0:

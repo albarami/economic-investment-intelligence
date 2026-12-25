@@ -31,6 +31,7 @@ from custodian.tests.mobility_fixtures import (
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from eii_custodian.mobility import events
 from eii_custodian.mobility.events import (
     _allocate,
     _transfer,
@@ -48,7 +49,9 @@ from eii_custodian.mobility.inputs import (
 from eii_custodian.mobility.models import (
     ACTIVITY_SEGMENTS,
     HALF_HOURS,
+    RESIDENT_ACTIVITIES,
     CellWeight,
+    LabourPlacement,
     MobilityRefusal,
     NationalityCount,
     PresenceCount,
@@ -452,6 +455,177 @@ def test_allocate_matches_a_plain_largest_remainder_search(
     expect = _plain_largest_remainder(Decimal(total), named, Decimal(1))
     assert dict(got) == dict(expect)
     assert sum((count for _name, count in got), Decimal(0)) == Decimal(total)
+
+
+def test_a_cost_row_that_is_handed_twice_is_refused(tmp_path: Path) -> None:
+    request = two_zone_request(tmp_path)
+    handed = replace(request, costs=(*request.costs, request.costs[0]))
+    with pytest.raises(MobilityRefusal, match="^repeated_row$"):
+        admit_inputs(handed)
+
+
+def test_a_zone_stock_that_is_handed_twice_is_refused(tmp_path: Path) -> None:
+    request = two_zone_request(tmp_path)
+    handed = replace(request, stocks=(*request.stocks, request.stocks[0]))
+    with pytest.raises(MobilityRefusal, match="^repeated_row$"):
+        admit_inputs(handed)
+
+
+def test_a_cell_weight_that_is_handed_twice_is_refused(tmp_path: Path) -> None:
+    request = two_zone_request(tmp_path)
+    handed = replace(
+        request, cell_weights=(*request.cell_weights, request.cell_weights[0])
+    )
+    with pytest.raises(MobilityRefusal, match="^repeated_row$"):
+        admit_inputs(handed)
+
+
+def test_a_shape_that_is_handed_twice_is_refused(tmp_path: Path) -> None:
+    request = two_zone_request(tmp_path)
+    calibration = request.calibration
+    handed = replace(calibration, shapes=(*calibration.shapes, calibration.shapes[0]))
+    with pytest.raises(MobilityRefusal, match="^repeated_row$"):
+        admit_inputs(replace(request, calibration=handed))
+
+
+def test_an_attraction_that_is_handed_twice_is_refused(tmp_path: Path) -> None:
+    request = two_zone_request(tmp_path)
+    calibration = request.calibration
+    handed = replace(
+        calibration, attraction=(*calibration.attraction, calibration.attraction[0])
+    )
+    with pytest.raises(MobilityRefusal, match="^repeated_row$"):
+        admit_inputs(replace(request, calibration=handed))
+
+
+def test_a_nationality_margin_that_is_handed_twice_is_refused_at_admission(
+    tmp_path: Path,
+) -> None:
+    request = two_zone_request(tmp_path)
+    handed = replace(
+        request, nationality=(*request.nationality, request.nationality[0])
+    )
+    with pytest.raises(MobilityRefusal, match="^missing_nationality_margin$"):
+        admit_inputs(handed)
+
+
+def test_a_cost_without_a_number_is_refused(tmp_path: Path) -> None:
+    request = two_zone_request(tmp_path)
+    first = replace(request.costs[0], minutes=Decimal("NaN"))
+    with pytest.raises(MobilityRefusal, match="^negative_count$") as caught:
+        admit_inputs(replace(request, costs=(first, *request.costs[1:])))
+    assert caught.value.__context__ is None
+
+
+def test_an_endless_stock_is_refused(tmp_path: Path) -> None:
+    request = two_zone_request(tmp_path)
+    first = replace(request.stocks[0], visitors=Decimal("Infinity"))
+    with pytest.raises(MobilityRefusal, match="^negative_count$") as caught:
+        admit_inputs(replace(request, stocks=(first, *request.stocks[1:])))
+    assert caught.value.__context__ is None
+
+
+def test_a_text_in_the_place_of_a_stock_is_refused(tmp_path: Path) -> None:
+    request = two_zone_request(tmp_path)
+    first = replace(request.stocks[0], visitors="SYN-kept-back")
+    with pytest.raises(MobilityRefusal, match="^negative_count$") as caught:
+        admit_inputs(replace(request, stocks=(first, *request.stocks[1:])))
+    assert caught.value.__context__ is None
+
+
+def test_an_endless_cell_weight_is_refused(tmp_path: Path) -> None:
+    request = two_zone_request(tmp_path)
+    first = replace(request.cell_weights[0], weight=Decimal("Infinity"))
+    with pytest.raises(MobilityRefusal, match="^negative_count$") as caught:
+        admit_inputs(replace(request, cell_weights=(first, *request.cell_weights[1:])))
+    assert caught.value.__context__ is None
+
+
+def test_an_endless_trip_rate_is_refused(tmp_path: Path) -> None:
+    request = two_zone_request(tmp_path)
+    handed = replace(request.calibration, trip_rate_office=Decimal("Infinity"))
+    with pytest.raises(MobilityRefusal, match="^negative_count$"):
+        admit_inputs(replace(request, calibration=handed))
+
+
+def test_an_endless_national_day_factor_is_refused(tmp_path: Path) -> None:
+    request = two_zone_request(tmp_path)
+    factor = Decimal("Infinity")
+    handed = replace(request.calibration, national_day_trip_factor=factor)
+    with pytest.raises(MobilityRefusal, match="^negative_count$"):
+        admit_inputs(replace(request, calibration=handed))
+
+
+def test_an_attendance_without_a_number_is_refused(tmp_path: Path) -> None:
+    request = two_zone_request(tmp_path)
+    numbers = dict(request.events)
+    numbers["match_day"] = replace(numbers["match_day"], attendance=Decimal("NaN"))
+    with pytest.raises(MobilityRefusal, match="^negative_count$"):
+        admit_inputs(replace(request, events=numbers))
+
+
+def test_a_labour_placement_that_is_handed_twice_is_refused(tmp_path: Path) -> None:
+    request = two_zone_request(tmp_path)
+    placed = LabourPlacement(ZONE_A, ZONE_B, "outdoor_worker", Decimal("4"))
+    with pytest.raises(MobilityRefusal, match="^repeated_row$"):
+        admit_inputs(replace(request, labour=(placed, placed)))
+
+
+def test_an_endless_labour_placement_is_refused(tmp_path: Path) -> None:
+    request = two_zone_request(tmp_path)
+    placed = LabourPlacement(ZONE_A, ZONE_B, "outdoor_worker", Decimal("Infinity"))
+    with pytest.raises(MobilityRefusal, match="^negative_count$"):
+        admit_inputs(replace(request, labour=(placed,)))
+
+
+def test_an_endless_nationality_margin_is_refused(tmp_path: Path) -> None:
+    request = two_zone_request(tmp_path)
+    first = replace(request.nationality[0], count=Decimal("Infinity"))
+    handed = (first, *request.nationality[1:])
+    with pytest.raises(MobilityRefusal, match="^negative_count$"):
+        admit_inputs(replace(request, nationality=handed))
+
+
+def test_an_endless_attraction_is_refused(tmp_path: Path) -> None:
+    request = two_zone_request(tmp_path)
+    rows = request.calibration.attraction
+    first = replace(rows[0], weight=Decimal("Infinity"))
+    handed = replace(request.calibration, attraction=(first, *rows[1:]))
+    with pytest.raises(MobilityRefusal, match="^negative_count$"):
+        admit_inputs(replace(request, calibration=handed))
+
+
+def test_an_endless_shape_is_refused(tmp_path: Path) -> None:
+    request = two_zone_request(tmp_path)
+    rows = request.calibration.shapes
+    first = replace(rows[0], weight=Decimal("Infinity"))
+    handed = replace(request.calibration, shapes=(first, *rows[1:]))
+    with pytest.raises(MobilityRefusal, match="^negative_count$"):
+        admit_inputs(replace(request, calibration=handed))
+
+
+def test_an_absent_national_day_factor_keeps_its_own_code(tmp_path: Path) -> None:
+    request = two_zone_request(tmp_path)
+    handed = replace(request.calibration, national_day_trip_factor=None)
+    with pytest.raises(MobilityRefusal, match="^event_numeric_unwritten$"):
+        admit_inputs(replace(request, calibration=handed))
+
+
+def test_event_move_adds_its_rows_in_the_order_of_the_activity_names(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A set has another order in another process. The rows must not follow it."""
+    inputs, presence, flows = _event_world(tmp_path)
+    monkeypatch.setattr(events, "VISITOR_ACTIVITIES", ("visitor", *RESIDENT_ACTIVITIES))
+    after = relocate(inputs, dict(presence), flows)
+    added = [
+        key[3]
+        for key in after
+        if key not in presence
+        and key[:3] == ("match_day", "regular", 40)
+        and key[4:] == (CELL_C, ZONE_A)
+    ]
+    assert added == ["resident_not_working", "visitor"]
 
 
 def test_arrivals_are_refused_as_an_age_anchor() -> None:

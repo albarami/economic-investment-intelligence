@@ -647,6 +647,22 @@ PLANTED_FAILURES = (
         ),
     ),
     (
+        "movement_inputs_with_a_key.py",
+        "class PresenceRequest:\n    person_id: str\n    nationality: str\n"
+        "class CheckedInputs:\n    nationality: str\n    gender: str\n"
+        "class MovementRequest:\n    nationality: str\n",
+        (
+            ("PresenceRequest", "nationality", "nationality"),
+            ("CheckedInputs", "gender", "sex"),
+            ("MovementRequest", "nationality", "nationality"),
+        ),
+    ),
+    (
+        "generator_checked_inputs.py",
+        "class CheckedInputs:\n    nationality: str\n",
+        (("CheckedInputs", "nationality", "nationality"),),
+    ),
+    (
         "protected_employment_spell.sql",
         "CREATE TABLE protected_employment_spell (spell_key text, nationality_group text);",
         (("protected_employment_spell", "nationality_group", "nationality"),),
