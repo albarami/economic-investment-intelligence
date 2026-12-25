@@ -13,8 +13,18 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { MountedPublicShell } from '../../src/app/MountedPublicShell';
 import { AddressCameraContext } from '../../src/controls/AddressSearch';
 import { text, type Language } from '../../src/i18n';
+import {
+  DISTANCE_PRESETS,
+  DRIVE_PRESETS,
+  WALK_PRESETS,
+} from '../../src/controls/presets';
+import { shownName } from '../../src/journeys/CandidateName';
 import { PublicOpening } from '../../src/journeys/PublicOpening';
 import type { OpeningView } from '../../src/stage/layers/opening';
+import {
+  selectedAreaRequest,
+  submitPlaceArea,
+} from '../../src/state/area-actions';
 import { getArea } from '../../src/state/store';
 import { setMotionPaused } from '../../src/state/motion';
 
@@ -32,6 +42,20 @@ vi.mock('maplibre-gl', async () => {
     ...library,
     Map: class extends library.Map {
       flyTo = renderer.flyTo;
+      // An area that is made draws its outline on the map.
+      project = () => ({ x: 0, y: 0 });
+      unproject = () => ({ lng: 0, lat: 0 });
+    },
+    // It also frames that outline; the double only holds the points.
+    LngLatBounds: class {
+      points: unknown[] = [];
+      extend(point: unknown) {
+        this.points.push(point);
+        return this;
+      }
+      isEmpty() {
+        return this.points.length === 0;
+      }
     },
   };
 });
@@ -91,6 +115,49 @@ const gazetteer = {
   },
 };
 
+/** The one entry of the stand-in place list. */
+const listed = gazetteer.payload.candidates[0]!;
+const noEntry = { ...gazetteer, status: 'NO_DATA', payload: null };
+type ListReply = (init?: RequestInit) => Response | Promise<Response>;
+/** The stand-in place list answers by the text: its one entry, by either name. */
+const placeList: ListReply = (init) => {
+  const typed = (JSON.parse(String(init?.body)) as { text: string }).text;
+  return Response.json(
+    typed === listed.label_en || typed === listed.label_ar
+      ? gazetteer
+      : noEntry,
+  );
+};
+const listPath = '/api/tools/resolve';
+/** What the opening sends to the page's own place list for one text. */
+const listRequest = (typed: string, language: Language) => [
+  listPath,
+  {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ text: typed, lang: language, kind: 'place' }),
+  },
+];
+const outline = { type: 'Circle', coordinates: [51.5, 25.3], radius_m: 250 };
+const made = {
+  tool: 'make_area',
+  call_id: 'SYN-call',
+  engine: 'embedded',
+  status: 'OK',
+  blocks: [],
+  facts: [],
+  caveat_keys: [],
+  release_id: 'SYN-release',
+  payload: {
+    area_id: 'SYN-area',
+    outline,
+    units: {},
+    snap_report: null,
+    point_feature_ids: { public_places: [] },
+    record: { anchor_cell: null, traffic: 'free_flow', shape: 'radius' },
+  },
+};
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -108,6 +175,7 @@ async function mount(
   language: Language = 'en',
   reply: () => Response | Promise<Response> = results,
   extractUrl: string | null = '/SYN-map.pmtiles',
+  list: ListReply = placeList,
 ) {
   history.replaceState({ kept: 'SYN-state' }, '', '/?lang=' + language);
   vi.spyOn(PMTiles.prototype, 'getHeader').mockResolvedValue({
@@ -124,7 +192,8 @@ async function mount(
         photoreal: { available: false, reason: 'no_key', meter: null },
       });
     if (url === path && init?.method === 'POST') return reply();
-    if (url === '/api/tools/resolve') return Response.json(gazetteer);
+    if (url === listPath) return list(init);
+    if (url === '/api/tools/make_area') return Response.json(made);
     return new Response(null, { status: 404 });
   });
   vi.stubGlobal('fetch', transport);
@@ -138,6 +207,11 @@ async function mount(
   await act(async () => undefined);
   return {
     bar: within(container),
+    /** Every request, of any address, that holds this text anywhere. */
+    holding: (typed: string) =>
+      transport.mock.calls.filter((call) =>
+        JSON.stringify(call).includes(typed),
+      ),
     calls: () =>
       transport.mock.calls.filter(
         ([url]) =>
@@ -255,6 +329,7 @@ it.each([
     expect(browserState()).toEqual(before);
     expect(writes).not.toHaveBeenCalled();
     expect(calls()).toEqual([
+      ...(inPicker ? [] : [listRequest(query, language)]),
       [
         path,
         {
@@ -273,7 +348,7 @@ it.each(['no_key', 'offline', 'network', 'unknown'])(
     const { bar, calls } = await mount(reason);
     expect(bar.queryByRole('button', { name: liveLabel.en })).toBeNull();
     submit(openLive(bar));
-    const local = bar.queryByRole('button', {
+    const local = await bar.findByRole('button', {
       name: text('en', 'draw.gazetteerOnly'),
     });
     expect(local, 'the ask bar offers the offline place list').not.toBeNull();
@@ -287,6 +362,7 @@ it.each(['no_key', 'offline', 'network', 'unknown'])(
     fireEvent.click(await picker().findByRole('button', { name: 'SYN-Grove' }));
     expect(screen.getByText('SYN-Grove')).toBeTruthy();
     expect(calls()).toEqual([
+      listRequest(query, 'en'),
       [
         '/api/tools/resolve',
         expect.objectContaining({
@@ -306,8 +382,8 @@ it('keeps the gazetteer when the stage has no camera', async () => {
   const { bar, calls } = await mount(null, 'en', results, null);
   expect(bar.queryByRole('button', { name: liveLabel.en })).toBeNull();
   submit(openLive(bar));
-  expect(bar.queryByText(text('en', 'draw.gazetteerOnly'))).not.toBeNull();
-  expect(calls()).toEqual([]);
+  expect(await bar.findByText(text('en', 'draw.gazetteerOnly'))).not.toBeNull();
+  expect(calls()).toEqual([listRequest(query, 'en')]);
 });
 
 it.each([
@@ -346,9 +422,9 @@ it.each([
     const { bar, calls } = await mount(null, 'en', reply);
     const input = openLive(bar);
     await act(async () => submit(input));
-    expect(bar.getByText(text('en', 'draw.noMatch')).getAttribute('role')).toBe(
-      'status',
-    );
+    expect(
+      (await bar.findByText(text('en', 'draw.noMatch'))).getAttribute('role'),
+    ).toBe('status');
     expect(bar.getByText(text('en', 'draw.noMatch')).textContent).toBe(
       text('en', 'draw.noMatch'),
     );
@@ -362,7 +438,7 @@ it.each([
     expect(document.activeElement).toBe(
       picker().getByLabelText(text('en', 'draw.namedPlace')),
     );
-    expect(calls().map(([url]) => url)).toEqual([path]);
+    expect(calls().map(([url]) => url)).toEqual([listPath, path]);
     expect(renderer.flyTo).not.toHaveBeenCalled();
   },
 );
@@ -428,6 +504,12 @@ it('drops an outstanding search on close and clears the ask bar on reset', async
   submit(input);
   expect(find).toHaveProperty('disabled', true);
   expect(input).toHaveProperty('readOnly', true);
+  // The place list has no entry, and the address search is on its way.
+  await waitFor(() =>
+    expect(calls().map(([url]) => url)).toEqual([listPath, path]),
+  );
+  expect(find).toHaveProperty('disabled', true);
+  expect(input).toHaveProperty('readOnly', true);
   fireEvent.keyDown(input, { key: 'Escape' });
   expect(bar.getByRole('searchbox')).toHaveProperty('value', '');
   const next = openLive(bar);
@@ -439,7 +521,7 @@ it('drops an outstanding search on close and clears the ask bar on reset', async
     screen.getByRole('button', { name: text('en', 'opening.reset') }),
   );
   expect(screen.queryByText(hit.label)).toBeNull();
-  expect(calls()).toHaveLength(2);
+  expect(calls().map(([url]) => url)).toEqual([listPath, path, listPath, path]);
 });
 
 // S3-T10: the opening keeps its field after a miss. A miss comes three ways.
@@ -454,8 +536,71 @@ const ways = [
   ],
   ['a failed service', null, () => Promise.reject(new Error('SYN-private')), 1],
 ] as const;
+// OI-560: the page's own place list is asked first, and it misses in its own ways.
+const unlisted = [
+  ['no entry', placeList],
+  [
+    'an entry of another kind',
+    () =>
+      Response.json({
+        ...gazetteer,
+        payload: {
+          ...gazetteer.payload,
+          candidates: [
+            {
+              ...listed,
+              kind: 'activity',
+              key: 'activity:SYN-craft',
+              source: 'activity_spine',
+              commerce_code: 'SYN-code',
+              isic_class: 'SYN-class',
+              place_category: 'SYN-category',
+              not_mappable: false,
+            },
+          ],
+        },
+      }),
+  ],
+  [
+    'an entry without a name',
+    () =>
+      Response.json({
+        ...gazetteer,
+        payload: {
+          ...gazetteer.payload,
+          candidates: [{ ...listed, label_en: ' ', label_ar: '' }],
+        },
+      }),
+  ],
+  [
+    'a refusal',
+    () =>
+      Response.json(
+        {
+          error: {
+            code: 'INVALID_ARGUMENT',
+            message_key: 'SYN-private',
+            error_id: 'SYN-private',
+          },
+        },
+        { status: 422 },
+      ),
+  ],
+  ['an unreadable answer', () => new Response('SYN-private', { status: 500 })],
+  ['a failed request', () => Promise.reject(new Error('SYN-private'))],
+] as const satisfies readonly (readonly [string, ListReply])[];
 const misses = languages.flatMap((language) =>
-  ways.map(([way, ...rest]) => [way, language, ...rest] as const),
+  ways.flatMap(([way, ...rest]) =>
+    unlisted.map(
+      ([listWay, list]) =>
+        [
+          `${way} and ${listWay} in the place list`,
+          language,
+          ...rest,
+          list,
+        ] as const,
+    ),
+  ),
 );
 const drawnName = 'SYN-Harbour';
 
@@ -468,8 +613,14 @@ function enter(input: HTMLElement, value = query) {
 
 it.each(misses)(
   'keeps the opening field and its text above the sentence and the place list after %s (%s)',
-  async (_, language, reason, reply, sent) => {
-    const { bar, calls } = await mount(reason, language, reply);
+  async (_, language, reason, reply, sent, list) => {
+    const { bar, calls } = await mount(
+      reason,
+      language,
+      reply,
+      undefined,
+      list,
+    );
     const before = browserState();
     const writes = vi.spyOn(Storage.prototype, 'setItem');
     const logs = (['debug', 'log', 'info', 'warn', 'error'] as const).map(
@@ -477,6 +628,7 @@ it.each(misses)(
     );
     const input = openLive(bar, language);
     await act(async () => enter(input));
+    await bar.findByText(text(language, 'draw.noMatch'));
     expect(bar.queryByRole('searchbox'), 'the field stays').toBe(input);
     expect(input).toHaveProperty('value', query);
     const sentence = input.closest('form')!.nextElementSibling;
@@ -486,8 +638,10 @@ it.each(misses)(
       bar.getByRole('button', { name: text(language, 'draw.gazetteerOnly') }),
     );
     expect(document.body.textContent).not.toContain('SYN-private');
-    expect(calls()).toEqual(
-      Array(sent).fill([
+    // One request to the place list, then the address search where it is on.
+    expect(calls()).toEqual([
+      listRequest(query, language),
+      ...Array(sent).fill([
         path,
         {
           method: 'POST',
@@ -495,7 +649,7 @@ it.each(misses)(
           body: JSON.stringify({ text: query, lang: language }),
         },
       ]),
-    );
+    ]);
     expect(browserState()).toEqual(before);
     expect(writes).not.toHaveBeenCalled();
     expect(
@@ -505,15 +659,15 @@ it.each(misses)(
 );
 
 it.each(
-  misses.flatMap(([way, language, reason, reply]) =>
+  misses.flatMap(([way, language, reason, reply, , list]) =>
     (['Enter', 'Find'] as const).map(
-      (press) => [press, way, language, reason, reply] as const,
+      (press) => [press, way, language, reason, reply, list] as const,
     ),
   ),
 )(
   'leaves the focus in the opening field when %s meets %s (%s)',
-  async (press, _, language, reason, reply) => {
-    const { bar } = await mount(reason, language, reply);
+  async (press, _, language, reason, reply, list) => {
+    const { bar } = await mount(reason, language, reply, undefined, list);
     const input = openLive(bar, language);
     const find = input
       .closest('form')!
@@ -525,7 +679,7 @@ it.each(
       if (press === 'Find') fireEvent.click(find);
       else fireEvent.submit(input.closest('form')!);
     });
-    expect(bar.queryByText(text(language, 'draw.noMatch'))).not.toBeNull();
+    expect(await bar.findByText(text(language, 'draw.noMatch'))).not.toBeNull();
     expect(document.activeElement).toBe(input);
   },
 );
@@ -538,14 +692,14 @@ it.each(languages)(
     const noMatch = text(language, 'draw.noMatch');
     const list = { name: text(language, 'draw.gazetteerOnly') };
     await act(async () => enter(input));
-    expect(bar.queryByText(noMatch)).not.toBeNull();
+    expect(await bar.findByText(noMatch)).not.toBeNull();
     fireEvent.change(input, { target: { value: 'SYN-other' } });
     expect(bar.queryByText(noMatch), 'the sentence goes').toBeNull();
     expect(bar.queryByRole('button', list)).toBeNull();
     expect(bar.queryByRole('searchbox')).toBe(input);
     expect(input).toHaveProperty('value', 'SYN-other');
     await act(async () => enter(input, 'SYN-other'));
-    expect(bar.queryByText(noMatch)).not.toBeNull();
+    expect(await bar.findByText(noMatch)).not.toBeNull();
     fireEvent.keyDown(input, { key: 'Escape' });
     const cleared = bar.getByRole('searchbox');
     expect(cleared).toHaveProperty('value', '');
@@ -558,8 +712,11 @@ it.each(languages)(
 it.each(languages)(
   'shows the hit of a drawn name on the next search, with no further request (%s)',
   async (language) => {
-    const transport = vi.fn(async () => Response.json({ results: [] }));
+    const transport = vi.fn(async (url: string) =>
+      Response.json(url === listPath ? noEntry : { results: [] }),
+    );
     vi.stubGlobal('fetch', transport);
+    const onPlace = vi.fn();
     const opening = {
       points: [
         {
@@ -579,13 +736,14 @@ it.each(languages)(
           onStart={vi.fn()}
           onGuided={vi.fn()}
           onGazetteer={vi.fn()}
+          onPlace={onPlace}
         />
       </AddressCameraContext.Provider>,
     );
     const bar = within(container);
     const input = openLive(bar, language);
     await act(async () => enter(input));
-    expect(bar.queryByText(text(language, 'draw.noMatch'))).not.toBeNull();
+    expect(await bar.findByText(text(language, 'draw.noMatch'))).not.toBeNull();
     enter(input, 'yN-hArB');
     expect(
       [...container.querySelectorAll('[data-local-hit]')].map(
@@ -594,7 +752,10 @@ it.each(languages)(
     ).toEqual([drawnName]);
     expect(bar.queryByText(text(language, 'draw.noMatch'))).toBeNull();
     expect(bar.queryByRole('searchbox')).toBe(input);
+    // The text of the drawn name went nowhere: both requests are of the miss.
+    await act(async () => undefined);
     expect(transport.mock.calls).toEqual([
+      listRequest(query, language),
       [
         path,
         {
@@ -604,6 +765,7 @@ it.each(languages)(
         },
       ],
     ]);
+    expect(onPlace).not.toHaveBeenCalled();
   },
 );
 
@@ -641,5 +803,345 @@ it.each(languages)(
       top.queryByRole('button', { name: text(language, 'draw.gazetteerOnly') }),
     ).not.toBeNull();
     expect(calls().map(([url]) => url)).toEqual([path]);
+  },
+);
+
+// OI-560: the opening asks the page's own place list for a text that finds no
+// drawn mark. The stand-in answers in an order that is not alphabetical, with
+// the three forms of key that the build makes.
+const pavilion = {
+  ...listed,
+  key: 'landmark:0',
+  label_en: 'SYN-Pavilion',
+  label_ar: '',
+};
+const offered = [
+  {
+    ...listed,
+    key: 'building:7',
+    label_en: 'SYN-Tower',
+    label_ar: 'برج افتراضي',
+  },
+  pavilion,
+  {
+    ...listed,
+    key: 'lm-aaaa-bbbb-cccc-dddd_2',
+    label_en: '',
+    label_ar: 'جناح افتراضي',
+  },
+  listed,
+];
+const found: ListReply = () =>
+  Response.json({
+    ...gazetteer,
+    payload: {
+      ...gazetteer.payload,
+      candidates: [
+        ...offered.slice(0, 3),
+        // An entry without a name is not offered.
+        { ...listed, key: 'district:SYN-unnamed', label_en: ' ', label_ar: '' },
+        listed,
+      ],
+    },
+  });
+const typedName = 'SYN-pavilion';
+const entries = () => [
+  ...document.querySelectorAll<HTMLElement>('[data-candidate]'),
+];
+const sizes = () => [
+  ...document.querySelectorAll<HTMLElement>(
+    '[data-part="named-presets"] [data-place-preset]',
+  ),
+];
+const areaRequest = (key: string) => [
+  '/api/tools/make_area',
+  {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ place_key: key, mode: 'distance', cutoff: 250 }),
+  },
+];
+
+it.each(
+  languages.flatMap((language) =>
+    (['on', 'off'] as const).map((live) => [language, live] as const),
+  ),
+)(
+  'offers the entries of the place list under the opening field and opens the area on a press (%s, live address search %s)',
+  async (language, live) => {
+    const { bar, calls, holding } = await mount(
+      live === 'on' ? null : 'offline',
+      language,
+      results,
+      undefined,
+      found,
+    );
+    const before = browserState();
+    const writes = vi.spyOn(Storage.prototype, 'setItem');
+    const logs = (['debug', 'log', 'info', 'warn', 'error'] as const).map(
+      (level) => vi.spyOn(console, level),
+    );
+    const input = openLive(bar, language);
+    await act(async () => enter(input, typedName));
+    await waitFor(() => expect(entries()).not.toHaveLength(0));
+    // Under the field, in the order of the answer, named as the picker names them.
+    const form = input.closest('form')!;
+    expect(entries().every((entry) => form.contains(entry))).toBe(true);
+    expect(entries().map((entry) => entry.dataset.candidate)).toEqual(
+      offered.map((entry) => entry.key),
+    );
+    expect(
+      entries().map((entry) => {
+        const name = entry.querySelector('bdi')!;
+        return [
+          entry.textContent,
+          name.getAttribute('lang'),
+          name.getAttribute('dir'),
+        ];
+      }),
+    ).toEqual(
+      offered.map((entry) => {
+        const shown = shownName(language, entry)!;
+        const other = shown.language !== language;
+        return [
+          shown.name,
+          other ? shown.language : null,
+          other ? (shown.language === 'ar' ? 'rtl' : 'ltr') : null,
+        ];
+      }),
+    );
+    // With the credit of their source.
+    expect(
+      [...form.querySelectorAll('[data-part="view-credit"]')].map((credit) => [
+        credit.getAttribute('data-source'),
+        credit.querySelector('[data-credit-publisher]')?.textContent,
+      ]),
+    ).toEqual([['src-invented', 'INVENTED-publisher']]);
+    // The field, its text and the focus stay; no sentence and no list button.
+    expect(bar.queryByRole('searchbox')).toBe(input);
+    expect(input).toHaveProperty('value', typedName);
+    expect(input).toHaveProperty('readOnly', false);
+    expect(document.activeElement).toBe(input);
+    expect(bar.queryByText(text(language, 'draw.noMatch'))).toBeNull();
+    expect(
+      bar.queryByRole('button', { name: text(language, 'draw.gazetteerOnly') }),
+    ).toBeNull();
+    // One request: the address search is not asked, and no area is asked.
+    expect(calls()).toEqual([listRequest(typedName, language)]);
+    expect(browserState()).toEqual(before);
+    // A press opens the area scene with that place chosen and named.
+    fireEvent.click(entries()[1]!);
+    expect(document.querySelector('[data-scene="opening"]')).toBeNull();
+    const name = document.querySelector(
+      '[data-scene="area"] [data-part="place-selected"] bdi',
+    );
+    expect(name?.textContent).toBe(pavilion.label_en);
+    expect(name?.getAttribute('lang')).toBe(language === 'en' ? null : 'en');
+    // Its sizes are in view, and the first one has the focus.
+    expect(sizes().map((size) => size.dataset.placePreset)).toEqual(
+      [...DISTANCE_PRESETS, ...WALK_PRESETS, ...DRIVE_PRESETS].map(
+        (preset) => preset.id,
+      ),
+    );
+    expect(sizes()[0]?.closest('details')).toHaveProperty('open', true);
+    expect(document.activeElement).toBe(sizes()[0]);
+    // No area is asked before a size is pressed.
+    expect(calls()).toEqual([listRequest(typedName, language)]);
+    expect(getArea().presented).toBeNull();
+    fireEvent.click(sizes()[0]!);
+    await waitFor(() => expect(getArea().presented?.outline).toEqual(outline));
+    expect(getArea().presented).toMatchObject({
+      namedPlace: true,
+      showRefusal: false,
+    });
+    expect(document.querySelector('[data-part="summary-reason"]')).toBeNull();
+    expect(calls()).toEqual([
+      listRequest(typedName, language),
+      areaRequest(pavilion.key),
+    ]);
+    // The typed text stood in the body of that one request and nowhere else.
+    expect(holding(typedName)).toEqual([listRequest(typedName, language)]);
+    expect(browserState()).toEqual(before);
+    expect(writes).not.toHaveBeenCalled();
+    expect(
+      logs.flatMap((spy) => spy.mock.calls.flat().map(String)).join('\n'),
+    ).not.toContain(typedName);
+  },
+);
+
+it.each(languages)(
+  'leaves the area that stood when an entry of the place list is pressed (%s)',
+  async (language) => {
+    const { bar, calls } = await mount(
+      null,
+      language,
+      results,
+      undefined,
+      found,
+    );
+    await act(async () => {
+      await submitPlaceArea(listed.key, 'distance-a');
+    });
+    expect(getArea().presented).toMatchObject({ outline, showLayers: true });
+    expect(selectedAreaRequest()).not.toBeNull();
+    const input = openLive(bar, language);
+    await act(async () => enter(input, typedName));
+    await waitFor(() => expect(entries()).not.toHaveLength(0));
+    expect(getArea().presented, 'finding leaves nothing').not.toBeNull();
+    fireEvent.click(entries()[0]!);
+    expect(getArea().presented).toBeNull();
+    expect(getArea().filtered).toBeNull();
+    expect(selectedAreaRequest()).toBeNull();
+    expect(
+      document.querySelector('[data-part="place-selected"] bdi')?.textContent,
+    ).toBe(shownName(language, offered[0]!)?.name);
+    expect(document.querySelector('[data-part="summary-reason"]')).toBeNull();
+    expect(calls()).toEqual([
+      areaRequest(listed.key),
+      listRequest(typedName, language),
+    ]);
+  },
+);
+
+it.each(languages)(
+  'forgets the place of the list after Reset (%s)',
+  async (language) => {
+    const { bar } = await mount('offline', language, results, undefined, found);
+    const input = openLive(bar, language);
+    await act(async () => enter(input, typedName));
+    await waitFor(() => expect(entries()).not.toHaveLength(0));
+    fireEvent.click(entries()[0]!);
+    expect(
+      document.querySelector('[data-part="place-selected"]'),
+    ).not.toBeNull();
+    fireEvent.click(document.querySelector('[data-action="story-reset"]')!);
+    await waitFor(() =>
+      expect(document.querySelector('[data-scene="opening"]')).not.toBeNull(),
+    );
+    // Another way into the area scene finds no place chosen.
+    fireEvent.click(
+      screen.getByRole('button', { name: text(language, 'opening.ask.site') }),
+    );
+    expect(document.querySelector('[data-scene="area"]')).not.toBeNull();
+    expect(document.querySelector('[data-part="place-selected"]')).toBeNull();
+    expect(sizes()).toEqual([]);
+  },
+);
+
+it.each(
+  languages.flatMap((language) =>
+    unlisted.map(([way, list]) => [way, language, list] as const),
+  ),
+)(
+  'asks the address search next, as before, after %s in the place list (%s)',
+  async (_, language, list) => {
+    const { bar, calls } = await mount(
+      null,
+      language,
+      results,
+      undefined,
+      list,
+    );
+    const input = openLive(bar, language);
+    await act(async () => enter(input));
+    const choice = await bar.findByRole('button', { name: hit.label });
+    expect(bar.getByRole('button', { name: other.label })).toBeTruthy();
+    expect(entries()).toEqual([]);
+    expect(bar.queryByText(text(language, 'draw.noMatch'))).toBeNull();
+    expect(document.body.textContent).not.toContain('SYN-private');
+    fireEvent.click(choice);
+    expect(renderer.flyTo).toHaveBeenCalledExactlyOnceWith({
+      center: [hit.point.longitude, hit.point.latitude],
+      animate: true,
+    });
+    expect(calls()).toEqual([
+      listRequest(query, language),
+      [
+        path,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ text: query, lang: language }),
+        },
+      ],
+    ]);
+  },
+);
+
+// A late answer of the place list: what the visitor did meanwhile stands.
+const leaves = [
+  [
+    'the text has changed',
+    (input: HTMLElement) =>
+      fireEvent.change(input, { target: { value: 'SYN-other' } }),
+  ],
+  [
+    'Escape was pressed',
+    (input: HTMLElement) => fireEvent.keyDown(input, { key: 'Escape' }),
+  ],
+  [
+    'the language has changed',
+    () => fireEvent.click(document.querySelector('[data-action="language"]')!),
+  ],
+  [
+    'the scene has changed',
+    () => fireEvent.click(document.querySelector('[data-question="health"]')!),
+  ],
+] as const;
+const lateAnswers = [
+  ['an entry', found],
+  ['no entry', placeList],
+] as const;
+
+it.each(
+  languages.flatMap((language) =>
+    leaves.flatMap(([left, leave]) =>
+      lateAnswers.map(
+        ([answer, list]) => [answer, left, language, leave, list] as const,
+      ),
+    ),
+  ),
+)(
+  'draws nothing and sends nothing more when %s of the place list comes after %s (%s)',
+  async (_, left, language, leave, list) => {
+    let complete!: () => void;
+    const held = new Promise<void>((resolve) => {
+      complete = resolve;
+    });
+    const { bar, calls } = await mount(
+      null,
+      language,
+      results,
+      undefined,
+      async (init) => {
+        await held;
+        return list(init);
+      },
+    );
+    const input = openLive(bar, language);
+    enter(input, typedName);
+    expect(input).toHaveProperty('readOnly', true);
+    expect(calls()).toEqual([listRequest(typedName, language)]);
+    leave(input);
+    await act(async () => complete());
+    await act(async () => undefined);
+    expect(entries(), 'no entry is drawn').toEqual([]);
+    expect(document.querySelector('[data-part="place-selected"]')).toBeNull();
+    expect(screen.queryByText(hit.label)).toBeNull();
+    for (const page of languages)
+      expect(screen.queryByText(text(page, 'draw.noMatch'))).toBeNull();
+    // Nothing more is sent: no address search and no area.
+    expect(calls()).toEqual([listRequest(typedName, language)]);
+    if (left === 'the scene has changed') {
+      expect(document.querySelector('[data-scene="opening"]')).toBeNull();
+      expect(document.querySelector('[data-scene="area"]')).not.toBeNull();
+      return;
+    }
+    const field = bar.getByRole('searchbox');
+    expect(field).toHaveProperty('readOnly', false);
+    expect(field).toHaveProperty(
+      'value',
+      left === 'the text has changed' ? 'SYN-other' : '',
+    );
   },
 );

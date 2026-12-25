@@ -12,7 +12,7 @@ from eii_product.assistant.playbooks.inputs import Inputs
 from eii_product.assistant.playbooks.models import Bundle, Evidence
 from eii_product.assistant.playbooks.registry import Definition
 from eii_product.assistant.templates.status import status_key
-from eii_product.ledger.local import LocalLedger, tool_entry
+from eii_product.ledger.local import Ledger, tool_entry
 from eii_product.store.protocol import ReleaseStore
 from eii_product.store.registry import PACKAGED
 from eii_product.tools.areas import canonical_json
@@ -62,7 +62,7 @@ def execute(
     definition: Definition,
     inputs: dict[str, Any],
     catalogue: Catalogue,
-    ledger: LocalLedger,
+    ledger: Ledger,
     answer_id: str,
     *,
     area_context: MakeAreaContext | None = None,

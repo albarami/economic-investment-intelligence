@@ -1,5 +1,6 @@
 """S3-T25: offline resolve on the existing typed route and exact key handoff."""
 
+import json
 from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
@@ -19,6 +20,18 @@ from eii_product.store.protocol import QueryResult
 from eii_product.store.registry import PACKAGED, require_query
 from eii_product.tools.make_area import make_area
 from eii_product.tools.resolve import QUERY_NAMES
+
+# OI-560: the keys of the reviewed showcase places, as the file of cases of the
+# key rule holds them; scripts/tests/test_place_key_forms.py holds that file
+# against the two reviewed files.
+PLACE_KEY_CASES = json.loads(
+    (
+        Path(__file__).resolve().parents[2] / "web/tests/fixtures/place-keys.json"
+    ).read_text(encoding="utf-8")
+)
+SHOWCASE_KEYS = [f"landmark:{index}" for index in range(4)] + [
+    f"building:{index}" for index in range(8)
+]
 
 
 class ResolveStore(CardStore):
@@ -385,6 +398,47 @@ def test_administrative_key_from_frame_reaches_exact_null_cell_area(service, key
     }
 
 
+def test_showcase_keys_are_the_reviewed_cases_of_the_key_rule():
+    (reviewed,) = [
+        group for group in PLACE_KEY_CASES["accepted"] if group["form"] == "reviewed"
+    ]
+    assert reviewed["keys"] == SHOWCASE_KEYS
+
+
+@pytest.mark.parametrize("key", SHOWCASE_KEYS)
+@pytest.mark.parametrize("lang", ["en", "ar"])
+def test_showcase_key_found_by_name_reaches_an_area_around_its_point(
+    service, key, lang
+):
+    client, store, _, attempts = service
+    store.tables["gazetteer"] = [
+        {**row, "place_key": key, "kind": key.split(":")[0]}
+        if row["place_key"] == "INVENTED-landmark-a"
+        else row
+        for row in store.tables["gazetteer"]
+    ]
+    point = next(row for row in store.tables["gazetteer"] if row["place_key"] == key)
+    found = client.post(
+        "/api/tools/resolve",
+        json=request("INVENTED-Garden" if lang == "en" else "حديقة مخترعة", lang),
+    )
+    assert found.status_code == 200 and found.json()["status"] == "OK"
+    candidates = found.json()["payload"]["candidates"]
+    assert [candidate["key"] for candidate in candidates] == [key]
+    made = client.post(
+        "/api/tools/make_area",
+        json={"place_key": candidates[0]["key"], "mode": "distance", "cutoff": 250},
+    )
+    assert made.status_code == 200 and made.json()["status"] == "OK"
+    assert made.json()["payload"]["outline"] == {
+        "type": "Circle",
+        "coordinates": [float(point["lon"]), float(point["lat"])],
+        "radius_m": 250,
+    }
+    assert made.json()["payload"]["record"]["shape"] == "radius"
+    assert attempts == []
+
+
 @pytest.mark.parametrize(
     "key",
     [
@@ -394,6 +448,11 @@ def test_administrative_key_from_frame_reaches_exact_null_cell_area(service, key
         "register:INVENTED",
         "district:" + "7" * 8,
         "zone:INVENTED-" + "7" * 11,
+        "landmark:",
+        "building:../INVENTED",
+        "landmark:" + "7" * 8,
+        "building:INVENTED-" + "7" * 11,
+        "INVENTED_" + "7" * 8,
     ],
 )
 def test_administrative_key_guard_refuses_foreign_or_unsafe_keys_before_reads(

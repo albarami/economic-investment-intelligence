@@ -8,6 +8,7 @@ import public_release_fixture as fixture
 import pytest
 from product.tests.test_mounted_release_http import load_cards
 from product.tests.test_mounted_release_http import mounted as mounted
+from product.tests.test_mounted_release_http import unasked as unasked
 from product.tests.test_public_routes_guards import violations
 
 from eii_product.api.address_search import SOURCE_URL
@@ -133,7 +134,9 @@ def test_p8_literal_credit(mounted, view):
 
 
 @pytest.mark.parametrize("column", [*FIELDS.values(), "retrieved_on"])
-def test_p2_p3_fixed_read_substitution_refuses_chain(mounted, monkeypatch, column):
+def test_p2_p3_fixed_read_substitution_refuses_chain(
+    mounted, unasked, monkeypatch, column
+):
     client, store, rows = mounted
     fact = client.get("/api/layers/parcels").json()["facts"][0]
     fetch = store.fetch
@@ -162,7 +165,7 @@ def test_p2_p3_fixed_read_substitution_refuses_chain(mounted, monkeypatch, colum
     mount = client.app.state.release_mount
     with pytest.raises(ValueError, match=r"^chain_refused$"):
         mount.project(*mount.emitted[fact["fact_id"]])
-    response = client.get("/api/layers/parcels")
+    response = unasked[0].get("/api/layers/parcels")
     assert response.status_code == 500
     assert response.json()["error"]["code"] == "INTERNAL"
 

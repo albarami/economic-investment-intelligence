@@ -10,6 +10,8 @@ import {
   assembleShapeBody,
   assembleShapeIdBody,
   driveBodyExact,
+  placePreset,
+  type AreaMode,
 } from '../controls/area-request';
 import {
   applyGesture,
@@ -351,21 +353,17 @@ export async function submitPlaceArea(
   presetId: string,
 ): Promise<void> {
   const body = assemblePlaceBody(placeKey, presetId);
-  if (!fetchImpl || !body) return;
+  if (!body) {
+    refusePlace(presetId);
+    return;
+  }
+  if (!fetchImpl) return;
   // The last press counts: only the same request again waits for its answer.
   const place = JSON.stringify(body);
   if (submission?.place === place) return;
   const own = (submission = { place });
   const generation = ++requestGeneration;
-  const session: ReturnType<typeof getArea>['session'] = {
-    ...getArea().session,
-    tool: body.mode === 'distance' ? 'radius' : 'travel',
-    mode: body.mode,
-    cutoff: body.cutoff,
-    pin: null,
-    vertices: [],
-    closed: false,
-  };
+  const session = placeSession(body.mode, body.cutoff);
   try {
     port?.restoreGestures();
     const answer = await postMakeArea(body, fetchImpl);
@@ -381,6 +379,40 @@ export async function submitPlaceArea(
   } finally {
     if (submission === own) submission = null;
   }
+}
+
+/** The session of a named place: the pressed size, and no drawing. */
+function placeSession(
+  mode: AreaMode | null,
+  cutoff: number | null,
+): ReturnType<typeof getArea>['session'] {
+  return {
+    ...getArea().session,
+    tool: mode === null ? null : mode === 'distance' ? 'radius' : 'travel',
+    mode,
+    cutoff,
+    pin: null,
+    vertices: [],
+    closed: false,
+  };
+}
+
+/**
+ * The page's own rule refused the key or the size of a press. Nothing is
+ * posted, and the panel says what it says of a refusal by the server. The
+ * area that stood goes with its request, so an answer still on its way never
+ * comes back over the sentence.
+ */
+function refusePlace(presetId: string): void {
+  leaveRequest();
+  port?.restoreGestures();
+  const preset = placePreset(presetId);
+  publish(
+    { kind: 'refused', httpStatus: 422, code: 'INVALID_ARGUMENT' },
+    placeSession(preset?.mode ?? null, preset?.cutoff ?? null),
+    requestGeneration,
+    true,
+  );
 }
 
 async function submitPolygon(

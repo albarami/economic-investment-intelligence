@@ -1,6 +1,7 @@
 """Public tool dispatch, behind one exact outcome/ledger boundary."""
 
 from collections.abc import Mapping
+from functools import partial
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
@@ -8,10 +9,16 @@ from pydantic import ValidationError
 from starlette.responses import JSONResponse
 
 from eii_product.api.area_context import AreaContextFactory
-from eii_product.api.playbooks import PlaybookRoute, refusal
+from eii_product.api.playbooks import (
+    TOOLS_AT_ONCE,
+    PlaybookRoute,
+    in_worker_thread,
+    refusal,
+)
 from eii_product.api.release import MountedRelease, source_records
-from eii_product.api.results import PublicResult, error_response, respond
+from eii_product.api.results import PublicResult, error_response, make_answer
 from eii_product.api.session_store import SessionStore
+from eii_product.api.workers import AnswerWorkers
 from eii_product.ledger.local import LocalLedger
 from eii_product.store.protocol import ReleaseStore
 from eii_product.store.registry import PACKAGED
@@ -103,7 +110,8 @@ def build_tools_router(
     mount: MountedRelease | None = None,
 ) -> APIRouter:
     del sessions  # The dependency reads the app's session store, without admission.
-    router = APIRouter(route_class=PlaybookRoute)
+    limiter = AnswerWorkers(TOOLS_AT_ONCE)
+    router = APIRouter(route_class=PlaybookRoute, lifespan=limiter.lifespan)
     dependency = Depends(contexts.dependency)
     resolve_context = ResolveContext(PACKAGED)
 
@@ -153,14 +161,19 @@ def build_tools_router(
             )
             return result
 
-        return respond(
+        make = partial(
+            make_answer,
             run,
-            ledger=ledger,
             engine=store.engine,
             arguments={k: v for k, v in args.items() if k != "text"}
             if tool == "resolve"
             else args,
             prepare=mount.prepare_card if mount is not None else None,
         )
+        try:
+            finish = await in_worker_thread(make, limiter)
+            return finish(ledger)
+        except Exception as error:
+            return error_response(error)
 
     return router
