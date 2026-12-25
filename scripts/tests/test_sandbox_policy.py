@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Literal
 from unittest.mock import patch
@@ -675,6 +675,80 @@ class WorldAdmissionRules(unittest.TestCase):
                         with self.assertRaises(world_inputs.WorldInputError) as caught:
                             world_inputs.admit("build-world", env)
                         self.assertEqual(caught.exception.code, "WORLD_INPUT_SETTING")
+
+    def test_a_refused_answer_keeps_no_byte_of_it(self) -> None:
+        cases = (
+            (world_inputs._parse_step_one, b'{"digest": "invented-name.csv'),
+            (world_inputs._parse_step_one, b'{"code": "digest", "code": "digest"}'),
+            (world_inputs._parse_step_one, b"invented-name.csv\xff"),
+            (world_inputs._parse_step_two, b"invented-name.csv\xff"),
+        )
+        for parse, payload in cases:
+            with self.subTest(parse=parse.__name__, payload=payload):
+                with self.assertRaises(world_inputs.WorldAnswerError) as caught:
+                    parse(payload)
+                self.assertEqual(str(caught.exception), world_inputs.ANSWER_REFUSED)
+                self.assertIsNone(caught.exception.__cause__)
+                self.assertIsNone(caught.exception.__context__)
+
+    def test_whatever_step_one_leaves_refuses_and_is_removed(self) -> None:
+        def leave_file(scratch: Path) -> None:
+            (scratch / "invented-left").write_text("invented\n", encoding="utf-8")
+
+        def leave_nested(scratch: Path) -> None:
+            (scratch / "invented-left" / "deeper").mkdir(parents=True)
+
+        def leave_closed(scratch: Path) -> None:
+            closed = scratch / "invented-left"
+            (closed / "deeper").mkdir(parents=True)
+            closed.chmod(0)
+
+        def leave_link(scratch: Path) -> None:
+            (scratch / "invented-left").symlink_to(scratch.parent / "kept")
+
+        for leave in (leave_file, leave_nested, leave_closed, leave_link):
+            with self.subTest(leave=leave.__name__), _outside_folder() as raw:
+                base = Path(raw)
+                for name in ("set", "temporary", "temporary/kept"):
+                    (base / name).mkdir()
+                kept = base / "temporary" / "kept" / "file"
+                kept.write_text("invented\n", encoding="utf-8")
+                (base / "set" / tables.WORLD_DECLARATION_NAME).write_text(
+                    "{}\n", encoding="utf-8"
+                )
+
+                def step(
+                    _profile: str,
+                    layout: launch.Layout,
+                    _command: Sequence[str],
+                    *,
+                    timeout: float,
+                    world_members: Mapping[str, int],
+                    world_channels: Mapping[str, int],
+                    leave: Callable[[Path], None] = leave,
+                ) -> None:
+                    leave(layout.vault)
+                    os.write(world_channels["out"], b'{"code": "digest"}')
+
+                with (
+                    patch.object(tempfile, "tempdir", str(base / "temporary")),
+                    patch.object(launch, "run_in_sandbox", step),
+                    self.assertRaises(world_inputs.WorldInputError) as caught,
+                ):
+                    world_inputs.run_world_steps(
+                        "build-world",
+                        {tables.WORLD_SETTING: str(base / "set")},
+                        golden_layout("build-world")[1],
+                        [],
+                        [],
+                        1.0,
+                    )
+                self.assertEqual(caught.exception.code, world_inputs.STEP_ONE_WROTE)
+                self.assertIsNone(caught.exception.__context__)
+                self.assertEqual(
+                    [entry.name for entry in (base / "temporary").iterdir()], ["kept"]
+                )
+                self.assertTrue(kept.is_file())
 
     def test_retired_settings_alone_are_a_setting_refusal(self) -> None:
         with _outside_folder() as raw:

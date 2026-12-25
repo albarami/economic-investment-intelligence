@@ -11,6 +11,7 @@ import errno
 import json
 import os
 import re
+import shutil
 import stat
 import tempfile
 from collections.abc import Mapping, Sequence
@@ -285,7 +286,8 @@ def _parse_step_one(payload: bytes) -> tuple[str, list[tuple[str, str]]]:
         text = payload.decode("utf-8")
         loaded = json.loads(text, object_pairs_hook=_pairs_hook)
     except (UnicodeDecodeError, json.JSONDecodeError, WorldAnswerError):
-        raise WorldAnswerError from None
+        # Raised below, outside this handler: the caught error holds the answer.
+        loaded = None
     if not isinstance(loaded, dict):
         raise WorldAnswerError
     keys = set(loaded)
@@ -329,7 +331,8 @@ def _parse_step_two(payload: bytes) -> str:
     try:
         text = payload.decode("ascii").strip()
     except UnicodeDecodeError:
-        raise WorldAnswerError from None
+        # Raised below, outside this handler: the caught error holds the answer.
+        text = ""
     if text == "passed" or text in CLOSED_CODES:
         return text
     raise WorldAnswerError
@@ -361,6 +364,18 @@ def _folder_empty(folder: Path) -> bool:
     except OSError:
         return False
     return False
+
+
+def _remove_scratch(scratch: Path) -> None:
+    """Remove the first step's folder whole. No name in it reaches an error."""
+    for parent, folders, _files in os.walk(scratch):
+        for name in folders:
+            place = os.path.join(parent, name)
+            if not os.path.islink(place):
+                os.chmod(place, stat.S_IRWXU)
+    shutil.rmtree(scratch, ignore_errors=True)
+    if os.path.lexists(scratch):
+        raise launch.SandboxError("the first world step's folder was not removed")
 
 
 def run_world_steps(
@@ -492,13 +507,4 @@ def run_world_steps(
         for descriptor in opened.values():
             _close_quietly(descriptor)
         _close_quietly(folder_fd)
-        for child in scratch.iterdir() if scratch.exists() else []:
-            if child.is_file() or child.is_symlink():
-                child.unlink()
-            elif child.is_dir():
-                for nested in child.rglob("*"):
-                    if nested.is_file() or nested.is_symlink():
-                        nested.unlink()
-                child.rmdir()
-        if scratch.exists():
-            scratch.rmdir()
+        _remove_scratch(scratch)
