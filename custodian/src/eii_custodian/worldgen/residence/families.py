@@ -18,7 +18,7 @@ from eii_custodian.worldgen.employment.allocation import controlled_round
 from eii_custodian.worldgen.employment.constants import FIT_PAIR
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.employment.streams import stream
-from eii_custodian.worldgen.population_weights import SOURCE, BaseWeights
+from eii_custodian.worldgen.population_weights import SOURCE, BaseWeight, BaseWeights
 from eii_custodian.worldgen.residence.classes import HousingClass
 from eii_custodian.worldgen.residence.margins import Capacities, _spread
 from eii_custodian.worldgen.residence.parameters import HomesParameters
@@ -67,10 +67,22 @@ class _Pair:
     price: Fraction = field(repr=False)
 
 
+def _own[K, V](handed: Mapping[K, V], reason: str) -> dict[K, V]:
+    """A copy of its own, so that what is checked is also what is used.
+
+    A mapping that cannot be read is refused by code, outside the handler: its
+    own error can hold the key of a person.
+    """
+    try:
+        return dict(handed)
+    except (KeyError, TypeError, ValueError):
+        pass
+    raise WorldRefusal(reason)
+
+
 def _class_map(
-    classes: Iterable[HousingClass], person_groups: Mapping[str, str]
+    rows: tuple[HousingClass, ...], person_groups: Mapping[str, str]
 ) -> dict[str, str]:
-    rows = tuple(classes)
     people: dict[str, str] = {}
     for row in rows:
         if row.person_id in people:
@@ -83,27 +95,48 @@ def _class_map(
     return people
 
 
-def _check_weights(base_weights: BaseWeights) -> None:
+def _check_weights(rows: tuple[BaseWeight, ...]) -> None:
     """Refuse a handed weight before a conversion could repeat it in a text."""
     if any(
         type(row.cell) is not int
         or not isinstance(row.weight, Decimal)
         or not row.weight.is_finite()
         or row.weight < 0
-        for row in base_weights.rows
+        for row in rows
     ):
         raise WorldRefusal("homes_weights_shape")
-    if len({row.cell for row in base_weights.rows}) != len(base_weights.rows):
+    if len({row.cell for row in rows}) != len(rows):
         raise WorldRefusal("homes_weights_shape")
+
+
+def _occupation_counts(
+    occupations: Occupations, zones: Sequence[str], groups: Sequence[str]
+) -> dict[str, dict[str, int]]:
+    """Each count read once: absent or empty is nought, no other text or number."""
+    handed = _own(occupations.counts, "homes_occupation_shape")
+    result: dict[str, dict[str, int]] = {}
+    for zone in zones:
+        row = _own(handed.get(zone, {}), "homes_occupation_shape")
+        result[zone] = {}
+        for group in groups:
+            count = row.get(group)
+            if count is None:
+                count = 0
+            if type(count) is not int or count < 0:
+                raise WorldRefusal("homes_occupation_shape")
+            result[zone][group] = count
+    return result
 
 
 def _check_sorting_inputs(
-    prices: Prices, pay_reference: Mapping[str, Fraction]
+    selection: tuple[str, str],
+    medians: Mapping[str, Decimal],
+    pay_reference: Mapping[str, Fraction],
 ) -> None:
     """Refuse another price selection, and a value that is no number, by code only."""
-    if (prices.period, prices.property_type) != PRICE_SELECTION or any(
+    if selection != PRICE_SELECTION or any(
         not isinstance(median, Decimal) or not median.is_finite() or median <= 0
-        for median in prices.calculated_median_price_per_m2.values()
+        for median in medians.values()
     ):
         raise WorldRefusal("homes_prices_shape")
     if any(not isinstance(pay, Fraction) for pay in pay_reference.values()):
@@ -122,7 +155,19 @@ def family_slots(
     seed: str,
 ) -> tuple[Slot, ...]:
     """Fix group, zone, municipal and cell totals before any person is sorted."""
-    kinds = _class_map(classes, person_groups)
+    class_rows, weight_rows = tuple(classes), tuple(base_weights.rows)
+    person_groups = _own(person_groups, "homes_person_set")
+    labour_zones = _own(labour_zones, "homes_person_set")
+    zone_municipalities = _own(zone_municipalities, "homes_family_margin")
+    family_capacity = {
+        municipality: _own(row, "homes_family_margin").get("family_housing")
+        for municipality, row in _own(capacities, "homes_family_margin").items()
+    }
+    zones = sorted(zone_municipalities)
+    groups = sorted(set(person_groups.values()))
+    occupation_counts = _occupation_counts(occupations, zones, groups)
+
+    kinds = _class_map(class_rows, person_groups)
     labour = {
         person for person, kind in kinds.items() if kind == "labour_accommodation"
     }
@@ -135,10 +180,8 @@ def family_slots(
         or base_weights.provenance.source_id != SOURCE
     ):
         raise WorldRefusal("homes_grid_source")
-    _check_weights(base_weights)
+    _check_weights(weight_rows)
 
-    zones = sorted(zone_municipalities)
-    groups = sorted(set(person_groups.values()))
     totals = Counter(person_groups.values())
     family = Counter(
         person_groups[person]
@@ -150,10 +193,7 @@ def family_slots(
     )
     matrix: list[tuple[Fraction, ...]] = []
     for group in groups:
-        weights = {
-            zone: Fraction(occupations.counts.get(zone, {}).get(group) or 0)
-            for zone in zones
-        }
+        weights = {zone: Fraction(occupation_counts[zone][group]) for zone in zones}
         denominator = sum(weights.values(), Fraction(0))
         if family[group] and not denominator:
             raise WorldRefusal("homes_occupation_weight_zero")
@@ -196,19 +236,17 @@ def family_slots(
             for municipality in set(zone_municipalities.values())
         }
     )
-    if any(
-        "family_housing" not in capacities.get(municipality, {})
-        or count > capacities[municipality]["family_housing"]
-        for municipality, count in municipal.items()
-    ):
-        raise WorldRefusal("homes_family_margin")
+    for municipality, count in municipal.items():
+        limit = family_capacity.get(municipality)
+        if type(limit) is not int or count > limit:
+            raise WorldRefusal("homes_family_margin")
 
     slots: list[Slot] = []
     for zone_index, zone in enumerate(zones):
         count = zone_totals[zone]
         cell_weights = {
             str(row.cell): Fraction(row.weight)
-            for row in sorted(base_weights.rows, key=lambda row: row.cell)
+            for row in sorted(weight_rows, key=lambda row: row.cell)
             if row.zone == zone
         }
         if count and not sum(cell_weights.values(), Fraction(0)):
@@ -298,9 +336,14 @@ def sort_homes(
     seed: str,
 ) -> SortedHomes:
     """Sort only eligible family pairs within their group, then apply F15."""
-    kinds = _class_map(classes, person_groups)
-    _check_sorting_inputs(prices, pay_reference)
-    materialized = tuple(slots)
+    # Handed sources end first: what they change on the way is copied after it.
+    class_rows, materialized = tuple(classes), tuple(slots)
+    person_groups = _own(person_groups, "homes_person_set")
+    pay_reference = _own(pay_reference, "homes_pay_shape")
+    cell_districts = _own(cell_districts, "homes_frame_cell")
+    medians = _own(prices.calculated_median_price_per_m2, "homes_prices_shape")
+    kinds = _class_map(class_rows, person_groups)
+    _check_sorting_inputs((prices.period, prices.property_type), medians, pay_reference)
     if any(slot.cell not in cell_districts for slot in materialized):
         raise WorldRefusal("homes_frame_cell")
     start = _starting_assignments(materialized, kinds, person_groups, seed)
@@ -318,7 +361,7 @@ def sort_homes(
         if district is None:
             counts["without_district_count"] += 1
             continue
-        median = prices.calculated_median_price_per_m2.get(district)
+        median = medians.get(district)
         if median is None:
             counts["without_median_count"] += 1
             continue

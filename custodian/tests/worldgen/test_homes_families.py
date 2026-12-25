@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections import Counter
+from collections.abc import Mapping
 from dataclasses import replace
 from decimal import Decimal
 from fractions import Fraction
@@ -701,18 +702,27 @@ def test_integer_moments_undefined():
         families._integer_moments([Fraction(1)], [Fraction(1)])
 
 
-def _slots_with(weights=None, labour_zone="1", capacities=None, first_class=None):
+def _slots_with(
+    weights=None,
+    labour_zone="1",
+    capacities=None,
+    first_class=None,
+    occupations=None,
+    on_the_way=None,
+):
     classes, groups, labour_zones = _hand_case(4)
     if first_class is not None:
         classes = (HousingClass(classes[0].person_id, first_class), *classes[1:])
         labour_zones.pop(classes[0].person_id)
     if labour_zones:
         labour_zones[classes[3].person_id] = labour_zone
+    if on_the_way is not None:
+        classes = _changing(classes, on_the_way, groups)
     return families.family_slots(
         classes,
         groups,
         labour_zones,
-        _occupations({"1": 50, "2": 50}),
+        occupations or _occupations({"1": 50, "2": 50}),
         {"1": "M1", "2": "M1"},
         capacities or _capacities(),
         weights or _base_weights((("1", 101, 1), ("2", 102, 1))),
@@ -725,6 +735,30 @@ def _weights_with(**changes):
     weights = _base_weights((("1", 101, 1), ("2", 102, 1)))
     first = replace(weights.rows[0], **changes)
     return replace(weights, rows=(first, *weights.rows[1:]))
+
+
+def _changing(rows, change, *handed):
+    """A source that ends normally and changes what was handed beside it."""
+    for index, row in enumerate(rows):
+        if index == 0:
+            change(*handed)
+        yield row
+
+
+class _Unreadable(Mapping):
+    """A mapping whose look-up fails with the key in its text."""
+
+    def __init__(self, rows):
+        self.rows = rows
+
+    def __iter__(self):
+        return iter(self.rows)
+
+    def __len__(self):
+        return len(self.rows)
+
+    def __getitem__(self, key):
+        raise KeyError(f"{key}-SYN-kept-back")
 
 
 def _refusal(call, *arguments, **named):
@@ -749,6 +783,22 @@ def _sort_with(prices=None, first_pay=None):
         prices or fixture_prices,
         BASE,
         "SYN-handed",
+    )
+
+
+def _sort_changing(change):
+    """The sorting of the fixture with a slot source that calls change on the way."""
+    slots, classes, groups, pay, districts, prices = _sorting_fixture()
+    medians = prices.calculated_median_price_per_m2
+    return families.sort_homes(
+        _changing(slots, change, groups, pay, medians),
+        classes,
+        groups,
+        pay,
+        districts,
+        prices,
+        BASE,
+        "SYN-sort-seed",
     )
 
 
@@ -939,3 +989,233 @@ def test_two_persons_never_reach_the_target():
         replace(BASE, wage_sorting="0.3"),
         "SYN-two",
     )[:2] == ("WorldRefusal", "homes_sort_unreached")
+
+
+def _occupations_with(count):
+    occupations = _occupations({"1": 50, "2": 50})
+    return replace(
+        occupations,
+        counts={**occupations.counts, "1": {**occupations.counts["1"], "1": count}},
+    )
+
+
+def test_text_in_the_place_of_an_occupation_count_stays_out_of_the_refusal():
+    handed = _occupations_with("SYN-kept-back")
+    result = _refusal(_slots_with, occupations=handed)
+    assert result == (
+        "WorldRefusal",
+        "homes_occupation_shape",
+        None,
+        None,
+    )
+
+
+def test_occupation_count_below_nought():
+    handed = _occupations_with(-1)
+    result = _refusal(_slots_with, occupations=handed)
+    assert result == (
+        "WorldRefusal",
+        "homes_occupation_shape",
+        None,
+        None,
+    )
+
+
+def test_occupation_count_that_is_no_whole_number():
+    handed = _occupations_with(Decimal("1.5"))
+    result = _refusal(_slots_with, occupations=handed)
+    assert result == (
+        "WorldRefusal",
+        "homes_occupation_shape",
+        None,
+        None,
+    )
+
+
+def test_empty_and_absent_occupation_counts_are_nought():
+    empty = _slots_with(occupations=_occupations_with(None))
+    absent = _slots_with(
+        occupations=replace(
+            _occupations({"2": 50}), counts={"2": dict.fromkeys(GROUPS, 50)}
+        )
+    )
+    assert Counter(slot.zone for slot in empty) == {"2": 6}
+    assert Counter(slot.zone for slot in absent) == {"2": 6}
+
+
+def test_median_that_the_slot_source_changes():
+    def change(_groups, _pay, medians):
+        medians["D01"] = "1,234-SYN-kept-back"
+
+    result = _refusal(_sort_changing, change)
+    assert result == (
+        "WorldRefusal",
+        "homes_prices_shape",
+        None,
+        None,
+    )
+
+
+def test_person_that_the_slot_source_takes_away():
+    def change(groups, _pay, _medians):
+        groups.pop(min(groups))
+
+    result = _refusal(_sort_changing, change)
+    assert result == (
+        "WorldRefusal",
+        "homes_person_set",
+        None,
+        None,
+    )
+
+
+def test_pay_that_the_slot_source_changes():
+    def change(_groups, pay, _medians):
+        pay[min(pay)] = "SYN-kept-back"
+
+    result = _refusal(_sort_changing, change)
+    assert result == (
+        "WorldRefusal",
+        "homes_pay_shape",
+        None,
+        None,
+    )
+
+
+def test_person_that_the_class_source_takes_away():
+    def change(groups):
+        groups.pop(min(groups))
+
+    result = _refusal(_slots_with, on_the_way=change)
+    assert result == (
+        "WorldRefusal",
+        "homes_person_set",
+        None,
+        None,
+    )
+
+
+def test_a_slot_source_without_a_change_gives_the_same_homes():
+    assert _sort_changing(lambda *_handed: None) == _sort()
+
+
+def test_groups_that_cannot_be_looked_up():
+    slots, classes, groups, pay, districts, prices = _sorting_fixture()
+    result = _refusal(
+        families.sort_homes,
+        slots,
+        classes,
+        _Unreadable(groups),
+        pay,
+        districts,
+        prices,
+        BASE,
+        "SYN",
+    )
+    assert result == (
+        "WorldRefusal",
+        "homes_person_set",
+        None,
+        None,
+    )
+
+
+def test_pay_that_cannot_be_looked_up():
+    slots, classes, groups, pay, districts, prices = _sorting_fixture()
+    result = _refusal(
+        families.sort_homes,
+        slots,
+        classes,
+        groups,
+        _Unreadable(pay),
+        districts,
+        prices,
+        BASE,
+        "SYN",
+    )
+    assert result == (
+        "WorldRefusal",
+        "homes_pay_shape",
+        None,
+        None,
+    )
+
+
+def test_districts_that_cannot_be_looked_up():
+    slots, classes, groups, pay, districts, prices = _sorting_fixture()
+    result = _refusal(
+        families.sort_homes,
+        slots,
+        classes,
+        groups,
+        pay,
+        _Unreadable(districts),
+        prices,
+        BASE,
+        "SYN",
+    )
+    assert result == (
+        "WorldRefusal",
+        "homes_frame_cell",
+        None,
+        None,
+    )
+
+
+def test_prices_that_cannot_be_looked_up():
+    prices = _sorting_fixture()[-1]
+    medians = _Unreadable(prices.calculated_median_price_per_m2)
+    handed = replace(prices, calculated_median_price_per_m2=medians)
+    result = _refusal(_sort_with, handed)
+    assert result == (
+        "WorldRefusal",
+        "homes_prices_shape",
+        None,
+        None,
+    )
+
+
+def test_occupations_that_cannot_be_looked_up():
+    occupations = _occupations({"1": 50, "2": 50})
+    handed = replace(occupations, counts=_Unreadable(occupations.counts))
+    result = _refusal(_slots_with, occupations=handed)
+    assert result == (
+        "WorldRefusal",
+        "homes_occupation_shape",
+        None,
+        None,
+    )
+
+
+def test_family_capacity_that_is_no_number():
+    """A comparison with it is always false and would let every number pass."""
+    capacities = _capacities(family=float("nan"))
+    result = _refusal(_slots_with, capacities=capacities)
+    assert result == (
+        "WorldRefusal",
+        "homes_family_margin",
+        None,
+        None,
+    )
+
+
+def test_cell_that_is_handed_twice_in_the_other_order():
+    weights = _base_weights((("1", 101, 3), ("1", 101, 1), ("2", 102, 1)))
+    result = _refusal(_slots_with, weights)
+    assert result == (
+        "WorldRefusal",
+        "homes_weights_shape",
+        None,
+        None,
+    )
+
+
+def test_cell_that_is_handed_in_two_zones():
+    weights = _base_weights((("1", 101, 1), ("2", 101, 1), ("2", 102, 1)))
+    result = _refusal(_slots_with, weights)
+    assert result == (
+        "WorldRefusal",
+        "homes_weights_shape",
+        None,
+        None,
+    )
