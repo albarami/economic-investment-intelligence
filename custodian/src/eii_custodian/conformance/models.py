@@ -52,5 +52,7 @@ class ReleaseDependencies:
     """Inputs a hand-made release specimen does not invent for itself."""
 
     access_score_grid_named: bool = False
+    # True when the cache holds a reviewed, verified accident selection.
+    accident_selection_verified: bool = False
     register_numbers: frozenset[str] | None = None
     incomplete_wage_months: frozenset[str] = frozenset()

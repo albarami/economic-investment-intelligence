@@ -14956,6 +14956,102 @@
     "null_iff": null,
     "null_when": null,
     "inherited_from": ""
+   },
+   {
+    "name": "release_kind",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "release_contract_version",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "build_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "built_at",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "code_version",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "rules_version_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "engine_versions",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "fc_register_sha256",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
    }
   ]
  }

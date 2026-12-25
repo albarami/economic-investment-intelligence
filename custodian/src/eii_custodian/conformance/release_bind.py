@@ -6,6 +6,7 @@ import re
 from decimal import Decimal, InvalidOperation
 from typing import Literal
 
+from eii_core.manifest import by_name, engine_versions_reason
 from eii_custodian.conformance.constants import SUPPRESSION_CODES
 from eii_custodian.conformance.release_tables import (
     ASCII_DIGITS,
@@ -102,7 +103,6 @@ _TABLE_KEYS = frozenset(
 _CONTRACT_KEYS = frozenset({"name", "revision", "feed_sha256", "reference_period"})
 _SOURCE_KEYS = frozenset({"source_id", "url", "licence", "retrieved_on", "sha256"})
 _ARTEFACT_KEYS = frozenset({"path", "sha256"})
-_ENGINE_KEYS = frozenset({"duckdb", "postgis_target", "python"})
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _NESTED = ("STRUCT", "LIST", "MAP", "[]")
 
@@ -127,11 +127,19 @@ def bind_manifest(document: Json, kind: str, tally: Tally) -> None:
 
 
 def _engines(value: object, tally: Tally) -> None:
-    if not isinstance(value, dict) or set(value) != _ENGINE_KEYS:
+    """The loader's own rule: exactly the three engines, each a non-empty text."""
+    if engine_versions_reason(value) is not None:
         tally.once("DAT-80", "ENGINE_VERSIONS")
-        return
-    if any(not isinstance(value[key], str) for key in _ENGINE_KEYS):
-        tally.once("DAT-80", "ENGINE_VERSIONS")
+
+
+def manifest_grain(name: str) -> str:
+    """The grain a manifest entry states for one registry table.
+
+    The writer takes the exact words of the core catalogue. A table the core
+    catalogue does not name keeps the registry's words.
+    """
+    catalogue = by_name(name)
+    return REGISTRY[name].grain if catalogue is None else catalogue.grain
 
 
 def _listed_inputs(document: Json, tally: Tally) -> None:
@@ -185,7 +193,7 @@ def _table_items(value: object, tally: Tally) -> None:
             continue
         if item.get("provenance_class") != table.release_class:
             tally.once("DAT-71", "PROVENANCE_CLASS")
-        if item.get("grain") != table.grain:
+        if item.get("grain") != manifest_grain(table.name):
             tally.once("DAT-71", "GRAIN")
         digest = item.get("schema_sha256")
         if isinstance(digest, str):

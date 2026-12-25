@@ -163,14 +163,30 @@ def _declared_names(manifest: Json) -> tuple[str, ...]:
     return tuple(str(item.get("name", "")) for item in raw if isinstance(item, dict))
 
 
+class _DoubledMember(ValueError):
+    """A JSON object names one member twice."""
+
+
+def _members_once(pairs: list[tuple[str, Any]]) -> Json:
+    """One JSON object of the manifest. A member written twice is refused."""
+    found: Json = {}
+    for name, value in pairs:
+        if name in found:
+            raise _DoubledMember
+        found[name] = value
+    return found
+
+
 def _manifest(release: Path, tally: Tally) -> Json | None:
     path = release / "manifest.json"
     if not path.is_file():
         tally.once("DAT-70", "MISSING_FILE")
         return None
     try:
-        loaded = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError:
+        loaded = json.loads(
+            path.read_text(encoding="utf-8"), object_pairs_hook=_members_once
+        )
+    except (json.JSONDecodeError, _DoubledMember):
         tally.once("DAT-70", "MANIFEST_INVALID")
         return None
     if not isinstance(loaded, dict):

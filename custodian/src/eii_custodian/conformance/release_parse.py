@@ -612,6 +612,24 @@ def _fields_named_as(segment: str) -> list[dict[str, Any]]:
     return columns
 
 
+_NULLABLE_NAME = re.compile(r"and `([A-Za-z_][A-Za-z0-9_]*)`, nullable,")
+
+
+def store_scalars(text: str) -> list[dict[str, Any]]:
+    """The section 8 scalars a store row repeats, in the document's order.
+
+    `release_kind` is named first and the common scalars follow. `release_id`
+    is a column of the row already, and `finish` keeps a column's first statement.
+    """
+    body = section(text, "## 8. The manifest and the loader", "## 9. The fact object")
+    kind = re.search(r"Its scalar `([a-z_]+)` is", body)
+    common = re.search(r"Scalars common to both kinds are (.*?)\. A `", body, re.S)
+    if kind is None or common is None:
+        raise ValueError("section 8 names no scalar fields")
+    listed = NAME_RE.findall(re.sub(r"\([^()]*\)", "", common.group(1)))
+    return [_bare(name, "string") for name in (kind.group(1), *listed)]
+
+
 def parse_segment(segment: str) -> tuple[list[dict[str, Any]], str]:
     if "withdrawn" in segment:
         return [], ""
@@ -637,6 +655,11 @@ def parse_segment(segment: str) -> tuple[list[dict[str, Any]], str]:
         return [], "open-dates"
     if segment.startswith("plus the scalar"):
         return [], "store-scalars"
+    nullable = _NULLABLE_NAME.match(segment)
+    if nullable is not None:
+        column = _bare(nullable.group(1), "string")
+        column["null"] = "nullable"
+        return [column], ""
     if not segment.startswith("`"):
         if ":" in segment:
             tail = segment.split(":", 1)[1].strip()
@@ -722,7 +745,9 @@ def parse_columns(text: str) -> tuple[dict[str, dict[str, Any]], list[str]]:
         open_tail = False
         for segment in split_top(raw, ";"):
             parsed, note = parse_segment(segment)
-            if note == "open" or note == "open-dates":
+            if note == "store-scalars":
+                parsed = store_scalars(text)
+            elif note == "open" or note == "open-dates":
                 open_tail = True
                 notes.append(f"{names}: {note}: {segment[:100]}")
             elif note.startswith("unparsed"):

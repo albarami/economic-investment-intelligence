@@ -13,10 +13,13 @@ from pathlib import Path
 
 import pytest
 from builders import write_release
-from release_builders import restate_manifest
+from release_builders import (
+    manifest_schema_errors,
+    release_pairs,
+    restate_manifest,
+)
 
-from eii_custodian.conformance.release import check_release
-from eii_custodian.conformance.schema_check import document_errors, load_json_schema
+from eii_custodian.conformance.schema_check import load_json_schema
 
 LISTED = ("DAT-80", "LISTED_INPUTS")
 INVALID = ("DAT-70", "MANIFEST_INVALID")
@@ -24,14 +27,6 @@ FIELD = ("DAT-70", "MANIFEST_FIELD")
 IDENTITY = ("DAT-80", "RELEASE_ID_MISMATCH")
 ENTRY = {"name": "fc_register", "sha256": "ab" * 32}
 OTHER_HASH = {"name": "fc_register", "sha256": "cd" * 32}
-
-
-def _pairs(release: Path) -> set[tuple[str, str]]:
-    return {(entry.rule_id, entry.reason) for entry in check_release(release).entries}
-
-
-def _schema_errors(document: dict[str, object]) -> tuple[str, ...]:
-    return document_errors(load_json_schema("release.v1", "manifest"), document)
 
 
 @pytest.mark.parametrize("kind", ["public_only", "protected"])
@@ -42,8 +37,8 @@ def test_a_release_that_lists_the_register_file_by_hash_passes(
 
     release = write_release(tmp_path / kind, kind, {}, complete=True)
     document = restate_manifest(release, listed_inputs=[dict(ENTRY)])
-    assert _pairs(release) == set()
-    assert _schema_errors(document) == ()
+    assert release_pairs(release) == set()
+    assert manifest_schema_errors(document) == ()
     assert listed_inputs_reason([dict(ENTRY)]) is None
 
 
@@ -51,7 +46,7 @@ def test_a_release_that_lists_nothing_has_no_such_field(tmp_path: Path) -> None:
     release = write_release(tmp_path / "release", "public_only", {}, complete=True)
     document = json.loads((release / "manifest.json").read_text(encoding="utf-8"))
     assert "listed_inputs" not in document
-    assert _pairs(release) == set()
+    assert release_pairs(release) == set()
 
 
 @pytest.mark.parametrize(
@@ -116,8 +111,8 @@ def test_a_wrong_list_of_listed_inputs_is_refused(
 
     release = write_release(tmp_path / "release", "public_only", {}, complete=True)
     document = restate_manifest(release, listed_inputs=listed)
-    assert _pairs(release) == reasons
-    assert _schema_errors(document) == schema
+    assert release_pairs(release) == reasons
+    assert manifest_schema_errors(document) == schema
     assert listed_inputs_reason(listed) == main
 
 
@@ -126,7 +121,7 @@ def test_the_listed_hash_takes_part_in_the_release_identity(tmp_path: Path) -> N
     document = restate_manifest(release, listed_inputs=[dict(ENTRY)])
     document["listed_inputs"] = [dict(OTHER_HASH)]
     (release / "manifest.json").write_text(json.dumps(document), encoding="utf-8")
-    assert _pairs(release) == {IDENTITY}
+    assert release_pairs(release) == {IDENTITY}
 
 
 def test_the_schema_names_the_listed_inputs_of_main() -> None:

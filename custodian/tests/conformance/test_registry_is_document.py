@@ -383,3 +383,47 @@ def test_a_stored_catalogue_entry_without_the_writer_field_is_refused(
         TypeError, match=r"^release registry entry of release_unit names no writer$"
     ):
         _load_registry(path)
+
+
+def _loader_columns() -> list[tuple[str, str, bool]]:
+    """Name, logical type and nullability of the store table, as main's loader writes it."""
+    from eii_product.store.release_check import RELEASE_MANIFEST_COLUMNS
+
+    return [
+        (column.name, column.logical_type, column.nullable)
+        for column in RELEASE_MANIFEST_COLUMNS
+    ]
+
+
+def test_the_store_only_table_has_the_loaders_columns_in_the_loaders_order() -> None:
+    """Section 7.3 with the scalars of section 8, beside the loader's own list."""
+    reading = parse_release_contract(_text())["release_manifest"]
+    read = [
+        (column["name"], column["logical"], column["null"] != "never")
+        for column in reading["columns"]
+    ]
+    stored = [
+        (column.name, column.logical, column.null != "never")
+        for column in REGISTRY["release_manifest"].columns
+    ]
+    assert read == _loader_columns()
+    assert stored == _loader_columns()
+    assert [name for name, _logical, nullable in read if nullable] == [
+        "fc_register_sha256"
+    ]
+    # It stays a store table: no file of its own in either release kind.
+    assert reading["parquet_catalogue"] is False
+    assert "release_manifest" not in RELEASE_CATALOGUE
+
+
+@pytest.mark.parametrize(
+    "words",
+    ["Its scalar `release_kind` is", "Scalars common to both kinds are"],
+    ids=["the kind", "the common scalars"],
+)
+def test_a_section_8_that_does_not_name_its_scalars_is_refused(words: str) -> None:
+    """One change, one sentence of section 8: the store row cannot be read."""
+    text = _text()
+    assert text.count(words) == 1
+    with pytest.raises(ValueError, match=r"^section 8 names no scalar fields$"):
+        parse_release_contract(text.replace(words, "Stand-in words"))

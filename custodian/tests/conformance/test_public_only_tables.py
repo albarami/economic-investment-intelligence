@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 from builders import write_release
-from release_builders import FROM_RECORDS
+from release_builders import loader_reason
 
 from eii_custodian.conformance.constants import RELEASE_CATALOGUE
 from eii_custodian.conformance.models import ReleaseDependencies
@@ -40,6 +40,13 @@ CONDITIONAL = frozenset(
 FORBIDDEN = ("DAT-70", "PUBLIC_ONLY_FORBIDDEN_TABLE")
 MISSING = ("DAT-70", "MISSING_TABLE")
 LOADER_REASONS = frozenset({"forbidden_table_class", "privacy_written_table"})
+# DAT-105: the three tables the privacy engine writes from the generated
+# records, named here and never read from the fixture.
+RECORD_LINEAGE = {
+    "release_unit": "synthetic",
+    "unit_member": "synthetic",
+    "survival_report": "synthetic",
+}
 
 
 def _pairs(report: Report) -> set[tuple[str, str]]:
@@ -67,17 +74,6 @@ def _lineage_tables(release: Path) -> set[str]:
 
 def _others(name: str) -> tuple[str, ...]:
     return tuple(other for other in FIVE if other != name)
-
-
-def _loader_reason(document: dict[str, object]) -> str | None:
-    """The reason main's loader refuses the manifest with, or None when it does not."""
-    from eii_product.store.release_check import ReleaseRefusal, refuse_document
-
-    try:
-        refuse_document(document)
-    except ReleaseRefusal as refusal:
-        return refusal.reason
-    return None
 
 
 def test_the_public_only_specimen_holds_none_of_the_five_and_passes(
@@ -112,7 +108,7 @@ def test_each_of_the_five_alone_is_refused_in_a_public_only_release(
     assert _listed(release) & set(FIVE) == {name}
     assert name in _lineage_tables(release)
     assert _pairs(check_release(release)) == {FORBIDDEN}
-    assert _loader_reason(_manifest(release)) == "privacy_written_table"
+    assert loader_reason(_manifest(release)) == "privacy_written_table"
 
 
 @pytest.mark.parametrize("name", FIVE)
@@ -183,7 +179,7 @@ def _loader_document(name: str, manifest_class: str) -> dict[str, object]:
 
 
 def _loader_refuses(name: str, manifest_class: str) -> bool:
-    reason = _loader_reason(_loader_document(name, manifest_class))
+    reason = loader_reason(_loader_document(name, manifest_class))
     assert reason is None or reason in LOADER_REASONS, (name, reason)
     return reason is not None
 
@@ -209,7 +205,7 @@ def test_the_loader_accepts_the_manifest_of_the_public_only_specimen(
 ) -> None:
     """The suite's passing specimen is in the shape main's loader reads."""
     release = write_release(tmp_path / "public", "public_only", {}, complete=True)
-    assert _loader_reason(_manifest(release)) is None
+    assert loader_reason(_manifest(release)) is None
 
 
 def test_the_protected_specimen_calls_no_lineage_of_the_record_tables_public(
@@ -227,7 +223,7 @@ def test_the_protected_specimen_calls_no_lineage_of_the_record_tables_public(
     classes = {
         row["table_name"]: row["input_class"]
         for row in lineage
-        if row["table_name"] in FROM_RECORDS
+        if row["table_name"] in RECORD_LINEAGE
     }
-    assert classes == dict.fromkeys(FROM_RECORDS, "synthetic")
+    assert classes == RECORD_LINEAGE
     assert _pairs(check_release(release)) == set()

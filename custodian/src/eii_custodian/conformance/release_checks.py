@@ -90,6 +90,9 @@ def required_tables(kind: str, dependencies: ReleaseDependencies) -> frozenset[s
     names -= EXTENSION_TABLES
     if kind == "public_only":
         names -= PUBLIC_ONLY_FORBIDDEN
+        # The producer writes it only from a verified accident selection.
+        if not dependencies.accident_selection_verified:
+            names.discard("pub_accident_zone")
     elif kind != "protected":
         return frozenset()
     return frozenset(names)

@@ -4,7 +4,9 @@ import json
 import re
 from pathlib import Path
 
+from eii_custodian.conformance.models import ReleaseDependencies
 from eii_custodian.conformance.release_bind import (
+    manifest_grain,
     protected_sha256_of,
     release_id_of,
     schema_sha256,
@@ -85,7 +87,7 @@ def table_item(name: str, relative: str, digest: str, count: int) -> dict[str, o
         "sha256": digest,
         "row_count": count,
         "schema_sha256": schema_sha256(name),
-        "grain": table.grain,
+        "grain": manifest_grain(name),
     }
 
 
@@ -245,3 +247,45 @@ def rule_value(code: str) -> tuple[str, str]:
     if code == "export_parameter_set":
         return "A", "set"
     return "stand-in", "stand-in"
+
+
+def release_pairs(
+    release: Path, dependencies: ReleaseDependencies | None = None
+) -> set[tuple[str, str]]:
+    """Every rule and reason the suite refuses a written release with."""
+    from eii_custodian.conformance.release import check_release
+
+    report = check_release(release, dependencies)
+    return {(entry.rule_id, entry.reason) for entry in report.entries}
+
+
+def manifest_schema_errors(document: dict[str, object]) -> tuple[str, ...]:
+    """What the release.v1 manifest schema refuses in a decoded manifest."""
+    from eii_custodian.conformance.schema_check import (
+        document_errors,
+        load_json_schema,
+    )
+
+    return document_errors(load_json_schema("release.v1", "manifest"), document)
+
+
+def loader_text_reason(text: str) -> str | None:
+    """The reason main's loader refuses manifest text with, or None when it does not.
+
+    These are the loader's manifest rules that read no file: its decoder, which
+    refuses a doubled member, and then its closed document shape.
+    """
+    from eii_product.store.release_check import ReleaseRefusal, _loads, refuse_document
+
+    try:
+        document = _loads(text)
+        assert isinstance(document, dict)
+        refuse_document(document)
+    except ReleaseRefusal as refusal:
+        return refusal.reason
+    return None
+
+
+def loader_reason(document: dict[str, object]) -> str | None:
+    """The same for a decoded manifest."""
+    return loader_text_reason(json.dumps(document))
