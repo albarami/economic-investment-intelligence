@@ -931,15 +931,20 @@ with both bounds non-null and `guide_price_low` strictly below `guide_price_high
 The writer refuses every other form with `guide_price_form_invalid`. The key
 remains district, use and year. Bounds use the single-price decimal grammar and
 scale in QAR per square foot, separated only by one ASCII hyphen, without
-whitespace; malformed text retains the reader's field-and-pattern refusal, and
-reversed or equal bounds refuse with `guide_price_range_order`. No midpoint,
-mean or range class is computed.
+whitespace; malformed text retains the reader's field-and-pattern refusal.
+The reader compares the bounds after rounding each to the nearest hundredth
+and refuses reversed or equal bounds with `guide_price_range_order`.
+No midpoint, mean or range class is computed.
 
 The source entry's `bulletin_coverage` in `assembly/gis_property_singles.json`
 holds counts only, with these closed reasons; they are coverage, never prices.
 Every use has a `price_not_published` count, including zero, over distinct source
 district numbers, before the licensed-district join. Frame districts absent from
 the source are counted separately, never added to a missing-price use count.
+Each of the three district-join reasons is written only when its count is nonzero.
+The two counts below for districts read and price rows omitted are always
+written, even when zero. Released rows plus `price_rows_omitted` plus the five
+`price_not_published` counts equal five times `source_districts_read`.
 
 | Guide land price coverage reason | Count |
 |---|---|
@@ -948,6 +953,8 @@ the source are counted separately, never added to a missing-price use count.
 | `district_without_licensed_key` | Source districts with a confirmed number and name but no licensed district key. |
 | `price_not_published` | Source districts with an explicit null in the named `use_category`, one count per use. |
 | `district_not_in_source` | Licensed frame district keys not represented by a source district number. |
+| `source_districts_read` | Distinct source district numbers read before the join. |
+| `price_rows_omitted` | Published price rows left out with their district by the join, counting a range as one row and excluding nulls. |
 
 The accident phase record `assembly/accident_zones.json` carries `zone_missing`, a DAT-07 named count by selected year of source records whose `zone` is JSON null: `read`, `passed` and `null` reconcile every record read, and the null count is never allocated to a zone, never a map value and never an accident count.
 

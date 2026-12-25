@@ -126,12 +126,14 @@ def build_layers(build: Production) -> dict[str, list[dict[str, object]]]:
             districts = build.needed_frame().map_districts
             omitted: dict[str, set[int]] = defaultdict(set)
             seen: set[int] = set()
+            prices_read = 0
             rows = []
             if not features:
                 # The service year is checked even when the layer is empty.
                 land_price_rows([], entry.url, as_of=as_of)
             for feature in features:
                 prices = land_price_rows([feature], entry.url, as_of=as_of)
+                prices_read += len(prices)
                 for row in prices:
                     require_price_as_of(row, as_of)
                 attrs = feature["attributes"]
@@ -160,7 +162,11 @@ def build_layers(build: Production) -> dict[str, list[dict[str, object]]]:
                     for reason, numbers in sorted(omitted.items())
                 ]
                 + land_price_missing(features)
-                + [{"reason": "district_not_in_source", "count": len(absent_keys)}]
+                + [
+                    {"reason": "district_not_in_source", "count": len(absent_keys)},
+                    {"reason": "source_districts_read", "count": len(seen)},
+                    {"reason": "price_rows_omitted", "count": prices_read - len(rows)},
+                ]
             )
             build.table("pub_land_price", rows, (entry.key,))
         elif source == "gis_context":

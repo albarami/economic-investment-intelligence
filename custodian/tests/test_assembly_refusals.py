@@ -83,7 +83,7 @@ MODULES = {
 def test_refusal_inventory_matches_approved_payload():
     payload = json.dumps(INVENTORY_CASES, sort_keys=True, separators=(",", ":"))
     assert sha256(payload.encode()).hexdigest() == (
-        "8a9146b2dcef9c490f0c8ad2a72812ec92ef722e1ab638f40f33f465d8c58c81"
+        "7d4f686b5ccd28c51fa1cce424449c11e61a126ace030924eca20857cd766e24"
     )
 
 

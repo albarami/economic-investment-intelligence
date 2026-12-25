@@ -576,6 +576,7 @@ TEXT_REASONS: Mapping[type[Exception], tuple[tuple[re.Pattern[str], str], ...]] 
             LayerError: _text_rules(r"""
         district_numbers_differ|district\ numbers\ differ
         feature_key_value|feature\ key\ value
+        guide_price_range_order|guide_price_range_order
         service_name_year|service\ name\ year
         health_layer|health\ layer
         layer_body|layer\ body

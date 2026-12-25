@@ -27,6 +27,7 @@ from eii_core.manifest import (
     schema_document,
     schema_hash,
 )
+from eii_core.reasons import reason
 from eii_core.source_chain import (
     SOURCE_KEYS,
     ChainTable,
@@ -58,7 +59,16 @@ _COLUMNS = (
 
 @pytest.mark.parametrize(
     "figures",
-    [(1, 2, None), (None, 2, None), (None, None, 3), (None, None, None), (None, 3, 2)],
+    [
+        (1, 2, None),
+        (None, 2, None),
+        (None, None, 3),
+        (None, None, None),
+        (None, 3, 2),
+        pytest.param((None, 2, 2), id="equal"),
+        pytest.param((1, None, 3), id="single-upper"),
+        pytest.param((1, 2, 3), id="single-range"),
+    ],
 )
 def test_land_price_writer_refuses_invalid_forms(figures) -> None:
     columns = tuple(
@@ -78,6 +88,12 @@ def test_land_price_writer_accepts_exactly_two_forms(figures) -> None:
     )
     row = dict(zip((column.name for column in columns), figures, strict=True))
     public_only._refuse_table(TableWrite("pub_land_price", columns, (row,)))
+
+
+def test_land_price_writer_reason() -> None:
+    assert (
+        reason(WriterRefusal("guide_price_form_invalid")) == "guide_price_form_invalid"
+    )
 
 
 def _scalars(**extra: object) -> dict[str, object]:
