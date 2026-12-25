@@ -99,6 +99,7 @@ MOVEMENT_ALLOWED = _names("age_band gender nationality_group")
 MOVEMENT_TABLES = _names(
     "presence_split_hourly od_split_hourly presence_split flow_split"
 )
+MOVEMENT_INPUT_SCHEMAS = frozenset({"CheckedInputs", "PresenceRequest"})
 COLUMN_COLLECTION_NAMES = _names("columns fields schema header names")
 SQL_CONSTRAINTS = _names("primary foreign unique check constraint key index exclude")
 CREATE_TABLE = re.compile(
@@ -178,6 +179,8 @@ def _allowed(schema: Schema, contexts: frozenset[str]) -> frozenset[str]:
         allowed |= WORLDPOP_ALLOWED
     if _normalised(schema.name) in MOVEMENT_TABLES:
         allowed |= MOVEMENT_ALLOWED
+    if "movement" in contexts and schema.name in MOVEMENT_INPUT_SCHEMAS:
+        allowed.add("nationality")
     return frozenset(allowed)
 
 

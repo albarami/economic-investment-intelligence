@@ -34,3 +34,48 @@
   value: "0.30"
   range: ["0.10", "0.50"]
   sweep: ["0.10", "0.30", "0.50"]
+# S4-T04. Values that section 3.1 marks "fixed at slice S1" are not written.
+# Sibling tasks own visitor level, pooled shape, weather and population weights.
+s4_t04:
+  mob.split_nationality_from_simulated: >-
+    Nationality-group counts other than international_visitors come from a
+    typed aggregate of counts by nationality group and zone. No public anchor.
+    No person-level row and no joining key.
+"sched.block_morning_start":
+  status: ASSUMED
+  value: "07:00"
+  range: "06:30 to 08:00"
+  sweep: ["06:30", "07:00", "08:00"]
+"sched.block_afternoon_start":
+  status: ASSUMED
+  value: "14:00"
+  range: "13:30 to 15:00"
+  sweep: ["13:30", "14:00", "15:00"]
+"sched.block_evening_start":
+  status: ASSUMED
+  value: "19:00"
+  pinned_to: weekday_evening
+"sched.block_late_start":
+  status: ASSUMED
+  value: "22:00"
+  range: "21:30 to 23:00"
+  sweep: ["21:30", "22:00", "23:00"]
+"sched.school_day_start":
+  status: ASSUMED
+  value: "06:30"
+  range: "06:00 to 07:00"
+  sweep: ["06:00", "06:30", "07:00"]
+"sched.school_day_end":
+  status: ASSUMED
+  value: "13:30"
+  range: "13:00 to 14:00"
+  sweep: ["13:00", "13:30", "14:00"]
+"sched.friday_prayer_start":
+  status: ASSUMED
+  value: "11:30"
+  range: "11:00 to 12:00"
+  sweep: ["11:00", "11:30", "12:00"]
+"sched.friday_closure_minutes":
+  status: ANCHORED
+  value: 90
+  source_ids: ["S23"]
