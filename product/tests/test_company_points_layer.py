@@ -15,6 +15,7 @@ from hypothesis import example, given
 from hypothesis import strategies as st
 from product.tests.test_mounted_release_http import loaded as loaded
 from product.tests.test_mounted_release_http import mounted as mounted
+from product.tests.test_mounted_release_http import unasked as unasked
 from product.tests.test_tools_http import CardStore
 from product.tests.test_tools_http import service as service
 from public_release_fixture import _cards_tables, invented_register_cards
@@ -676,10 +677,10 @@ def test_undeclared_register_answers_no_data_without_its_query(
 
 @pytest.mark.parametrize("lineage", ["absent", "retained"])
 def test_undeclared_register_route_answers_http_200(
-    service, mounted, monkeypatch, lineage
+    service, unasked, monkeypatch, lineage
 ):
     """The mounted route returns the envelope, never an internal error."""
-    for client, store in ((service[0], service[2]), (mounted[0], mounted[1])):
+    for client, store in ((service[0], service[2]), (unasked[0], unasked[1])):
         traced = _RegisterlessStore(store, lineage=lineage == "retained")
         with monkeypatch.context() as patch:
             patch.setattr(store, "fetch", traced.fetch)

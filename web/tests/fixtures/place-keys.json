@@ -1,0 +1,108 @@
+{
+  "about": "Keys of named places, held against both key rules: assemblePlaceBody on the page and make_area on the server. Read by web/tests/unit/area-request.test.ts and scripts/tests/test_place_key_forms.py. The reviewed keys are those of the two reviewed files; every other key is invented. A pattern names the form of a group in whole-key regular-expression syntax. A key with a forbidden digit run is put together in each test and is never written here.",
+  "accepted": [
+    {
+      "form": "reviewed",
+      "pattern": "(?:landmark|building):[0-9]",
+      "keys": [
+        "landmark:0",
+        "landmark:1",
+        "landmark:2",
+        "landmark:3",
+        "building:0",
+        "building:1",
+        "building:2",
+        "building:3",
+        "building:4",
+        "building:5",
+        "building:6",
+        "building:7"
+      ]
+    },
+    {
+      "form": "administrative",
+      "pattern": "(?:municipality|zone|district):[A-Za-z0-9][A-Za-z0-9_-]*",
+      "keys": ["municipality:7", "zone:INVENTED_zone", "district:INVENTED-null"]
+    },
+    {
+      "form": "landmark",
+      "pattern": "lm-[0-9a-f]{4}(?:-[0-9a-f]{4}){3}",
+      "keys": ["lm-aaaa-bbbb-cccc-dddd"]
+    },
+    {
+      "form": "landmark_tie",
+      "pattern": "lm-[0-9a-f]{4}(?:-[0-9a-f]{4}){3}_[0-9]+",
+      "keys": ["lm-aaaa-bbbb-cccc-dddd_2"]
+    },
+    {
+      "form": "plain",
+      "pattern": "[A-Za-z][A-Za-z0-9_-]*",
+      "keys": [
+        "INVENTED-null",
+        "INVENTED-garden",
+        "INVENTED-landmark-a",
+        "INVENTED_court"
+      ]
+    }
+  ],
+  "refused": [
+    { "why": "no key", "keys": [""] },
+    {
+      "why": "nothing after the colon",
+      "keys": ["district:", "zone:", "municipality:", "landmark:", "building:"]
+    },
+    {
+      "why": "path characters",
+      "keys": [
+        "district:../INVENTED",
+        "landmark:../0",
+        "building:0/1",
+        "../landmark:0",
+        "landmark:.",
+        "building:..",
+        "landmark:0\\1",
+        "building:%2e%2e"
+      ]
+    },
+    {
+      "why": "another prefix",
+      "keys": [
+        "activity:INVENTED",
+        "register:INVENTED",
+        "tower:0",
+        "Landmark:0",
+        "BUILDING:0",
+        "landmarks:0",
+        "abuilding:0",
+        "lm:0"
+      ]
+    },
+    {
+      "why": "a second colon",
+      "keys": ["landmark:0:1", "landmark::0", "district:building:0"]
+    },
+    {
+      "why": "a mark first after the colon",
+      "keys": ["landmark:_0", "building:-0"]
+    },
+    {
+      "why": "no letter first",
+      "keys": ["_INVENTED", "-INVENTED", "7INVENTED", ":0"]
+    },
+    {
+      "why": "a space or a line end",
+      "keys": [
+        " landmark:0",
+        "landmark:0 ",
+        "landmark: 0",
+        "landmark:0\n",
+        "\tbuilding:0",
+        "INVENTED court"
+      ]
+    },
+    {
+      "why": "a letter or a digit of another script",
+      "keys": ["landmark:٠", "building:۷", "INVENTED-é", "حديقة"]
+    }
+  ]
+}

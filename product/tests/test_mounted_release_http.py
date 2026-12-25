@@ -11,7 +11,7 @@ from test_live_public_release_load import _RecordingPostgres
 
 from eii_product.api.app import create_app
 from eii_product.api.public_layers import PUBLIC_LAYER_KEYS
-from eii_product.api.startup import developer_policy
+from eii_product.api.startup import ServingPolicy, developer_policy
 from eii_product.config import ConfigError
 from eii_product.ledger.local import LocalLedger
 from eii_product.store.embedded import EmbeddedStore
@@ -69,6 +69,28 @@ def mounted(loaded, tmp_path_factory):
     yield Client(app), store, rows
     ledger.close()
     store.close()
+
+
+@pytest.fixture
+def unasked(mounted, loaded, tmp_path):
+    """The store and rows of `mounted` behind an application that made no layer yet.
+
+    An application keeps each finished layer (decision 0226), so a test that
+    changes what the store answers asks this one.
+    """
+    _client, store, rows = mounted
+    ledger = LocalLedger(tmp_path / "unasked.sqlite")
+    app = create_app(
+        Path("product/tests/fixtures/tiles"),
+        store=store,
+        ledger=ledger,
+        fc_setting_reader=lambda: None,
+        release_dir=loaded[0],
+        # The start of `mounted` has verified this release.
+        startup_policy=ServingPolicy("development", store.release_id, lambda: None),
+    )
+    yield Client(app), store, rows
+    ledger.close()
 
 
 def test_mounted_release_closed_projection(mounted):
@@ -187,9 +209,9 @@ def test_gets_refuse_query_and_body(mounted, path):
     ),
 )
 def test_corrupt_loaded_chain_refuses_value_and_geometry(
-    mounted, monkeypatch, column, changed
+    unasked, monkeypatch, column, changed
 ):
-    client, store, _rows = mounted
+    client, store, _rows = unasked
     fetch = store.fetch
 
     def altered(query, params):
@@ -314,8 +336,8 @@ def test_foreign_release_and_unbound_metric_cannot_register(mounted):
         "sector_facts_sources",
     ),
 )
-def test_each_absent_named_chain_link_refuses_geometry(mounted, monkeypatch, name):
-    client, store, _ = mounted
+def test_each_absent_named_chain_link_refuses_geometry(unasked, monkeypatch, name):
+    client, store, _ = unasked
     original = store.fetch
 
     def missing(query, params):
@@ -614,7 +636,9 @@ def test_structured_address_without_its_registry_source(mounted):
     assert response.json()["candidates"] == []
 
 
-def _assert_missing_chain_link(mounted, monkeypatch, queries, column, changed, reason):
+def _assert_missing_chain_link(
+    mounted, unasked, monkeypatch, queries, column, changed, reason
+):
     client, store, _ = mounted
     control = client.get("/api/layers/parcels")
     assert control.status_code == 200
@@ -641,7 +665,7 @@ def _assert_missing_chain_link(mounted, monkeypatch, queries, column, changed, r
     assert lineage.status_code == 500
     assert lineage.json()["error"]["code"] == "INTERNAL"
     assert lineage.json()["error"]["message_key"] == "chain_refused"
-    layer = client.get("/api/layers/parcels")
+    layer = unasked[0].get("/api/layers/parcels")
     assert layer.status_code == 200
     body = layer.json()
     assert body["status"] == "NO_DATA"
@@ -650,9 +674,12 @@ def _assert_missing_chain_link(mounted, monkeypatch, queries, column, changed, r
     assert body["payload"]["layers"][0]["features"] == []
 
 
-def test_b1_non_public_lineage_refuses_value_and_geometry(mounted, monkeypatch):
+def test_b1_non_public_lineage_refuses_value_and_geometry(
+    mounted, unasked, monkeypatch
+):
     _assert_missing_chain_link(
         mounted,
+        unasked,
         monkeypatch,
         ("public_lineage_for_table", "sector_facts_lineage"),
         "input_class",
@@ -661,9 +688,12 @@ def test_b1_non_public_lineage_refuses_value_and_geometry(mounted, monkeypatch):
     )
 
 
-def test_b2_release_table_missing_refuses_value_and_geometry(mounted, monkeypatch):
+def test_b2_release_table_missing_refuses_value_and_geometry(
+    mounted, unasked, monkeypatch
+):
     _assert_missing_chain_link(
         mounted,
+        unasked,
         monkeypatch,
         ("public_lineage_for_table", "sector_facts_lineage"),
         "table_name",
@@ -672,9 +702,12 @@ def test_b2_release_table_missing_refuses_value_and_geometry(mounted, monkeypatc
     )
 
 
-def test_b3_method_version_missing_refuses_value_and_geometry(mounted, monkeypatch):
+def test_b3_method_version_missing_refuses_value_and_geometry(
+    mounted, unasked, monkeypatch
+):
     _assert_missing_chain_link(
         mounted,
+        unasked,
         monkeypatch,
         ("public_lineage_for_table", "sector_facts_lineage"),
         "transform",
@@ -683,9 +716,10 @@ def test_b3_method_version_missing_refuses_value_and_geometry(mounted, monkeypat
     )
 
 
-def test_b4_source_missing_refuses_value_and_geometry(mounted, monkeypatch):
+def test_b4_source_missing_refuses_value_and_geometry(mounted, unasked, monkeypatch):
     _assert_missing_chain_link(
         mounted,
+        unasked,
         monkeypatch,
         ("sector_facts_sources",),
         None,
@@ -694,9 +728,12 @@ def test_b4_source_missing_refuses_value_and_geometry(mounted, monkeypatch):
     )
 
 
-def test_b5_source_publisher_missing_refuses_value_and_geometry(mounted, monkeypatch):
+def test_b5_source_publisher_missing_refuses_value_and_geometry(
+    mounted, unasked, monkeypatch
+):
     _assert_missing_chain_link(
         mounted,
+        unasked,
         monkeypatch,
         ("sector_facts_sources",),
         "publisher",
@@ -705,9 +742,12 @@ def test_b5_source_publisher_missing_refuses_value_and_geometry(mounted, monkeyp
     )
 
 
-def test_b6_source_title_missing_refuses_value_and_geometry(mounted, monkeypatch):
+def test_b6_source_title_missing_refuses_value_and_geometry(
+    mounted, unasked, monkeypatch
+):
     _assert_missing_chain_link(
         mounted,
+        unasked,
         monkeypatch,
         ("sector_facts_sources",),
         "title",
@@ -716,9 +756,12 @@ def test_b6_source_title_missing_refuses_value_and_geometry(mounted, monkeypatch
     )
 
 
-def test_b7_source_licence_missing_refuses_value_and_geometry(mounted, monkeypatch):
+def test_b7_source_licence_missing_refuses_value_and_geometry(
+    mounted, unasked, monkeypatch
+):
     _assert_missing_chain_link(
         mounted,
+        unasked,
         monkeypatch,
         ("sector_facts_sources",),
         "licence",
@@ -728,10 +771,11 @@ def test_b7_source_licence_missing_refuses_value_and_geometry(mounted, monkeypat
 
 
 def test_b8_source_licence_basis_missing_refuses_value_and_geometry(
-    mounted, monkeypatch
+    mounted, unasked, monkeypatch
 ):
     _assert_missing_chain_link(
         mounted,
+        unasked,
         monkeypatch,
         ("sector_facts_sources",),
         "licence_basis",
@@ -749,9 +793,12 @@ def test_b8_source_licence_basis_missing_refuses_value_and_geometry(
     assert _credit_problem(source) == "source_licence_basis_invalid"
 
 
-def test_b9_source_terms_words_missing_refuses_value_and_geometry(mounted, monkeypatch):
+def test_b9_source_terms_words_missing_refuses_value_and_geometry(
+    mounted, unasked, monkeypatch
+):
     _assert_missing_chain_link(
         mounted,
+        unasked,
         monkeypatch,
         ("sector_facts_sources",),
         "terms_words",
@@ -770,10 +817,11 @@ def test_b9_source_terms_words_missing_refuses_value_and_geometry(mounted, monke
 
 
 def test_b10_source_terms_read_on_missing_refuses_value_and_geometry(
-    mounted, monkeypatch
+    mounted, unasked, monkeypatch
 ):
     _assert_missing_chain_link(
         mounted,
+        unasked,
         monkeypatch,
         ("sector_facts_sources",),
         "terms_read_on",
@@ -791,9 +839,12 @@ def test_b10_source_terms_read_on_missing_refuses_value_and_geometry(
     assert _credit_problem(source) == "source_terms_read_on_invalid"
 
 
-def test_b11_source_retrieval_missing_refuses_value_and_geometry(mounted, monkeypatch):
+def test_b11_source_retrieval_missing_refuses_value_and_geometry(
+    mounted, unasked, monkeypatch
+):
     _assert_missing_chain_link(
         mounted,
+        unasked,
         monkeypatch,
         ("sector_facts_sources",),
         "retrieved_on",
@@ -802,9 +853,12 @@ def test_b11_source_retrieval_missing_refuses_value_and_geometry(mounted, monkey
     )
 
 
-def test_b12_source_hash_missing_refuses_value_and_geometry(mounted, monkeypatch):
+def test_b12_source_hash_missing_refuses_value_and_geometry(
+    mounted, unasked, monkeypatch
+):
     _assert_missing_chain_link(
         mounted,
+        unasked,
         monkeypatch,
         ("sector_facts_sources",),
         "sha256",
@@ -869,7 +923,9 @@ def _empty_parcels_payload(response):
     return payload
 
 
-def test_e1_empty_release_manifest_refuses_summary_and_parcels(mounted, monkeypatch):
+def test_e1_empty_release_manifest_refuses_summary_and_parcels(
+    mounted, unasked, monkeypatch
+):
     client = mounted[0]
     summary = client.get("/api/release")
     assert summary.status_code == 200
@@ -878,18 +934,19 @@ def test_e1_empty_release_manifest_refuses_summary_and_parcels(mounted, monkeypa
 
     get = _get_with_empty_query(mounted, monkeypatch, "public_release_manifest")
     _assert_closed_refusal(get("/api/release"), "mount_unverified")
+    get = _get_with_empty_query(unasked, monkeypatch, "public_release_manifest")
     payload = _empty_parcels_payload(get("/api/layers/parcels"))
     assert "withheld" not in payload
 
 
-def test_e2_empty_table_lineage_withholds_parcels(mounted, monkeypatch):
+def test_e2_empty_table_lineage_withholds_parcels(mounted, unasked, monkeypatch):
     _parcel_control(mounted[0])
-    get = _get_with_empty_query(mounted, monkeypatch, "public_lineage_for_table")
+    get = _get_with_empty_query(unasked, monkeypatch, "public_lineage_for_table")
     payload = _empty_parcels_payload(get("/api/layers/parcels"))
     assert payload["withheld"] == [{"reason_key": "missing_input"}]
 
 
-def test_e3_empty_fact_lineage_refuses_projection(mounted, monkeypatch):
+def test_e3_empty_fact_lineage_refuses_projection(mounted, unasked, monkeypatch):
     client = mounted[0]
     fact_id = _parcel_control(client)
     path = f"/api/facts/{fact_id}/lineage"
@@ -899,4 +956,5 @@ def test_e3_empty_fact_lineage_refuses_projection(mounted, monkeypatch):
 
     get = _get_with_empty_query(mounted, monkeypatch, "sector_facts_lineage")
     _assert_closed_refusal(get(path), "chain_refused")
+    get = _get_with_empty_query(unasked, monkeypatch, "sector_facts_lineage")
     _assert_closed_refusal(get("/api/layers/parcels"), "chain_refused")

@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import type { PlaceCandidate } from '../api/areas';
 import { AddressSearch } from '../controls/AddressSearch';
 import { text, type Language } from '../i18n';
 import type { OpeningView } from '../stage/layers/opening';
 import { PointName } from '../stage/layers/PointName';
 import { publishSelection } from '../stage/layers/selection';
+import { findListed, ListedCandidates } from './ListedCandidates';
 
 const questions = {
   site: 'zone_electricity_growth',
@@ -21,12 +23,15 @@ export function PublicOpening({
   onStart,
   onGuided,
   onGazetteer,
+  onPlace,
 }: {
   language: Language;
   opening: OpeningView;
   onStart: (layer: (typeof questions)[Question]) => void;
   onGuided: () => void;
   onGazetteer: () => void;
+  /** A place of the named place list was pressed under the field. */
+  onPlace: (place: PlaceCandidate) => void;
 }) {
   const [more, setMore] = useState(false);
   // Either published name finds its row, on both pages; the text is compared as typed.
@@ -64,6 +69,18 @@ export function PublicOpening({
                 </button>
               ))}
             </div>
+          ) : null;
+        }}
+        listed={async (query) => {
+          // A text that finds no drawn mark goes once to the page's own list.
+          const found = await findListed(query, language, 'place');
+          return found ? (
+            <ListedCandidates
+              language={language}
+              candidates={found.candidates}
+              sources={found.sources}
+              onSelect={onPlace}
+            />
           ) : null;
         }}
       >

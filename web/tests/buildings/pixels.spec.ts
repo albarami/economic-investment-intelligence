@@ -2,7 +2,8 @@
  * The pixels of the buildings through the production style, hook, overlay and
  * clock (S3-T16, decision 0225): their own colour at midnight, midday and
  * dusk in both themes and at both sizes, flat below zoom 14, only the
- * buildings in view, and the zone colours unchanged under buildings.
+ * buildings in view, and the zone colours unchanged under buildings; and the
+ * mark of an open layer above the roof over it, with its edge (S3-T10).
  * No stored picture: every bound is read from the captured pixels.
  */
 import { test, expect } from '@playwright/test';
@@ -11,10 +12,13 @@ import fs from 'node:fs';
 import { contrastRatio, luminance } from '../support/contrast';
 import {
   above,
+  ADDRESS,
   at,
+  COVERED,
   FAR,
   FLAT,
   HOUSE,
+  NEAR_ADDRESS,
   roofOf,
   SHADED,
   street,
@@ -42,6 +46,10 @@ test.afterAll(() => {
 });
 
 const two = (value: number) => Math.round(value * 100) / 100;
+/** Pixels read on each side of the middle of a mark; the roof lies at the end. */
+const MARK_REACH = 8;
+/** Where the edge of a mark of four pixels can fall, in pixels from its middle. */
+const EDGE_STEPS = [2, 3, 4, 5, 6];
 const LAND: [number, number, number] = [...at(-10, -70), 0];
 /** The low roof six metres east of its edge to the tower, inside its shadow. */
 const SHADED_ROOF: [number, number, number] = [
@@ -246,6 +254,74 @@ for (const theme of ['dark', 'light'] as const) {
           .soft(seen, `step_${step}_zoom_${zoom}_raised_roof_seen`)
           .toBeGreaterThanOrEqual(3);
       }
+    }
+  });
+
+  test(`${theme}: close to the ground and tilted, the mark of an address is seen on the roof over it, with its edge`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(SIZES.desktop);
+    await openScene(page, dist, `theme=${theme}`);
+    const scene = await page.evaluate(() => globalThis.buildingsScene.colours);
+    const points: Points = { mark: ADDRESS };
+    const roofed = await capture(
+      page,
+      NEAR_ADDRESS,
+      0.5,
+      points,
+      true,
+      MARK_REACH,
+    );
+    expect(roofed.raised, 'building_over_the_address').toContain(COVERED.key);
+    const bare = await capture(
+      page,
+      NEAR_ADDRESS,
+      0.5,
+      points,
+      false,
+      MARK_REACH,
+    );
+    expect(bare.raised, 'no_building').toEqual([]);
+    // The middle of the mark has the colour of the mark, under a roof or not.
+    expect.soft(roofed.colours.mark, 'mark_seen_on_the_roof').toBe(scene.mark);
+    expect
+      .soft(bare.colours.mark, 'mark_seen_without_the_building')
+      .toBe(scene.mark);
+    // How far a colour stands from the colour of the ground, the edge's own.
+    const apart = (colour: string) => contrastRatio(colour, scene.edge);
+    for (const [side, sign] of [
+      ['left', -1],
+      ['right', 1],
+    ] as const) {
+      const roof = roofed.colours[`mark@${sign * MARK_REACH},0`]!;
+      // The two rows beside the middle line of the mark: of the pixels
+      // between its middle and the roof, the one nearest the ground colour.
+      const edge = EDGE_STEPS.flatMap((step) =>
+        [-1, 0].map((row) => roofed.colours[`mark@${sign * step},${row}`]!),
+      ).sort((a, b) => apart(a) - apart(b))[0]!;
+      report('mark', {
+        theme,
+        side,
+        mark: roofed.colours.mark,
+        bare: bare.colours.mark,
+        edge,
+        roof,
+        markToken: scene.mark,
+        edgeToken: scene.edge,
+        edgeToGround: two(apart(edge)),
+        markToGround: two(apart(scene.mark)),
+        roofToGround: two(apart(roof)),
+        edgeToRoof: two(contrastRatio(edge, roof)),
+      });
+      expect
+        .soft(apart(roof), `${side}_roof_beside_the_mark`)
+        .toBeGreaterThanOrEqual(3);
+      expect
+        .soft(apart(edge), `${side}_edge_nearer_the_ground_than_the_mark`)
+        .toBeLessThan(apart(scene.mark));
+      expect
+        .soft(contrastRatio(edge, roof), `${side}_edge_told_from_the_roof`)
+        .toBeGreaterThanOrEqual(1.5);
     }
   });
 }

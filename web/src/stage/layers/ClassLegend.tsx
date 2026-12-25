@@ -1,6 +1,7 @@
 import { FactChip } from '../../facts/FactChip';
 import type { FactRegistry } from '../../facts/registry';
 import { text, type Language } from '../../i18n';
+import { useLargeMap } from './large-map';
 import type { ClassBreakGroup } from './payload';
 import { rampToken } from './ramp';
 
@@ -29,6 +30,7 @@ export function ClassLegend({
   sayOneValue?: boolean;
 }) {
   const oneValue = sayOneValue && group.breaks.length === 1;
+  const showLimit = useLargeMap() && sayOneValue && !oneValue;
   return (
     <section data-part="class-legend" data-group={group.group_key ?? undefined}>
       {group.group_key ? (
@@ -59,6 +61,12 @@ export function ClassLegend({
                 oneValue ? 'stage.scale.single' : CLASS_TEXT[band.class_id],
               )}
             </span>
+            {showLimit && (
+              <>
+                {' '}
+                <span>{text(language, 'layers.class.upTo')}</span>{' '}
+              </>
+            )}
             <FactChip
               variant="compact"
               factId={band.fact_id}

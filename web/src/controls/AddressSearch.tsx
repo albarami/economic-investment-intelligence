@@ -23,6 +23,12 @@ type SearchProps = {
   language: Language;
   children: ReactElement;
   local?: (query: string, clear: () => void) => ReactElement | null;
+  /**
+   * The page's own place list, asked for a text that `local` did not find and
+   * before the address search. It resolves to what it offers, or to null; it
+   * never rejects.
+   */
+  listed?: (query: string) => Promise<ReactElement | null>;
 };
 
 /** Validate the whole BE-136 response before offering any camera target. */
@@ -111,10 +117,19 @@ function AddressForm({
   camera,
   children,
   local,
+  listed,
   refocus,
 }: SearchProps & { camera: AddressCamera | null; refocus?: boolean }) {
   const id = useId();
   const field = useRef<HTMLInputElement>(null);
+  /** The asking of the place list. Another text, or this form going, leaves it. */
+  const asked = useRef(0);
+  useEffect(
+    () => () => {
+      asked.current += 1;
+    },
+    [],
+  );
   const [query, setQuery] = useState('');
   const [outcome, setOutcome] = useState<
     'idle' | 'loading' | 'gazetteer_only' | AddressHit[] | ReactElement
@@ -131,9 +146,23 @@ function AddressForm({
       setQuery('');
       setOutcome('idle');
     });
-    if (matches || !camera) {
-      if (matches) setOutcome(matches);
-      else miss();
+    if (matches) {
+      setOutcome(matches);
+      return;
+    }
+    if (listed) {
+      const token = (asked.current += 1);
+      setOutcome('loading');
+      const places = await listed(query);
+      // A late answer draws nothing, and nothing more is sent for its text.
+      if (token !== asked.current) return;
+      if (places) {
+        setOutcome(places);
+        return;
+      }
+    }
+    if (!camera) {
+      miss();
       return;
     }
     setOutcome('loading');
@@ -176,6 +205,7 @@ function AddressForm({
         value={query}
         readOnly={outcome === 'loading'}
         onChange={(event) => {
+          asked.current += 1;
           setQuery(event.target.value);
           setOutcome('idle');
         }}

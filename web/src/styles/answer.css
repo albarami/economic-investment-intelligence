@@ -1,5 +1,5 @@
 /*
- * Answer surface. Logical properties only. One motion: the drawer entrance.
+ * Answer surface. Logical properties only.
  */
 html,
 body {
@@ -50,6 +50,33 @@ body {
 .stage-host {
   position: absolute;
   inset: 0;
+}
+
+.stage[data-layer-loading] > .layer-loading {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 37.5%;
+  z-index: var(--eii-z-tools);
+  pointer-events: none;
+  block-size: var(--eii-thread);
+  inline-size: 25%;
+  background: var(--eii-text);
+}
+
+@keyframes layer-loading {
+  from {
+    inset-inline-start: 0;
+  }
+  to {
+    inset-inline-start: 75%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion='full'] .stage[data-layer-loading] > .layer-loading {
+    animation: layer-loading calc(2 * var(--eii-dur-scene)) linear infinite
+      alternate;
+  }
 }
 
 .stage-status,
@@ -1404,6 +1431,8 @@ dialog.drawer {
 .layer-inspector {
   inset-block-start: 5rem;
 }
+.more-sources > summary,
+.mark-legend summary,
 .map-control-panel > summary,
 .layer-inspector > summary {
   box-sizing: border-box;
@@ -1413,6 +1442,8 @@ dialog.drawer {
   font: var(--eii-type-label);
   cursor: pointer;
 }
+.more-sources > summary:focus-visible,
+.mark-legend summary:focus-visible,
 .map-control-panel > summary:focus-visible,
 .layer-inspector > summary:focus-visible,
 .context-options > summary:focus-visible {
@@ -1858,6 +1889,7 @@ dialog.drawer {
 }
 
 /* The scale is independent of the inspector and stops above the footer. */
+.mark-legend,
 .active-legend {
   position: absolute;
   grid-row: 1 / 3;
@@ -1882,6 +1914,17 @@ dialog.drawer {
   gap: var(--eii-space-2);
 }
 
+.mark-legend {
+  inline-size: fit-content;
+  max-inline-size: min(27rem, calc(50% - var(--eii-space-4)));
+}
+
+.mark-legend > span {
+  flex-basis: 100%;
+  color: var(--eii-text-2);
+}
+
+.mark-legend strong,
 .active-legend strong {
   font: var(--eii-type-label);
 }
