@@ -1782,7 +1782,7 @@
 - TYPE: OPEN
 - NEEDED: A later decision record on the new read-only mount roles of the `build-world` profile, with a security review.
 - WHY: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 9 leaves this part of document 05 Q11 to its own pass; it does not decide those roles.
-- DONE SO FAR: Part A proves the existing proofs unchanged, explicit input arguments or settings, and snapshot staging in an explicitly supplied scratch folder.
+- DONE SO FAR: Part A proves the existing proofs unchanged, explicit input arguments or settings, and snapshot staging in an explicitly supplied scratch folder. [decision 0241](docs/decisions/0241-what-the-world-build-may-read-of-the-owners-calibration-set.md) item 7 (2026-12-25) decides the roles for the calibration set. This item closes only with their build and the sandbox proof.
 - OPTIONS: **Default until decided:** S4-T02's “sandbox proof passes” criterion is NOT PROVED for the new inputs. The later record and security review must rule the roles before that criterion can be claimed.
 - NEEDED BY: before task S4-T02's pull request claims that criterion.
 
@@ -1827,7 +1827,7 @@
 - TYPE: OWNER DECISION
 - NEEDED: An approved specification of the workers' nationality shares, answering document 05 Q17.
 - WHY: A share needed by the build cannot be supplied without an approved specification; any committed share must be an ASSUMED manifest entry under SYN-06, with no real origin or origin in a Public split under SYN-13.
-- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 4 routes group keys through `EII_NATIONALITY_GROUPS_FILE`, read by key and SHA-256.
+- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 4 routes group keys through `EII_NATIONALITY_GROUPS_FILE`, read by key and SHA-256. [decision 0241](docs/decisions/0241-what-the-world-build-may-read-of-the-owners-calibration-set.md) items 3 to 5 (2026-12-25) replace the separate file of group names: the checked mix gives the groups, a closed list of public words confirms them, and the cited Public share leads. The setting goes with the piece that builds it.
 - OPTIONS: **Default until the owner says otherwise:** commit no share; refuse with `missing_calibration` when a needed share lacks an approved specification. The approved specification would supply what is missing under the stated constraints.
 - NEEDED BY: before the first real world build.
 
