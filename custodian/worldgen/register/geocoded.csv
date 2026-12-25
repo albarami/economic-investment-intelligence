@@ -1,0 +1,3 @@
+row_key,qfc_number,building_name,matched_place,match_quality,lon,lat
+a3b4c5d6e7f8a9b0c1d2,70101,SYN Register Derived Bare,SYN Register Match Bare,SYN Register Quality,,
+b4c5d6e7f8a9b0c1d2e3,70102,SYN Register Derived Point,SYN Register Match Point,SYN Register Quality,1.25,2.25
