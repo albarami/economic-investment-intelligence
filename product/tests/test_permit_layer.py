@@ -10,6 +10,7 @@ from hypothesis import strategies as st
 from product.tests.public_http_support import Client
 from product.tests.test_mounted_release_http import load_cards
 from product.tests.test_mounted_release_http import mounted as mounted
+from product.tests.test_mounted_release_http import unasked as unasked
 from shapely.geometry import MultiPolygon, Polygon
 from source_geometry_support import zone_ring
 
@@ -300,8 +301,8 @@ def test_p7_area_scope(mounted):
 
 
 @pytest.mark.parametrize("source", [BOUNDARY, fixture.SOURCE_ID])
-def test_p8_incomplete_credit(mounted, monkeypatch, source):
-    client, store, _ = mounted
+def test_p8_incomplete_credit(unasked, monkeypatch, source):
+    client, store, _ = unasked
     fetch = store.fetch
 
     def incomplete(query, params):
@@ -336,8 +337,8 @@ def test_p7_coordinate_bearing_pin_is_not_a_drawing(mounted):
     _invalid(client.get(PATH + "?area_id=" + pin["payload"]["area_id"]))
 
 
-def test_absent_polygons(mounted, monkeypatch):
-    client, store, _ = mounted
+def test_absent_polygons(unasked, monkeypatch):
+    client, store, _ = unasked
     fetch = store.fetch
 
     def empty(query, params):
@@ -357,8 +358,8 @@ _LARGE_RING_POSITIONS = 65_537
 _ISLAND = [(2, 0), (3, 0), (3, 1), (2, 1), (2, 0)]
 
 
-def test_municipality_ring_over_former_limit_is_served(mounted, monkeypatch):
-    client, store, _ = mounted
+def test_municipality_ring_over_former_limit_is_served(unasked, monkeypatch):
+    client, store, _ = unasked
     outline = MultiPolygon(
         [Polygon(zone_ring(_LARGE_RING_POSITIONS)), Polygon(_ISLAND)]
     )

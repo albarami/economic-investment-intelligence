@@ -10462,4 +10462,25 @@ Release `2170c281a517`, commit `7482ea4e537c27128c600e628c3f69fe1a812e43`. Evide
 - NEEDED: the header on main and in a release; then one look through the public address in both languages that lists every request of the page. If the script is still there, the setting itself is a decision of the owner, in whose account it stands; no agent touches that account.
 - WORDS OF THE RECORDS: on S3-T27 box 8 they say "the release makes no request to another machine", not "no request leaves".
 - NEEDED BY: the next release that goes live.
+
+## OI-559 — The check of the map credits counts them a moment too early
+
+- ID: OI-559
+- TYPE: OPEN (a random failure of a check; the page is right)
+- RAISED BY: lead 1, 2026-12-24, 22:34
+- CONCERNS: `web/tests/audit/building-credits.mjs`, called by `test_building_credits` of `product/tests/test_mounted_browser.py`
+- EVIDENCE: the hosted part `python-product-1` on `7fd90da2fec5` ended with "8 !== 0" in one window (1440 by 900, English, dark), one of 1,688 tests; the same part passed in the lead's whole test on the same commit. The check presses Escape and waits until no open list stands on the page. The browser takes the mark "open" away at once; the page removes the list only with the close event that follows. On a slow machine the next window is counted in between. Shown in a real browser with the close event held back by 1,500 ms: the check as it stood failed with "8 !== 0"; the check that waits for the list itself to be gone passed.
+- WHY: a green run that follows does not close a random failure (AGENTS.md rule 39).
+- NEEDED: the repaired wait, which comes with this row, on main, and that part passed there.
+- NEEDED BY: the first change of the page after the first live release.
+- OWNER: lead 1.
+
+## OI-560 — Twelve showcase places are found by name and then refused
+
+- ID: OI-560
+- EVIDENCE: read on the staged copy of release 2170c281a517 and in its code (lead 1, 2026-12-25, 01:58). The table `gazetteer` holds 8,092 places. The key rule of the page (`assemblePlaceBody`) and of the server (`make_area`) refuses twelve of them: the four showcase areas (`landmark:0` to `landmark:3`) and the eight showcase buildings (`building:0` to `building:7`). A visitor finds the name, presses a size, and the page draws nothing and says nothing. The release before it has the same fault with the same twelve places. No number is wrong.
+- WHY: the two forms of key came with the reviewed files of the showcase places (decision 0115); the rule of both sides knew districts, zones and municipalities only, and no test compared the rule with the keys that the build makes. Lead 1 and the second signer accepted the fault by name for the first live release only.
+- NEEDED: both forms accepted on both sides, a test that holds every form of key the build makes against both rules, a sentence for a refused press, and the opening's search asking the named place list. The repair of this row holds these four.
+- NEEDED BY: the first change after the first live release.
+- CLOSES: when the repair is on main and, on a release that serves it, each of the twelve places gives an area in both languages.
 - OWNER: lead 1.

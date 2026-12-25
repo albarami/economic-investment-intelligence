@@ -147,17 +147,21 @@ class ResolveContext:
 
     def __init__(self, inventory: Inventory) -> None:
         """Keep the inventory. Indexes are filled on the first read of a store."""
+        from threading import Lock
+
+        self._lock = Lock()
         self.inventory = inventory
         self._indexes: dict[int, ResolveIndex] = {}
 
     def index_for(self, store: object) -> ResolveIndex:
         """Return the index already read for this store, or read it once."""
-        key = id(store)
-        found = self._indexes.get(key)
-        if found is None:
-            found = load_index(store, self.inventory)
-            self._indexes[key] = found
-        return found
+        with self._lock:
+            key = id(store)
+            found = self._indexes.get(key)
+            if found is None:
+                found = load_index(store, self.inventory)
+                self._indexes[key] = found
+            return found
 
 
 def load_index(store: object, inventory: Inventory) -> ResolveIndex:

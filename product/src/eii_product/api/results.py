@@ -13,6 +13,7 @@ from eii_core.facts import Fact
 from eii_core.reasons import closed_code, reason
 from eii_product.api.playbooks import refusal
 from eii_product.ledger.local import LocalLedger, tool_entry
+from eii_product.ledger.recorder import Recorder
 from eii_product.store.protocol import EngineName, StoreRefusal
 from eii_product.tools.areas import AreaIdError
 from eii_product.tools.make_area import ArgumentError, MakeAreaResult
@@ -62,6 +63,74 @@ def error_response(
     return refusal(500, "INTERNAL", message_key=diagnostic, **context)
 
 
+def make_answer(
+    run: Callable[[], PublicResult | MakeAreaResult],
+    *,
+    engine: EngineName,
+    arguments: dict[str, Any],
+    prepare: Callable[[PublicResult], Callable[[], None]] | None = None,
+) -> Callable[[LocalLedger], JSONResponse]:
+    """Make all of an answer in any thread; the returned call ends it on the loop.
+
+    A refusal is told there as well, so that one thread writes the log.
+    """
+    result = run()
+    if result.status == "INVALID_ARGUMENT":
+        message_key = (
+            closed_code(result.reason, "INVALID_ARGUMENT")
+            if result.reason is not None
+            else None
+        )
+        return lambda _: refusal(422, "INVALID_ARGUMENT", message_key=message_key)
+    if result.status not in GOVERNED:
+        return lambda _: refusal(500, "INTERNAL")
+    admit = (
+        prepare(result)
+        if prepare is not None and isinstance(result, PublicResult)
+        else None
+    )
+    facts = result.facts if isinstance(result, PublicResult) else ()
+    blocks = result.blocks if isinstance(result, PublicResult) else ()
+    caveats = list(result.caveat_keys) if isinstance(result, PublicResult) else []
+    if result.reason is not None:
+        caveats.append(result.reason)
+    call_id = str(uuid4())
+    body = {
+        "tool": result.tool,
+        "call_id": call_id,
+        "release_id": result.release_id,
+        "engine": engine,
+        "status": result.status,
+        "blocks": list(blocks),
+        "facts": [wire_fact(fact) for fact in facts],
+        "payload": result.payload,
+        "caveat_keys": caveats,
+    }
+    # Serialize before committing, so even a malformed payload leaves no row.
+    response = JSONResponse(content=jsonable_encoder(body))
+    entries = Recorder()
+    entries.write(
+        tool_entry(
+            answer_id=call_id,
+            tool=result.tool,
+            arguments=arguments,
+            release_id=result.release_id,
+            engine=engine,
+            status=result.status,
+            fact_ids=[fact.fact_id for fact in facts],
+        )
+    )
+
+    def finish(ledger: LocalLedger) -> JSONResponse:
+        with ledger.transaction():
+            entries.write_to(ledger)
+        if admit is not None:
+            admit()
+        return response
+
+    return finish
+
+
 def respond(
     run: Callable[[], PublicResult | MakeAreaResult],
     *,
@@ -72,55 +141,7 @@ def respond(
 ) -> JSONResponse:
     """Do not release an envelope until exactly one ledger entry is verified."""
     try:
-        result = run()
-        if result.status == "INVALID_ARGUMENT":
-            return refusal(
-                422,
-                "INVALID_ARGUMENT",
-                message_key=closed_code(result.reason, "INVALID_ARGUMENT")
-                if result.reason is not None
-                else None,
-            )
-        if result.status not in GOVERNED:
-            return refusal(500, "INTERNAL")
-        admit = (
-            prepare(result)
-            if prepare is not None and isinstance(result, PublicResult)
-            else None
-        )
-        facts = result.facts if isinstance(result, PublicResult) else ()
-        blocks = result.blocks if isinstance(result, PublicResult) else ()
-        caveats = list(result.caveat_keys) if isinstance(result, PublicResult) else []
-        if result.reason is not None:
-            caveats.append(result.reason)
-        call_id = str(uuid4())
-        body = {
-            "tool": result.tool,
-            "call_id": call_id,
-            "release_id": result.release_id,
-            "engine": engine,
-            "status": result.status,
-            "blocks": list(blocks),
-            "facts": [wire_fact(fact) for fact in facts],
-            "payload": result.payload,
-            "caveat_keys": caveats,
-        }
-        # Serialize before committing, so even a malformed payload leaves no row.
-        response = JSONResponse(content=jsonable_encoder(body))
-        entry = tool_entry(
-            answer_id=call_id,
-            tool=result.tool,
-            arguments=arguments,
-            release_id=result.release_id,
-            engine=engine,
-            status=result.status,
-            fact_ids=[fact.fact_id for fact in facts],
-        )
-        with ledger.transaction():
-            ledger.write(entry)
-            ledger.require_entry(entry)
-        if admit is not None:
-            admit()
-        return response
+        finish = make_answer(run, engine=engine, arguments=arguments, prepare=prepare)
+        return finish(ledger)
     except Exception as error:
         return error_response(error)

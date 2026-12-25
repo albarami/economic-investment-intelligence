@@ -19,12 +19,15 @@ from eii_product.assistant.playbooks.engine import UnregisteredShapes
 from eii_product.config import ConfigError
 from eii_product.store.registry import PACKAGED
 from eii_product.store.release_check import CheckedRelease
+from eii_product.tools.kept_areas import KeptAreas
 from eii_product.tools.make_area import (
     PUBLIC_ONLY,
     MakeAreaContext,
+    MakeAreaResult,
     PublicPoint,
     RoutingCall,
     ShapePort,
+    read_place_points,
 )
 from eii_product.tools.routing import ROUTING_TILES_UNAVAILABLE, RoutingTilesUnavailable
 
@@ -179,6 +182,14 @@ class ReadOnce[Value]:
             return self._kept[0]
 
 
+def kept_areas(store: object) -> KeptAreas[MakeAreaResult]:
+    """One keeper of finished areas for one application (decision 0230).
+
+    The points of the release's named places are read once, at the first pin.
+    """
+    return KeptAreas(ReadOnce(lambda: read_place_points(store, PACKAGED)))
+
+
 class AreaContextFactory:
     def __init__(
         self,
@@ -189,6 +200,7 @@ class AreaContextFactory:
         | None = None,
         land: Callable[[], PreparedLand] | None = None,
         hosting_off: frozenset[str] = frozenset(),
+        kept: KeptAreas[MakeAreaResult] | None = None,
     ) -> None:
         if routing is not None and not isinstance(routing, RoutingSource):
             raise ConfigError("routing_tiles")
@@ -197,6 +209,7 @@ class AreaContextFactory:
         self.point_snapshot = point_snapshot
         self.land = land
         self.hosting_off = hosting_off
+        self.kept = kept
 
     def _build(self, shapes: ShapePort, name: str) -> MakeAreaContext:
         source = self.routing
@@ -211,6 +224,7 @@ class AreaContextFactory:
             point_snapshot=self.point_snapshot,
             land=self.land,
             hosting_off=self.hosting_off,
+            kept=self.kept,
         )
 
     def for_session(self, shapes: SessionShapes) -> MakeAreaContext:

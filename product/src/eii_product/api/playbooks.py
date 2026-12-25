@@ -26,14 +26,28 @@ if TYPE_CHECKING:
 
 from eii_product.api.answers import Answer, Gate, default_gate
 from eii_product.api.session_store import CapReached, SessionKey, SessionStore
+from eii_product.api.workers import AnswerWorkers
 from eii_product.assistant.catalogue.schema import Catalogue
 from eii_product.assistant.playbooks.engine import execute
 from eii_product.assistant.playbooks.inputs import Inputs
 from eii_product.assistant.playbooks.inputs import Pin as Pin
 from eii_product.assistant.playbooks.registry import load_playbook
 from eii_product.ledger.local import LocalLedger
+from eii_product.ledger.recorder import Recorder
 from eii_product.store.protocol import ReleaseStore
 from eii_product.tools.make_area import ArgumentError, MakeAreaContext
+
+# At most this many playbook answers are made at the same moment.
+STORIES_AT_ONCE = 4
+# At most this many tool answers are made at the same moment, beside the stories.
+TOOLS_AT_ONCE = 8
+
+
+async def in_worker_thread[Made](
+    make: Callable[[], Made], workers: AnswerWorkers
+) -> Made:
+    """Make an answer beside the event loop; a request that ended gets none."""
+    return await workers.run(make)
 
 
 def refusal(
@@ -115,7 +129,8 @@ def build_router(
     if ledger is None:
         raise ValueError("ledger_required")
     answers: dict[str, Answer] = {}
-    router = APIRouter(route_class=PlaybookRoute)
+    limiter = AnswerWorkers(STORIES_AT_ONCE)
+    router = APIRouter(route_class=PlaybookRoute, lifespan=limiter.lifespan)
 
     def admitted(request: Request) -> SessionKey:
         # An answer's lineage is held for the session that receives it.
@@ -153,24 +168,33 @@ def build_router(
         except ValueError:
             return refusal(422, "INVALID_ARGUMENT")
         answer_id = str(uuid4())
+        entries = Recorder()
         session: SessionKey | None = None
         executing = False
+
+        def make() -> tuple[Bundle, Callable[[str], None] | None]:
+            nonlocal executing
+            executing = True
+            bundle = execute(
+                store,
+                definition,
+                inputs.model_dump(exclude_none=True),
+                catalogue,
+                entries,
+                answer_id,
+                area_context=context,
+            )
+            executing = False
+            # Chains validate before the first row; admission waits for the commit.
+            return bundle, None if mount is None else mount.prepare_answer(bundle)
+
         try:
             try:
+                bundle, admit = await in_worker_thread(make, limiter)
                 with ledger.transaction():
                     executing = True
-                    bundle = execute(
-                        store,
-                        definition,
-                        inputs.model_dump(exclude_none=True),
-                        catalogue,
-                        ledger,
-                        answer_id,
-                        area_context=context,
-                    )
+                    entries.write_to(ledger)
                     executing = False
-                    # Chains validate before the commit; admission waits for it.
-                    admit = None if mount is None else mount.prepare_answer(bundle)
                     session = None if admit is None else admitted(request)
             except BaseException:
                 # A failed commit frees this request's own new session slot.

@@ -735,6 +735,9 @@ describe('public layer screen', () => {
       'layers.press.hint',
       'layers.press.centre',
       'layers.zoning.unpublished',
+      'layers.class.upTo',
+      'layers.key.zoomIn',
+      'layers.sources.more',
     ] as const;
     for (const key of pendingCompanyKeys)
       expect(ar.review[key], key).toBe('pending-native-review');

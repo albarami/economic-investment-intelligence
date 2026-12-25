@@ -182,11 +182,17 @@ for (const language of ['en', 'ar'] as const)
       mounted,
     }) => {
       await page.setViewportSize({ width, height });
-      let sentTyped = false;
+      // Every request that holds a typed text, in its address or in its body.
+      const sentTyped: { method: string; url: string; body: string | null }[] =
+        [];
       page.on('request', (request) => {
-        sentTyped ||= /NoT-dRaWn|VeNtEd-OrB/.test(
-          request.url() + (request.postData() ?? ''),
-        );
+        const body = request.postData();
+        if (/NoT-dRaWn|VeNtEd-OrB/.test(request.url() + (body ?? '')))
+          sentTyped.push({
+            method: request.method(),
+            url: request.url(),
+            body,
+          });
       });
       await page.goto(`${mounted.origin}/?lang=${language}`);
       await page.locator('.stage[data-state="ready"]').waitFor();
@@ -246,8 +252,100 @@ for (const language of ['en', 'ar'] as const)
       await sentence.waitFor();
       await expect(input).toBeFocused();
       expect(await input.inputValue()).toBe('NoT-dRaWn');
-      expect(sentTyped).toBe(false);
+      // Each miss sent its text once, in the body of a POST to the page's own
+      // place list. The text that found a drawn mark was sent nowhere, and no
+      // address and no other request holds a typed text.
+      const asked = {
+        method: 'POST',
+        url: `${mounted.origin}/api/tools/resolve`,
+        body: JSON.stringify({
+          text: 'NoT-dRaWn',
+          lang: language,
+          kind: 'place',
+        }),
+      };
+      expect(sentTyped).toEqual([asked, asked]);
     });
+
+// OI-560: a text that finds no drawn mark is asked of the page's own named
+// place list, and a place found there gives an area.
+for (const language of ['en', 'ar'] as const)
+  test(`search finds a listed place and gives its area 1920 ${language}`, async ({
+    page,
+    mounted,
+  }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    // The invented place of the fixture's place list. No mark of it is drawn.
+    const name = language === 'en' ? 'INVENTED-Garden' : 'حديقة مخترعة';
+    const sentTyped: { method: string; url: string; body: string | null }[] =
+      [];
+    const areas: string[] = [];
+    page.on('request', (request) => {
+      const body = request.postData();
+      const held = request.url() + (body ?? '');
+      if (held.includes(name) || held.includes(encodeURIComponent(name)))
+        sentTyped.push({ method: request.method(), url: request.url(), body });
+      if (new URL(request.url()).pathname === '/api/tools/make_area')
+        areas.push(body ?? '');
+    });
+    await page.goto(`${mounted.origin}/?lang=${language}`);
+    await page.locator('.stage[data-state="ready"]').waitFor();
+    await page
+      .locator('[data-opening-scene="opening"]:not([data-loading])')
+      .waitFor();
+    const input = page.getByRole('searchbox');
+    await input.fill(name);
+    await input.press('Enter');
+    // The place stands under the field by its name, with the credit of its source.
+    const entry = page.locator('.public-opening [data-candidate]');
+    await expect(entry).toHaveCount(1);
+    await expect(entry.locator('bdi')).toHaveText(name);
+    await expect(
+      page.locator('.public-opening [data-part="view-credit"]').first(),
+    ).toBeVisible();
+    await expect(
+      page.getByText(text(language, 'draw.noMatch'), { exact: true }),
+    ).toHaveCount(0);
+    expect(await input.inputValue()).toBe(name);
+    await page.screenshot({
+      path: `../.overnight/OUT/shots/listed-${language}.png`,
+    });
+    await entry.click();
+    // The area scene opens with that place chosen and named, its sizes in view.
+    await expect(page.locator('[data-opening-scene="area"]')).toHaveCount(1);
+    await expect(page.locator('[data-part="place-selected"] bdi')).toHaveText(
+      name,
+    );
+    const sizes = page.locator(
+      '[data-part="named-presets"] [data-place-preset]',
+    );
+    await expect(sizes.first()).toBeInViewport();
+    await expect(sizes.first()).toBeFocused();
+    await expect(page.locator('[data-part="outline"]')).toHaveCount(0);
+    expect(areas, 'no area is asked before a size is pressed').toEqual([]);
+    const made = page.waitForResponse(
+      (res) => new URL(res.url()).pathname === '/api/tools/make_area',
+    );
+    await sizes.first().click();
+    expect((await made).status()).toBe(200);
+    // The outline of the area, and no refusal.
+    await expect(page.locator('[data-part="outline"]')).toBeVisible();
+    await expect(page.locator('[data-part="summary-reason"]')).toHaveCount(0);
+    expect(areas).toHaveLength(1);
+    await page.screenshot({
+      path: `../.overnight/OUT/shots/listed-area-${language}.png`,
+    });
+    // The typed name stood in the body of one POST to the page's own place
+    // list, and in no other request and no address.
+    expect(sentTyped).toEqual([
+      {
+        method: 'POST',
+        url: `${mounted.origin}/api/tools/resolve`,
+        body: JSON.stringify({ text: name, lang: language, kind: 'place' }),
+      },
+    ]);
+    expect(decodeURIComponent(page.url())).not.toContain(name);
+  });
 
 async function openOpening(page: Page, origin: string, query: string) {
   await page.goto(`${origin}/?${query}`);

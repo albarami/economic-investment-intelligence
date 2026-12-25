@@ -8,6 +8,7 @@ import {
   assembleShapeBody,
   driveBodyExact,
 } from '../../src/controls/area-request';
+import placeKeys from '../fixtures/place-keys.json';
 
 const PIN = { latitude: 0.2, longitude: 0.3 };
 
@@ -127,5 +128,46 @@ describe('drive body fields', () => {
     expect(assembleShapeBody([PIN, { latitude: 0.4, longitude: 0.4 }]).ok).toBe(
       false,
     );
+  });
+});
+
+// OI-560: one file of cases for the page's rule and the server's rule.
+// scripts/tests/test_place_key_forms.py runs the same file through make_area
+// and holds it against the keys that the build makes.
+const ACCEPTED = placeKeys.accepted.flatMap((group) => group.keys);
+const REFUSED = placeKeys.refused.flatMap((group) => group.keys);
+/** A run of exactly eight or eleven digits is put together here, never written. */
+const DIGIT_RUNS = [8, 11].flatMap((length) =>
+  ['landmark:', 'building:', 'district:', 'INVENTED_', 'lm-'].map(
+    (head) => head + '7'.repeat(length),
+  ),
+);
+const OTHER_RUNS = [7, 9, 10, 12].map(
+  (length) => 'landmark:' + '7'.repeat(length),
+);
+
+describe('the key of a named place', () => {
+  it('has cases of both answers and no key in both', () => {
+    expect(ACCEPTED.length).toBeGreaterThan(0);
+    expect(REFUSED.length).toBeGreaterThan(0);
+    expect(new Set([...ACCEPTED, ...REFUSED]).size).toBe(
+      ACCEPTED.length + REFUSED.length,
+    );
+  });
+  it.each(ACCEPTED)('is accepted and posted as it stands: %j', (key) => {
+    expect(assemblePlaceBody(key, 'distance-a')).toEqual({
+      place_key: key,
+      mode: 'distance',
+      cutoff: 250,
+    });
+  });
+  it.each(REFUSED)('is refused before any request: %j', (key) => {
+    expect(assemblePlaceBody(key, 'distance-a')).toBeNull();
+  });
+  it.each(DIGIT_RUNS)('is refused for its digit run: %s', (key) => {
+    expect(assemblePlaceBody(key, 'distance-a')).toBeNull();
+  });
+  it.each(OTHER_RUNS)('is accepted with a run of another length: %s', (key) => {
+    expect(assemblePlaceBody(key, 'distance-a')?.place_key).toBe(key);
   });
 });

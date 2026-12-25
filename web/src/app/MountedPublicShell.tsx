@@ -1,6 +1,7 @@
 import { useOpeningLayers } from '../stage/layers/opening';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import type { PlaceCandidate } from '../api/areas';
 import { loadPublicLayer, type PublicLayerKey } from '../api/public-layer';
 import {
   loadBusyness,
@@ -26,9 +27,14 @@ import { TopBar, type Theme } from './TopBar';
 import { useBarEdge } from './bar-edge';
 import { setMotionPaused, systemReducesMotion } from '../state/motion';
 import { SaleButtons } from '../stage/layers/PublicLayers';
+import { LayerLoadingContext, useLargeMap } from '../stage/layers/large-map';
 import { FactChip } from '../facts/FactChip';
 import { SegmentText } from '../stage/layers/Segments';
-import { resetArea, selectedAreaRequest } from '../state/area-actions';
+import {
+  leaveArea,
+  resetArea,
+  selectedAreaRequest,
+} from '../state/area-actions';
 import { useArea } from '../state/store';
 import { AnswerShell } from '../shell/AnswerShell';
 
@@ -56,6 +62,11 @@ export const PUBLIC_LAYERS = [
   'fc_firms_per_tower',
 ] as const;
 type LayerKey = PublicLayerKey | 'fc_firms_per_tower';
+// The first public release has no rows for these layers. Keep existing selections valid.
+const EMPTY_LAYERS: ReadonlySet<LayerKey> = new Set([
+  'company_points',
+  'fc_firms_per_tower',
+]);
 type ActiveStory = StoryEvidence & { selection: SelectedArea };
 type Split = Awaited<ReturnType<typeof loadPopulationSplit>>;
 
@@ -64,11 +75,6 @@ export function MountedPublicShell({
 }: {
   extractUrl: string | null;
 }) {
-  const [loaded, setMounted] = useState<{
-    result: Awaited<ReturnType<typeof loadPublicLayer>>;
-    areaId: string | undefined;
-    month: string | undefined;
-  } | null>(null);
   const [language, setLanguage] = useState<Language>(
     requestParam('lang') === 'ar' ? 'ar' : 'en',
   );
@@ -76,15 +82,17 @@ export function MountedPublicShell({
     requestParam('theme') === 'dark' ? 'dark' : 'light',
   );
   const [paused, setPaused] = useState(systemReducesMotion);
+  const large = useLargeMap();
   const [scene, setScene] = useState<'opening' | 'area'>('opening');
   const [askKey, setAskKey] = useState(0);
   const opening = useOpeningLayers(scene === 'opening', askKey);
   const focusPlace = useRef(false);
+  /** The place pressed under the search of the opening; Reset forgets it. */
+  const [named, setNamed] = useState<PlaceCandidate | null>(null);
   /** The Guided story's step; null on the question entry's own path. */
   const [guided, setGuided] = useState<number | null>(null);
   const [layer, setLayer] = useState<LayerKey>('zone_electricity_growth');
   const [month, setMonth] = useState<string>();
-  const [layerFailed, setLayerFailed] = useState(false);
   const [story, setStory] = useState<ActiveStory | null>(null);
   const [split, setSplit] = useState<{
     sex: 'female' | 'male';
@@ -130,14 +138,27 @@ export function MountedPublicShell({
     layer === 'construction_pipeline' && area.presented?.showLayers
       ? area.areaId
       : undefined;
-  const mounted =
-    layer === 'construction_pipeline' &&
-    (loaded?.areaId !== areaId || loaded?.month !== month)
-      ? null
-      : (loaded?.result ?? null);
+  // Going back to the same area or month starts a fresh request, not a replay.
+  const selection = useMemo(
+    () => ({ layer, areaId, month }),
+    [layer, areaId, month],
+  );
+  const [loaded, setMounted] = useState<{
+    result: Awaited<ReturnType<typeof loadPublicLayer>> | null;
+    selection: typeof selection;
+  } | null>(null);
+  const current = large
+    ? loaded?.selection === selection
+    : layer !== 'construction_pipeline' ||
+      (loaded?.selection.areaId === areaId &&
+        loaded?.selection.month === month);
+  const mounted = current ? (loaded?.result ?? null) : null;
+  // On smaller screens the previous alert stays until the next answer.
+  const layerFailed = (!large || current) && loaded?.result === null;
   useEffect(() => {
     if (scene === 'opening') return;
     const token = ++layerGeneration.current;
+    const { layer, areaId, month } = selection;
     const request =
       layer === 'construction_pipeline'
         ? loadPublicLayer(layer, {
@@ -156,18 +177,16 @@ export function MountedPublicShell({
             ? null
             : held,
         );
-        setMounted({ result, areaId, month });
-        setLayerFailed(false);
+        setMounted({ result, selection });
       })
       .catch(() => {
         if (token !== layerGeneration.current) return;
-        setMounted(null);
-        setLayerFailed(true);
+        setMounted({ result: null, selection });
       });
     return () => {
       layerGeneration.current += 1;
     };
-  }, [layer, areaId, month, scene]);
+  }, [selection, scene]);
   const permits =
     layer === 'construction_pipeline' ? mounted?.payload.layers[0] : undefined;
   const currentStory =
@@ -201,9 +220,16 @@ export function MountedPublicShell({
     setAskKey((key) => key + 1);
     setScene('area');
   }
+  /** The area scene opens with that place chosen; an area chosen before goes. */
+  function openPlace(place: PlaceCandidate) {
+    leaveArea();
+    setNamed(place);
+    setScene('area');
+  }
   function reset() {
     generation.current += 1;
     setAskKey((key) => key + 1);
+    setNamed(null);
     resetArea();
     setMonth(undefined);
     app.current
@@ -219,7 +245,6 @@ export function MountedPublicShell({
     setScene('opening');
     setGuided(null);
     setMounted(null);
-    setLayerFailed(false);
     setLayer('zone_electricity_growth');
   }
   /** Sets only lang and theme; path, other parameters and fragment stay. */
@@ -290,7 +315,34 @@ export function MountedPublicShell({
   const noLayerData =
     mounted?.status === 'NO_DATA' &&
     mounted.payload.layers.every((row) => row.features.length === 0);
-  return (
+  const chooser = (
+    <label className="layer-chooser" key="layer">
+      {text(language, 'layers.select')}
+      <select
+        value={layer}
+        onChange={(event) => {
+          setMounted(null);
+          setMonth(undefined);
+          setLayer(event.target.value as LayerKey);
+        }}
+      >
+        {PUBLIC_LAYERS.map((key) => (
+          <option key={key} value={key} hidden={large && EMPTY_LAYERS.has(key)}>
+            {text(language, `layers.name.${key}`)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  const loading = scene === 'area' && !mounted && !layerFailed;
+  const layerStatus = layerFailed ? (
+    <p role="alert">{text(language, 'layers.unavailable')}</p>
+  ) : loading ? (
+    <p role="status">{text(language, 'stage.layerLoading')}</p>
+  ) : noLayerData ? (
+    <p role="status">{text(language, 'draw.reason.noData')}</p>
+  ) : null;
+  const page = (
     <div
       className="opening-app mounted-opening"
       data-opening-scene={scene}
@@ -344,6 +396,7 @@ export function MountedPublicShell({
                 key={askKey}
                 opening={opening}
                 onGazetteer={openGazetteer}
+                onPlace={openPlace}
                 onStart={(key) => {
                   setLayer(key);
                   setScene('area');
@@ -355,6 +408,8 @@ export function MountedPublicShell({
               />
             ) : (
               <>
+                {large && chooser}
+                {large && layerStatus}
                 {guided !== null ? (
                   <GuidedStory
                     language={language}
@@ -395,25 +450,9 @@ export function MountedPublicShell({
                     resetSheet();
                     reset();
                   }}
+                  named={named}
                 />
-                <label className="layer-chooser">
-                  {text(language, 'layers.select')}
-                  <select
-                    value={layer}
-                    onChange={(event) => {
-                      setMounted(null);
-                      setMonth(undefined);
-                      setLayer(event.target.value as LayerKey);
-                      setLayerFailed(false);
-                    }}
-                  >
-                    {PUBLIC_LAYERS.map((key) => (
-                      <option key={key} value={key}>
-                        {text(language, `layers.name.${key}`)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                {!large && chooser}
                 {permits?.month && permits.months ? (
                   <section data-part="permit-months">
                     <SaleButtons
@@ -443,13 +482,7 @@ export function MountedPublicShell({
                     ) : null}
                   </section>
                 ) : null}
-                {layerFailed ? (
-                  <p role="alert">{text(language, 'layers.unavailable')}</p>
-                ) : !mounted ? (
-                  <p role="status">{text(language, 'stage.layerLoading')}</p>
-                ) : noLayerData ? (
-                  <p role="status">{text(language, 'draw.reason.noData')}</p>
-                ) : null}
+                {!large && layerStatus}
                 {mounted?.payload.layers.flatMap((row) =>
                   row.key === 'public_places' &&
                   mounted.input.tables.some(
@@ -496,5 +529,10 @@ export function MountedPublicShell({
         )}
       />
     </div>
+  );
+  return (
+    <LayerLoadingContext.Provider value={large && loading}>
+      {page}
+    </LayerLoadingContext.Provider>
   );
 }

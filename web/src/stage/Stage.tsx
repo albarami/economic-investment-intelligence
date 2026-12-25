@@ -8,6 +8,7 @@ import { FactChip } from '../facts/FactChip';
  */
 import {
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -40,6 +41,8 @@ import {
 } from '../state/area-actions';
 import type { LayerPayload } from './layers/payload';
 import { ClassLegend } from './layers/ClassLegend';
+import { LayerLoadingContext, useLargeMap } from './layers/large-map';
+import { MarkLegend } from './layers/MarkLegend';
 import { SegmentText } from './layers/Segments';
 import {
   acceptPayload,
@@ -153,6 +156,7 @@ export function Stage({
   buildingCap?: number;
 }) {
   const [reportedModes, setModes] = useState<MapModes>(UNAVAILABLE);
+  const loading = useContext(LayerLoadingContext);
   const modes: MapModes = reportedModes;
   // Decision 0225: the clock stands at midday until the visitor sets an hour,
   // and at midnight while the night layer is chosen, whose pixels and key are
@@ -628,6 +632,13 @@ export function Stage({
     };
   }, [phase, requestKey, result.handle]);
 
+  const loadingLine = loading && (
+    <span
+      className="layer-loading"
+      dir={direction(language)}
+      aria-hidden="true"
+    />
+  );
   if (phase === 'asset-absent') {
     return (
       <section
@@ -635,6 +646,7 @@ export function Stage({
         lang={language}
         dir="ltr"
         data-state="asset-absent"
+        data-layer-loading={loading || undefined}
         data-directive={bound}
         aria-label={text(language, 'shell.stage')}
         inert={inert ? true : undefined}
@@ -657,6 +669,7 @@ export function Stage({
         {!compactControls && evidence}
         {canvas}
         {ring}
+        {loadingLine}
       </section>
     );
   }
@@ -677,6 +690,7 @@ export function Stage({
       lang={language}
       dir="ltr"
       data-state={phase}
+      data-layer-loading={loading || undefined}
       data-small={small || undefined}
       data-directive={bound}
       aria-label={text(language, 'shell.stage')}
@@ -707,7 +721,7 @@ export function Stage({
         heights={buildings?.heights ?? null}
       />
       {!compactControls && evidence}
-      {compactControls &&
+      {mountedArea &&
       phase === 'ready' &&
       result.mounted &&
       result.mounted.payload === visiblePayload &&
@@ -725,6 +739,7 @@ export function Stage({
       {!small && note}
       {canvas}
       {ring}
+      {loadingLine}
     </section>
   );
 }
@@ -816,12 +831,25 @@ function ActiveLegend({
   note: ReactElement | null;
 }) {
   const { draw, payload, registry, handle } = mounted;
+  const large = useLargeMap();
   const choice = activeUse(landGroupKeys(draw.layers), useLandUse());
   const night = useNightFill(handle, draw.night ? clock : null);
-  const layer = forUse(draw.layers, choice).find(
-    (row) => row.key === draw.visibleHero,
-  );
-  if (!layer || !hasFill(layer) || (draw.night && !night)) return note;
+  const layers = forUse(draw.layers, choice);
+  const layer = layers.find((row) => row.key === draw.visibleHero);
+  if (draw.night && !night) return note;
+  if (!layer || !hasFill(layer)) {
+    const active = layer ?? layers[0];
+    return large && active ? (
+      <MarkLegend
+        layer={active}
+        language={language}
+        credits={draw.credits}
+        handle={handle}
+      />
+    ) : (
+      note
+    );
+  }
   const title = text(
     language,
     FILL_NAMES[layer.key as keyof typeof FILL_NAMES],

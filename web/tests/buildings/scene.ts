@@ -12,7 +12,11 @@ import { requestLocal } from '../../src/api/address-search.mjs';
 import { extractStyle } from '../../src/stage/basemap';
 import { clockTimestamp } from '../../src/stage/clock';
 import { deckLayers } from '../../src/stage/layers/overlay';
-import { fillColor } from '../../src/stage/layers/ramp';
+import {
+  boundaryColor,
+  fillColor,
+  landColor,
+} from '../../src/stage/layers/ramp';
 import type { DrawnLayer } from '../../src/stage/layers/refuse';
 import {
   startMap,
@@ -20,7 +24,14 @@ import {
   type OverlayMount,
 } from '../../src/stage/map-boot';
 import { useBuildings } from '../../src/stage/use-buildings';
-import { DAY, ORIGIN, ZONES, ZONE_CLASSES, type View } from './geometry';
+import {
+  ADDRESS,
+  DAY,
+  ORIGIN,
+  ZONES,
+  ZONE_CLASSES,
+  type View,
+} from './geometry';
 import '../../src/styles/tokens.css';
 // The five-class ramp of each theme (DES-19) is declared with the answer styles.
 import '../../src/styles/answer.css';
@@ -54,6 +65,12 @@ function paintOf(id: string, key: string): string {
   const paint = productionLayer(id).paint as Record<string, unknown>;
   return String(paint[key]);
 }
+
+/**
+ * The place of the first layer of names of the production map: the open
+ * layers stand before it. The scene has no glyphs, so it draws nothing.
+ */
+const NAMES = 'SYN-names';
 
 const marks = { arrival: 0, handed: 0, drawn: 0 };
 const failures: string[] = [];
@@ -112,25 +129,49 @@ function sceneStyle(
       productionLayer('background'),
       own('earth', 'earth'),
       own('buildings', 'buildings'),
+      { id: NAMES, type: 'background', paint: { 'background-opacity': 0 } },
     ],
   };
 }
 
-/** Five invented zones, one of each class, through the production drawing. */
-function zoneLayers(): Layer[] {
-  const drawn = {
-    key: 'SYN-zones',
+/** An invented open layer with nothing but its key and its features. */
+function drawnLayer(key: string, features: object[]): DrawnLayer {
+  return {
+    key,
     hexes: [],
     marks: [],
     notRanked: [],
-    features: ZONES.map((zone) => ({
+    features,
+  } as unknown as DrawnLayer;
+}
+
+/** Five invented zones, one of each class, through the production drawing. */
+function zoneLayers(): Layer[] {
+  const drawn = drawnLayer(
+    'SYN-zones',
+    ZONES.map((zone) => ({
       feature_id: zone.id,
       geometry_kind: 'polygon',
       class_id: zone.classId,
       ring: zone.ring,
     })),
-  } as unknown as DrawnLayer;
+  );
   return deckLayers([drawn], null);
+}
+
+/**
+ * One invented address under an invented roof, through the production
+ * drawing and before the place of the names, as on the production map.
+ */
+function addressLayers(): Layer[] {
+  const drawn = drawnLayer('address_points', [
+    {
+      feature_id: 'SYN-A-1',
+      geometry_kind: 'point',
+      position: [ADDRESS[0], ADDRESS[1]],
+    },
+  ]);
+  return deckLayers([drawn], NAMES);
 }
 
 const pause = (ms: number) =>
@@ -146,9 +187,9 @@ async function start() {
   if (!map.loaded())
     await new Promise<void>((resolve) => map.once('load', () => resolve()));
   if (!timed) {
-    const zones = zoneLayers();
+    const open = [...zoneLayers(), ...addressLayers()];
     handle.mountOverlay({
-      getPayloadLayers: () => zones,
+      getPayloadLayers: () => open,
     } as unknown as OverlayMount);
   }
   const watched: MapHandle = {
@@ -279,6 +320,12 @@ async function pixels(
 
 const token = (name: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const hex = (colour: readonly number[]) =>
+  '#' +
+  colour
+    .slice(0, 3)
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('');
 const started = start();
 const scene = {
   ready: started.then(() => undefined),
@@ -290,14 +337,10 @@ const scene = {
   colours: {
     token: token('--eii-map-building'),
     // The colour that the production drawing gives each class and its key.
-    ramp: ZONE_CLASSES.map(
-      (classId) =>
-        '#' +
-        fillColor(classId)
-          .slice(0, 3)
-          .map((byte) => byte.toString(16).padStart(2, '0'))
-          .join(''),
-    ),
+    ramp: ZONE_CLASSES.map((classId) => hex(fillColor(classId))),
+    // The colours that it gives a neutral round mark and the edge of one.
+    mark: hex(boundaryColor()),
+    edge: hex(landColor()),
     flatFill: paintOf('buildings', 'fill-color'),
     flatOpacity: (
       productionLayer('buildings').paint as Record<string, unknown>
