@@ -663,6 +663,19 @@ class WorldAdmissionRules(unittest.TestCase):
                     self.assertEqual(env.lookups, [tables.WORLD_SETTING])
                     self.assertNotIn(str(folder), str(caught.exception))
 
+    def test_no_folder_below_the_repository_is_admitted(self) -> None:
+        with _outside_folder() as raw:
+            root = Path(raw) / "invented-repository"
+            with patch("sandbox_launch.ROOT", root):
+                for name in (".overnight/set", "data/set", "set"):
+                    inside = root / name
+                    inside.mkdir(parents=True)
+                    with self.subTest(name=name):
+                        env = _RecordEnv({tables.WORLD_SETTING: str(inside)})
+                        with self.assertRaises(world_inputs.WorldInputError) as caught:
+                            world_inputs.admit("build-world", env)
+                        self.assertEqual(caught.exception.code, "WORLD_INPUT_SETTING")
+
     def test_retired_settings_alone_are_a_setting_refusal(self) -> None:
         with _outside_folder() as raw:
             env = _RecordEnv(

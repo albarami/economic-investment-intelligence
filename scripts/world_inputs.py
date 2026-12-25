@@ -104,10 +104,8 @@ def admit(operation: str, environ: Mapping[str, str]) -> Path:
         _refuse("WORLD_INPUT_SETTING")
     root = launch.ROOT
     resolved = Path(os.path.abspath(folder))
-    overnight = root / ".overnight"
     inside_repo = resolved == root or root in resolved.parents
-    inside_overnight = resolved == overnight or overnight in resolved.parents
-    if (inside_repo and not inside_overnight) or resolved in root.parents:
+    if inside_repo or resolved in root.parents:
         _refuse("WORLD_INPUT_SETTING")
     return folder
 
