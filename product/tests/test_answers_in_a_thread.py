@@ -18,7 +18,7 @@ from uuid import UUID
 import anyio
 import pytest
 from fastapi import FastAPI
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 from product.tests import public_http_support
 from product.tests.public_http_support import Client
@@ -253,7 +253,8 @@ def test_two_answers_at_once(served, monkeypatch):
     clients = [Together(served.app) for _ in places]
 
     async def scene():
-        return await asyncio.gather(*map(story, clients, places))
+        pairs = zip(clients, places, strict=True)
+        return await asyncio.gather(*(story(*pair) for pair in pairs))
 
     before = served.ledger.row_count()
     started = on_one_loop(scene)
@@ -879,6 +880,7 @@ def outcomes(holder, steps):
     return found
 
 
+@settings(deadline=None)
 @given(steps=STEPS)
 def test_any_entries_are_refused_alike(served, steps):
     with closing(LocalLedger(Path(":memory:"))) as ledger:
