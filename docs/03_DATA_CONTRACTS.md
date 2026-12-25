@@ -1772,6 +1772,8 @@ Every number on screen is rendered from one fact. The schema below is binding an
 
 Decision 0218 item 11 adds three closed metric keys for the point read, and nowhere wider: `centre_distance` and `station_distance` in `metres`, each qualified by the exact `feature_key`, and `centres_in_radius` in `count` with no feature qualifier. Their geography is `area_shape` with the pin's `area_id` and no `apportioned_from`. A distance has Public provenance, input classes `public` and `user_input`, evidence status `inferred` and the caveat `your_inputs` (DAT-92). The closed-disk count has Public provenance, input class `public`, evidence status `observed` and the caveat `calculated` (DAT-147). The present night-lights, population and permit `area_shape` forms stay closed. The DAT-93 identity of a point fact includes the pin's `area_id`, so the same feature on two presets is two facts.
 
+Decision 0238 adds the closed metric keys of the part `here`, on the same pin geography: `parcel_area`, `parcel_date`, `place_straight_distance`, `places_in_reach`, `census_residents`, `municipality_residents`, `municipality_licences_active` and `municipality_permit_documents`, beside the present `permitted_use`, `guide_price_class`, `district_sale` and `district_sale_count`. A place distance has input classes `public` and `user_input` and the caveat `your_inputs`. A place count has the caveat `calculated`. Each published figure keeps the unit and period of its own row.
+
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2072,7 +2074,7 @@ no area record. A request by a returned `area_id` alone decodes that area throug
 
 | Field | Content |
 |---|---|
-| `area_id` | the identifier that `make_area` returns ([08_BACKEND.md](08_BACKEND.md)); the same request on the same release gives the same id. A point-read fact of decision 0218 item 11 uses this identifier as its `area_shape` geography and never repeats the decoded point |
+| `area_id` | the identifier that `make_area` returns ([08_BACKEND.md](08_BACKEND.md)); the same request on the same release gives the same id. A point-read fact of decision 0218 item 11, and of the part `here` of decision 0238, uses this identifier as its `area_shape` geography and never repeats the decoded point |
 | `release_id` | the mounted release |
 | `shape` | `polygon`, `radius`, `walk` or `drive` |
 | `request` | exactly the fields of its shape, with values from the closed lists of [08_BACKEND.md](08_BACKEND.md): `shape_id` (the SHA-256 of the canonical polygon that the user drew and the session registered, EPSG:4326); or `point` (latitude and longitude, or a gazetteer key) with `radius_m` for `radius` or `minutes` for `walk` and `drive`; for a `drive` at an hour of day, `day_type`, `hour` and `summer`; for a `drive` at a dial situation, `situation` and `summer` |
@@ -2306,6 +2308,8 @@ dependent geometry. No empty-source or zero fallback is supplied.
 
 Each distance and count fact of the point read has its own closed binding: the verified table transform and version, plus `calculation` `MTH-127` and `calculationVersion` `MTH-127-v1`, the contributing row's `rowSourceId` and `rowRetrievalDate`, and, for a distance, the exact `feature_key`. The present layer, card and playbook bindings are unchanged. A C9 multiple reused from the hero layer keeps its present `ranked_ratio` binding. A fact that both a layer and a point answer show, with one lineage, has the binding of the layer: once a layer has emitted it, in either order of the two requests, its chain opens for the session that holds it under the layer's metric with no qualifier, and a multiple that no layer has emitted opens under `ranked_ratio` with the qualifier `utility`. Point facts are validated before the ledger transaction. After that transaction commits, the one admitted `eii_session` that received the answer holds the checked chain of each fact, its lineage reference and its binding, and never the fact, the identifier of the place or a coordinate. Another session, an unknown key or no session gets `NOT_FOUND`. At the session cap the answer is 429 `RATE_LIMITED`. A failed write frees only a newly reserved session.
 
+Decision 0238 adds `payload.here` to the same answer: the slots `building`, `plot`, `zoning`, `places`, `district` and `municipality`, and `order`. Each Fact of the tool opens a chain that also carries `method_key` from the closed list of that record, beside the publisher, dataset title and retrieval date of each source. A layer chain keeps its five keys.
+
 Each source in `GET /api/building-heights` carries the same eleven fields.
 The reader copies `licenceBasis`, `termsWords` and `termsReadOn` from that
 source's own `licence_basis`, `terms_words` and `terms_read_on` in the pinned
@@ -2403,6 +2407,8 @@ In a committed review file an activity code is written in reversible dotted form
 | DAT-107 | The input class of a `fact_lineage` row follows the source kind: `public_dataset`, `public_document` and `reviewed_config` give `public`; `synthetic_feed` gives `synthetic`; `simulation_output` gives `simulated`. | Mapping check. |
 
 A point-read fact of decision 0218 item 11 resolves the same chain: its `lineage_ref` names the health or rail table, the binding adds MTH-127 and its version beside the verified transform, and the contributing row's source id and retrieval date must match the mounted registry and the chain's sources. A substituted source, a neighbour's date or a missing registry row refuses the chain.
+
+A fact of the part `here` of decision 0238 resolves the chain of its own table, as a layer's. Its chain also carries `method_key` from that record's closed list. The code names of the transform stay in the lineage.
 
 ### Reviewed classification crosswalk (S2-T47)
 

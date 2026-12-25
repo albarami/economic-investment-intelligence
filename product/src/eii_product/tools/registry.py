@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from eii_product.assistant.catalogue.schema import Catalogue
 from eii_product.store.normalise import Fact, ToolResult
@@ -26,6 +26,9 @@ from eii_product.tools.scan_places import QUERY_NAMES as SCAN_PLACES_QUERIES
 from eii_product.tools.scan_places import ScanPlacesContext, scan_places
 from eii_product.tools.sector_facts import TOPICS, sector_facts
 from eii_product.tools.stage import stage
+
+if TYPE_CHECKING:
+    from eii_product.tools.point_here import HereContext
 
 TOOL_KEY = "make_area"
 RESOLVE_KEY = "resolve"
@@ -323,7 +326,9 @@ def public_card_descriptors(context: MakeAreaContext) -> tuple[ToolDescriptor, .
 
 
 def point_context_descriptor(
-    context: MakeAreaContext, payloads: list[bytes]
+    context: MakeAreaContext,
+    payloads: list[bytes],
+    here: HereContext | None = None,
 ) -> ToolDescriptor:
     """The human-operated point read: its whole result is recorded with each
     Fact as the answer sends it, and its Facts go to the comparison by value."""
@@ -333,7 +338,9 @@ def point_context_descriptor(
     from eii_product.tools.point_context import POINT_KEY, QUERY_NAMES, point_context
 
     def run(store: ReleaseStore, inputs: Mapping[str, ToolInput]) -> ToolResult:
-        result = point_context(store, str(inputs["area_id"]), context)
+        # Without the part the tool is called exactly as it was before it.
+        part = {} if here is None else {"here": here}
+        result = point_context(store, str(inputs["area_id"]), context, **part)
         body = dict(
             status=result.status,
             reason=result.reason,
@@ -356,7 +363,11 @@ def point_context_descriptor(
             ),
         )
 
-    return ToolDescriptor(POINT_KEY, run, QUERY_NAMES)
+    if here is None:
+        return ToolDescriptor(POINT_KEY, run, QUERY_NAMES)
+    from eii_product.tools.point_here import HERE_QUERY_NAMES
+
+    return ToolDescriptor(POINT_KEY, run, (*QUERY_NAMES, *HERE_QUERY_NAMES))
 
 
 def point_context_parity_cases(area_id: str) -> tuple[ParityCase, ...]:

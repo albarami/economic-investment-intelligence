@@ -59,7 +59,7 @@ import h3
 from eii_product.api import tools as tool_routes
 from eii_product.api.app import create_app
 from eii_product.api.area_context import RoutingSource
-from eii_product.api.release import MountedRelease
+from eii_product.api.release import MountedRelease, method_key_of
 from eii_product.api.startup import developer_policy
 from eii_product.ledger.local import LocalLedger
 from eii_product.store.embedded import EmbeddedStore
@@ -96,7 +96,7 @@ def route(mode, minutes, lat, lon):
 
 
 @contextmanager
-def released(folder, change=None):
+def released(folder, change=None, wait=True):
     """The mounted application over one invented release, closed at the end."""
     identity = build_fixture(folder, cards=True, point_zones=True, change=change)
     _folder, _identity, rows = load_cards(folder, identity)
@@ -113,6 +113,10 @@ def released(folder, change=None):
             release_dir=folder,
             startup_policy=developer_policy(folder),
         )
+        # The index of the plots is made beside the requests; a test waits for
+        # it, so that every answer here is the answer of a finished index.
+        if wait:
+            app.state.release_mount.plot_index.join()
         yield app, store, ledger, rows
 
 
@@ -151,6 +155,23 @@ def answered(response):
     """The body of an answer; the status is looked at before any field."""
     assert response.status_code == 200
     return response.json()
+
+
+def as_before(body):
+    """The answer as it was before the part ``here``: its present slots and
+    the Facts that they name. The part and its Facts have tests of their own."""
+    here = body["payload"].get("here") or {}
+    named = {
+        fact_id
+        for key, slot in here.items()
+        if key != "order"
+        for fact_id in slot["fact_ids"]
+    }
+    return {
+        **body,
+        "payload": {k: v for k, v in body["payload"].items() if k != "here"},
+        "facts": [fact for fact in body["facts"] if fact["fact_id"] not in named],
+    }
 
 
 def swap(area_id, index, piece):
@@ -824,7 +845,8 @@ def test_credit_sent_is_the_credit_checked(client, mounted, monkeypatch):
     response = ask(client, good)
     refused(response, 500, "INTERNAL")
     assert response.json()["error"]["message_key"] == "chain_refused"
-    assert len(reads) == 4
+    # Four reads of the present slots and seven of the part ``here``.
+    assert len(reads) == 11
     assert ledger.row_count() == before
 
 
@@ -836,21 +858,35 @@ def positions(area_id, point=RING):
     return ("ma1/", area_id, *area_id.split("/")[5:7], *(str(v) for v in point))
 
 
-def point_parity(app, store, area_id, payloads):
+# The units of the Facts that the part ``here`` adds to the answer.
+HERE_UNITS = (
+    "qar_per_ft2",
+    "qar_per_m2",
+    "square_metre",
+    "calendar_date",
+    "published_text",
+)
+
+
+def point_parity(app, store, area_id, payloads, here=None, more=()):
     """The tool on the store and on its stand-in second engine, Facts compared."""
     context = app.state.area_contexts.for_session(app.state.sessions.shapes(None))
-    tool = registry.point_context_descriptor(context, payloads)
+    tool = registry.point_context_descriptor(context, payloads, here)
     names = set(tool.queries)
     return run_parity(
         (store, SecondEngineStandIn(store)),
         (tool,),
-        registry.point_context_parity_cases(area_id),
+        tuple(
+            case
+            for pin in (area_id, *more)
+            for case in registry.point_context_parity_cases(pin)
+        ),
         Inventory(
             tuple(q for q in PACKAGED.queries if q.name in names),
             PACKAGED.token,
             tuple(q for q in PACKAGED.names if q.name in names),
         ),
-        unit_precision=dict.fromkeys(("metres", "count", "ratio"), 0),
+        unit_precision=dict.fromkeys(("metres", "count", "ratio", *HERE_UNITS), 0),
         round_fact=lambda value, places: value,
     )
 
@@ -869,7 +905,9 @@ def test_point_boundary(client, mounted, monkeypatch, capfd, caplog):
     caplog.clear()
     before, sessions = ledger.row_count(), app.state.sessions.count
     response = ask(client, good)
-    assert json.loads(payloads[0])["payload"] == answered(response)["payload"]
+    assert (
+        json.loads(payloads[0])["payload"] == as_before(answered(response))["payload"]
+    )
     outside = ask(client, swap(good, 6, "3.500000"))
     rows = ledger.rows()[before:]
     assert [(r["tool"], r["status"], r["arguments"]) for r in rows] == [
@@ -1663,7 +1701,7 @@ def test_true_absence_is_still_answered(request, release):
     response = ask(client, area(client, RING))
     assert response.status_code == 200
     body = response.json()
-    assert body["status"] == "OK" and body["facts"] == []
+    assert body["status"] == "OK" and as_before(body)["facts"] == []
     payload = body["payload"]
     assert payload["zone"] == {**NOTHING, "shared_edge": False, "outlines": []}
     for slot in ("nearest", "station"):
@@ -1719,7 +1757,11 @@ def test_release_without_the_four_tables_has_no_data(tmp_path):
         response = ask(client, area(client, RING))
         assert response.status_code == 200
         body = response.json()
-        assert body["status"] == "NO_DATA" and body["facts"] == []
+        # The part ``here`` still answers: the municipality always holds a pin.
+        assert body["status"] == "OK" and as_before(body)["facts"] == []
+        assert body["payload"]["here"]["municipality"]["state"] == "covered"
+        for slot in ("zone", "nearest", "station"):
+            assert body["payload"][slot]["state"] == "no_coverage"
         assert body["payload"]["series"] == []
 
 
@@ -1852,9 +1894,9 @@ def test_read_that_nothing_compares_gives_no_answer(client, mounted, monkeypatch
     good = area(client, RING)
     present = tool_routes.point_context
 
-    def more(store, area_id, context):
+    def more(store, area_id, context, **part):
         store.fetch(PACKAGED.lookup("layer_night_lights_months"), {})
-        return present(store, area_id, context)
+        return present(store, area_id, context, **part)
 
     assert ask(client, good).status_code == 200
     monkeypatch.setattr(tool_routes, "point_context", more)
@@ -2181,13 +2223,16 @@ def test_no_part_of_a_chain_is_ever_enough(client, mounted):
     """Any distance or count of an answer, any part of its chain, either read."""
     app, store, ledger, rows = mounted
     good = area(client, NORTH, "distance", 250)
-    facts = [
-        fact for fact in answered(ask(client, good))["facts"] if fact["unit"] != "ratio"
-    ]
-    assert sorted({fact["lineage_ref"] for fact in facts}) == [
+    body = answered(ask(client, good))
+    facts = [fact for fact in body["facts"] if fact["unit"] != "ratio"]
+    assert sorted(
+        {f["lineage_ref"] for f in as_before(body)["facts"] if f["unit"] != "ratio"}
+    ) == [
         "lin_pub_health_centre",
         "lin_pub_rail_plan",
     ]
+    # The Facts of the part ``here`` are drawn with them: nine chains in all.
+    assert len({fact["lineage_ref"] for fact in facts}) == 9
 
     @settings(deadline=None)
     @given(data=st.data())
@@ -2270,7 +2315,10 @@ def test_outline_of_several_parts_answers_like_one_part(tmp_path, monkeypatch, n
             good = area(visitor, RING)
             body = answered(ask(visitor, good))
             assert body["status"] == "OK"
-            answers[count] = (without_ids(body["payload"]), shown(body))
+            answers[count] = (
+                without_ids(as_before(body)["payload"]),
+                shown(as_before(body)),
+            )
             if count == 1:
                 continue
             # The outline is compared like every row, whatever its shape.
@@ -2799,11 +2847,13 @@ def test_session_keeps_no_position(tmp_path, capfd, caplog):
         capfd.readouterr()
         caplog.clear()
         body = answered(ask(visitor, good))
-        assert sorted({fact["unit"] for fact in body["facts"]}) == [
+        assert sorted({fact["unit"] for fact in as_before(body)["facts"]}) == [
             "count",
             "metres",
             "ratio",
         ]
+        # The walk below also covers the Facts of the part ``here``.
+        assert len(body["facts"]) > len(as_before(body)["facts"])
         # The answer itself keeps the identifier in the geography of its Facts.
         assert good in {fact["geography"].get("area_id") for fact in body["facts"]}
         seat = app.state.sessions.shapes(visitor.cookies["eii_session"]).seat
@@ -2870,6 +2920,7 @@ def chain_of(held, fact, binding):
         },
         "sources": [credit(registry[source_id]) for source_id in named],
         "binding": {"presentation": "ordinary", **binding},
+        "method_key": method_key_of(binding["metricKey"]),
     }
 
 
@@ -2919,6 +2970,7 @@ def test_every_chain_of_an_answer_opens_for_its_seat_alone(tmp_path):
                     "rowSourceId": rows[key][1],
                     "rowRetrievalDate": dated[rows[key][1]],
                 }
+        body = as_before(body)
         assert set(bindings) == set(facts_of(body)) and len(bindings) == 9
         other = Client(app)
         assert answered(ask(other, area(other, OVERLAP)))["facts"]

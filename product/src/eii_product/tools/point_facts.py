@@ -6,6 +6,7 @@ from typing import Any, cast
 
 from eii_core.calc.facts import CalculationFact
 from eii_core.calc.point_reads import (
+    PERIOD_ABSENT,
     PointFeature,
     SourceRef,
     ZoneMultiple,
@@ -93,6 +94,54 @@ def count_fact(store: ReleaseStore, area_id: str, found: Any) -> Fact:
             label_en="Centres inside the closed distance",
             label_ar="المراكز داخل المسافة المغلقة",
             lineage_ref=lineage_of(store, HEALTH_TABLE),
+            release_id=store.release_id,
+        )
+    )
+
+
+def place_fact(
+    store: ReleaseStore,
+    area_id: str,
+    table: str,
+    key: str | None,
+    value: int,
+) -> Fact:
+    """One Fact of the listed places on the pin, with the chain of their table.
+
+    With a key it is the inferred straight-line distance to that place; with
+    none it is the observed count of the places of this table in the reach.
+    The two place tables never share a Fact: the table is in each identity.
+    """
+    distance = key is not None
+    geography = {"kind": "area_shape", "area_id": area_id}
+    metric = "place_straight_distance" if distance else "places_in_reach"
+    qualifiers = {"source_table": table, **({"feature_key": key} if key else {})}
+    return Fact.model_validate(
+        dict(
+            fact_id=fact_id(
+                release_id=store.release_id,
+                metric_key=metric,
+                geography=geography,
+                period=PERIOD_ABSENT,
+                qualifiers=qualifiers,
+            ),
+            value=value,
+            unit="metres" if distance else "count",
+            period=PERIOD_ABSENT,
+            geography=geography,
+            provenance="public",
+            input_classes=["public", "user_input"] if distance else ["public"],
+            evidence_status="inferred" if distance else "observed",
+            reliability="not_applicable" if distance else reliability(value),
+            coverage_keys=[],
+            caveat_keys=["your_inputs"] if distance else ["calculated"],
+            label_en="Straight-line distance"
+            if distance
+            else "Listed places inside the reach",
+            label_ar="المسافة بخط مستقيم"
+            if distance
+            else "الأماكن المدرجة داخل النطاق",
+            lineage_ref=lineage_of(store, table),
             release_id=store.release_id,
         )
     )

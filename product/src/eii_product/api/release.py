@@ -38,6 +38,7 @@ from eii_product.api.point_bind import (
     PointReads,
     StoreRead,
     feature_of,
+    here_metrics,
     point_metric,
     refuse_other_rows,
 )
@@ -52,6 +53,7 @@ from eii_product.store.release_check import (
     digest_rows,
     manifest_rows,
 )
+from eii_product.tools.plot_index import PLOT_TABLES, PlotIndex
 from eii_product.tools.public_context_tools import read
 
 ZONE_TABLE = "zone"
@@ -155,12 +157,51 @@ class _PermitBinding(Binding):
     method_id: str
 
 
+# Plain-word method keys of a point-answer chain. The code names stay in lineage.
+POINT_METHOD_KEYS = frozenset(
+    (
+        "published_figure",
+        "straight_line_distance",
+        "places_in_reach",
+        "centres_in_radius",
+        "zone_electricity",
+    )
+)
+_METHOD_OF_METRIC = {
+    "centre_distance": "straight_line_distance",
+    "station_distance": "straight_line_distance",
+    "place_straight_distance": "straight_line_distance",
+    "centres_in_radius": "centres_in_radius",
+    "places_in_reach": "places_in_reach",
+    "ranked_ratio": "zone_electricity",
+}
+
+
+def method_key_of(metric: str) -> str:
+    """The closed method key of one Fact of the point tool."""
+    key = _METHOD_OF_METRIC.get(metric, "published_figure")
+    if key not in POINT_METHOD_KEYS:
+        raise ValueError("chain_refused")
+    return key
+
+
 class Chain(Closed):
     fact_id: str
     release_id: str
     lineage: Lineage | CitedLineage | ArtefactLineage
     sources: list[Source]
     binding: Binding | PointBinding
+    method_key: str | None = None
+
+    def model_dump(self, **kwargs: Any) -> dict[str, Any]:
+        """Keep a layer chain at its five keys; a point chain adds method_key."""
+        data = super().model_dump(**kwargs)
+        key = data.get("method_key")
+        if key is None:
+            data.pop("method_key", None)
+        elif key not in POINT_METHOD_KEYS:
+            raise ValueError("chain_refused")
+        return data
 
 
 @dataclass(frozen=True)
@@ -271,10 +312,19 @@ class MountedRelease:
                 != digests["release_manifest"]
             ):
                 raise ValueError("mount_unverified")
+            plots = {
+                name: checked.schemas[name]
+                for name in PLOT_TABLES
+                if name in checked.schemas
+            }
             self.point_columns = {
                 **{name: checked.schemas[name] for name in self.rows},
+                **plots,
                 "release_manifest": RELEASE_MANIFEST_COLUMNS,
             }
+            # The index of the two large tables; the application starts and
+            # ends its making, and no mounting waits for it.
+            self.plot_index = PlotIndex(checked.folder, plots, digests)
             self.summary()
         except Exception as error:
             raise ValueError(reason(error, "mount_unverified")) from None
@@ -324,7 +374,8 @@ class MountedRelease:
         point = isinstance(binding, PointBinding)
         allowed_inputs = (
             ["public", "user_input"]
-            if point and binding.metricKey in {"centre_distance", "station_distance"}
+            if (point and binding.metricKey in {"centre_distance", "station_distance"})
+            or binding.metricKey == "place_straight_distance"
             else ["public"]
         )
         if (
@@ -606,7 +657,9 @@ class MountedRelease:
             self._bound(kept.binding, projection)
         binding = kept.binding
         shown = self.emitted.get(fact_id)
+        layer_shown = False
         if shown is not None and shown[0].lineage_ref == kept.lineage_ref:
+            layer_shown = True
             binding = shown[1]
         return Chain(
             fact_id=fact_id,
@@ -614,6 +667,7 @@ class MountedRelease:
             lineage=projection.lineage,
             sources=projection.sources,
             binding=binding,
+            method_key=None if layer_shown else method_key_of(binding.metricKey),
         ).model_dump()
 
     def register(self, facts: list[tuple[Fact, Binding]]) -> None:
@@ -758,8 +812,16 @@ class MountedRelease:
             reads,
             {**self.rows, "release_manifest": self.manifest},
             self.point_columns,
+            self.plot_index.ready(),
         )
-        sent = cast(list[dict[str, Any]], (result.payload or {}).get("sources", []))
+        payload = result.payload or {}
+        here = cast(Mapping[str, Any], payload.get("here") or {})
+        sent = [
+            record
+            for holder in (payload, *here.values())
+            if isinstance(holder, Mapping)
+            for record in cast(list[dict[str, Any]], holder.get("sources", []))
+        ]
         registry = {str(row["source_id"]): row for row in self.rows["source_registry"]}
         for record in sent:
             held = registry.get(str(record.get("sourceId")))
@@ -768,11 +830,15 @@ class MountedRelease:
                 or Source.model_validate(record) != _project_sources([held])[0]
             ):
                 raise ValueError("chain_refused")
-        payload = result.payload or {}
+        placed = here_metrics(here or None)
         facts: list[tuple[Fact, Binding]] = []
         for fact in result.facts:
-            metric = point_metric(fact, payload)
-            if metric in {"centre_distance", "station_distance", "centres_in_radius"}:
+            metric = placed.get(fact.fact_id) or point_metric(fact, payload)
+            if fact.fact_id in placed:
+                # A published figure of the spot, or a count or a distance of
+                # its listed places: the chain of its own table, as a layer's.
+                facts.append((fact, Binding(metricKey=metric, qualifiers={})))
+            elif metric in {"centre_distance", "station_distance", "centres_in_radius"}:
                 key = ""
                 if metric != "centres_in_radius":
                     key = feature_of(fact.fact_id, payload, metric)

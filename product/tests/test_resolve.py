@@ -457,6 +457,20 @@ def test_six_queries_are_read_once_and_name_no_public_place() -> None:
         "release_fc_register_sha256",
         # S3-T09 box 2 step 1 lists this read and does not mount it.
         "layer_fc_company_fields",
+        # Decision 0238: the named reads of the part here of point_context.
+        "layer_district_geometry",
+        "point_here_municipalities",
+        "point_here_land_prices",
+        "point_here_sales",
+        "point_here_census_district",
+        "point_here_census_zone",
+        "point_here_licences",
+        "point_here_permits",
+        "point_here_population",
+        "point_here_places",
+        "point_here_places_fsq",
+        "point_here_parcels",
+        "point_here_zoning",
     }
 
 

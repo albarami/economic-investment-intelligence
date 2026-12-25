@@ -152,6 +152,11 @@ def create_app(
         else None
     )
     app.state.release_mount = mount
+    if mount is not None:
+        # The index of the two large tables is made beside the requests, from
+        # the start of the process; the end of the process ends its making.
+        mount.plot_index.start()
+        app.router.add_event_handler("shutdown", mount.plot_index.stop)
     if heights is None and mount is not None:
         # The checked release's own pinned heights (S3-T16), or none.
         heights = mount.heights

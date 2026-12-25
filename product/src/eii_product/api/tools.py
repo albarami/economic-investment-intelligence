@@ -34,6 +34,7 @@ from eii_product.tools.make_area import (
     validate_request,
 )
 from eii_product.tools.point_context import POINT_KEY, point_context
+from eii_product.tools.point_here import HereContext
 from eii_product.tools.public_context_tools import CARD_MODELS, PLACE_KEY, run_card
 from eii_product.tools.resolve import (
     ResolveContext,
@@ -195,7 +196,16 @@ def build_tools_router(
                 if tool == "resolve"
                 else _made(store, args, context, mount)
                 if tool == "make_area"
-                else point_context(reads, args["area_id"], context)
+                else point_context(
+                    reads,
+                    args["area_id"],
+                    context,
+                    # Read at the press: the index and the outlines of now.
+                    here=HereContext(
+                        None if mount is None else mount.plot_index,
+                        None if mount is None else mount.heights,
+                    ),
+                )
                 if tool == POINT_KEY
                 else run_card(store, tool, args, context)
             )

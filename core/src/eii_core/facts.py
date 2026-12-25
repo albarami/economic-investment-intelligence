@@ -155,6 +155,13 @@ METRIC_KEYS = frozenset(
         "centre_distance",
         "station_distance",
         "centres_in_radius",
+        "place_straight_distance",
+        "places_in_reach",
+        "parcel_date",
+        "census_residents",
+        "municipality_residents",
+        "municipality_licences_active",
+        "municipality_permit_documents",
     )
 )
 QUALIFIER_KEYS = frozenset(
@@ -210,6 +217,10 @@ PERMIT_AREA_LINEAGE = "lin_pub_building_permits_area_c18_v1"
 # of centres are of the health table, the distance to a station of the rail plan.
 POINT_HEALTH_LINEAGE = "lin_pub_health_centre"
 POINT_RAIL_LINEAGE = "lin_pub_rail_plan"
+# The chains of the listed places at a pressed spot: the straight-line distance
+# to a listed place and the count of the listed places of one table in the reach
+# are of that place table, on a pin of any of its three modes.
+POINT_PLACE_LINEAGES = ("lin_pub_place", "lin_pub_place_fsq")
 KEY = re.compile(r"[a-z][a-z0-9_]*")
 HASH = re.compile(r"[0-9a-f]{64}")
 SIZE_BAND = re.compile(r"(?:no_payroll|s[0-9]{2}_(?:[0-9]{2}|plus))")
@@ -290,7 +301,8 @@ class Fact(BaseModel):
             point_distance = (
                 set(geo) == {"kind", "area_id"}
                 and pin_mode in (["distance"], ["walk"], ["drive"])
-                and self.lineage_ref in (POINT_HEALTH_LINEAGE, POINT_RAIL_LINEAGE)
+                and self.lineage_ref
+                in (POINT_HEALTH_LINEAGE, POINT_RAIL_LINEAGE, *POINT_PLACE_LINEAGES)
                 and self.unit == "metres"
                 and self.provenance == "public"
                 and self.input_classes == ["public", "user_input"]
@@ -300,8 +312,16 @@ class Fact(BaseModel):
             )
             point_count = (
                 set(geo) == {"kind", "area_id"}
-                and pin_mode == ["distance"]
-                and self.lineage_ref == POINT_HEALTH_LINEAGE
+                and (
+                    (
+                        pin_mode == ["distance"]
+                        and self.lineage_ref == POINT_HEALTH_LINEAGE
+                    )
+                    or (
+                        pin_mode in (["distance"], ["walk"], ["drive"])
+                        and self.lineage_ref in POINT_PLACE_LINEAGES
+                    )
+                )
                 and self.unit == "count"
                 and self.provenance == "public"
                 and self.input_classes == ["public"]

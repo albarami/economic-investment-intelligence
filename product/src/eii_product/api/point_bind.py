@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 from eii_core.facts import Fact
 from eii_core.manifest import ColumnSpec, by_name
@@ -10,6 +10,7 @@ from eii_product.store.parity import TracingStore
 from eii_product.store.protocol import Param, QueryResult, ReleaseStore
 from eii_product.store.registry import QueryName
 from eii_product.store.release_check import RELEASE_MANIFEST_KEY, digest_rows
+from eii_product.tools.plot_index import PLOT_READS, TableIndex
 
 UTILITY_TABLE = "pub_zone_utility"
 _LAYERS = {
@@ -17,8 +18,32 @@ _LAYERS = {
     "layer_health_centres": "pub_health_centre",
     "layer_rail_plan": "pub_rail_plan",
 }
+# The reads of the part ``here`` that take a whole table.
+_HERE_WHOLE = {
+    "layer_district_geometry": "district",
+    "point_here_municipalities": "municipality",
+}
+# Its reads by key: the table and the column that the keys are asked of.
+_HERE_KEYED = {
+    "point_here_land_prices": ("pub_land_price", "district_key"),
+    "point_here_sales": ("pub_property_sale", "district_key"),
+    "point_here_census_district": ("pub_census_district", "district_key"),
+    "point_here_census_zone": ("pub_census_zone", "zone_code"),
+    "point_here_licences": ("pub_licence_active", "municipality_code"),
+    "point_here_permits": ("pub_building_permits", "municipality_code"),
+    "point_here_population": ("pub_population_municipality", "municipality_code"),
+    "point_here_places": ("pub_place", "place_id"),
+    "point_here_places_fsq": ("pub_place_fsq", "fsq_place_id"),
+}
+# Its reads of the two large tables, which the index verifies row by row.
+_INDEXED = {query: table for table, query in PLOT_READS.items()}
 # The tables whose rows the mounted release holds for this comparison.
-POINT_TABLES = (*_LAYERS.values(), UTILITY_TABLE)
+POINT_TABLES = (
+    *_LAYERS.values(),
+    UTILITY_TABLE,
+    *_HERE_WHOLE.values(),
+    *(table for table, _column in _HERE_KEYED.values()),
+)
 # The answer to "is this land" of every area tool; no row of it is a credit.
 _LAND_CELLS = "make_area_grid_cells"
 
@@ -49,12 +74,16 @@ def refuse_other_rows(
     reads: Sequence[StoreRead],
     rows: Mapping[str, Sequence[Mapping[str, Any]]],
     columns: Mapping[str, Sequence[ColumnSpec]],
+    plots: Mapping[str, TableIndex] | None = None,
 ) -> None:
     """Refuse the answer unless every row read is the verified release's own."""
     for read in reads:
         if read.name == _LAND_CELLS:
             continue
-        table, expected = _verified(read, rows)
+        indexed = read.name in _INDEXED
+        table, expected = (
+            (_INDEXED[read.name], ()) if indexed else _verified(read, rows)
+        )
         names = read.result.columns
         types = {column.name: column for column in columns.get(table, ())}
         # A column that a query derives is text; "completeness" is the only one.
@@ -64,11 +93,35 @@ def refuse_other_rows(
         key = tuple(name for name in key if name in names)
         found = [dict(zip(names, row, strict=True)) for row in read.result.rows]
         try:
-            same = digest_rows(found, specs, key) == digest_rows(expected, specs, key)
+            same = (
+                _indexed_rows(read, found, specs, key, (plots or {}).get(table))
+                if indexed
+                else digest_rows(found, specs, key) == digest_rows(expected, specs, key)
+            )
         except Exception:
             same = False
         if not same:
             raise ValueError("chain_refused")
+
+
+def _indexed_rows(
+    read: StoreRead,
+    found: Sequence[Mapping[str, Any]],
+    specs: Sequence[ColumnSpec],
+    key: Sequence[str],
+    index: TableIndex | None,
+) -> bool:
+    """Whether a read by key answered every key asked, each with the row that
+    the index digested of the verified table: none missing, added or changed."""
+    if index is None:
+        return False
+    asked = sorted(str(value) for value in cast(Sequence[str], read.params[key[0]]))
+    if sorted(str(row[key[0]]) for row in found) != asked:
+        return False
+    return all(
+        digest_rows([row], specs, key) == index.digests.get(str(row[key[0]]))
+        for row in found
+    )
 
 
 def _verified(
@@ -78,8 +131,13 @@ def _verified(
     name, params = read.name, read.params
     if name == "public_release_manifest":
         return "release_manifest", rows["release_manifest"]
-    if name in _LAYERS:
-        return _LAYERS[name], rows.get(_LAYERS[name], ())
+    for whole in (_LAYERS, _HERE_WHOLE):
+        if name in whole:
+            return whole[name], rows.get(whole[name], ())
+    if name in _HERE_KEYED:
+        table, column = _HERE_KEYED[name]
+        keys = set(cast(Sequence[str], params[column]))
+        return table, [row for row in rows.get(table, ()) if row[column] in keys]
     if name in {"sector_facts_utility", "sector_facts_utility_national"}:
         chosen = _utility(rows.get(UTILITY_TABLE, ()), params["periods"])
         national = name == "sector_facts_utility_national"
@@ -153,3 +211,39 @@ def feature_of(fact_id: str, payload: Mapping[str, Any], metric: str) -> str:
         if item.get("fact_id") == fact_id:
             return str(item["key"])
     raise ValueError("chain_refused")
+
+
+def here_metrics(here: Mapping[str, Any] | None) -> dict[str, str]:
+    """The metric of each Fact that the part ``here`` names, by its place there."""
+    if here is None:
+        return {}
+    found: dict[str, str] = {}
+
+    def put(metric: str, *fact_ids: str | None) -> None:
+        found.update({key: metric for key in fact_ids if key is not None})
+
+    for item in here["plot"]["items"]:
+        put("parcel_area", item["area_fact_id"])
+        put("parcel_date", item["start_fact_id"], item["end_fact_id"])
+    put("permitted_use", *(item["fact_id"] for item in here["zoning"]["items"]))
+    put("places_in_reach", *(item["fact_id"] for item in here["places"]["counts"]))
+    put(
+        "place_straight_distance",
+        *(item["distance_fact_id"] for item in here["places"]["items"]),
+    )
+    for area in here["district"]["areas"]:
+        put("guide_price_class", *(i["fact_id"] for i in area["prices"]["items"]))
+        put("district_sale", *(i["median_fact_id"] for i in area["sales"]["items"]))
+        put(
+            "district_sale_count",
+            *(i["count_fact_id"] for i in area["sales"]["items"]),
+        )
+        put("census_residents", *(i["fact_id"] for i in area["residents"]["items"]))
+    for area in here["municipality"]["areas"]:
+        put("municipality_licences_active", area["licences"]["fact_id"])
+        put(
+            "municipality_permit_documents",
+            *(item["fact_id"] for item in area["permits"]["items"]),
+        )
+        put("municipality_residents", area["residents"]["fact_id"])
+    return found

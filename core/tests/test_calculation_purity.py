@@ -57,6 +57,18 @@ ALLOWED_IMPORTS = {
 REVIEWED_IMPORTS = {
     "eii_core.calc.apportion": {"Lineage"},
     "eii_core.calc.firms_per_tower": {"CLASS_KEYS"},
+    "eii_core.calc.point_reads": {
+        "PointFeature",
+        "_LAT_MAX",
+        "_LAT_MIN",
+        "_LON_MAX",
+        "_LON_MIN",
+        "_checked_points",
+        "_coord",
+        "_measured",
+        "_query_point",
+        "_shown_metres",
+    },
     "eii_core.geodesic": {
         "_refuse_unsupported_domain",
         "circle_ring",

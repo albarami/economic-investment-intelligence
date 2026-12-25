@@ -4,9 +4,11 @@ A person's choice alone calls it; no model is offered it. The identifier encodes
 a position, so nothing here puts it, or the point, into a result or an error.
 """
 
+from __future__ import annotations
+
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from eii_core.calc.point_reads import (
     CENTRE,
@@ -48,6 +50,9 @@ from eii_product.tools.point_facts import (
     holding_multiples,
 )
 
+if TYPE_CHECKING:
+    from eii_product.tools.point_here import HereContext
+
 POINT_KEY = "point_context"
 ZONE_TABLE = "zone"
 HEALTH_TABLE = "pub_health_centre"
@@ -82,9 +87,14 @@ _KEY_DUPLICATE = {
 
 
 def point_context(
-    store: ReleaseStore, area_id: str, context: MakeAreaContext
+    store: ReleaseStore,
+    area_id: str,
+    context: MakeAreaContext,
+    *,
+    here: HereContext | None = None,
 ) -> PublicResult:
-    """Reproduce the pin, then read zones, centres, stations and multiples."""
+    """Reproduce the pin, then read zones, centres, stations and multiples;
+    with ``here``, also what the release holds at the spot, beside them."""
     parsed = parse_area_id(area_id, store.release_id)
     if "shape_id" in parsed:
         raise ArgumentError(INVALID_ARGUMENT)
@@ -101,15 +111,21 @@ def point_context(
     latitude, longitude = float(point["latitude"]), float(point["longitude"])
     mode, cutoff = area_id.split("/")[2:4]
     built = _answer(store, area_id, latitude, longitude, mode, int(cutoff))
-    covered = (
-        any(
-            slot["state"] != NO_COVERAGE
-            for slot in (
-                built["payload"]["zone"],
-                built["payload"]["nearest"],
-                built["payload"]["station"],
-            )
+    slots = [built["payload"][key] for key in ("zone", "nearest", "station")]
+    if here is not None:
+        part, facts = here.part(
+            store,
+            area_id,
+            context,
+            cast(Mapping[str, object], decoded.payload["outline"]),
+            (latitude, longitude),
+            built["payload"]["zone"],
         )
+        built["payload"]["here"] = part
+        built["facts"] += facts
+        slots += [slot for key, slot in part.items() if key != "order"]
+    covered = (
+        any(slot["state"] != NO_COVERAGE for slot in slots)
         or built["payload"]["series"] != []
     )
     return PublicResult(
