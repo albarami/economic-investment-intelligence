@@ -50,7 +50,7 @@ The comparison also looked at the sources that the project has registered and th
    - The insurance regulator's tables (`insurance_tables`) are national context of S7-T12, in the publisher's own categories and periods. They answer nothing about an area or a company.
    - The industrial-zone tariff page (`manateq_tariffs`) is read by S7-T11 for the zone cards of request 15.
    - The street centre lines (`gis_context`) give S7-T28 the names of streets, where a reviewed rule ties a name to a link of the routing graph.
-   - The registration of a source is no proof that it is held. Before each of the three tasks starts, the lead checks the receipt and the terms. Without a receipt the part answers `NO_DATA` with its reason.
+   - The registration of a source is no proof that it is held. Before each of the three tasks starts, the lead checks the receipt and the terms. Without a receipt the part answers `NO_DATA` with its reason. For `insurance_tables` and `manateq_tariffs` this is the work of open item OI-309, whose byte bound is not confirmed. For `gis_context` no licence is confirmed; OI-417 was closed on 2026-12-13 under decisions 0034 and 0059, which let a source be used while its terms are pending.
 
 5. **Limits that stay.**
    - A company whose licence has lapsed is not closed (decision 0244 item 3).
@@ -68,7 +68,7 @@ The comparison also looked at the sources that the project has registered and th
    | 3 | How many registrations does my profession have here, and in which year? |
    | 4 | In which municipality do many licences of my activity end soon, beside the cancellations of the last years? |
    | 5 | How did published copyright counts move beside new licences for publishers and studios? |
-   | 6 | Which companies in my sector with foreign ownership and capital above my own floor can I reach from this site in my chosen time? |
+   | 6 | Which companies in my sector with a foreign establishment nationality and capital above my own floor can I reach from this site in my chosen time? |
    | 7 | Where did businesses of my kind register in the last ten years, and are they still in the register? |
    | 8 | From which countries does announced investment in my sector come, and where do companies of the same countries stand? |
    | 9 | Which areas have few places of my type for the people who can reach them, and how is their pay spread by band? |
@@ -82,6 +82,8 @@ The comparison also looked at the sources that the project has registered and th
    | 17 | How long do guests need from this hotel to my door at my chosen hour? |
    | Item 4, insurance | How large is each published class of insurance, and how did it move beside the number of employees? |
 
+   Two of these questions ask for more than the planned parts give, and each is recorded as a gap for that part. Question 13 asks for the time of each part of a trip: S7-T28 gives a step its turn, road class and length, and no time. The insurance question compares with the number of employees: this record names no released table for that half. No criterion is widened for either.
+
    Nothing about pay, workers or homes is answered before a protected release holds it under document 06.
 
 ## Consequences
@@ -93,7 +95,7 @@ The comparison also looked at the sources that the project has registered and th
 
 ## Open items
 
-None. Each subject without a source is a criterion of S7-T36.
+No new one. OI-309 stays open for two of the held sources of item 4. Each subject without a source is a criterion of S7-T36.
 
 ## Sources
 
