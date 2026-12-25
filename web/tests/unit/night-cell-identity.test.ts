@@ -4,6 +4,7 @@ import { expect, it } from 'vitest';
 import { factId } from '../fixtures/facts';
 import { layerRegistry } from '../fixtures/layer-registry';
 import { basePayload } from '../fixtures/layers';
+import { nightRows } from '../fixtures/night-rows';
 import { deckLayers } from '../../src/stage/layers/overlay';
 import { acceptPayload } from '../../src/stage/layers/refuse';
 
@@ -57,14 +58,7 @@ it.each([0, 4, 10])(
     expect(layers).toHaveLength(1);
     const hex = layers[0]!;
     expect(hex.id).toBe('night_lights:H3HexagonLayer');
-    // deck.gl holds constructor-supplied async data here before layer setup.
-    const supplied = hex.props as unknown as Record<
-      symbol,
-      { data: { cell: string; factId: string }[] }
-    >;
-    const rows =
-      supplied[Symbol.for('asyncPropOriginal')]?.data ??
-      supplied[Symbol.for('asyncPropResolved')]!.data;
+    const rows = nightRows(hex);
     const getHexagon = hex.props.getHexagon as (row: unknown) => string;
     const drawn = rows.map(getHexagon);
     expect(new Set(drawn)).toEqual(new Set(frameCells));

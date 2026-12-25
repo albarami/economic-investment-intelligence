@@ -195,7 +195,7 @@ def own_month_sources(
     kept = [key for key in keys if key in own or key not in files]
     if not own and parent not in keys:
         raise ValueError("source_missing")
-    if named is not None and named not in kept:
+    if named is not None and not (named in own or (named == parent and parent in keys)):
         raise ValueError("source_missing")
     return kept
 
@@ -445,6 +445,16 @@ def polygon_fields(value: str) -> dict[str, Any]:
     return {"geometry": geometry}
 
 
+class NightLayerBody(dict[str, Any]):
+    """Outgoing keys only; the complete first credit read stays in the process."""
+
+    def __init__(
+        self, body: dict[str, Any], whole_sources: list[dict[str, Any]]
+    ) -> None:
+        super().__init__(body)
+        self.whole_sources = whole_sources
+
+
 class LayerRead:
     def __init__(self, store: ReleaseStore, key: str):
         self.store = store
@@ -452,6 +462,7 @@ class LayerRead:
         self.withheld: list[dict[str, str]] = []
         self.facts: dict[str, Fact] = {}
         self.sources: dict[str, dict[str, Any]] = {}
+        self.whole_sources: dict[str, dict[str, Any]] = {}
         self._chains: dict[
             str,
             tuple[SourceChain, list[dict[str, Any]], list[dict[str, Any]]] | ValueError,
@@ -574,13 +585,21 @@ class LayerRead:
             )
         )
         self.facts[fact.fact_id] = fact
+        if table == "pub_night_lights":
+            self.credit(sources, into=self.whole_sources)
         self.credit([item for item in sources if item["source_id"] in kept])
         return fact
 
-    def credit(self, sources: list[dict[str, Any]]) -> None:
+    def credit(
+        self,
+        sources: list[dict[str, Any]],
+        *,
+        into: dict[str, dict[str, Any]] | None = None,
+    ) -> None:
         """Include the registry credit for a checked value or geometry."""
+        target = self.sources if into is None else into
         for src in sources:
-            self.sources.setdefault(
+            target.setdefault(
                 src["source_id"],
                 {
                     "sourceId": src["source_id"],
@@ -741,7 +760,7 @@ def read_layer(
                 "unit": "radiance_nw_cm2_sr",
                 "caveat_key": "night_lights_not_activity",
             }
-        return body
+        return NightLayerBody(body, list(ctx.whole_sources.values()))
     return ordinary(ctx)
 
 

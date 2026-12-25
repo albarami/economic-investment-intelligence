@@ -2194,7 +2194,9 @@ table is checked, `sourceIds` and `sources` keep of the monthly files
 (`ntl_blackmarble/` and one segment) only the one whose segment is the fact's
 own `period`, beside every other contributor in its order and beside the bare
 word `ntl_blackmarble` where the rows carry it, and a fact whose month has
-neither is refused with `source_missing`
+neither is refused with `source_missing`. A layer row may name only its own
+cited monthly file or the cited bare family word; another contributor keeps
+its credit but cannot stand as the named source of that row
 ([decision 0236](decisions/0236-a-figure-of-one-month-opens-its-own-file.md)).
 
 For each released source key, `sector_facts_sources` reads `kind` and the
@@ -2210,6 +2212,13 @@ in `YYYY-MM-DD` form or the literal `pending`. Only `retrievalDate` comes from
 The layer payload's attribution records carry the same three credit fields
 alongside their existing fields. The mount compares the outgoing credit by
 `sourceId` with the verified registry even when the lineage is read again.
+For a night layer, the complete first-read credits of every file of the table
+stay in the process, outside the outgoing keys. Before any Fact is admitted,
+the mount compares all three credit fields of that complete list with the
+verified registry and checks the complete list for a displaced child, even
+when a later read is clean. A night layer with features and no complete
+first-read list refuses with `chain_refused`. The outgoing credits keep only
+the file of the drawn month, the cited bare family word and other contributors.
 The fixed source and lineage reads must match the verified release files.
 Fabricated hashes, transforms and substituted credits refuse. Incomplete,
 unknown, foreign and non-Public chains refuse the value and any layer

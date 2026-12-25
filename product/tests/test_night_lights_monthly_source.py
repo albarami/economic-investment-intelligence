@@ -193,12 +193,21 @@ def require_family_word(chain, client):
     ] == [(FAMILY, held["sha256"], str(held["retrieved_on"]))]
 
 
+@pytest.mark.parametrize("month", MONTHS)
 @pytest.mark.parametrize("lang", ["en", "ar"])
 @pytest.mark.parametrize("activity", [None, "INVENTED-activity"])
-def test_the_story_answers_with_its_night_card(mounts, lang, activity):
+def test_the_story_answers_with_its_night_card(
+    mounts, monkeypatch, month, lang, activity
+):
     answers = {}
     for monthly in (True, False):
         client = mounts[monthly]
+        changed_reads(
+            monkeypatch,
+            client,
+            "layer_night_lights_months",
+            lambda rows: [row for row in rows if row["period"] <= month],
+        )
         chosen = {} if activity is None else {"activity": activity}
         started = client.post(
             "/api/playbooks/site_check", json={"lang": lang, **AREA, **chosen}
@@ -218,8 +227,8 @@ def test_the_story_answers_with_its_night_card(mounts, lang, activity):
     assert card["status"] == bare["status"] == "OK"
     assert card["caveat_keys"] == bare["caveat_keys"]
     (fact,), (bare_fact,) = card["facts"], bare["facts"]
-    require_same_figure(fact, bare_fact, "2026-03")
-    require_own_file(lineage_of(mounts[True], fact), "2026-03")
+    require_same_figure(fact, bare_fact, month)
+    require_own_file(lineage_of(mounts[True], fact), month)
     require_family_word(lineage_of(mounts[False], bare_fact), mounts[False])
 
 
@@ -228,11 +237,7 @@ def test_the_mounted_card_reads_each_month(mounts, month):
     facts = {}
     for monthly in (True, False):
         client = mounts[monthly]
-        made = client.post(
-            "/api/tools/make_area",
-            json={"latitude": 1, "longitude": 1, "mode": "walk", "cutoff": 15},
-        )
-        area = made.json()["payload"]["area_id"]
+        area = made_area(client)
         response = night_tool(client, area, month)
         assert response.status_code == 200, response.text
         (facts[monthly],) = response.json()["facts"]
@@ -462,6 +467,154 @@ def test_a_second_contributor_keeps_its_credit_beside_the_file_of_the_month(
         require_sources(lineage_of(client, fact), *dated)
 
 
+def test_the_first_row_cannot_name_a_second_contributor(mounts, monkeypatch):
+    client = mounts[SECOND]
+    original, original_layer = night_layer(client, "2026-03")
+    first, *remaining = original_layer["features"]
+    changed_reads(
+        monkeypatch,
+        client,
+        "layer_night_lights",
+        lambda rows: [dict(rows[0], source_id=SECOND), *rows[1:]],
+    )
+    body, layer = night_layer(client, "2026-03")
+    assert [f["feature_id"] for f in layer["features"]] == [
+        f["feature_id"] for f in remaining
+    ]
+    assert layer["source_id"] == key_of("2026-03")
+    assert body["payload"]["sources"] == original["payload"]["sources"]
+    assert body["payload"]["withheld"] == [{"reason_key": "source_missing"}]
+    assert first["fact_id"] not in {f["fact_id"] for f in body["facts"]}
+    assert body["status"] == "ok"
+
+
+CREDIT_CHANGES = {
+    "licence_basis": "provider_terms",
+    "terms_words": "INVENTED different but nonblank terms",
+    "terms_read_on": "2026-05-19",
+}
+
+
+@pytest.mark.parametrize("column", CREDIT_CHANGES)
+@pytest.mark.parametrize("target", [key_of("2026-01"), SECOND])
+def test_the_whole_first_credit_read_is_compared(mounts, monkeypatch, column, target):
+    client = mounts[SECOND]
+    mount = client.app.state.release_mount
+    monkeypatch.setattr(mount, "emitted", {})
+    control = read_layer(mount.store, "night_lights", "2026-03")
+    expected = [f["fact_id"] for f in control["facts"]]
+    assert expected
+    original = next(
+        r for r in mount.rows["source_registry"] if r["source_id"] == target
+    )
+    assert original[column] != CREDIT_CHANGES[column]
+    reads = []
+
+    def first_only(rows):
+        reads.append(rows)
+        if len(reads) != 1:
+            return rows
+        return [
+            dict(row, **{column: CREDIT_CHANGES[column]})
+            if row["source_id"] == target
+            else row
+            for row in rows
+        ]
+
+    changed_reads(monkeypatch, client, "sector_facts_sources", first_only)
+    response = client.get("/api/layers/night_lights?month_key=2026-03")
+    refused_with(response, "chain_refused")
+    assert mount.emitted == {}
+    for identifier in expected:
+        refused(client.get("/api/facts/" + identifier + "/lineage"), 404, "NOT_FOUND")
+    # The next read is clean: a lasting substitution cannot satisfy this case.
+    clean, _ = night_layer(client, "2026-03")
+    assert [f["fact_id"] for f in clean["facts"]] == expected
+    assert len(reads) >= 2
+    assert (
+        next(r for r in reads[1] if r["source_id"] == target)[column]
+        == original[column]
+    )
+
+
+def test_the_night_reader_and_route_keep_their_exact_public_keys(mounts):
+    client = mounts[SECOND]
+    mount = client.app.state.release_mount
+    body = read_layer(mount.store, "night_lights", "2026-03")
+    assert set(body) == {"status", "facts", "coverage_report", "payload"}
+    assert set(body["payload"]) == {"layers", "sources", "gazetteer_points", "night"}
+    response, layer = night_layer(client, "2026-03")
+    assert set(response) == {"status", "facts", "coverage_report", "payload"}
+    assert set(response["payload"]) == set(body["payload"])
+    assert set(layer) == {
+        "key",
+        "visible",
+        "source_chain_fact_id",
+        "source_id",
+        "features",
+        "class_breaks",
+    }
+    assert response["payload"]["sources"] == body["payload"]["sources"]
+    assert [s["sourceId"] for s in body["payload"]["sources"]] == [
+        key_of("2026-03"),
+        SECOND,
+    ]
+    for source in body["payload"]["sources"]:
+        assert set(source) == {
+            "sourceId",
+            "attribution",
+            "publisher",
+            "datasetOrPage",
+            "licenceOrTerms",
+            "licenceBasis",
+            "termsWords",
+            "termsReadOn",
+            "retrievalDate",
+        }
+    assert len(response["facts"]) == len(layer["features"]) > 0
+
+
+def test_a_night_body_without_its_whole_credit_read_is_refused(mounts, monkeypatch):
+    client = mounts[SECOND]
+    mount = client.app.state.release_mount
+    monkeypatch.setattr(mount, "emitted", {})
+    body = dict(read_layer(mount.store, "night_lights", "2026-03"))
+    assert body["payload"]["layers"][0]["features"]
+    with pytest.raises(ValueError, match=r"^chain_refused$"):
+        mount.layer(body)
+    assert mount.emitted == {}
+
+
+def test_a_displaced_child_in_only_the_whole_credit_read_is_refused(
+    mounts, monkeypatch
+):
+    client = mounts[True]
+    mount = client.app.state.release_mount
+    monkeypatch.setattr(mount, "emitted", {})
+
+    class SubmittedRead(dict):
+        """A caller keeps the first credit read outside the outgoing mapping."""
+
+    body = SubmittedRead(read_layer(mount.store, "night_lights", "2026-03"))
+    bare = read_layer(
+        mounts[False].app.state.release_mount.store, "night_lights", "2026-03"
+    )
+    (parent,) = bare["payload"]["sources"]
+    (registered,) = (
+        r
+        for r in mounts[False].app.state.release_mount.rows["source_registry"]
+        if r["source_id"] == FAMILY
+    )
+    monkeypatch.setitem(
+        mount.rows, "source_registry", [*mount.rows["source_registry"], registered]
+    )
+    body.whole_sources = [*body["payload"]["sources"], parent]
+    assert FAMILY not in {s["sourceId"] for s in body["payload"]["sources"]}
+    with pytest.raises(ValueError, match=r"^chain_refused$"):
+        mount.layer(body)
+    assert mount.emitted == {}
+
+
 NEAR = (FAMILY + "/2026-02/part", FAMILY + "/", FAMILY + "-b/2026-02", "a/" + FAMILY)
 
 
@@ -474,7 +627,8 @@ def test_only_the_files_of_the_other_months_are_left_out(month):
     kept = own_month_sources(TABLE, cited, month)
     assert kept == [key for key in cited if key not in others]
     assert own_month_sources(TABLE, iter(cited), month, key_of(month)) == kept
-    assert own_month_sources(TABLE, cited, month, SECOND) == kept
+    with pytest.raises(ValueError, match=r"^source_missing$"):
+        own_month_sources(TABLE, cited, month, SECOND)
 
 
 def test_a_chain_under_the_family_word_keeps_that_word():
@@ -502,7 +656,9 @@ def test_a_month_without_its_file_and_without_the_family_word_has_no_source(cite
         own_month_sources(TABLE, cited, "2026-02")
 
 
-@pytest.mark.parametrize("named", [key_of("2026-01"), key_of("2026-03"), FAMILY])
+@pytest.mark.parametrize(
+    "named", [key_of("2026-01"), key_of("2026-03"), FAMILY, SECOND, *NEAR]
+)
 def test_a_row_that_names_another_word_than_its_own_has_no_source(named):
     cited = [*map(key_of, MONTHS), SECOND]
     assert own_month_sources(TABLE, cited, "2026-02", key_of("2026-02"))

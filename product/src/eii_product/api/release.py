@@ -489,7 +489,17 @@ class MountedRelease:
         if body["payload"]["layers"]:
             if "sources" not in body["payload"]:
                 raise ValueError("chain_refused")
-            for source in body["payload"]["sources"]:
+            whole_sources = getattr(body, "whole_sources", None)
+            if (
+                any(
+                    layer["key"] == "night_lights" and layer["features"]
+                    for layer in body["payload"]["layers"]
+                )
+                and not whole_sources
+            ):
+                raise ValueError("chain_refused")
+            sources = [*body["payload"]["sources"], *(whole_sources or [])]
+            for source in sources:
                 held = registry.get(source["sourceId"])
                 if (
                     held is None
@@ -501,7 +511,7 @@ class MountedRelease:
             from eii_product.api.public_layers import submitted_displaced_child
 
             if submitted_displaced_child(
-                body,
+                {**body, "payload": {**body["payload"], "sources": sources}},
                 cast(Mapping[str, Mapping[str, object]], registry),
                 self.rows["fact_lineage"],
             ):

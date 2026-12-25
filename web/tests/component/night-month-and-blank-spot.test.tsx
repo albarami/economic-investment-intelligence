@@ -24,6 +24,7 @@ import { acceptPayload } from '../../src/stage/layers/refuse';
 import { factId } from '../fixtures/facts';
 import { layerRegistry } from '../fixtures/layer-registry';
 import { basePayload } from '../fixtures/layers';
+import { nightRows } from '../fixtures/night-rows';
 import responses from '../fixtures/public-layer-responses.json';
 import { viewport } from '../fixtures/window-size';
 import { fixture, mountedStage } from '../unit/drawn-stage';
@@ -202,14 +203,7 @@ describe('a blank spot on the map', () => {
     if (!accepted.ok) throw new Error(accepted.code);
     const layers = deckLayers(accepted.draw.layers, null);
     expect(layers).toHaveLength(1);
-    // deck.gl holds constructor-supplied async data here before layer setup.
-    const supplied = layers[0]!.props as unknown as Record<
-      symbol,
-      { data: { cell: string; factId: string; classId: string }[] }
-    >;
-    const rows =
-      supplied[Symbol.for('asyncPropOriginal')]?.data ??
-      supplied[Symbol.for('asyncPropResolved')]!.data;
+    const rows = nightRows(layers[0]!);
     return { rows, registry };
   }
 
@@ -238,115 +232,113 @@ describe('a blank spot on the map', () => {
   });
 });
 
-describe('a card of one month beside the layer of another month', () => {
-  const RELEASE = responses.night_lights.facts[0]!.release_id;
-  const LINEAGE = 'lin_pub_night_lights';
-  const file = (month: string) => `ntl_blackmarble/${month}`;
+const RELEASE = responses.night_lights.facts[0]!.release_id;
+const LINEAGE = 'lin_pub_night_lights';
+const file = (month: string) => `ntl_blackmarble/${month}`;
 
-  function source(month: string) {
-    return {
-      sourceId: file(month),
-      kind: 'public_dataset',
-      inputClass: 'public',
-      publisher: 'INVENTED-publisher',
-      datasetOrPage: `INVENTED radiance of ${month}`,
-      licenceOrTerms: 'INVENTED-licence',
-      licenceBasis: 'dataset',
-      termsWords: 'INVENTED terms of this receipt',
-      termsReadOn: '2026-04-05',
-      retrievalDate: '2026-04-0' + month.slice(-1),
-      sha256: month.slice(-1).repeat(64),
-    };
-  }
+function source(month: string) {
+  return {
+    sourceId: file(month),
+    kind: 'public_dataset',
+    inputClass: 'public',
+    publisher: 'INVENTED-publisher',
+    datasetOrPage: `INVENTED radiance of ${month}`,
+    licenceOrTerms: 'INVENTED-licence',
+    licenceBasis: 'dataset',
+    termsWords: 'INVENTED terms of this receipt',
+    termsReadOn: '2026-04-05',
+    retrievalDate: '2026-04-0' + month.slice(-1),
+    sha256: month.slice(-1).repeat(64),
+  };
+}
 
-  /** The layer of March as the server sends it: the file of March alone. */
-  function layerBody() {
-    const body = structuredClone(responses.night_lights);
-    const credit = body.payload.sources[0]!;
-    body.payload.layers[0]!.source_id = file('2026-03');
-    body.payload.sources = [
-      {
-        ...credit,
-        sourceId: file('2026-03'),
-        datasetOrPage: source('2026-03').datasetOrPage,
-        retrievalDate: source('2026-03').retrievalDate,
-      },
-    ];
-    return body;
-  }
+/** The layer of March as the server sends it: the file of March alone. */
+function layerBody() {
+  const body = structuredClone(responses.night_lights);
+  const credit = body.payload.sources[0]!;
+  body.payload.layers[0]!.source_id = file('2026-03');
+  body.payload.sources = [
+    {
+      ...credit,
+      sourceId: file('2026-03'),
+      datasetOrPage: source('2026-03').datasetOrPage,
+      retrievalDate: source('2026-03').retrievalDate,
+    },
+  ];
+  return body;
+}
 
-  const cardFact = {
-    ...responses.night_lights.facts[0]!,
-    fact_id: 'f_' + 'c1'.repeat(16),
-    value: 2,
-    period: '2026-01',
-    geography: { kind: 'area_shape', area_id: 'INVENTED-area' },
-    label_en: 'Night-time radiance',
-    label_ar: 'الإشعاع الضوئي الليلي',
-  } as unknown as Fact;
+const cardFact = {
+  ...responses.night_lights.facts[0]!,
+  fact_id: 'f_' + 'c1'.repeat(16),
+  value: 2,
+  period: '2026-01',
+  geography: { kind: 'area_shape', area_id: 'INVENTED-area' },
+  label_en: 'Night-time radiance',
+  label_ar: 'الإشعاع الضوئي الليلي',
+} as unknown as Fact;
 
-  /** Each figure opens the file of its own month, as the server answers. */
-  function serve() {
-    const requests: string[] = [];
-    const periods = new Map<string, [string, string]>([
-      [cardFact.fact_id, ['2026-01', 'night_lights_radiance']],
-      ...responses.night_lights.facts.map(
-        (fact): [string, [string, string]] => [
-          fact.fact_id,
-          [fact.period, 'radiance_class'],
-        ],
-      ),
-    ]);
-    vi.stubGlobal('fetch', async (path: string) => {
-      requests.push(path);
-      const reply = (body: unknown) => ({ ok: true, json: async () => body });
-      if (path === '/api/release')
-        return reply({
-          release_id: RELEASE,
-          release_kind: 'public_only',
-          rules_version_id: 'INVENTED-rules',
-          tables: [{ releaseId: RELEASE, tableName: 'pub_night_lights' }],
-          artefacts: [],
-          hour_keys: [],
-          day_keys: [],
-          month_keys: ['2026-01', '2026-02', '2026-03'],
-          basemap_url: null,
-        });
-      if (path === '/api/layers/night_lights?month_key=2026-03')
-        return reply(layerBody());
-      const id = /^\/api\/facts\/(f_[0-9a-f]{32})\/lineage$/.exec(path)?.[1];
-      const held = id ? periods.get(id) : undefined;
-      if (!id || !held) return { ok: false, json: async () => ({}) };
-      const [month, metricKey] = held;
+/** Each figure opens the file of its own month, as the server answers. */
+function serve() {
+  const requests: string[] = [];
+  const periods = new Map<string, [string, string]>([
+    [cardFact.fact_id, ['2026-01', 'night_lights_radiance']],
+    ...responses.night_lights.facts.map((fact): [string, [string, string]] => [
+      fact.fact_id,
+      [fact.period, 'radiance_class'],
+    ]),
+  ]);
+  vi.stubGlobal('fetch', async (path: string) => {
+    requests.push(path);
+    const reply = (body: unknown) => ({ ok: true, json: async () => body });
+    if (path === '/api/release')
       return reply({
-        fact_id: id,
         release_id: RELEASE,
-        lineage: {
-          lineageId: LINEAGE,
-          releaseId: RELEASE,
-          tableName: 'pub_night_lights',
-          method: 'invented.read',
-          methodVersion: 'v1',
-          sourceIds: [file(month)],
-          inputClasses: ['public'],
-        },
-        sources: [source(month)],
-        binding: { metricKey, presentation: 'ordinary', qualifiers: {} },
+        release_kind: 'public_only',
+        rules_version_id: 'INVENTED-rules',
+        tables: [{ releaseId: RELEASE, tableName: 'pub_night_lights' }],
+        artefacts: [],
+        hour_keys: [],
+        day_keys: [],
+        month_keys: ['2026-01', '2026-02', '2026-03'],
+        basemap_url: null,
       });
+    if (path === '/api/layers/night_lights?month_key=2026-03')
+      return reply(layerBody());
+    const id = /^\/api\/facts\/(f_[0-9a-f]{32})\/lineage$/.exec(path)?.[1];
+    const held = id ? periods.get(id) : undefined;
+    if (!id || !held) return { ok: false, json: async () => ({}) };
+    const [month, metricKey] = held;
+    return reply({
+      fact_id: id,
+      release_id: RELEASE,
+      lineage: {
+        lineageId: LINEAGE,
+        releaseId: RELEASE,
+        tableName: 'pub_night_lights',
+        method: 'invented.read',
+        methodVersion: 'v1',
+        sourceIds: [file(month)],
+        inputClasses: ['public'],
+      },
+      sources: [source(month)],
+      binding: { metricKey, presentation: 'ordinary', qualifiers: {} },
     });
-    return requests;
-  }
+  });
+  return requests;
+}
 
-  function filesOf(
-    registry: ReturnType<typeof createRegistry>,
-    id: string,
-  ): [string, string][] | string {
-    const found = registry.resolve(id);
-    return found.status === 'ready'
-      ? found.sources.map((row): [string, string] => [row.sourceId, row.sha256])
-      : found.status;
-  }
+function filesOf(
+  registry: ReturnType<typeof createRegistry>,
+  id: string,
+): [string, string][] | string {
+  const found = registry.resolve(id);
+  return found.status === 'ready'
+    ? found.sources.map((row): [string, string] => [row.sourceId, row.sha256])
+    : found.status;
+}
 
+describe('a card of one month beside the layer of another month', () => {
   it('both figures open their own file on one page, and nothing refuses', async () => {
     serve();
     const layer = await loadPublicLayer('night_lights', {
