@@ -4480,7 +4480,31 @@
    {
     "name": "guide_price",
     "logical": "decimal(12,2)",
-    "null": "never",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "guide_price_low",
+    "logical": "decimal(12,2)",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "guide_price_high",
+    "logical": "decimal(12,2)",
+    "null": "nullable",
     "closed": [],
     "low": null,
     "high": null,
