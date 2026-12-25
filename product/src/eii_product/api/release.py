@@ -291,16 +291,26 @@ class MountedRelease:
             projection = self._table_projection(fact.lineage_ref, verified_summary)
             tables[fact.lineage_ref] = projection
         lineage = projection.lineage
+        from eii_product.api.public_layers import own_month_sources
+
+        # One checked answer a table and request; each figure keeps its month.
+        kept = own_month_sources(lineage.tableName, lineage.sourceIds, fact.period)
+        narrowed = kept != lineage.sourceIds
+        if narrowed:
+            lineage = lineage.model_copy(update={"sourceIds": kept})
         if binding.metricKey == "venue_busyness_index":
             citation = self.citations.get(fact.fact_id)
             if citation is None or citation["rowRetrievalDate"] != fact.period:
                 raise ValueError("row_citation_missing")
             lineage = CitedLineage.model_validate({**lineage.model_dump(), **citation})
+        sources = projection.sources
+        if narrowed:
+            sources = [source for source in sources if source.sourceId in kept]
         return Chain(
             fact_id=fact.fact_id,
             release_id=fact.release_id,
             lineage=lineage,
-            sources=projection.sources,
+            sources=sources,
             binding=binding,
         )
 
@@ -479,7 +489,17 @@ class MountedRelease:
         if body["payload"]["layers"]:
             if "sources" not in body["payload"]:
                 raise ValueError("chain_refused")
-            for source in body["payload"]["sources"]:
+            whole_sources = getattr(body, "whole_sources", None)
+            if (
+                any(
+                    layer["key"] == "night_lights" and layer["features"]
+                    for layer in body["payload"]["layers"]
+                )
+                and not whole_sources
+            ):
+                raise ValueError("chain_refused")
+            sources = [*body["payload"]["sources"], *(whole_sources or [])]
+            for source in sources:
                 held = registry.get(source["sourceId"])
                 if (
                     held is None
@@ -491,7 +511,7 @@ class MountedRelease:
             from eii_product.api.public_layers import submitted_displaced_child
 
             if submitted_displaced_child(
-                body,
+                {**body, "payload": {**body["payload"], "sources": sources}},
                 cast(Mapping[str, Mapping[str, object]], registry),
                 self.rows["fact_lineage"],
             ):
@@ -517,6 +537,7 @@ class MountedRelease:
                     ("capex_fact_id", "fdi_capex"),
                     ("jobs_fact_id", "fdi_jobs"),
                     ("deal_count_fact_id", "district_sale_count"),
+                    ("published_price_fact_id", "guide_price_published"),
                     ("lon_fact_id", "fdi_location"),
                     ("lat_fact_id", "fdi_location"),
                     ("source_zone_fact_id", "accident_source_zone"),

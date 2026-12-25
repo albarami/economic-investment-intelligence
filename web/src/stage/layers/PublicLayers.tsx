@@ -1,5 +1,7 @@
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useId,
   useRef,
@@ -8,6 +10,7 @@ import {
   type ReactElement,
 } from 'react';
 
+import { loadPublicLayer } from '../../api/public-layer';
 import { FactChip } from '../../facts/FactChip';
 import { Pair, SourceCredit, splitSource } from '../../facts/SourceCredit';
 import type { FactRegistry } from '../../facts/registry';
@@ -15,7 +18,7 @@ import { EvidenceMark, WithheldMark } from '../../facts/ProvenanceMark';
 import { direction, text, type Language, type StringKey } from '../../i18n';
 import { CompanyCard } from '../../views/CompanyCard';
 import { unimplementedReason } from './checks';
-import { ClassLegend } from './ClassLegend';
+import { ClassLegend, GuideUse } from './ClassLegend';
 import { SourceLines } from './SourceLines';
 import { useLargeMap } from './large-map';
 import { FcFirmsChrome, FcFirmsTowerPanel } from './FcFirmsTowerPanel';
@@ -25,6 +28,7 @@ import type {
   ClassBreakGroup,
   LayerFeature,
   LayerPayload,
+  NotRankedZone,
   TextSegment,
 } from './payload';
 import { permittedUse } from './permitted-use';
@@ -52,6 +56,7 @@ const NOT_RANKED_TEXT = {
   below_ranking_floor: 'layers.not_ranked.below_ranking_floor',
   no_denominator: 'layers.not_ranked.no_denominator',
   missing_input: 'layers.not_ranked.missing_input',
+  no_single_price_here: 'layers.not_ranked.no_single_price_here',
 } as const;
 
 const NIGHT_CLASS = {
@@ -124,6 +129,172 @@ function onChoiceKey(choose: () => void) {
     event.preventDefault();
     choose();
   };
+}
+
+/** Only the mounted shell can change the open layer. */
+export const OpenSales = createContext<(() => void) | null>(null);
+
+function districtFact(
+  registry: FactRegistry,
+  id: string | undefined,
+  district: string,
+) {
+  const row = id && registry.resolve(id);
+  return row &&
+    row.status === 'ready' &&
+    row.binding.fact.geography.public_code === district
+    ? row.binding.fact
+    : undefined;
+}
+
+/** Ask for the existing public layer only while answering a gap. Nothing about
+ * the pressed district is sent. A missing or refused answer offers no link. */
+function DistrictSales({
+  district,
+  release,
+  language,
+  open,
+}: {
+  district: string;
+  release: string;
+  language: Language;
+  open: () => void;
+}) {
+  const [match, setMatch] = useState<LayerFeature>();
+  useEffect(() => {
+    let current = true;
+    void loadPublicLayer('property_prices')
+      .then(({ payload, registry }) => {
+        if (!current) return;
+        const answer = acceptPayload(payload, registry);
+        if (!answer.ok) return;
+        const sales = answer.draw.layers.find(
+          (layer) => layer.key === 'property_prices',
+        );
+        setMatch(
+          sales?.features.find(
+            (row) =>
+              districtFact(registry, row.fact_id, district)?.release_id ===
+                release &&
+              districtFact(registry, row.deal_count_fact_id, district)
+                ?.release_id === release,
+          ),
+        );
+      })
+      .catch(() => {
+        /* The guide answer remains usable without sales. */
+      });
+    return () => {
+      current = false;
+    };
+  }, [district, release]);
+  if (!match) return null;
+  function show(row: LayerFeature) {
+    chooseSale({
+      series: row.series,
+      use: row.class_group,
+      period: row.month ?? row.year,
+    });
+    open();
+  }
+  return (
+    <button
+      type="button"
+      data-action="open-sales"
+      onClick={() => show(match)}
+      onKeyDown={onChoiceKey(() => show(match))}
+    >
+      {text(language, 'layers.name.property_prices')}
+    </button>
+  );
+}
+
+function GuideChoices({
+  entry,
+  layer,
+  registry,
+  language,
+  select,
+}: {
+  entry: NotRankedZone;
+  layer: DrawnLayer;
+  registry: FactRegistry;
+  language: Language;
+  select: (id: string) => void;
+}) {
+  const open = useContext(OpenSales);
+  const anchor = registry.resolve(layer.sourceChainFactId);
+  const district = entry.feature_id;
+  return (
+    <>
+      {entry.available_uses?.map((key) => {
+        const price = layer.features.find(
+          (row) =>
+            row.class_group === key &&
+            districtFact(registry, row.fact_id, district),
+        );
+        if (!price) return null;
+        const show = () => {
+          chooseUse(key);
+          select(price.feature_id);
+        };
+        return (
+          <button
+            key={key}
+            type="button"
+            data-use={key}
+            onClick={show}
+            onKeyDown={onChoiceKey(show)}
+          >
+            <GuideUse name={key} language={language} />
+          </button>
+        );
+      })}
+      {open && anchor.status === 'ready' && (
+        <DistrictSales
+          key={district + ':' + anchor.binding.fact.release_id}
+          district={district}
+          release={anchor.binding.fact.release_id}
+          language={language}
+          open={open}
+        />
+      )}
+    </>
+  );
+}
+
+export function GuidePrices({
+  feature,
+  language,
+  registry,
+  onOpen,
+  headline = false,
+}: {
+  feature: LayerFeature;
+  language: Language;
+  registry: FactRegistry;
+  onOpen: (factId: string) => void;
+  headline?: boolean;
+}) {
+  const prices = [feature.fact_id, feature.published_price_fact_id];
+  return (
+    <span className="guide-prices">
+      {prices.map(
+        (id) =>
+          id && (
+            <FactChip
+              key={id}
+              variant="value"
+              size={headline && id === feature.fact_id ? 'large' : 'standard'}
+              factId={id}
+              registry={registry}
+              language={language}
+              onOpen={onOpen}
+            />
+          ),
+      )}
+    </span>
+  );
 }
 
 export function PublicLayers({
@@ -274,7 +445,7 @@ export function PublicLayers({
       };
     }),
   );
-  const notRankedRows = draw.layers.flatMap((layer) =>
+  const notRankedRows = shown.flatMap((layer) =>
     layer.notRanked.map((entry) => ({
       layer,
       entry: {
@@ -296,10 +467,15 @@ export function PublicLayers({
   // A list only of real names, and only of a layer that has few of them.
   const listed = new Map<string, number>();
   const count = (key: string) => listed.set(key, (listed.get(key) ?? 0) + 1);
-  for (const { layer } of notRankedRows) count(layer.key);
+  // A district without a price never takes the named controls from the priced ones.
+  const listKey = ({ layer, entry }: (typeof notRankedRows)[number]) =>
+    entry.reason_key === 'no_single_price_here'
+      ? layer.key + ':gaps'
+      : layer.key;
+  for (const row of notRankedRows) count(listKey(row));
   for (const row of rows) if (isNamed(row.name)) count(row.layer.key);
   const lists = (key: string) => (listed.get(key) ?? 0) <= FEATURE_BUTTON_LIMIT;
-  const zoneButtons = notRankedRows.filter(({ layer }) => lists(layer.key));
+  const zoneButtons = notRankedRows.filter((row) => lists(listKey(row)));
   const buttons = rows.filter(
     (row) => isNamed(row.name) && lists(row.layer.key),
   );
@@ -393,19 +569,16 @@ export function PublicLayers({
               : NOT_RANKED_TEXT[selectedNotRanked.entry.reason_key],
           )}
         </p>
-        {permits ? (
-          boundaryChain
-        ) : (
-          <button
-            type="button"
-            data-action="source-chain"
-            onClick={() =>
-              onOpenChain(selectedNotRanked.layer.sourceChainFactId)
-            }
-          >
-            {text(language, 'layers.chain.action')}
-          </button>
+        {selectedNotRanked.entry.reason_key === 'no_single_price_here' && (
+          <GuideChoices
+            entry={selectedNotRanked.entry}
+            layer={draw.layers.find((layer) => layer.key === 'land_prices')!}
+            language={language}
+            registry={registry}
+            select={setSelected}
+          />
         )}
+        {permits ? boundaryChain : null}
       </section>
     ) : null
   ) : selectedFeature.layer.key === 'fc_firms_per_tower' ? (
@@ -490,6 +663,29 @@ export function PublicLayers({
             : undefined)
         }
       />
+      {selectedFeature.layer.key === 'land_prices' && (
+        <div className="guide-price">
+          <div className="guide-heading">
+            <strong>{text(language, 'layers.guide.name')}</strong>
+            {active && <GuideUse name={active} language={language} />}
+          </div>
+          <GuidePrices
+            headline
+            feature={selectedFeature.feature}
+            language={language}
+            registry={registry}
+            onOpen={onOpenChain}
+          />
+          <p className="price-basis">
+            {text(
+              language,
+              selectedFeature.feature.published_price_fact_id
+                ? 'layers.guide.converted'
+                : 'layers.price.perMetre',
+            )}
+          </p>
+        </div>
+      )}
       {sale ? (
         <p>
           {seriesName(sale.series!)}{' '}
@@ -517,6 +713,7 @@ export function PublicLayers({
         </p>
       ) : null}
       {selectedFeature.feature.fact_id &&
+      selectedFeature.layer.key !== 'land_prices' &&
       selectedFeature.feature.metric_key !== 'parcel_area' &&
       !codeOnly ? (
         <FactChip
@@ -528,6 +725,18 @@ export function PublicLayers({
           onOpen={onOpenChain}
         />
       ) : null}
+      {price?.status === 'ready' &&
+        (price.binding.fact.unit === 'qar' ||
+          price.binding.fact.unit === 'qar_per_m2') && (
+          <p className="price-basis">
+            {text(
+              language,
+              price.binding.fact.unit === 'qar'
+                ? 'layers.price.perUnit'
+                : 'layers.price.perMetre',
+            )}
+          </p>
+        )}
       {sale ? (
         <p>
           {text(language, 'layers.sales.count')}{' '}
@@ -677,19 +886,9 @@ export function PublicLayers({
               data-use={key}
               aria-pressed={key === active}
               onClick={() => chooseUse(key)}
-              onKeyDown={(event) => {
-                if (event.key !== 'Enter' && event.key !== ' ') return;
-                event.preventDefault();
-                chooseUse(key);
-              }}
+              onKeyDown={onChoiceKey(() => chooseUse(key))}
             >
-              <FactChip
-                variant="reference"
-                language={language}
-                kind="published_text"
-                value={key}
-                recordId={key}
-              />
+              <GuideUse name={key} language={language} />
             </button>
           ))}
         </div>
@@ -781,7 +980,12 @@ export function PublicLayers({
           onKeyDown={onChoiceKey(() => setSelected(entry.feature_id))}
         >
           <SegmentText segments={entry.name_segments} language={language} />
-          {text(language, permits ? 'chip.noData' : 'layers.not_ranked.name')}
+          {entry.reason_key === 'no_single_price_here'
+            ? null
+            : text(
+                language,
+                permits ? 'chip.noData' : 'layers.not_ranked.name',
+              )}
         </button>
       ))}
       <FcFirmsChrome
@@ -953,9 +1157,12 @@ function visibleChain(layer: DrawnLayer) {
     const facts = new Set(
       layer.features.map((f) => f.fact_id ?? layer.sourceChainFactId),
     );
-    if (layer.key === 'property_prices') {
-      for (const feature of layer.features)
-        if (feature.deal_count_fact_id) facts.add(feature.deal_count_fact_id);
+    for (const feature of layer.features) {
+      const companion =
+        layer.key === 'land_prices'
+          ? feature.published_price_fact_id
+          : feature.deal_count_fact_id;
+      if (companion) facts.add(companion);
     }
     lineages = lineages.filter(({ factId }) => facts.has(factId));
     const ids = new Set(lineages.flatMap(({ lineage }) => lineage.sourceIds));
@@ -973,7 +1180,15 @@ function visibleChain(layer: DrawnLayer) {
     for (const id of sourceIds)
       if (anchor || !factBySource.has(id)) factBySource.set(id, link.factId);
   }
-  return { key: layer.key, sources, factBySource, links: [...links.values()] };
+  const guideUse =
+    layer.key === 'land_prices' && layer.classBreaks[0]?.group_key;
+  return {
+    key: layer.key,
+    guideUse,
+    sources,
+    factBySource,
+    links: [...links.values()],
+  };
 }
 
 export function splitAttribution({
@@ -1045,6 +1260,14 @@ function LayerChain({
         {text(language, action)} · {name}
       </button>
       <div id={id} hidden={multiple && !open}>
+        {chain.guideUse && (
+          <Pair
+            label={text(language, 'layers.guide.use')}
+            value={chain.guideUse}
+            recordId={chain.guideUse}
+            language={language}
+          />
+        )}
         <ol className="thread">
           {chain.sources.map(splitAttribution).map((source) => (
             <li key={source.sourceId} data-part="source">
@@ -1241,6 +1464,7 @@ function NightLegend({
       <p data-caveat={night.caveat_key}>
         {text(language, 'layers.night.caveat')}
       </p>
+      <p data-note="night-blank">{text(language, 'layers.night.blank')}</p>
       {group ? (
         <ClassLegend
           group={group}

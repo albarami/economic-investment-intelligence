@@ -105,6 +105,7 @@ def registry_input(body, store):
             ("capex_fact_id", "fdi_capex"),
             ("jobs_fact_id", "fdi_jobs"),
             ("deal_count_fact_id", "district_sale_count"),
+            ("published_price_fact_id", "guide_price_published"),
             ("lon_fact_id", "fdi_location"),
             ("lat_fact_id", "fdi_location"),
         ):
@@ -182,12 +183,24 @@ def route_cases():
             client = Client(app)
             cases = {}
             for name, key in (
+                ("guide", "land_prices"),
+                ("sales", "property_prices"),
+                ("guide_metre", "land_prices"),
                 ("fdi", "fdi_projects"),
                 ("mixed", "public_places"),
                 ("fsq_only", "public_places"),
                 ("public_only", "public_places"),
                 ("undated", "fdi_projects"),
             ):
+                if name == "guide_metre":
+                    first = store.tables["pub_land_price"][0]
+                    store.tables["pub_land_price"] = [
+                        {
+                            **first,
+                            "guide_price": Decimal("75.25"),
+                            "price_basis": "per_m2",
+                        }
+                    ]
                 if name == "fsq_only":
                     public = store.tables["pub_place"]
                     store.tables["pub_place"] = []

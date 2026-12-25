@@ -66,6 +66,7 @@ METRIC_KEYS = frozenset(
         "bulk_month",
         "place_listing",
         "guide_price_class",
+        "guide_price_published",
         "rail_feature",
         "health_centre_name",
         "permitted_use",

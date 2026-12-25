@@ -76362,6 +76362,358 @@ The credits that the two records moved, 62 sources and the imagery history, are 
 - **What had not run when this was written.** The guards and pins on this head, the whole custodian suite, the hosted checks, the whole test on the merge result, and the mutation runs of the changed modules.
 - **A correction after the first runs (2026-12-25, 15:00).** The hosted suite `python-custodian-6` and the same suite of the whole test on `713924ef5e28` failed at one place: `test_standin_register_values_never_leave_the_register` walks the whole folder, met the generated web build in `web/dist`, and read a power of two of a map library as a number of eight digits. The builders and the readers had no web build in their folders. The shape of a number is no longer asked of files under `web/dist`; every value of the invented register is still searched for there, and all other files keep both checks. A new case plants all three. The other suites that had ended by then passed.
 
+### S3-T10, a district without a price is told apart from the cheapest one (2026-12-25)
+
+S3L2-NOPRICELOOK.b2, uncommitted on detached base `91b21f4e56c7ffabd360595e39c890c5b67e26e9` (tree prefix `5f3addd17c68`). A visitor took bare land for the lowest guide price. The senior interactive map and legend engineer checked what the colour conveys. The strict review lens checks missing areas, wording, identical priced facts and chains, correct presses and retained test demands. Another maker owes the independent read.
+
+1. The existing district and price reads now produce one `not_ranked` shape for each shaped district missing any served use, with name, `no_single_price_here` and the sorted uses that have a price. A null shape is left out. The empty answer keeps NO_DATA. In the invented ten-district, two-use case the new complete digest is `353ece727be66bd79ba3c3a0fd0e3c870147e59b2d307dbbe398f9d1590d5b57`. Removing only this list reproduces `38650d9f1586f46423a8196c6d1558d1927f9bd7b562b2ee57af64a0dd5d9fba`, covering the original price, class and source bytes under the existing canonical comparison.
+2. The chosen use filters the class fills, one-pixel ground separators and empty strong outlines on the same mounted overlay. The token measurements from `web/tests/support/contrast.ts` give outline to land 4.815205081710923 to 1 dark and 4.327865905860968 to 1 light against 3 to 1. Lowest to land is 1.6449433732432404 and 1.3607264057268833 respectively against the DES-20 minimum of 1.3 to 1. No token, scale or coordinate changed.
+3. The legend shows the empty sample only for a visible gap. The bilingual sentence states only that the map shows no single price here for this use. It assigns no cause.
+4. The district answer shows its name and its priced uses. The selected price comes from that district’s fact. Shared boundaries respect the picked outline. The centre control also works on long lists. The sales button requires an accepted sales row whose price and deal count both belong to the district and guide release. A late answer after dismissal is discarded. No district is sent in the sales request.
+5. Both languages have plain names for the five uses on the controls, legend, table and answer. The source keeps the original field. Unknown keys keep the reference chip. All seven new Arabic entries await native review.
+6. The layer inventory below covers the implemented map marks. Missing construction municipalities now have the same sample and named legend line. Electricity exclusions use the same strong outline. No absent shape is inferred.
+7. The offline opening and top-bar search action state the saved-list limit before typing. The live address path retains its existing miss action.
+
+| Served layer | Gap distinct from lowest class | Gap distinct from bare ground | Does the legend name the gap? |
+| --- | --- | --- | --- |
+| Guide land prices | Yes, the chosen use has either a class or an empty outline | Yes, for every supplied shaped district | Yes, only while drawn |
+| Electricity growth | Yes, excluded zones have no fill | Yes, the shared strong line now marks them | Yes, by the supplied floor, denominator or input reason |
+| Construction | One neutral fill, no ranked scale | Yes, missing municipalities already supplied now use the strong line | Yes, added the existing no-data words and sample for those rows |
+| Night lights | Missing cells get no class, the lowest has a fill | No, only the supplied hexagons are known | No per-cell key. The month and whole-layer absence messages cannot locate absent cells |
+| Firms per tower | Classed tower marks and a separate district count, no class assigned to absent areas | No complete set of missing districts supplied | No per-area key. A district count and a whole-layer absence have their own labels |
+| Recorded sales | One neutral fill for the selected period and use, no ranked scale | No, the answer gives sales footprints only | No per-area key |
+| Company, commercial, address, place, landmark and investment project marks | Point symbols, no area scale | No area inventory | No per-area key |
+| Rail, health centres, parcels and zoning | Lines, points or deliberate outlines | No value fill to compare | No missing-value class |
+
+The offline worker used invented inputs with provider none. Project orientation and task standards bounded the change. A written plan and test-driven development put the first assertions before implementation. Frontend design, Arabic RTL, data visualization and design audit checked the key, both themes and keyboard use. Sharp edges and property-based testing exercised malformed lists and every proper subset of six fixture keys. Systematic debugging traced null shapes, late replies and shared boundaries. Sanad provenance and specification checks compared the facts and the two document rows. Verification before completion and the muhasabah gate separated local evidence from outstanding checks.
+
+The original named files passed before implementation (basepy 185, seed 1798172663, baseweb 429, basewebmore 52, baseprop 16, seed 1798173320, both controls 382, seed 1798172798, all exit 0). The initial server and web assertions failed on the unchanged code. A final replay with the original production and recorded bytes gave three server failures and one passing counter-case, seed 1798174093, and 34 web failures with 11 passing counter-cases, both exit 1. Restoring and comparing every saved file gave four server passes, seed 1798174108, and 45 web passes, exit 0. The unchanged-response checks failed on the added list, then passed with the expanded expected response and the retained original digest. Both extra shared-edge and late-response assertions first failed and then passed.
+
+All eight isolated changes were caught at the intended assertions, exit 1 each. They omitted partly priced districts, invented a use, filled a gap, kept a stale outline, kept a stale legend line, lost an interior press, chose the wrong use and showed a raw key. Each copy restoration matched byte for byte and each named test then exited 0. The 26 additional guard trials include four single removals where the other check held and two combined removals that exposed the fault. All restores matched. The original audience-origin pin comparison exited 1 after these edits. The module’s own writer and a per-leaf comparison identified ten changed and five new leaves with none removed. The decision 0035 pin stayed unchanged. The return packet holds the commands, red assertion locations, times, seeds, differences, hashes and full logs.
+
+| Log and command | Result | Seed | Seconds | Exit |
+| --- | --- | --- | ---: | ---: |
+| finalPins `uv run --locked --offline --all-packages --group engine python -P -m pytest -c pyproject.toml --rootdir . -p no:cacheprovider scripts/tests/test_audience_origin_controls.py scripts/tests/test_decision_0035_controls.py` | 382 passed, 1 existing deprecation warning | 1798174521 | 187.61 | 0 |
+| formatWeb `cd web && npm run format:check` | All files formatted | - | 11.737 | 0 |
+| lintWeb `cd web && npm run lint` | No warnings or errors | - | 23.473 | 0 |
+| typeWeb `cd web && npm run typecheck` | No errors | - | 5.218 | 0 |
+| buildWeb `cd web && npm run build` | 1,863 modules, large-chunk warning | - | 8.222 | 0 |
+| checkWeb `cd web && npm run check` | 32 layout entries, 42 version specifiers, 2,386 references in 390 files, 132 host scans and answer checks | - | 1.265 | 0 |
+| vitestFinal `cd web && npx --no-install vitest run --maxWorkers=2` | 4,127 passed in 184 files | - | 156.494 | 0 |
+| productFinal `uv run --locked --offline --all-packages --group engine python -P -m pytest -c pyproject.toml --rootdir . -p no:cacheprovider product/tests --ignore=product/tests/test_mounted_browser.py` | 5,213 passed, 1 failed and 1 pre-existing OI-10 skip | 1798174934 | 1308.511 | 1 |
+| productAlone `uv run --locked --offline --all-packages --group engine python -P -m pytest -c pyproject.toml --rootdir . -p no:cacheprovider product/tests/test_development_startup.py::test_explicit_embedded_serves_checked_release_without_postgres` | 1 passed alone, OI-546 still open | 1798176253 | 18.159 | 0 |
+| ruffAll `uv run --locked --offline ruff check .` | No violations | - | 0.156 | 0 |
+| ruffFormat `uv run --locked --offline ruff format --check .` | 1,660 files formatted | - | 0.147 | 0 |
+| typesAll `uv run --locked --offline --all-packages --group engine mypy` | 807 files, no issues | - | 11.78 | 0 |
+| audienceTree `PYTHONPATH=$PWD/core/src:$PWD/product/src:$PWD/custodian/src:$PWD uv run --locked --offline --all-packages --group engine python -B scripts/check_audience_origin.py --tree $PWD` | 1,209 items, four checks clean, no violation | - | 0.206 | 0 |
+
+The full product run exited 1. `product/tests/test_development_startup.py::test_explicit_embedded_serves_checked_release_without_postgres` passed its release identity check and got HTTP 503 on /health instead of 200 at the status assertion. The warning was `health_probe_refused` at the four-second verification timeout. The existing OI-546 records the same embedded test and symptom, owned by lead 1. The test uses the development health policy and makes no land-layer request. Only land() changed in product code. The one permitted isolated run passed. The cause of the timing remains open and the original failure stands. The existing OI-10 database parity skip is in `test_s3_t12_box13_layer_credit_extra.py`. No time limit, test selection beyond the requested browser exclusion, health code or skip rule changed.
+
+The task’s document and tree checks follow this append and their exits are in the return. Lead 1 owes the browser pictures and pixels in both themes, the mounted-browser suite, response size and time on the real release and the two-store comparison. No browser, real data, live service, hosted check or gate run by the worker. No approval or box claimed.
+
+- **Correction after the first independent read of "S3-T10, a district without a price is told apart from the cheapest one (2026-12-25)", on commit `65ab2510e580`, by lead 1 (2026-12-25).** The read by another maker was REJECTED with one blocking finding, and it recommended a second repair in the same round; both are made here. First, the blocking one: the answer of a district without a price offered the source button of a neighbouring district, and the same line did it for a zone without an electricity figure: the button now appears only where the answer holds a figure of its own, the count of building permits. Second, the recommended one: in the list below the map the districts without a price were counted together with the priced ones, so a long list took the named buttons away from the priced districts: the two kinds are now counted apart. New assertions: no source chain of another district (eight cases), named controls of the priced districts kept (two cases) and no source chain of another zone (twelve cases). On the code of `65ab2510e580` exactly these 22 fail; on the repaired code all 3,943 component and unit tests in 182 files pass, and types, lint and format exit 0. Two plants, each change taken back alone, turned 20 and 2 cases red, and the restored bytes were equal. In the audience-origin pin one entry moved, the function `PublicLayers`; none is new and none is gone. Table row 6 of the section said that only the two missing-area layers changed their look: the separators and outlines of the construction and the electricity layer changed their colour too. The remaining comments of the read are kept for a later update by name. The browser pictures, the mounted-browser suite, the answer of the real release and the comparison of the two live stores are still owed by lead 1. No box is ticked.
+
+
+
+### S2-T19, a published range of guide prices is released as a range (2026-12-25)
+
+Job S3L2-PRICERANGE.b2, an uncommitted offline candidate on base
+`91b21f4e56c7ffabd360595e39c890c5b67e26e9`, tree `5f3addd17c68`.
+Builder: OpenAI Codex. Senior persona: a data engineer for official statistics,
+reading the source as written. Strict reviewer persona: a reader who treats a
+wrong bound, a collapsed range, an uncounted omission, a changed single-price
+layer answer or an unrequested relaxation as blockers. The different-maker
+independent read remains due; this section claims no approval or gate.
+
+The source counts below were supplied by lead 1, who counted the held GIS source
+once on 2026-12-25 over 161 districts. This worker did not read that source:
+
+| Published use | One price | Range | No price |
+|---|---|---|---|
+| CommercialPrices | 123 | 38 | 0 |
+| ResidentialPrices | 117 | 41 | 3 |
+| ResidentialPriceFlats | 14 | 4 | 143 |
+| ResidentialPriceVillas | 18 | 0 | 143 |
+| ResidentialCityCenter | 1 | 0 | 160 |
+
+The six results are implemented in the existing paths. `gis/layers.py` keeps
+both decimal bounds under the single-price grammar, with an empty single price,
+and refuses equal or reversed bounds. The reviewed field declarations confirm
+strings but no whitespace exception, so spaces remain refused. The Public
+release writer enforces exactly one single price or both ordered bounds.
+`assembly_layers.py` keeps the three district-join reasons, adds per-use counts
+of explicit source nulls, including zero, and separately counts licensed frame
+districts absent from the source. Section 7.3 and DAT-167 of document 03 declare
+the columns and coverage; proposed decision 0239 records the choice for the next
+built release. `layer_land_prices.toml` declares all three nullable decimal
+fields; its SQL projection retains its existing six returned columns. Both
+`assembly_reports.MONEY_FIELDS` and `price_as_of.PRICE_MEASURES` include the bounds.
+
+The direct product reader is `public_layers.land`, reached through the registered
+`layer_land_prices` query: it omits a null single price. Its source table mapping
+and the core table catalogue are metadata, not numeric readers. The generic
+release draft, reviewed-spec producer, Public writer, manifest/checksum checks,
+PostgreSQL loader/type mapper, DuckDB loader/readback, source-chain inventory and
+store digest/parity functions carry the fields by their declared schema. The
+figures draw reads each bound as a price; the price-date helpers require its
+snapshot date. No additional C41 table reader is implemented by this change;
+its contract still permits comparisons against single prices only. The page
+does not show a range yet. The invented cards fixture adds exactly one range
+row, so its exact land-row assertion changes from 12 to 13; the layer still has
+the same 12 single-price facts. The mounted test proves DuckDB values and
+DECIMAL(12,2), PostgreSQL numeric(12,2) NULL declarations, and the unchanged query
+projection. The existing full-answer fixture holds the single-price answer.
+
+Evidence lives in `.overnight/OUT/` for the independent reader, including full
+command logs, `exits.tsv`, saved base/candidate hashes, `red-first-receipt.json`,
+`plants.tsv`, individual plant diffs and restore receipts. The initial named
+custodian tests passed: 72, exit 0. New behavior was red before implementation
+at named assertions or the parser's own refusal: T1/T2 (6 failed, 9 counter-cases
+passed), T3/T4/T6/date cases (9 failed, 2 counter-cases passed), and T5/draw fields
+(3 failed). Development fixes corrected an Inventory lookup in T5, explicit
+typing and the required old coverage expectations. The targeted green has
+47 passed; the broader custodian precheck has 623 passed. The consolidated saved
+base replay retains command exits, durations and each restored hash.
+
+Each required regression R1 through R8 was planted separately: range skipping,
+swapped bounds, a bound written as the single price, silent reversal, omitted
+null counts, frame absence added to missing-price counts, a class given to a
+range, and a missing draw-field classification. Every named red exited 1;
+each restoration used cp, cmp exited 0, both SHA-256 values matched and its
+named test then exited 0. Separate deletion plants hold the new source-order
+and writer-form guards. No failure is hidden by a retry, skip or baseline edit.
+
+Environment: equipped uv 0.11.31 and existing .venv, UV_OFFLINE=1, the pinned
+Node toolchain on PATH and a UV cache under `.overnight/tmp/uv-cache`.
+EII_DECISION_PROVIDER remains none; no key or live setting was read. Inputs are
+invented fixtures only. The cards fixture uses SEED=15; production-adapter
+fixtures retain their own seed 17; Hypothesis uses its normal generated cases,
+with deadline=None on the decimal-pair property and its reproduction in the red
+log. No package, pin of a snapshot or reviewed source declaration changed.
+
+Skills: project-orientation extended the existing reader and writer;
+task-standards fixed the domain and reviewer personas; sanad-provenance kept
+lead-supplied counts separate from worker observations and retained source
+dates; sharp-edges covered malformed, null, partial and reversed inputs;
+property-based-testing added the decimal-pair roundtrip; test-driven-development
+recorded red-before-green; systematic-debugging isolated the harness/type
+failures; spec-to-code-compliance was applied as the brief's six-result manual
+map under its single-worker rule; the dimensional-analysis rule kept both bounds
+in QAR per square foot with the existing scale and no conversion. Final
+verification and muhasabah self-audit evidence are appended below when available.
+
+Not run: a real-source build or counts, any live release operation, live database
+or network access, browser tests (including test_mounted_browser.py), web
+commands, hosted checks, or mutation testing. Lead 1 owes the next real-source
+build with counts beside the table above, loading into both live stores and the
+mutation run of changed functions. No task box, approval or slice gate is claimed.
+
+
+Final command evidence for this section (all inputs invented and offline):
+
+| Command log key | Observed result | Exit | Seconds |
+|---|---|---|---|
+| `final-module-selection` | Full output retained in its named log | 0 | 0 |
+| `pins-final` | 382 passed, 1 warning in 134.32s (0:02:14) | 0 | 134 |
+| `final-prep-diff` | Full output retained in its named log | 0 | 0 |
+| `final-pytest` | 8456 passed, 1 skipped in 1745.59s (0:29:05) | 0 | 1753.209 |
+| `final-test_check_docs_exceptions` | Ran 119 tests in 24.601s; OK | 0 | 24.813 |
+| `final-test_check_tree` | Ran 33 tests in 4.688s; OK | 0 | 4.804 |
+| `final-test_check_tree_index` | Ran 21 tests in 1.524s; OK | 0 | 1.645 |
+| `final-test_ci_workflows` | Ran 47 tests in 4.163s; OK | 0 | 4.375 |
+| `final-test_commands` | Ran 11 tests in 3.708s; OK | 0 | 4.2 |
+| `final-test_fact_unit_parity` | 2 passed in 0.36s | 0 | 0.994 |
+| `final-test_hooks_config` | Ran 4 tests in 0.414s; OK | 0 | 0.566 |
+| `final-test_live_public_playbook` | 164 passed in 102.98s (0:01:42) | 0 | 104.188 |
+| `final-test_live_public_release_load` | 37 passed in 177.84s (0:02:57) | 0 | 178.44 |
+| `final-test_manifest_catalogue` | Ran 1 test in 0.003s; OK | 0 | 0.101 |
+| `final-test_map_budget_actions` | Ran 1 test in 3.593s; OK | 0 | 3.762 |
+| `final-test_operations_parity` | Ran 5 tests in 0.008s; OK | 0 | 0.127 |
+| `final-test_place_key_forms` | Ran 11 tests in 0.333s; OK | 0 | 0.875 |
+| `final-test_preflight_run` | Ran 13 tests in 19.421s; OK | 0 | 19.61 |
+| `final-test_private_use_reissue` | Full output retained in its named log | 2 | 0.534 |
+| `final-pass` | Full output retained in its named log | 2 | 2103 |
+| `final-corrected-test_private_use_reissue` | 80 passed in 14.32s | 0 | 14 |
+| `final-test_public_cards_fixture` | Ran 2 tests in 3.417s; OK | 0 | 3.576 |
+| `final-test_public_release_fix2` | Ran 14 tests in 66.474s; OK | 0 | 66.616 |
+| `final-test_public_release_fix3` | Ran 5 tests in 17.220s; OK | 0 | 17.364 |
+| `final-test_public_release_fixture` | Ran 8 tests in 13.545s; OK | 0 | 13.684 |
+| `final-test_public_release_refusals` | Ran 10 tests in 24.950s; OK | 0 | 25.095 |
+| `final-test_question_lab_api` | 63 passed in 75.28s (0:01:15) | 0 | 76.528 |
+| `final-test_question_lab_runner` | 43 passed in 2.40s | 0 | 2.75 |
+| `final-test_release_read_connections` | 4 passed in 10.41s | 0 | 10.863 |
+| `final-test_s1_followup` | Ran 9 tests in 0.212s; OK | 0 | 0.338 |
+| `final-test_s3_t20_records` | 12 passed, 24 subtests passed in 1.12s | 0 | 1.53 |
+| `final-test_s3_t28_boundaries` | 14 passed, 52 subtests passed in 21.16s | 0 | 21.478 |
+| `final-test_s3_t28_boundary_controls` | Ran 29 tests in 1.664s; OK | 0 | 1.908 |
+| `final-test_s3_t28_controls` | Ran 15 tests in 0.292s; OK | 0 | 0.431 |
+| `final-test_s3_t28_identity_binding` | Ran 1 test in 0.000s | 1 | 0.116 |
+| `final-pass-continuation` | Full output retained in its named log | 1 | 243 |
+| `final-corrected-test_s3_t28_identity_binding` | Ran 5 tests in 3.388s; OK | 0 | 4 |
+| `final-test_s3_t28_install` | 6 passed, 3 subtests passed in 0.29s | 0 | 0.647 |
+| `final-test_s3_t28_kinds` | 5 passed, 2 subtests passed in 0.23s | 0 | 0.561 |
+| `final-test_s3_t28_matrix` | Ran 37 tests in 1.394s; OK | 0 | 1.547 |
+| `final-test_s3_t28_producer` | Ran 5 tests in 1.282s; OK | 0 | 1.575 |
+| `final-test_s3_t28_promotion` | 16 passed, 82 subtests passed in 0.47s | 0 | 0.834 |
+| `final-test_s3_t28_runbook` | 2 passed, 66 subtests passed in 0.68s | 0 | 1.112 |
+| `final-test_s3_t28_startup` | 33 passed, 14 subtests passed in 1.22s | 0 | 1.662 |
+| `final-test_s3_t28_switch_static` | Ran 3 tests in 5.428s; OK | 0 | 5.585 |
+| `final-test_s3_t28_verification_controls` | Ran 3 tests in 0.437s; OK | 0 | 0.674 |
+| `final-test_s3_t28_withholding` | Ran 2 tests in 3.096s; OK | 0 | 3.265 |
+| `final-test_test_bootstrap` | Ran 14 tests in 12.092s; OK | 0 | 12.231 |
+| `final-ruff` | Full output retained in its named log | 1 | 0.113 |
+| `final-pass-continuation-2` | Full output retained in its named log | 1 | 30 |
+| `final-corrected-ruff` | All checks passed! | 0 | 0 |
+| `final-lint-test-modules` | 56 passed in 2.29s | 0 | 2 |
+| `final-ruff-py314` | All checks passed! | 0 | 0.135 |
+| `final-format` | Full output retained in its named log | 0 | 0.139 |
+| `final-mypy` | Success: no issues found in 807 source files | 0 | 3.5 |
+| `final-docs` | Full output retained in its named log | 0 | 4.655 |
+| `final-tree` | Full output retained in its named log | 0 | 0.118 |
+| `final-pass-continuation-3` | Full output retained in its named log | 0 | 8 |
+| `final-current-pytest` | ================= 8456 passed, 1 skipped in 1364.94s (0:22:44) ================= | 0 | 1369.865 |
+| `final-code-review-diff` | Full output retained in its named log | 0 | 0 |
+
+The exact commands are retained in `.overnight/OUT/exits.tsv`;
+`final-selection.json` holds the selected modules and each script runner.
+The final pass includes the requested custodian modules, core tests, product
+tests with only the named browser file excluded, and the scripts that read
+the release fixture or affected files, including test_test_bootstrap.py.
+Both required pin modules passed on the final implementation without a pin
+edit or moved leaf. The full pytest run passed 8,456 cases with one existing
+OI-10 live-PostgreSQL skip; no new skip was added. An isolated script-module
+collection exited 2 because -P omitted the repository namespace. Collecting
+the existing custodian refusal fixture module establishes that namespace,
+keeps -P and all controls, and passes all 80 cases. The first failed invocation
+and the aggregate exit 2 remain above; the remaining commands continued once
+that invocation was corrected. An isolated unittest import likewise lacked
+the scripts path (exit 1); PYTHONPATH=scripts, matching the existing support
+module's path, passes all five identity-binding cases. That original import
+error and aggregate exit 1 remain recorded. Neither is a behavior red or a
+green case run. Ruff then reported seven test-style findings: imports, the
+literal en dash and list concatenations. They were corrected with the same
+runtime values and assertions; all 56 cases of those three modules passed,
+all plants ran again on those final bytes with matching restores, and the
+full combined pytest command was repeated on the final bytes with explicit
+Hypothesis seed 15. The earlier quiet run did not print its automatic seed.
+The original Ruff exit 1 remains above; final-corrected-ruff passes. There
+were no random failures, retry flags,
+tolerance changes or baseline refreshes. The extra single-price and malformed
+counter-case plants also went red, restored with matching hashes, and green.
+
+Muhasabah self-audit: passed for this worker's scope. The supplied source
+counts are attributed rather than remeasured; the six results have code and
+test evidence; prior progress rows are preserved; the diff is reviewable and
+uncommitted, with the new decision copied separately and included in the
+return patch. The live build, both live loads, mutation work, page display
+and independent different-maker approval remain as stated above. No gate
+or acceptance box is ticked.
+
+### S3-T12, a night-lights figure opens the file of its own month, and the key explains a blank spot (2026-12-25)
+
+- **Job and base.** S3L2-NIGHTMONTH.b1, a build on commit `d8c4c44a6ea4765d3c2a944c66dae932d8231163`, detached and left uncommitted for the read by another maker. Invented inputs only, offline, no provider. Proposed [decision 0236](docs/decisions/0236-a-figure-of-one-month-opens-its-own-file.md) is its record.
+- **What was seen on the live release.** This is lead 1's reading of 25 December 2026, not a run of this job. "Method and source" of the night-lights key opens the value of December 2025 and lists the monthly files from January 2024 on. Counted there for December 2025: of the large cells outside the built area 8,704 stand in the grid, 8,703 hold a value and 1 is blank; of the small cells of Greater Doha 62,565 stand in the grid, 30,029 hold a value and 32,536 are blank (52 percent); of the small cells elsewhere 598 stand in the grid, 287 hold a value and 311 are blank (52 percent). Over 24 months 30,407 of 63,163 small cells ever hold a value. The cause named there is the whole-pixel rule of PUB-100.
+- **Result 1, its own file alone.** One helper, `own_month_sources`, stands beside `DISPLACED_CHILD_POLICY` in `product/src/eii_product/api/public_layers.py`. Of the monthly files (`ntl_blackmarble/` and one segment) it keeps the one whose segment is the figure's own month, found among the cited keys and never built; every other contributor stays in its order, and a chain under the bare word stays whole. `LayerRead.fact` uses it for the credits of the layer, and `MountedRelease._project` in `release.py` uses it for the chain that a card, a story answer, the layer and its key open. There is no second copy of the rule.
+- **Result 2, the whole chain first.** Both uses stand after the checks: after `LayerRead.checked` in the layer, and after `_table_projection` in the mount, whose answer for the table is kept whole for the request. A broken or lost file of another month refuses as before, with the same status, code and message. Nine cases held this on the unchanged source files and were green there; they are eleven now, because the case of the layer was split by its way (the route, and the reader alone), and all are green.
+- **Result 3, no file of its own, no figure.** A month that has neither its file nor the bare word is refused with `source_missing`: HTTP 500 with that message key for a card, an opened figure and the layer's figures, and a withheld row with that reason for a row of the layer that names the file of another month.
+- **Result 4, two months side by side.** The kept answer of a table is never narrowed; each figure is narrowed after it. A case projects three months in one request in both orders, a second one opens a card of January beside the layer of March twice and then a card of February. On the page a new case loads the layer of March and a card of January by their own calls, merges both and opens each with its own file; nothing refuses. Two months in one call of `loadRegistryInput` still refuse with `chain_refused`; no page makes such a call.
+- **Result 5, nothing else moves.** Every layer body, card, story frame and opened chain of three invented mounts was written before and after: 215 entries, of which 19 moved, all on the mount with monthly files and only in `lineage.sourceIds`, `sources` and the layer's `payload.sources` for night lights. The mount with the bare word and the mount with a second contributor did not move in any leaf. The population card keeps all its files.
+- **Result 6, the sentence of the key.** `layers.night.blank` in both catalogues, the Arabic text marked `pending-native-review`, and the list of pending keys in `web/tests/component/layers.test.tsx` gained exactly this key. The sentence stands directly after the caveat in the key of the map (`ActiveLegend` in `web/src/stage/Stage.tsx`) and in the night legend of the panel (`NightLegend` in `web/src/stage/layers/PublicLayers.tsx`). No stylesheet rule was added.
+- **Result 7, a blank spot never reads as dark.** True before and after. The server half had no case for the layer; two were written: a row without a value gives no feature, no fact and no class while a published zero is drawn in the lowest class, and the card of an area whose one cell is blank answers `NO_DATA` while a zero gives the figure 0. The page half is held by `web/tests/unit/night-cell-identity.test.ts` and by two new cases.
+- **The reds, on the unchanged source files.** In `product/tests/test_night_lights_monthly_source.py`, 21 of 71, each at its own assertion: the story in both languages and the card of each month at line 156 (three files where one is asked), the credits of the layer at line 239, a lost file of the own month at line 42 of `test_shapes_http.py` (200 where 500 is asked) for the card and the layer, a row that names another month at line 366, two months in one request at line 387, a card beside the layer of another month at line 398. In `web/tests/component/night-month-and-blank-spot.test.tsx`, 9 of 14: lines 95, 118, 127 and 140. The pending list was red at line 751 of `layers.test.tsx` before it gained the key. The lines are those of the files at that run.
+- **The tests now.** The night module holds 91 cases, among them 15 of the helper alone, one of them a generator over chains and months, and 3 on a third mount that holds a second contributor beside the monthly files. The new page file holds 14 cases.
+- **The plants, on the final bytes.** Each file was saved, planted, run, restored and compared (`cmp` 0), and each red is an assertion of a named case. The files left out before the check: before the check of the mount 7 cases red, before the check of the layer's reader 5, before both 12; the lost file in the layer and the card stays refused in every form by the reader of the chain in `tools/public_context_tools.py`, which this change does not touch. The second contributor left out too: 10 red, two of them in `test_s3_t12_box13_layer_credit.py`. A neighbouring month in place of its own: 39 red. One kept answer for both months: 1 red. An empty value given as zero: 1 red in the layer and 1 in the card. The sentence taken out in one language: 4 red for the key in Arabic and 4 for the panel in English. Four guards of the new code were also taken out one at a time (the refusal of a month without a file, the refusal of a row that names another word, the withheld row of the layer, the limit to the one table): 11, 6, 3 and 31 red.
+- **The control pin.** `scripts/tests/fixtures/audience_origin_control_pin.json` was saved and written again by the module's own writer. Of 688 leaves three moved, each by an edit of this job: the row FE-137 of document 10, `NightLegend` in `PublicLayers.tsx` and `web/tests/component/layers.test.tsx`. The pin of decision 0035 did not move.
+- **Documents.** The decision record, one sentence in document 03 at the lineage projection of "Mounted Public transport (S3-T24)", one in document 10 at FE-137, and the row of the record in `docs/README.md`.
+- **What did not run.** No browser, no real release and no live store. Lead 1 owes the picture of the key and one figure of two months on a release that serves the repair. The rule by which a satellite pixel counts in one cell is unchanged and waits for a decision of its own.
+- **Personas.** A senior engineer for data lineage on public map products, in Python and TypeScript, who opens the source of a figure before believing it. A strict reviewer who refuses a figure that opens the file of another month or of all months, a broken file of another month that no longer refuses, a second contributor that lost its credit, a page that refuses because two months stand on it, a blank spot that is drawn or called dark, a value or another layer that moved, a test that lost a demand without a word, and a record that claims a picture or a run that this job did not make.
+- **Skills.** project-orientation, task-standards, test-driven-development, sanad-provenance, property-based-testing, sharp-edges, spec-to-code-compliance, frontend-design-pro, arabic-rtl, design-audit, verification-before-completion, muhasabah-gate.
+- No box is ticked and no gate is claimed.
+
+### S3-T12, repair of the named night source and the complete first credit read (2026-12-25)
+
+- **Job and base.** S3L2-NIGHTMONTHFIX.b1, on `8cab37727bd42f7d73bcfae92a2d5d39bc718f5d`, tree `89a6e06a5415`. Detached, left uncommitted for the independent read. Invented inputs only, offline, provider none; no real release, cache, record, browser or live service was read or run. The environment probe records uv 0.11.31 and the presence of the equipped virtual environment; commands use the pinned offline engine group. Evidence is in the job return, command logs, red-first receipt and plant records under `.overnight/OUT/`.
+- **The two findings.** A night row may name only its own cited monthly file or its cited bare family word. Every other contributor retains its credit but cannot name the radiance value. The complete first layer credit read is retained as an attribute of a dictionary subclass, outside its outgoing keys. Before any Fact is admitted, the mount compares every original credit with its verified registry in all three fields and runs the displaced-child check over the complete list as well as the outgoing credits. A night layer with features and no complete first-read list refuses with `chain_refused`. Existing callers pass the same object and need no edit. Other tables keep their existing credit rules.
+- **Tests first.** The unchanged night and mounted-credit modules passed 127 tests. Before either production file changed, the revised named-contributor unit case failed at its exact refusal assertion; the first-row route case failed at its feature list; January-only substitutions of each valid-form credit field failed with HTTP 200 where HTTP 500 was required; and a night body stripped of its private list failed to raise. The second-contributor substitutions, exact outgoing keys and expanded story cases are controls that passed before and after. The first version of the displaced-child case failed at its carrier precondition, not at the displaced-child assertion; a revised independent submitted body then failed at the exact expected refusal assertion on unchanged code. After implementation the night module passed all 114 cases. Actual commands, seeds, exits and durations are recorded in the logs; no setup failure counts as a qualifying red.
+- **Test tidy-ups.** The story runs with each of three invented months as the latest available month, both languages and both activity variants, retaining the bare-family control and exact key, hash and retrieval-date triples. The mounted-card test reuses `made_area`. Both web tests use one typed row extractor; the long story suite now declares its cases while its fixtures and fetch stand-in live at module level. An AST comparison records all 30 component-test assertions and all 8 unit-test assertions unchanged and in order, with their old and new lines. Only the old assertion permitting the second contributor to name the value is replaced, with the required exact refusal.
+- **Correction to the previous night-month section, evidence finding N1.** Its suite failure totals do not mean that every failure was a qualifying assertion or refusal. The independent read supplied with this job reports that the opening case failed at its positive own-file precondition before the deletion was applied; the missing-file refusal is independently proved by its own guard run. The neighbouring-month plant included an unpacking setup failure. The table-restriction plant had 31 suite failures, including 20 `KeyError` failures during area setup; those setup failures prove no refusal branch. The statement that each red was an assertion of a named case, and the implication that every helper parameter failed for the planted reason, are therefore corrected here. The historical build logs are not supplied in this workspace; this correction cites the independent read, not a new inspection or rerun of those historical commands. No earlier evidence row is changed.
+- **Records and review scope.** Proposed decision 0236 items 1 to 3 and document 03, “Mounted Public transport (S3-T24)”, state the row-source restriction and the comparison of the complete first credit read. Values, units, Fact identities, visitor text and web production files are unchanged. The senior persona is a data-lineage engineer for public map products; the strict reviewer persona refuses misleading sources, admitted wrong credits, omitted comparisons, a private-list disclosure or changed values and identities. The independent different-maker read follows this return; no approval is claimed here.
+- **Skills applied.** Project orientation and task standards found the existing monthly-source rule and mounted comparison to extend. Receiving code review and systematic debugging verified both reported gaps before edits. Sanad provenance tied every correction to the supplied read or saved command output. Sharp edges required the missing-list refusal; property-based testing retained the chain/month and source-form generators alongside named negative cases. Test-driven development supplied qualifying reds before production edits. Spec-to-code compliance traced both revised record clauses to enforcement and callers, using the brief’s single-worker equivalent rules. Requesting code review supplies the bounded handoff for the independent maker. Verification before completion and muhasabah require the recorded final checks before the final return.
+- No acceptance box is ticked and no gate is claimed. Final checks and plant outcomes follow as append-only evidence below.
+- **Plant evidence for this repair.** The nine prescribed faults ran one at a time on the final source and test bytes. F1 had four qualifying assertion failures, F2 three, F3 three with the three second-contributor controls still green, F4 to F6 exactly two failures each in the removed field and four controls green, and F7 to F9 one qualifying assertion failure each. Every planted command exited 1 with no setup or collection errors; every saved-file restore and `cmp` exited 0, both SHA-256 values matched, and the same selected tests passed after each restore. A supplementary story control that keeps every monthly file failed all twelve story cases at their exact source-list assertion and passed all twelve after restoration.
+- **Final regression-test replay on the base.** After the original pre-edit reds, all final regression tests were also run on the exact two source files of the base commit: ten qualifying failures and 104 passed, no errors or skips. Both candidate files were saved before that replay, restored with `cp`, compared with `cmp` exit 0 and rehashed to their saved candidate digests. The base and restored digests are in `red-first-hashes.tsv`. This binds the final test assertions to both the base and the candidate; it does not replace the original pre-edit runs.
+- **Pin check before final verification.** Both control modules passed all 382 cases, with one deprecation warning and exit 0; no pin or import leaf moved.
+- **Final verification, unchanged candidate source and test bytes.**
+  - `uv run --locked --offline --all-packages --group engine python -P -m pytest -c pyproject.toml --rootdir . -p no:cacheprovider product/tests --ignore=product/tests/test_mounted_browser.py scripts/tests/test_live_public_playbook.py --junitxml=.overnight/OUT/final-product.xml` — exit 0; 1550.443 seconds; seed 1798175959; 5408 passed, 1 skipped in 1545.04s (0:25:45); evidence `final-product.log`.
+  - `uv run --locked --offline --all-packages --group engine python -m unittest discover -s scripts/tests -p test_test_bootstrap.py` — exit 0; 14.919 seconds; seed not applicable; Ran 14 tests in 14.780s; evidence `final-bootstrap-pinned.log`.
+  - `uv run --locked --offline ruff check .` — exit 0; 0.145 seconds; seed not applicable; successful static check; evidence `final-ruff.log`.
+  - `uv run --locked --offline ruff check . --target-version py314` — exit 0; 0.183 seconds; seed not applicable; successful static check; evidence `final-ruff-py314.log`.
+  - `uv run --locked --offline ruff format --check .` — exit 0; 0.130 seconds; seed not applicable; 1658 files already formatted; evidence `final-ruff-format.log`.
+  - `uv run --locked --offline --all-packages --group engine mypy` — exit 0; 11.330 seconds; seed not applicable; Success: no issues found in 806 source files; evidence `final-mypy.log`.
+  - `npm run format:check` — exit 0; 6.872 seconds; seed not applicable; successful static check; evidence `web-final-format.log`.
+  - `npm run lint` — exit 0; 14.447 seconds; seed not applicable; successful static check; evidence `web-final-lint.log`.
+  - `npm run typecheck` — exit 0; 3.504 seconds; seed not applicable; successful static check; evidence `web-final-typecheck.log`.
+  - `npx --no-install vitest run --maxWorkers=2 tests/component/night-month-and-blank-spot.test.tsx tests/unit/night-cell-identity.test.ts tests/component/layers.test.tsx` — exit 0; 4.857 seconds; seed not applicable; Test Files  3 passed (3); Tests  71 passed (71); evidence `web-final-vitest.log`.
+  - `uv run --locked --offline --all-packages --group engine python -P -m pytest -c pyproject.toml --rootdir . -p no:cacheprovider scripts/tests/test_audience_origin_controls.py scripts/tests/test_decision_0035_controls.py` — exit 0; 124.775 seconds; seed 1798177662; 382 passed, 1 warning in 124.40s (0:02:04); evidence `final-pins.log`.
+- **Command-form correction.** The brief names bare `python` for unittest discovery, but no such executable is on this shell’s PATH. The initial evidence launcher failed before starting a test; the complete failure is reproduced in `final-bootstrap-unavailable.log` with exit 127. The same discovery and test module ran through the already equipped, pinned offline `uv run` interpreter: all fourteen tests passed. No test, pin, assertion or interpreter package changed. A separate early evidence-helper path error and a read-only package-file search from the wrong working directory were repaired; they are not qualifying reds or test failures.
+- **Final record checks.** `python3 scripts/check_docs.py` and `python3 scripts/check_tree.py` run after this append, on these final tracked bytes; their actual exits and durations are in the completed job return and command ledger. The diff is checked to contain no removed PROGRESS line. No pin was rewritten. Browser, native-device, real-data, live-store, provider and hosted checks did not run here; the independent read remains the next step.
+
+
+## S3-support, the page train after the corrected release: five page changes joined (S3-T10, S3-T12, S3-T31, S2-T19, 2026-12-25)
+
+| Field | Value |
+|---|---|
+| Scope | One joined head of approved pieces, for the first update of the page after the corrected release. (1) A district without a price is told apart from the cheapest one. (2) A published range of guide prices is released as a range (decision 0239). (3) A night-lights figure of one month opens the file of its own month, and a blank spot is not called dark (decision 0236). (4) The field of the opening and the bar on top say that only saved places are searched while the live address search is off, without a line of their own in the layout. (5) The map keeps its size after a question of the opening is pressed. The repair of Lusail and decision record 0248 stand in the same head. The repair has its own section, "Lusail is found where the city is", and comes to main before this train. |
+| Joined head | `99bb636b770e`, tree `0044881ae0f2`, with main `a0e308f623c8` in it. Against that main: 73 files, 4,129 lines added, 221 removed. This is the head on which the browser cases below ran. Main has to be merged in once more after the corrected release, and the checks below hold for `99bb636b770e` only. |
+| Commits, in the order of the join | `fda8b786b465` base: the first page updates on main. `5fe812079ffd` joins piece 1 (`65ab2510e580` and its repair `1588f86ccdef`). `139c7d91a4c2` joins piece 2 (`823582ab142a`). `e320486fc8aa` and `0262f4e0a529` are piece 3. `a35c881d929d` writes the control pin of the joined tree. `ee17966de8b2` brings the train onto main after the first S4 train. `3fde659f13f7` and `d2a2b59de4ed` are piece 4. `e2753548fa1b` is the repair of Lusail. `aa67c0cfd52a` brings the train onto main after the five records. `7385e774e9d2` is record 0248. `99bb636b770e` is piece 5. |
+| Same changes as the reads saw | Equal patch identity (`git patch-id --stable`) for three moved commits: the repair of piece 3 with `a1a47c176d8b`, the repair of Lusail with `08e3f05178ea`, piece 5 with `5e60ee12a523`. The build of piece 3 has the changed lines of `8cab37727bd4` without that commit's change of the control pin; the pin of the joined tree was written once, in `a35c881d929d`. Record 0248 has the changed lines of `4e1535ed672c`. Pieces 1 and 2 came by merge commits, piece 4 stands on the train itself. |
+| Control pin | Three entries of the audience-origin pin moved in `a35c881d929d`: row FE-137 of document 10, the function `NightLegend`, and the component test of the layers. Both pin modules compare equal with the tree of `99bb636b770e`. |
+| Builders | Piece 1: S3L2-NOPRICELOOK.b2, OpenAI (gpt-6.3-astra), its repair by lead 1 (Anthropic). Piece 2: S3L2-PRICERANGE.b2, OpenAI (gpt-6.1-sol). Piece 3: S3L2-NIGHTMONTH.b1, Anthropic (claude-fable-5-2), its repair S3L2-NIGHTMONTHFIX.b1, OpenAI (gpt-6.1-sol). Piece 4: S3L2-SEARCHLINE.b1 and S3L2-SEARCHBAR.b1, OpenAI (gpt-6.3-astra). Piece 5: S3L2-BLINK.b1, OpenAI (gpt-6.1-sol). |
+| Reads | Piece 1: S3L2-NOPRICELOOKRD.rv1 (Claude Fable 5.2) REJECTED `65ab2510e580`; S3L2-NOPRICELOOKFIXRD.rv1 (Moonshot AI, Kimi K3.1 Pro) APPROVED `1588f86ccdef`. Piece 2: S3L2-PRICERANGERD.rv1 (Claude Fable 5.2) APPROVED `823582ab142a`. Piece 3: S3L2-NIGHTMONTHRD.rv1 (OpenAI, gpt-6.3-astra) REJECTED `8cab37727bd4`; S3L2-NIGHTMONTHFIXRD.rv1 (Claude Fable 5.2) APPROVED `a1a47c176d8b`. Piece 4: S3L2-SEARCHTWORD.rv1 (Kimi K3.1 Pro) APPROVED `d2a2b59de4ed`, no finding. Lusail: S3L2-LUSAILRD.rv1 (Kimi K3.1 Pro) APPROVED `08e3f05178ea`. Record 0248: S3L2-DECLUSAIL.rv1 (OpenAI, gpt-6.3-astra) APPROVED `4e1535ed672c`. Piece 5: S3L2-BLINKRD.rv1 (Kimi K3.1 Pro) APPROVED `5e60ee12a523`. |
+| Piece 4, why and how | Piece 1 had put the sentence on the saved places under the field of the opening and into the button of the bar. On `ee17966de8b2` the opening suite then had 194 cases passed and 21 failed: the sentence pushed the guided story and the credits out of small windows, and made the bar on top too high. The code reads of piece 1 had seen no browser. Now the sentence stands in the empty field and describes it, and describes the button, which has its short name again. With the live search on, neither says it. Red first at the named cases in both languages; faults S1 to S3 and B1 to B3, one at a time, each red, restored byte for byte and green again. 4,141 web tests passed for each builder. |
+| Piece 5, why and how | On the live page the area of the map gained and lost its scroll bars about eight times a second after a question of the opening was pressed: the two canvases stand a little lower than their box, because the page does not load the style sheet of the map library. The box of the map now hides what stands outside it. A new browser file measures the map on every frame for three seconds with visible scroll bars, in both languages, at 1440x900, 1920x1080 and 3413x1440, for the projects and for a site: twelve cases, all red without the rule. The opening suite has 227 cases instead of 215. |
+| Runs on the joined heads | Opening browser suite: 215 passed and 0 failed on `d2a2b59de4ed`; 227 passed and 0 failed on `99bb636b770e`, in three parts at the same time. Pin modules and guards: exit 0 on `d2a2b59de4ed`. On `99bb636b770e`: both pin modules equal, `scripts/check_docs.py` and `scripts/check_tree.py` exit 0. |
+| Comments of the reads to carry | Piece 2, before the build from the held source: the reason `guide_price_form_invalid` is missing from the closed diagnostic list, and `guide_price_range_order` has no rule of its own, so a build that stops there would say only `operation_failed` or `_unexpected_layererror`; the counts of the omitted districts can overlap when the join leaves a district out; the refused forms have no case with two equal bounds. Piece 5: the test may also ask that the canvas equals the box of the map, and its probe is removed only when the case passes. The section on piece 1 says that types, lint and format exit 0 on the repaired code; the reader of `1588f86ccdef` found no log for that sentence in the packet. |
+| Not run before this entry | On the head that will be merged: the guards, the whole test, the hosted checks and the confirmation by another maker. Also: the load into both live stores and their comparison; the build of piece 2 from the held source, with its counts beside the table of decision 0239; the mutation runs of the changed functions; the mounted-browser file; the pictures in both themes on a real release; the native review of new Arabic texts. |
+| Not claimed | No box is ticked and no gate is claimed. No release holds this train. Records 0236, 0239 and 0248 say Proposed in this head. |
+| Later join | On 2026-12-25 this head was joined with `e9722a4e3d68`, the merge result of the second S4 train (PR 511) on top of the Lusail repair (PR 512). The only conflict was this ledger, where both sides are kept, main first. The checks of that head are entered after they have run. |
+
+## S3-T10, the wheel on the map key waits for its own answer: a browser check that failed at random (OI-566, 2026-12-25)
+
+| Field | Value |
+|---|---|
+| What was wrong | The opening suite has a helper, `wheelMovesKey`, that turns the wheel once over the map key and asks that the key moves and the page stays. It failed twice on 2026-12-25 at the same line, each time with "expected more than 0, received 0" and with no web file changed: in a whole test on the build machine at 13:08 (844x390, English) and in the hosted check of PR 511 (390x844, Arabic). The second whole-test run passed. A green re-run closes nothing (rule 39), so the helper was read. |
+| Cause, as far as it is shown | The helper sent the wheel without waiting until the page listened, and gave the key one fixed second. A unit test shows both on the old helper: it gives up on an answer that comes after 1.5 seconds, and it sends the wheel before the page has answered its first call. That one of the two caused the failures in the browser is likely and not proven. |
+| Change | `web/tests/audit/wheel.ts` (new) holds the helper, `web/tests/audit/opening.spec.ts` imports it. It listens first, waits two frames, sets the furthest place back to zero, sends one wheel and waits for the answer until the case itself ends. The failure now says whether the wheel reached the key. A key that does not move still fails, a page that moves still fails, and no second wheel is sent. No case is added, changed or left out: the suite lists the same 215 cases in the same order before and after, on the base of the build. No page file changes. |
+| Commits | Built and read as `487e25b776dd` on main `a0e308f623c8`. Carried into the page train as `f837356d1bcf`, tree `8db0ef571fc2`, on `826c694cc6e2`. The added and removed lines are the same in all three files. The patch identity is not the same, because the lines around them differ: on the train the helper that waits for the opening already stands in a file of its own, and both imports stay. |
+| Maker and reader | Builder: S3L2-WHEELWAIT.b1, OpenAI (gpt-6.3-astra), persona senior browser-test engineer; skills used among others: systematic-debugging, test-driven-development, webapp-testing, sharp-edges. Brief: Anthropic (Claude). Reader: S3L2-WHEELWAITRD.rv1, Moonshot AI (Kimi K3.1 Pro), persona senior engineer for browser tests: APPROVED on `487e25b776dd`, eight criteria, no blocker, three comments. |
+| Red, green, plants | `web/tests/unit/wheel-moves-key.test.ts` (new, ten cases without a browser). On the old helper, moved unchanged: 7 failed, 3 passed. On the new one: 10 passed. Thirteen planted faults, one at a time (W1 to W7, R1 to R3, C1 to C3), each red, restored byte for byte and green again. |
+| Checks of the builder on its base | 4,093 web unit tests passed in 185 files; format, lint, types, build and `npm run check` exit 0; both pin modules 382 passed, no pin moved; `scripts/check_docs.py` and `scripts/check_tree.py` exit 0. |
+| Comments of the read, left for later | The clean-up can replace the first error when the page is already closed. The log says "Test timeout" although the wait ended a quarter of a second before the case. The unit test can also let the first call itself run late and send a late scroll of the reset. |
+| Not run before this entry | A real browser on the new helper: the opening suite and `npm run test:checks`, the whole test and the hosted checks. The builder may start no browser, so its return says BLOCKED for that one command and for nothing else. |
+| Not claimed | No box is ticked. OI-566 stays open until its own closing line is met. |
+
+## S3-support, the page train after its red whole test: one repair, two more pieces and main (S3-T10, S2-T19, 2026-12-25)
+
+This entry continues the section "the page train after the corrected release: five page changes joined", and the correction in its first row belongs to that section. Nothing in that section is rewritten.
+
+| Field | Value |
+|---|---|
+| Correction of the row "Runs on the joined heads" | It names the two earlier heads `d2a2b59de4ed` and `99bb636b770e`. The later runs are: guard modules and both pin modules exit 0 on `826c694cc6e2`; on `0f57a4276e15` both pin modules equal, `scripts/check_docs.py` and `scripts/check_tree.py` exit 0, the opening browser suite 227 of 227, and `npm run test:checks` 1,068 of 1,068. |
+| Confirmation of the first joined head | S3L2-PAGETRAINCF.rv1 (Moonshot AI, Kimi K3.1 Pro) APPROVED `0f57a4276e15`. Its packet did not show that the first read of the look without prices, S3L2-NOPRICELOOKRD.rv1, was made by Claude Fable 5.2 (Anthropic); the status line of that job says so. |
+| The whole test was red | WT-PTRAIN on `0f57a4276e15`, seed 3255519969, 2026-12-25, 16:48 to 17:29. 16 of the 17 suites had ended when it was stopped, 15 of them with exit 0. In `python-custodian-2` 4 cases failed and 4,003 passed: `test_the_whole_reading_is_the_whole_stored_registry` in `test_registry_is_document.py`, and in `test_release_registry.py` the match with sections 7.2 and 7.3 and two cases of the planted drift. All four say the same: the entry `pub_land_price` differs. The seventeenth suite, `python-product-1`, was not repeated on that head. |
+| Cause | The change on ranges of guide prices (`823582ab142a`, decision 0239) added fields to `pub_land_price` in document 03, section 7.3. The file `release_registry.json` is written from that section by the project's own writer and was not written again. A build of a release with ranges would have been refused. The fault was never on main, in the corrected release `07f122a64808` or in the second train of slice four. The reads of the piece did not see it, because no packet asked for the stored copy. |
+| Repair | `0620ccf74dc8`, tree `0906f077dd1b`: the file written again by that writer, one file, 25 lines added and 1 removed, all in `pub_land_price`. 1,415 tests of the modules around it passed, exit 0 (lead 1). Lane 2 read document 03 of the head with the project's reader, wrote the registry in memory and compared the bytes: equal, 112 tables; as a control, the registry of main before the train is reported different, and only at `pub_land_price`. |
+| Fourth piece after the confirmation: the words of a refused guide price | `5419fa15385b`, tree `da477a49ef8f`, joined by lead 1 without a conflict; the same lines as `a66dac653ecc`, on which it was read. It takes up two comments on the price ranges: a build that stops at a guide price names its reason instead of `operation_failed`, and the counts of the prices that are left out add up. Builder: S3L2-PRICEWORDS.b1, OpenAI (gpt-6.3-astra), persona senior data engineer for releases of public figures. Its runs on its base: 1,627 passed in the three nearest modules, 301 in the related ones, 2,588 in `core/tests`, 382 in the two pin modules; ruff, format and mypy exit 0; nine planted faults, each red at its named case and green after the restore. Three runs were cut by a time limit of its own tool and were run again in full. Reader: S3L2-PRICEWORDSRD.rv2, Moonshot AI (Kimi K3.1 Pro): APPROVED `a66dac653ecc`, no finding. |
+| Fifth piece: guide prices per square metre | `fc45c44ea4c9`, tree `88417683b5bd`, joined by lane 2; the changed lines of all 44 files are those of `f7c0630a3563`, on which it was read, and 39 files are equal byte for byte. One conflict, in the list of decisions in `docs/README.md`: both sides are kept. A guide price leads with riyals per square metre, and the published price per square foot stands beside it with its own source chain; classes, storage and recorded sales do not change (decision 0250). Builder: S3L2-SQMPRICE.b1, OpenAI (gpt-6.3-astra), persona senior designer and engineer for maps with figures. Its runs on its base: 2,613 passed in `core/tests`; 4,183 web tests; the product suite passed on its second run, after a stored digest of the answer on guide prices was renewed with its reason; both pin modules exit 0. |
+| The two reads of the price | S3L2-SQMPRICERD.rv1, code and page: APPROVED `f7c0630a3563`, ten criteria, no finding. S3L2-SQMNUMRD.rv1, the numbers alone: APPROVED `f7c0630a3563`, eleven criteria, no finding; ten examples with their rounding, a tie and its two neighbours, twelve classes, seven class limits and seventeen recorded sales. Both by Moonshot AI (Kimi K3.1 Pro). Lane 2 had worked the ten examples out again with exact fractions: no difference. |
+| Main joined | `de2ac7ce8dca`, a merge of main `29001bc31da9` (pull request 511) by lead 1. Its tree is `88417683b5bd`, the tree of `fc45c44ea4c9`, because the train already held the content of that main. Against main: 91 files, 5,941 lines added, 309 removed. |
+| Checks on `fc45c44ea4c9`, which has the same tree | Both control pins equal with the tree; `scripts/check_docs.py` and `scripts/check_tree.py` exit 0; the check of the page's words over the whole tree finds no violation; the stored registry equals its document. |
+| Comments of the reads to carry | Refusal words: a source district number that came twice could upset the sum of the counts; a sentence in document 03 or a refusal of a repeated number, with the next change there. Price: the logs of thirteen extra plant runs are kept as exit rows only; the six new Arabic texts wait for their signer. |
+| Not run before this entry | On the head that will be merged: the guard modules, the pin modules as tests, the opening browser suite, the browser case `test_guide_price_card_and_key` with its pictures at both sizes, a new whole test, the hosted checks, and the confirmation by another maker. The green suites of `0f57a4276e15` do not count for it. Also: a build from the held price source with the new counts, the load into both stores, and the mutation runs of the changed functions. |
+| Skills used for this entry | sanad-provenance, verification-before-completion, github-flow. |
+| Not claimed | No box is ticked and no gate is claimed. No release holds this train. |
+
 ### S4-T02, corrections to the four sections of the second train (2026-12-25)
 
 The reader of the joined train (S4L2-TRAINBCF.rv1, Moonshot AI, APPROVED, no blocking finding) left seven comments on the records. The sections above stay as they were written; this paragraph corrects and completes them. The train is on main as `29001bc31da9` (pull request 511).
@@ -76375,4 +76727,27 @@ The reader of the joined train (S4L2-TRAINBCF.rv1, Moonshot AI, APPROVED, no blo
 - **The list "Left for the next change of these files".** The reader of the register piece spoke of an import by name at run time in general, with `registers.parse` as the example, not of `registers.intake`. In `test_row_key_round_trip.py` the point is that the second run writes over the variable `checked`: keep a copy after the run by files and compare both. Three points of that reader were missing and belong to the list: an altered prefix refused with lists from a loaded bundle, and a sentence on it in the docstring of `registration_key`; a check of the field types of `CardNumbers` when it is made; the wording of document 03 on the exact key: that reader named three places that admit it for the projection of slice S2 alone, and decision 0240 item 2 holds until they are changed. The plain prefix `ROW-` stands in `conformance/feed.py`, `worldgen/register/reader.py` and `publicdata/registers/contracts.py`; the form itself stands twice, in `conformance/constants.py` and in the last of these.
 - **The head of the records 0240 to 0244.** `9d9df7613135` is the head before the merge. On main it is `a0e308f623c8` (pull request 510).
 - **What ran after the section was written.** The whole test on the merge result and the hosted checks belong to the merge of pull request 511 and are recorded by lead 1. The mutation runs of the changed modules are still owed.
+- No box is ticked and no gate is claimed.
+
+## S3-support, the search offers one place once (S3-T10, 2026-12-25)
+
+| Field | Value |
+|---|---|
+| Scope | Decision 0256 with its code. A visitor who typed a name got the same place two or three times, and for Msheireb one of the entries led to an area beside it. When a reviewed place or a published district of the same name can be offered, a landmark row of that name is left out of the answer. A district whose point is the point of the reviewed place is left out too. One landmark row of Msheireb answers with the reviewed place, under all its names. The map layer of the landmarks, the areas around a landmark and every figure stay as they are. |
+| Commit | `34fa0ee1866e` on `4a62edad41ee`, joined with main in `9029ec647f2f`. The four files of code and tests are byte-equal in both. |
+| Builder | S3L2-ONENAME.b1, OpenAI. It ended with BLOCKED for one reason only: the brief named unittest for a module of pytest functions. The change was complete; the lead ran the module with the right runner. |
+| Red first and plants | On the unchanged code 19 assertions failed; eleven planted faults were each red at their named case. The first full run failed 22 old cases of `test_resolve_http.py`; the code was repaired, not the cases. |
+| Runs by the lead on `34fa0ee1866e` | The product test files of the change with their neighbours 357 passed, the question lab and both pin modules 445 passed; lint, format, types, documents and tree: exit 0. The builder's product run on the final bytes: 507 passed. |
+| Counted on the public release | Of 7,200 landmarks 7,185 answer as before, 10 stay reachable under the one of their two names that nobody else has, and 5 leave the answer of the search: The Pearl, Hamad International Airport, Doha Port, Al Najada and Al Jasra. Each of the five is the same place as its namesake, and each stays on the map. |
+| Read | S3L2-ONENAMERD.rv1, Moonshot AI (Kimi K3.1 Pro): APPROVED on `34fa0ee1866e`, OpenAI and Anthropic excluded, no finding, two comments without a change now. |
+| Not claimed | No box is ticked and no gate is claimed. Decision 0256 stays Proposed until it is accepted by its own words. |
+
+## S3-support, the page train takes the search repair and main (S3-T10, S2-T19, 2026-12-25)
+
+- **Why.** The corrected release is public since 22:36 and still carries the blinking map: with visible scroll bars the box of the map changes its size several times a second, and the drawn layer goes blank each time. The repair (`answer.css`, one rule, with its browser test) is in this train, so the train is the next release.
+- **What is joined.** `82ea0b46bf92` (approved by S3L2-PAGEJOINRD.rv1, Moonshot AI) with `9029ec647f2f`, which is main `af212c0c187b` and the search repair above. Both sides had added text to four files: this ledger, the open items, the index of the documents and one line of document 08. Every added line of both sides is kept. No file of code, test or style was in conflict.
+- **The plan change of decision 0254** (pull request 515, head `20dc92e4ace1`, documents only) is taken in with its own words, so that the tested files are those of main after both merges.
+- **The blinking of the layer "Zone electricity growth, 2025", measured by the lead (22:52).** A browser with visible scroll bars, the local copy that is not public, release `2170c281a517`, eight seconds for each run. The page as served changed the size of the map 59 times at 1920 by 1080 and 60 times at 3413 by 1440. The page of this train changed it not once at either size. The same page with only the one style rule taken out changed it 67 times. The legend stood still in every run.
+- **Runs on `11b8a8958d7c`, which differs from this head in documents only.** Guards, lint, format, types, documents, tree, core tests and both pin modules: exit 0.
+- **What had not run when this was written.** The rest of the browser suite, the whole test and the hosted checks. They are recorded with the merge.
 - No box is ticked and no gate is claimed.

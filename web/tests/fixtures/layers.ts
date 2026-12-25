@@ -86,7 +86,10 @@ export function basePayload(
       continue;
     const group = layer.key === 'land_prices' ? 'INVENTED-use' : null;
     if (group)
-      for (const feature of layer.features) feature.class_group ??= group;
+      for (const feature of layer.features) {
+        feature.class_group ??= group;
+        feature.price_basis ??= 'per_m2';
+      }
     layer.class_breaks ??= [
       {
         group_key: group,

@@ -494,6 +494,9 @@ def _one_row(name: str, columns: tuple[ColumnSpec, ...]) -> dict[str, object]:
         row[column.name] = _value(name, column)
     if name == "pub_place":
         row["display_context"] = "outside"
+    if name == "pub_land_price":
+        row["guide_price_low"] = None
+        row["guide_price_high"] = None
     if name == "source_registry":
         row["source_id"] = SOURCE_ID
         row["title"] = SOURCE_TITLE
@@ -1446,6 +1449,17 @@ def _cards_tables(
                 )
                 for key, value in (("a", 50), ("j", 30))
             ]
+            rows.append(
+                row(
+                    district_key="INVENTED-district-a",
+                    use_category="invented_range",
+                    period="2025",
+                    guide_price=None,
+                    guide_price_low=Decimal("300.00"),
+                    guide_price_high=Decimal("400.00"),
+                    price_basis="per_ft2",
+                )
+            )
         elif table.name == "pub_rail_plan":
             rows = [
                 row(feature_key="fea-abcdefabcdefabcd", feature_kind="planned_station")

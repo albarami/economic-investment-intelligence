@@ -157,6 +157,19 @@ def test_land_price_rows_carry_as_of() -> None:
     assert price["guide_price"] == Decimal("1200.00")
 
 
+@pytest.mark.parametrize("field", ["guide_price_low", "guide_price_high"])
+def test_land_price_bounds_require_snapshot_date(field) -> None:
+    from eii_custodian.publicdata.property.price_as_of import require_rows_match_sources
+
+    row = {field: Decimal("300.00"), "guide_price": None, "as_of": INVENTED_AS_OF}
+    require_rows_match_sources([row], {"invented": INVENTED_AS_OF})
+    for date in (None, "", OTHER_AS_OF):
+        with pytest.raises(AdditionError, match=r"^price_as_of_missing$"):
+            require_rows_match_sources(
+                [{**row, "as_of": date}], {"invented": INVENTED_AS_OF}
+            )
+
+
 def test_assembly_land_price_rows_carry_receipt_as_of(tmp_path) -> None:
     import json
     from dataclasses import replace

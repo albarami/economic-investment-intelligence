@@ -25,7 +25,7 @@ from eii_core.shapes import (
 from eii_core.text import normalise
 from eii_product.store.protocol import NormalValue, QueryResult
 from eii_product.store.registry import Inventory
-from eii_product.tools.withdrawn_places import WITHDRAWN_PLACES
+from eii_product.tools.withdrawn_places import SEARCH_REPLACEMENTS, WITHDRAWN_PLACES
 
 GAZETTEER_QUERY = "resolve_gazetteer"
 DISTRICT_QUERY = "resolve_district"
@@ -295,10 +295,48 @@ def _matched(release_id: str, parsed: _Parsed, index: ResolveIndex) -> ResolveRe
             release_id,
             None,
         )
+    inside = _prefer_named_places(inside, parsed.text, index)
     ordered = sorted(inside, key=_rank)
     payload: dict[str, object] = {"candidates": ordered[:_CANDIDATE_CAP]}
     require_payload(payload)
     return _status(release_id, "OK", payload)
+
+
+def _prefer_named_places(
+    candidates: list[dict[str, object]], text: str, index: ResolveIndex
+) -> list[dict[str, object]]:
+    # Decision 0256: only offerable name matches take precedence, before the cap.
+    keys = {
+        candidate["key"] for candidate in candidates if candidate["kind"] == "place"
+    }
+    named = {
+        place.key: place
+        for place in index.places
+        if place.key in keys
+        and place.source_id != "gis_landmarks"
+        and place.key.startswith(("landmark:", "building:", "district:"))
+        and _best(text, (place.name_en, place.name_ar)) is not None
+    }
+    if not named:
+        return candidates
+    reviewed_points = {
+        (place.longitude, place.latitude)
+        for key, place in named.items()
+        if key.startswith(("landmark:", "building:"))
+    }
+    return [
+        candidate
+        for candidate in candidates
+        if candidate["kind"] != "place"
+        or (
+            candidate["source_id"] != "gis_landmarks"
+            and not (
+                (place := named.get(cast(str, candidate["key"]))) is not None
+                and place.key.startswith("district:")
+                and (place.longitude, place.latitude) in reviewed_points
+            )
+        )
+    ]
 
 
 def _collect(
@@ -406,10 +444,19 @@ def _places(result: QueryResult) -> tuple[_Place, ...]:
 
 
 def _replace_withdrawn(places: tuple[_Place, ...]) -> tuple[_Place, ...]:
-    """Keep a withdrawn name only on its released replacement district."""
+    """Keep withdrawn names on their released replacements, for search only."""
     by_key = {place.key: place for place in places}
+    search_aliases = {
+        target: (place.name_en, place.name_ar, *place.aliases)
+        for place in places
+        if (target := SEARCH_REPLACEMENTS.get(place.key)) is not None
+    }
     kept: list[_Place] = []
     for place in places:
+        if place.key in SEARCH_REPLACEMENTS:
+            continue
+        if place.key in search_aliases:
+            place = replace(place, aliases=(*place.aliases, *search_aliases[place.key]))
         replacement_key = WITHDRAWN_PLACES.get(place.key)
         if replacement_key is None:
             kept.append(place)

@@ -14,7 +14,14 @@ from pydantic import ValidationError
 from eii_core.calc.facts import CalculationFact, NoData, SourceChain
 from eii_core.calc.firms_per_tower import CLASS_KEYS
 from eii_core.calc.layer_classes import equal_count_classes, positive_count
-from eii_core.calc.public_methods import AnnualEnergy, reliability, zone_momentum
+from eii_core.calc.public_methods import (
+    SQUARE_METRES_PER_SQUARE_FOOT,
+    AnnualEnergy,
+    metre_price_class_key,
+    price_per_square_metre,
+    reliability,
+    zone_momentum,
+)
 from eii_core.calc.scan_places import latest_verification, place_is_shown
 from eii_core.calc.source_geometry import validate_source_geometry
 from eii_core.facts import Fact, fact_id, validate_chain
@@ -174,6 +181,31 @@ def _policy_parent(table: str) -> str | None:
         if actual == table:
             return parent
     return None
+
+
+def own_month_sources(
+    table: str, cited: Iterable[str], period: str, named: str | None = None
+) -> list[str]:
+    """The checked sources of one figure, without the files of other months.
+
+    For the table of monthly files alone, and only after its whole chain is
+    checked. The file of the figure's month is found among the cited keys,
+    never built from the month; every other contributor stays, in its order,
+    and so does a chain under the bare family word. A month with neither has
+    no source, and neither has a row that names the file of another month.
+    """
+    keys = list(cited)
+    parent = _policy_parent(table)
+    if table != "pub_night_lights" or parent is None:
+        return keys
+    files = [key for key in keys if _night_file_child(key, parent)]
+    own = [key for key in files if key.removeprefix(parent + "/") == period]
+    kept = [key for key in keys if key in own or key not in files]
+    if not own and parent not in keys:
+        raise ValueError("source_missing")
+    if named is not None and not (named in own or (named == parent and parent in keys)):
+        raise ValueError("source_missing")
+    return kept
 
 
 def cited_family_parent(table: str, contributing: Iterable[str]) -> bool:
@@ -421,6 +453,16 @@ def polygon_fields(value: str) -> dict[str, Any]:
     return {"geometry": geometry}
 
 
+class NightLayerBody(dict[str, Any]):
+    """Outgoing keys only; the complete first credit read stays in the process."""
+
+    def __init__(
+        self, body: dict[str, Any], whole_sources: list[dict[str, Any]]
+    ) -> None:
+        super().__init__(body)
+        self.whole_sources = whole_sources
+
+
 class LayerRead:
     def __init__(self, store: ReleaseStore, key: str):
         self.store = store
@@ -428,6 +470,7 @@ class LayerRead:
         self.withheld: list[dict[str, str]] = []
         self.facts: dict[str, Fact] = {}
         self.sources: dict[str, dict[str, Any]] = {}
+        self.whole_sources: dict[str, dict[str, Any]] = {}
         self._chains: dict[
             str,
             tuple[SourceChain, list[dict[str, Any]], list[dict[str, Any]]] | ValueError,
@@ -515,6 +558,13 @@ class LayerRead:
             self.withheld.append({"reason_key": checked})
             return None
         source, sources = checked
+        try:
+            kept = own_month_sources(
+                table, [item["source_id"] for item in sources], period, source_id
+            )
+        except ValueError as error:
+            self.withheld.append({"reason_key": reason(error)})
+            return None
         geography = {"kind": "public", "public_code": code}
         identifier = fact_id(
             release_id=self.store.release_id,
@@ -543,13 +593,21 @@ class LayerRead:
             )
         )
         self.facts[fact.fact_id] = fact
-        self.credit(sources)
+        if table == "pub_night_lights":
+            self.credit(sources, into=self.whole_sources)
+        self.credit([item for item in sources if item["source_id"] in kept])
         return fact
 
-    def credit(self, sources: list[dict[str, Any]]) -> None:
+    def credit(
+        self,
+        sources: list[dict[str, Any]],
+        *,
+        into: dict[str, dict[str, Any]] | None = None,
+    ) -> None:
         """Include the registry credit for a checked value or geometry."""
+        target = self.sources if into is None else into
         for src in sources:
-            self.sources.setdefault(
+            target.setdefault(
                 src["source_id"],
                 {
                     "sourceId": src["source_id"],
@@ -614,12 +672,15 @@ class LayerRead:
 def class_group(
     features: list[dict[str, Any]], facts: Mapping[str, Fact], group: str | None
 ) -> dict[str, Any]:
-    classes = equal_count_classes(
-        [
-            (f["feature_id"], cast(Decimal | int, facts[f["fact_id"]].value))
-            for f in features
-        ]
-    )
+    # Compare published amounts, never the rounded labels on the boundaries.
+    pairs = []
+    for feature in features:
+        source = feature.get("published_price_fact_id", feature["fact_id"])
+        value = cast(Decimal | int, facts[source].value)
+        if feature.get("price_basis") == "per_m2":
+            value = metre_price_class_key(value)
+        pairs.append((feature["feature_id"], value))
+    classes = equal_count_classes(pairs)
     by = {f["feature_id"]: f for f in features}
     for f in features:
         f["class_id"] = classes.classes[f["feature_id"]]
@@ -665,7 +726,7 @@ def read_layer(
             else []
         )
         features = []
-        # The credits hold every monthly file; the key names the file drawn.
+        # The key names the file drawn; the credits hold that file of the month.
         named: str | None = None
         from h3 import get_resolution, int_to_str
 
@@ -710,7 +771,7 @@ def read_layer(
                 "unit": "radiance_nw_cm2_sr",
                 "caveat_key": "night_lights_not_activity",
             }
-        return body
+        return NightLayerBody(body, list(ctx.whole_sources.values()))
     return ordinary(ctx)
 
 
@@ -822,8 +883,11 @@ def _sale_features(
 
 def land(ctx: LayerRead) -> dict[str, Any]:
     geometry = {
-        r["district_key"]: r for r in ctx.rows("district", "layer_district_geometry")
+        r["district_key"]: r
+        for r in ctx.rows("district", "layer_district_geometry")
+        if r["geometry"]
     }
+    priced: dict[str, set[str]] = {key: set() for key in geometry}
     features = []
     for row in ctx.rows("pub_land_price", "layer_land_prices"):
         district = geometry.get(row["district_key"])
@@ -835,34 +899,85 @@ def land(ctx: LayerRead) -> dict[str, Any]:
             + ":"
             + row["district_key"].removeprefix("INVENTED-district-")
         )
-        f = ctx.fact(
+        basis = row["price_basis"]
+        if basis not in ("per_ft2", "per_m2"):
+            ctx.withheld.append({"reason_key": "price_basis_unknown"})
+            continue
+        code = "district:" + row["district_key"]
+        qualifiers = {"use_category": row["use_category"], "price_basis": basis}
+        # The store normalises whole decimal cells to int, not Decimal.
+        price = row["guide_price"]
+        if type(price) is int:
+            price = Decimal(price)
+        main = ctx.fact(
             "pub_land_price",
             "guide_price_class",
-            row["guide_price"],
-            "qar_per_ft2",
+            price_per_square_metre(price, basis),
+            "qar_per_m2",
             row["period"],
-            "district:" + row["district_key"],
-            {"use_category": row["use_category"], "price_basis": row["price_basis"]},
+            code,
+            qualifiers,
+            caveats=("calculated",) if basis == "per_ft2" else (),
             source_id=row["source_id"],
+            labels=("Guide price", "سعر استرشادي"),
         )
-        if f:
-            feature = ctx.feature(
+        if main is None:
+            continue
+        companion = {}
+        if basis == "per_ft2":
+            published = ctx.fact(
+                "pub_land_price",
+                "guide_price_published",
+                row["guide_price"],
+                "qar_per_ft2",
+                row["period"],
+                code,
+                qualifiers,
+                source_id=row["source_id"],
+            )
+            if published is None:
+                del ctx.facts[main.fact_id]
+                continue
+            companion = {
+                "published_price_fact_id": published.fact_id,
+                "price_divisor": str(SQUARE_METRES_PER_SQUARE_FOOT),
+            }
+        features.append(
+            ctx.feature(
                 identifier,
-                f,
+                main,
                 "guide_price_class",
                 class_group=row["use_category"],
+                price_basis=basis,
+                **companion,
                 **polygon_fields(district["geometry"]),
                 name_segments=segments(district["name_en"], identifier),
             )
-            features.append(feature)
+        )
+        priced[row["district_key"]].add(row["use_category"])
+    if not features:
+        return ctx.response(features)
+    uses = {f["class_group"] for f in features}
     groups = []
-    for use in sorted({f["class_group"] for f in features}):
+    for use in sorted(uses):
         groups.append(
             class_group(
                 [f for f in features if f["class_group"] == use], ctx.facts, use
             )
         )
-    return ctx.response(features, **({"class_breaks": groups} if groups else {}))
+    # A gap describes this map only. A missing row has no price or cause to cite.
+    missing = [
+        dict(
+            feature_id="district:" + key,
+            name_segments=segments(district["name_en"], "district:" + key),
+            **polygon_fields(district["geometry"]),
+            reason_key="no_single_price_here",
+            available_uses=sorted(priced[key]),
+        )
+        for key, district in geometry.items()
+        if priced[key] != uses
+    ]
+    return ctx.response(features, class_breaks=groups, not_ranked=missing)
 
 
 # S3-T12 / decision 0047: recorded accidents on the source's own zones. The

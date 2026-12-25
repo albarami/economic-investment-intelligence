@@ -3,11 +3,13 @@ import { execFileSync } from 'node:child_process';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, assert, expect, it } from 'vitest';
 
+import { numeralsOutsideChips } from '../fixtures/numerals';
 import { formatFactValue } from '../../src/facts/formatters';
 import { createRegistry } from '../../src/facts/registry';
 import type { RegistryInput } from '../../src/facts/types';
 import { AnswerShell } from '../../src/shell/AnswerShell';
 import { PublicLayers } from '../../src/stage/layers/PublicLayers';
+import { chooseSale } from '../../src/stage/layers/property-sales';
 import type { LayerPayload } from '../../src/stage/layers/payload';
 import { acceptPayload } from '../../src/stage/layers/refuse';
 import { deckLayers } from '../../src/stage/layers/overlay';
@@ -43,7 +45,10 @@ const cases = JSON.parse(
     .split('\n')
     .at(-1)!,
 ) as Record<string, Case>;
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  chooseSale({});
+});
 
 function mountProjects() {
   const { body, registry } = cases.fdi!;
@@ -490,3 +495,149 @@ it('shows an undated project and says the source gives no year', () => {
     panel?.querySelectorAll('[data-label="year-not-published"]'),
   ).toHaveLength(2);
 });
+
+it('accepts the main guide breaks from the layer route', () => {
+  const { body, registry } = cases.guide!;
+  const result = acceptPayload(body.payload, createRegistry(registry));
+  expect(result.ok ? 'ok' : result.code).toBe('ok');
+});
+
+function pricePanel(
+  language: 'en' | 'ar',
+  key: 'guide' | 'guide_metre' | 'sales',
+) {
+  const { body, registry } = cases[key]!;
+  const view = render(
+    <AnswerShell
+      language={language}
+      theme="light"
+      extractUrl={null}
+      registry={createRegistry(registry)}
+      sourceLayers={body.payload}
+    />,
+  );
+  const select = () => {
+    fireEvent.click(view.container.querySelector('button[data-feature]')!);
+    return view.container.querySelector('[data-part="feature-panel"]')!;
+  };
+  return { ...view, select, layer: body.payload.layers[0]! };
+}
+
+for (const language of ['en', 'ar'] as const) {
+  const ar = language === 'ar';
+  const metre = ar ? 'ريال قطري لكل متر مربع' : 'QAR per square metre';
+  const foot = ar ? 'ريال قطري لكل قدم مربع' : 'QAR per square foot';
+  const perMetre = ar
+    ? 'نشر المصدر السعر لكل متر مربع.'
+    : 'Published per square metre.';
+  const guide = ar ? 'سعر استرشادي' : 'Guide price';
+
+  it(`shows the converted guide price first and opens either source in ${language}`, () => {
+    const { container, select, layer } = pricePanel(language, 'guide');
+    const card = select();
+    const chips = [
+      ...card.querySelectorAll<HTMLButtonElement>(
+        'button[data-fact-chip="value"]',
+      ),
+    ];
+    expect(chips.map((c) => c.textContent)).toEqual(['11' + metre, '1' + foot]);
+    expect(chips.map((c) => c.dataset.size)).toEqual(['large', 'standard']);
+    expect(card.textContent).toContain(guide);
+    expect(card.textContent).not.toContain(
+      ar ? 'وسيط سعر البيع' : 'Median sale price',
+    );
+    expect(card.textContent).toContain(
+      ar
+        ? 'حوّلنا السعر المنشور لكل قدم مربع.'
+        : 'We converted the published price per square foot.',
+    );
+    const row = layer.features[0]!;
+    expect(chips.map((c) => c.dataset.factId)).toEqual([
+      row.fact_id,
+      row.published_price_fact_id,
+    ]);
+    for (const chip of chips) {
+      expect(chip.querySelector('.chip-num')?.getAttribute('dir')).toBe('ltr');
+      chip.focus();
+      fireEvent.click(chip);
+      const drawer = screen.getByRole('dialog');
+      expect(drawer.getAttribute('data-fact-id')).toBe(chip.dataset.factId);
+      const published = drawer.querySelectorAll(
+        `[data-fact-id="${row.published_price_fact_id}"] .chip-figure`,
+      );
+      expect([...published].map((p) => p.textContent)).toEqual(['1' + foot]);
+      expect(drawer.textContent).toContain(
+        ar ? 'السعر الاسترشادي المنشور' : 'Published guide price',
+      );
+      expect(drawer.textContent).toContain(
+        ar
+          ? 'مساحة القدم المربعة بالمتر المربع'
+          : 'Square metres per square foot',
+      );
+      expect(
+        drawer.querySelector('[data-part="guide-method"] .chip-num')
+          ?.textContent,
+      ).toBe('0.09290304');
+      expect(drawer.textContent).toContain(
+        ar
+          ? 'نقسم السعر المنشور على هذه المساحة ونقرّب الناتج إلى أقرب ريال، وعند التعادل نقرّب إلى الأعلى.'
+          : 'We divide the published price by this area and round to the nearest riyal, rounding ties up.',
+      );
+      expect(drawer.textContent).toContain('pub_land_price');
+      expect(drawer.querySelector('[data-part="source"]')).not.toBeNull();
+      expect(numeralsOutsideChips(container)).toEqual([]);
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(document.activeElement).toBe(chip);
+    }
+  });
+
+  it(`shows the single unrounded metre guide price without conversion in ${language}`, () => {
+    const card = pricePanel(language, 'guide_metre').select();
+    const chips = [...card.querySelectorAll('button[data-fact-chip="value"]')];
+    expect(chips.map((c) => c.textContent)).toEqual(['75.25' + metre]);
+    expect(card.textContent).toContain(guide);
+    expect(card.textContent).toContain(perMetre);
+    expect(card.textContent).not.toContain(foot);
+    fireEvent.click(chips[0]!);
+    const drawer = screen.getByRole('dialog');
+    expect(drawer.textContent).toContain('75.25' + metre);
+    expect(drawer.querySelector('[data-part="guide-method"]')).toBeNull();
+  });
+
+  it(`keeps recorded sale prices and deal counts unchanged with their published basis in ${language}`, () => {
+    const { select, getByRole } = pricePanel(language, 'sales');
+    const check = (price: string, deals: string, line: string) => {
+      const panel = select();
+      const chips = panel.querySelectorAll('button[data-fact-chip="value"]');
+      expect([...chips].map((c) => c.textContent)).toEqual([
+        price,
+        deals + (ar ? 'صفقات' : 'deals'),
+      ]);
+      expect(panel.textContent).toContain(
+        ar ? 'وسيط سعر البيع' : 'Median sale price',
+      );
+      expect(panel.textContent).not.toContain(guide);
+      expect(panel.textContent).toContain(line);
+      expect(panel.textContent).not.toContain(foot);
+    };
+    check('43.75' + metre, '5', perMetre);
+    fireEvent.click(
+      getByRole('button', {
+        name: ar ? 'مبيعات الوحدات السكنية' : 'Residential unit sales',
+      }),
+    );
+    check('53.75' + metre, '13', perMetre);
+    fireEvent.click(
+      getByRole('button', { name: ar ? 'نوفمبر 2025' : 'November 2025' }),
+    );
+    check('51.25' + metre, '11', perMetre);
+    fireEvent.click(
+      getByRole('button', { name: ar ? 'أكتوبر 2025' : 'October 2025' }),
+    );
+    check(
+      '610' + (ar ? 'ر.ق' : 'QAR'),
+      '19',
+      ar ? 'نشر المصدر السعر للوحدة كاملة.' : 'Published for the whole unit.',
+    );
+  });
+}

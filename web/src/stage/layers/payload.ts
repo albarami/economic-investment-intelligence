@@ -113,6 +113,9 @@ export interface LayerFeature {
   capex_fact_id?: string;
   jobs_fact_id?: string;
   deal_count_fact_id?: string;
+  price_basis?: 'per_ft2' | 'per_m2';
+  published_price_fact_id?: string;
+  price_divisor?: string;
   lon_fact_id?: string;
   lat_fact_id?: string;
   /** Typed announced date. A date in `words` stays a plain word and is refused. */
@@ -146,7 +149,9 @@ export interface NotRankedZone {
   feature_id: string;
   geometry?: Extract<SourceGeometry, { type: 'Polygon' | 'MultiPolygon' }>;
   ring?: readonly (readonly [number, number])[];
-  reason_key: (typeof NOT_RANKED_REASONS)[number];
+  reason_key: (typeof NOT_RANKED_REASONS)[number] | 'no_single_price_here';
+  /** Only for a district missing at least one guide price. */
+  available_uses?: readonly string[];
   name_segments: readonly TextSegment[];
 }
 export interface ClassBreak {

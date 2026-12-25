@@ -12,7 +12,10 @@ from decimal import Decimal
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import pytest
 from custodian.tests.repository_root import repository_root
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 import h3
 from eii_custodian.publicdata.additions.common import Coverage
@@ -108,6 +111,80 @@ def test_guide_price_parses_a_plain_number_and_refuses_any_other() -> None:
         assert "rent" not in str(error).casefold()
     else:
         raise AssertionError("rent label stored")
+
+
+def _land_price_feature(value: object) -> dict[str, object]:
+    return {
+        "attributes": {
+            "DIST_NO": 14,
+            "District_No": 14,
+            "ResidentialPrices": value,
+            "ResidentialCityCenter": None,
+            "ResidentialPriceFlats": None,
+            "ResidentialPriceVillas": None,
+            "CommercialPrices": None,
+        }
+    }
+
+
+@pytest.mark.parametrize(
+    ("text", "low", "high"),
+    [
+        ("300-400", "300.00", "400.00"),
+        ("1,200-1,500", "1200.00", "1500.00"),
+        ("12.50-13.75", "12.50", "13.75"),
+    ],
+)
+def test_land_price_ranges_keep_both_bounds(text, low, high) -> None:
+    rows = land_price_rows(
+        [_land_price_feature(text)], "LandPricing2026", as_of=_INVENTED_AS_OF
+    )
+    assert len(rows) == 1
+    assert rows[0]["guide_price"] is None
+    assert rows[0]["guide_price_low"] == Decimal(low)
+    assert rows[0]["guide_price_high"] == Decimal(high)
+
+
+@pytest.mark.parametrize(
+    ("text", "reason"),
+    [
+        ("400-300", "guide_price_range_order"),
+        ("300-300", "guide_price_range_order"),
+        ("300-", "ResidentialPrices: 999-"),
+        ("-400", "ResidentialPrices: -999"),
+        ("300-400-500", "ResidentialPrices: 999-999-999"),
+        ("300 to 400", "ResidentialPrices: 999 aa 999"),
+        ("letters", "ResidentialPrices: aaaaaaa"),
+        (" 300-400", "ResidentialPrices:  999-999"),
+        ("300 -400", "ResidentialPrices: 999 -999"),
+        ("300-400 ", "ResidentialPrices: 999-999 "),
+        ("300\u2013400", "ResidentialPrices: 999\u2013999"),
+    ],
+)
+def test_land_price_range_refusals(text, reason) -> None:
+    with pytest.raises(LayerError) as caught:
+        land_price_rows(
+            [_land_price_feature(text)], "LandPricing2026", as_of=_INVENTED_AS_OF
+        )
+    assert str(caught.value) == reason
+
+
+@given(
+    low=st.decimals(min_value="0", max_value="999999.98", places=2),
+    gap=st.decimals(min_value="0.01", max_value="999999.99", places=2),
+    grouped=st.booleans(),
+)
+@settings(deadline=None)
+def test_land_price_range_decimal_roundtrip(low, gap, grouped) -> None:
+    high = low + gap
+    form = ",.2f" if grouped else ".2f"
+    text = f"{low:{form}}-{high:{form}}"
+    rows = land_price_rows(
+        [_land_price_feature(text)], "LandPricing2026", as_of=_INVENTED_AS_OF
+    )
+    assert len(rows) == 1
+    assert (rows[0]["guide_price_low"], rows[0]["guide_price_high"]) == (low, high)
+    assert rows[0]["guide_price"] is None
 
 
 def test_land_price_rows_use_field_names_and_per_ft2() -> None:

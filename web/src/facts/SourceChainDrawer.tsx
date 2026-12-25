@@ -34,8 +34,14 @@ const MISSING_KEY: Record<MissingLink, StringKey> = {
   companion: 'drawer.link.companion',
 };
 
+export interface GuideConversion {
+  publishedId: string;
+  divisor: string;
+}
+
 export function SourceChainDrawer({
   factId,
+  guide,
   registry,
   language,
   receiptHref,
@@ -43,6 +49,7 @@ export function SourceChainDrawer({
   onClose,
 }: {
   factId: string;
+  guide?: GuideConversion;
   registry: FactRegistry;
   language: Language;
   receiptHref?: string;
@@ -112,6 +119,7 @@ export function SourceChainDrawer({
       {resolution.status === 'ready' ? (
         <ReadyChain
           factId={factId}
+          guide={guide}
           resolution={resolution}
           registry={registry}
           language={language}
@@ -161,12 +169,14 @@ export function contextGeography(fact: Fact, language: Language) {
 
 function ReadyChain({
   factId,
+  guide,
   resolution,
   registry,
   language,
   receiptHref,
 }: {
   factId: string;
+  guide?: GuideConversion;
   resolution: Extract<Resolution, { status: 'ready' }>;
   registry: FactRegistry;
   language: Language;
@@ -176,7 +186,12 @@ function ReadyChain({
   const radianceArea =
     resolution.binding.metricKey === contextFamilies.night_lights.metric &&
     fact.geography.kind === 'area_shape';
-  const label = language === 'ar' ? fact.label_ar : fact.label_en;
+  const label =
+    guide?.publishedId === factId
+      ? text(language, 'layers.guide.published')
+      : language === 'ar'
+        ? fact.label_ar
+        : fact.label_en;
   return (
     <div className="drawer-body" lang={language} dir={direction(language)}>
       <div className="drawer-block">
@@ -208,6 +223,20 @@ function ReadyChain({
             </div>
           ) : null}
         </div>
+        {guide && guide.publishedId !== factId && (
+          <div className="guide-original">
+            <span>{text(language, 'layers.guide.published')}</span>
+            <FactChip
+              variant="value"
+              size="standard"
+              factId={guide.publishedId}
+              registry={registry}
+              language={language}
+              onOpen={() => undefined}
+              figure
+            />
+          </div>
+        )}
         {resolution.display === 'withheld' ? (
           <p data-part="withheld">
             <WithheldMark language={language} />
@@ -245,6 +274,17 @@ function ReadyChain({
             value={resolution.lineage.methodVersion}
             recordId={resolution.lineage.methodVersion}
           />
+          {guide && (
+            <div data-part="guide-method">
+              <Pair
+                label={text(language, 'layers.guide.divisor')}
+                value={guide.divisor}
+                recordId={resolution.lineage.lineageId}
+                language={language}
+              />
+              <p>{text(language, 'layers.guide.method')}</p>
+            </div>
+          )}
         </li>
         {resolution.sources.map(splitSource).map((source) => (
           <li key={source.sourceId} data-part="source">

@@ -35,6 +35,26 @@ from .public_series import (
 )
 
 CARD_BASELINE_KWH = Decimal(1000000)
+SQUARE_METRES_PER_SQUARE_FOOT = Decimal("0.09290304")
+
+
+def price_per_square_metre(price: Decimal, basis: str) -> Decimal:
+    """MTH-116: (QAR/ft²) / (m²/ft²) = QAR/m²; round only the conversion."""
+    finite(price)
+    if price <= 0:
+        raise ValueError("price_not_positive")
+    if basis == "per_m2":
+        return price
+    if basis != "per_ft2":
+        raise ValueError("price_basis_unknown")
+    with localcontext(CALC_CONTEXT):
+        return Decimal(rounded(ratio(price, SQUARE_METRES_PER_SQUARE_FOOT), 0))
+
+
+def metre_price_class_key(price_per_m2: Decimal | int) -> Decimal:
+    """Cross-multiply a native QAR/m² price to compare with published QAR/ft²."""
+    with localcontext(CALC_CONTEXT):
+        return price_per_m2 * SQUARE_METRES_PER_SQUARE_FOOT
 
 
 def wilson(k: int, n: int) -> tuple[Number, Number]:

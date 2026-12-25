@@ -45,6 +45,7 @@ function layerGroups(facts: readonly Fact[], payload: LayerPayload) {
       name(feature.capex_fact_id, 'fdi_capex');
       name(feature.jobs_fact_id, 'fdi_jobs');
       name(feature.deal_count_fact_id, 'district_sale_count');
+      name(feature.published_price_fact_id, 'guide_price_published');
       name(feature.lon_fact_id, 'fdi_location');
       name(feature.lat_fact_id, 'fdi_location');
       if (

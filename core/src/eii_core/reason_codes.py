@@ -404,6 +404,7 @@ CODES = frozenset(
         "frame_schema",
         "gallery_sealed",
         "geometry_srid_invalid",
+        "guide_price_form_invalid",
         "heights_error_block",
         "heights_file_integrity",
         "heights_geometry",

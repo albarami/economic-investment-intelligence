@@ -86,6 +86,12 @@ function defaultSource(rows: readonly LayerFactSpec[]): string {
   return 'src_places';
 }
 
+export function gisMeasure(key: string) {
+  return key === 'land_prices'
+    ? { value: 48, unit: 'qar_per_m2' }
+    : { value: 'INVENTED', unit: 'count' };
+}
+
 export function layerRegistry(
   rows: readonly LayerFactSpec[],
   sourceId = defaultSource(rows),
@@ -138,7 +144,9 @@ export function layerRegistry(
           input_classes: [releaseClass(row.provenance)],
           lineage_ref: `lin_layer_${index}`,
           value: row.value ?? 48,
-          unit: row.unit ?? 'count',
+          unit:
+            row.unit ??
+            (row.metric === 'guide_price_class' ? 'qar_per_m2' : 'count'),
           reliability:
             typeof row.value === 'string' ? 'not_applicable' : 'standard',
         }),

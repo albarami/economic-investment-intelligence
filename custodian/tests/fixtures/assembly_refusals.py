@@ -1536,6 +1536,7 @@ INVENTORY_CASES = [
             ["LayerError", "service name year", "service_name_year"],
             ["LayerError", "feature key value", "feature_key_value"],
             ["LayerError", "release column SYN", "release_column"],
+            ["LayerError", "guide_price_range_order", "guide_price_range_order"],
         ],
         "row": "gis_property_singles:14",
         "stage": "gis_property_singles",

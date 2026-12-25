@@ -3,9 +3,9 @@
  * wordmark at the inline start, search, display controls, the other language
  * and Reset. The bar follows the language's direction, so Arabic mirrors it.
  */
-import { useState, type Ref } from 'react';
+import { useContext, useId, useState, type Ref } from 'react';
 import { direction, text, type Language } from '../i18n';
-import { AddressSearch } from '../controls/AddressSearch';
+import { AddressCameraContext, AddressSearch } from '../controls/AddressSearch';
 
 export type Theme = 'dark' | 'light';
 
@@ -46,6 +46,8 @@ export function TopBar({
   opening?: boolean;
 }) {
   const [displayOpen, setDisplayOpen] = useState(false);
+  const id = useId();
+  const scopeId = useContext(AddressCameraContext) ? undefined : id;
   const glyph = paused ? 'play' : 'pause';
   // With Reset free each other part is held alone; otherwise the whole bar is.
   const held = inert && resetFree ? true : undefined;
@@ -64,10 +66,19 @@ export function TopBar({
           </p>
           <div data-part="ask-bar" inert={held}>
             <AddressSearch key={askKey} language={language}>
-              <button type="button" onClick={onGazetteer}>
+              <button
+                type="button"
+                aria-describedby={scopeId}
+                onClick={onGazetteer}
+              >
                 {text(language, 'draw.gazetteerOnly')}
               </button>
             </AddressSearch>
+            {scopeId && (
+              <span id={scopeId} hidden>
+                {text(language, 'draw.searchScope')}
+              </span>
+            )}
           </div>
         </>
       )}

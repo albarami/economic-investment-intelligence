@@ -35,7 +35,7 @@ class CardsFixtureTests(unittest.TestCase):
         )
         self.assertEqual(len(by_name["pub_venue_busyness"].rows), 167)
         self.assertEqual(len(by_name["pub_pop_agesex_grid"].rows), 16)
-        self.assertEqual(len(by_name["pub_land_price"].rows), 12)
+        self.assertEqual(len(by_name["pub_land_price"].rows), 13)
         self.assertEqual(len(by_name["zone"].rows), 8)
         self.assertEqual(
             by_name["pub_rail_plan"].rows[0]["feature_kind"], "planned_station"

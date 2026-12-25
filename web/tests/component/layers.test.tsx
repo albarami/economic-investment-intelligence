@@ -20,6 +20,7 @@ import {
 } from '../fixtures/facts';
 import {
   creditSources,
+  gisMeasure,
   layerRegistry,
   layerSourceRow,
   sceneRegistry,
@@ -214,7 +215,7 @@ function gisScreenRegistry() {
       metric: spec.metric,
       table: spec.table,
       sourceIds: [`src_${spec.key}`],
-      value: 'INVENTED',
+      ...gisMeasure(spec.key),
     })),
   );
 }
@@ -738,6 +739,20 @@ describe('public layer screen', () => {
       'layers.class.upTo',
       'layers.key.zoomIn',
       'layers.sources.more',
+      'layers.not_ranked.no_single_price_here',
+      'layers.guide.homes',
+      'layers.guide.centre',
+      'layers.guide.flats',
+      'layers.guide.villas',
+      'layers.guide.commercial',
+      'layers.guide.converted',
+      'layers.guide.published',
+      'layers.guide.divisor',
+      'layers.guide.method',
+      'layers.price.perMetre',
+      'layers.price.perUnit',
+      'draw.searchScope',
+      'layers.night.blank',
     ] as const;
     for (const key of pendingCompanyKeys)
       expect(ar.review[key], key).toBe('pending-native-review');
@@ -879,8 +894,7 @@ function pairedScreenRegistry(
           provenance: 'public',
           input_classes: ['public'],
           lineage_ref: `lin_layer_${index}`,
-          value: 'INVENTED',
-          unit: 'count',
+          ...gisMeasure(row.spec.key),
           reliability: 'not_applicable',
         }),
         metricKey: row.spec.metric,

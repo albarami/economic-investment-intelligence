@@ -2,6 +2,9 @@ import { createRegistry } from '../../src/facts/registry';
 import type { Fact, RegistryInput } from '../../src/facts/types';
 import type { LayerPayload } from '../../src/stage/layers/payload';
 export function routeRegistry(body: { facts: Fact[]; payload: LayerPayload }) {
+  return createRegistry(routeInput(body));
+}
+export function routeInput(body: { facts: Fact[]; payload: LayerPayload }) {
   const facts = body.facts;
   const sources = body.payload.sources.map((s) => ({
     sourceId: s.sourceId,
@@ -30,6 +33,11 @@ export function routeRegistry(body: { facts: Fact[]; payload: LayerPayload }) {
   const companions = new Map<string, string>();
   for (const layer of body.payload.layers)
     for (const feature of layer.features) {
+      if (feature.published_price_fact_id)
+        companions.set(
+          feature.published_price_fact_id,
+          'guide_price_published',
+        );
       if (feature.announced)
         companions.set(feature.announced.recordId, 'fdi_field');
       for (const segments of Object.values(feature.field_segments ?? {}))
@@ -56,5 +64,5 @@ export function routeRegistry(body: { facts: Fact[]; payload: LayerPayload }) {
     })),
     releases: [{ releaseId: facts[0]!.release_id }],
   };
-  return createRegistry(input);
+  return input;
 }

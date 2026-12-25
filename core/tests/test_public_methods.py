@@ -3,14 +3,18 @@
 import json
 import re
 import sys
+from decimal import ROUND_DOWN, localcontext
 from decimal import Decimal as D
 from fractions import Fraction
 from pathlib import Path
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 from method_rows import chain, energy, measure, trade
 from result_types import fact_value
 
+from eii_core.calc import public_methods
 from eii_core.calc.facts import Measure, MeasureMismatch, NoData
 from eii_core.calc.public_methods import (
     coverage_share,
@@ -25,6 +29,71 @@ from eii_core.calc.public_methods import (
 from eii_core.calc.public_series import C2_METHOD_VERSION, rounded
 
 FIXTURE = Path(__file__).parent / "fixtures/methods/public_methods.json"
+
+
+def _guide_price(price, basis="per_ft2"):
+    assert hasattr(public_methods, "price_per_square_metre")
+    return public_methods.price_per_square_metre(price, basis)
+
+
+@pytest.mark.parametrize(
+    "published,shown",
+    [
+        ("100", "1076"),
+        ("1000", "10764"),
+        ("9.33675551", "100"),
+        ("9.33675552", "101"),
+        ("9.33675553", "101"),
+    ],
+)
+def test_guide_price_rounds_once_half_up(published, shown):
+    with localcontext() as context:
+        context.prec = 3
+        context.rounding = ROUND_DOWN
+        price = _guide_price(D(published))
+    assert isinstance(price, D)
+    assert str(price) == shown
+
+
+def test_guide_price_already_per_square_metre_preserves_precision():
+    price = D("123.40")
+    assert _guide_price(price, "per_m2").as_tuple() == price.as_tuple()
+
+
+@pytest.mark.parametrize(
+    "price,reason",
+    [
+        (True, "finite Decimal required"),
+        (100.0, "finite Decimal required"),
+        (100, "finite Decimal required"),
+        (D("Infinity"), "finite Decimal required"),
+        (D("-Infinity"), "finite Decimal required"),
+        (D("NaN"), "finite Decimal required"),
+        (D("0"), "price_not_positive"),
+        (D("-0.01"), "price_not_positive"),
+    ],
+)
+@pytest.mark.parametrize("basis", ["per_ft2", "per_m2"])
+def test_guide_price_refuses_invalid_value(price, reason, basis):
+    with pytest.raises(ValueError, match=f"^{reason}$"):
+        _guide_price(price, basis)
+
+
+@pytest.mark.parametrize("basis", ["per_unit", "", None])
+def test_guide_price_refuses_unknown_basis(basis):
+    with pytest.raises(ValueError, match=r"^price_basis_unknown$"):
+        _guide_price(D("100"), basis)
+
+
+@given(st.integers(1, 999_999_999_999), st.integers(1, 999_999_999_999))
+def test_guide_price_monotone_and_within_half_a_riyal(first, second):
+    low, high = sorted(D(cents).scaleb(-2) for cents in (first, second))
+    left, right = _guide_price(low), _guide_price(high)
+    assert left <= right
+    for published, shown in ((low, left), (high, right)):
+        assert shown.as_tuple().exponent == 0
+        quotient = Fraction(published) / Fraction(3048, 10000) ** 2
+        assert -Fraction(1, 2) < Fraction(shown) - quotient <= Fraction(1, 2)
 
 
 def test_methods_fixture_has_no_census_counts():

@@ -50,6 +50,8 @@ body {
 .stage-host {
   position: absolute;
   inset: 0;
+  /* Contain canvas overflow so stage scrollbars cannot resize the map. */
+  overflow: hidden;
 }
 
 .stage[data-layer-loading] > .layer-loading {
@@ -1935,12 +1937,13 @@ dialog.drawer {
   table-layout: fixed;
 }
 
+.mark-legend [data-excluded] > [aria-hidden='true'],
 .active-legend [data-excluded] > [aria-hidden='true'] {
   display: inline-block;
   inline-size: var(--eii-space-3);
   block-size: var(--eii-space-3);
   margin-inline-end: var(--eii-space-1);
-  border: var(--eii-edge) solid var(--eii-map-boundary);
+  border: var(--eii-edge) solid var(--eii-line-strong);
 }
 
 /* DES-68 keeps the scale low to high in both languages. */
@@ -1996,6 +1999,101 @@ dialog.drawer {
 .active-legend .chip[data-size='compact'] .chip-num {
   font: var(--eii-type-label);
   font-variant-numeric: tabular-nums;
+}
+
+.guide-price,
+.guide-original,
+[data-part='guide-method'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--eii-space-2);
+}
+
+.guide-heading,
+.guide-prices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--eii-space-2) var(--eii-space-3);
+  max-inline-size: 100%;
+}
+
+.guide-price .chip[data-size='large'] {
+  background: var(--eii-surface-3);
+}
+
+.price-basis,
+[data-part='guide-method'] p {
+  margin-block: var(--eii-space-2);
+  font: var(--eii-type-caption);
+  color: var(--eii-text-2);
+}
+
+[data-part='land-price-legend'] ul {
+  padding: 0;
+  list-style: none;
+}
+
+[data-part='class-legend'][data-group] li[data-class] {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--eii-space-1);
+  min-inline-size: 0;
+  text-align: start;
+}
+
+[data-part='class-legend'][data-group] li[data-class] .chip {
+  margin-inline-start: auto;
+}
+
+.active-legend[data-layer='land_prices'] th {
+  inline-size: 34%;
+  text-align: start;
+}
+
+.active-legend .guide-prices {
+  gap: var(--eii-space-1);
+}
+
+/* Wrap between prices first. In a narrow column only the unit's own words
+   turn, alongside the number. The scale itself stays low to high. */
+.guide-prices .chip-figure,
+.guide-original .chip-figure,
+[data-part='class-legend'][data-group] .chip-figure {
+  flex-wrap: nowrap;
+  gap: var(--eii-space-1);
+}
+
+.guide-prices .chip-unit,
+.guide-original .chip-unit,
+[data-part='class-legend'][data-group] .chip-unit {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.guide-prices .chip-root,
+.guide-original .chip-root,
+[data-part='class-legend'][data-group] .chip-root {
+  direction: inherit;
+}
+
+@media (max-width: 767px) {
+  .active-legend[data-layer='land_prices'] tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--eii-space-1);
+  }
+
+  .active-legend[data-layer='land_prices'] th {
+    inline-size: auto;
+  }
+
+  .guide-prices .chip {
+    padding-inline: var(--eii-space-1);
+  }
 }
 
 /* A period that opens its chain is as wide a target as the chips beside it. */
@@ -2565,16 +2663,25 @@ dialog.drawer {
 }
 
 .public-opening .address-search input,
-.public-opening .address-search label:not(.visually-hidden) {
+.public-opening .address-search label:not(.visually-hidden),
+.public-opening .search-hint {
   grid-area: 1/1;
 }
-.public-opening .address-search label:not(.visually-hidden) {
+.public-opening .address-search label:not(.visually-hidden),
+.public-opening .search-hint {
   align-self: center;
   padding-inline: var(--eii-space-3);
   color: var(--eii-text-2);
   font: var(--eii-type-body);
   z-index: var(--eii-z-overlay);
   pointer-events: none;
+}
+.public-opening .search-hint {
+  text-wrap: balance;
+}
+/* Keep the row steady when a wrapped hint gives way to the query. */
+.public-opening .search-hint[data-filled='true'] {
+  visibility: hidden;
 }
 @media (min-width: 1600px) {
   [data-theme='light'] .mounted-opening[data-opening-scene='opening'] {

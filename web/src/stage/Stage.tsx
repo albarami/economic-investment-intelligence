@@ -40,9 +40,9 @@ import {
   usePort,
 } from '../state/area-actions';
 import type { LayerPayload } from './layers/payload';
-import { ClassLegend } from './layers/ClassLegend';
+import { ClassLegend, GuideUse } from './layers/ClassLegend';
 import { LayerLoadingContext, useLargeMap } from './layers/large-map';
-import { MarkLegend } from './layers/MarkLegend';
+import { MarkLegend, MissingKey } from './layers/MarkLegend';
 import { SegmentText } from './layers/Segments';
 import {
   acceptPayload,
@@ -59,7 +59,7 @@ import {
 } from './layers/land-use';
 import { periodBinding } from './layers/legend-period';
 import { subscribeSales } from './layers/property-sales';
-import { LayerPlate, PublicLayers } from './layers/PublicLayers';
+import { GuidePrices, LayerPlate, PublicLayers } from './layers/PublicLayers';
 import type { FactRegistry } from '../facts/registry';
 import {
   parseModes,
@@ -839,12 +839,13 @@ function ActiveLegend({
   if (draw.night && !night) return note;
   if (!layer || !hasFill(layer)) {
     const active = layer ?? layers[0];
-    return large && active ? (
+    return active && (large || active.notRanked.length) ? (
       <MarkLegend
         layer={active}
         language={language}
         credits={draw.credits}
         handle={handle}
+        note={note}
       />
     ) : (
       note
@@ -866,7 +867,6 @@ function ActiveLegend({
   const factId =
     group?.breaks[0]?.fact_id ?? district?.fact_id ?? layer.sourceChainFactId;
   const value = registry.resolve(factId);
-  const reasons = new Set(layer.notRanked.map((row) => row.reason_key));
   return (
     <section
       className="active-legend"
@@ -913,12 +913,12 @@ function ActiveLegend({
         )
       )}
       {draw.night && <span>{text(language, 'layers.night.caveat')}</span>}
-      {[...reasons].map((reason) => (
-        <span key={reason} data-excluded={reason}>
-          <span aria-hidden="true" />
-          {text(language, `layers.not_ranked.${reason}`)}
+      {draw.night && (
+        <span data-note="night-blank">
+          {text(language, 'layers.night.blank')}
         </span>
-      ))}
+      )}
+      <MissingKey layer={layer} language={language} />
       {firms && <span>{text(language, 'layers.fc.district')}</span>}
       {firms?.no_data === true && (
         <span>{text(language, 'layers.fc.nodata')}</span>
@@ -966,6 +966,14 @@ function LayerTable({
       </button>
       {open && (
         <table aria-label={title}>
+          {layer.classBreaks[0]?.group_key && (
+            <caption>
+              <GuideUse
+                name={layer.classBreaks[0].group_key}
+                language={language}
+              />
+            </caption>
+          )}
           <tbody>
             {layer.features.map((feature) => (
               <tr key={feature.feature_id}>
@@ -985,15 +993,24 @@ function LayerTable({
                   />
                 </th>
                 <td>
-                  {feature.fact_id && (
-                    <FactChip
-                      variant="value"
-                      size="standard"
-                      factId={feature.fact_id}
-                      registry={registry}
+                  {layer.key === 'land_prices' ? (
+                    <GuidePrices
+                      feature={feature}
                       language={language}
+                      registry={registry}
                       onOpen={onOpen}
                     />
+                  ) : (
+                    feature.fact_id && (
+                      <FactChip
+                        variant="value"
+                        size="standard"
+                        factId={feature.fact_id}
+                        registry={registry}
+                        language={language}
+                        onOpen={onOpen}
+                      />
+                    )
                   )}
                 </td>
               </tr>

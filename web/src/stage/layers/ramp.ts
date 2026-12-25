@@ -79,6 +79,11 @@ export function buildingColor(): [number, number, number, number] {
   return readToken('--eii-map-building') ?? BUILDING_BYTES;
 }
 
+/** Unmeasured areas have an outline of their own (DES-23). */
+export function missingColor(): [number, number, number, number] {
+  return readToken('--eii-line-strong') ?? [0x84, 0x92, 0xa3, 255];
+}
+
 export function boundaryColor(): [number, number, number, number] {
   return readToken('--eii-map-boundary') ?? BOUNDARY_BYTES;
 }

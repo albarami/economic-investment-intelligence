@@ -27,6 +27,7 @@ from eii_core.manifest import (
     schema_document,
     schema_hash,
 )
+from eii_core.reasons import reason
 from eii_core.source_chain import (
     SOURCE_KEYS,
     ChainTable,
@@ -54,6 +55,45 @@ _COLUMNS = (
     ColumnSpec("unit", "string", False),
     ColumnSpec("source_id", "string", False),
 )
+
+
+@pytest.mark.parametrize(
+    "figures",
+    [
+        (1, 2, None),
+        (None, 2, None),
+        (None, None, 3),
+        (None, None, None),
+        (None, 3, 2),
+        pytest.param((None, 2, 2), id="equal"),
+        pytest.param((1, None, 3), id="single-upper"),
+        pytest.param((1, 2, 3), id="single-range"),
+    ],
+)
+def test_land_price_writer_refuses_invalid_forms(figures) -> None:
+    columns = tuple(
+        ColumnSpec(name, "decimal(12,2)", True)
+        for name in ("guide_price", "guide_price_low", "guide_price_high")
+    )
+    row = dict(zip((column.name for column in columns), figures, strict=True))
+    with pytest.raises(WriterRefusal, match=r"^guide_price_form_invalid$"):
+        public_only._refuse_table(TableWrite("pub_land_price", columns, (row,)))
+
+
+@pytest.mark.parametrize("figures", [(1, None, None), (None, 2, 3)])
+def test_land_price_writer_accepts_exactly_two_forms(figures) -> None:
+    columns = tuple(
+        ColumnSpec(name, "decimal(12,2)", True)
+        for name in ("guide_price", "guide_price_low", "guide_price_high")
+    )
+    row = dict(zip((column.name for column in columns), figures, strict=True))
+    public_only._refuse_table(TableWrite("pub_land_price", columns, (row,)))
+
+
+def test_land_price_writer_reason() -> None:
+    assert (
+        reason(WriterRefusal("guide_price_form_invalid")) == "guide_price_form_invalid"
+    )
 
 
 def _scalars(**extra: object) -> dict[str, object]:

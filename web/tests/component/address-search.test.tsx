@@ -800,7 +800,10 @@ it.each(languages)(
     expect(top.queryByRole('searchbox'), 'the field goes').toBeNull();
     expect(refocused, 'no focus for a field that goes').not.toHaveBeenCalled();
     expect(
-      top.queryByRole('button', { name: text(language, 'draw.gazetteerOnly') }),
+      top.queryByRole('button', {
+        name: text(language, 'draw.gazetteerOnly'),
+        description: '',
+      }),
     ).not.toBeNull();
     expect(calls().map(([url]) => url)).toEqual([path]);
   },
@@ -1145,3 +1148,55 @@ it.each(
     );
   },
 );
+
+for (const language of languages) {
+  const scope =
+    language === 'en'
+      ? 'Search only the places saved with this page.'
+      : 'ابحث فقط في قائمة الأماكن المحفوظة مع هذه الصفحة.';
+  it.each(['offline', null])(
+    `explains the saved list before typing on the opening and top bar only while offline (${language}, %s)`,
+    async (reason) => {
+      const { bar, calls } = await mount(reason, language);
+      const field = bar.getByRole('searchbox');
+      expect(field).toHaveProperty('value', '');
+      expect(bar.queryByText(scope) !== null, 'opening scope').toBe(
+        reason !== null,
+      );
+      expect(
+        bar.queryByRole('searchbox', {
+          name: text(language, 'opening.search'),
+          description: reason === null ? '' : scope,
+        }),
+        'opening field scope',
+      ).toBe(field);
+      fireEvent.click(
+        bar.getByRole('button', { name: text(language, 'opening.ask.site') }),
+      );
+      const top = within(
+        document.querySelector<HTMLElement>('[data-part="ask-bar"]')!,
+      );
+      expect(top.queryByText(scope) !== null, 'bar scope').toBe(
+        reason !== null,
+      );
+      const button = top.getByRole('button');
+      const name =
+        reason === null
+          ? liveLabel[language]
+          : text(language, 'draw.gazetteerOnly');
+      expect.soft(button.textContent, 'bar button text').toBe(name);
+      if (reason !== null)
+        expect.soft(top.getByText(scope).hidden, 'no extra line').toBe(true);
+      expect(
+        top.queryByRole('button', {
+          name,
+          description: reason === null ? '' : scope,
+        }),
+        'bar button scope',
+      ).toBe(button);
+      if (reason === null)
+        expect(openLive(top, language)).toHaveProperty('value', '');
+      expect(calls()).toEqual([]);
+    },
+  );
+}

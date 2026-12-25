@@ -172,6 +172,40 @@ for (const theme of ['dark', 'light'] as const) {
     });
   }
 
+  test(`${theme}: guide gap beside the lowest class`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize(SIZES.desktop);
+    await openScene(page, dist, `theme=${theme}&guide`);
+    const scene = await page.evaluate(() => globalThis.buildingsScene.colours);
+    const { colours } = await capture(
+      page,
+      ZONE_VIEW,
+      0.5,
+      {
+        low: ZONES[0]!.sample,
+        gap: ZONES[1]!.sample,
+        // The outer edge of the unfilled district. Allow for subpixel placement.
+        edge: [...at(-40, 332), 0],
+      },
+      false,
+      2,
+    );
+    await info.attach('guide-' + theme, {
+      body: await page.screenshot(),
+      contentType: 'image/png',
+    });
+    expect(colours.low).toBe(scene.ramp[0]);
+    expect(colours.gap).toBe(scene.edge);
+    expect(colours.low).not.toBe(colours.gap);
+    expect(
+      Object.entries(colours).some(
+        ([name, colour]) => name.startsWith('edge') && colour !== scene.edge,
+      ),
+    ).toBe(true);
+    report('guide', { theme, low: colours.low, gap: colours.gap });
+  });
+
   test(`${theme}: each zone class keeps the colour of its key under the buildings and their shadows`, async ({
     page,
   }) => {

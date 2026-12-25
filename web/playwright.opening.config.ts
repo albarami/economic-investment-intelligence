@@ -4,7 +4,11 @@ process.env.PLAYWRIGHT_BROWSERS_PATH = path.resolve('../data/tools/playwright');
 export default defineConfig({
   testDir: './tests',
   outputDir: '../.overnight/tmp/S3-T10-browser-results',
-  testMatch: ['e2e/opening.spec.ts', 'audit/opening.spec.ts'],
+  testMatch: [
+    'e2e/opening.spec.ts',
+    'audit/opening.spec.ts',
+    'audit/map-size.spec.ts',
+  ],
   fullyParallel: false,
   workers: 1,
   retries: 0,
