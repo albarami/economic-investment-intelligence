@@ -434,6 +434,7 @@ def _stage_expected(
         _key_published_text_refusal,
         _published_text_quarantine,
     )
+    from eii_product.tools.withdrawn_places import WITHDRAWN_PLACES
 
     features = {key: 0 for key in WITHHOLDING_LAYERS}
     quarantine = {key: 0 for key in WITHHOLDING_QUARANTINE_KEYS}
@@ -456,7 +457,7 @@ def _stage_expected(
         served, quarantined = _stage_primary_status("landmarks", "gazetteer", row)
         if quarantined is not None:
             quarantine[quarantined] += 1
-        if served:
+        if served and row["place_key"] not in WITHDRAWN_PLACES:
             features["landmarks"] += 1
     descriptions = 0
     for row in stored_rows.get("fdi_projects", ()):

@@ -333,3 +333,36 @@ class StageCheck(unittest.TestCase):
         self.assertEqual(len(served["fdi_projects"]), len(expected_keys))
         with self.assertRaisesRegex(Refusal, r"\Awithholding_record_invalid\Z"):
             check(record, stored, served, expected_keys)
+
+    def test_stage_check_expects_no_feature_for_a_withdrawn_landmark(self) -> None:
+        """Decision 0248: the stored row stays, and the product serves no feature."""
+        from eii_product.tools.withdrawn_places import WITHDRAWN_PLACES
+
+        check = stage_function()
+        withdrawn = sorted(WITHDRAWN_PLACES)
+        self.assertEqual(withdrawn, ["landmark:0"])
+        stored, served = stage_inputs(
+            stored={
+                "gazetteer": [
+                    {"kind": "landmark", "place_key": key, "name_en": "SYN Landmark"}
+                    for key in (*withdrawn, "landmark:SYN-kept")
+                ]
+            },
+            served={"landmarks": [{"feature_id": "SYN-kept"}]},
+        )
+        result = check(stage_record(), stored, served, [])
+        self.assertEqual(result["layers"]["landmarks"]["expected"], 1)
+        self.assertEqual(result["layers"]["landmarks"]["actual"], 1)
+        assert_count_digest_only(result)
+
+        for features in ([], [{"feature_id": "SYN-kept"}, {"feature_id": "SYN-old"}]):
+            with (
+                self.subTest(served=len(features)),
+                self.assertRaisesRegex(Refusal, r"\Awithholding_record_invalid\Z"),
+            ):
+                check(stage_record(), stored, {**served, "landmarks": features}, [])
+
+        stored["gazetteer"][0]["name_en"] = "SYN\tLandmark 2"
+        with self.assertRaisesRegex(Refusal, r"\Awithholding_record_invalid\Z"):
+            check(stage_record(), stored, served, [])
+        check(stage_record("gazetteer_landmark.name_en"), stored, served, [])
