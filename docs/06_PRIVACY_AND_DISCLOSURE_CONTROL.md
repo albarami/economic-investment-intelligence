@@ -1585,7 +1585,7 @@ Open questions from [decision 0022](decisions/0022-real-register-companies-with-
   register's main-and-branch structure, otherwise the registration alone, each its own group, with no
   generated group linking real companies (PRV-07). Whether the registration number is tokenised in
   the vault under a namespace of its own (PRV-93), and which register fields show the main-and-branch
-  structure, are settled with section 6.1 of [03_DATA_CONTRACTS.md](03_DATA_CONTRACTS.md) at slice S4.
+  structure, are settled with section 6.1 of [03_DATA_CONTRACTS.md](03_DATA_CONTRACTS.md) at slice S4. Neither register shows that structure today; each row is one legal entity and one group ([decision 0240](decisions/0240-the-companies-of-the-invented-world.md) item 3). The `registration_number` field holds the exact public card key, which for the commerce rows of its item 2 is a row identity. The same identifier, linkage and disclosure restrictions apply.
 - OPEN (decision 0022): pay by sector. Item 3 of the decision has pay by sector (D5) use the
   attached records, with middle ranges. Version 1 had no protected split of pay by sector (above);
   such a split needs a new rules version, its place in a partition family, the atom tests and a
