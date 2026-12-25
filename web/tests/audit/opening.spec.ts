@@ -15,6 +15,7 @@ import react from '@vitejs/plugin-react';
 import { build } from 'vite';
 import { ARABIC_LINE_HEIGHT_FLOOR } from './floors';
 import { waitForOpening } from './opening-ready';
+import { wheelMovesKey } from './wheel';
 
 async function checkRestingOpening(page: Page, width: number) {
   expect(await page.locator('h1:visible').count(), 'opening headlines').toBe(1);
@@ -1518,25 +1519,6 @@ async function scrollKeyTo(key: Locator, target: Locator) {
   );
   expect(found.whole, target + ' ' + JSON.stringify(found)).toBe(true);
   return found.scrolled;
-}
-
-/** A wheel on the key moves the key's box, and the page stays. */
-async function wheelMovesKey(page: Page, key: Locator) {
-  const frame = (await key.boundingBox())!;
-  await page.mouse.move(frame.x + 6, frame.y + 6);
-  // The box reports its own move; one second without one is an answer too.
-  const moved = key.evaluate((box) => {
-    box.scrollTop = 0;
-    return new Promise<number>((done) => {
-      box.addEventListener('scroll', () => {
-        if (box.scrollTop > 0) done(box.scrollTop);
-      });
-      setTimeout(() => done(box.scrollTop), 1000);
-    });
-  });
-  await page.mouse.wheel(0, 48);
-  expect(await moved).toBeGreaterThan(0);
-  expect(await page.evaluate(() => scrollY)).toBe(0);
 }
 
 /** The part is on top at its centre and at both ends of its first line. */
