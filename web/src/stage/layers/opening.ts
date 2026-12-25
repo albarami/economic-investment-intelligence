@@ -4,6 +4,7 @@ import { mergeInputs } from '../../api/public-opening';
 import { createRegistry } from '../../facts/registry';
 import { acceptPayload } from './refuse';
 import type { LayerFeature, LayerPayload } from './payload';
+import { withPublishedName } from './published-name';
 
 const keys = ['health_centres', 'rail_plan'] as const;
 type Key = (typeof keys)[number];
@@ -60,7 +61,8 @@ function openingView(results: Results, revision: number) {
         ? [
             {
               key: layer.key,
-              feature,
+              // The marks, their cards and the search read this one row.
+              feature: withPublishedName(layer.key, feature),
               position: feature.position,
               source,
               factId: feature.fact_id ?? layer.sourceChainFactId,

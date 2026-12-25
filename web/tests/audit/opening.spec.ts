@@ -1031,10 +1031,11 @@ function stripReport(strip: Element) {
   };
 }
 
-// S3-T10: the longest credit strip that the credit components can draw, in
-// the strip of the area page: the map's own credit, every footprint notice
-// and both fallback heights, the second with its link. The lines come from
-// the invented fixture web/tests/audit/credit-strip-entry.tsx.
+// S3-T10: the longest list of credits that the credit components can draw,
+// behind the control of the short strip of the area page: the map's own
+// credit, every footprint notice and both fallback heights, the second with
+// its link. The lines come from the invented fixture
+// web/tests/audit/credit-strip-entry.tsx.
 const LONGEST_STRIP = [
   'basemap',
   'footprints-ovt',
@@ -1050,27 +1051,44 @@ const LONGEST_STRIP = [
 for (const [width, height] of LAPTOPS)
   for (const lang of ['en', 'ar'] as const)
     for (const theme of ['dark', 'light'] as const) {
-      test(`the longest credit strip is a low strip of the area page ${width}x${height} ${lang} ${theme}`, async ({
+      test(`the short credit strip is low and its list holds the longest set ${width}x${height} ${lang} ${theme}`, async ({
         page,
         mounted,
       }) => {
-        await page.setViewportSize({ width, height });
         const script = await builtStripFixture();
         await page.route(`${mounted.origin}/SYN-credit-strip.js`, (route) =>
           route.fulfill({ contentType: 'text/javascript', body: script }),
         );
-        await page.goto(`${mounted.origin}/?lang=${lang}&theme=${theme}`);
-        await waitForOpening(page);
-        await page.locator('[data-question="site"]').click();
-        await expect(page.locator('[data-scene="area"]')).toBeVisible();
-        const strip = page.locator(
-          '.stage:has(+ .drawing-disclosure) > .stage-credits',
+        const strip = await areaPage(
+          page,
+          mounted.origin,
+          width,
+          height,
+          lang,
+          0,
+          `&theme=${theme}`,
         );
-        await expect(strip).toBeVisible();
         await page.addScriptTag({ url: '/SYN-credit-strip.js' });
+        const { trigger } = await creditControls(page, strip, lang);
+        const low = await strip.evaluate(stripReport);
+        const size = `${width}x${height} ${lang} ${theme}`;
+        console.log(
+          'short credit strip',
+          size,
+          JSON.stringify({ strip: low.strip, map: low.map }),
+        );
+        expect(low.inside, size).toBe(true);
+        expect(low.scrolls, size).toBe(false);
+        expect(low.strip, size).toBeLessThanOrEqual(low.map / 4);
+        await trigger.click();
+        const list = page.getByRole('dialog', {
+          name: text(lang, 'mapModes.credits'),
+        });
+        await expect(list).toBeInViewport({ ratio: 1 });
         // The map's own credit stays; the fixture's lines follow it.
-        await strip.evaluate((node, lang) => {
-          for (const line of [...node.children].slice(1)) line.remove();
+        await list.evaluate((node, lang) => {
+          for (const line of [...node.querySelectorAll('p')].slice(1))
+            line.remove();
           const lines = (
             window as unknown as {
               inventedCreditLines: (language: string) => string;
@@ -1078,21 +1096,9 @@ for (const [width, height] of LAPTOPS)
           ).inventedCreditLines(lang);
           node.insertAdjacentHTML('beforeend', lines);
         }, lang);
-        await page.evaluate(() => document.fonts.ready);
-        const form = await strip.evaluate(stripReport);
-        const label = `${width}x${height} ${lang} ${theme} ${JSON.stringify(form)}`;
-        console.log(
-          'longest credit strip',
-          JSON.stringify({
-            width,
-            height,
-            lang,
-            theme,
-            strip: form.strip,
-            map: form.map,
-            quarter: form.map / 4,
-          }),
-        );
+        await expect(list, 'with the longest set').toBeInViewport({ ratio: 1 });
+        const form = await list.evaluate(stripReport);
+        const label = `${size} ${JSON.stringify(form)}`;
         expect(
           form.lines.map((line) => line.name),
           label,
@@ -1100,15 +1106,17 @@ for (const [width, height] of LAPTOPS)
         expect(form.lines.at(-1)!.link, label).toBe(
           'https://wsf3d-landing.invalid/',
         );
-        for (const line of form.lines) {
-          expect(line.words, `${line.name} ${label}`).not.toBe('');
-          expect(line.inView, `${line.name} ${label}`).toBe(true);
-        }
-        expect(form.inside, label).toBe(true);
-        expect(form.scrolls, label).toBe(false);
         expect(form.boxed, label).toBe(0);
-        expect(form.blocks, label).toBe(0);
-        expect(form.strip, label).toBeLessThanOrEqual(form.map / 4);
+        expect(
+          await list.evaluate((node) => node.scrollWidth <= node.clientWidth),
+          label,
+        ).toBe(true);
+        for (const [index, line] of (await list.locator('p').all()).entries()) {
+          await line.scrollIntoViewIfNeeded();
+          const read = (await list.evaluate(stripReport)).lines[index]!;
+          expect(read.words, `${read.name} ${size}`).not.toBe('');
+          expect(read.inView, `${read.name} ${size}`).toBe(true);
+        }
       });
     }
 
@@ -1125,6 +1133,7 @@ async function areaPage(
   height: number,
   lang: 'en' | 'ar',
   inView = 0,
+  query = '',
 ) {
   const body = structuredClone(fixture);
   body.buildings[0]!.height_source = '3dglobfp';
@@ -1162,7 +1171,7 @@ async function areaPage(
   await page.route(origin + '/api/building-heights', (route) =>
     route.fulfill({ json: body }),
   );
-  await page.goto(origin + '/?lang=' + lang);
+  await page.goto(origin + '/?lang=' + lang + query);
   await waitForOpening(page);
   await page.locator('[data-action="guided-story"]').click();
   await expect(page.locator('[data-scene="area"]')).toBeVisible();
@@ -1364,13 +1373,16 @@ test('area credits 844x390 keep both controls reachable', async ({
   await creditControls(page, strip, 'en');
 });
 
-test('area credits 768x1024 show the full strip', async ({ page, mounted }) => {
+// The area view keeps the short strip on every window: on this wide one too
+// the whole list of credits is read behind its control, line by line.
+test('area credits 768x1024 show the short strip and the whole list behind its control', async ({
+  page,
+  mounted,
+}) => {
   const strip = await areaCredits(page, mounted.origin, 768, 1024, 'en');
-  const form = await strip.evaluate(stripReport);
-  expectMountedLines(form.lines);
-  expect(form.lines.every((line) => line.inView)).toBe(true);
-  expect(form.scrolls).toBe(false);
-  await expect(strip.locator('button')).toHaveCount(0);
+  expect((await strip.evaluate(stripReport)).scrolls).toBe(false);
+  const { trigger } = await creditControls(page, strip, 'en');
+  await readDialog(page, trigger, 'en');
 });
 
 test('area credits 1440x900 keep Arabic licence and author in reading order', async ({
@@ -1378,7 +1390,12 @@ test('area credits 1440x900 keep Arabic licence and author in reading order', as
   mounted,
 }) => {
   const strip = await areaCredits(page, mounted.origin, 1440, 900, 'ar');
+  // The credit is a line of the list behind the control on every window.
+  await strip
+    .getByRole('button', { name: text('ar', 'mapModes.credits') })
+    .click();
   const credit = strip.locator('[data-credit="bldg_3dglobfp"]');
+  await credit.scrollIntoViewIfNeeded();
   for (const [label, number] of [
     ['CC BY', '4.0'],
     ['Che et al.', '2024'],
@@ -2354,6 +2371,102 @@ for (const lang of ['en', 'ar'] as const)
     }
   });
 
+/**
+ * Fills the open map evidence with invented feature buttons. The page lists
+ * every feature of a layer as one button, and the widest form of the evidence
+ * is all of them in one line. The buttons here are few and wide: in one line
+ * they come to 40 million pixels, more than the layout can hold as one length.
+ */
+function manyFeatures(plate: Element) {
+  plate.querySelectorAll('[data-invented]').forEach((node) => node.remove());
+  const many = document.createDocumentFragment();
+  for (let index = 0; index < 4000; index++) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.invented = 'SYN-F-' + index;
+    button.textContent = 'SYN-F';
+    button.style.cssText = 'inline-size:10000px;max-inline-size:100%';
+    many.append(button);
+  }
+  plate.append(many);
+}
+
+/** The widths of the map, of its two boxes and of what shows of each heading. */
+function evidenceWidths(stage: Element) {
+  const box = (selector: string) =>
+    stage.querySelector(selector)!.getBoundingClientRect();
+  // A heading keeps its least width inside a box that is itself a thin line,
+  // so the part of the heading inside its own box is what counts.
+  const shown = (panel: string) => {
+    const outer = box(panel);
+    const inner = box(panel + ' > summary');
+    return Math.max(
+      0,
+      Math.min(outer.right, inner.right) - Math.max(outer.left, inner.left),
+    );
+  };
+  return {
+    rem: Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
+    map: stage.getBoundingClientRect().width,
+    panels: box(':scope > .stage-panels').width,
+    evidence: box(':scope > .stage-panels > .layer-inspector').width,
+    heading: shown(':scope > .stage-panels > .layer-inspector'),
+    controls: shown(':scope > .stage-panels > .map-control-panel'),
+  };
+}
+
+for (const lang of ['en', 'ar'] as const)
+  test(`the open map evidence keeps its width with very many features ${lang}`, async ({
+    page,
+    mounted,
+  }) => {
+    await areaPage(page, mounted.origin, 1440, 900, lang);
+    const inspector = page.locator('.stage-panels > .layer-inspector');
+    const heading = inspector.locator(':scope > summary');
+    const plate = inspector.locator('[data-part="public-layers"]');
+    const controlPanel = page.locator('.stage-panels > .map-control-panel');
+    const controls = controlPanel.locator(':scope > summary');
+    for (const [width, height] of [
+      [1440, 900],
+      [1920, 1080],
+      [3413, 1440],
+      [390, 844],
+    ] as const) {
+      await settled(page, width, height);
+      await heading.click();
+      await expect(plate).toBeVisible();
+      await plate.evaluate(manyFeatures);
+      // The page lays the new buttons out before its boxes are read.
+      await settled(page, width, height);
+      const found = await page.locator('.stage').evaluate(evidenceWidths);
+      const label = `${width}x${height} ${lang} ${JSON.stringify(found)}`;
+      console.log('open evidence', label);
+      expect(
+        found.evidence,
+        `wider than two fifths of the map or 25 rem ${label}`,
+      ).toBeGreaterThan(Math.min(found.map * 0.4, found.rem * 25));
+      expect(
+        Math.max(found.evidence, found.panels),
+        `no wider than half of the map or 32 rem ${label}`,
+      ).toBeLessThanOrEqual(Math.min(found.map * 0.5, found.rem * 32) + 1);
+      expect(
+        found.heading,
+        `the heading of the evidence ${label}`,
+      ).toBeGreaterThanOrEqual(44);
+      expect(
+        found.controls,
+        `the heading of the controls ${label}`,
+      ).toBeGreaterThanOrEqual(44);
+      // Both boxes can still be pressed, and the evidence closes again.
+      await controls.click();
+      await expect(controlPanel).toHaveJSProperty('open', true);
+      await controls.click();
+      await expect(controlPanel).toHaveJSProperty('open', false);
+      await heading.click();
+      await expect(plate).toBeHidden();
+    }
+  });
+
 /** Holds back every answer of a map layer from `hold` until `arrive`. */
 async function layerGate(page: Page, origin: string) {
   let open: Promise<void> = Promise.resolve();
@@ -2473,3 +2586,105 @@ for (const lang of ['en', 'ar'] as const) {
     expect((await areaState(page)).outline, 'the area is still drawn').toBe(1);
   });
 }
+
+// S3-T10: a press on a drawn place of the map opens the evidence with the
+// answer of that place in view, on the wide and on the small window, under
+// the short credits. The places of the fixture stand at one invented point.
+const PRESSED_PLACE = [1, 1] as const;
+const PRESS_SIZES = [
+  [1440, 900],
+  [390, 844],
+] as const;
+
+/**
+ * Brings a point of the map to the lower middle of the map, clear of the
+ * key and the boxes of its upper corners, and says where it is in the window.
+ */
+function lowerMiddle(position: readonly [number, number]) {
+  const { eiiMap } = globalThis as unknown as {
+    eiiMap: {
+      jumpTo(view: { center: unknown; zoom?: number }): void;
+      project(point: readonly number[]): { x: number; y: number };
+      unproject(point: readonly number[]): unknown;
+      getCanvas(): HTMLCanvasElement;
+    };
+  };
+  const box = eiiMap.getCanvas().getBoundingClientRect();
+  eiiMap.jumpTo({ center: position, zoom: 14 });
+  eiiMap.jumpTo({ center: eiiMap.unproject([box.width / 2, box.height / 4]) });
+  const point = eiiMap.project(position);
+  const x = box.left + point.x;
+  const y = box.top + point.y;
+  return { x, y, under: document.elementFromPoint(x, y)?.localName ?? null };
+}
+
+for (const lang of ['en', 'ar'] as const)
+  test(`a press on a drawn place opens the evidence with its answer in view under the short credits ${lang}`, async ({
+    page,
+    mounted,
+  }) => {
+    const strip = await areaPage(page, mounted.origin, 1440, 900, lang);
+    const inspector = page.locator('.stage-panels > .layer-inspector');
+    const answer = inspector.locator('[data-part="places-panel"]');
+    const name = answer.locator('[data-label="name"]');
+    const shortForm = async (label: string) => {
+      // One line in the open, every credit behind the control, and the
+      // sentence on heights readable without a press.
+      await expect(strip.locator(':scope > p'), label).toHaveCount(1);
+      await expect(
+        strip.getByRole('button', { name: text(lang, 'mapModes.credits') }),
+        label,
+      ).toBeVisible();
+      await expect(
+        strip.locator('[data-credit]').filter({ visible: true }),
+        label,
+      ).toHaveCount(0);
+      await expect(
+        page.locator('[data-words="heights-estimates"]'),
+        label,
+      ).toBeVisible();
+    };
+    await shortForm(`1440x900 ${lang} before the layer`);
+    await page.locator('.layer-chooser select').selectOption('public_places');
+    await expect(
+      page.locator(
+        '[data-action="source-chain"][data-scope="layer"][data-layer="public_places"]',
+      ),
+    ).toBeAttached();
+    for (const [width, height] of PRESS_SIZES) {
+      await settled(page, width, height);
+      const label = `${width}x${height} ${lang}`;
+      await shortForm(label);
+      // The layer that arrived opened nothing: only a press does.
+      await expect(inspector, label).toHaveJSProperty('open', false);
+      const at = await page.evaluate(lowerMiddle, PRESSED_PLACE);
+      await settledLayout(page);
+      console.log('pressed place', label, JSON.stringify(at));
+      expect(at.under, `the map lies under the press ${label}`).toBe('canvas');
+      await page.mouse.click(at.x, at.y);
+      await expect(inspector, label).toHaveJSProperty('open', true);
+      await expect(answer, label).toBeVisible();
+      // The answer lies in the visible part of the box: whole in the window,
+      // on top at its own centre, and inside the edges of the open box.
+      await centreHit(name);
+      const found = await name.evaluate((node) => {
+        const box = node.closest('details')!.getBoundingClientRect();
+        const own = node.getBoundingClientRect();
+        return {
+          inside:
+            own.top >= box.top &&
+            own.bottom <= box.bottom &&
+            own.left >= box.left &&
+            own.right <= box.right,
+          box: [box.top, box.bottom],
+          own: [own.top, own.bottom],
+        };
+      });
+      console.log('pressed answer', label, JSON.stringify(found));
+      expect(found.inside, label).toBe(true);
+      await shortForm(label + ' with the answer');
+      // The evidence closes again before the next window.
+      await inspector.locator(':scope > summary').click();
+      await expect(inspector, label).toHaveJSProperty('open', false);
+    }
+  });

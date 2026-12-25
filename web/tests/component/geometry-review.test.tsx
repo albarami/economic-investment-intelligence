@@ -26,6 +26,7 @@ import { plainPort } from '../fixtures/plain-port';
 import { completeRegistry } from '../fixtures/facts';
 import { sceneRegistry } from '../fixtures/layer-registry';
 import { basePayload } from '../fixtures/layers';
+import { answersTo } from '../fixtures/press';
 import type { MapHandle } from '../../src/stage/map-boot';
 import { Stage } from '../../src/stage/Stage';
 import { text } from '../../src/i18n';
@@ -291,22 +292,21 @@ describe('accepted geometry review regressions', () => {
       });
       fireEvent.click(container.querySelector('[data-preset="distance-a"]')!);
       await act(submitArea);
-      expect(
-        container.querySelector(`[data-feature="kept-${id}"]`),
-      ).not.toBeNull();
+      expect(answersTo(container, `kept-${id}`)).toBe(true);
     }
-    const keptA = () => container.querySelector('[data-feature="kept-a"]');
+    // The planted point has no published name, so it is pressed, not listed.
+    const keptA = () => answersTo(container, 'kept-a');
     await show('a');
     act(() => dispatch({ type: 'escape' }));
-    expect.soft(keptA()).toBeNull();
+    expect.soft(keptA()).toBe(false);
 
     // Reset must clear a shown answer independently of Escape.
     await show('a');
     act(resetArea);
-    expect(keptA()).toBeNull();
+    expect(keptA()).toBe(false);
     expect(getArea().filtered).toBeNull();
     await show('b');
-    expect(keptA()).toBeNull();
+    expect(keptA()).toBe(false);
   });
 
   it('F6: Arabic presets and summary use Western digits with Arabic units', async () => {

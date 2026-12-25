@@ -1151,7 +1151,9 @@ and sector blocks retain their `reason_key`. A broken point snapshot refuses
 instead of supplying an incomplete snapshot to an area answer. A place whose
 display context is null does not break the snapshot: the layer withholds it with
 `display_context_unproven`, and the area leaves it out as the map does
-([decision 0223](decisions/0223-an-area-leaves-out-the-places-that-the-map-withholds.md)). The browser's Part-C refusal state is described below; Part B adds no display prose.
+([decision 0223](decisions/0223-an-area-leaves-out-the-places-that-the-map-withholds.md)). One listed place without
+a category is withheld and left out in the same way
+([decision 0233](decisions/0233-one-listed-place-without-a-category-is-left-out.md)). The browser's Part-C refusal state is described below; Part B adds no display prose.
 
 ## 13. Performance budgets
 

@@ -130,7 +130,12 @@ describe('the lights of the clock on the buildings (decision 0225)', () => {
     props: { sun: { shadow: boolean } };
     shadowColor: number[];
     shadowPasses: { render: (options: { layers: Layer[] }) => void }[];
-    preRender(options: { layers: Layer[]; viewports: unknown[] }): void;
+    useInPicking?: boolean;
+    preRender(options: {
+      layers: Layer[];
+      viewports: unknown[];
+      isPicking?: boolean;
+    }): void;
     getShaderModuleProps(
       layer: Layer,
       other: object,
@@ -308,5 +313,20 @@ describe('the lights of the clock on the buildings (decision 0225)', () => {
       render.mock.calls[0]![0].layers.map((layer: Layer) => layer.id),
       'shadow_casters',
     ).toEqual(buildings.map((layer) => layer.id));
+  });
+
+  it('a press on the map asks the light and draws no second shadow', async () => {
+    const { clock, effect, data, buildings } = await litClock('dark');
+    clock.setClock(clockTimestamp('2026-06-01', 0.5)!);
+    const render = vi.fn();
+    const lit = effect();
+    lit.shadowPasses = [{ render }];
+    // The renderer keeps only the effects with this mark for a press.
+    expect([lit].filter((one) => one.useInPicking)).toEqual([lit]);
+    const picture = { layers: [data, ...buildings], viewports: [] };
+    lit.preRender({ ...picture, isPicking: true });
+    expect(render, 'shadow_of_a_press').not.toHaveBeenCalled();
+    lit.preRender({ ...picture, isPicking: false });
+    expect(render, 'shadow_of_a_picture').toHaveBeenCalledTimes(1);
   });
 });

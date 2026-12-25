@@ -1,7 +1,7 @@
 /**
  * One panel for a selected tower or district fill.
  */
-import { useState, type ReactElement } from 'react';
+import { useState, type ReactElement, type Ref } from 'react';
 
 import { FactChip } from '../../facts/FactChip';
 import type { FactRegistry } from '../../facts/registry';
@@ -11,12 +11,15 @@ import { FcFirmsLegend } from './FcFirmsLegend';
 import type { FcCompanyRow, LayerFeature, LayerPayload } from './payload';
 
 export function FcFirmsTowerPanel({
+  ref,
   language,
   registry,
   feature,
   companies,
   onOpenChain,
 }: {
+  /** The plate brings the answer of a pressed place into view. */
+  ref?: Ref<HTMLElement>;
   language: Language;
   registry: FactRegistry;
   feature: LayerFeature;
@@ -31,6 +34,7 @@ export function FcFirmsTowerPanel({
   const open = rows.find((row) => row.row_id === openId);
   return (
     <section
+      ref={ref}
       data-part="fc-firms-tower-panel"
       data-form={district ? 'district' : 'tower'}
     >
@@ -68,45 +72,31 @@ export function FcFirmsTowerPanel({
   );
 }
 
+/** The key of the firms layer; the chosen tower answers in the plate. */
 export function FcFirmsChrome({
   language,
   registry,
   payload,
   hero,
-  selected,
   onOpenChain,
 }: {
   language: Language;
   registry: FactRegistry;
   payload: LayerPayload;
   hero: string | null | undefined;
-  selected: LayerFeature | undefined;
   onOpenChain: (factId: string) => void;
 }): ReactElement | null {
-  if (!payload.fc_firms && !selected) return null;
-  const sourceFactId =
-    payload.layers.find((layer) => layer.key === 'fc_firms_per_tower')
-      ?.source_chain_fact_id ?? '';
+  if (hero !== 'fc_firms_per_tower' || !payload.fc_firms) return null;
   return (
-    <>
-      {hero === 'fc_firms_per_tower' && payload.fc_firms ? (
-        <FcFirmsLegend
-          language={language}
-          registry={registry}
-          section={payload.fc_firms}
-          sourceFactId={sourceFactId}
-          onOpenChain={onOpenChain}
-        />
-      ) : null}
-      {selected ? (
-        <FcFirmsTowerPanel
-          language={language}
-          registry={registry}
-          feature={selected}
-          companies={payload.fc_firms?.companies ?? []}
-          onOpenChain={onOpenChain}
-        />
-      ) : null}
-    </>
+    <FcFirmsLegend
+      language={language}
+      registry={registry}
+      section={payload.fc_firms}
+      sourceFactId={
+        payload.layers.find((layer) => layer.key === 'fc_firms_per_tower')
+          ?.source_chain_fact_id ?? ''
+      }
+      onOpenChain={onOpenChain}
+    />
   );
 }

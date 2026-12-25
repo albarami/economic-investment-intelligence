@@ -394,6 +394,9 @@
     "credits.footprints.refused": "Buildings are not drawn: a footprint credit is missing.",
     "comparison.history.leftDate": "Left image date",
     "comparison.history.rightDate": "Right image date",
-    "comparison.history.unavailable": "Imagery comparison unavailable: this release does not contain distinct verified imagery dates for this place."
+    "comparison.history.unavailable": "Imagery comparison unavailable: this release does not contain distinct verified imagery dates for this place.",
+    "layers.press.hint": "Press a place on the map to read about it here.",
+    "layers.press.centre": "Choose what is in the middle of the map",
+    "layers.zoning.unpublished": "No permitted use is published for this zone."
   }
 }

@@ -21,6 +21,7 @@ import {
 } from '../../src/state/area-actions';
 import { clearArea, getArea } from '../../src/state/store';
 import { plainPort } from '../fixtures/plain-port';
+import { answersTo, pressFeature } from '../fixtures/press';
 import { resetUseChoice } from '../../src/stage/layers/land-use';
 import type { LayerRequest } from '../../src/stage/layers/payload';
 let token = 0;
@@ -213,11 +214,19 @@ for (const key of ['land_prices', 'zone_electricity_growth', 'zoning'] as const)
         (f) => key !== 'land_prices' || f.class_group === 'invented_commercial',
       );
       for (const feature of features)
-        expect(
-          view.container.querySelector(
-            `[data-feature="${feature.feature_id}"]`,
-          ),
-        ).not.toBeNull();
+        if (key === 'zoning')
+          // The recorded zones are named by their record code alone: no
+          // button lists them, so each is pressed on the map.
+          expect(
+            answersTo(view.container, feature.feature_id),
+            feature.feature_id,
+          ).toBe(true);
+        else
+          expect(
+            view.container.querySelector(
+              `[data-feature="${feature.feature_id}"]`,
+            ),
+          ).not.toBeNull();
       for (const group of body.payload.layers[1]!.class_breaks ?? [])
         if (
           group.group_key === null ||
@@ -347,8 +356,15 @@ function expectWholeFeatures(
   const button = container.querySelector(
     `[data-feature="${selected.feature_id}"]`,
   );
-  expect(button).not.toBeNull();
-  fireEvent.click(button!);
+  if (input.key === 'zoning') {
+    // The recorded zones are named by their record code alone: no button
+    // lists them, so the zone is pressed on the map.
+    expect(button).toBeNull();
+    pressFeature(selected.feature_id);
+  } else {
+    expect(button).not.toBeNull();
+    fireEvent.click(button!);
+  }
   const panel = container.querySelector(
     `[data-part="feature-panel"][data-layer="${input.key}"]`,
   );

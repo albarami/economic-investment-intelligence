@@ -4,6 +4,8 @@ import { FactChip } from '../../facts/FactChip';
 import { text, direction, type Language } from '../../i18n';
 import type { MapHandle } from '../map-boot';
 import type { OpeningPoint, OpeningView } from './opening';
+import { PointName } from './PointName';
+import { openingKind } from './published-name';
 import { EnglishName, nameMark, pageName, SegmentText } from './Segments';
 import { bindSelection, publishSelection } from './selection';
 
@@ -153,20 +155,13 @@ export function OpeningMarks({ view, language, handle, onOpen }: Props) {
           <button type="button" data-close="" autoFocus onClick={close}>
             {text(language, 'drawer.close')}
           </button>
-          <h2 {...nameMark(language, point.feature.name_ar)}>
-            <MarkName point={point} language={language} />
-          </h2>
+          <PointName as="h2" point={point} language={language} />
           <EnglishName
             language={language}
             original={point.feature.name_segments}
             arabic={point.feature.name_ar}
           />
-          <strong>
-            {text(
-              language,
-              point.key === 'rail_plan' ? 'opening.station' : 'opening.health',
-            )}
-          </strong>
+          <strong>{text(language, openingKind(point.key))}</strong>
           <div data-publisher="">
             <SegmentText
               language={language}

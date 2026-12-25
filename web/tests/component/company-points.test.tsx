@@ -29,6 +29,7 @@ import {
 } from '../fixtures/facts';
 import { layerRegistry, layerSourceRow } from '../fixtures/layer-registry';
 import { basePayload, plain } from '../fixtures/layers';
+import { pressFeature } from '../fixtures/press';
 import type { Provenance } from '../../src/facts/registry';
 
 afterEach(() => {
@@ -144,11 +145,11 @@ describe('company_points layer', () => {
       expect(view.container.querySelector('[data-part="company-card"]')).toBe(
         null,
       );
-      const button = view.container.querySelector(
-        `[data-feature="${FEATURE_ID}"]`,
-      );
-      if (!button) throw new Error('point button missing');
-      fireEvent.click(button);
+      // The point has no published name, so no button: a press chooses it.
+      expect(
+        view.container.querySelector(`[data-feature="${FEATURE_ID}"]`),
+      ).toBeNull();
+      pressFeature(FEATURE_ID);
       const shown = view.container.querySelector('[data-part="company-card"]');
       expect(shown).toBeTruthy();
       expect(shown?.textContent).toContain('Invented nationality');
@@ -586,7 +587,7 @@ describe('specific commerce guards', () => {
   it('missing match withholds the card', () => {
     const data = payload(point(), [card({ feature_id: 'different' })]);
     const view = renderPoints('en', data);
-    fireEvent.click(view.querySelector(`[data-feature="${FEATURE_ID}"]`)!);
+    pressFeature(FEATURE_ID);
     const panel = view.querySelector('[data-part="feature-panel"]');
     expect(panel?.getAttribute('data-layer')).toBe('company_points');
     expect(view.querySelector('[data-part="company-card"]')).toBeNull();
@@ -765,9 +766,7 @@ describe('published company card', () => {
           />,
         );
         expect(container.textContent).not.toContain(row.registration_number);
-        fireEvent.click(
-          container.querySelector(`[data-feature="${FEATURE_ID}"]`)!,
-        );
+        pressFeature(FEATURE_ID);
         const shown = container.querySelector('[data-part="company-card"]')!;
         const fields = [...shown.querySelectorAll('[data-field]')];
         expect(fields.map((field) => field.getAttribute('data-field'))).toEqual(

@@ -28,7 +28,12 @@ import { MapModeSwitch } from '../../src/stage/MapModeSwitch';
 import { MapCredits } from '../../src/stage/Stage';
 import { Swipe } from '../../src/stage/Swipe';
 import { unimplementedReason } from '../../src/stage/layers/checks';
-import { PublicLayers } from '../../src/stage/layers/PublicLayers';
+import {
+  drawnSamples,
+  LineSamples,
+  PublicLayers,
+} from '../../src/stage/layers/PublicLayers';
+import { acceptPayload } from '../../src/stage/layers/refuse';
 import { LAYER_ENTRIES } from '../../src/stage/layers/registry';
 import {
   environmentPlant,
@@ -584,8 +589,37 @@ describe('the withheld state, method and credits remain (positive controls)', ()
         root.querySelector('[data-part="split-chip"]')?.textContent,
       ).toContain('Aleph Split Press');
       expect(root.textContent).toContain(table['layers.fdi.announced']);
-      const swatches = root.querySelectorAll(
-        '[data-part="public-layers"]:first-child [data-part="line-samples"] li',
+      // Nothing withheld is drawn in this scene, so its plate keeps no key
+      // of a pattern that is not on the map.
+      expect(
+        root.querySelectorAll(
+          '[data-part="public-layers"]:first-child [data-part="line-samples"] li',
+        ),
+      ).toHaveLength(0);
+      // The withheld swatch itself remains, for a drawn withheld pattern.
+      const accepted = acceptPayload(layerScene(), sceneRegistry());
+      if (!accepted.ok) throw new Error(accepted.code);
+      const [first, ...others] = accepted.draw.layers;
+      const key = render(
+        <LineSamples
+          samples={drawnSamples({
+            ...accepted.draw,
+            layers: [
+              {
+                ...first!,
+                features: first!.features.map((feature) => ({
+                  ...feature,
+                  display_rule: 'withheld' as const,
+                })),
+              },
+              ...others,
+            ],
+          })}
+          language={language}
+        />,
+      );
+      const swatches = key.container.querySelectorAll(
+        '[data-part="line-samples"] li',
       );
       expect(swatches).toHaveLength(1);
       expect(swatches[0]?.getAttribute('data-pattern')).toBe('hatch-lock');
@@ -676,7 +710,7 @@ describe('the withheld state, method and credits remain (positive controls)', ()
     for (const selector of [
       '.stage',
       '[data-part="public-layers"]',
-      '[data-part="line-samples"]',
+      '[data-part="boundaries"]',
       '[data-project="feat_fdi_aleph"]',
       '.draw-tools [role="group"]',
       '.brief',
@@ -688,6 +722,11 @@ describe('the withheld state, method and credits remain (positive controls)', ()
         selector,
         found: true,
       });
+    // Nothing withheld is drawn on the entry surface, so its plate keeps no
+    // key of that pattern; the note on boundaries stands in the list above.
+    expect(
+      view.container.querySelector('[data-part="line-samples"]'),
+    ).toBeNull();
   });
 
   it('the right-to-left text plugin stays registered before a map starts', () => {
