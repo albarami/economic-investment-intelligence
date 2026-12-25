@@ -76770,3 +76770,34 @@ Corrections to the two sections above, from the comments of S3L2-NEXTPAGECF.rv1:
 - Left for the next change of that style file: a test that no control of the map stands inside the box whose overflow is cut.
 
 No box is ticked and no gate is claimed.
+
+## S3-support, the activity field leaves the area page, and the answer suite waits for its own server (S3-T10, OI-565, 2026-12-26)
+
+| Field | Value |
+|---|---|
+| Joined | On main `ca20f449b65f`: `34c1451aa548` (the field), then `45194c06ee17`, `fa31942` and `1f54da8affcc` (the port). No conflict. The changed lines of both are the same before and after the join, compared by a script. |
+| Personas | A senior front-end engineer and a strict reviewer of visitor controls; for the port a senior test engineer and a strict reviewer of false passes. |
+| Builders | The field: OpenAI, GPT-6.3 Astra at maximum effort (S3L2-FIELDOFF.b1). The port: xAI, Grok 4.7 (S3L2-FREEPORT.b1) for the first commit; Moonshot AI, Kimi K3.1 Pro (S3L2-FREEPORTFIX.b2) for the second; Anthropic, Claude (the lead) for the third. |
+| Reads | The field: S3L2-FIELDOFFRD.rv1, Moonshot AI (Kimi K3.1 Pro): APPROVED on `34c1451aa548`, no finding, two optional comments. The port: by OpenAI (GPT-6.3 Astra). S3L2-PORTFREERD.rv1 REJECTED the first commit (a run could take the page of another copy for its own) and S3L2-PORTFIXRD.rv1 the second (the colour marks of the server's line could hide it). S3L2-PORTCOLOURRD.rv1 APPROVED the third, `1f54da8affcc`: no finding, five comments. |
+
+What a visitor sees. The area page asked for an activity and nothing in the answer followed from it. The owner had it removed on 25 December. The page now has one search field, for a place, and the guided story has four steps. The answer and the opening do not change. The field comes back only together with an answer that uses it (document 10).
+
+What the builder ran: the component suite with 4,199 cases, the pins with 382, documents and tree; ten assertions red before the change; three breaks of the change and two of the driver, each red at its named case and restored. The demands of the old tests that fall away with the field are listed in the builder's return, each with the place that keeps what remains.
+
+What lead 1 ran on `34c1451aa548`, whose files were compared byte for byte with the builder's folder:
+
+| Run | Result | Exit |
+|---|---|---:|
+| Planted cases of the remote check, in the browser | 28 passed | 0 |
+| Browser suite of the opening | 101 passed | 0 |
+| Map size | passed | 0 |
+| Audit of the opening, English and the rest | 51 and 63 passed | 0 |
+| The page before and after on the released data, English and Arabic, 1920 by 1080 and 3413 by 1440 | eight walks to the answer, no page error; the four openings are equal byte for byte; the text of the answer is equal but for the heading, "Area and activity" and "Area" | 0 |
+
+What lead 1 ran on `1f54da8affcc`: the unit cases of the port, 10 passed; format, lint and types; one case of the answer suite with its own server in a real browser. With the line that turns the colour marks off taken out, the two named cases failed and the other eight passed.
+
+Open. A look at the pictures of the changed page by Claude Fable is a condition for the promotion of the next release, not for this merge. OI-565 and PO-S3-T27B1-PORT-RESERVATION: each run has a port of its own and waits for the line of its own server, not for any answer on the port. Both close when this is on main.
+
+Left for the next change of these files, from the two readers: the check of the area's label in `observe.ts` goes past the page client; two groups of words of the old field, `story.activityLabel` and `guided.step.activity`, are used by nothing any more; the case of the split line needs a caller that asks for colours and one assertion on pieces that are cleaned apart, because a shell without colours, or two writes read as one, can hide the fault; that case names the place where it failed; the case of the foreign answer asks for exit 1; and a path with a space breaks the stand-in of the unit test.
+
+No box is ticked and no gate is claimed.
