@@ -426,6 +426,18 @@ def test_weighted_room_is_required(tmp_path):
         _allocate(tmp_path, 5, {"1": (1, 0)}, _caps((4, 10, 10)))
 
 
+def test_weight_in_a_municipality_without_a_capacity(tmp_path):
+    zones = {"1": "M1", "2": "M9"}
+    mapping, parameters = _mapping(tmp_path), read_parameters(MANIFEST)
+    weighted = _gatherings(tmp_path, {"1": (1, 0), "2": (1, 0)}, zones)
+    with pytest.raises(WorldRefusal, match=r"^homes_labour_margin$"):
+        margins.zone_labour_totals(3, zones, weighted, mapping, _caps(), parameters)
+    # A zone without weight there loses nobody, and is still given back.
+    empty = _gatherings(tmp_path, {"1": (1, 0), "2": (0, 0)}, zones)
+    result = margins.zone_labour_totals(3, zones, empty, mapping, _caps(), parameters)
+    assert result.totals == {"1": 3, "2": 0}
+
+
 def test_zone_weight_from_gatherings(tmp_path):
     assert _allocate(tmp_path, 3, {"1": (3, 2), "3": (1, 1)}).weights["1"] == 62
     changed = replace(

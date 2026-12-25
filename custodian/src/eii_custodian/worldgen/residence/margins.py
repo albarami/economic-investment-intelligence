@@ -187,6 +187,8 @@ def zone_labour_totals(
         return LabourTotals(totals, weights)
     if not any(weights.values()):
         raise WorldRefusal("homes_zone_weight_zero")
+    if {zones[zone] for zone, weight in weights.items() if weight} - set(capacities):
+        raise WorldRefusal("homes_labour_margin")
     municipal = {
         key: sum(
             (weight for zone, weight in weights.items() if zones[zone] == key),
