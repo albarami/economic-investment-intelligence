@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
+from eii_custodian.conformance.models import CardNumbers
 from eii_custodian.publicdata.registers.bundle import Bundle, load_bundle
 from eii_custodian.publicdata.registers.contracts import RegisterError
 from eii_custodian.worldgen.employment.constants import STOCK_MONTH, STOCK_YEAR
@@ -58,6 +59,16 @@ def read_registers(
     loaded = _load(bundle, pin, cells)
     activity_map, map_hash = _activity_map(activity_map_file)
     return _companies(loaded, activity_map, map_hash)
+
+
+def card_numbers(inputs: RegisterInputs) -> CardNumbers:
+    """Keep card identities spelled as read, separated by their register source."""
+    return CardNumbers(
+        commerce=frozenset(
+            row.key for row in inputs.rows if row.source == "biz_register"
+        ),
+        centre=frozenset(row.key for row in inputs.rows if row.source == "fc_register"),
+    )
 
 
 def _load(bundle: Path, pin: Path, cells: frozenset[int]) -> Bundle:

@@ -1,6 +1,6 @@
 """Caller-supplied inputs that a bundle is not allowed to carry (DAT-09)."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 
@@ -24,6 +24,14 @@ class WageMonth:
     net: str
 
 
+@dataclass(frozen=True, repr=False)
+class CardNumbers:
+    """Exact identities from the pinned card table, for the synthetic adapter only."""
+
+    commerce: frozenset[str]
+    centre: frozenset[str]
+
+
 @dataclass(frozen=True)
 class FeedDependencies:
     """Cross-feed and reference inputs. Absence is a named refusal, not a pass."""
@@ -37,6 +45,7 @@ class FeedDependencies:
     wage_months: tuple[WageMonth, ...] = ()
     normalisation_sif: int | None = None
     normalisation_payment: int | None = None
+    card_numbers: CardNumbers | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True)

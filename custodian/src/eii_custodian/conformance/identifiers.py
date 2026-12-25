@@ -9,6 +9,7 @@ from eii_custodian.conformance.constants import (
     DIGIT_RUN_MAXIMUM,
     LETTER_MINIMUM,
     PLACEHOLDERS,
+    ROW_KEY,
 )
 
 
@@ -34,6 +35,11 @@ def _translate(value: str) -> str:
 def normalise(value: str) -> str:
     """Trim, drop spaces, fold case and convert Arabic-Indic digits (DAT-02)."""
     return _translate(value).upper()
+
+
+def registration_key(value: str) -> str:
+    """Preserve an exact card row identity; normalise every ordinary number."""
+    return value if ROW_KEY.fullmatch(value) is not None else normalise(value)
 
 
 def placeholder(value: str) -> bool:
@@ -79,5 +85,5 @@ def read_registration_numbers(path: Path) -> frozenset[str] | None:
         if reader.fieldnames is None or "registration_number" not in reader.fieldnames:
             return frozenset()
         for row in reader:
-            numbers.add(normalise(row.get("registration_number") or ""))
+            numbers.add(registration_key(row.get("registration_number") or ""))
     return frozenset(numbers)

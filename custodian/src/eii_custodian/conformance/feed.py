@@ -23,6 +23,7 @@ from eii_custodian.conformance.constants import (
     PERSON_CONTRACTS,
     QUARANTINE_LIMIT,
     RESIDENCE_DENY_COLUMNS,
+    ROW_KEY,
     SEX_GENDER_COLUMNS,
     SYNTHETIC_ADAPTER,
     WAGE_DENY_COLUMNS,
@@ -38,6 +39,7 @@ from eii_custodian.conformance.identifiers import (
     normalise,
     placeholder,
     read_registration_numbers,
+    registration_key,
 )
 from eii_custodian.conformance.locate import PathRefusal, resolve_inside, under_vault
 from eii_custodian.conformance.models import FeedDependencies, NationalityList
@@ -98,8 +100,16 @@ def check_feed(
     reference_period = str(manifest.get("reference_period", ""))
     coverage_months = read_coverage(bundle, tally, contract, reference_period)
     catalogue = _catalogue(cell_catalogue, tally)
-    main_numbers = read_registration_numbers(register_file)
-    fc_numbers = read_registration_numbers(fc_register_file)
+    if supplied.card_numbers is not None:
+        if adapter == SYNTHETIC_ADAPTER:
+            main_numbers: frozenset[str] | None = supplied.card_numbers.commerce
+            fc_numbers: frozenset[str] | None = supplied.card_numbers.centre
+        else:
+            main_numbers = fc_numbers = None
+            tally.once("DAT-12", "MISSING_REGISTER_FILE")
+    else:
+        main_numbers = read_registration_numbers(register_file)
+        fc_numbers = read_registration_numbers(fc_register_file)
     _semantics(
         contract,
         adapter,
@@ -547,12 +557,15 @@ def _identifiers(
             row[name] = normalise(row[name])
     if "registration_number" not in row:
         return
-    row["registration_number"] = normalise(row.get("registration_number", ""))
+    row["registration_number"] = registration_key(row.get("registration_number", ""))
     value = row["registration_number"]
     if main_numbers is None or fc_numbers is None:
         tally.once("DAT-12", "MISSING_REGISTER_FILE")
         return
-    if placeholder(value):
+    if normalise(value).startswith("ROW-"):
+        if ROW_KEY.fullmatch(value) is None or value not in main_numbers:
+            tally.hit("DAT-12", "REGISTRATION_ABSENT", table, index)
+    elif placeholder(value):
         tally.hit("DAT-02", "PLACEHOLDER", table, index)
     elif value not in main_numbers and value not in fc_numbers:
         tally.hit("DAT-12", "REGISTRATION_ABSENT", table, index)
