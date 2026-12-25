@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:eii:linkage:linked_resident_month",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "month",
+    "person_token",
+    "cell_status",
+    "housing_class",
+    "group_token",
+    "establishment_token"
+  ],
+  "properties": {
+    "month": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+    },
+    "person_token": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "residence_cell": {
+      "type": ["integer", "null"],
+      "format": "cell"
+    },
+    "cell_status": {
+      "type": "string",
+      "enum": ["resolved", "unresolved"]
+    },
+    "housing_class": {
+      "type": "string",
+      "enum": [
+        "family_housing",
+        "labour_accommodation",
+        "institution",
+        "unknown"
+      ]
+    },
+    "group_token": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "establishment_token": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "net_salary": {
+      "type": ["string", "null"],
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+      "precision": 18,
+      "scale": 2
+    }
+  }
+}
