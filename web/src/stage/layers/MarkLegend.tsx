@@ -15,6 +15,8 @@ import {
 import type { DrawnLayer } from './refuse';
 
 const INK = 'var(--eii-map-boundary)';
+/** The edge of a neutral round mark on the map: `landColor` of `ramp.ts`. */
+const GROUND = 'var(--eii-map-land)';
 const DENSE_LAYERS = new Set([
   'address_points',
   'parcels',
@@ -109,7 +111,14 @@ export function MarkLegend({
         )}
         {line && <path d="M0 8H24" stroke={INK} strokeWidth={PATH_WIDTH_PX} />}
         {point && (
-          <circle cx="12" cy="8" r={COMPANY_POINT_RADIUS_PX} fill={INK} />
+          <circle
+            cx="12"
+            cy="8"
+            r={COMPANY_POINT_RADIUS_PX}
+            fill={INK}
+            stroke={GROUND}
+            strokeWidth={OUTLINE_WIDTH_PX}
+          />
         )}
       </svg>
       <strong>{title}</strong>

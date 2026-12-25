@@ -554,7 +554,7 @@ Two companion checks run in the same CI step: a catalogue test that fails when `
 
 ## 6. Map layers
 
-Layer order: basemap fill and line layers, then deck.gl data layers placed beneath the basemap label layers using the interleaved `beforeId` placement, then labels (no origin watermark under decision 0035). "Hexagons under labels" is a spike gate in slice S1.
+Layer order: basemap fill and line layers, then deck.gl data layers placed beneath the basemap label layers using the interleaved `beforeId` placement, then labels (no origin watermark under decision 0035). While a raised building is drawn, the round marks of the open layers stand above the names and the roofs (DES-212 of [11](11_DESIGN_DIRECTION.md)). "Hexagons under labels" is a spike gate in slice S1.
 
 | What is drawn | Data | Layer type | Line and texture |
 |---|---|---|---|

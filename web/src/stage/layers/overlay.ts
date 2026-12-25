@@ -27,6 +27,7 @@ import {
   boundaryColor,
   COMPANY_POINT_RADIUS_PX,
   fillColor,
+  landColor,
   NEUTRAL_FILL_ALPHA,
   NEUTRAL_FILL_LAYERS,
   OUTLINE_WIDTH_PX,
@@ -349,6 +350,16 @@ function partition(layer: DrawnLayer): {
 
 export { COMPANY_POINT_RADIUS_PX };
 
+/** The edge of a neutral round mark: one pixel in the colour of the ground. */
+function markEdge() {
+  return {
+    stroked: true,
+    getLineColor: landColor(),
+    getLineWidth: OUTLINE_WIDTH_PX,
+    lineWidthUnits: 'pixels' as const,
+  };
+}
+
 /** The drawn parts of one layer; `onClick` is the press on each of them. */
 function partsOf(
   layer: DrawnLayer,
@@ -475,11 +486,13 @@ function partsOf(
                 getRadius: COMPANY_POINT_RADIUS_PX,
                 getFillColor: () => boundaryColor(),
                 radiusUnits: 'pixels' as const,
+                ...markEdge(),
               }
             : {
                 getRadius: COMPANY_POINT_RADIUS_PX,
                 getFillColor: boundaryColor(),
                 radiusUnits: 'pixels' as const,
+                ...markEdge(),
               }),
       });
     }),
@@ -499,6 +512,16 @@ export function deckLayers(
     return parts;
   });
 }
+
+/** A layer that draws at least one row. */
+function hasRows({ props }: Layer): boolean {
+  return Array.isArray(props.data) && props.data.length > 0;
+}
+
+/** The depth rule of a mark above the roofs: a nearer roof does not hide it. */
+const ABOVE_ROOFS = { depthCompare: 'always' } as const;
+/** No layer of names to stand before: the last group of the map, as the buildings. */
+const WITH_BUILDINGS = { beforeId: undefined };
 
 /** Attach geometry clock to the existing overlay, preserving payload and facts. */
 export function attachClock(overlay: MapLibreOverlay, layers: Layer[]) {
@@ -532,19 +555,49 @@ export function attachClock(overlay: MapLibreOverlay, layers: Layer[]) {
       transitions: { opacity: duration },
     });
   };
-  const shownLayers = () => [
-    ...layers.map((layer) => {
+  /**
+   * The mark in the group of the buildings, where no roof hides it. Its press
+   * was the roof's before: the building under the pressed pixel still answers
+   * with its own height and source, and then the mark answers for itself.
+   */
+  const overRoofs = (mark: Layer) =>
+    mark.clone({
+      ...WITH_BUILDINGS,
+      parameters: { ...mark.props.parameters, ...ABOVE_ROOFS },
+      onClick: (info, event) => {
+        const { x, y } = info;
+        const layerIds = buildings.map(({ id }) => id);
+        const roof = overlay.pickObject({ x, y, layerIds });
+        roof?.layer?.props.onClick?.(roof, event);
+        return mark.props.onClick?.(info, event);
+      },
+    });
+  /**
+   * While a raised building is drawn, the round marks of the open layers
+   * stand above the roofs (DES-212): after the buildings and in their group.
+   * Areas, lines and hexagons stay below the names of the map, and with the
+   * photorealistic tiles the payload keeps its order.
+   */
+  const shownLayers = () => {
+    const shown = layers.map((layer) => {
       const visible =
         layer.id.startsWith('night_lights:') && night !== null
           ? nightLayer(layer, night)
           : layer;
       const props = { ...visible.props, beforeId: undefined };
       return photoreal ? visible.clone(props) : visible;
-    }),
-    ...buildings,
-    ...(photoreal ? [photoreal] : []),
-    anchor,
-  ];
+    });
+    const raised = !photoreal && buildings.some(hasRows);
+    const isMark = (layer: Layer) =>
+      raised && layer instanceof ScatterplotLayer;
+    return [
+      ...shown.filter((layer) => !isMark(layer)),
+      ...buildings,
+      ...shown.filter(isMark).map(overRoofs),
+      ...(photoreal ? [photoreal] : []),
+      anchor,
+    ];
+  };
   const applySun = (
     direction: number[],
     target: Pick<LibreMap, 'setLight' | 'setSky'>,
@@ -634,10 +687,9 @@ export function attachClock(overlay: MapLibreOverlay, layers: Layer[]) {
       const shadow =
         sunUp &&
         buildings.some(
-          ({ props }) =>
-            (props as { shadowEnabled?: boolean }).shadowEnabled !== false &&
-            Array.isArray(props.data) &&
-            props.data.length > 0,
+          (layer) =>
+            (layer.props as { shadowEnabled?: boolean }).shadowEnabled !==
+              false && hasRows(layer),
         );
       sun = new ClockLight(
         next,

@@ -83,6 +83,17 @@ export function boundaryColor(): [number, number, number, number] {
   return readToken('--eii-map-boundary') ?? BOUNDARY_BYTES;
 }
 
+/** Document 11 dark column of `--eii-map-land`, used when the token is absent. */
+const LAND_BYTES: [number, number, number, number] = [0x1e, 0x26, 0x30, 255];
+
+/**
+ * The colour of the ground: the edge of a neutral round mark. On bare ground
+ * it is not seen; on a roof it sets the mark off (DES-15, DES-212).
+ */
+export function landColor(): [number, number, number, number] {
+  return readToken('--eii-map-land') ?? LAND_BYTES;
+}
+
 /** Display radii for the firms-per-tower classes. The class arrives supplied. */
 const POINT_RADIUS_PX: Record<string, number> = {
   band_low: 6,
