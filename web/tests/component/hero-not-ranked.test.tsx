@@ -53,6 +53,10 @@ describe('selected excluded zone', () => {
             expect(panel?.textContent).not.toContain(sentence);
         expect(panel?.querySelector('[data-fact-id]')).toBeNull();
         expect(panel?.textContent).not.toMatch(/[0-9]/);
+        expect(
+          panel?.querySelector('[data-action="source-chain"]'),
+          'no chain of another zone',
+        ).toBeNull();
       },
     );
   }

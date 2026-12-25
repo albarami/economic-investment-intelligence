@@ -433,10 +433,15 @@ export function PublicLayers({
   // A list only of real names, and only of a layer that has few of them.
   const listed = new Map<string, number>();
   const count = (key: string) => listed.set(key, (listed.get(key) ?? 0) + 1);
-  for (const { layer } of notRankedRows) count(layer.key);
+  // A district without a price never takes the named controls from the priced ones.
+  const listKey = ({ layer, entry }: (typeof notRankedRows)[number]) =>
+    entry.reason_key === 'no_single_price_here'
+      ? layer.key + ':gaps'
+      : layer.key;
+  for (const row of notRankedRows) count(listKey(row));
   for (const row of rows) if (isNamed(row.name)) count(row.layer.key);
   const lists = (key: string) => (listed.get(key) ?? 0) <= FEATURE_BUTTON_LIMIT;
-  const zoneButtons = notRankedRows.filter(({ layer }) => lists(layer.key));
+  const zoneButtons = notRankedRows.filter((row) => lists(listKey(row)));
   const buttons = rows.filter(
     (row) => isNamed(row.name) && lists(row.layer.key),
   );
@@ -539,19 +544,7 @@ export function PublicLayers({
             select={setSelected}
           />
         )}
-        {permits ? (
-          boundaryChain
-        ) : (
-          <button
-            type="button"
-            data-action="source-chain"
-            onClick={() =>
-              onOpenChain(selectedNotRanked.layer.sourceChainFactId)
-            }
-          >
-            {text(language, 'layers.chain.action')}
-          </button>
-        )}
+        {permits ? boundaryChain : null}
       </section>
     ) : null
   ) : selectedFeature.layer.key === 'fc_firms_per_tower' ? (

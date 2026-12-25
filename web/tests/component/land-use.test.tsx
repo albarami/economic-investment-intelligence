@@ -205,6 +205,10 @@ for (const language of ['en', 'ar'] as const) {
           guideUses.filter(([key]) => choices.includes(key)).map(label),
         );
         expect(panel!.querySelector('[data-action="open-sales"]')).toBeNull();
+        expect(
+          panel!.querySelector('[data-action="source-chain"]'),
+          'no chain of another district',
+        ).toBeNull();
         const button = buttons.find((b) => b.dataset.use === use)!;
         if (keyboard) fireEvent.keyDown(button, { key: way });
         else fireEvent.click(button);
@@ -408,6 +412,10 @@ it.each(['Enter', ' '])(
     ];
     const { container } = await guideMap('en', scene);
     expect(container.querySelector('[data-not-ranked]')).toBeNull();
+    expect(
+      container.querySelector('button[data-feature]'),
+      'priced districts keep their named controls',
+    ).not.toBeNull();
     const centre = container.querySelector<HTMLButtonElement>(
       '[data-action="press-centre"]',
     );
