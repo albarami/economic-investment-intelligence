@@ -62,7 +62,12 @@ def build_router(web_dir: Path | None, font_dir: Path | None = None) -> APIRoute
         if path is None:
             return refusal(404, "NOT_FOUND")
         return FileResponse(
-            path, media_type="text/html", headers={"X-Content-Type-Options": "nosniff"}
+            path,
+            media_type="text/html",
+            headers={
+                "X-Content-Type-Options": "nosniff",
+                "Cache-Control": "public, no-transform",
+            },
         )
 
     @router.get("/assets/{name:path}", response_model=None)
