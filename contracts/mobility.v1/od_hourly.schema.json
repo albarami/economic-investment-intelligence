@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:eii:contract:mobility.v1:od_hourly",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "observation_start",
+    "observation_end",
+    "origin_cell",
+    "destination_cell",
+    "day_type",
+    "summer",
+    "hour",
+    "panel_devices",
+    "expansion_factor",
+    "expanded_trips"
+  ],
+  "properties": {
+    "observation_start": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "format": "date"
+    },
+    "observation_end": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "format": "date"
+    },
+    "origin_cell": {
+      "type": "integer",
+      "format": "cell"
+    },
+    "destination_cell": {
+      "type": "integer",
+      "format": "cell"
+    },
+    "day_type": {
+      "enum": [
+        "weekday",
+        "friday",
+        "saturday",
+        "national_day",
+        "ramadan_day",
+        "match_day"
+      ],
+      "type": "string"
+    },
+    "summer": {
+      "type": "boolean"
+    },
+    "hour": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 23
+    },
+    "panel_devices": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "expansion_factor": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+      "precision": 9,
+      "scale": 4,
+      "minimum": 0
+    },
+    "expanded_trips": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+      "precision": 14,
+      "scale": 2
+    }
+  }
+}

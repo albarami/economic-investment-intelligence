@@ -1,0 +1,11 @@
+# employment.v1 semantics
+
+The suite checks DAT-02, DAT-03, DAT-04, DAT-05, DAT-08, DAT-12, DAT-30, DAT-31, DAT-32, DAT-33, DAT-34 and the worker nationality rule of DAT-169.
+
+The manifest field `adapter` selects only the synthetic-feed rule: when its value is `synthetic`, an `employer_sector` other than `private` is refused. Any other adapter value leaves the contract's sector enum unchanged.
+
+`international_visitors` is refused on `nationality_group`. The production nationality-group list is read only from the file named by `EII_NATIONALITY_GROUPS_FILE`; an unset variable or a missing, unreadable or empty file is `NATIONALITY_LIST_ABSENT`, and tests inject a stand-in list instead of installing one.
+
+A duplicated person within an employer group and month is refused. `deduped_counts` is the count the contract states after that deduplication: one job per person, group and month, and one resident per person and month.
+
+No worksite column is accepted. A sex, gender or age column is refused (DAT-141).

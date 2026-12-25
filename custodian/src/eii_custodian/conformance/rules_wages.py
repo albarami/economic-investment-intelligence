@@ -1,0 +1,212 @@
+"""Semantic checks for wages.v1."""
+
+import re
+from collections import defaultdict
+from decimal import Decimal
+
+from eii_custodian.conformance.constants import (
+    BASIC_BELOW_FLOOR_MAXIMUM,
+    FULL_MONTH_DAYS,
+    WAGE_TOTAL_TOLERANCE,
+)
+from eii_custodian.conformance.coverage_check import span_months, span_reversed
+from eii_custodian.conformance.identifiers import normalise
+from eii_custodian.conformance.models import FeedDependencies
+from eii_custodian.conformance.quality import (
+    basic_below_floor,
+    load_wage_bands,
+    share_reaches,
+)
+from eii_custodian.conformance.tally import Tally
+
+Row = dict[str, str]
+INTEGER_FORM = re.compile(r"-?[0-9]+")
+
+
+def check_wages(
+    tally: Tally,
+    files: tuple[Row, ...],
+    records: tuple[Row, ...],
+    dependencies: FeedDependencies,
+    coverage_months: tuple[tuple[str, str], ...],
+    reference_period: str = "",
+) -> None:
+    """Run the wage predicates, including the computed month band and the file totals."""
+    _files(tally, files, records)
+    _records(tally, records)
+    _bands(tally, files, records)
+    _register(tally, files, dependencies)
+    _window(tally, coverage_months, dependencies)
+    _covered(tally, files, coverage_months, reference_period)
+    _normalisation(tally, dependencies)
+
+
+def _files(tally: Tally, files: tuple[Row, ...], records: tuple[Row, ...]) -> None:
+    identities = [normalise(row.get("file_id", "")) for row in files]
+    if len(identities) != len(set(identities)):
+        tally.once("DAT-41", "DUPLICATE_FILE")
+    known = set(identities)
+    sequences: dict[str, set[object]] = defaultdict(set)
+    for index, record in enumerate(records):
+        file_id = normalise(record.get("file_id", ""))
+        if file_id not in known:
+            tally.hit("DAT-41", "ORPHAN_RECORD", "salary_record", index)
+        text = record.get("record_sequence", "")
+        sequence: object = int(text) if INTEGER_FORM.fullmatch(text) else text
+        if sequence in sequences[file_id]:
+            tally.hit("DAT-41", "DUPLICATE_SEQUENCE", "salary_record", index)
+        sequences[file_id].add(sequence)
+    counted: dict[str, int] = defaultdict(int)
+    nets: dict[str, Decimal] = defaultdict(Decimal)
+    for record in records:
+        counted[normalise(record.get("file_id", ""))] += 1
+        if record.get("net_salary", ""):
+            nets[normalise(record.get("file_id", ""))] += Decimal(record["net_salary"])
+    for index, row in enumerate(files):
+        file_id = normalise(row.get("file_id", ""))
+        stated = (
+            int(row["record_count"]) if row.get("record_count", "").isdigit() else -1
+        )
+        if stated != counted.get(file_id, 0):
+            tally.hit("DAT-41", "RECORD_COUNT", "salary_file", index)
+        if row.get("total_salaries", ""):
+            gap = abs(Decimal(row["total_salaries"]) - nets.get(file_id, Decimal("0")))
+            if gap > WAGE_TOTAL_TOLERANCE:
+                tally.hit("DAT-47", "WAGE_TOTAL", "salary_file", index)
+
+
+def _records(tally: Tally, records: tuple[Row, ...]) -> None:
+    seen: set[tuple[str, str]] = set()
+    full = 0
+    below = 0
+    for index, row in enumerate(records):
+        key = (normalise(row.get("file_id", "")), normalise(row.get("person_id", "")))
+        if key in seen:
+            tally.hit("DAT-42", "DUPLICATE_PERSON_FILE", "salary_record", index)
+        seen.add(key)
+        basic = row.get("basic_salary", "")
+        if basic and Decimal(basic) <= 0:
+            tally.hit("DAT-43", "BASIC_NOT_POSITIVE", "salary_record", index)
+        deductions = row.get("deductions", "")
+        if (
+            deductions
+            and Decimal(deductions) != 0
+            and row.get("deduction_reason_code", "") == ""
+        ):
+            tally.hit("DAT-43", "DEDUCTION_REASON", "salary_record", index)
+        days = row.get("working_days", "")
+        if days.isdigit() and int(days) >= FULL_MONTH_DAYS and basic:
+            full += 1
+            if basic_below_floor(basic):
+                below += 1
+    if full and share_reaches(below, full, BASIC_BELOW_FLOOR_MAXIMUM):
+        tally.once("DAT-47", "QUALITY_SHARE_MISMATCH")
+
+
+def _bands(tally: Tally, files: tuple[Row, ...], records: tuple[Row, ...]) -> None:
+    """DAT-44: the wage-band table has no gap and its top band is open."""
+    del files, records
+    if _band_table_gapped(load_wage_bands()):
+        tally.once("DAT-44", "BAND_MISSING")
+
+
+def _band_table_gapped(
+    bands: tuple[tuple[str, int | None, int | None], ...],
+) -> bool:
+    if not bands or bands[0][1] is not None or bands[-1][2] is not None:
+        return True
+    previous = bands[0][2]
+    for _name, lower, upper in bands[1:]:
+        if previous is None or lower is None or lower != previous + 1:
+            return True
+        previous = upper
+    return False
+
+
+def _register(
+    tally: Tally, files: tuple[Row, ...], dependencies: FeedDependencies
+) -> None:
+    if not files:
+        return
+    if not dependencies.register_months:
+        tally.once("DAT-46", "MISSING_REGISTER_SNAPSHOT")
+        return
+    by_month = {item.month: item for item in dependencies.register_months}
+    anywhere: dict[str, str] = {}
+    for item in dependencies.register_months:
+        for establishment_id in item.establishment_ids:
+            anywhere.setdefault(normalise(establishment_id), item.month)
+        for legal_entity, _members in item.legal_entity_establishments:
+            anywhere.setdefault(normalise(legal_entity), item.month)
+    for index, row in enumerate(files):
+        salary_month = row.get("salary_month", "")
+        employer = normalise(row.get("employer_establishment_id", ""))
+        snapshot = by_month.get(salary_month)
+        if snapshot is None:
+            if employer in anywhere:
+                tally.hit("DAT-46", "WRONG_MONTH", "salary_file", index)
+            else:
+                tally.hit("DAT-46", "ESTABLISHMENT_ABSENT", "salary_file", index)
+            continue
+        members = {
+            normalise(legal_entity): establishments
+            for legal_entity, establishments in snapshot.legal_entity_establishments
+        }
+        known_establishments = {
+            normalise(establishment_id)
+            for establishment_id in snapshot.establishment_ids
+        }
+        if employer in members:
+            if len(members[employer]) != 1:
+                tally.hit("DAT-01", "AMBIGUOUS_REGISTRATION", "salary_file", index)
+            continue
+        if employer not in known_establishments:
+            if employer in anywhere:
+                tally.hit("DAT-46", "WRONG_MONTH", "salary_file", index)
+            else:
+                tally.hit("DAT-46", "ESTABLISHMENT_ABSENT", "salary_file", index)
+
+
+def _window(
+    tally: Tally,
+    coverage_months: tuple[tuple[str, str], ...],
+    dependencies: FeedDependencies,
+) -> None:
+    incomplete = {month for month, status in coverage_months if status == "incomplete"}
+    if not incomplete:
+        return
+    if dependencies.release_window is None:
+        tally.once("DAT-45", "MISSING_RELEASE_WINDOW")
+        return
+    if incomplete.intersection(dependencies.release_window):
+        tally.once("DAT-45", "INCOMPLETE_MONTH_IN_WINDOW")
+
+
+def _covered(
+    tally: Tally,
+    files: tuple[Row, ...],
+    coverage_months: tuple[tuple[str, str], ...],
+    reference_period: str,
+) -> None:
+    listed = {month for month, _status in coverage_months}
+    if span_reversed(reference_period):
+        tally.once("DAT-05", "PERIOD_REVERSED")
+    else:
+        for month in span_months(reference_period):
+            if month not in listed:
+                tally.once("DAT-45", "WAGE_PERIOD_UNCOVERED")
+    for index, row in enumerate(files):
+        month = row.get("salary_month", "")
+        if month and month not in listed:
+            tally.hit("DAT-45", "WAGE_MONTH_UNCOVERED", "salary_file", index)
+
+
+def _normalisation(tally: Tally, dependencies: FeedDependencies) -> None:
+    if dependencies.normalisation_sif is not None:
+        tally.note(
+            "DAT-43", "NORMALISATION_SIF_VERSION", dependencies.normalisation_sif
+        )
+    if dependencies.normalisation_payment is not None:
+        tally.note(
+            "DAT-43", "NORMALISATION_PAYMENT_TYPE", dependencies.normalisation_payment
+        )

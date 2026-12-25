@@ -1,0 +1,451 @@
+"""Closed vocabularies and thresholds copied from the pack, not tuned."""
+
+from decimal import Decimal
+
+# Document 03 section 4. Body length by synthetic kind.
+BODY_LENGTH = {"E": 6, "L": 6, "G": 6, "P": 8, "F": 8}
+CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+LETTER_MINIMUM = 2
+DIGIT_RUN_MAXIMUM = 4
+
+# Document 03 DAT-60 and SYN-57. The feed floor of the count tables.
+# TST-32 says "active parameter set". Set B's 30 is applied by the privacy
+# engine to released values (document 06, mobility feed row; PRV-134), not here.
+PANEL_MINIMUM = 20
+
+# Document 03 DAT-10. A feed fails when quarantined rows exceed this share.
+QUARANTINE_LIMIT = Decimal("0.01")
+
+# Document 03 section 5 boundaries, transcribed from that section.
+# Publisher named there: Qatar Open Data Portal. Dataset named there:
+# "Average Monthly Wage (Q.R.) for Workers in Private Sector in Qatar".
+# Licence named there: CC BY. Retrieval date named there: 2026-11-11.
+# This task does not claim the registry fetch of wage_bands_priv passed.
+WAGE_FLOOR = 1000
+FULL_MONTH_DAYS = 20
+WAGE_TOTAL_TOLERANCE = Decimal("1")
+
+# Document 03 DAT-24, DAT-34, DAT-47, DAT-54. Proposed acceptance thresholds.
+ADDRESS_RESOLVED_MINIMUM = Decimal("0.98")
+OCCUPATION_NULL_MAXIMUM = Decimal("0.05")
+BASIC_BELOW_FLOOR_MAXIMUM = Decimal("0.01")
+RESIDENCE_RESOLVED_MINIMUM = Decimal("0.97")
+UNKNOWN_HOUSING_MAXIMUM = Decimal("0.02")
+
+# Document 03 section 6.1, the May 2025 extract figures stated there.
+ACTIVITY_TOTAL = 249622
+ACTIVITY_BUCKETS = (
+    ("isic_seven", 211277, Decimal("84.6"), 2035),
+    ("other_seven", 11276, Decimal("4.5"), 1363),
+    ("legacy_six", 26844, Decimal("10.8"), 1336),
+    ("other_length", 225, Decimal("0.1"), 21),
+)
+MISLEADING_LEGACY_CODES = 138
+MISLEADING_LEGACY_ACTIVITIES = 3163
+LEGACY_SPARE_PARTS_CODE = "561000"
+
+PRESENCE_SEGMENTS = ("resident", "worker", "visitor")
+EVENT_DAY_TYPES = frozenset({"national_day", "ramadan_day", "match_day"})
+ORDINARY_DAY_TYPES = frozenset({"weekday", "friday", "saturday"})
+
+# Movement-only nationality token. Decision 0023 item 16 and DAT-169.
+INTERNATIONAL_VISITORS = "international_visitors"
+
+PLACEHOLDERS = frozenset(
+    {"", "0", "-", "—", "N/A", "NA", "NULL", "NONE", "UNKNOWN", "TBD"}
+)
+
+IDENTIFIER_COLUMNS = {
+    "legal_entity_id": "L",
+    "group_id": "G",
+    "establishment_id": "E",
+    "employer_establishment_id": "E",
+    "person_id": "P",
+    "file_id": "F",
+}
+
+CONTRACT_TABLES = {
+    "business_register.v1": ("legal_entity", "establishment", "establishment_activity"),
+    "employment.v1": ("employment_spell",),
+    "wages.v1": ("salary_file", "salary_record"),
+    "residence.v1": ("residence",),
+    "mobility.v1": (
+        "presence_hourly",
+        "od_hourly",
+        "presence_split_hourly",
+        "od_split_hourly",
+    ),
+}
+
+PERIOD_FIELDS = {
+    "legal_entity": ("as_of_date",),
+    "establishment": ("as_of_date",),
+    "establishment_activity": ("as_of_date",),
+    "employment_spell": ("reference_month",),
+    "salary_file": ("salary_month",),
+    "salary_record": (),
+    "residence": ("as_of_date",),
+    "presence_hourly": ("observation_start", "observation_end"),
+    "od_hourly": ("observation_start", "observation_end"),
+    "presence_split_hourly": ("observation_start", "observation_end"),
+    "od_split_hourly": ("observation_start", "observation_end"),
+}
+
+# Document 03 section 6: a feed holds one snapshot or record for every month of
+# its reference period. The wage feed covers its months through coverage.json.
+PERIOD_MONTH_CONTRACTS = frozenset(
+    {"business_register.v1", "employment.v1", "residence.v1"}
+)
+AS_OF_DATE_CONTRACTS = frozenset({"business_register.v1", "residence.v1"})
+
+# Document 03 section 6 table grains. One row per key; a repeated key is a
+# duplicate row at the declared grain.
+GRAIN_KEYS = {
+    "legal_entity": ("legal_entity_id", "as_of_date"),
+    "establishment": ("establishment_id", "as_of_date"),
+    "establishment_activity": (
+        "establishment_id",
+        "as_of_date",
+        "activity_code",
+        "activity_text",
+    ),
+    "presence_hourly": (
+        "observation_start",
+        "observation_end",
+        "cell",
+        "day_type",
+        "summer",
+        "hour",
+        "segment",
+    ),
+    "od_hourly": (
+        "observation_start",
+        "observation_end",
+        "origin_cell",
+        "destination_cell",
+        "day_type",
+        "summer",
+        "hour",
+    ),
+    "presence_split_hourly": (
+        "observation_start",
+        "observation_end",
+        "cell",
+        "day_type",
+        "summer",
+        "hour",
+        "split_kind",
+        "split_value",
+    ),
+    "od_split_hourly": (
+        "observation_start",
+        "observation_end",
+        "origin_cell",
+        "destination_cell",
+        "day_type",
+        "summer",
+        "hour",
+        "split_kind",
+        "split_value",
+    ),
+}
+MOBILITY_GRAIN_TABLES = frozenset(
+    {
+        "presence_hourly",
+        "od_hourly",
+        "presence_split_hourly",
+        "od_split_hourly",
+    }
+)
+
+# DAT-141. Underscore-separated name parts, plus the exact column names.
+SEX_GENDER_COLUMNS = frozenset(
+    {
+        "sex",
+        "gender",
+        "age",
+        "nationality",
+        "citizenship",
+        "ethnicity",
+        "religion",
+        "language",
+    }
+)
+ATTRIBUTE_SEX = frozenset({"sex", "gender", "age"})
+ATTRIBUTE_NATIONALITY = SEX_GENDER_COLUMNS - ATTRIBUTE_SEX
+PERSON_CONTRACTS = frozenset(
+    {"business_register.v1", "employment.v1", "wages.v1", "residence.v1"}
+)
+ATTRIBUTE_EXCEPTIONS = frozenset(
+    {
+        ("employment_spell", "nationality_group"),
+        ("establishment", "establishment_nationality"),
+    }
+)
+
+# DAT-169. One configuration value for the bands, each list admitting other.
+AGE_BANDS = frozenset({"15-24", "25-34", "35-44", "45-54", "55-64", "65+", "other"})
+GENDER_VALUES = frozenset({"male", "female", "other"})
+SPLIT_KIND_VALUES = frozenset({"age_band", "gender", "nationality_group"})
+
+# The one synthetic-adapter spelling the suite compares exactly (DAT-09, DAT-33).
+SYNTHETIC_ADAPTER = "synthetic"
+WAGE_DENY_COLUMNS = frozenset(
+    {
+        "worker_name",
+        "worker_bank",
+        "worker_account",
+        "payer_establishment",
+        "payer_identifier",
+        "payer_bank",
+        "payer_account",
+        "notes",
+        "reserved",
+        "reserved_1",
+        "reserved_2",
+    }
+)
+RESIDENCE_DENY_COLUMNS = frozenset(
+    {
+        "address",
+        "street",
+        "building",
+        "building_name",
+        "unit",
+        "latitude",
+        "longitude",
+        "lon",
+        "lat",
+        "coordinate",
+    }
+)
+MOBILITY_DENY_COLUMNS = frozenset(
+    {
+        "device_id",
+        "person_id",
+        "trip_id",
+        "sequence",
+        "purpose",
+        "trip_purpose",
+    }
+)
+WORKSITE_COLUMNS = frozenset({"worksite", "worksite_cell", "worksite_id"})
+
+# Document 03 DAT-130, the closed suppression-reason set.
+SUPPRESSION_CODES = frozenset(
+    {
+        "SNAPPED_TO_WHOLE_UNITS",
+        "PART_OF_AREA_POOLED",
+        "BANDS_MERGED",
+        "DEPLOYED_ELSEWHERE_NOT_MAPPED",
+        "CARRIED_FORWARD",
+        "POOLED_IN_REMAINDER",
+        "REMAINDER_FAILED",
+        "FAILED_THIS_PERIOD",
+        "DETAIL_NEEDS_LARGER_GROUP",
+        "SPLIT_NOT_PUBLISHABLE",
+        "BANDS_NOT_SHARED",
+        "BELOW_PANEL_MINIMUM",
+        "NOT_MEASURED",
+        "OUTSIDE_FRAME",
+        "NO_FIRM_OR_PERSON_FACTS",
+        "DIMENSION_NOT_OFFERED",
+        "AREA_TYPE_NOT_OFFERED",
+        "NO_TIME_SERIES",
+        "EGRESS_BLOCKED",
+        "BELOW_MIN_EARNERS",
+        "BELOW_MIN_EMPLOYER_GROUPS",
+        "EMPLOYER_DOMINANCE",
+        "TOP_TWO_DOMINANCE",
+        "PERSON_CONCENTRATION",
+        "BAND_TOO_SMALL",
+    }
+)
+
+PARAMETER_SET_RULES = frozenset(
+    {
+        "min_earners_count",
+        "min_groups_count",
+        "min_earners_money",
+        "min_earners_quartile",
+        "max_group_share",
+        "max_top2_share",
+        "max_person_share",
+        "min_band_cell",
+        "round_count",
+        "round_money",
+        "min_earners_trend",
+        "min_panel_devices",
+        "round_movement",
+        "audit_headcount_width",
+        "audit_wage_relative_width",
+        "money_delta",
+    }
+)
+SHARED_RULES = frozenset(
+    {
+        "export_parameter_set",
+        "window_months",
+        "min_full_month_days",
+        "situation_windows",
+        "feasibility_tolerance",
+        "integrality_tolerance",
+        "optimality_tolerance",
+        "outward_bound",
+    }
+)
+SITUATION_KEYS = frozenset(
+    {"weekday_lunch", "weekday_evening", "friday_evening", "ramadan_iftar"}
+)
+
+REGISTRATION_TABLES = frozenset(
+    {"register_company_list", "pub_register_company", "pub_register_snapshot"}
+)
+PUBLIC_SPLIT_TABLES = frozenset(
+    {
+        "pub_wage_table",
+        "pub_labour_sex_municipality",
+        "pub_population_age_sex",
+        "pub_active_sex_age",
+        "pub_active_nationality_occupation",
+        "pub_compensation_nationality",
+        "pub_students",
+        "pub_visitor_markets",
+        "pub_pop_agesex_grid",
+    }
+)
+MOVEMENT_RELEASE_TABLES = frozenset({"presence_split", "flow_split"})
+FORBIDDEN_RELEASE_COLUMNS = frozenset(
+    {"person_id", "establishment_id", "legal_entity_id", "group_id", "file_id"}
+)
+SYNTHETIC_PREFIXES = ("SYN-E-", "SYN-L-", "SYN-G-", "SYN-P-", "SYN-F-")
+
+# Document 03 section 7.2. A release table outside this set is unknown.
+RELEASE_CATALOGUE = frozenset(
+    {
+        "grid_cell",
+        "release_unit",
+        "unit_member",
+        "zone",
+        "district",
+        "municipality",
+        "gazetteer",
+        "road_link",
+        "resident_pay",
+        "worker_pay",
+        "home_area_share",
+        "outlet_register",
+        "occupation_pay",
+        "register_company_list",
+        "month_change",
+        "presence_count",
+        "flow_hourly",
+        "presence_split",
+        "flow_split",
+        "traffic_hourly",
+        "access_score",
+        "pub_licence_active",
+        "pub_licence_cancelled",
+        "pub_licence_issued",
+        "pub_zone_utility",
+        "pub_transit_monthly",
+        "pub_sector_accounts",
+        "pub_wage_table",
+        "pub_customs_import",
+        "pub_property_sale",
+        "pub_census_zone",
+        "pub_population_municipality",
+        "pub_census_national",
+        "pub_census_district",
+        "pub_place",
+        "pub_place_verification",
+        "pub_register_company",
+        "pub_register_snapshot",
+        "pub_hotel_monthly",
+        "pub_price_index",
+        "pub_property_resi",
+        "pub_property_quarter",
+        "pub_land_price",
+        "pub_bank_credit",
+        "pub_rail_plan",
+        "pub_accident_zone",
+        "pub_health_centre",
+        "pub_zoning",
+        "pub_address_point",
+        "pub_parcel",
+        "pub_poi_comm",
+        "pub_tender",
+        "pub_district_cooling",
+        "pub_completions_ext",
+        "pub_coverage_ext",
+        "pub_fdi_stats",
+        "pub_hotel_ext",
+        "pub_jobseekers",
+        "pub_price_ext",
+        "pub_survey_ext",
+        "pub_talent_ext",
+        "pub_trade_ext",
+        "pub_utilities_ext",
+        "pub_venue_visits",
+        "pub_building_permits",
+        "pub_establishment_size",
+        "pub_manufacturing",
+        "pub_trade_wr",
+        "pub_population_age",
+        "pub_hotels_municipality",
+        "pub_trade_logistics",
+        "pub_census_2015_municipality",
+        "pub_labour_sex_municipality",
+        "pub_population_age_sex",
+        "pub_active_sex_age",
+        "pub_active_nationality_occupation",
+        "pub_compensation_nationality",
+        "pub_students",
+        "pub_visitor_markets",
+        "fdi_projects",
+        "pub_investqa_record",
+        "pub_investqa_page",
+        "zone_type",
+        "access_score_grid",
+        "pub_venue_busyness",
+        "pub_night_lights",
+        "pub_place_fsq",
+        "pub_comtrade_trade",
+        "pub_baci_trade",
+        "pub_baci_country",
+        "pub_baci_product",
+        "pub_gravity_bilateral",
+        "pub_gravity_country",
+        "pub_atlas_country_product_year",
+        "pub_atlas_country_partner_product_year",
+        "pub_atlas_cpy_country",
+        "pub_atlas_cpy_product",
+        "pub_atlas_cppy_country",
+        "pub_atlas_cppy_product",
+        "pub_wdi_benchmark",
+        "pub_unctad_fdi_benchmark",
+        "pub_weo_benchmark",
+        "pub_ilostat_benchmark",
+        "pub_pop_agesex_grid",
+        "graph_node",
+        "graph_edge",
+        "fact_lineage",
+        "source_registry",
+        "rules_version",
+        "suppression_reason",
+        "survival_report",
+    }
+)
+FRAME_TABLES = frozenset(
+    {
+        "grid_cell",
+        "release_unit",
+        "unit_member",
+        "zone",
+        "district",
+        "municipality",
+        "gazetteer",
+        "road_link",
+    }
+)
+CONTROL_TABLES = frozenset({"rules_version", "suppression_reason", "survival_report"})

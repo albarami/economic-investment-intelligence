@@ -1,0 +1,9 @@
+# wages.v1 semantics
+
+The suite checks DAT-01, DAT-05, DAT-08, DAT-12, DAT-40, DAT-41, DAT-42, DAT-43, DAT-44, DAT-45, DAT-46 and DAT-47.
+
+Wage bands are the twelve boundaries in document 03 section 5. That section names the Qatar Open Data Portal dataset "Average Monthly Wage (Q.R.) for Workers in Private Sector in Qatar", licence CC BY, retrieval date 2026-11-11. The boundaries are copied from that section. This task does not claim that the registry entry `wage_bands_priv` was fetched or confirmed. An amount is rounded half-up to whole QAR, then banded. Bi-weekly amounts are summed for the month before banding. Net and basic are not pooled.
+
+An incomplete coverage month is refused when a supplied release window includes it. A missing window, while an incomplete month exists, is `MISSING_RELEASE_WINDOW` and is not a pass.
+
+The bank, payer, name, notes and reserved fields are refused. Joining a wage to a legal entity that has more than one establishment in the same month is `AMBIGUOUS_REGISTRATION`. The register snapshot is a caller input.
