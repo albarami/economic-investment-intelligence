@@ -1034,11 +1034,10 @@ def test_occupation_count_that_is_no_whole_number():
 
 def test_empty_and_absent_occupation_counts_are_nought():
     empty = _slots_with(occupations=_occupations_with(None))
-    absent = _slots_with(
-        occupations=replace(
-            _occupations({"2": 50}), counts={"2": dict.fromkeys(GROUPS, 50)}
-        )
-    )
+    without = {"2": dict.fromkeys(GROUPS, 50)}
+    handed = replace(_occupations({"2": 50}), counts=without)
+    assert _refusal(_slots_with, occupations=handed)[0] == "no refusal"
+    absent = _slots_with(occupations=handed)
     assert Counter(slot.zone for slot in empty) == {"2": 6}
     assert Counter(slot.zone for slot in absent) == {"2": 6}
 
@@ -1219,3 +1218,263 @@ def test_cell_that_is_handed_in_two_zones():
         None,
         None,
     )
+
+
+class _Broken(_Unreadable):
+    """A mapping whose look-up fails with another ordinary error."""
+
+    def __getitem__(self, key):
+        raise RuntimeError(f"{key}-SYN-kept-back")
+
+
+class _Once(_Unreadable):
+    """A mapping that answers the first look-up of each key and no second one."""
+
+    def __init__(self, rows):
+        super().__init__(rows)
+        self.seen = set()
+
+    def __getitem__(self, key):
+        if key in self.seen:
+            raise KeyError(f"{key}-SYN-kept-back")
+        self.seen.add(key)
+        return self.rows[key]
+
+
+def _shifting(kind, name, later, readings=1):
+    """A row type whose one field answers in another way after its first readings."""
+
+    class Shifting(kind):
+        def __getattribute__(self, wanted):
+            if wanted != name:
+                return super().__getattribute__(wanted)
+            count = self.__dict__.get("readings", 0)
+            self.__dict__["readings"] = count + 1
+            return super().__getattribute__(name) if count < readings else later
+
+    return Shifting
+
+
+class _LoudDecimal(Decimal):
+    def as_integer_ratio(self):
+        raise ValueError(f"{self}-SYN-kept-back")
+
+
+class _LoudFraction(Fraction):
+    def __lt__(self, other):
+        raise TypeError(f"{self}-SYN-kept-back")
+
+
+class _OtherText(str):
+    __slots__ = ()
+
+
+def _closed(reason):
+    return "WorldRefusal", reason, None, None
+
+
+def _outcome(call, *arguments, **named):
+    """What the call gives back, or its refusal as a comparable value."""
+    given_back = []
+    refusal = _refusal(lambda: given_back.append(call(*arguments, **named)))
+    return given_back[0] if given_back else refusal
+
+
+def _sorted_from(**changes):
+    names = ("slots", "classes", "groups", "pay", "districts", "prices")
+    handed = dict(zip(names, _sorting_fixture(), strict=True))
+    for name, change in changes.items():
+        handed[name] = change(handed[name])
+    return _outcome(families.sort_homes, *handed.values(), BASE, "SYN-sort-seed")
+
+
+def test_groups_whose_look_up_fails_with_another_error():
+    assert _sorted_from(groups=_Broken) == _closed("homes_person_set")
+
+
+def test_groups_of_the_slots_whose_look_up_fails_with_another_error():
+    classes, groups, labour_zones = _hand_case(0)
+    result = _refusal(
+        families.family_slots,
+        classes,
+        _Broken(groups),
+        labour_zones,
+        _occupations({"1": 50, "2": 50}),
+        {"1": "M1", "2": "M1"},
+        _capacities(),
+        _base_weights((("1", 101, 1), ("2", 102, 1))),
+        BASE,
+        "SYN-handed",
+    )
+    assert result == _closed("homes_person_set")
+
+
+def test_family_capacity_whose_look_up_fails_with_another_error():
+    result = _refusal(_slots_with, capacities=_Broken({"M1": {}}))
+    assert result == _closed("homes_family_margin")
+
+
+def test_slot_source_that_fails_with_a_value_in_its_text():
+    def failing(slots):
+        yield slots[0]
+        raise RuntimeError(f"{slots[0].cell}-SYN-kept-back")
+
+    assert _sorted_from(slots=failing) == _closed("homes_person_set")
+
+
+def test_class_source_that_fails_with_a_value_in_its_text():
+    def failing(classes):
+        yield classes[0]
+        raise RuntimeError(f"{classes[0].person_id}-SYN-kept-back")
+
+    assert _sorted_from(classes=failing) == _closed("homes_person_set")
+
+
+def _first_as(kind):
+    def change(rows):
+        first = kind(**{name: getattr(rows[0], name) for name in vars(rows[0])})
+        return (first, *rows[1:])
+
+    return change
+
+
+def test_cell_of_a_slot_that_changes_after_its_first_reading():
+    shifted = _first_as(_shifting(Slot, "cell", 98765))
+    assert _sorted_from(slots=shifted) == _sort()
+
+
+def test_person_of_a_class_that_changes_after_its_first_reading():
+    shifted = _first_as(_shifting(HousingClass, "person_id", "SYN-kept-back"))
+    assert _sorted_from(classes=shifted) == _sort()
+
+
+def test_weight_that_changes_after_its_first_reading():
+    weights = _base_weights((("1", 101, 1), ("2", 102, 1)))
+    rows = _first_as(_shifting(BaseWeight, "weight", "SYN-kept-back"))(weights.rows)
+    handed = replace(weights, rows=rows)
+    assert _outcome(_slots_with, handed) == _slots_with(weights)
+
+
+def test_weight_that_changes_after_three_readings():
+    weights = _base_weights((("1", 101, 1), ("2", 102, 1)))
+    rows = _first_as(_shifting(BaseWeight, "weight", "SYN-kept-back", 3))(weights.rows)
+    handed = replace(weights, rows=rows)
+    assert _outcome(_slots_with, handed) == _slots_with(weights)
+
+
+def test_weight_of_a_type_of_its_own():
+    result = _refusal(_slots_with, _weights_with(weight=_LoudDecimal(1)))
+    assert result == _closed("homes_weights_shape")
+
+
+def test_median_of_a_type_of_its_own():
+    result = _refusal(_sort_with, _prices_with(_LoudDecimal(1234)))
+    assert result == _closed("homes_prices_shape")
+
+
+def test_pay_of_a_type_of_its_own():
+    result = _refusal(_sort_with, first_pay=_LoudFraction(12345))
+    assert result == _closed("homes_pay_shape")
+
+
+def test_person_whose_name_is_a_type_of_its_own():
+    def change(groups):
+        return {_OtherText(person): group for person, group in groups.items()}
+
+    assert _sorted_from(groups=change) == _closed("homes_person_set")
+
+
+def test_group_that_is_no_text():
+    def change(groups):
+        return {**groups, min(groups): 1}
+
+    assert _sorted_from(groups=change) == _closed("homes_person_set")
+
+
+def test_cell_of_a_slot_that_is_no_whole_number():
+    def change(slots):
+        return (replace(slots[0], cell="SYN-kept-back"), *slots[1:])
+
+    assert _sorted_from(slots=change) == _closed("homes_frame_cell")
+
+
+def test_cell_of_a_slot_outside_the_frame():
+    def change(slots):
+        return (replace(slots[0], cell=98765), *slots[1:])
+
+    assert _sorted_from(slots=change) == _closed("homes_frame_cell")
+
+
+def test_weight_that_is_a_number_written_as_text():
+    result = _refusal(_slots_with, _weights_with(weight="1"))
+    assert result == _closed("homes_weights_shape")
+
+
+def test_median_that_is_a_number_written_as_text():
+    result = _refusal(_sort_with, _prices_with("1234"))
+    assert result == _closed("homes_prices_shape")
+
+
+def test_weight_without_an_end():
+    result = _refusal(_slots_with, _weights_with(weight=Decimal("Infinity")))
+    assert result == _closed("homes_weights_shape")
+
+
+def test_median_without_an_end():
+    result = _refusal(_sort_with, _prices_with(Decimal("Infinity")))
+    assert result == _closed("homes_prices_shape")
+
+
+def test_district_that_is_no_text():
+    def change(districts):
+        return {**districts, min(districts): 7}
+
+    assert _sorted_from(districts=change) == _closed("homes_frame_cell")
+
+
+def test_zone_of_a_weight_that_is_no_text():
+    result = _refusal(_slots_with, _weights_with(zone=1))
+    assert result == _closed("homes_weights_shape")
+
+
+def test_labour_zone_that_is_no_text():
+    result = _refusal(_slots_with, labour_zone=_OtherText("1"))
+    assert result == _closed("homes_person_set")
+
+
+def test_target_that_is_no_text():
+    slots, classes, groups, pay, districts, prices = _sorting_fixture()
+    parameters = replace(BASE, wage_sorting=Decimal("0.3"))
+    result = _refusal(
+        families.sort_homes,
+        slots,
+        classes,
+        groups,
+        pay,
+        districts,
+        prices,
+        parameters,
+        "SYN",
+    )
+    assert result == _closed("homes_sort_unreached")
+
+
+def test_grid_source_that_is_no_text():
+    classes, groups, labour_zones = _hand_case(0)
+    result = _refusal(
+        families.family_slots,
+        classes,
+        groups,
+        labour_zones,
+        _occupations({"1": 50, "2": 50}),
+        {"1": "M1", "2": "M1"},
+        _capacities(),
+        _base_weights((("1", 101, 1), ("2", 102, 1))),
+        replace(BASE, within_zone_weight_source=_OtherText("agesex_collapsed")),
+        "SYN-handed",
+    )
+    assert result == _closed("homes_grid_source")
+
+
+def test_districts_that_answer_once_give_the_same_homes():
+    assert _sorted_from(districts=_Once) == _sort()
