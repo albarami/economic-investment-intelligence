@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 from eii_core.manifest import CATALOGUE, ColumnSpec, by_name
 from eii_core.source_chain import SOURCE_KEYS
+from eii_custodian.release import public_only
 from eii_custodian.release.public_only import TableWrite, write_public_only
 
 SEED = 15
@@ -342,6 +345,22 @@ def build_fixture(
     return write_public_only(
         destination, _scalars(), sources, tables, artefacts=artefacts
     )
+
+
+@contextmanager
+def typed_empty_geometry() -> Iterator[None]:
+    """Write files that keep the type of a geometry column without rows.
+
+    By default the writer's engine drops that type, and the loader cannot open
+    the table. The product's tests reach the writer only through this module.
+    """
+    plain = public_only._copy_sql
+
+    def typed(*args: Any) -> str:
+        return plain(*args, extra="GEOPARQUET_VERSION 'BOTH'")
+
+    with mock.patch.object(public_only, "_copy_sql", typed):
+        yield
 
 
 def _with_wage_raw(table: TableWrite) -> TableWrite:

@@ -42,6 +42,7 @@ from public_release_fixture import (
     SOURCE_ID,
     ZONE_SOURCE,
     build_fixture,
+    typed_empty_geometry,
 )
 from shapely.geometry import (
     GeometryCollection,
@@ -55,7 +56,6 @@ from shapely.geometry import (
 )
 
 import h3
-from eii_custodian.release import public_only
 from eii_product.api import tools as tool_routes
 from eii_product.api.app import create_app
 from eii_product.api.area_context import RoutingSource
@@ -1631,23 +1631,15 @@ def tables_with(changes):
 
 @pytest.fixture(scope="module")
 def empty(tmp_path_factory):
-    """A release that declares the three tables and holds no row of them.
-
-    By default the writer's engine drops the type of a geometry column without
-    rows, and the loader cannot open it; this form of the file keeps the type.
-    """
-    plain = public_only._copy_sql
-
-    def typed(*args):
-        return plain(*args, extra="GEOPARQUET_VERSION 'BOTH'")
-
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(public_only, "_copy_sql", typed)
-        with released(
+    """A release that declares the three tables and holds no row of them."""
+    with (
+        typed_empty_geometry(),
+        released(
             tmp_path_factory.mktemp("point-empty"),
             tables_with(dict.fromkeys(LAYERS, lambda rows: [])),
-        ) as held:
-            yield held
+        ) as held,
+    ):
+        yield held
 
 
 @pytest.fixture(scope="module")
