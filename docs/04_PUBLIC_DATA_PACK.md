@@ -41,7 +41,7 @@
   fetch seam for the financial-centre name inventory; activation awaits the lead. Each
   register's file of public records is collected outside the build, kept outside the repository and
   read only through its own setting, `EII_REGISTER_FILE` for `biz_register` and
-  `EII_FC_REGISTER_FILE` for `fc_register`. Firm counts and firm density come from the register.
+  `EII_FC_REGISTER_FILE` for `fc_register`. Firm counts and firm density come from the register. The world build reads the checked register bundle made from them and neither file ([decision 0240](decisions/0240-the-companies-of-the-invented-world.md) item 1).
 - [decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) adds the public layers of the national GIS centre's map service, read with no sign-in and
   used as public data under the owner's decision for a personal, local project (PUB-105); two open sources of
   building heights (PUB-106); the measures of the two sales bulletins (PUB-107); bank credit by
@@ -214,7 +214,7 @@ kept outside the repository and read only through its own setting, `EII_REGISTER
 `biz_register` and `EII_FC_REGISTER_FILE` for `fc_register`, by the lead's own shell (the world
 build run there included), the release build and the running product, each read-only. Neither file
 is ever committed, or put in a brief, a fixture, a worker tool's or a reviewer's hands; tests and continuous
-integration use an invented stand-in of the same shape (decision 0022 items 1 and 8).
+integration use an invented stand-in of the same shape (decision 0022 items 1 and 8). For the world build, [decision 0240](decisions/0240-the-companies-of-the-invented-world.md) item 1 puts the checked register bundle in the place of the two files.
 `biz_register`'s publisher, landing address and terms were read on 2026-12-05 and are recorded in
 `source_registry` and in the table below. The publisher's words are "Ministry of Commerce and
 Industry © 2026. All rights are reserved." no separate terms page published. This reading does not
