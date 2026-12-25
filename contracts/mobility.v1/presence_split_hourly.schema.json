@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:eii:contract:mobility.v1:presence_split_hourly",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "observation_start",
+    "observation_end",
+    "cell",
+    "day_type",
+    "summer",
+    "hour",
+    "split_kind",
+    "split_value",
+    "count",
+    "panel_devices"
+  ],
+  "properties": {
+    "observation_start": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "format": "date"
+    },
+    "observation_end": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "format": "date"
+    },
+    "cell": {
+      "type": "integer",
+      "format": "cell"
+    },
+    "day_type": {
+      "enum": [
+        "weekday",
+        "friday",
+        "saturday",
+        "national_day",
+        "ramadan_day",
+        "match_day"
+      ],
+      "type": "string"
+    },
+    "summer": {
+      "type": "boolean"
+    },
+    "hour": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 23
+    },
+    "split_kind": {
+      "enum": [
+        "age_band",
+        "gender",
+        "nationality_group"
+      ],
+      "type": "string"
+    },
+    "split_value": {
+      "type": "string"
+    },
+    "count": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+    },
+    "panel_devices": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

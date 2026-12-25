@@ -6341,3 +6341,223 @@ reason = "merged slices the ordered list between neighbouring cuts: [0, *marks] 
 module = "core/src/eii_core/calc/layer_classes.py"
 mutation = "--- src/eii_core/calc/layer_classes.py\n+++ src/eii_core/calc/layer_classes.py\n@@ -21,7 +21,7 @@\n     marks = sorted(cuts)\n     merged = [\n         ordered[low:high]\n-        for low, high in zip([0, *marks], [*marks, count], strict=True)\n+        for low, high in zip([0, *marks], [*marks, count], strict=False)\n     ]\n     bands = []\n     classes: dict[str, str] = {}"
 reason = "merged slices the ordered list between neighbouring cuts: [0, *marks] and [*marks, count] both hold len(marks) + 1 entries for every input, so the two sequences have equal length. strict=False returns the same pairs as strict=True and does not raise."
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/readers.py"
+mutation = "--- src/eii_custodian/conformance/readers.py\n+++ src/eii_custodian/conformance/readers.py\n@@ -1,7 +1,7 @@\n def read_csv_table(path: Path) -> tuple[tuple[str, ...], tuple[dict[str, str], ...]]:\n     \"\"\"Read an RFC 4180 CSV. The first record is the header the caller compares.\"\"\"\n     try:\n-        text = path.read_text(encoding=\"utf-8-sig\", newline=\"\")\n+        text = path.read_text(encoding=\"UTF-8-SIG\", newline=\"\")\n     except UnicodeError as exc:\n         raise ReadFailure(\"UNREADABLE\") from exc\n     except OSError as exc:"
+reason = "Python's codec lookup folds case, so both spellings select the same decoder with the same error handling."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/readers.py"
+mutation = "--- src/eii_custodian/conformance/readers.py\n+++ src/eii_custodian/conformance/readers.py\n@@ -4,5 +4,5 @@\n     if isinstance(value, bool):\n         return \"true\" if value else \"false\"\n     if isinstance(value, Decimal):\n-        return format(value, \"f\")\n+        return format(value, \"F\")\n     return str(value)"
+reason = "For Decimal values the f and F formats give identical text, including Infinity, NaN and sNaN (checked by the lead, L-901)."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/readers.py"
+mutation = "--- src/eii_custodian/conformance/readers.py\n+++ src/eii_custodian/conformance/readers.py\n@@ -1,5 +1,5 @@\n def _duckdb_error(module: object) -> type[BaseException]:\n-    candidate = getattr(module, \"Error\", OSError)\n+    candidate = getattr(module, \"Error\", None)\n     if isinstance(candidate, type) and issubclass(candidate, BaseException):\n         return candidate\n     return OSError"
+reason = "A missing or non-type Error attribute falls through to OSError in both versions; a present exception class is returned unchanged."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/readers.py"
+mutation = "--- src/eii_custodian/conformance/readers.py\n+++ src/eii_custodian/conformance/readers.py\n@@ -17,7 +17,7 @@\n         raise\n     try:\n         connection = self._open(duckdb)\n-        connection.execute(\"SET TimeZone='UTC'\")\n+        connection.execute(\"set timezone='utc'\")\n         described = connection.execute(\n             \"DESCRIBE SELECT * FROM read_parquet(?)\",\n             [str(path)],"
+reason = "DuckDB folds SQL keywords and these setting names, and current_setting('TimeZone') reads UTC after either spelling (checked by the lead, L-901)."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/readers.py"
+mutation = "--- src/eii_custodian/conformance/readers.py\n+++ src/eii_custodian/conformance/readers.py\n@@ -17,7 +17,7 @@\n         raise\n     try:\n         connection = self._open(duckdb)\n-        connection.execute(\"SET TimeZone='UTC'\")\n+        connection.execute(\"SET TIMEZONE='UTC'\")\n         described = connection.execute(\n             \"DESCRIBE SELECT * FROM read_parquet(?)\",\n             [str(path)],"
+reason = "DuckDB folds SQL keywords and these setting names, and current_setting('TimeZone') reads UTC after either spelling (checked by the lead, L-901)."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/readers.py"
+mutation = "--- src/eii_custodian/conformance/readers.py\n+++ src/eii_custodian/conformance/readers.py\n@@ -26,7 +26,7 @@\n         physical = tuple(str(row[1]) for row in described)\n         selected = \", \".join(\n             _select_text(name, declared)\n-            for name, declared in zip(names, physical, strict=False)\n+            for name, declared in zip(names, physical, strict=None)\n         )\n         fetched = connection.execute(\n             f\"SELECT {selected} FROM read_parquet(?)\","
+reason = "zip with strict False, None or omitted behaves alike; the names and physical types come from the same described rows, so strict=True never raises either."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/readers.py"
+mutation = "--- src/eii_custodian/conformance/readers.py\n+++ src/eii_custodian/conformance/readers.py\n@@ -26,7 +26,7 @@\n         physical = tuple(str(row[1]) for row in described)\n         selected = \", \".join(\n             _select_text(name, declared)\n-            for name, declared in zip(names, physical, strict=False)\n+            for name, declared in zip(names, physical, )\n         )\n         fetched = connection.execute(\n             f\"SELECT {selected} FROM read_parquet(?)\","
+reason = "zip with strict False, None or omitted behaves alike; the names and physical types come from the same described rows, so strict=True never raises either."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/readers.py"
+mutation = "--- src/eii_custodian/conformance/readers.py\n+++ src/eii_custodian/conformance/readers.py\n@@ -26,7 +26,7 @@\n         physical = tuple(str(row[1]) for row in described)\n         selected = \", \".join(\n             _select_text(name, declared)\n-            for name, declared in zip(names, physical, strict=False)\n+            for name, declared in zip(names, physical, strict=True)\n         )\n         fetched = connection.execute(\n             f\"SELECT {selected} FROM read_parquet(?)\","
+reason = "zip with strict False, None or omitted behaves alike; the names and physical types come from the same described rows, so strict=True never raises either."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/readers.py"
+mutation = "--- src/eii_custodian/conformance/readers.py\n+++ src/eii_custodian/conformance/readers.py\n@@ -41,7 +41,7 @@\n     try:\n         records = [\n             {\n-                names[index]: _cell_text(cast(Any, row[index]))\n+                names[index]: _cell_text(cast(None, row[index]))\n                 for index in range(len(names))\n             }\n             for row in fetched"
+reason = "typing.cast returns its second argument unchanged at run time; the first argument only informs the type checker."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/readers.py"
+mutation = "--- src/eii_custodian/conformance/readers.py\n+++ src/eii_custodian/conformance/readers.py\n@@ -13,7 +13,7 @@\n         rows = (\n             self._open(duckdb)\n             .execute(\n-                \"SELECT key, value FROM parquet_kv_metadata(?)\",\n+                \"select key, value from parquet_kv_metadata(?)\",\n                 [str(path)],\n             )\n             .fetchall()"
+reason = "DuckDB folds SQL keywords and these setting names, and current_setting('TimeZone') reads UTC after either spelling (checked by the lead, L-901)."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/readers.py"
+mutation = "--- src/eii_custodian/conformance/readers.py\n+++ src/eii_custodian/conformance/readers.py\n@@ -13,7 +13,7 @@\n         rows = (\n             self._open(duckdb)\n             .execute(\n-                \"SELECT key, value FROM parquet_kv_metadata(?)\",\n+                \"SELECT KEY, VALUE FROM PARQUET_KV_METADATA(?)\",\n                 [str(path)],\n             )\n             .fetchall()"
+reason = "DuckDB folds SQL keywords and these setting names, and current_setting('TimeZone') reads UTC after either spelling (checked by the lead, L-901)."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/readers.py"
+mutation = "--- src/eii_custodian/conformance/readers.py\n+++ src/eii_custodian/conformance/readers.py\n@@ -27,7 +27,7 @@\n     try:\n         found: dict[str, str] = {}\n         for key, value in rows:\n-            text_key = key.decode(\"utf-8\") if isinstance(key, bytes) else str(key)\n+            text_key = key.decode(\"UTF-8\") if isinstance(key, bytes) else str(key)\n             if isinstance(value, bytes):\n                 text_value = value.decode(\"utf-8\")\n             else:"
+reason = "Python's codec lookup folds case, so both spellings select the same decoder with the same error handling."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/readers.py"
+mutation = "--- src/eii_custodian/conformance/readers.py\n+++ src/eii_custodian/conformance/readers.py\n@@ -29,7 +29,7 @@\n         for key, value in rows:\n             text_key = key.decode(\"utf-8\") if isinstance(key, bytes) else str(key)\n             if isinstance(value, bytes):\n-                text_value = value.decode(\"utf-8\")\n+                text_value = value.decode(\"UTF-8\")\n             else:\n                 text_value = str(value)\n             found[text_key] = text_value"
+reason = "Python's codec lookup folds case, so both spellings select the same decoder with the same error handling."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -18,7 +18,7 @@\n     manifest = _manifest(bundle, contract, tally)\n     if manifest is None:\n         return _finish(tally, ())\n-    adapter = str(manifest.get(\"adapter\", \"\"))\n+    adapter = str(manifest.get(\"adapter\", None))\n     with ParquetReader() as reader:\n         tables, headers = _tables(bundle, contract, manifest, adapter, tally, reader)\n     reference_period = str(manifest.get(\"reference_period\", \"\"))"
+reason = "The adapter reaches _columns, which deletes it, and check_employment, which compares it only with the exact synthetic spelling; every missing-adapter default dispatches alike, and the manifest check already refuses a missing adapter."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -18,7 +18,7 @@\n     manifest = _manifest(bundle, contract, tally)\n     if manifest is None:\n         return _finish(tally, ())\n-    adapter = str(manifest.get(\"adapter\", \"\"))\n+    adapter = str(manifest.get(\"adapter\", ))\n     with ParquetReader() as reader:\n         tables, headers = _tables(bundle, contract, manifest, adapter, tally, reader)\n     reference_period = str(manifest.get(\"reference_period\", \"\"))"
+reason = "The adapter reaches _columns, which deletes it, and check_employment, which compares it only with the exact synthetic spelling; every missing-adapter default dispatches alike, and the manifest check already refuses a missing adapter."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -18,7 +18,7 @@\n     manifest = _manifest(bundle, contract, tally)\n     if manifest is None:\n         return _finish(tally, ())\n-    adapter = str(manifest.get(\"adapter\", \"\"))\n+    adapter = str(manifest.get(\"adapter\", \"XXXX\"))\n     with ParquetReader() as reader:\n         tables, headers = _tables(bundle, contract, manifest, adapter, tally, reader)\n     reference_period = str(manifest.get(\"reference_period\", \"\"))"
+reason = "The adapter reaches _columns, which deletes it, and check_employment, which compares it only with the exact synthetic spelling; every missing-adapter default dispatches alike, and the manifest check already refuses a missing adapter."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -20,7 +20,7 @@\n         return _finish(tally, ())\n     adapter = str(manifest.get(\"adapter\", \"\"))\n     with ParquetReader() as reader:\n-        tables, headers = _tables(bundle, contract, manifest, adapter, tally, reader)\n+        tables, headers = _tables(bundle, contract, manifest, None, tally, reader)\n     reference_period = str(manifest.get(\"reference_period\", \"\"))\n     coverage_months = read_coverage(bundle, tally, contract, reference_period)\n     catalogue = _catalogue(cell_catalogue, tally)"
+reason = "The adapter reaches _columns, which deletes it, and check_employment, which compares it only with the exact synthetic spelling; every missing-adapter default dispatches alike, and the manifest check already refuses a missing adapter."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -4,7 +4,7 @@\n         tally.once(\"DAT-09\", \"MISSING_FILE\")\n         return None\n     try:\n-        loaded = json.loads(path.read_text(encoding=\"utf-8\"))\n+        loaded = json.loads(path.read_text(encoding=\"UTF-8\"))\n     except json.JSONDecodeError:\n         tally.once(\"DAT-09\", \"MANIFEST_INVALID\")\n         return None"
+reason = "Python's codec lookup folds case, so both spellings select the same decoder with the same error handling."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -11,7 +11,7 @@\n     if not isinstance(loaded, dict):\n         tally.once(\"DAT-09\", \"MANIFEST_INVALID\")\n         return None\n-    manifest = cast(Json, loaded)\n+    manifest = cast(None, loaded)\n     if manifest.get(\"contract\") != contract:\n         tally.once(\"DAT-09\", \"CONTRACT_MISMATCH\")\n     for field in ("
+reason = "typing.cast returns its second argument unchanged at run time; the first argument only informs the type checker."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -26,7 +26,7 @@\n             tally.once(\"DAT-09\", \"MANIFEST_INVALID\")\n             continue\n         if field == \"tables\":\n-            continue\n+            break\n         value = manifest[field]\n         if field == \"reference_period\":\n             if not isinstance(value, str) or REFERENCE_PERIOD.fullmatch(value) is None:"
+reason = "tables is the last field of the fixed loop, so continue and break both leave the loop."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -12,7 +12,7 @@\n     expected = CONTRACT_TABLES[contract]\n     named = {str(item.get(\"name\")) for item in listed}\n     allowed = {\"feed_manifest.json\", \"coverage.json\"}\n-    extra = False\n+    extra = None\n     seen_names: set[str] = set()\n     for item in listed:\n         item_name = str(item.get(\"name\", \"\"))"
+reason = "None and False agree as booleans, and every missing-name default lies outside the expected table names, so extra is set either way."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -15,7 +15,7 @@\n     extra = False\n     seen_names: set[str] = set()\n     for item in listed:\n-        item_name = str(item.get(\"name\", \"\"))\n+        item_name = str(item.get(\"name\", None))\n         if item_name not in expected or item_name in seen_names:\n             extra = True\n         seen_names.add(item_name)"
+reason = "None and False agree as booleans, and every missing-name default lies outside the expected table names, so extra is set either way."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -15,7 +15,7 @@\n     extra = False\n     seen_names: set[str] = set()\n     for item in listed:\n-        item_name = str(item.get(\"name\", \"\"))\n+        item_name = str(item.get(\"name\", ))\n         if item_name not in expected or item_name in seen_names:\n             extra = True\n         seen_names.add(item_name)"
+reason = "None and False agree as booleans, and every missing-name default lies outside the expected table names, so extra is set either way."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -15,7 +15,7 @@\n     extra = False\n     seen_names: set[str] = set()\n     for item in listed:\n-        item_name = str(item.get(\"name\", \"\"))\n+        item_name = str(item.get(\"name\", \"XXXX\"))\n         if item_name not in expected or item_name in seen_names:\n             extra = True\n         seen_names.add(item_name)"
+reason = "None and False agree as booleans, and every missing-name default lies outside the expected table names, so extra is set either way."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -37,7 +37,7 @@\n         schema = load_schema(contract, name)\n         if physical:\n             _parquet_types(schema, header, physical, tally)\n-        _columns(contract, name, header, adapter, tally)\n+        _columns(contract, name, header, None, tally)\n         if not _header_ok(tally, header, schema, path.suffix):\n             continue\n         tables[name] = rows"
+reason = "The adapter reaches _columns, which deletes it, and check_employment, which compares it only with the exact synthetic spelling; every missing-adapter default dispatches alike, and the manifest check already refuses a missing adapter."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -6,7 +6,7 @@\n     items: list[Json] = []\n     for item in raw:\n         if isinstance(item, dict):\n-            items.append(cast(Json, item))\n+            items.append(cast(None, item))\n         else:\n             tally.once(\"DAT-09\", \"MANIFEST_INVALID\")\n     return tuple(items)"
+reason = "typing.cast returns its second argument unchanged at run time; the first argument only informs the type checker."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -1,7 +1,7 @@\n def _header_ok(\n     tally: Tally, header: tuple[str, ...], schema: Mapping[str, Any], suffix: str\n ) -> bool:\n-    expected = header_names(cast(dict[str, Any], schema))\n+    expected = header_names(cast(None, schema))\n     if header == expected:\n         return True\n     same_names = set(header) == set(expected) and len(header) == len(expected)"
+reason = "typing.cast returns its second argument unchanged at run time; the first argument only informs the type checker."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -4,7 +4,7 @@\n     physical: tuple[str, ...],\n     tally: Tally,\n ) -> None:\n-    properties = cast(dict[str, Any], schema[\"properties\"])\n+    properties = cast(None, schema[\"properties\"])\n     for name, declared in zip(header, physical, strict=False):\n         if name not in properties:\n             continue"
+reason = "typing.cast returns its second argument unchanged at run time; the first argument only informs the type checker."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -5,7 +5,7 @@\n     tally: Tally,\n ) -> None:\n     properties = cast(dict[str, Any], schema[\"properties\"])\n-    for name, declared in zip(header, physical, strict=False):\n+    for name, declared in zip(header, physical, strict=None):\n         if name not in properties:\n             continue\n         expected = normalise_parquet_type("
+reason = "zip with strict=False, strict=None or an omitted strict argument behaves alike, including when header and physical have different lengths."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -5,7 +5,7 @@\n     tally: Tally,\n ) -> None:\n     properties = cast(dict[str, Any], schema[\"properties\"])\n-    for name, declared in zip(header, physical, strict=False):\n+    for name, declared in zip(header, physical, ):\n         if name not in properties:\n             continue\n         expected = normalise_parquet_type("
+reason = "zip with strict=False, strict=None or an omitted strict argument behaves alike, including when header and physical have different lengths."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -9,7 +9,7 @@\n         if name not in properties:\n             continue\n         expected = normalise_parquet_type(\n-            parquet_type(cast(dict[str, Any], schema), name)\n+            parquet_type(cast(None, schema), name)\n         )\n         observed = normalise_parquet_type(declared)\n         if observed != expected:"
+reason = "typing.cast returns its second argument unchanged at run time; the first argument only informs the type checker."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -4,7 +4,7 @@\n     import csv\n \n     catalogue: dict[str, tuple[str, str]] = {}\n-    with path.open(newline=\"\", encoding=\"utf-8\") as handle:\n+    with path.open(newline=\"\", encoding=\"UTF-8\") as handle:\n         for row in csv.DictReader(handle):\n             cell = row.get(\"cell\", \"\")\n             if cell in catalogue:"
+reason = "Python's codec lookup folds case, so both spellings select the same decoder with the same error handling."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -14,7 +14,7 @@\n ) -> None:\n     for name, rows in tables.items():\n         schema = load_schema(contract, name)\n-        _columns(contract, name, headers.get(name, ()), adapter, tally)\n+        _columns(contract, name, headers.get(name, ()), None, tally)\n         for index, row in enumerate(rows):\n             for defect in row_errors(schema, row):\n                 tally.hit(\"DAT-08\", _schema_reason(defect), name, index)"
+reason = "The adapter reaches _columns, which deletes it, and check_employment, which compares it only with the exact synthetic spelling; every missing-adapter default dispatches alike, and the manifest check already refuses a missing adapter."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -20,7 +20,7 @@\n                 tally.hit(\"DAT-08\", _schema_reason(defect), name, index)\n             for field in PERIOD_FIELDS[name]:\n                 if row.get(field, \"\") == \"\":\n-                    tally.hit(\"DAT-05\", \"NO_REFERENCE_PERIOD\", name, index)\n+                    tally.hit(\"DAT-05\", \"NO_REFERENCE_PERIOD\", None, index)\n             _omission(tally, schema, name, index, row)\n             _identifiers(tally, name, index, row, main_numbers, fc_numbers)\n         _grain(tally, name, rows)"
+reason = "Every period field is required by its schema, so row_errors has already counted the defect and quarantined the same row; the changed mark adds nothing to the count or the set."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -20,7 +20,7 @@\n                 tally.hit(\"DAT-08\", _schema_reason(defect), name, index)\n             for field in PERIOD_FIELDS[name]:\n                 if row.get(field, \"\") == \"\":\n-                    tally.hit(\"DAT-05\", \"NO_REFERENCE_PERIOD\", name, index)\n+                    tally.hit(\"DAT-05\", \"NO_REFERENCE_PERIOD\", name, None)\n             _omission(tally, schema, name, index, row)\n             _identifiers(tally, name, index, row, main_numbers, fc_numbers)\n         _grain(tally, name, rows)"
+reason = "Every period field is required by its schema, so row_errors has already counted the defect and quarantined the same row; the changed mark adds nothing to the count or the set."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -20,7 +20,7 @@\n                 tally.hit(\"DAT-08\", _schema_reason(defect), name, index)\n             for field in PERIOD_FIELDS[name]:\n                 if row.get(field, \"\") == \"\":\n-                    tally.hit(\"DAT-05\", \"NO_REFERENCE_PERIOD\", name, index)\n+                    tally.hit(\"DAT-05\", \"NO_REFERENCE_PERIOD\", index)\n             _omission(tally, schema, name, index, row)\n             _identifiers(tally, name, index, row, main_numbers, fc_numbers)\n         _grain(tally, name, rows)"
+reason = "Every period field is required by its schema, so row_errors has already counted the defect and quarantined the same row; the changed mark adds nothing to the count or the set."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -20,7 +20,7 @@\n                 tally.hit(\"DAT-08\", _schema_reason(defect), name, index)\n             for field in PERIOD_FIELDS[name]:\n                 if row.get(field, \"\") == \"\":\n-                    tally.hit(\"DAT-05\", \"NO_REFERENCE_PERIOD\", name, index)\n+                    tally.hit(\"DAT-05\", \"NO_REFERENCE_PERIOD\", name, )\n             _omission(tally, schema, name, index, row)\n             _identifiers(tally, name, index, row, main_numbers, fc_numbers)\n         _grain(tally, name, rows)"
+reason = "Every period field is required by its schema, so row_errors has already counted the defect and quarantined the same row; the changed mark adds nothing to the count or the set."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -3,7 +3,7 @@\n ) -> None:\n     del adapter\n     names = set(header) | _attribute_tokens(contract, table, header)\n-    if names & SEX_GENDER_COLUMNS:\n+    if names | SEX_GENDER_COLUMNS:\n         if names & ATTRIBUTE_SEX:\n             tally.once(\"DAT-141\", \"SEX_OR_GENDER_COLUMN\")\n         if names & ATTRIBUTE_NATIONALITY:"
+reason = "ATTRIBUTE_SEX and ATTRIBUTE_NATIONALITY are subsets of SEX_GENDER_COLUMNS, so the inner tests decide alone whatever the outer test returns."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -18,7 +18,7 @@\n         months = present.setdefault(name, set())\n         for index, row in enumerate(rows):\n             for field in PERIOD_FIELDS[name]:\n-                value = row.get(field, \"\")\n+                value = row.get(field, \"XXXX\")\n                 if value == \"\":\n                     continue\n                 month = value[:7]"
+reason = "An empty value and XXXX both fail MONTH.fullmatch, so both paths add no month, hit or mark."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -19,7 +19,7 @@\n         for index, row in enumerate(rows):\n             for field in PERIOD_FIELDS[name]:\n                 value = row.get(field, \"\")\n-                if value == \"\":\n+                if value == \"XXXX\":\n                     continue\n                 month = value[:7]\n                 if MONTH.fullmatch(month) is None:"
+reason = "An empty value and XXXX both fail MONTH.fullmatch, so both paths add no month, hit or mark."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -1,7 +1,7 @@\n def _omission(\n     tally: Tally, schema: Mapping[str, Any], table: str, index: int, row: Row\n ) -> None:\n-    typed = cast(dict[str, Any], schema)\n+    typed = cast(None, schema)\n     for name, value in row.items():\n         if name not in typed[\"properties\"] or not is_nullable(typed, name):\n             continue"
+reason = "typing.cast returns its second argument unchanged at run time; the first argument only informs the type checker."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -18,7 +18,7 @@\n             row[name] = normalise(row[name])\n     if \"registration_number\" not in row:\n         return\n-    row[\"registration_number\"] = registration_key(row.get(\"registration_number\", \"\"))\n+    row[\"registration_number\"] = registration_key(row.get(\"registration_number\", None))\n     value = row[\"registration_number\"]\n     if main_numbers is None or fc_numbers is None:\n         tally.once(\"DAT-12\", \"MISSING_REGISTER_FILE\")"
+reason = "A missing registration_number returns before this get, so the default is unreachable."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -18,7 +18,7 @@\n             row[name] = normalise(row[name])\n     if \"registration_number\" not in row:\n         return\n-    row[\"registration_number\"] = registration_key(row.get(\"registration_number\", \"\"))\n+    row[\"registration_number\"] = registration_key(row.get(\"registration_number\", ))\n     value = row[\"registration_number\"]\n     if main_numbers is None or fc_numbers is None:\n         tally.once(\"DAT-12\", \"MISSING_REGISTER_FILE\")"
+reason = "A missing registration_number returns before this get, so the default is unreachable."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/conformance/feed.py"
+mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -18,7 +18,7 @@\n             row[name] = normalise(row[name])\n     if \"registration_number\" not in row:\n         return\n-    row[\"registration_number\"] = registration_key(row.get(\"registration_number\", \"\"))\n+    row[\"registration_number\"] = registration_key(row.get(\"registration_number\", \"XXXX\"))\n     value = row[\"registration_number\"]\n     if main_numbers is None or fc_numbers is None:\n         tally.once(\"DAT-12\", \"MISSING_REGISTER_FILE\")"
+reason = "A missing registration_number returns before this get, so the default is unreachable."
+

@@ -1578,7 +1578,7 @@
 - TYPE: OPEN
 - NEEDED: A rule, in its own decision record, for placing a location whose point has no base cell under [decision 0030](docs/decisions/0030-frame-grid-by-index-ownership-and-two-nullable-keys.md) item 2: a register company's registered location, a case sample file's depot and a synthetic record. What a pin, a gazetteer key with a null `cell`, the release unit of a site under PRV-126 and card C33, and the candidate depot of card C29 get is already decided (no protected or Simulated figure, PRV-135; item 10), and so is a Public supply point of a Simulated access layer (item 11, put to the owner with its default); they are not part of this item.
 - WHY: The fixed grid does not cover the land exactly. On the real boundaries, 460 resolution-9 places with their centre in the mapped land area, about 48.45 km² in three municipalities outside Greater Doha that reach the coast or the border, have no owner, and edge pieces of places centred at sea or beyond the border have no cell, in Greater Doha too (decision 0030 item 12). PRV-11 fails the build for a contributor whose cell is not a row of `grid_cell`, and no cell is substituted for a point (item 2), so a location there can be neither placed nor moved.
-- DONE SO FAR: Decision 0030 records the question under "What is not decided" and "Open questions and assumptions", and ruling L-280 part (6) enters it here. Until the first task that places such a location decides it in its own record, three things hold: PRV-11 fails the build for a contributor; DAT-164's null `registered_cell` puts a register company in no area; the build report counts such locations first, so the size of the case is known before a rule is chosen. No generator moves a contributor into a neighbouring cell. Nothing is built.
+- DONE SO FAR: Decision 0030 records the question under "What is not decided" and "Open questions and assumptions", and ruling L-280 part (6) enters it here. Until the first task that places such a location decides it in its own record, three things hold: PRV-11 fails the build for a contributor; DAT-164's null `registered_cell` puts a register company in no area; the build report counts such locations first, so the size of the case is known before a rule is chosen. No generator moves a contributor into a neighbouring cell. Nothing is built. For a register company, [decision 0240](docs/decisions/0240-the-companies-of-the-invented-world.md) item 4 (2026-12-25) keeps the cell empty, counts the two cases apart and lets every protected build with such a company refuse until task S4-T19 has its reviewed rule. The item stays open.
 - OPTIONS: **Default until decided:** the three holds above. The rule is decided by the first task that places such a location, after its build report has counted the cases; the lead's default owner for the register companies' registered locations is task S4-T02. For a case sample file's depot and for a synthetic record no owner task is named: the task that first places one names this item in its plan.
 - NEEDED BY: the first task that places such a location (task S4-T02 by default, for the register companies), before its build places one.
 
@@ -1588,7 +1588,7 @@
 - TYPE: OPEN
 - NEEDED: When the generator of SYN-32 (family-housing residents sorted mildly by wage toward districts with higher median sale prices, at the rank correlation `res.wage_sorting`) and its fidelity check F15 (the rank correlation of family-housing wage with district sale price, within 0.1 of `res.wage_sorting`) are built, their fixtures include a cell with a null `district_key` in a reviewed district-free zone; a missing district price is never substituted, and no fidelity tolerance is relaxed for it.
 - WHY: Under [decision 0030](docs/decisions/0030-frame-grid-by-index-ownership-and-two-nullable-keys.md) item 7, `grid_cell.district_key` is null for a cell whose centre lies in a zone listed in `zones_without_districts.csv`; the real frame has five such cells, all in zone 99. A reader that finds the null gives no district context and substitutes no neighbouring district (item 9), so SYN-32 and F15, which read a district's sale price, meet cells without one.
-- DONE SO FAR: Proposed by the one design review of decision 0030 (OpenAI GPT-6 Astra through Codex) and entered as an open item by ruling L-294; the record carries it under "Open questions and assumptions". Nothing is built.
+- DONE SO FAR: Proposed by the one design review of decision 0030 (OpenAI GPT-6 Astra through Codex) and entered as an open item by ruling L-294; the record carries it under "Open questions and assumptions". Nothing is built. [decision 0243](docs/decisions/0243-the-homes-of-the-invented-workers.md) item 2 (2026-12-25) names task S4-T03 as the owner of this item, and lets a cell without a district give no price and be counted.
 - OPTIONS: **Default:** the fixture and the two prohibitions of NEEDED are part of the owning task's tests. The owner is the task whose plan first covers the generator of SYN-32 and check F15; no task of TASKS.md lists SYN-32 in its Requirements line on main, so the plan of that task names this item.
 - NEEDED BY: that task, before its first world build.
 
@@ -1783,7 +1783,7 @@
 - TYPE: OPEN
 - NEEDED: A later decision record on the new read-only mount roles of the `build-world` profile, with a security review.
 - WHY: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 9 leaves this part of document 05 Q11 to its own pass; it does not decide those roles.
-- DONE SO FAR: Part A proves the existing proofs unchanged, explicit input arguments or settings, and snapshot staging in an explicitly supplied scratch folder.
+- DONE SO FAR: Part A proves the existing proofs unchanged, explicit input arguments or settings, and snapshot staging in an explicitly supplied scratch folder. [decision 0241](docs/decisions/0241-what-the-world-build-may-read-of-the-owners-calibration-set.md) item 7 (2026-12-25) decides the roles for the calibration set. This item closes only with their build and the sandbox proof.
 - OPTIONS: **Default until decided:** S4-T02's “sandbox proof passes” criterion is NOT PROVED for the new inputs. The later record and security review must rule the roles before that criterion can be claimed.
 - NEEDED BY: before task S4-T02's pull request claims that criterion.
 
@@ -1793,7 +1793,7 @@
 - TYPE: OWNER DECISION
 - NEEDED: Whether another number the register publishes can key a company whose row has no registration number.
 - WHY: Document 03 section 6.1 makes the registration number non-null and the key joining attached records to their company; DAT-12 governs its validation.
-- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 1 records 1,458 such rows in the commercial file as read on 2026-11-15.
+- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 1 records 1,458 such rows in the commercial file as read on 2026-11-15. [decision 0240](docs/decisions/0240-the-companies-of-the-invented-world.md) item 2 (2026-12-25) replaces the licence key of decision 0074 item 5 by the row identity of the public card. The rows enter the finished world; the code is still to be built.
 - OPTIONS: **Default until the owner says otherwise:** count these rows and leave them out of the snapshot and stock, with their reason. An owner's decision on another published number would replace that default; no alternative key is settled here.
 - NEEDED BY: before the first real world build.
 - CLOSED: 2026-11-20, decision 0074 item 5. Cause: rows without a registration number needed an alternative key. Owner: "for nubmer 1 yes, for number 2 alow , for website he should make clis to do the search by company name qatar and will prbably find their adress . for number 4i confirm."
@@ -1818,7 +1818,7 @@
 - TYPE: OPEN
 - NEEDED: The owner's step: a person's review of the register's 78 category texts and 8 type texts to ISIC sections.
 - WHY: A company's ISIC section comes only through the reviewed activity map keyed by normalised activity text, never through a model, keyword or prefix (DAT-22; DAT-24).
-- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 2 sets published category text as activity text, with type text where the category is empty.
+- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 2 sets published category text as activity text, with type text where the category is empty. [decision 0240](docs/decisions/0240-the-companies-of-the-invented-world.md) item 7 (2026-12-25) replaces the owner's own reading: one maker drafts the map and a reader of another maker reads every row. Proposed [decision 0244](docs/decisions/0244-what-the-register-shows-of-a-companys-state-dates-and-nationality.md) item 8 (2026-12-25) has it drafted from public vocabulary alone, without sight of the register's texts. The map itself is still to be made.
 - OPTIONS: **Default pending review:** only the reviewed activity map may place a company in an ISIC section. The person's review supplies that mapping; it does not replace it with inferred codes.
 - NEEDED BY: before the first real world build can place a company in an activity cell of the calibration table.
 
@@ -1828,7 +1828,7 @@
 - TYPE: OWNER DECISION
 - NEEDED: An approved specification of the workers' nationality shares, answering document 05 Q17.
 - WHY: A share needed by the build cannot be supplied without an approved specification; any committed share must be an ASSUMED manifest entry under SYN-06, with no real origin or origin in a Public split under SYN-13.
-- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 4 routes group keys through `EII_NATIONALITY_GROUPS_FILE`, read by key and SHA-256.
+- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 4 routes group keys through `EII_NATIONALITY_GROUPS_FILE`, read by key and SHA-256. [decision 0241](docs/decisions/0241-what-the-world-build-may-read-of-the-owners-calibration-set.md) items 3 to 5 (2026-12-25) replace the separate file of group names: the checked mix gives the groups, a closed list of public words confirms them, and the cited Public share leads. The setting goes with the piece that builds it. [decision 0240](docs/decisions/0240-the-companies-of-the-invented-world.md) item 8 names the same source of the shares.
 - OPTIONS: **Default until the owner says otherwise:** commit no share; refuse with `missing_calibration` when a needed share lacks an approved specification. The approved specification would supply what is missing under the stated constraints.
 - NEEDED BY: before the first real world build.
 
@@ -1838,7 +1838,7 @@
 - TYPE: OPEN
 - NEEDED: How the financial centre's companies stand in the feed when their register publishes no activity, under DAT-21 and DAT-23.
 - WHY: Their resolved share alone is below the suite's quality line, and their activity treatment remains open under document 05 Q19.
-- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 5 requires them to be read, counted, name-checked for SYN-20 and given identifiers in canonical order.
+- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 5 requires them to be read, counted, name-checked for SYN-20 and given identifiers in canonical order. Proposed [decision 0244](docs/decisions/0244-what-the-register-shows-of-a-companys-state-dates-and-nationality.md) item 7 (2026-12-25) keeps this open: no invented text and no substitute, and no month that holds the companies of the financial centre is finished before its own decision.
 - OPTIONS: **Default in Part A:** give them no jobs, report their count and exclude them from the December snapshot. Owner task S4-T01 or a later decision record must settle their feed treatment; Part B may add their rows.
 - NEEDED BY: Part B of task S4-T02.
 - CLOSED: 2026-11-20, decision 0074 items 7 and 8. Cause: how the financial centre's companies stand in the feed — no registration or establishment number is needed (item 7), and name, address, website and activity are taken from the public web under task S2-T48 (item 8). Owner: "for qfc its ok if he doesnt find a cr or eid number . the name and adress and wesbsite he can fetch the web and find their adress im sure we dicussed this before and even if not let him do it"
@@ -1860,7 +1860,7 @@
 - TYPE: OPEN
 - NEEDED: A reviewed mapping from the register's two nationality columns to the closed list of `establishment_nationality`, read with OI-154.
 - WHY: Neither column's values are keys of the owner's group list. The register holds nationality columns, so section 6.1's “null when the register shows none” is not the reason for Part A's null.
-- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 8 leaves both columns unread in Part A.
+- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 8 leaves both columns unread in Part A. Proposed [decision 0244](docs/decisions/0244-what-the-register-shows-of-a-companys-state-dates-and-nationality.md) item 6 (2026-12-25) gives the reading; the reviewed table is still to be made.
 - OPTIONS: **Default in Part A:** keep the field null and name it as not read in the snapshot's README and `coverage.json`. The reviewed mapping must settle how the published values reach the closed list.
 - NEEDED BY: Part B of task S4-T02.
 - **CARRIED — OI-192, 2026-12-01.** Decision 0146 item 4 carries this item to S4-T02 (background S4).
@@ -1871,7 +1871,7 @@
 - TYPE: OPEN
 - NEEDED: A later decision record ruling the reading of the register's two statuses and two licence dates.
 - WHY: Section 6.1 allows null statuses when no register file shows them; here the file does. Its date nulls mean not recorded or open-ended, neither of which Part A's unread fields establish.
-- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 8 names the later record as drafted, not yet in the pack.
+- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 8 names the later record as drafted, not yet in the pack. Proposed [decision 0244](docs/decisions/0244-what-the-register-shows-of-a-companys-state-dates-and-nationality.md) items 1 to 5 (2026-12-25) give the reading; the reviewed table is still to be made.
 - OPTIONS: **Default in Part A:** leave `registration_status`, `licence_status`, `licence_valid_from` and `licence_valid_to` null as “not read”, named in the README and `coverage.json`. Part B fills them after the later record rules their reading; no release uses this interim snapshot.
 - NEEDED BY: Part B of task S4-T02.
 - **CARRIED — OI-193, 2026-12-01.** Decision 0146 item 4 carries this item to S4-T02 (background S4).
@@ -5684,6 +5684,23 @@ Proposals from the supplied two reviews, preserved without inventing a defect or
 - COMPARISON: this explanation correction does not broaden transport behavior or resolve the lack of forward secrecy recorded by OI-340.
 - CLOSED 2026-11-20 (S2-P01-FIX1): cause — tender transport paragraph overstated credential refusal and claimed only `Accept-Language` is sent; fix — reworded to: "Requests on the tender path pass no token and add no cookie or authorization header; the only header the reader adds is the English `Accept-Language` named above (Arabic requests add none), beside the standard library's default request headers; the pages are public."; deciding test — `custodian/tests/test_tenders.py::test_tender_path_wording_matches_accept_language_only_guarantee` and `python3 scripts/check_docs.py`; red then green — failed while the old parenthetical or missing "Arabic requests add none" remained, then passed (pytest 1/1; check_docs exit 0; seed 5829103746).
 
+### OI-555 — S4-T01 CSV quoted line breaks were discarded
+
+- ID: OI-555
+- TYPE: OPEN
+- NUMBER: OI-555 stands in place of OI-265, the number this item carried in December: main has since given OI-265 to "A source year for undated FDI announcements". The item stays OPEN until the merge of task S4-T01 is recorded.
+- RAISED BY: the S4-T01 quoted-line-break fix pass, from the mutation-pass finding supplied in the task brief
+- CONCERNS: `custodian/src/eii_custodian/conformance/readers.py`, `read_csv_table`; document 03 section 3.1 (RFC 4180 CSV); task S4-T01
+- EVIDENCE: The mutation pass found that splitting decoded CSV with `str.splitlines()` discarded a quoted field's line break. No earlier test pinned quoted line breaks. On the unchanged reader, the new quoted-CRLF and quoted-LF tests each failed because the returned field was `inventedcontinuation`; the unterminated-quote test failed because nothing was refused. Bare CR/LF record boundaries and empty/BOM-only files already passed. The fix disables newline translation when decoding and passes an intact text stream to strict CSV parsing; parser errors use the existing `UNREADABLE` reason. All these regression cases pass after the fix. The fix's two other behaviour changes are pinned in `custodian/tests/conformance/test_readers_survivors.py`: characters after a closing quote are refused as `UNREADABLE`, and line boundaries other than LF and CRLF (VT, FF, FS, GS, RS, NEL, LS, PS) stay inside a field, quoted or not.
+- NEEDED: the merge of task S4-T01; the fix and its tests are approved by two review lenses of other makers, and the task's ledger holds the red and green evidence.
+
+### S4RC-A — re-cut confirmation and offline check limits (proposed ledger record)
+
+- TYPE: OPEN; no numbered open-item identifier is assigned by this worker.
+- CONCERNS: S4-T01, S4-T02, S4-T03 and S4-T11 build-ahead re-cut; the task statuses are unchanged.
+- EVIDENCE: PROGRESS.md section S4RC-A re-cut evidence records the exact approved inputs, code-check commits, commands, exits, seeds, retained P4 profile failures, additional T03 snapshot-boundary failure and script-guard limitations. The brief-named T11 input is called rejected by supplied L-664; its later fixes are carried by approved covering tips and explicitly attributed.
+- NEEDED: the lead imports the four-commit bundle, obtains independent confirmation of every forced difference and T11 attribution, assigns any needed ledger identifiers, resolves offline environment/collection limits and handles P5 step 5 repairs separately. No failed test, privacy invariant or security control is weakened; no merge readiness is claimed.
+
 ### PO-S2-142 — Field-binding plant of the additions parser
 
 - ID: PO-S2-142
@@ -9059,7 +9076,7 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 
 ### OI-564 — A source year for undated FDI announcements
 
-- ID: OI-564 (until 2026-12-25 this row was called OI-265; another row of slice S4, on quoted line breaks in CSV files, has the same number. Earlier ledger sections on the undated project mean this row)
+- ID: OI-564 (until 2026-12-25 this row was called OI-265; another row of slice S4, outside this ledger, has the same number. Earlier ledger sections on the undated project mean this row)
 - Status: OPEN; CONSULT from S3-T12 fix5, within S3-T22's producer/renderer contract.
 - Source: document 03 section **7.3 Columns** permits both `fdi_projects.announced` and `project_year` to be null; FE-116 requires a year on every FDI chip. The invented `undated` route case in `product/tests/public_layer_render_fixture.py` and mounted test in `web/tests/component/layers.fix5.test.tsx` demonstrate the mismatch; no real release was read to determine whether it contains such a row.
 - Current behavior: the producer preserves the absence and all other available fields; the browser keeps `fdi_year_missing`. No year is copied from a retrieval date, padded or invented, and no year is inferred from the retrieval date, the current date, another project or a default. This is contract evidence only; no real release or fetched source was read in fix5.
@@ -10465,6 +10482,7 @@ Release `2170c281a517`, commit `7482ea4e537c27128c600e628c3f69fe1a812e43`. Evide
 - REPAIR ON MAIN, NOT PROVEN: the start page is sent with a header that asks every machine on its way to leave it unchanged (`product/src/eii_product/api/frontend.py`, pull request 506). It acts only from the next release on. Whether it ends the message is not known.
 - NEEDED: the header in a live release; then one look through the public address in both languages that lists every request of the page. If the script is still there, the setting itself is a decision of the owner, in whose account it stands; no agent touches that account.
 - WORDS OF THE RECORDS: on S3-T27 boxes 4 and 6 and on S3-T16 box 8 they say "the release makes no request to another machine", not "no request leaves".
+- OWNER: lead 1.
 - NEEDED BY: the next release that goes live.
 
 ## OI-559 — The check of the map credits counts them a moment too early
@@ -10500,3 +10518,42 @@ Release `2170c281a517`, commit `7482ea4e537c27128c600e628c3f69fe1a812e43`. Evide
 - NEEDED: (1) a sentence in the key, in both languages, that a blank spot has no published value and that this does not mean that it is dark, with a test that an empty value draws no cell and is no zero (job S3L2-NIGHTMONTH); (2) a decision record on the rule for cells finer than the source, for a later release, because it changes published numbers. To compare: the value of the satellite square that covers the centre of the cell, named as such, or the satellite's own squares.
 - NEEDED BY: (1) the page change that follows the first live release; (2) before a release that changes the rule.
 - OWNER: lead 1.
+
+
+## OI-565 — Two copies of the answer browser suite on one machine can test each other's page
+
+- ID: OI-565
+- TYPE: OPEN (a test tool; no part of a release is in question)
+- RAISED BY: lead 1, 2026-12-25
+- CONCERNS: `web/playwright.answer.config.ts`, whose page server has the fixed port 41731
+- EVIDENCE: two runs of the suite at the same time, on 2026-12-25 at 13:48. With the fixed port one of the two ended with exit 1, because the port was taken. With a port of its own for each run both passed 174 cases. The reader of that first repair found one path still open: a run can take the page of the other copy for its own before its own server reports that the port is taken.
+- WHY: a run could pass or fail on the code of another copy.
+- NEEDED: a port of its own for each run, and a mark in the page's answer that only this run knows, checked before the first case, with a test in which a foreign answer comes first.
+- NEEDED BY: the next change of the browser suites. Until then this suite runs once at a time on a machine.
+- OWNER: lead 1.
+
+## OI-556 — Gravity flag nullability is unresolved
+
+- ID: OI-556
+- TYPE: OPEN (disagreement D1; no null rule is chosen)
+- RAISED BY: the S4-T01 work on document 03 section 7.3, where it stood as OI-505 in December; that section fell out when the task was joined on main, which has since given OI-505 to another item, so it returns here on 2026-12-25.
+- CONCERNS: `pub_gravity_bilateral`, the columns `contig`, `common_language`, `colonial_link` and `trade_agreement`; document 03 section 7.3; `custodian/src/eii_custodian/conformance/release_registry.json`
+- EVIDENCE: `eii_custodian.publicdata.gravity.contracts.Bilateral` states the four flags as `str | None`. `eii_custodian.publicdata.gravity.parse._flag` returns None when the value is one of the configured missing tokens, and `custodian.tests.test_gravity.test_gravity_empty_missing` asserts that `contig` is None. `scripts.tests.public_release_fixture._SUPPLEMENTAL_COLUMNS` places the same four flags in a `string` segment without `(Y)`, and `_take_type` starts with nullable false. The section 7.3 row of `pub_gravity_bilateral` carries `disagreement D1, open (OI-556)` on those four columns, and the stored registry keeps them `nullable` with no closed list, range or pattern; `custodian/tests/conformance/test_registry_is_document.py` holds both.
+- WHY: the two statements disagree on whether a flag may be null, and a choice between them is not a reading of document 03.
+- NEEDED: a decision record that chooses between the two statements; then the row, the stored registry and the test follow it in one change.
+- NEEDED BY: S3-T06, which binds this table to typed facts.
+- OWNER: the lead.
+
+## OI-557 — Benchmark key nullability of currency and price_basis is unresolved
+
+- ID: OI-557
+- TYPE: OPEN (disagreement D3; no null rule is chosen, and the keys of section 7.2 are unchanged)
+- RAISED BY: the S4-T01 work on document 03 section 7.3, where it stood as OI-507 in December; that section fell out when the task was joined on main, and it returns here on 2026-12-25 beside OI-556, under a number that no other item carries.
+- CONCERNS: `pub_wdi_benchmark`, `pub_unctad_fdi_benchmark`, `pub_weo_benchmark` and `pub_ilostat_benchmark`, the columns `currency` and `price_basis`; document 03 sections 7.2 and 7.3; `custodian/src/eii_custodian/conformance/release_registry.json`
+- EVIDENCE: document 03 section 7.2 includes `currency` and `price_basis` in the key of each of the four tables, and `eii_core.manifest._RAW` includes the same two names in each of those keys. `eii_custodian.publicdata.benchmarks.contracts.Benchmark` declares both as `str | None`, and `validate_row` permits null for them. `scripts.tests.public_release_fixture._SUPPLEMENTAL_COLUMNS` marks both `(Y)`, and a `constants` block of `custodian/publicdata/benchmarks.yaml` sets both to null. The section 7.3 rows of the four tables carry `disagreement D3, open (OI-557)` on the two columns, and the stored registry keeps them `nullable` with no closed list, range or pattern; `custodian/tests/conformance/test_registry_is_document.py` holds both.
+- WHY: a key column that may be null and a key that names it disagree, and a choice between them is not a reading of document 03.
+- NEEDED: a decision record that chooses between the two statements; then the rows, the stored registry and the test follow it in one change.
+- NEEDED BY: S3-T06, which binds these tables to typed facts.
+- OWNER: the lead.
+
+Disagreement D2 of the same December set, the digits of the Atlas finished measure (OI-506 in December), does not return: [decision 0200](docs/decisions/0200-one-fact-unit-for-atlas-trade-in-whole-current-us-dollars.md) item 4 settled it, and the two Atlas rows of document 03 section 7.3 now name the stage that each bound governs.

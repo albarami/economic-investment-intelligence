@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:eii:contract:release.v1:manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "release_kind",
+    "release_id",
+    "release_contract_version",
+    "build_id",
+    "built_at",
+    "code_version",
+    "rules_version_id",
+    "engine_versions",
+    "tables",
+    "sources",
+    "artefacts"
+  ],
+  "properties": {
+    "release_kind": {"type": "string", "enum": ["public_only", "protected"]},
+    "release_id": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "release_contract_version": {"type": "string", "enum": ["release.v1"]},
+    "build_id": {"type": "string"},
+    "built_at": {"type": "string"},
+    "code_version": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "rules_version_id": {"type": "string"},
+    "parameter_set": {"type": "string", "enum": ["A", "B"]},
+    "world_seed": {"type": "string"},
+    "spare_seeds": {"type": "array"},
+    "scenario_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "window_period": {"type": "string"},
+    "window_key": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "protected_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "tables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "file", "provenance_class", "sha256", "row_count", "schema_sha256", "grain"],
+        "properties": {
+          "name": {"type": "string"},
+          "file": {"type": "string"},
+          "provenance_class": {"type": "string", "enum": ["frame", "protected", "simulated", "public", "graph", "lineage", "control"]},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "row_count": {"type": "integer", "minimum": 0},
+          "schema_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "grain": {"type": "string"}
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source_id", "url", "licence", "retrieved_on", "sha256"],
+        "properties": {
+          "source_id": {"type": "string"},
+          "url": {"type": "string"},
+          "licence": {"type": "string"},
+          "retrieved_on": {"type": "string"},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+        }
+      }
+    },
+    "artefacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "sha256"],
+        "properties": {
+          "path": {"type": "string"},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+        }
+      }
+    },
+    "listed_inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "sha256"],
+        "properties": {
+          "name": {"type": "string", "enum": ["fc_register"]},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+        }
+      }
+    },
+    "contracts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "revision", "feed_sha256", "reference_period"],
+        "properties": {
+          "name": {"type": "string"},
+          "revision": {"type": "string"},
+          "feed_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "reference_period": {"type": "string"}
+        }
+      }
+    },
+    "engine_versions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["duckdb", "postgis_target", "python"],
+      "properties": {
+        "duckdb": {"type": "string"},
+        "postgis_target": {"type": "string"},
+        "python": {"type": "string"}
+      }
+    }
+  }
+}

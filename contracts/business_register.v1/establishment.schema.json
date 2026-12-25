@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:eii:contract:business_register.v1:establishment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "as_of_date",
+    "establishment_id",
+    "legal_entity_id",
+    "registration_number",
+    "trade_name",
+    "address_status"
+  ],
+  "properties": {
+    "as_of_date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "format": "date"
+    },
+    "establishment_id": {
+      "type": "string"
+    },
+    "legal_entity_id": {
+      "type": "string"
+    },
+    "registration_number": {
+      "type": "string"
+    },
+    "trade_name": {
+      "type": "string"
+    },
+    "registered_cell": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "cell"
+    },
+    "address_status": {
+      "enum": [
+        "resolved",
+        "unresolved"
+      ],
+      "type": "string"
+    },
+    "address_type": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "enum": [
+            "own_premises",
+            "office_tower",
+            "shared_business_centre",
+            "unknown"
+          ]
+        }
+      ]
+    },
+    "licence_status": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "enum": [
+            "active",
+            "suspended",
+            "cancelled"
+          ]
+        }
+      ]
+    },
+    "licence_valid_from": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "format": "date"
+    },
+    "licence_valid_to": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "format": "date"
+    },
+    "establishment_nationality": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:eii:contract:residence.v1:residence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "as_of_date",
+    "person_id",
+    "cell_status",
+    "housing_class"
+  ],
+  "properties": {
+    "as_of_date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "format": "date"
+    },
+    "person_id": {
+      "type": "string"
+    },
+    "residence_cell": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "cell"
+    },
+    "cell_status": {
+      "enum": [
+        "resolved",
+        "unresolved"
+      ],
+      "type": "string"
+    },
+    "housing_class": {
+      "enum": [
+        "family_housing",
+        "labour_accommodation",
+        "institution",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "address_updated_on": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "format": "date"
+    }
+  }
+}

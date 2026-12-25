@@ -50,6 +50,7 @@ from eii_product.tools.areas import (
 )
 from eii_product.tools.kept_areas import KeptAreas
 from eii_product.tools.routing import accepted_ring, outline
+from eii_product.tools.withdrawn_places import WITHDRAWN_PLACES
 
 DISTANCE_M = frozenset({250, 500, 1000})
 WALK_MINUTES = frozenset({5, 10, 15})
@@ -606,6 +607,8 @@ def _resolve(
     store: object, parsed: PinRequest, context: MakeAreaContext
 ) -> tuple[Decimal, Decimal]:
     if parsed.place_key is not None:
+        if parsed.place_key in WITHDRAWN_PLACES:
+            raise ArgumentError(INVALID_ARGUMENT)
         found = _place(store, context.inventory, parsed.place_key)
         if found is None:
             raise ArgumentError(INVALID_ARGUMENT)

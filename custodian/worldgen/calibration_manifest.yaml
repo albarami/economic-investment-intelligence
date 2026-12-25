@@ -1,0 +1,21 @@
+# S4-T02 Part A. Public parameter entries only.
+"emp.dormant_share":
+  status: ASSUMED
+  value: "0.15"
+  range: ["0.05", "0.30"]
+  sweep: ["0.05", "0.15", "0.30"]
+"emp.financial_centre_jobs":
+  status: ASSUMED
+  value: excluded
+  range: [excluded]
+  sweep: [excluded]
+"emp.pooled_spread":
+  status: ASSUMED
+  value: activity_mix_then_licences
+  range: [activity_mix_then_licences, licences]
+  sweep: [activity_mix_then_licences, licences]
+"emp.input_activity_mix":
+  status: ANCHORED
+  value: lic_active
+  source_ids: [lic_active]
+  kind: Public
