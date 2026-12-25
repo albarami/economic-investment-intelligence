@@ -1,6 +1,8 @@
 """Typed columns and manifest identities for a release specimen."""
 
+import json
 import re
+from pathlib import Path
 
 from eii_custodian.conformance.release_bind import (
     protected_sha256_of,
@@ -20,6 +22,8 @@ from eii_custodian.conformance.release_tables import (
 )
 
 CHAIN_SOURCE = "src-stand-in"
+# DAT-105: the privacy engine writes these tables from the generated records.
+FROM_RECORDS = frozenset({"release_unit", "unit_member", "survival_report"})
 
 POINT = "WKB:010100000000000000000000000000000000000000"
 _DECIMAL = re.compile(r"^-?[0-9]+(\.[0-9]+)?$")
@@ -124,6 +128,9 @@ def _chain_lineage(name: str) -> dict[str, str]:
     elif name in SIMULATED:
         partition, breakdown, role = "", "", ""
         input_class = "simulated"
+    elif name in FROM_RECORDS:
+        partition, breakdown, role = "", "", ""
+        input_class = "synthetic"
     else:
         partition, breakdown, role = "", "", ""
         input_class = "public"
@@ -186,6 +193,17 @@ def finish_manifest(manifest: dict[str, object]) -> None:
         if isinstance(protected, str):
             manifest["protected_sha256"] = protected
     manifest["release_id"] = release_id_of(manifest)
+
+
+def restate_manifest(release: Path, **fields: object) -> dict[str, object]:
+    """Set fields in the manifest of a written release and restate its release_id."""
+    path = release / "manifest.json"
+    document = json.loads(path.read_text(encoding="utf-8"))
+    assert isinstance(document, dict)
+    document.update(fields)
+    finish_manifest(document)
+    path.write_text(json.dumps(document), encoding="utf-8")
+    return document
 
 
 def release_unit_row(unit_id: str) -> dict[str, str]:

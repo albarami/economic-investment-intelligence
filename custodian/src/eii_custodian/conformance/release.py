@@ -59,6 +59,7 @@ from eii_custodian.conformance.release_tables import (
     KEYS,
     OCCUPATION,
     PROTECTED,
+    PUBLIC_ONLY_FORBIDDEN,
     REGISTRY,
     SIMULATED,
     _attribute_parts,
@@ -262,7 +263,7 @@ def _membership(
     tally: Tally,
 ) -> None:
     for name in tables:
-        if kind == "public_only" and (name in PROTECTED or name in SIMULATED):
+        if kind == "public_only" and name in PUBLIC_ONLY_FORBIDDEN:
             tally.once("DAT-70", "PUBLIC_ONLY_FORBIDDEN_TABLE")
         if name == "access_score_grid" and not dependencies.access_score_grid_named:
             tally.once("DAT-70", "ACCESS_GRID_UNNAMED")

@@ -53,6 +53,11 @@ def manifest_class(raw: str) -> str:
     return head
 
 
+def writer_of(cell: str) -> str:
+    """The writers a 'Written by' cell names before its note, joined as main does."""
+    return ", ".join(NAME_RE.findall(cell.split("(")[0]))
+
+
 def parse_catalogue(text: str) -> dict[str, dict[str, Any]]:
     body = section(text, "### 7.2 Table catalogue", "### 7.3 Columns")
     tables: dict[str, dict[str, Any]] = {}
@@ -64,11 +69,16 @@ def parse_catalogue(text: str) -> dict[str, dict[str, Any]]:
             continue
         name = cells[0].strip("`")
         key = tuple(NAME_RE.findall(cells[3]))
+        writer = writer_of(cells[4]) if len(cells) > 4 else ""
+        if not writer:
+            # The writer decides what a public_only release may hold (DAT-70).
+            raise ValueError(f"section 7.2 row of {name} names no writer")
         tables[name] = {
             "class": manifest_class(cells[1]),
             "class_words": cells[1],
             "grain": cells[2],
             "key": key,
+            "writer": writer,
         }
     return tables
 
@@ -211,12 +221,21 @@ def _stated_range(spec: str) -> tuple[str, str] | None:
     return None
 
 
+# "closed values `a`, `b` and `c`": the row names its values in words.
+_CLOSED_VALUES = re.compile(
+    r"\bclosed values ((?:`[A-Za-z0-9_]+`(?:\s*,\s*|\s+and\s+))*`[A-Za-z0-9_]+`)"
+)
+
+
 def closed_of(spec: str) -> tuple[str, ...]:
     # Section 7.3 names the source field here; PUB-48 keeps its published value.
     if spec == "`category` string (`basic_category`)":
         return ()
     if _disagreement_open(spec):
         return ()
+    stated = _CLOSED_VALUES.search(spec)
+    if stated:
+        return tuple(NAME_RE.findall(stated.group(1)))
     base = re.search(r"\(`([0-9]{4})` through period `", spec)
     if base:
         return (base.group(1),)
@@ -666,13 +685,32 @@ def parse_segment(segment: str) -> tuple[list[dict[str, Any]], str]:
     return columns, ""
 
 
+_SEPARATOR = re.compile(r"^\|(\s*:?-+:?\s*\|)+\s*$")
+
+
+def _column_rows(body: str) -> list[str]:
+    """Rows of a table headed `| Table | Columns |`; another table is not read."""
+    rows: list[str] = []
+    reading = False
+    lines = body.splitlines()
+    for index, line in enumerate(lines):
+        if not line.startswith("|"):
+            reading = False
+            continue
+        following = lines[index + 1] if index + 1 < len(lines) else ""
+        if _SEPARATOR.match(following):
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            reading = cells == ["Table", "Columns"]
+        elif reading and line.startswith("| `"):
+            rows.append(line)
+    return rows
+
+
 def parse_columns(text: str) -> tuple[dict[str, dict[str, Any]], list[str]]:
     body = section(text, "### 7.3 Columns", "The following closed lists")
     notes: list[str] = []
     tables: dict[str, dict[str, Any]] = {}
-    for line in body.splitlines():
-        if not line.startswith("| `"):
-            continue
+    for line in _column_rows(body):
         cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
         names = NAME_RE.findall(cells[0])
         raw = cells[1]
@@ -883,6 +921,7 @@ def parse_release_contract(text: str) -> dict[str, dict[str, Any]]:
             "class": meta["class"] if meta is not None else "store",
             "grain": meta["grain"] if meta is not None else "manifest entry",
             "key": list(meta["key"]) if meta is not None else ["table_name"],
+            "writer": meta["writer"] if meta is not None else "",
             "open": bool(spec["open"]),
             "parquet_catalogue": name in catalogue,
             "columns": [

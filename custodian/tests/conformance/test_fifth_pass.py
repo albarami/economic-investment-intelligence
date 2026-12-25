@@ -449,7 +449,11 @@ def _manifest(directory: Path, name: str) -> None:
         "built_at": "2026-01-31T00:00:00Z",
         "code_version": "cd" * 20,
         "rules_version_id": "stand-in-rules",
-        "engine_versions": {"duckdb": "2.0.0", "postgis": "3", "python": "3.11"},
+        "engine_versions": {
+            "duckdb": "2.0.0",
+            "postgis_target": "3",
+            "python": "3.11",
+        },
         "tables": [
             {
                 "name": name,

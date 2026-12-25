@@ -102,7 +102,7 @@ _TABLE_KEYS = frozenset(
 _CONTRACT_KEYS = frozenset({"name", "revision", "feed_sha256", "reference_period"})
 _SOURCE_KEYS = frozenset({"source_id", "url", "licence", "retrieved_on", "sha256"})
 _ARTEFACT_KEYS = frozenset({"path", "sha256"})
-_ENGINE_KEYS = frozenset({"duckdb", "postgis", "python"})
+_ENGINE_KEYS = frozenset({"duckdb", "postgis_target", "python"})
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _NESTED = ("STRUCT", "LIST", "MAP", "[]")
 
@@ -112,6 +112,7 @@ def bind_manifest(document: Json, kind: str, tally: Tally) -> None:
     _engines(document.get("engine_versions"), tally)
     _object_items(document.get("sources"), _SOURCE_KEYS, "SOURCE_ITEM", tally)
     _object_items(document.get("artefacts"), _ARTEFACT_KEYS, "ARTEFACT_ITEM", tally)
+    _listed_inputs(document, tally)
     _table_items(document.get("tables"), tally)
     if kind == "protected":
         _contracts(document, tally)
@@ -131,6 +132,24 @@ def _engines(value: object, tally: Tally) -> None:
         return
     if any(not isinstance(value[key], str) for key in _ENGINE_KEYS):
         tally.once("DAT-80", "ENGINE_VERSIONS")
+
+
+def _listed_inputs(document: Json, tally: Tally) -> None:
+    """Section 8: the list is absent, or it names each listed input once.
+
+    The manifest schema refuses a wrong entry. It cannot state an empty list
+    or a repeated name, so both are refused here.
+    """
+    value = document.get("listed_inputs")
+    if "listed_inputs" not in document or not isinstance(value, list):
+        return
+    names = [
+        item["name"]
+        for item in value
+        if isinstance(item, dict) and isinstance(item.get("name"), str)
+    ]
+    if not value or len(names) != len(set(names)):
+        tally.once("DAT-80", "LISTED_INPUTS")
 
 
 def _object_items(

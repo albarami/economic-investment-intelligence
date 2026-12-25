@@ -175,7 +175,7 @@ _GRAVITY_COUNTRY = {
     "source_name": _string(),
 }
 
-# Section 7.3 pub_gravity_bilateral. Flags marked disagreement D1 stay open.
+# Section 7.3 pub_gravity_bilateral. Flags marked disagreement D1 stay open (OI-556).
 _GRAVITY = {
     "source_version": _string(("202211",)),
     "hs_revision": _string(("not_applicable",)),
@@ -200,7 +200,9 @@ _GRAVITY = {
     "member_sha256": _string(),
 }
 
-_ATLAS_MEASURE_OPEN = _string(null="nullable")  # disagreement D2, open
+# Decision 0200 item 4: 12 and 0 digits bound the publisher's input, 12 and 6 the
+# finished measure. The row states both and adds no closed list, range or pattern.
+_ATLAS_MEASURE = _string(null="nullable")
 
 
 def _atlas_trade(
@@ -216,7 +218,7 @@ def _atlas_trade(
         "year": _form("int", low="1995", high="2023", pattern=_YEAR),
         "product_code": _string(pattern=_LEN_6),
         "measure_key": _string(measure),
-        "finished_measure": _ATLAS_MEASURE_OPEN,
+        "finished_measure": _ATLAS_MEASURE,
         "measure_unit": _string(("current USD",)),
         "measure_status": _string(_STATUS),
         "member_sha256": _string(),
@@ -260,7 +262,7 @@ def _atlas_dict(grain: str, *, product: bool) -> dict[str, Form]:
 def _benchmark(
     source_id: str, *, stated: dict[str, Form] | None = None
 ) -> dict[str, Form]:
-    """Section 7.3 benchmark rows. currency and price_basis mark disagreement D3."""
+    """Section 7.3 benchmark rows. currency and price_basis mark disagreement D3 (OI-557)."""
     columns = {
         "source_id": _string((source_id,)),
         "source_version": _string(),

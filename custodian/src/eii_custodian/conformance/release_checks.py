@@ -17,7 +17,7 @@ from eii_custodian.conformance.release_tables import (
     ASCII_DIGITS,
     KEYS,
     PROTECTED,
-    SIMULATED,
+    PUBLIC_ONLY_FORBIDDEN,
 )
 from eii_custodian.conformance.schema_check import document_errors, load_json_schema
 from eii_custodian.conformance.tally import Tally
@@ -89,8 +89,7 @@ def required_tables(kind: str, dependencies: ReleaseDependencies) -> frozenset[s
         names.discard("access_score_grid")
     names -= EXTENSION_TABLES
     if kind == "public_only":
-        names -= set(PROTECTED)
-        names -= set(SIMULATED)
+        names -= PUBLIC_ONLY_FORBIDDEN
     elif kind != "protected":
         return frozenset()
     return frozenset(names)

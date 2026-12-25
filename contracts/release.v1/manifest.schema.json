@@ -75,6 +75,18 @@
         }
       }
     },
+    "listed_inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "sha256"],
+        "properties": {
+          "name": {"type": "string", "enum": ["fc_register"]},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+        }
+      }
+    },
     "contracts": {
       "type": "array",
       "items": {
@@ -92,10 +104,10 @@
     "engine_versions": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["duckdb", "postgis", "python"],
+      "required": ["duckdb", "postgis_target", "python"],
       "properties": {
         "duckdb": {"type": "string"},
-        "postgis": {"type": "string"},
+        "postgis_target": {"type": "string"},
         "python": {"type": "string"}
       }
     }

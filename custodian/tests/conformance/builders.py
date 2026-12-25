@@ -261,8 +261,12 @@ def write_release(
     empty_columns: dict[str, tuple[str, ...]] | None = None,
     window_period: str | None = None,
     complete: bool = False,
+    omit: tuple[str, ...] = (),
 ) -> Path:
-    """Write a release specimen whose table hashes match the Parquet files."""
+    """Write a release specimen whose table hashes match the Parquet files.
+
+    A table named in `omit` is left out after the padding, with its lineage row.
+    """
     from release_builders import (
         attach_chains,
         column_types,
@@ -276,6 +280,7 @@ def write_release(
     filled = _complete_release(kind, tables) if complete else tables
     if complete and not supplied_rules:
         _align_window(filled.get("rules_version", []), window)
+    filled = {name: rows for name, rows in filled.items() if name not in omit}
     filled = attach_chains(filled)
     directory.mkdir(parents=True, exist_ok=True)
     table_dir = directory / "tables"
@@ -320,7 +325,11 @@ def write_release(
         "built_at": "2026-01-31T00:00:00Z",
         "code_version": "cd" * 20,
         "rules_version_id": "stand-in-rules",
-        "engine_versions": {"duckdb": "2.0.0", "postgis": "3", "python": "3.11"},
+        "engine_versions": {
+            "duckdb": "2.0.0",
+            "postgis_target": "3",
+            "python": "3.11",
+        },
         "tables": listed,
         "sources": [],
         "artefacts": _artefacts(directory, kind),

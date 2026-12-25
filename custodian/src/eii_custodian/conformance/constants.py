@@ -368,6 +368,7 @@ RELEASE_CATALOGUE = frozenset(
         "pub_land_price",
         "pub_bank_credit",
         "pub_rail_plan",
+        "pub_accident_zone",
         "pub_health_centre",
         "pub_zoning",
         "pub_address_point",

@@ -74,6 +74,7 @@ class ReleaseTable:
     open: bool
     columns: tuple[ReleaseColumn, ...]
     parquet_catalogue: bool = True
+    writer: str = ""
 
 
 def _condition(raw: object) -> tuple[str, str, tuple[str, ...]] | None:
@@ -91,11 +92,12 @@ def _condition(raw: object) -> tuple[str, str, tuple[str, ...]] | None:
     return (column, kind, tuple(str(item) for item in values))
 
 
-def _load_registry() -> dict[str, ReleaseTable]:
+_REGISTRY_FILE = Path(__file__).with_name("release_registry.json")
+
+
+def _load_registry(path: Path = _REGISTRY_FILE) -> dict[str, ReleaseTable]:
     """Load the snapshot the drift test compares with the document."""
-    raw = json.loads(
-        Path(__file__).with_name("release_registry.json").read_text(encoding="utf-8")
-    )
+    raw = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(raw, dict):
         raise TypeError("release registry must be an object")
     tables: dict[str, ReleaseTable] = {}
@@ -127,6 +129,11 @@ def _load_registry() -> dict[str, ReleaseTable]:
                 )
             )
         key = body.get("key")
+        catalogue = bool(body.get("parquet_catalogue", True))
+        writer = body.get("writer")
+        if not isinstance(writer, str) or (catalogue and not writer):
+            # No fallback: the writer decides what a public_only release may hold.
+            raise TypeError(f"release registry entry of {name} names no writer")
         tables[name] = ReleaseTable(
             name=name,
             release_class=str(body.get("class", "")),
@@ -134,7 +141,8 @@ def _load_registry() -> dict[str, ReleaseTable]:
             key=tuple(str(part) for part in key) if isinstance(key, list) else (),
             open=bool(body.get("open")),
             columns=tuple(columns),
-            parquet_catalogue=bool(body.get("parquet_catalogue", True)),
+            parquet_catalogue=catalogue,
+            writer=writer,
         )
     return tables
 
@@ -146,6 +154,13 @@ PROTECTED = frozenset(
 )
 SIMULATED = frozenset(
     name for name, table in REGISTRY.items() if table.release_class == "simulated"
+)
+# DAT-70: a public_only release holds no Protected or Simulated table and no
+# table that the privacy engine writes, whatever its class.
+PUBLIC_ONLY_FORBIDDEN = (
+    PROTECTED
+    | SIMULATED
+    | frozenset(name for name, table in REGISTRY.items() if table.writer == "privacy")
 )
 ALLOW: dict[str, frozenset[str]] = {
     name: frozenset(column.name for column in table.columns)

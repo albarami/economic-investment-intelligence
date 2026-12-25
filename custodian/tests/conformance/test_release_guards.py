@@ -117,7 +117,7 @@ def test_manifest_item_shapes(tmp_path: Path) -> None:
     document = json.loads(path.read_text(encoding="utf-8"))
     document["engine_versions"] = {
         "duckdb": "2.0.0",
-        "postgis": "3",
+        "postgis_target": "3",
         "python": "3.11",
         "extra": "no",
     }
