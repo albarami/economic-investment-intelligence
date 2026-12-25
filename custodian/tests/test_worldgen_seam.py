@@ -31,6 +31,12 @@ def test_stream_independence():
     ]
 
 
+def test_unknown_identifier_kind_is_refused():
+    with pytest.raises(WorldRefusal) as caught:
+        IdentifierSequence("SYN-seed", "X")
+    assert str(caught.value) == "identifier_kind"
+
+
 def test_invalid_continuation_and_exhaustion():
     seq = IdentifierSequence("SYN-seed", "E")
     state = seq.state()
