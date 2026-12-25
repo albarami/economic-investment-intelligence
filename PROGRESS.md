@@ -76026,3 +76026,10 @@ No box is ticked and no gate is claimed.
 - **Not run.** The comparison of all sixteen layers on the real release, the memory of a real process, and the browser cases. Every fixture is invented. For the final commands and counts see the return. An independent read is still due.
 - **One run was ended from outside.** Part 3 of the product suite stopped with exit 137 after 155 s, with no failed test; run once more it passed. The cause is not known: OI-543, added by lane 2.
 - No box is ticked and no gate is claimed.
+
+### S3-support, the kept map layers: two points of the first read (decision 0226, 2026-12-24)
+
+- **The read.** S3L2-KEPTLAYERSRD.rv1 (gpt-6.3-astra, OpenAI) read commit `6b508c8bacc3`. It passed the code and refused two points of proof.
+- **A test had become weaker.** `test_e1_empty_release_manifest_refuses_summary_and_parcels` asked the summary once on one application and its refusal on another one, so a summary that an application kept by mistake would have passed. The refusal is asked again on the application that answered before; only the parcels, whose finished answer is kept on purpose, are asked on the application that made no layer yet. No code of the product changes. With a summary that the application keeps after its first answer planted in the route, the repaired case is red and the case of `6b508c8bacc3` is green; lane 2 called both directly, without `pytest`.
+- **The 138 answers.** The section on the kept layers says that 32 plain layer answers, 99 source chains and 7 other queries are the same on the code of before and on the new code. The packet of the read held the second list only. Both lists were written by the build and are kept: `answers-base.tsv` at 10:26, before the change, and `answers-after.tsv` at 10:45. Each has 138 lines, 32, 99 and 7 of the three kinds, with name, status, media type, length and SHA-256; a byte comparison finds no difference. The statement stands.
+- No box is ticked and no gate is claimed.

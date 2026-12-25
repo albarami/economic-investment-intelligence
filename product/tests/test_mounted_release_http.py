@@ -932,8 +932,9 @@ def test_e1_empty_release_manifest_refuses_summary_and_parcels(
     assert summary.json()["tables"]
     _parcel_control(client)
 
-    get = _get_with_empty_query(unasked, monkeypatch, "public_release_manifest")
+    get = _get_with_empty_query(mounted, monkeypatch, "public_release_manifest")
     _assert_closed_refusal(get("/api/release"), "mount_unverified")
+    get = _get_with_empty_query(unasked, monkeypatch, "public_release_manifest")
     payload = _empty_parcels_payload(get("/api/layers/parcels"))
     assert "withheld" not in payload
 
