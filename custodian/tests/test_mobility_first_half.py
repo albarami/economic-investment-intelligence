@@ -460,14 +460,14 @@ def test_allocate_matches_a_plain_largest_remainder_search(
 def test_a_cost_row_that_is_handed_twice_is_refused(tmp_path: Path) -> None:
     request = two_zone_request(tmp_path)
     handed = replace(request, costs=(*request.costs, request.costs[0]))
-    with pytest.raises(MobilityRefusal, match="^repeated_row$"):
+    with pytest.raises(MobilityRefusal, match=r"^repeated_row$"):
         admit_inputs(handed)
 
 
 def test_a_zone_stock_that_is_handed_twice_is_refused(tmp_path: Path) -> None:
     request = two_zone_request(tmp_path)
     handed = replace(request, stocks=(*request.stocks, request.stocks[0]))
-    with pytest.raises(MobilityRefusal, match="^repeated_row$"):
+    with pytest.raises(MobilityRefusal, match=r"^repeated_row$"):
         admit_inputs(handed)
 
 
@@ -476,7 +476,7 @@ def test_a_cell_weight_that_is_handed_twice_is_refused(tmp_path: Path) -> None:
     handed = replace(
         request, cell_weights=(*request.cell_weights, request.cell_weights[0])
     )
-    with pytest.raises(MobilityRefusal, match="^repeated_row$"):
+    with pytest.raises(MobilityRefusal, match=r"^repeated_row$"):
         admit_inputs(handed)
 
 
@@ -484,7 +484,7 @@ def test_a_shape_that_is_handed_twice_is_refused(tmp_path: Path) -> None:
     request = two_zone_request(tmp_path)
     calibration = request.calibration
     handed = replace(calibration, shapes=(*calibration.shapes, calibration.shapes[0]))
-    with pytest.raises(MobilityRefusal, match="^repeated_row$"):
+    with pytest.raises(MobilityRefusal, match=r"^repeated_row$"):
         admit_inputs(replace(request, calibration=handed))
 
 
@@ -494,7 +494,7 @@ def test_an_attraction_that_is_handed_twice_is_refused(tmp_path: Path) -> None:
     handed = replace(
         calibration, attraction=(*calibration.attraction, calibration.attraction[0])
     )
-    with pytest.raises(MobilityRefusal, match="^repeated_row$"):
+    with pytest.raises(MobilityRefusal, match=r"^repeated_row$"):
         admit_inputs(replace(request, calibration=handed))
 
 
@@ -505,14 +505,14 @@ def test_a_nationality_margin_that_is_handed_twice_is_refused_at_admission(
     handed = replace(
         request, nationality=(*request.nationality, request.nationality[0])
     )
-    with pytest.raises(MobilityRefusal, match="^missing_nationality_margin$"):
+    with pytest.raises(MobilityRefusal, match=r"^missing_nationality_margin$"):
         admit_inputs(handed)
 
 
 def test_a_cost_without_a_number_is_refused(tmp_path: Path) -> None:
     request = two_zone_request(tmp_path)
     first = replace(request.costs[0], minutes=Decimal("NaN"))
-    with pytest.raises(MobilityRefusal, match="^negative_count$") as caught:
+    with pytest.raises(MobilityRefusal, match=r"^negative_count$") as caught:
         admit_inputs(replace(request, costs=(first, *request.costs[1:])))
     assert caught.value.__context__ is None
 
@@ -520,7 +520,7 @@ def test_a_cost_without_a_number_is_refused(tmp_path: Path) -> None:
 def test_an_endless_stock_is_refused(tmp_path: Path) -> None:
     request = two_zone_request(tmp_path)
     first = replace(request.stocks[0], visitors=Decimal("Infinity"))
-    with pytest.raises(MobilityRefusal, match="^negative_count$") as caught:
+    with pytest.raises(MobilityRefusal, match=r"^negative_count$") as caught:
         admit_inputs(replace(request, stocks=(first, *request.stocks[1:])))
     assert caught.value.__context__ is None
 
@@ -528,7 +528,7 @@ def test_an_endless_stock_is_refused(tmp_path: Path) -> None:
 def test_a_text_in_the_place_of_a_stock_is_refused(tmp_path: Path) -> None:
     request = two_zone_request(tmp_path)
     first = replace(request.stocks[0], visitors="SYN-kept-back")
-    with pytest.raises(MobilityRefusal, match="^negative_count$") as caught:
+    with pytest.raises(MobilityRefusal, match=r"^negative_count$") as caught:
         admit_inputs(replace(request, stocks=(first, *request.stocks[1:])))
     assert caught.value.__context__ is None
 
@@ -536,7 +536,7 @@ def test_a_text_in_the_place_of_a_stock_is_refused(tmp_path: Path) -> None:
 def test_an_endless_cell_weight_is_refused(tmp_path: Path) -> None:
     request = two_zone_request(tmp_path)
     first = replace(request.cell_weights[0], weight=Decimal("Infinity"))
-    with pytest.raises(MobilityRefusal, match="^negative_count$") as caught:
+    with pytest.raises(MobilityRefusal, match=r"^negative_count$") as caught:
         admit_inputs(replace(request, cell_weights=(first, *request.cell_weights[1:])))
     assert caught.value.__context__ is None
 
@@ -544,7 +544,7 @@ def test_an_endless_cell_weight_is_refused(tmp_path: Path) -> None:
 def test_an_endless_trip_rate_is_refused(tmp_path: Path) -> None:
     request = two_zone_request(tmp_path)
     handed = replace(request.calibration, trip_rate_office=Decimal("Infinity"))
-    with pytest.raises(MobilityRefusal, match="^negative_count$"):
+    with pytest.raises(MobilityRefusal, match=r"^negative_count$"):
         admit_inputs(replace(request, calibration=handed))
 
 
@@ -552,7 +552,7 @@ def test_an_endless_national_day_factor_is_refused(tmp_path: Path) -> None:
     request = two_zone_request(tmp_path)
     factor = Decimal("Infinity")
     handed = replace(request.calibration, national_day_trip_factor=factor)
-    with pytest.raises(MobilityRefusal, match="^negative_count$"):
+    with pytest.raises(MobilityRefusal, match=r"^negative_count$"):
         admit_inputs(replace(request, calibration=handed))
 
 
@@ -560,21 +560,21 @@ def test_an_attendance_without_a_number_is_refused(tmp_path: Path) -> None:
     request = two_zone_request(tmp_path)
     numbers = dict(request.events)
     numbers["match_day"] = replace(numbers["match_day"], attendance=Decimal("NaN"))
-    with pytest.raises(MobilityRefusal, match="^negative_count$"):
+    with pytest.raises(MobilityRefusal, match=r"^negative_count$"):
         admit_inputs(replace(request, events=numbers))
 
 
 def test_a_labour_placement_that_is_handed_twice_is_refused(tmp_path: Path) -> None:
     request = two_zone_request(tmp_path)
     placed = LabourPlacement(ZONE_A, ZONE_B, "outdoor_worker", Decimal("4"))
-    with pytest.raises(MobilityRefusal, match="^repeated_row$"):
+    with pytest.raises(MobilityRefusal, match=r"^repeated_row$"):
         admit_inputs(replace(request, labour=(placed, placed)))
 
 
 def test_an_endless_labour_placement_is_refused(tmp_path: Path) -> None:
     request = two_zone_request(tmp_path)
     placed = LabourPlacement(ZONE_A, ZONE_B, "outdoor_worker", Decimal("Infinity"))
-    with pytest.raises(MobilityRefusal, match="^negative_count$"):
+    with pytest.raises(MobilityRefusal, match=r"^negative_count$"):
         admit_inputs(replace(request, labour=(placed,)))
 
 
@@ -582,7 +582,7 @@ def test_an_endless_nationality_margin_is_refused(tmp_path: Path) -> None:
     request = two_zone_request(tmp_path)
     first = replace(request.nationality[0], count=Decimal("Infinity"))
     handed = (first, *request.nationality[1:])
-    with pytest.raises(MobilityRefusal, match="^negative_count$"):
+    with pytest.raises(MobilityRefusal, match=r"^negative_count$"):
         admit_inputs(replace(request, nationality=handed))
 
 
@@ -591,7 +591,7 @@ def test_an_endless_attraction_is_refused(tmp_path: Path) -> None:
     rows = request.calibration.attraction
     first = replace(rows[0], weight=Decimal("Infinity"))
     handed = replace(request.calibration, attraction=(first, *rows[1:]))
-    with pytest.raises(MobilityRefusal, match="^negative_count$"):
+    with pytest.raises(MobilityRefusal, match=r"^negative_count$"):
         admit_inputs(replace(request, calibration=handed))
 
 
@@ -600,14 +600,14 @@ def test_an_endless_shape_is_refused(tmp_path: Path) -> None:
     rows = request.calibration.shapes
     first = replace(rows[0], weight=Decimal("Infinity"))
     handed = replace(request.calibration, shapes=(first, *rows[1:]))
-    with pytest.raises(MobilityRefusal, match="^negative_count$"):
+    with pytest.raises(MobilityRefusal, match=r"^negative_count$"):
         admit_inputs(replace(request, calibration=handed))
 
 
 def test_an_absent_national_day_factor_keeps_its_own_code(tmp_path: Path) -> None:
     request = two_zone_request(tmp_path)
     handed = replace(request.calibration, national_day_trip_factor=None)
-    with pytest.raises(MobilityRefusal, match="^event_numeric_unwritten$"):
+    with pytest.raises(MobilityRefusal, match=r"^event_numeric_unwritten$"):
         admit_inputs(replace(request, calibration=handed))
 
 
