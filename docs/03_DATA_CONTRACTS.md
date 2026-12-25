@@ -289,7 +289,7 @@ activity and registered location. Under [decision 0022](decisions/0022-real-regi
 companies of the public business register and of the financial centre's public register. The register
 projection reads the two files through their own settings, `EII_REGISTER_FILE` and
 `EII_FC_REGISTER_FILE`, in the lead's own shell. The world build takes a company's name, activity and
-registered location, the register's published fields, only from the checked bundle bound to its pin and frame. Only the employment, wage and
+registered location, the register's published fields, only from the checked bundle bound to its pin and frame. Where the register publishes no activity, the feed says so and takes none from anywhere else (proposed [decision 0245](decisions/0245-companies-whose-register-publishes-no-activity.md)). Only the employment, wage and
 residence records attached to a company (sections 6.2 to 6.4) are generated, with the employee
 count, size class and deployed share of staff derived from them (decision 0022 item 2). No other
 attribute of a real company is generated ([05_SYNTHETIC_WORLD_AND_SIMULATION.md](05_SYNTHETIC_WORLD_AND_SIMULATION.md)
@@ -349,6 +349,7 @@ Table `establishment_activity` (grain: one row per establishment, activity and `
 | `activity_code` | string | Y | commerce activity code as published (7-digit commerce code or 6-digit legacy); null when only text exists | DIM, after mapping to an `activity_class` node |
 | `activity_text` | string | Y | activity as registered, free text | NEVER |
 | `is_primary` | bool | N | exactly one primary row per establishment | AGG |
+| `activity_basis` | string | N | `register` or `not_published`: whether the register publishes the activity (proposed [decision 0245](decisions/0245-companies-whose-register-publishes-no-activity.md) items 1 to 4) | NEVER |
 
 The May 2025 active licence-activity extract holds 249,622 activities across 4,755 codes (master
 design section 9): 84.6% of the count (211,277; 2,035 codes) is under 7-digit codes whose first
@@ -362,9 +363,9 @@ legacy code is never mapped by prefix.
 | ID | Requirement | Conformance test |
 |---|---|---|
 | DAT-20 | Every `establishment.legal_entity_id` exists in `legal_entity` for the same `as_of_date`, and every non-null `group_id` names at least one legal entity. | Referential-integrity check. |
-| DAT-21 | `activity_code` and `activity_text` are not both null. | Row-level check; failing rows are quarantined and counted. |
+| DAT-21 | `activity_code` and `activity_text` are not both null. Under proposed [decision 0245](decisions/0245-companies-whose-register-publishes-no-activity.md) item 4 both may be null only in a row marked `not_published`. | Row-level check; failing rows are quarantined and counted. |
 | DAT-22 | Activity codes reach the spine only through the reviewed `activity_map` (DAT-03); a 6-digit legacy code without a reviewed row maps to the `UNMAPPABLE` node. | A fixture with code 561000 must not land under any restaurant class. |
-| DAT-23 | Exactly one `is_primary = true` row per establishment and `as_of_date`. | Count check. |
+| DAT-23 | Exactly one `is_primary = true` row per establishment and `as_of_date`. A `not_published` row is that primary row and the only row of its establishment (proposed [decision 0245](decisions/0245-companies-whose-register-publishes-no-activity.md) item 4). | Count check. |
 | DAT-24 | Quality: at least 98% of active establishments have `address_status = resolved`; an establishment whose `licence_status` is null, because no register file shows a status for it, counts as active here, so the null of [decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 12 never shrinks the base. The activity distribution is the recomputed four-group split above: 84.6% / 4.5% / 10.8% / 0.1%, including 138 legacy codes with misleading class-like prefixes. Every 7-digit commerce code mapping requires a valid four-digit ISIC class and recorded human approval. Six-digit legacy codes are never mapped by prefix, because 561000 is spare-parts trade, not restaurants (master design section 9). Thresholds here and in DAT-34, DAT-47, DAT-54 and DAT-64 are proposed acceptance thresholds (ASSUMPTION). | Bucket counts, all four groups, their displayed percentages and their sum match the master design; prefix-mapping fixtures, including 561000, fail; a mapping without human approval fails. |
 
 ### 6.2 `employment.v1`
