@@ -33,6 +33,7 @@ from eii_product.store.registry import PACKAGED, require_query
 from eii_product.tools.make_area import PublicPoint
 from eii_product.tools.public_context_tools import chain, read
 from eii_product.tools.sector_facts import Context, Inputs
+from eii_product.tools.withdrawn_places import WITHDRAWN_PLACES
 
 MONTH_KEY = re.compile(r"[1-9][0-9]{3}-(0[1-9]|1[0-2])")
 
@@ -1212,7 +1213,11 @@ def _showcase_checks(
 def ordinary(ctx: LayerRead) -> dict[str, Any]:
     key = ctx.key
     table = TABLES[key]
-    rows = [(table, r) for r in ctx.rows(table, "layer_" + key)]
+    rows = [
+        (table, r)
+        for r in ctx.rows(table, "layer_" + key)
+        if key != "landmarks" or r["place_key"] not in WITHDRAWN_PLACES
+    ]
     checks: dict[str, dict[str, Any] | None] = {}
     if key == "public_places":
         checks = _showcase_checks(ctx, rows)
@@ -1535,7 +1540,7 @@ def fdi_fields(
             feature[slot] = fact(field, row[field], unit, metric).fact_id
     supported = (
         ctx.rows("gazetteer", "layer_fdi_gazetteer", place_key=raw_place_key)
-        if raw_place_key
+        if raw_place_key and raw_place_key not in WITHDRAWN_PLACES
         else []
     )
     if supported:
