@@ -53,6 +53,9 @@ export function forUse(
           features: layer.features.filter(
             (feature) => feature.class_group === active,
           ),
+          notRanked: layer.notRanked.filter(
+            (zone) => active !== null && !zone.available_uses?.includes(active),
+          ),
           classBreaks: layer.classBreaks.filter(
             (group) => group.group_key === active,
           ),

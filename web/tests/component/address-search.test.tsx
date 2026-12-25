@@ -1145,3 +1145,32 @@ it.each(
     );
   },
 );
+
+for (const language of languages) {
+  const scope =
+    language === 'en'
+      ? 'Search only the places saved with this page.'
+      : 'ابحث فقط في قائمة الأماكن المحفوظة مع هذه الصفحة.';
+  it.each(['offline', null])(
+    `explains the saved list before typing on the opening and top bar only while offline (${language}, %s)`,
+    async (reason) => {
+      const { bar, calls } = await mount(reason, language);
+      expect(bar.getByRole('searchbox')).toHaveProperty('value', '');
+      expect(bar.queryByText(scope) !== null, 'opening scope').toBe(
+        reason !== null,
+      );
+      fireEvent.click(
+        bar.getByRole('button', { name: text(language, 'opening.ask.site') }),
+      );
+      const top = within(
+        document.querySelector<HTMLElement>('[data-part="ask-bar"]')!,
+      );
+      expect(top.queryByText(scope) !== null, 'bar scope').toBe(
+        reason !== null,
+      );
+      if (reason === null)
+        expect(openLive(top, language)).toHaveProperty('value', '');
+      expect(calls()).toEqual([]);
+    },
+  );
+}

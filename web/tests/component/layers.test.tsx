@@ -738,6 +738,13 @@ describe('public layer screen', () => {
       'layers.class.upTo',
       'layers.key.zoomIn',
       'layers.sources.more',
+      'layers.not_ranked.no_single_price_here',
+      'layers.guide.homes',
+      'layers.guide.centre',
+      'layers.guide.flats',
+      'layers.guide.villas',
+      'layers.guide.commercial',
+      'draw.searchScope',
     ] as const;
     for (const key of pendingCompanyKeys)
       expect(ar.review[key], key).toBe('pending-native-review');

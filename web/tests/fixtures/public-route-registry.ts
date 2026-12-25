@@ -2,6 +2,9 @@ import { createRegistry } from '../../src/facts/registry';
 import type { Fact, RegistryInput } from '../../src/facts/types';
 import type { LayerPayload } from '../../src/stage/layers/payload';
 export function routeRegistry(body: { facts: Fact[]; payload: LayerPayload }) {
+  return createRegistry(routeInput(body));
+}
+export function routeInput(body: { facts: Fact[]; payload: LayerPayload }) {
   const facts = body.facts;
   const sources = body.payload.sources.map((s) => ({
     sourceId: s.sourceId,
@@ -56,5 +59,5 @@ export function routeRegistry(body: { facts: Fact[]; payload: LayerPayload }) {
     })),
     releases: [{ releaseId: facts[0]!.release_id }],
   };
-  return createRegistry(input);
+  return input;
 }

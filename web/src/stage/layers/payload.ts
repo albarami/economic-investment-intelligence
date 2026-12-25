@@ -146,7 +146,9 @@ export interface NotRankedZone {
   feature_id: string;
   geometry?: Extract<SourceGeometry, { type: 'Polygon' | 'MultiPolygon' }>;
   ring?: readonly (readonly [number, number])[];
-  reason_key: (typeof NOT_RANKED_REASONS)[number];
+  reason_key: (typeof NOT_RANKED_REASONS)[number] | 'no_single_price_here';
+  /** Only for a district missing at least one guide price. */
+  available_uses?: readonly string[];
   name_segments: readonly TextSegment[];
 }
 export interface ClassBreak {

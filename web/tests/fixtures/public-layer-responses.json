@@ -719,6 +719,152 @@
                 }
               ]
             }
+          ],
+          "not_ranked": [
+            {
+              "feature_id": "district:INVENTED-district-b",
+              "name_segments": [
+                {
+                  "kind": "plain",
+                  "text": "INVENTED-district-b"
+                }
+              ],
+              "ring": [
+                [0.0, 0.0],
+                [3.0, 0.0],
+                [3.0, 3.0],
+                [0.0, 3.0],
+                [0.0, 0.0]
+              ],
+              "reason_key": "no_single_price_here",
+              "available_uses": ["invented_commercial"]
+            },
+            {
+              "feature_id": "district:INVENTED-district-c",
+              "name_segments": [
+                {
+                  "kind": "plain",
+                  "text": "INVENTED-district-c"
+                }
+              ],
+              "ring": [
+                [0.0, 0.0],
+                [3.0, 0.0],
+                [3.0, 3.0],
+                [0.0, 3.0],
+                [0.0, 0.0]
+              ],
+              "reason_key": "no_single_price_here",
+              "available_uses": ["invented_commercial"]
+            },
+            {
+              "feature_id": "district:INVENTED-district-d",
+              "name_segments": [
+                {
+                  "kind": "plain",
+                  "text": "INVENTED-district-d"
+                }
+              ],
+              "ring": [
+                [0.0, 0.0],
+                [3.0, 0.0],
+                [3.0, 3.0],
+                [0.0, 3.0],
+                [0.0, 0.0]
+              ],
+              "reason_key": "no_single_price_here",
+              "available_uses": ["invented_commercial"]
+            },
+            {
+              "feature_id": "district:INVENTED-district-e",
+              "name_segments": [
+                {
+                  "kind": "plain",
+                  "text": "INVENTED-district-e"
+                }
+              ],
+              "ring": [
+                [0.0, 0.0],
+                [3.0, 0.0],
+                [3.0, 3.0],
+                [0.0, 3.0],
+                [0.0, 0.0]
+              ],
+              "reason_key": "no_single_price_here",
+              "available_uses": ["invented_commercial"]
+            },
+            {
+              "feature_id": "district:INVENTED-district-f",
+              "name_segments": [
+                {
+                  "kind": "plain",
+                  "text": "INVENTED-district-f"
+                }
+              ],
+              "ring": [
+                [0.0, 0.0],
+                [3.0, 0.0],
+                [3.0, 3.0],
+                [0.0, 3.0],
+                [0.0, 0.0]
+              ],
+              "reason_key": "no_single_price_here",
+              "available_uses": ["invented_commercial"]
+            },
+            {
+              "feature_id": "district:INVENTED-district-g",
+              "name_segments": [
+                {
+                  "kind": "plain",
+                  "text": "INVENTED-district-g"
+                }
+              ],
+              "ring": [
+                [0.0, 0.0],
+                [3.0, 0.0],
+                [3.0, 3.0],
+                [0.0, 3.0],
+                [0.0, 0.0]
+              ],
+              "reason_key": "no_single_price_here",
+              "available_uses": ["invented_commercial"]
+            },
+            {
+              "feature_id": "district:INVENTED-district-h",
+              "name_segments": [
+                {
+                  "kind": "plain",
+                  "text": "INVENTED-district-h"
+                }
+              ],
+              "ring": [
+                [0.0, 0.0],
+                [3.0, 0.0],
+                [3.0, 3.0],
+                [0.0, 3.0],
+                [0.0, 0.0]
+              ],
+              "reason_key": "no_single_price_here",
+              "available_uses": ["invented_commercial"]
+            },
+            {
+              "feature_id": "district:INVENTED-district-i",
+              "name_segments": [
+                {
+                  "kind": "plain",
+                  "text": "INVENTED-district-i"
+                }
+              ],
+              "ring": [
+                [0.0, 0.0],
+                [3.0, 0.0],
+                [3.0, 3.0],
+                [0.0, 3.0],
+                [0.0, 0.0]
+              ],
+              "reason_key": "no_single_price_here",
+              "available_uses": ["invented_commercial"]
+            }
           ]
         }
       ],

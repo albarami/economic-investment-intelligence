@@ -821,8 +821,11 @@ def _sale_features(
 
 def land(ctx: LayerRead) -> dict[str, Any]:
     geometry = {
-        r["district_key"]: r for r in ctx.rows("district", "layer_district_geometry")
+        r["district_key"]: r
+        for r in ctx.rows("district", "layer_district_geometry")
+        if r["geometry"]
     }
+    priced: dict[str, set[str]] = {key: set() for key in geometry}
     features = []
     for row in ctx.rows("pub_land_price", "layer_land_prices"):
         district = geometry.get(row["district_key"])
@@ -854,14 +857,30 @@ def land(ctx: LayerRead) -> dict[str, Any]:
                 name_segments=segments(district["name_en"], identifier),
             )
             features.append(feature)
+            priced[row["district_key"]].add(row["use_category"])
+    if not features:
+        return ctx.response(features)
+    uses = {f["class_group"] for f in features}
     groups = []
-    for use in sorted({f["class_group"] for f in features}):
+    for use in sorted(uses):
         groups.append(
             class_group(
                 [f for f in features if f["class_group"] == use], ctx.facts, use
             )
         )
-    return ctx.response(features, **({"class_breaks": groups} if groups else {}))
+    # A gap describes this map only. A missing row has no price or cause to cite.
+    missing = [
+        dict(
+            feature_id="district:" + key,
+            name_segments=segments(district["name_en"], "district:" + key),
+            **polygon_fields(district["geometry"]),
+            reason_key="no_single_price_here",
+            available_uses=sorted(priced[key]),
+        )
+        for key, district in geometry.items()
+        if priced[key] != uses
+    ]
+    return ctx.response(features, class_breaks=groups, not_ranked=missing)
 
 
 # S3-T12 / decision 0047: recorded accidents on the source's own zones. The

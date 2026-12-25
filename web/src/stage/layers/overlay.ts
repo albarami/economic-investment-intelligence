@@ -28,6 +28,7 @@ import {
   COMPANY_POINT_RADIUS_PX,
   fillColor,
   landColor,
+  missingColor,
   NEUTRAL_FILL_ALPHA,
   NEUTRAL_FILL_LAYERS,
   OUTLINE_WIDTH_PX,
@@ -36,7 +37,7 @@ import {
 } from './ramp';
 import { geometryDeckType } from './checks';
 import { inTheMiddle, viewOf } from './middle';
-import { pressedShape, shapeAt, type Press } from './pressed-shape';
+import { pressedShape, shapesAt, type Press } from './pressed-shape';
 import { motionPaused, ownAnimation } from '../../state/motion';
 import { getArea } from '../../state/store';
 import { acceptPayload, OUTLINE_LAYER_KEYS, type DrawnLayer } from './refuse';
@@ -241,9 +242,15 @@ function pickedIn(parts: () => readonly Layer[]) {
     if (drawing()) return false;
     const held =
       info.layer instanceof GeoJsonLayer && info.coordinate
-        ? shapeAt(parts(), info.coordinate)
-        : null;
-    const id = held ?? rowId(info.object);
+        ? shapesAt(parts(), info.coordinate)
+        : [];
+    const hit = rowId(info.object);
+    // A shared edge belongs to both districts. Honour the visible outline
+    // there, but never a nearby stroke outside the district that was hit.
+    const id =
+      info.layer?.id === 'land_prices:not_ranked' && hit && held.includes(hit)
+        ? hit
+        : (held[0] ?? hit);
     if (!id) return false;
     publishSelection(id);
     return true;
@@ -350,14 +357,14 @@ function partition(layer: DrawnLayer): {
 
 export { COMPANY_POINT_RADIUS_PX };
 
+const PIXEL_EDGE = {
+  getLineWidth: OUTLINE_WIDTH_PX,
+  lineWidthUnits: 'pixels' as const,
+};
+
 /** The edge of a neutral round mark: one pixel in the colour of the ground. */
 function markEdge() {
-  return {
-    stroked: true,
-    getLineColor: landColor(),
-    getLineWidth: OUTLINE_WIDTH_PX,
-    lineWidthUnits: 'pixels' as const,
-  };
+  return { stroked: true, getLineColor: landColor(), ...PIXEL_EDGE };
 }
 
 /** The drawn parts of one layer; `onClick` is the press on each of them. */
@@ -367,34 +374,6 @@ function partsOf(
   onClick: ReturnType<typeof pickedIn>,
 ) {
   return [
-    ...(layer.notRanked.length
-      ? [
-          new GeoJsonLayer({
-            id: `${layer.key}:not_ranked`,
-            beforeId: beforeId ?? undefined,
-            loadOptions: NO_WORKER_LOAD,
-            pickable: true,
-            onClick,
-            filled: false,
-            stroked: true,
-            getLineColor: () => boundaryColor(),
-            lineWidthMinPixels: OUTLINE_WIDTH_PX,
-            data: {
-              type: 'FeatureCollection',
-              features: layer.notRanked.map((zone) => ({
-                type: 'Feature' as const,
-                properties: { featureId: zone.feature_id },
-                geometry: mutablePolygon(
-                  zone.geometry ?? {
-                    type: 'Polygon',
-                    coordinates: [zone.ring!],
-                  },
-                ),
-              })),
-            },
-          }),
-        ]
-      : []),
     ...partition(layer).map((part) => {
       const common = {
         id: part.id,
@@ -458,10 +437,11 @@ function partsOf(
             : part.outline
               ? {
                   getLineColor: () => boundaryColor(),
-                  getLineWidth: OUTLINE_WIDTH_PX,
-                  lineWidthUnits: 'pixels' as const,
+                  ...PIXEL_EDGE,
                 }
               : {
+                  ...PIXEL_EDGE,
+                  getLineColor: landColor,
                   getFillColor: (feature: DeckRow) =>
                     fillColor(feature.properties?.classId ?? ''),
                 }),
@@ -496,6 +476,35 @@ function partsOf(
               }),
       });
     }),
+    // Keep the missing outline above a priced neighbour’s ground separator.
+    ...(layer.notRanked.length
+      ? [
+          new GeoJsonLayer({
+            id: `${layer.key}:not_ranked`,
+            beforeId: beforeId ?? undefined,
+            loadOptions: NO_WORKER_LOAD,
+            pickable: true,
+            onClick,
+            filled: false,
+            stroked: true,
+            getLineColor: missingColor,
+            ...PIXEL_EDGE,
+            data: {
+              type: 'FeatureCollection',
+              features: layer.notRanked.map((zone) => ({
+                type: 'Feature' as const,
+                properties: { featureId: zone.feature_id },
+                geometry: mutablePolygon(
+                  zone.geometry ?? {
+                    type: 'Polygon',
+                    coordinates: [zone.ring!],
+                  },
+                ),
+              })),
+            },
+          }),
+        ]
+      : []),
   ];
 }
 

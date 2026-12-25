@@ -1,5 +1,6 @@
 """Public layer HTTP contracts and class-boundary/source-chain plants."""
 
+import hashlib
 import json
 from decimal import Decimal
 from pathlib import Path
@@ -123,6 +124,69 @@ def test_hero_and_land_integration_fixtures(service):
     ]
     for g in land["class_breaks"]:
         assert all(set(b) == {"class_id", "fact_id"} for b in g["breaks"])
+
+
+def test_land_missing_uses_once_per_district(service):
+    client, *_ = service
+    body = client.get("/api/layers/land_prices").json()
+    layer = body["payload"]["layers"][0]
+    missing = layer.pop("not_ranked", [])
+    # The complete original wire answer, including every price and source.
+    assert hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest() == (
+        "38650d9f1586f46423a8196c6d1558d1927f9bd7b562b2ee57af64a0dd5d9fba"
+    )
+    assert missing == [
+        {
+            "feature_id": "district:INVENTED-district-" + key,
+            "name_segments": [{"kind": "plain", "text": "INVENTED-district-" + key}],
+            "ring": feature["ring"],
+            "reason_key": "no_single_price_here",
+            "available_uses": ["invented_commercial"],
+        }
+        for key, feature in zip("bcdefghi", layer["features"][2:10], strict=True)
+    ]
+
+
+def test_land_without_any_use_still_has_an_outline(service):
+    client, _ledger, store, _calls = service
+    store.tables["pub_land_price"] = [
+        r
+        for r in store.tables["pub_land_price"]
+        if r["district_key"] != "INVENTED-district-b"
+    ]
+    layer = client.get("/api/layers/land_prices").json()["payload"]["layers"][0]
+    assert [
+        (row["feature_id"], row["available_uses"])
+        for row in layer.get("not_ranked", [])
+    ] == [
+        ("district:INVENTED-district-b", []),
+        *(
+            ("district:INVENTED-district-" + k, ["invented_commercial"])
+            for k in "cdefghi"
+        ),
+    ]
+
+
+def test_land_missing_geometry_is_left_out(service):
+    client, _ledger, store, _calls = service
+    store.tables["district"][2]["geometry"] = None
+    response = client.get("/api/layers/land_prices")
+    assert response.status_code == 200
+    layer = response.json()["payload"]["layers"][0]
+    assert all(not row["feature_id"].endswith(":c") for row in layer["features"])
+    assert all(
+        row["feature_id"] != "district:INVENTED-district-c"
+        for row in layer["not_ranked"]
+    )
+
+
+def test_land_no_prices_keeps_no_data(service):
+    client, _ledger, store, _calls = service
+    store.tables["pub_land_price"] = []
+    body = client.get("/api/layers/land_prices").json()
+    assert body["status"] == "NO_DATA"
+    assert body["facts"] == []
+    assert "not_ranked" not in body["payload"]["layers"][0]
 
 
 def test_broken_chain_never_emits_feature(service):

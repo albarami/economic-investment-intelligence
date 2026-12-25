@@ -11,6 +11,7 @@ import type { LayerSpecification, Map, StyleSpecification } from 'maplibre-gl';
 import { requestLocal } from '../../src/api/address-search.mjs';
 import { extractStyle } from '../../src/stage/basemap';
 import { clockTimestamp } from '../../src/stage/clock';
+import { forUse } from '../../src/stage/layers/land-use';
 import { deckLayers } from '../../src/stage/layers/overlay';
 import {
   boundaryColor,
@@ -147,6 +148,30 @@ function drawnLayer(key: string, features: object[]): DrawnLayer {
 
 /** Five invented zones, one of each class, through the production drawing. */
 function zoneLayers(): Layer[] {
+  if (params.has('guide')) {
+    const low = ZONES[0]!;
+    const gap = ZONES[1]!;
+    const guide = drawnLayer('land_prices', [
+      {
+        feature_id: low.id,
+        geometry_kind: 'fill',
+        class_group: 'CommercialPrices',
+        class_id: low.classId,
+        ring: low.ring,
+      },
+    ]);
+    guide.classBreaks = [];
+    guide.notRanked = [
+      {
+        feature_id: gap.id,
+        reason_key: 'no_single_price_here',
+        ring: gap.ring,
+        name_segments: [{ kind: 'plain', text: 'INVENTED' }],
+        available_uses: [],
+      },
+    ];
+    return deckLayers(forUse([guide], 'CommercialPrices'), null);
+  }
   const drawn = drawnLayer(
     'SYN-zones',
     ZONES.map((zone) => ({
