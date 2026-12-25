@@ -8,6 +8,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const CONFIG = path.join(WEB, 'playwright.answer.config.ts');
+const STAND_IN_CONFIG = path.join(
+  WEB,
+  'tests/fixtures/answer-own-server.playwright.ts',
+);
+const PROBE_MARK = 'ANSWER_OWN_SERVER_PROBE_RAN';
 const TOUCHED = [
   'EII_ANSWER_PORT',
   'TEST_WORKER_INDEX',
@@ -28,7 +33,9 @@ afterEach(() => {
 type Loaded = {
   baseURL: string;
   command: string;
-  url: string;
+  waitStdout: string | null;
+  hasUrl: boolean;
+  hasPort: boolean;
   reuseExistingServer: boolean;
   stored: string | null;
 };
@@ -55,7 +62,9 @@ function loadConfig(overrides: Record<string, string | undefined>): {
     process.stdout.write(JSON.stringify({
       baseURL: config.use.baseURL,
       command: config.webServer.command,
-      url: config.webServer.url,
+      waitStdout: config.webServer.wait?.stdout?.source ?? null,
+      hasUrl: Object.hasOwn(config.webServer, 'url'),
+      hasPort: Object.hasOwn(config.webServer, 'port'),
       reuseExistingServer: config.webServer.reuseExistingServer,
       stored: process.env.EII_ANSWER_PORT ?? null,
     }));
@@ -85,12 +94,13 @@ function loadConfig(overrides: Record<string, string | undefined>): {
 
 function portOf(loaded: Loaded): number {
   const fromBase = Number(new URL(loaded.baseURL).port);
-  const fromUrl = Number(new URL(loaded.url).port);
   const match = /--port ([0-9]+)/.exec(loaded.command);
   expect(match, 'server command names a port').not.toBeNull();
   const fromCommand = Number(match?.[1]);
-  expect(fromBase).toBe(fromUrl);
   expect(fromBase).toBe(fromCommand);
+  expect(loaded.waitStdout).not.toBeNull();
+  const wait = new RegExp(loaded.waitStdout!);
+  expect(wait.test(`  Local:   http://127.0.0.1:${fromBase}/`)).toBe(true);
   expect(loaded.command).toContain('--strictPort');
   expect(loaded.command).toContain('--host 127.0.0.1');
   expect(loaded.reuseExistingServer).toBe(false);
@@ -123,6 +133,35 @@ function systemPort(): Promise<number> {
       );
     });
   });
+}
+
+function runStandIn(printLine: boolean): {
+  status: number | null;
+  output: string;
+} {
+  const result = spawnSync(
+    process.execPath,
+    [
+      'node_modules/@playwright/test/cli.js',
+      'test',
+      `--config=${STAND_IN_CONFIG}`,
+      '--workers=1',
+    ],
+    {
+      cwd: WEB,
+      encoding: 'utf8',
+      env: childEnv({
+        TEST_WORKER_INDEX: undefined,
+        EII_ANSWER_PORT: undefined,
+        EII_ANSWER_STAND_IN_PRINT: printLine ? '1' : '0',
+      }),
+      timeout: 15_000,
+    },
+  );
+  return {
+    status: result.status,
+    output: `${result.stdout ?? ''}${result.stderr ?? ''}`,
+  };
 }
 
 describe('answer browser port', () => {
@@ -184,6 +223,41 @@ describe('answer browser port', () => {
     expect(loaded.status, loaded.error).toBe(0);
     expect(portOf(loaded.loaded!)).toBe(given);
   });
+
+  it('waits for the exact Vite line without an address probe', async () => {
+    const given = await systemPort();
+    const loaded = loadConfig({
+      TEST_WORKER_INDEX: '0',
+      EII_ANSWER_PORT: String(given),
+    });
+    expect(loaded.status, loaded.error).toBe(0);
+    const entry = loaded.loaded!;
+    expect(entry.hasUrl).toBe(false);
+    expect(entry.hasPort).toBe(false);
+    const port = portOf(entry);
+    const wait = new RegExp(entry.waitStdout!);
+    const otherPort = port === 65535 ? port - 1 : port + 1;
+    expect(wait.test(`  Local:   http://127.0.0.1:${port}/`)).toBe(true);
+    expect(wait.test(`  Local:   http://127.0.0.1:${otherPort}/`)).toBe(false);
+    expect(wait.test(`  Local:   http://localhost:${port}/`)).toBe(false);
+    expect(wait.test(`Port ${port} is already in use`)).toBe(false);
+  });
+
+  it('does not run a probe for a foreign HTTP answer', () => {
+    const result = runStandIn(false);
+    expect(result.status, result.output).not.toBe(0);
+    expect(result.output).toContain(
+      'Process from config.webServer was not able to start',
+    );
+    expect(result.output).not.toContain(PROBE_MARK);
+  }, 15_000);
+
+  it('runs the probe for its own printed Vite line', () => {
+    const result = runStandIn(true);
+    expect(result.status, result.output).toBe(0);
+    expect(result.output).toContain(PROBE_MARK);
+    expect(result.output).toContain('1 passed');
+  }, 15_000);
 
   it('refuses a missing number in a worker', () => {
     const loaded = loadConfig({

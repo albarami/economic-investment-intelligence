@@ -96,7 +96,9 @@ export default defineConfig({
   },
   webServer: {
     command: `npx --no-install vite --host 127.0.0.1 --port ${port} --strictPort`,
-    url: origin,
+    wait: {
+      stdout: new RegExp(`Local:\\s+http://127\\.0\\.0\\.1:${port}/`),
+    },
     reuseExistingServer: false,
     timeout: 30_000,
   },
