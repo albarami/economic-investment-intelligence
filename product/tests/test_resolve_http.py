@@ -405,7 +405,7 @@ def test_showcase_keys_are_the_reviewed_cases_of_the_key_rule():
     assert reviewed["keys"] == SHOWCASE_KEYS
 
 
-@pytest.mark.parametrize("key", SHOWCASE_KEYS)
+@pytest.mark.parametrize("key", [key for key in SHOWCASE_KEYS if key != "landmark:0"])
 @pytest.mark.parametrize("lang", ["en", "ar"])
 def test_showcase_key_found_by_name_reaches_an_area_around_its_point(
     service, key, lang
@@ -542,3 +542,17 @@ def test_mounted_route_executes_on_embedded_release(tmp_path):
     finally:
         ledger.close()
         store.close()
+
+
+def test_withdrawn_showcase_key_is_refused_without_a_point_read(service):
+    client, store, _, attempts = service
+    base = store.tables["gazetteer"][0]
+    store.tables["gazetteer"] = [{**base, "place_key": "landmark:0"}]
+    response = client.post(
+        "/api/tools/make_area",
+        json={"place_key": "landmark:0", "mode": "distance", "cutoff": 250},
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "INVALID_ARGUMENT"
+    assert "make_area_gazetteer_point" not in store.calls
+    assert attempts == []

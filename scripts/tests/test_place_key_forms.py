@@ -11,11 +11,14 @@ Every boundary, name and landmark body below is invented.
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
 import unittest
+from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from pathlib import Path
+from typing import cast
 
 from hypothesis import given, settings
 from hypothesis import strategies as st
@@ -87,6 +90,22 @@ KEY_PARTS = st.one_of(
     st.integers(min_value=1, max_value=13).map(lambda length: "7" * length),
     st.text(alphabet="azAZ09_-:", max_size=4),
 )
+
+
+def require_withdrawn_members(
+    rows: Sequence[Mapping[str, object]], withdrawn: Mapping[str, str]
+) -> None:
+    """The temporary entry expires when the reviewed membership is repaired."""
+    by_key = {row["place_key"]: row for row in rows}
+    for key, district in withdrawn.items():
+        assert key in by_key, "withdrawn key must remain in reviewed rows"
+        members = cast(list[str], by_key[key]["members"])
+        assert district.removeprefix("district:") in members, (
+            "replacement must be a reviewed member"
+        )
+        assert "QAT003096699" in members, (
+            "reviewed row repaired: remove the withdrawn entry"
+        )
 
 
 class PlaceKeyForms(unittest.TestCase):
@@ -171,6 +190,41 @@ class PlaceKeyForms(unittest.TestCase):
         for key in reviewed:
             with self.subTest(key=key):
                 self.assert_accepted(key)
+
+    def test_withdrawn_places_still_need_the_temporary_entry(self) -> None:
+        self.assertIsNotNone(
+            importlib.util.find_spec("eii_product.tools.withdrawn_places")
+        )
+        from eii_product.tools.withdrawn_places import WITHDRAWN_PLACES
+
+        self.assertEqual(
+            dict(WITHDRAWN_PLACES), {"landmark:0": "district:QAT001069812"}
+        )
+        with self.assertRaises(TypeError):
+            WITHDRAWN_PLACES["landmark:0"] = "district:INVENTED"  # type: ignore[index]
+        rows = load_showcase_gazetteer(REVIEW / "showcase_gazetteer.yaml", None)[1]
+        require_withdrawn_members(rows, WITHDRAWN_PLACES)
+
+    def test_withdrawn_tie_refuses_each_disagreement(self) -> None:
+        key, district = "landmark:0", "district:QAT001069812"
+        members = ["QAT001069812", "QAT003096699"]
+        for rows, message in (
+            ([], "withdrawn key must remain in reviewed rows"),
+            (
+                [{"place_key": key, "members": ["QAT003096699"]}],
+                "replacement must be a reviewed member",
+            ),
+            (
+                [{"place_key": key, "members": [members[0]]}],
+                "reviewed row repaired: remove the withdrawn entry",
+            ),
+        ):
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(AssertionError, message):
+                    require_withdrawn_members(rows, {key: district})
+        require_withdrawn_members(
+            [{"place_key": key, "members": members}], {key: district}
+        )
 
     def test_an_administrative_key_of_the_frame_passes_and_stands_in_the_cases(
         self,

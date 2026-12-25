@@ -1600,6 +1600,8 @@ count before refusing an all-zero version `2`. The stage check derives expected
 feature and FDI-description-presence counts directly from stored rows, compares
 actual served counts and FDI project identities, and retains only counts and
 digests.
+A landmark on the product's closed list of withdrawn places counts for
+the quarantine as before and for no expected feature.
 
 A rejected primary value contributes one event and stops that row's remaining
 processing. Landmarks are only `gazetteer` rows with `kind='landmark'`; after
