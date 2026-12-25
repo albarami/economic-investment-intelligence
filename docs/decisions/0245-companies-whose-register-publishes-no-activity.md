@@ -33,6 +33,7 @@ The web search for company activities is allowed (decision 0074 item 8). Its too
    - The mark is refused beside a code or a text, and where the register of that company does publish an activity.
    - Each company has exactly one primary row (DAT-23). A `not_published` row is that primary row and the only row of the company.
    - A refusal names the rule and a count. It shows no company and no text of a register to a reviewer, a worker, a log or the repository (decision 0102 item 6).
+   - The feed's own report counts the companies under each of the two values, separately for each register. These counts stay in the vault.
 
 5. **What such a company has.** It stands in every month in which it exists under SYN-72, like any other company, with its key, its name, and the place and dates that its register publishes.
    - It has no ISIC section and therefore no staff, no pay, no homes and no trips. This is no statement about the real company. It is counted under its own reason, apart from a company with a text that the map does not know, and apart from a dormant one.

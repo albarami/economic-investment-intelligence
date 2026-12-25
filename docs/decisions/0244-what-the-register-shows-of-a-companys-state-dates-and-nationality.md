@@ -58,9 +58,10 @@ Every check of the feed, DAT-21 to DAT-24 with their thresholds, DAT-141 and DAT
 
 | Item | Test | It fails when |
 |---|---|---|
-| 1 | For each field a near-miss of a reviewed word, and each state that the field permits | the near-miss passes or is mapped by likeness, or a state that the field does not permit is accepted |
+| 1 | For each field, on its own: a near-miss of a reviewed word, every state that the field permits and every state that it forbids; `unsettled` for each status; `no_value` for the nationality of the establishment; and an empty registration status, which must stay empty | the near-miss passes or is mapped by likeness, or a state that the field does not permit is accepted |
 | 1 | One invented word with different mapped licence values in the two registers | the row of one register is used for the other |
-| 1, 8 | An invented word, and an invented activity text, without a reviewed row | the word does not stop the build, the text gives a section, or either appears in an output for a reviewer, a log, an error or a committed table |
+| 1 | A build that is valid but for one invented register word without a reviewed row | the build goes on, the refusal does not name the field and its closed code, or the word appears in an output for a reviewer, a log, an error or a committed table |
+| 8 | A second build that is valid but for one invented activity text without a reviewed row | the company is not counted, it gets a section or staff, or the text appears in one of those outputs |
 | 2 | At the level of the feed: one group of companies with an empty licence status and one with a `no_value` word, with unequal counts, and the denominator of DAT-24 stated by the test itself | the two counts are mixed, or either group leaves that denominator |
 | 3 | A lapsed registration | it is counted as a closure, or a closing month appears |
 | 4 | An expiry before the issue, and an expiry in the past | the date is changed, or the company leaves the month |

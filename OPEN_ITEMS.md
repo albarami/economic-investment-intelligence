@@ -1816,7 +1816,7 @@
 
 - ID: OI-188
 - TYPE: OPEN
-- NEEDED: The owner's step: a person's review of the register's 78 category texts and 8 type texts to ISIC sections.
+- NEEDED: A reviewed map from independently sourced public activity vocabulary to ISIC sections, under decision 0240 item 7 and proposed decision 0244 item 8.
 - WHY: A company's ISIC section comes only through the reviewed activity map keyed by normalised activity text, never through a model, keyword or prefix (DAT-22; DAT-24).
 - DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 2 sets published category text as activity text, with type text where the category is empty. [decision 0240](docs/decisions/0240-the-companies-of-the-invented-world.md) item 7 (2026-12-25) replaces the owner's own reading: one maker drafts the map and a reader of another maker reads every row. Proposed [decision 0244](docs/decisions/0244-what-the-register-shows-of-a-companys-state-dates-and-nationality.md) item 8 (2026-12-25) has it drafted from public vocabulary alone, without sight of the register's texts. The map itself is still to be made.
 - OPTIONS: **Default pending review:** only the reviewed activity map may place a company in an ISIC section. The person's review supplies that mapping; it does not replace it with inferred codes.
