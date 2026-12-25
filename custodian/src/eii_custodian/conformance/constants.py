@@ -333,6 +333,8 @@ FORBIDDEN_RELEASE_COLUMNS = frozenset(
     {"person_id", "establishment_id", "legal_entity_id", "group_id", "file_id"}
 )
 SYNTHETIC_PREFIXES = ("SYN-E-", "SYN-L-", "SYN-G-", "SYN-P-", "SYN-F-")
+# Decision 0137: invented zone, street and building tokens of a home address.
+ADDRESS_TOKEN_PREFIXES = ("INVZ-", "INVS-", "INVB-")
 
 # Document 03 section 7.2. A release table outside this set is unknown.
 RELEASE_CATALOGUE = frozenset(

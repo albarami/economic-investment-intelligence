@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from eii_custodian.conformance.constants import ADDRESS_TOKEN_PREFIXES
+
 IDENTIFIER_MARK = "SYN-"
 
 
@@ -49,8 +51,11 @@ def scrub(
         verdict=verdict, entries=tuple(entries), evidence_class=evidence_class
     )
     rendered = report.text()
-    leaked = IDENTIFIER_MARK in rendered or any(
-        token and token in rendered for token in forbidden
+    folded = rendered.upper()
+    leaked = (
+        IDENTIFIER_MARK in rendered
+        or any(prefix in folded for prefix in ADDRESS_TOKEN_PREFIXES)
+        or any(token and token in rendered for token in forbidden)
     )
     if leaked:
         return Report(

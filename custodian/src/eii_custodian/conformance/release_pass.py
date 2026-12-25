@@ -5,6 +5,7 @@ import re
 from typing import Any
 
 from eii_custodian.conformance.constants import (
+    ADDRESS_TOKEN_PREFIXES,
     FORBIDDEN_RELEASE_COLUMNS,
     PUBLIC_SPLIT_TABLES,
     SEX_GENDER_COLUMNS,
@@ -174,7 +175,9 @@ def identifier_text(
         texts.extend(values.values())
     for text in texts:
         folded = normalise(text)
-        if any(prefix in folded for prefix in SYNTHETIC_PREFIXES):
+        if any(
+            prefix in folded for prefix in SYNTHETIC_PREFIXES + ADDRESS_TOKEN_PREFIXES
+        ):
             tally.once("DAT-83", "IDENTIFIER_IN_RELEASE")
             return
 

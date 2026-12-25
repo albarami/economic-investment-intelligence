@@ -119,3 +119,10 @@ FIT_H3_BAND = Fraction(3, 10)
 # Decision 0050 items 1 to 3: unchanged residence-quality limits.
 FIT_RESOLVED_MIN = Fraction(97, FIT_PERCENT_SCALE)
 FIT_UNKNOWN_LIMIT = Fraction(2, FIT_PERCENT_SCALE)
+
+# Decision 0137: three invented reference points for each base cell.
+HOMES_ADDRESS_POINTS = 3
+# Decision 0137: six capital letters after each invented address prefix.
+HOMES_TOKEN_LETTERS = 6
+# Halfway from a fine-part centre to one of its corners uses two equal parts.
+HOMES_HALFWAY_PARTS = 2

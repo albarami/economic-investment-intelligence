@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from eii_custodian.conformance.constants import (
+    ADDRESS_TOKEN_PREFIXES,
     EVENT_DAY_TYPES,
     FORBIDDEN_RELEASE_COLUMNS,
     INTERNATIONAL_VISITORS,
@@ -450,7 +451,10 @@ def _values(
     for row in rows:
         for value in row.values():
             folded = normalise(value)
-            if any(prefix in folded for prefix in SYNTHETIC_PREFIXES):
+            if any(
+                prefix in folded
+                for prefix in SYNTHETIC_PREFIXES + ADDRESS_TOKEN_PREFIXES
+            ):
                 tally.once("DAT-83", "IDENTIFIER_IN_RELEASE")
         if "housing_class" in row and row["housing_class"] not in HOUSING:
             tally.once("DAT-127", "HOUSING_CLASS")
