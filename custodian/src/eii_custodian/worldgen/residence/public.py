@@ -25,6 +25,17 @@ from eii_custodian.publicdata.review.cache_fixture import read_parquet
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 
 GATHERING_FIELDS = COUNTS["census_zone_lab"]
+OCCUPATION_COLUMNS = {
+    "1": "Legislators_Senior_Officials_An",
+    "2": "Professionals",
+    "3": "Technicians_And_Associate_Profe",
+    "4": "Clerks",
+    "5": "Service_Workers_And_Shop_And_Ma",
+    "6": "Skilled_Agricultural_And_Fisher",
+    "7": "Craft_And_Related_Trades_Worker",
+    "8": "Plant_And_Machine_Operators_And",
+    "9": "Elementary_Occupations",
+}
 MAPPING_COLUMNS = (
     "size",
     "source_field",
@@ -75,6 +86,14 @@ class Gatherings:
     counts: Mapping[str, Mapping[str, int | None]]
     one_empty_count: int
     both_empty_count: int
+    absent_zone_count: int
+    sha256: str
+
+
+@dataclass(frozen=True)
+class Occupations:
+    counts: Mapping[str, Mapping[str, int | None]] = field(repr=False)
+    empty_count: int
     absent_zone_count: int
     sha256: str
 
@@ -227,6 +246,54 @@ def read_gatherings(
         dict(sorted(counts.items())),
         one_empty,
         both_empty,
+        len(wanted - counts.keys()),
+        expected_sha256,
+    )
+
+
+def read_occupations(
+    path: Path, expected_sha256: str, zones: Iterable[str]
+) -> Occupations:
+    """Read the nine employed counts; unmapped assumes their complete sum.
+
+    A missing count has no weight. The published ``Other`` column never enters
+    the unmapped weight of this build.
+    """
+    body = _body(
+        path,
+        expected_sha256,
+        "homes_occupation_missing",
+        "homes_occupation_hash",
+    )
+    try:
+        rows = layer_rows("census_zone_occ", json.loads(body))
+    except (ValueError, TypeError, KeyError, FrameError):
+        raise WorldRefusal("homes_occupation_shape") from None
+    wanted = set(zones)
+    counts: dict[str, dict[str, int | None]] = {}
+    empty_count = 0
+    for row in rows:
+        zone = str(row["ZONE_NO"])
+        if zone in counts:
+            raise WorldRefusal("homes_occupation_shape")
+        if zone not in wanted:
+            raise WorldRefusal("homes_occupation_zone")
+        values = {group: row[column] for group, column in OCCUPATION_COLUMNS.items()}
+        if any(
+            row[column] is not None and row[column] < 0
+            for column in COUNTS["census_zone_occ"]
+        ):
+            raise WorldRefusal("homes_occupation_shape")
+        empty_count += sum(value is None for value in values.values())
+        values["unmapped"] = (
+            None
+            if any(value is None for value in values.values())
+            else sum(value for value in values.values() if value is not None)
+        )
+        counts[zone] = values
+    return Occupations(
+        {zone: counts[zone] for zone in sorted(counts)},
+        empty_count,
         len(wanted - counts.keys()),
         expected_sha256,
     )
