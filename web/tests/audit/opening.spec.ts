@@ -14,19 +14,7 @@ import { text } from '../../src/i18n';
 import react from '@vitejs/plugin-react';
 import { build } from 'vite';
 import { ARABIC_LINE_HEIGHT_FLOOR } from './floors';
-
-// Observe both startup signals on the same frame instead of backing off
-// independently while the map and the two layers finish in parallel.
-async function waitForOpening(page: Page) {
-  const ready =
-    '.mounted-opening:not([data-loading]) .stage[data-state="ready"]';
-  await page.waitForFunction(
-    (selector) => !!document.querySelector(selector),
-    ready,
-  );
-  await page.locator('.stage[data-state="ready"]').waitFor();
-  await page.locator('.mounted-opening:not([data-loading])').waitFor();
-}
+import { waitForOpening } from './opening-ready';
 
 async function checkRestingOpening(page: Page, width: number) {
   expect(await page.locator('h1:visible').count(), 'opening headlines').toBe(1);

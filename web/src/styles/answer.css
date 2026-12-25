@@ -50,6 +50,8 @@ body {
 .stage-host {
   position: absolute;
   inset: 0;
+  /* Contain canvas overflow so stage scrollbars cannot resize the map. */
+  overflow: hidden;
 }
 
 .stage[data-layer-loading] > .layer-loading {
