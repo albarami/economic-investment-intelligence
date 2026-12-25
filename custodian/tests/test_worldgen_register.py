@@ -480,6 +480,16 @@ def _repository_surfaces() -> list[Path]:
     return sorted(surfaces)
 
 
+def _is_built_page(path: Path) -> bool:
+    """Whether the file is output of the web build, which holds library code.
+
+    A minified library has numbers of eight digits of its own, such as a power
+    of two. Its sources are scanned in full; the built files are still searched
+    for every value of the invented register.
+    """
+    return path.relative_to(ROOT).parts[:2] == ("web", "dist")
+
+
 _ALLOWED_TOKEN_SURFACES = frozenset(
     {
         ROOT / "PROGRESS.md",
@@ -521,7 +531,8 @@ def test_standin_register_values_never_leave_the_register() -> None:
     ]
     for path in _repository_surfaces():
         text = path.read_text(encoding="utf-8", errors="replace")
-        assert _IDENTIFIER_SHAPED.search(text) is None, path
+        if not _is_built_page(path):
+            assert _IDENTIFIER_SHAPED.search(text) is None, path
         if path in _ALLOWED_TOKEN_SURFACES:
             continue
         assert all(pattern.search(text) is None for pattern in wide), path
@@ -565,6 +576,32 @@ def test_scan_refuses_a_log_leak_under_an_overnight_ancestor(
         test_standin_register_values_never_leave_the_register()
     leaked.unlink()
     test_standin_register_values_never_leave_the_register()
+
+
+def test_a_built_page_is_searched_for_values_and_not_for_number_shapes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo = tmp_path / "repository"
+    built = repo / "web/dist/assets/library.js"
+    source = repo / "web/src/library.ts"
+    near = repo / "web/distance/library.js"
+    for path in (built, source, near):
+        path.parent.mkdir(parents=True)
+    monkeypatch.setattr(sys.modules[__name__], "ROOT", repo)
+    shape = "const size = " + str(2**25) + ";\n"
+
+    built.write_text(shape, encoding="utf-8")
+    test_standin_register_values_never_leave_the_register()
+
+    for elsewhere in (source, near):
+        elsewhere.write_text(shape, encoding="utf-8")
+        with pytest.raises(AssertionError, match=re.escape(elsewhere.name)):
+            test_standin_register_values_never_leave_the_register()
+        elsewhere.unlink()
+
+    built.write_text(sorted(_standin_syn_cells())[0], encoding="utf-8")
+    with pytest.raises(AssertionError, match=re.escape(built.name)):
+        test_standin_register_values_never_leave_the_register()
 
 
 _TREE_PARTS = (
