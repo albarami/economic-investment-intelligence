@@ -76090,3 +76090,198 @@ No box is ticked and no gate is claimed.
 - **Corrections to the section "S3-support, the server keeps the finished area around a named place (2026-12-24)".** The 48 runs of plants were not all on the final files: three ran on the first form of `product/src/eii_product/tools/registry.py` and ran again after its correction, with one new plant. Of the six cases of plant A4 one was red and five passed; the four cases of a drive with a situation, an hour or a day are held by plant E3.
 - **Correction to the section "S3-support, the server keeps each finished map layer (2026-12-24)".** The first packet of its read held the total and the digest after the change, and neither of the two lists of answers.
 - **Not run by the writer of this join.** No test, no measurement on a real release, no comparison on the two live stores, no browser case and no mutation run; both pin modules compare equal and the document and tree checks pass. The required runs belong to the merge. No box is ticked.
+
+
+### S2-T19, a published range of guide prices is released as a range (2026-12-25)
+
+Job S3L2-PRICERANGE.b2, an uncommitted offline candidate on base
+`91b21f4e56c7ffabd360595e39c890c5b67e26e9`, tree `5f3addd17c68`.
+Builder: OpenAI Codex. Senior persona: a data engineer for official statistics,
+reading the source as written. Strict reviewer persona: a reader who treats a
+wrong bound, a collapsed range, an uncounted omission, a changed single-price
+layer answer or an unrequested relaxation as blockers. The different-maker
+independent read remains due; this section claims no approval or gate.
+
+The source counts below were supplied by lead 1, who counted the held GIS source
+once on 2026-12-25 over 161 districts. This worker did not read that source:
+
+| Published use | One price | Range | No price |
+|---|---|---|---|
+| CommercialPrices | 123 | 38 | 0 |
+| ResidentialPrices | 117 | 41 | 3 |
+| ResidentialPriceFlats | 14 | 4 | 143 |
+| ResidentialPriceVillas | 18 | 0 | 143 |
+| ResidentialCityCenter | 1 | 0 | 160 |
+
+The six results are implemented in the existing paths. `gis/layers.py` keeps
+both decimal bounds under the single-price grammar, with an empty single price,
+and refuses equal or reversed bounds. The reviewed field declarations confirm
+strings but no whitespace exception, so spaces remain refused. The Public
+release writer enforces exactly one single price or both ordered bounds.
+`assembly_layers.py` keeps the three district-join reasons, adds per-use counts
+of explicit source nulls, including zero, and separately counts licensed frame
+districts absent from the source. Section 7.3 and DAT-167 of document 03 declare
+the columns and coverage; proposed decision 0239 records the choice for the next
+built release. `layer_land_prices.toml` declares all three nullable decimal
+fields; its SQL projection retains its existing six returned columns. Both
+`assembly_reports.MONEY_FIELDS` and `price_as_of.PRICE_MEASURES` include the bounds.
+
+The direct product reader is `public_layers.land`, reached through the registered
+`layer_land_prices` query: it omits a null single price. Its source table mapping
+and the core table catalogue are metadata, not numeric readers. The generic
+release draft, reviewed-spec producer, Public writer, manifest/checksum checks,
+PostgreSQL loader/type mapper, DuckDB loader/readback, source-chain inventory and
+store digest/parity functions carry the fields by their declared schema. The
+figures draw reads each bound as a price; the price-date helpers require its
+snapshot date. No additional C41 table reader is implemented by this change;
+its contract still permits comparisons against single prices only. The page
+does not show a range yet. The invented cards fixture adds exactly one range
+row, so its exact land-row assertion changes from 12 to 13; the layer still has
+the same 12 single-price facts. The mounted test proves DuckDB values and
+DECIMAL(12,2), PostgreSQL numeric(12,2) NULL declarations, and the unchanged query
+projection. The existing full-answer fixture holds the single-price answer.
+
+Evidence lives in `.overnight/OUT/` for the independent reader, including full
+command logs, `exits.tsv`, saved base/candidate hashes, `red-first-receipt.json`,
+`plants.tsv`, individual plant diffs and restore receipts. The initial named
+custodian tests passed: 72, exit 0. New behavior was red before implementation
+at named assertions or the parser's own refusal: T1/T2 (6 failed, 9 counter-cases
+passed), T3/T4/T6/date cases (9 failed, 2 counter-cases passed), and T5/draw fields
+(3 failed). Development fixes corrected an Inventory lookup in T5, explicit
+typing and the required old coverage expectations. The targeted green has
+47 passed; the broader custodian precheck has 623 passed. The consolidated saved
+base replay retains command exits, durations and each restored hash.
+
+Each required regression R1 through R8 was planted separately: range skipping,
+swapped bounds, a bound written as the single price, silent reversal, omitted
+null counts, frame absence added to missing-price counts, a class given to a
+range, and a missing draw-field classification. Every named red exited 1;
+each restoration used cp, cmp exited 0, both SHA-256 values matched and its
+named test then exited 0. Separate deletion plants hold the new source-order
+and writer-form guards. No failure is hidden by a retry, skip or baseline edit.
+
+Environment: equipped uv 0.11.31 and existing .venv, UV_OFFLINE=1, the pinned
+Node toolchain on PATH and a UV cache under `.overnight/tmp/uv-cache`.
+EII_DECISION_PROVIDER remains none; no key or live setting was read. Inputs are
+invented fixtures only. The cards fixture uses SEED=15; production-adapter
+fixtures retain their own seed 17; Hypothesis uses its normal generated cases,
+with deadline=None on the decimal-pair property and its reproduction in the red
+log. No package, pin of a snapshot or reviewed source declaration changed.
+
+Skills: project-orientation extended the existing reader and writer;
+task-standards fixed the domain and reviewer personas; sanad-provenance kept
+lead-supplied counts separate from worker observations and retained source
+dates; sharp-edges covered malformed, null, partial and reversed inputs;
+property-based-testing added the decimal-pair roundtrip; test-driven-development
+recorded red-before-green; systematic-debugging isolated the harness/type
+failures; spec-to-code-compliance was applied as the brief's six-result manual
+map under its single-worker rule; the dimensional-analysis rule kept both bounds
+in QAR per square foot with the existing scale and no conversion. Final
+verification and muhasabah self-audit evidence are appended below when available.
+
+Not run: a real-source build or counts, any live release operation, live database
+or network access, browser tests (including test_mounted_browser.py), web
+commands, hosted checks, or mutation testing. Lead 1 owes the next real-source
+build with counts beside the table above, loading into both live stores and the
+mutation run of changed functions. No task box, approval or slice gate is claimed.
+
+
+Final command evidence for this section (all inputs invented and offline):
+
+| Command log key | Observed result | Exit | Seconds |
+|---|---|---|---|
+| `final-module-selection` | Full output retained in its named log | 0 | 0 |
+| `pins-final` | 382 passed, 1 warning in 134.32s (0:02:14) | 0 | 134 |
+| `final-prep-diff` | Full output retained in its named log | 0 | 0 |
+| `final-pytest` | 8456 passed, 1 skipped in 1745.59s (0:29:05) | 0 | 1753.209 |
+| `final-test_check_docs_exceptions` | Ran 119 tests in 24.601s; OK | 0 | 24.813 |
+| `final-test_check_tree` | Ran 33 tests in 4.688s; OK | 0 | 4.804 |
+| `final-test_check_tree_index` | Ran 21 tests in 1.524s; OK | 0 | 1.645 |
+| `final-test_ci_workflows` | Ran 47 tests in 4.163s; OK | 0 | 4.375 |
+| `final-test_commands` | Ran 11 tests in 3.708s; OK | 0 | 4.2 |
+| `final-test_fact_unit_parity` | 2 passed in 0.36s | 0 | 0.994 |
+| `final-test_hooks_config` | Ran 4 tests in 0.414s; OK | 0 | 0.566 |
+| `final-test_live_public_playbook` | 164 passed in 102.98s (0:01:42) | 0 | 104.188 |
+| `final-test_live_public_release_load` | 37 passed in 177.84s (0:02:57) | 0 | 178.44 |
+| `final-test_manifest_catalogue` | Ran 1 test in 0.003s; OK | 0 | 0.101 |
+| `final-test_map_budget_actions` | Ran 1 test in 3.593s; OK | 0 | 3.762 |
+| `final-test_operations_parity` | Ran 5 tests in 0.008s; OK | 0 | 0.127 |
+| `final-test_place_key_forms` | Ran 11 tests in 0.333s; OK | 0 | 0.875 |
+| `final-test_preflight_run` | Ran 13 tests in 19.421s; OK | 0 | 19.61 |
+| `final-test_private_use_reissue` | Full output retained in its named log | 2 | 0.534 |
+| `final-pass` | Full output retained in its named log | 2 | 2103 |
+| `final-corrected-test_private_use_reissue` | 80 passed in 14.32s | 0 | 14 |
+| `final-test_public_cards_fixture` | Ran 2 tests in 3.417s; OK | 0 | 3.576 |
+| `final-test_public_release_fix2` | Ran 14 tests in 66.474s; OK | 0 | 66.616 |
+| `final-test_public_release_fix3` | Ran 5 tests in 17.220s; OK | 0 | 17.364 |
+| `final-test_public_release_fixture` | Ran 8 tests in 13.545s; OK | 0 | 13.684 |
+| `final-test_public_release_refusals` | Ran 10 tests in 24.950s; OK | 0 | 25.095 |
+| `final-test_question_lab_api` | 63 passed in 75.28s (0:01:15) | 0 | 76.528 |
+| `final-test_question_lab_runner` | 43 passed in 2.40s | 0 | 2.75 |
+| `final-test_release_read_connections` | 4 passed in 10.41s | 0 | 10.863 |
+| `final-test_s1_followup` | Ran 9 tests in 0.212s; OK | 0 | 0.338 |
+| `final-test_s3_t20_records` | 12 passed, 24 subtests passed in 1.12s | 0 | 1.53 |
+| `final-test_s3_t28_boundaries` | 14 passed, 52 subtests passed in 21.16s | 0 | 21.478 |
+| `final-test_s3_t28_boundary_controls` | Ran 29 tests in 1.664s; OK | 0 | 1.908 |
+| `final-test_s3_t28_controls` | Ran 15 tests in 0.292s; OK | 0 | 0.431 |
+| `final-test_s3_t28_identity_binding` | Ran 1 test in 0.000s | 1 | 0.116 |
+| `final-pass-continuation` | Full output retained in its named log | 1 | 243 |
+| `final-corrected-test_s3_t28_identity_binding` | Ran 5 tests in 3.388s; OK | 0 | 4 |
+| `final-test_s3_t28_install` | 6 passed, 3 subtests passed in 0.29s | 0 | 0.647 |
+| `final-test_s3_t28_kinds` | 5 passed, 2 subtests passed in 0.23s | 0 | 0.561 |
+| `final-test_s3_t28_matrix` | Ran 37 tests in 1.394s; OK | 0 | 1.547 |
+| `final-test_s3_t28_producer` | Ran 5 tests in 1.282s; OK | 0 | 1.575 |
+| `final-test_s3_t28_promotion` | 16 passed, 82 subtests passed in 0.47s | 0 | 0.834 |
+| `final-test_s3_t28_runbook` | 2 passed, 66 subtests passed in 0.68s | 0 | 1.112 |
+| `final-test_s3_t28_startup` | 33 passed, 14 subtests passed in 1.22s | 0 | 1.662 |
+| `final-test_s3_t28_switch_static` | Ran 3 tests in 5.428s; OK | 0 | 5.585 |
+| `final-test_s3_t28_verification_controls` | Ran 3 tests in 0.437s; OK | 0 | 0.674 |
+| `final-test_s3_t28_withholding` | Ran 2 tests in 3.096s; OK | 0 | 3.265 |
+| `final-test_test_bootstrap` | Ran 14 tests in 12.092s; OK | 0 | 12.231 |
+| `final-ruff` | Full output retained in its named log | 1 | 0.113 |
+| `final-pass-continuation-2` | Full output retained in its named log | 1 | 30 |
+| `final-corrected-ruff` | All checks passed! | 0 | 0 |
+| `final-lint-test-modules` | 56 passed in 2.29s | 0 | 2 |
+| `final-ruff-py314` | All checks passed! | 0 | 0.135 |
+| `final-format` | Full output retained in its named log | 0 | 0.139 |
+| `final-mypy` | Success: no issues found in 807 source files | 0 | 3.5 |
+| `final-docs` | Full output retained in its named log | 0 | 4.655 |
+| `final-tree` | Full output retained in its named log | 0 | 0.118 |
+| `final-pass-continuation-3` | Full output retained in its named log | 0 | 8 |
+| `final-current-pytest` | ================= 8456 passed, 1 skipped in 1364.94s (0:22:44) ================= | 0 | 1369.865 |
+| `final-code-review-diff` | Full output retained in its named log | 0 | 0 |
+
+The exact commands are retained in `.overnight/OUT/exits.tsv`;
+`final-selection.json` holds the selected modules and each script runner.
+The final pass includes the requested custodian modules, core tests, product
+tests with only the named browser file excluded, and the scripts that read
+the release fixture or affected files, including test_test_bootstrap.py.
+Both required pin modules passed on the final implementation without a pin
+edit or moved leaf. The full pytest run passed 8,456 cases with one existing
+OI-10 live-PostgreSQL skip; no new skip was added. An isolated script-module
+collection exited 2 because -P omitted the repository namespace. Collecting
+the existing custodian refusal fixture module establishes that namespace,
+keeps -P and all controls, and passes all 80 cases. The first failed invocation
+and the aggregate exit 2 remain above; the remaining commands continued once
+that invocation was corrected. An isolated unittest import likewise lacked
+the scripts path (exit 1); PYTHONPATH=scripts, matching the existing support
+module's path, passes all five identity-binding cases. That original import
+error and aggregate exit 1 remain recorded. Neither is a behavior red or a
+green case run. Ruff then reported seven test-style findings: imports, the
+literal en dash and list concatenations. They were corrected with the same
+runtime values and assertions; all 56 cases of those three modules passed,
+all plants ran again on those final bytes with matching restores, and the
+full combined pytest command was repeated on the final bytes with explicit
+Hypothesis seed 15. The earlier quiet run did not print its automatic seed.
+The original Ruff exit 1 remains above; final-corrected-ruff passes. There
+were no random failures, retry flags,
+tolerance changes or baseline refreshes. The extra single-price and malformed
+counter-case plants also went red, restored with matching hashes, and green.
+
+Muhasabah self-audit: passed for this worker's scope. The supplied source
+counts are attributed rather than remeasured; the six results have code and
+test evidence; prior progress rows are preserved; the diff is reviewable and
+uncommitted, with the new decision copied separately and included in the
+return patch. The live build, both live loads, mutation work, page display
+and independent different-maker approval remain as stated above. No gate
+or acceptance box is ticked.

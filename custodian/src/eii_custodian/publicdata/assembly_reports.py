@@ -53,6 +53,8 @@ MONEY_FIELDS = frozenset(
     {
         "median_price",
         "guide_price",
+        "guide_price_low",
+        "guide_price_high",
         "deal_value",
         "median_price_per_ft2",
         "median_price_per_m2",

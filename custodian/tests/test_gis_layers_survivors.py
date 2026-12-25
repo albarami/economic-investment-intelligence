@@ -88,7 +88,7 @@ def test_feature_keys_exclude_previous_key_and_number_duplicates() -> None:
     assert rows[0]["feature_key"] == "invented-old"
 
 
-def test_land_price_unpublished_and_range_uses_give_no_row() -> None:
+def test_land_price_unpublished_is_absent_and_reversed_range_refuses() -> None:
     attributes = {
         "DIST_NO": 3,
         "District_No": 3,
@@ -98,6 +98,13 @@ def test_land_price_unpublished_and_range_uses_give_no_row() -> None:
         "ResidentialPriceVillas": None,
         "CommercialPrices": "1,200",
     }
+    _refusal(
+        lambda: subject.land_price_rows(
+            [{"attributes": attributes}], "Invented2026", as_of="2026-11-17"
+        ),
+        "guide_price_range_order",
+    )
+    attributes["ResidentialPriceFlats"] = None
     rows = subject.land_price_rows(
         [{"attributes": attributes}], "Invented2026", as_of="2026-11-17"
     )

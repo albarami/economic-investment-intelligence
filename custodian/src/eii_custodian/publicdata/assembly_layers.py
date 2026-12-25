@@ -40,6 +40,7 @@ def build_layers(build: Production) -> dict[str, list[dict[str, object]]]:
         address_rows,
         context_tables,
         health_rows,
+        land_price_missing,
         land_price_rows,
         landmark_rows,
         parcel_rows,
@@ -124,6 +125,7 @@ def build_layers(build: Production) -> dict[str, list[dict[str, object]]]:
             features = _features(layers)
             districts = build.needed_frame().map_districts
             omitted: dict[str, set[int]] = defaultdict(set)
+            seen: set[int] = set()
             rows = []
             if not features:
                 # The service year is checked even when the layer is empty.
@@ -134,6 +136,7 @@ def build_layers(build: Production) -> dict[str, list[dict[str, object]]]:
                     require_price_as_of(row, as_of)
                 attrs = feature["attributes"]
                 number = attrs["DIST_NO"]
+                seen.add(number)
                 if number not in districts:
                     omitted["district_number_unmatched"].add(number)
                     continue
@@ -145,11 +148,20 @@ def build_layers(build: Production) -> dict[str, list[dict[str, object]]]:
                     omitted["district_without_licensed_key"].add(number)
                 else:
                     rows.extend({**row, "district_key": licensed_key} for row in prices)
-            if omitted:
-                bulletin_coverage[entry.key] = [
+            present_keys = {
+                districts[number][1] for number in seen if number in districts
+            }
+            absent_keys = {
+                row["district_key"] for row in build.needed_frame().tables["district"]
+            } - present_keys
+            bulletin_coverage[entry.key] = (
+                [
                     {"reason": reason, "count": len(numbers)}
                     for reason, numbers in sorted(omitted.items())
                 ]
+                + land_price_missing(features)
+                + [{"reason": "district_not_in_source", "count": len(absent_keys)}]
+            )
             build.table("pub_land_price", rows, (entry.key,))
         elif source == "gis_context":
             build.raw(entry)
