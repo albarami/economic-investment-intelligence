@@ -792,6 +792,8 @@ def test_executor_failure_leaves_no_answer_or_partial_ledger(
         assert not created
         assert asyncio.all_tasks() == tasks
         assert ledger.rows() == before
+        # Asked here too: inside the executor a failed assertion is the same 500.
+        assert len(written) == 1
 
     asyncio.run(run())
 

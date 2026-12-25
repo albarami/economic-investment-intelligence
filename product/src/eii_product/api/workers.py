@@ -10,7 +10,11 @@ from fastapi import FastAPI
 
 
 class AnswerWorkers:
-    """Hold capacity until work ends, even when its requesting task is cancelled."""
+    """Hold capacity until work ends, even when its requesting task is cancelled.
+
+    One case is left out: work that is itself cancelled before its first step gives
+    no place back. Only a closing event loop does that, and it asks for no place again.
+    """
 
     def __init__(self, capacity: int) -> None:
         self.limiter = CapacityLimiter(capacity)
