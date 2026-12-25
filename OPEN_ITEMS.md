@@ -1269,6 +1269,7 @@
 - NEEDED BY: task S4-T02 (the register and employment world), whose amendment applies these rules.
 
 - UPDATE 2026-11-26 ([decision 0131](docs/decisions/0131-the-public-company-register-and-its-remaining-gaps.md) item 3): the branches field is empty and remains a pending collection gap for S6-T21, collected by the advisor under the owner’s 13 November note. This gap does not hold the S2 gate; no field value or collection completion is claimed. Who collects (decision 0131 item 3): the advisor collects under the owner's 13 November note; if the advisor's seat cannot, the advisor tells the owner and the owner's designated alternate advisor seat collects; the lead does not collect.
+- UPDATE 2026-12-25: two rules on a company without a date stand side by side and do not conflict. In the counts of openings and closures it is counted in no month (document 03, DAT-164). In the invented world it is present in every month, and the number of such companies is reported (document 05, SYN-72).
 
 ## OI-143 — The look's task S3-T15 is not in TASKS.md
 
@@ -1815,7 +1816,7 @@
 
 - ID: OI-188
 - TYPE: OPEN
-- NEEDED: The owner's step: a person's review of the register's 78 category texts and 8 type texts to ISIC sections.
+- NEEDED: A reviewed map from independently sourced public activity vocabulary to ISIC sections, under decision 0240 item 7 and proposed decision 0244 item 8.
 - WHY: A company's ISIC section comes only through the reviewed activity map keyed by normalised activity text, never through a model, keyword or prefix (DAT-22; DAT-24).
 - DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 2 sets published category text as activity text, with type text where the category is empty. [decision 0240](docs/decisions/0240-the-companies-of-the-invented-world.md) item 7 (2026-12-25) replaces the owner's own reading: one maker drafts the map and a reader of another maker reads every row. Proposed [decision 0244](docs/decisions/0244-what-the-register-shows-of-a-companys-state-dates-and-nationality.md) item 8 (2026-12-25) has it drafted from public vocabulary alone, without sight of the register's texts. The map itself is still to be made.
 - OPTIONS: **Default pending review:** only the reviewed activity map may place a company in an ISIC section. The person's review supplies that mapping; it does not replace it with inferred codes.
@@ -1837,7 +1838,7 @@
 - TYPE: OPEN
 - NEEDED: How the financial centre's companies stand in the feed when their register publishes no activity, under DAT-21 and DAT-23.
 - WHY: Their resolved share alone is below the suite's quality line, and their activity treatment remains open under document 05 Q19.
-- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 5 requires them to be read, counted, name-checked for SYN-20 and given identifiers in canonical order. Proposed [decision 0244](docs/decisions/0244-what-the-register-shows-of-a-companys-state-dates-and-nationality.md) item 7 (2026-12-25) keeps this open: no invented text and no substitute, and no month that holds the companies of the financial centre is finished before its own decision.
+- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 5 requires them to be read, counted, name-checked for SYN-20 and given identifiers in canonical order. Proposed [decision 0244](docs/decisions/0244-what-the-register-shows-of-a-companys-state-dates-and-nationality.md) item 7 (2026-12-25) keeps this open: no invented text and no substitute, and no month that holds the companies of the financial centre is finished before its own decision. Proposed [decision 0245](docs/decisions/0245-companies-whose-register-publishes-no-activity.md) (2026-12-25) is that decision: the feed marks such a company as `not_published`, and no text from a web page takes the place of the activity in this version.
 - OPTIONS: **Default in Part A:** give them no jobs, report their count and exclude them from the December snapshot. Owner task S4-T01 or a later decision record must settle their feed treatment; Part B may add their rows.
 - NEEDED BY: Part B of task S4-T02.
 - CLOSED: 2026-11-20, decision 0074 items 7 and 8. Cause: how the financial centre's companies stand in the feed — no registration or establishment number is needed (item 7), and name, address, website and activity are taken from the public web under task S2-T48 (item 8). Owner: "for qfc its ok if he doesnt find a cr or eid number . the name and adress and wesbsite he can fetch the web and find their adress im sure we dicussed this before and even if not let him do it"
@@ -8096,6 +8097,7 @@ S2-PRIVUSE.b2j — Owner: lead. The branch table at `.overnight/OUT/b2j/branch-t
 - **OPEN — OI-434, 2026-11-30.** Precision contract of four public tables, raised by the DOC-OI432 builder and recorded by the lead; not blocking under the owner's three classes (documents only, no output changed). Document 03 section 7.3 now states that `pub_wage_table.value` (`share_of_occupations`), `pub_hotel_monthly.value` (occupancy, average daily rate, revenue per available room) and `pub_price_index.index_value` are copied unquantized, while their declared column types keep scale two (`decimal(18,2)`, `decimal(14,2)`, `decimal(10,2)`). A published value with more than two places would not fit that scale unchanged. `pub_zone_utility.value` copies published integers, which scale two holds; its integer capacity was not measured. Owner: lead. Required proof: the maximum published places of each named source measured from the reviewed receipts in the lead's shell, then either the column scale raised by a decision record with its DDL and load test, or the stated precision narrowed to what the scale holds, with a planted over-scale value refused. Due before the first release build loads these tables.
 - **CARRIED — OI-434, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 - **CLOSED — OI-434, 2026-12-25 (S3-T11, decision 0217 item 2).** The final build of the release ended with exit 0. The producer refuses a value that does not fit its column (planted: `test_numeric_value_cannot_be_silently_rounded_or_coerced` in `custodian/tests/test_release_producer.py`); only three customs fields are rounded, by a written rule.
+- **OPEN AGAIN IN PART — OI-434, 2026-12-25 (decision 0217 item 2).** The closing line above shows two things: the final build ended with exit 0, and the producer refuses a value that does not fit. It does not show what the row also asks for: the largest number of published places in the sources of `pub_wage_table`, `pub_hotel_monthly`, `pub_price_index` and `pub_zone_utility`, measured from the reviewed receipts, with the loading and the refusal at that scale. That part moves on, open. OWNER: lead 1. NEEDED BY: the next change of one of these columns or of document 03 section 7.3.
 
 ## Slice S2 gate records (2026-11-30)
 
@@ -9072,9 +9074,9 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - The brief's L1–L3 correction is built and checked; another-maker review and commit remain with the lead (AGENTS.md, rules 35 and 40). No independent verdict is claimed here.
 - The supplied lead whole-test failure records `test_manifest_catalogue` and `test_pin_rulings` stack drift. The fix-pass brief assigns both to the lead at the train join; neither guard nor its expectations was changed or rerun here. This fix does not establish a green whole-test run. Evidence: `.overnight/IN/LEAD-WHOLE-FAILURE-L3.txt`, the S3-T14 levels fix-pass-3 PROGRESS.md entry and `.overnight/RETURN.md`.
 
-### OI-265 — A source year for undated FDI announcements
+### OI-564 — A source year for undated FDI announcements
 
-- ID: OI-265
+- ID: OI-564 (until 2026-12-25 this row was called OI-265; another row of slice S4, outside this ledger, has the same number. Earlier ledger sections on the undated project mean this row)
 - Status: OPEN; CONSULT from S3-T12 fix5, within S3-T22's producer/renderer contract.
 - Source: document 03 section **7.3 Columns** permits both `fdi_projects.announced` and `project_year` to be null; FE-116 requires a year on every FDI chip. The invented `undated` route case in `product/tests/public_layer_render_fixture.py` and mounted test in `web/tests/component/layers.fix5.test.tsx` demonstrate the mismatch; no real release was read to determine whether it contains such a row.
 - Current behavior: the producer preserves the absence and all other available fields; the browser keeps `fdi_year_missing`. No year is copied from a retrieval date, padded or invented, and no year is inferred from the retrieval date, the current date, another project or a default. This is contract evidence only; no real release or fetched source was read in fix5.
@@ -10381,6 +10383,7 @@ By [decision 0231](docs/decisions/0231-the-rows-that-decision-0217-did-not-name-
 - NEEDED BY: as OI-550.
 - OWNER: lead 1; the same change as OI-550.
 - REPAIR: in this change; the row closes when lead 1 has seen it on the real release.
+- CLOSED: 2026-12-25. Lead 1 looked at the live release `2170c281a517` through the public address between 05:45 and 05:48, in English and in Arabic: the key says December 2025, the layer names `ntl_blackmarble/2025-12`, and the key prints no other file. That the source chain of one value still lists every monthly file is point A18 of decision 0229; it is repaired by its own change and is no part of this row.
 
 ## OI-552 — Places with a closing date stand on the map
 
@@ -10422,7 +10425,7 @@ By [decision 0231](docs/decisions/0231-the-rows-that-decision-0217-did-not-name-
 
 Release `2170c281a517`, commit `7482ea4e537c27128c600e628c3f69fe1a812e43`. Evidence: PROGRESS.md, **The gate record of slice S3 and the first live release with full activation (S3-T10, S3-T11, S3-T20, S3-T28, 2026-12-25)**, below "the gate record". The entries keep their earlier text.
 
-**Closed: 12 rows,** each with its closing line and its proof in its own entry: OI-434; OI-164; OI-512; OI-550; OI-181; OI-198; OI-200; OI-224; OI-388; OI-396; OI-398; PO-S2-15.
+**Closed: 11 rows, and OI-434 in part,** each with its closing line and its proof in its own entry: OI-434 (its measurement stays open, see its entry); OI-164; OI-512; OI-550; OI-181; OI-198; OI-200; OI-224; OI-388; OI-396; OI-398; PO-S2-15.
 
 **Open, with a new time.** What each row needs does not change.
 
@@ -10434,11 +10437,11 @@ Release `2170c281a517`, commit `7482ea4e537c27128c600e628c3f69fe1a812e43`. Evide
 - OI-375 stays as it is: no gate; the next edit of `custodian/tests/test_night_lights.py`.
 - OI-551: the third look read the credit of the chosen month, December 2025, in the panel of the night lights in both languages. The row closes, as it says itself, when lead 1 has seen it on the real release.
 - OI-541: on the live side, in private, on 25 December, the second answers were whole after 54.6 s (parcels), 47.4 s (zoning), 20.9 s (address points), 7.1 s (night lights) and 4.0 s (public places). New beside them: the layer of foreign investment projects took 7.0 s once and 2.4 s when asked again alone. The cause is not known.
-- The cleanup warning named inside the closed PO-S2-113, and the four comments C1 to C4 of the read S3L2-T10DESFXA2RD.rvB2: the first review after the go-live, or the next change of the drawing menu or of its test record.
+- The cleanup warning named inside the closed PO-S2-113: S2-T36. The four comments C1 to C4 of the read S3L2-T10DESFXA2RD.rvB2: S3-T10. Both at the first review after the go-live, or earlier with the next change of the drawing menu or of its test record.
 
 **Duties that stand only inside closed entries.** The entries stay closed; the duty goes with the named work: PO-S2-31 with S3-T16 boxes 7, 20 and 21; PO-S1-06 with the next change of `product/pyproject.toml` (OI-116); PO-S2-05 with S4-T07; PO-S2-20 with S6-T21 and the site estimate task; PO-S2-13, the Arabic name of one municipality, with the next look at the page. PO-S2-27 stays open; the mutation handoff names its module (decision 0055).
 
-**Recorded defaults of slices S0 and S1 that name slice S3** (OI-05, OI-06, OI-25, OI-43, OI-48, OI-55, OI-56, OI-57, OI-89, OI-116, OI-118, OI-132, OI-143): each stays a recorded default. None was a condition of the gate, as at the gate of slice S0. OI-143 was closed on 24 December.
+**Recorded defaults of slices S0 and S1 that name slice S3** (OI-05, OI-06, OI-25, OI-43, OI-48, OI-55, OI-56, OI-57, OI-89, OI-116, OI-118, OI-132, OI-143): each stays a recorded default. None was a condition of the gate, as at the gate of slice S0. OI-143 was closed on 24 December. OI-89 goes with the icon part of S3-T09 (decision 0193). Of OI-132 the row of the imagery provider in document 04 is overdue: decision 0231 item 11 places it with the first documents change after the first live release, and this change does not bring it. Lead 1 adds it with the next change of document 04.
 
 **Numbers in between.** OI-555 to OI-557 are reserved for slice S4; OI-559 comes with the next page change and OI-560 with the repair of the twelve named places.
 
@@ -10448,7 +10451,7 @@ Release `2170c281a517`, commit `7482ea4e537c27128c600e628c3f69fe1a812e43`. Evide
 - TYPE: OPEN (a test part without room, and one random failure whose cause is not known)
 - RAISED BY: lead 1, 2026-12-24, 20:05
 - CONCERNS: the first of the three product test parts, and in it the module `product/tests/test_mounted_browser.py`
-- EVIDENCE: four runs of this part on 2026-12-24 were cut at the limit of 600 s: on `d478e42c0abc` (seed 1422022342) at 16:25 and in its repeat at 16:44, on `3dbae2864c01` (seed 1139258221) at 17:04, and on `5506b34efb4a` (seed 2180322533) at 20:05. In each the output that was kept ends in the browser module, a little after half of the cases. In the first three no case had failed when the part was cut. In the run of 20:05 the first case of that module had failed and the eleven after it had passed; its message was not kept. Repeats alone: 1,688 passed in 453.9 s on `3dbae2864c01`, and 1,688 passed in 555.8 s, 92.6 per cent of the limit, on `5506b34efb4a` with the same seed. Hosted times of the same part: 581, 538 and 434 s on pull requests 500, 501 and 502.
+- EVIDENCE: four runs of this part on 2026-12-24 were cut at the limit of 600 s: on `d478e42c0abc` (seed 1422022342) at 16:25 and in its repeat at 16:44, on `3dbae2864c01` (seed 1139258221) at 17:04, and on `5506b34efb4a` (seed 2180322533) at 20:05. In each the output that was kept ends in the browser module, a little after half of the cases. In the first three no case had failed when the part was cut. In the run of 20:05 the first case of that module had failed and the eleven after it had passed; its message was not kept. Repeats alone: 1,688 passed in 453.9 s on `3dbae2864c01`, and 1,688 passed in 555.8 s, 92.6 per cent of the limit, on `5506b34efb4a` with the same seed. What happened before each cut is not known beyond the output that was kept. No hosted time is given here, because no receipt of one lies with this row.
 - WHY: a green run that follows does not close a random failure (AGENTS.md rule 39), and a part that needs more than nine tenths of its limit on a calm machine is cut again on the next loaded one.
 - NEEDED: the browser cases of `product/tests/test_mounted_browser.py` in a test part of their own, with the limit and every test unchanged; and the message of a failing case kept when a part is cut, so that the cause of the failure of 20:05 can be found if it comes back. No longer limit and no retry.
 - NEEDED BY: the first change of the test parts after the first live release.
@@ -10466,18 +10469,20 @@ Release `2170c281a517`, commit `7482ea4e537c27128c600e628c3f69fe1a812e43`. Evide
 - NEEDED BY: the first change of the page after the first live release.
 - OWNER: lead 1.
 
-## OI-562 — The tunnel provider adds a visitor-statistics script to the public page
+## OI-562 — The public page sends a timing message that our release does not make
 
 - ID: OI-562
 - TYPE: OPEN (a request to another machine that our release does not make)
 - RAISED BY: lead 1, 2026-12-25, 04:22
-- CONCERNS: the public page as it reaches a visitor's browser; the rule that the page contacts only its own origin (document 10); the statement of S3-T27 box 8 and of row R9 of the S3 gate table that no request leaves for another machine
-- EVIDENCE: two journeys of lead 1 through the public address on 2026-12-25, 04:21 to 04:22, one in English and one in Arabic. On its way to the browser the page received a script of the tunnel provider for visitor statistics, and a timing message went to a path of that provider. The same page asked directly on this machine, from the live release and from the release before it, holds neither. So the addition is made on the way and belongs to no release of ours; going back to the earlier release does not remove it.
+- CONCERNS: the public page as it reaches a visitor's browser; the rule that the page contacts only its own origin (document 10); the statement of S3-T27 boxes 4 and 6, of S3-T16 box 8 and of row R9 of the S3 gate table that no request leaves for another machine
+- EVIDENCE: two journeys of lead 1 through the public address on 2026-12-25, 04:21 to 04:22, one in English and one in Arabic. In both the page sent a timing message to a path that the release does not have. The start page asked directly on this machine at 05:32, from the live release on port 18088 and from the release before it on port 8089, has one script tag, no foreign address and no such path. (Port 8088 answers 403 to a question from this machine, by design.)
+- INFERRED, not shown: that a script is added on the way, that the tunnel provider adds it, and that it would stay after going back to the earlier release.
 - NOT KNOWN: whether it was there before the switch of 2026-12-25, 04:16. It is likely and not proven.
-- WHY: the evidence of S3-T27 box 8 and of row R9 was taken on the staged copy. It holds for the release and says nothing of what the provider adds behind it.
-- REPAIR IN WORK: the start page is sent with a header that asks every machine on its way to leave it unchanged (job S3L2-NOTRANSFORM). The provider's documentation, read by another seat on 2026-12-25, says that it then does not add the script by itself. This is not proven here, and the header acts only from the next release on.
-- NEEDED: the header on main and in a release; then one look through the public address in both languages that lists every request of the page. If the script is still there, the setting itself is a decision of the owner, in whose account it stands; no agent touches that account.
-- WORDS OF THE RECORDS: on S3-T27 box 8 they say "the release makes no request to another machine", not "no request leaves".
+- WHY: the evidence of S3-T27 boxes 4 and 6, of S3-T16 box 8 and of row R9 was taken on the staged copy, where no request to another machine was seen. It holds for the release and says nothing of what is added on the way.
+- REPAIR ON MAIN, NOT PROVEN: the start page is sent with a header that asks every machine on its way to leave it unchanged (`product/src/eii_product/api/frontend.py`, pull request 506). It acts only from the next release on. Whether it ends the message is not known.
+- NEEDED: the header in a live release; then one look through the public address in both languages that lists every request of the page. If the script is still there, the setting itself is a decision of the owner, in whose account it stands; no agent touches that account.
+- WORDS OF THE RECORDS: on S3-T27 boxes 4 and 6 and on S3-T16 box 8 they say "the release makes no request to another machine", not "no request leaves".
+- OWNER: lead 1.
 - NEEDED BY: the next release that goes live.
 
 ## OI-559 — The check of the map credits counts them a moment too early
@@ -10500,6 +10505,31 @@ Release `2170c281a517`, commit `7482ea4e537c27128c600e628c3f69fe1a812e43`. Evide
 - NEEDED: both forms accepted on both sides, a test that holds every form of key the build makes against both rules, a sentence for a refused press, and the opening's search asking the named place list. The repair of this row holds these four.
 - NEEDED BY: the first change after the first live release.
 - CLOSES: when the repair is on main and, on a release that serves it, each of the twelve places gives an area in both languages.
+- OWNER: lead 1.
+
+## OI-563 — More than half of the small night cells are blank, and the key does not say why
+
+- ID: OI-563
+- TYPE: OPEN (a picture that can be misread; no number is wrong)
+- RAISED BY: lead 1, 2026-12-25, 05:48
+- CONCERNS: the layer `night_lights` and its key; rule PUB-100; the pages of S3-T31 and S3-T32, where a named point in a blank cell has no night value
+- EVIDENCE: counted by lead 1 in the live release `2170c281a517`, month December 2025. Small cells in Greater Doha: 62,565, of them 30,029 with a value and 32,536 blank (52 percent). Small cells elsewhere: 598, of them 311 blank (52 percent). Large cells: 8,704, of them 1 blank. Over 24 months only 30,407 of the 63,163 small cells ever have a value.
+- WHY: by PUB-100 each satellite point, about 500 metres from the next, counts in the one cell that holds its centre, and none is split; the small cells are finer than that grid. The values shown are right by the rule. The blank cells look like dark places, and the key has no word about them.
+- NEEDED: (1) a sentence in the key, in both languages, that a blank spot has no published value and that this does not mean that it is dark, with a test that an empty value draws no cell and is no zero (job S3L2-NIGHTMONTH); (2) a decision record on the rule for cells finer than the source, for a later release, because it changes published numbers. To compare: the value of the satellite square that covers the centre of the cell, named as such, or the satellite's own squares.
+- NEEDED BY: (1) the page change that follows the first live release; (2) before a release that changes the rule.
+- OWNER: lead 1.
+
+
+## OI-565 — Two copies of the answer browser suite on one machine can test each other's page
+
+- ID: OI-565
+- TYPE: OPEN (a test tool; no part of a release is in question)
+- RAISED BY: lead 1, 2026-12-25
+- CONCERNS: `web/playwright.answer.config.ts`, whose page server has the fixed port 41731
+- EVIDENCE: two runs of the suite at the same time, on 2026-12-25 at 13:48. With the fixed port one of the two ended with exit 1, because the port was taken. With a port of its own for each run both passed 174 cases. The reader of that first repair found one path still open: a run can take the page of the other copy for its own before its own server reports that the port is taken.
+- WHY: a run could pass or fail on the code of another copy.
+- NEEDED: a port of its own for each run, and a mark in the page's answer that only this run knows, checked before the first case, with a test in which a foreign answer comes first.
+- NEEDED BY: the next change of the browser suites. Until then this suite runs once at a time on a machine.
 - OWNER: lead 1.
 
 ## OI-556 — Gravity flag nullability is unresolved

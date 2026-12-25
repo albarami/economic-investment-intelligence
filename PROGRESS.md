@@ -76238,6 +76238,52 @@ Not ticked: S3-T10 boxes 4 and 5; S3-T20; S3-T21 box 4; S3-T24 boxes 8 and 9 (re
 - **Correction to the section "S3-support, the server keeps each finished map layer (2026-12-24)".** The first packet of its read held the total and the digest after the change, and neither of the two lists of answers.
 - **Not run by the writer of this join.** No test, no measurement on a real release, no comparison on the two live stores, no browser case and no mutation run; both pin modules compare equal and the document and tree checks pass. The required runs belong to the merge. No box is ticked.
 
+### S3-support, two accepted decisions of 29 November and two rows on the night lights (documents only, 2026-12-25)
+
+- **Decisions 0137 and 0138.** They were accepted by the owner on 2026-11-29 for the slices S4 to S6 and stood only in the open pull request 182. This change brings the two records word for word from its head `76640a9ab`, with their two rows in the index of the documents. Decisions 0139 and 0140 of the same pull request are not part of it: 0140 is on main, 0139 is left where it is.
+- **Their boxes.** `TASKS.md` gets the boxes that pull request 182 wrote for them, word for word: one each in S4-T02, S4-T03, S4-T05, S4-T14, S4-T15 and S4-T16, and those of decision 0138 in S5-T01 to S5-T07, S6-T02 and S6-T20. Document 14 gets one sentence for each of these tasks, and document 12 the section "Income-geography acceptance" that the boxes name. A script copied them and refuses when a place is not found exactly once. No box is ticked: the map of slice S4 of 2026-12-25 found no code for them.
+- **Not carried.** The changes that the two records announce in documents 03, 05, 06, 07 and 10 are not in pull request 182 and not here; the task that builds a box makes them with its code.
+- **OI-551 is closed** on the look of lead 1 at the live release. **OI-563 is new:** more than half of the small night cells are blank. The counts are lead 1's; this change counted nothing.
+- **Checks.** `python3 scripts/check_docs.py` and `python3 scripts/check_tree.py`, exit 0; both stored controls equal by script. No test, browser or release ran.
+- No box is ticked and no gate is claimed.
+
+### Slices S3 and S4, corrections after the read of the live record, one number and one box (documents only, 2026-12-25)
+
+S3L2-LIVEDOCSRD.rv3 (OpenAI, gpt-6.3-astra) returned APPROVED on the records of the first live release, with eleven comments. This section answers them. No earlier line of this ledger is changed.
+
+- **OI-434.** The record of the release calls it closed. It is closed in part: the build and the refusal are shown, the measured places of four tables are not. So eleven of the rows that the record names are closed whole and one in part. The four ticks of S3-T11 stay, with a note beside them.
+- **Row M5 of the gate table** gives 29 closed, four waiting and 205 moved. That was the count before OI-250 closed on 24 December. After it the count is 29 closed, three waiting and 206 moved, as decision 0231 item 8 says. The signed table stays as it was signed.
+- **The switch and its rehearsal.** The guarded forwarder refused a connection at 04:16:22 while the tunnel's own service was running. The 0.9 s are those of the live switch, not of the rehearsal. Of the rehearsal of 24 December this ledger holds only that the door was closed and opened again, once, with exit 0. Its measured interruption is not recorded here.
+- **The six layers asked by another seat.** "The same facts and the same sizes in bytes" should read: the same number of facts and the same length in bytes. The first attempt of that check, with another client, was refused; the second answered 200 for all six.
+- **The timing message (OI-562).** "It is added on the way" is an inference. Seen are the message in two journeys, and a start page without it when the two releases are asked directly on this machine. The row says now what is seen and what is inferred.
+- **The box that was named.** "S3-T27 box 8" does not exist: that task has seven boxes. Meant are S3-T27 boxes 4 and 6, and S3-T16 box 8 for the open map without a network. On the staged copy no request to another machine was seen (row R9).
+- **Record 0219.** "Three words" should read: three passages. The checks on that commit were `scripts/check_docs.py`, `scripts/check_tree.py` and the comparison of the two stored controls.
+- **OI-558.** Three hosted times are taken out of the row, because no receipt of them was supplied.
+- **The Arabic texts K09, K21, K37 and K38.** Recorded is that these four were refused, and when each is written anew. Which reader proposed new words for which of them is not shown in the records; the sentences on that in the two earlier sections are not to be used.
+- **Places of open points.** The cleanup warning goes to S2-T36, the four comments on the drawing menu to S3-T10, OI-89 to the icon part of S3-T09. The row of the imagery provider in document 04 is overdue (OI-132).
+
+**The first train after the live release** was moved once more before its merge. Its joined head `91b21f4e56c7` became `ee622a2f3e4d`; that head passed the 22 hosted jobs and the whole test of lead 1 (seed 4214567079, all six lanes exit 0) and is on main as `73ba796e6297`, pull request 506.
+
+**One number for one row.** Two rows had the number OI-265. The row on a source year for undated investment projects is now OI-564. Document 03 and two lines of `TASKS.md` follow. The sections of S3-T12 above that say OI-265 mean OI-564.
+
+**S3-T24 box 9 is ticked.** It is the box that came from S2-T19 with decision 0173. Ruling L-7287 item 6 names three conditions:
+
+| Condition | Where it is met |
+|---|---|
+| The build S3L2-BOX9LAST.b1 is approved | S3L2-BOX9RD.k1 (Moonshot, Kimi K3.1 Pro): APPROVED, no finding, on `26533ce0079a` |
+| It is merged | **Train ten of S3**, above; `test_annual_sales_credit` stands in `product/tests/test_mounted_browser.py` on main |
+| Records 0211 and 0214 are on main | both, since the change that recorded the first live release |
+
+The credits that the two records moved, 62 sources and the imagery history, are not met by this tick. They stay open with their first view.
+
+**Start conditions.** Document 14, slice S4, has a table of the boxes of slice S2 that hold tasks of that slice.
+
+- **Persona.** A senior records editor for release evidence. A strict reader, who refuses a tick without a receipt, and a sentence that says more than its paper.
+- **Skills.** project-orientation, sanad-provenance, strict-reviewer, verification-before-completion, muhasabah-gate.
+- **Checks.** `python3 scripts/check_docs.py` and `python3 scripts/check_tree.py`, exit 0; both stored controls equal by script. No test, browser or release ran.
+- **Joined with main 29001bc31da9 (2026-12-25).** In the three files with a conflict both sides had only added text, and both additions stay. Three points of the reader of this change are corrected with it: the owner of OI-562, the words on the second OI-265, and the cell of S2-T04 boxes 1 and 2 in the table of start conditions of document 14. OI-565 is new.
+
+
 ## The gate record of slice S3: the gate signed for the first live release — 2026-12-25
 
 | Field | Value |
@@ -76315,3 +76361,18 @@ Not ticked: S3-T10 boxes 4 and 5; S3-T20; S3-T21 box 4; S3-T24 boxes 8 and 9 (re
 - **S4-T02 stays open.** These are the second and the third of its eight pieces and one repair; none of its boxes is marked.
 - **What had not run when this was written.** The guards and pins on this head, the whole custodian suite, the hosted checks, the whole test on the merge result, and the mutation runs of the changed modules.
 - **A correction after the first runs (2026-12-25, 15:00).** The hosted suite `python-custodian-6` and the same suite of the whole test on `713924ef5e28` failed at one place: `test_standin_register_values_never_leave_the_register` walks the whole folder, met the generated web build in `web/dist`, and read a power of two of a map library as a number of eight digits. The builders and the readers had no web build in their folders. The shape of a number is no longer asked of files under `web/dist`; every value of the invented register is still searched for there, and all other files keep both checks. A new case plants all three. The other suites that had ended by then passed.
+
+### S4-T02, corrections to the four sections of the second train (2026-12-25)
+
+The reader of the joined train (S4L2-TRAINBCF.rv1, Moonshot AI, APPROVED, no blocking finding) left seven comments on the records. The sections above stay as they were written; this paragraph corrects and completes them. The train is on main as `29001bc31da9` (pull request 511).
+
+- **The feed check without the lists.** "Every other adapter still reads the files and refuses the lists" needs its second half. An adapter other than the synthetic one that is handed the lists gets neither list, and the check records `DAT-12`, `MISSING_REGISTER_FILE`. An adapter that is handed no lists reads the two files as before. The function is `check_feed` with `_identifiers` in `conformance/feed.py`.
+- **Two companies with one number.** They carry two distinct `ROW-` keys in the bundle and stay two. A key that comes twice is refused as `duplicate_key`.
+- **537 passed.** The return names no command, and the brief names single test files, not the folder `custodian/tests/conformance`. So the count stands for the named files of the register piece; that the whole folder was among them is not shown.
+- **The type check of the register piece.** Its first final run ended with exit 1: two annotations were missing in `worldgen/register/reader.py`. They were added, and the run after it ended with exit 0 over 838 source files.
+- **The planted import of the second name package.** Its paper is `S4L2-WORLDREGISTER-b1.guard-plant-red-green.txt` in the return folder of the build (red exit 1, green exit 0, on `16e970a12725`). It was not in the packet of the reader.
+- **Personas.** The sections gave them in other words than the briefs. The briefs say, for the register piece: "a senior engineer for register data, who counts every company once and never repairs a source"; for the stock, first run: "a senior engineer for synthetic official statistics, who counts every person once and can give the same world again byte for byte"; second run: "a senior engineer for synthetic populations, who ends a colleague's work without redoing it".
+- **The list "Left for the next change of these files".** The reader of the register piece spoke of an import by name at run time in general, with `registers.parse` as the example, not of `registers.intake`. In `test_row_key_round_trip.py` the point is that the second run writes over the variable `checked`: keep a copy after the run by files and compare both. Three points of that reader were missing and belong to the list: an altered prefix refused with lists from a loaded bundle, and a sentence on it in the docstring of `registration_key`; a check of the field types of `CardNumbers` when it is made; the wording of document 03 on the exact key: that reader named three places that admit it for the projection of slice S2 alone, and decision 0240 item 2 holds until they are changed. The plain prefix `ROW-` stands in `conformance/feed.py`, `worldgen/register/reader.py` and `publicdata/registers/contracts.py`; the form itself stands twice, in `conformance/constants.py` and in the last of these.
+- **The head of the records 0240 to 0244.** `9d9df7613135` is the head before the merge. On main it is `a0e308f623c8` (pull request 510).
+- **What ran after the section was written.** The whole test on the merge result and the hosted checks belong to the merge of pull request 511 and are recorded by lead 1. The mutation runs of the changed modules are still owed.
+- No box is ticked and no gate is claimed.

@@ -183,6 +183,8 @@ S3-T28 operation reconciliation: [0072](decisions/0072-loopback-activation-and-r
 | [0130](decisions/0130-a-reviewed-licence-relabel-is-read-through-a-closed-table.md) | Closed reviewed receipt relabels preserve immutable receipt bytes and all other identity checks | Proposed, 2026-11-26; independent review and acceptance owed |
 | [0131](decisions/0131-the-public-company-register-and-its-remaining-gaps.md) | Public real company register retained in releases; three collection gaps assigned outside the S2 gate; scheduled imagery and rent starts | Accepted by the owner, 2026-11-26 |
 | [0133](decisions/0133-fdi-projects-lineage-and-coverage-columns-in-the-contract.md) | Declare the fifteen existing FDI project lineage and coverage columns; bounded DAT-120 amendment for the S2-T12 release row | Proposed, 2026-11-27 |
+| [0137](decisions/0137-synthetic-national-address-at-intake.md) | Synthetic national address at intake | Accepted by the owner, 2026-11-29 |
+| [0138](decisions/0138-protected-payroll-between-home-and-work.md) | Protected payroll between home and work areas | Accepted by the owner, 2026-11-29 |
 | [0140](decisions/0140-independent-arabic-persona-formal-sign-off.md) | Independent expert Arabic persona signs the Arabic catalogue | Accepted by the owner, 2026-11-29 |
 | [0144](decisions/0144-accident-byte-bound-from-observed-export-sizes.md) | Basis of the accident byte bound: option A, the lead's observed hashed export sizes with minimum equal to maximum, cross-checked by the publisher's record counts; option B, carry the bound with the live read to S2-T29 | Accepted by the owner, 2026-12-01, option A; proposed 2026-11-30 |
 | [0145](decisions/0145-tender-pin-box-reads-under-the-built-pick-up.md) | The third S2-TSKIP box of S2-T13 reads under the built pinned pick-up of decision 0084 item 3: option A, rewording to the lasting rule that missing, corrupt or mismatched pinned bytes refuse and never become pending; option B, keep the stage-one words | Accepted by the owner, 2026-12-01, option A; proposed 2026-11-30 |
@@ -265,6 +267,7 @@ S3-T28 operation reconciliation: [0072](decisions/0072-loopback-activation-and-r
 | [0242](decisions/0242-the-monthly-wage-numbers.md) | The monthly wage numbers of the invented workers: seven manifest keys and the rules of a wage month | Proposed, 2026-12-25, until the source evidence of the labour law is complete |
 | [0243](decisions/0243-the-homes-of-the-invented-workers.md) | The homes of the invented workers: who has moved, which price, which land use, which grid, and three readings of decision 0050 | Accepted, 2026-12-25; takes effect with its merge |
 | [0244](decisions/0244-what-the-register-shows-of-a-companys-state-dates-and-nationality.md) | What the register shows of a company's state, licence dates and nationality, and how the feed takes it over | Proposed, 2026-12-25 |
+| [0245](decisions/0245-companies-whose-register-publishes-no-activity.md) | Companies whose register publishes no activity: the mark in the feed, why no web text enters it yet, what a visitor sees and which released tables leave them out | Proposed, 2026-12-25 |
 
 | [0061](decisions/0061-public-routes-of-slice-s3.md) | Public routes of slice S3, class method and bounded session shapes | Proposed, 2026-11-19; pass 1 only |
 
