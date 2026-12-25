@@ -296,7 +296,9 @@ def test_the_ledger_stays_on_its_thread(served, monkeypatch):
 
     async def scene():
         client = Together(served.app)
-        answers = [await ask(client) for ask in (story, search, area)]
+        # No named place: its area is made at each request (decision 0230), so
+        # the route is asked here also after the cases before on this application.
+        answers = [await story(client, 2), await search(client), await area(client, 2)]
         card = {
             "area_id": answers[-1].json()["payload"]["area_id"],
             "month_key": "2026-03",

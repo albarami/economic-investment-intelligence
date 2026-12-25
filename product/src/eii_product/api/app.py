@@ -17,7 +17,12 @@ from eii_product.api.address_search import (
     mounted_addresses,
 )
 from eii_product.api.answers import Gate, default_gate
-from eii_product.api.area_context import AreaContextFactory, ReadOnce, RoutingSource
+from eii_product.api.area_context import (
+    AreaContextFactory,
+    ReadOnce,
+    RoutingSource,
+    kept_areas,
+)
 from eii_product.api.building_heights import (
     ReleasedBuildingHeights,
     building_heights_router,
@@ -162,6 +167,8 @@ def create_app(
             hosting_off=frozenset()
             if startup_policy is None
             else startup_policy.hosting_off(),
+            # Without a mounted release nothing is kept (decision 0230).
+            kept=None if mount is None else kept_areas(store),
         )
         if store is not None and hasattr(store, "release_id")
         else None

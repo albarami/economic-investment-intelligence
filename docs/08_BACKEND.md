@@ -385,6 +385,15 @@ Statuses are exactly `OK`, `SUPPRESSED`, `NO_DATA`, `OUT_OF_SCOPE`. A status is 
 | Provider mode | When `EII_TRAFFIC_PROVIDER=tomtom`, `TOMTOM_API_KEY` is present and the presenter's offline control is not set, a `drive` area may be the traffic-aware drive-time area that the API process obtains from the pin, the cutoff (5, 10 or 15 minutes) and the closed values of the request through the traffic provider adapter (BE-129). It enters the product only here, is held in the session store (BE-109), bound to the session and seat like a drawn shape, and is marked with the provider and its retrieval time (BE-130). The provider choice is a server setting, never a request field, and "now" is not a key of the closed hour list (BE-67). The adapter is never called for a pin whose point has no base cell: the request is answered under [06](06_PRIVACY_AND_DISCLOSURE_CONTROL.md) PRV-135, and no traffic-aware area is registered for it ([decision 0030](decisions/0030-frame-grid-by-index-ownership-and-two-nullable-keys.md) item 10). Otherwise the drive area is the simulated one above. |
 | Parity case | The flagship pin with walk 5 and drive 10; a drive 10 area at two hours of one day key; a fixture polygon: identical unit lists and outlines on both engines. The provider mode has no parity case; it is tested on hand-made fixtures in the documented response format (BE-131). |
 
+A serving product with a mounted release makes the area around a named place of
+the release once and gives every later request its own copy: a pin that is given
+by its gazetteer key, or whose reduced point is the stored point of a gazetteer
+place ([decision 0230](decisions/0230-the-server-keeps-the-finished-area-around-a-named-place.md)).
+Every check of a request and of an `area_id` runs first; any other pin, a drawn
+shape, a refusal and a drive with a `situation`, an `hour_key` or a `day_key` are
+made at each request and never kept, and the parity comparison makes every area
+on each store itself.
+
 #### site_check structured area projection
 
 S3-T26 projects the existing `POST /api/playbooks/site_check` body onto

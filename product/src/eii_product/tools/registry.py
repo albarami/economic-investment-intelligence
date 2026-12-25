@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from typing import cast
 
 from eii_product.assistant.catalogue.schema import Catalogue
@@ -11,6 +12,7 @@ from eii_product.store.parity import ParityCase, ToolDescriptor
 from eii_product.store.protocol import NormalValue, ReleaseStore, ToolInput
 from eii_product.store.registry import PACKAGED
 from eii_product.tools.areas import canonical_json
+from eii_product.tools.kept_areas import KeptAreas
 from eii_product.tools.make_area import (
     QUERY_NAMES,
     MakeAreaContext,
@@ -101,11 +103,21 @@ def require_cases(tools: Sequence[ToolDescriptor], cases: Sequence[ParityCase]) 
             raise StoreRefusal("tool case missing")
 
 
+def _each_store(context: MakeAreaContext) -> MakeAreaContext:
+    """The comparison makes every area on each store itself (decision 0230).
+
+    Only a keeper is taken out: a context that holds none goes on as it is.
+    """
+    if isinstance(context.kept, KeptAreas):
+        return replace(context, kept=None)
+    return context
+
+
 def descriptor(context: MakeAreaContext, payloads: list[bytes]) -> ToolDescriptor:
     """Bind the context into ``run``. The placeholder carries no facts."""
 
     def run(store: ReleaseStore, inputs: Mapping[str, ToolInput]) -> ToolResult:
-        result = make_area(store, dict(inputs), context)
+        result = make_area(store, dict(inputs), _each_store(context))
         payloads.append(canonical_payload(result))
         return _placeholder(store, result)
 
@@ -203,7 +215,8 @@ def scan_places_descriptor(
     import json
 
     def run(store: ReleaseStore, inputs: Mapping[str, ToolInput]) -> ToolResult:
-        result = scan_places(store, inputs, context)
+        asked = replace(context, area=_each_store(context.area))
+        result = scan_places(store, inputs, asked)
         body = result.model_dump(mode="json")
         del body["engine"], body["call_id"]
         payloads.append(
@@ -289,7 +302,7 @@ def public_card_descriptors(context: MakeAreaContext) -> tuple[ToolDescriptor, .
 
     def descriptor_for(key: str, queries: tuple[str, ...]) -> ToolDescriptor:
         def run(store: ReleaseStore, inputs: Mapping[str, ToolInput]) -> ToolResult:
-            result = run_card(store, key, inputs, context)
+            result = run_card(store, key, inputs, _each_store(context))
             facts = result.facts if hasattr(result, "facts") else ()
             return ToolResult(
                 store.engine,

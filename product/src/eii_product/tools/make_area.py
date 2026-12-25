@@ -48,6 +48,7 @@ from eii_product.tools.areas import (
     parse_area_id,
     valid_area_id,
 )
+from eii_product.tools.kept_areas import KeptAreas
 from eii_product.tools.routing import accepted_ring, outline
 
 DISTANCE_M = frozenset({250, 500, 1000})
@@ -66,6 +67,8 @@ GRID_QUERY = "make_area_grid_cells"
 MUNICIPALITY_QUERY = "make_area_municipalities"
 GAZETTEER_QUERY = "make_area_gazetteer_point"
 QUERY_NAMES = (GRID_QUERY, MUNICIPALITY_QUERY, GAZETTEER_QUERY)
+# Read once by a serving product that keeps areas, never by the parity comparison.
+PLACE_POINTS_QUERY = "resolve_gazetteer"
 
 _SHAPE_ID = re.compile(r"[0-9a-f]{64}\Z")
 _PLACE_KEY = re.compile(
@@ -97,6 +100,9 @@ _LON_MAX = Decimal(180)
 
 RoutingCall = Callable[[str, int, Decimal, Decimal], tuple[tuple[object, object], ...]]
 PublicPoint = tuple[str, Decimal, Decimal]
+# The key of a kept area: release, mode, cut-off, and the reduced point as written.
+# The keeper adds the source of the points, or None for the answer without them.
+PlaceKey = tuple[str, str, int, str, str]
 
 
 class ArgumentError(ValueError):
@@ -196,6 +202,9 @@ class MakeAreaContext:
     land: Callable[[], PreparedLand] | None = None
     # Sources the serving policy keeps off for a hosted service (S3-T20 B5).
     hosting_off: frozenset[str] = frozenset()
+    # The serving product's finished areas around named places (decision 0230).
+    # None keeps nothing: each area is made at each call.
+    kept: KeptAreas[MakeAreaResult] | None = None
 
 
 @dataclass(frozen=True)
@@ -278,17 +287,89 @@ def decode_area(
         return _invalid(context)
     carries_cell = "cell" in request
     encoded_cell = request.pop("cell") if carries_cell else None
-    unasked = replace(context, public_points=None, point_snapshot=None)
-    result = make_area(store, request, unasked)
+    result = make_area(store, request, _unasked(context))
     if result.payload is None:
         return result
     if carries_cell and not _encoded_cell_matches(encoded_cell, result.payload):
         return _invalid(context)
     if result.payload["area_id"] != area_id:
         return _invalid(context)
-    shape = cast(Mapping[str, object], result.payload["outline"])
-    held = {**result.payload, "point_feature_ids": _membership(context, shape)}
-    return replace(result, payload=held)
+    return _asked(result, context, _decoded_key(request, context))
+
+
+def _unasked(context: MakeAreaContext) -> MakeAreaContext:
+    """The same context without the point layers."""
+    return replace(context, public_points=None, point_snapshot=None)
+
+
+def _with_points(bare: MakeAreaResult, context: MakeAreaContext) -> MakeAreaResult:
+    """An answer made without the point layers, with those that the context asks."""
+    payload = cast(Mapping[str, object], bare.payload)
+    shape = cast(Mapping[str, object], payload["outline"])
+    held = {**payload, "point_feature_ids": _membership(context, shape)}
+    return replace(bare, payload=held)
+
+
+def _asked(
+    bare: MakeAreaResult, context: MakeAreaContext, key: PlaceKey | None
+) -> MakeAreaResult:
+    """Add the point layers. Around a named place that answer is kept as well.
+
+    Its key ends with the snapshot that supplied the points, so another source
+    gets its own answer. Points handed over as a list are tested at each call.
+    """
+    if bare.payload is None:
+        return bare
+    source = context.point_snapshot
+    if context.kept is None or key is None or source is None:
+        return _with_points(bare, context)
+    return context.kept.area(
+        (*key, source), lambda: _with_points(bare, context), _weight
+    )
+
+
+def _weight(result: MakeAreaResult) -> int | None:
+    """The bytes of an answer that may be kept: an area, never a refusal."""
+    if result.status != "OK":
+        return None
+    return len(canonical_payload(result))
+
+
+def _place_key(
+    context: MakeAreaContext,
+    mode: str,
+    cutoff: int,
+    latitude: Decimal,
+    longitude: Decimal,
+    by_key: bool,
+) -> PlaceKey | None:
+    """The key of an area around a named place of the release, or None.
+
+    A pin is a named place when the request names its key, or when its reduced
+    point is the stored point of a place. Any other pin is a position that a
+    visitor chose: its area is made at each call, and nothing of it is kept.
+    The point enters as the canonical payload writes it, the sign of a zero too.
+    """
+    point = (format(latitude, "f"), format(longitude, "f"))
+    if context.kept is None or not (by_key or context.kept.named(point)):
+        return None
+    return (context.release_id, mode, cutoff, *point)
+
+
+def _decoded_key(
+    request: Mapping[str, object], context: MakeAreaContext
+) -> PlaceKey | None:
+    """The key of a decoded pin. A drawing has none: it is never kept."""
+    if "shape_id" in request:
+        return None
+    return _place_key(
+        context,
+        cast(str, request["mode"]),
+        cast(int, request["cutoff"]),
+        reduce_six(cast(Decimal, request["latitude"])),
+        reduce_six(cast(Decimal, request["longitude"])),
+        False,
+    )
 
 
 def _encoded_cell_matches(encoded: object, payload: Mapping[str, object]) -> bool:
@@ -302,6 +383,27 @@ def _encoded_cell_matches(encoded: object, payload: Mapping[str, object]) -> boo
     if type(anchor) is not str:
         return False
     return anchor == str(encoded)
+
+
+def read_place_points(
+    store: object, inventory: Inventory
+) -> frozenset[tuple[str, str]]:
+    """The stored points of the release's named places, reduced and as written.
+
+    A place without a stored point names no point.
+    """
+    result = _fetch(store, inventory, PLACE_POINTS_QUERY, {})
+    lat, lon = result.columns.index("lat"), result.columns.index("lon")
+    points: set[tuple[str, str]] = set()
+    for row in result.rows:
+        try:
+            latitude, longitude = _decimal(row[lat]), _decimal(row[lon])
+        except ArgumentError:
+            continue
+        points.add(
+            (format(reduce_six(latitude), "f"), format(reduce_six(longitude), "f"))
+        )
+    return frozenset(points)
 
 
 def read_land(store: object, inventory: Inventory) -> tuple[Polygon, ...]:
@@ -373,14 +475,45 @@ def _shape_area(
 def _pin_area(
     store: object, parsed: PinRequest, context: MakeAreaContext
 ) -> MakeAreaResult:
+    """Resolve the pin; the area around a named place is made once and kept."""
     latitude, longitude = _resolve(store, parsed, context)
+
+    def made(asking: MakeAreaContext) -> MakeAreaResult:
+        return _pin_made(store, parsed, latitude, longitude, asking)
+
+    # A drive with a situation, an hour or a day never asks the keeper.
+    key = (
+        None
+        if _keyed(parsed)
+        else _place_key(
+            context,
+            parsed.mode,
+            parsed.cutoff,
+            latitude,
+            longitude,
+            parsed.place_key is not None,
+        )
+    )
+    if context.kept is None or key is None:
+        return made(context)
+    bare = context.kept.area((*key, None), lambda: made(_unasked(context)), _weight)
+    return _asked(bare, context, key)
+
+
+def _pin_made(
+    store: object,
+    parsed: PinRequest,
+    latitude: Decimal,
+    longitude: Decimal,
+    context: MakeAreaContext,
+) -> MakeAreaResult:
     land = _land(store, context)
     point = exact_point(latitude, longitude)
     if not land.holds(point):
         return _out(context)
     frame = _frame(store, context.inventory)
     anchor = base_cell(float(latitude), float(longitude), frame)
-    keyed = parsed.drive is not None and parsed.drive.keyed()
+    keyed = _keyed(parsed)
     if keyed and anchor is None:
         return _result(context, "NO_DATA", "point_without_base_cell", None)
     if keyed and anchor is not None:
@@ -414,6 +547,11 @@ def _pin_area(
         selected,
         True,
     )
+
+
+def _keyed(parsed: PinRequest) -> bool:
+    """A drive with a situation, an hour or a day."""
+    return parsed.drive is not None and parsed.drive.keyed()
 
 
 def _with_cell(
