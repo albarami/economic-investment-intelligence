@@ -4,7 +4,6 @@ from collections.abc import Mapping
 from functools import partial
 from typing import Any
 
-from anyio import CapacityLimiter
 from fastapi import APIRouter, Depends, Request
 from pydantic import ValidationError
 from starlette.responses import JSONResponse
@@ -19,6 +18,7 @@ from eii_product.api.playbooks import (
 from eii_product.api.release import MountedRelease, source_records
 from eii_product.api.results import PublicResult, error_response, make_answer
 from eii_product.api.session_store import SessionStore
+from eii_product.api.workers import AnswerWorkers
 from eii_product.ledger.local import LocalLedger
 from eii_product.store.protocol import ReleaseStore
 from eii_product.store.registry import PACKAGED
@@ -110,9 +110,9 @@ def build_tools_router(
     mount: MountedRelease | None = None,
 ) -> APIRouter:
     del sessions  # The dependency reads the app's session store, without admission.
-    router = APIRouter(route_class=PlaybookRoute)
+    limiter = AnswerWorkers(TOOLS_AT_ONCE)
+    router = APIRouter(route_class=PlaybookRoute, lifespan=limiter.lifespan)
     dependency = Depends(contexts.dependency)
-    limiter = CapacityLimiter(TOOLS_AT_ONCE)
     resolve_context = ResolveContext(PACKAGED)
 
     @router.post("/api/tools/{tool}")

@@ -8,7 +8,6 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Annotated, Any
 from uuid import uuid4
 
-from anyio import CapacityLimiter, lowlevel, to_thread
 from fastapi import APIRouter, Depends, Header, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -27,6 +26,7 @@ if TYPE_CHECKING:
 
 from eii_product.api.answers import Answer, Gate, default_gate
 from eii_product.api.session_store import CapReached, SessionKey, SessionStore
+from eii_product.api.workers import AnswerWorkers
 from eii_product.assistant.catalogue.schema import Catalogue
 from eii_product.assistant.playbooks.engine import execute
 from eii_product.assistant.playbooks.inputs import Inputs
@@ -44,13 +44,10 @@ TOOLS_AT_ONCE = 8
 
 
 async def in_worker_thread[Made](
-    make: Callable[[], Made], limiter: CapacityLimiter
+    make: Callable[[], Made], workers: AnswerWorkers
 ) -> Made:
     """Make an answer beside the event loop; a request that ended gets none."""
-    made = await to_thread.run_sync(make, limiter=limiter)
-    # A cancellation waits for the thread; it counts before anything is written.
-    await lowlevel.checkpoint_if_cancelled()
-    return made
+    return await workers.run(make)
 
 
 def refusal(
@@ -132,8 +129,8 @@ def build_router(
     if ledger is None:
         raise ValueError("ledger_required")
     answers: dict[str, Answer] = {}
-    limiter = CapacityLimiter(STORIES_AT_ONCE)
-    router = APIRouter(route_class=PlaybookRoute)
+    limiter = AnswerWorkers(STORIES_AT_ONCE)
+    router = APIRouter(route_class=PlaybookRoute, lifespan=limiter.lifespan)
 
     def admitted(request: Request) -> SessionKey:
         # An answer's lineage is held for the session that receives it.

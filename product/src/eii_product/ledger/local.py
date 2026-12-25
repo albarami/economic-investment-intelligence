@@ -177,12 +177,11 @@ class LocalLedger(Ledger):
         self.connection.execute("SAVEPOINT playbook_write")
         try:
             yield
+            self.connection.execute("RELEASE playbook_write")
         except Exception:
             self.connection.execute("ROLLBACK TO playbook_write")
             self.connection.execute("RELEASE playbook_write")
             raise
-        else:
-            self.connection.execute("RELEASE playbook_write")
 
     def _add(self, values: list[Any]) -> None:
         with self.transaction():

@@ -1,6 +1,7 @@
 """BE-12: an answer in the making no longer holds the other requests."""
 
 import asyncio
+import gc
 import json
 import re
 import sqlite3
@@ -65,17 +66,20 @@ class Held:
         self.real = real
         self.wanted = wanted
         self.order = []
+        self.loop = threading.get_ident()
+        self.threads = []
         self.inside = self.most = 0
         self.lock = threading.Lock()
         self.entered, self.free, self.left = (threading.Event() for _ in range(3))
 
     def __call__(self, *args, **kwargs):
         with self.lock:
+            self.threads.append(threading.get_ident())
             self.inside += 1
             self.most = max(self.most, self.inside)
             if self.inside == self.wanted:
                 self.entered.set()
-        if not self.free.wait(LIMIT):
+        if threading.get_ident() != self.loop and not self.free.wait(LIMIT):
             self.order.append("ran out")
             self.free.set()
         try:
@@ -105,16 +109,20 @@ def on_one_loop(scene):
 
 @contextmanager
 def limits():
-    """Every limit at which an answer in the making takes its turn."""
+    """Every application limit at which an answer takes its turn."""
     found = []
-    real = anyio.to_thread.run_sync
+    real = playbooks.in_worker_thread
 
-    async def run_sync(function, *args, limiter=None, **kwargs):
-        if limiter is not None and limiter not in found:
+    async def run(make, owner):
+        limiter = getattr(owner, "limiter", owner)
+        if limiter not in found:
             found.append(limiter)
-        return await real(function, *args, limiter=limiter, **kwargs)
+        return await real(make, owner)
 
-    with patch.object(anyio.to_thread, "run_sync", run_sync):
+    with (
+        patch.object(playbooks, "in_worker_thread", run),
+        patch.object(tools, "in_worker_thread", run),
+    ):
         yield found
 
 
@@ -221,7 +229,7 @@ def test_a_light_request_is_answered_meanwhile(served, kind):
 
     with patch.object(*MAKER[kind], held):
         light, answer = on_one_loop(scene)
-    # A loop that makes the answer itself lets the held side run out first.
+    assert held.threads and held.loop not in held.threads, "answer ran on the loop"
     assert held.order == ["light request answered", "let go"]
     assert (light.status_code, answer.status_code) == (200, ANSWERED[kind])
 
@@ -574,6 +582,13 @@ def test_four_stories_and_eight_tools(served, kind, most):
             for _ in range(most + 1)
         ]
         await settled(held, found, most + 1)
+        inside = held.inside
+        if inside != most:
+            # A wrong capacity fails directly, before asking the other kind
+            # could block behind that same planted limit.
+            held.let_go()
+            await asyncio.gather(*asked)
+            assert inside == most
         # The one that waits its turn holds nothing.
         waiting = left_behind(served)
         # A light request and the other kind of answer do not wait.
@@ -647,6 +662,7 @@ def test_a_cancelled_request_leaves_nothing(served, kind, how):
 
     with patch.object(*at, held), patch.object(playbooks, "execute", execute):
         ended = on_one_loop(scene)
+    assert held.threads and held.loop not in held.threads, "answer ran on the loop"
     assert held.order == ["cancelled", "let go"]
     assert left_behind(served) == before
     assert ended is None or type(ended) is asyncio.CancelledError
@@ -867,3 +883,351 @@ def outcomes(holder, steps):
 def test_any_entries_are_refused_alike(served, steps):
     with closing(LocalLedger(Path(":memory:"))) as ledger:
         assert outcomes(recorder(served), steps) == outcomes(ledger, steps)
+
+
+@pytest.fixture
+def fresh(tmp_path):
+    app, store, ledger = build_fixture_app(tmp_path, tmp_path / "web")
+    yield SimpleNamespace(
+        app=app, store=store, ledger=ledger, mount=app.state.release_mount
+    )
+    ledger.close()
+    store.close()
+
+
+def test_two_first_searches_load_one_index(served, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from eii_product.store.registry import PACKAGED
+    from eii_product.tools.resolve import QUERY_NAMES, ResolveContext, resolve
+
+    meeting = threading.Barrier(2)
+    reads, indexes = [], []
+    real = served.store.fetch
+
+    class TogetherContext(ResolveContext):
+        def index_for(self, store):
+            meeting.wait(LIMIT)
+            index = super().index_for(store)
+            indexes.append(index)
+            return index
+
+    def fetch(query, params):
+        reads.append(query.name)
+        return real(query, params)
+
+    context = TogetherContext(PACKAGED)
+    monkeypatch.setattr(served.store, "fetch", fetch)
+    request = {"text": "INVENTED-Craft", "lang": "en", "kind": "activity"}
+    with ThreadPoolExecutor(max_workers=2) as threads:
+        asked = [
+            threads.submit(resolve, served.store, request, context) for _ in range(2)
+        ]
+        answers = [answer.result(LIMIT) for answer in asked]
+    assert reads == list(QUERY_NAMES), "the first search loaded twice"
+    assert indexes[0] is indexes[1]
+    assert answers[0] == answers[1]
+    assert answers[0].status == "OK"
+    assert len(context._indexes) == 1
+
+
+def test_failed_index_load_is_not_kept(served, monkeypatch):
+    from eii_product.store.registry import PACKAGED
+    from eii_product.tools.resolve import QUERY_NAMES, ResolveContext, resolve
+
+    context, reads = ResolveContext(PACKAGED), []
+    real = served.store.fetch
+
+    def fetch(query, params):
+        reads.append(query.name)
+        if len(reads) == 3:
+            raise StoreRefusal("STORE_UNAVAILABLE")
+        return real(query, params)
+
+    monkeypatch.setattr(served.store, "fetch", fetch)
+    request = {"text": "INVENTED-Craft", "lang": "en", "kind": "activity"}
+    with pytest.raises(StoreRefusal, match=r"^STORE_UNAVAILABLE$"):
+        resolve(served.store, request, context)
+    assert context._indexes == {}, "a partial index was kept"
+    result = resolve(served.store, request, context)
+    assert result.status == "OK"
+    assert reads == [*QUERY_NAMES[:3], *QUERY_NAMES]
+    ready = context.index_for(served.store)
+    assert context.index_for(served.store) is ready
+    assert len(reads) == 9
+
+
+@pytest.mark.parametrize("kind, most", [("story", 4), ("tool", 8)])
+def test_cancelled_worker_keeps_its_place(served, kind, most):
+    held = Held(getattr(*MAKER[kind]), most)
+
+    async def scene():
+        asked = [
+            asyncio.create_task(ASK[kind](Together(served.app))) for _ in range(most)
+        ]
+        await happens(held.entered)
+        waiting = asyncio.create_task(ASK[kind](Together(served.app)))
+        await settled(held, found, most + 1)
+        asked[0].cancel()
+        cancelled = await asyncio.gather(asked[0], return_exceptions=True)
+        # Cancellation has unwound the host task. Read capacity before letting
+        # its native thread end; a replacement must still be in the queue.
+        stats = found[0].statistics()
+        inside = held.inside
+        held.let_go()
+        answers = await asyncio.gather(*asked[1:], waiting)
+        await happens(held.left)
+        return cancelled, stats, inside, answers
+
+    with limits() as found, patch.object(*MAKER[kind], held):
+        cancelled, stats, inside, answers = on_one_loop(scene)
+    assert type(cancelled[0]) is asyncio.CancelledError
+    assert (stats.borrowed_tokens, stats.tasks_waiting) == (most, 1)
+    assert inside == held.most == most
+    assert len(held.threads) == most + 1
+    assert [answer.status_code for answer in answers] == [ANSWERED[kind]] * most
+
+
+@pytest.mark.parametrize("kind, most", [("story", 4), ("tool", 8)])
+def test_cancelled_queued_request_never_starts(served, kind, most):
+    held = Held(getattr(*MAKER[kind]), most)
+
+    async def scene():
+        asked = [
+            asyncio.create_task(ASK[kind](Together(served.app))) for _ in range(most)
+        ]
+        await happens(held.entered)
+        waiting = asyncio.create_task(ASK[kind](Together(served.app)))
+        await settled(held, found, most + 1)
+        waiting.cancel()
+        await asyncio.sleep(0)
+        stats = found[0].statistics()
+        held.let_go()
+        cancelled = await asyncio.gather(waiting, return_exceptions=True)
+        answers = await asyncio.gather(*asked)
+        return cancelled, stats, answers
+
+    with limits() as found, patch.object(*MAKER[kind], held):
+        cancelled, stats, answers = on_one_loop(scene)
+    assert type(cancelled[0]) is asyncio.CancelledError
+    assert (stats.borrowed_tokens, stats.tasks_waiting) == (most, 0)
+    assert len(held.threads) == most, "cancelled queued work started"
+    assert [answer.status_code for answer in answers] == [ANSWERED[kind]] * most
+
+
+@pytest.mark.parametrize("kind", ["story", "tool"])
+@pytest.mark.parametrize("fails", [False, True])
+def test_shutdown_waits_for_cancelled_worker(fresh, monkeypatch, kind, fails):
+    before = left_behind(fresh)
+    read_open, closed, errors = [], threading.Event(), []
+    at_close = []
+    finished = threading.Event()
+    worker = playbooks.in_worker_thread
+
+    async def watched(make, *args):
+        def complete():
+            try:
+                return make()
+            finally:
+                finished.set()
+
+        return await worker(complete, *args)
+
+    monkeypatch.setattr(playbooks, "in_worker_thread", watched)
+    monkeypatch.setattr(tools, "in_worker_thread", watched)
+    real = getattr(*MAKER[kind])
+
+    def last_read(*args, **kwargs):
+        read_open.append(not closed.is_set())
+        if fails:
+            raise StoreRefusal("STORE_UNAVAILABLE")
+        return real(*args, **kwargs)
+
+    held = Held(last_read)
+    monkeypatch.setattr(*MAKER[kind], held)
+
+    async def scene():
+        loop = asyncio.get_running_loop()
+        loop.set_exception_handler(lambda _loop, error: errors.append(error))
+        lifespan = fresh.app.router.lifespan_context(fresh.app)
+        await lifespan.__aenter__()
+        request = asyncio.create_task(ASK[kind](Together(fresh.app)))
+        await happens(held.entered)
+        request.cancel()
+        await asyncio.gather(request, return_exceptions=True)
+        began = asyncio.Event()
+
+        async def shutdown():
+            began.set()
+            await lifespan.__aexit__(None, None, None)
+            at_close.append(left_behind(fresh))
+            fresh.ledger.close()
+            fresh.store.close()
+            closed.set()
+
+        ending = asyncio.create_task(shutdown())
+        await began.wait()
+        ended_early = ending.done()
+        held.let_go()
+        await ending
+        await happens(finished)
+        await happens(held.left)
+        # Finished operations impose no wait on another start and shutdown.
+        async with fresh.app.router.lifespan_context(fresh.app):
+            pass
+        return ended_early
+
+    assert on_one_loop(scene) is False, "shutdown ended before the worker"
+    assert read_open == [True], "the worker's last read found a closed store"
+    assert at_close == [before]
+    assert errors == [], "a cancelled worker's error was not retrieved"
+
+
+def test_last_release_failure_rolls_back(ledger):
+    releases = []
+
+    def authorise(action, operation, _name, _database, _trigger):
+        if action == sqlite3.SQLITE_SAVEPOINT and operation == "RELEASE":
+            releases.append(operation)
+            # The nested write releases successfully; the real outer release
+            # fails once, and recovery can then roll back and release it.
+            if len(releases) == 2:
+                return sqlite3.SQLITE_DENY
+        return sqlite3.SQLITE_OK
+
+    ledger.connection.set_authorizer(authorise)
+    with pytest.raises(sqlite3.DatabaseError, match=r"^not authorized$"):
+        with ledger.transaction():
+            ledger.write(entry())
+            ledger.connection.set_authorizer(authorise)
+    assert ledger.rows() == [], "the failed outer release retained its row"
+    assert ledger.connection.in_transaction is False
+    with ledger.transaction():
+        ledger.write(entry("INVENTED-next"))
+    assert [row["answer_id"] for row in ledger.rows()] == ["INVENTED-next"]
+    assert releases[:3] == ["RELEASE"] * 3
+
+
+@pytest.mark.parametrize("kind", ["story", "tool"])
+def test_cancelled_maker_still_supplies_named_area(fresh, tmp_path, monkeypatch, kind):
+    reference_path = tmp_path / "reference"
+    reference_path.mkdir()
+    app, store, ledger = build_fixture_app(reference_path, reference_path / "web")
+    reference = SimpleNamespace(app=app, store=store, ledger=ledger)
+    try:
+        expected = alone(reference) if kind == "story" else area(Client(app)).json()
+        expected_rows = plain(ledger.rows())
+    finally:
+        ledger.close()
+        store.close()
+
+    contexts = fresh.app.state.area_contexts
+    keeper, real = contexts.kept, contexts.kept.area
+    routing = Held(contexts.routing.call)
+    entered, threads, answer_ids = threading.Event(), [], []
+    execute = playbooks.execute
+
+    def watched_area(*args):
+        threads.append(threading.get_ident())
+        if threading.get_ident() == routing.loop:
+            entered.set()
+            # A planted wait on the loop must fail directly, never block it.
+            return MakeAreaResult(
+                "make_area", "NO_DATA", None, fresh.store.release_id, None
+            )
+        return real(*args)
+
+    def watched_execute(*args, **kwargs):
+        answer_ids.append(args[5])
+        return execute(*args, **kwargs)
+
+    monkeypatch.setattr(keeper, "area", watched_area)
+    monkeypatch.setattr(contexts, "routing", RoutingSource.from_call(routing))
+    monkeypatch.setattr(playbooks, "execute", watched_execute)
+    before = left_behind(fresh)
+
+    async def scene():
+        async with fresh.app.router.lifespan_context(fresh.app):
+            first = asyncio.create_task(ASK[kind](Together(fresh.app)))
+            await happens(routing.entered)
+            pending = next(iter(keeper._making.values()))
+            wait = pending.wait
+
+            def waiting(timeout=None):
+                entered.set()
+                assert wait(LIMIT), "the area wait ran out"
+                return True
+
+            monkeypatch.setattr(pending, "wait", waiting)
+            second = asyncio.create_task(ASK[kind](Together(fresh.app)))
+            await happens(entered)
+            first.cancel()
+            await asyncio.gather(first, return_exceptions=True)
+            untouched = left_behind(fresh)
+            light = await Together(fresh.app).get("/api/release")
+            routing.order.append("light request answered")
+            routing.let_go()
+            answer = await second
+        return light, answer, untouched
+
+    light, answer, untouched = on_one_loop(scene)
+    assert routing.loop not in threads, "the wait for an area ran on the loop"
+    assert routing.order == ["light request answered", "let go"]
+    assert untouched == before
+    assert light.status_code == 200
+    assert answer.status_code == ANSWERED[kind]
+    # A story has two different routing presets; each is made once. A tool
+    # has one. The second request reuses the whole area made by the first.
+    assert len(routing.threads) == (2 if kind == "story" else 1)
+    assert plain(fresh.ledger.rows()) == expected_rows
+    if kind == "story":
+        assert events(fresh, answer) == expected[0]
+        assert fresh.app.state.sessions.count == 1
+        assert len(answer_ids) == 2
+        assert (
+            Client(fresh.app)
+            .get("/api/answers/" + answer_ids[0] + "/events")
+            .status_code
+            == 404
+        )
+    else:
+        expected.pop("call_id")
+        actual = answer.json()
+        actual.pop("call_id")
+        assert actual == expected
+        assert fresh.app.state.sessions.count == 0
+
+
+@pytest.mark.parametrize("kind", ["story", "tool"])
+def test_cancelled_worker_error_is_retrieved(served, kind):
+    errors = []
+    before = left_behind(served)
+
+    def fail(*_args, **_kwargs):
+        raise StoreRefusal("STORE_UNAVAILABLE")
+
+    held = Held(fail)
+
+    async def scene():
+        loop = asyncio.get_running_loop()
+        loop.set_exception_handler(lambda _loop, error: errors.append(error))
+        request = asyncio.create_task(ASK[kind](Together(served.app)))
+        await happens(held.entered)
+        request.cancel()
+        await asyncio.gather(request, return_exceptions=True)
+        del request
+        held.let_go()
+        await happens(held.left)
+        async with asyncio.timeout(LIMIT):
+            while found[0].borrowed_tokens:
+                await asyncio.sleep(0)
+        # Allow the done callback and collection, while the loop still owns
+        # the error handler. Shutdown's gather cannot retrieve this error.
+        await asyncio.sleep(0)
+        gc.collect()
+        await asyncio.sleep(0)
+
+    with limits() as found, patch.object(*MAKER[kind], held):
+        on_one_loop(scene)
+    assert errors == [], "a cancelled worker's error was not retrieved"
+    assert left_behind(served) == before
