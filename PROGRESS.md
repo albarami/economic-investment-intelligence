@@ -75948,3 +75948,75 @@ No box is ticked and no gate is claimed.
 - **What did not run here.** Vitest itself, the type check, the linter, the formatter and every browser: lead 1 runs them on this commit.
 - **Persona.** A senior front-end engineer for map interaction and access by keyboard. A strict reader, who refuses a test that asks for less than before.
 - No box is ticked and no gate is claimed.
+
+### The gate record of slice S3 and the first live release with full activation (S3-T10, S3-T11, S3-T20, S3-T28, 2026-12-25)
+
+- **The release.** `2170c281a517` (its first twelve characters), `public_only`, built from main after pull request 504, commit `7482ea4e537c27128c600e628c3f69fe1a812e43`; 78 tables, 342 files; archive `b45f8c77d5d8`. The release before it, `c470a5e5d927`, and the older one, `9169a4a9be20`, stay in service on the loopback as the way back. The rehearsal `9b30d0f6dc74` and release `d2c69818aaa5` never went live.
+- **The gate.** Signed on 25 December at 03:00 by the other lead seat, on the table of the clauses of the slice S3 gate (`8257868b99be`), after an independent read of that table and its receipts: S3L2-GATECONF.rv2 (Google, Gemini 3.1 Pro), APPROVED on the commit above; the first read, .rv1, had returned REJECTED. The signature files: `gates.json` `97a4779cc33d`, `gate-approval.json` `3ab7b76e6670`. With it the row "Gates" of the promotion checklist of S3-T28 has its receipt for this release; the other rows had theirs before.
+- **What the table rested on.** Hosted checks on the commit: 24 of 24; the part `python-product-1` needed a second attempt (a random failure of one check, OI-559, whose row comes with the next page change). The whole test on the tree of the commit: exit 0, 17 suites, 44,045 passed, 0 failed, 1 skipped (OI-10), seed 2,205,805,969. The build: exit 0, with a time limit of 14,400 s set by the lead's own wrapper. The load into the staging copy: exit 0, 555 s. `./eii preflight` on it: exit 0, 19 passed, 2 warnings, 0 failed. The third look of the closing design audit, S3L2-CLOSEAUDRD3.rv1 (OpenAI): APPROVED, no Blocker open. The run of the question lab: 100 questions in both languages, exit 1, status `incomplete`. It is evidence and not a pass.
+
+**The load, the private start and the switch, on 25 December.** The primary operator ran the reviewed steps; the times are those of the operator's result files.
+
+| Step | From | To | Exit | What was seen |
+|---|---|---|---|---|
+| The load into the live database | | 03:12:44 | 0 | the loader writes its receipt only when both stores agree on every table |
+| Preflight on the live side | 03:14:40 | 03:19:35 | 0 | 295 s; highest memory 41,890,115,584 bytes |
+| `up --entry hold` (decision 0205) | 03:19:35 | 03:46:20 | 0 | 1,605 s; highest memory 43,663,966,208 bytes; port 18088 serves the new release in private; port 8088 answered as `c470a5e5d927` before and after |
+| `up --entry wait` | 04:00:08 | 04:16:23 | 0 | 975 s; highest memory 41,760,055,296 bytes; every check first, then the wait for the port |
+| The switch (decision 0228) | 04:16:22 | 04:16:23 | 0 | the door was closed for 0.9 s; ports 8089 and 8095 answered with their releases before it; the public address names the new release |
+
+**What was seen on the private port, 03:49 to 03:58.**
+- All 19 addresses that were asked twice answered 200, each time. The second answer of the five slow layers was whole after 54.6 s (parcels), 47.4 s (zoning), 20.9 s (address points), 7.1 s (night lights) and 4.0 s (public places), inside the limits of ruling L-7301. The first answer of the address points took 51.0 s.
+- The layer of foreign investment projects took 7.0 s at the second question, over its limit of 5 s. Asked once more alone it took 2.4 s. The cause is not known; the row is OI-541.
+- One look in each language, English at 3413 by 1440 and Arabic at 1920 by 1080: health centres, rail, guide land prices and permits, each on the map and with its evidence, 8 of 8 steps, no page error.
+
+**What was seen through the public address, 04:16 to 04:24.**
+- Six layers, one after the other: commercial points (5,302 facts, 0.9 s), landmarks (7,194, 6.7 s), public places (40,134, 3.1 s), foreign investment projects (39,573, 2.4 s), health centres (60, 2.5 s) and the rail plan (1,370, 2.8 s). Each answered 200 with status ok and named the new release and not the old one. Another seat asked the same six by itself at 04:24: the same facts and the same sizes in bytes. The landmarks were over 5 s here, on the way through the public address; on the private port they took 0.8 s.
+- The same look as on the private port, once in each language: 8 of 8 steps each, no page error, every line that was read the same, word for word.
+- Two whole journeys to a named place, Lusail Stadium by car in 10 minutes, one in each language: the place is found, the area is made, and the answer is 185.3381 nanowatts per square centimetre per steradian for December 2025 with NASA as its source, as on the staged copy; no page error.
+- In both journeys the page also sent a timing message to an address that the release does not have. The release does not hold this script; it is added on the way (OI-562).
+
+**What was not looked at on the live release:** the pictures of parcels and zoning, a drawn shape, a radius and a walk. They stand on the staged copy of the same release. The words of S3-T27 box 8 and of the gate row on the open map, "no request leaves", were proved there: **the release makes no request to another machine.** They say nothing of what is added on the way.
+
+**Carried, each open and none recorded as met** (TST-280). Owner: lead 1, or the owner where a record says so. The later uses stand in the named records and in document 14, **ENHANCEMENT BACKLOG**.
+
+| What | Record and row |
+|---|---|
+| The relative busyness of named venues | decision 0183 item 5; OI-495 |
+| Population by age and sex over an area; the firms per tower | decision 0216; OI-538, OI-539 |
+| The 17 Major points A4 to A20 of the design audit, the Minor points A21 to A23, the sentence of the tower layer, and S3-T10 box 4 | decision 0229; OI-545, OI-547, OI-548 |
+| Points A27 to A30 of the second look and A31 of the third, each accepted by name for this release only; the Minor points A32 to A34 | decision 0229 item 3; rulings L-7303 and L-7305; OI-554, OI-548 |
+| Twelve named showcase places that are found by name and then lead nowhere: a function that fails, accepted by name for this release only | ruling L-7304; OI-560, whose row comes with its repair, the first change after this release |
+| Five slow layers, each with its limit in seconds | ruling L-7301; decision 0229 table C; OI-541 |
+| The 13 open points of the question lab, the gallery among them | decision 0217 table E; S3-T21 box 4 |
+| S2-T04 boxes 1 and 2 and the allow-list, pending | decision 0231 item 3; OI-203, PO-S2-52 |
+| S2-T29 box 11 and the live-read part of S2-T28 box 22, pending. Full text: `TASKS.md`, unchanged. Items of their own: none. Source and table: the dated accident table of S2-T28. State: no such table is in this release. Selected identity: none in this release. Seat and cache: the lead's bounded seat, as the accident row of decision 0098 names it. Consumer: S3-T12 box 11, which does not start before both are settled | decision 0231 item 4 |
+| The moved rows and boxes of slice S3 | decisions 0217 and 0231 |
+
+**Boxes ticked with this record: five.**
+
+| Box | Receipt |
+|---|---|
+| S3-T10 box 6, the first screen | S3L2-CLOSEAUDRD3.rv1, section 7, on the staged page of this release in both languages: "BOX 6: MET". It is read with decision 0207, which gives the first screen its present form |
+| S3-T11 box 1, each item closed or answered in one line | The three rows that decision 0217 item 2 kept for the evidence of the release, OI-434, OI-164 and OI-512, are closed today in `OPEN_ITEMS.md`, each with its proof. OI-250 was closed on 24 December. Every other row was closed or placed by decisions 0217 and 0231 |
+| S3-T11 box 2, the reviewer checks every closure | The closures of decisions 0217 and 0231 were read with those records (S3L2-GATERECRD.rv3 and S3L2-DEC0228RD2.rv1). Row M5 of the gate table, with the evidence of the last three rows, was read by S3L2-GATECONF.rv2. The three closing lines themselves are read with this change |
+| S3-T11 boxes 3 and 4, nothing deferred and nothing left open | Met only in the form that decisions 0217 and 0231 give these words: each row that is not closed has left the gate with a named later use. The open rows are not closed by this tick |
+
+Not ticked: S3-T10 boxes 4 and 5; S3-T20; S3-T21 box 4; S3-T24 boxes 8 and 9 (records 0211 and 0214 must first stand on main, ruling L-7287 item 6); S3-T27 box 3.
+
+**The records that waited for this release.** They come with this change, word for word as approved: 0208 (S3L2-DEC0208RD2.k1), 0211 (S3L2-DEC0211RD2.k1) and 0214 (S3L2-DEC0214RD.k1), read by Moonshot's Kimi; 0219 (S4L2-DEC0219RD.rv1), 0220 (S4L2-DEC0220RD.rv2) and 0218 (S3L2-DEC0218RD.rv3), read by OpenAI's gpt-6.3-astra; and 0209 with 0208. Three words of 0219 were changed after its read, in a commit of their own, to the words of the source; the read of this change covers them. Record 0210 went to main earlier with its build.
+
+- **Persona.** A senior records editor for release evidence. A strict reader, who refuses a tick without a receipt, and a sentence that says more than its result file.
+- **Skills.** project-orientation, sanad-provenance, strict-reviewer, verification-before-completion, muhasabah-gate.
+- Nothing was run on this commit but the two document checks, the tree check and the comparison of the two stored controls.
+
+### Corrections to seven earlier records of slice S3 (S3-T10, S3-T24, S3-T28, 2026-12-25)
+
+- **Section "S3-T10, the fifth round of pull request 504: the chosen period of the sales on the map, and a lost order".** "The sales layer is closed in the release of today, so no visitor met this fault" is wrong. The layer `property_prices` is open, in the release of that day and in this one. A visitor who changed the period, use or series of the sales and then pressed a district could get no answer. No wrong number was shown. The fault is repaired since pull request 504.
+- **Section "Train fourteen of S3: an area can be made on the real release, the story's night figure, and the map key on a phone".** "At least a quarter of the map is free" holds for the window that was measured, 390 by 844, in both languages, and is claimed for no other. The words on the two old cases of the drawer test should read: the component suite failed in two inherited cases on the drawer's listener, which train thirteen had corrected.
+- **The sections on the release writer of the same day.** The rule in one sentence: plain tables use column lists for the parts that the engine takes and holds exactly; all other parts, and all tables that are not plain, are inserted row by row.
+- **The night lights reader of the same day.** Its first read returned REJECTED because the direct reader accepted a bare source that the release did not hold.
+- **Section "S3-T10: the Arabic texts outside the string file, read under decision 0140".** "Both readers propose words" is exact for K09, K37 and K38 only. For K21 only the OpenAI reader proposes new words.
+- **Decision 0229, table A, row A18.** "Twenty-two monthly sources" is what the early look counted. The evidence of this release lists 24, January 2024 to December 2025. The record keeps its words.
+- **"S3-T28 box 4"** in the papers of the gate is the fourth box of S3-T28 in `TASKS.md`. It has no section of its own in this ledger.
+- No earlier line of this ledger is changed. Persona and skills as in the section above.

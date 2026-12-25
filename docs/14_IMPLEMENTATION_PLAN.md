@@ -186,7 +186,7 @@ The slice numbers of the earlier plan are kept, so that slice references across 
 | Road assignment with one fixed volume-delay rule | slices S1, S5 and S6 | S1-T11, S5-T09, S6-T08 |
 | Presence counts, crowd density, traffic and synthetic density on the map | slice S6 | S6-T03, S6-T08 |
 | The six income indicators with monthly trends | slice S6 | S6-T02, S6-T09 |
-| Best location, the reverse, similar areas and reachable access | slice S6 | S6-T11, S6-T12, S6-T13 |
+| Best location, the reverse, similar areas and reachable access | slices S5 and S6 | S5-T14, S6-T11, S6-T12, S6-T13 |
 | Journeys D1 and D3 to D7 and the three services | slice S7 | S7-T01 to S7-T05, S7-T07 to S7-T13 |
 | The four cases with their sample files, and the assistant across every module | slice S8 | S8-T01 to S8-T06, S8-T08, S8-T09 |
 | Each case sample file bound to the seat that loaded it | slice S9 | S9-T02 |
@@ -230,7 +230,7 @@ The slice numbers of the earlier plan are kept, so that slice references across 
 | Live/staging setup, promotion and rollback with public_only build/load; the first map must not wait for setup (decision 0071 items 5 and 6; L-1219) | slice S3, before its gate | S3-T28 |
 | Protected-release two-run freeze, register, exit-7 install/start and promotion operations (decision 0071 items 5 and 6; L-1219) | slice S11, before its gate | S11-T09 |
 | The snapshot archive, explicit reviewed snapshot references, re-fetch cadence and dated price inputs ([decision 0045](decisions/0045-eiis-own-capabilities-and-the-snapshot-archive.md)) | slice S2 | S2-T27; amendments to S2-T19 and S2-T08 |
-| Three-site sensitivity, staffing geography, the Qatari day and time-dependent reach (capabilities 1, 2, 3 and 6) | slices S3, S6 and S7 | S3-T16, S6-T03, S6-T07, S6-T13, S6-T20, S6-T21, S7-T05 |
+| Three-site sensitivity, staffing geography, the Qatari day and time-dependent reach (capabilities 1, 2, 3 and 6) | slices S3, S5, S6 and S7 | S3-T16, S5-T14, S6-T03, S6-T07, S6-T13, S6-T20, S6-T21, S7-T05 |
 | Visitor opportunity through permitted movement splits and separate Public hotel and venue evidence (capability 4) | slices S3, S6 and S7 | S3-T14; amendments to S6-T03 and S7-T08 |
 | Break-even breakpoints and reversible re-ranking (capability 5) | slices S7 and S8 | Amendments to S7-T01 and S8-T17 |
 | Import origins, local demand, suppliers and tender corridors (capabilities 7 and 10) | slice S7 | S7-T02, S7-T11; amendment to S7-T09 |
@@ -507,7 +507,8 @@ and live receipt remain required; tests use invented shapes only.
 - S3-T28 implementation candidate — isolated Public build/install/start, recorded loopback promotion and rollback under L-1219/L-1238; independent review pending. The documents branch owns its approved task criteria and S11-T09 split. Runbook: document 13, S3-T28 isolated Public setup and operator sequence.
 - S3-T10 — Deliver the bilingual opening scene, end-to-end tests and design audit. S3-T24 to S3-T27 precede its end-to-end step only; its other parts may be built ahead after the S3 re-cut head exists (decision 0068 item 5). Also depends on S3-T22.
 - S3-T28 — Live and staging setup with continuous promotion, in slice S3, before its gate, so the first map does not wait for its own setup (decision 0071 items 5 and 6; L-1219). Depends: S3-T02; build/test on loopback, then use S3-T20's entry when it opens after gate approval. Owns the public_only build-release/load-release path; protected freeze/promotion belongs to S11-T09.
-- S3-T11 — Close every proposed open item of the slice's reviews before the gate (REV-41); includes S3-T28 and excludes only the post-gate S3-T20.
+- S3-T11 — Close every proposed open item of the slice's reviews before the gate (REV-41); includes S3-T28 and excludes only the post-gate S3-T20 and S3-T31 to S3-T33.
+- S3-T31, S3-T32 and S3-T33 — Choose a place; the answer beside the map; compare two places ([decision 0218](decisions/0218-choose-a-place-and-read-its-evidence-beside-the-map.md)). Post-gate work: each may be built before or after the first live release and merges only after it, outside the slice S3 gate and outside the tasks that TST-165 counts for it, and S3-T11 does not depend on them. Order: S3-T31, S3-T32, S3-T33. Acceptance and planted guards: TASKS.md; status queued.
 
 **Parallel work.** T03–T06 may run after T01 on separate tool modules and each supplies a parity case. T07 owns catalogue files. T08 follows T03–T07. T09 may run beside backend tools in `web/`. T12 follows T02 and T09 and owns the map layer registry; T13 follows T04 and T12 and owns the area-drawing components. T14 follows T07, T12 and T13 and owns the components of cards C36 to C38. T16 follows T12, S2-T14, S2-T19 and S2-T20 and owns the 3D, clock and map-mode components; T17 follows T12 and S2-T06 and owns the firms-by-tower layer. T24 to T27 fill the integration gaps assigned by [decision 0068](decisions/0068-public-map-integration-follow-ons.md) items 1 to 4, without widening a built task; S3-T22 is a plain-text dependency whose task-owned record is on its local branch, not a linked file on this base. T25 and T26 supply their query cases to T24 before its final live evidence is closed; this is an evidence join, not a circular build dependency. T27 reuses T09's shell and fonts. T09 keeps its own phone-bottom-sheet fix and review (decision 0068 item 7). T10 integrates every output, including T16, T17 and T24 to T27, and its joined end-to-end proof runs alone; its other parts may be built ahead after the S3 re-cut head exists (decision 0068 item 5). T28 follows T02 on its own operational scope. T11 runs last. No value is cut and no gate is weakened.
 
@@ -719,6 +720,10 @@ document has reviewed the lead's last ten corrections to it (made on 2026-11-11 
 
 - S5-T11 — Employment gender release and attacks. Depends: S4-T13, S5-T02, S5-T03. Requirements: DAT-170, PRV-136, TST-264.
 
+**[Decision 0220](decisions/0220-the-origin-marker-in-the-first-version-of-each-contract.md) task.** Its full acceptance criteria are in TASKS.md.
+
+- S5-T14 — Reachable-access scores and travel times, built before S5-T04 packs them and split from S6-T13. Depends: S5-T09.
+
 The slice gate includes these tasks and their planted violations; no existing gate, attack size or tolerance is reduced.
 
 **Decision 0047 differencing tests.** S5-T03 also runs PRV-138's nested, adjacent and nudged drawn-polygon attack against every protected table exposed to an area query, with controls-off recovery and controls-on non-recovery under both candidate sets and every existing attack intact. PRV-137's successive-window attack belongs to the custodian-plane gate of the first deployment that proposes rolling; version 1 builds no second protected window, including a test-only window (PRV-53, TST-123). No parameter, attack size or tolerance changes.
@@ -728,7 +733,7 @@ The slice gate includes these tasks and their planted violations; no existing ga
 - S5-T12 — Release red-team and cell-key perturbation spike. Depends: S4-T01 for audit preparation before S5; OI-37 closure, S5-T02 and S5-T03 for execution during S5. Step one: audit F, G, S; stop with reason on failure. Baseline: Unchanged release controls and controls-off attacks. Pass/evidence: Reconstruction, cross-month and drawn-shape differencing and averaging recover zero predicates with controls on; attacks succeed with controls off. Include gender under decision 0037; all attack sizes and tolerances stay unchanged. Compare cell-key consistent perturbation inside the custodian plane only; no second exported treatment. Scope: Custodian-plane attack and perturbation evidence, alongside existing release audits. Authority: decision 0038 inventory 2.
 - S5-T13 — Formal-DP release-path spike. Depends: S4-T01 for audit preparation before S5; OI-37 closure, S5-T02 and S5-T03 for execution during S5. Step one: audit F, G; stop with reason on failure. Baseline: Existing protected tables and sealed truth, compared inside the custodian plane. Pass/evidence: Build OpenDP 0.16 zCDP path and budget ledger on synthetic person-level data; measure accuracy cost on drawn shapes. Evaluation specifies no numerical accuracy threshold: lead records one before execution. Pin and verify current documentation with retreat pin. Keep document 06 unchanged, export no alternative treatment of a window, and make no formal-privacy claim. Scope: Custodian-plane experimental pipeline and accuracy report, not a replacement release or a new public guarantee. Authority: decision 0038 inventory 3.
 
-**Parallel work.** T01 precedes T02. T09 and T10 follow T02 and own disjoint release builders. Audit fixtures for T03 may be prepared beside T01 but execute after T02, T09 and T10. T04 follows T03 and owns the one-set release assembly. T07 follows T04 and owns the two manifest scalars. T05 follows T07. T06 reads final reports and records the post-survival flagship decision. T08 runs last. These coarse tasks are refined at the slice S4 gate.
+**Parallel work.** T01 precedes T02. T09 and T10 follow T02 and own disjoint release builders. Audit fixtures for T03 may be prepared beside T01 but execute after T02, T09 and T10. T14 follows T09. T04 follows T03, T11 and T14 and owns the one-set release assembly; its first step writes the survival table of both sets. T07 follows T04 and owns the two manifest scalars. T05 follows T07. T06 reads final reports and records the post-survival flagship decision. T08 runs last. These coarse tasks are refined at the slice S4 gate.
 
 **Gate: all statements must be true.**
 - Closure is proved by exhaustive structural checks, and a fuzz run of at least 10,000 area pairs per release and per parameter set passes.
@@ -810,7 +815,7 @@ planted guards: TASKS.md, S6-T40. It runs before the slice S6 review follow-up a
   Named sub-step under decision 0038 inventory 5: **rank acceptability**. Step one audits F; stop with reason on failed facts. Baseline: Existing visible-weight ranking. Pass/evidence: Match R smaa on a fixed matrix with fixed-seed reproducibility; Pareto and regret views say share of the weight settings you allow, never odds, and retain the rank-stability sentence. Same dependencies, decision 0036 real-data-ready protocol and baseline fallback; no new task or gate.
 - S6-T12 — Build the reverse, which activities fit a site, and similar areas with three area types.
   Named sub-step under decision 0038 inventory 13: **Ward stability and Gower neighbours**. Step one audits G, F; stop with reason on failed facts. Baseline: Existing neighbours and no stable three types. Pass/evidence: Ward k=3 requires bootstrap Jaccard at least 0.75, otherwise no stable three types; specify separate Gower comparison before running; no municipality clustering. Same dependencies, decision 0036 real-data-ready protocol and baseline fallback; no new task or gate.
-- S6-T13 — Build reachable access, a travel-time catchment score by hour.
+- S6-T13 — Show reachable access, a travel-time catchment score by hour, over the scores of S5-T14.
 - S6-T18 — Build the optional 3D view, off by default, that extrudes whole release units by one protected area statistic or by the simulated crowd density.
 - S6-T20 — Build talent available near this site: the talent pool and the competing demand side by side, qualified people per competing job within reach (MTH-122) at 10, 20 and 30 minutes' drive, with aggregate home-to-work flows from each whole home municipality to the site's snapped catchment (PRV-131), under the cases of decision 0023 item A1.
 - S6-T21 — Build the best three sites, the effect on a company's own branches and "how sure" (decision 0023 item A5).
@@ -851,7 +856,7 @@ The slice gate includes these tasks and their planted violations; no existing ga
 **Decision 0042 Explore delivery.** These tasks follow the S5 release; item 9’s exception for the four spikes does not apply to them.
 
 - S6-T37 — The Explore screen and its inspector. Make free inspection and questions a first-class screen beside Guided story, after the S5 release, without requiring a story or journey. Depends: S5-T04, S5-T05, S3-T09, S3-T12, S3-T13, S6-T03, S6-T04, S6-T08, S6-T10, S6-T12, S6-T13, S6-T20, S6-T33; accepted decision 0042 merged. Acceptance and planted guards: TASKS.md, S6-T37; decision 0042 items 4, 10 and 13; decision 0045 adds the privacy snap and land-and-price lens. Delivery: hard; status queued.
-- S6-T38 — Search for places, streets, activities and register companies in both languages. Open the Explore inspector from bilingual search over the permitted published entities and activities. Depends: S3-T03, S3-T09, S6-T31, S6-T33, S6-T37. Acceptance and planted guards: TASKS.md, S6-T38; decision 0042 items 4, 10 and 13. Delivery: hard; status queued.
+- S6-T38 — Search for places, streets, activities and register companies in both languages. Open the Explore inspector from bilingual search over the permitted published entities and activities. Depends: S3-T03, S3-T09, S3-T31, S6-T31, S6-T33, S6-T37. Acceptance and planted guards: TASKS.md, S6-T38; decision 0042 items 4, 10 and 13. Delivery: hard; status queued.
 - S6-T39 — Lenses, compare tray, saved views and shareable state. Let users explore named lenses, compare selections and restore a view through the shared dispatcher. Depends: S3-T09, S3-T12, S3-T13, S6-T03, S6-T08, S6-T33, S6-T37. Acceptance and planted guards: TASKS.md, S6-T39; decision 0042 items 4, 10 and 13. Delivery: hard; status queued.
 
 **Decision 0047 backlog and targets.** S6-T03 adds the dated event and visitor operating plan and S6-T12 the Public protected-area blocker, with their full inputs and planted guards in TASKS.md. S6-T05's gate evidence adds TST-269, TST-270 and TST-273 and the days 1-6 and 22-26 demonstration blocks; no new task or relative target is created.
@@ -1361,7 +1366,7 @@ Later work starts only after slice S11 and stays in this order.
 | Former item | Capability in version 1 | Slice and tasks |
 |---|---|---|
 | L1 | Best-location ranking with visible weights, rank stability and a Public-only mode | slice S6: S6-T11 |
-| L2 | Reachable access, a travel-time catchment score by hour of day | slice S6: S6-T13 |
+| L2 | Reachable access, a travel-time catchment score by hour of day | slices S5 and S6: S5-T14, S6-T13 |
 | L3 | Imports against local production, Public only | slice S7: S7-T11 |
 | L4 | What changed and wage trends, as monthly periods inside the one protected window; the window rules of [AGENTS.md](../AGENTS.md) rule 12 are unchanged | slices S4 to S6: S4-T03, S5-T10, S6-T09 |
 | L8 | The four cases (industrial services, technology prospects, second depot, weak branch) with their sample files | slice S8: S8-T08, S8-T09 |

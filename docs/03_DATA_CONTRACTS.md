@@ -168,7 +168,7 @@ class that combines with another. The release builder and the loader enforce the
 | `DIM` | Only as a value of a closed, coarse code list used as a dimension of a released table. |
 | `AGG` | Only as a contribution to treated additive primitives in a protected or simulated table. |
 | `QC` | Only as aggregate counts in the conformance report and the coverage declaration. |
-| `PROV` | Only as provenance: reference period, hashes, contract version in the manifest. |
+| `PROV` | Only as provenance: reference period, hashes, contract version, origin, generator name and version in the manifest ([decision 0220](decisions/0220-the-origin-marker-in-the-first-version-of-each-contract.md) item 6). |
 | `LIST` | Only as a column of `register_company_list` (DAT-140), for a register company with attached records: its `registration_number`, the key to its Public card fields, and its employee count, which is derived inside the vault from the attached employment records (DAT-04). Never beside a wage, wage bill, pay band, occupation, nationality group, residence or opening or closing month, and never a vault identifier ([decision 0022](decisions/0022-real-register-companies-with-a-synthetic-world.md)). |
 
 ## 2. The eight contract design requirements
@@ -198,6 +198,15 @@ protected contracts delivers one feed for the whole window, so `window_key` keep
 inputs (section 8). `feed_manifest.json` fields: `contract` (for example
 `wages.v1`), `contract_revision`, `reference_period`, `adapter`, `produced_at` (provenance only,
 DAT-05), `seed` (synthetic feeds only) and `tables` (list of `{name, file, format, row_count, sha256}`).
+
+The hash of a feed, `feed_sha256` in `manifest.contracts` (section 8), is the lowercase hexadecimal
+SHA-256 of canonical UTF-8 JSON containing one object `{name, sha256}` for every table that the
+contract names, sorted by `name`, with sorted keys and no insignificant white space. `sha256` is the
+value of `tables` above: the hash of the whole table file as it lies in the bundle (DAT-09). The rule
+is the same for every contract, so both files of `wages.v1` and all three of `business_register.v1`
+are covered. `feed_manifest.json` and `coverage.json` are not in the hash
+([decision 0220](decisions/0220-the-origin-marker-in-the-first-version-of-each-contract.md)
+item 4).
 
 ### 3.2 Coverage declaration
 
@@ -2274,7 +2283,7 @@ In a committed review file an activity code is written in reversible dotted form
 | ID | Requirement | Conformance test |
 |---|---|---|
 | DAT-105 | Every release table has at least one `fact_lineage` row; every `lineage_id` lists each source and each input class that fed the table. That includes the Public calibration inputs of the Simulated tables, the pooled hourly shape of relative busyness and the weather profiles of [decision 0019](decisions/0019-forecasts-estimates-scenarios-and-self-serve-sources.md) items 18 and 23: their file hashes are rows of `source_registry`, and the provenance of the table stays Simulated (DAT-91). | Join `release_manifest` to `fact_lineage`; a Simulated table calibrated to either input whose lineage omits its source fails. |
-| DAT-106 | Every source in `source_registry` has publisher, dataset or page title, licence, retrieval date and file SHA-256. A Public source also has its URL, which holds no key or token (rule 14). A Synthetic or Simulated source uses the feed producer as publisher, the contract and feed as title, the repository licence, the build date as retrieval date and the feed file hash; its seed remains provenance in the manifest rather than replacing any Source-chain field. | Not-null check for every source-chain field; Public URL check, where a URL that holds a key or token fails; Synthetic and Simulated feed-hash-to-registry check. |
+| DAT-106 | Every source in `source_registry` has publisher, dataset or page title, licence, retrieval date and file SHA-256. A Public source also has its URL, which holds no key or token (rule 14). A Synthetic or Simulated source uses the feed producer as publisher, the contract and feed as title, the repository licence, the build date as retrieval date and the feed file hash (`feed_sha256`, section 3.1); its seed remains provenance in the manifest rather than replacing any Source-chain field. | Not-null check for every source-chain field; Public URL check, where a URL that holds a key or token fails; Synthetic and Simulated feed-hash-to-registry check. |
 | DAT-107 | The input class of a `fact_lineage` row follows the source kind: `public_dataset`, `public_document` and `reviewed_config` give `public`; `synthetic_feed` gives `synthetic`; `simulation_output` gives `simulated`. | Mapping check. |
 
 ### Reviewed classification crosswalk (S2-T47)
@@ -2793,7 +2802,9 @@ application table for them.
 
 The amendments of decisions 0016, 0017 and 0019 are made before any contract file exists under
 `contracts/`. They keep the `.v1` contract names and `release.v1`; DAT-120 to DAT-123 apply from
-the first committed contract.
+the first committed contract: contract by contract, from the merge of its own file into main
+([decision 0220](decisions/0220-the-origin-marker-in-the-first-version-of-each-contract.md)
+item 5).
 
 | ID | Requirement | Conformance test |
 |---|---|---|
