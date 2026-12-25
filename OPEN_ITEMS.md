@@ -10502,6 +10502,18 @@ Release `2170c281a517`, commit `7482ea4e537c27128c600e628c3f69fe1a812e43`. Evide
 - CLOSES: when the repair is on main and, on a release that serves it, each of the twelve places gives an area in both languages.
 - OWNER: lead 1.
 
+## OI-568 — The reviewed row of Lusail still names a district far from the city
+
+- ID: OI-568
+- TYPE: OPEN (a wrong row in the data; the product does not use it once decision 0248 item 1 is built)
+- RAISED BY: lead 1, 2026-12-25, 13:44, on the staged page of release 7701455f896f
+- CONCERNS: `landmark:0` in `custodian/publicdata/review/showcase_gazetteer.yaml`; `places/review.py` and `places/stage.py`; the closed list of withdrawn places of the product
+- EVIDENCE: the row names Lusail West, which touches none of the other three districts; the largest gap between two districts of the row is 69.37 km; the point of the row stood there, 71.48 km from the nearest of the districts Lusail 69 and Lusail 70. Of 8,092 named places this is the only one that the check found misleading.
+- WHY: the four districts were chosen by their names, and no rule asked whether they hang together.
+- NEEDED: decision 0248 items 3 to 5 in the code, with a planted case for each of the two refusals; then a data assembly made with the repaired row and a live release that holds it; then the entry of the product's list taken out.
+- NEEDED BY: the next data assembly that a release is built from.
+- OWNER: lead 1.
+
 ## OI-556 — Gravity flag nullability is unresolved
 
 - ID: OI-556
