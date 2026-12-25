@@ -969,7 +969,9 @@ district (`landmark_member_unknown`), one whose polygon is not inside the
 frame boundary (`landmark_member_outside`), a repeated archive district key
 (`landmark_member_duplicate`) and a stored six-decimal point the member union
 or the frame boundary does not cover (`landmark_point_outside`) each refuse
-the build.
+the build. Proposed [decision 0248](decisions/0248-lusail-is-found-where-the-city-is.md)
+items 3 to 5 correct the members of Lusail, let a row name the district that carries
+its point, and add two refusals; its data repair brings them into the code (OI-568).
 For `pub_place_verification` (PUB-52), the required population is the sorted unique
 kept food-service ids (`restaurant`, `italian_restaurant` or `food_service`) inside
 any showcase walk polygon, plus the explicitly supplied prepared-story ids (empty

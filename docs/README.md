@@ -269,6 +269,7 @@ S3-T28 operation reconciliation: [0072](decisions/0072-loopback-activation-and-r
 | [0244](decisions/0244-what-the-register-shows-of-a-companys-state-dates-and-nationality.md) | What the register shows of a company's state, licence dates and nationality, and how the feed takes it over | Proposed, 2026-12-25 |
 | [0245](decisions/0245-companies-whose-register-publishes-no-activity.md) | Companies whose register publishes no activity: the mark in the feed, why no web text enters it yet, what a visitor sees and which released tables leave them out | Proposed, 2026-12-25 |
 | [0246](decisions/0246-what-the-second-live-release-still-carries.md) | What the second live release still carries of the design audit, what its staged page must show repaired, and how the slow first answers of the map layers are met before a visitor comes | Proposed, 2026-12-25 |
+| [0248](decisions/0248-lusail-is-found-where-the-city-is.md) | Lusail is found where the city is: a closed list withdraws the wrong place row and one district answers for the name; the reviewed row keeps three districts, names the one that carries its point, and two refusals guard the next assembly (amends decision 0115 items 2 and 3) | Proposed, 2026-12-25 |
 
 | [0061](decisions/0061-public-routes-of-slice-s3.md) | Public routes of slice S3, class method and bounded session shapes | Proposed, 2026-11-19; pass 1 only |
 
