@@ -160,7 +160,7 @@ committed bound is the lead's observed, hashed export sizes under decision 0144;
 the lead's live read is the next step. This task invents no bound and copies no reader. Its nationality and birth-year attributes stay
 Public on the source’s own geography and categories, never joined to synthetic records,
 used to segment worker, residence or company records, or combined with protected figures.
-No release table or card consumes them here; later use needs the lead’s ruling. The existing
+These columns are not used and not shown. Any use needs a ruling of lead 1 before S3-T12 box 11 starts. The existing
 schema check inspects the first record of each response; this task retains that scope.
 
 The Overture parent rows check anonymous HTTPS listings for the pinned release prefix,
@@ -973,7 +973,7 @@ fetch and hash. Recorded registry wording, including absence scope:
 The grid cache consumer selects reviewed archive identities and rechecks their
 hashes and file metadata; it uses the existing decoder and native grid cells.
 No second WorldPop source or reader is added. The known native-grid-key wording
-difference remains for the owning contract review.
+difference is settled with OI-538, before the population grid enters a release.
 
 The awards registration-name check is exact equality after Unicode NFKC, case
 fold, whitespace collapse and punctuation removal, in that order (L-790(a)).
