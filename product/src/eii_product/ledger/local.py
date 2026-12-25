@@ -3,7 +3,8 @@
 import json
 import sqlite3
 import uuid
-from collections.abc import Iterator
+from abc import ABC, abstractmethod
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -87,7 +88,61 @@ def tool_entry(
     )
 
 
-class LocalLedger:
+def decoded(values: Sequence[Any]) -> dict[str, Any]:
+    """One row of the table as the entry that was written."""
+    item = dict(zip(COLUMNS, values, strict=True))
+    for key in JSON_COLUMNS:
+        item[key] = json.loads(item[key])
+    item["injection_flag"] = bool(int(item["injection_flag"]))
+    return item
+
+
+class Ledger(ABC):
+    """The checks of an entry, the same for the durable ledger and a recorder."""
+
+    @abstractmethod
+    def _add(self, values: list[Any]) -> None:
+        """Keep one new row in the form of the table."""
+
+    @abstractmethod
+    def _read(self, column: str, wanted: set[str]) -> list[dict[str, Any]]:
+        """Only the rows with a wanted value, in the order of their writing."""
+
+    def write(self, entry: dict[str, Any]) -> None:
+        if (
+            set(entry) != set(COLUMNS)
+            or entry["origin"] != "live"
+            or entry["kind"] != "tool_call"
+        ):
+            raise ValueError("ledger_entry_invalid")
+        if entry["arguments"] != without_coordinates(entry["arguments"]):
+            raise ValueError("ledger_entry_invalid")
+        existing = self._read("entry_id", {entry["entry_id"]})
+        if existing:
+            if existing != [entry]:
+                raise ValueError("ledger_replay_conflict")
+            return
+        self._add(
+            [
+                json.dumps(entry[name], sort_keys=True, separators=(",", ":"))
+                if name in JSON_COLUMNS
+                else entry[name]
+                for name in COLUMNS
+            ]
+        )
+        self.require_entry(entry)
+
+    def require_entry(self, entry: dict[str, Any]) -> None:
+        if self._read("entry_id", {entry["entry_id"]}) != [entry]:
+            raise ValueError("ledger_cardinality")
+
+    def require_entries(self, entries: list[dict[str, Any]]) -> None:
+        answer_ids = {entry["answer_id"] for entry in entries}
+        if self._read("answer_id", answer_ids) != entries:
+            raise ValueError("ledger_cardinality")
+
+
+class LocalLedger(Ledger):
     """One durable row per call; exact replays are idempotent, conflicts refuse."""
 
     def __init__(self, path: Path) -> None:
@@ -114,14 +169,7 @@ class LocalLedger:
         rows = self.connection.execute(
             "SELECT * FROM ledger_entry ORDER BY rowid"
         ).fetchall()
-        result = []
-        for row in rows:
-            item = dict(zip(COLUMNS, row, strict=True))
-            for key in JSON_COLUMNS:
-                item[key] = json.loads(item[key])
-            item["injection_flag"] = bool(int(item["injection_flag"]))
-            result.append(item)
-        return result
+        return [decoded(row) for row in rows]
 
     @contextmanager
     def transaction(self) -> Iterator[None]:
@@ -136,26 +184,7 @@ class LocalLedger:
         else:
             self.connection.execute("RELEASE playbook_write")
 
-    def write(self, entry: dict[str, Any]) -> None:
-        if (
-            set(entry) != set(COLUMNS)
-            or entry["origin"] != "live"
-            or entry["kind"] != "tool_call"
-        ):
-            raise ValueError("ledger_entry_invalid")
-        if entry["arguments"] != without_coordinates(entry["arguments"]):
-            raise ValueError("ledger_entry_invalid")
-        existing = [row for row in self.rows() if row["entry_id"] == entry["entry_id"]]
-        if existing:
-            if existing != [entry]:
-                raise ValueError("ledger_replay_conflict")
-            return
-        values = [
-            json.dumps(entry[name], sort_keys=True, separators=(",", ":"))
-            if name in JSON_COLUMNS
-            else entry[name]
-            for name in COLUMNS
-        ]
+    def _add(self, values: list[Any]) -> None:
         with self.transaction():
             self.connection.execute(
                 "INSERT INTO ledger_entry VALUES ("
@@ -163,16 +192,11 @@ class LocalLedger:
                 + ")",
                 values,
             )
-        self.require_entry(entry)
 
-    def require_entry(self, entry: dict[str, Any]) -> None:
-        if [row for row in self.rows() if row["entry_id"] == entry["entry_id"]] != [
-            entry
-        ]:
-            raise ValueError("ledger_cardinality")
-
-    def require_entries(self, entries: list[dict[str, Any]]) -> None:
-        answer_ids = {entry["answer_id"] for entry in entries}
-        rows = [row for row in self.rows() if row["answer_id"] in answer_ids]
-        if rows != entries:
-            raise ValueError("ledger_cardinality")
+    def _read(self, column: str, wanted: set[str]) -> list[dict[str, Any]]:
+        marks = ",".join("?" for _ in wanted)
+        rows = self.connection.execute(
+            f"SELECT * FROM ledger_entry WHERE {column} IN ({marks}) ORDER BY rowid",
+            list(wanted),
+        ).fetchall()
+        return [decoded(row) for row in rows]

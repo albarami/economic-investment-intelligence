@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Annotated, Any
 from uuid import uuid4
 
+from anyio import CapacityLimiter, lowlevel, to_thread
 from fastapi import APIRouter, Depends, Header, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -32,8 +33,24 @@ from eii_product.assistant.playbooks.inputs import Inputs
 from eii_product.assistant.playbooks.inputs import Pin as Pin
 from eii_product.assistant.playbooks.registry import load_playbook
 from eii_product.ledger.local import LocalLedger
+from eii_product.ledger.recorder import Recorder
 from eii_product.store.protocol import ReleaseStore
 from eii_product.tools.make_area import ArgumentError, MakeAreaContext
+
+# At most this many playbook answers are made at the same moment.
+STORIES_AT_ONCE = 4
+# At most this many tool answers are made at the same moment, beside the stories.
+TOOLS_AT_ONCE = 8
+
+
+async def in_worker_thread[Made](
+    make: Callable[[], Made], limiter: CapacityLimiter
+) -> Made:
+    """Make an answer beside the event loop; a request that ended gets none."""
+    made = await to_thread.run_sync(make, limiter=limiter)
+    # A cancellation waits for the thread; it counts before anything is written.
+    await lowlevel.checkpoint_if_cancelled()
+    return made
 
 
 def refusal(
@@ -115,6 +132,7 @@ def build_router(
     if ledger is None:
         raise ValueError("ledger_required")
     answers: dict[str, Answer] = {}
+    limiter = CapacityLimiter(STORIES_AT_ONCE)
     router = APIRouter(route_class=PlaybookRoute)
 
     def admitted(request: Request) -> SessionKey:
@@ -153,24 +171,33 @@ def build_router(
         except ValueError:
             return refusal(422, "INVALID_ARGUMENT")
         answer_id = str(uuid4())
+        entries = Recorder()
         session: SessionKey | None = None
         executing = False
+
+        def make() -> tuple[Bundle, Callable[[str], None] | None]:
+            nonlocal executing
+            executing = True
+            bundle = execute(
+                store,
+                definition,
+                inputs.model_dump(exclude_none=True),
+                catalogue,
+                entries,
+                answer_id,
+                area_context=context,
+            )
+            executing = False
+            # Chains validate before the first row; admission waits for the commit.
+            return bundle, None if mount is None else mount.prepare_answer(bundle)
+
         try:
             try:
+                bundle, admit = await in_worker_thread(make, limiter)
                 with ledger.transaction():
                     executing = True
-                    bundle = execute(
-                        store,
-                        definition,
-                        inputs.model_dump(exclude_none=True),
-                        catalogue,
-                        ledger,
-                        answer_id,
-                        area_context=context,
-                    )
+                    entries.write_to(ledger)
                     executing = False
-                    # Chains validate before the commit; admission waits for it.
-                    admit = None if mount is None else mount.prepare_answer(bundle)
                     session = None if admit is None else admitted(request)
             except BaseException:
                 # A failed commit frees this request's own new session slot.
