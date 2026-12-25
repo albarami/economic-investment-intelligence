@@ -558,10 +558,11 @@ function readableCredit(chip) {
   );
 }
 
-async function expectParentStory(page, lang, responses) {
+async function expectParentStory(page, lang, theme, responses) {
   await page.locator('.stage[data-state="ready"]').waitFor();
   assert.equal(await page.locator('[data-picker="activity"]').count(), 0);
   await selectStoryPlace(page, lang);
+  console.log(lang, theme, 'place OK');
   await page.locator('[data-place-preset="walk-a"]').click();
 
   // Only this story's tool POSTs and the GETs the application makes for them.
@@ -654,7 +655,7 @@ try {
         }
         if (parentStory) {
           try {
-            await expectParentStory(page, lang, responses);
+            await expectParentStory(page, lang, theme, responses);
           } catch (error) {
             // Keep the original assertion and its stack for every language.
             console.error(lang, theme, error);

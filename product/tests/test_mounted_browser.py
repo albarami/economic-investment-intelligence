@@ -374,7 +374,7 @@ def _audit(
             if parent_story:
                 for language in ("en", "ar"):
                     for theme in ("dark", "light"):
-                        assert f"{language} {theme} activity OK" in result.stdout
+                        assert f"{language} {theme} place OK" in result.stdout
 
 
 @contextmanager

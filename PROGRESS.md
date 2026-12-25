@@ -76801,3 +76801,11 @@ Open. A look at the pictures of the changed page by Claude Fable is a condition 
 Left for the next change of these files, from the two readers: the check of the area's label in `observe.ts` goes past the page client; two groups of words of the old field, `story.activityLabel` and `guided.step.activity`, are used by nothing any more; the case of the split line needs a caller that asks for colours and one assertion on pieces that are cleaned apart, because a shell without colours, or two writes read as one, can hide the fault; that case names the place where it failed; the case of the foreign answer asks for exit 1; and a path with a space breaks the stand-in of the unit test.
 
 No box is ticked and no gate is claimed.
+
+### Addition of 26 December, 02:36: one consumer of the walk's output was missed
+
+The hosted check `python-product-1` of pull request 518 was red on `e3ec9f4c9470`: 1,767 passed, 1 failed. `test_parent_story_card_credits` in `product/tests/test_mounted_browser.py` expects one line for each language and theme from `web/tests/audit/mounted-release.mjs`, and that line named the activity. The page was right. The builder, both readers and lead 1 had not run this file on the change.
+
+The repair, by Anthropic, Claude (lead 1): the walk prints the same proof for the place, which it still chooses, and the test expects it. No other assertion changes. What lead 1 ran, in a real browser on the built page: the failing case, red on `e3ec9f4c9470` with the hosted message; the whole file after the repair, 15 passed; with the Arabic line taken out, the case red at "ar dark place OK", then restored. No other file reads the old line; searched in `web/`, `product/`, `core/`, `custodian/tests/` and `scripts/`.
+
+No box is ticked and no gate is claimed.
