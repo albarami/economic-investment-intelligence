@@ -10239,7 +10239,7 @@ Item 2 of the record keeps 3 rows in S3-T11 until their evidence is recorded: OI
 - WHY: a visitor waits up to a minute for a layer. The entry now waits up to 120 seconds for the product, so that the layer arrives at all. That limit accepts no slow layer (L-7275 item 3).
 - NEEDED: for each of the five, what takes the time (the read, the checks of the outlines, or the making of the answer), measured on a release; then an answer that begins in under five seconds on the staging copy, with the same features, facts and sources as today, compared by a script. No outline is simplified and no record is left out to get there.
 - NEEDED BY: the first release after the go-live that changes a map layer.
-- TIME, by [decision 0246](docs/decisions/0246-what-the-second-live-release-still-carries.md), once it takes effect: every layer begins its second answer within 5 seconds before visitors reach a copy (item 5); the first answer after a start stays slow and is what this entry still needs.
+- TIME, by [decision 0246](docs/decisions/0246-what-the-second-live-release-still-carries.md), once it takes effect: every layer begins its second answer in under 5 seconds before visitors reach a copy (item 5); the first answer after a start stays slow and is what this entry still needs.
 - OWNER: lead 1.
 
 ## OI-542 — Random failure: the closing step of the test on the invented development server says that a child was still running
@@ -10329,7 +10329,8 @@ Item 2 of the record keeps 3 rows in S3-T11 until their evidence is recorded: OI
 - ALSO HERE: the two answers of OI-512 that change after the first live release (ruling L-7300 item 6): choice 3, the old wording of a refused layer is retired; choice 7, the word lists of the test fixture are aligned.
 - NEEDED: each point repaired and audited again, in the order of the record: the first page change after the first live release; phone and tablet, A13 first; the story card with S3-T32; the marks on the map; the wall layout; the Arabic button with its signer. S3-T10 box 4 is ticked only then.
 - NEEDED BY: the place that the record names for each point.
-- TIME, by [decision 0246](docs/decisions/0246-what-the-second-live-release-still-carries.md), once it takes effect: each point goes to the place that table A of that record names; A31 is closed by the staged page of the second live release alone (table B).
+- TIME, by [decision 0246](docs/decisions/0246-what-the-second-live-release-still-carries.md), once it takes effect: each point goes to the place that table A of that record names; A31 is closed by the staged page of the second live release alone (table B). A21 to A23 retain their places in decision 0229 table B; choices 3 and 7 of OI-512 remain with OI-548. Lead 1 records the target slice of A32 to A34 before signature.
+- ALSO HERE, by table A of [decision 0246](docs/decisions/0246-what-the-second-live-release-still-carries.md): A60, repeated names in the list of the opening, and A61, the second credit in the search form. NEEDED in the next page update: each repeated entry shows its publisher and, where a tie stays, a published locality; one place that two lists hold is offered once when both points agree; an entry far from its twin says where it lies; a test with The Pearl in both languages and مشيرب. Each credit of the opening takes the full width of the form, and a Latin publisher name on an Arabic page is marked as Latin text.
 - OWNER: lead 1.
 
 ## OI-549 — Random failure: the staged picture run pressed where the map key had come to stand
