@@ -10364,6 +10364,7 @@ By [decision 0231](docs/decisions/0231-the-rows-that-decision-0217-did-not-name-
 - NEEDED BY: as OI-550.
 - OWNER: lead 1; the same change as OI-550.
 - REPAIR: in this change; the row closes when lead 1 has seen it on the real release.
+- CLOSED: 2026-12-25. Lead 1 looked at the live release `2170c281a517` through the public address between 05:45 and 05:48, in English and in Arabic: the key says December 2025, the layer names `ntl_blackmarble/2025-12`, and the key prints no other file. That the source chain of one value still lists every monthly file is point A18 of decision 0229; it is repaired by its own change and is no part of this row.
 
 ## OI-552 — Places with a closing date stand on the map
 
@@ -10483,4 +10484,16 @@ Release `2170c281a517`, commit `7482ea4e537c27128c600e628c3f69fe1a812e43`. Evide
 - NEEDED: both forms accepted on both sides, a test that holds every form of key the build makes against both rules, a sentence for a refused press, and the opening's search asking the named place list. The repair of this row holds these four.
 - NEEDED BY: the first change after the first live release.
 - CLOSES: when the repair is on main and, on a release that serves it, each of the twelve places gives an area in both languages.
+- OWNER: lead 1.
+
+## OI-563 — More than half of the small night cells are blank, and the key does not say why
+
+- ID: OI-563
+- TYPE: OPEN (a picture that can be misread; no number is wrong)
+- RAISED BY: lead 1, 2026-12-25, 05:48
+- CONCERNS: the layer `night_lights` and its key; rule PUB-100; the pages of S3-T31 and S3-T32, where a named point in a blank cell has no night value
+- EVIDENCE: counted by lead 1 in the live release `2170c281a517`, month December 2025. Small cells in Greater Doha: 62,565, of them 30,029 with a value and 32,536 blank (52 percent). Small cells elsewhere: 598, of them 311 blank (52 percent). Large cells: 8,704, of them 1 blank. Over 24 months only 30,407 of the 63,163 small cells ever have a value.
+- WHY: by PUB-100 each satellite point, about 500 metres from the next, counts in the one cell that holds its centre, and none is split; the small cells are finer than that grid. The values shown are right by the rule. The blank cells look like dark places, and the key has no word about them.
+- NEEDED: (1) a sentence in the key, in both languages, that a blank spot has no published value and that this does not mean that it is dark, with a test that an empty value draws no cell and is no zero (job S3L2-NIGHTMONTH); (2) a decision record on the rule for cells finer than the source, for a later release, because it changes published numbers. To compare: the value of the satellite square that covers the centre of the cell, named as such, or the satellite's own squares.
+- NEEDED BY: (1) the page change that follows the first live release; (2) before a release that changes the rule.
 - OWNER: lead 1.
