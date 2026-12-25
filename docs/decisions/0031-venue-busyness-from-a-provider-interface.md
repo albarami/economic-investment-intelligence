@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-11-16: the lead's record of the owner's decisions, for the owner's confirmation |
+| Status | Accepted, as amended by later records: word of the advisor of 2026-12-25 under the owner's delegation |
 | Date | 2026-11-16 |
 | Owner | Project owner |
 | Decided by | The project owner: the owner's note of 2026-11-14 allowing the provider's two keys for this source; the owner's decisions on class, coverage and plan of the same evening, relayed by the owner's advisor under the owner's delegation; and the owner's decision on the plan of 2026-11-15, which replaces the free-credits limit of the first draft (project records of the run, outside the pack). The lead's rulings of 2026-11-16 settle the label, the smallest number of venues, the update date, the basis of use, the source id and the wording of PUB-12 |

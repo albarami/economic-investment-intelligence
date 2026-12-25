@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-25. It takes effect when lead 1 accepts it and it merges with its code after an independent read by a maker other than its writer and its builder. It ticks no box |
+| Status | Accepted by lead 1 on 2026-12-25 (ruling L-7316), after an independent read by another maker; its code merged with this ruling. It ticks no box |
 | Date | 2026-12-25 |
 | Owner | Lead 1 |
 | Amends | The row Outputs of `resolve` in [document 08](../08_BACKEND.md) section 6.2 |

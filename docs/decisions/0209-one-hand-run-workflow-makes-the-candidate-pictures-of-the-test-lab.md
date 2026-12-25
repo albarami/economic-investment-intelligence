@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-23. The text was ordered by rulings L-7238 item 2 and L-7279 item 3. It takes effect when it is accepted and merged, after the first live release and after an independent read by a maker other than its writer |
+| Status | Accepted by lead 1 on 2026-12-25 (ruling L-7314), after an independent read by another maker. The text was ordered by rulings L-7238 item 2 and L-7279 item 3 |
 | Date | 2026-12-23 |
 | Owner | Lead 1 |
 | Amends | Nothing by itself. The build it allows extends the guard `scripts/tests/ci_workflow_rules.py` by one named file |

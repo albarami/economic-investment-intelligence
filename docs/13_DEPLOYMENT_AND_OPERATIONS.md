@@ -530,8 +530,10 @@ limits and the F5 root decision do not close S3-T28 or a slice gate.
 
 ### S3-T28 Public assembly producer
 
-The assembly of the next Public release is one offline replay from held inputs
-under [decision 0204](decisions/0204-one-offline-replay-assembly-for-the-next-public-release.md):
+The assembly of a Public release whose data code changed is one offline replay
+from held inputs under
+[decision 0204](decisions/0204-one-offline-replay-assembly-for-the-next-public-release.md)
+and [decision 0257](decisions/0257-a-replay-assembly-for-each-public-release.md):
 `scripts/release_replay.py`, in the lead's own shell, with every network connection
 refused and each source file admitted by its recorded hash. The producer below
 reads its output like that of any other assembly.

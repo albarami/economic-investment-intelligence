@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed. It takes effect when lead 1 has accepted it and it merges after an independent read by a maker other than its writer. It ticks no box |
+| Status | Accepted by lead 1 on 2026-12-25 (ruling L-7314), after an independent read by another maker. It ticks no box |
 | Date | 2026-12-25 |
 | Owner | Lead 1 |
 | Decided by | Lead 1's draft of 2026-12-25 on the two statuses and the two licence dates, with one change and items 4, 6 and 8 proposed by lane 2, under AGENTS.md rule 46 |

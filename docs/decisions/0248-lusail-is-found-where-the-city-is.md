@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-25. It takes effect when the owner's delegates accept it and it merges after an independent read by a maker other than its writer. It ticks no box |
+| Status | Accepted by the owner's delegates on 2026-12-25 (ruling L-7316), after an independent read by another maker. It ticks no box |
 | Date | 2026-12-25 |
 | Owner | Lead 1 |
 | Amends | [Decision 0115](0115-showcase-landmarks-are-reviewed-district-areas.md) item 2, the members of `landmark:0`, and item 3, for a row with a named point district; through them the extent that [decision 0116](0116-showcase-venue-selection-by-reviewed-district-union.md) item 1 takes for Lusail; the texts of [document 08](../08_BACKEND.md) and [document 03](../03_DATA_CONTRACTS.md) named under Consequences |

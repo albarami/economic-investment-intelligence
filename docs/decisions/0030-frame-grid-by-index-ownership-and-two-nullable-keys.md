@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-11-14: the lead's decision under the owner's delegation, for the owner's confirmation |
+| Status | Accepted, as amended by later records: word of the advisor of 2026-12-25 under the owner's delegation |
 | Date | 2026-11-14 |
 | Owner | Project owner |
 | Decided by | The lead, in ruling L-255 of 2026-11-14, on the one design review of the frame's sixth pass (another maker, REJECTED with four findings, all adopted) and on the lead's own measurements on the real public boundaries |

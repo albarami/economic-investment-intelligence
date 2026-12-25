@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-25. It takes effect when lead 1 accepts it and this record merges after an independent read by a maker other than its writer |
+| Status | Accepted by lead 1 on 2026-12-25 (ruling L-7316), after an independent read by another maker; its code merged with this ruling |
 | Date | 2026-12-25 |
 | Owner | Lead 1 |
 | Amends | [Document 03](../03_DATA_CONTRACTS.md), "Mounted Public transport (S3-T24)", the lineage projection, and [document 10](../10_FRONTEND.md) FE-137, each for the figures of `pub_night_lights` only |
