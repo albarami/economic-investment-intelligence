@@ -14,7 +14,14 @@ from pydantic import ValidationError
 from eii_core.calc.facts import CalculationFact, NoData, SourceChain
 from eii_core.calc.firms_per_tower import CLASS_KEYS
 from eii_core.calc.layer_classes import equal_count_classes, positive_count
-from eii_core.calc.public_methods import AnnualEnergy, reliability, zone_momentum
+from eii_core.calc.public_methods import (
+    SQUARE_METRES_PER_SQUARE_FOOT,
+    AnnualEnergy,
+    metre_price_class_key,
+    price_per_square_metre,
+    reliability,
+    zone_momentum,
+)
 from eii_core.calc.scan_places import latest_verification, place_is_shown
 from eii_core.calc.source_geometry import validate_source_geometry
 from eii_core.facts import Fact, fact_id, validate_chain
@@ -665,12 +672,15 @@ class LayerRead:
 def class_group(
     features: list[dict[str, Any]], facts: Mapping[str, Fact], group: str | None
 ) -> dict[str, Any]:
-    classes = equal_count_classes(
-        [
-            (f["feature_id"], cast(Decimal | int, facts[f["fact_id"]].value))
-            for f in features
-        ]
-    )
+    # Compare published amounts, never the rounded labels on the boundaries.
+    pairs = []
+    for feature in features:
+        source = feature.get("published_price_fact_id", feature["fact_id"])
+        value = cast(Decimal | int, facts[source].value)
+        if feature.get("price_basis") == "per_m2":
+            value = metre_price_class_key(value)
+        pairs.append((feature["feature_id"], value))
+    classes = equal_count_classes(pairs)
     by = {f["feature_id"]: f for f in features}
     for f in features:
         f["class_id"] = classes.classes[f["feature_id"]]
@@ -889,27 +899,62 @@ def land(ctx: LayerRead) -> dict[str, Any]:
             + ":"
             + row["district_key"].removeprefix("INVENTED-district-")
         )
-        f = ctx.fact(
+        basis = row["price_basis"]
+        if basis not in ("per_ft2", "per_m2"):
+            ctx.withheld.append({"reason_key": "price_basis_unknown"})
+            continue
+        code = "district:" + row["district_key"]
+        qualifiers = {"use_category": row["use_category"], "price_basis": basis}
+        # The store normalises whole decimal cells to int, not Decimal.
+        price = row["guide_price"]
+        if type(price) is int:
+            price = Decimal(price)
+        main = ctx.fact(
             "pub_land_price",
             "guide_price_class",
-            row["guide_price"],
-            "qar_per_ft2",
+            price_per_square_metre(price, basis),
+            "qar_per_m2",
             row["period"],
-            "district:" + row["district_key"],
-            {"use_category": row["use_category"], "price_basis": row["price_basis"]},
+            code,
+            qualifiers,
+            caveats=("calculated",) if basis == "per_ft2" else (),
             source_id=row["source_id"],
+            labels=("Guide price", "سعر استرشادي"),
         )
-        if f:
-            feature = ctx.feature(
+        if main is None:
+            continue
+        companion = {}
+        if basis == "per_ft2":
+            published = ctx.fact(
+                "pub_land_price",
+                "guide_price_published",
+                row["guide_price"],
+                "qar_per_ft2",
+                row["period"],
+                code,
+                qualifiers,
+                source_id=row["source_id"],
+            )
+            if published is None:
+                del ctx.facts[main.fact_id]
+                continue
+            companion = {
+                "published_price_fact_id": published.fact_id,
+                "price_divisor": str(SQUARE_METRES_PER_SQUARE_FOOT),
+            }
+        features.append(
+            ctx.feature(
                 identifier,
-                f,
+                main,
                 "guide_price_class",
                 class_group=row["use_category"],
+                price_basis=basis,
+                **companion,
                 **polygon_fields(district["geometry"]),
                 name_segments=segments(district["name_en"], identifier),
             )
-            features.append(feature)
-            priced[row["district_key"]].add(row["use_category"])
+        )
+        priced[row["district_key"]].add(row["use_category"])
     if not features:
         return ctx.response(features)
     uses = {f["class_group"] for f in features}

@@ -59,7 +59,7 @@ import {
 } from './layers/land-use';
 import { periodBinding } from './layers/legend-period';
 import { subscribeSales } from './layers/property-sales';
-import { LayerPlate, PublicLayers } from './layers/PublicLayers';
+import { GuidePrices, LayerPlate, PublicLayers } from './layers/PublicLayers';
 import type { FactRegistry } from '../facts/registry';
 import {
   parseModes,
@@ -993,15 +993,24 @@ function LayerTable({
                   />
                 </th>
                 <td>
-                  {feature.fact_id && (
-                    <FactChip
-                      variant="value"
-                      size="standard"
-                      factId={feature.fact_id}
-                      registry={registry}
+                  {layer.key === 'land_prices' ? (
+                    <GuidePrices
+                      feature={feature}
                       language={language}
+                      registry={registry}
                       onOpen={onOpen}
                     />
+                  ) : (
+                    feature.fact_id && (
+                      <FactChip
+                        variant="value"
+                        size="standard"
+                        factId={feature.fact_id}
+                        registry={registry}
+                        language={language}
+                        onOpen={onOpen}
+                      />
+                    )
                   )}
                 </td>
               </tr>

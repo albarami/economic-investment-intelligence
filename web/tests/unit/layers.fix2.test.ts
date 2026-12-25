@@ -9,7 +9,11 @@ import {
   makeLineage,
   makeSource,
 } from '../fixtures/facts';
-import { layerRegistry, layerSourceRow } from '../fixtures/layer-registry';
+import {
+  gisMeasure,
+  layerRegistry,
+  layerSourceRow,
+} from '../fixtures/layer-registry';
 import {
   CHAIN_ID,
   NIGHT_PARENT,
@@ -721,7 +725,7 @@ function gisRegistry(spec: GisSpec, table = spec.table) {
       id: CHAIN_ID,
       metric: spec.metric,
       table,
-      value: 'INVENTED',
+      ...gisMeasure(spec.key),
       sourceIds: [`src_${spec.key}`],
     },
   ]);
@@ -1005,8 +1009,7 @@ function g7LayerRegistry(
           provenance: 'public',
           input_classes: ['public'],
           lineage_ref: lineageId,
-          value: 'INVENTED',
-          unit: 'count',
+          ...gisMeasure(spec.key),
           reliability: 'not_applicable',
         }),
         metricKey: spec.metric,
@@ -1072,8 +1075,7 @@ function pairedLayerRegistry(spec: GisSpec, other: GisSpec) {
           provenance: 'public',
           input_classes: ['public'],
           lineage_ref: `lin_layer_${index}`,
-          value: 'INVENTED',
-          unit: 'count',
+          ...gisMeasure(row.spec.key),
           reliability: 'not_applicable',
         }),
         metricKey: row.spec.metric,

@@ -33,6 +33,11 @@ export function routeInput(body: { facts: Fact[]; payload: LayerPayload }) {
   const companions = new Map<string, string>();
   for (const layer of body.payload.layers)
     for (const feature of layer.features) {
+      if (feature.published_price_fact_id)
+        companions.set(
+          feature.published_price_fact_id,
+          'guide_price_published',
+        );
       if (feature.announced)
         companions.set(feature.announced.recordId, 'fdi_field');
       for (const segments of Object.values(feature.field_segments ?? {}))

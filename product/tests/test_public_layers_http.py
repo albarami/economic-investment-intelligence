@@ -9,7 +9,7 @@ import pytest
 from product.tests.public_layer_render_fixture import seed_contract_rows
 from product.tests.test_tools_http import service as service
 
-from eii_core.facts import Fact, validate_chain
+from eii_core.facts import Fact, fact_id, validate_chain
 from eii_product.api.public_layers import LayerRead
 from h3 import get_resolution, int_to_str
 
@@ -126,12 +126,147 @@ def test_hero_and_land_integration_fixtures(service):
         assert all(set(b) == {"class_id", "fact_id"} for b in g["breaks"])
 
 
+def _land_answer(service, *prices):
+    client, _, store, _ = service
+    store.tables["pub_land_price"] = [
+        {**row, "guide_price": Decimal(price), "price_basis": basis}
+        for row, (price, basis) in zip(
+            store.tables["pub_land_price"][: len(prices)], prices, strict=True
+        )
+    ]
+    response = client.get("/api/layers/land_prices")
+    assert response.status_code == 200
+    return response.json()
+
+
+def test_land_price_pair_has_distinct_metrics_and_the_published_chain(service):
+    body = _land_answer(service, ("100.25", "per_ft2"))
+    (feature,) = _features(body)
+    facts = _facts_by_id(body)
+    assert len(facts) == 2
+    assert feature["metric_key"] == "guide_price_class"
+    assert feature["price_basis"] == "per_ft2"
+    assert feature["price_divisor"] == "0.09290304"
+    assert feature["fact_id"] != feature["published_price_fact_id"]
+    for slot, metric, value, unit, caveats in (
+        ("fact_id", "guide_price_class", 1079, "qar_per_m2", ["calculated"]),
+        ("published_price_fact_id", "guide_price_published", 100.25, "qar_per_ft2", []),
+    ):
+        price = facts[feature[slot]]
+        assert (price["value"], price["unit"], price["caveat_keys"]) == (
+            value,
+            unit,
+            caveats,
+        )
+        assert price["geography"] == {
+            "kind": "public",
+            "public_code": "district:INVENTED-district-a",
+        }
+        assert price["period"] == "2025"
+        assert price["lineage_ref"] == "lin_pub_land_price"
+        assert price["fact_id"] == fact_id(
+            release_id=service[2].release_id,
+            metric_key=metric,
+            geography=price["geography"],
+            period="2025",
+            qualifiers={
+                "price_basis": "per_ft2",
+                "use_category": "invented_commercial",
+            },
+        )
+
+
+def test_land_price_published_per_metre_is_not_converted(service):
+    body = _land_answer(service, ("100.25", "per_m2"))
+    (price,) = body["facts"]
+    assert (price["value"], price["unit"], price["caveat_keys"]) == (
+        100.25,
+        "qar_per_m2",
+        [],
+    )
+    (feature,) = _features(body)
+    assert feature["fact_id"] == price["fact_id"]
+    assert feature["price_basis"] == "per_m2"
+    assert "published_price_fact_id" not in feature and "price_divisor" not in feature
+    assert price["lineage_ref"] == "lin_pub_land_price"
+    assert price["fact_id"] == fact_id(
+        release_id=service[2].release_id,
+        metric_key="guide_price_class",
+        geography=price["geography"],
+        period="2025",
+        qualifiers={"price_basis": "per_m2", "use_category": "invented_commercial"},
+    )
+
+
+def test_land_price_unknown_basis_is_withheld_alone(service):
+    body = _land_answer(service, ("100", "per_unit"), ("90", "per_m2"))
+    assert body["payload"].get("withheld") == [{"reason_key": "price_basis_unknown"}]
+    assert [f["feature_id"] for f in _features(body)] == ["land:invented_commercial:b"]
+    assert [f["value"] for f in body["facts"]] == [90]
+
+
+def test_land_price_classes_use_unrounded_published_values(service):
+    body = _land_answer(service, ("100.01", "per_ft2"), ("100.00", "per_ft2"))
+    layer = body["payload"]["layers"][0]
+    higher, lower = _features(body)
+    facts = _facts_by_id(body)
+    assert [facts[f["fact_id"]]["value"] for f in (higher, lower)] == [1076, 1076]
+    assert (higher["class_id"], lower["class_id"]) == ("band_mid_low", "band_low")
+    assert layer["class_breaks"] == [
+        {
+            "group_key": "invented_commercial",
+            "breaks": [
+                {"class_id": "band_low", "fact_id": lower["fact_id"]},
+                {"class_id": "band_mid_low", "fact_id": higher["fact_id"]},
+            ],
+        }
+    ]
+
+
+def test_land_price_mixed_bases_are_ordered_in_like_units(service):
+    body = _land_answer(service, ("100.00", "per_ft2"), ("1076.00", "per_m2"))
+    foot, metre = _features(body)
+    # The exact first quotient exceeds the second, despite matching on screen.
+    assert [foot["class_id"], metre["class_id"]] == ["band_mid_low", "band_low"]
+    assert _facts_by_id(body)[metre["fact_id"]]["value"] == 1076
+
+
+@pytest.mark.parametrize("refused", ["guide_price_class", "guide_price_published"])
+def test_land_price_drops_the_row_if_either_source_is_missing(
+    service, monkeypatch, refused
+):
+    original = LayerRead.fact
+
+    def missing_source(self, table, metric, *args, **kwargs):
+        if metric == refused:
+            kwargs["source_id"] = "INVENTED-unregistered-source"
+        return original(self, table, metric, *args, **kwargs)
+
+    monkeypatch.setattr(LayerRead, "fact", missing_source)
+    body = _land_answer(service, ("100", "per_ft2"))
+    assert body["payload"].get("withheld") == [{"reason_key": "source_missing"}]
+    assert body["status"] == "NO_DATA"
+    assert body["facts"] == []
+    assert _features(body) == []
+
+
 def test_land_missing_uses_once_per_district(service):
     client, *_ = service
     body = client.get("/api/layers/land_prices").json()
     layer = body["payload"]["layers"][0]
     missing = layer.pop("not_ranked", [])
-    # The complete original wire answer, including every price and source.
+    # Rebuild the old single-slot view from the actual published facts. Keep
+    # its original hash over prices, IDs, classifications and credits.
+    facts = _facts_by_id(body)
+    assert len(facts) == 2 * len(layer["features"])
+    published = []
+    for feature in layer["features"]:
+        assert feature.pop("price_basis") == "per_ft2"
+        assert feature.pop("price_divisor") == "0.09290304"
+        original = facts[feature.pop("published_price_fact_id")]
+        assert original["fact_id"] != feature["fact_id"]
+        published.append({**original, "fact_id": feature["fact_id"]})
+    body["facts"] = published
     assert hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest() == (
         "38650d9f1586f46423a8196c6d1558d1927f9bd7b562b2ee57af64a0dd5d9fba"
     )

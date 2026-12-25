@@ -12,7 +12,9 @@ import { contrastRatio } from '../support/contrast';
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
 import land from '../fixtures/land-price-layer.json';
-import { routeRegistry } from '../fixtures/public-route-registry';
+import { routeInput, routeRegistry } from '../fixtures/public-route-registry';
+import { factId } from '../fixtures/facts';
+import { createRegistry } from '../../src/facts/registry';
 import type { Fact } from '../../src/facts/types';
 import type { LayerPayload } from '../../src/stage/layers/payload';
 import { acceptPayload } from '../../src/stage/layers/refuse';
@@ -256,4 +258,180 @@ it('admits every proper subset of the uses, including the empty set', () => {
       available.join(','),
     ).toBe(true);
   }
+});
+
+function guidePair() {
+  const scene = structuredClone(body);
+  const layer = scene.payload.layers[0]!;
+  const main = scene.facts[0]!;
+  Object.assign(main, {
+    unit: 'qar_per_m2',
+    value: 1076,
+    caveat_keys: ['calculated'],
+  });
+  const published = {
+    ...main,
+    fact_id: factId(0),
+    value: 100,
+    unit: 'qar_per_ft2',
+    caveat_keys: [],
+  };
+  const feature = {
+    ...layer.features[0]!,
+    price_basis: 'per_ft2' as const,
+    published_price_fact_id: published.fact_id,
+    price_divisor: '0.09290304',
+  };
+  const band = { class_id: 'band_low' as const, fact_id: main.fact_id };
+  layer.features = [feature];
+  layer.class_breaks = [{ group_key: feature.class_group!, breaks: [band] }];
+  delete layer.not_ranked;
+  scene.facts = [main, published];
+  const input = routeInput(scene);
+  const companion = input.facts[1]!;
+  companion.metricKey = 'guide_price_published';
+  const accept = () => acceptPayload(scene.payload, createRegistry(input));
+  return { feature, main, published, companion, band, input, accept };
+}
+
+it('binds both guide metrics and tracks each published source', () => {
+  const { accept, main, published } = guidePair();
+  const result = accept();
+  expect(result).toMatchObject({ ok: true });
+  if (result.ok)
+    expect(result.draw.layers[0]!.lineages.map((row) => row.factId)).toEqual([
+      main.fact_id,
+      published.fact_id,
+    ]);
+});
+
+it.each([
+  ['published_price_fact_id', factId(0)],
+  ['price_divisor', '0.09290304'],
+  ['price_basis', 'per_ft2'],
+])('refuses guide field %s on another layer', async (name, value) => {
+  const hero = (await import('../fixtures/hero-layer.json')).default;
+  const scene = structuredClone(hero) as unknown as typeof body;
+  const reg = routeRegistry(scene);
+  expect(acceptPayload(scene.payload, reg).ok).toBe(true);
+  Object.assign(scene.payload.layers[0]!.features[0]!, { [name]: value });
+  expect(acceptPayload(scene.payload, reg)).toEqual({
+    ok: false,
+    code: 'measure_on_named_feature',
+  });
+});
+
+it.each([
+  ['no published id', 'published_price_fact_id', undefined],
+  ['empty published id', 'published_price_fact_id', ' '],
+  ['malformed published id', 'published_price_fact_id', true],
+  ['unknown basis', 'price_basis', 'per_unit'],
+  ['missing main id', 'fact_id', undefined],
+  ['blank main id', 'fact_id', ''],
+  ['incorrect divisor', 'price_divisor', '0.0929'],
+  ['missing divisor', 'price_divisor', undefined],
+])('refuses a guide price with %s', (_, key, value) => {
+  const { feature, accept } = guidePair();
+  expect(accept().ok).toBe(true);
+  if (value === undefined) Reflect.deleteProperty(feature, key);
+  else Object.assign(feature, { [key]: value });
+  expect(accept()).toEqual({ ok: false, code: 'measure_on_named_feature' });
+});
+
+it('refuses reusing the main guide id for its published price', () => {
+  const { feature, accept } = guidePair();
+  feature.published_price_fact_id = feature.fact_id!;
+  expect(accept()).toEqual({ ok: false, code: 'measure_on_named_feature' });
+});
+
+it('refuses a published guide id without a source chain', () => {
+  const { feature, published, input, accept } = guidePair();
+  feature.published_price_fact_id = factId(1);
+  expect(feature.published_price_fact_id).not.toBe(published.fact_id);
+  expect(
+    createRegistry(input).resolve(feature.published_price_fact_id).status,
+  ).toBe('no_data');
+  expect(accept()).toEqual({ ok: false, code: 'incomplete_source_chain' });
+});
+
+it.each([
+  ['main', { unit: 'qar_per_ft2' }],
+  ['main', { caveat_keys: [] }],
+  ['main', { value: null }],
+  ['main', { caveat_keys: null }],
+  ['published', { value: null }],
+  ['published', { unit: 'qar_per_m2' }],
+  ['published', { caveat_keys: ['calculated'] }],
+  ['published', { period: '2024' }],
+  ['published', { geography: null }],
+  [
+    'published',
+    {
+      geography: {
+        kind: 'public',
+        public_code: 'district:INVENTED-district-b',
+      },
+    },
+  ],
+] as const)('refuses a changed %s guide fact: %j', (slot, change) => {
+  const pair = guidePair();
+  expect(pair.accept().ok).toBe(true);
+  Object.assign(pair[slot], change);
+  expect(pair.accept()).toEqual({
+    ok: false,
+    code: 'measure_on_named_feature',
+  });
+});
+
+it('refuses the wrong metric in the published guide slot', () => {
+  const { companion, accept } = guidePair();
+  companion.metricKey = 'guide_price_class';
+  expect(accept()).toEqual({ ok: false, code: 'measure_on_named_feature' });
+});
+
+it('refuses a different verified release for the published guide figure', () => {
+  const { published, input, accept } = guidePair();
+  const releaseId = 'cd'.repeat(32);
+  published.release_id = releaseId;
+  input.releases = [...input.releases, { releaseId }];
+  input.tables = [...input.tables, { ...input.tables[0]!, releaseId }];
+  input.lineages = [
+    ...input.lineages,
+    { ...input.lineages[0]!, factId: published.fact_id, releaseId },
+  ];
+  expect(createRegistry(input).resolve(published.fact_id).status).toBe('ready');
+  expect(accept()).toEqual({ ok: false, code: 'measure_on_named_feature' });
+});
+
+it('refuses a different verified lineage for the published guide figure', () => {
+  const { published, input, accept } = guidePair();
+  published.lineage_ref = 'lin_alternate';
+  input.lineages = [
+    ...input.lineages,
+    { ...input.lineages[0]!, lineageId: published.lineage_ref },
+  ];
+  expect(accept()).toEqual({ ok: false, code: 'measure_on_named_feature' });
+});
+
+it.each(['published_price_fact_id', 'price_divisor', 'calculated'] as const)(
+  'refuses %s on a guide price published per square metre',
+  (key) => {
+    const { feature, main, accept } = guidePair();
+    const saved = feature[key === 'calculated' ? 'fact_id' : key];
+    Object.assign(feature, { price_basis: 'per_m2' });
+    Reflect.deleteProperty(feature, 'published_price_fact_id');
+    Reflect.deleteProperty(feature, 'price_divisor');
+    main.caveat_keys = [];
+    expect(accept().ok).toBe(true);
+    if (key === 'calculated') main.caveat_keys.push(key);
+    else Object.assign(feature, { [key]: saved });
+    expect(accept()).toEqual({ ok: false, code: 'measure_on_named_feature' });
+  },
+);
+
+it('refuses a guide break pointing to the published fact', () => {
+  const { band, published, accept } = guidePair();
+  expect(accept().ok).toBe(true);
+  band.fact_id = published.fact_id;
+  expect(accept()).toEqual({ ok: false, code: 'class_break_invalid' });
 });

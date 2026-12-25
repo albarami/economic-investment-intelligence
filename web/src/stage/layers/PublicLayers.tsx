@@ -263,6 +263,40 @@ function GuideChoices({
   );
 }
 
+export function GuidePrices({
+  feature,
+  language,
+  registry,
+  onOpen,
+  headline = false,
+}: {
+  feature: LayerFeature;
+  language: Language;
+  registry: FactRegistry;
+  onOpen: (factId: string) => void;
+  headline?: boolean;
+}) {
+  const prices = [feature.fact_id, feature.published_price_fact_id];
+  return (
+    <span className="guide-prices">
+      {prices.map(
+        (id) =>
+          id && (
+            <FactChip
+              key={id}
+              variant="value"
+              size={headline && id === feature.fact_id ? 'large' : 'standard'}
+              factId={id}
+              registry={registry}
+              language={language}
+              onOpen={onOpen}
+            />
+          ),
+      )}
+    </span>
+  );
+}
+
 export function PublicLayers({
   payload,
   language,
@@ -629,10 +663,28 @@ export function PublicLayers({
             : undefined)
         }
       />
-      {selectedFeature.layer.key === 'land_prices' && active && (
-        <p>
-          <GuideUse name={active} language={language} />
-        </p>
+      {selectedFeature.layer.key === 'land_prices' && (
+        <div className="guide-price">
+          <div className="guide-heading">
+            <strong>{text(language, 'layers.guide.name')}</strong>
+            {active && <GuideUse name={active} language={language} />}
+          </div>
+          <GuidePrices
+            headline
+            feature={selectedFeature.feature}
+            language={language}
+            registry={registry}
+            onOpen={onOpenChain}
+          />
+          <p className="price-basis">
+            {text(
+              language,
+              selectedFeature.feature.published_price_fact_id
+                ? 'layers.guide.converted'
+                : 'layers.price.perMetre',
+            )}
+          </p>
+        </div>
       )}
       {sale ? (
         <p>
@@ -661,6 +713,7 @@ export function PublicLayers({
         </p>
       ) : null}
       {selectedFeature.feature.fact_id &&
+      selectedFeature.layer.key !== 'land_prices' &&
       selectedFeature.feature.metric_key !== 'parcel_area' &&
       !codeOnly ? (
         <FactChip
@@ -672,6 +725,18 @@ export function PublicLayers({
           onOpen={onOpenChain}
         />
       ) : null}
+      {price?.status === 'ready' &&
+        (price.binding.fact.unit === 'qar' ||
+          price.binding.fact.unit === 'qar_per_m2') && (
+          <p className="price-basis">
+            {text(
+              language,
+              price.binding.fact.unit === 'qar'
+                ? 'layers.price.perUnit'
+                : 'layers.price.perMetre',
+            )}
+          </p>
+        )}
       {sale ? (
         <p>
           {text(language, 'layers.sales.count')}{' '}
@@ -1092,9 +1157,12 @@ function visibleChain(layer: DrawnLayer) {
     const facts = new Set(
       layer.features.map((f) => f.fact_id ?? layer.sourceChainFactId),
     );
-    if (layer.key === 'property_prices') {
-      for (const feature of layer.features)
-        if (feature.deal_count_fact_id) facts.add(feature.deal_count_fact_id);
+    for (const feature of layer.features) {
+      const companion =
+        layer.key === 'land_prices'
+          ? feature.published_price_fact_id
+          : feature.deal_count_fact_id;
+      if (companion) facts.add(companion);
     }
     lineages = lineages.filter(({ factId }) => facts.has(factId));
     const ids = new Set(lineages.flatMap(({ lineage }) => lineage.sourceIds));

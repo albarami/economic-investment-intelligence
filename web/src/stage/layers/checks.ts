@@ -4,7 +4,7 @@
 import { isRecord } from '../../guards';
 import type { ReferenceKind } from '../../facts/FactChip';
 import type { FactRegistry } from '../../facts/registry';
-import type { Resolution } from '../../facts/types';
+import type { Fact, Resolution } from '../../facts/types';
 import type { RefusalCode } from './codes';
 import {
   COMPANY_ABSENT_REASON,
@@ -621,11 +621,17 @@ export function bindingProblem(
       id: feature.deal_count_fact_id,
       metric: 'district_sale_count',
     });
+  if (entry.key === 'land_prices' && feature.published_price_fact_id)
+    slots.push({
+      id: feature.published_price_fact_id,
+      metric: 'guide_price_published',
+    });
   if (feature.lon_fact_id)
     slots.push({ id: feature.lon_fact_id, metric: 'fdi_location' });
   if (feature.lat_fact_id)
     slots.push({ id: feature.lat_fact_id, metric: 'fdi_location' });
   const tables = entry.table.split(',').map((name) => name.trim());
+  let guide: Fact | undefined;
   for (const slot of slots) {
     const resolved = registry.resolve(slot.id);
     if (resolved.status !== 'ready') return 'incomplete_source_chain';
@@ -635,6 +641,27 @@ export function bindingProblem(
       return 'not_public';
     if (!tables.includes(resolved.table.tableName))
       return 'measure_on_named_feature';
+    if (entry.key === 'land_prices') {
+      const fact = resolved.binding.fact;
+      const main = slot.metric === 'guide_price_class';
+      if (
+        !Number.isFinite(fact.value) ||
+        !Array.isArray(fact.caveat_keys) ||
+        !fact.geography ||
+        fact.unit !== (main ? 'qar_per_m2' : 'qar_per_ft2') ||
+        fact.caveat_keys.includes('calculated') !==
+          (main && feature.price_basis === 'per_ft2')
+      )
+        return 'measure_on_named_feature';
+      if (main) guide = fact;
+      else if (
+        fact.period !== guide?.period ||
+        fact.geography.public_code !== guide.geography.public_code ||
+        fact.lineage_ref !== guide.lineage_ref ||
+        fact.release_id !== guide.release_id
+      )
+        return 'measure_on_named_feature';
+    }
     if (
       entry.key === 'property_prices' &&
       resolved.table.tableName !==

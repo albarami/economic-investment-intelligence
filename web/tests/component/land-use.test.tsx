@@ -476,3 +476,59 @@ it('a use held only by the neighbour cannot open its price', async () => {
   );
   expect(container.querySelector(gapPanel + ' [data-use]')).toBeNull();
 });
+
+for (const language of ['en', 'ar'] as const) {
+  it(`shows only metre breaks and both guide prices in the table in ${language}`, async () => {
+    const view = await mountedStage(language);
+    await view.change({
+      layerPayload: body.payload,
+      registry: routeRegistry(body),
+    });
+    const metre =
+      language === 'ar' ? 'ريال قطري لكل متر مربع' : 'QAR per square metre';
+    const foot =
+      language === 'ar' ? 'ريال قطري لكل قدم مربع' : 'QAR per square foot';
+    const scales = view.container.querySelectorAll(
+      '[data-part="class-legend"]',
+    );
+    expect(scales).toHaveLength(2);
+    for (const scale of scales) {
+      const labels = scale.querySelectorAll('.chip-figure');
+      expect([...labels].map((c) => c.textContent)).toEqual(
+        [22, 32, 54, 86, 226].map((v) => v + metre),
+      );
+      expect(scale.textContent).not.toContain(foot);
+    }
+    fireEvent.click(
+      view.plate()!.querySelector('[data-action="show-as-table"]')!,
+    );
+    const table = view.plate()!.querySelector('table')!;
+    const rows = table.querySelectorAll('tbody tr');
+    expect(rows).toHaveLength(10);
+    const chips = rows[0]!.querySelectorAll<HTMLButtonElement>(
+      'button[data-fact-chip="value"]',
+    );
+    expect([...chips].map((chip) => chip.textContent)).toEqual([
+      '11' + metre,
+      '1' + foot,
+    ]);
+    const features = body.payload.layers[0]!.features.filter(
+      (f) => f.class_group === 'invented_commercial',
+    );
+    for (const [index, row] of rows.entries()) {
+      const feature = features[index]!;
+      const prices = [
+        ...row.querySelectorAll<HTMLButtonElement>('[data-fact-chip="value"]'),
+      ];
+      expect(prices.map((chip) => chip.dataset.factId)).toEqual([
+        feature.fact_id,
+        feature.published_price_fact_id,
+      ]);
+      for (const chip of prices) {
+        fireEvent.click(chip);
+        expect(view.chain).toHaveBeenLastCalledWith(chip.dataset.factId);
+      }
+    }
+    expect(numeralsOutsideChips(table)).toEqual([]);
+  });
+}

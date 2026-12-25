@@ -24,7 +24,10 @@ import {
   type AddressCamera,
 } from '../controls/AddressSearch';
 import { DrawTools } from '../controls/DrawTools';
-import { SourceChainDrawer } from '../facts/SourceChainDrawer';
+import {
+  SourceChainDrawer,
+  type GuideConversion,
+} from '../facts/SourceChainDrawer';
 import type { FactRegistry } from '../facts/registry';
 import { direction, text, type Language } from '../i18n';
 import {
@@ -110,6 +113,7 @@ export function AnswerShell({
   const [openChain, setOpenChain] = useState<{
     id: string;
     registry: FactRegistry | null;
+    guide?: GuideConversion;
   } | null>(null);
   const openId = openChain?.id ?? null;
   const [expanded, setExpanded] = useState(false);
@@ -160,13 +164,29 @@ export function AnswerShell({
     return () => registerLayers(null);
   }, [sourceLayers, sourceRelease]);
 
+  const displayed = shownLayers(area.presented, area.filtered, sourceLayers);
+
   function open(factId: string, from?: FactRegistry) {
     setOpener(
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null,
     );
-    setOpenChain({ id: factId, registry: from ?? registry });
+    const row = displayed?.layers
+      .find((layer) => layer.key === 'land_prices')
+      ?.features.find(
+        (feature) =>
+          feature.fact_id === factId ||
+          feature.published_price_fact_id === factId,
+      );
+    const guide =
+      row?.published_price_fact_id && row.price_divisor
+        ? {
+            publishedId: row.published_price_fact_id,
+            divisor: row.price_divisor,
+          }
+        : undefined;
+    setOpenChain({ id: factId, registry: from ?? registry, guide });
   }
 
   function resetSheet() {
@@ -206,11 +226,7 @@ export function AnswerShell({
           mapStarter={mapStarter}
           onAddressCamera={setAddressCamera}
           inert={openId !== null}
-          layerPayload={shownLayers(
-            area.presented,
-            area.filtered,
-            sourceLayers,
-          )}
+          layerPayload={displayed}
           registry={registry}
           onOpenChain={open}
           canvas={opening ? null : <AreaOutline language={language} />}
@@ -299,6 +315,7 @@ export function AnswerShell({
         <SourceChainDrawer
           factId={openChain.id}
           registry={openChain.registry}
+          guide={openChain.guide}
           language={language}
           receiptHref={receiptHref}
           outside={beside}

@@ -1,6 +1,6 @@
 import { FactChip } from '../../facts/FactChip';
 import type { FactRegistry } from '../../facts/registry';
-import { text, type Language, type StringKey } from '../../i18n';
+import { direction, text, type Language, type StringKey } from '../../i18n';
 import { useLargeMap } from './large-map';
 import type { ClassBreakGroup } from './payload';
 import { rampToken } from './ramp';
@@ -67,7 +67,11 @@ export function ClassLegend({
       ) : null}
       <ul>
         {group.breaks.map((band) => (
-          <li key={band.class_id} data-class={band.class_id}>
+          <li
+            key={band.class_id}
+            data-class={band.class_id}
+            dir={group.group_key ? direction(language) : undefined}
+          >
             <span
               data-swatch={band.class_id}
               data-ramp={rampToken(band.class_id) ?? ''}

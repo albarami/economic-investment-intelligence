@@ -2001,6 +2001,101 @@ dialog.drawer {
   font-variant-numeric: tabular-nums;
 }
 
+.guide-price,
+.guide-original,
+[data-part='guide-method'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--eii-space-2);
+}
+
+.guide-heading,
+.guide-prices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--eii-space-2) var(--eii-space-3);
+  max-inline-size: 100%;
+}
+
+.guide-price .chip[data-size='large'] {
+  background: var(--eii-surface-3);
+}
+
+.price-basis,
+[data-part='guide-method'] p {
+  margin-block: var(--eii-space-2);
+  font: var(--eii-type-caption);
+  color: var(--eii-text-2);
+}
+
+[data-part='land-price-legend'] ul {
+  padding: 0;
+  list-style: none;
+}
+
+[data-part='class-legend'][data-group] li[data-class] {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--eii-space-1);
+  min-inline-size: 0;
+  text-align: start;
+}
+
+[data-part='class-legend'][data-group] li[data-class] .chip {
+  margin-inline-start: auto;
+}
+
+.active-legend[data-layer='land_prices'] th {
+  inline-size: 34%;
+  text-align: start;
+}
+
+.active-legend .guide-prices {
+  gap: var(--eii-space-1);
+}
+
+/* Wrap between prices first. In a narrow column only the unit's own words
+   turn, alongside the number. The scale itself stays low to high. */
+.guide-prices .chip-figure,
+.guide-original .chip-figure,
+[data-part='class-legend'][data-group] .chip-figure {
+  flex-wrap: nowrap;
+  gap: var(--eii-space-1);
+}
+
+.guide-prices .chip-unit,
+.guide-original .chip-unit,
+[data-part='class-legend'][data-group] .chip-unit {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.guide-prices .chip-root,
+.guide-original .chip-root,
+[data-part='class-legend'][data-group] .chip-root {
+  direction: inherit;
+}
+
+@media (max-width: 767px) {
+  .active-legend[data-layer='land_prices'] tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--eii-space-1);
+  }
+
+  .active-legend[data-layer='land_prices'] th {
+    inline-size: auto;
+  }
+
+  .guide-prices .chip {
+    padding-inline: var(--eii-space-1);
+  }
+}
+
 /* A period that opens its chain is as wide a target as the chips beside it. */
 .active-legend > button.chip[data-fact-chip='reference'],
 [data-part='night-legend'] > button.chip[data-fact-chip='reference'] {

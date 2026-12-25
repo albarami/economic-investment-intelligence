@@ -153,6 +153,26 @@
     "facts": [
       {
         "fact_id": "f_f359bc159c03ad0435c5346376f4b678",
+        "value": 11,
+        "unit": "qar_per_m2",
+        "period": "2025",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-a"
+        },
+        "provenance": "public",
+        "input_classes": ["public"],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": ["calculated"],
+        "label_en": "Guide price",
+        "label_ar": "سعر استرشادي",
+        "lineage_ref": "lin_pub_land_price",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_c2b7dfaada7f820e34e59d8f7c767dd4",
         "value": 1,
         "unit": "qar_per_ft2",
         "period": "2025",
@@ -173,6 +193,26 @@
       },
       {
         "fact_id": "f_51dcd9c33e1a8ce7ae5d949d6224f8bc",
+        "value": 538,
+        "unit": "qar_per_m2",
+        "period": "2025",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-a"
+        },
+        "provenance": "public",
+        "input_classes": ["public"],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": ["calculated"],
+        "label_en": "Guide price",
+        "label_ar": "سعر استرشادي",
+        "lineage_ref": "lin_pub_land_price",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_8eed5b4e5fc7b58f305d8ef8a41f4e21",
         "value": 50,
         "unit": "qar_per_ft2",
         "period": "2025",
@@ -193,6 +233,26 @@
       },
       {
         "fact_id": "f_beb00c5a7267357df3c1b7433578d516",
+        "value": 22,
+        "unit": "qar_per_m2",
+        "period": "2025",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-b"
+        },
+        "provenance": "public",
+        "input_classes": ["public"],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": ["calculated"],
+        "label_en": "Guide price",
+        "label_ar": "سعر استرشادي",
+        "lineage_ref": "lin_pub_land_price",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_34751b2d5e96e595bde03f9caf839794",
         "value": 2,
         "unit": "qar_per_ft2",
         "period": "2025",
@@ -213,6 +273,26 @@
       },
       {
         "fact_id": "f_cdf65f51c8fea61f1ca7502142cb8bf6",
+        "value": 22,
+        "unit": "qar_per_m2",
+        "period": "2025",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-c"
+        },
+        "provenance": "public",
+        "input_classes": ["public"],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": ["calculated"],
+        "label_en": "Guide price",
+        "label_ar": "سعر استرشادي",
+        "lineage_ref": "lin_pub_land_price",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_6185ba40c362161aaca48fe1d7e02756",
         "value": 2,
         "unit": "qar_per_ft2",
         "period": "2025",
@@ -233,6 +313,26 @@
       },
       {
         "fact_id": "f_a85043e9f42450178e6eb186a7a64a80",
+        "value": 32,
+        "unit": "qar_per_m2",
+        "period": "2025",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-d"
+        },
+        "provenance": "public",
+        "input_classes": ["public"],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": ["calculated"],
+        "label_en": "Guide price",
+        "label_ar": "سعر استرشادي",
+        "lineage_ref": "lin_pub_land_price",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_3efc740eca7c5db8e5d577a6231c32bb",
         "value": 3,
         "unit": "qar_per_ft2",
         "period": "2025",
@@ -253,6 +353,26 @@
       },
       {
         "fact_id": "f_8c088a49a8e74288263755f0221e3c4c",
+        "value": 54,
+        "unit": "qar_per_m2",
+        "period": "2025",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-e"
+        },
+        "provenance": "public",
+        "input_classes": ["public"],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": ["calculated"],
+        "label_en": "Guide price",
+        "label_ar": "سعر استرشادي",
+        "lineage_ref": "lin_pub_land_price",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_cb8bbbf550024c925330e67a2575bcd8",
         "value": 5,
         "unit": "qar_per_ft2",
         "period": "2025",
@@ -273,6 +393,26 @@
       },
       {
         "fact_id": "f_d16ff00d727162dc2f522794910c4c5d",
+        "value": 86,
+        "unit": "qar_per_m2",
+        "period": "2025",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-f"
+        },
+        "provenance": "public",
+        "input_classes": ["public"],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": ["calculated"],
+        "label_en": "Guide price",
+        "label_ar": "سعر استرشادي",
+        "lineage_ref": "lin_pub_land_price",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_0824ee1b782308a98cdae209de1b41cc",
         "value": 8,
         "unit": "qar_per_ft2",
         "period": "2025",
@@ -293,6 +433,26 @@
       },
       {
         "fact_id": "f_9af175bc6f47eaf334bf8478fb0689e9",
+        "value": 86,
+        "unit": "qar_per_m2",
+        "period": "2025",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-g"
+        },
+        "provenance": "public",
+        "input_classes": ["public"],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": ["calculated"],
+        "label_en": "Guide price",
+        "label_ar": "سعر استرشادي",
+        "lineage_ref": "lin_pub_land_price",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_d7327d417574f66786bda7a025149248",
         "value": 8,
         "unit": "qar_per_ft2",
         "period": "2025",
@@ -313,6 +473,26 @@
       },
       {
         "fact_id": "f_81f6c332c534f086612d86872aca1949",
+        "value": 86,
+        "unit": "qar_per_m2",
+        "period": "2025",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-h"
+        },
+        "provenance": "public",
+        "input_classes": ["public"],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": ["calculated"],
+        "label_en": "Guide price",
+        "label_ar": "سعر استرشادي",
+        "lineage_ref": "lin_pub_land_price",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_0821d94c54dffa253e3a7e7de249385e",
         "value": 8,
         "unit": "qar_per_ft2",
         "period": "2025",
@@ -333,6 +513,26 @@
       },
       {
         "fact_id": "f_eb0692a53ac9f3c2883aefe6a5dcdcd5",
+        "value": 140,
+        "unit": "qar_per_m2",
+        "period": "2025",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-i"
+        },
+        "provenance": "public",
+        "input_classes": ["public"],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": ["calculated"],
+        "label_en": "Guide price",
+        "label_ar": "سعر استرشادي",
+        "lineage_ref": "lin_pub_land_price",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_8886533dacc678b2b23b758b06092fb7",
         "value": 13,
         "unit": "qar_per_ft2",
         "period": "2025",
@@ -353,6 +553,26 @@
       },
       {
         "fact_id": "f_ada95f61355314218d6f072a5b0de502",
+        "value": 226,
+        "unit": "qar_per_m2",
+        "period": "2025",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-j"
+        },
+        "provenance": "public",
+        "input_classes": ["public"],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": ["calculated"],
+        "label_en": "Guide price",
+        "label_ar": "سعر استرشادي",
+        "lineage_ref": "lin_pub_land_price",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_bca6db2432cb814a031f56e6b03d5833",
         "value": 21,
         "unit": "qar_per_ft2",
         "period": "2025",
@@ -373,6 +593,26 @@
       },
       {
         "fact_id": "f_87197c3b86d0b1a9920d05a1a65e6898",
+        "value": 323,
+        "unit": "qar_per_m2",
+        "period": "2025",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-j"
+        },
+        "provenance": "public",
+        "input_classes": ["public"],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": ["calculated"],
+        "label_en": "Guide price",
+        "label_ar": "سعر استرشادي",
+        "lineage_ref": "lin_pub_land_price",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_225eb6479542c3adf1ab17d143fa1237",
         "value": 30,
         "unit": "qar_per_ft2",
         "period": "2025",
@@ -411,6 +651,9 @@
               "subject": "statistic",
               "geometry_kind": "fill",
               "class_group": "invented_commercial",
+              "price_basis": "per_ft2",
+              "published_price_fact_id": "f_c2b7dfaada7f820e34e59d8f7c767dd4",
+              "price_divisor": "0.09290304",
               "ring": [
                 [0.0, 0.0],
                 [3.0, 0.0],
@@ -434,6 +677,9 @@
               "subject": "statistic",
               "geometry_kind": "fill",
               "class_group": "invented_residential",
+              "price_basis": "per_ft2",
+              "published_price_fact_id": "f_8eed5b4e5fc7b58f305d8ef8a41f4e21",
+              "price_divisor": "0.09290304",
               "ring": [
                 [0.0, 0.0],
                 [3.0, 0.0],
@@ -457,6 +703,9 @@
               "subject": "statistic",
               "geometry_kind": "fill",
               "class_group": "invented_commercial",
+              "price_basis": "per_ft2",
+              "published_price_fact_id": "f_34751b2d5e96e595bde03f9caf839794",
+              "price_divisor": "0.09290304",
               "ring": [
                 [0.0, 0.0],
                 [3.0, 0.0],
@@ -480,6 +729,9 @@
               "subject": "statistic",
               "geometry_kind": "fill",
               "class_group": "invented_commercial",
+              "price_basis": "per_ft2",
+              "published_price_fact_id": "f_6185ba40c362161aaca48fe1d7e02756",
+              "price_divisor": "0.09290304",
               "ring": [
                 [0.0, 0.0],
                 [3.0, 0.0],
@@ -503,6 +755,9 @@
               "subject": "statistic",
               "geometry_kind": "fill",
               "class_group": "invented_commercial",
+              "price_basis": "per_ft2",
+              "published_price_fact_id": "f_3efc740eca7c5db8e5d577a6231c32bb",
+              "price_divisor": "0.09290304",
               "ring": [
                 [0.0, 0.0],
                 [3.0, 0.0],
@@ -526,6 +781,9 @@
               "subject": "statistic",
               "geometry_kind": "fill",
               "class_group": "invented_commercial",
+              "price_basis": "per_ft2",
+              "published_price_fact_id": "f_cb8bbbf550024c925330e67a2575bcd8",
+              "price_divisor": "0.09290304",
               "ring": [
                 [0.0, 0.0],
                 [3.0, 0.0],
@@ -549,6 +807,9 @@
               "subject": "statistic",
               "geometry_kind": "fill",
               "class_group": "invented_commercial",
+              "price_basis": "per_ft2",
+              "published_price_fact_id": "f_0824ee1b782308a98cdae209de1b41cc",
+              "price_divisor": "0.09290304",
               "ring": [
                 [0.0, 0.0],
                 [3.0, 0.0],
@@ -572,6 +833,9 @@
               "subject": "statistic",
               "geometry_kind": "fill",
               "class_group": "invented_commercial",
+              "price_basis": "per_ft2",
+              "published_price_fact_id": "f_d7327d417574f66786bda7a025149248",
+              "price_divisor": "0.09290304",
               "ring": [
                 [0.0, 0.0],
                 [3.0, 0.0],
@@ -595,6 +859,9 @@
               "subject": "statistic",
               "geometry_kind": "fill",
               "class_group": "invented_commercial",
+              "price_basis": "per_ft2",
+              "published_price_fact_id": "f_0821d94c54dffa253e3a7e7de249385e",
+              "price_divisor": "0.09290304",
               "ring": [
                 [0.0, 0.0],
                 [3.0, 0.0],
@@ -618,6 +885,9 @@
               "subject": "statistic",
               "geometry_kind": "fill",
               "class_group": "invented_commercial",
+              "price_basis": "per_ft2",
+              "published_price_fact_id": "f_8886533dacc678b2b23b758b06092fb7",
+              "price_divisor": "0.09290304",
               "ring": [
                 [0.0, 0.0],
                 [3.0, 0.0],
@@ -641,6 +911,9 @@
               "subject": "statistic",
               "geometry_kind": "fill",
               "class_group": "invented_commercial",
+              "price_basis": "per_ft2",
+              "published_price_fact_id": "f_bca6db2432cb814a031f56e6b03d5833",
+              "price_divisor": "0.09290304",
               "ring": [
                 [0.0, 0.0],
                 [3.0, 0.0],
@@ -664,6 +937,9 @@
               "subject": "statistic",
               "geometry_kind": "fill",
               "class_group": "invented_residential",
+              "price_basis": "per_ft2",
+              "published_price_fact_id": "f_225eb6479542c3adf1ab17d143fa1237",
+              "price_divisor": "0.09290304",
               "ring": [
                 [0.0, 0.0],
                 [3.0, 0.0],

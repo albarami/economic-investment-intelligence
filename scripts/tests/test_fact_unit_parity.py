@@ -4,6 +4,7 @@ import ast
 import json
 from pathlib import Path
 from typing import Any
+from unittest import TestCase
 
 ROOT = Path(__file__).resolve().parents[2]
 PRODUCT = "product/src/eii_product"
@@ -113,3 +114,20 @@ def test_atlas_unit_requires_more_than_stored_text() -> None:
     stored = _literal(f"{PRODUCT}/tools/fact_builder.py", "STORED_UNITS")
     assert "current USD" not in stored
     assert "usd_current" not in stored.values()
+
+
+class GuidePriceParity(TestCase):
+    def test_guide_prices_keep_both_distinct_metric_slots(self) -> None:
+        keys = _literal("core/src/eii_core/facts.py", "METRIC_KEYS")
+        self.assertEqual(
+            {key for key in keys if key.startswith("guide_price_")},
+            {"guide_price_class", "guide_price_published"},
+        )
+        answer = json.loads(
+            (ROOT / "web/tests/fixtures/land-price-layer.json").read_text()
+        )
+        units = {fact["fact_id"]: fact["unit"] for fact in answer["facts"]}
+        for feature in answer["payload"]["layers"][0]["features"]:
+            self.assertEqual(feature["metric_key"], "guide_price_class")
+            self.assertEqual(units[feature["fact_id"]], "qar_per_m2")
+            self.assertEqual(units[feature["published_price_fact_id"]], "qar_per_ft2")

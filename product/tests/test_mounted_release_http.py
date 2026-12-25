@@ -168,7 +168,21 @@ def test_land_price_range_load_read_and_unchanged_layer(mounted, loaded):
     assert sum(row[3] is None for row in result.rows) == 1
     answer = client.get("/api/layers/land_prices").json()
     assert answer["status"] == "ok"
-    assert len(answer["facts"]) == 12
+    assert len(answer["facts"]) == 24
+    features = answer["payload"]["layers"][0]["features"]
+    assert len(features) == 12
+    slots = {
+        "fact_id": "guide_price_class",
+        "published_price_fact_id": "guide_price_published",
+    }
+    assert {f["fact_id"] for f in answer["facts"]} == {
+        feature[slot] for feature in features for slot in slots
+    }
+    for slot, metric in slots.items():
+        assert len({feature[slot] for feature in features}) == 12
+        chain = client.get("/api/facts/" + features[0][slot] + "/lineage").json()
+        assert chain["binding"]["metricKey"] == metric
+        assert chain["lineage"]["tableName"] == "pub_land_price"
     assert "invented_range" not in json.dumps(answer)
 
 

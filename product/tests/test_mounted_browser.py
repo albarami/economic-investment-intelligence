@@ -182,6 +182,19 @@ def test_visible_layer_credits(layer_release, tmp_path, layers):
     _audit(layer_release, tmp_path, expected)
 
 
+@pytest.mark.parametrize("width,height,scale", [(3413, 1440, 1.5), (1920, 1080, 1)])
+def test_guide_price_card_and_key(layer_release, tmp_path, width, height, scale):
+    _audit(
+        layer_release,
+        tmp_path,
+        {"land_prices": LAYER_SOURCES["land_prices"][1]},
+        guide_view={
+            "viewport": {"width": width, "height": height},
+            "deviceScaleFactor": scale,
+        },
+    )
+
+
 def _story_route(mode, minutes, lat, lon):
     span = Decimal(".02") if mode == "drive" else Decimal(".01")
     return _square(lat - span, lon - span, lat + span, lon + span)
@@ -304,7 +317,9 @@ def test_building_credits(loaded, tmp_path, monkeypatch):
                 assert f"{language} {theme} {name} OK" in result.stdout
 
 
-def _audit(loaded, tmp_path, expected, *, parent_story=False, pending=None):
+def _audit(
+    loaded, tmp_path, expected, *, parent_story=False, pending=None, guide_view=None
+):
     _, _, rows = loaded
     registry = {row["source_id"]: row for row in rows["source_registry"]}
     fields = {"publisher": "publisher", **FIELDS}
@@ -333,8 +348,9 @@ def _audit(loaded, tmp_path, expected, *, parent_story=False, pending=None):
                 env={
                     **os.environ,
                     "EII_TEST_SHOTS": os.environ.get("EII_TEST_SHOTS", str(tmp_path))
-                    if "construction_pipeline" in expected
+                    if "construction_pipeline" in expected or guide_view
                     else str(tmp_path),
+                    "EII_TEST_GUIDE_VIEW": json.dumps(guide_view),
                     "EII_TEST_CHILD_IDS": json.dumps(expected),
                     "EII_TEST_CHILD_CREDITS": json.dumps(credits),
                     "EII_TEST_PARENT_STORY": json.dumps(parent_story),

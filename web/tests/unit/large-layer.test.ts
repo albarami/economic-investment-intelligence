@@ -70,17 +70,32 @@ async function fixture(key: keyof typeof responses) {
       const count = features.some(
         (row) => row.deal_count_fact_id === fact.fact_id,
       );
+      const published = features.some(
+        (row) => row.published_price_fact_id === fact.fact_id,
+      );
       return [
         fact.fact_id,
         reply(
           fact,
-          feature?.metric_key ?? (count ? 'district_sale_count' : 'fdi_field'),
+          feature?.metric_key ??
+            (published
+              ? 'guide_price_published'
+              : count
+                ? 'district_sale_count'
+                : 'fdi_field'),
         ),
       ];
     }),
   );
-  serve(body, chains);
+  const { ids } = serve(body, chains);
   const result = await loadPublicLayer(key);
+  if (key === 'land_prices') {
+    expect(ids).toHaveLength(2);
+    expect(ids).toEqual([
+      features[0]!.fact_id,
+      features[0]!.published_price_fact_id,
+    ]);
+  }
   const { registry, ...members } = result;
   Reflect.deleteProperty(members, 'status');
   return {
@@ -92,10 +107,12 @@ async function fixture(key: keyof typeof responses) {
   };
 }
 
-// Captured on the old client. Expand repeated rows from the unchanged fixtures.
+// The old client bindings, plus the published companion of each guide price.
 const metrics = {
   public_places: Array(3).fill('place_listing'),
-  land_prices: Array(12).fill('guide_price_class'),
+  land_prices: Array(12)
+    .fill(['guide_price_class', 'guide_price_published'])
+    .flat(),
   rail_plan: ['rail_feature'],
   health_centres: ['health_centre_name'],
   zoning: ['permitted_use'],

@@ -41,9 +41,11 @@ export function districts(available = choices) {
   layer.features = guideUses.flatMap(([use]) =>
     (available.includes(use) ? [west!, east!] : [west!]).map((source) => {
       const fact = facts[body.facts.length]!;
+      const published = facts[body.facts.length + 1]!;
       const id = source === east ? partial : 'district:INVENTED-district-a';
       fact.geography.public_code = id;
-      body.facts.push(fact);
+      published.geography.public_code = id;
+      body.facts.push(fact, published);
       return {
         ...source,
         feature_id: 'land:' + use + (source === east ? ':b' : ':a'),
@@ -51,6 +53,7 @@ export function districts(available = choices) {
         class_group: use,
         class_id: 'band_low',
         fact_id: fact.fact_id,
+        published_price_fact_id: published.fact_id,
       };
     }),
   );

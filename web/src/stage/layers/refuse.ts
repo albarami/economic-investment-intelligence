@@ -259,6 +259,24 @@ export function featureProblem(
   ) {
     return 'guide_price_as_deal_or_rent';
   }
+  const hasPublished =
+    'published_price_fact_id' in feature || 'price_divisor' in feature;
+  if (entry.key === 'land_prices') {
+    const published = feature.published_price_fact_id;
+    if (
+      typeof feature.fact_id !== 'string' ||
+      !feature.fact_id.trim() ||
+      (feature.price_basis === 'per_ft2'
+        ? typeof published !== 'string' ||
+          !published.trim() ||
+          published === feature.fact_id ||
+          feature.price_divisor !== '0.09290304'
+        : feature.price_basis !== 'per_m2' || hasPublished)
+    )
+      return 'measure_on_named_feature';
+  } else if ('price_basis' in feature || hasPublished) {
+    return 'measure_on_named_feature';
+  }
   if (OUTLINE_LAYER_KEYS.has(entry.key) && request.filled)
     return 'outline_filled';
   if (feature.apportioned_from) {

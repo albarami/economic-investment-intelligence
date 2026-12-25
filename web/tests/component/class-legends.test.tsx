@@ -65,19 +65,40 @@ it('binds only the five present commercial boundary chips', () => {
   expect(
     bands.map((li) => li.querySelector('.chip-figure')?.textContent),
   ).toEqual([
-    '2QAR per square foot',
-    '3QAR per square foot',
-    '5QAR per square foot',
-    '8QAR per square foot',
-    '21QAR per square foot',
+    '22QAR per square metre',
+    '32QAR per square metre',
+    '54QAR per square metre',
+    '86QAR per square metre',
+    '226QAR per square metre',
   ]);
   const breaks = body.payload.layers[0]!.class_breaks![0]!.breaks;
+  expect(
+    breaks.map((band) => {
+      const row = body.payload.layers[0]!.features.find(
+        (f) => f.fact_id === band.fact_id,
+      )!;
+      const published = body.facts.find(
+        (f) => f.fact_id === row.published_price_fact_id,
+      )!;
+      return [published.value, published.unit];
+    }),
+  ).toEqual([2, 3, 5, 8, 21].map((value) => [value, 'qar_per_ft2']));
   expect(
     bands.map((li) =>
       li.querySelector('[data-fact-id]')?.getAttribute('data-fact-id'),
     ),
   ).toEqual(breaks.map((b) => b.fact_id));
 });
+it.each(LANGUAGES)(
+  'keeps guide rows in the reading direction in %s',
+  (lang) => {
+    const container = shown(land as unknown as Body, lang);
+    const rows = [...container.querySelectorAll('li[data-class]')];
+    expect(rows.map((row) => row.getAttribute('dir'))).toEqual(
+      Array(5).fill(lang === 'ar' ? 'rtl' : 'ltr'),
+    );
+  },
+);
 it('shows the sentence in place of the class word when a group has one class', () => {
   expect(text('en', 'stage.scale.single')).toBe(SENTENCE);
   for (const language of LANGUAGES) {

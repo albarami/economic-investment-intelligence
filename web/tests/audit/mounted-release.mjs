@@ -25,6 +25,7 @@ async function expectMissingCredit(row, sourceId) {
   assert.equal(await credit.count(), 0, `${label} withheld`);
 }
 
+const guideView = JSON.parse(process.env.EII_TEST_GUIDE_VIEW ?? 'null');
 const datedOrigin = process.env.EII_TEST_ORIGIN;
 expectLoopbackOrigin(datedOrigin);
 const childIds = JSON.parse(process.env.EII_TEST_CHILD_IDS);
@@ -181,6 +182,65 @@ function selectedChain(key, { summary, layers, chains }, featureId) {
     ),
   );
   return chain;
+}
+
+async function checkGuidePrices(page, lang, theme) {
+  const inspector = page.locator('.layer-inspector');
+  await inspector
+    .locator('[data-feature="land:invented_commercial:a"]')
+    .click();
+  const card = inspector.locator(
+    '[data-part="feature-panel"][data-layer="land_prices"]',
+  );
+  const key = page.locator(
+    '.active-legend[data-layer="land_prices"] [data-part="class-legend"]',
+  );
+  await card.waitFor();
+  await key.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  await card.scrollIntoViewIfNeeded();
+  const prices = card.locator('.chip-figure');
+  const breaks = key.locator('.chip-figure');
+  const metre =
+    lang === 'ar' ? 'ريال قطري لكل متر مربع' : 'QAR per square metre';
+  const foot = lang === 'ar' ? 'ريال قطري لكل قدم مربع' : 'QAR per square foot';
+  assert.deepEqual(await prices.allTextContents(), ['11' + metre, '1' + foot]);
+  assert.deepEqual(
+    await breaks.allTextContents(),
+    [22, 32, 54, 86, 226].map((v) => v + metre),
+  );
+  const sizes = await prices
+    .locator('.chip-num')
+    .evaluateAll((nodes) =>
+      nodes.map((node) => parseFloat(getComputedStyle(node).fontSize)),
+    );
+  assert.ok(sizes[0] > sizes[1]);
+  for (const figures of [prices, breaks]) {
+    for (const figure of await figures.all()) {
+      const together = await figure.evaluate((node, rtl) => {
+        const number = node.querySelector('.chip-num').getBoundingClientRect();
+        const unit = node.querySelector('.chip-unit');
+        const range = document.createRange();
+        range.selectNodeContents(unit);
+        const words = [...range.getClientRects()];
+        return (
+          words.length > 0 &&
+          words.every(
+            (word) =>
+              Math.abs(word.top - words[0].top) < 1 &&
+              word.top < number.bottom &&
+              word.bottom > number.top &&
+              (rtl ? word.right <= number.left : number.right <= word.left),
+          )
+        );
+      }, lang === 'ar');
+      assert.ok(together, await figure.textContent());
+    }
+  }
+  const { width, height } = page.viewportSize();
+  await page.screenshot({
+    path: `${process.env.EII_TEST_SHOTS}/guide-${width}x${height}-${lang}-${theme}.png`,
+  });
 }
 
 async function expectCreditFields(row, lang, source) {
@@ -566,7 +626,10 @@ try {
     for (const lang of ['en', 'ar']) {
       let checked = 0;
       for (const theme of ['dark', 'light']) {
-        const context = await browser.newContext({ serviceWorkers: 'block' });
+        const context = await browser.newContext({
+          serviceWorkers: 'block',
+          ...guideView,
+        });
         const forbidden = [];
         const responses = [];
         const page = await context.newPage();
@@ -715,6 +778,8 @@ try {
             await selectSale(inspector, lang, 'prop_sales');
             checked += await expectLayerCredits(button, key, lang, theme);
           }
+          if (guideView && key === 'land_prices')
+            await checkGuidePrices(page, lang, theme);
           console.log(`${lang} ${theme} ${key} OK`);
         }
         function noEgress() {
