@@ -42,6 +42,7 @@ from eii_custodian.conformance.identifiers import (
     registration_key,
 )
 from eii_custodian.conformance.locate import PathRefusal, resolve_inside, under_vault
+from eii_custodian.conformance.marker import check_file, check_level, check_rows
 from eii_custodian.conformance.models import FeedDependencies, NationalityList
 from eii_custodian.conformance.nationality import resolve_nationality_groups
 from eii_custodian.conformance.quality import share_exceeds
@@ -98,7 +99,7 @@ def check_feed(
     with ParquetReader() as reader:
         tables, headers = _tables(bundle, contract, manifest, adapter, tally, reader)
     reference_period = str(manifest.get("reference_period", ""))
-    coverage_months = read_coverage(bundle, tally, contract, reference_period)
+    coverage_months = read_coverage(bundle, tally, contract, reference_period, manifest)
     catalogue = _catalogue(cell_catalogue, tally)
     if supplied.card_numbers is not None:
         if adapter == SYNTHETIC_ADAPTER:
@@ -123,6 +124,7 @@ def check_feed(
         coverage_months,
         reference_period,
         tally,
+        manifest,
     )
     _quarantine(tables, tally)
     forbidden = tuple(
@@ -180,6 +182,7 @@ def _manifest(bundle: Path, contract: str, tally: Tally) -> Json | None:
         tally.once("DAT-09", "MANIFEST_INVALID")
     elif adapter == SYNTHETIC_ADAPTER and "seed" not in manifest:
         tally.once("DAT-09", "SEED_MISSING")
+    check_level(tally, contract, manifest, None, "DAT-09", "MANIFEST_INVALID")
     return manifest
 
 
@@ -216,6 +219,8 @@ def _tables(
         if name not in named:
             tally.once("DAT-09", "MISSING_FILE")
         path, located = _locate(bundle, name, listed, tally)
+        if located is not None:
+            check_level(tally, contract, located, manifest, "DAT-09", "MANIFEST_INVALID")
         if path is not None:
             allowed.add(path.name)
         if path is None:
@@ -226,6 +231,7 @@ def _tables(
             rule_id = "DAT-09" if exc.reason == "MISSING_FILE" else "DAT-08"
             tally.once(rule_id, exc.reason)
             continue
+        check_file(tally, contract, path, rows, manifest, reader)
         headers[name] = header
         schema = load_schema(contract, name)
         if physical:
@@ -361,6 +367,7 @@ def _semantics(
     coverage_months: tuple[tuple[str, str], ...],
     reference_period: str,
     tally: Tally,
+    manifest: Json,
 ) -> None:
     for name, rows in tables.items():
         schema = load_schema(contract, name)
@@ -373,6 +380,7 @@ def _semantics(
                     tally.hit("DAT-05", "NO_REFERENCE_PERIOD", name, index)
             _omission(tally, schema, name, index, row)
             _identifiers(tally, name, index, row, main_numbers, fc_numbers)
+        check_rows(tally, contract, name, rows, adapter, manifest)
         _grain(tally, name, rows)
     _periods(tally, contract, tables, reference_period)
     if contract == "business_register.v1":

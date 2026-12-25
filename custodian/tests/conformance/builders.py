@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from typing import Any, cast
 
+from eii_custodian.conformance.marker import CONTRACT_MARKERS
 from eii_custodian.conformance.readers import ParquetReader, read_parquet_table
 from eii_custodian.conformance.schema_check import load_schema
 
@@ -72,31 +73,42 @@ def write_bundle(
 ) -> Path:
     """Write a feed bundle whose manifest hashes match the files."""
     directory.mkdir(parents=True, exist_ok=True)
+    marks = CONTRACT_MARKERS.get(contract, {})
     manifest_tables: list[dict[str, object]] = []
-    for name, rows in tables.items():
+    for name, supplied_rows in tables.items():
+        rows = [{**marks, **row} for row in supplied_rows]
         schema = load_schema(contract, name)
         header = list(schema["properties"].keys()) + list(
             (extra_columns or {}).get(name, ())
         )
-        relative = (file_override or {}).get(name, f"{name}.csv")
+        suffix = ".parquet" if marks and not rows else ".csv"
+        relative = (file_override or {}).get(name, f"{name}{suffix}")
         path = directory / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("w", newline="", encoding="utf-8") as handle:
-            writer = csv.DictWriter(handle, fieldnames=header, extrasaction="ignore")
-            writer.writeheader()
-            for row in rows:
-                writer.writerow({column: row.get(column, "") for column in header})
+        if path.suffix == ".parquet":
+            from eii_custodian.conformance.schema_check import parquet_type
+
+            types = {column: parquet_type(schema, column) for column in header}
+            write_parquet(path, tuple(header), rows, types, metadata=marks)
+        else:
+            with path.open("w", newline="", encoding="utf-8") as handle:
+                writer = csv.DictWriter(handle, fieldnames=header, extrasaction="ignore")
+                writer.writeheader()
+                for row in rows:
+                    writer.writerow({column: row.get(column, "") for column in header})
         payload = path.read_bytes()
         manifest_tables.append(
             {
                 "name": name,
                 "file": relative,
-                "format": "csv",
+                **marks,
+                "format": path.suffix.lstrip("."),
                 "row_count": len(rows),
                 "sha256": hashlib.sha256(payload).hexdigest(),
             }
         )
     manifest = {
+        **marks,
         "contract": contract,
         "contract_revision": "1",
         "reference_period": reference_period,
@@ -108,7 +120,7 @@ def write_bundle(
     (directory / "feed_manifest.json").write_text(
         json.dumps(manifest), encoding="utf-8"
     )
-    document = coverage or _coverage(contract, reference_period)
+    document = {**marks, **(coverage or _coverage(contract, reference_period))}
     (directory / "coverage.json").write_text(json.dumps(document), encoding="utf-8")
     return directory
 
@@ -162,17 +174,18 @@ def write_parquet(
     *,
     geoparquet: bool = True,
     connection: Any = None,
+    metadata: dict[str, str | bytes] | None = None,
 ) -> None:
     """Write a Parquet file. Columns without a type are text.
 
     Without a supplied connection it opens one of its own and closes it.
     """
     if connection is not None:
-        _write_parquet(connection, path, columns, rows, types, geoparquet)
+        _write_parquet(connection, path, columns, rows, types, geoparquet, metadata)
         return
     own = importlib.import_module("duckdb").connect()
     try:
-        _write_parquet(own, path, columns, rows, types, geoparquet)
+        _write_parquet(own, path, columns, rows, types, geoparquet, metadata)
     finally:
         own.close()
 
@@ -184,6 +197,7 @@ def _write_parquet(
     rows: list[dict[str, str]],
     types: dict[str, str] | None,
     geoparquet: bool,
+    metadata: dict[str, str | bytes] | None,
 ) -> None:
     logical = types or {}
     if not rows:
@@ -205,7 +219,9 @@ def _write_parquet(
             f"SELECT {casts} FROM (VALUES {', '.join(values)}) AS t({names})"
         )
     geo = [column for column in columns if logical.get(column) == "BLOB"]
-    if geo and geoparquet:
+    if metadata:
+        _copy_metadata(connection, relation, path, metadata)
+    elif geo and geoparquet:
         _copy_geoparquet(connection, relation, path, geo)
     else:
         relation.write_parquet(str(path))
@@ -239,15 +255,31 @@ def _copy_geoparquet(
         },
         separators=(",", ":"),
     )
+    _copy_metadata(connection, relation, path, {"geo": meta})
+
+
+def _copy_metadata(
+    connection: object,
+    relation: object,
+    path: Path,
+    metadata: dict[str, str | bytes],
+) -> None:
+    """Use the existing COPY path for text or deliberately malformed footer bytes."""
     engine = cast(Any, connection)
-    register = engine.register
-    execute = engine.execute
-    register("specimen", relation)
+    engine.register("specimen", relation)
     target = str(path).replace("'", "''")
-    payload = meta.replace("'", "''")
+    fields: list[str] = []
+    for key, value in metadata.items():
+        quoted_key = "'" + key.replace("'", "''") + "'"
+        if isinstance(value, bytes):
+            quoted_value = "'" + "".join(f"\\x{byte:02X}" for byte in value) + "'::BLOB"
+        else:
+            quoted_value = "'" + value.replace("'", "''") + "'"
+        fields.append(f"{quoted_key}: {quoted_value}")
+    payload = "{" + ", ".join(fields) + "}"
     try:
-        execute(
-            f"COPY specimen TO '{target}' (FORMAT parquet, KV_METADATA {{geo: '{payload}'}})"
+        engine.execute(
+            f"COPY specimen TO '{target}' (FORMAT parquet, KV_METADATA {payload})"
         )
     finally:
         engine.unregister("specimen")

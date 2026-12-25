@@ -72,6 +72,33 @@
     "panel_devices": {
       "type": "integer",
       "minimum": 0
+    },
+    "origin": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "simulated",
+        null
+      ]
+    },
+    "generator_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "mobility",
+        null
+      ]
+    },
+    "generator_version": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^v[a-z]{1,4}$"
     }
   }
 }

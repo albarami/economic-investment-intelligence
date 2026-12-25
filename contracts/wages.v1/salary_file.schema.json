@@ -40,6 +40,33 @@
     },
     "sif_version": {
       "type": "string"
+    },
+    "origin": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "synthetic",
+        null
+      ]
+    },
+    "generator_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "worldgen",
+        null
+      ]
+    },
+    "generator_version": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^v[a-z]{1,4}$"
     }
   }
 }

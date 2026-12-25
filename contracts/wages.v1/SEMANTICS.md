@@ -7,3 +7,9 @@ Wage bands are the twelve boundaries in document 03 section 5. That section name
 An incomplete coverage month is refused when a supplied release window includes it. A missing window, while an incomplete month exists, is `MISSING_RELEASE_WINDOW` and is not a pass.
 
 The bank, payer, name, notes and reserved fields are refused. Joining a wage to a legal entity that has more than one establishment in the same month is `AMBIGUOUS_REGISTRATION`. The register snapshot is a caller input.
+
+DAT-173 checks `origin` (`synthetic`), `generator_name` (`worldgen`) and
+`generator_version` (`v` and one to four lowercase letters) independently in the bundle root,
+each table entry, each Parquet footer or uniform CSV columns, coverage root and every record.
+Missing, blank or differing markers are refused; a header-only CSV has no file marker. The
+nullable record columns have no named-adapter exception today. No level fills another's keys.

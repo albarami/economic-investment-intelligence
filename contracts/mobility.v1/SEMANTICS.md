@@ -9,3 +9,9 @@ A presence cell is kept only when all three segment rows are present and each is
 A split feed row is not release evidence. `international_visitors` is allowed on a nationality split and refused on a worker record. The production nationality-group list is read only from the file named by `EII_NATIONALITY_GROUPS_FILE`; an unset variable or a missing, unreadable or empty file is `NATIONALITY_LIST_ABSENT`, and tests inject a stand-in list instead of installing one.
 
 No device, person, trip, sequence or purpose column is accepted.
+
+DAT-173 checks `origin` (`simulated`), `generator_name` (`mobility`) and
+`generator_version` (`v` and one to four lowercase letters) independently in the bundle root,
+each table entry, each Parquet footer or uniform CSV columns, coverage root and every record.
+Missing, blank or differing markers are refused; a header-only CSV has no file marker. The
+nullable record columns have no named-adapter exception today. No level fills another's keys.

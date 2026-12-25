@@ -48,6 +48,33 @@
       ],
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
       "format": "date"
+    },
+    "origin": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "synthetic",
+        null
+      ]
+    },
+    "generator_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "worldgen",
+        null
+      ]
+    },
+    "generator_version": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^v[a-z]{1,4}$"
     }
   }
 }
