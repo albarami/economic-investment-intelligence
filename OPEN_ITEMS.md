@@ -10539,3 +10539,13 @@ Release `2170c281a517`, commit `7482ea4e537c27128c600e628c3f69fe1a812e43`. Evide
 - OWNER: the lead.
 
 Disagreement D2 of the same December set, the digits of the Atlas finished measure (OI-506 in December), does not return: [decision 0200](docs/decisions/0200-one-fact-unit-for-atlas-trade-in-whole-current-us-dollars.md) item 4 settled it, and the two Atlas rows of document 03 section 7.3 now name the stage that each bound governs.
+
+## OI-566 — The browser check of the wheel on the map key fails at random
+
+- ID: OI-566
+- EVIDENCE: twice on 2026-12-25, with no web file changed. A whole test on the build machine, 13:08: "area credits 844x390 keep the key with its note apart from every box en". The hosted check of PR 511: "area credits 390x844 keep the key with its note apart from every box ar", 845 cases passed and 1 failed. Both at the line of the helper `wheelMovesKey` that expects the key to have moved: expected more than 0, received 0.
+- WHY: the helper did not wait until the page listened, and gave the key one fixed second. A unit test shows both on the old helper; which of them it was in the browser is not proven.
+- NEEDED: the helper listens first and waits for the answer as long as the case may run. The repair of this row does this (`web/tests/audit/wheel.ts`).
+- NEEDED BY: the next merge that runs the opening suite.
+- CLOSES: when the repair is on main and the opening suite has passed with it on the hosted machine and, under load, on the build machine. A new failure at the same line keeps the row open; its message then says whether the wheel reached the key.
+- OWNER: lead 1.
