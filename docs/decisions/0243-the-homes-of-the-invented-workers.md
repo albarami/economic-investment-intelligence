@@ -13,7 +13,7 @@
 
 ## Context
 
-Task S4-T03 gives every person of the employment feed one home cell and one housing class. Decision 0050 fixed the shares. The accepted plan found six places where the pack is silent or speaks with two voices: section 7.1 says that nobody moves while SYN-33 speaks of residents who moved; the published sale prices hold several values for one district; no list says which land use is "industrial or mixed"; the grid for family homes was never chosen; no task builds the table of all residents; and decision 0050 leaves two cases of its shares open. This record settles them. It changes documents only and claims no built generator, feed or passed gate.
+Task S4-T03 gives every person of the employment feed one home cell and one housing class. Decision 0050 fixed the shares. The accepted plan found six places where the pack is silent or speaks with two voices: section 7.1 says that nobody moves while SYN-33 speaks of residents who moved; the published sale prices hold several values for one district; no list says which land use is "industrial or mixed"; the grid for family homes was never chosen; the plan was written before decision 0219, which gives the table of all residents to S4-T03; and decision 0050 leaves two cases of its shares open. This record settles them. It changes documents only and claims no built generator, feed or passed gate.
 
 ## Decision items
 

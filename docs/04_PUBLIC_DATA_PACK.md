@@ -211,8 +211,8 @@ centre's public register. They are Public sources. No fetcher reads `biz_registe
 company-only page fetcher for `fc_register`, held pending the lead's activation review. The owner's advisor
 collects each register's file of public records as a visitor's browser receives it under PUB-12; each file is
 kept outside the repository and read only through its own setting, `EII_REGISTER_FILE` for
-`biz_register` and `EII_FC_REGISTER_FILE` for `fc_register`, by the lead's own shell (the world
-build run there included), the release build and the running product, each read-only. Neither file
+`biz_register` and `EII_FC_REGISTER_FILE` for `fc_register`, by the lead's own shell (the register
+projection included, the world build excluded), the release build and the running product, each read-only. Neither file
 is ever committed, or put in a brief, a fixture, a worker tool's or a reviewer's hands; tests and continuous
 integration use an invented stand-in of the same shape (decision 0022 items 1 and 8). For the world build, [decision 0240](decisions/0240-the-companies-of-the-invented-world.md) item 1 puts the checked register bundle in the place of the two files.
 `biz_register`'s publisher, landing address and terms were read on 2026-12-05 and are recorded in
