@@ -5683,6 +5683,23 @@ Proposals from the supplied two reviews, preserved without inventing a defect or
 - COMPARISON: this explanation correction does not broaden transport behavior or resolve the lack of forward secrecy recorded by OI-340.
 - CLOSED 2026-11-20 (S2-P01-FIX1): cause — tender transport paragraph overstated credential refusal and claimed only `Accept-Language` is sent; fix — reworded to: "Requests on the tender path pass no token and add no cookie or authorization header; the only header the reader adds is the English `Accept-Language` named above (Arabic requests add none), beside the standard library's default request headers; the pages are public."; deciding test — `custodian/tests/test_tenders.py::test_tender_path_wording_matches_accept_language_only_guarantee` and `python3 scripts/check_docs.py`; red then green — failed while the old parenthetical or missing "Arabic requests add none" remained, then passed (pytest 1/1; check_docs exit 0; seed 5829103746).
 
+### OI-555 — S4-T01 CSV quoted line breaks were discarded
+
+- ID: OI-555
+- TYPE: OPEN
+- NUMBER: OI-555 stands in place of OI-265, the number this item carried in December: main has since given OI-265 to "A source year for undated FDI announcements". The item stays OPEN until the merge of task S4-T01 is recorded.
+- RAISED BY: the S4-T01 quoted-line-break fix pass, from the mutation-pass finding supplied in the task brief
+- CONCERNS: `custodian/src/eii_custodian/conformance/readers.py`, `read_csv_table`; document 03 section 3.1 (RFC 4180 CSV); task S4-T01
+- EVIDENCE: The mutation pass found that splitting decoded CSV with `str.splitlines()` discarded a quoted field's line break. No earlier test pinned quoted line breaks. On the unchanged reader, the new quoted-CRLF and quoted-LF tests each failed because the returned field was `inventedcontinuation`; the unterminated-quote test failed because nothing was refused. Bare CR/LF record boundaries and empty/BOM-only files already passed. The fix disables newline translation when decoding and passes an intact text stream to strict CSV parsing; parser errors use the existing `UNREADABLE` reason. All these regression cases pass after the fix. The fix's two other behaviour changes are pinned in `custodian/tests/conformance/test_readers_survivors.py`: characters after a closing quote are refused as `UNREADABLE`, and line boundaries other than LF and CRLF (VT, FF, FS, GS, RS, NEL, LS, PS) stay inside a field, quoted or not.
+- NEEDED: the merge of task S4-T01; the fix and its tests are approved by two review lenses of other makers, and the task's ledger holds the red and green evidence.
+
+### S4RC-A — re-cut confirmation and offline check limits (proposed ledger record)
+
+- TYPE: OPEN; no numbered open-item identifier is assigned by this worker.
+- CONCERNS: S4-T01, S4-T02, S4-T03 and S4-T11 build-ahead re-cut; the task statuses are unchanged.
+- EVIDENCE: PROGRESS.md section S4RC-A re-cut evidence records the exact approved inputs, code-check commits, commands, exits, seeds, retained P4 profile failures, additional T03 snapshot-boundary failure and script-guard limitations. The brief-named T11 input is called rejected by supplied L-664; its later fixes are carried by approved covering tips and explicitly attributed.
+- NEEDED: the lead imports the four-commit bundle, obtains independent confirmation of every forced difference and T11 attribution, assigns any needed ledger identifiers, resolves offline environment/collection limits and handles P5 step 5 repairs separately. No failed test, privacy invariant or security control is weakened; no merge readiness is claimed.
+
 ### PO-S2-142 — Field-binding plant of the additions parser
 
 - ID: PO-S2-142
@@ -10484,3 +10501,29 @@ Release `2170c281a517`, commit `7482ea4e537c27128c600e628c3f69fe1a812e43`. Evide
 - NEEDED BY: the first change after the first live release.
 - CLOSES: when the repair is on main and, on a release that serves it, each of the twelve places gives an area in both languages.
 - OWNER: lead 1.
+
+## OI-556 — Gravity flag nullability is unresolved
+
+- ID: OI-556
+- TYPE: OPEN (disagreement D1; no null rule is chosen)
+- RAISED BY: the S4-T01 work on document 03 section 7.3, where it stood as OI-505 in December; that section fell out when the task was joined on main, which has since given OI-505 to another item, so it returns here on 2026-12-25.
+- CONCERNS: `pub_gravity_bilateral`, the columns `contig`, `common_language`, `colonial_link` and `trade_agreement`; document 03 section 7.3; `custodian/src/eii_custodian/conformance/release_registry.json`
+- EVIDENCE: `eii_custodian.publicdata.gravity.contracts.Bilateral` states the four flags as `str | None`. `eii_custodian.publicdata.gravity.parse._flag` returns None when the value is one of the configured missing tokens, and `custodian.tests.test_gravity.test_gravity_empty_missing` asserts that `contig` is None. `scripts.tests.public_release_fixture._SUPPLEMENTAL_COLUMNS` places the same four flags in a `string` segment without `(Y)`, and `_take_type` starts with nullable false. The section 7.3 row of `pub_gravity_bilateral` carries `disagreement D1, open (OI-556)` on those four columns, and the stored registry keeps them `nullable` with no closed list, range or pattern; `custodian/tests/conformance/test_registry_is_document.py` holds both.
+- WHY: the two statements disagree on whether a flag may be null, and a choice between them is not a reading of document 03.
+- NEEDED: a decision record that chooses between the two statements; then the row, the stored registry and the test follow it in one change.
+- NEEDED BY: S3-T06, which binds this table to typed facts.
+- OWNER: the lead.
+
+## OI-557 — Benchmark key nullability of currency and price_basis is unresolved
+
+- ID: OI-557
+- TYPE: OPEN (disagreement D3; no null rule is chosen, and the keys of section 7.2 are unchanged)
+- RAISED BY: the S4-T01 work on document 03 section 7.3, where it stood as OI-507 in December; that section fell out when the task was joined on main, and it returns here on 2026-12-25 beside OI-556, under a number that no other item carries.
+- CONCERNS: `pub_wdi_benchmark`, `pub_unctad_fdi_benchmark`, `pub_weo_benchmark` and `pub_ilostat_benchmark`, the columns `currency` and `price_basis`; document 03 sections 7.2 and 7.3; `custodian/src/eii_custodian/conformance/release_registry.json`
+- EVIDENCE: document 03 section 7.2 includes `currency` and `price_basis` in the key of each of the four tables, and `eii_core.manifest._RAW` includes the same two names in each of those keys. `eii_custodian.publicdata.benchmarks.contracts.Benchmark` declares both as `str | None`, and `validate_row` permits null for them. `scripts.tests.public_release_fixture._SUPPLEMENTAL_COLUMNS` marks both `(Y)`, and a `constants` block of `custodian/publicdata/benchmarks.yaml` sets both to null. The section 7.3 rows of the four tables carry `disagreement D3, open (OI-557)` on the two columns, and the stored registry keeps them `nullable` with no closed list, range or pattern; `custodian/tests/conformance/test_registry_is_document.py` holds both.
+- WHY: a key column that may be null and a key that names it disagree, and a choice between them is not a reading of document 03.
+- NEEDED: a decision record that chooses between the two statements; then the rows, the stored registry and the test follow it in one change.
+- NEEDED BY: S3-T06, which binds these tables to typed facts.
+- OWNER: the lead.
+
+Disagreement D2 of the same December set, the digits of the Atlas finished measure (OI-506 in December), does not return: [decision 0200](docs/decisions/0200-one-fact-unit-for-atlas-trade-in-whole-current-us-dollars.md) item 4 settled it, and the two Atlas rows of document 03 section 7.3 now name the stage that each bound governs.

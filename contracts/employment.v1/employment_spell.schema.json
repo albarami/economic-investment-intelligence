@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:eii:contract:employment.v1:employment_spell",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reference_month",
+    "person_id",
+    "establishment_id",
+    "spell_start",
+    "employer_sector",
+    "worksite_basis",
+    "nationality_group"
+  ],
+  "properties": {
+    "reference_month": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+    },
+    "person_id": {
+      "type": "string"
+    },
+    "establishment_id": {
+      "type": "string"
+    },
+    "spell_start": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "format": "date"
+    },
+    "spell_end": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "format": "date"
+    },
+    "occupation_text": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "occupation_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]{4}$"
+    },
+    "employer_sector": {
+      "enum": [
+        "private",
+        "government_department",
+        "government_company",
+        "mixed",
+        "diplomatic",
+        "non_profit",
+        "domestic"
+      ],
+      "type": "string"
+    },
+    "worksite_basis": {
+      "enum": [
+        "registered_address",
+        "deployed_elsewhere",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "nationality_group": {
+      "type": "string"
+    }
+  }
+}

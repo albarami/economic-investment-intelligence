@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:eii:contract:wages.v1:salary_file",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "file_id",
+    "employer_establishment_id",
+    "salary_month",
+    "file_created_at",
+    "total_salaries",
+    "record_count",
+    "sif_version"
+  ],
+  "properties": {
+    "file_id": {
+      "type": "string"
+    },
+    "employer_establishment_id": {
+      "type": "string"
+    },
+    "salary_month": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+    },
+    "file_created_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?Z$",
+      "format": "timestamp"
+    },
+    "total_salaries": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+      "precision": 18,
+      "scale": 2
+    },
+    "record_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sif_version": {
+      "type": "string"
+    }
+  }
+}

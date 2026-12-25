@@ -1,0 +1,275 @@
+"""Semantic checks for business_register.v1."""
+
+import csv
+import datetime as dt
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+
+from eii_custodian.conformance.constants import (
+    ADDRESS_RESOLVED_MINIMUM,
+    INTERNATIONAL_VISITORS,
+    LEGACY_SPARE_PARTS_CODE,
+)
+from eii_custodian.conformance.locate import repository_root
+from eii_custodian.conformance.models import FeedDependencies, NationalityList
+from eii_custodian.conformance.quality import activity_discrepancies, share_below
+from eii_custodian.conformance.report import Report, scrub
+from eii_custodian.conformance.tally import Tally
+
+Row = dict[str, str]
+MAP_HEADER = ("raw_normalised", "target_code", "status", "reviewed_on")
+
+
+def load_map(path: Path | None, kind: str) -> tuple[tuple[str, str, str, str], ...]:
+    """Load a reviewed map. The repository file is the default and holds only its header."""
+    chosen = path
+    if chosen is None:
+        chosen = repository_root() / "contracts" / "maps" / f"{kind}_map.csv"
+    if not chosen.is_file():
+        return ()
+    with chosen.open(newline="", encoding="utf-8") as handle:
+        reader = csv.reader(handle)
+        header = tuple(next(reader, ()))
+        if header != MAP_HEADER:
+            return (("__header__", "", "", ""),)
+        parsed: list[tuple[str, str, str, str]] = []
+        for row in reader:
+            padded = [*row, "", "", "", ""][:4]
+            parsed.append((padded[0], padded[1], padded[2], padded[3]))
+        return tuple(parsed)
+
+
+def _map_rows(
+    path: Path | None, kind: str, tally: Tally
+) -> tuple[tuple[str, str, str, str], ...]:
+    rows = load_map(path, kind)
+    if rows and rows[0][0] == "__header__":
+        tally.once("DAT-03", "MAP_HEADER")
+        return ()
+    return tuple((row[0], row[1], row[2], row[3]) for row in rows)
+
+
+def _promotes(status: str, reviewed_on: str) -> bool:
+    if status != "mapped":
+        return False
+    try:
+        dt.date.fromisoformat(reviewed_on)
+    except ValueError:
+        return False
+    return True
+
+
+def check_register(
+    tally: Tally,
+    tables: dict[str, tuple[Row, ...]],
+    dependencies: FeedDependencies,
+    nationality: NationalityList,
+    catalogue: dict[str, tuple[str, str]] | None,
+) -> None:
+    """Run the register predicates that a parsed bundle can answer."""
+    entities = tables.get("legal_entity", ())
+    establishments = tables.get("establishment", ())
+    activities = tables.get("establishment_activity", ())
+    _links(tally, entities, establishments, dependencies)
+    _activities(tally, activities, establishments, dependencies)
+    _cells(tally, establishments, catalogue)
+    _quality(tally, establishments)
+    _nationality(tally, establishments, nationality)
+
+
+def check_activity_extract(
+    activities: Sequence[Mapping[str, str]],
+    *,
+    isic_classes: frozenset[str] | None = None,
+    misleading_legacy_codes: frozenset[str] | None = None,
+) -> Report:
+    """Compare the May 2025 activity extract with the published four-group distribution.
+
+    The build that holds that extract calls this. The feed suite does not.
+    """
+    tally = Tally()
+    if isic_classes is None:
+        tally.once("DAT-24", "MISSING_ISIC_CLASSES")
+    elif misleading_legacy_codes is None:
+        tally.once("DAT-24", "MISSING_MISLEADING_CODES")
+    else:
+        codes = tuple(row.get("activity_code", "") for row in activities)
+        if activity_discrepancies(codes, isic_classes, misleading_legacy_codes):
+            tally.once("DAT-24", "QUALITY_SHARE_MISMATCH")
+    return scrub(tally.entries(), "activity_extract", ())
+
+
+def _links(
+    tally: Tally,
+    entities: tuple[Row, ...],
+    establishments: tuple[Row, ...],
+    dependencies: FeedDependencies,
+) -> None:
+    by_month: dict[str, set[str]] = {}
+    for row in entities:
+        by_month.setdefault(row.get("as_of_date", ""), set()).add(
+            row.get("legal_entity_id", "")
+        )
+    for index, row in enumerate(establishments):
+        if row.get("legal_entity_id", "") not in by_month.get(
+            row.get("as_of_date", ""), set()
+        ):
+            tally.hit("DAT-20", "LEGAL_ENTITY_ABSENT", "establishment", index)
+    entity_to_group = {
+        row.get("legal_entity_id", ""): row.get("group_id", "")
+        for row in entities
+        if row.get("group_id", "")
+    }
+    grouped: dict[str, set[str]] = {}
+    for row in establishments:
+        group = entity_to_group.get(row.get("legal_entity_id", ""), "")
+        if group:
+            grouped.setdefault(group, set()).add(row.get("establishment_id", ""))
+    if not grouped:
+        return
+    known = {
+        frozenset(group)
+        for month in dependencies.register_months
+        for group in month.linked_groups
+    }
+    if not known:
+        tally.once("DAT-20", "MISSING_REGISTER_LINKS")
+        return
+    for members in grouped.values():
+        if frozenset(members) not in known:
+            tally.once("DAT-20", "UNLINKED_GROUP")
+
+
+def _activities(
+    tally: Tally,
+    activities: tuple[Row, ...],
+    establishments: tuple[Row, ...],
+    dependencies: FeedDependencies,
+) -> None:
+    mapping = _map_rows(dependencies.activity_map, "activity", tally)
+    primary: dict[tuple[str, str], int] = {}
+    for index, row in enumerate(activities):
+        if row.get("activity_code", "") == "" and row.get("activity_text", "") == "":
+            tally.hit("DAT-21", "ACTIVITY_BOTH_NULL", "establishment_activity", index)
+        if row.get("is_primary") == "true":
+            key = (row.get("establishment_id", ""), row.get("as_of_date", ""))
+            primary[key] = primary.get(key, 0) + 1
+        _activity_map(tally, row, mapping, dependencies)
+    expected = {
+        (row.get("establishment_id", ""), row.get("as_of_date", ""))
+        for row in establishments
+    }
+    seen = {
+        (row.get("establishment_id", ""), row.get("as_of_date", ""))
+        for row in activities
+    }
+    for key in expected:
+        if primary.get(key, 0) != 1:
+            tally.once("DAT-23", "PRIMARY_ACTIVITY")
+    for key in seen:
+        if key not in expected:
+            tally.once("DAT-23", "ACTIVITY_WITHOUT_ESTABLISHMENT")
+
+
+def _activity_map(
+    tally: Tally,
+    row: Row,
+    mapping: tuple[tuple[str, str, str, str], ...],
+    dependencies: FeedDependencies,
+) -> None:
+    code = row.get("activity_code", "")
+    text = row.get("activity_text", "")
+    raws = {value for value in (code, text) if value}
+    claimed = {code[:4]} if code.isdigit() and len(code) == 7 else set()
+    promoting: dict[str, set[str]] = {}
+    for raw, target, status, reviewed_on in mapping:
+        if raw in raws and _promotes(status, reviewed_on):
+            promoting.setdefault(raw, set()).add(target)
+    for targets in promoting.values():
+        if len(targets) > 1:
+            tally.once("DAT-03", "AMBIGUOUS_MAPPING")
+        claimed.update(targets)
+    for raw, target, status, reviewed_on in mapping:
+        if raw not in raws:
+            continue
+        if (
+            not _promotes(status, reviewed_on)
+            and raw not in promoting
+            and target in claimed
+        ):
+            tally.once("DAT-03", "UNREVIEWED_MAPPING")
+        if code.isdigit() and len(code) == 6 and target == code[:4]:
+            tally.once("DAT-22", "LEGACY_PREFIX_MAPPED")
+        if (
+            code == LEGACY_SPARE_PARTS_CODE
+            and _promotes(status, reviewed_on)
+            and target != "UNMAPPABLE"
+        ):
+            tally.once("DAT-22", "LEGACY_PREFIX_MAPPED")
+        if (
+            code.isdigit()
+            and len(code) == 7
+            and _promotes(status, reviewed_on)
+            and (
+                dependencies.isic_classes is None
+                or target not in dependencies.isic_classes
+            )
+        ):
+            if dependencies.isic_classes is None:
+                tally.once("DAT-24", "MISSING_ISIC_CLASSES")
+            else:
+                tally.once("DAT-24", "UNAPPROVED_ACTIVITY_MAP")
+
+
+def _cells(
+    tally: Tally,
+    establishments: tuple[Row, ...],
+    catalogue: dict[str, tuple[str, str]] | None,
+) -> None:
+    """A registered cell sits only on a resolved address and joins the catalogue."""
+    for index, row in enumerate(establishments):
+        cell = row.get("registered_cell", "")
+        status = row.get("address_status", "")
+        if status == "unresolved" and cell != "":
+            tally.hit("DAT-07", "REGISTER_UNRESOLVED_PLACED", "establishment", index)
+            continue
+        if status == "resolved" and cell == "":
+            tally.hit("DAT-07", "REGISTER_RESOLVED_NO_CELL", "establishment", index)
+            continue
+        if cell == "":
+            continue
+        if catalogue is None:
+            tally.once("DAT-51", "MISSING_CELL_CATALOGUE")
+            continue
+        if cell not in catalogue:
+            tally.hit("DAT-51", "CELL_NOT_IN_CATALOGUE", "establishment", index)
+            continue
+        resolution, in_greater_doha = catalogue[cell]
+        if resolution not in {"8", "9"} or in_greater_doha not in {"true", "false"}:
+            tally.hit("DAT-51", "CATALOGUE_RESOLUTION_MISSING", "establishment", index)
+
+
+def _quality(tally: Tally, establishments: tuple[Row, ...]) -> None:
+    active = [
+        row for row in establishments if row.get("licence_status", "") in {"", "active"}
+    ]
+    resolved = sum(1 for row in active if row.get("address_status") == "resolved")
+    if active and share_below(resolved, len(active), ADDRESS_RESOLVED_MINIMUM):
+        tally.once("DAT-24", "QUALITY_SHARE_MISMATCH")
+
+
+def _nationality(
+    tally: Tally, establishments: tuple[Row, ...], nationality: NationalityList
+) -> None:
+    values = [row.get("establishment_nationality", "") for row in establishments]
+    if any(value == INTERNATIONAL_VISITORS for value in values):
+        tally.once("DAT-141", "INTERNATIONAL_VISITORS_ON_COMPANY")
+    present = [value for value in values if value]
+    if not present:
+        return
+    if nationality.refusal is not None:
+        tally.once("DAT-169", nationality.refusal)
+        return
+    allowed = set(nationality.values or ())
+    if any(value not in allowed for value in present):
+        tally.once("DAT-141", "NATIONALITY_NOT_IN_LIST")

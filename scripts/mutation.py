@@ -40,6 +40,13 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE_TEXT_GUARDS = {
     "core/tests/test_calculation_purity.py::test_purity_guard_and_planted_io_helper": "The AST import allow-list refuses mutmut.mutation.trampoline instrumentation.",
     "custodian/tests/test_publicdata_heights.py::test_no_python_file_repeats_the_storey_literal": "The storey-literal scan reads the instrumented heights files, whose mutant copies hold changed numeric literals.",
+    "custodian/tests/conformance/test_readers_speed_equivalence.py::test_an_interrupted_cleanup_retains_ownership_until_context_exit[before ownership store-table]": "The cleanup plant reads ParquetReader.close.__code__ and faults its ownership-store offset, which a trampoline lacks.",
+    "custodian/tests/conformance/test_readers_speed_equivalence.py::test_an_interrupted_cleanup_retains_ownership_until_context_exit[before ownership store-kv]": "The cleanup plant reads ParquetReader.close.__code__ and faults its ownership-store offset, which a trampoline lacks.",
+    "custodian/tests/conformance/test_readers_speed_equivalence.py::test_an_interrupted_cleanup_retains_ownership_until_context_exit[after ownership store-table]": "The cleanup plant reads ParquetReader.close.__code__ and faults its ownership-store offset, which a trampoline lacks.",
+    "custodian/tests/conformance/test_readers_speed_equivalence.py::test_an_interrupted_cleanup_retains_ownership_until_context_exit[after ownership store-kv]": "The cleanup plant reads ParquetReader.close.__code__ and faults its ownership-store offset, which a trampoline lacks.",
+    "custodian/tests/conformance/test_readers_speed_equivalence.py::test_every_instruction_and_engine_call_fault_closes_and_preserves_reads": "The opcode sweep reads ParquetReader method code objects, bytecode offsets and f_lasti, which trampolines replace.",
+    "custodian/tests/conformance/test_readers_speed_equivalence.py::test_the_acquisition_window_is_detected_and_closed_through_its_recorder[_open before ownership store-table]": "The acquisition plant reads ParquetReader._open.__code__ and faults the offset before its ownership store, which a trampoline lacks.",
+    "custodian/tests/conformance/test_readers_speed_equivalence.py::test_the_acquisition_window_is_detected_and_closed_through_its_recorder[_open before ownership store-kv]": "The acquisition plant reads ParquetReader._open.__code__ and faults the offset before its ownership store, which a trampoline lacks.",
 }
 
 EVAL_MODULES = {

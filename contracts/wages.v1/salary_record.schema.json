@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:eii:contract:wages.v1:salary_record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "file_id",
+    "record_sequence",
+    "person_id",
+    "payment_frequency",
+    "working_days",
+    "net_salary",
+    "basic_salary",
+    "extra_hours",
+    "extra_income",
+    "deductions",
+    "payment_type"
+  ],
+  "properties": {
+    "file_id": {
+      "type": "string"
+    },
+    "record_sequence": {
+      "type": "integer"
+    },
+    "person_id": {
+      "type": "string"
+    },
+    "payment_frequency": {
+      "enum": [
+        "M",
+        "B"
+      ],
+      "type": "string"
+    },
+    "working_days": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 99
+    },
+    "net_salary": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+      "precision": 18,
+      "scale": 2
+    },
+    "basic_salary": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+      "precision": 18,
+      "scale": 2
+    },
+    "extra_hours": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+      "minimum": 0,
+      "maximum": 999.99,
+      "precision": 5,
+      "scale": 2
+    },
+    "extra_income": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+      "precision": 18,
+      "scale": 2
+    },
+    "deductions": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+      "precision": 18,
+      "scale": 2
+    },
+    "payment_type": {
+      "enum": [
+        "normal",
+        "settlement",
+        "partial",
+        "delayed",
+        "final_settlement"
+      ],
+      "type": "string"
+    },
+    "housing_allowance": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+      "precision": 18,
+      "scale": 2
+    },
+    "food_allowance": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+      "precision": 18,
+      "scale": 2
+    },
+    "transport_allowance": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+      "precision": 18,
+      "scale": 2
+    },
+    "overtime_allowance": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+      "precision": 18,
+      "scale": 2
+    },
+    "deduction_reason_code": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "enum": [
+            "01",
+            "02",
+            "03",
+            "04",
+            "99"
+          ]
+        }
+      ]
+    }
+  }
+}
