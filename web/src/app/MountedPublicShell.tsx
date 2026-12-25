@@ -26,7 +26,7 @@ import {
 import { TopBar, type Theme } from './TopBar';
 import { useBarEdge } from './bar-edge';
 import { setMotionPaused, systemReducesMotion } from '../state/motion';
-import { SaleButtons } from '../stage/layers/PublicLayers';
+import { OpenSales, SaleButtons } from '../stage/layers/PublicLayers';
 import { LayerLoadingContext, useLargeMap } from '../stage/layers/large-map';
 import { FactChip } from '../facts/FactChip';
 import { SegmentText } from '../stage/layers/Segments';
@@ -315,16 +315,17 @@ export function MountedPublicShell({
   const noLayerData =
     mounted?.status === 'NO_DATA' &&
     mounted.payload.layers.every((row) => row.features.length === 0);
+  function chooseLayer(key: LayerKey) {
+    setMounted(null);
+    setMonth(undefined);
+    setLayer(key);
+  }
   const chooser = (
     <label className="layer-chooser" key="layer">
       {text(language, 'layers.select')}
       <select
         value={layer}
-        onChange={(event) => {
-          setMounted(null);
-          setMonth(undefined);
-          setLayer(event.target.value as LayerKey);
-        }}
+        onChange={(event) => chooseLayer(event.target.value as LayerKey)}
       >
         {PUBLIC_LAYERS.map((key) => (
           <option key={key} value={key} hidden={large && EMPTY_LAYERS.has(key)}>
@@ -532,7 +533,9 @@ export function MountedPublicShell({
   );
   return (
     <LayerLoadingContext.Provider value={large && loading}>
-      {page}
+      <OpenSales.Provider value={() => chooseLayer('property_prices')}>
+        {page}
+      </OpenSales.Provider>
     </LayerLoadingContext.Provider>
   );
 }

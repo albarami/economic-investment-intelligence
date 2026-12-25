@@ -443,3 +443,33 @@ describe.each(languages)('source shapes in %s', (language) => {
     expect(view.container.querySelector(KEY)).toBeNull();
   });
 });
+
+it.each(languages)(
+  'names the unfilled permit areas beside the filled sample (%s)',
+  async (language) => {
+    const view = await mountedStage(language);
+    const answer = scene('construction_pipeline');
+    const layer = answer.layerPayload.layers[0]!;
+    layer.not_ranked = [
+      {
+        feature_id: 'missing-SYN',
+        reason_key: 'missing_input',
+        name_segments: [{ kind: 'plain', text: 'INVENTED' }],
+        ring: [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+          [0, 0],
+        ],
+      },
+    ];
+    await view.change(answer);
+    const line = view.container.querySelector(
+      KEY + ' [data-excluded="missing_input"]',
+    );
+    expect(line?.textContent).toBe(text(language, 'draw.reason.noData'));
+    expect(line?.querySelector('[aria-hidden="true"]')).not.toBeNull();
+    await view.change(scene('construction_pipeline'));
+    expect(view.container.querySelector(KEY + ' [data-excluded]')).toBeNull();
+  },
+);

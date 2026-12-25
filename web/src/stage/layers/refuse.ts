@@ -341,26 +341,46 @@ function nightProblem(
   return null;
 }
 
+function invalidGuideUses(
+  available: unknown,
+  uses: ReadonlySet<string | undefined>,
+) {
+  if (!Array.isArray(available)) return true;
+  const keys = new Set(available);
+  return (
+    keys.size !== available.length ||
+    keys.size === uses.size ||
+    [...keys].some((key) => !uses.has(key))
+  );
+}
+
 function notRankedProblem(layer: LayerRequest): RefusalCode | null {
   if (layer.not_ranked === undefined) return null;
+  const land = layer.key === 'land_prices';
   if (
-    (layer.key !== 'zone_electricity_growth' &&
+    (!land &&
+      layer.key !== 'zone_electricity_growth' &&
       layer.key !== 'construction_pipeline') ||
     !Array.isArray(layer.not_ranked)
   )
     return 'not_ranked_invalid';
   const seen = new Set(layer.features.map((f) => f.feature_id));
+  const uses = new Set(land ? layer.features.map((f) => f.class_group) : []);
   for (const zone of layer.not_ranked) {
     if (
       !zone ||
       Object.keys(zone).sort().join(',') !==
-        (zone.geometry === undefined
-          ? 'feature_id,name_segments,reason_key,ring'
-          : 'feature_id,geometry,name_segments,reason_key') ||
+        (land ? 'available_uses,' : '') +
+          (zone.geometry === undefined
+            ? 'feature_id,name_segments,reason_key,ring'
+            : 'feature_id,geometry,name_segments,reason_key') ||
       typeof zone.feature_id !== 'string' ||
       !zone.feature_id ||
       seen.has(zone.feature_id) ||
-      !NOT_RANKED_REASONS.some((r) => r === zone.reason_key) ||
+      (land
+        ? zone.reason_key !== 'no_single_price_here' ||
+          invalidGuideUses(zone.available_uses, uses)
+        : !NOT_RANKED_REASONS.some((r) => r === zone.reason_key)) ||
       !Array.isArray(zone.name_segments) ||
       zone.name_segments.length === 0 ||
       (zone.geometry !== undefined

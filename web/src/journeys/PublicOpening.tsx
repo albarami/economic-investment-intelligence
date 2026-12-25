@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import type { PlaceCandidate } from '../api/areas';
-import { AddressSearch } from '../controls/AddressSearch';
+import { AddressCameraContext, AddressSearch } from '../controls/AddressSearch';
 import { text, type Language } from '../i18n';
 import type { OpeningView } from '../stage/layers/opening';
 import { PointName } from '../stage/layers/PointName';
@@ -33,6 +33,7 @@ export function PublicOpening({
   /** A place of the named place list was pressed under the field. */
   onPlace: (place: PlaceCandidate) => void;
 }) {
+  const live = useContext(AddressCameraContext);
   const [more, setMore] = useState(false);
   // Either published name finds its row, on both pages; the text is compared as typed.
   function matches(query: string) {
@@ -88,6 +89,9 @@ export function PublicOpening({
           {text(language, 'draw.gazetteerOnly')}
         </button>
       </AddressSearch>
+      {!live && (
+        <p className="search-scope">{text(language, 'draw.searchScope')}</p>
+      )}
       <nav aria-label={text(language, 'opening.journeys')} data-more={more}>
         {(Object.keys(questions) as Question[]).map((key) => (
           <button

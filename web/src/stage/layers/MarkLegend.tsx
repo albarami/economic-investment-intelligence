@@ -71,16 +71,40 @@ function sample(layer: DrawnLayer) {
   };
 }
 
+/** DES-23 keeps unmeasured areas outside the scale. */
+export function MissingKey({
+  layer,
+  language,
+}: {
+  layer: DrawnLayer;
+  language: Language;
+}) {
+  const reasons = new Set(layer.notRanked.map((row) => row.reason_key));
+  return [...reasons].map((reason) => (
+    <span key={reason} data-excluded={reason}>
+      <span aria-hidden="true" />
+      {text(
+        language,
+        layer.key === 'construction_pipeline'
+          ? 'draw.reason.noData'
+          : `layers.not_ranked.${reason}`,
+      )}
+    </span>
+  ));
+}
+
 export function MarkLegend({
   layer,
   language,
   credits,
   handle,
+  note,
 }: {
   layer: DrawnLayer;
   language: Language;
   credits: InvestmentCredits | null;
   handle: MapHandle;
+  note: React.ReactElement | null;
 }) {
   const sale = useSaleChoice();
   const { point, line, polygon, fill } = useMemo(
@@ -122,6 +146,8 @@ export function MarkLegend({
         )}
       </svg>
       <strong>{title}</strong>
+      <MissingKey layer={layer} language={language} />
+      {note}
       {DENSE_LAYERS.has(layer.key) && (
         <ZoomHint handle={handle} language={language} />
       )}

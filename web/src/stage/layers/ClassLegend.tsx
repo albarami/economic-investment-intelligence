@@ -1,6 +1,6 @@
 import { FactChip } from '../../facts/FactChip';
 import type { FactRegistry } from '../../facts/registry';
-import { text, type Language } from '../../i18n';
+import { text, type Language, type StringKey } from '../../i18n';
 import { useLargeMap } from './large-map';
 import type { ClassBreakGroup } from './payload';
 import { rampToken } from './ramp';
@@ -14,6 +14,35 @@ const CLASS_TEXT = {
   band_mid_high: 'layers.night.class.band_mid_high',
   band_high: 'layers.night.class.band_high',
 } as const;
+
+const GUIDE_USES = new Map<string, StringKey>([
+  ['ResidentialPrices', 'layers.guide.homes'],
+  ['ResidentialCityCenter', 'layers.guide.centre'],
+  ['ResidentialPriceFlats', 'layers.guide.flats'],
+  ['ResidentialPriceVillas', 'layers.guide.villas'],
+  ['CommercialPrices', 'layers.guide.commercial'],
+]);
+
+export function GuideUse({
+  name,
+  language,
+}: {
+  name: string;
+  language: Language;
+}) {
+  const key = GUIDE_USES.get(name);
+  return key ? (
+    text(language, key)
+  ) : (
+    <FactChip
+      variant="reference"
+      kind="published_text"
+      value={name}
+      recordId={name}
+      language={language}
+    />
+  );
+}
 
 export function ClassLegend({
   group,
@@ -34,13 +63,7 @@ export function ClassLegend({
   return (
     <section data-part="class-legend" data-group={group.group_key ?? undefined}>
       {group.group_key ? (
-        <FactChip
-          variant="reference"
-          kind="published_text"
-          value={group.group_key}
-          recordId={group.group_key}
-          language={language}
-        />
+        <GuideUse name={group.group_key} language={language} />
       ) : null}
       <ul>
         {group.breaks.map((band) => (

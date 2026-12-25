@@ -1268,6 +1268,10 @@ dialog.drawer {
 .public-opening h1 {
   margin: 0;
 }
+.public-opening .search-scope {
+  font: var(--eii-type-caption);
+  color: var(--eii-text-2);
+}
 @media (max-width: 767px) {
   .opening-app[data-opening-scene='opening'] .shell {
     --eii-sheet-size: min(26rem, 65dvh);
@@ -1935,12 +1939,13 @@ dialog.drawer {
   table-layout: fixed;
 }
 
+.mark-legend [data-excluded] > [aria-hidden='true'],
 .active-legend [data-excluded] > [aria-hidden='true'] {
   display: inline-block;
   inline-size: var(--eii-space-3);
   block-size: var(--eii-space-3);
   margin-inline-end: var(--eii-space-1);
-  border: var(--eii-edge) solid var(--eii-map-boundary);
+  border: var(--eii-edge) solid var(--eii-line-strong);
 }
 
 /* DES-68 keeps the scale low to high in both languages. */
