@@ -155,6 +155,13 @@ pop.within_zone_weight_agesex:
   source_ids: [worldpop_qat_agesex]
   kind: Public
 
+pop.within_zone_weight_source:
+  status: ASSUMED
+  value: agesex_collapsed
+  range: [constrained_2020, agesex_collapsed]
+  sweep: [constrained_2020, agesex_collapsed]
+  rule: places family homes inside a zone; the constrained grid has no reader yet
+
 # S4-T03 H1. Homes parameters of document 05 section 3.1 and decision 0050.
 # ANCHORED vectors keep the source name as the one scalar, as the agesex entry.
 pop.municipal_total:
@@ -322,5 +329,4 @@ res.address_staleness:
   value: "0.08"
   range: ["0.03", "0.15"]
   sweep: ["0.03", "0.08", "0.15"]
-  rule: of residents recorded at a previous cell; not published
-
+  rule: the national share of qualifying movers recorded at a previous cell; not published

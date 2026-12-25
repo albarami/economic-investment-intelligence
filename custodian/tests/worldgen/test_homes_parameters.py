@@ -181,8 +181,16 @@ WRITTEN = {
         "value": "0.08",
         "range": ["0.03", "0.15"],
         "sweep": ["0.03", "0.08", "0.15"],
-        "rule": "of residents recorded at a previous cell; not published",
+        "rule": "the national share of qualifying movers recorded at a previous cell; not published",
     },
+}
+
+WRITTEN["pop.within_zone_weight_source"] = {
+    "status": "ASSUMED",
+    "value": "agesex_collapsed",
+    "range": ["constrained_2020", "agesex_collapsed"],
+    "sweep": ["constrained_2020", "agesex_collapsed"],
+    "rule": "places family homes inside a zone; the constrained grid has no reader yet",
 }
 
 SHARE_RULE = (
@@ -286,7 +294,7 @@ def test_real_manifest_holds_the_written_values():
         assert parameters.labour_accommodation_share[group] == expected
     assert parameters.wage_sorting == WRITTEN["res.wage_sorting"]["value"]
     assert parameters.address_staleness == WRITTEN["res.address_staleness"]["value"]
-    assert "pop.within_zone_weight_source" not in document
+    assert "pop.within_zone_weight_source" in document
 
 
 @pytest.mark.parametrize("missing", NEEDED)
@@ -347,12 +355,52 @@ def test_population_reader_admits_the_new_keys():
     result = read_parameters(MANIFEST)
     assert result.source_id == SOURCE
     assert result.manifest_sha256 == hashlib.sha256(body).hexdigest()
-    assert "pop.within_zone_weight_source" not in document
+    assert "pop.within_zone_weight_source" in document
 
 
 def _ready(tmp_path: Path) -> tuple[Path, dict]:
     path = _copy_manifest(tmp_path)
     return path, _load(path)
+
+
+@pytest.mark.parametrize("value", ["agesex_collapsed", "constrained_2020"])
+def test_within_zone_weight_source(tmp_path, value):
+    from eii_custodian.worldgen import population_weights
+    from eii_custodian.worldgen.residence.parameters import read_parameters
+
+    path, document = _ready(tmp_path)
+    document["pop.within_zone_weight_source"] = {
+        **WRITTEN["pop.within_zone_weight_source"],
+        "value": value,
+    }
+    _write(path, document)
+    result = read_parameters(path)
+    assert result.within_zone_weight_source == value
+    assert population_weights.read_parameters(
+        path
+    ) == population_weights.read_parameters(MANIFEST)
+    document["pop.within_zone_weight_source"]["value"] = (
+        "constrained_2020" if value == "agesex_collapsed" else "agesex_collapsed"
+    )
+    _write(path, document)
+    assert read_parameters(path).sha256 != result.sha256
+
+
+@pytest.mark.parametrize(
+    "value", ["foreign", "agesex_collapsed_extra", "preagesex_collapsed"]
+)
+def test_weight_source_foreign_word(tmp_path, value):
+    from eii_custodian.worldgen.residence.parameters import read_parameters
+
+    path, document = _ready(tmp_path)
+    document["pop.within_zone_weight_source"] = {
+        **WRITTEN["pop.within_zone_weight_source"],
+        "value": value,
+        "sweep": ["constrained_2020", "agesex_collapsed", value],
+    }
+    _write(path, document)
+    with pytest.raises(WorldRefusal, match=r"^invalid_calibration$"):
+        read_parameters(path)
 
 
 def _extra_field(doc):

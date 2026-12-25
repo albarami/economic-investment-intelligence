@@ -9,6 +9,8 @@ STOCK_YEAR = 2025
 STOCK_MONTH = 12
 # Document 05 section 9 F16: two central observations define an even median.
 MEDIAN_DIVISOR = 2
+# Decision 0219 items 2 and 3: percentage points to dimensionless housing share.
+HOUSING_POINTS_SCALE = 100
 # ISIC Rev.4: a division is two digits; a class is four digits.
 ISIC_DIVISION_LENGTH = 2
 ISIC_CLASS_LENGTH = 4

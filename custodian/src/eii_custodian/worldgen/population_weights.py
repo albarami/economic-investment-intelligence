@@ -27,6 +27,7 @@ HOMES_POP = frozenset(
         "pop.persons_per_large_gathering",
         "pop.occupation_by_zone",
         "pop.residence_not_measured",
+        "pop.within_zone_weight_source",
     }
 )
 CLOSED_POP = frozenset({KEY, "pop.coverage_exclusions"}) | HOMES_POP

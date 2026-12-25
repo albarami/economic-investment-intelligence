@@ -25,6 +25,7 @@ KEYS = frozenset(
         "pop.persons_per_large_gathering",
         "pop.occupation_by_zone",
         "pop.residence_not_measured",
+        "pop.within_zone_weight_source",
         "res.employers_per_accommodation",
         "res.accommodation_site_size",
         *SHARE_KEYS,
@@ -61,6 +62,7 @@ class HomesParameters:
     labour_accommodation_share: MappingProxyType[str, str]
     wage_sorting: str
     address_staleness: str
+    within_zone_weight_source: str
     sha256: str
 
 
@@ -136,6 +138,11 @@ def read_parameters(path: Path) -> HomesParameters:
     raw = _load(path)
     _closed(raw)
     values = {key: _text(_entry(raw, key)) for key in KEYS}
+    if values["pop.within_zone_weight_source"] not in {
+        "constrained_2020",
+        "agesex_collapsed",
+    }:
+        raise WorldRefusal("invalid_calibration")
     shares = MappingProxyType(
         {group: values[f"{SHARE_PREFIX}.{group}"] for group in GROUPS}
     )
@@ -158,5 +165,6 @@ def read_parameters(path: Path) -> HomesParameters:
         labour_accommodation_share=shares,
         wage_sorting=values["res.wage_sorting"],
         address_staleness=values["res.address_staleness"],
+        within_zone_weight_source=values["pop.within_zone_weight_source"],
         sha256=hashlib.sha256(body).hexdigest(),
     )
