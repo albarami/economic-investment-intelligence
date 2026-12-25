@@ -8,3 +8,9 @@ MEDIAN_DIVISOR = 2
 # SYN-12 and SYN-74: December 2025 stock period.
 STOCK_PERIOD = f"{STOCK_YEAR}-{STOCK_MONTH:02d}"
 STOCK_DATE = f"{STOCK_PERIOD}-31"
+# SYN-74: the twenty-four monthly stocks and the bounded redraw of one month.
+WINDOW_MONTHS = 24
+MONTH_ATTEMPTS = 100
+MONTHS_PER_YEAR = 12
+FIRST_GENERATED_MONTH = 2
+HALVING_DIVISOR = 2

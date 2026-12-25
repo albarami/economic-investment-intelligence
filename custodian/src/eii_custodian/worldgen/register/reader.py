@@ -43,6 +43,7 @@ class RegisterCompany:
     licence_issue_date: str | None = None
     licence_expiry_date: str | None = None
     establishment_nationality: str | None = None
+    registration_issue_date: str | None = None
 
 
 @dataclass(frozen=True)
@@ -198,6 +199,7 @@ def _companies(
                     _optional(raw.get("licence_issue_date")),
                     _optional(raw.get("licence_expiry_date")),
                     _optional(raw.get("establishment_nationality")),
+                    _optional(raw.get("registration_issue_date")),
                 )
             )
     except WorldRefusal:
