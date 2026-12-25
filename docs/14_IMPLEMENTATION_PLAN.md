@@ -248,6 +248,7 @@ The slice numbers of the earlier plan are kept, so that slice references across 
 | Health, school and age-specific service catchments (items 11, 21 and 27) | slice S7 | S7-T24, using S2-T29, S3-T12, S3-T14 and S6-T13 |
 | EII's acceptance targets and demonstration order | slices S2, S5, S6, S7, S8, S9 and S10 | TST-268 to TST-276, PRV-137 and PRV-138; the gate sentences of decision 0047 items B and D |
 | The eight everyday capabilities of the map screen ([decision 0065](decisions/0065-eight-everyday-capabilities-of-the-map-screen.md)) | slices S7 and S10 | S7-T28 to S7-T34, S10-T08 |
+| Seventeen map and evidence requests, three held sources without a use and the search for five sources ([decision 0254](decisions/0254-a-home-in-the-plan-for-seventeen-map-and-evidence-requests.md)) | slices S6 and S7 | S7-T36; amendments to S6-T04, S6-T37, S6-T38, S6-T39, S7-T02, S7-T09, S7-T10, S7-T11, S7-T12 and S7-T28 |
 
 ## 7. Estimated effort
 
