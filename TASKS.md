@@ -1494,7 +1494,7 @@ These coarse tasks are refined at the slice S3 gate without weakening their crit
 
 ### S4-T01 — Contracts and conformance
 - Goal: Implement unchanged conformance suites for all source contracts and the release contract.
-- Acceptance criteria: [ ] every planted defect fails for the intended reason; [ ] only `SYN-E-`, `SYN-L-`, `SYN-G-`, `SYN-P-` and `SYN-F-` identifier forms are accepted for their pinned record types; [ ] headers and periods are required; [ ] coverage omissions never become zero.
+- Acceptance criteria: [x] every planted defect fails for the intended reason; [x] only `SYN-E-`, `SYN-L-`, `SYN-G-`, `SYN-P-` and `SYN-F-` identifier forms are accepted for their pinned record types; [x] headers and periods are required; [x] coverage omissions never become zero.
 - Scope: `contracts/`, conformance modules and fixtures.
 - Depends: S3-T10, for its merge only. (The slice S3 gate is the order of the plan: the task uses no output of slice S3 and is built ahead under the owner's decision of 2026-11-14.)
 - Amendment ([decision 0220](docs/decisions/0220-the-origin-marker-in-the-first-version-of-each-contract.md)): [ ] the schemas reach main with the marker of items 1 to 3 in them, and a planted removal at each level (record, table, file, bundle, release) fails for its own reason; [ ] a null marker in a feed is accepted only from an adapter on the closed list, which is empty, so a planted null fails; [ ] one tested function gives `feed_sha256` by item 4: the invented example of the record reproduces, one changed byte in either file of `wages.v1` changes it, and a changed `coverage.json` or `produced_at` does not.
