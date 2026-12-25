@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import gzip
+import re
 from collections.abc import Callable, Mapping
 from functools import partial
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 
 from eii_core.calc.facts import SourceChain
@@ -106,14 +108,17 @@ def build_layer_router(
     | None = None,
     area_reader: Callable[[str | None, str, SessionShapes], dict[str, object]]
     | None = None,
+    kept_layers: Mapping[str, Callable[[], bytes]] | None = None,
 ) -> APIRouter:
-    """Serve only the arguments declared for the chosen layer."""
+    """Serve only the arguments declared for the chosen layer.
+
+    A layer asked without any argument is answered from `kept_layers`, its
+    finished and packed answer, when the application keeps one (decision 0226).
+    """
     router = APIRouter()
 
     @router.get("/api/layers/{layer}")
-    def get_layer(
-        layer: str, request: Request, seat: str | None = _SEAT
-    ) -> JSONResponse:
+    def get_layer(layer: str, request: Request, seat: str | None = _SEAT) -> Response:
         if public_readers is not None and layer in public_readers:
             from eii_product.api.results import error_response
 
@@ -130,6 +135,8 @@ def build_layer_router(
             if month is not None and not MONTH_KEY.fullmatch(month):
                 return _invalid()
             try:
+                if kept_layers is not None and not params:
+                    return _kept_answer(request, kept_layers[layer]())
                 if "area_id" in params and area_reader is not None:
                     return JSONResponse(
                         content=area_reader(
@@ -161,6 +168,36 @@ def build_layer_router(
         return JSONResponse(status_code=200, content=body)
 
     return router
+
+
+def pack_layer(body: dict[str, object]) -> bytes:
+    """The finished answer of one layer, packed the same at each start: no time in it."""
+    return gzip.compress(JSONResponse(content=body).body, compresslevel=6, mtime=0)
+
+
+# The weight of one coding, as the public entry reads it: absent, or above 0 up to 1.
+_WANTED = re.compile(
+    r"(?:q\s*=\s*(?:1(?:\.0{0,3})?|0\.(?=[0-9]*[1-9])[0-9]{1,3}))?", re.IGNORECASE
+)
+
+
+def _accepts_gzip(request: Request) -> bool:
+    """The first gzip that the client names decides; `*` names no coding."""
+    for part in ",".join(request.headers.getlist("accept-encoding")).split(","):
+        coding, _, weight = part.partition(";")
+        if coding.strip().lower() == "gzip":
+            return _WANTED.fullmatch(weight.strip()) is not None
+    return False
+
+
+def _kept_answer(request: Request, packed: bytes) -> Response:
+    """The kept bytes as they are, or unpacked for a client that did not ask."""
+    headers = {"Vary": "Accept-Encoding"}
+    if _accepts_gzip(request):
+        headers["Content-Encoding"] = "gzip"
+    else:
+        packed = gzip.decompress(packed)
+    return Response(packed, media_type=JSONResponse.media_type, headers=headers)
 
 
 def _invalid() -> JSONResponse:

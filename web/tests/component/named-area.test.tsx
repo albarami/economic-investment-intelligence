@@ -9,6 +9,7 @@ import {
   registerFetch,
   releaseAreaClient,
   resetArea,
+  selectedAreaRequest,
   submitPlaceArea,
 } from '../../src/state/area-actions';
 import { getArea } from '../../src/state/store';
@@ -62,6 +63,17 @@ const made = {
     record: { anchor_cell: null, traffic: 'free_flow', shape: 'radius' },
   },
 };
+
+/** Where the panel says why an area was not made. */
+const REASON = '[data-part="summary-reason"]';
+/**
+ * Presses that the page's own rule refuses: a foreign key, an invented preset.
+ * The panel keeps the size of the press where the page knows it.
+ */
+const REFUSED_PRESSES = [
+  ['activity:INVENTED-craft', 'distance-a', 'distance', 250],
+  [candidate.key, 'INVENTED-preset', null, null],
+] as const;
 
 it.each([
   ['en', 'dark'],
@@ -165,7 +177,125 @@ it('never posts an activity key or an invented preset as an area', async () => {
   await submitPlaceArea('activity:INVENTED-craft', 'distance-a');
   await submitPlaceArea(candidate.key, 'INVENTED-preset');
   expect(calls).toEqual([]);
+  // OI-560: the refused press says so where a refusal of the server says so.
+  for (const language of ['en', 'ar'] as const) {
+    for (const [key, preset, mode, cutoff] of REFUSED_PRESSES) {
+      resetArea();
+      const view = render(
+        <AnswerShell
+          language={language}
+          theme="dark"
+          extractUrl={null}
+          registry={sceneRegistry()}
+          sourceLayers={basePayload()}
+        />,
+      );
+      expect(view.container.querySelector(REASON)).toBeNull();
+      await act(async () => {
+        await submitPlaceArea(key, preset);
+      });
+      expect(view.container.querySelector(REASON)?.textContent).toBe(
+        text(language, 'draw.reason.invalid'),
+      );
+      expect(getArea().presented).toMatchObject({
+        namedPlace: true,
+        status: 'INVALID_ARGUMENT',
+        outline: null,
+        showRefusal: true,
+        showLayers: false,
+        mode,
+        cutoff,
+      });
+      expect(
+        view.container.querySelectorAll('[data-fact-chip="input"]'),
+      ).toHaveLength(mode ? 1 : 0);
+      view.unmount();
+    }
+  }
+  expect(calls).toEqual([]);
+  expect(text('en', 'draw.reason.invalid')).toBe(
+    'The request was not accepted.',
+  );
 });
+
+it.each(
+  REFUSED_PRESSES.flatMap(
+    (press) =>
+      [
+        ['en', ...press],
+        ['ar', ...press],
+      ] as const,
+  ),
+)(
+  'takes the area that stood and keeps a late answer out after a refused press in %s: %s %s',
+  async (language, key, preset, mode, cutoff) => {
+    const calls: string[] = [];
+    let finish:
+      | ((value: { status: number; json: () => Promise<unknown> }) => void)
+      | undefined;
+    registerFetch((path) => {
+      calls.push(path);
+      if (calls.length === 1)
+        return Promise.resolve({ status: 200, json: async () => made });
+      return new Promise((resolve) => {
+        finish = resolve;
+      });
+    });
+    const { container } = render(
+      <AnswerShell
+        language={language}
+        theme="dark"
+        extractUrl={null}
+        registry={sceneRegistry()}
+        sourceLayers={basePayload()}
+      />,
+    );
+    await act(async () => {
+      await submitPlaceArea(candidate.key, 'distance-a');
+    });
+    expect(getArea().presented).toMatchObject({
+      outline,
+      showRefusal: false,
+      showLayers: true,
+    });
+    expect(selectedAreaRequest()).not.toBeNull();
+    let pending: Promise<void> | undefined;
+    act(() => {
+      pending = submitPlaceArea(candidate.key, 'walk-a');
+    });
+    await act(async () => {
+      await submitPlaceArea(key, preset);
+    });
+    expect(calls).toEqual(['/api/tools/make_area', '/api/tools/make_area']);
+    const refused = {
+      namedPlace: true,
+      status: 'INVALID_ARGUMENT',
+      outline: null,
+      showRefusal: true,
+      showLayers: false,
+      mode,
+      cutoff,
+    };
+    // The area that stood before goes.
+    expect(getArea().presented).toMatchObject(refused);
+    expect(getArea().filtered).toBeNull();
+    expect(selectedAreaRequest()).toBeNull();
+    expect(container.querySelector(REASON)?.textContent).toBe(
+      text(language, 'draw.reason.invalid'),
+    );
+    // The answer that was on its way does not come back over the sentence.
+    await act(async () => {
+      finish?.({ status: 200, json: async () => made });
+      await pending;
+    });
+    expect(getArea().presented).toMatchObject(refused);
+    expect(selectedAreaRequest()).toBeNull();
+    expect(container.querySelector(REASON)?.textContent).toBe(
+      text(language, 'draw.reason.invalid'),
+    );
+    expect(calls).toEqual(['/api/tools/make_area', '/api/tools/make_area']);
+  },
+);
 
 it('drops a pending named result after reset and refuses a failed request without guessing geometry', async () => {
   let finish:

@@ -98,13 +98,41 @@ export async function openScene(
 
 export type Points = Record<string, [number, number, number]>;
 
-/** One view at one hour: the keys of the raised buildings and the named pixels. */
+/**
+ * Each named pixel with the square of pixels around it, as `name@dx,dy` to
+ * the right and down; a reach of nought is the named pixel alone.
+ */
+function around(
+  points: Record<string, { x: number; y: number }>,
+  reach: number,
+): Record<string, { x: number; y: number }> {
+  const steps = Array.from(
+    { length: 2 * reach + 1 },
+    (_, index) => index - reach,
+  );
+  return Object.fromEntries(
+    Object.entries(points).flatMap(([name, { x, y }]) =>
+      steps.flatMap((dy) =>
+        steps.map((dx) => [
+          dx === 0 && dy === 0 ? name : `${name}@${dx},${dy}`,
+          { x: x + dx, y: y + dy },
+        ]),
+      ),
+    ),
+  );
+}
+
+/**
+ * One view at one hour: the keys of the raised buildings and the named
+ * pixels, with the pixels within `reach` of each of them.
+ */
 export async function capture(
   page: Page,
   view: View,
   fraction: number,
   points: Points,
   buildings = true,
+  reach = 0,
 ): Promise<{ raised: string[]; colours: Record<string, string> }> {
   const shown = await page.evaluate(
     ([where, hour, named, on]) =>
@@ -124,7 +152,7 @@ export async function capture(
   const shot = await page.screenshot();
   const colours = await page.evaluate(
     ([encoded, named]) => globalThis.buildingsScene.pixels(encoded, named),
-    [shot.toString('base64'), shown.points] as const,
+    [shot.toString('base64'), around(shown.points, reach)] as const,
   );
   return { raised: shown.raised, colours };
 }

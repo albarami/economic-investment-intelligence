@@ -254,3 +254,68 @@ def test_range_above_the_last_block_is_refused_even_when_present(web, fonts):
     response = http.get("/fonts/Noto%20Sans%20Medium/65536-65791.pbf")
     assert response.status_code == 404
     assert b"INVENTED" not in response.content
+
+
+def cache_response(web, path="/", fonts=None):
+    """Keep every header field; the shared client's header dict folds repeats."""
+    app = font_client(web, fonts).app
+    headers = []
+
+    async def observed(scope, receive, send):
+        async def forward(message):
+            if message["type"] == "http.response.start":
+                headers.extend(message["headers"])
+            await send(message)
+
+        await app(scope, receive, forward)
+
+    response = Client(observed).get(path)
+    return response, [
+        value.decode() for name, value in headers if name.lower() == b"cache-control"
+    ]
+
+
+def test_index_cache_control_no_transform(web):
+    from starlette.responses import FileResponse
+
+    response, values = cache_response(web)
+    assert response.status_code == 200
+    assert values == ["public, no-transform"]
+    assert response.content == b"<main>INVENTED-bundle</main>"
+    assert response.headers["content-type"] == "text/html; charset=utf-8"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    path = web / "index.html"
+    original = FileResponse(path, stat_result=path.stat()).headers
+    for name in ("content-length", "etag", "last-modified"):
+        assert response.headers[name] == original[name]
+
+
+@pytest.mark.parametrize(
+    "case",
+    ["asset", "font", "missing_page", "unconfigured_page", "escaping_page", "api"],
+)
+def test_cache_control_absent_from_other_answers(web, fonts, tmp_path, case):
+    path, status = "/", 404
+    if case == "asset":
+        path, status = "/assets/bundle.js", 200
+    elif case == "font":
+        path, status = GLYPH_PATH, 200
+    elif case == "api":
+        path = "/api/nope"
+    elif case == "unconfigured_page":
+        web = None
+    else:
+        (web / "index.html").unlink()
+        if case == "escaping_page":
+            outside = tmp_path / "outside.html"
+            outside.write_text("<main>INVENTED-outside</main>")
+            (web / "index.html").symlink_to(outside)
+    response, values = cache_response(web, path, fonts)
+    assert response.status_code == status
+    assert values == []
+    if case == "asset":
+        assert response.content == b"INVENTED-asset"
+    elif case == "font":
+        assert response.content == GLYPH_BYTES
+    else:
+        assert b"<main>" not in response.content

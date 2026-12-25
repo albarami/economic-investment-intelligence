@@ -16,6 +16,8 @@ import { direction, text, type Language, type StringKey } from '../../i18n';
 import { CompanyCard } from '../../views/CompanyCard';
 import { unimplementedReason } from './checks';
 import { ClassLegend } from './ClassLegend';
+import { SourceLines } from './SourceLines';
+import { useLargeMap } from './large-map';
 import { FcFirmsChrome, FcFirmsTowerPanel } from './FcFirmsTowerPanel';
 import { FdiBlock } from './FdiPanel';
 import type {
@@ -595,8 +597,8 @@ export function PublicLayers({
   );
   return (
     <LayerPlate language={language} labels={draw.labelsDrawn}>
-      {chains.map((layer) =>
-        layer.sources.map((source) => (
+      {chains.map((layer) => {
+        const line = (source: AttributionSource) => (
           <p
             key={`${layer.key}:${source.sourceId}`}
             data-credit={layer.key}
@@ -629,8 +631,18 @@ export function PublicLayers({
               />
             ) : null}
           </p>
-        )),
-      )}
+        );
+        return (
+          <SourceLines
+            key={layer.key}
+            language={language}
+            lines={layer.sources.map((source) => ({
+              publisher: splitAttribution(source).credit.publisher,
+              content: line(source),
+            }))}
+          />
+        );
+      })}
       {answer}
       <LineSamples samples={drawnSamples(draw)} language={language} />
       <p data-part="boundaries">{text(language, 'layers.boundaries.absent')}</p>
@@ -1193,6 +1205,7 @@ function NightLegend({
   onOpenChain: (id: string) => void;
 }) {
   const classKey = NIGHT_CLASS[night.class_id as keyof typeof NIGHT_CLASS];
+  const large = useLargeMap();
   const directionKey =
     NIGHT_DIRECTION[night.direction as keyof typeof NIGHT_DIRECTION];
   const token = rampToken(night.class_id) ?? '';
@@ -1218,9 +1231,12 @@ function NightLegend({
         <span data-legend="direction">{text(language, directionKey)}</span>
       ) : null}
       {classKey && group?.breaks.length !== 1 ? (
-        <span data-legend="class" data-ramp={token}>
-          {text(language, classKey)}
-        </span>
+        <>
+          {large && directionKey && (language === 'ar' ? '، ' : ', ')}
+          <span data-legend="class" data-ramp={token}>
+            {text(language, classKey)}
+          </span>
+        </>
       ) : null}
       <p data-caveat={night.caveat_key}>
         {text(language, 'layers.night.caveat')}

@@ -86,6 +86,28 @@ export const FAR: Block = {
   height: 30,
 };
 
+/**
+ * A low wide block over one invented address, south-east of the first blocks:
+ * clear of every view and shadow that reads them.
+ */
+export const COVERED: Block = {
+  key: 'SYN-B-1006',
+  east: 300,
+  north: -300,
+  width: 80,
+  depth: 80,
+  height: 12,
+};
+/** The invented address on the ground under the middle of that roof. */
+export const ADDRESS: [number, number, number] = [...at(340, -260), 0];
+/** Close to the ground and tilted, with the address in the middle. */
+export const NEAR_ADDRESS: View = {
+  centre: at(340, -260),
+  zoom: 17,
+  pitch: 50,
+  bearing: 20,
+};
+
 export const ZONE_CLASSES = [
   'band_low',
   'band_mid_low',
@@ -148,6 +170,7 @@ export const BLOCKS: Block[] = [
   SHADED,
   FLAT,
   FAR,
+  COVERED,
   ...ZONES.flatMap((zone) => [zone.tower, zone.low]),
 ];
 

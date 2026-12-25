@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ContextPayload } from '../cards/PublicContextCard';
 import { ContextCards, type PopulationChoice } from './ContextCards';
 import { Brief } from '../brief/Brief';
@@ -31,6 +31,7 @@ export function PublicStory({
   onRun,
   onOpen,
   onReset,
+  named,
 }: {
   language: Language;
   registry: FactRegistry | null;
@@ -41,10 +42,20 @@ export function PublicStory({
   onRun: (activity: string | null) => void;
   onOpen: (factId: string) => void;
   onReset: () => void;
+  /** The place that was pressed under the search of the opening. */
+  named?: PlaceCandidate | null;
 }) {
   const area = useArea();
   const [activity, setActivity] = useState<ActivityCandidate | null>(null);
-  const [chosen, setPlace] = useState<PlaceCandidate | null>(null);
+  const [chosen, setPlace] = useState<PlaceCandidate | null>(named ?? null);
+  const sizes = useRef<HTMLDivElement>(null);
+  // That place arrives chosen: its sizes come into view, and the first one
+  // takes the focus. No area is asked before a size is pressed.
+  useEffect(() => {
+    const first = sizes.current?.querySelector('button');
+    first?.scrollIntoView?.({ block: 'nearest' });
+    first?.focus();
+  }, [named]);
   // An area drawn on the map is not the place that was named before it.
   const place =
     area.presented?.showLayers && !area.presented.namedPlace ? null : chosen;
@@ -94,7 +105,7 @@ export function PublicStory({
           {text(language, 'layers.boundaries.absent')}
         </p>
         {place ? (
-          <div className="named-presets" data-part="named-presets">
+          <div className="named-presets" data-part="named-presets" ref={sizes}>
             {[...DISTANCE_PRESETS, ...WALK_PRESETS, ...DRIVE_PRESETS].map(
               (preset) => (
                 <button

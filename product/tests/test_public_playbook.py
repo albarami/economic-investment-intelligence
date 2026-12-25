@@ -761,8 +761,19 @@ def test_executor_failure_leaves_no_answer_or_partial_ledger(
         "eii_product.api.playbooks.Answer", lambda *a, **kw: created.append(a)
     )
 
+    from eii_product.ledger.recorder import Recorder
+
+    written = []
+    real_write = Recorder.write
+
+    def write(recorder, row):
+        real_write(recorder, row)
+        written.append(row)
+
+    monkeypatch.setattr(Recorder, "write", write)
+
     def fail(*args):
-        assert len(ledger.rows()) > len(before)
+        assert len(written) == 1
         raise RuntimeError("invented_executor_failure")
 
     monkeypatch.setattr("eii_product.assistant.playbooks.engine.make_area", fail)
@@ -781,6 +792,8 @@ def test_executor_failure_leaves_no_answer_or_partial_ledger(
         assert not created
         assert asyncio.all_tasks() == tasks
         assert ledger.rows() == before
+        # Asked here too: inside the executor a failed assertion is the same 500.
+        assert len(written) == 1
 
     asyncio.run(run())
 

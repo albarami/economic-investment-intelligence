@@ -376,6 +376,31 @@ class Public(EntryCase):
             port or self.port, message("GET", target, [("Host", REMOTE), *extra])
         )
 
+    def test_no_transform_survives_plain_and_gzip(self) -> None:
+        page = b"<main>INVENTED unchanged page</main>" * 200
+        self.upstream.answer = partial(
+            answered,
+            200,
+            [
+                ("Content-Type", "text/html; charset=utf-8"),
+                ("Cache-Control", "public, no-transform"),
+            ],
+            page,
+        )
+        for encoding in (None, "gzip"):
+            with self.subTest(encoding=encoding):
+                extra = () if encoding is None else (("Accept-Encoding", encoding),)
+                answer = self.get(*extra)
+                self.assertEqual(parsed(answer)[0], 200)
+                self.assertEqual(
+                    field(answer, "cache-control"), ["public, no-transform"]
+                )
+                self.assertEqual(
+                    field(answer, "content-encoding"),
+                    [] if encoding is None else ["gzip"],
+                )
+                self.assertEqual(read_body(answer), page)
+
     def test_both_host_forms_served(self) -> None:
         for host in (LOCAL, REMOTE, REMOTE + ":443"):
             with self.subTest(host=host):
