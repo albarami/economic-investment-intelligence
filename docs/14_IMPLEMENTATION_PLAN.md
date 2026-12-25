@@ -520,6 +520,7 @@ and live receipt remain required; tests use invented shapes only.
 - The parity suite is green.
 - The design audit has no Blocker or Major finding.
   Under [decision 0229](decisions/0229-the-points-of-the-closing-design-audit-accepted-for-the-first-live-release.md), for the first live release only, the 17 Major points of its table A are carried as unmet; no Blocker may be open, and no other Major unless item 3 of that record admits it by name.
+  Under [decision 0246](decisions/0246-what-the-second-live-release-still-carries.md), for the second live release only, its own table A takes that place.
 - The map shows real business points, FDI projects and Public statistics on their official geography, each with its source and retrieval date, and attaches no Synthetic or Simulated figure to a real named place, business, building or project.
 - A drawn area, a radius and a walk or drive area return the Public layers for that exact shape.
 - Night-time radiance, the relative busyness of named venues and population by age and sex over an area are shown as Public facts with their source and retrieval date, each worded as its card states it; the busyness of a venue is never a count of people and never shares a component with an estimated-people figure; and no sum of grid cells is a criterion of a ranking or is combined with a protected or Simulated figure.
