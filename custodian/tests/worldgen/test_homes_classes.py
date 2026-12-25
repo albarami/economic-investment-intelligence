@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
+import json
 from collections import Counter
 from dataclasses import FrozenInstanceError, replace
 from decimal import ROUND_HALF_EVEN, Decimal, localcontext
 from pathlib import Path
 from types import MappingProxyType
+from unittest.mock import Mock, call
 
 import pytest
 import yaml
@@ -16,6 +19,7 @@ from hypothesis import strategies as st
 
 from eii_custodian.conformance.tally import Tally
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
+from eii_custodian.worldgen.residence import classes
 from eii_custodian.worldgen.residence.classes import HousingClass, draw_classes
 from eii_custodian.worldgen.residence.parameters import GROUPS, read_parameters
 
@@ -107,6 +111,7 @@ def test_counts_follow_a_changed_manifest(tmp_path):
 @example(size=50, share="0.01", seed="SYN-half-down")
 @example(size=150, share="0.01", seed="SYN-half-up")
 @example(size=10, share="0.149999999999999999999999999999", seed="SYN-exact")
+@example(size=10, share="1", seed="SYN-all-unknown")
 @given(
     size=st.integers(min_value=10, max_value=400),
     share=st.sampled_from(("0", "0.01", "0.03", "0.08", "0.5", "1")),
@@ -177,6 +182,10 @@ def test_too_few_known_persons():
     feasible = replace(parameters, residence_not_measured="0")
     result = draw_classes(persons, feasible, "SYN-infeasible")
     assert Counter(row.housing_class for row in result)["labour_accommodation"] == 9
+    edge = replace(parameters, residence_not_measured="0.1")
+    assert Counter(
+        row.housing_class for row in draw_classes(persons, edge, "SYN-infeasible")
+    ) == {"unknown": 1, "labour_accommodation": 9}
 
 
 @pytest.mark.parametrize("group", ("0", "SYN-foreign", "10", "missing_share"))
@@ -200,7 +209,7 @@ def test_duplicate_person_refused(group):
         draw_classes((*persons, duplicate), parameters, "SYN-duplicate")
 
 
-@pytest.mark.parametrize("share", ("SYN-invalid", "1/0", "-0.01", "1.01"))
+@pytest.mark.parametrize("share", ("SYN-invalid", "1/0", "-0.01", "1.01", 0.15, None))
 @pytest.mark.parametrize("field", ("unknown", "labour"))
 def test_invalid_share_refused(field, share):
     parameters = _parameters(shares={"1": "0"})
@@ -243,3 +252,38 @@ def test_frozen_class_fraction_shares_and_keyed_groups():
     assert draw_classes(first, parameters, "SYN-keyed") != draw_classes(
         first, parameters, "SYN-other-seed"
     )
+
+
+class _Reverse:
+    def shuffle(self, values):
+        values.reverse()
+
+
+def test_each_draw_names_its_own_stream(monkeypatch):
+    streams = Mock(side_effect=lambda seed, name: _Reverse())
+    monkeypatch.setattr(classes, "stream", streams)
+    persons = _persons(10, ("1", "2"))
+    parameters = _parameters(unknown="0.1", shares={"1": "0.5", "2": "0.5"})
+    result = draw_classes(persons, parameters, "SYN-names")
+    assert streams.call_args_list == [
+        call("SYN-names", "homes.v1.unknown"),
+        call("SYN-names", "homes.v1.class:1"),
+        call("SYN-names", "homes.v1.class:2"),
+    ]
+    assert [row.person_id for row in result if row.housing_class == "unknown"] == [
+        "SYN-invented-2-008",
+        "SYN-invented-2-009",
+    ]
+
+
+CLASS_DRAW_SHA256 = "4ac6fa8112f9466e73888bc2ef5925edd98f9d2884a29676062677bf41687f78"
+
+
+def test_class_draw_is_unchanged():
+    persons = _persons(40)
+    result = draw_classes(persons, BASE, "SYN-pinned")
+    payload = json.dumps(
+        [(row.person_id, row.housing_class) for row in result],
+        separators=(",", ":"),
+    ).encode()
+    assert hashlib.sha256(payload).hexdigest() == CLASS_DRAW_SHA256

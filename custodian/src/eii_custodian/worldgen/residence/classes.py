@@ -16,6 +16,8 @@ class HousingClass:
 
 
 def _share(text: str) -> Fraction:
+    if not isinstance(text, str):
+        raise WorldRefusal("homes_share_invalid") from None
     try:
         share = Fraction(text)
     except (ValueError, ZeroDivisionError):
@@ -25,12 +27,12 @@ def _share(text: str) -> Fraction:
     return share
 
 
-def _ordered(
-    persons: Iterable[tuple[str, str]], seed: str, name: str
-) -> list[tuple[str, str]]:
-    ordered = sorted(persons, key=lambda person: person[0])
-    stream(seed, name).shuffle(ordered)
-    return ordered
+def ordered[T: str | tuple[str, str]](
+    items: Iterable[T], seed: str, name: str
+) -> list[T]:
+    sequence = sorted(items)
+    stream(seed, name).shuffle(sequence)
+    return sequence
 
 
 def draw_classes(
@@ -52,7 +54,7 @@ def draw_classes(
     unknown_count = round(len(people) * _share(parameters.residence_not_measured))
     unknown = {
         person
-        for person, _group in _ordered(people, seed, "homes.v1.unknown")[:unknown_count]
+        for person, _group in ordered(people, seed, "homes.v1.unknown")[:unknown_count]
     }
     classes = {
         person: "unknown" if person in unknown else "family_housing"
@@ -65,7 +67,7 @@ def draw_classes(
         known = [(person, group) for person, group in members if person not in unknown]
         if labour_count > len(known):
             raise WorldRefusal("homes_class_infeasible")
-        for person, _group in _ordered(known, seed, f"homes.v1.class:{group}")[
+        for person, _group in ordered(known, seed, f"homes.v1.class:{group}")[
             :labour_count
         ]:
             classes[person] = "labour_accommodation"
