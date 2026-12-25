@@ -750,6 +750,62 @@ class WorldAdmissionRules(unittest.TestCase):
                 )
                 self.assertTrue(kept.is_file())
 
+    def _steps_that_end_with(self, *exits: int) -> tuple[list[int], str]:
+        """Run both steps, each with its good answer and then its exit."""
+        ran: list[int] = []
+
+        def step(
+            _profile: str,
+            _layout: launch.Layout,
+            _command: Sequence[str],
+            *,
+            timeout: float,
+            world_members: Mapping[str, int],
+            world_channels: Mapping[str, int],
+        ) -> launch.SandboxResult:
+            pairs = b'[["companies", "companies.csv"], ["workforce", "workforce.csv"]]'
+            first = b'{"digest": "%s", "members": %s}' % (b"a" * 64, pairs)
+            os.write(world_channels["out"], b"passed" if ran else first)
+            ran.append(exits[len(ran)])
+            return launch.SandboxResult(ran[-1], "", "")
+
+        with _outside_folder() as raw:
+            names = (tables.WORLD_DECLARATION_NAME, "companies.csv", "workforce.csv")
+            for name in names:
+                (Path(raw) / name).write_text("invented\n", encoding="utf-8")
+            with patch.object(launch, "run_in_sandbox", step):
+                try:
+                    code = world_inputs.run_world_steps(
+                        "build-world",
+                        {tables.WORLD_SETTING: raw},
+                        golden_layout("build-world")[1],
+                        [],
+                        [],
+                        1.0,
+                    ).code
+                except world_inputs.WorldAnswerError as error:
+                    self.assertIsNone(error.__context__)
+                    code = str(error)
+        return ran, code
+
+    def test_a_first_step_that_fails_after_its_answer_is_refused(self) -> None:
+        self.assertEqual(self._steps_that_end_with(0, 0), ([0, 0], "passed"))
+        for status in (1, -9):
+            with self.subTest(status=status):
+                self.assertEqual(
+                    self._steps_that_end_with(status, 0),
+                    ([status], world_inputs.ANSWER_REFUSED),
+                )
+
+    def test_a_second_step_that_fails_after_passed_is_refused(self) -> None:
+        self.assertEqual(self._steps_that_end_with(0, 0), ([0, 0], "passed"))
+        for status in (1, -9):
+            with self.subTest(status=status):
+                self.assertEqual(
+                    self._steps_that_end_with(0, status),
+                    ([0, status], world_inputs.ANSWER_REFUSED),
+                )
+
     def test_retired_settings_alone_are_a_setting_refusal(self) -> None:
         with _outside_folder() as raw:
             env = _RecordEnv(

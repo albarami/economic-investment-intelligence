@@ -428,7 +428,7 @@ def run_world_steps(
         try:
             _bind_channel(out_w, tables.WORLD_CHANNEL_OUT)
             step_layout = replace(layout, vault=scratch)
-            launch.run_in_sandbox(
+            ended = launch.run_in_sandbox(
                 "build-world",
                 step_layout,
                 step_one,
@@ -448,6 +448,8 @@ def run_world_steps(
         parsed = _parse_step_one(payload)
         if isinstance(parsed[0], str) and parsed[0] in CLOSED_CODES and not parsed[1]:
             return WorldStepsResult(parsed[0], False)
+        if ended.returncode != 0:
+            raise WorldAnswerError
         digest, pairs = parsed
         gender_drawn = False
         named = {role: name for role, name in pairs}
@@ -483,7 +485,7 @@ def run_world_steps(
             in_w = -1
             _bind_channel(in_r, tables.WORLD_CHANNEL_IN)
             _bind_channel(out_w, tables.WORLD_CHANNEL_OUT)
-            launch.run_in_sandbox(
+            ended = launch.run_in_sandbox(
                 "build-world",
                 layout,
                 step_two,
@@ -502,6 +504,8 @@ def run_world_steps(
             _close_quietly(in_w)
             _close_quietly(tables.WORLD_CHANNEL_IN)
             _close_quietly(tables.WORLD_CHANNEL_OUT)
+        if answer == "passed" and ended.returncode != 0:
+            raise WorldAnswerError
         return WorldStepsResult(answer, gender_drawn)
     finally:
         for descriptor in opened.values():
