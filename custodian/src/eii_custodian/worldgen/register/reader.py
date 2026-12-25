@@ -38,6 +38,11 @@ class RegisterCompany:
     cell: int | None
     eligible: bool
     legal_key: str
+    registration_status: str | None = None
+    licence_status: str | None = None
+    licence_issue_date: str | None = None
+    licence_expiry_date: str | None = None
+    establishment_nationality: str | None = None
 
 
 @dataclass(frozen=True)
@@ -97,6 +102,11 @@ def _activity_map(path: Path) -> tuple[dict[str, str], str]:
 
 def _text(value: object) -> str:
     return value.strip() if isinstance(value, str) else ""
+
+
+def _optional(value: object) -> str | None:
+    text = _text(value)
+    return text if text else None
 
 
 def _activity(row: dict[str, object]) -> str | None:
@@ -183,6 +193,11 @@ def _companies(
                     _cell(raw, counts),
                     _eligible(raw, counts),
                     key,
+                    _optional(raw.get("registration_status")),
+                    _optional(raw.get("licence_status")),
+                    _optional(raw.get("licence_issue_date")),
+                    _optional(raw.get("licence_expiry_date")),
+                    _optional(raw.get("establishment_nationality")),
                 )
             )
     except WorldRefusal:

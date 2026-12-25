@@ -1,0 +1,33 @@
+# December register month
+
+Decision 0244 holds the rules of this folder.
+
+The month holds the December-eligible companies of both registers that
+publish an activity text. Each company keeps its own key as the legal
+entity. An empty cell stays empty and the address is unresolved.
+
+The month does not invent an activity, a status, a licence date or a
+nationality. A published status or nationality becomes a contract value
+only through a reviewed row of `register_words.csv`. Such a row names the
+public source of its word. A status row is `mapped` or `no_value`, a
+nationality row is `mapped` or `unsettled`. A word with no reviewed row
+stops the build: the refusal names the field and shows no word.
+
+A company without an activity text is left out and counted by register.
+A later issue is counted apart and is no gap. An empty licence status
+counts as active in DAT-24. The month therefore counts, for each
+register, the companies in that base whose licence word has no contract
+value, apart from those for which the register shows no licence status.
+
+A missing first licence date of the commerce register is not recorded and
+a missing second one is open-ended. The financial centre's register
+publishes no licence date, so both are named as not published there.
+
+`known_gaps` holds these counts as sentences. The counts stay in the
+vault with the feed: the text form of the result shows none. The month is
+complete only when no company was left out and no nationality is
+unsettled.
+
+The committed words table holds its header alone. A real build therefore
+refuses at the first word until a reviewed table is there. That table
+holds public vocabulary only, prepared without sight of a register file.
