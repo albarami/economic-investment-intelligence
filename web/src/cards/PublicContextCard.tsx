@@ -10,6 +10,7 @@ import type { Resolution, SourceMetadata } from '../facts/types';
 import type { Language } from '../i18n';
 import { text } from '../i18n';
 import { formatFactValue } from '../facts/formatters';
+import { firstOfEachPublisher } from '../stage/layers/SourceLines';
 import { contextFamilies, type ContextFamily } from './public-context-contract';
 import './public-context.css';
 
@@ -374,17 +375,6 @@ function SourceField({
       recordId={source.sourceId}
       language={language}
     />
-  );
-}
-
-/**
- * The first source of each different publisher, in the order of the sources.
- * Names are compared as published: one differing character is another name.
- */
-function firstOfEachPublisher(sources: SourceMetadata[]): SourceMetadata[] {
-  return sources.filter(
-    (source, index) =>
-      sources.findIndex((row) => row.publisher === source.publisher) === index,
   );
 }
 

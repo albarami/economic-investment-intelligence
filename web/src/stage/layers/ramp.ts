@@ -60,6 +60,14 @@ const BOUNDARY_BYTES: [number, number, number, number] = [
 ];
 
 export const OUTLINE_WIDTH_PX = 1;
+export const COMPANY_POINT_RADIUS_PX = 4;
+export const PATH_WIDTH_PX = 2;
+/** Districts with facts but no class, on purpose: one neutral fill for all. */
+export const NEUTRAL_FILL_LAYERS = new Set([
+  'construction_pipeline',
+  'property_prices',
+]);
+export const NEUTRAL_FILL_ALPHA = 64;
 
 /** Document 11 dark column of `--eii-map-building`, used when the token is absent. */
 const BUILDING_BYTES: [number, number, number, number] = [

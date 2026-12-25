@@ -25,8 +25,12 @@ import type { SourceGeometry } from './source-geometry';
 import type { LayerFeature, LayerPayload } from './payload';
 import {
   boundaryColor,
+  COMPANY_POINT_RADIUS_PX,
   fillColor,
+  NEUTRAL_FILL_ALPHA,
+  NEUTRAL_FILL_LAYERS,
   OUTLINE_WIDTH_PX,
+  PATH_WIDTH_PX,
   pointRadiusPx,
 } from './ramp';
 import { geometryDeckType } from './checks';
@@ -343,14 +347,7 @@ function partition(layer: DrawnLayer): {
   }));
 }
 
-/** Display radius of a register establishment point; a style, never a value. */
-export const COMPANY_POINT_RADIUS_PX = 4;
-const PATH_WIDTH_PX = 2;
-/** Districts with facts but no class, on purpose: one neutral fill for all. */
-const NEUTRAL_FILL_LAYERS = new Set([
-  'construction_pipeline',
-  'property_prices',
-]);
+export { COMPANY_POINT_RADIUS_PX };
 
 /** The drawn parts of one layer; `onClick` is the press on each of them. */
 function partsOf(
@@ -441,7 +438,9 @@ function partsOf(
                     red,
                     green,
                     blue,
-                    feature.properties?.featureId === drawing ? 0 : 64,
+                    feature.properties?.featureId === drawing
+                      ? 0
+                      : NEUTRAL_FILL_ALPHA,
                   ] as [number, number, number, number];
                 },
               }
