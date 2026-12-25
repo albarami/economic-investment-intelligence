@@ -76809,3 +76809,30 @@ The hosted check `python-product-1` of pull request 518 was red on `e3ec9f4c9470
 The repair, by Anthropic, Claude (lead 1): the walk prints the same proof for the place, which it still chooses, and the test expects it. No other assertion changes. What lead 1 ran, in a real browser on the built page: the failing case, red on `e3ec9f4c9470` with the hosted message; the whole file after the repair, 15 passed; with the Arabic line taken out, the case red at "ar dark place OK", then restored. No other file reads the old line; searched in `web/`, `product/`, `core/`, `custodian/tests/` and `scripts/`.
 
 No box is ticked and no gate is claimed.
+
+## S3-support, a range of land prices is read in the order in which the ministry writes it (decisions 0239, 0257 and 0259, 2026-12-26)
+
+| Field | Value |
+|---|---|
+| Joined | On `331bf0ca6477`, in the same pull request, because the next release needs both. |
+| Personas | A senior data engineer for public registers and a strict reviewer of number readers. |
+| Builder | Anthropic, Claude (lead 1). |
+| Read | By another maker on the head that holds this section; its verdict stands in the run's results and in the pull request. |
+
+What happened. The offline replay for the next release ran on main `ca20f449b65f` from 01:22 to 02:39 and refused at the stage `gis_property_singles` with `guide_price_range_order`. No assembly was made and nothing was published. Its log and its cause record are kept (decision 0257 item 1).
+
+Why. The reader took the first price of a range as the lower one. The source writes the higher price first in all of its 83 ranges. The build against the held source, owed since decision 0239, had not been made before the merge.
+
+What lead 1 ran:
+
+| Run | Result | Exit |
+|---|---|---:|
+| The six test files of the reader, the writer and the draw, new cases on the old code | 5 failed, each at the order; 253 passed | 1 |
+| The same after the repair | 258 passed | 0 |
+| The repaired reader on the held source | 161 districts, 356 rows: 273 with one price, 83 with a range (38 commercial, 41 residential, 4 flats); the lower bound below the upper in each; rows and unpublished uses together 805, five for each district | 0 |
+| Plant: the order of the text is kept | 5 failed | 1 |
+| Plant: two equal bounds pass | 5 failed | 1 |
+
+Owed: the replay on merged code with the comparison of decision 0257 item 6, and the load of the new release into both stores.
+
+No box is ticked and no gate is claimed.

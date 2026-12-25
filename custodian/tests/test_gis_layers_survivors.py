@@ -88,13 +88,13 @@ def test_feature_keys_exclude_previous_key_and_number_duplicates() -> None:
     assert rows[0]["feature_key"] == "invented-old"
 
 
-def test_land_price_unpublished_is_absent_and_reversed_range_refuses() -> None:
+def test_land_price_unpublished_is_absent_and_equal_bounds_refuse() -> None:
     attributes = {
         "DIST_NO": 3,
         "District_No": 3,
         "ResidentialPrices": "300",
         "ResidentialCityCenter": None,
-        "ResidentialPriceFlats": "900-700",
+        "ResidentialPriceFlats": "900-900",
         "ResidentialPriceVillas": None,
         "CommercialPrices": "1,200",
     }

@@ -133,6 +133,8 @@ def _land_price_feature(value: object) -> dict[str, object]:
         ("300-400", "300.00", "400.00"),
         ("1,200-1,500", "1200.00", "1500.00"),
         ("12.50-13.75", "12.50", "13.75"),
+        ("900-701", "701.00", "900.00"),
+        ("1,500-1,200", "1200.00", "1500.00"),
     ],
 )
 def test_land_price_ranges_keep_both_bounds(text, low, high) -> None:
@@ -148,8 +150,9 @@ def test_land_price_ranges_keep_both_bounds(text, low, high) -> None:
 @pytest.mark.parametrize(
     ("text", "reason"),
     [
-        ("400-300", "guide_price_range_order"),
         ("300-300", "guide_price_range_order"),
+        ("300.001-300", "guide_price_range_order"),
+        ("300-300.001", "guide_price_range_order"),
         ("300-", "ResidentialPrices: 999-"),
         ("-400", "ResidentialPrices: -999"),
         ("300-400-500", "ResidentialPrices: 999-999-999"),
@@ -173,12 +176,14 @@ def test_land_price_range_refusals(text, reason) -> None:
     low=st.decimals(min_value="0", max_value="999999.98", places=2),
     gap=st.decimals(min_value="0.01", max_value="999999.99", places=2),
     grouped=st.booleans(),
+    high_first=st.booleans(),
 )
 @settings(deadline=None)
-def test_land_price_range_decimal_roundtrip(low, gap, grouped) -> None:
+def test_land_price_range_decimal_roundtrip(low, gap, grouped, high_first) -> None:
     high = low + gap
     form = ",.2f" if grouped else ".2f"
-    text = f"{low:{form}}-{high:{form}}"
+    first, second = (high, low) if high_first else (low, high)
+    text = f"{first:{form}}-{second:{form}}"
     rows = land_price_rows(
         [_land_price_feature(text)], "LandPricing2026", as_of=_INVENTED_AS_OF
     )

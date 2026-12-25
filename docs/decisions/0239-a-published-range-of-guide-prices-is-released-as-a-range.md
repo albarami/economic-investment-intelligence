@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted by lead 1 on 2026-12-25 (ruling L-7316), after an independent read by another maker. It takes effect with the next release that is built |
+| Status | Accepted by lead 1 on 2026-12-25 (ruling L-7316), after an independent read by another maker. It takes effect with the next release that is built. The last sentence of item 1 is amended by [decision 0259](0259-the-publisher-writes-the-higher-price-first.md) |
 | Date | 2026-12-25 |
 | Owner | Lead 1 |
 | Amends | Document 03, section 7.3, `pub_land_price`, and DAT-167 |
