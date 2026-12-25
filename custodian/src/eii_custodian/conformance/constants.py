@@ -1,5 +1,6 @@
 """Closed vocabularies and thresholds copied from the pack, not tuned."""
 
+import re
 from decimal import Decimal
 
 # Document 03 section 4. Body length by synthetic kind.
@@ -50,6 +51,9 @@ ORDINARY_DAY_TYPES = frozenset({"weekday", "friday", "saturday"})
 
 # Movement-only nationality token. Decision 0023 item 16 and DAT-169.
 INTERNATIONAL_VISITORS = "international_visitors"
+
+# Exact public-card row identity; kept separate from ordinary number normalisation.
+ROW_KEY = re.compile(r"ROW-[a-p]{20}\Z")
 
 PLACEHOLDERS = frozenset(
     {"", "0", "-", "—", "N/A", "NA", "NULL", "NONE", "UNKNOWN", "TBD"}

@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "December stock internal tables; S4-T02 Part A",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "december_stock",
+    "december_salary_targets",
+    "sidecar"
+  ],
+  "properties": {
+    "december_stock": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "person_id",
+          "registration_number",
+          "establishment_id",
+          "occupation_group",
+          "employer_sector",
+          "worksite_basis",
+          "nationality_group"
+        ],
+        "properties": {
+          "person_id": {
+            "type": "string"
+          },
+          "registration_number": {
+            "type": "string"
+          },
+          "establishment_id": {
+            "type": "string"
+          },
+          "occupation_group": {
+            "type": "string"
+          },
+          "employer_sector": {
+            "type": "string"
+          },
+          "worksite_basis": {
+            "type": "string"
+          },
+          "nationality_group": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "december_salary_targets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "person_id",
+          "occupation_group",
+          "activity",
+          "size_band",
+          "salary_target_qar"
+        ],
+        "properties": {
+          "person_id": {
+            "type": "string"
+          },
+          "occupation_group": {
+            "type": "string"
+          },
+          "activity": {
+            "type": "string"
+          },
+          "size_band": {
+            "type": "string"
+          },
+          "salary_target_qar": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "sidecar": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "month",
+        "streams",
+        "continuation",
+        "counts",
+        "input_hashes",
+        "public_lineage",
+        "tables",
+        "sha256",
+        "pooled_sources",
+        "pooled_weightings"
+      ],
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "month": {
+          "type": "string"
+        },
+        "streams": {
+          "type": "array"
+        },
+        "continuation": {
+          "type": "object"
+        },
+        "counts": {
+          "type": "object"
+        },
+        "input_hashes": {
+          "type": "object"
+        },
+        "public_lineage": {
+          "type": "object"
+        },
+        "tables": {
+          "type": "object"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "pooled_sources": {
+          "type": "array"
+        },
+        "pooled_weightings": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+size_class,min_jobs,max_jobs,size_band
+micro,1,9,s01_09
+small,10,49,s10_49
+medium,50,99,s50_plus
+large,100,,s50_plus
