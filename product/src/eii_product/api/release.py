@@ -291,16 +291,26 @@ class MountedRelease:
             projection = self._table_projection(fact.lineage_ref, verified_summary)
             tables[fact.lineage_ref] = projection
         lineage = projection.lineage
+        from eii_product.api.public_layers import own_month_sources
+
+        # One checked answer a table and request; each figure keeps its month.
+        kept = own_month_sources(lineage.tableName, lineage.sourceIds, fact.period)
+        narrowed = kept != lineage.sourceIds
+        if narrowed:
+            lineage = lineage.model_copy(update={"sourceIds": kept})
         if binding.metricKey == "venue_busyness_index":
             citation = self.citations.get(fact.fact_id)
             if citation is None or citation["rowRetrievalDate"] != fact.period:
                 raise ValueError("row_citation_missing")
             lineage = CitedLineage.model_validate({**lineage.model_dump(), **citation})
+        sources = projection.sources
+        if narrowed:
+            sources = [source for source in sources if source.sourceId in kept]
         return Chain(
             fact_id=fact.fact_id,
             release_id=fact.release_id,
             lineage=lineage,
-            sources=projection.sources,
+            sources=sources,
             binding=binding,
         )
 

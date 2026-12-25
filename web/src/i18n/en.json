@@ -122,6 +122,7 @@
     "layers.apportion.method": "Apportioned by the recorded method",
     "layers.apportion.geography": "Source geography",
     "layers.night.caveat": "Night-time radiance, not a measure of business activity",
+    "layers.night.blank": "A blank spot has no published value here. That does not mean it is dark.",
     "layers.night.class.band_low": "lowest",
     "layers.night.class.band_mid_low": "lower middle",
     "layers.night.class.band_mid": "middle",

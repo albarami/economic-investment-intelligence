@@ -1396,6 +1396,7 @@ function NightLegend({
       <p data-caveat={night.caveat_key}>
         {text(language, 'layers.night.caveat')}
       </p>
+      <p data-note="night-blank">{text(language, 'layers.night.blank')}</p>
       {group ? (
         <ClassLegend
           group={group}

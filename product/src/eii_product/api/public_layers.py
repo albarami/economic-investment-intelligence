@@ -175,6 +175,31 @@ def _policy_parent(table: str) -> str | None:
     return None
 
 
+def own_month_sources(
+    table: str, cited: Iterable[str], period: str, named: str | None = None
+) -> list[str]:
+    """The checked sources of one figure, without the files of other months.
+
+    For the table of monthly files alone, and only after its whole chain is
+    checked. The file of the figure's month is found among the cited keys,
+    never built from the month; every other contributor stays, in its order,
+    and so does a chain under the bare family word. A month with neither has
+    no source, and neither has a row that names the file of another month.
+    """
+    keys = list(cited)
+    parent = _policy_parent(table)
+    if table != "pub_night_lights" or parent is None:
+        return keys
+    files = [key for key in keys if _night_file_child(key, parent)]
+    own = [key for key in files if key.removeprefix(parent + "/") == period]
+    kept = [key for key in keys if key in own or key not in files]
+    if not own and parent not in keys:
+        raise ValueError("source_missing")
+    if named is not None and named not in kept:
+        raise ValueError("source_missing")
+    return kept
+
+
 def cited_family_parent(table: str, contributing: Iterable[str]) -> bool:
     """True when this table's registered family parent is among the contributors."""
     parent = _policy_parent(table)
@@ -514,6 +539,13 @@ class LayerRead:
             self.withheld.append({"reason_key": checked})
             return None
         source, sources = checked
+        try:
+            kept = own_month_sources(
+                table, [item["source_id"] for item in sources], period, source_id
+            )
+        except ValueError as error:
+            self.withheld.append({"reason_key": reason(error)})
+            return None
         geography = {"kind": "public", "public_code": code}
         identifier = fact_id(
             release_id=self.store.release_id,
@@ -542,7 +574,7 @@ class LayerRead:
             )
         )
         self.facts[fact.fact_id] = fact
-        self.credit(sources)
+        self.credit([item for item in sources if item["source_id"] in kept])
         return fact
 
     def credit(self, sources: list[dict[str, Any]]) -> None:
@@ -664,7 +696,7 @@ def read_layer(
             else []
         )
         features = []
-        # The credits hold every monthly file; the key names the file drawn.
+        # The key names the file drawn; the credits hold that file of the month.
         named: str | None = None
         from h3 import get_resolution, int_to_str
 

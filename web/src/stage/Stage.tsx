@@ -913,6 +913,11 @@ function ActiveLegend({
         )
       )}
       {draw.night && <span>{text(language, 'layers.night.caveat')}</span>}
+      {draw.night && (
+        <span data-note="night-blank">
+          {text(language, 'layers.night.blank')}
+        </span>
+      )}
       <MissingKey layer={layer} language={language} />
       {firms && <span>{text(language, 'layers.fc.district')}</span>}
       {firms?.no_data === true && (

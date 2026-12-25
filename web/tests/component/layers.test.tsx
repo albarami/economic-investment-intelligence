@@ -745,6 +745,7 @@ describe('public layer screen', () => {
       'layers.guide.villas',
       'layers.guide.commercial',
       'draw.searchScope',
+      'layers.night.blank',
     ] as const;
     for (const key of pendingCompanyKeys)
       expect(ar.review[key], key).toBe('pending-native-review');

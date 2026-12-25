@@ -2189,7 +2189,13 @@ also carries the existing `rowRetrievalDate` and nullable `providerUpdatedOn`,
 copied from its fixed reader's selected stored row. Each entry in `sources`
 has exactly `sourceId`, `kind`, `inputClass`, `publisher`, `datasetOrPage`,
 `licenceOrTerms`, `licenceBasis`, `termsWords`, `termsReadOn`, `retrievalDate`
-and `sha256`.
+and `sha256`. For a fact of `pub_night_lights`, after the whole chain of the
+table is checked, `sourceIds` and `sources` keep of the monthly files
+(`ntl_blackmarble/` and one segment) only the one whose segment is the fact's
+own `period`, beside every other contributor in its order and beside the bare
+word `ntl_blackmarble` where the rows carry it, and a fact whose month has
+neither is refused with `source_missing`
+([decision 0236](decisions/0236-a-figure-of-one-month-opens-its-own-file.md)).
 
 For each released source key, `sector_facts_sources` reads `kind` and the
 source's own `source_registry` credit. The three credit fields map from
