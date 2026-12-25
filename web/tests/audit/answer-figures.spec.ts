@@ -106,8 +106,9 @@ test.describe('S3-T09 box 6 fonts and figures', () => {
         });
 
         await openFigureScene(page, lang);
+        expect(baseURL, 'baseURL').toBeTruthy();
         const own = new URL(page.url()).origin;
-        expect(own).toBe('http://127.0.0.1:41731');
+        expect(own).toBe(new URL(baseURL!).origin);
         expect(fonts.length, lang).toBeGreaterThan(0);
         for (const font of fonts) {
           expect(font.origin, lang).toBe(own);

@@ -192,11 +192,16 @@ test('the closed face has no class word or mark', async ({ page }) => {
   }
 });
 
-test('map attribution is visible in both directions', async ({ page }) => {
+test('map attribution is visible in both directions', async ({
+  page,
+  baseURL,
+}) => {
+  expect(baseURL, 'baseURL').toBeTruthy();
+  const own = new URL(baseURL!).origin;
   const foreign: string[] = [];
   page.on('request', (request) => {
     const url = new URL(request.url());
-    if (url.origin !== 'http://127.0.0.1:41731') foreign.push(request.url());
+    if (url.origin !== own) foreign.push(request.url());
   });
   await page.goto('/tests/visual/index.html?lang=en&theme=dark');
   await expect(page.locator('[data-part="attribution"]')).toContainText(
@@ -232,6 +237,16 @@ test('the empty page requests no tile', async ({ page }) => {
   for (const url of requests) expect(new URL(url).origin).toBe(own);
 });
 
+/** The open source drawer, once its slide has ended. */
+async function settledDrawer(page: Page) {
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await dialog.evaluate((node) =>
+    Promise.all(node.getAnimations().map((animation) => animation.finished)),
+  );
+  return dialog;
+}
+
 for (const viewport of VIEWPORTS) {
   test(`drawer placement at ${viewport.width}`, async ({ page }) => {
     await page.setViewportSize({
@@ -240,7 +255,8 @@ for (const viewport of VIEWPORTS) {
     });
     await page.goto('/tests/visual/index.html?lang=en&theme=dark');
     await page.locator('.brief [data-fact-chip]').click();
-    const box = await page.getByRole('dialog').boundingBox();
+    const dialog = await settledDrawer(page);
+    const box = await dialog.boundingBox();
     expect(box).not.toBeNull();
     if (viewport.width === 1024) expect(box?.width).toBeGreaterThan(900);
     else expect(box?.width).toBeLessThan(viewport.width);
@@ -296,15 +312,29 @@ test('the drawer is at the inline end and within the tablet', async ({
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/tests/visual/index.html?lang=${lang}&theme=dark`);
     await page.locator('.brief [data-fact-chip]').click();
-    const wide = await page.getByRole('dialog').boundingBox();
+    const wideDialog = await settledDrawer(page);
+    const wide = await wideDialog.boundingBox();
     expect(wide).not.toBeNull();
     if (lang === 'en')
       expect((wide?.x ?? 0) + (wide?.width ?? 0)).toBeGreaterThan(1400);
     else expect(wide?.x ?? 999).toBeLessThan(20);
+    const wideWindow = page.viewportSize()?.width ?? 0;
+    if (lang === 'en')
+      expect((wide?.x ?? 0) + (wide?.width ?? 0)).toBeLessThanOrEqual(
+        wideWindow + 1,
+      );
+    else expect(wide?.x ?? -1).toBeGreaterThanOrEqual(-1);
     await page.setViewportSize({ width: 1024, height: 768 });
-    const sheet = await page.getByRole('dialog').boundingBox();
+    const sheetDialog = await settledDrawer(page);
+    const sheet = await sheetDialog.boundingBox();
     expect(sheet?.height ?? 0).toBeLessThanOrEqual(768);
     expect(sheet?.y ?? -1).toBeGreaterThanOrEqual(0);
+    const sheetWindow = page.viewportSize()?.width ?? 0;
+    if (lang === 'en')
+      expect((sheet?.x ?? 0) + (sheet?.width ?? 0)).toBeLessThanOrEqual(
+        sheetWindow + 1,
+      );
+    else expect(sheet?.x ?? -1).toBeGreaterThanOrEqual(-1);
   }
 });
 

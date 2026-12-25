@@ -1,6 +1,12 @@
 import { existsSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from '@playwright/test';
+
+const PORT_NAME = 'EII_ANSWER_PORT';
+const MIN_PORT = 1;
+const MAX_PORT = 65535;
+const PORT_DIGITS = /^[1-9][0-9]*$/;
 
 function browserHome(moduleUrl: string): string {
   let dir = fileURLToPath(new URL('.', moduleUrl));
@@ -20,7 +26,50 @@ function browserHome(moduleUrl: string): string {
   throw new Error('repository root was not found');
 }
 
+function parseAnswerPort(raw: string | undefined): number {
+  if (raw === undefined || raw === '') {
+    throw new Error('EII_ANSWER_PORT is missing');
+  }
+  if (!PORT_DIGITS.test(raw)) {
+    throw new Error('EII_ANSWER_PORT is malformed');
+  }
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port < MIN_PORT || port > MAX_PORT) {
+    throw new Error('EII_ANSWER_PORT is malformed');
+  }
+  return port;
+}
+
+async function freeAnswerPort(): Promise<number> {
+  const port = await new Promise<number>((resolve, reject) => {
+    const socket = createServer();
+    socket.once('error', reject);
+    socket.listen(0, '127.0.0.1', () => {
+      const address = socket.address();
+      socket.close(() =>
+        resolve(typeof address === 'object' && address ? address.port : 0),
+      );
+    });
+  });
+  if (port < MIN_PORT) {
+    throw new Error('EII_ANSWER_PORT is missing');
+  }
+  return port;
+}
+
+async function answerPort(): Promise<number> {
+  if (process.env.TEST_WORKER_INDEX !== undefined) {
+    return parseAnswerPort(process.env[PORT_NAME]);
+  }
+  const port = await freeAnswerPort();
+  process.env[PORT_NAME] = String(port);
+  return port;
+}
+
 process.env.PLAYWRIGHT_BROWSERS_PATH = browserHome(import.meta.url);
+
+const port = await answerPort();
+const origin = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: './tests',
@@ -37,7 +86,7 @@ export default defineConfig({
   reporter: 'list',
   timeout: 30_000,
   use: {
-    baseURL: 'http://127.0.0.1:41731',
+    baseURL: origin,
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 1,
     locale: 'en-QA',
@@ -46,8 +95,8 @@ export default defineConfig({
     serviceWorkers: 'block',
   },
   webServer: {
-    command: 'npx --no-install vite --host 127.0.0.1 --port 41731 --strictPort',
-    url: 'http://127.0.0.1:41731',
+    command: `npx --no-install vite --host 127.0.0.1 --port ${port} --strictPort`,
+    url: origin,
     reuseExistingServer: false,
     timeout: 30_000,
   },
