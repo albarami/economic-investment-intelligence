@@ -269,7 +269,7 @@ export function MountedPublicShell({
     setTheme(next);
     keepInUrl(language, next);
   }
-  async function run(activity: string | null) {
+  async function run() {
     const selection = selectedAreaRequest();
     if (!selection) return;
     const token = ++generation.current;
@@ -278,7 +278,7 @@ export function MountedPublicShell({
     setStory(null);
     setSplit(null);
     try {
-      const answer = await runPublicStory(activity, language, selection);
+      const answer = await runPublicStory(null, language, selection);
       if (token === generation.current && selection === selectedAreaRequest())
         setStory({ ...answer, selection });
     } catch {
@@ -443,8 +443,8 @@ export function MountedPublicShell({
                     failed !== null &&
                     (failed === 'venue' || failed === selectedAreaRequest())
                   }
-                  onRun={(activity) => {
-                    void run(activity);
+                  onRun={() => {
+                    void run();
                   }}
                   onOpen={onOpen}
                   onReset={() => {

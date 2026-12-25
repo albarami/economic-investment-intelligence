@@ -88,7 +88,6 @@ for (const language of ['en', 'ar'] as const) {
     fireEvent.click(
       view.container.querySelector('[data-action="guided-story"]')!,
     );
-    fireEvent.click(view.getByRole('button', { name: 'INVENTED-activity' }));
     await act(async () => submitPlaceArea('INVENTED-a', 'walk-a'));
     await act(async () =>
       fireEvent.click(
@@ -165,7 +164,7 @@ for (const language of ['en', 'ar'] as const) {
     expect(view.queryByText(text(language, 'layers.fc.nodata'))).toBeNull();
   });
 
-  it(`labels the layer picker, selected activity and place, and scopes the boundary message (${language})`, async () => {
+  it(`labels the layer picker and selected place, and scopes the boundary message (${language})`, async () => {
     const view = setup(language);
     await act(async () => undefined);
     fireEvent.click(
@@ -176,13 +175,10 @@ for (const language of ['en', 'ar'] as const) {
         name: language === 'ar' ? 'طبقة الخريطة' : 'Map layer',
       }),
     ).toBeTruthy();
-    fireEvent.click(view.getByRole('button', { name: 'INVENTED-activity' }));
     fireEvent.click(view.getByRole('button', { name: 'INVENTED-place' }));
     expect(
-      view.container.querySelector(
-        '[data-part="activity-selected"] .selection-caption',
-      )?.textContent,
-    ).toBe(language === 'ar' ? 'النشاط' : 'Activity');
+      view.container.querySelector('[data-part="activity-selected"]'),
+    ).toBeNull();
     expect(
       view.container.querySelector(
         '[data-part="place-selected"] .selection-caption',
@@ -227,6 +223,43 @@ async function closeSquare() {
 }
 
 for (const language of ['en', 'ar'] as const) {
+  it.each(['named place', 'drawn area'])(
+    `shows no activity before or after the answer for a %s (${language})`,
+    async (selection) => {
+      const view = setup(language);
+      const page = parts(view);
+      await page.open();
+      if (selection === 'named place') {
+        await page.choosePlace();
+        await act(async () => fireEvent.click(page.preset()!));
+        expect(page.named()).not.toBeNull();
+        expect(selectedAreaRequest()).toEqual(PLACE);
+      } else {
+        const port = registerPort(plainPort(320, 320));
+        await act(async () =>
+          dispatch({ type: 'select-tool', tool: 'polygon' }),
+        );
+        await act(closeSquare);
+        releasePort(port);
+        expect(selectedAreaRequest()).toEqual({ shape_id: 'ab'.repeat(32) });
+      }
+      const expectAreaOnly = () => {
+        const area = view.container.querySelector('[data-scene="area"]')!;
+        expect(area.querySelector('[data-picker="activity"]')).toBeNull();
+        expect(
+          area.querySelector('[data-part="activity-selected"]'),
+        ).toBeNull();
+        expect(
+          area.querySelector('.story-selection > summary')?.textContent,
+        ).toBe(language === 'ar' ? 'المنطقة' : 'Area');
+      };
+      expectAreaOnly();
+      await act(async () => fireEvent.click(page.next()));
+      expect(page.cards()).not.toBeNull();
+      expectAreaOnly();
+    },
+  );
+
   // Decision 0224 item 3: the visitor's own act takes the old area away.
   it(`another place takes the old area and its cards with it (${language})`, async () => {
     const page = parts(setup(language));

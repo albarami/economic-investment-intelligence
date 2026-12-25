@@ -19,7 +19,7 @@ import {
 } from '../controls/presets';
 import { CandidateName } from './CandidateName';
 import { ResolvePicker } from './ResolvePicker';
-import type { ActivityCandidate, PlaceCandidate } from '../api/areas';
+import type { PlaceCandidate } from '../api/areas';
 
 export function PublicStory({
   language,
@@ -39,14 +39,13 @@ export function PublicStory({
   population?: PopulationChoice;
   pending: boolean;
   failed: boolean;
-  onRun: (activity: string | null) => void;
+  onRun: () => void;
   onOpen: (factId: string) => void;
   onReset: () => void;
   /** The place that was pressed under the search of the opening. */
   named?: PlaceCandidate | null;
 }) {
   const area = useArea();
-  const [activity, setActivity] = useState<ActivityCandidate | null>(null);
   const [chosen, setPlace] = useState<PlaceCandidate | null>(named ?? null);
   const sizes = useRef<HTMLDivElement>(null);
   // That place arrives chosen: its sizes come into view, and the first one
@@ -62,14 +61,6 @@ export function PublicStory({
   return (
     <section className="public-story" data-scene="area">
       <h1>{text(language, 'opening.action.site')}</h1>
-      {activity ? (
-        <p data-part="activity-selected">
-          <span className="selection-caption">
-            {text(language, 'story.activityLabel')}
-          </span>
-          <CandidateName language={language} names={activity} />
-        </p>
-      ) : null}
       {place ? (
         <p data-part="place-selected">
           <span className="selection-caption">
@@ -84,13 +75,6 @@ export function PublicStory({
         open={!cards.length}
       >
         <summary>{text(language, 'story.selection')}</summary>
-        <ResolvePicker
-          language={language}
-          kind="activity"
-          onSelect={(candidate) => {
-            if (candidate.kind === 'activity') setActivity(candidate);
-          }}
-        />
         <ResolvePicker
           language={language}
           kind="place"
@@ -145,8 +129,7 @@ export function PublicStory({
         data-action="story-next"
         disabled={!area.presented?.showLayers || pending}
         onClick={() => {
-          // The activity is optional: none chosen runs the story on the area.
-          if (selectedAreaRequest()) onRun(activity?.commerce_code ?? null);
+          if (selectedAreaRequest()) onRun();
         }}
       >
         {text(language, 'story.next')}

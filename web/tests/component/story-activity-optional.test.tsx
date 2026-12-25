@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// S3-T10: the story can be finished without an activity; a name held only in
-// the other language is drawn as that language; one caption says so.
+// S3-T10: the story uses the area alone. The standalone activity picker
+// keeps its candidate names, credit and accessible description.
 import {
   act,
   cleanup,
@@ -13,7 +13,9 @@ import { AddressCameraContext } from '../../src/controls/AddressSearch';
 import { direction, text, type Language } from '../../src/i18n';
 import ar from '../../src/i18n/ar.json';
 import en from '../../src/i18n/en.json';
+import { CandidateName } from '../../src/journeys/CandidateName';
 import { PublicStory } from '../../src/journeys/PublicStory';
+import { ResolvePicker } from '../../src/journeys/ResolvePicker';
 import {
   releaseAreaClient,
   resetArea,
@@ -84,7 +86,10 @@ function found(kind: Kind) {
   ];
 }
 
-function stubResolve(pick: (kind: Kind) => unknown[] = found) {
+function stubResolve(
+  pick: (kind: Kind) => unknown[] = found,
+  source = makeSource(),
+) {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (_path: string, init: { body: string }) =>
@@ -99,7 +104,7 @@ function stubResolve(pick: (kind: Kind) => unknown[] = found) {
         caveat_keys: [],
         payload: {
           candidates: pick((JSON.parse(init.body) as { kind: Kind }).kind),
-          sources: [makeSource()],
+          sources: [source],
         },
       }),
     ),
@@ -134,6 +139,29 @@ async function presentArea() {
   await act(async () => submitPlaceArea('INVENTED-a', 'walk-a'));
 }
 
+/** Only the place picker has a selected name on the page. For an activity
+ * check the name component with the candidate the picker handed back. */
+function mountPicker(language: Language, kind: Kind) {
+  const onSelect =
+    vi.fn<React.ComponentProps<typeof ResolvePicker>['onSelect']>();
+  const { container } =
+    kind === 'place'
+      ? mount(language)
+      : render(
+          <ResolvePicker language={language} kind={kind} onSelect={onSelect} />,
+        );
+  function chosenName() {
+    if (kind === 'place')
+      return container.querySelector('[data-part="place-selected"] bdi')!;
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    const [names] = onSelect.mock.calls[0]!;
+    return render(
+      <CandidateName language={language} names={names} />,
+    ).container.querySelector('bdi')!;
+  }
+  return { container, onSelect, chosenName };
+}
+
 function pickerForm(container: HTMLElement, kind: Kind): HTMLFormElement {
   return container.querySelector<HTMLFormElement>(
     kind === 'activity'
@@ -143,10 +171,14 @@ function pickerForm(container: HTMLElement, kind: Kind): HTMLFormElement {
 }
 
 /** Sends one query through the picker's own form and returns its results. */
-async function search(container: HTMLElement, kind: Kind) {
+async function search(
+  container: HTMLElement,
+  kind: Kind,
+  query = 'INVENTED-query',
+) {
   const form = pickerForm(container, kind);
   fireEvent.change(form.querySelector('input')!, {
-    target: { value: 'INVENTED-query' },
+    target: { value: query },
   });
   await act(async () => {
     fireEvent.submit(form);
@@ -168,7 +200,7 @@ describe('the answer action without an activity', () => {
       await presentArea();
       expect(view.answer().disabled).toBe(false);
       fireEvent.click(view.answer());
-      expect(view.onRun).toHaveBeenCalledExactlyOnceWith(null);
+      expect(view.onRun).toHaveBeenCalledExactlyOnceWith();
       expect(
         view.container.querySelector('[data-part="activity-selected"]'),
       ).toBeNull();
@@ -195,29 +227,62 @@ describe('the answer action without an activity', () => {
       );
     },
   );
-
-  it.each(languages)(
-    'runs the story with the code of a chosen activity, as before (%s)',
-    async (language) => {
-      stubResolve();
-      const view = mount(language);
-      await presentArea();
-      const results = await search(view.container, 'activity');
-      fireEvent.click(
-        results.querySelector('[data-candidate="INVENTED-both"]')!,
-      );
-      fireEvent.click(view.answer());
-      expect(view.onRun).toHaveBeenCalledExactlyOnceWith('INVENTED-both-code');
-    },
-  );
 });
+
+it.each(languages)(
+  'the standalone activity picker shows the source and returns the chosen code (%s)',
+  async (language) => {
+    const source = makeSource({
+      sourceId: 'src-activity-spine',
+      publisher: 'INVENTED spine publisher',
+      licenceBasis: 'owner_decision',
+      termsWords: 'INVENTED spine terms',
+      termsReadOn: 'pending',
+    });
+    stubResolve(
+      (kind) => [{ ...found(kind)[2], source_id: source.sourceId }],
+      source,
+    );
+    const view = mountPicker(language, 'activity');
+    const results = await search(view.container, 'activity', BOTH[language]);
+    expect(drawnKeys(results)).toEqual(['INVENTED-both']);
+    const credits = view.container.querySelectorAll(
+      '[data-part="view-credit"][data-source="src-activity-spine"]',
+    );
+    expect(credits).toHaveLength(1);
+    const credit = credits[0]!;
+    expect(credit.querySelector('[data-credit-publisher]')?.textContent).toBe(
+      source.publisher,
+    );
+    fireEvent.click(credit.querySelector('summary')!);
+    const details = credit.querySelector('details')!;
+    expect(details.open).toBe(true);
+    expect(
+      details.querySelectorAll('[data-component="source_credit"]'),
+    ).toHaveLength(1);
+    const chips = details.querySelectorAll('[data-fact-chip="reference"]');
+    expect([...chips].map((chip) => chip.textContent)).toEqual([
+      source.publisher,
+      source.licenceBasis,
+      source.termsWords,
+      source.termsReadOn,
+    ]);
+    fireEvent.click(results.querySelector('[data-candidate="INVENTED-both"]')!);
+    expect(view.onSelect).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        kind: 'activity',
+        commerce_code: 'INVENTED-both-code',
+      }),
+    );
+  },
+);
 
 describe('a name held in one language only', () => {
   it.each(cases)(
     'is drawn as its own language on the other page, on the candidate and once chosen (%s, %s)',
     async (language, kind) => {
       stubResolve();
-      const view = mount(language);
+      const view = mountPicker(language, kind);
       const results = await search(view.container, kind);
       const own = otherOf(language);
       const button = results.querySelector<HTMLButtonElement>(
@@ -231,9 +296,7 @@ describe('a name held in one language only', () => {
       expect(drawn.getAttribute('lang')).toBe(own);
       expect(drawn.getAttribute('dir')).toBe(direction(own));
       fireEvent.click(button);
-      const chosen = view.container.querySelector(
-        `[data-part="${kind}-selected"] bdi`,
-      )!;
+      const chosen = view.chosenName();
       expect(chosen.textContent).toBe(ONLY[own]);
       expect(chosen.getAttribute('lang')).toBe(own);
       expect(chosen.getAttribute('dir')).toBe(direction(own));
@@ -244,7 +307,7 @@ describe('a name held in one language only', () => {
     'leaves a name in the page language as it was drawn before (%s, %s)',
     async (language, kind) => {
       stubResolve();
-      const view = mount(language);
+      const view = mountPicker(language, kind);
       const results = await search(view.container, kind);
       for (const [key, name] of [
         ['INVENTED-both', BOTH[language]],
@@ -258,9 +321,7 @@ describe('a name held in one language only', () => {
       fireEvent.click(
         results.querySelector('[data-candidate="INVENTED-both"]')!,
       );
-      const chosen = view.container.querySelector(
-        `[data-part="${kind}-selected"] bdi`,
-      )!;
+      const chosen = view.chosenName();
       expect(chosen.textContent).toBe(BOTH[language]);
       expect(chosen.hasAttribute('lang')).toBe(false);
       expect(chosen.hasAttribute('dir')).toBe(false);
@@ -271,7 +332,7 @@ describe('a name held in one language only', () => {
     'offers no candidate without a name (%s, %s)',
     async (language, kind) => {
       stubResolve();
-      const view = mount(language);
+      const view = mountPicker(language, kind);
       const results = await search(view.container, kind);
       expect(drawnKeys(results)).toEqual([
         ONLY_KEY.ar,
@@ -287,7 +348,7 @@ describe('a name held in one language only', () => {
     'says that nothing matched when no found candidate has a name (%s, %s)',
     async (language, kind) => {
       stubResolve((asked) => found(asked).slice(3));
-      const view = mount(language);
+      const view = mountPicker(language, kind);
       const results = await search(view.container, kind);
       expect(drawnKeys(results)).toEqual([]);
       expect(
@@ -302,10 +363,11 @@ describe('the line under the activity field', () => {
   it.each(languages)(
     'stands under the field, in the caption style, and describes it (%s)',
     (language) => {
-      const { container } = mount(language);
+      const { container } = mountPicker(language, 'activity');
       const form = pickerForm(container, 'activity');
       const name = text(language, 'draw.activity');
       const field = within(form).getByLabelText(name);
+      expect(field).toHaveProperty('value', '');
       const line = field.nextElementSibling!;
       expect(line.textContent).toBe(LINE[language]);
       expect(line.tagName).toBe('P');
@@ -324,6 +386,10 @@ describe('the line under the activity field', () => {
 
   it.each(languages)('is not given to the place field (%s)', (language) => {
     const { container } = mount(language);
+    expect(within(container).queryByText(LINE[language])).toBeNull();
+    expect(
+      within(container).queryByText(text(language, 'draw.activity')),
+    ).toBeNull();
     const place = container.querySelector<HTMLElement>(
       '[data-picker="place"]',
     )!;

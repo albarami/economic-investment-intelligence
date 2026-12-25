@@ -814,13 +814,6 @@ for (const language of ['en', 'ar'] as const)
         }
     });
 
-async function chooseActivity(page: Page, lang: 'en' | 'ar') {
-  await page
-    .locator('[data-picker="activity"] input')
-    .fill(lang === 'en' ? 'INVENTED-Craft' : 'حرفة مخترعة');
-  await page.locator('[data-picker="activity"] button[type="submit"]').click();
-  await page.locator('[data-picker="activity"] [data-candidate]').click();
-}
 /** The place and its area, without waiting for the answer action. */
 async function pickPlace(page: Page, lang: 'en' | 'ar') {
   await page
@@ -914,7 +907,6 @@ async function drawArea(
 ) {
   await page.locator('[data-action="guided-story"]').click();
   await page.locator('.stage[data-state="ready"]').waitFor();
-  await chooseActivity(page, lang);
   // The places layer is loaded before the drawing, as a visitor would.
   if (withPlaces) await selectPublicPlaces(page, lang);
   await page.evaluate(() => {
@@ -1251,7 +1243,6 @@ for (const lang of ['en', 'ar'] as const) {
     await expect(page.locator('[data-fact-chip="value"]')).toHaveCount(0);
     await page.locator('[data-action="guided-story"]').click();
     await page.locator('.stage[data-state="ready"]').waitFor();
-    await chooseActivity(page, lang);
     await choosePlace(page, lang);
     const populationPath = '/api/tools/population_age_sex';
     const nextPopulation = () =>
@@ -1903,7 +1894,6 @@ for (const lang of ['en', 'ar'] as const) {
     await page.goto(mounted.origin + '/?lang=' + lang);
     await page.locator('[data-action="guided-story"]').click();
     await page.locator('.stage[data-state="ready"]').waitFor();
-    await chooseActivity(page, lang);
     await choosePlace(page, lang);
     await selectPublicPlaces(page, lang);
     await expect(page.locator('[data-part="estimated-people"]')).toHaveCount(0);
@@ -2023,6 +2013,7 @@ for (const lang of ['en', 'ar'] as const)
       });
       await page.locator('[data-action="story-next"]').click();
       const body = (await request).postDataJSON();
+      expect(body).not.toHaveProperty('activity');
       expect((await started).status()).toBe(202);
       if (mode === 'polygon') {
         expect(body.shape_id).toBeTruthy();
@@ -3029,7 +3020,6 @@ async function namedAnswer(
   await page.goto(origin + '/?lang=' + lang + '&theme=light');
   await page.locator('[data-action="guided-story"]').click();
   await page.locator('.stage[data-state="ready"]').waitFor();
-  await chooseActivity(page, lang);
   await choosePlace(page, lang);
   await page.locator('[data-action="story-next"]').click();
   const card = page.locator('[data-context-family="night_lights"]');
@@ -3247,12 +3237,7 @@ test('Standalone opening roots keep their tablet grid without a header', async (
   expect(layout.column).toBeCloseTo(width * 0.45, 1);
 });
 
-// S3-T10: the story is finished with an area and no activity, and an activity
-// that the release names in Arabic only is found and shown by that name.
-const ACTIVITY_LINE = {
-  en: 'Optional. The activity names are in Arabic; enter the full name.',
-  ar: 'اختياري. أسماء الأنشطة بالعربية؛ اكتب الاسم كاملًا.',
-} as const;
+// The area story runs without an activity. The resolver still accepts one.
 /** The invented activity that has an Arabic name, no English one and no class. */
 const ARABIC_ONLY = {
   name: 'نشاط مخترع',
@@ -3311,17 +3296,13 @@ for (const lang of ['en', 'ar'] as const) {
       name: text(lang, 'guided.next'),
       exact: true,
     });
-    const field = page.locator('[data-picker="activity"] input');
-    for (const key of ['area', 'activity', 'layers', 'answer'] as const) {
+    await expect(page.locator('[data-picker="activity"]')).toHaveCount(0);
+    await expect(page.locator('.story-selection > summary')).toHaveText(
+      lang === 'ar' ? 'المنطقة' : 'Area',
+    );
+    for (const key of ['area', 'layers', 'answer'] as const) {
       await next.click();
       await expect(guided).toHaveAttribute('data-guided-step', key);
-      if (key !== 'activity') continue;
-      await expect(field).toBeFocused();
-      await expect(field).toHaveAccessibleDescription(ACTIVITY_LINE[lang]);
-      await expect(
-        page.locator('[data-picker="activity"]').getByText(ACTIVITY_LINE[lang]),
-      ).toBeVisible();
-      expect(await field.inputValue()).toBe('');
     }
     await expect(answer).toBeFocused();
     await expect(page.locator('[data-part="activity-selected"]')).toHaveCount(
@@ -3333,13 +3314,17 @@ for (const lang of ['en', 'ar'] as const) {
     expect(body).not.toContain('activity');
     expect(JSON.parse(body)).toEqual({ lang, ...PLACE_STORY });
     await expectTwoCards(page);
+    await expect(page.locator('[data-picker="activity"]')).toHaveCount(0);
+    await expect(page.locator('[data-part="activity-selected"]')).toHaveCount(
+      0,
+    );
     await expect(page.locator('[role="alert"]')).toHaveCount(0);
     await seen.drain();
     expect(seen.forbidden).toEqual([]);
   });
 }
 
-test('An activity named in Arabic only is chosen by that name on the English page', async ({
+test('The Arabic-only activity still resolves but the English page runs on the area alone', async ({
   page,
   mounted,
 }) => {
@@ -3347,19 +3332,23 @@ test('An activity named in Arabic only is chosen by that name on the English pag
   await page.goto(mounted.origin + '/?lang=en');
   await page.locator('[data-action="guided-story"]').click();
   await page.locator('.stage[data-state="ready"]').waitFor();
-  const picker = page.locator('[data-picker="activity"]');
-  await picker.locator('input').fill(ARABIC_ONLY.name);
-  const answered = page.waitForResponse(
-    (res) => new URL(res.url()).pathname === '/api/tools/resolve',
+  const answered = await page.request.post(
+    mounted.origin + '/api/tools/resolve',
+    {
+      maxRedirects: 0,
+      data: { text: ARABIC_ONLY.name, lang: 'en', kind: 'activity' },
+    },
   );
-  await picker.locator('button[type="submit"]').click();
-  const found = (await (await answered).json()) as {
+  expect(answered.status()).toBe(200);
+  const found = (await answered.json()) as {
     status: string;
     payload: { candidates: Record<string, unknown>[] } | null;
   };
   expect(found.status).toBe('OK');
+  expect(found.payload?.candidates).toHaveLength(1);
   expect(found.payload?.candidates).toMatchObject([
     {
+      kind: 'activity',
       commerce_code: ARABIC_ONLY.code,
       label_en: '',
       label_ar: ARABIC_ONLY.name,
@@ -3367,35 +3356,13 @@ test('An activity named in Arabic only is chosen by that name on the English pag
       not_mappable: true,
     },
   ]);
-  const candidate = picker.locator('[data-candidate]');
-  await expect(candidate).toHaveCount(1);
-  // The button is not empty: it carries the official Arabic name, as Arabic.
-  expect(await candidate.innerText()).toBe(ARABIC_ONLY.name);
-  await expect(candidate).toHaveAccessibleName(ARABIC_ONLY.name);
-  const shown = { lang: 'ar', dir: 'rtl', direction: 'rtl' };
-  const marksOf = async (name: Locator) => {
-    const { lang, dir, direction } = await nameMarks(name);
-    return { lang, dir, direction };
-  };
-  const name = candidate.locator(':scope > bdi');
-  expect(await marksOf(name)).toEqual(shown);
-  const box = (await name.boundingBox())!;
-  expect(Math.min(box.width, box.height)).toBeGreaterThan(0);
-  const frame = (await candidate.boundingBox())!;
-  expect(box.x).toBeGreaterThanOrEqual(frame.x);
-  expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width);
-  expect(box.y).toBeGreaterThanOrEqual(frame.y);
-  expect(box.y + box.height).toBeLessThanOrEqual(frame.y + frame.height);
-  await candidate.click();
-  const chosen = page.locator('[data-part="activity-selected"] bdi');
-  expect(await chosen.innerText()).toBe(ARABIC_ONLY.name);
-  expect(await marksOf(chosen)).toEqual(shown);
+  await expect(page.locator('[data-picker="activity"]')).toHaveCount(0);
+  await expect(page.locator('[data-part="activity-selected"]')).toHaveCount(0);
   await pickPlace(page, 'en');
   await expectAnswerReady(page);
   const posted = nextStoryPost(page);
   await page.locator('[data-action="story-next"]').click();
   expect((await posted).postDataJSON()).toEqual({
-    activity: ARABIC_ONLY.code,
     lang: 'en',
     ...PLACE_STORY,
   });

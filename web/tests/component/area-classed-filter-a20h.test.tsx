@@ -191,51 +191,6 @@ function areaEnvelope(outline: ServedOutline, circle: boolean) {
   };
 }
 
-function resolveBody() {
-  return {
-    tool: 'resolve',
-    status: 'OK',
-    call_id: 'INVENTED-call',
-    engine: 'embedded',
-    release_id: 'INVENTED-release',
-    facts: [],
-    blocks: [],
-    caveat_keys: [],
-    payload: {
-      candidates: [
-        {
-          kind: 'activity',
-          key: 'INVENTED-activity',
-          label_en: 'INVENTED-Craft',
-          label_ar: 'حرفة مخترعة',
-          source: 'activity_spine',
-          match: 'exact',
-          commerce_code: 'INVENTED-code',
-          isic_class: 'INVENTED-class',
-          place_category: 'INVENTED-category',
-          not_mappable: false,
-          source_id: 'src-invented',
-        },
-      ],
-      sources: [
-        {
-          sourceId: 'src-invented',
-          kind: 'public_dataset',
-          inputClass: 'public',
-          publisher: 'INVENTED-publisher',
-          datasetOrPage: 'INVENTED-dataset',
-          licenceOrTerms: 'INVENTED-licence',
-          licenceBasis: 'dataset',
-          termsWords: 'INVENTED terms',
-          termsReadOn: '2026-04-05',
-          retrievalDate: '2026-01-02',
-          sha256: 'ab'.repeat(32),
-        },
-      ],
-    },
-  };
-}
-
 function requestPath(input: RequestInfo | URL): string {
   if (typeof input === 'string') return input;
   if (input instanceof URL) return input.pathname;
@@ -296,7 +251,6 @@ function installCardFetch(calls: CapturedCall[], served: ServedArea) {
         served.outline = outline;
         return httpReply(200, areaEnvelope(outline, outline.type === 'Circle'));
       }
-      if (path.endsWith('/resolve')) return httpReply(200, resolveBody());
       if (path === '/api/playbooks/site_check')
         return httpReply(202, {
           answer_id: 'abc-def',
@@ -448,23 +402,6 @@ function oneCall(calls: CapturedCall[], path: string): CapturedCall {
   return matched[0]!;
 }
 
-async function showServerCards(view: ReturnType<typeof render>): Promise<void> {
-  const form = view.container.querySelector(
-    '[data-picker="activity"]',
-  ) as HTMLFormElement;
-  fireEvent.change(form.querySelector('input')!, {
-    target: { value: 'craft' },
-  });
-  fireEvent.submit(form);
-  const choice = await waitFor(() =>
-    screen.getByRole('button', { name: 'INVENTED-Craft' }),
-  );
-  fireEvent.click(choice);
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Show the area evidence' }),
-  );
-}
-
 function expectServerCards(
   circle: boolean,
   chosen: ChosenOutline,
@@ -477,14 +414,15 @@ function expectServerCards(
   expect(chosenAreaId).not.toBeNull();
   expect(served.outline).toEqual(drawnOutline(circle, chosen));
   const story = JSON.parse(
-    calls.find((call) => call.path === '/api/playbooks/site_check')?.body ??
-      '{}',
+    oneCall(calls, '/api/playbooks/site_check').body!,
   ) as {
+    lang: unknown;
     pin?: { lat: number; lon: number };
     mode?: string;
     cutoff?: number;
     shape_id?: string;
   };
+  expect(story).not.toHaveProperty('activity');
   if (circle)
     expect(story).toMatchObject({
       pin: { lat: chosen.pin?.latitude, lon: chosen.pin?.longitude },
@@ -498,18 +436,8 @@ function expectServerCards(
     });
     expect(story.shape_id).toBe(served.shapeId);
   }
-  const { activity, lang, ...area } = JSON.parse(
-    oneCall(calls, '/api/playbooks/site_check').body!,
-  ) as {
-    activity: unknown;
-    lang: unknown;
-    pin?: { lat: number; lon: number };
-    mode?: string;
-    cutoff?: number;
-    shape_id?: string;
-  };
-  void activity;
-  void lang;
+  const { lang, ...area } = story;
+  expect(lang).toBe('en');
   expect(area).toEqual(
     circle
       ? {
@@ -681,7 +609,9 @@ async function proveAreaCards(circle: boolean): Promise<void> {
   fireEvent.click(screen.getByRole('button', { name: 'Use this area' }));
   await waitFor(() => expect(getArea().filtered).not.toBeNull());
   expectPostedOutline(circle, drawn, calls);
-  await showServerCards(view);
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Show the area evidence' }),
+  );
   await waitFor(() => {
     expect(
       calls.filter((call) => call.path === '/api/tools/night_lights'),

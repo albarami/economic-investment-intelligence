@@ -89,7 +89,6 @@ for (const language of ['en', 'ar'] as const)
       view.container.querySelector<HTMLElement>(selector);
     await act(async () => undefined);
     fireEvent.click(find('[data-action="guided-story"]')!);
-    fireEvent.click(view.getByRole('button', { name: 'INVENTED-activity' }));
     await act(async () => submitPlaceArea('INVENTED-a', 'walk-a'));
     await act(async () =>
       fireEvent.change(find('.layer-chooser select')!, {

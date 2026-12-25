@@ -182,14 +182,12 @@ describe.each(languages)('map panel in %s', (language) => {
       'public-story',
     ]);
     expect(select.tabIndex).toBe(0);
-    const activity = () =>
-      container.querySelector<HTMLInputElement>(
-        '[data-picker="activity"] input',
-      )!;
-    fireEvent.change(activity(), { target: { value: 'Invented activity' } });
+    const place = () =>
+      container.querySelector<HTMLInputElement>('[data-picker="place"] input')!;
+    fireEvent.change(place(), { target: { value: 'Invented activity' } });
     vi.stubGlobal('innerHeight', 899);
     fireEvent.resize(window);
-    expect(activity().value).toBe('Invented activity');
+    expect(place().value).toBe('Invented activity');
     expect(order()).toEqual([
       'guided-story',
       'public-story',
@@ -198,7 +196,7 @@ describe.each(languages)('map panel in %s', (language) => {
     ]);
     vi.stubGlobal('innerHeight', 900);
     fireEvent.resize(window);
-    expect(activity().value).toBe('Invented activity');
+    expect(place().value).toBe('Invented activity');
     expect(container.querySelector('.layer-chooser select')).toBe(select);
     fireEvent.change(select, {
       target: { value: 'construction_pipeline' },

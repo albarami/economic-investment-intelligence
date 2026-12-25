@@ -16,12 +16,6 @@ const credits = {
       ar: '11 مارس 2025',
     },
   },
-  'src-activity-spine': {
-    publisher: 'INVENTED spine publisher',
-    licenceBasis: 'owner_decision',
-    termsWords: 'INVENTED spine terms',
-    termsReadOn: { dated: 'pending', en: 'pending', ar: 'pending' },
-  },
   roads_osm: {
     publisher: 'INVENTED roads publisher',
     licenceBasis: 'dataset',
@@ -95,22 +89,7 @@ try {
       await openCredit(place, 'gis_landmarks', lang);
       await place.locator('[data-candidate]').click();
 
-      const activity = page.locator('[data-picker="activity"]');
-      await activity
-        .locator('input')
-        .fill(lang === 'ar' ? 'حرفة مخترعة' : 'INVENTED-Craft');
-      await activity.locator('button[type="submit"]').click();
-      await activity
-        .locator('[data-candidate], p[role="status"]')
-        .first()
-        .waitFor({ state: 'visible' });
-      assert.equal(
-        await activity.locator('[data-candidate]').count(),
-        1,
-        `${lang}.${theme}.activity.results`,
-      );
-      await openCredit(activity, 'src-activity-spine', lang);
-      await activity.locator('[data-candidate]').click();
+      assert.equal(await page.locator('[data-picker="activity"]').count(), 0);
 
       await page.locator('[data-place-preset="drive-a"]').click();
       const summary = page.locator('[data-part="area-summary"]');

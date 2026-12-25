@@ -1098,7 +1098,9 @@ font refuses readiness. The method follows the official
 [FontFaceSet.load reference](https://developer.mozilla.org/en-US/docs/Web/API/FontFaceSet/load),
 read before implementation on 2026-11-20. In the area scene, map controls and the layer inspector
 remain reachable in collapsed panels; the phone sheet keeps its own stacking
-context and selected activity/place names remain visible.
+context and the selected place name stays visible. The activity choice stays
+off the area page until a reviewed link to published figures exists because
+choosing an activity currently leaves the answer unchanged.
 
 The page requests each distinct source chain of a layer once per slot metric
 and binds every fact to its checked chain. The layer picker shows a loading
