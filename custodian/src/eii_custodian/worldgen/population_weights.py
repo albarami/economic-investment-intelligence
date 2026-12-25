@@ -16,6 +16,20 @@ from eii_custodian.worldgen.employment.inputs import WorldRefusal
 KEY = "pop.within_zone_weight_agesex"
 SOURCE = "worldpop_qat_agesex"
 COLUMNS = ["grid_key", "lon", "lat", "weight"]
+# S4-T03 H1 sibling pop. keys; this reader never uses them as weight inputs.
+HOMES_POP = frozenset(
+    {
+        "pop.municipal_total",
+        "pop.housing_split",
+        "pop.housing_split_drift",
+        "pop.labour_zone_weight",
+        "pop.persons_per_small_gathering",
+        "pop.persons_per_large_gathering",
+        "pop.occupation_by_zone",
+        "pop.residence_not_measured",
+    }
+)
+CLOSED_POP = frozenset({KEY, "pop.coverage_exclusions"}) | HOMES_POP
 
 
 @dataclass(frozen=True)
@@ -63,10 +77,7 @@ def read_parameters(path: Path) -> PopulationParameters:
     if not isinstance(raw, dict):
         raise WorldRefusal("invalid_calibration")
     # S4-T03 owns this sibling entry; it is never a population-weight input.
-    if any(
-        str(key).startswith("pop.") and key not in {KEY, "pop.coverage_exclusions"}
-        for key in raw
-    ):
+    if any(str(key).startswith("pop.") and key not in CLOSED_POP for key in raw):
         raise WorldRefusal("unknown_calibration")
     if KEY not in raw:
         raise WorldRefusal("missing_calibration")
