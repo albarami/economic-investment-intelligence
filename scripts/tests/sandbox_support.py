@@ -270,6 +270,11 @@ def make_fixture(tmp: str | Path) -> Fixture:
         (root / folder).mkdir(parents=True)
     for name in (PROBE_REL, CHECK_REL):
         shutil.copyfile(ROOT / name, root / name)
+    channel = ROOT / "scripts" / "sandbox_inside" / "world_channel.py"
+    if channel.is_file():
+        shutil.copyfile(
+            channel, root / "scripts" / "sandbox_inside" / "world_channel.py"
+        )
     (root / "data" / "public_cache" / "ok.txt").write_text("cache\n", encoding="utf-8")
     (root / "data" / "vault" / "other" / "secret.txt").write_text(
         "secret\n", encoding="utf-8"

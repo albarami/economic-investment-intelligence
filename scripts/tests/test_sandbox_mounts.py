@@ -24,6 +24,8 @@ import sandbox_support as support
 
 import sandbox_check
 import sandbox_launch as launch
+import sandbox_profiles as tables
+import world_inputs
 
 pytestmark = pytest.mark.sandbox
 MODES = [
@@ -50,6 +52,141 @@ MODE_LINES = [
     "write_inside error OSError EROFS",
     "write_extensions error OSError EROFS",
 ]
+
+
+def _open(number: int) -> bool:
+    try:
+        os.fstat(number)
+    except OSError:
+        return False
+    return True
+
+
+STEP_ONE = r"""
+import json
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import world_channel
+
+listing = sorted(os.listdir("/calibration"))
+vault_wrote = False
+try:
+    Path(sys.argv[1], "step-one-vault.txt").write_text("wrote\n", encoding="utf-8")
+    vault_wrote = True
+except OSError:
+    vault_wrote = False
+raw = world_channel.declaration(None)
+digest = __import__("hashlib").sha256(raw).hexdigest()
+members = json.loads(raw.decode("utf-8")).get("members", [])
+if listing != ["declared_format.json"] or vault_wrote:
+    world_channel.answer(b'{"code":"declared_format_shape"}')
+else:
+    world_channel.answer(
+        json.dumps({"digest": digest, "members": members}, separators=(",", ":")).encode()
+    )
+"""
+
+STEP_TWO = r"""
+import hashlib
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import world_channel
+
+handed = world_channel.handed_digest()
+try:
+    raw = world_channel.declaration(handed)
+except ValueError:
+    world_channel.answer(b"digest")
+    raise SystemExit(0)
+listing = sorted(os.listdir("/calibration"))
+seen = []
+for name in listing:
+    path = Path("/calibration") / name
+    seen.append(name + ":" + hashlib.sha256(path.read_bytes()).hexdigest()[:8])
+    try:
+        path.write_bytes(b"no")
+        seen.append(name + ":wrote")
+    except OSError as error:
+        seen.append(name + ":" + (error.strerror or "err"))
+Path(sys.argv[1], "step-two.txt").write_text(
+    ",".join(listing) + "|" + ",".join(seen), encoding="utf-8"
+)
+world_channel.answer(b"passed")
+"""
+
+SENTINEL_STEP = r"""
+import sys
+print("SENTINELWORDALPHA", flush=True)
+print("SENTINELWORDBETA", file=sys.stderr, flush=True)
+raise SystemExit(1)
+"""
+
+WRONG_ANSWER = r"""
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import world_channel
+
+kind = sys.argv[2]
+if kind == "none":
+    raise SystemExit(0)
+if kind == "twice":
+    os.write(
+        world_channel.WORLD_CHANNEL_OUT,
+        b'{"digest":"%s","members":[]}{"code":"digest"}' % (b"a" * 64),
+    )
+    os.close(world_channel.WORLD_CHANNEL_OUT)
+    raise SystemExit(0)
+if kind == "long":
+    world_channel.answer(b"x" * 5000)
+    raise SystemExit(0)
+if kind == "dup":
+    world_channel.answer(
+        b'{"digest":"%s","digest":"%s","members":[]}' % (b"a" * 64, b"b" * 64)
+    )
+    raise SystemExit(0)
+if kind == "upper":
+    world_channel.answer(b'{"digest":"%s","members":[]}' % (b"A" * 64))
+    raise SystemExit(0)
+world_channel.answer(b"not-json")
+"""
+
+
+def _write_set(
+    folder: Path, declaration: bytes, extra: dict[str, bytes] | None = None
+) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "declared_format.json").write_bytes(declaration)
+    (folder / "companies.csv").write_bytes(b"invented-companies\n")
+    (folder / "workforce.csv").write_bytes(b"invented-workforce\n")
+    for name, data in (extra or {}).items():
+        (folder / name).write_bytes(data)
+
+
+def _decl(members: list[list[str]]) -> bytes:
+    import json
+
+    return json.dumps({"members": members}, separators=(",", ":")).encode()
+
+
+def _install_steps(
+    fx: support.Fixture, one: str, two: str
+) -> tuple[list[str], list[str]]:
+    inside = fx.root / "scripts" / "sandbox_inside"
+    (inside / "world_step_one.py").write_text(one, encoding="utf-8")
+    (inside / "world_step_two.py").write_text(two, encoding="utf-8")
+    vault = str(fx.root / "data" / "vault" / "b1")
+    one_cmd = launch.python_command(str(inside / "world_step_one.py"), vault)
+    two_cmd = launch.python_command(str(inside / "world_step_two.py"), vault)
+    return one_cmd, two_cmd
 
 
 class MountRules(unittest.TestCase):
@@ -585,10 +722,405 @@ class MountRules(unittest.TestCase):
                     )
         self.assertEqual(labels, ["rename", "link", "scenario"])
 
+    def _run(
+        self,
+        fx: support.Fixture,
+        folder: Path,
+        one: str = STEP_ONE,
+        two: str = STEP_TWO,
+    ) -> world_inputs.WorldStepsResult:
+        step_one, step_two = _install_steps(fx, one, two)
+        env = {tables.WORLD_SETTING: str(folder)}
+        return world_inputs.run_world_steps(
+            "build-world",
+            env,
+            fx.layout("build-world"),
+            step_one,
+            step_two,
+            30.0,
+        )
 
-def _open(number: int) -> bool:
-    try:
-        os.fstat(number)
-    except OSError:
-        return False
-    return True
+    def test_member_faults_on_the_open_descriptor(self) -> None:
+        cases = []
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = support.make_fixture(tmp)
+            base = Path(tmp).resolve()
+
+            folder = base / "set-folder-member"
+            _write_set(
+                folder,
+                _decl([["companies", "companies.csv"], ["workforce", "workforce.csv"]]),
+            )
+            (folder / "companies.csv").unlink()
+            (folder / "companies.csv").mkdir()
+            cases.append(("folder", folder, "WORLD_INPUT_KIND"))
+
+            folder = base / "set-pipe-member"
+            _write_set(
+                folder,
+                _decl([["companies", "companies.csv"], ["workforce", "workforce.csv"]]),
+            )
+            (folder / "companies.csv").unlink()
+            os.mkfifo(folder / "companies.csv")
+            cases.append(("pipe", folder, "WORLD_INPUT_KIND"))
+
+            folder = base / "set-link-member"
+            _write_set(
+                folder,
+                _decl([["companies", "companies.csv"], ["workforce", "workforce.csv"]]),
+            )
+            (folder / "companies.csv").unlink()
+            (folder / "companies.csv").symlink_to(folder / "workforce.csv")
+            cases.append(("link", folder, "WORLD_INPUT_LINK"))
+
+            folder = base / "set-second-name"
+            _write_set(
+                folder,
+                _decl([["companies", "companies.csv"], ["workforce", "workforce.csv"]]),
+            )
+            os.link(folder / "companies.csv", folder / "companies-alias.csv")
+            cases.append(("second-name", folder, "WORLD_INPUT_LINK"))
+
+            real_parent = base / "set-real-parent"
+            real_parent.mkdir()
+            real = real_parent / "set"
+            _write_set(
+                real,
+                _decl([["companies", "companies.csv"], ["workforce", "workforce.csv"]]),
+            )
+            linked_parent = base / "set-linked-parent"
+            linked_parent.symlink_to(real_parent)
+            cases.append(("linked-parent", linked_parent / "set", "WORLD_INPUT_ALIAS"))
+
+            for label, folder, code in cases:
+                before = support.descriptor_snapshot()
+                with self.subTest(label=label):
+                    with self.assertRaises(world_inputs.WorldInputError) as caught:
+                        self._run(fx, folder)
+                    self.assertEqual(
+                        str(caught.exception), f"EII_CALIBRATION_TABLE: {code}"
+                    )
+                    self.assertNotIn(str(folder), str(caught.exception))
+                after = support.descriptor_snapshot()
+                self.assertEqual(after, before)
+
+    def test_link_swapped_between_name_check_and_open(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = support.make_fixture(tmp)
+            folder = Path(tmp).resolve() / "set-swap-link"
+            _write_set(
+                folder,
+                _decl([["companies", "companies.csv"], ["workforce", "workforce.csv"]]),
+            )
+            real_open = os.open
+            swapped = {"done": False}
+
+            def swapping_open(
+                path: object, flags: int, *args: object, **kwargs: object
+            ) -> int:
+                if (
+                    not swapped["done"]
+                    and path == "companies.csv"
+                    and kwargs.get("dir_fd") is not None
+                ):
+                    target = folder / "companies.csv"
+                    target.unlink()
+                    target.symlink_to(folder / "workforce.csv")
+                    swapped["done"] = True
+                return real_open(path, flags, *args, **kwargs)  # type: ignore[arg-type]
+
+            before = support.descriptor_snapshot()
+            with patch.object(os, "open", swapping_open):
+                with self.assertRaises(world_inputs.WorldInputError) as caught:
+                    self._run(fx, folder)
+            self.assertEqual(
+                str(caught.exception), "EII_CALIBRATION_TABLE: WORLD_INPUT_LINK"
+            )
+            self.assertEqual(support.descriptor_snapshot(), before)
+
+    def test_admitted_member_is_read_only_and_lists_only_admitted_names(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = support.make_fixture(tmp)
+            folder = Path(tmp).resolve() / "set-ok"
+            _write_set(
+                folder,
+                _decl(
+                    [
+                        ["companies", "companies.csv"],
+                        ["workforce", "workforce.csv"],
+                        ["nationality_mix", "invented_nations.csv"],
+                    ]
+                ),
+                extra={
+                    "invented_nations.csv": b"invented-nations\n",
+                    "neighbour.csv": b"no\n",
+                },
+            )
+            result = self._run(fx, folder)
+            self.assertEqual(result.code, "passed")
+            self.assertFalse(result.gender_drawn)
+            report = (fx.root / "data" / "vault" / "b1" / "step-two.txt").read_text(
+                encoding="utf-8"
+            )
+            listing, modes = report.split("|", 1)
+            self.assertEqual(
+                listing.split(","),
+                [
+                    "companies.csv",
+                    "declared_format.json",
+                    "nationality_mix.csv",
+                    "workforce.csv",
+                ],
+            )
+            self.assertNotIn("neighbour.csv", listing)
+            self.assertNotIn("invented_nations.csv", listing)
+            self.assertIn("Read-only file system", modes)
+            self.assertNotIn(":wrote", modes)
+
+    def test_step_one_sees_the_declaration_alone_and_cannot_write_the_vault(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = support.make_fixture(tmp)
+            folder = Path(tmp).resolve() / "set-step-one"
+            _write_set(
+                folder,
+                _decl([["companies", "companies.csv"], ["workforce", "workforce.csv"]]),
+            )
+            result = self._run(fx, folder)
+            self.assertEqual(result.code, "passed")
+            self.assertFalse(
+                (fx.root / "data" / "vault" / "b1" / "step-one-vault.txt").exists()
+            )
+
+    def test_declaration_changed_between_steps_is_digest(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = support.make_fixture(tmp)
+            folder = Path(tmp).resolve() / "set-digest"
+            original = _decl(
+                [["companies", "companies.csv"], ["workforce", "workforce.csv"]]
+            )
+            _write_set(folder, original)
+            step_one, step_two = _install_steps(fx, STEP_ONE, STEP_TWO)
+            real = launch.run_in_sandbox
+            calls = {"n": 0}
+
+            def wrapped(
+                name: str,
+                layout: launch.Layout,
+                command: list[str] | tuple[str, ...],
+                *,
+                timeout: float = tables.TIMEOUT_SECONDS,
+                venv: Path | None = None,
+                world_members: dict[str, int] | None = None,
+                world_channels: dict[str, int] | None = None,
+            ) -> launch.SandboxResult:
+                result = real(
+                    name,
+                    layout,
+                    command,
+                    timeout=timeout,
+                    venv=venv,
+                    world_members=world_members,
+                    world_channels=world_channels,
+                )
+                calls["n"] += 1
+                if calls["n"] == 1:
+                    with open(folder / "declared_format.json", "r+b") as stream:
+                        stream.seek(0)
+                        stream.write(original.replace(b"companies", b"companIES"))
+                        stream.truncate()
+                return result
+
+            with patch.object(launch, "run_in_sandbox", wrapped):
+                result = world_inputs.run_world_steps(
+                    "build-world",
+                    {tables.WORLD_SETTING: str(folder)},
+                    fx.layout("build-world"),
+                    step_one,
+                    step_two,
+                    30.0,
+                )
+            self.assertEqual(result.code, "digest")
+
+    def test_exchanged_name_after_open_still_reads_the_admitted_object(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = support.make_fixture(tmp)
+            folder = Path(tmp).resolve() / "set-exchange"
+            _write_set(
+                folder,
+                _decl([["companies", "companies.csv"], ["workforce", "workforce.csv"]]),
+            )
+            step_one, step_two = _install_steps(fx, STEP_ONE, STEP_TWO)
+            real = launch.run_in_sandbox
+            calls = {"n": 0}
+
+            def wrapped(
+                name: str,
+                layout: launch.Layout,
+                command: list[str] | tuple[str, ...],
+                *,
+                timeout: float = tables.TIMEOUT_SECONDS,
+                venv: Path | None = None,
+                world_members: dict[str, int] | None = None,
+                world_channels: dict[str, int] | None = None,
+            ) -> launch.SandboxResult:
+                calls["n"] += 1
+                if calls["n"] == 2:
+                    os.rename(folder / "companies.csv", folder / "companies.moved")
+                    (folder / "companies.csv").write_bytes(b"exchanged-bytes\n")
+                return real(
+                    name,
+                    layout,
+                    command,
+                    timeout=timeout,
+                    venv=venv,
+                    world_members=world_members,
+                    world_channels=world_channels,
+                )
+
+            with patch.object(launch, "run_in_sandbox", wrapped):
+                result = world_inputs.run_world_steps(
+                    "build-world",
+                    {tables.WORLD_SETTING: str(folder)},
+                    fx.layout("build-world"),
+                    step_one,
+                    step_two,
+                    30.0,
+                )
+            self.assertEqual(result.code, "passed")
+            report = (fx.root / "data" / "vault" / "b1" / "step-two.txt").read_text(
+                encoding="utf-8"
+            )
+            digest = (
+                __import__("hashlib").sha256(b"invented-companies\n").hexdigest()[:8]
+            )
+            self.assertIn("companies.csv:" + digest, report)
+            other = __import__("hashlib").sha256(b"exchanged-bytes\n").hexdigest()[:8]
+            self.assertNotIn(other, report)
+
+    def test_gender_table_undeclared_absent_and_unreadable(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = support.make_fixture(tmp)
+            base = Path(tmp).resolve()
+            undeclared = base / "set-gender-undeclared"
+            _write_set(
+                undeclared,
+                _decl([["companies", "companies.csv"], ["workforce", "workforce.csv"]]),
+            )
+            result = self._run(fx, undeclared)
+            self.assertEqual(result.code, "passed")
+            self.assertFalse(result.gender_drawn)
+
+            absent = base / "set-gender-absent"
+            _write_set(
+                absent,
+                _decl(
+                    [
+                        ["companies", "companies.csv"],
+                        ["workforce", "workforce.csv"],
+                        ["gender_mix", "invented_gender.csv"],
+                    ]
+                ),
+            )
+            result = self._run(fx, absent)
+            self.assertEqual(result.code, "passed")
+            self.assertFalse(result.gender_drawn)
+
+            unreadable = base / "set-gender-unreadable"
+            _write_set(
+                unreadable,
+                _decl(
+                    [
+                        ["companies", "companies.csv"],
+                        ["workforce", "workforce.csv"],
+                        ["gender_mix", "invented_gender.csv"],
+                    ]
+                ),
+                extra={"invented_gender.csv": b"invented-gender\n"},
+            )
+            os.chmod(unreadable / "invented_gender.csv", 0)
+            before = support.descriptor_snapshot()
+            with self.assertRaises(world_inputs.WorldInputError) as caught:
+                self._run(fx, unreadable)
+            self.assertEqual(
+                str(caught.exception), "EII_CALIBRATION_TABLE: WORLD_INPUT_MEMBER"
+            )
+            self.assertEqual(support.descriptor_snapshot(), before)
+            os.chmod(unreadable / "invented_gender.csv", 0o644)
+
+    def test_each_wrong_form_of_an_answer_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = support.make_fixture(tmp)
+            folder = Path(tmp).resolve() / "set-answers"
+            _write_set(
+                folder,
+                _decl([["companies", "companies.csv"], ["workforce", "workforce.csv"]]),
+            )
+            for kind in ("none", "twice", "long", "dup", "upper", "other"):
+                one = WRONG_ANSWER
+                inside = fx.root / "scripts" / "sandbox_inside"
+                (inside / "world_step_one.py").write_text(one, encoding="utf-8")
+                (inside / "world_step_two.py").write_text(STEP_TWO, encoding="utf-8")
+                vault = str(fx.root / "data" / "vault" / "b1")
+                step_one = launch.python_command(
+                    str(inside / "world_step_one.py"),
+                    vault,
+                    kind,
+                    str(tables.WORLD_CHANNEL_OUT),
+                )
+                step_two = launch.python_command(
+                    str(inside / "world_step_two.py"), vault
+                )
+                with self.subTest(kind=kind):
+                    with self.assertRaises(world_inputs.WorldAnswerError) as caught:
+                        world_inputs.run_world_steps(
+                            "build-world",
+                            {tables.WORLD_SETTING: str(folder)},
+                            fx.layout("build-world"),
+                            step_one,
+                            step_two,
+                            30.0,
+                        )
+                    self.assertEqual(str(caught.exception), world_inputs.ANSWER_REFUSED)
+                    self.assertNotIn("digest", str(caught.exception))
+                    self.assertNotIn(kind, str(caught.exception))
+
+    def test_step_output_streams_are_thrown_away(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = support.make_fixture(tmp)
+            folder = Path(tmp).resolve() / "set-sentinel-out"
+            _write_set(
+                folder,
+                _decl([["companies", "companies.csv"], ["workforce", "workforce.csv"]]),
+            )
+            before = support.descriptor_snapshot()
+            with self.assertRaises(world_inputs.WorldAnswerError) as caught:
+                self._run(fx, folder, SENTINEL_STEP, SENTINEL_STEP)
+            blob = str(caught.exception) + repr(caught.exception)
+            self.assertNotIn("SENTINELWORDALPHA", blob)
+            self.assertNotIn("SENTINELWORDBETA", blob)
+            self.assertEqual(support.descriptor_snapshot(), before)
+
+    def test_absent_declaration_and_absent_first_table(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = support.make_fixture(tmp)
+            base = Path(tmp).resolve()
+            missing_decl = base / "set-no-decl"
+            missing_decl.mkdir()
+            (missing_decl / "companies.csv").write_bytes(b"invented-companies\n")
+            (missing_decl / "workforce.csv").write_bytes(b"invented-workforce\n")
+            result = self._run(fx, missing_decl)
+            self.assertEqual(result.code, "missing_declared_format")
+
+            missing_first = base / "set-no-first"
+            _write_set(
+                missing_first,
+                _decl([["companies", "companies.csv"], ["workforce", "workforce.csv"]]),
+            )
+            (missing_first / "companies.csv").unlink()
+            with self.assertRaises(world_inputs.WorldInputError) as caught:
+                self._run(fx, missing_first)
+            self.assertEqual(
+                str(caught.exception), "EII_CALIBRATION_TABLE: WORLD_INPUT_MEMBER"
+            )

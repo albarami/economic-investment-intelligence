@@ -1,0 +1,506 @@
+"""Admission of the world-build private inputs.
+
+The launcher admits one folder, checks each member on its open descriptor,
+and hands the set read-only to two sandboxed steps. Errors name the setting
+and a closed code, nothing else.
+"""
+
+from __future__ import annotations
+
+import errno
+import json
+import os
+import re
+import stat
+import tempfile
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
+from pathlib import Path
+from typing import NoReturn
+
+import sandbox_launch as launch
+import sandbox_profiles as tables
+
+SETTING = tables.WORLD_SETTING
+WORLD_OPERATION = tables.WORLD_OPERATION
+ANSWER_LIMIT = 4096
+ANSWER_REFUSED = "the world step answer is not accepted"
+STEP_ONE_WROTE = "the first world step wrote into its folder"
+CLOSED_CODES = (
+    "missing_declared_format",
+    "missing_sha256",
+    "missing_metadata",
+    "declared_format_shape",
+    "declared_format_minimum",
+    "declared_format_unit",
+    "digest",
+)
+CHECK_COMMANDS = frozenset({"check", "check-extensions", "check-enforcement"})
+NAME_PATTERN = re.compile(r"^[A-Za-z0-9._-]+\.csv$")
+DIGEST_PATTERN = re.compile(r"^[0-9a-f]{64}$")
+ROLE_PLACES = dict(tables.WORLD_MOUNT_ROLES)
+FIRST_NAMES = dict(tables.WORLD_FIRST_TABLE)
+OPEN_FLAGS = launch.OPEN_FLAGS
+DESCRIPTOR_LINK = launch.DESCRIPTOR_LINK
+
+
+class WorldInputError(Exception):
+    """A closed refusal of the calibration set."""
+
+    def __init__(self, code: str) -> None:
+        self.code = code
+        super().__init__(f"{SETTING}: {code}")
+
+
+class WorldAnswerError(Exception):
+    """The step answer is not accepted. The text repeats nothing of it."""
+
+    def __init__(self) -> None:
+        super().__init__(ANSWER_REFUSED)
+
+
+@dataclass(frozen=True)
+class WorldStepsResult:
+    """What the two world steps returned."""
+
+    code: str
+    gender_drawn: bool
+
+
+def _refuse(code: str) -> NoReturn:
+    error = WorldInputError(code)
+    error.__cause__ = None
+    error.__context__ = None
+    error.__suppress_context__ = True
+    raise error
+
+
+def admit(operation: str, environ: Mapping[str, str]) -> Path:
+    """Admit the production world build and return its calibration folder.
+
+    Args:
+        operation: The command or profile that asks for the set.
+        environ: The environment to read. Only ``EII_CALIBRATION_TABLE`` is looked up.
+
+    Returns:
+        The admitted folder.
+
+    Raises:
+        WorldInputError: The operation or the setting is refused.
+    """
+    if operation != WORLD_OPERATION:
+        _refuse("WORLD_INPUT_OPERATION")
+    raw = environ.get(SETTING)
+    if raw is None or raw == "":
+        _refuse("WORLD_INPUT_SETTING")
+    folder = Path(raw)
+    if not folder.is_absolute() or ".." in folder.parts:
+        _refuse("WORLD_INPUT_SETTING")
+    try:
+        status = os.lstat(folder)
+    except OSError:
+        status = None
+    if status is None or not stat.S_ISDIR(status.st_mode):
+        _refuse("WORLD_INPUT_SETTING")
+    root = launch.ROOT
+    resolved = Path(os.path.abspath(folder))
+    overnight = root / ".overnight"
+    inside_repo = resolved == root or root in resolved.parents
+    inside_overnight = resolved == overnight or overnight in resolved.parents
+    if (inside_repo and not inside_overnight) or resolved in root.parents:
+        _refuse("WORLD_INPUT_SETTING")
+    return folder
+
+
+def check_member(role: str, file_name: str, mode: str) -> None:
+    """Refuse an unlisted role, a bad name or a writable mode, before opening.
+
+    Args:
+        role: The closed role.
+        file_name: The host file name of that role.
+        mode: The requested mount mode.
+
+    Raises:
+        WorldInputError: The role, the name or the mode is refused.
+    """
+    if role not in ROLE_PLACES:
+        _refuse("WORLD_INPUT_MEMBER")
+    if role == "declaration":
+        if file_name != tables.WORLD_DECLARATION_NAME:
+            _refuse("WORLD_INPUT_MEMBER")
+    elif role in FIRST_NAMES:
+        if file_name != FIRST_NAMES[role]:
+            _refuse("WORLD_INPUT_MEMBER")
+    else:
+        if (
+            NAME_PATTERN.fullmatch(file_name) is None
+            or file_name in tables.WORLD_FIXED_NAMES
+        ):
+            _refuse("WORLD_INPUT_MEMBER")
+    if mode != "read-only":
+        _refuse("WORLD_INPUT_MODE")
+
+
+def _close_quietly(descriptor: int) -> None:
+    if descriptor >= 0:
+        try:
+            os.close(descriptor)
+        except OSError:
+            return
+
+
+def _readable(status: os.stat_result) -> bool:
+    mode = status.st_mode
+    if status.st_uid == os.geteuid():
+        return bool(mode & stat.S_IRUSR)
+    if status.st_gid == os.getegid():
+        return bool(mode & stat.S_IRGRP)
+    return bool(mode & stat.S_IROTH)
+
+
+def _judge_member(
+    descriptor: int,
+    folder: Path,
+    folder_status: os.stat_result,
+    file_name: str,
+    seen: set[tuple[int, int]],
+) -> None:
+    try:
+        status = os.fstat(descriptor)
+        seen_path = os.readlink(DESCRIPTOR_LINK.format(descriptor))
+    except OSError:
+        status = None
+        seen_path = ""
+    if status is None:
+        _refuse("WORLD_INPUT_MEMBER")
+    if stat.S_ISLNK(status.st_mode):
+        _refuse("WORLD_INPUT_LINK")
+    if not stat.S_ISREG(status.st_mode):
+        _refuse("WORLD_INPUT_KIND")
+    if status.st_nlink != 1:
+        _refuse("WORLD_INPUT_LINK")
+    expected = str(folder / file_name)
+    identity = (status.st_dev, status.st_ino)
+    if (
+        seen_path != expected
+        or status.st_dev != folder_status.st_dev
+        or identity in seen
+    ):
+        _refuse("WORLD_INPUT_ALIAS")
+    if not _readable(status):
+        _refuse("WORLD_INPUT_MEMBER")
+    seen.add(identity)
+
+
+def _open_folder(folder: Path) -> tuple[int, os.stat_result]:
+    descriptor = -1
+    try:
+        descriptor = os.open(folder, OPEN_FLAGS)
+        status = os.fstat(descriptor)
+        os.readlink(DESCRIPTOR_LINK.format(descriptor))
+    except OSError:
+        _close_quietly(descriptor)
+        descriptor = -1
+        status = None
+    if descriptor < 0 or status is None:
+        _refuse("WORLD_INPUT_SETTING")
+    if stat.S_ISLNK(status.st_mode) or not stat.S_ISDIR(status.st_mode):
+        _close_quietly(descriptor)
+        _refuse("WORLD_INPUT_SETTING")
+    return descriptor, status
+
+
+def _open_member(
+    folder_fd: int,
+    folder: Path,
+    folder_status: os.stat_result,
+    role: str,
+    file_name: str,
+    seen: set[tuple[int, int]],
+    *,
+    absent_ok: bool,
+) -> int | None:
+    check_member(role, file_name, "read-only")
+    descriptor = -1
+    missing = False
+    failed = False
+    try:
+        descriptor = os.open(file_name, OPEN_FLAGS, dir_fd=folder_fd)
+    except FileNotFoundError:
+        missing = True
+    except OSError as error:
+        if error.errno == errno.ENOENT:
+            missing = True
+        else:
+            failed = True
+    if missing:
+        if absent_ok or role == "declaration":
+            return None
+        _refuse("WORLD_INPUT_MEMBER")
+    if failed:
+        _refuse("WORLD_INPUT_MEMBER")
+    problem = None
+    try:
+        _judge_member(descriptor, folder, folder_status, file_name, seen)
+    except WorldInputError as error:
+        problem = error.code
+        _close_quietly(descriptor)
+    if problem is not None:
+        _refuse(problem)
+    return descriptor
+
+
+def _pairs_hook(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    found: dict[str, object] = {}
+    for key, value in pairs:
+        if key in found:
+            raise WorldAnswerError
+        found[key] = value
+    return found
+
+
+def _read_channel(descriptor: int) -> bytes:
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        piece = os.read(descriptor, ANSWER_LIMIT + 1)
+        if not piece:
+            break
+        total += len(piece)
+        if total > ANSWER_LIMIT:
+            raise WorldAnswerError
+        chunks.append(piece)
+        if total > ANSWER_LIMIT:
+            raise WorldAnswerError
+    if not chunks:
+        raise WorldAnswerError
+    payload = b"".join(chunks)
+    if payload.count(b"{") > 1 or payload.count(b"passed") > 1:
+        raise WorldAnswerError
+    return payload
+
+
+def _parse_step_one(payload: bytes) -> tuple[str, list[tuple[str, str]]]:
+    if len(payload) > ANSWER_LIMIT:
+        raise WorldAnswerError
+    try:
+        text = payload.decode("utf-8")
+        loaded = json.loads(text, object_pairs_hook=_pairs_hook)
+    except (UnicodeDecodeError, json.JSONDecodeError, WorldAnswerError):
+        raise WorldAnswerError from None
+    if not isinstance(loaded, dict):
+        raise WorldAnswerError
+    keys = set(loaded)
+    if keys == {"code"}:
+        code = loaded["code"]
+        if not isinstance(code, str) or code not in CLOSED_CODES:
+            raise WorldAnswerError
+        return code, []
+    if keys != {"digest", "members"}:
+        raise WorldAnswerError
+    digest = loaded["digest"]
+    members = loaded["members"]
+    if not isinstance(digest, str) or DIGEST_PATTERN.fullmatch(digest) is None:
+        raise WorldAnswerError
+    if not isinstance(members, list):
+        raise WorldAnswerError
+    pairs: list[tuple[str, str]] = []
+    roles: set[str] = set()
+    names: set[str] = set()
+    for item in members:
+        if (
+            not isinstance(item, list)
+            or len(item) != 2
+            or not isinstance(item[0], str)
+            or not isinstance(item[1], str)
+        ):
+            raise WorldAnswerError
+        role, name = item
+        if role in roles or name in names:
+            _refuse("WORLD_INPUT_MEMBER")
+        check_member(role, name, "read-only")
+        roles.add(role)
+        names.add(name)
+        pairs.append((role, name))
+    if "companies" not in roles or "workforce" not in roles:
+        _refuse("WORLD_INPUT_MEMBER")
+    return digest, pairs
+
+
+def _parse_step_two(payload: bytes) -> str:
+    try:
+        text = payload.decode("ascii").strip()
+    except UnicodeDecodeError:
+        raise WorldAnswerError from None
+    if text == "passed" or text in CLOSED_CODES:
+        return text
+    raise WorldAnswerError
+
+
+def _channel_busy() -> bool:
+    for number in (tables.WORLD_CHANNEL_OUT, tables.WORLD_CHANNEL_IN):
+        try:
+            os.fstat(number)
+        except OSError:
+            continue
+        return True
+    return False
+
+
+def _bind_channel(source: int, target: int) -> None:
+    if source != target:
+        os.dup2(source, target, inheritable=True)
+        os.close(source)
+    else:
+        os.set_inheritable(target, True)
+
+
+def _folder_empty(folder: Path) -> bool:
+    try:
+        next(folder.iterdir())
+    except StopIteration:
+        return True
+    except OSError:
+        return False
+    return False
+
+
+def run_world_steps(
+    operation: str,
+    environ: Mapping[str, str],
+    layout: launch.Layout,
+    step_one: Sequence[str],
+    step_two: Sequence[str],
+    timeout: float,
+) -> WorldStepsResult:
+    """Admit the set and run the two sandboxed steps.
+
+    Args:
+        operation: Must be the production world build.
+        environ: Holds the one calibration setting.
+        layout: The host folders of the world profile.
+        step_one: The first inside program.
+        step_two: The second inside program.
+        timeout: Seconds for each step.
+
+    Returns:
+        The closed code or ``passed``, and whether gender was drawn.
+
+    Raises:
+        WorldInputError: Admission or a member is refused.
+        WorldAnswerError: A step answer is not accepted.
+    """
+    folder = admit(operation, environ)
+    if _channel_busy():
+        raise launch.SandboxError("world channel descriptors are in use")
+    opened: dict[str, int] = {}
+    folder_fd = -1
+    scratch = Path(tempfile.mkdtemp(prefix="invented-world-step-"))
+    try:
+        folder_fd, folder_status = _open_folder(folder)
+        seen: set[tuple[int, int]] = set()
+        declaration = _open_member(
+            folder_fd,
+            folder,
+            folder_status,
+            "declaration",
+            tables.WORLD_DECLARATION_NAME,
+            seen,
+            absent_ok=True,
+        )
+        if declaration is None:
+            return WorldStepsResult("missing_declared_format", False)
+        opened["declaration"] = declaration
+        out_r, out_w = os.pipe()
+        try:
+            _bind_channel(out_w, tables.WORLD_CHANNEL_OUT)
+            step_layout = replace(layout, vault=scratch)
+            launch.run_in_sandbox(
+                "build-world",
+                step_layout,
+                step_one,
+                timeout=timeout,
+                world_members={"declaration": declaration},
+                world_channels={
+                    "out": tables.WORLD_CHANNEL_OUT,
+                },
+            )
+            _close_quietly(tables.WORLD_CHANNEL_OUT)
+            payload = _read_channel(out_r)
+        finally:
+            _close_quietly(out_r)
+            _close_quietly(tables.WORLD_CHANNEL_OUT)
+        if not _folder_empty(scratch):
+            raise WorldInputError(STEP_ONE_WROTE) from None
+        parsed = _parse_step_one(payload)
+        if isinstance(parsed[0], str) and parsed[0] in CLOSED_CODES and not parsed[1]:
+            return WorldStepsResult(parsed[0], False)
+        digest, pairs = parsed
+        gender_drawn = False
+        named = {role: name for role, name in pairs}
+        for role, fixed in tables.WORLD_FIRST_TABLE:
+            if named.get(role) != fixed:
+                _refuse("WORLD_INPUT_MEMBER")
+        order = ["companies", "workforce", *tables.WORLD_FURTHER_ROLES]
+        for role in order:
+            if role not in named:
+                if role in {"companies", "workforce"}:
+                    _refuse("WORLD_INPUT_MEMBER")
+                continue
+            absent_ok = role == "gender_mix"
+            member = _open_member(
+                folder_fd,
+                folder,
+                folder_status,
+                role,
+                named[role],
+                seen,
+                absent_ok=absent_ok,
+            )
+            if member is None:
+                continue
+            opened[role] = member
+            if role == "gender_mix":
+                gender_drawn = True
+        in_r, in_w = os.pipe()
+        out_r, out_w = os.pipe()
+        try:
+            os.write(in_w, digest.encode("ascii"))
+            os.close(in_w)
+            in_w = -1
+            _bind_channel(in_r, tables.WORLD_CHANNEL_IN)
+            _bind_channel(out_w, tables.WORLD_CHANNEL_OUT)
+            launch.run_in_sandbox(
+                "build-world",
+                layout,
+                step_two,
+                timeout=timeout,
+                world_members=dict(opened),
+                world_channels={
+                    "in": tables.WORLD_CHANNEL_IN,
+                    "out": tables.WORLD_CHANNEL_OUT,
+                },
+            )
+            _close_quietly(tables.WORLD_CHANNEL_OUT)
+            _close_quietly(tables.WORLD_CHANNEL_IN)
+            answer = _parse_step_two(_read_channel(out_r))
+        finally:
+            _close_quietly(out_r)
+            _close_quietly(in_w)
+            _close_quietly(tables.WORLD_CHANNEL_IN)
+            _close_quietly(tables.WORLD_CHANNEL_OUT)
+        return WorldStepsResult(answer, gender_drawn)
+    finally:
+        for descriptor in opened.values():
+            _close_quietly(descriptor)
+        _close_quietly(folder_fd)
+        for child in scratch.iterdir() if scratch.exists() else []:
+            if child.is_file() or child.is_symlink():
+                child.unlink()
+            elif child.is_dir():
+                for nested in child.rglob("*"):
+                    if nested.is_file() or nested.is_symlink():
+                        nested.unlink()
+                child.rmdir()
+        if scratch.exists():
+            scratch.rmdir()
