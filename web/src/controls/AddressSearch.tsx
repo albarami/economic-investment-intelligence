@@ -121,6 +121,7 @@ function AddressForm({
   refocus,
 }: SearchProps & { camera: AddressCamera | null; refocus?: boolean }) {
   const id = useId();
+  const scopeId = local && !camera ? `${id}-scope` : undefined;
   const field = useRef<HTMLInputElement>(null);
   /** The asking of the place list. Another text, or this form going, leaves it. */
   const asked = useRef(0);
@@ -188,14 +189,20 @@ function AddressForm({
       }}
     >
       <label
-        className={local && query ? 'visually-hidden' : undefined}
+        className={local && (scopeId || query) ? 'visually-hidden' : undefined}
         htmlFor={id}
       >
         {text(language, local ? 'opening.search' : 'draw.liveAddress')}
       </label>
+      {scopeId && (
+        <span id={scopeId} className="search-hint" data-filled={!!query}>
+          {text(language, 'draw.searchScope')}
+        </span>
+      )}
       <input
         ref={field}
         id={id}
+        aria-describedby={scopeId}
         type="search"
         dir="auto"
         autoComplete="off"

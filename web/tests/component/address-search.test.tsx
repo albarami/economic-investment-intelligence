@@ -1155,10 +1155,18 @@ for (const language of languages) {
     `explains the saved list before typing on the opening and top bar only while offline (${language}, %s)`,
     async (reason) => {
       const { bar, calls } = await mount(reason, language);
-      expect(bar.getByRole('searchbox')).toHaveProperty('value', '');
+      const field = bar.getByRole('searchbox');
+      expect(field).toHaveProperty('value', '');
       expect(bar.queryByText(scope) !== null, 'opening scope').toBe(
         reason !== null,
       );
+      expect(
+        bar.queryByRole('searchbox', {
+          name: text(language, 'opening.search'),
+          description: reason === null ? '' : scope,
+        }),
+        'opening field scope',
+      ).toBe(field);
       fireEvent.click(
         bar.getByRole('button', { name: text(language, 'opening.ask.site') }),
       );

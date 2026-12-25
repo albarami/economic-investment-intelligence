@@ -1268,10 +1268,6 @@ dialog.drawer {
 .public-opening h1 {
   margin: 0;
 }
-.public-opening .search-scope {
-  font: var(--eii-type-caption);
-  color: var(--eii-text-2);
-}
 @media (max-width: 767px) {
   .opening-app[data-opening-scene='opening'] .shell {
     --eii-sheet-size: min(26rem, 65dvh);
@@ -2570,16 +2566,25 @@ dialog.drawer {
 }
 
 .public-opening .address-search input,
-.public-opening .address-search label:not(.visually-hidden) {
+.public-opening .address-search label:not(.visually-hidden),
+.public-opening .search-hint {
   grid-area: 1/1;
 }
-.public-opening .address-search label:not(.visually-hidden) {
+.public-opening .address-search label:not(.visually-hidden),
+.public-opening .search-hint {
   align-self: center;
   padding-inline: var(--eii-space-3);
   color: var(--eii-text-2);
   font: var(--eii-type-body);
   z-index: var(--eii-z-overlay);
   pointer-events: none;
+}
+.public-opening .search-hint {
+  text-wrap: balance;
+}
+/* Keep the row steady when a wrapped hint gives way to the query. */
+.public-opening .search-hint[data-filled='true'] {
+  visibility: hidden;
 }
 @media (min-width: 1600px) {
   [data-theme='light'] .mounted-opening[data-opening-scene='opening'] {
