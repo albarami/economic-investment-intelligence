@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed |
+| Status | Accepted by lead 1 on 2026-12-25 (ruling L-7316), after an independent read by another maker; its code merged with this ruling |
 | Date | 2026-12-25 |
 | Owner | Lead 2 |
 | Amends | Document 03, DAT-167; document 07, C41 and MTH-116; document 08, the layer route and BE-134; document 10, Land guide prices and FE-152 |

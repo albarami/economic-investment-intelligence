@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-11-15: the lead's decision under the owner's delegation, for the owner's confirmation |
+| Status | Accepted, as amended by later records: word of the advisor of 2026-12-25 under the owner's delegation |
 | Date | 2026-11-15 |
 | Owner | Project owner |
 | Decided by | The lead, in rulings L-359, L-364, L-369, L-373 and L-374 of 2026-11-15, on its own structure reads of the real files (counts, key sets and forms only; no value of a row was read or printed) |

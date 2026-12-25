@@ -76751,3 +76751,22 @@ The reader of the joined train (S4L2-TRAINBCF.rv1, Moonshot AI, APPROVED, no blo
 - **Runs on `11b8a8958d7c`, which differs from this head in documents only.** Guards, lint, format, types, documents, tree, core tests and both pin modules: exit 0.
 - **What had not run when this was written.** The rest of the browser suite, the whole test and the hosted checks. They are recorded with the merge.
 - No box is ticked and no gate is claimed.
+
+## S3-support, the page train is on main, and one replay assembly for each Public release (S3-T10, S2-T04, 2026-12-25)
+
+| Field | Value |
+|---|---|
+| Merged | Pull request 516 at the head `ef7809b98612`, on main as `2ffd9a4881e0`. The tree on main equals the tree of the approved head. |
+| Read | S3L2-NEXTPAGECF.rv1, Moonshot AI (Kimi K3.1 Pro): APPROVED on `ef7809b98612`, no finding, comments on the record only. |
+| Whole test on `ef7809b98612` | `./eii test --seed 1642066397`, 17 suites, each exit 0: 46,049 passed, 0 failed, 1 skipped. |
+| Hosted checks | 24 of 24 good on that head. |
+| Records | By rulings L-7314 and L-7316 and the word of the advisor the status lines of 0030, 0031, 0033, 0209, 0227, 0230, 0234, 0236, 0239, 0244, 0246, 0248, 0250, 0254 and 0256 are corrected. No other word of these records changes. |
+| Decision 0257 | S3L2-DECREPLAY.rv1, Moonshot AI (Kimi K3.1 Pro), Anthropic excluded: APPROVED on `e6254113338d`, no finding, five comments. Four of them are answered in the text: the release code that item 1 means is named by its folders, item 2 no longer says that the run record names the decision, item 3 asks for the proof in writing before the run, and item 6 says how the second comparison is made. The fifth concerns the packet alone. |
+
+Corrections to the two sections above, from the comments of S3L2-NEXTPAGECF.rv1:
+- Both sides had added text to six files, not four: `TASKS.md` and `docs/03_DATA_CONTRACTS.md` as well. Four of the six were in conflict.
+- The counts of the search repair (19 assertions, eleven plants, 357, 445 and 507 passed, and the count on the public release) are reported by the lead from logs that are kept outside the repository. They were not in the packet of that reader.
+- The runs on `11b8a8958d7c` include the browser suite of the opening, 227 of 227.
+- Left for the next change of that style file: a test that no control of the map stands inside the box whose overflow is cut.
+
+No box is ticked and no gate is claimed.

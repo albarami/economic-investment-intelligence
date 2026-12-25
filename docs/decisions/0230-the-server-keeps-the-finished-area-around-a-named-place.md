@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed. It takes effect when lead 1 orders it and this record merges after an independent read by a maker other than its writer |
+| Status | Accepted by lead 1 on 2026-12-25 (ruling L-7314), after an independent read by another maker; in force since the public start of the release of that day |
 | Date | 2026-12-24 |
 | Owner | Lead 1 |
 | Amends | [Document 08](../08_BACKEND.md), its part `make_area` |

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-24. It takes effect when lead 1 accepts it and this record merges after an independent read by a maker other than its writer |
+| Status | Accepted by lead 1 on 2026-12-25 (ruling L-7314), after an independent read by another maker; in force since the public start of the release of that day |
 | Date | 2026-12-24 |
 | Owner | Lead 1 |
 | Amends | [Document 10](../10_FRONTEND.md) FE-139, [document 04](../04_PUBLIC_DATA_PACK.md) PUB-110, and [document 11](../11_DESIGN_DIRECTION.md) DES-13, DES-19, DES-50, DES-68 and the row Time of its checklist, each for the area views of the open map on a large window only |

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-25. It takes effect when lead 1 and the advisor have each given their word and it merges after an independent read by a maker other than its writer. It ticks no box and approves neither the gate nor a release |
+| Status | Accepted on 2026-12-25 with the word of lead 1 and of the advisor, after an independent read by another maker. It ticks no box and approves neither the gate nor a release |
 | Date | 2026-12-25 |
 | Owner | Lead 1, who is accountable for every point |
 | Scope | The second live release only, whichever build becomes it, its retries included. A build that is stopped before it goes live is not a live release and uses nothing up |

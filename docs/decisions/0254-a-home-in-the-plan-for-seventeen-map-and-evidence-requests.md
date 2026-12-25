@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed. It takes effect when it merges after an independent read by a maker other than its writer. It ticks no box and builds nothing |
+| Status | In force since its merge on 2026-12-25 (ruling L-7316), after an independent read by another maker. It ticks no box and builds nothing |
 | Date | 2026-12-25 |
 | Owner | The owner |
 | Decided by | The owner's approval of 2026-12-25 of a change of the plan, in documents only, relayed by lead 1, under AGENTS.md rule 46 |
