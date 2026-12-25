@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
+from decimal import Decimal
 from fractions import Fraction
 
 from eii_custodian.worldgen.calibration.fit import (
@@ -24,6 +25,9 @@ from eii_custodian.worldgen.residence.parameters import HomesParameters
 from eii_custodian.worldgen.residence.public import Occupations, Prices
 
 Moments = tuple[Fraction, Fraction, Fraction]
+CLASSES = frozenset({"family_housing", "labour_accommodation", "unknown"})
+# Decision 0243 item 2: the one price selection that the sorting may read.
+PRICE_SELECTION = ("2025", "residential")
 
 
 @dataclass(frozen=True)
@@ -74,7 +78,36 @@ def _class_map(
         people[row.person_id] = row.housing_class
     if people.keys() != person_groups.keys():
         raise WorldRefusal("homes_person_set")
+    if not CLASSES.issuperset(people.values()):
+        raise WorldRefusal("homes_class_infeasible")
     return people
+
+
+def _check_weights(base_weights: BaseWeights) -> None:
+    """Refuse a handed weight before a conversion could repeat it in a text."""
+    if any(
+        type(row.cell) is not int
+        or not isinstance(row.weight, Decimal)
+        or not row.weight.is_finite()
+        or row.weight < 0
+        for row in base_weights.rows
+    ):
+        raise WorldRefusal("homes_weights_shape")
+    if len({row.cell for row in base_weights.rows}) != len(base_weights.rows):
+        raise WorldRefusal("homes_weights_shape")
+
+
+def _check_sorting_inputs(
+    prices: Prices, pay_reference: Mapping[str, Fraction]
+) -> None:
+    """Refuse another price selection, and a value that is no number, by code only."""
+    if (prices.period, prices.property_type) != PRICE_SELECTION or any(
+        not isinstance(median, Decimal) or not median.is_finite() or median <= 0
+        for median in prices.calculated_median_price_per_m2.values()
+    ):
+        raise WorldRefusal("homes_prices_shape")
+    if any(not isinstance(pay, Fraction) for pay in pay_reference.values()):
+        raise WorldRefusal("homes_pay_shape")
 
 
 def family_slots(
@@ -93,13 +126,16 @@ def family_slots(
     labour = {
         person for person, kind in kinds.items() if kind == "labour_accommodation"
     }
-    if labour_zones.keys() != labour:
+    if labour_zones.keys() != labour or not zone_municipalities.keys() >= set(
+        labour_zones.values()
+    ):
         raise WorldRefusal("homes_person_set")
     if (
         parameters.within_zone_weight_source != "agesex_collapsed"
         or base_weights.provenance.source_id != SOURCE
     ):
         raise WorldRefusal("homes_grid_source")
+    _check_weights(base_weights)
 
     zones = sorted(zone_municipalities)
     groups = sorted(set(person_groups.values()))
@@ -161,7 +197,7 @@ def family_slots(
         }
     )
     if any(
-        municipality not in capacities
+        "family_housing" not in capacities.get(municipality, {})
         or count > capacities[municipality]["family_housing"]
         for municipality, count in municipal.items()
     ):
@@ -263,6 +299,7 @@ def sort_homes(
 ) -> SortedHomes:
     """Sort only eligible family pairs within their group, then apply F15."""
     kinds = _class_map(classes, person_groups)
+    _check_sorting_inputs(prices, pay_reference)
     materialized = tuple(slots)
     if any(slot.cell not in cell_districts for slot in materialized):
         raise WorldRefusal("homes_frame_cell")
@@ -305,17 +342,21 @@ def sort_homes(
             *_values(pairs, _exchange(start, ordered, count), price_by_cell)
         )
 
+    reached: Mapping[str, Slot] | None = None
     try:
         target = Fraction(parameters.wage_sorting)
         selected = _nearest_count(evaluate, len(ordered), target)
         assignments = _exchange(start, ordered, selected)
         wages, values = _values(pairs, assignments, price_by_cell)
-        if f15_check(wages, values, target) != PASS:
-            raise WorldRefusal("homes_sort_unreached")
+        if f15_check(wages, values, target) == PASS:
+            reached = assignments
     except (CalibrationFitError, ValueError, ZeroDivisionError):
-        raise WorldRefusal("homes_sort_unreached") from None
+        reached = None
+    # Raised outside the handler, so that the refusal keeps no context.
+    if reached is None:
+        raise WorldRefusal("homes_sort_unreached")
     return SortedHomes(
-        tuple(Home(person, assignments[person].cell) for person in sorted(start)),
+        tuple(Home(person, reached[person].cell) for person in sorted(start)),
         report,
     )
 

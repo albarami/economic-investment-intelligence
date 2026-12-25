@@ -275,7 +275,7 @@ def test_family_margin_of_one_municipality():
         families.family_slots(
             *arguments,
             {
-                "M1": _capacities(("M1",), family=0)["M1"],
+                "M1": _capacities(("M1",), family=9)["M1"],
                 "M2": _capacities(("M2",), family=20)["M2"],
             },
             weights,
@@ -397,10 +397,11 @@ def test_cell_without_a_district():
 def test_target_out_of_reach():
     slots, classes, groups, pay, districts, prices = _sorting_fixture()
     equal_pay = dict.fromkeys(pay, Fraction(5000))
-    with pytest.raises(WorldRefusal, match=r"^homes_sort_unreached$"):
+    with pytest.raises(WorldRefusal, match=r"^homes_sort_unreached$") as refusal:
         families.sort_homes(
             slots, classes, groups, equal_pay, districts, prices, BASE, "SYN-flat-pay"
         )
+    assert refusal.value.__cause__ is None and refusal.value.__context__ is None
 
 
 def test_family_zone_without_weight():
@@ -698,3 +699,243 @@ def test_person_set():
 def test_integer_moments_undefined():
     with pytest.raises(CalibrationFitError, match=r"^FIT_UNDEFINED$"):
         families._integer_moments([Fraction(1)], [Fraction(1)])
+
+
+def _slots_with(weights=None, labour_zone="1", capacities=None, first_class=None):
+    classes, groups, labour_zones = _hand_case(4)
+    if first_class is not None:
+        classes = (HousingClass(classes[0].person_id, first_class), *classes[1:])
+        labour_zones.pop(classes[0].person_id)
+    if labour_zones:
+        labour_zones[classes[3].person_id] = labour_zone
+    return families.family_slots(
+        classes,
+        groups,
+        labour_zones,
+        _occupations({"1": 50, "2": 50}),
+        {"1": "M1", "2": "M1"},
+        capacities or _capacities(),
+        weights or _base_weights((("1", 101, 1), ("2", 102, 1))),
+        BASE,
+        "SYN-handed",
+    )
+
+
+def _weights_with(**changes):
+    weights = _base_weights((("1", 101, 1), ("2", 102, 1)))
+    first = replace(weights.rows[0], **changes)
+    return replace(weights, rows=(first, *weights.rows[1:]))
+
+
+def _refusal(call, *arguments, **named):
+    """The refusal that leaves the call, or a text that names what left instead."""
+    try:
+        result = call(*arguments, **named)
+    except Exception as error:  # the wrong exception is what these cases look for
+        return type(error).__name__, str(error), error.__cause__, error.__context__
+    return "no refusal", type(result).__name__, None, None
+
+
+def _sort_with(prices=None, first_pay=None):
+    slots, classes, groups, pay, districts, fixture_prices = _sorting_fixture()
+    if first_pay is not None:
+        pay[classes[0].person_id] = first_pay
+    return families.sort_homes(
+        slots,
+        classes,
+        groups,
+        pay,
+        districts,
+        prices or fixture_prices,
+        BASE,
+        "SYN-handed",
+    )
+
+
+def _prices_with(median):
+    prices = _sorting_fixture()[-1]
+    medians = {**prices.calculated_median_price_per_m2, "D01": median}
+    return replace(prices, calculated_median_price_per_m2=medians)
+
+
+def test_labour_person_in_a_zone_outside_the_frame():
+    assert Counter(slot.zone for slot in _slots_with()) == {"1": 1, "2": 5}
+    assert _refusal(_slots_with, labour_zone="77") == (
+        "WorldRefusal",
+        "homes_person_set",
+        None,
+        None,
+    )
+
+
+def test_class_outside_the_three_takes_no_silent_leave():
+    assert _refusal(_slots_with, first_class="institution") == (
+        "WorldRefusal",
+        "homes_class_infeasible",
+        None,
+        None,
+    )
+
+
+def test_class_outside_the_three_is_refused_by_the_sorting_too():
+    slots, classes, groups, pay, districts, prices = _sorting_fixture()
+    classes = (HousingClass(classes[0].person_id, "institution"), *classes[1:])
+    slots = slots[1:]
+    assert _refusal(
+        families.sort_homes, slots, classes, groups, pay, districts, prices, BASE, "SYN"
+    ) == ("WorldRefusal", "homes_class_infeasible", None, None)
+
+
+def test_prices_of_another_year():
+    prices = replace(_sorting_fixture()[-1], period="2024")
+    assert _refusal(_sort_with, prices) == (
+        "WorldRefusal",
+        "homes_prices_shape",
+        None,
+        None,
+    )
+
+
+def test_prices_of_another_property_type():
+    prices = replace(_sorting_fixture()[-1], property_type="commercial")
+    assert _refusal(_sort_with, prices) == (
+        "WorldRefusal",
+        "homes_prices_shape",
+        None,
+        None,
+    )
+
+
+def test_text_in_the_place_of_a_median_stays_out_of_the_refusal():
+    assert _refusal(_sort_with, _prices_with("1,234-SYN-kept-back")) == (
+        "WorldRefusal",
+        "homes_prices_shape",
+        None,
+        None,
+    )
+
+
+def test_median_of_zero():
+    assert _refusal(_sort_with, _prices_with(Decimal(0))) == (
+        "WorldRefusal",
+        "homes_prices_shape",
+        None,
+        None,
+    )
+
+
+def test_median_that_is_no_number():
+    assert _refusal(_sort_with, _prices_with(Decimal("NaN"))) == (
+        "WorldRefusal",
+        "homes_prices_shape",
+        None,
+        None,
+    )
+
+
+def test_text_in_the_place_of_a_pay_reference_stays_out_of_the_refusal():
+    assert _refusal(_sort_with, first_pay="SYN-kept-back") == (
+        "WorldRefusal",
+        "homes_pay_shape",
+        None,
+        None,
+    )
+
+
+def test_text_in_the_place_of_a_weight_stays_out_of_the_refusal():
+    weights = _weights_with(weight="SYN-kept-back")
+    assert _refusal(_slots_with, weights) == (
+        "WorldRefusal",
+        "homes_weights_shape",
+        None,
+        None,
+    )
+
+
+def test_text_in_the_place_of_a_cell_stays_out_of_the_refusal():
+    weights = _weights_with(cell="SYN-kept-back")
+    assert _refusal(_slots_with, weights) == (
+        "WorldRefusal",
+        "homes_weights_shape",
+        None,
+        None,
+    )
+
+
+def test_weight_below_zero():
+    assert _refusal(_slots_with, _weights_with(weight=Decimal(-1))) == (
+        "WorldRefusal",
+        "homes_weights_shape",
+        None,
+        None,
+    )
+
+
+def test_weight_that_is_no_number():
+    assert _refusal(_slots_with, _weights_with(weight=Decimal("NaN"))) == (
+        "WorldRefusal",
+        "homes_weights_shape",
+        None,
+        None,
+    )
+
+
+def test_cell_that_is_handed_twice():
+    weights = _base_weights((("1", 101, 1), ("1", 101, 3), ("2", 102, 1)))
+    assert _refusal(_slots_with, weights) == (
+        "WorldRefusal",
+        "homes_weights_shape",
+        None,
+        None,
+    )
+
+
+def test_municipality_without_a_family_capacity():
+    assert _refusal(_slots_with, capacities={"M1": {"institution": 0}}) == (
+        "WorldRefusal",
+        "homes_family_margin",
+        None,
+        None,
+    )
+
+
+def test_family_margin_that_is_met_exactly():
+    classes, groups, labour_zones = _hand_case(0)
+    result = families.family_slots(
+        classes,
+        groups,
+        labour_zones,
+        _occupations({"1": 100, "2": 0}),
+        {"1": "M1", "2": "M2"},
+        {
+            "M1": _capacities(("M1",), family=10)["M1"],
+            "M2": _capacities(("M2",), family=0)["M2"],
+        },
+        _base_weights((("1", 101, 1), ("2", 102, 1))),
+        BASE,
+        "SYN-margin",
+    )
+    assert Counter(slot.zone for slot in result) == {"1": 10}
+
+
+def test_two_persons_never_reach_the_target():
+    """Two distinct wages and two distinct prices give -1 or 1, never about 0.3."""
+    people = ("SYN-two-a", "SYN-two-b")
+    prices = Prices(
+        {"D01": Decimal(1000), "D02": Decimal(2000)},
+        0,
+        "2025",
+        "residential",
+        "SYN-invented-prices",
+    )
+    assert _refusal(
+        families.sort_homes,
+        (Slot("1", "1", 101), Slot("2", "1", 102)),
+        tuple(HousingClass(person, "family_housing") for person in people),
+        dict.fromkeys(people, "1"),
+        {people[0]: Fraction(3000), people[1]: Fraction(5000)},
+        {101: "D01", 102: "D02"},
+        prices,
+        replace(BASE, wage_sorting="0.3"),
+        "SYN-two",
+    )[:2] == ("WorldRefusal", "homes_sort_unreached")
