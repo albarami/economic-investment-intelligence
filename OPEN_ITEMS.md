@@ -1817,7 +1817,7 @@
 - TYPE: OPEN
 - NEEDED: The owner's step: a person's review of the register's 78 category texts and 8 type texts to ISIC sections.
 - WHY: A company's ISIC section comes only through the reviewed activity map keyed by normalised activity text, never through a model, keyword or prefix (DAT-22; DAT-24).
-- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 2 sets published category text as activity text, with type text where the category is empty. [decision 0240](docs/decisions/0240-the-companies-of-the-invented-world.md) item 7 (2026-12-25) replaces the owner's own reading: one maker drafts the map and a reader of another maker reads every row. The map itself is still to be made.
+- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 2 sets published category text as activity text, with type text where the category is empty. [decision 0240](docs/decisions/0240-the-companies-of-the-invented-world.md) item 7 (2026-12-25) replaces the owner's own reading: one maker drafts the map and a reader of another maker reads every row. Proposed [decision 0244](docs/decisions/0244-what-the-register-shows-of-a-companys-state-dates-and-nationality.md) item 8 (2026-12-25) has it drafted from public vocabulary alone, without sight of the register's texts. The map itself is still to be made.
 - OPTIONS: **Default pending review:** only the reviewed activity map may place a company in an ISIC section. The person's review supplies that mapping; it does not replace it with inferred codes.
 - NEEDED BY: before the first real world build can place a company in an activity cell of the calibration table.
 
@@ -1837,7 +1837,7 @@
 - TYPE: OPEN
 - NEEDED: How the financial centre's companies stand in the feed when their register publishes no activity, under DAT-21 and DAT-23.
 - WHY: Their resolved share alone is below the suite's quality line, and their activity treatment remains open under document 05 Q19.
-- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 5 requires them to be read, counted, name-checked for SYN-20 and given identifiers in canonical order.
+- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 5 requires them to be read, counted, name-checked for SYN-20 and given identifiers in canonical order. Proposed [decision 0244](docs/decisions/0244-what-the-register-shows-of-a-companys-state-dates-and-nationality.md) item 7 (2026-12-25) keeps this open: no invented text and no substitute, and no month that holds the companies of the financial centre is finished before its own decision.
 - OPTIONS: **Default in Part A:** give them no jobs, report their count and exclude them from the December snapshot. Owner task S4-T01 or a later decision record must settle their feed treatment; Part B may add their rows.
 - NEEDED BY: Part B of task S4-T02.
 - CLOSED: 2026-11-20, decision 0074 items 7 and 8. Cause: how the financial centre's companies stand in the feed — no registration or establishment number is needed (item 7), and name, address, website and activity are taken from the public web under task S2-T48 (item 8). Owner: "for qfc its ok if he doesnt find a cr or eid number . the name and adress and wesbsite he can fetch the web and find their adress im sure we dicussed this before and even if not let him do it"
@@ -1859,7 +1859,7 @@
 - TYPE: OPEN
 - NEEDED: A reviewed mapping from the register's two nationality columns to the closed list of `establishment_nationality`, read with OI-154.
 - WHY: Neither column's values are keys of the owner's group list. The register holds nationality columns, so section 6.1's “null when the register shows none” is not the reason for Part A's null.
-- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 8 leaves both columns unread in Part A.
+- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 8 leaves both columns unread in Part A. Proposed [decision 0244](docs/decisions/0244-what-the-register-shows-of-a-companys-state-dates-and-nationality.md) item 6 (2026-12-25) gives the reading; the reviewed table is still to be made.
 - OPTIONS: **Default in Part A:** keep the field null and name it as not read in the snapshot's README and `coverage.json`. The reviewed mapping must settle how the published values reach the closed list.
 - NEEDED BY: Part B of task S4-T02.
 - **CARRIED — OI-192, 2026-12-01.** Decision 0146 item 4 carries this item to S4-T02 (background S4).
@@ -1870,7 +1870,7 @@
 - TYPE: OPEN
 - NEEDED: A later decision record ruling the reading of the register's two statuses and two licence dates.
 - WHY: Section 6.1 allows null statuses when no register file shows them; here the file does. Its date nulls mean not recorded or open-ended, neither of which Part A's unread fields establish.
-- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 8 names the later record as drafted, not yet in the pack.
+- DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 8 names the later record as drafted, not yet in the pack. Proposed [decision 0244](docs/decisions/0244-what-the-register-shows-of-a-companys-state-dates-and-nationality.md) items 1 to 5 (2026-12-25) give the reading; the reviewed table is still to be made.
 - OPTIONS: **Default in Part A:** leave `registration_status`, `licence_status`, `licence_valid_from` and `licence_valid_to` null as “not read”, named in the README and `coverage.json`. Part B fills them after the later record rules their reading; no release uses this interim snapshot.
 - NEEDED BY: Part B of task S4-T02.
 - **CARRIED — OI-193, 2026-12-01.** Decision 0146 item 4 carries this item to S4-T02 (background S4).

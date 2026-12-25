@@ -264,6 +264,7 @@ S3-T28 operation reconciliation: [0072](decisions/0072-loopback-activation-and-r
 | [0241](decisions/0241-what-the-world-build-may-read-of-the-owners-calibration-set.md) | What the world build may read of the owner's calibration set: the tables and their one format declaration, how the worker groups are confirmed by tested code, and how the set enters the sandbox (amends rule 3 and the places that it names) | Accepted by the owner, 2026-12-25 |
 | [0242](decisions/0242-the-monthly-wage-numbers.md) | The monthly wage numbers of the invented workers: seven manifest keys and the rules of a wage month | Proposed, 2026-12-25, until the source evidence of the labour law is complete |
 | [0243](decisions/0243-the-homes-of-the-invented-workers.md) | The homes of the invented workers: who has moved, which price, which land use, which grid, and three readings of decision 0050 | Accepted, 2026-12-25; takes effect with its merge |
+| [0244](decisions/0244-what-the-register-shows-of-a-companys-state-dates-and-nationality.md) | What the register shows of a company's state, licence dates and nationality, and how the feed takes it over | Proposed, 2026-12-25 |
 
 | [0061](decisions/0061-public-routes-of-slice-s3.md) | Public routes of slice S3, class method and bounded session shapes | Proposed, 2026-11-19; pass 1 only |
 

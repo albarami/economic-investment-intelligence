@@ -321,7 +321,7 @@ Table `legal_entity` (grain: one row per legal entity per `as_of_date`).
 | `as_of_date` | date | N | snapshot date | PROV |
 | `legal_entity_id` | string | N | `SYN-L-…` | LINK |
 | `group_id` | string | Y | `SYN-G-…`; null means the entity is its own group; null for every register company, because the register shows no group above a main registration ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 12); a non-null value exists only in the invented stand-in register of the tests | LINK |
-| `registration_status` | string | Y | `active`, `suspended`, `cancelled`, the register's own status where a register file shows it for the company; null when no register file shows it; never generated ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 12) | QC |
+| `registration_status` | string | Y | `active`, `suspended`, `cancelled`, the register's own status where a register file shows it for the company; null when no register file shows it; never generated ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 12); the register's word reaches the field only through the reviewed table of proposed [decision 0244](decisions/0244-what-the-register-shows-of-a-companys-state-dates-and-nationality.md) items 1 and 2, and a reviewed word without a value here gives null and is counted | QC |
 
 Table `establishment` (grain: one row per establishment per `as_of_date`).
 
@@ -335,10 +335,10 @@ Table `establishment` (grain: one row per establishment per `as_of_date`).
 | `registered_cell` | cell | Y | base cell of the registered location that the register publishes; null when `address_status` is `unresolved` | GEO |
 | `address_status` | string | N | `resolved`, `unresolved` `unresolved` with an empty cell where the register publishes no point, and where the point has no cell of the grid; the two cases are counted apart ([decision 0240](decisions/0240-the-companies-of-the-invented-world.md) item 4) | QC |
 | `address_type` | string | Y | `own_premises`, `office_tower`, `shared_business_centre`, `unknown`, mapped by a reviewed table from what a register file shows for the company; null when no register file shows it; never generated ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 12) | QC |
-| `licence_status` | string | Y | `active`, `suspended`, `cancelled`, the register's own status where a register file shows it for the company; null when no register file shows it; never generated ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 12) | AGG |
-| `licence_valid_from` | date | Y | null when not recorded | NEVER |
-| `licence_valid_to` | date | Y | null when open-ended | NEVER |
-| `establishment_nationality` | string | Y | the register's establishment nationality, a company attribute (decision 0022 item 6); null when the register shows none | DIM, only as a dimension that document 06 releases |
+| `licence_status` | string | Y | `active`, `suspended`, `cancelled`, the register's own status where a register file shows it for the company; null when no register file shows it; never generated ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 12); the register's word reaches the field only through the reviewed table of proposed [decision 0244](decisions/0244-what-the-register-shows-of-a-companys-state-dates-and-nationality.md) items 1 and 2, and a reviewed word without a value here gives null and is counted | AGG |
+| `licence_valid_from` | date | Y | null when not recorded; the register's own licence issue date; empty for the financial centre, which publishes none (proposed [decision 0244](decisions/0244-what-the-register-shows-of-a-companys-state-dates-and-nationality.md) item 4) | NEVER |
+| `licence_valid_to` | date | Y | null when open-ended; the register's own licence expiry date; for the financial centre an empty date means "not published" and never "open-ended" (proposed [decision 0244](decisions/0244-what-the-register-shows-of-a-companys-state-dates-and-nationality.md) item 4) | NEVER |
+| `establishment_nationality` | string | Y | the register's establishment nationality, a company attribute (decision 0022 item 6); null when the register shows none; the register's word reaches the field only through the reviewed table, and an unsettled word gives null, is counted and keeps the month unfinished (proposed [decision 0244](decisions/0244-what-the-register-shows-of-a-companys-state-dates-and-nationality.md) items 1 and 6) | DIM, only as a dimension that document 06 releases |
 
 Table `establishment_activity` (grain: one row per establishment, activity and `as_of_date`).
 
@@ -3012,7 +3012,7 @@ the quality measure of DAT-24.
   OPEN (decision 0022): the real-file verification, published-tower basis, missing and ambiguous
   keys, and the closed lists of `nationality_group` and `establishment_nationality` in the format
   of the real records remain with the lead and calibration owner; no real value is committed
-  (6.1, 6.2, 7.3). Undeclared card categories remain open text, never inferred from source rows. Decided for the workers' `nationality_group` by [decision 0241](decisions/0241-what-the-world-build-may-read-of-the-owners-calibration-set.md) items 3, 4 and 6; the list of `establishment_nationality` stays open (OI-192).
+  (6.1, 6.2, 7.3). Undeclared card categories remain open text, never inferred from source rows. Decided for the workers' `nationality_group` by [decision 0241](decisions/0241-what-the-world-build-may-read-of-the-owners-calibration-set.md) items 3, 4 and 6; for `establishment_nationality` proposed [decision 0244](decisions/0244-what-the-register-shows-of-a-companys-state-dates-and-nationality.md) item 6 gives the rule, and its reviewed table is still to be made (OI-192).
 - OPEN (DAT-169): the pooled value of a movement split is named `other`, as elsewhere in the pack; the name is checked against the nationality list when that list is committed. The mix may not use `other` as a category ([decision 0241](decisions/0241-what-the-world-build-may-read-of-the-owners-calibration-set.md) item 4).
 - OPEN (decision 0022): whether `employee_count` is rounded or otherwise treated under document 06
   before it crosses (DAT-140).
