@@ -106,6 +106,179 @@ def _keys(result) -> list[str]:
     return [item["key"] for item in result.payload["candidates"]]
 
 
+# Decision 0256: public names and keys, with entirely invented points.
+SHOWCASE_NAMES = (
+    ("landmark:0", "Lusail", "لوسيل"),
+    ("landmark:1", "West Bay", "الخليج الغربي"),
+    ("landmark:2", "Msheireb", "مشيرب"),
+    ("landmark:3", "The Pearl", "اللؤلؤة"),
+    ("building:0", "Manarat Lusail", "منارات لوسيل"),
+    ("building:1", "Burj Al Fardan", "برج الفردان"),
+    ("building:2", "Marina Twin Towers", "برجا المارينا"),
+    ("building:3", "Place Vendôme", "بلاس فاندوم"),
+    ("building:4", "Q Tower", "برج كيو"),
+    ("building:5", "QiG Tower", "برج كيو آي جي"),
+    ("building:6", "Sendian Tower", "برج سنديان"),
+    ("building:7", "Doha Festival City", "دوحة فستيفال سيتي"),
+)
+
+
+def _named_row(key, en, ar="", source="bnd_hdx", **kwargs):
+    return (*_place(key, en, ar, **kwargs)[:-1], source)
+
+
+def _showcase_rows():
+    rows = _empty()
+    rows["resolve_gazetteer"] = (
+        *(_named_row(*item) for item in SHOWCASE_NAMES),
+        _named_row("district:QAT001069812", "INVENTED-District", "حي مخترع"),
+        _named_row("district:QAT006066765", "The Pearl", "اللؤلؤة"),
+        _named_row("lm-ae52-1acf-811e-f311", "The Pearl", "اللؤلؤة", "gis_landmarks"),
+        _named_row(
+            "lm-30bf-bfd0-0dc8-6b31", "INVENTED-Other", "مشيرب", "gis_landmarks"
+        ),
+        _named_row("lm-8ca0-c7ea-cb8a-759e", "Musheireb", "مشيرب", "gis_landmarks"),
+        _named_row("lm-8864-45ff-6d95-e4b1", "Manarat Lusail", source="gis_landmarks"),
+        _named_row("lm-17df-0324-d4a3-8b69", "QIG Tower", source="gis_landmarks"),
+        _named_row("lm-0055-6136-49a6-9564", "Sendian Tower", source="gis_landmarks"),
+        _named_row(
+            "lm-649e-7624-c51e-2c87", "Doha Festival City", source="gis_landmarks"
+        ),
+    )
+    return rows
+
+
+@pytest.mark.parametrize("key,en,ar", SHOWCASE_NAMES)
+@pytest.mark.parametrize("lang", ["en", "ar"])
+def test_namesake_showcase_once(key, en, ar, lang):
+    rows = _showcase_rows()
+    store, result = _run(rows, _request(en if lang == "en" else ar, lang))
+    expected = "district:QAT001069812" if key == "landmark:0" else key
+    assert _keys(result) == [expected]
+    assert store.calls == list(QUERY_NAMES)
+    assert_plain_candidates(result.payload["candidates"], expected)
+
+
+@pytest.mark.parametrize(
+    "text,lang,expected",
+    [
+        ("حي مخترع", "ar", "district:INVENTED-last"),
+        ("INVENTED Mosque", "en", "lm-INVENTED-mosque"),
+    ],
+)
+def test_namesake_district_arabic_and_unique_mosque_english(text, lang, expected):
+    rows = _empty()
+    rows["resolve_gazetteer"] = (
+        _named_row(
+            "lm-INVENTED-mosque", "INVENTED Mosque", "حي مخترع", "gis_landmarks"
+        ),
+        _named_row(
+            "district:INVENTED-last",
+            "INVENTED District",
+            "حي مخترع",
+            lon=Decimal(".01"),
+        ),
+    )
+    assert _keys(_run(rows, _request(text, lang))[1]) == [expected]
+
+
+@pytest.mark.parametrize("count", [1, 2])
+def test_namesake_landmarks_without_preferred_name_stay(count):
+    rows = _empty()
+    rows["resolve_gazetteer"] = tuple(
+        _named_row(f"lm-INVENTED-{i}", "INVENTED Name", source="gis_landmarks")
+        for i in range(count)
+    )
+    assert _keys(_run(rows, _request("INVENTED Name"))[1]) == [
+        row[0] for row in rows["resolve_gazetteer"]
+    ]
+
+
+def test_namesake_different_points_keep_reviewed_and_district():
+    rows = _empty()
+    rows["resolve_gazetteer"] = (
+        _named_row("landmark:INVENTED-reviewed", "INVENTED Name"),
+        _named_row("district:INVENTED-last", "INVENTED Name", lon=Decimal(".01")),
+        _named_row("lm-INVENTED-a", "INVENTED Name", source="gis_landmarks"),
+    )
+    assert _keys(_run(rows, _request("INVENTED Name"))[1]) == [
+        "district:INVENTED-last",
+        "landmark:INVENTED-reviewed",
+    ]
+
+
+@pytest.mark.parametrize(
+    "key", ["landmark:INVENTED-reviewed", "district:INVENTED-last"]
+)
+@pytest.mark.parametrize("point", ["outside", "missing"])
+def test_namesake_unavailable_preferred_keeps_landmark(key, point):
+    rows = _empty()
+    rows["resolve_gazetteer"] = (
+        _named_row(
+            key,
+            "INVENTED Name",
+            lon=OUTSIDE[1] if point == "outside" else None,
+            lat=OUTSIDE[0],
+        ),
+        _named_row("lm-INVENTED-a", "INVENTED Name", source="gis_landmarks"),
+    )
+    assert _keys(_run(rows, _request("INVENTED Name"))[1]) == ["lm-INVENTED-a"]
+
+
+@pytest.mark.parametrize(
+    "key", ["building:INVENTED-reviewed", "district:INVENTED-last"]
+)
+def test_namesake_alias_removes_nothing(key):
+    rows = _empty()
+    rows["resolve_gazetteer"] = (
+        _named_row(key, "INVENTED Other", aliases="INVENTED Name"),
+        _named_row("lm-INVENTED-a", "INVENTED Name", source="gis_landmarks"),
+    )
+    assert _keys(_run(rows, _request("INVENTED Name"))[1]) == sorted(
+        [key, "lm-INVENTED-a"]
+    )
+
+
+def test_namesake_preference_before_cap():
+    rows = _empty()
+    rows["resolve_gazetteer"] = (
+        *(
+            _named_row(f"lm-INVENTED-{i}", "INVENTED Name", source="gis_landmarks")
+            for i in range(6)
+        ),
+        _named_row("district:zz-INVENTED", "invented name"),
+    )
+    assert _keys(_run(rows, _request("INVENTED Name"))[1]) == ["district:zz-INVENTED"]
+
+
+@pytest.mark.parametrize(
+    "preferred,landmark",
+    [("invented name", "INVENTED Name"), ("INVENTED Name", "invented name")],
+)
+def test_namesake_normalised_and_exact(preferred, landmark):
+    rows = _empty()
+    rows["resolve_gazetteer"] = (
+        _named_row("building:INVENTED-reviewed", preferred),
+        _named_row("lm-INVENTED-a", landmark, source="gis_landmarks"),
+    )
+    result = _run(rows, _request("INVENTED Name"))[1]
+    assert _keys(result) == ["building:INVENTED-reviewed"]
+    assert result.payload["candidates"][0]["match"] == (
+        "exact" if preferred == "INVENTED Name" else "normalised"
+    )
+
+
+@pytest.mark.parametrize(
+    "key", ["landmark:INVENTED-gis", "building:INVENTED-gis", "district:INVENTED-gis"]
+)
+def test_namesake_gis_source_cannot_prefer_itself(key):
+    rows = _empty()
+    rows["resolve_gazetteer"] = (
+        _named_row(key, "INVENTED Name", source="gis_landmarks"),
+    )
+    assert _keys(_run(rows, _request("INVENTED Name"))[1]) == [key]
+
+
 def _place_candidate(key: str = "SYN-p") -> dict[str, object]:
     return {
         "kind": "place",
