@@ -26,7 +26,7 @@ from eii_product.api.frontend import build_router as build_frontend_router
 from eii_product.api.gis_imagery import ReleasedImagery, imagery_router
 from eii_product.api.health import HealthSource
 from eii_product.api.health import build_router as build_health_router
-from eii_product.api.layers import build_layer_router
+from eii_product.api.layers import build_layer_router, pack_layer
 from eii_product.api.live_address_search import (
     TransportFactory,
     offline_unset,
@@ -181,6 +181,7 @@ def create_app(
     )
     readers = None
     area_reader = None
+    kept_layers = None
     if store is not None and app.state.area_contexts is not None:
 
         def mounted_layer(key: str, month: str | None) -> dict[str, Any]:
@@ -202,11 +203,23 @@ def create_app(
             )
             return mount.layer(body, seat=shapes.seat) if mount is not None else body
 
+        def packed_layer(key: str) -> bytes:
+            return pack_layer(mounted_layer(key, None))
+
         area_reader = permits
         readers = {key: partial(mounted_layer, key) for key in PUBLIC_LAYER_KEYS}
+        if mount is not None:
+            # Each finished layer is made at its first request (decision 0226).
+            kept_layers = {
+                key: ReadOnce(partial(packed_layer, key)) for key in PUBLIC_LAYER_KEYS
+            }
     app.include_router(
         build_layer_router(
-            fc_setting, fc_reader, public_readers=readers, area_reader=area_reader
+            fc_setting,
+            fc_reader,
+            public_readers=readers,
+            area_reader=area_reader,
+            kept_layers=kept_layers,
         )
     )
     if store is not None:
