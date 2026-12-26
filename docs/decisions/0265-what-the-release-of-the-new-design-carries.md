@@ -6,7 +6,7 @@
 | Date | 2026-12-26 |
 | Owner | Lead 1, who is accountable for every point |
 | Scope | The first live release whose page is the new design (S3-T35, S3-T38, S3-T39), its retries on the same commit included. A build that is stopped before it goes live uses nothing up |
-| Amends | For that release only: the clause "the design audit has no Blocker or Major finding" of the slice S3 gate in [TASKS.md](../../TASKS.md) and [document 14](../14_IMPLEMENTATION_PLAN.md), DES-160 of [document 11](../11_DESIGN_DIRECTION.md), the design-audit clause of document 12 and REV-06 of document 15, each read with items 1 to 4; [decision 0216](0216-two-gate-clauses-the-next-public-release-cannot-show.md) item 3, third point, by item 9 |
+| Amends | For that release only: the clause "the design audit has no Blocker or Major finding" of the slice S3 gate in [TASKS.md](../../TASKS.md) and [document 14](../14_IMPLEMENTATION_PLAN.md), DES-160 of [document 11](../11_DESIGN_DIRECTION.md), the design-audit clause of document 12 and REV-06 of document 15, each read with items 1 to 4; [decision 0216](0216-two-gate-clauses-the-next-public-release-cannot-show.md) item 3, third point, by item 9. **For this release and every later one of the new design:** the way back of [decision 0071](0071-after-go-live-operations-and-continuous-promotion.md) items 3 and 4 and of [decision 0228](0228-closing-the-guarded-forwarder-is-the-stop-of-decision-0205.md) item 3, by item 10 |
 | Does not amend | Decisions [0229](0229-the-points-of-the-closing-design-audit-accepted-for-the-first-live-release.md) and [0246](0246-what-the-second-live-release-still-carries.md), the records of the two live releases before; any design rule, token or severity; any acceptance criterion of a task; the other clauses of the gate; any code, test or pin |
 | Purpose | Say how the new page is audited, what its staged copy must show, what may stay open, and what stops it |
 | Read first | Decision 0246; the slice S3 gate; document 11, DES-160 to DES-162 |
@@ -28,8 +28,14 @@ The five failures that stop a release are those of ruling L-7307 item 1: a broke
 5. **A part that comes later is no fault.** A screen whose figures are not joined yet says in both languages what it will show and leads to a question that has an answer today. It shows no example figure, no zero and no dead button. A screen that breaks this rule is a broken page.
 6. **No slow layer and no slow press is accepted.** After each start of a copy that visitors are to reach, and before they reach it, each public layer is asked once and then once more, and the second answer begins in under 5 seconds, as decision 0246 item 5 asks. The same is done with a pressed place at three spots: in the town, on an empty plot and at sea. OI-541 stays open.
 7. **S3-T10 box 4 stays open**, and so does every box of S3-T35, S3-T38 and S3-T39 that the evidence of this release does not meet as it is written.
-8. **The next live release needs its own decision.** Nothing here carries over to it, table C included.
-9. **The sentence of the tower layer is one named deviation, for this release only.** Decision 0216 item 3 asks that the tower layer says that there is no data. On a window of at least 1440 by 900 the list does not offer firms by tower while the release holds no rows for them. On a smaller window it does, and the page says "This map layer is unavailable." and "طبقة الخريطة هذه غير متاحة." It shows no figure, no zero and no point. Its row in table B alone does not lift decision 0216 item 3. This item lifts it for that one sentence, once a reader of another maker has approved this item and lead 1 and the advisor have accepted it by name, both before the signature. The gate table then says: **not met word for word, accepted by name for this release.** Without both, the message is repaired first, in both languages, and the page gets a new closing commit. The repair stays OI-547. No other layer and no other screen may rest on this item.
+8. **The next live release needs its own decision.** Nothing here carries over to it, table C included; item 10 alone stays in force.
+9. **The sentence of the tower layer is one named deviation, for this release only.** Decision 0216 item 3 asks that the tower layer says that there is no data. On a window of at least 1440 by 900 the chooser of layers in the area view does not offer firms by tower while the release holds no rows for them. On a smaller window it does, and the page says "This map layer is unavailable." and "طبقة الخريطة هذه غير متاحة." It shows no figure, no zero and no point. Its row in table B alone does not lift decision 0216 item 3. This item lifts it for that one sentence, once a reader of another maker has approved this item and lead 1 and the advisor have accepted it by name, both before the signature. The gate table then says: **not met word for word, accepted by name for this release.** Without both, the message is repaired first, in both languages, and the page gets a new closing commit. The repair stays OI-547. No other layer and no other screen may rest on this item.
+10. **The earlier page never comes back.** The first public service of the new design is the moment at which a visitor can first be given its page through the public address; the tool that moves the door writes it down before it moves.
+   - **Until that moment** the present page keeps serving, and a step that fails leaves it in place.
+   - **From that moment** the way back is, in this order: another running copy of the same release and the same commit; then the notice in the new design, which says in both languages that the map is being put right; then a repair. No tool, no saved command, no restart and no hand step may lead visitors to a release of the earlier design. When a later release of the new design is public, the release of the new design before it may serve as its way back.
+   - **Before that moment** a second copy of the same release and commit runs and answers on its own, the notice answers, and lead 1 has tried on spare ports that the door goes from the first copy to the second and from there to the notice. This is the proven way back of ruling L-7307 item 1 (e).
+   - `./eii up` with `rollback` in the live home can still name the release before. After that moment nobody gives this command while it names a release of the earlier design. The code does not refuse it yet; the refusal is a task of its own.
+   - What is kept of the earlier releases stays as decision 0071 asks until the new page serves from its permanent home. What is taken away afterwards follows a list that is read by another maker and approved by the owner; data, databases, checks on numbers, sources and privacy, records and the history of the code stay.
 
 ### Table A: the points of the page before, to be looked at on the new one
 
@@ -72,19 +78,21 @@ The Minor points A21 to A23, A30, A32 to A34, A36 and A37 are recorded, as DES-1
 | OI-568 and OI-569 | The wrong row of Lusail is in the data and reaches no visitor (decision 0248). The staged page shows whether buildings with a height from the second source are drawn; none is drawn without its complete credit |
 | OI-538, OI-539; the relative busyness of named venues | Decisions 0216 and 0183 item 5 still hold. The tower layer on a small window: item 9 and table B |
 | OI-05, the name | "Qatar Atlas" and "أطلس قطر" are working labels (DES-47). They confer no approval for a public identity |
-| The way back | The complete live release of today stays as it is, and is checked to answer before the switch |
+| A stored start page | The start page of the new release asks browsers to look for the present page before they show a stored one. The earlier page went out without this, so a browser that has stored it may show it for a while after the switch, until it is loaded again; that cannot be changed from the server any more and is told to the owner |
+| The way back | Until the first public service: the present page stays as it is, and is checked to answer before the switch. From then on: item 10, with both copies and the notice checked by name, release and commit |
 
 ## Alternatives
 
 - **Carry the list of decision 0246 once more.** Rejected: it describes a page that is no longer served, and an acceptance without a look would hide a point that survived.
 - **Let the server answer an older page in the older shape.** Possible for the search by name. Rejected for this switch: it changes the closing commit for the few pages that are open at that moment, and one new loading repairs them. The new page has the notice for the switch after this one.
+- **Keep the earlier page as the way back.** That is what decision 0071 asks. Rejected for the new design by the owner's order of 26 December 2026: two equal copies and a notice take its place.
 - **Wait until every later part has its figures.** Rejected: a part that says plainly what is still to come is none of the five failures.
 
 ## Change triggers and rollback
 
-A point of table B that turns out to be one of the five failures leaves the table at once and stops the release. To roll back, revert this record with its line in the index; the clause on the design audit then applies as written.
+A point of table B that turns out to be one of the five failures leaves the table at once and stops the release. To roll back, revert this record with its line in the index; the clause on the design audit then applies as written. Item 10 follows an order of the owner and is taken back only by another one.
 
 ## Sources
 
-- Decisions 0140, 0183, 0216, 0224, 0229, 0239, 0246, 0248, 0256, 0259, 0261 and 0262; rulings L-7299, L-7307 and L-7315.
+- Decisions 0071, 0140, 0183, 0216, 0224, 0228, 0229, 0239, 0246, 0248, 0256, 0259, 0261 and 0262; rulings L-7299, L-7307 and L-7315.
 - The difference between `07f122a64808` and the closing commit in `web/src` and `product/src`: `readCandidate` in `web/src/api/areas.ts` and the answer of `/api/tools/resolve`; the reader of the land-price layer; the credits of the heights; the figures of the night lights; the drawings held in memory.
