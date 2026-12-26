@@ -18,6 +18,7 @@ from eii_core.calc.point_here import TableBoxes, box_of
 from eii_core.calc.point_reads import check_outline
 from eii_core.manifest import CatalogueTable, ColumnSpec, by_name
 from eii_core.reasons import reason
+from eii_product.kept import settle
 from eii_product.store.loader import _parquet_rows
 from eii_product.store.registry import PACKAGED, QuerySpec
 from eii_product.store.release_check import digest_rows
@@ -146,6 +147,7 @@ class PlotIndex:
             return
         with self._lock:
             self._tables = tables
+        settle()
 
     def ready(self) -> Mapping[str, TableIndex] | None:
         """The finished index, or None; it starts nothing and refuses nothing."""
