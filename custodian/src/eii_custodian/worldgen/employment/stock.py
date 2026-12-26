@@ -280,9 +280,10 @@ def _allocate(
 
 
 def validate_stock(
-    rows: tuple[Mapping[str, str], ...], allowed_ids: set[str] | None = None
+    rows: tuple[Mapping[str, str], ...], register_keys: Mapping[str, str]
 ) -> None:
     seen = set()
+    known_registrations = set(register_keys.values())
     for row in rows:
         if set(row) != set(DECEMBER_SPELL_COLUMNS):
             raise WorldRefusal("stock_schema")
@@ -298,10 +299,14 @@ def validate_stock(
         if row["person_id"] in seen:
             raise WorldRefusal("duplicate_person")
         seen.add(row["person_id"])
-        if allowed_ids is not None and row["establishment_id"] not in allowed_ids:
+        if row["establishment_id"] not in register_keys:
             raise WorldRefusal("ineligible_employer")
         if not row["registration_number"] or not row["nationality_group"]:
             raise WorldRefusal("stock_value")
+        if row["registration_number"] not in known_registrations:
+            raise WorldRefusal("registration_unknown")
+        if row["registration_number"] != register_keys[row["establishment_id"]]:
+            raise WorldRefusal("registration_other_company")
 
 
 def _select_nationality_group(
@@ -388,6 +393,7 @@ def build_december_stock(
         ids[row.source + ":" + row.key] = sequences["E"].next()
         if row.legal_key not in legal_ids:
             legal_ids[row.legal_key] = sequences["L"].next()
+    register_keys = {ids[r.source + ":" + r.key]: r.key for r in employers}
     cells = sorted(
         expanded.workforce,
         key=lambda c: (c.occupation_group, c.activity, c.size_band, c.salary_level_qar),
@@ -431,7 +437,7 @@ def build_december_stock(
     salary = tuple(
         sorted(targets, key=lambda row: tuple(row[key] for key in TARGET_COLUMNS))
     )
-    validate_stock(stock, {ids[r.source + ":" + r.key] for r in employers})
+    validate_stock(stock, register_keys)
     measured = Counter(
         (
             row["occupation_group"],
@@ -501,7 +507,7 @@ def build_december_stock(
         "tables": {},
     }
     _write_seam(destination, stock, salary, sidecar)
-    return read_december_stock(destination)
+    return read_december_stock(destination, register_keys)
 
 
 def _write_seam(
@@ -532,8 +538,12 @@ def schema_path() -> Path:
     return repository_root() / "custodian/worldgen/employment/stock.schema.json"
 
 
-def read_december_stock(folder: Path) -> StockResult:
-    """Verify table/header/order/hash integrity before returning immutable rows."""
+def read_december_stock(folder: Path, register_keys: Mapping[str, str]) -> StockResult:
+    """Verify table/header/order/hash integrity before returning immutable rows.
+
+    A caller may pass the companies of the register month; their pairs are checked,
+    not which may employ.
+    """
     try:
         if {p.name for p in folder.iterdir()} != {*TABLES, "december.json"}:
             raise WorldRefusal("seam_members")
@@ -601,7 +611,7 @@ def read_december_stock(folder: Path) -> StockResult:
         }
         if document_errors(schema, document):
             raise WorldRefusal("seam_schema")
-        validate_stock(tables[0])
+        validate_stock(tables[0], register_keys)
         if {r["person_id"] for r in tables[0]} != {r["person_id"] for r in tables[1]}:
             raise WorldRefusal("salary_persons")
         return StockResult(tables[0], tables[1], _freeze(sidecar))
