@@ -334,6 +334,8 @@ def _residents(ctx: LayerRead, key: str, rows: list[dict[str, Any]]) -> dict[str
     if not found:
         return _missing()
     row = max(found, key=lambda row: row["period"])
+    if sum(other["period"] == row["period"] for other in found) != 1:
+        raise ValueError("period_ambiguous")
     if row["unit"] != "persons":
         raise ValueError("number_invalid")
     amount = number(row["value"])
@@ -345,7 +347,7 @@ def _residents(ctx: LayerRead, key: str, rows: list[dict[str, Any]]) -> dict[str
         row["period"],
         "district:" + key,
         source_id=row["source_id"],
-        caveats=CAVEATS,
+        caveats=(),
         labels=LABELS["district_residents"],
     )
     if fact is None:

@@ -566,9 +566,9 @@ def test_t10_closed_tools_and_reads(service):
     assert "place_reads_census" in descriptors["district_compare"].queries
 
 
-def test_t10_twenty_thousand_rows_time_budget(service, capsys):
-    import time
-
+def test_t10_twenty_thousand_rows_are_read_once(service, monkeypatch):
+    """The work grows with the districts and not with the rows: no clock."""
+    from eii_core.calc import place_reads
     from eii_product.tools.public_context_tools import CARD_MODELS, run_card
 
     client, _ledger, store, _calls = service
@@ -606,13 +606,28 @@ def test_t10_twenty_thousand_rows_time_budget(service, capsys):
         ("district_compare", {"districts": keys[:n], "kind": "cafes"})
         for n in (1, 2, 4)
     ]
-    timings = []
+    fetched, prepared, outlines = [], [], []
+    fetch, polygon = store.fetch, place_reads.PreparedPolygon
+
+    def counted_fetch(query, *rest, **named):
+        fetched.append(getattr(query, "name", query))
+        return fetch(query, *rest, **named)
+
+    def counted_polygon(rings):
+        prepared.append(rings)
+        return polygon(rings)
+
+    monkeypatch.setattr(store, "fetch", counted_fetch)
+    monkeypatch.setattr(place_reads, "PreparedPolygon", counted_polygon)
     for tool, args in cases:
-        started = time.perf_counter()
-        result = run_card(store, tool, args, context)
-        elapsed = time.perf_counter() - started
-        assert result.status == "OK"
-        timings.append((tool, len(args.get("districts", [])), elapsed))
-        assert elapsed < 0.300, timings
-    with capsys.disabled():
-        print("PLACE_READ_TIMINGS=" + json.dumps(timings))
+        fetched.clear()
+        prepared.clear()
+        assert run_card(store, tool, args, context).status == "OK"
+        assert fetched.count("place_reads_places") == 1
+        compares = tool == "district_compare"
+        assert fetched.count("place_reads_census") == compares
+        outlines.append(len(prepared))
+    # Nothing for a list; for one, two or four districts the same few outlines.
+    assert outlines[0] == 0
+    assert len(set(outlines[1:])) == 1
+    assert 0 < outlines[1] <= 3 * len(store.tables["district"])
