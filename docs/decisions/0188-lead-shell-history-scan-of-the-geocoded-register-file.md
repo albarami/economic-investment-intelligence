@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-18. Not accepted. The command below is not used, and is not described as available, until the owner accepts this record through the project's process |
+| Status | Accepted by the owner on 2026-12-26. Rule 44 of both rule files has held the text of the command since 2026-12-18. The command is used only after the scanner is merged under its own approval (item 9). It ticks no box |
 | Date | 2026-12-18 |
 | Scope | AGENTS.md and CLAUDE.md rule 44; [TASKS.md](../../TASKS.md) S3-T17 acceptance box 1, item (iii); `scripts/fc_register_history.py` and its tests |
 | Amends | AGENTS.md and CLAUDE.md rule 44 and their Status row, on acceptance |
