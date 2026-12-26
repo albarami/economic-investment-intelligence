@@ -1,10 +1,12 @@
 /**
  * Page driving of the remote-check browser runner (S3-T20). It opens the two
  * start pages, drives the mounted application's own controls, listens to that
- * page's responses and reads its document. It sends no request of its own,
- * sets no cookie and adds no route or page hook.
+ * page's responses and reads its document. Only the fixed activity label is
+ * checked directly against the same resolver now that its picker is absent.
+ * The card and its evidence must still come from the page.
  */
 import type { Page, Response } from '@playwright/test';
+import { findListed } from '../../src/journeys/ListedCandidates';
 import {
   BASEMAP_SOURCE,
   STEP_MS,
@@ -199,8 +201,21 @@ function basemapRendered(page: Page): Promise<boolean> {
   );
 }
 
-async function pick(page: Page, picker: string, query: string): Promise<void> {
-  const box = page.locator(`[data-picker="${picker}"]`);
+/** Both fixed labels must still resolve to a named candidate (document 13). */
+async function listedActivity(page: Page, origin: string, text: string) {
+  return findListed(text, 'en', 'activity', async (path, init) => {
+    const response = await page.request.post(origin + path, {
+      ...WITHIN,
+      maxRedirects: 0,
+      headers: init.headers,
+      data: init.body,
+    });
+    return { status: response.status(), json: () => response.json() };
+  });
+}
+
+async function pickPlace(page: Page, query: string): Promise<void> {
+  const box = page.locator('[data-picker="place"]');
   await box.locator('input').fill(query, WITHIN);
   await box.locator('button[type="submit"]').click(WITHIN);
   await box.locator('[data-candidate]').first().click(WITHIN);
@@ -212,6 +227,7 @@ async function runStory(page: Page): Promise<void> {
 /** Drives the card on the open English page; the listener holds the rest. */
 async function driveCard(
   page: Page,
+  origin: string,
   started: boolean,
   selection: Selection,
 ): Promise<Pick<CardSeen, 'ui' | 'selected' | 'card' | 'chips'>> {
@@ -219,8 +235,8 @@ async function driveCard(
   const { activity_query: activity, place_query: place } = selection;
   if (!started || activity === null || place === null) return seen;
   if (
-    !(await done(pick(page, 'activity', activity))) ||
-    !(await done(pick(page, 'place', place)))
+    !(await listedActivity(page, origin, activity)) ||
+    !(await done(pickPlace(page, place)))
   )
     return seen;
   if (!(await done(runStory(page)))) return { ...seen, ui: false };
@@ -260,7 +276,7 @@ export async function observe(
   const staged = english.rendered && (await done(stageReady(page)));
   const style = staged ? await readStyle(page) : null;
   const rendered = style !== null && (await basemapRendered(page));
-  const driven = await driveCard(page, started, selection);
+  const driven = await driveCard(page, origin, started, selection);
   const heard = await listener.settled();
   return {
     start_page_en: english,

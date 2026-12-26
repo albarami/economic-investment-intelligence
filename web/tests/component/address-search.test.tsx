@@ -293,10 +293,7 @@ it.each([
     const writes = vi.spyOn(Storage.prototype, 'setItem');
     const input = openLive(controls, language);
     if (inPicker) {
-      const activity = document.querySelector<HTMLElement>(
-        '[data-picker="activity"]',
-      )!;
-      expect(within(activity).queryByText(liveLabel[language])).toBeNull();
+      expect(document.querySelector('[data-picker="activity"]')).toBeNull();
       fireEvent.click(
         bar.getByRole('button', { name: text(language, 'motion.pause') }),
       );

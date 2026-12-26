@@ -33,13 +33,11 @@ export async function findListed<K extends Kind>(
   query: string,
   language: Language,
   kind: K,
+  client = createSameOriginFetch(),
 ): Promise<Listed<OfKind<K>> | null> {
   let answer: ResolveAnswer;
   try {
-    answer = await postResolve(
-      { text: query, lang: language, kind },
-      createSameOriginFetch(),
-    );
+    answer = await postResolve({ text: query, lang: language, kind }, client);
   } catch {
     return null;
   }

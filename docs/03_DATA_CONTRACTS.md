@@ -933,8 +933,10 @@ The writer refuses every other form with `guide_price_form_invalid`. The key
 remains district, use and year. Bounds use the single-price decimal grammar and
 scale in QAR per square foot, separated only by one ASCII hyphen, without
 whitespace; malformed text retains the reader's field-and-pattern refusal.
-The reader compares the bounds after rounding each to the nearest hundredth
-and refuses reversed or equal bounds with `guide_price_range_order`.
+The publisher writes the higher price first. The reader takes either order: after
+rounding each to the nearest hundredth, the smaller is the lower bound and the
+larger the upper bound. It refuses two equal bounds with `guide_price_range_order`
+([decision 0259](decisions/0259-the-publisher-writes-the-higher-price-first.md)).
 No midpoint, mean or range class is computed.
 
 The source entry's `bulletin_coverage` in `assembly/gis_property_singles.json`

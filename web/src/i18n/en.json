@@ -330,7 +330,7 @@
     "opening.action.competition": "Competition",
     "opening.action.forecasts": "Forecasts",
     "map.controls": "Map controls",
-    "story.selection": "Area and activity",
+    "story.selection": "Area",
     "story.cards": "Context evidence",
     "opening.fontsUnavailable": "The interface fonts are unavailable. Reload when the local assets are ready.",
     "layers.select": "Map layer",

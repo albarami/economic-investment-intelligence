@@ -9,6 +9,7 @@ import {
 import { afterEach, expect, it, vi } from 'vitest';
 import { AddressCameraContext } from '../../src/controls/AddressSearch';
 import { text, type Language } from '../../src/i18n';
+import { findListed } from '../../src/journeys/ListedCandidates';
 import { ResolvePicker } from '../../src/journeys/ResolvePicker';
 
 afterEach(() => {
@@ -27,7 +28,7 @@ function mount(kind: 'place' | 'activity', language: Language) {
 const languages = ['en', 'ar'] as const;
 
 it.each(languages)('submits the marked activity form (%s)', async (lang) => {
-  const transport = vi.fn(async () =>
+  const noData = async () =>
     Response.json({
       tool: 'resolve',
       status: 'NO_DATA',
@@ -38,8 +39,8 @@ it.each(languages)('submits the marked activity form (%s)', async (lang) => {
       facts: [],
       caveat_keys: [],
       payload: null,
-    }),
-  );
+    });
+  const transport = vi.fn(noData);
   vi.stubGlobal('fetch', transport);
   const { container } = mount('activity', lang);
   const form = container.querySelector('[data-picker="activity"]')!;
@@ -49,13 +50,21 @@ it.each(languages)('submits the marked activity form (%s)', async (lang) => {
   await act(async () => {
     fireEvent.submit(form);
   });
+  const request = expect.objectContaining({
+    method: 'POST',
+    body: JSON.stringify({ text: query, lang, kind: 'activity' }),
+  });
   expect(transport).toHaveBeenCalledExactlyOnceWith(
     '/api/tools/resolve',
-    expect.objectContaining({
-      method: 'POST',
-      body: JSON.stringify({ text: query, lang, kind: 'activity' }),
-    }),
+    request,
   );
+
+  // The remote check must ask the same question without mounting a field.
+  // Its transport is separate and a NO_DATA reply still yields no selection.
+  const direct = vi.fn(noData);
+  expect(await findListed(query, lang, 'activity', direct)).toBeNull();
+  expect(direct).toHaveBeenCalledExactlyOnceWith('/api/tools/resolve', request);
+  expect(transport).toHaveBeenCalledTimes(1);
 });
 
 it.each(languages)('keeps the named place input first (%s)', (lang) => {

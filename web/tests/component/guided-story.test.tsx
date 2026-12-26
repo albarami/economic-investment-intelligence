@@ -84,8 +84,6 @@ function expectStep(container: HTMLElement, key: string) {
   const focused = document.activeElement;
   if (key === 'place')
     expect(focused).toBe(screen.getByLabelText('INVENTED-place-search'));
-  if (key === 'activity')
-    expect(focused).toBe(screen.getByLabelText('INVENTED-activity-search'));
   if (key === 'area') {
     const disclosure = container.querySelector<HTMLDetailsElement>(
       '.drawing-disclosure',
@@ -103,6 +101,21 @@ function expectStep(container: HTMLElement, key: string) {
       container.querySelector('[data-action="story-next"]'),
     );
 }
+
+it('guides only place, area, layers and answer, in that order', () => {
+  expect(GUIDED_STEPS.map((step) => step.key)).toEqual([
+    'place',
+    'area',
+    'layers',
+    'answer',
+  ]);
+});
+
+it('refuses the retired activity step', () => {
+  expect(() => guidedSteps([...GUIDED_STEPS, { key: 'activity' }])).toThrow(
+    'guided_step_unprovided:activity',
+  );
+});
 
 it('starts on its own first step, distinct from the question entry', () => {
   const view = start();
@@ -165,7 +178,6 @@ it('leaves the answer action with its own prerequisites: disabled without them',
 
 it('focuses the answer action once its own prerequisites are met', async () => {
   const view = start();
-  fireEvent.click(screen.getByRole('button', { name: 'INVENTED-activity' }));
   await act(async () => submitPlaceArea('INVENTED-a', 'walk-a'));
   for (let index = 1; index < GUIDED_STEPS.length; index += 1) move('Next');
   const answer = view.container.querySelector<HTMLButtonElement>(

@@ -245,13 +245,8 @@ async function placeArea(page: Page, lang: string, preset = 'walk-a') {
   await expect(page.locator('[data-action="story-next"]')).toBeEnabled();
 }
 
-/** The guided story from its activity picker to the night-lights answer. */
+/** The guided story from its place picker to the night-lights answer. */
 async function reachAnswer(page: Page, lang: string, preset = 'walk-a') {
-  await page
-    .locator('[data-picker="activity"] input')
-    .fill(lang === 'en' ? 'INVENTED-Craft' : 'حرفة مخترعة');
-  await page.locator('[data-picker="activity"] button[type="submit"]').click();
-  await page.locator('[data-picker="activity"] [data-candidate]').click();
   await placeArea(page, lang, preset);
   await page.locator('[data-action="story-next"]').click();
   const card = page.locator('[data-context-family="night_lights"]');

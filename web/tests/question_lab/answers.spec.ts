@@ -138,7 +138,7 @@ async function prepareLabReferences({
 }
 
 /** Story setup: the fixed clock, reduced motion, this run's language and
- * theme, the invented activity and the case's map anchor. */
+ * theme and the case's map anchor. */
 async function openStory({ page, mounted }: Fixtures, run: LabRun<LabCase>) {
   const { question, width, height, language } = run;
   await page.setViewportSize({ width, height });
@@ -148,11 +148,6 @@ async function openStory({ page, mounted }: Fixtures, run: LabRun<LabCase>) {
   await page.locator('.stage[data-state="ready"]').waitFor();
   await page.evaluate(() => document.fonts.ready);
   await page.locator('[data-action="guided-story"]').click();
-  await page
-    .locator('[data-picker="activity"] input')
-    .fill(language === 'ar' ? 'حرفة مخترعة' : 'INVENTED-Craft');
-  await page.locator('[data-picker="activity"] button[type="submit"]').click();
-  await page.locator('[data-picker="activity"] [data-candidate]').click();
   await page.evaluate((anchor) => {
     const map = Reflect.get(globalThis, 'eiiMap') as {
       jumpTo: (input: object) => void;

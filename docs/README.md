@@ -276,6 +276,7 @@ S3-T28 operation reconciliation: [0072](decisions/0072-loopback-activation-and-r
 | [0254](decisions/0254-a-home-in-the-plan-for-seventeen-map-and-evidence-requests.md) | A home in the plan for seventeen map and evidence requests, and for held sources without a use | In force, 2026-12-25 |
 | [0256](decisions/0256-the-search-offers-a-name-once.md) | The search offers a name once: a landmark does not stand beside a reviewed place or a published district of the same name (amends document 08, `resolve`) | Accepted, 2026-12-25 |
 | [0257](decisions/0257-a-replay-assembly-for-each-public-release.md) | One offline replay assembly from the held inputs for each Public release whose data code changed; the assembly on hand is kept and compared (amends decision 0204, rule 44 and document 13) | Proposed, 2026-12-25 |
+| [0259](decisions/0259-the-publisher-writes-the-higher-price-first.md) | The source of the guide land prices writes a range with the higher price first; the reader takes either order and refuses only two equal bounds (amends decision 0239 item 1) | Proposed, 2026-12-26 |
 
 | [0061](decisions/0061-public-routes-of-slice-s3.md) | Public routes of slice S3, class method and bounded session shapes | Proposed, 2026-11-19; pass 1 only |
 

@@ -212,7 +212,6 @@ async function mount(story: opening.StoryEvidence) {
     view.getByRole('button', { name, exact: true });
   async function start() {
     await act(async () => fireEvent.click(action('guided-story')));
-    fireEvent.click(button('INVENTED-activity'));
     await act(() => areas.submitPlaceArea('INVENTED-place', 'walk-a'));
     expect(action('story-next').hasAttribute('disabled')).toBe(false);
     await act(async () => {

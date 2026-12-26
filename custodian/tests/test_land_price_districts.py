@@ -72,9 +72,9 @@ def _assemble(tmp_path, land, *features, districts_map=None):
     return build.tables["pub_land_price"], record, build.frame_result
 
 
-def test_reversed_range_stops_build_with_reason(tmp_path, land, monkeypatch):
+def test_equal_bounds_stop_build_with_reason(tmp_path, land, monkeypatch):
     feature = _feature(71, "SYN Amber")
-    feature["attributes"]["CommercialPrices"] = "400-300"
+    feature["attributes"]["CommercialPrices"] = "300-300"
     source = _land_build(tmp_path, land, feature)
 
     def adapters(build):
@@ -116,7 +116,7 @@ def _missing_coverage(absent, districts, omitted, nulls=(0, 0, 0, 0, 0)):
 @pytest.mark.parametrize("missing_flats", [False, True], ids=["original", "overlap"])
 def test_land_price_ranges_and_missing_coverage(tmp_path, land, missing_flats):
     amber = _feature(71, "SYN Amber")
-    amber["attributes"].update(CommercialPrices="300-400", ResidentialPriceVillas=None)
+    amber["attributes"].update(CommercialPrices="400-300", ResidentialPriceVillas=None)
     blue = _feature(72, "Syn Blue")
     blue["attributes"].update(ResidentialPrices=None, CommercialPrices=None)
     wrong = _feature(74, "SYN Wrong")

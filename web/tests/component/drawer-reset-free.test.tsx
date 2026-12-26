@@ -130,7 +130,6 @@ async function openDrawer(language: Language, width: number | null) {
   };
   await act(async () => undefined);
   fireEvent.click(find('[data-action="guided-story"]'));
-  fireEvent.click(view.getByRole('button', { name: 'INVENTED-activity' }));
   // The layer first: a new layer under a made area drops that area's answer.
   await act(async () =>
     fireEvent.change(find('.layer-chooser select'), {

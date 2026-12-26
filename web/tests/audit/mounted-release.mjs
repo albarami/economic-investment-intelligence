@@ -399,15 +399,7 @@ async function expectPermitCredits(container, lang, place) {
 }
 
 async function expectGridCredit(page, lang, drawer, responses) {
-  for (const [kind, en, ar] of [
-    ['activity', 'INVENTED-Craft', 'حرفة مخترعة'],
-    ['place', 'INVENTED-Garden', 'حديقة مخترعة'],
-  ]) {
-    const picker = page.locator(`[data-picker="${kind}"]`);
-    await picker.locator('input').fill(lang === 'ar' ? ar : en);
-    await picker.locator('button[type="submit"]').click();
-    await picker.locator('[data-candidate]').click();
-  }
+  await selectStoryPlace(page, lang);
   await page.locator('[data-place-preset="walk-a"]').click();
   await page.locator('[data-action="story-next"]').click();
   await page.locator('[data-context-tab="population_age_sex"]').click();
@@ -435,17 +427,19 @@ async function expectGridCredit(page, lang, drawer, responses) {
   return checked;
 }
 
-async function selectStoryCandidate(page, kind, query) {
-  const picker = page.locator(`[data-picker="${kind}"]`);
-  await picker.locator('input').fill(query);
+async function selectStoryPlace(page, lang) {
+  const picker = page.locator('[data-picker="place"]');
+  await picker
+    .locator('input')
+    .fill(lang === 'ar' ? 'حديقة مخترعة' : 'INVENTED-Garden');
   const resolved = page.waitForResponse(datedOrigin + '/api/tools/resolve');
   await picker.locator('button[type="submit"]').click();
   const response = await resolved;
   assert.equal(response.status(), 200);
   const result = await response.json();
-  assert.equal(result.status, 'OK', `story ${kind}`);
+  assert.equal(result.status, 'OK', 'story place');
   const [candidate] = result.payload.candidates;
-  assert.equal(candidate.kind, kind);
+  assert.equal(candidate.kind, 'place');
   await picker.locator(`[data-candidate="${candidate.key}"]`).click();
 }
 
@@ -566,17 +560,9 @@ function readableCredit(chip) {
 
 async function expectParentStory(page, lang, theme, responses) {
   await page.locator('.stage[data-state="ready"]').waitFor();
-  await selectStoryCandidate(
-    page,
-    'activity',
-    lang === 'ar' ? 'حرفة مخترعة' : 'INVENTED-Craft',
-  );
-  console.log(lang, theme, 'activity OK');
-  await selectStoryCandidate(
-    page,
-    'place',
-    lang === 'ar' ? 'حديقة مخترعة' : 'INVENTED-Garden',
-  );
+  assert.equal(await page.locator('[data-picker="activity"]').count(), 0);
+  await selectStoryPlace(page, lang);
+  console.log(lang, theme, 'place OK');
   await page.locator('[data-place-preset="walk-a"]').click();
 
   // Only this story's tool POSTs and the GETs the application makes for them.

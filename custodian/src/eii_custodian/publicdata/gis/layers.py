@@ -192,7 +192,10 @@ def parse_guide_price(field: str, value: object) -> Decimal:
 
 
 def _guide_price_columns(field: str, value: object) -> dict[str, Decimal | None]:
-    """Keep one QAR/ft² price or both published bounds, at the same scale."""
+    """Keep one QAR/ft² price or both published bounds, at the same scale.
+
+    The publisher writes the higher bound first; either order is read (0259).
+    """
     match = _PRICE_RANGE.fullmatch(value) if isinstance(value, str) else None
     if match is None:
         return {
@@ -200,8 +203,8 @@ def _guide_price_columns(field: str, value: object) -> dict[str, Decimal | None]
             "guide_price_low": None,
             "guide_price_high": None,
         }
-    low, high = (parse_guide_price(field, part) for part in match.groups())
-    if low >= high:
+    low, high = sorted(parse_guide_price(field, part) for part in match.groups())
+    if low == high:
         raise LayerError("guide_price_range_order")
     return {"guide_price": None, "guide_price_low": low, "guide_price_high": high}
 

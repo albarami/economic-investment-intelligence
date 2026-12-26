@@ -9,7 +9,7 @@
 import { text, type Language } from '../i18n';
 
 /** Scenes the mounted Public shell provides; no later-slice scene is a step. */
-const PROVIDED = ['place', 'area', 'activity', 'layers', 'answer'] as const;
+const PROVIDED = ['place', 'area', 'layers', 'answer'] as const;
 type Provided = (typeof PROVIDED)[number];
 
 export type GuidedStep = { key: string };
@@ -34,7 +34,6 @@ export const GUIDED_STEPS = guidedSteps(PROVIDED.map((key) => ({ key })));
 const GUIDED_TARGET: Record<Provided, readonly string[]> = {
   place: ['[data-picker="place"] input'],
   area: ['.drawing-disclosure [data-tool]', '.drawing-disclosure > summary'],
-  activity: ['[data-picker="activity"] input'],
   layers: ['.layer-chooser select'],
   answer: ['[data-action="story-next"]'],
 };
