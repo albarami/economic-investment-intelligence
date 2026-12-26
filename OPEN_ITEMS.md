@@ -3015,6 +3015,8 @@ Records points of the review, applied here:
 - NEEDED BY: the slice S2 gate.
 - **CARRIED — OI-309, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
+- UPDATE (2026-12-26, decision 0255 item 1): `events_visit_qatar` leaves the group whose acquisition byte bound is unconfirmed; five stay there, and OI-309 stays open.
+
 - UPDATE (2026-11-20, S2-P18, first pass, superseded by the next update): LEFT OPEN. A first pass under a no-network authority confirmed no URL, bound, fact or host; the publisher-readings update below supersedes it.
 
 - UPDATE (2026-11-20, S2-P18 publisher readings): LEFT OPEN. The current brief explicitly authorizes publisher-page GETs, superseding the earlier package no-network disposition above. Eight independent source records now retain page/error hashes, exact used sentences and pending technical fields in `custodian/publicdata/review/trade_publisher_readings.yaml`; successfully read metadata hosts have PUB-03 plants. No exact archive/member/row bound is invented from a rounded MB label. The live build record, other-six-row inventory and actual receipts cannot be supplied without the lead's live run. Source-record/host checks: initial red exit 1 (21 failed, 1 passed); implemented green exit 0 (22 passed), seed 7359124608. This is partial metadata evidence, not closure of OI-309 or of any live acceptance box.
@@ -5887,6 +5889,9 @@ evidence; no live fetch or acceptance is claimed.
   corresponding holds remain; the existing readers and split guards are kept.
   WorldPop already names the evidenced folder, year and DOI in its existing
   rows; this worker does not promote its units/DOI flags without lead approval.
+  UPDATE (2026-12-26, decision 0255 item 1): the acquisition byte limit of
+  `events_visit_qatar` alone is settled at 4,000,000 bytes and rests on the
+  project measurement recorded in that decision; all other holds remain.
 - GIS URLs alone are confirmed by L-892 item 7; `schema_unconfirmed`, no layer
   activation, no view selection and no imagery job remain. Prior S2-T19 evidence
   rows are preserved as history. Independent two-lens review and live acceptance

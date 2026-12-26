@@ -37,11 +37,7 @@ _ABSENT = (
         "acquisition_bound_unconfirmed",
         "acquisition_bound_unconfirmed",
     ),
-    (
-        "events_visit_qatar",
-        "acquisition_bound_unconfirmed",
-        "acquisition_bound_unconfirmed",
-    ),
+    ("events_visit_qatar", "event_copy_unselected", "event_list_not_complete"),
     ("events_qncc", "schema_evidence_pending", "qncc_schema_evidence_pending"),
     (
         "suppliers_tawteen",
