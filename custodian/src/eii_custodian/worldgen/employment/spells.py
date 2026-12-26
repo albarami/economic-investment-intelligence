@@ -52,12 +52,16 @@ class FlowTable:
     starts_above_rate: tuple[tuple[int, int], ...]
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, repr=False)
 class CompanyMonths:
     legal_entity: str
     section: str | None
     first: int | None
     last: int | None
+    registration_number: str
+
+    def __repr__(self) -> str:
+        return "CompanyMonths()"
 
 
 @dataclass(frozen=True)
@@ -375,7 +379,7 @@ def company_months(
         if row.registration_issue_date:
             issued = date.fromisoformat(row.registration_issue_date)
             first = (issued.year - (STOCK_YEAR - 1)) * MONTHS_PER_YEAR + issued.month
-        result[establishment] = CompanyMonths(legal, row.section, first, None)
+        result[establishment] = CompanyMonths(legal, row.section, first, None, row.key)
     return result
 
 
@@ -411,9 +415,12 @@ def check_spells(
 
     if tuple(sorted(months[-1], key=order)) != tuple(sorted(december.stock, key=order)):
         raise WorldRefusal("december_moved")
-    allowed = set(companies)
+    register_keys = {
+        establishment: company.registration_number
+        for establishment, company in companies.items()
+    }
     for rows in months:
-        validate_stock(tuple(rows), allowed)
+        validate_stock(tuple(rows), register_keys)
     _check_accounts(walk, [len(rows) for rows in months])
 
 

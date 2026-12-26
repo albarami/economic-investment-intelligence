@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from custodian.tests.stock_register_keys import stock_register_keys
 from custodian.tests.test_worldgen_stock import stock_inputs
 from hypothesis import example, given, settings
 from hypothesis import strategies as st
@@ -115,6 +116,7 @@ def world(
             "A",
             first,
             None,
+            "SYN-REG-" + eid[-6:],
         )
     return december, companies
 
@@ -256,9 +258,8 @@ def test_t2_december_files_do_not_move(tmp_path: Path) -> None:
         "december.json": "ad30ee159703e594c51c3026e04e0b6494f90af3f5e3aa886b79215e7fa36497",
     }
     out = tmp_path / "out"
-    december = build_december_stock(
-        *stock_inputs(tmp_path), seed="SYN-seed", destination=out
-    )
+    inputs = stock_inputs(tmp_path)
+    december = build_december_stock(*inputs, seed="SYN-seed", destination=out)
 
     def digests():
         return {
@@ -268,9 +269,14 @@ def test_t2_december_files_do_not_move(tmp_path: Path) -> None:
 
     assert digests() == expected
     assert set(SPELL_STREAMS).isdisjoint(RNG_STREAMS)
+    register_keys = stock_register_keys(inputs[0], "SYN-seed")
     companies = {
         row["establishment_id"]: CompanyMonths(
-            "SYN-L-" + row["establishment_id"], "A", None, None
+            "SYN-L-" + row["establishment_id"],
+            "A",
+            None,
+            None,
+            register_keys[row["establishment_id"]],
         )
         for row in december.stock
     }
@@ -451,8 +457,8 @@ def test_t12_no_draw_empties_a_company(size: int, flow_rates: FlowRates) -> None
         for month in range(max(first or 1, 1), 25):
             assert any(row["establishment_id"] == eid for row in months[month])
     controlled_companies = {
-        "SYN-E-A": CompanyMonths("SYN-L-A", "A", None, None),
-        "SYN-E-B": CompanyMonths("SYN-L-B", "A", None, None),
+        "SYN-E-A": CompanyMonths("SYN-L-A", "A", None, None, "SYN-REG-A"),
+        "SYN-E-B": CompanyMonths("SYN-L-B", "A", None, None, "SYN-REG-B"),
     }
     current = [
         spell_module._Current(
@@ -790,3 +796,194 @@ def test_t21_no_value_leaves() -> None:
     ):
         assert str(WorldRefusal(code)) == code
         assert not any(character.isdigit() for character in repr(WorldRefusal(code)))
+
+
+def _stationary_walk(december: StockResult) -> SpellWalk:
+    return SpellWalk(
+        tuple(Spell(row, row["person_id"], 1, None) for row in december.stock),
+        flow_table(len(december.stock), {}, rates("0", "0", "0")).flows,
+        {},
+        0,
+        0,
+        (),
+        0,
+    )
+
+
+def _refusal_code(operation) -> str:
+    try:
+        operation()
+    except WorldRefusal as error:
+        return str(error)
+    except Exception as error:
+        return type(error).__name__
+    return ""
+
+
+@pytest.mark.parametrize(
+    "number,reason",
+    [
+        ("other", "registration_other_company"),
+        ("SYN-REG-absent", "registration_unknown"),
+    ],
+)
+@settings(max_examples=5, deadline=None)
+@example(1)
+@example(23)
+@given(month=st.integers(min_value=1, max_value=23))
+def test_keywalk_t1_earlier_month_uses_the_register(
+    number: str, reason: str, month: int
+) -> None:
+    december, companies = world(2, late=0, employers=2)
+    base = _stationary_walk(december)
+    target, other = base.spells
+    wrong = other.row["registration_number"] if number == "other" else number
+    pieces = []
+    if month > 1:
+        pieces.append(replace(target, last=month - 1))
+    planted = replace(
+        target,
+        row={**target.row, "registration_number": wrong},
+        first=month,
+        last=month,
+    )
+    pieces.append(replace(target, first=month + 1))
+    flows = tuple(
+        replace(
+            flow,
+            starts=int(flow.month in (month, month + 1) and flow.month > 1),
+            ends=int(flow.month in (month - 1, month) and flow.month > 0),
+            movers=int(flow.month in (month - 1, month) and flow.month > 0),
+        )
+        for flow in base.flows
+    )
+    changed = replace(base, spells=(*pieces, other, planted), flows=flows)
+    assert coverage(changed)[24] == coverage(base)[24]
+    assert _refusal_code(lambda: check_spells(changed, december, companies)) == reason
+
+
+@pytest.mark.parametrize(
+    "number,reason",
+    [
+        ("other", "registration_other_company"),
+        ("SYN-REG-absent", "registration_unknown"),
+    ],
+)
+@pytest.mark.parametrize("operation", ["check", "derive"])
+def test_keywalk_t2_stock_cannot_witness_its_own_number(
+    number: str, reason: str, operation: str
+) -> None:
+    december, companies = world(2, late=0, employers=2)
+    first, other = december.stock
+    wrong = other["registration_number"] if number == "other" else number
+    changed = replace(december, stock=({**first, "registration_number": wrong}, other))
+    walk = _stationary_walk(changed)
+    assert coverage(walk)[24] == list(changed.stock)
+    if operation == "check":
+        observed = _refusal_code(lambda: check_spells(walk, changed, companies))
+    else:
+        observed = _refusal_code(
+            lambda: derive_spells(
+                changed, companies, rates("0", "0", "0"), GROUPS, seed=SEED
+            )
+        )
+    assert observed == reason
+
+
+def test_keywalk_t3_number_is_the_register_row_key() -> None:
+    rows = (
+        RegisterCompany(
+            "biz_register",
+            "SYN-REG-alpha",
+            "Invented",
+            "A",
+            "A",
+            None,
+            True,
+            "SYN-published-elsewhere",
+        ),
+        RegisterCompany(
+            "biz_register",
+            "SYN-REG-beta",
+            "Invented",
+            "B",
+            "B",
+            None,
+            True,
+            "SYN-REG-beta",
+        ),
+        RegisterCompany(
+            "fc_register",
+            "SYN-REG-gamma",
+            "Invented",
+            "C",
+            "C",
+            None,
+            False,
+            None,
+        ),
+    )
+    identifiers = {
+        "biz_register:SYN-REG-alpha": ("SYN-E-alpha", "SYN-L-alpha"),
+        "biz_register:SYN-REG-beta": ("SYN-E-beta", "SYN-L-beta"),
+        "fc_register:SYN-REG-gamma": ("SYN-E-gamma", "SYN-L-gamma"),
+    }
+    registers = type("Registers", (), {"rows": rows})()
+    found = company_months(registers, identifiers)
+    assert {
+        eid: getattr(company, "registration_number", None)
+        for eid, company in found.items()
+    } == {
+        "SYN-E-alpha": "SYN-REG-alpha",
+        "SYN-E-beta": "SYN-REG-beta",
+        "SYN-E-gamma": "SYN-REG-gamma",
+    }
+
+
+def test_keywalk_t4_unstaffed_company_changes_nothing() -> None:
+    december, companies = world(2, late=0, employers=2)
+    used = {row["establishment_id"] for row in december.stock}
+    staffed = {eid: company for eid, company in companies.items() if eid in used}
+    walk = _stationary_walk(december)
+    assert _refusal_code(
+        lambda: check_spells(walk, december, staffed)
+    ) == _refusal_code(lambda: check_spells(walk, december, companies))
+
+
+def test_keywalk_t4_unknown_establishment_keeps_its_outcome() -> None:
+    december, companies = world(2, late=0, employers=2)
+    missing = dict(companies)
+    eid = december.stock[0]["establishment_id"]
+    del missing[eid]
+    with pytest.raises(KeyError) as error:
+        check_spells(_stationary_walk(december), december, missing)
+    assert error.value.args == (eid,)
+
+
+def test_keywalk_empty_number_keeps_the_stock_refusal() -> None:
+    december, companies = world(2, late=0, employers=2)
+    first, other = december.stock
+    eid = first["establishment_id"]
+    # The company and job both have an empty number; agreement cannot admit it.
+    row = RegisterCompany("biz_register", "", "Invented", "A", "A", None, True, None)
+    registers = type("Registers", (), {"rows": (row,)})()
+    changed_companies = {
+        **companies,
+        **company_months(
+            registers, {"biz_register:": (eid, companies[eid].legal_entity)}
+        ),
+    }
+    changed = replace(december, stock=({**first, "registration_number": ""}, other))
+    assert (
+        _refusal_code(
+            lambda: check_spells(_stationary_walk(changed), changed, changed_companies)
+        )
+        == "stock_value"
+    )
+
+
+def test_keywalk_company_text_holds_no_values() -> None:
+    _december, companies = world(2, late=0, employers=2)
+    company = next(iter(companies.values()))
+    assert repr(company) == "CompanyMonths()"
+    assert str(company) == "CompanyMonths()"
