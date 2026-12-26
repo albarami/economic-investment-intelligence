@@ -280,6 +280,7 @@ S3-T28 operation reconciliation: [0072](decisions/0072-loopback-activation-and-r
 | [0259](decisions/0259-the-publisher-writes-the-higher-price-first.md) | The source of the guide land prices writes a range with the higher price first; the reader takes either order and refuses only two equal bounds (amends decision 0239 item 1) | In force, 2026-12-26 |
 | [0260](decisions/0260-the-opening-shows-no-marks-until-a-visitor-asks.md) | The opening shows no marks until a visitor asks: a clear map with one question, and one found place at a time (amends decision 0207 items 3 and 4) | Proposed, 2026-12-26 |
 | [0261](decisions/0261-a-typed-question-decides-what-the-map-shows.md) | A typed question decides what the map shows, in a first version without a model: a closed list, a matcher in the page, three honest ends (amends FE-123 and decisions 0207 and 0218 for the opening) | Proposed, 2026-12-26 |
+| [0262](decisions/0262-entries-with-one-name-say-where-they-lie.md) | Entries of the search that share a name say where they lie (amends document 08, `resolve`, and the repair of point A60 in OI-548) | Proposed, 2026-12-26 |
 
 | [0061](decisions/0061-public-routes-of-slice-s3.md) | Public routes of slice S3, class method and bounded session shapes | Proposed, 2026-11-19; pass 1 only |
 
