@@ -39,6 +39,30 @@ function formerOf(key: string | null): Former {
 }
 
 describe('question matcher', () => {
+  it('matches the displayed topic labels in both languages', async () => {
+    const { matchQuestion } = await matcher();
+    const listPath = resolve('src/journeys/map-questions.generated.json');
+    const list = JSON.parse(readFileSync(listPath, 'utf8')) as {
+      questions: { question_key: string; text_en: string; text_ar: string }[];
+    };
+    for (const row of list.questions) {
+      for (const label of [row.text_en, row.text_ar]) {
+        const key = row.question_key;
+        expect(matchQuestion(label).keys, label).toEqual([key]);
+        const bare = label.replace(/[?؟]$/u, '');
+        const next = matchQuestion(bare, formerOf(key));
+        expect(next.keys, bare).toEqual([key]);
+        expect(next.followed, bare).toBe(true);
+      }
+    }
+  });
+
+  it('still offers both readings when two topics are typed', async () => {
+    const { matchQuestion } = await matcher();
+    const result = matchQuestion('health centres and foreign projects');
+    expect(result.keys).toEqual(['foreign_projects', 'health_centres']);
+  });
+
   it('ends every packet line in its key alone', async () => {
     const { matchQuestion } = await matcher();
     expect(EXPECTED).toHaveLength(294);

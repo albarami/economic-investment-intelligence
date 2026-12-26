@@ -117,7 +117,22 @@ function wordingScore(query: string[], wordings: string[]): number {
   return best;
 }
 
+// Typing a complete topic label should behave like picking that topic.
+// Keep every key for a shared label. Longer questions still use wordings.
+const labels = new Map<string, Set<string>>();
+for (const row of generated.questions) {
+  for (const label of [row.text_en, row.text_ar]) {
+    const words = tokens(label).join(' ');
+    if (!words) continue;
+    const keys = labels.get(words) ?? new Set<string>();
+    keys.add(row.question_key);
+    labels.set(words, keys);
+  }
+}
+
 function namedKeys(query: string[]): string[] {
+  const exact = labels.get(query.join(' '));
+  if (exact) return exact.size <= MAX_KEYS ? [...exact].sort() : [];
   const scored: { key: string; score: number }[] = [];
   for (const row of LIST.questions) {
     const score = Math.max(
