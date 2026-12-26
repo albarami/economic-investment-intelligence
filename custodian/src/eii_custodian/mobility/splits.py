@@ -1,8 +1,11 @@
 """One-way age, gender and nationality counts. No cross and no share."""
 
+import math
 from collections import defaultdict
-from collections.abc import Mapping
-from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
+from collections.abc import Mapping, Sequence
+from decimal import Decimal
+from fractions import Fraction
+from functools import reduce
 
 from eii_custodian.mobility.door import (
     number,
@@ -15,6 +18,7 @@ from eii_custodian.mobility.door import (
 from eii_custodian.mobility.inputs import fold_age, fold_gender
 from eii_custodian.mobility.models import (
     COUNT_QUANTUM,
+    EXACT,
     FEED_DAYS,
     FEED_SEGMENTS,
     GENDER_VALUES,
@@ -41,45 +45,23 @@ def reject_share_request(*, stored: bool, from_unreleased: bool) -> None:
 
 
 def allocate(
-    total: Decimal, weights: tuple[tuple[str, Decimal], ...], quantum: Decimal
+    total: Decimal,
+    weights: Sequence[tuple[str, Decimal | Fraction]],
+    quantum: Decimal,
 ) -> tuple[tuple[str, Decimal], ...]:
-    """Largest-remainder allocation. The parts sum to ``total``."""
-    positive = tuple((name, weight) for name, weight in weights if weight > 0)
+    """Largest-remainder allocation in exact fractions. The parts sum to ``total``."""
+    positive = tuple((name, Fraction(weight)) for name, weight in weights if weight > 0)
     if not positive or total < 0:
         raise MobilityRefusal("impossible_margin")
-    weight_sum = sum((weight for _, weight in positive), Decimal(0))
-    units = int((total / quantum).to_integral_value(rounding=ROUND_HALF_UP))
-    raw = tuple(weight / weight_sum * Decimal(units) for _, weight in positive)
-    floors = [int(value.to_integral_value(rounding=ROUND_FLOOR)) for value in raw]
-    left = units - sum(floors)
+    weight_sum = sum(weight for _, weight in positive)
+    units = math.floor(Fraction(total) / Fraction(quantum) + Fraction(1, 2))
+    raw = tuple(weight * units / weight_sum for _, weight in positive)
+    floors = [math.floor(share) for share in raw]
     order = sorted(
-        range(len(raw)),
-        key=lambda index: (raw[index] - Decimal(floors[index]), -index),
-        reverse=True,
+        range(len(raw)), key=lambda index: (floors[index] - raw[index], index)
     )
-    if left >= 0:
-        bulk, rem = divmod(left, len(order))
-        if bulk:
-            for index in range(len(order)):
-                floors[index] += bulk
-        for index in order[:rem]:
-            floors[index] += 1
-    else:
-        deficit = -left
-        bulk, rem = divmod(deficit, len(order))
-        if bulk:
-            if bulk > min(floors):
-                raise MobilityRefusal("impossible_margin")
-            for index in range(len(order)):
-                floors[index] -= bulk
-        for index in reversed(order):
-            if rem == 0:
-                break
-            if floors[index] > 0:
-                floors[index] -= 1
-                rem -= 1
-        if rem != 0:
-            raise MobilityRefusal("impossible_margin")
+    for index in order[: units - sum(floors)]:
+        floors[index] += 1
     return tuple(
         (positive[index][0], Decimal(floors[index]) * quantum)
         for index in range(len(positive))
@@ -149,7 +131,7 @@ def _presence_splits(
         grouped[(row.cell, row.day_type, row.summer, row.hour)].append(row)
     written: list[SplitCount] = []
     for key, members in grouped.items():
-        total = sum((row.expanded for row in members), Decimal(0))
+        total = reduce(EXACT.add, (row.expanded for row in members), Decimal(0))
         panel = sum(row.panel_devices for row in members)
         parts = home_people.get(key, {})
         weights = _nationality_weights(parts, nationality)
@@ -214,25 +196,25 @@ def _vectors(
 
 def _nationality_weights(
     parts: PeopleParts, nationality: tuple[NationalityCount, ...]
-) -> tuple[tuple[str, Decimal], ...]:
+) -> tuple[tuple[str, Fraction], ...]:
     """Resident people take their zone's groups. Visitors are one group."""
     resident = parts.get("resident", {})
     visitor = parts.get("visitor", {})
     if not resident and not visitor:
         raise MobilityRefusal("missing_nationality_margin")
-    totals: dict[str, Decimal] = defaultdict(Decimal)
+    totals: dict[str, Fraction] = defaultdict(Fraction)
     for zone, people in resident.items():
         if people == 0:
             continue
         rows = tuple(row for row in nationality if row.zone == zone)
         if not rows:
             raise MobilityRefusal("missing_nationality_margin")
-        zone_total = sum((row.count for row in rows), Decimal(0))
+        zone_total = sum(Fraction(row.count) for row in rows)
         if zone_total == 0:
             raise MobilityRefusal("impossible_margin")
         for row in rows:
-            totals[row.group] += people * row.count / zone_total
-    visitor_people = sum((people for people in visitor.values()), Decimal(0))
+            totals[row.group] += Fraction(people) * Fraction(row.count) / zone_total
+    visitor_people = sum((Fraction(n) for n in visitor.values()), Fraction(0))
     if visitor_people > 0:
         totals["international_visitors"] += visitor_people
     if not totals:
@@ -247,12 +229,12 @@ def _kinds(
     panel: int,
     ages: tuple[tuple[str, Decimal], ...],
     genders: tuple[tuple[str, Decimal], ...],
-    nationality: tuple[tuple[str, Decimal], ...],
+    nationality: tuple[tuple[str, Fraction], ...],
 ) -> tuple[SplitCount, ...]:
     if total < 0 or panel < 0:
         raise MobilityRefusal("negative_count")
     written: list[SplitCount] = []
-    bundles = (
+    bundles: tuple[tuple[str, Sequence[tuple[str, Decimal | Fraction]]], ...] = (
         ("age_band", ages),
         ("gender", genders),
         ("nationality_group", nationality),

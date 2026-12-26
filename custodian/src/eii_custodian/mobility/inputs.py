@@ -25,6 +25,7 @@ from eii_custodian.mobility.door import (
 )
 from eii_custodian.mobility.models import (
     CELL_KINDS,
+    EXACT,
     GENDER_VALUES,
     HALF_HOURS,
     HOURS,
@@ -771,7 +772,7 @@ def fold_age(rows: tuple[AgeCount, ...]) -> dict[str, dict[str, Decimal]]:
         bucket = folded.setdefault(
             row.municipality, {name: Decimal(0) for name in names}
         )
-        bucket[target] += row.count
+        bucket[target] = EXACT.add(bucket[target], row.count)
     if not folded or all(
         sum(bucket.values(), Decimal(0)) == 0 for bucket in folded.values()
     ):
@@ -793,7 +794,7 @@ def fold_gender(rows: tuple[GenderCount, ...]) -> dict[str, dict[str, Decimal]]:
         bucket = folded.setdefault(
             row.municipality, {label: Decimal(0) for label in GENDER_VALUES}
         )
-        bucket[row.label] += row.count
+        bucket[row.label] = EXACT.add(bucket[row.label], row.count)
     if not folded or all(
         sum(bucket.values(), Decimal(0)) == 0 for bucket in folded.values()
     ):
@@ -861,19 +862,23 @@ def _walk_keys(node: object, found: list[str]) -> None:
 
 
 def _lookup(node: object, wanted: str) -> object | None:
+    """The one entry of this name, in any case of its letters and at any depth."""
+    found: list[object] = []
+    _walk_values(node, wanted, found)
+    if len(found) > 1:
+        raise MobilityRefusal("repeated_row")
+    return found[0] if found else None
+
+
+def _walk_values(node: object, wanted: str, found: list[object]) -> None:
     if isinstance(node, dict):
         for key, value in node.items():
             if str(key).casefold() == wanted:
-                return cast("object", value)
-            found = _lookup(value, wanted)
-            if found is not None:
-                return found
+                found.append(value)
+            _walk_values(value, wanted, found)
     elif isinstance(node, list):
         for item in node:
-            found = _lookup(item, wanted)
-            if found is not None:
-                return found
-    return None
+            _walk_values(item, wanted, found)
 
 
 def _clock_minutes(value: object) -> int:

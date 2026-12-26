@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import math
 import re
 import traceback
 from dataclasses import replace
-from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Decimal
+from fractions import Fraction
 from itertools import combinations
 from pathlib import Path
 
@@ -34,6 +36,7 @@ from hypothesis import strategies as st
 
 from eii_custodian.mobility import events
 from eii_custodian.mobility.events import (
+    STEPS,
     _allocate,
     _transfer,
     relocate,
@@ -140,9 +143,9 @@ def test_event_move_keeps_people_of_each_half_hour_and_activity(
     )
     assert small_people < small_unconstrained
     small_allocated = _allocate(
-        Decimal("5000"),
-        small_weights,
-        {ZONE_A: small_people, ZONE_B: far_people},
+        5000,
+        {zone: Fraction(weight) for zone, weight in small_weights.items()},
+        {ZONE_A: int(small_people), ZONE_B: int(far_people)},
     )
     assert small_allocated[ZONE_A] == small_people
     for day in ("national_day", "match_day"):
@@ -154,9 +157,7 @@ def test_event_move_keeps_people_of_each_half_hour_and_activity(
     leftover = {
         ("national_day", "regular", 40, "visitor", CELL_A, ZONE_A): Decimal("100"),
     }
-    _transfer(
-        leftover, "national_day", 40, "visitor", ZONE_A, Decimal("100"), EVENT_CELLS
-    )
+    _transfer(leftover, "national_day", 40, "visitor", ZONE_A, 100 * STEPS, EVENT_CELLS)
     moved = sum(
         (
             leftover.get(
@@ -824,61 +825,20 @@ def _split(
 def _plain_largest_remainder(
     total: Decimal, weights: tuple[tuple[str, Decimal], ...], quantum: Decimal
 ) -> tuple[tuple[str, Decimal], ...]:
-    positive = tuple((name, weight) for name, weight in weights if weight > 0)
-    weight_sum = sum((weight for _, weight in positive), Decimal(0))
+    """Try each choice of the parts that get one more, in exact fractions."""
+    positive = tuple((name, Fraction(weight)) for name, weight in weights if weight > 0)
+    weight_sum = sum(weight for _, weight in positive)
     units = int((total / quantum).to_integral_value(rounding=ROUND_HALF_UP))
-    raw = tuple(weight / weight_sum * Decimal(units) for _, weight in positive)
-    floors = [int(value.to_integral_value(rounding=ROUND_FLOOR)) for value in raw]
-    left = units - sum(floors)
-    assigned = list(floors)
-    if left > 0:
-        bulk, rem = divmod(left, len(positive))
-        assigned = [floor + bulk for floor in floors]
-        best: tuple[int, ...] | None = None
-        best_score: tuple[Decimal, ...] | None = None
-        for chosen in combinations(range(len(positive)), rem):
-            trial = list(assigned)
-            for index in chosen:
-                trial[index] += 1
-            remainders = tuple(
-                sorted(
-                    (raw[index] - Decimal(floors[index]) for index in chosen),
-                    reverse=True,
-                )
-            )
-            if best_score is None or remainders > best_score:
-                best_score = remainders
-                best = tuple(trial)
-        if best is not None:
-            assigned = list(best)
-        elif rem == 0:
-            assigned = [floor + bulk for floor in floors]
-    elif left < 0:
-        need = -left
-        bulk, rem = divmod(need, len(positive))
-        assigned = [floor - bulk for floor in floors]
-        best = None
-        best_score = None
-        for chosen in combinations(range(len(positive)), rem):
-            if any(assigned[index] == 0 for index in chosen):
-                continue
-            trial = list(assigned)
-            for index in chosen:
-                trial[index] -= 1
-            remainders = tuple(
-                sorted(raw[index] - Decimal(floors[index]) for index in chosen)
-            )
-            if best_score is None or remainders < best_score:
-                best_score = remainders
-                best = tuple(trial)
-        if best is not None:
-            assigned = list(best)
-        elif rem == 0:
-            assigned = [floor - bulk for floor in floors]
+    raw = tuple(weight * units / weight_sum for _, weight in positive)
+    floors = [math.floor(share) for share in raw]
+    best = max(
+        combinations(range(len(positive)), units - sum(floors)),
+        key=lambda chosen: sorted((raw[i] - floors[i] for i in chosen), reverse=True),
+    )
     return tuple(
-        (positive[index][0], Decimal(assigned[index]) * quantum)
-        for index in range(len(positive))
-        if assigned[index] > 0
+        (name, Decimal(floors[index] + (index in best)) * quantum)
+        for index, (name, _weight) in enumerate(positive)
+        if floors[index] + (index in best) > 0
     )
 
 

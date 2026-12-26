@@ -46,7 +46,7 @@ def number(value: object) -> Decimal:
     if value == 0:
         return value
     exponent = cast("int", value.as_tuple().exponent)
-    if exponent < -PLACES_LIMIT or abs(value) >= COUNT_LIMIT:
+    if exponent < -PLACES_LIMIT or value.copy_abs() >= COUNT_LIMIT:
         raise MobilityRefusal("negative_count")
     return value
 
@@ -61,6 +61,8 @@ def _number_or_none(value: object) -> Decimal | None:
     return None if value is None else number(value)
 
 
+# What the YAML reader raises for a tagged scalar that it cannot turn into a value.
+UNREAD_SCALARS = (ValueError, LookupError, AttributeError, OverflowError)
 READERS: tuple[tuple[object, Callable[[object], object]], ...] = (
     (str, text),
     (int, whole),
@@ -133,7 +135,7 @@ def read_yaml(source: str) -> object:
         node = yaml.compose(source, Loader=yaml.SafeLoader)
         _keys_once(node)
         return cast("object", yaml.safe_load(source))
-    except (yaml.YAMLError, ValueError, RecursionError):
+    except (yaml.YAMLError, *UNREAD_SCALARS, RecursionError):
         pass
     raise MobilityRefusal("input_unparsable")
 

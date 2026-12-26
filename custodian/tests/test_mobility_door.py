@@ -6,6 +6,7 @@ of this value can refuse it. The refusal is a closed code without the value.
 
 from __future__ import annotations
 
+import csv
 import hashlib
 import json
 import traceback
@@ -31,10 +32,14 @@ from custodian.tests.mobility_fixtures import (
     frame_cell,
     genders,
     nationality,
+    request_for,
+    stock,
     two_zone_request,
+    write_events,
 )
 
-from eii_custodian.mobility.events import relocate
+from eii_custodian.conformance.nationality import ENV_NAME, HEADER
+from eii_custodian.mobility.events import _allocate, relocate
 from eii_custodian.mobility.inputs import (
     CheckedInputs,
     GroupFlow,
@@ -347,6 +352,10 @@ REQUEST: dict[str, tuple[Change, str]] = {
     "anchor_age_below": (_anchor([_row("15-24", "-1")]), "negative_count"),
     "anchor_gender_below": (_anchor(None, [_row("male", -1)]), "negative_count"),
     "anchor_age_too_many": (_anchor([_row("15-24", "1E+99999")]), "negative_count"),
+    "anchor_age_beyond": (
+        _anchor([_row("15-24", "1E+1000000")]),
+        "negative_count",
+    ),
     "anchor_age_nought": (_anchor([_row("15-24", 0)]), "impossible_margin"),
     "anchor_gender_nought": (_anchor(None, [_row("male", 0)]), "impossible_margin"),
     "anchor_age_twice": (
@@ -485,19 +494,27 @@ EDGES: dict[str, Change] = {
     "attendance_nought": _event(attendance=NOUGHT),
     "anchor_part_nought": _anchor([_row("15-24", 5), _row("0-4", 0)]),
     "anchor_decimal_text": _anchor([_row("15-24", "5.25")]),
+    "anchor_just_below_the_limit": _anchor(
+        [_row("15-24", "999999999999.99999999999999999")]
+    ),
 }
 
 
 @pytest.mark.parametrize("name", EDGES)
 def test_a_value_at_its_edge_is_taken(tmp_path: Path, name: str) -> None:
-    checked = admit_inputs(EDGES[name](two_zone_request(tmp_path)))
-    assert checked.gate.admitted
+    ended = "taken"
+    try:
+        admit_inputs(EDGES[name](two_zone_request(tmp_path)))
+    except MobilityRefusal as refusal:
+        ended = refusal.reason
+    assert ended == "taken"
 
 
 def _manifest(old: str, new: str) -> Callable[[str], str]:
     return lambda source: source.replace(old, new, 1)
 
 
+EVENING = "sched.block_evening_start"
 SCHOOL_END = '"sched.school_day_end":\n  status: ASSUMED\n  value: '
 CLOCKS: dict[str, tuple[Callable[[str], str], str]] = {
     "clock_digit": (_manifest('"07:00"', '"\u00b2:00"'), "missing_calibration"),
@@ -522,6 +539,30 @@ CLOCKS: dict[str, tuple[Callable[[str], str], str]] = {
         "input_unparsable",
     ),
     "date_wrong": (lambda source: source + "\nx: 2026-13-45\n", "input_unparsable"),
+    "truth_of_no_truth": (
+        lambda source: source + f"\nx: !!bool {ZONE_FAR}\n",
+        "input_unparsable",
+    ),
+    "whole_of_nothing": (
+        lambda source: source + '\nx: !!int ""\n',
+        "input_unparsable",
+    ),
+    "number_of_many_parts": (
+        lambda source: source + f"\nx: 1{':0' * 200}.\n",
+        "input_unparsable",
+    ),
+    "date_of_no_date": (
+        lambda source: source + f"\nx: !!timestamp {ZONE_FAR}\n",
+        "input_unparsable",
+    ),
+    "clock_in_capitals_first": (
+        lambda source: EVENING.upper() + ': {value: "18:00"}\n' + source,
+        "repeated_row",
+    ),
+    "clock_in_another_block_first": (
+        lambda source: f'x:\n  {EVENING}:\n    value: "18:00"\n' + source,
+        "repeated_row",
+    ),
     "holds_itself": (lambda source: "a: &a [*a]\n", "input_unparsable"),
     "empty": (lambda source: "", "missing_calibration"),
 }
@@ -557,6 +598,18 @@ def test_the_split_rule_is_one_text_of_the_manifest(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     _refused("missing_calibration", lambda: load_split_rule(path))
+
+
+def test_a_group_file_that_does_not_parse_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One field is longer than the reader of the file takes."""
+    path = tmp_path / "groups.csv"
+    long_name = "x" * (csv.field_size_limit() + 1)
+    path.write_text(f"{','.join(HEADER)}\n{long_name},a,b\n", encoding="utf-8")
+    monkeypatch.setenv(ENV_NAME, str(path))
+    request = replace(two_zone_request(tmp_path), nationality_groups=None)
+    _refused("nationality_not_in_list", lambda: admit_inputs(request))
 
 
 HOUR = (CELL_A, "weekday", False, 12)
@@ -701,6 +754,49 @@ def test_a_cell_without_a_municipality_is_refused(field: str) -> None:
     _refused("anchor_municipality_missing", lambda: split_cells(**{**SPLIT, field: {}}))
 
 
+MORE = "31.000000000000000000000000001"
+KINDS: dict[str, tuple[str, str]] = {
+    "gender": ("male", "female"),
+    "age_band": ("15-24", "25-34"),
+    "nationality_group": ("group_alpha", "group_beta"),
+}
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_split_compares_its_remainders_without_rounding(kind: str) -> None:
+    """29 and a little more than 31 of 60: the 30 devices are 14 and 16."""
+    source = json.dumps(
+        {
+            "ages": [_row("15-24", 29), _row("25-34", MORE)],
+            "genders": [_row("male", 29), _row("female", MORE)],
+        }
+    )
+    aged, sexed = parse_anchor_payload(source.encode("utf-8"))
+    margin = (
+        NationalityCount(ZONE_A, "group_alpha", Decimal(29)),
+        NationalityCount(ZONE_A, "group_beta", Decimal(MORE)),
+    )
+    handed = {**SPLIT, "ages": aged, "genders": sexed, "nationality": margin}
+    presence, _flows = split_cells(**handed)
+    assert {
+        row.split_value: (row.panel_devices, row.count)
+        for row in presence
+        if row.split_kind == kind
+    } == dict(zip(KINDS[kind], ((14, 140), (16, 160)), strict=True))
+
+
+def test_a_split_adds_its_segments_without_rounding() -> None:
+    """The sum lies just below half a hundredth, so it is 299.99 and not 300."""
+    parts = ("299.985", "0.00999999999999999999999999999")
+    rows = tuple(
+        replace(ROW, segment=segment, expanded=Decimal(part))
+        for segment, part in zip(("resident", "visitor"), parts, strict=True)
+    )
+    presence, _flows = split_cells(**{**SPLIT, "presence": rows})
+    counts = [row.count for row in presence if row.split_kind == "gender"]
+    assert sum(counts) == Decimal("299.99")
+
+
 SLOT = ("national_day", "regular", 40, "visitor", CELL_A, ZONE_A)
 VISIT = GroupFlow("visitor", ZONE_A, ZONE_A, Decimal("4000"), False)
 
@@ -722,7 +818,17 @@ MOVES: dict[str, tuple[object, object, str]] = {
     "slot_cell": (_slot(4, CELL_FAR), (VISIT,), "outside_frame"),
     "slot_zone": (_slot(5, ZONE_FAR), (VISIT,), "outside_frame"),
     "slot_nan": ({SLOT: NAN}, (VISIT,), "negative_count"),
-    "slot_below": ({SLOT: Decimal(-1)}, (VISIT,), "negative_count"),
+    "slot_holds_too_few": ({SLOT: Decimal(1)}, (VISIT,), "negative_count"),
+    "slot_holds_no_whole_step": (
+        {SLOT: Decimal("1E-13")},
+        (VISIT,),
+        "negative_count",
+    ),
+    "slot_below": (
+        {SLOT: Decimal(4000), (*SLOT[:2], 5, *SLOT[3:]): Decimal(-1)},
+        (VISIT,),
+        "negative_count",
+    ),
     "flows_list": ({SLOT: Decimal(1)}, [VISIT], "input_shape"),
     "flow_row": ({SLOT: Decimal(1)}, (SLOT,), "person_row"),
     "flow_activity": (
@@ -876,6 +982,166 @@ def test_people_of_a_zone_in_several_cells_keep_their_total_exactly(
             )
             assert before == moved
     assert after != presence
+
+
+CELL_C = 103
+ZONE_C = "zone-gamma"
+HOMES = {CELL_A: ZONE_A, CELL_B: ZONE_B, CELL_C: ZONE_C}
+type People = tuple[tuple[str, int, str, str], ...]
+
+
+def _whole_load(tmp_path: Path, zones: dict[int, str], attendance: str) -> Any:
+    """Both events lie in the second cell, and every zone is equally near."""
+    path = tmp_path / "events.json"
+    write_events(path, {day: [CELL_B] for day in DAYS})
+    names = tuple(sorted(set(zones.values())))
+    request = request_for(
+        tuple(stock(zone, "1", "1", "1", "1", "1") for zone in names),
+        tuple(frame_cell(cell, FLOW_A, zone) for cell, zone in zones.items()),
+        names,
+        ((CELL_A, "retail", "6"),),
+        events_path=path,
+    )
+    events = {
+        day: replace(numbers, attendance=Decimal(attendance))
+        for day, numbers in request.events.items()
+    }
+    level = _rate(discretionary_beta=NOUGHT)
+    return admit_inputs(level(replace(request, events=events)))
+
+
+def test_a_load_that_no_zone_can_fill_is_refused() -> None:
+    """The far zone has people, but its weight is nought."""
+    weights = {ZONE_A: Fraction(1), ZONE_B: Fraction(0)}
+    rooms = {ZONE_A: 3, ZONE_B: 3}
+    assert _allocate(3, weights, rooms) == {ZONE_A: 3, ZONE_B: 0}
+    _refused("impossible_margin", lambda: _allocate(5, weights, rooms))
+
+
+def test_the_order_of_the_zones_does_not_change_their_parts() -> None:
+    weights = {ZONE_A: Fraction(1), ZONE_B: Fraction(1)}
+    rooms = {ZONE_A: 3, ZONE_B: 3}
+    turned = dict(reversed(weights.items()))
+    assert _allocate(3, weights, rooms) == _allocate(3, turned, rooms)
+
+
+# Each row is an activity, a cell, a zone and its people in every half-hour.
+# The last two entries are the event cell's people at half load and at full load.
+SMALL_PARTS: dict[str, tuple[People, str, str, str]] = {
+    "by_hand": (
+        (("visitor", CELL_A, ZONE_A, "1"), ("visitor", CELL_B, ZONE_A, "2")),
+        "1",
+        "2.166666666666",
+        "2.333333333333",
+    ),
+    "a_part_below_one_step": (
+        (
+            ("visitor", CELL_A, ZONE_A, "1E-24"),
+            ("visitor", CELL_B, ZONE_A, "3999.999999999999999999999999"),
+        ),
+        "100",
+        "3999.999999999999999999999999",
+        "3999.999999999999999999999999",
+    ),
+    "a_large_row_between_two_small_ones": (
+        (
+            ("visitor", CELL_A, ZONE_A, "1"),
+            ("visitor", CELL_B, ZONE_A, "900000000001"),
+            ("visitor", CELL_C, ZONE_A, "1"),
+        ),
+        "900000000003",
+        "900000000002",
+        "900000000003",
+    ),
+    "rows_of_forty_places": (
+        (
+            ("visitor", CELL_A, ZONE_A, f"1.{'0' * 39}1"),
+            ("visitor", CELL_B, ZONE_A, f"2.{'0' * 39}1"),
+        ),
+        "1",
+        f"2.166666666666{'0' * 27}1",
+        f"2.333333333333{'0' * 27}1",
+    ),
+    "a_last_row_of_one_step": (
+        (
+            ("visitor", CELL_A, ZONE_A, "1"),
+            ("visitor", CELL_B, ZONE_A, "1"),
+            ("visitor", CELL_C, ZONE_A, "1E-12"),
+        ),
+        "2",
+        "1.5",
+        "2",
+    ),
+    "two_rows_with_parts_below_a_step": (
+        (
+            ("visitor", CELL_A, ZONE_A, "1.0000000000005"),
+            ("visitor", CELL_B, ZONE_A, "1.0000000000005"),
+        ),
+        "2.000000000001",
+        "1.5000000000005",
+        "2.0000000000005",
+    ),
+    "two_zones_with_parts_below_a_step": (
+        (
+            ("visitor", CELL_A, ZONE_A, "1.0000000000005"),
+            ("visitor", CELL_B, ZONE_B, "1.0000000000005"),
+        ),
+        "2.000000000001",
+        "1.5000000000005",
+        "2.0000000000005",
+    ),
+    "three_zones_that_leave_whole": (
+        tuple(
+            (activity, cell, zone, people)
+            for cell, zone in HOMES.items()
+            for activity, people in (
+                ("visitor", "6E-13"),
+                ("resident_not_working", "0.9999999999994"),
+            )
+        ),
+        "3",
+        "2",
+        "2.999999999998",
+    ),
+}
+
+
+@pytest.mark.parametrize("name", SMALL_PARTS)
+def test_an_event_move_keeps_every_part_of_a_person(tmp_path: Path, name: str) -> None:
+    """No part is lost or made, and no row falls below nought."""
+    people, attendance, half, full = SMALL_PARTS[name]
+    zones = {cell: zone for _activity, cell, zone, _count in people}
+    presence: dict[Any, Decimal] = {
+        (day, "regular", slot, activity, cell, zone): Decimal(count)
+        for day in ("national_day", "match_day")
+        for slot in range(48)
+        for activity, cell, zone, count in people
+    }
+    flows = tuple(
+        GroupFlow(activity, zone, zone, Decimal(count), False)
+        for activity, _cell, zone, count in people
+    )
+    after: dict[Any, Decimal] = {}
+    ended = "moved"
+    try:
+        after = relocate(_whole_load(tmp_path, zones, attendance), presence, flows)
+    except MobilityRefusal as refusal:
+        ended = refusal.reason
+    assert ended == "moved"
+    assert min(after.values()) > 0
+    for group in {key[:4] for key in presence}:
+        before, moved = (
+            sum(Fraction(n) for key, n in rows.items() if key[:4] == group)
+            for rows in (presence, after)
+        )
+        assert before == moved
+    for slot, expected in ((38, half), (40, full)):
+        there = sum(
+            Fraction(n)
+            for key, n in after.items()
+            if key[:3] == ("national_day", "regular", slot) and key[4] == CELL_B
+        )
+        assert there == Fraction(expected)
 
 
 def test_an_event_move_leaves_the_handed_rows_as_they_are(tmp_path: Path) -> None:

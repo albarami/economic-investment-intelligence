@@ -101,7 +101,8 @@ MOVEMENT_TABLES = _names(
 )
 MOVEMENT_FOLDER = ("custodian", "src", "eii_custodian", "mobility")
 # The two classes that carry the aggregate margins of the splits, each in its own
-# file and with exactly these fields. The same name in another file is refused.
+# file and with exactly these fields, spelled so. The file is its whole path from
+# the repository root: the same name in a copy of the folders is refused.
 MOVEMENT_INPUTS = {
     ((*MOVEMENT_FOLDER, "inputs.py"), "CheckedInputs"): _names(
         "ages genders nationality"
@@ -167,7 +168,20 @@ def _contexts(tokens: tuple[str, ...]) -> frozenset[str]:
     return frozenset(found)
 
 
-def _allowed(schema: Schema, contexts: frozenset[str]) -> frozenset[str]:
+def _movement_fields(schema: Schema, repository: Path) -> frozenset[str]:
+    """The fields of the two movement inputs, each in its exact spelling only."""
+    path = Path(schema.path)
+    if not path.is_relative_to(repository):
+        return frozenset()
+    file = path.relative_to(repository).parts
+    admitted = MOVEMENT_INPUTS.get((file, schema.name), frozenset())
+    other = {_normalised(field) for field in schema.fields if field not in admitted}
+    return admitted - other
+
+
+def _allowed(
+    schema: Schema, contexts: frozenset[str], repository: Path
+) -> frozenset[str]:
     """Return only the DAT-141, decision-0022 and DAT-169 exceptions."""
     tokens = set(schema.context)
     allowed: set[str] = set()
@@ -189,8 +203,7 @@ def _allowed(schema: Schema, contexts: frozenset[str]) -> frozenset[str]:
         allowed |= WORLDPOP_ALLOWED
     if _normalised(schema.name) in MOVEMENT_TABLES:
         allowed |= MOVEMENT_ALLOWED
-    file = Path(schema.path).parts[-len(MOVEMENT_FOLDER) - 1 :]
-    allowed |= MOVEMENT_INPUTS.get((file, schema.name), frozenset())
+    allowed |= _movement_fields(schema, repository)
     return frozenset(allowed)
 
 
@@ -264,11 +277,11 @@ def _field_admitted(
     )
 
 
-def _violations(schema: Schema) -> tuple[Violation, ...]:
+def _violations(schema: Schema, repository: Path) -> tuple[Violation, ...]:
     contexts = _contexts(schema.context)
     if not contexts:
         return ()
-    allowed = _allowed(schema, contexts)
+    allowed = _allowed(schema, contexts, repository)
     found: list[Violation] = []
     for field in schema.fields:
         category = _denied_category(field)
@@ -503,7 +516,9 @@ def _json_schemas(path: Path, base: tuple[str, ...], root: Path) -> tuple[Schema
     return tuple(found)
 
 
-def scan_tree(roots: tuple[Path, ...], registry: Path | None = None) -> Scan:
+def scan_tree(
+    roots: tuple[Path, ...], registry: Path | None = None, repository: Path = REPO
+) -> Scan:
     """Scan the given roots, and the registry when one is named."""
     schemas: list[Schema] = []
     declarations: tuple[tuple[str, str, str], ...] = ()
@@ -528,7 +543,7 @@ def scan_tree(roots: tuple[Path, ...], registry: Path | None = None) -> Scan:
         found, declarations = _yaml_schemas(registry_path)
         schemas.extend(found)
     violations = tuple(
-        violation for schema in schemas for violation in _violations(schema)
+        violation for schema in schemas for violation in _violations(schema, repository)
     )
     return Scan(tuple(schemas), violations, declarations)
 
@@ -706,11 +721,14 @@ def test_planted_schema_fails_with_its_path_and_field(
     ] == [(str(path), schema, field, category) for schema, field, category in expected]
 
 
-def _movement_scan(tmp_path: Path, file: str, text: str) -> list[tuple[str, str]]:
-    folder = tmp_path.joinpath(*MOVEMENT_FOLDER)
+def _movement_scan(
+    tmp_path: Path, file: str, text: str, above: tuple[str, ...] = ()
+) -> list[tuple[str, str]]:
+    folder = tmp_path.joinpath(*above, *MOVEMENT_FOLDER)
     folder.mkdir(parents=True)
     (folder / file).write_text(text, encoding="utf-8")
-    return [(item.schema, item.field) for item in scan_tree((tmp_path,)).violations]
+    scan = scan_tree((tmp_path,), repository=tmp_path)
+    return [(item.schema, item.field) for item in scan.violations]
 
 
 @pytest.mark.parametrize(
@@ -749,10 +767,24 @@ def test_a_movement_input_takes_no_further_field(
     ]
 
 
+def test_a_copy_of_the_movement_folders_is_not_admitted(tmp_path: Path) -> None:
+    """The same last folders below the product's own source folder."""
+    text = "class CheckedInputs:\n    nationality: str\n"
+    found = _movement_scan(tmp_path, "inputs.py", text, above=("product", "src"))
+    assert found == [("CheckedInputs", "nationality")]
+
+
+@pytest.mark.parametrize("field", ["nationality_", "Nationality", "_nationality"])
+def test_another_spelling_of_an_admitted_movement_field_is_refused(
+    tmp_path: Path, field: str
+) -> None:
+    text = f"class CheckedInputs:\n    ages: str\n    {field}: str\n"
+    assert _movement_scan(tmp_path, "inputs.py", text) == [("CheckedInputs", field)]
+
+
 def test_each_admitted_movement_field_exists_in_its_class() -> None:
-    root = Path(__file__).resolve().parents[2]
     for (file, name), admitted in MOVEMENT_INPUTS.items():
-        schemas = _python_schemas(root.joinpath(*file), ())
+        schemas = _python_schemas(REPO.joinpath(*file), ())
         fields = [schema.fields for schema in schemas if schema.name == name]
         assert len(fields) == 1
         assert admitted <= set(fields[0])

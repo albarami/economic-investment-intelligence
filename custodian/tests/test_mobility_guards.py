@@ -15,7 +15,7 @@ from custodian.tests.mobility_fixtures import (
     two_zone_request,
 )
 
-from eii_custodian.mobility.events import _decay, _transfer
+from eii_custodian.mobility.events import STEPS, _decay, _transfer
 from eii_custodian.mobility.inputs import admit_inputs, load_events, load_split_rule
 from eii_custodian.mobility.models import (
     AgeCount,
@@ -149,9 +149,9 @@ def test_three_event_cells_keep_the_remainder_on_the_last() -> None:
         ("national_day", "regular", 40, "visitor", 1, ZONE_A): Decimal("100"),
     }
     _transfer(
-        presence, "national_day", 40, "visitor", ZONE_A, Decimal("100"), (11, 12, 13)
+        presence, "national_day", 40, "visitor", ZONE_A, 100 * STEPS, (11, 12, 13)
     )
-    third = Decimal(100) / Decimal(3)
+    third = Decimal("33.333333333333")
     first = presence[("national_day", "regular", 40, "visitor", 11, ZONE_A)]
     second = presence[("national_day", "regular", 40, "visitor", 12, ZONE_A)]
     last = presence[("national_day", "regular", 40, "visitor", 13, ZONE_A)]

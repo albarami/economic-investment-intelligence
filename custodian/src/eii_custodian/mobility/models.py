@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import Context, Decimal
 from enum import Enum
 from pathlib import Path
 
@@ -48,8 +48,10 @@ COUNT_LIMIT = Decimal(10) ** 12
 WHOLE_LIMIT = 2**63
 # More places than any product of admitted numbers has. It bounds exact sums.
 PLACES_LIMIT = 400
-# The event move takes people in steps of a millionth of a millionth of a person.
-PEOPLE_QUANTUM = Decimal("1E-12")
+# Wide enough for every sum of admitted numbers: such a sum is never rounded.
+EXACT = Context(prec=1000)
+# The event move takes people in whole steps of 10^-12 of a person.
+PEOPLE_PLACES = 12
 
 # Unpinned: section 3.1 of document 05 states no value for these clocks.
 # The outdoor-work ban and the private-sector Ramadan day length are section 12.5.

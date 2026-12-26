@@ -1,7 +1,9 @@
 """Event-day relocation. People move; they are not added. Summer stays off."""
 
-from collections import defaultdict
-from decimal import ROUND_DOWN, ROUND_HALF_EVEN, Context, Decimal
+import math
+from collections.abc import Sequence
+from decimal import Decimal
+from fractions import Fraction
 
 from eii_custodian.mobility.door import (
     number,
@@ -13,9 +15,10 @@ from eii_custodian.mobility.door import (
 from eii_custodian.mobility.inputs import CheckedInputs, GroupFlow
 from eii_custodian.mobility.models import (
     ACTIVITY_SEGMENTS,
+    EXACT,
     FEED_DAYS,
     HALF_HOURS,
-    PEOPLE_QUANTUM,
+    PEOPLE_PLACES,
     RESIDENT_ACTIVITIES,
     SEASONS,
     EventNumbers,
@@ -24,8 +27,7 @@ from eii_custodian.mobility.models import (
 
 VISITOR_ACTIVITIES = RESIDENT_ACTIVITIES | frozenset({"visitor"})
 SlotKey = tuple[str, str, int, str, int, str]
-# Wide enough for every sum of admitted numbers: such a sum is never rounded.
-EXACT = Context(prec=1000)
+STEPS = 10**PEOPLE_PLACES
 
 
 def event_fraction(slot: int, numbers: EventNumbers) -> Decimal:
@@ -77,7 +79,6 @@ def relocate(
     moved = dict(presence)
     for day in ("national_day", "match_day"):
         _move_day(inputs, moved, day, flows)
-        _settle(presence, moved, day, frozenset(inputs.event_cells[day]))
     return moved
 
 
@@ -115,39 +116,6 @@ def _admit_move(
             raise MobilityRefusal("negative_count")
 
 
-def _settle(
-    before: dict[SlotKey, Decimal],
-    after: dict[SlotKey, Decimal],
-    day: str,
-    cells: frozenset[int],
-) -> None:
-    """Give what the divisions rounded away to the fullest event row.
-
-    A changed row keeps whole steps of the people quantum. The difference to
-    the total before the move, summed without rounding, goes to one event row.
-    """
-    gaps: dict[tuple[int, str], Decimal] = {}
-    fullest: dict[tuple[int, str], tuple[Decimal, SlotKey]] = {}
-    for rows, sign in ((before, 1), (after, -1)):
-        for key, people in tuple(rows.items()):
-            if key[:2] != (day, "regular") or people == 0:
-                continue
-            group = (key[2], key[3])
-            kept = people
-            if rows is after and before.get(key) != people:
-                kept = people.quantize(PEOPLE_QUANTUM, ROUND_DOWN, EXACT)
-                after[key] = kept
-                if key[4] in cells:
-                    best = fullest.get(group, (people, key))
-                    fullest[group] = max(best, (people, key))
-            gaps[group] = EXACT.add(gaps.get(group, Decimal(0)), sign * kept)
-    for group, (_people, key) in fullest.items():
-        after[key] = EXACT.add(after[key], gaps[group])
-    for key in [key for key, people in after.items() if people == 0]:
-        if key not in before:
-            del after[key]
-
-
 def _move_day(
     inputs: CheckedInputs,
     presence: dict[SlotKey, Decimal],
@@ -158,36 +126,37 @@ def _move_day(
     cells = inputs.event_cells[day]
     if not cells:
         raise MobilityRefusal("missing_calibration")
-    stocks: dict[tuple[str, str], Decimal] = defaultdict(Decimal)
+    activities = sorted(VISITOR_ACTIVITIES)
+    stocks: dict[str, dict[str, Fraction]] = {}
     for flow in flows:
-        if flow.activity not in VISITOR_ACTIVITIES:
-            continue
-        stocks[(flow.activity, flow.home_zone)] += flow.count
-    by_zone: dict[str, Decimal] = defaultdict(Decimal)
-    for (_activity, zone), count in stocks.items():
-        by_zone[zone] += count
-    available = sum(by_zone.values(), Decimal(0))
-    if numbers.attendance > available:
+        if flow.activity in VISITOR_ACTIVITIES:
+            counts = stocks.setdefault(
+                flow.home_zone, dict.fromkeys(activities, Fraction(0))
+            )
+            counts[flow.activity] += Fraction(flow.count)
+    by_zone = {zone: sum(counts.values()) for zone, counts in stocks.items()}
+    if Fraction(numbers.attendance) > sum(by_zone.values()):
         raise MobilityRefusal("impossible_margin")
-    weights = {
-        zone: people * _decay(inputs, zone, cells) for zone, people in by_zone.items()
-    }
-    allocations = _allocate(numbers.attendance, weights, by_zone)
+    allocations = _allocate(
+        _steps(numbers.attendance),
+        {
+            zone: people * Fraction(_decay(inputs, zone, cells))
+            for zone, people in by_zone.items()
+        },
+        {zone: math.floor(people * STEPS) for zone, people in by_zone.items()},
+    )
     for slot in range(HALF_HOURS):
-        fraction = event_fraction(slot, numbers)
-        if fraction == 0:
-            continue
+        fraction = Fraction(event_fraction(slot, numbers))
         for zone, allocated in allocations.items():
-            zone_people = by_zone[zone]
-            if allocated == 0 or zone_people == 0:
-                continue
-            for activity in sorted(VISITOR_ACTIVITIES):
-                count = stocks.get((activity, zone), Decimal(0))
-                take = fraction * allocated * count / zone_people
-                take = take.quantize(PEOPLE_QUANTUM, ROUND_HALF_EVEN, EXACT)
-                if take == 0:
-                    continue
-                _transfer(presence, day, slot, activity, zone, take, cells)
+            counts = stocks[zone]
+            takes = _portions(
+                math.floor(fraction * allocated),
+                [counts[activity] for activity in activities],
+                [math.floor(counts[activity] * STEPS) for activity in activities],
+            )
+            for activity, take in zip(activities, takes, strict=True):
+                if take:
+                    _transfer(presence, day, slot, activity, zone, take, cells)
 
 
 def _decay(inputs: CheckedInputs, zone: str, cells: tuple[int, ...]) -> Decimal:
@@ -196,46 +165,57 @@ def _decay(inputs: CheckedInputs, zone: str, cells: tuple[int, ...]) -> Decimal:
 
 
 def _allocate(
-    total: Decimal,
-    weights: dict[str, Decimal],
-    caps: dict[str, Decimal] | None = None,
-) -> dict[str, Decimal]:
+    total: int, weights: dict[str, Fraction], caps: dict[str, int]
+) -> dict[str, int]:
     """Draw each zone up to its own people, then give the excess to the rest."""
-    if total < 0:
-        raise MobilityRefusal("negative_count")
-    limits = caps if caps is not None else {zone: total for zone in weights}
-    remaining = {zone: weight for zone, weight in weights.items() if weight > 0}
-    assigned = {zone: Decimal(0) for zone in weights}
-    left = total
-    for _ in range(len(weights) + 1):
-        if left == 0 or not remaining:
-            break
-        weight_sum = sum(remaining.values(), Decimal(0))
-        if weight_sum == 0:
-            raise MobilityRefusal("impossible_margin")
-        raw = {zone: left * weight / weight_sum for zone, weight in remaining.items()}
-        drift = left - sum(raw.values(), Decimal(0))
-        raw[sorted(raw)[-1]] += drift
-        overflow = [
-            zone
-            for zone, share in raw.items()
-            if share > limits.get(zone, Decimal(0)) - assigned[zone]
-        ]
-        if not overflow:
-            for zone, share in raw.items():
-                assigned[zone] += share
-            left = Decimal(0)
-            break
-        for zone in overflow:
-            room = limits.get(zone, Decimal(0)) - assigned[zone]
-            if room < 0:
-                room = Decimal(0)
-            assigned[zone] = assigned[zone] + room
-            left -= room
-            del remaining[zone]
-    if left != 0:
+    zones = sorted(weights)
+    # A part below one step stays at home, so the zones may hold a little less.
+    wanted = min(total, sum(caps.values()))
+    given = _portions(
+        wanted, [weights[zone] for zone in zones], [caps[zone] for zone in zones]
+    )
+    if sum(given) != wanted:
         raise MobilityRefusal("impossible_margin")
-    return assigned
+    return dict(zip(zones, given, strict=True))
+
+
+def _portions(
+    total: int, shares: Sequence[int | Fraction], rooms: Sequence[int]
+) -> list[int]:
+    """Whole steps for each part by its share, and never more than its room.
+
+    A part that would pass its room is filled, and the others share the rest
+    again. What the divisions leave goes to the parts with room, last part first.
+    """
+    given = [0] * len(rooms)
+    left = total
+    sharing = [index for index, share in enumerate(shares) if share > 0]
+    while sharing:
+        whole_share = sum(shares[index] for index in sharing)
+        filled = [i for i in sharing if left * shares[i] > rooms[i] * whole_share]
+        if not filled:
+            for index in sharing:
+                given[index] = int(left * shares[index] // whole_share)
+            left -= sum(given[index] for index in sharing)
+            break
+        for index in filled:
+            given[index] = rooms[index]
+            left -= rooms[index]
+        sharing = [index for index in sharing if index not in filled]
+    for index in reversed(sharing):
+        more = min(left, rooms[index] - given[index])
+        given[index] += more
+        left -= more
+    return given
+
+
+def _steps(people: Decimal) -> int:
+    """The whole steps that a number of people holds."""
+    return int(people.scaleb(PEOPLE_PLACES, EXACT))
+
+
+def _people(steps: int) -> Decimal:
+    return Decimal(steps).scaleb(-PEOPLE_PLACES, EXACT)
 
 
 def _transfer(
@@ -244,40 +224,32 @@ def _transfer(
     slot: int,
     activity: str,
     zone: str,
-    take: Decimal,
+    take: int,
     cells: tuple[int, ...],
 ) -> None:
-    located = [
+    """Move whole steps from the zone's rows to the event cells.
+
+    A row gives only steps that it holds. Its part below one step stays in it,
+    so every sum is exact and no row falls below nought.
+    """
+    located = sorted(
         key
         for key in presence
-        if key[0] == day
-        and key[1] == "regular"
-        and key[2] == slot
-        and key[3] == activity
-        and key[5] == zone
-    ]
-    base = sum((presence[key] for key in located), Decimal(0))
-    if base == 0:
+        if key[:4] == (day, "regular", slot, activity) and key[5] == zone
+    )
+    if not any(presence[key] for key in located):
         return
-    removed = Decimal(0)
-    for index, key in enumerate(located):
-        if index == len(located) - 1:
-            portion = take - removed
-        else:
-            portion = take * presence[key] / base
-            removed += portion
-        presence[key] -= portion
-        # The whole zone may leave. A rounded share is then a dust too large.
-        if presence[key] < -PEOPLE_QUANTUM:
-            raise MobilityRefusal("negative_count")
-        if presence[key] <= 0:
+    held = [_steps(presence[key]) for key in located]
+    # The rows may hold less than their sum by one step each, and no more.
+    if take > sum(held) + len(held):
+        raise MobilityRefusal("negative_count")
+    moved = min(take, sum(held))
+    for key, part in zip(located, _portions(moved, held, held), strict=True):
+        presence[key] = EXACT.subtract(presence[key], _people(part))
+        if presence[key] == 0:
             del presence[key]
-    placed = Decimal(0)
-    for index, cell in enumerate(cells):
-        if index == len(cells) - 1:
-            share = take - placed
-        else:
-            share = take / Decimal(len(cells))
-            placed += share
-        key = (day, "regular", slot, activity, cell, zone)
-        presence[key] = presence.get(key, Decimal(0)) + share
+    shares = _portions(moved, [1] * len(cells), [moved] * len(cells))
+    for cell, part in zip(cells, shares, strict=True):
+        if part:
+            key = (day, "regular", slot, activity, cell, zone)
+            presence[key] = EXACT.add(presence.get(key, Decimal(0)), _people(part))

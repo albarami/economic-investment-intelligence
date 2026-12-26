@@ -21,9 +21,10 @@ a cost to every home zone and to every zone that holds an event cell.
 `relocate` moves residents and visitors into the event cells on National Day
 and the match day. Workers stay. People are moved, not added. Ramadan moves
 nobody. It returns the moved rows and leaves the handed rows as they are. Each
-half-hour and activity holds exactly the people that it held before: a moved
-row keeps whole steps of 10^-12 of a person, and the fullest event row takes
-what the divisions rounded away.
+half-hour and activity holds exactly the people that it held before: people
+move in whole steps of 10^-12 of a person, counted as integers. A row gives
+only steps that it holds, and its part below one step stays in it. What a
+division leaves goes to the last rows with room.
 
 `split_cells` returns count and `panel_devices` rows for `age_band`, `gender`
 and `nationality_group`. It refuses a share request. A cell without people of
