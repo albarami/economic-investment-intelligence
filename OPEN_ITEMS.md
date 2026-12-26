@@ -10592,3 +10592,12 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - NEEDED BY: the next merge that runs the opening suite.
 - CLOSES: when the repair is on main and the opening suite has passed with it on the hosted machine and, under load, on the build machine. A new failure at the same line keeps the row open; its message then says whether the wheel reached the key.
 - OWNER: lead 1.
+
+## OI-569 — Buildings with a height from the second height source are not drawn
+
+- Status: open, raised by lead 1 on 25 December 2026 (ruling L-7314 item 6).
+- Fact: 98,348 of the 518,456 building outlines of the release take their height from `bldg_wsf3d`. The page draws none of them in 3D. The credit of that source needs its year of production and its landing page (document 04, source row and PUB-110), and the read of the heights does not carry them. The first live release and its successor behave the same.
+- Held: the landing page is `landing_url` of the `bldg_wsf3d` row of the source registry. The publisher states no year of production by itself. What it states is the release date 15 February 2023 of edition 2.0, on the landing page and as the citation date of the catalogue record (read 2026-11-15, S2-T20).
+- Needed: a decision which year the credit shows, then the release carries both fields and the page passes them on.
+- Due: the next page update, with its data rebuild. Task: S3-T16, whose credit rule it completes; the height manifest is S2-T20's.
+- Closed when: a building of that source is drawn with its complete credit, a build without either field draws none of them, and both show on the public page in English and Arabic.

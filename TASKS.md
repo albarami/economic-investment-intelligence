@@ -1491,6 +1491,23 @@ Under [decision 0246](docs/decisions/0246-what-the-second-live-release-still-car
 - Trigger: may be built before or after the first live release; merges only after it and after decision 0218 has taken effect. None of the three holds the slice S3 gate.
 - Delivery: hard; personas Frontend; status queued.
 
+### S3-T35 — The new design of the whole page
+- Goal: Design the opening, the layout, the answer panel, the marks, the type, the colours and the interaction of the Public page anew, for large screens first, in English and Arabic.
+- Acceptance criteria: [ ] pictures in both languages show each of these parts for the persona groups of document 01 section 2, with a comparison of the two public maps and of international practice; [ ] the pictures are approved before any part is built; [ ] a maker other than the designer reads the design; [ ] each part names its files, its tests and the rules of document 11 that it changes.
+- Scope: the design and its pictures; no product file. The build pieces are placed when the design is approved.
+- Depends: no task. It builds on the second round of the map design and its read, and on the clear opening of S3-T36.
+- Trigger: ordered 2026-12-26; owner lead 1; pictures due on 2026-12-26 at 09:00. It does not hold the slice S3 gate.
+- Delivery: hard; personas Frontend; status in progress.
+
+### S3-T36 — The opening shows no marks until a visitor asks
+- Goal: Open the Public page on a clear map with one question, and draw a health centre or the planned rail when a visitor asks for it.
+- Acceptance criteria: [ ] items 1 to 6 of decision 0260 hold in English and Arabic on the large window, the laptop and the phone, each with a test and a planted fault; [ ] every demand of a test that expected marks at the start is asked again where the marks now appear.
+- Scope: `web/src/stage/layers/`, `web/src/journeys/PublicOpening.tsx`, the opening's part of the Stage, and their tests; decision 0260 with documents 10 and 11.
+- Depends: S3-T10.
+- Requirements: decisions 0207 and 0260, DES-05, DES-53, DES-61, DES-68 and DES-131.
+- Trigger: ordered 2026-12-26; owner lane 2; due with the first page update after the one that is built on that day.
+- Delivery: normal; personas Frontend; status queued.
+
 ## slice S4 — Synthetic world, months, presence and traffic
 
 These coarse tasks are refined at the slice S3 gate without weakening their criteria.
@@ -1503,7 +1520,7 @@ These coarse tasks are refined at the slice S3 gate without weakening their crit
 - Amendment ([decision 0220](docs/decisions/0220-the-origin-marker-in-the-first-version-of-each-contract.md)): [ ] the schemas reach main with the marker of items 1 to 3 in them, and a planted removal at each level (record, table, file, bundle, release) fails for its own reason; [ ] a null marker in a feed is accepted only from an adapter on the closed list, which is empty, so a planted null fails; [ ] one tested function gives `feed_sha256` by item 4: the invented example of the record reproduces, one changed byte in either file of `wages.v1` changes it, and a changed `coverage.json` or `produced_at` does not.
 - Amendment (placement of the open rows, 2026-12-25): [ ] one check compares the contracts and the table specification with the version before and says whether a change is minor or needs a new major version; one planted case for a removed, a renamed, a retyped and a re-meant field and for a new closed value.
 - Requirements: DAT-09, DAT-12, TST-30.
-- Delivery: hard; personas Data; status queued.
+- Delivery: hard; personas Data; status queued. Parts on main, no box ticked: the markers of decision 0220 in the four generated feeds and their check came with the third train of slice four (2026-12-26); the release level and the function for `feed_sha256` are not in it.
 - Fix pass (quoted line break): preserve quoted CRLF/LF in CSV fields and refuse unterminated quotes as `UNREADABLE`; regression evidence is in the worker return for the lead's ledger.
 ### S4-T02 — Register and employment world
 - Goal: Generate the synthetic employment world and attach it to the register companies by their registration number ([decision 0022](docs/decisions/0022-real-register-companies-with-a-synthetic-world.md)), from public cache inputs, the checked register bundle ([decision 0240](docs/decisions/0240-the-companies-of-the-invented-world.md) item 1) and the aggregate calibration tables of the owner's notes (decision 0036); openings and closures by month are never generated ([decision 0023](docs/decisions/0023-ten-additions-and-the-data-rule.md) item 12), so the criterion below that begins "where openings and closures by month stay" asks for nothing; whether the real employment records carry the deployed flag of `worksite_basis` is open (document 05 Q20) and is settled in this task before the flag is generated (owner named by task S1-T10). What the build may read of the calibration set is in [decision 0241](docs/decisions/0241-what-the-world-build-may-read-of-the-owners-calibration-set.md).
@@ -1519,7 +1536,7 @@ These coarse tasks are refined at the slice S3 gate without weakening their crit
 - Amendment ([decision 0064](docs/decisions/0064-the-narrowing-rows-decided.md) item 33): [ ] the world uses the restored register snapshot of S2-T04 part B: the financial-centre companies, the rows without a registration number and the restored fields.
 - Amendment (placement of the open rows, 2026-12-25): [ ] the reviewed map of the register's activity texts to ISIC sections stands in the repository, drafted from public vocabulary alone, each row with its reader of another maker, its decision and its date; a doubtful row stays unmapped and is counted; the first full build refuses without the map (decision 0240 item 7, proposed decision 0244 item 8; OI-188); [ ] before its first full build the world build checks a closed list of start conditions and refuses with the name of the first one that is missing: decisions 0030 and 0033 accepted, the reviewed tables of OI-188, OI-192 and OI-193, and the record of OI-190; [ ] the scan of the contracts refuses a plural form of a forbidden personal field as it refuses the compound one, each with a planted column (DAT-141); [ ] each key of the monthly flows of people stands in the manifest with its range and its sweep, and one test shows the effect of each on a small world; [ ] a planted write to a register file and to a snapshot fails (ARC-02).
 - Owner acceptance, 2026-11-29: [ ] Decision 0138 workplace acceptance: a dated synthetic job work cell has source, method and location basis; a company address alone never locates deployed staff. Reliably located and separately supported deployed sites qualify, while unknown, ambiguous, unsupported and model-only sites remain separate, safely reconciled coverage. Test known/unknown/model-only sites, posted-elsewhere staff, changed worksite, duplicate pay, two employers at the same and different sites and missing home; assign each eligible job-month wage once, keep net/basic separate and preserve DAT-04 resident attribution and PRV-08. Plant one violation per new provenance, validity, eligibility and deduplication guard (DAT-33/40 to DAT-47/171, SYN-18, PRV-61/62, TST-266)
-- Delivery: hard; personas Simulation; status queued.
+- Delivery: hard; personas Simulation; status queued. Parts on main, no box ticked: the December month of the register feed, the employment by month in memory, the door for the private inputs and the reader of the two calibration tables came with the third train of slice four (2026-12-26); no employment feed is written yet, and `./eii build-world` still exits 1.
 ### S4-T03 — Wages, residence and linkage
 - Goal: Generate monthly wages and residence for every month of the reference period for the workers attached to the register companies ([decision 0022](docs/decisions/0022-real-register-companies-with-a-synthetic-world.md)), then deduplicate and link without ambiguous legal-entity joins.
 - Acceptance criteria: [ ] the full month window conforms; [ ] every salary-file identifier uses `SYN-F-`; [ ] ambiguous registrations fail; [ ] no forbidden person attribute exists.
@@ -1586,7 +1603,7 @@ These coarse tasks are refined at the slice S3 gate without weakening their crit
 - Depends: S4-T01, S4-T02. Additional source-wiring inputs under decision 0040: S2-T03, S2-T11.
 - Amendment (placement of the open rows, 2026-12-25): [ ] each family of checks that this task feeds has its written declaration of method, denominator and population before S4-T12 runs.
 - Requirements: SYN-90, SYN-91, TST-265.
-- Delivery: hard; builder persona senior statistician and data-governance engineer; strict reviewer persona independent statistical/privacy reviewer from another maker; status queued.
+- Delivery: hard; builder persona senior statistician and data-governance engineer; strict reviewer persona independent statistical/privacy reviewer from another maker; status queued. Parts on main, no box ticked: the common reader by declared format came with S4-T02 in the third train of slice four (2026-12-26); the readers of the three further tables are not in it.
 
 ### S4-T12 — Calibration-fit checks without cell values
 - Decision 0040 named sub-step — **public/private calibration comparison**: [ ] Verify each matched public target and private cross-check under existing predeclared tolerances; preserve source classes versus decision 0036's world bands and report incompatible coverage as a gap. Tests plant private-value leakage, unsupported nationality subdivision, record joins and public-sex anchors; no value of private calibration appears in reports. Additional input dependencies: S2-T02, S2-T03, S2-T11. Existing scope extends only to this source wiring; all original acceptance criteria, gates and reviews remain.
