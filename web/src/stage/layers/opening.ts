@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { loadPublicLayer } from '../../api/public-layer';
-import { mergeInputs } from '../../api/public-opening';
-import { createRegistry } from '../../facts/registry';
+import {
+  inputRelease,
+  mergeInputs,
+  registryForDisplay,
+} from '../../api/public-opening';
 import { acceptPayload } from './refuse';
 import type { LayerFeature, LayerPayload } from './payload';
 import { withPublishedName } from './published-name';
@@ -9,7 +12,8 @@ import { withPublishedName } from './published-name';
 const keys = ['health_centres', 'rail_plan'] as const;
 type Key = (typeof keys)[number];
 type Loaded = Awaited<ReturnType<typeof loadPublicLayer>>;
-type Results = Partial<Record<Key, Loaded | null>>;
+type Empty = { status: 'NO_DATA'; input: Loaded['input'] };
+type Results = Partial<Record<Key, Loaded | Empty | null>>;
 
 function drawable(feature: LayerFeature) {
   return (
@@ -29,15 +33,13 @@ function openingView(results: Results, revision: number) {
     if (!row || !features?.length) return [];
     return [{ key, result, row: { ...row, features } }];
   });
-  let input;
-  try {
-    input = mergeInputs(loaded.map(({ result }) => result.input));
-  } catch {
-    // Two individually valid layers from different releases cannot share a drawer.
-    loaded.length = 0;
-    input = mergeInputs([]);
+  const inputs = loaded.map(({ result }) => result.input);
+  for (const key of keys) {
+    const result = results[key];
+    if (result?.status === 'NO_DATA') inputs.push(result.input);
   }
-  const registry = createRegistry(input);
+  const { registry, refused, changed } = registryForDisplay(inputs);
+  if (refused) loaded.length = 0;
   const sources = new Map(
     loaded.flatMap(({ result }) =>
       result.payload.sources.map(
@@ -73,9 +75,11 @@ function openingView(results: Results, revision: number) {
   );
   return {
     revision,
+    changed,
     loading: keys.some((key) => results[key] === undefined),
     missing: keys.filter(
       (key) =>
+        !changed &&
         results[key] !== undefined &&
         !layers.some((layer) => layer.key === key),
     ),
@@ -100,9 +104,20 @@ export function useOpeningLayers(active: boolean, revision: number) {
       if (!current) return;
       for (const key of keys) {
         void loadPublicLayer(key)
-          .then((result) =>
-            acceptPayload(result.payload, result.registry).ok ? result : null,
-          )
+          .then((result) => {
+            // An empty layer has no source-chain anchor. Keep its identity only.
+            if (result.status === 'NO_DATA') {
+              const releaseId = inputRelease(result.input);
+              const releases = releaseId ? [{ releaseId }] : [];
+              return {
+                status: result.status,
+                input: { ...mergeInputs([]), releases },
+              } as const;
+            }
+            return acceptPayload(result.payload, result.registry).ok
+              ? result
+              : null;
+          })
           .catch(() => null)
           .then((result) => {
             if (current)

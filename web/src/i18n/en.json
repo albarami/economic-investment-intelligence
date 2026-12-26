@@ -228,6 +228,8 @@
     "opening.less": "Fewer questions",
     "opening.missing.health_centres": "Health centre data is unavailable.",
     "opening.missing.rail_plan": "Planned rail data is unavailable.",
+    "opening.updated": "The data was updated while this page was open.",
+    "opening.reload": "Reload page",
     "opening.health": "Health centre",
     "opening.rail": "Planned rail and stations",
     "opening.station": "Planned station",

@@ -1010,6 +1010,18 @@ dialog.drawer {
   /* Keep the answer button and the period with the value on focus. */
   scroll-margin-block: calc(var(--eii-target-min) + var(--eii-space-3));
 }
+.release-update {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--eii-space-2) var(--eii-space-4);
+  padding: var(--eii-space-2) var(--eii-space-3);
+  background: var(--eii-surface-2);
+  border-block-end: var(--eii-edge) solid var(--eii-line);
+  text-align: center;
+  line-height: 1.6;
+}
 .mounted-opening .topbar:not([inert]) {
   z-index: var(--eii-z-tools);
 }

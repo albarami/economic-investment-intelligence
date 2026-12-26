@@ -249,16 +249,55 @@ for (const failed of [keys.slice(0, 1), keys.slice(1), keys])
       expect(screen.queryAllByRole('searchbox')).toHaveLength(1);
     });
 
-it('withholds conflicting chains rather than joining two releases', async () => {
-  const root = await mount([], [], (row) => {
+function mixedOpening() {
+  return mount([], [], (row) => {
     row.input.releases[0]!.releaseId = 'INVENTED-other-release';
   });
-  expect(
-    [...root.querySelectorAll('[data-missing-layer]')].map((n) =>
-      n.getAttribute('data-missing-layer'),
-    ),
-  ).toEqual(keys);
-  expect(root.querySelector('.stage-credits [data-source]')).toBeNull();
+}
+
+it.each([
+  [
+    'en',
+    'ltr',
+    'The data was updated while this page was open.',
+    'Reload page',
+  ],
+  [
+    'ar',
+    'rtl',
+    'حُدِّثت البيانات بينما كانت الصفحة مفتوحة.',
+    'إعادة تحميل الصفحة',
+  ],
+])(
+  'T6 T10 withholds both opening layers and explains why (%s)',
+  async (lang, dir, message, button) => {
+    history.replaceState(null, '', '/?lang=' + lang);
+    const root = await mixedOpening();
+    expect(root.querySelector('.stage-host')).not.toBeNull();
+    expect(root.querySelector('.stage-credits [data-source]')).toBeNull();
+    for (const key of keys)
+      expect(root.querySelector(`[data-mark="${key}"]`)).toBeNull();
+    expect(root.querySelectorAll('[data-missing-layer]')).toHaveLength(0);
+    expect(document.documentElement.dir).toBe(dir);
+    expect(screen.queryByText(message)?.getAttribute('role')).toBe('status');
+    expect(screen.queryAllByRole('button', { name: button })).toHaveLength(1);
+  },
+);
+
+it('T8 reloads once at the current language and theme', async () => {
+  const root = await mixedOpening();
+  fireEvent.click(root.querySelector('[data-control="language"]')!);
+  fireEvent.click(root.querySelector('[data-control="theme-dark"]')!);
+  const before = location.href;
+  expect(location.search).toBe('?lang=ar&theme=dark');
+  const reload = vi.fn();
+  vi.stubGlobal('location', { href: before, reload });
+  const button = screen.queryByRole('button', { name: 'إعادة تحميل الصفحة' });
+  expect(button).not.toBeNull();
+  fireEvent.click(button!);
+  expect(reload).toHaveBeenCalledTimes(1);
+  expect(location.href).toBe(before);
+  expect(document.URL).toBe(before);
 });
 
 it('withholds a refused rail payload even when only its outline is invalid', async () => {
@@ -281,4 +320,22 @@ it('names a missing layer when it has only outlines', async () => {
     'Planned rail data is unavailable.',
   );
   expect(root.querySelector('[data-mark="health_centres"]')).not.toBeNull();
+});
+
+it('T6 includes an empty opening response in the release check', async () => {
+  const root = await mount([], ['rail_plan'], (row) => {
+    row.input.releases[0]!.releaseId = 'INVENTED-other-release';
+    row.input.tables[0]!.releaseId = 'INVENTED-other-release';
+    row.input.facts = [];
+    row.input.lineages = [];
+    row.input.sources = [];
+    row.payload.sources = [];
+    row.payload.layers[0]!.source_chain_fact_id = '';
+    row.payload.layers[0]!.source_id = '';
+    row.registry = createRegistry(row.input);
+  });
+  expect(
+    screen.queryByText('The data was updated while this page was open.'),
+  ).not.toBeNull();
+  expect(root.querySelector('[data-missing-layer], [data-mark]')).toBeNull();
 });

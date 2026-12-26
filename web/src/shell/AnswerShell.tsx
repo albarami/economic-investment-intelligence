@@ -70,6 +70,7 @@ export function AnswerShell({
   mapStarter,
   sourceLayers = null,
   sourceRelease = null,
+  releaseChanged = false,
   areaClient = null,
   renderBrief,
   quiet = false,
@@ -88,6 +89,8 @@ export function AnswerShell({
   sourceLayers?: LayerPayload | null;
   /** The release of those layers, for the area state. Null names none. */
   sourceRelease?: string | null;
+  /** A release switch withdrew answers, including their open sources. */
+  releaseChanged?: boolean;
   /** Stand-in for a shell test. Production leaves this unset. */
   areaClient?: FetchLike | null;
   renderBrief?: (
@@ -113,8 +116,12 @@ export function AnswerShell({
   const [openChain, setOpenChain] = useState<{
     id: string;
     registry: FactRegistry | null;
+    page: FactRegistry | null;
     guide?: GuideConversion;
   } | null>(null);
+  // Discard the previous drawer before commit, without remounting the map.
+  if (releaseChanged && openChain && openChain.page !== registry)
+    setOpenChain(null);
   const openId = openChain?.id ?? null;
   const [expanded, setExpanded] = useState(false);
   const sheetControl = useRef<HTMLButtonElement>(null);
@@ -186,7 +193,12 @@ export function AnswerShell({
             divisor: row.price_divisor,
           }
         : undefined;
-    setOpenChain({ id: factId, registry: from ?? registry, guide });
+    setOpenChain({
+      id: factId,
+      registry: from ?? registry,
+      page: registry,
+      guide,
+    });
   }
 
   function resetSheet() {
@@ -331,6 +343,8 @@ function shownLayers(
   filtered: LayerPayload | null,
   sourceLayers: LayerPayload | null,
 ): LayerPayload | null {
+  // The previous filter survives until the source effect cleans up.
+  if (!sourceLayers) return null;
   if (presented?.showLayers) return filtered;
   return sourceLayers;
 }

@@ -69,6 +69,14 @@ export async function storySelection(
   return { pin: { lat, lon }, mode: selected.mode, cutoff: selected.cutoff };
 }
 
+/** A switch is distinct from contradictory rows of the same release. */
+export class ReleaseConflict extends Error {}
+
+/** Even a layer without facts has the release summary's table bindings. */
+export function inputRelease(input: RegistryInput) {
+  return input.releases[0]?.releaseId ?? input.tables[0]?.releaseId;
+}
+
 /** Merge chains, retaining the original fact binding shared by every view. */
 export function mergeInputs(inputs: readonly RegistryInput[]): RegistryInput {
   if (
@@ -78,7 +86,7 @@ export function mergeInputs(inputs: readonly RegistryInput[]): RegistryInput {
       ),
     ).size > 1
   )
-    throw new Error('chain_conflict');
+    throw new ReleaseConflict('chain_conflict');
   function unique<T>(rows: readonly T[], key: (row: T) => string): T[] {
     const held = new Map<string, T>();
     for (const row of rows) {
@@ -111,6 +119,25 @@ export function mergeInputs(inputs: readonly RegistryInput[]): RegistryInput {
       (r) => r.sourceId,
     ),
   };
+}
+
+const emptyRegistry = createRegistry(mergeInputs([]));
+
+/** Keep a failed merge out of both the Stage and its source drawer. */
+export function registryForDisplay(inputs: readonly RegistryInput[]) {
+  try {
+    return {
+      registry: createRegistry(mergeInputs(inputs)),
+      refused: false,
+      changed: false,
+    };
+  } catch (error) {
+    return {
+      registry: emptyRegistry,
+      refused: true,
+      changed: error instanceof ReleaseConflict,
+    };
+  }
 }
 
 /** The accepted rings directive and the outline of its distinct wider area. */
@@ -342,8 +369,16 @@ export async function loadPopulationSplit(story: StoryEvidence) {
     split: 'sex',
   });
   if (body.tool !== family) throw new Error('population_refused:tool');
-  if (body.release_id !== story.input.releases[0]?.releaseId)
+  const release = story.input.releases[0]?.releaseId;
+  if (body.release_id !== release) {
+    if (
+      release &&
+      typeof body.release_id === 'string' &&
+      body.release_id.trim()
+    )
+      throw new ReleaseConflict('population_refused:release');
     throw new Error('population_refused:release');
+  }
   if (!Array.isArray(body.facts)) throw new Error('population_refused:facts');
   if (body.status === 'NO_DATA' && !body.facts.length)
     return { input: story.input, cards: [] };
