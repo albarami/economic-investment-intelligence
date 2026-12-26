@@ -4,9 +4,15 @@
  * address, history entry, storage, log or request holds a question, a value
  * or an area.
  */
+import type { PlaceCandidate } from '../../api/areas';
 import { useSyncExternalStore } from 'react';
 
-import { holdArea, restoreArea, type HeldArea } from '../../state/area-actions';
+import {
+  leaveArea,
+  holdArea,
+  restoreArea,
+  type HeldArea,
+} from '../../state/area-actions';
 import { getArea, subscribeArea } from '../../state/store';
 import type { Asked, MapSubject } from './contract';
 
@@ -14,6 +20,7 @@ export type Turn = {
   /** Never used twice: a reply names the turn that it belongs to. */
   id: number;
   asked: Asked;
+  named?: PlaceCandidate | null;
   subject: MapSubject | null;
   picked: string | null;
   /** The sheet room only: the visitor brought the map forward. */
@@ -61,7 +68,9 @@ function publish(next: Turns): void {
 /** The id of the area that the area state has accepted, if it holds one. */
 export function acceptedAreaId(): string | undefined {
   const area = getArea();
-  return area.presented?.showLayers ? area.areaId : undefined;
+  return area.presented?.showLayers
+    ? (area.areaId ?? area.pointAreaId)
+    : undefined;
 }
 
 function leave(turn: Turn): Turn {
@@ -87,6 +96,7 @@ function begin(given: Asked, focus: string | null, list = false): void {
     present: {
       id: serial + 1,
       asked,
+      named: present?.named,
       subject: null,
       picked: null,
       mapForward: false,
@@ -149,7 +159,7 @@ export function back(): void {
     past: past.slice(0, -1),
     present: {
       ...former,
-      ...(kept ? {} : { subject: null, picked: null }),
+      ...(kept ? {} : { subject: null, picked: null, named: null }),
       id: serial + 1,
       asked: withAcceptedArea(former.asked),
       area: holdArea(),
@@ -200,6 +210,18 @@ function change(id: number, part: Partial<Turn>): void {
   const { present } = current;
   if (present?.id !== id) return;
   publish({ ...current, present: { ...present, ...part } });
+}
+
+/** Removing a previous area can open a new turn synchronously. Keep the
+ * original name on Back and put the new name on that new turn. */
+export function setCandidate(
+  id: number,
+  named: PlaceCandidate,
+  changed: boolean,
+) {
+  if (current.present?.id !== id) return;
+  if (changed) leaveArea();
+  change(current.present.id, { named });
 }
 
 export function setSubject(id: number, subject: MapSubject | null): void {

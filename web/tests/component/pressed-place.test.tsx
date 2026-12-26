@@ -106,6 +106,29 @@ function slotKeys(root: ParentNode): string[] {
 describe.each(LANGUAGES)('the %s page', (language) => {
   const t = (key: StringKey) => text(language, key);
 
+  it('keeps review marks and bare keys off the opening, a place card and its answer', async () => {
+    const { root } = await mountPage({ language });
+    const clean = () => {
+      const words = root.textContent;
+      expect(words).not.toMatch(
+        /pending-native-review|model-review|native-reviewed/u,
+      );
+      expect(words).not.toMatch(
+        /(?:atlas|opening|pick|answer|market|places|layers)\.[a-zA-Z_]+/u,
+      );
+    };
+    expect(root.querySelector('.public-opening h1')).not.toBeNull();
+    clean();
+    await pressGround(MIDDLE, MIDDLE);
+    expect(card(root)?.dataset.phase).toBe('accepted');
+    clean();
+    await press(
+      card(root)?.querySelector('[data-question="electricity_growth"]'),
+    );
+    expect(root.querySelector('[data-part=answer-page]')).not.toBeNull();
+    clean();
+  });
+
   it('T1 a press on land asks for that point and shows one pin, its reach and the card', async () => {
     const { root, service } = await mountPage({ language });
     expect(card(root)).toBeNull();

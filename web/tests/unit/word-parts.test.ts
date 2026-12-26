@@ -115,3 +115,27 @@ it.each(['opening', 'atlas'])(
     }
   },
 );
+
+it('renders neither review marks nor bare keys from the joined word tables', async () => {
+  const { text, hasText, reviewMarks } = await import('../../src/i18n');
+  const parts = import.meta.glob<{ strings: Words }>(
+    '../../src/i18n/parts/*.*.json',
+    { eager: true, import: 'default' },
+  );
+  const keys = new Set(
+    [en, ar, ...Object.values(parts)].flatMap((part) =>
+      Object.keys(part.strings),
+    ),
+  );
+  const marks = new Set(reviewMarks());
+  for (const key of keys) {
+    expect(hasText(key), key).toBe(true);
+    if (hasText(key))
+      for (const language of ['en', 'ar'] as const) {
+        const word = text(language, key).trim();
+        expect(marks.has(word), key).toBe(false);
+        expect(keys.has(word), key).toBe(false);
+        expect(word, key).not.toMatch(/^[a-z][\w-]*(?:\.[a-z][\w-]*)+$/iu);
+      }
+  }
+});

@@ -150,7 +150,7 @@ describe('the answer page', () => {
         [...container.querySelectorAll('[data-part="answer-next"] button')].map(
           (item) => item.getAttribute('data-next'),
         ),
-      ).toEqual(['planned_rail']);
+      ).toEqual(['places_nearby']);
       expect(page(container)?.textContent).not.toMatch(/\p{Nd}/u);
       // Without the café the neutral words of the design stand there, and
       // without a place no count is proposed at all.

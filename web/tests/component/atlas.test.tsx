@@ -67,7 +67,7 @@ it('keeps a missed question editable and offers working starts with no guessed m
 
 it.each([
   ['shop', 'land_prices', 'sale_prices'],
-  ['hotels', 'planned_rail', 'land_prices'],
+  ['hotels', 'planned_rail', 'hotel_season'],
   ['factory', 'electricity_growth', 'building_permits'],
 ])(
   'keeps the %s topic beside the map through a second question and Back',
@@ -100,6 +100,9 @@ it('retains an accepted place across typed offers and restores its period on Bac
     fireEvent.submit(node.closest('form')!);
   };
   type(get('.public-opening input')!, 'health centres in Doha?');
+  expect(get('[data-offer-context]')?.textContent?.toLowerCase()).toContain(
+    'doha',
+  );
   expect(get('[data-choice="health_centres"]')).not.toBeNull();
   fireEvent.click(get('[data-choice="health_centres"]')!);
   const place = get('[data-kind="municipality"]')?.dataset.value;
@@ -134,7 +137,7 @@ it('gives people by hour an explicit period preview and a related map', async ()
   expect(get('[data-plan="friday"]')?.getAttribute('aria-pressed')).toBe(
     'true',
   );
-  expect(get('[data-sentence] [data-choice="planned_rail"]')).not.toBeNull();
+  expect(get('[data-sentence] [data-choice="places_nearby"]')).not.toBeNull();
 });
 it('chooses commercial prices for the shop, then forgets the use on Start over', async () => {
   const get = await atlas();
@@ -144,12 +147,17 @@ it('chooses commercial prices for the shop, then forgets the use on Start over',
   expect(readUseChoice()).toEqual({ kind: 'initial' });
 });
 
-it('takes the hotel to planned transport, leaving project announcements to suppliers', async () => {
+it('opens hotel months and then planned transport, leaving project announcements to suppliers', async () => {
   const get = await atlas();
-  expect(get('[data-question="planned_rail"]')?.textContent).toBe(
-    'I’m planning a hotel. Where does the planned rail line go?',
+  const button = get('[data-question="hotel_season"]');
+  expect(button?.textContent).toBe(
+    'I’m planning a hotel. How does hotel demand vary by month?',
   );
-  fireEvent.click(get('[data-question="planned_rail"]')!);
+  fireEvent.click(button!);
+  expect(get('[data-part=answer-page]')?.dataset.question).toBe('hotel_season');
+  expect(get('[data-next=land_prices]')).toBeNull();
+  expect(get('[data-next=places_nearby]')).not.toBeNull();
+  fireEvent.click(get('[data-next=planned_rail]')!);
   expect(get('[data-check]')?.dataset.check).toBe('atlas.check.hotels');
   expect(get('.layer-chooser select')).toHaveProperty('value', 'rail_plan');
 });
@@ -167,4 +175,104 @@ it('does not display a residential or commercial price as industrial land', asyn
   fireEvent.click(get('[data-next="electricity_growth"]')!);
   expect(get('[data-next="land_prices"]')).toBeNull();
   expect(get('[data-next="foreign_projects"]')).not.toBeNull();
+});
+
+it('starts a confirmed question from the site tools, remembers its chosen place through the list and Back', async () => {
+  const listed = await import('../../src/journeys/ListedCandidates');
+  const lookup = vi
+    .spyOn(listed, 'findListed')
+    .mockImplementation(async (query) => ({
+      candidates: [
+        {
+          key: 'district:INVENTED-' + query,
+          kind: 'place',
+          label_en: 'INVENTED-' + query,
+          label_ar: 'ساحة مخترعة',
+          source_id: 'SYN-garden',
+          source: 'gazetteer',
+          match: 'exact',
+          within: null,
+          place_kind: 'district',
+        },
+      ],
+      sources: [],
+    }));
+  const get = await atlas();
+  const pick = async (words: string) => {
+    fireEvent.change(get('.resolve-picker input')!, {
+      target: { value: words },
+    });
+    await act(async () => {
+      fireEvent.submit(get('.resolve-picker')!);
+    });
+    fireEvent.click(get('[data-candidate]')!);
+  };
+  try {
+    fireEvent.click(get('[data-topics]')!);
+    fireEvent.click(get('[data-atlas-site]')!);
+    await pick('Court');
+    expect(get('[data-part=place-selected]')?.textContent).toContain(
+      'INVENTED-Court',
+    );
+    expect(get('[data-follow] input')).not.toBeNull();
+    fireEvent.change(get('[data-follow] input')!, {
+      target: { value: 'planned rail?' },
+    });
+    fireEvent.submit(get('[data-follow] form')!);
+    expect(get('[data-part=answer-page]')).toBeNull();
+    fireEvent.click(get('[data-choice=planned_rail]')!);
+    expect(get('[data-part=answer-page]')?.dataset.question).toBe(
+      'planned_rail',
+    );
+    fireEvent.click(get('[data-control=gazetteer]')!);
+    await pick('Park');
+    expect(get('[data-part=place-selected]')?.textContent).toContain(
+      'INVENTED-Park',
+    );
+    fireEvent.click(get('[data-action=answer-back]')!);
+    expect(get('[data-part=place-selected]')?.textContent).toContain(
+      'INVENTED-Court',
+    );
+    fireEvent.click(get('[data-control=reset]')!);
+    expect(get('[data-part=place-selected]')).toBeNull();
+  } finally {
+    lookup.mockRestore();
+  }
+});
+
+it('asks for a licence trade before requesting figures and keeps the chosen one on the reading line', async () => {
+  const get = await atlas();
+  fireEvent.click(get('[data-topics]')!);
+  fireEvent.click(get('[data-topic=licences]')!);
+  expect(
+    [...document.querySelectorAll<HTMLElement>('[data-trade]')].map(
+      (n) => n.dataset.trade,
+    ),
+  ).toEqual(['cafe', 'restaurant', 'food_shop', 'medical']);
+  expect(get('[data-market-state]')).toBeNull();
+  fireEvent.click(get('[data-trade=cafe]')!);
+  expect(get('[data-kind=business]')?.dataset.value).toBe('cafe');
+  expect(get('[data-trade]')).toBeNull();
+  fireEvent.click(get('[data-action=answer-back]')!);
+  expect(get('[data-trade]')).not.toBeNull();
+});
+
+it('keeps a confirmed food shop question and offers a place and district comparison on the same turn', async () => {
+  const get = await atlas();
+  fireEvent.change(get('.public-opening input')!, {
+    target: { value: 'Which grocery shops are near West Bay?' },
+  });
+  fireEvent.submit(get('.public-opening form')!);
+  expect(get('[data-choice=places_nearby]')).not.toBeNull();
+  fireEvent.click(get('[data-choice=places_nearby]')!);
+  expect(get('[data-kind=business]')?.dataset.value).toBe('food_shop');
+  expect(get('[data-need=area] [data-picker=place] input')).not.toBeNull();
+  expect(get('[data-need=area] [data-picker=place] input')).toHaveProperty(
+    'value',
+    '',
+  );
+  fireEvent.click(get('[data-compare-districts]')!);
+  expect(get('[data-need=districts] input')).not.toBeNull();
+  fireEvent.click(get('[data-action=answer-back]')!);
+  expect(get('[data-kind=business]')?.dataset.value).toBe('food_shop');
 });

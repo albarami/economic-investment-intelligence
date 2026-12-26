@@ -37,6 +37,7 @@ export function destination(key: string) {
     } as const;
   }
   const row = question(key);
+  if (answered(key)) return { kind: 'tool', read: row.read } as const;
   return {
     kind: 'sentence',
     key,

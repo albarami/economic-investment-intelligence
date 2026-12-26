@@ -1,3 +1,5 @@
+import { FollowUp } from '../atlas/FollowUp';
+import { GuidePair } from '../atlas/GuidePair';
 import { chooseUse } from '../stage/layers/land-use';
 import { useOpeningLayers } from '../stage/layers/opening';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -42,8 +44,8 @@ import { SegmentText } from '../stage/layers/Segments';
 import {
   backPlace,
   keepQuestion,
-  leaveArea,
   pressPlace,
+  leaveArea,
   resetArea,
   selectedAreaRequest,
 } from '../state/area-actions';
@@ -61,6 +63,7 @@ import {
 import {
   acceptedAreaId,
   ask,
+  setCandidate,
   back,
   openList,
   startOver,
@@ -179,7 +182,7 @@ export function MountedPublicShell({
   const [place, setScene] = useState<'opening' | 'area'>('opening');
   // The scene of an answer stands over the other two while a turn is held.
   // The offline list of places, opened from an answer, is the area scene.
-  const held = useTurns().present;
+  const { present: held, past } = useTurns();
   const [topic, setTopic] = useState<BusinessTopic>();
   const [manual, setManual] = useState<{ id: number; key: LayerKey }>();
   const mapped =
@@ -244,7 +247,6 @@ export function MountedPublicShell({
     },
     [],
   );
-  // The identifier of a pin or of a named place never joins a layer request.
   const areaId =
     layer === 'construction_pipeline' &&
     area.presented?.showLayers &&
@@ -626,7 +628,7 @@ export function MountedPublicShell({
               />
             ) : (
               <>
-                {area.choice && (
+                {area.choice && !held && (
                   <button
                     type="button"
                     className="place-return"
@@ -643,6 +645,21 @@ export function MountedPublicShell({
                 {held && mapped && !override && (
                   <AnswerPage
                     turn={held}
+                    backToPlace={!!area.choice && !past.length}
+                    evidence={
+                      mapped === 'land_prices' &&
+                      mounted &&
+                      registry &&
+                      !noLayerData ? (
+                        <GuidePair
+                          key={held.id}
+                          payload={mounted.payload}
+                          registry={registry}
+                          language={language}
+                          onOpen={onOpen}
+                        />
+                      ) : null
+                    }
                     topic={topic}
                     language={language}
                     onOpen={onOpen}
@@ -703,8 +720,23 @@ export function MountedPublicShell({
                     resetSheet();
                     reset();
                   }}
-                  named={named}
+                  named={held?.named === undefined ? named : held.named}
+                  onNamed={(place, different) => {
+                    if (held) setCandidate(held.id, place, different);
+                    else {
+                      if (different) leaveArea();
+                      setNamed(place);
+                    }
+                  }}
                 />
+                {(!held || held.list || override) && (
+                  <FollowUp
+                    key={held?.id ?? 'site'}
+                    language={language}
+                    asked={held?.asked ?? asked}
+                    onAsk={ask}
+                  />
+                )}
                 {!large && chooser}
                 {permits?.month && permits.months ? (
                   <section data-part="permit-months">

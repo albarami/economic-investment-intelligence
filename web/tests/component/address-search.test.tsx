@@ -1300,6 +1300,7 @@ for (const language of languages) {
         language === 'ar' ? alone.label_ar : alone.label_en,
       );
       fireEvent.click(button);
+      expect(sizes().length).toBeGreaterThan(0);
       fireEvent.click(sizes()[0]!);
       await waitFor(() =>
         expect(getArea().presented?.outline).toEqual(outline),

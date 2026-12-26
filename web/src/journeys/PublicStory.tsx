@@ -32,6 +32,7 @@ export function PublicStory({
   onOpen,
   onReset,
   named,
+  onNamed,
 }: {
   language: Language;
   registry: FactRegistry | null;
@@ -44,86 +45,18 @@ export function PublicStory({
   onReset: () => void;
   /** The place that was pressed under the search of the opening. */
   named?: PlaceCandidate | null;
+  onNamed?: (place: PlaceCandidate, changed: boolean) => void;
 }) {
   const area = useArea();
-  const [chosen, setPlace] = useState<PlaceCandidate | null>(named ?? null);
-  const sizes = useRef<HTMLDivElement>(null);
-  // That place arrives chosen: its sizes come into view, and the first one
-  // takes the focus. No area is asked before a size is pressed.
-  useEffect(() => {
-    const first = sizes.current?.querySelector('button');
-    first?.scrollIntoView?.({ block: 'nearest' });
-    first?.focus();
-  }, [named]);
-  // An area drawn on the map is not the place that was named before it.
-  const place =
-    area.presented?.showLayers && !area.presented.namedPlace ? null : chosen;
   return (
     <section className="public-story" data-scene="area">
       <h1>{text(language, 'opening.action.site')}</h1>
-      {place ? (
-        <p data-part="place-selected">
-          <span className="selection-caption">
-            {text(language, 'story.placeLabel')}
-          </span>
-          <CandidateName language={language} names={place} />
-        </p>
-      ) : null}
-      <details
-        className="story-selection"
-        key={cards.length ? 'result' : 'selection'}
-        open={!cards.length}
-      >
-        <summary>{text(language, 'story.selection')}</summary>
-        <ResolvePicker
-          language={language}
-          kind="place"
-          onSelect={(candidate) => {
-            if (candidate.kind !== 'place') return;
-            // The area and the cards of the place before go with its name.
-            if (candidate.key !== place?.key) leaveArea();
-            setPlace(candidate);
-          }}
-        />
-        <p className="story-caption">
-          {text(language, 'layers.boundaries.absent')}
-        </p>
-        {place ? (
-          <div className="named-presets" data-part="named-presets" ref={sizes}>
-            {[...DISTANCE_PRESETS, ...WALK_PRESETS, ...DRIVE_PRESETS].map(
-              (preset) => (
-                <button
-                  type="button"
-                  key={preset.id}
-                  data-place-preset={preset.id}
-                  onClick={() => {
-                    void submitPlaceArea(place.key, preset.id);
-                  }}
-                >
-                  <span>
-                    {text(
-                      language,
-                      preset.mode === 'distance'
-                        ? 'draw.radius'
-                        : preset.mode === 'walk'
-                          ? 'draw.mode.walk'
-                          : 'draw.mode.drive',
-                    )}
-                  </span>
-                  <FactChip
-                    variant="input"
-                    language={language}
-                    kind="preset"
-                    value={preset.value}
-                    unit={preset.unit}
-                    recordId={preset.recordId}
-                  />
-                </button>
-              ),
-            )}
-          </div>
-        ) : null}
-      </details>
+      <SitePicker
+        language={language}
+        named={named}
+        onNamed={onNamed}
+        answered={!!cards.length}
+      />
       <button
         type="button"
         data-action="story-next"
@@ -166,5 +99,108 @@ export function PublicStory({
         {text(language, 'story.reset')}
       </button>
     </section>
+  );
+}
+
+/** Naming the site and choosing its reach are separate decisions. */
+export function SitePicker({
+  language,
+  named,
+  onNamed,
+  answered = false,
+}: {
+  language: Language;
+  named?: PlaceCandidate | null;
+  onNamed?: (place: PlaceCandidate, changed: boolean) => void;
+  answered?: boolean;
+}) {
+  const area = useArea();
+  const [chosen, setPlace] = useState<PlaceCandidate | null>(named ?? null);
+  const sizes = useRef<HTMLDivElement>(null);
+  // That place arrives chosen: its sizes come into view, and the first one
+  // takes the focus. No area is asked before a size is pressed.
+  useEffect(() => {
+    const first = sizes.current?.querySelector('button');
+    first?.scrollIntoView?.({ block: 'nearest' });
+    first?.focus();
+  }, [named]);
+  // An area drawn on the map is not the place that was named before it.
+  const place =
+    area.presented?.showLayers && !area.presented.namedPlace
+      ? null
+      : onNamed
+        ? named
+        : chosen;
+  return (
+    <>
+      {' '}
+      {place ? (
+        <p data-part="place-selected">
+          <span className="selection-caption">
+            {text(language, 'story.placeLabel')}
+          </span>
+          <CandidateName language={language} names={place} />
+        </p>
+      ) : null}
+      <details
+        className="story-selection"
+        key={answered ? 'result' : 'selection'}
+        open={!answered}
+      >
+        <summary>{text(language, 'story.selection')}</summary>
+        <ResolvePicker
+          language={language}
+          kind="place"
+          onSelect={(candidate) => {
+            if (candidate.kind !== 'place') return;
+            // The area and the cards of the place before go with its name.
+            const changed = candidate.key !== place?.key;
+            if (onNamed) onNamed(candidate, changed);
+            else {
+              if (changed) leaveArea();
+              setPlace(candidate);
+            }
+          }}
+        />
+        <p className="story-caption">
+          {text(language, 'layers.boundaries.absent')}
+        </p>
+        {place ? (
+          <div className="named-presets" data-part="named-presets" ref={sizes}>
+            {[...DISTANCE_PRESETS, ...WALK_PRESETS, ...DRIVE_PRESETS].map(
+              (preset) => (
+                <button
+                  type="button"
+                  key={preset.id}
+                  data-place-preset={preset.id}
+                  onClick={() => {
+                    void submitPlaceArea(place.key, preset.id);
+                  }}
+                >
+                  <span>
+                    {text(
+                      language,
+                      preset.mode === 'distance'
+                        ? 'draw.radius'
+                        : preset.mode === 'walk'
+                          ? 'draw.mode.walk'
+                          : 'draw.mode.drive',
+                    )}
+                  </span>
+                  <FactChip
+                    variant="input"
+                    language={language}
+                    kind="preset"
+                    value={preset.value}
+                    unit={preset.unit}
+                    recordId={preset.recordId}
+                  />
+                </button>
+              ),
+            )}
+          </div>
+        ) : null}
+      </details>
+    </>
   );
 }

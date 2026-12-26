@@ -3,6 +3,7 @@
  * part, the next questions and a place for the field. It computes nothing; a
  * figure belongs to the part and opens its source through `onOpen`.
  */
+import { SitePicker } from '../PublicStory';
 import { BusinessPath } from '../../atlas/BusinessPath';
 import { industrialGuide, type BusinessTopic } from '../../atlas/business-path';
 import { FollowUp } from '../../atlas/FollowUp';
@@ -28,6 +29,7 @@ import {
   back,
   failTurn,
   getTurns,
+  setCandidate,
   setMapForward,
   setPicked,
   setSubject,
@@ -85,6 +87,8 @@ export function AnswerPage({
   onOpen,
   table = PARTS,
   topic,
+  backToPlace,
+  evidence,
   field = null,
 }: {
   turn: Turn;
@@ -95,6 +99,8 @@ export function AnswerPage({
   /** Stand-in for a test. Production leaves this unset. */
   table?: PartTable;
   /** The field of the opening, for another question. */
+  backToPlace?: boolean;
+  evidence?: ReactElement | null;
   field?: ReactElement | null;
 }) {
   const root = useTurnPlace(turn);
@@ -132,11 +138,11 @@ export function AnswerPage({
       <div className="answer-bar">
         <button
           type="button"
-          data-action="answer-back"
+          data-action={backToPlace ? 'back-to-place' : 'answer-back'}
           data-focus-key="back"
           onClick={back}
         >
-          {text(language, 'answer.back')}
+          {text(language, backToPlace ? 'pick.backToPlace' : 'answer.back')}
         </button>
 
         {part?.room === 'sheet' && (
@@ -181,6 +187,26 @@ export function AnswerPage({
             ) : need ? (
               <div data-part="answer-need" data-need={need} role="status">
                 <p>{text(language, `answer.need.${need}`)}</p>
+                {need === 'area' && asked.key === 'places_nearby' && (
+                  <div className="public-story">
+                    <SitePicker
+                      language={language}
+                      named={turn.named}
+                      onNamed={(place, changed) =>
+                        setCandidate(id, place, changed)
+                      }
+                    />
+                    <button
+                      type="button"
+                      data-compare-districts=""
+                      onClick={() =>
+                        props.onAsk({ ...asked, key: 'districts_listed' })
+                      }
+                    >
+                      {text(language, 'places.compare')}
+                    </button>
+                  </div>
+                )}
                 {need === 'districts' &&
                   (Choices ? (
                     <Choices {...props} />
@@ -189,7 +215,11 @@ export function AnswerPage({
                   ))}
               </div>
             ) : part ? (
-              <part.Part key={id} {...props} />
+              <>
+                {' '}
+                <part.Part key={id} {...props} />
+                {evidence}
+              </>
             ) : (
               <Sentence asked={asked} language={language} />
             )}

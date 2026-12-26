@@ -95,7 +95,11 @@ function useDecision(
     } else {
       if (opening.selected) onClose();
       newSearch((revision) => revision + 1);
-      setReading({ ...end, values });
+      setReading(
+        end.kind === 'sentence'
+          ? { ...end, values }
+          : { kind: 'sentence', key, values, next: 'electricity_growth' },
+      );
     }
   }
 
@@ -129,7 +133,7 @@ export function PublicOpening(props: Props) {
   const { language, opening, onGuided } = props;
   const plans = {
     electricity_growth: 'opening.factory',
-    planned_rail: 'opening.hotels',
+    hotel_season: 'opening.hotels',
     land_prices: 'opening.shop',
   } as const;
   const [topics, setTopics] = useState(false);
@@ -178,7 +182,7 @@ export function PublicOpening(props: Props) {
           <p className="atlas-intro">{text(language, 'atlas.prompt')}</p>
         )}
         <OpeningSearch {...props} {...decision} />
-        {reading && 'words' in reading && decision.preview && (
+        {reading && 'kind' in reading && decision.preview && (
           <BusinessPath
             asked={decision.preview}
             language={language}

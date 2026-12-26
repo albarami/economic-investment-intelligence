@@ -30,3 +30,11 @@ it('gives every topic a real destination for each question', () => {
       }
     }
 });
+it('binds point and second-place evidence to the point reader, separately from comparing districts', () => {
+  for (const key of ['point', 'second_site'])
+    expect(table?.[key]).toEqual({
+      state: 'filled',
+      read: 'point_context',
+      next: null,
+    });
+});

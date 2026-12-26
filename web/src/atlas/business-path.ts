@@ -23,12 +23,7 @@ const topics = {
   'opening.healthcare': ['health_centres', 'residents_by_age', 'planned_rail'],
   'opening.education': ['residents_by_age', 'planned_rail', 'building_permits'],
   'opening.property': ['building_permits', 'land_prices', 'sale_prices'],
-  'opening.hotels': [
-    'hotel_season',
-    'planned_rail',
-    'places_nearby',
-    'land_prices',
-  ],
+  'opening.hotels': ['hotel_season', 'planned_rail', 'places_nearby'],
   'opening.banking': ['sale_prices', 'foreign_projects'],
   'opening.investing': ['foreign_projects', 'building_permits', 'licences'],
   'opening.client': ['foreign_projects', 'building_permits'],
@@ -73,7 +68,9 @@ export function businessPath(
   topic?: BusinessTopic,
   available: (key: string) => boolean = hasDestination,
 ) {
-  const context = planOf(asked, topic);
+  const context =
+    planOf(asked, topic) ??
+    (asked.key === 'hotel_season' ? 'opening.hotels' : undefined);
   const check: StringKey = context
     ? (`atlas.check.${context.slice('opening.'.length)}` as StringKey)
     : 'atlas.check.scope';

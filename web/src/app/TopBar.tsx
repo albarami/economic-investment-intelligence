@@ -70,6 +70,7 @@ export function TopBar({
                 <button
                   type="button"
                   aria-describedby={scopeId}
+                  data-control="gazetteer"
                   onClick={onGazetteer}
                 >
                   {text(language, 'atlas.list')}

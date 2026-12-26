@@ -6,7 +6,7 @@ import {
   type Municipality,
 } from '../../../api/market-reads';
 import { text } from '../../../i18n';
-import { valueWord } from '../questions';
+import { sentenceText, valueWord } from '../questions';
 import { SentencePart } from '../SentencePart';
 import type { AnswerPartProps } from '../contract';
 import { marketChoice, municipalityOf } from './choices';
@@ -78,6 +78,27 @@ function Activity({
 export function LicencesPart(props: AnswerPartProps) {
   const { asked, language, onAsk, onOpen } = props;
   const trade = marketChoice(asked);
+  if (!asked.values.business)
+    return (
+      <fieldset className="trade-choices">
+        <legend>{text(language, 'atlas.trade')}</legend>
+        <p>{sentenceText(asked.key, language)}</p>
+        {(['cafe', 'restaurant', 'food_shop', 'medical'] as const).map(
+          (business) => (
+            <button
+              type="button"
+              data-trade={business}
+              key={business}
+              onClick={() =>
+                onAsk({ ...asked, values: { ...asked.values, business } })
+              }
+            >
+              {text(language, `atlas.trade.${business}`)}
+            </button>
+          ),
+        )}
+      </fieldset>
+    );
   if (!trade || trade === 'occupancy' || trade === 'adr' || trade === 'revpar')
     return <SentencePart {...props} />;
   const town = municipalityOf(asked);

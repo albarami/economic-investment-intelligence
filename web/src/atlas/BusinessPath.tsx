@@ -114,6 +114,12 @@ export function BusinessPath(props: Props) {
   const { check, next } = businessPath(asked, topic, available);
   function follow(key: string) {
     const changed = { ...asked, key };
+    if (
+      key === 'places_nearby' &&
+      check === 'atlas.check.hotels' &&
+      !changed.values.business
+    )
+      changed.values = { ...asked.values, business: 'hotel' };
     delete changed.subject;
     onAsk(changed);
   }

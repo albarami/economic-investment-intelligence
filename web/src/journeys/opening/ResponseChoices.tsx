@@ -1,11 +1,20 @@
 import { examples, hasDestination, openingWords } from './routes';
-import { questionText, sentenceText } from '../answer/questions';
+import {
+  VALUE_KINDS,
+  valueWord,
+  questionText,
+  sentenceText,
+} from '../answer/questions';
 import { useLayoutEffect, useRef } from 'react';
+import { shortfalls } from '../../atlas/shortfalls';
 import { text, type Language } from '../../i18n';
 import type { MatchResult, MatchValues } from '../question-match';
 import { type destination } from './routes';
 
-type Sentence = Extract<ReturnType<typeof destination>, { kind: 'sentence' }>;
+type Sentence = Omit<
+  Extract<ReturnType<typeof destination>, { kind: 'sentence' }>,
+  'words'
+>;
 export type Reading = MatchResult | (Sentence & { values: MatchValues });
 
 export function ResponseChoices({
@@ -35,7 +44,8 @@ export function ResponseChoices({
     );
   }
 
-  if ('words' in reading) {
+  if ('kind' in reading) {
+    const detail = shortfalls.get(reading.key)?.detail;
     return (
       <div
         ref={response}
@@ -44,6 +54,7 @@ export function ResponseChoices({
         className="opening-response"
       >
         <p role="status">{sentenceText(reading.key, language)}</p>
+        {detail && <p data-coverage="">{text(language, detail)}</p>}
         {option(reading.next)}
       </div>
     );
@@ -60,6 +71,18 @@ export function ResponseChoices({
               : 'opening.noMatch',
         )}
       </p>
+      {reading.keys.length > 0 &&
+        VALUE_KINDS.map((kind) => {
+          const value = reading.values[kind];
+          const word = value && valueWord(kind, value, language);
+          return (
+            word && (
+              <bdi data-offer-context={kind} key={kind}>
+                {word}
+              </bdi>
+            )
+          );
+        })}
       {reading.keys.map(option)}
       {!reading.keys.length &&
         examples.filter(hasDestination).map((key) => (

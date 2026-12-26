@@ -110,7 +110,7 @@ test('opening proofs report a distinct exact timeout reason for each spec', () =
     'opening_audit_en_proof_timeout: no result within 600000 ms',
     'opening_audit_rest_proof_timeout: no result within 600000 ms',
     'opening_e2e_proof_timeout: no result within 600000 ms',
-    'opening_press_e2e_proof_timeout: no result within 600000 ms',
+    'opening_press_proof_timeout: no result within 600000 ms',
   ]);
 });
 
@@ -144,4 +144,14 @@ test('the two audit launches partition every opening audit case by title', () =>
   // A case that is dropped must be a decision, so the whole list is pinned.
   const OPENING_AUDIT_CASE_COUNT = 118;
   assert.equal(whole.length, OPENING_AUDIT_CASE_COUNT);
+});
+
+test('the pressed card suite includes all six browser cases', () => {
+  const cases = listCases([
+    'test',
+    '--config',
+    'playwright.opening.config.ts',
+    'e2e/press.spec.ts',
+  ]);
+  assert.equal(cases.length, 6);
 });

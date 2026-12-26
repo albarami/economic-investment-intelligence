@@ -28,7 +28,7 @@ function label(key: string, language: Language = 'en', kind = 'question') {
 }
 import type { Language } from '../../src/i18n';
 
-const examples = ['electricity_growth', 'planned_rail', 'land_prices'];
+const examples = ['electricity_growth', 'hotel_season', 'land_prices'];
 const served = list.questions.filter((row) => row.state === 'served');
 const question = (key: string) =>
   list.questions.find((row) => row.question_key === key)!;
@@ -53,7 +53,9 @@ function mount(language: Language = 'en') {
   const request = vi.fn(async () => new Response(null, { status: 404 }));
   vi.stubGlobal('fetch', request);
   const select = vi.fn();
-  const onAsk = vi.fn();
+  const onAsk = vi.fn(({ key }: { key: string }) =>
+    question(key).read.startsWith('tool:'),
+  );
   const onStart = vi.fn();
   const onGuided = vi.fn();
   const onPlace = vi.fn();
@@ -123,9 +125,11 @@ it('T2 offers only examples with destinations, each one press away', () => {
     expect(row.state).toBe('served');
     fireEvent.click(button);
     expect(onAsk).toHaveBeenCalledExactlyOnceWith({ key, values: {} });
-    expect(onStart).toHaveBeenCalledExactlyOnceWith(
-      row.read.slice('layer:'.length),
-    );
+    if (row.read.startsWith('tool:')) expect(onStart).not.toHaveBeenCalled();
+    else
+      expect(onStart).toHaveBeenCalledExactlyOnceWith(
+        row.read.slice('layer:'.length),
+      );
     onAsk.mockClear();
     onStart.mockClear();
   }
@@ -166,9 +170,11 @@ it.each(['en', 'ar'] as const)(
         key: row.question_key,
         values: {},
       });
-      expect(onStart).toHaveBeenCalledExactlyOnceWith(
-        row.read.slice('layer:'.length),
-      );
+      if (row.read.startsWith('tool:')) expect(onStart).not.toHaveBeenCalled();
+      else
+        expect(onStart).toHaveBeenCalledExactlyOnceWith(
+          row.read.slice('layer:'.length),
+        );
       onAsk.mockClear();
       onStart.mockClear();
     }
@@ -295,27 +301,33 @@ it.each([miss, 'SYN-Orchid?', 'غيمة؟', single])(
 );
 
 it.each([
-  ['people_by_hour', 'people_by_hour', 'planned_rail'],
-  ['reach_drive', 'residents_in_drive', 'planned_rail'],
-  ['route_time', 'drive_time', 'planned_rail'],
-  ['trips_by_origin', 'trips_by_origin', 'planned_rail'],
+  ['people_by_hour', 'people_by_hour', 'places_nearby'],
+  ['reach_drive', 'residents_in_drive', 'places_nearby'],
+  ['route_time', 'drive_time', 'places_nearby'],
+  ['trips_by_origin', 'trips_by_origin', 'places_nearby'],
   ['rents', 'not_joined', 'land_prices'],
-  ['school_seats', 'not_held', 'health_centres'],
-  ['verdict', 'verdict', 'land_prices'],
+  ['school_seats', 'not_held', 'planned_rail'],
+  ['verdict', 'verdict', 'licences'],
   ['foreign_projects', '', ''],
   ['next_test', 'needs_subject', 'electricity_growth'],
 ] as const)('T8 follows the reviewed end for %s', (key, reason, next) => {
   const { onAsk, onStart, container } = mount();
   const row = question(key);
   const original = row.next_keys;
+  const nearby = question('places_nearby');
+  const state = nearby.state;
   // The current catalogue always offers a served follow-up. Remove that one
   // destination to exercise the fallback, then restore the reviewed list.
   try {
-    if (key === 'next_test') row.next_keys = ['places_nearby'];
+    if (key === 'next_test') {
+      row.next_keys = ['places_nearby'];
+      nearby.state = 'not_yet';
+    }
     const { panel } = expand();
     fireEvent.click(panel.querySelector(`[data-topic="${key}"]`)!);
   } finally {
     row.next_keys = original;
+    nearby.state = state;
   }
   expect(onAsk).toHaveBeenCalledExactlyOnceWith({ key, values: {} });
   if (!reason) {
@@ -331,12 +343,21 @@ it.each([
   expect(
     sentence!.querySelector('canvas,svg,table,[data-fact-chip]'),
   ).toBeNull();
+  if (key === 'school_seats')
+    expect(sentence!.querySelector('[data-coverage]')?.textContent).toBe(
+      atlasEn.strings['atlas.coverage.school_seats'],
+    );
   const actions = buttons(sentence!, 'button');
   expect(actions.map((action) => action.textContent)).toEqual([label(next)]);
+  onAsk.mockClear();
   activate(actions[0]!);
-  expect(onStart).toHaveBeenCalledExactlyOnceWith(
-    question(next).read.slice('layer:'.length),
-  );
+  expect(onAsk).toHaveBeenCalledExactlyOnceWith({ key: next, values: {} });
+  if (question(next).read.startsWith('tool:'))
+    expect(onStart).not.toHaveBeenCalled();
+  else
+    expect(onStart).toHaveBeenCalledExactlyOnceWith(
+      question(next).read.slice('layer:'.length),
+    );
 });
 
 function observeText(request: ReturnType<typeof vi.fn>) {
@@ -463,7 +484,7 @@ it('T11 gives mixed text its own direction on the Arabic page', () => {
 });
 
 it('T2 withholds a configured example that has lost its destination', () => {
-  const row = question('planned_rail');
+  const row = question('hotel_season');
   const original = row.state;
   try {
     row.state = 'not_yet';

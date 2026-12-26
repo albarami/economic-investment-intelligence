@@ -1,6 +1,8 @@
 import { text, type Language } from '../i18n';
 
 const glyphs = {
+  hotel_season:
+    'M3 20V5m0 12h18v-6H11v6m-8 0h8M21 17v3M6 9a1.5 1.5 0 1 1 3 0 1.5 1.5 0 1 1-3 0Z',
   planned_rail:
     'M6 17V6q0-3 6-3t6 3v11H6Zm0-7h12M9 17l-4 5m10-5 4 5M7 20h10m-8-7v1m6-1v1',
   pin: 'M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',

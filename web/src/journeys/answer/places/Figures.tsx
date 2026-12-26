@@ -62,7 +62,9 @@ export function NumberOf({
 
 export function useReach(areaId?: string) {
   const area = useArea();
-  return areaId && area.areaId === areaId ? area.presented : null;
+  return areaId && (area.areaId ?? area.pointAreaId) === areaId
+    ? area.presented
+    : null;
 }
 
 export function Reach({

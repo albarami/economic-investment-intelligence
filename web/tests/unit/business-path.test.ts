@@ -39,8 +39,8 @@ it('every topic and question offers a working alternative in both languages', ()
 });
 
 it.each([
-  ['shop', 'atlas.check.shop', 'land_prices', 'places_nearby'],
-  ['hotel', 'atlas.check.hotels', 'planned_rail', 'hotel_season'],
+  ['shop', 'atlas.check.shop', 'places_nearby', 'places_nearby'],
+  ['hotel', 'atlas.check.hotels', 'hotel_season', 'hotel_season'],
   [
     'factory',
     'atlas.check.factory',
@@ -65,7 +65,12 @@ it.each([
 
 it('does not offer the same question again or send the visitor to a missing read', () => {
   const asked = { ...site, key: 'land_prices' };
-  expect(businessPath(asked).next).toEqual(['sale_prices', 'planned_rail']);
+  expect(businessPath(asked).next).toEqual(['places_nearby', 'sale_prices']);
+  expect(
+    businessPath(asked, undefined, (key) =>
+      ['land_prices', 'sale_prices', 'planned_rail'].includes(key),
+    ).next,
+  ).toEqual(['sale_prices', 'planned_rail']);
   expect(
     businessPath(asked, undefined, (key) => key === 'planned_rail').next,
   ).toEqual(['planned_rail']);
@@ -78,13 +83,13 @@ it('takes the accepted area, comparison, time and business to the next read', ()
     createElement(BusinessPath, { asked, language: 'en', onAsk }),
   );
   const button = view.queryByRole('button', {
-    name: questionText('land_prices', 'en')!,
+    name: questionText('places_nearby', 'en')!,
   });
   expect(button).toBeTruthy();
   fireEvent.click(button!);
   expect(onAsk).toHaveBeenCalledExactlyOnceWith({
     ...site,
-    key: 'land_prices',
+    key: 'places_nearby',
   });
 });
 

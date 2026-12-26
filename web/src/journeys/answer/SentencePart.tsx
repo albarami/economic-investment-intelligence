@@ -2,6 +2,7 @@
  * The part of a question without figures: its reviewed sentence, what would
  * answer it, and one small test where the design has the words for it.
  */
+import { shortfalls } from '../../atlas/shortfalls';
 import { text, type Language, type StringKey } from '../../i18n';
 import { useArea } from '../../state/store';
 import type { AnswerPartProps, Asked } from './contract';
@@ -48,6 +49,7 @@ export function Sentence({
     asked.values.place === 'here' ||
     asked.areaId !== undefined ||
     area.presented?.showLayers === true;
+  const detail = shortfalls.get(asked.key)?.detail;
   const would = WOULD[sentenceKey(asked.key)];
   const test = smallTest(asked, placed);
   const refused = questionRow(asked.key)?.state === 'not_offered';
@@ -57,6 +59,7 @@ export function Sentence({
         {text(language, refused ? 'answer.decision' : 'answer.missing')}
       </p>
       <p className="answer-lead">{sentenceText(asked.key, language)}</p>
+      {detail && <p data-coverage="">{text(language, detail)}</p>}
       {would && (
         <section data-part="answer-would">
           <h3>{text(language, 'answer.would')}</h3>

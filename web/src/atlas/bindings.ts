@@ -15,9 +15,9 @@ export const layers = {
 
 export const examples = [
   'electricity_growth',
-  'planned_rail',
+  'hotel_season',
   'land_prices',
-] as const satisfies readonly (keyof typeof layers)[];
+] as const;
 
 const filled = (read: string): Binding => ({
   state: 'filled',
@@ -80,8 +80,10 @@ export const bindings: Readonly<Record<string, Binding>> = {
   drawing: filled('make_area'),
   area: filled('site_check'),
   source: filled('source_chain'),
-  compare: later('district_compare', 'building_permits'),
+  compare: filled('district_compare'),
+  districts_listed: filled('district_compare'),
+  districts_residents: filled('district_compare'),
   guided: filled('site_check'),
   water: later('zone_water', 'electricity_growth'),
-  second_site: later('district_compare', 'land_prices'),
+  second_site: filled('point_context'),
 };

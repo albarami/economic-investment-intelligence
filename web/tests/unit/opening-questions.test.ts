@@ -21,9 +21,13 @@ it('offers no question at the opening without an answer today', () => {
   for (const key of offered) {
     expect(hasDestination(key), key).toBe(true);
     const end = destination(key);
-    expect(end.kind === 'layer' && 'layer:' + end.layer, key).toBe(
-      rows.get(key)?.read,
-    );
+    if (key === 'hotel_season') {
+      expect(end).toEqual({ kind: 'tool', read: 'tool:hotel_sheet' });
+      expect(rows.get(key)?.read).toBe('tool:hotel_sheet');
+    } else
+      expect(end.kind === 'layer' && 'layer:' + end.layer, key).toBe(
+        rows.get(key)?.read,
+      );
   }
 });
 

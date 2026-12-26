@@ -5,6 +5,8 @@ type QuestionKey = (typeof groups)[number][1][number];
 type Shortfall = {
   /** Keep the existing question's sentence where it already names the gap. */
   words?: StringKey;
+  /** Extra context beside a reviewed sentence, without changing its wording. */
+  detail?: StringKey;
   /** Related evidence only. The page checks availability before offering it. */
   links: readonly QuestionKey[];
 };
@@ -14,7 +16,7 @@ export const shortfalls = new Map<string, Shortfall>([
     'licences_issued_cancelled',
     {
       words: 'atlas.later.licences_issued_cancelled',
-      links: ['licences', 'building_permits'],
+      links: ['licences', 'places_nearby', 'foreign_projects'],
     },
   ],
   ['people_by_hour', { links: ['places_nearby', 'planned_rail'] }],
@@ -22,10 +24,16 @@ export const shortfalls = new Map<string, Shortfall>([
     'site_check',
     {
       words: 'atlas.later.site_check',
-      links: ['places_nearby', 'land_prices'],
+      links: ['places_nearby', 'building_permits'],
     },
   ],
-  ['pay_and_homes', { links: ['residents_by_age', 'foreign_projects'] }],
+  [
+    'pay_and_homes',
+    {
+      detail: 'atlas.coverage.pay_and_homes',
+      links: ['residents_by_age', 'licences', 'foreign_projects'],
+    },
+  ],
   [
     'place_ranking',
     {
@@ -35,7 +43,10 @@ export const shortfalls = new Map<string, Shortfall>([
   ],
   [
     'area_change',
-    { words: 'atlas.later.area_change', links: ['building_permits'] },
+    {
+      words: 'atlas.later.area_change',
+      links: ['building_permits', 'electricity_growth'],
+    },
   ],
   [
     'residents_by_age',
@@ -48,14 +59,26 @@ export const shortfalls = new Map<string, Shortfall>([
     'site_choice',
     {
       words: 'atlas.later.site_choice',
-      links: ['places_nearby', 'residents_by_age', 'planned_rail'],
+      links: ['residents_by_age', 'places_nearby', 'planned_rail'],
     },
   ],
-  ['companies', { links: ['licences', 'foreign_projects'] }],
+  [
+    'companies',
+    {
+      detail: 'atlas.coverage.companies',
+      links: ['licences', 'foreign_projects'],
+    },
+  ],
   ['own_file', { links: ['places_nearby', 'building_permits'] }],
   ['tenders', { links: ['foreign_projects'] }],
-  ['awards', { links: ['foreign_projects'] }],
-  ['events', { links: ['hotel_season', 'planned_rail'] }],
+  ['awards', { detail: 'atlas.coverage.awards', links: ['foreign_projects'] }],
+  [
+    'events',
+    {
+      detail: 'atlas.coverage.events',
+      links: ['hotel_season', 'planned_rail'],
+    },
+  ],
   [
     'growth_signals',
     {
@@ -67,7 +90,7 @@ export const shortfalls = new Map<string, Shortfall>([
     'places_nearby',
     {
       words: 'atlas.later.places_nearby',
-      links: ['planned_rail', 'health_centres'],
+      links: ['licences', 'planned_rail', 'health_centres'],
     },
   ],
   [
@@ -81,14 +104,14 @@ export const shortfalls = new Map<string, Shortfall>([
     'licences',
     {
       words: 'atlas.later.licences',
-      links: ['building_permits', 'foreign_projects'],
+      links: ['places_nearby', 'foreign_projects'],
     },
   ],
   [
     'licence_density',
     {
       words: 'atlas.later.licence_density',
-      links: ['licences', 'building_permits'],
+      links: ['licences', 'places_nearby', 'foreign_projects'],
     },
   ],
   [
@@ -109,21 +132,21 @@ export const shortfalls = new Map<string, Shortfall>([
     'national_pay',
     {
       words: 'atlas.later.national_pay',
-      links: ['licences', 'foreign_projects'],
+      links: ['licences', 'places_nearby', 'foreign_projects'],
     },
   ],
   [
     'citizens_by_sector',
     {
       words: 'atlas.later.citizens_by_sector',
-      links: ['licences', 'foreign_projects'],
+      links: ['licences', 'places_nearby', 'foreign_projects'],
     },
   ],
   [
     'hotel_season',
     {
       words: 'atlas.later.hotel_season',
-      links: ['planned_rail', 'foreign_projects'],
+      links: ['places_nearby', 'planned_rail', 'foreign_projects'],
     },
   ],
   [
@@ -144,21 +167,21 @@ export const shortfalls = new Map<string, Shortfall>([
     'cost_shares',
     {
       words: 'atlas.later.cost_shares',
-      links: ['imports_by_origin', 'electricity_growth'],
+      links: ['hotel_season', 'electricity_growth'],
     },
   ],
   [
     'bank_credit',
     {
       words: 'atlas.later.bank_credit',
-      links: ['foreign_projects', 'sale_prices'],
+      links: ['foreign_projects', 'licences'],
     },
   ],
   [
     'sector_growth',
     {
       words: 'atlas.later.sector_growth',
-      links: ['licences', 'foreign_projects'],
+      links: ['foreign_projects', 'licences'],
     },
   ],
   [
@@ -193,42 +216,39 @@ export const shortfalls = new Map<string, Shortfall>([
     'industrial_site',
     {
       words: 'atlas.later.industrial_site',
-      links: ['electricity_growth', 'land_prices'],
+      links: ['electricity_growth', 'foreign_projects'],
     },
   ],
   [
     'import_gap',
     {
       words: 'atlas.later.import_gap',
-      links: ['imports_by_origin', 'licences', 'foreign_projects'],
+      links: ['imports_by_origin', 'foreign_projects'],
     },
   ],
   [
     'trade_advantage',
     {
       words: 'atlas.later.trade_advantage',
-      links: ['imports_by_origin', 'foreign_projects'],
+      links: ['foreign_projects', 'imports_by_origin'],
     },
   ],
   [
     'outlook',
-    {
-      words: 'atlas.later.outlook',
-      links: ['hotel_season', 'building_permits'],
-    },
+    { words: 'atlas.later.outlook', links: ['hotel_season', 'planned_rail'] },
   ],
   [
     'growth_split',
     {
       words: 'atlas.later.growth_split',
-      links: ['licences', 'building_permits'],
+      links: ['licences', 'foreign_projects'],
     },
   ],
   [
     'break_even',
     {
       words: 'atlas.later.break_even',
-      links: ['places_nearby', 'land_prices'],
+      links: ['places_nearby', 'licences', 'building_permits'],
     },
   ],
   [
@@ -253,14 +273,14 @@ export const shortfalls = new Map<string, Shortfall>([
     'household_purchases',
     {
       words: 'atlas.later.household_purchases',
-      links: ['residents_by_age', 'places_nearby', 'sale_prices'],
+      links: ['residents_by_age', 'places_nearby', 'building_permits'],
     },
   ],
   [
     'company_revenue',
     {
       words: 'atlas.later.company_revenue',
-      links: ['licences', 'foreign_projects'],
+      links: ['licences', 'places_nearby', 'foreign_projects'],
     },
   ],
   [
@@ -269,7 +289,10 @@ export const shortfalls = new Map<string, Shortfall>([
   ],
   [
     'hiring',
-    { words: 'atlas.later.hiring', links: ['licences', 'foreign_projects'] },
+    {
+      words: 'atlas.later.hiring',
+      links: ['licences', 'places_nearby', 'foreign_projects'],
+    },
   ],
   [
     'plots_for_sale',
@@ -285,4 +308,42 @@ export const shortfalls = new Map<string, Shortfall>([
       links: ['places_nearby', 'licences', 'building_permits'],
     },
   ],
+  [
+    'reach_drive',
+    {
+      detail: 'atlas.coverage.reach_drive',
+      links: ['places_nearby', 'planned_rail'],
+    },
+  ],
+  [
+    'route_time',
+    {
+      detail: 'atlas.coverage.route_time',
+      links: ['places_nearby', 'planned_rail'],
+    },
+  ],
+  [
+    'trips_by_origin',
+    {
+      detail: 'atlas.coverage.trips_by_origin',
+      links: ['places_nearby', 'planned_rail'],
+    },
+  ],
+  [
+    'rents',
+    { detail: 'atlas.coverage.rents', links: ['land_prices', 'sale_prices'] },
+  ],
+  [
+    'school_seats',
+    {
+      detail: 'atlas.coverage.school_seats',
+      links: ['residents_by_age', 'planned_rail'],
+    },
+  ],
+  [
+    'next_test',
+    { detail: 'atlas.coverage.next_test', links: ['places_nearby'] },
+  ],
+  ['verdict', { links: ['licences', 'foreign_projects'] }],
+  ['withheld_figure', { links: ['building_permits'] }],
 ]);

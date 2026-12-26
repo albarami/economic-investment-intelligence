@@ -12,7 +12,11 @@ type Props = {
 };
 
 /** The words stay in the field. Only confirmed closed keys may leave it. */
-export function FollowUp({ asked, language, onAsk }: Props) {
+export function FollowUp({
+  asked,
+  language,
+  onAsk,
+}: Omit<Props, 'asked'> & { asked?: Asked }) {
   const [offers, setOffers] = useState<MatchResult>();
   const field = useRef<HTMLInputElement>(null);
   return (
@@ -32,11 +36,14 @@ export function FollowUp({ asked, language, onAsk }: Props) {
         onSubmit={(event) => {
           event.preventDefault();
           setOffers(
-            matchQuestion(field.current!.value, {
-              keys: [asked.key],
-              values: asked.values,
-              followed: false,
-            }),
+            matchQuestion(
+              field.current!.value,
+              asked && {
+                keys: [asked.key],
+                values: asked.values,
+                followed: false,
+              },
+            ),
           );
         }}
       >
@@ -64,9 +71,9 @@ export function FollowUp({ asked, language, onAsk }: Props) {
             const next = {
               ...asked,
               key,
-              values: { ...asked.values, ...values },
+              values: { ...asked?.values, ...values },
             };
-            if (key !== asked.key) delete next.subject;
+            if (key !== asked?.key) delete next.subject;
             onAsk(next);
           }}
         />

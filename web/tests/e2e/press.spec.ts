@@ -3,6 +3,7 @@
  * actual API of the invented release, with no intercepted request. Six cases.
  */
 import type { Page } from '@playwright/test';
+import { waitForOpening } from '../audit/opening-ready';
 import { test, expect } from './opening-fixture';
 
 const SIZES = [
@@ -24,7 +25,10 @@ async function freeGround(page: Page) {
   if (below)
     return {
       x: stage.x + stage.width / 2,
-      y: (stage.y + Math.max(sheet.y, stage.y + 2)) / 2,
+      y:
+        stage.y + stage.height - (sheet.y + sheet.height) >= sheet.y - stage.y
+          ? (sheet.y + sheet.height + stage.y + stage.height) / 2
+          : (stage.y + sheet.y) / 2,
     };
   const left = sheet.x - stage.x;
   const right = stage.x + stage.width - (sheet.x + sheet.width);
@@ -36,6 +40,7 @@ async function freeGround(page: Page) {
 
 async function openMap(page: Page, origin: string, query: string) {
   await page.goto(`${origin}/?${query}`);
+  await waitForOpening(page);
   await expect(page.locator('.stage[data-state="ready"]')).toBeVisible();
 }
 
