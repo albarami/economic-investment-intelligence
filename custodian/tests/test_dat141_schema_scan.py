@@ -175,8 +175,8 @@ def _movement_fields(schema: Schema, repository: Path) -> frozenset[str]:
         return frozenset()
     file = path.relative_to(repository).parts
     admitted = MOVEMENT_INPUTS.get((file, schema.name), frozenset())
-    other = {_normalised(field) for field in schema.fields if field not in admitted}
-    return admitted - other
+    other = [field for field in schema.fields if field not in admitted]
+    return admitted.difference(*(_admission_names(field) for field in other))
 
 
 def _allowed(
@@ -774,7 +774,9 @@ def test_a_copy_of_the_movement_folders_is_not_admitted(tmp_path: Path) -> None:
     assert found == [("CheckedInputs", "nationality")]
 
 
-@pytest.mark.parametrize("field", ["nationality_", "Nationality", "_nationality"])
+@pytest.mark.parametrize(
+    "field", ["nationality_", "Nationality", "_nationality", "nationality_ar"]
+)
 def test_another_spelling_of_an_admitted_movement_field_is_refused(
     tmp_path: Path, field: str
 ) -> None:

@@ -241,7 +241,9 @@ def _transfer(
         return
     held = [_steps(presence[key]) for key in located]
     # The rows may hold less than their sum by one step each, and no more.
-    if take > sum(held) + len(held):
+    # Rows without any people hold no such part.
+    parts = sum(1 for key in located if presence[key])
+    if take > sum(held) + parts:
         raise MobilityRefusal("negative_count")
     moved = min(take, sum(held))
     for key, part in zip(located, _portions(moved, held, held), strict=True):

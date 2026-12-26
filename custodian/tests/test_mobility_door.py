@@ -1075,6 +1075,22 @@ def test_an_attendance_above_the_stock_by_less_than_a_step_is_refused(
     _refused("impossible_margin", lambda: relocate(above, presence, flows))
 
 
+@pytest.mark.parametrize("held", ["0", "0.000000000001"])
+def test_one_step_is_not_taken_from_rows_without_people(
+    tmp_path: Path, held: str
+) -> None:
+    """The room for lost parts of a step does not hide an attendance of one step."""
+    step = "0.000000000001"
+    inputs = _whole_load(tmp_path, {CELL_A: ZONE_A, CELL_B: ZONE_A}, step)
+    flows = (GroupFlow("visitor", ZONE_A, ZONE_A, Decimal(step), False),)
+    presence: dict[Any, Decimal] = {SLOT: Decimal(held)}
+    if held == "0":
+        _refused("negative_count", lambda: relocate(inputs, presence, flows))
+    else:
+        moved = relocate(inputs, presence, flows)
+        assert moved == {(*SLOT[:4], CELL_B, ZONE_A): Decimal(step)}
+
+
 def test_the_order_of_the_zones_does_not_change_their_parts() -> None:
     weights = {ZONE_A: Fraction(1), ZONE_B: Fraction(1)}
     rooms = {ZONE_A: 3, ZONE_B: 3}
