@@ -1,0 +1,93 @@
+# December coverage and pay reference
+
+S4-T03 Part A2 implements the construction adopted by decision 0051 items 1–8
+(supplied approved with the build brief), PLAN-A2 Q1–Q8 and ruling L-741.
+This is a custodian library, not a world-build command, feed or fit acceptance.
+Spread status: **pending S4-T12**. Public-mean status: **pending S4-T12**.
+
+`reference.build_reference` takes a verified December stock folder, a new sibling
+output folder and an A2 seed. Its explicit input contract is `reference._prepare`:
+reviewed `coverage.CoveragePolicy`, admitted `coverage.Employer` mappings,
+`FurtherInputs` already read by `calibration.further.load_further`, its original
+`DeclaredFormat`, a `levels.PayFormat`, a predeclared `levels.FitSpec`, Public
+`offers`, confirmed `MeanAdmission` entries, the existing `PayMap`, and the existing
+sandbox grant/mount/role. An optional existing `Resolution` supplies the retained
+Public pay source approval. No environment path or private table is discovered.
+Reader calls use the same inputs, excluding the seed and output destination.
+
+Coverage requires private employment plus explicit section and job eligibility.
+Missing policy or unresolved job eligibility refuses. Exclusions are supported by
+`classify_coverage`, but the complete stock currently has exact salary targets
+for every job: excluding such a member refuses `PAY_CALIBRATION_POPULATION`.
+There are no latent references for excluded jobs. `Employer.activity` is the
+admitted actual employer activity; `section` is the reviewed coverage policy key.
+Missing/duplicate mappings refuse, and no keyword or occupation inference occurs.
+
+Original level-cell keys retain occupation, activity, size band and target,
+including pooled keys. Separate spread keys use occupation, actual employer
+activity and complete-stock employer headcount: micro below 10, small 10–49,
+medium 50–99, large at least 100 (decision 0036 item 4). `PayFormat.size_classes`
+is an explicit one-to-one mapping of private spread labels to those four bands;
+no Public size class is re-banded. The spread table declares one column of each
+kind: occupation_group, activity, size, measure, percentile and amount. Both
+basic/net series must have every declared percentile and p10/p90 endpoints,
+with positive nondecreasing values. Absent/suppressed series refuse; no sigma or
+neighbour fallback exists. Formats, mappings and pre-run fit criteria are supplied
+properties, not defaults for a real private table.
+
+Ranks are evenly spaced from zero to one (singleton one-half), using shared
+basic/net ranks, exact rational interpolation and flat tails. Canonically sorted
+spread keys scope `wages.a2.v1.rank` and `wages.a2.v1.tie` through the existing
+`stream`; stock stream names, counters and metadata are untouched. Public means
+are selected by `select_calibration` and admitted only with explicit basis,
+population, period and category confirmation. Margins scale in source/category/
+basis order before original-cell net median repair. Every supported margin is
+remeasured after repair and flooring, including overlaps; these values remain
+internal and are not serialized as fit reports. Unsupported source compatibility
+remains a selection gap; attempting to admit an unavailable mean refuses.
+
+Money is QAR/month. Ranks and scale ratios are dimensionless. Monetary quantum
+must be explicitly one QAR, one tenth or one hundredth, compatible with the wage
+contract's scale. `money` uses exact rational half-even rounding and integer
+cents, with the decimal(18,2) bound. `repair_median` shifts by the exact central
+median, rounds, and pins the odd centre or both even centres to the original
+target. Nonpositive or unrepresentable output refuses. The unchanged
+`rounded_median` must also equal the original target. Basic uses its own spread
+and the manifest floor; a below-floor basic p10 is retained unchanged as a fit
+conflict for S4-T12. Net below that floor is not itself invalid.
+
+The schema at `custodian/worldgen/wages/pay_reference.schema.json` closes all rows
+and metadata, including nested objects. The three artifacts are:
+
+- `december_coverage.csv`: person_id, establishment_id, coverage_class, origin,
+  generator_name, generator_version. Its keys equal stock keys.
+- `december_pay_reference.csv`: person_id, establishment_id, reference_month,
+  reference_net_qar, reference_basic_qar, origin, generator_name,
+  generator_version. Its keys equal covered keys.
+- `pay_reference.json`: version, origin, generator_name, generator_version,
+  reference_month, input_hashes, streams, output_hashes, checks. Hashes bind all
+  three stock members, declared formats, calibration, mappings, policy, manifest,
+  selected Public source chains, receipts and approval evidence, mean admissions and fit specification.
+
+Checks have only check_id, tolerance_ref and passed. The exact-median check is
+separate from `PAY_SPREAD_PENDING` and `PAY_MEAN_PENDING`: these have tolerance
+reference `pending S4-T12` and `passed: false`, meaning unevaluated, not a measured
+fit failure. The returned `PayResult` also exposes both pending statuses. CSV
+files share these file-level statuses through their hashes in the sidecar.
+All rows/files carry origin `synthetic` and generator `worldgen.wages`, version
+`a2.v1` (decision 0035 item 3). No protected person attribute is copied. Errors
+contain fixed rule names only; input-bearing objects suppress their repr.
+
+Builds validate in memory, write to a temporary sibling directory, read and
+validate it, then rename the bundle into a new destination. Destinations inside
+or above stock and existing destinations refuse. Tests compare the bytes of all
+three stock members across success and refusals, and test input reordering.
+Callers supply their authorised internal workspace; this library adds no sandbox
+fallback and never reads the vault by discovery.
+
+Construction assumptions A1–A5 remain decision 0051 open items. Fit tolerances,
+percentile estimator acceptance, correlations, Public/private comparisons and
+occupation ordering belong to S4-T12. Part B owns monthly wage rows, lawful pay
+parts/deductions, housing/food minima, drift, heaping, employer effects, zero-pay
+and late filing, and must revalidate final identities and spreads. S4-T15 owns
+source swap. The independent reviewer and lead retain full tests and mutation.
