@@ -77,6 +77,8 @@ REVIEWED_IMPORTS = {
     "eii_core.shapes": {
         "Point",
         "Polygon",
+        "PreparedPolygon",
+        "decode_geometry",
         "exact_point",
         "great_circle_m",
         "point_in_polygon",
