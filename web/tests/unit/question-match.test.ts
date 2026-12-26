@@ -313,6 +313,7 @@ describe('question matcher', () => {
     }
     // A shop beside a price, a rent or a licence keeps its own question.
     for (const [text, key] of [
+      ['كم إيجار مطعم مع الرخصة في الدوحة؟', 'rents'],
       ['land price near a grocery shop', 'land_prices'],
       ['rents near this shop', 'rents'],
       ['asking rent for shops near the Corniche', undefined],

@@ -1095,7 +1095,7 @@ questions:
   - الرخص السارية
   - رخص المقاهي
   - رخصة نجارة
-  - رخصة في  # pending-native-review
+  - تحمل رخصة في
   - شركة توظيف تتنافس
 - question_key: licences_issued_cancelled
   state: not_yet
