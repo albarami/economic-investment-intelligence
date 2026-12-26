@@ -76944,3 +76944,10 @@ No Node test file, test, bound or limit of the web checks changed. The two plant
 | Not run before this entry | On the joined head: pytest, the linter, the formatter, the type check, the guard and pin modules as tests, `web-checks-1`, the mutation runs of the linkage, the whole test and the hosted checks. |
 | Skills used for this entry | sanad-provenance, systematic-debugging, verification-before-completion, github-flow. |
 | Not claimed | No box is ticked and no gate is claimed. The linkage has met invented feeds only, and no feed of the full world is written. |
+
+Later lines on the fourth train of slice four, 2026-12-26 (each corrects or adds to the section above):
+
+- **Moved.** The nine commits stand on main `24155da349ab` now, which holds exactly the tree of `3b6935907d40`. Each commit keeps its message, its author and its whole tree; the approved head `f116b67d43f9` and the moved head `33a83d79930a` have one tree. The names of commits in the section are those before the move.
+- **Read of the join.** S4L2-TRAINFOURRD.rv1, Moonshot AI (Kimi K3.1 Pro), on `f116b67d43f9`: APPROVED with three comments on records. The next two lines answer two of them. The third is about the row of the skills, asks for no change, and that row stays.
+- **Correction to the row "Joined".** New lines were also met by the commit of the calendar line, in `OPEN_ITEMS.md` and `docs/03_DATA_CONTRACTS.md`, and by the commit of the two Node test files, in `PROGRESS.md`, `docs/12_TESTING_AND_QUALITY.md` and `docs/README.md`. Their added and removed lines are the same.
+- **Addition to the row "Checks of lane 2".** The first run of the tests of the hash of a feed was cut after 80 seconds, because the machine was busy. A second run on the same bytes passed all 67.
