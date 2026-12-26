@@ -1,4 +1,5 @@
 import {
+  answered,
   examples,
   layers,
   layerQuestion,
@@ -25,11 +26,11 @@ export function question(key: string) {
 }
 
 export function hasDestination(key: string) {
-  return layerQuestion(key);
+  return answered(key);
 }
 
 export function destination(key: string) {
-  if (hasDestination(key)) {
+  if (layerQuestion(key)) {
     return {
       kind: 'layer',
       layer: layers[key as keyof typeof layers],

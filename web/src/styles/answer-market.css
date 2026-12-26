@@ -278,17 +278,6 @@
   font-size: 0.9em;
   color: var(--eii-text-2);
 }
-/* Both source tables count things. The row or drawer names them before
-   the figure, so the population suffix has no place in these two views. */
-.market-count .chip-figure .chip-unit,
-.drawer-body:has([data-part='table'] [data-record='pub_licence_active'])
-  [data-part='chip']
-  .chip-unit,
-.drawer-body:has([data-part='table'] [data-record='pub_hotels_municipality'])
-  [data-part='chip']
-  .chip-unit {
-  display: none;
-}
 .market-sr {
   position: absolute;
   inline-size: 1px;

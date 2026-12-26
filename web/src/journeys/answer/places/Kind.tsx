@@ -6,6 +6,7 @@ import type { AnswerPartProps, Asked } from '../contract';
 const businessKinds = new Map<string, PlaceKind>([
   ['cafe', 'cafes'],
   ['restaurant', 'restaurants'],
+  ['food_shop', 'food_shops'],
   ['hotel', 'hotels'],
   ['mall', 'shopping_malls'],
   ['pharmacy', 'pharmacies'],

@@ -14,6 +14,7 @@ export const marketBusinesses = {
     cafe: 'cafes',
     restaurant: 'restaurants',
     shop: 'food_shops',
+    food_shop: 'food_shops',
   },
   hotel_season: { hotel: 'occupancy' },
 } as const;
@@ -44,7 +45,9 @@ export function marketChoice({
   )
     return null;
   const choices: Readonly<Record<string, Trade>> = marketBusinesses[key];
-  const business = values.business;
+  // The question on imports names medical equipment itself.
+  const business =
+    values.business ?? (key === 'imports_by_origin' ? 'medical' : undefined);
   return business && Object.hasOwn(choices, business)
     ? choices[business]!
     : null;

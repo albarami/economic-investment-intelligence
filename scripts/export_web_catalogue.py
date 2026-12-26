@@ -105,7 +105,7 @@ def map_target_for(target: Path, root: Path) -> Path:
 _TOP_KEYS = frozenset(
     {"claims", "components", "directives", "fragments", "questions", "version"}
 )
-_MAP_TOP_KEYS = frozenset({"questions", "sentences", "values", "version"})
+_MAP_TOP_KEYS = frozenset({"openings", "questions", "sentences", "values", "version"})
 _VERSION = re.compile(r"^[0-9a-f]{64}$")
 
 

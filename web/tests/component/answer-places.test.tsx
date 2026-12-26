@@ -30,6 +30,7 @@ it('T9 routes only supported requests and clarifies a broad or unknown trade', (
     ['gym', 'gyms'],
     ['mall', 'shopping_malls'],
     ['pharmacy', 'pharmacies'],
+    ['food_shop', 'food_shops'],
   ]);
   for (const { key } of questions.values.business) {
     expect(

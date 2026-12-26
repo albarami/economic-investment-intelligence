@@ -39,10 +39,23 @@ export function layerQuestion(key: string) {
   );
 }
 
+/** A question with an answer of its own: a map, or the card of a closed tool. */
+export function answered(key: string) {
+  return (
+    layerQuestion(key) ||
+    list.questions.some(
+      (row) =>
+        row.question_key === key &&
+        row.state === 'served' &&
+        row.read.startsWith('tool:'),
+    )
+  );
+}
+
 export function nextAvailable(key: string, choices: readonly string[]) {
   return (
-    shortfalls.get(key)?.links.find(layerQuestion) ??
-    choices.find(layerQuestion) ??
+    shortfalls.get(key)?.links.find(answered) ??
+    choices.find(answered) ??
     examples[0]
   );
 }
@@ -52,7 +65,7 @@ export const bindings: Readonly<Record<string, Binding>> = {
   ...Object.fromEntries(
     list.questions.map((row) => [
       row.question_key,
-      layerQuestion(row.question_key)
+      answered(row.question_key)
         ? filled(row.read)
         : later(row.read, nextAvailable(row.question_key, row.next_keys)),
     ]),
@@ -61,7 +74,7 @@ export const bindings: Readonly<Record<string, Binding>> = {
   explore: filled('map_questions'),
   place: filled('resolve'),
   address: filled('address_search'),
-  point: later('point_context', 'land_prices'),
+  point: filled('point_context'),
   buildings: filled('building_heights'),
   layers: filled('public_layer'),
   drawing: filled('make_area'),

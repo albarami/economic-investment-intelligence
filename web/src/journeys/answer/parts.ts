@@ -10,6 +10,8 @@ import type { ComponentType } from 'react';
 import generated from '../map-questions.generated.json' with { type: 'json' };
 import type { AnswerPart, AnswerPartProps, AnswerRoom } from './contract';
 import { served } from './questions';
+import { marketParts } from './market';
+import { DistrictChoices, placeParts } from './places';
 import { SentencePart } from './SentencePart';
 
 export type PartTable = Readonly<Record<string, AnswerPart>>;
@@ -37,12 +39,14 @@ const MAPS: PartTable = Object.fromEntries(
 
 export const PARTS: PartTable = {
   ...SENTENCES,
+  ...placeParts,
+  ...marketParts,
   ...MAPS,
 };
 
-/** What offers the published districts to choose from. A joiner that has a
- * read of them sets it; without it the page says that it cannot offer them. */
-export const DISTRICT_CHOICES: ComponentType<AnswerPartProps> | null = null;
+/** What offers the published districts to choose from. */
+export const DISTRICT_CHOICES: ComponentType<AnswerPartProps> | null =
+  DistrictChoices;
 
 export function partOf(table: PartTable, key: string): AnswerPart | null {
   return Object.hasOwn(table, key) ? (table[key] as AnswerPart) : null;

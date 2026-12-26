@@ -985,8 +985,8 @@ questions:
   - الضوء الليلي
   - الأضواء الليلية
 - question_key: places_nearby
-  state: not_yet
-  read: not_connected
+  state: served
+  read: tool:listed_near
   view: ring
   part: list
   needs:
@@ -1043,8 +1043,8 @@ questions:
   - سكان كثيرون لكل
   - لكل صيدلية
 - question_key: licences
-  state: not_yet
-  read: not_connected
+  state: served
+  read: tool:licence_table
   view: municipalities
   part: years
   needs:
@@ -1228,8 +1228,8 @@ questions:
   - مجموعة الجنسية
   - خريجو هذا
 - question_key: hotel_season
-  state: not_yet
-  read: not_connected
+  state: served
+  read: tool:hotel_sheet
   view: calm
   part: months
   needs: []
@@ -1267,8 +1267,8 @@ questions:
   - من أين يأتي النزلاء
   - أسواق الزوار
 - question_key: imports_by_origin
-  state: not_yet
-  read: not_connected
+  state: served
+  read: tool:imports_sheet
   view: world
   part: origins
   needs: []

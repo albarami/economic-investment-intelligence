@@ -74,6 +74,7 @@ const COUNT_UNITS: Readonly<Record<string, StringKey>> = {
   building_permits: 'unit.building_permits',
   building_height_pairs: 'unit.buildings',
   places_in_reach: 'pick.unit.places',
+  listed_place_count: 'places.entries',
   municipality_licences_active: 'pick.unit.licences',
   municipality_permit_documents: 'pick.unit.documents',
 };
@@ -83,6 +84,12 @@ export function unitLabel(
   unit: string,
   metricKey: string,
 ): string | null {
+  // Their row names what is counted before the figure.
+  if (
+    unit === 'count' &&
+    (metricKey === 'active_count' || metricKey === 'facilities')
+  )
+    return null;
   if (unit === 'count' && Object.hasOwn(COUNT_UNITS, metricKey))
     return text(language, COUNT_UNITS[metricKey] as StringKey);
   return unitWord(language, unit);

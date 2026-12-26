@@ -95,6 +95,15 @@ READS = frozenset(
         "withheld",
     }
 )
+# The closed tools whose card has its own answer on the page.
+TOOL_READS = frozenset(
+    {
+        "tool:hotel_sheet",
+        "tool:imports_sheet",
+        "tool:licence_table",
+        "tool:listed_near",
+    }
+)
 LAYER_READS = frozenset(f"layer:{key}" for key in PUBLIC_LAYER_KEYS)
 QUESTION_FIELDS = frozenset(
     {
@@ -415,6 +424,8 @@ def _read_ok(
         if state != "served":
             return Refusal("SERVED_READ", f"{path}.read")
         return None
+    if read in TOOL_READS:
+        return None if state == "served" else Refusal("SERVED_READ", f"{path}.read")
     if read not in READS:
         return Refusal("UNKNOWN_READ", f"{path}.read")
     if state == "served":

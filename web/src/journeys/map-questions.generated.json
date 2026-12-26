@@ -547,8 +547,8 @@
       "next_keys": ["residents_by_age", "site_check", "land_prices"],
       "part": "list",
       "question_key": "places_nearby",
-      "read": "not_connected",
-      "state": "not_yet",
+      "read": "tool:listed_near",
+      "state": "served",
       "text_ar": "ما الأماكن المدرجة من هذا النوع في الجوار؟",
       "text_en": "Which places of this kind are listed nearby?",
       "view": "ring",
@@ -600,8 +600,8 @@
       "next_keys": ["licence_density", "places_nearby", "building_permits"],
       "part": "years",
       "question_key": "licences",
-      "read": "not_connected",
-      "state": "not_yet",
+      "read": "tool:licence_table",
+      "state": "served",
       "text_ar": "كم رخصة سارية للنشاط في كل بلدية؟",
       "text_en": "How many active licences does a trade have in each municipality?",
       "view": "municipalities",
@@ -784,8 +784,8 @@
       "next_keys": ["visitor_markets", "foreign_projects"],
       "part": "months",
       "question_key": "hotel_season",
-      "read": "not_connected",
-      "state": "not_yet",
+      "read": "tool:hotel_sheet",
+      "state": "served",
       "text_ar": "كيف يتغيّر إشغال الفنادق وسعر الغرفة من شهر إلى آخر؟",
       "text_en": "How do hotel occupancy and room rates vary by month?",
       "view": "calm",
@@ -824,8 +824,8 @@
       "next_keys": ["activity_profile", "foreign_projects"],
       "part": "origins",
       "question_key": "imports_by_origin",
-      "read": "not_connected",
-      "state": "not_yet",
+      "read": "tool:imports_sheet",
+      "state": "served",
       "text_ar": "من أين تستورد قطر المعدات الطبية؟",
       "text_en": "Where does Qatar import medical equipment from?",
       "view": "world",
@@ -1655,5 +1655,5 @@
       }
     ]
   },
-  "version": "3b858cf9cb0b1b52b3f78d320c2413719cfc465f1a35d85c976fc8536f22eaeb"
+  "version": "147c604fe153c11f8024d08404b406664f8c999822e832b0943db2011614e2aa"
 }

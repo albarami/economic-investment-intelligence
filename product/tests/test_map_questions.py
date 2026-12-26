@@ -218,8 +218,8 @@ KEYS = (
     ),
     (
         "places_nearby",
-        "not_yet",
-        "not_connected",
+        "served",
+        "tool:listed_near",
         "ring",
         "list",
         ("place",),
@@ -236,8 +236,8 @@ KEYS = (
     ),
     (
         "licences",
-        "not_yet",
-        "not_connected",
+        "served",
+        "tool:licence_table",
         "municipalities",
         "years",
         ("activity",),
@@ -299,8 +299,8 @@ KEYS = (
     ),
     (
         "hotel_season",
-        "not_yet",
-        "not_connected",
+        "served",
+        "tool:hotel_sheet",
         "calm",
         "months",
         (),
@@ -317,8 +317,8 @@ KEYS = (
     ),
     (
         "imports_by_origin",
-        "not_yet",
-        "not_connected",
+        "served",
+        "tool:imports_sheet",
         "world",
         "origins",
         (),
@@ -827,9 +827,7 @@ def test_active_licences_and_issued_or_cancelled_ones_are_two_questions() -> Non
         "How many active licences does a trade have in each municipality?"
     )
     assert active.text_ar == "كم رخصة سارية للنشاط في كل بلدية؟"
-    assert moved.text_en == (
-        "How many licences were issued or cancelled in my sector?"
-    )
+    assert moved.text_en == ("How many licences were issued or cancelled in my sector?")
     assert moved.text_ar == "كم رخصة صدرت أو أُلغيت في مجال عملي؟"
 
 
@@ -970,6 +968,24 @@ def test_layer_outside_the_closed_set_is_refused(tmp_path: Path) -> None:
 def test_served_row_whose_read_is_no_layer_is_refused(tmp_path: Path) -> None:
     _refuse(
         _write(tmp_path, _document(_row(read="not_connected"), _health(), _pending())),
+        "SERVED_READ",
+    )
+
+
+def test_a_tool_outside_the_closed_set_is_refused(tmp_path: Path) -> None:
+    _refuse(
+        _write(
+            tmp_path, _document(_row(read="tool:not_a_tool"), _health(), _pending())
+        ),
+        "UNKNOWN_READ",
+    )
+
+
+def test_a_question_of_a_tool_that_is_not_served_is_refused(tmp_path: Path) -> None:
+    _refuse(
+        _write(
+            tmp_path, _document(_row(), _health(), _pending(read="tool:hotel_sheet"))
+        ),
         "SERVED_READ",
     )
 

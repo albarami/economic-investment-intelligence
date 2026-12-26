@@ -51,6 +51,7 @@ const routes: Record<string, Record<string, string>> = {
     cafe: 'cafes',
     restaurant: 'restaurants',
     shop: 'food_shops',
+    food_shop: 'food_shops',
   },
   hotel_season: { hotel: 'occupancy' },
 };
@@ -72,7 +73,10 @@ it('T8 every business has exactly its own answer or the sentence of the list', (
         ? choices[business]
         : key === 'hotel_season'
           ? 'occupancy'
-          : undefined;
+          : key === 'imports_by_origin'
+            ? // The question itself names medical equipment.
+              'medical_equipment'
+            : undefined;
       expect(market?.marketChoice(asked) ?? null, key + '/' + business).toBe(
         expected ?? null,
       );
