@@ -66,7 +66,7 @@ def build_router(web_dir: Path | None, font_dir: Path | None = None) -> APIRoute
             media_type="text/html",
             headers={
                 "X-Content-Type-Options": "nosniff",
-                "Cache-Control": "public, no-transform",
+                "Cache-Control": "public, no-cache, no-transform",
             },
         )
 
