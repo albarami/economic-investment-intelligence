@@ -113,6 +113,7 @@ class ApprovedRowChange(NamedTuple):
 
 LANDMARK_CITATION_UNAVAILABLE = "landmark_wikiarquitectura/page-67f4180d60901c86184deefc7fd019ceae2f3cc04e38d6cba6af8e2431462e4a"
 LANDMARK_CITATION_UNAVAILABLE_NMOQ = "landmark_wikiarquitectura/page-d58c524f37b99a713c1becfa9c6fb1c60621a264d48082a7b0b14934b562efe4"
+EVENT_CALENDAR = "events_visit_qatar"
 
 
 APPROVED_ROW_CHANGES = (
@@ -227,6 +228,14 @@ APPROVED_ROW_CHANGES = (
         "81d8cd6ab392afb2a639558c852ae4fe45d96fe3d819be85d2fd7a54bbbe7cb9",
         "Reviewed other non-metallic mineral indicators in the publisher's long form",
         "mfg_non_metallic_row_before_long_form.yaml",
+    ),
+    ApprovedRowChange(
+        EVENT_CALENDAR,
+        "5d8eb4cd89730f64d4f89c43c26940cb0b41cffdee303934b98ae96440cb3b05",
+        "0945a7ab7cdf8f9128cc0e8337b89bafb8e895d3c0bfcfaca7d5e0cfc1341ff9",
+        "7f30dc17f43bdebf3127aeb38cc5c2ffd4abecbbd822e7ee1212a96f10b53003",
+        "Decision 0255 event calendar absence reason and caveat, one row only",
+        "events_visit_qatar_row_before_copy_reason.yaml",
     ),
 )
 
@@ -836,7 +845,12 @@ def test_n5_atlas_approved_field_record_is_required(monkeypatch, field, plant):
 @pytest.mark.parametrize("plant", ["removed", "wrong_fixture"])
 @pytest.mark.parametrize(
     "row_key",
-    [LANDMARK, LANDMARK_CITATION_UNAVAILABLE, LANDMARK_CITATION_UNAVAILABLE_NMOQ],
+    [
+        LANDMARK,
+        LANDMARK_CITATION_UNAVAILABLE,
+        LANDMARK_CITATION_UNAVAILABLE_NMOQ,
+        EVENT_CALENDAR,
+    ],
 )
 def test_n5_landmark_approved_row_record_is_required(monkeypatch, plant, row_key):
     changes = APPROVED_ROW_CHANGES
