@@ -14,10 +14,9 @@ from functools import lru_cache
 
 from eii_core.shapes import (
     Polygon,
+    PreparedPolygon,
     exact_point,
     great_circle_m,
-    point_in_polygon,
-    point_on_polygon_boundary,
     within_radius,
 )
 
@@ -175,7 +174,7 @@ def zone_of_point(
     held = [
         zone
         for zone in checked
-        if _in_box(query, zone.box) and point_in_polygon(query_exact, zone.polygon)
+        if _in_box(query, zone.box) and _prepared(zone.rings).holds(query_exact)
     ]
     sources_all = _sources(checked)
     if not held:
@@ -192,7 +191,7 @@ def zone_of_point(
     keys = tuple(sorted(zone.key for zone in held))
     sources = _sources(held)
     on_boundary = sum(
-        1 for zone in held if point_on_polygon_boundary(query_exact, zone.polygon)
+        1 for zone in held if _prepared(zone.rings).on_boundary(query_exact)
     )
     return PointRead(
         state="ok",
@@ -274,10 +273,6 @@ class _Zone:
     box: _Box
     source: SourceRef
 
-    @property
-    def polygon(self) -> Polygon:
-        return _polygon(self.rings)
-
 
 def _query_point(point: tuple[object, object]) -> tuple[float, float]:
     if type(point) is not tuple or len(point) != 2:
@@ -358,7 +353,7 @@ def _holding_part(
     inside = [
         part
         for part in held
-        if not point_on_polygon_boundary(query, _polygon(_checked(part.rings)[0]))
+        if not _prepared(_checked(part.rings)[0]).on_boundary(query)
     ]
     return (inside or held or parts)[0]
 
@@ -406,6 +401,16 @@ def _checked_once(rings: object) -> tuple[_Rings, _Box]:
 def _in_box(point: tuple[float, float], box: _Box) -> bool:
     south, west, north, east = box
     return south <= point[0] <= north and west <= point[1] <= east
+
+
+@lru_cache(maxsize=256)
+def _prepared(rings: _Rings) -> PreparedPolygon:
+    """The exact form of a checked outline that a point met. The next point uses it.
+
+    The outlines of a release do not change, and only an outline whose box holds
+    the point comes here. No point is kept.
+    """
+    return PreparedPolygon(_polygon(rings))
 
 
 def _polygon(rings: _Rings) -> Polygon:

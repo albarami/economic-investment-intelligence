@@ -194,6 +194,11 @@ class PreparedPolygon:
             return False
         return not any(hole.strictly_holds(point) for hole in self._rings[1:])
 
+    def on_boundary(self, point: Point) -> bool:
+        """The answer of ``point_on_polygon_boundary``: an edge of any ring."""
+        point = _as_point(point)
+        return any(ring.on_edge(point) for ring in self._rings)
+
 
 class _PreparedRing:
     """A closed ring whose edges are sorted by the latitudes that they reach.
@@ -262,6 +267,12 @@ class _PreparedRing:
             return _strictly_inside(point, self._closed)
         edges = self._reached(point)
         return not _on_any(point, edges) and _crossed_oddly(point, edges)
+
+    def on_edge(self, point: Point) -> bool:
+        """The answer of ``_on_boundary``."""
+        if self.plain:
+            return _on_boundary(point, self._closed)
+        return _on_any(point, self._reached(point))
 
     def _whole(self, part: Fraction) -> tuple[int, int]:
         """The scaled number rounded down, and what is left: zero when exact."""

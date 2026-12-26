@@ -1008,17 +1008,18 @@ def test_an_outline_elsewhere_is_checked_and_its_edges_are_never_measured(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     measured: list[object] = []
-    real = point_reads.point_in_polygon
+    real = point_reads._prepared
 
-    def counted(point, polygon):
-        measured.append(polygon)
-        return real(point, polygon)
+    def counted(rings):
+        measured.append(rings)
+        return real(rings)
 
-    monkeypatch.setattr(point_reads, "point_in_polygon", counted)
+    monkeypatch.setattr(point_reads, "_prepared", counted)
     near, far = (_box(0, 0, 2, 2),), (_box(10, 10, 12, 12),)
     rows = [_zone("inv-zone-near", near), _zone("inv-zone-far", far)]
     assert zone_of_point((1.0, 1.0), rows).keys == ("inv-zone-near",)
-    assert len(measured) == 1
+    # Once for the inside and once for the edge, and never for the far outline.
+    assert len(measured) == 2 and measured[0] is measured[1]
     broken = (((10.0, 10.0), (12.0, 10.0), (12.0, 200.0)),)
     for rings in (broken, (list(far[0]),), ([*far[0]],)):
         with pytest.raises(ValueError, match="position_invalid"):
@@ -1030,3 +1031,32 @@ def test_multipart_of_one_part_is_the_single_read(boxes, lat, lon) -> None:
     single = [_zone(f"inv-zone-{i}", (_box(*box),)) for i, box in enumerate(boxes)]
     wrapped = [_zone(row.key, (row.rings,)) for row in single]
     assert _multipart((lat, lon), wrapped) == zone_of_point((lat, lon), single)
+
+
+def test_an_outline_is_made_exact_once_for_every_point_that_meets_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    made: list[object] = []
+    real = point_reads.PreparedPolygon
+    monkeypatch.setattr(
+        point_reads, "PreparedPolygon", lambda rings: made.append(rings) or real(rings)
+    )
+    point_reads._prepared.cache_clear()
+    parts = ((_box(0, 0, 2, 2), _box(0.5, 0.5, 1, 1)), (_box(3, 3, 4, 4),))
+    rows = [_zone("inv-zone-a", parts), _zone("inv-zone-b", ((_box(2, 0, 3, 2),),))]
+    answers = [
+        _multipart(point, rows)
+        for point in ((0.25, 0.25), (0.75, 0.75), (2.0, 1.0), (3.5, 3.5), (0.25, 0.25))
+    ]
+    assert [answer.keys for answer in answers] == [
+        ("inv-zone-a",),
+        (),
+        ("inv-zone-a", "inv-zone-b"),
+        ("inv-zone-a",),
+        ("inv-zone-a",),
+    ]
+    assert [answer.shared_edge for answer in answers] == [False] * 2 + [True] + [
+        False
+    ] * 2
+    assert len(made) == 3
+    assert point_reads._prepared.cache_info().maxsize == 256
