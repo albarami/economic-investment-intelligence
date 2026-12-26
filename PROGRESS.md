@@ -76913,6 +76913,68 @@ The commit `86675d84f303` after `44976ebe7685` changes one line of the audience 
 Open. The Arabic words of the credit and of the update notice wait for a native reader. A press on a district in the list still leads to the older area page; the answer beside the map comes with S3-T31. The new design of the whole page (S3-T35) replaces this opening piece by piece.
 
 No box is ticked and no gate is claimed.
+### S3-support, two test files join web-checks-1 (decision 0215, 2026-12-24)
+
+Job S3L2-NODEPARTS.b3, uncommitted on `a1f79f912b3dd8d1fc5b419f6832ed1c335dfcd9`. Builder: Grok 4.7 (xAI), as a senior engineer for test runners and hosted checks. The strict reader persona refuses a test file that runs in no part or in both, a changed or dropped test, bound, limit or plant, a new test file outside the five folders that would go unnoticed, a process or a file that stays behind after the nine tests, and a number that no run of this job and no line of this ledger holds. The read by another maker is pending. Invented inputs only, offline, provider none; Linux, Python 3.14.6, uv 0.11.31, Node v22.22.3. No box is ticked.
+
+The row `web-checks-1` and the script `npm run test:checks` now name the glob `tests/node/*.node-test.mjs` after the glob of `tests/credit-place/`. No other word, limit, order or row changed. The comment above the rows says five folders. `scripts/tests/test_web_parts.py` names `tests/node/` in `FOLDERS`, the list `IN_NO_SUITE` is gone, and `test_no_other_folder_holds_a_test_file` expects no other file.
+
+The two files `web/tests/node/opening-server.node-test.mjs` (seven tests) and `web/tests/node/question-lab.node-test.mjs` (two tests) ran once on the unchanged base from `web/` with `node --test --test-concurrency=2 "tests/node/*.node-test.mjs"`: 9 passed, 0 failed, exit 0, 5.468 seconds. On the final bytes the same command ran three times in a row: 9 passed each time, exit 0, 5.464, 5.466 and 5.497 seconds. After those runs no process of the tests and no temporary folder of theirs stayed behind.
+
+NOT RUN in this job, lead 1's before the merge: the whole part `web-checks-1`, its time and its new test count (222 at the base, so 231 are expected). The command is `./eii test --seed 2026111201 --suite web-checks-1`.
+
+Green before, on the unchanged base: the six modules `test_web_parts.py`, `test_runner_usage.py`, `test_runner_failures.py`, `test_ci_shards.py`, `test_ci_workflows.py` and `test_test_bootstrap.py`, 126 passed, exit 0, 62.529 seconds.
+
+Red first, after `test_web_parts.py` changed and before the rows changed: `test_real_files_are_an_exact_partition` failed at `scripts/tests/custodian_part_support.py` line 64 with `web-checks collection differs from test files`, and `test_a_new_file_falls_into_one_part_of_the_real_rows` failed at the same line for the same reason on the invented folder. 2 failed, 7 passed, exit 1. After the row and the script grew, the same module: 9 passed, exit 0.
+
+The five plants, one at a time on the final bytes. Each was red at its named test with exit 1, restored with `cmp` exit 0 and equal SHA-256, then green with exit 0.
+
+| Plant | Fault | Red |
+|---|---|---|
+| S1 | `web-checks-1` loses the new glob; the script keeps it | partition test: `web-checks parts do not cover the whole collection` |
+| S2 | `web-checks-2` names the new glob too | partition test: `web-checks parts overlap` |
+| S3 | `test:checks` loses the new glob; the row keeps it | partition test: `web-checks parts do not cover the whole collection` |
+| S4 | the first `signalGroup(proc, 'SIGTERM')` of `stopServerGroup` becomes `SIGKILL` | `stop signals the group with SIGTERM before it escalates`: `'R' !== 'T'` at `opening-server.node-test.mjs` line 200 |
+| S5 | the block that pushes `pixel:hash` is taken out of `baselines.mjs` | the first test of `question-lab.node-test.mjs`, at the changed picture: expected `pixel:hash` at line 45 |
+
+After S4, `ps` showed no leftover process of the tests.
+
+On the final bytes: the six modules of the green-before run, 126 passed, exit 0, 61.772 seconds; the nine tests, 9 passed, exit 0, 5.513 seconds; the other modules of `scripts/tests/` that name `web-checks-1`, `test:checks` or `package.json` (`test_preflight_rows.py`, `test_preflight_run.py`, `test_runner_vitest.py`, `test_versions_git.py`, `test_versions_inputs.py`, `test_versions_manifests.py`, `test_versions_npm.py`, `test_versions_real.py`, `test_versions_record.py`), 69 passed, exit 0, 34.011 seconds. Both pin modules: 382 passed, exit 0, 129.797 seconds; no pin entry moved. `ruff check`, `ruff format --check` and `mypy` each exited 0.
+
+No Node test file, test, bound or limit of the web checks changed. The two planted files `web/tests/e2e/opening-server.mjs` and `web/tests/question_lab/baselines.mjs` were restored to their saved bytes.
+- **Personas.** A senior engineer for test runners and hosted checks. A strict reader, who refuses a test file in no part or in both, a changed test, bound, limit or plant, and a number that no measurement holds.
+- **Skills.** project-orientation, task-standards, sanad-provenance, test-driven-development, systematic-debugging, verification-before-completion, muhasabah-gate, spec-to-code-compliance.
+- No box is ticked and no gate is claimed.
+- `python3 scripts/check_docs.py`: checked 2695 text files, 275 Markdown files: OK, exit 0, 3.580 seconds. `python3 scripts/check_tree.py`: checked 8 rules: OK, exit 0, 0.094 seconds. From `web/`: `npm run lint` exit 0, 13.041 seconds; `npm run format:check` exit 0, 5.253 seconds.
+
+## S4-support, the fourth train of slice four: the linkage of the feeds, the scan for denied fields, the hash of a feed and the line of the first event calendar (S4-T02, S4-T03, S4-T04, S4-T08, 2026-12-26)
+
+| Field | Value |
+|---|---|
+| Joined | On the head of the third train, `3b6935907d40`, by lane 2. Each commit keeps its message; each keeps its patch but the record 0255 and the two Node test files, which met new lines of the index and of this ledger; their added and removed lines are the same. |
+| Personas | The persona of each piece stands in its row. For the join and the repair: a senior engineer for simulated populations and data contracts, and a strict reviewer who refuses a green case that no fault can turn red. |
+| Linkage of the four feeds | `0e1ef79c` carries the candidate of November, `ec804af4` lets it read Parquet tables; approved as `4b76c4a9cc13` and `4ad769ebb180`. Makers of the carried code: xAI (Grok 4.7) and OpenAI (GPT-6 Astra); the carry and the repair by Anthropic, Claude (lane 2). Lead 1 ran its named suites on the approved head: 291 passed, exit 0. Reader: S3L2-LINKAGERD.k2, Moonshot AI (Kimi K3.1 Pro): APPROVED with two comments. |
+| Scan for denied fields | `dc600cba`, approved as `48b0067487af`. Builder: S4L2-FIELDSCAN.b1, xAI (Grok 4.7), persona senior engineer for privacy tests; 273 focused tests passed. Lead 1 ran 862 tests of the conformance folder on that head, all passed. Reader: S4L2-FIELDSCANRD.k1, Moonshot AI (Kimi K3.1 Pro): APPROVED with two comments. |
+| Hash of a feed | `2a12e602`, approved as `4062e1f5c50d`. Builder: S4L2-FEEDHASH.b1, OpenAI (GPT-6.1 Sol), persona senior engineer for signed data packages; 94 focused tests passed. Reader: S4L2-FEEDHASHRD.k1, Moonshot AI (Kimi K3.1 Pro): APPROVED with two comments. |
+| Line of the first event calendar | `17828e8c` (record 0255) by Anthropic, Claude (lane 2), and `22975a21`, approved as `f9d4418c2011`. Builder: S4L2-CALENDARLINE.b1, OpenAI (GPT-6.1 Sol), persona senior engineer for the intake of public pages. Reader of both: S4L2-CALLINERD.k1, Moonshot AI (Kimi K3.1 Pro): APPROVED with one comment. No page is read by it and no copy is chosen. |
+| Two Node test files | `cfce0db7`, approved as `f0a1f87aba55`; its own section stands above. Reader: S3L2-NODEPARTSRD.rv1, Anthropic (Claude Fable 5.2): APPROVED with comments. Not run in that job, and not test modules by their names: `scripts/tests/mutation_web_runner.py`, which holds six test functions and names an invented `package.json` of its own, and `scripts/tests/versions_support.py`, which holds no test. |
+| A test that the join had emptied | `test_files_are_read_once_in_bounded_parts` counted the files that end in `.csv`. Since the markers of the third train an empty table is Parquet, so it counted none and was red on the joined head. It counts by table now, and a planted read without a bound is red again. No product line changed for it. |
+| Repair of the small comments | `81317dd4dcce` by Anthropic, Claude (lane 2): the linkage notes name the tables that are Parquet and the whole seconds; new cases for two pay files within one second, for the longest denied run of words (planted, red, restored) and for the sentence of the first calendar; decision 0255 item 6 says that the first calendar may stand alone. It is new and is read together with this join. |
+| Checks of lane 2 on `81317dd4dcce` | Both control pins equal with the tree; `scripts/check_docs.py` and `scripts/check_tree.py` exit 0. All modules of `custodian/tests/linkage`, and the tests of the hash, the scan, the calendar line and the skipped sources pass through a small caller of lane 2, not through pytest. |
+| Comments that stay open | A joined lower-case word such as `workergender` is not split by the scan. The kind of the error that `sha256_file` gives for an unreadable file has no case of its own. One plant with a Node test file outside the named folders is proposed. |
+| Before the merge | The count and the time of the part `web-checks-1` on the joined head are added by lead 1 (decision 0215 item 6). A random failure of `opening-server.node-test.mjs` there belongs to PO-S3-T20-12. |
+| Not run before this entry | On the joined head: pytest, the linter, the formatter, the type check, the guard and pin modules as tests, `web-checks-1`, the mutation runs of the linkage, the whole test and the hosted checks. |
+| Skills used for this entry | sanad-provenance, systematic-debugging, verification-before-completion, github-flow. |
+| Not claimed | No box is ticked and no gate is claimed. The linkage has met invented feeds only, and no feed of the full world is written. |
+
+Later lines on the fourth train of slice four, 2026-12-26 (each corrects or adds to the section above):
+
+- **Moved.** The nine commits stand on main `24155da349ab` now, which holds exactly the tree of `3b6935907d40`. Each commit keeps its message, its author and its whole tree; the approved head `f116b67d43f9` and the moved head `33a83d79930a` have one tree. The names of commits in the section are those before the move.
+- **Read of the join.** S4L2-TRAINFOURRD.rv1, Moonshot AI (Kimi K3.1 Pro), on `f116b67d43f9`: APPROVED with three comments on records. The next two lines answer two of them. The third is about the row of the skills, asks for no change, and that row stays.
+- **Correction to the row "Joined".** New lines were also met by the commit of the calendar line, in `OPEN_ITEMS.md` and `docs/03_DATA_CONTRACTS.md`, and by the commit of the two Node test files, in `PROGRESS.md`, `docs/12_TESTING_AND_QUALITY.md` and `docs/README.md`. Their added and removed lines are the same.
+- **Addition to the row "Checks of lane 2".** The first run of the tests of the hash of a feed was cut after 80 seconds, because the machine was busy. A second run on the same bytes passed all 67.
+- **Repair of three red tests.** Lead 1 ran the custodian suite on `cea14bfc87e6`: `test_census_long_form.py`, `test_est_census_long_form.py` and `test_phcc_long_form.py` were red in one test each, because each holds the sum of all other rows of the source registry and the calendar line of decision 0255 changes the row `events_visit_qatar`. Each of the three now asserts the sum of the approved row, gives that one row back from its base text, `custodian/tests/fixtures/events_visit_qatar_row_before_copy_reason.yaml`, and then compares the same sums as before. No sum of the registry is new and no test is left out. In the first file the two cases of a missing record and of a wrong base text run for this row as well. By Anthropic, Claude (lane 2); a read by another maker follows.
+
 ### S3-T32, the server gives the evidence near a chosen point, service part (2026-12-24)
 
 - **Job.** S3L2-T32SERVICE.b1 (Grok 4.7, xAI), built on `83e19663f1f1`. The closed tool of S3-T31 gets four more reads, with facts, chains, tests and planted faults. No page file changes; the page part is the next job.

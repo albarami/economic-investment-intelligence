@@ -73,6 +73,11 @@ def test_registry_sources_and_receipts():
                 "registration": "Commercial Registration Number",
                 "value": "Approved Value",
             }
+        elif source == "events_visit_qatar":
+            assert declaration["max_bytes"] == 4_000_000
+            assert declaration["hold"] is None
+            assert row.skip_reason == "event_copy_unselected"
+            assert row.release_tables == ()
         else:
             assert declaration["max_bytes"] is None
             assert declaration["hold"] is not None or declaration["kind"] == "refusal"

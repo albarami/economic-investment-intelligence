@@ -6561,3 +6561,122 @@ module = "custodian/src/eii_custodian/conformance/feed.py"
 mutation = "--- src/eii_custodian/conformance/feed.py\n+++ src/eii_custodian/conformance/feed.py\n@@ -18,7 +18,7 @@\n             row[name] = normalise(row[name])\n     if \"registration_number\" not in row:\n         return\n-    row[\"registration_number\"] = registration_key(row.get(\"registration_number\", \"\"))\n+    row[\"registration_number\"] = registration_key(row.get(\"registration_number\", \"XXXX\"))\n     value = row[\"registration_number\"]\n     if main_numbers is None or fc_numbers is None:\n         tally.once(\"DAT-12\", \"MISSING_REGISTER_FILE\")"
 reason = "A missing registration_number returns before this get, so the default is unreachable."
 
+[[survivors]]
+module = "custodian/src/eii_custodian/linkage/spells.py"
+mutation = "--- src/eii_custodian/linkage/spells.py\n+++ src/eii_custodian/linkage/spells.py\n@@ -8,4 +8,4 @@\n     _require_date(start)\n     if end is not None:\n         _require_date(end)\n-    return start[:7] <= month and (end is None or end[:7] >= month)\n+    return start[:7] <= month and (end is None or end[:8] >= month)"
+reason = "covers_month validates calendar YYYY-MM-DD ends and YYYY-MM months before comparison. The eighth end character is a hyphen: an equal seven-character prefix is already >= month, and an unequal prefix decides both comparisons identically."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/linkage/spells.py"
+mutation = "--- src/eii_custodian/linkage/spells.py\n+++ src/eii_custodian/linkage/spells.py\n@@ -6,7 +6,7 @@\n     occupation, nationality and end are the same row for that month.\n     \"\"\"\n     if item.start != winner.start:\n-        return item.start > winner.start\n+        return item.start >= winner.start\n     if item.occupation != winner.occupation:\n         return item.occupation < winner.occupation\n     if item.nationality != winner.nationality:"
+reason = "In _beats, the start comparison is reached only after item.start != winner.start. Strict and inclusive greater-than therefore agree for every pair of spell start strings reaching this return."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/linkage/spells.py"
+mutation = "--- src/eii_custodian/linkage/spells.py\n+++ src/eii_custodian/linkage/spells.py\n@@ -8,7 +8,7 @@\n     if item.start != winner.start:\n         return item.start > winner.start\n     if item.occupation != winner.occupation:\n-        return item.occupation < winner.occupation\n+        return item.occupation <= winner.occupation\n     if item.nationality != winner.nationality:\n         return item.nationality < winner.nationality\n     return _end_key(item.end) < _end_key(winner.end)"
+reason = "In _beats, the occupation comparison is reached only after item.occupation != winner.occupation. Strict and inclusive less-than agree on those unequal strings."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/linkage/spells.py"
+mutation = "--- src/eii_custodian/linkage/spells.py\n+++ src/eii_custodian/linkage/spells.py\n@@ -10,5 +10,5 @@\n     if item.occupation != winner.occupation:\n         return item.occupation < winner.occupation\n     if item.nationality != winner.nationality:\n-        return item.nationality < winner.nationality\n+        return item.nationality <= winner.nationality\n     return _end_key(item.end) < _end_key(winner.end)"
+reason = "In _beats, the nationality comparison is reached only after item.nationality != winner.nationality. Strict and inclusive less-than agree on those unequal strings."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/linkage/spells.py"
+mutation = "--- src/eii_custodian/linkage/spells.py\n+++ src/eii_custodian/linkage/spells.py\n@@ -27,7 +27,7 @@\n         if not open_rows:\n             continue\n         winner = _winner(open_rows)\n-        holding = open_rows\n+        holding = None\n         for cluster in open_clusters:\n             if winner in cluster:\n                 holding = cluster"
+reason = "In month_spells, nonempty open_rows is exactly the concatenation of open_clusters and _winner returns one of those rows. The cluster containing that winner always overwrites holding before it is read, regardless of its initial value."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/linkage/guard.py"
+mutation = "--- src/eii_custodian/linkage/guard.py\n+++ src/eii_custodian/linkage/guard.py\n@@ -3,7 +3,7 @@\n     if \"\" in empty:\n         return True\n     for length, group in index.items():\n-        if length == 0 or length > len(folded):\n+        if length == 0 and length > len(folded):\n             continue\n         for start in range(len(folded) - length + 1):\n             if folded[start : start + length] in group:"
+reason = "_cell_holds_body receives the length-indexed groups produced by _body_index. A zero-length body returns True before this loop; an empty zero-length group cannot match, and an overlong body has an empty range, so dropping these skips cannot change the result."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/linkage/guard.py"
+mutation = "--- src/eii_custodian/linkage/guard.py\n+++ src/eii_custodian/linkage/guard.py\n@@ -5,7 +5,7 @@\n     for length, group in index.items():\n         if length == 0 or length > len(folded):\n             continue\n-        for start in range(len(folded) - length + 1):\n+        for start in range(len(folded) + length + 1):\n             if folded[start : start + length] in group:\n                 return True\n     return False"
+reason = "For _cell_holds_body, _body_index puts only strings of the indicated length in each group. The added starts produce slices shorter than that length, which cannot equal any member; all original windows are still tested."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/linkage/guard.py"
+mutation = "--- src/eii_custodian/linkage/guard.py\n+++ src/eii_custodian/linkage/guard.py\n@@ -5,7 +5,7 @@\n     for length, group in index.items():\n         if length == 0 or length > len(folded):\n             continue\n-        for start in range(len(folded) - length + 1):\n+        for start in range(len(folded) - length + 2):\n             if folded[start : start + length] in group:\n                 return True\n     return False"
+reason = "For _cell_holds_body, _body_index puts only strings of the indicated length in each group. The one added window is shorter than the group length and cannot match any member; all original windows remain unchanged."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/linkage/assemble.py"
+mutation = "--- src/eii_custodian/linkage/assemble.py\n+++ src/eii_custodian/linkage/assemble.py\n@@ -1,7 +1,7 @@\n def _resolve(employer: str, month: str, sites: Sites, entities: Entities) -> str | None:\n     if (month, employer) in sites:\n         return employer\n-    members = entities.get(month, {}).get(employer, set())\n+    members = entities.get(month, {}).get(employer, None)\n     if not members:\n         return None\n     if len(members) != 1:"
+reason = "In _resolve, a missing employer in the month map yields an empty set or None. Both immediately take the not-members return of None, before len or iteration; present employer sets are unchanged."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/linkage/assemble.py"
+mutation = "--- src/eii_custodian/linkage/assemble.py\n+++ src/eii_custodian/linkage/assemble.py\n@@ -1,7 +1,7 @@\n def _resolve(employer: str, month: str, sites: Sites, entities: Entities) -> str | None:\n     if (month, employer) in sites:\n         return employer\n-    members = entities.get(month, {}).get(employer, set())\n+    members = entities.get(month, {}).get(employer, )\n     if not members:\n         return None\n     if len(members) != 1:"
+reason = "In _resolve, dict.get without a default yields None for a missing employer instead of the empty set. Both immediately return None at not members, and present employer sets are unchanged."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/linkage/assemble.py"
+mutation = "--- src/eii_custodian/linkage/assemble.py\n+++ src/eii_custodian/linkage/assemble.py\n@@ -40,7 +40,7 @@\n         if not choice.indexes:\n             continue\n         chosen = tuple(items[index] for index in choice.indexes)\n-        total, _count = sum_month(tuple((item[0], item[1]) for item in chosen))\n+        total, _count = sum_month(tuple((item[1], item[1]) for item in chosen))\n         combined.append(choice.combined)\n         if len(chosen) == 1:\n             source = chosen[0][2]"
+reason = "In _pay, sum_month sums only the Money elements; the changed frequency affects only its second return, _count, which is never read. The returned combined count comes from the unchanged select_month choice, so all paid fields and counts are identical for every selected wage bucket."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/linkage/assemble.py"
+mutation = "--- src/eii_custodian/linkage/assemble.py\n+++ src/eii_custodian/linkage/assemble.py\n@@ -47,7 +47,6 @@\n                     deductions_text=\"\",\n                     days_text=\"\",\n                     has_wage=False,\n-                    days_exempt=False,\n                     establishment_ordinal=establishment_ordinal,\n                     establishment_kind=establishment_kind,\n                     group_ordinal=group_ordinal,"
+reason = "In _jobs, the omitted days_exempt=False keyword is on the unpaid Job construction. Job declares days_exempt with default False, so the returned field and every consumer receive exactly the same boolean for every unpaid spell."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/linkage/assemble.py"
+mutation = "--- src/eii_custodian/linkage/assemble.py\n+++ src/eii_custodian/linkage/assemble.py\n@@ -75,7 +75,6 @@\n                 extra_text=pay.extra_text,\n                 deductions_text=pay.deductions_text,\n                 days_text=pay.days_text,\n-                has_wage=True,\n                 days_exempt=pay.days_exempt,\n                 establishment_ordinal=establishment_ordinal,\n                 establishment_kind=establishment_kind,"
+reason = "In _jobs, the omitted has_wage=True keyword is on the paid Job construction. Job declares has_wage with default True, so the returned field and all downstream ranking, marks and output are identical for every paid spell."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/linkage/assemble.py"
+mutation = "--- src/eii_custodian/linkage/assemble.py\n+++ src/eii_custodian/linkage/assemble.py\n@@ -9,7 +9,7 @@\n     for row in rows:\n         month = month_of(row[\"as_of_date\"])\n         person = row[\"person_id\"]\n-        choices = by_person.get((person, month), [])\n+        choices = by_person.get((person, month), None)\n         if not choices:\n             missing += 1\n             continue"
+reason = "In _residents, a missing person-month yields an empty list or None. Both immediately increment missing and continue, before indexing choices; existing job lists are unchanged."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/linkage/assemble.py"
+mutation = "--- src/eii_custodian/linkage/assemble.py\n+++ src/eii_custodian/linkage/assemble.py\n@@ -9,7 +9,7 @@\n     for row in rows:\n         month = month_of(row[\"as_of_date\"])\n         person = row[\"person_id\"]\n-        choices = by_person.get((person, month), [])\n+        choices = by_person.get((person, month), )\n         if not choices:\n             missing += 1\n             continue"
+reason = "In _residents, omitting the dict.get default returns None for missing person-months. Both None and the former empty list take the same missing-count and continue branch, while present job lists are unchanged."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/linkage/assemble.py"
+mutation = "--- src/eii_custodian/linkage/assemble.py\n+++ src/eii_custodian/linkage/assemble.py\n@@ -13,7 +13,7 @@\n     )\n     jobs, removed = deduplicate(matched)\n     residents, home_without = _residents(loaded.residence, jobs)\n-    unlinked = dict.fromkeys(UNLINKED_REASONS, 0)\n+    unlinked = dict.fromkeys(UNLINKED_REASONS, None)\n     unlinked[\"DUPLICATE_MONTH_WAGE\"] = duplicates\n     unlinked[\"EMPLOYER_ABSENT\"] = add_counts((spell_absent, wage_absent))\n     unlinked[\"MONTH_OUTSIDE_SPELL\"] = outside"
+reason = "In assemble, every key in the closed UNLINKED_REASONS tuple is assigned its computed count unconditionally before the dictionary is returned. No initial value is read, so None instead of zero cannot affect any Built field."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/linkage/assemble.py"
+mutation = "--- src/eii_custodian/linkage/assemble.py\n+++ src/eii_custodian/linkage/assemble.py\n@@ -13,7 +13,7 @@\n     )\n     jobs, removed = deduplicate(matched)\n     residents, home_without = _residents(loaded.residence, jobs)\n-    unlinked = dict.fromkeys(UNLINKED_REASONS, 0)\n+    unlinked = dict.fromkeys(UNLINKED_REASONS, )\n     unlinked[\"DUPLICATE_MONTH_WAGE\"] = duplicates\n     unlinked[\"EMPLOYER_ABSENT\"] = add_counts((spell_absent, wage_absent))\n     unlinked[\"MONTH_OUTSIDE_SPELL\"] = outside"
+reason = "In assemble, every key in the closed UNLINKED_REASONS tuple is overwritten with its computed count before any read. Omitting the fromkeys default changes only those unread initial values."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/linkage/assemble.py"
+mutation = "--- src/eii_custodian/linkage/assemble.py\n+++ src/eii_custodian/linkage/assemble.py\n@@ -13,7 +13,7 @@\n     )\n     jobs, removed = deduplicate(matched)\n     residents, home_without = _residents(loaded.residence, jobs)\n-    unlinked = dict.fromkeys(UNLINKED_REASONS, 0)\n+    unlinked = dict.fromkeys(UNLINKED_REASONS, 1)\n     unlinked[\"DUPLICATE_MONTH_WAGE\"] = duplicates\n     unlinked[\"EMPLOYER_ABSENT\"] = add_counts((spell_absent, wage_absent))\n     unlinked[\"MONTH_OUTSIDE_SPELL\"] = outside"
+reason = "In assemble, every key in the closed UNLINKED_REASONS tuple is overwritten with its computed count before any read. Initialising these unread values to one instead of zero cannot change any returned count."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/linkage/assemble.py"
+mutation = "--- src/eii_custodian/linkage/assemble.py\n+++ src/eii_custodian/linkage/assemble.py\n@@ -29,7 +29,7 @@\n                 month=job.month,\n                 cell=job.cell,\n                 occupation=job.occupation,\n-                wage_status=\"linked\" if job.has_wage else \"no_wage\",\n+                wage_status=\"linked\" if (job.has_wage) and False else \"no_wage\",\n                 pay_from_money_rule=job.has_wage,\n                 days_from_contract=job.days_exempt,\n             )"
+reason = "In assemble, this status argument is consumed only by job_marks membership in the fixed linked_job_month wage_status enum. Both linked and no_wage belong to that enum, so either input sets the identical wage_status mark; pay and day marks use separate unchanged arguments, and no job status field is replaced."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/linkage/assemble.py"
+mutation = "--- src/eii_custodian/linkage/assemble.py\n+++ src/eii_custodian/linkage/assemble.py\n@@ -29,7 +29,7 @@\n                 month=job.month,\n                 cell=job.cell,\n                 occupation=job.occupation,\n-                wage_status=\"linked\" if job.has_wage else \"no_wage\",\n+                wage_status=\"linked\" if (job.has_wage) or True else \"no_wage\",\n                 pay_from_money_rule=job.has_wage,\n                 days_from_contract=job.days_exempt,\n             )"
+reason = "In assemble, job_marks uses this argument only to test membership in the fixed linked_job_month wage_status enum, which contains both linked and no_wage. Selecting linked for either boolean therefore preserves the mark set; the independent pay/day flags and the returned Job remain unchanged."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/linkage/assemble.py"
+mutation = "--- src/eii_custodian/linkage/assemble.py\n+++ src/eii_custodian/linkage/assemble.py\n@@ -76,7 +76,6 @@\n                 extra_text=pay.extra_text,\n                 deductions_text=pay.deductions_text,\n                 days_text=pay.days_text,\n-                has_wage=True,\n                 days_exempt=pay.days_exempt,\n                 establishment_ordinal=establishment_ordinal,\n                 establishment_kind=establishment_kind,"
+reason = "Job declares has_wage=True. Omitting the keyword on the paid construction gives the same field value and Job."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/linkage/dedup.py"
+mutation = "--- src/eii_custodian/linkage/dedup.py\n+++ src/eii_custodian/linkage/dedup.py\n@@ -26,6 +26,5 @@\n         ).basic_text,\n         extra_text=money_text(extra),\n         deductions_text=money_text(deductions),\n-        days=winner.days,\n         days_text=winner.days_text,\n     )"
+reason = "dataclasses.replace starts from winner. Omitting days retains winner.days, precisely the value explicitly passed by the original. No other replacement changes days."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/linkage/dedup.py"
+mutation = "--- src/eii_custodian/linkage/dedup.py\n+++ src/eii_custodian/linkage/dedup.py\n@@ -27,5 +27,4 @@\n         extra_text=money_text(extra),\n         deductions_text=money_text(deductions),\n         days=winner.days,\n-        days_text=winner.days_text,\n-    )\n+        )"
+reason = "dataclasses.replace retains winner.days_text when that keyword is omitted. The explicit original keyword supplies the identical value; the indentation change is inside parentheses."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/linkage/wages.py"
+mutation = "--- src/eii_custodian/linkage/wages.py\n+++ src/eii_custodian/linkage/wages.py\n@@ -12,7 +12,7 @@\n         others = ()\n     elif len(others) == 1 and biweekly:\n         duplicates = 1\n-        others = ()\n+        others = None\n     chosen = biweekly if biweekly else others\n     combined = count_combined_biweekly(tuple(frequencies[index] for index in chosen))\n     return MonthChoice(chosen, combined, duplicates)"
+reason = "The changed assignment is reached only with a nonempty biweekly tuple. The next expression selects that tuple, never others; no later expression reads others. Without biweekly rows, this assignment is unreachable."

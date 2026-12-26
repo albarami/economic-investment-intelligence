@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:eii:linkage:linked_job_month",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "month",
+    "person_token",
+    "group_token",
+    "legal_entity_token",
+    "establishment_token",
+    "nationality_group",
+    "wage_status"
+  ],
+  "properties": {
+    "month": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+    },
+    "person_token": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "group_token": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "legal_entity_token": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "establishment_token": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "registered_cell": {
+      "type": ["integer", "null"],
+      "format": "cell"
+    },
+    "occupation_code": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9]{4}$"
+    },
+    "nationality_group": {
+      "type": "string"
+    },
+    "net_salary": {
+      "type": ["string", "null"],
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+      "precision": 18,
+      "scale": 2
+    },
+    "basic_salary": {
+      "type": ["string", "null"],
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+      "precision": 18,
+      "scale": 2
+    },
+    "extra_income": {
+      "type": ["string", "null"],
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+      "precision": 18,
+      "scale": 2
+    },
+    "deductions": {
+      "type": ["string", "null"],
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+      "precision": 18,
+      "scale": 2
+    },
+    "working_days": {
+      "type": ["integer", "null"],
+      "minimum": 0
+    },
+    "wage_status": {
+      "type": "string",
+      "enum": ["linked", "no_wage"]
+    }
+  }
+}

@@ -37,11 +37,7 @@ _ABSENT = (
         "acquisition_bound_unconfirmed",
         "acquisition_bound_unconfirmed",
     ),
-    (
-        "events_visit_qatar",
-        "acquisition_bound_unconfirmed",
-        "acquisition_bound_unconfirmed",
-    ),
+    ("events_visit_qatar", "event_copy_unselected", "event_list_not_complete"),
     ("events_qncc", "schema_evidence_pending", "qncc_schema_evidence_pending"),
     (
         "suppliers_tawteen",
@@ -156,6 +152,21 @@ def test_registered_absences_carry_a_catalogue_caveat() -> None:
             "reason": reason,
             "caveat": caveat,
         } in record
+
+
+def test_the_calendar_sentence_claims_neither_a_whole_list_nor_an_empty_day() -> None:
+    """The words a visitor reads while no copy of the calendar is chosen."""
+    contracts = (_ROOT / "docs/03_DATA_CONTRACTS.md").read_text(encoding="utf-8")
+    rows = [
+        line
+        for line in contracts.splitlines()
+        if line.startswith("| `event_list_not_complete` |")
+    ]
+    assert len(rows) == 1
+    assert (
+        "the page lists events that its publisher chose, the list may not be "
+        "complete, and nothing read does not mean that no event takes place"
+    ) in rows[0]
 
 
 def test_reference_citation_families_have_no_shape_failure() -> None:

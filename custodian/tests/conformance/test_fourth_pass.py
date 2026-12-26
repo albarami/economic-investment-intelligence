@@ -44,6 +44,7 @@ from test_contract_plants import _reasons, _wage_file, _wage_rows
 from eii_custodian.conformance import check_feed
 from eii_custodian.conformance.constants import IDENTIFIER_COLUMNS
 from eii_custodian.conformance.models import FeedDependencies, RegisterMonth
+from eii_custodian.conformance.report import Report
 from eii_custodian.conformance.schema_check import value_defect
 
 
@@ -1252,3 +1253,47 @@ def _identifier_report(tmp_path: Path, table: str, column: str, value: str):
         None,
         GROUPS,
     )
+
+
+def _rule_reasons(report: Report) -> set[tuple[str, str]]:
+    return {(entry.rule_id, entry.reason) for entry in report.entries}
+
+
+def test_a_missing_gap_list_refuses(tmp_path: Path) -> None:
+    """A coverage file whose known_gaps is missing is refused; a list passes."""
+    bundle = write_bundle(
+        tmp_path / "wages",
+        "wages.v1",
+        {"salary_file": [_wage_file()], "salary_record": [_wage_rows()]},
+    )
+    path = bundle / "coverage.json"
+    document = json.loads(path.read_text(encoding="utf-8"))
+    del document["known_gaps"]
+    path.write_text(json.dumps(document), encoding="utf-8")
+    refused = _wages(bundle, tmp_path)
+    assert ("DAT-06", "COVERAGE_INVALID") in _rule_reasons(refused)
+    document["known_gaps"] = []
+    path.write_text(json.dumps(document), encoding="utf-8")
+    passed = _wages(bundle, tmp_path)
+    assert passed.verdict == "pass"
+    assert ("DAT-06", "COVERAGE_INVALID") not in _rule_reasons(passed)
+
+
+def test_a_gap_list_that_is_no_list_refuses(tmp_path: Path) -> None:
+    """A coverage file whose known_gaps is a text is refused; a list passes."""
+    bundle = write_bundle(
+        tmp_path / "wages",
+        "wages.v1",
+        {"salary_file": [_wage_file()], "salary_record": [_wage_rows()]},
+    )
+    path = bundle / "coverage.json"
+    document = json.loads(path.read_text(encoding="utf-8"))
+    document["known_gaps"] = "none"
+    path.write_text(json.dumps(document), encoding="utf-8")
+    refused = _wages(bundle, tmp_path)
+    assert ("DAT-06", "COVERAGE_INVALID") in _rule_reasons(refused)
+    document["known_gaps"] = []
+    path.write_text(json.dumps(document), encoding="utf-8")
+    passed = _wages(bundle, tmp_path)
+    assert passed.verdict == "pass"
+    assert ("DAT-06", "COVERAGE_INVALID") not in _rule_reasons(passed)

@@ -97,7 +97,7 @@ SUITES: tuple[Suite, ...] = (
         )
         for part in range(1, 4)
     ),
-    # Each of the four test folders belongs to one web part (decision 0213). At
+    # Each of the five test folders belongs to one web part (decision 0213). At
     # most one other test file is in flight beside a browser run, so the renderer
     # keeps the processors of a four-processor timing run while the part's other
     # files drain alongside it (S2-T10 part B). Node sorts the files that the
@@ -110,6 +110,7 @@ SUITES: tuple[Suite, ...] = (
             "--test-concurrency=2",
             "spikes/performance/tests/run.node-test.mjs",
             "tests/credit-place/*.node-test.mjs",
+            "tests/node/*.node-test.mjs",
             "spikes/glyphs/tests/*.node-test.mjs",
             "spikes/performance/tests/*.node-test.mjs",
         ),

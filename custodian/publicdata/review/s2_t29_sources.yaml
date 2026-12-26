@@ -268,14 +268,16 @@ sources:
     - start
     - end
     bounds_basis: unconfirmed
-    bounds_reason: Observed counts and acquisition bounds await the lead normal-seam run (L-895 item 5; plan O11).
+    bounds_reason: The page states no total; the number of listed events is not bounded.
     pins: []
-    evidence: .overnight/IN/EVIDENCE-shapes.md O2.a (holder, duplicate arrays, complete key set, optional fields,
+    evidence: >-
+      .overnight/IN/EVIDENCE-shapes.md O2.a (holder, duplicate arrays, complete key set, optional fields,
       link objects, raw >); .overnight/IN/EVIDENCE-items-1-2.md item 1.2 redirect; .overnight/IN/EVIDENCE-shapes.md
       O10 terms wording/read 2026-11-17; .overnight/IN/EVIDENCE-items-1-2.md item 2 and L-892 item 4 pins (files/approval
-      pending). max_bytes remains plan O11.
-    hold: acquisition_bound_unconfirmed
-    max_bytes: null
+      pending). max_bytes rests on decision 0255: one plain read by lead 1 on 2026-12-25 at 07:55 Asia/Qatar,
+      HTTP 200, text/html, 1322788 bytes, uncompressed, nothing of the content kept; about three times that size.
+    hold: null
+    max_bytes: 4000000
     shape:
       element: vq-event-listing
       attribute: :events
