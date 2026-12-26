@@ -1,0 +1,14 @@
+[[tables]]
+name = "pub_place"
+anchor = "7.3 Columns"
+key = ["place_id"]
+
+[[tables.columns]]
+name = "place_id"
+type = "string"
+nullable = false
+
+[[tables.columns]]
+name = "source_release"
+type = "string"
+nullable = false

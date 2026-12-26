@@ -2,7 +2,7 @@
 
 import re
 from collections.abc import Mapping
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -16,6 +16,12 @@ from eii_product.store.registry import PACKAGED
 from eii_product.tools.area_outline import read_outline
 from eii_product.tools.areas import parse_area_id
 from eii_product.tools.make_area import MakeAreaContext, MakeAreaResult, decode_area
+from eii_product.tools.place_reads import (
+    DistrictCompareInput,
+    ListedNearInput,
+    district_compare,
+    listed_near,
+)
 from eii_product.tools.public_context import (
     DAYS,
     read_night_lights,
@@ -50,7 +56,9 @@ class VenueInput(ClosedInput):
 
 # Public record keys may start with a digit; membership still comes from pub_place.
 PLACE_KEY = re.compile(r"(?!(?:[0-9]{8}|[0-9]{11})\Z)[A-Za-z0-9][A-Za-z0-9-]*\Z")
-CARD_MODELS: dict[str, type[ClosedInput]] = {
+CARD_MODELS: dict[str, type[BaseModel]] = {
+    "listed_near": ListedNearInput,
+    "district_compare": DistrictCompareInput,
     "night_lights": NightInput,
     "population_age_sex": PopulationInput,
     "venue_busyness": VenueInput,
@@ -123,6 +131,8 @@ def run_card(
         from eii_product.tools.market_reads import run_market
 
         return run_market(store, tool, args)
+    if tool == "district_compare":
+        return district_compare(store, args)
     if tool == "venue_busyness":
         if "busyness" in context.hosting_off:
             return PublicResult(
@@ -138,6 +148,15 @@ def run_card(
     if decoded.payload is None:
         raise ValueError("missing_input")
     outline = read_outline(decoded.payload["outline"])
+    if tool == "listed_near":
+        record = cast(dict[str, Any], decoded.payload["record"])
+        point = record["request"].get("point")
+        centre = (
+            None
+            if point is None
+            else (float(point["latitude"]), float(point["longitude"]))
+        )
+        return listed_near(store, args, outline, centre)
     table = "pub_night_lights" if tool == "night_lights" else "pub_pop_agesex_grid"
     if tool == "population_age_sex" and table not in {
         row["table_name"] for row in read(store, "public_release_manifest")

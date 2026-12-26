@@ -1291,7 +1291,7 @@ def _scan_rows(
                 name_ar=None,
                 category="SYN-food",
                 confidence=Decimal("0.9000"),
-                source_release="INVENTED-release",
+                source_release=rows[0]["source_release"],
                 source_provider=SOURCE_PUBLISHER,
                 licence=SOURCE_LICENCE,
                 merged_ids=None,
@@ -1469,6 +1469,17 @@ def _cards_tables(
                 }
                 for item in rows
             ]
+            rows.extend(
+                row(
+                    lineage_id="lin_" + name,
+                    table_name=name,
+                    source_id=SOURCE_ID,
+                    input_class="public",
+                    transform=LINEAGE_TRANSFORM,
+                )
+                for name in ("district", "pub_census_district")
+                if not any(item["table_name"] == name for item in rows)
+            )
             rows.append(
                 row(
                     lineage_id="lin_gazetteer",

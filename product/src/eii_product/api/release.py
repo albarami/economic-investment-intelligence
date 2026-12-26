@@ -185,6 +185,13 @@ def method_key_of(metric: str) -> str:
     return key
 
 
+class _PlaceReadBinding(Binding):
+    """Checked stored inputs of a fixed place read, retained for re-projection."""
+
+    inputs: tuple[tuple[str, str], ...]
+    method: str
+
+
 class Chain(Closed):
     fact_id: str
     release_id: str
@@ -421,6 +428,8 @@ class MountedRelease:
             return self._project_artefact(fact, binding)
         if isinstance(binding, _PermitBinding):
             return self._project_permit(fact, binding, verified_summary)
+        if isinstance(binding, _PlaceReadBinding):
+            return self._project_place_read(fact, binding, verified_summary, tables)
         projection = tables.get(fact.lineage_ref)
         if projection is None:
             projection = self._table_projection(
@@ -529,6 +538,63 @@ class MountedRelease:
         ):
             raise ValueError("chain_refused")
         return rows
+
+    def _project_place_read(
+        self,
+        fact: Fact,
+        binding: _PlaceReadBinding,
+        summary: dict[str, Any],
+        tables: dict[str, _TableProjection],
+    ) -> Chain:
+        """Recheck the stored directory, checks and borders, including their credits."""
+        from eii_product.tools.place_reads import ReadBinding, runtime_ref
+
+        read_binding = ReadBinding(
+            binding.metricKey, binding.qualifiers, binding.inputs, binding.method
+        )
+        if runtime_ref(read_binding) != fact.lineage_ref:
+            raise ValueError("chain_refused")
+        sources: dict[str, Source] = {}
+        for table, source_id in binding.inputs:
+            line = next(
+                (
+                    row
+                    for row in self.rows["fact_lineage"]
+                    if row["table_name"] == table and row["source_id"] == source_id
+                ),
+                None,
+            )
+            if line is None:
+                raise ValueError("chain_refused")
+            ref = str(line["lineage_id"])
+            projection = tables.get(ref)
+            if projection is None:
+                projection = self._table_projection(ref, summary)
+                tables[ref] = projection
+            selected = next(
+                (src for src in projection.sources if src.sourceId == source_id), None
+            )
+            if selected is None:
+                raise ValueError("chain_refused")
+            sources[source_id] = selected
+        if not sources:
+            raise ValueError("chain_refused")
+        method, version = binding.method.rsplit("@", 1)
+        return Chain(
+            fact_id=fact.fact_id,
+            release_id=fact.release_id,
+            lineage=Lineage(
+                lineageId=fact.lineage_ref,
+                releaseId=fact.release_id,
+                tableName="pub_place",
+                method=method,
+                methodVersion=version,
+                sourceIds=list(sources),
+                inputClasses=["public"],
+            ),
+            sources=list(sources.values()),
+            binding=Binding(metricKey=binding.metricKey, qualifiers=binding.qualifiers),
+        )
 
     def _table_projection(
         self, ref: str, verified_summary: dict[str, Any], *, whole: bool = False
@@ -804,6 +870,28 @@ class MountedRelease:
 
     def prepare_card(self, result: PublicResult) -> Callable[[], None]:
         """Validate before the ledger transaction; admit only after its commit."""
+        if result.tool in {"listed_near", "district_compare"}:
+            from eii_product.tools.place_reads import PlaceResult
+
+            if not isinstance(result, PlaceResult):
+                if not result.facts:
+                    return self.prepare([])
+                raise ValueError("chain_refused")
+            bound_facts: list[tuple[Fact, Binding]] = []
+            for fact in result.facts:
+                bound = result.bindings.get(fact.fact_id)
+                if bound is None:
+                    raise ValueError("chain_refused")
+                fields = dict(metricKey=bound.metric, qualifiers=dict(bound.qualifiers))
+                binding = (
+                    _PlaceReadBinding.model_validate(
+                        {**fields, "inputs": bound.inputs, "method": bound.method}
+                    )
+                    if bound.inputs
+                    else Binding.model_validate(fields)
+                )
+                bound_facts.append((fact, binding))
+            return self.prepare(bound_facts)
         metrics = {
             "night_lights": "night_lights_radiance",
             "population_age_sex": "population_grid_people",

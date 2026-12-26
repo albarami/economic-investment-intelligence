@@ -12,6 +12,9 @@ from eii_core.calc.facts import CalculationFact
 from eii_core.facts import Fact, fact_id, validate_chain
 
 LABELS = {
+    "listed_place_count": ("Directory listings", "إدخالات الدليل"),
+    "district_residents": ("Published district residents", "سكان المنطقة المنشورون"),
+    "place_distance_metres": ("Straight distance", "المسافة المباشرة"),
     "night_lights_radiance": ("Night-time radiance", "الإشعاع الضوئي الليلي"),
     "venue_busyness_index": (
         "BestTime relative busyness",

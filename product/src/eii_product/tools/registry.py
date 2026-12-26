@@ -49,6 +49,8 @@ def tool_keys() -> tuple[str, ...]:
         "imports_sheet",
         "licence_table",
         "hotel_sheet",
+        "listed_near",
+        "district_compare",
     )
 
 
@@ -326,6 +328,31 @@ def public_card_descriptors(context: MakeAreaContext) -> tuple[ToolDescriptor, .
             "sector_facts_sources",
         ),
     }
+
+    owned.update(
+        {
+            "listed_near": (
+                "place_reads_places",
+                "place_reads_editions",
+                "scan_places_verification",
+                "make_area_grid_cells",
+                "make_area_municipalities",
+                "public_release_manifest",
+                "public_lineage_for_table",
+                "sector_facts_sources",
+            ),
+            "district_compare": (
+                "place_reads_places",
+                "place_reads_editions",
+                "scan_places_verification",
+                "place_reads_census",
+                "layer_district_geometry",
+                "public_release_manifest",
+                "public_lineage_for_table",
+                "sector_facts_sources",
+            ),
+        }
+    )
 
     def descriptor_for(key: str, queries: tuple[str, ...]) -> ToolDescriptor:
         def run(store: ReleaseStore, inputs: Mapping[str, ToolInput]) -> ToolResult:

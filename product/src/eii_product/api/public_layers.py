@@ -1275,6 +1275,103 @@ def _showcase_checks(
     return {key: latest_verification(history) for key, history in grouped.items()}
 
 
+def ordinary_fact(
+    ctx: LayerRead,
+    table: str,
+    row: dict[str, Any],
+    identifier: str,
+    check: dict[str, Any] | None = None,
+) -> Fact | None:
+    """One shown-row decision and name fact for the layer and place cards."""
+    key = ctx.key
+    if table == "pub_place":
+        # A row without the column is not a null: place_is_shown refuses it.
+        if "display_context" in row and row["display_context"] is None:
+            ctx.withheld.append({"reason_key": CONTEXT_UNPROVEN})
+            return None
+        status = None
+        if check is not None:
+            verified = ctx.checked("pub_place_verification", check["source_id"] or "")
+            if isinstance(verified, str):
+                ctx.withheld.append({"reason_key": verified})
+                return None
+            status = check["status"]
+        try:
+            if not place_is_shown(
+                row.get("display_context"),
+                confidence=row["confidence"],
+                status=status,
+            ):
+                return None
+        except ValueError as error:
+            ctx.withheld.append({"reason_key": reason(error, "release_point_refused")})
+            return None
+    elif (
+        table == "pub_place_fsq"
+        and not row["category_ids"]
+        and listed_place_key(row["fsq_place_id"]) in LISTED_PLACES_LEFT_OUT
+    ):
+        ctx.withheld.append({"reason_key": CONTEXT_UNPROVEN})
+        return None
+    period = row.get("period") or "published"
+    value = row.get("name") or row.get("name_en") or row.get("company") or identifier
+    unit = "published_text"
+    if key == "parcels":
+        value, unit = row["area_m2"], "square_metre"
+    if value is None:
+        return None
+    if unit == "published_text" and not any(c.isdecimal() for c in str(value)):
+        held = ctx.table_chain(table)
+        if isinstance(held, ValueError):
+            raise held
+        source, _, _ = held
+        value, unit = source.retrieved, "calendar_date"
+    try:
+        fact = ctx.fact(
+            table,
+            METRICS[key],
+            value,
+            unit,
+            period,
+            (
+                "place:"
+                if key
+                in {
+                    "public_places",
+                    "commercial_points",
+                    "landmarks",
+                    "health_centres",
+                }
+                else "feature:"
+            )
+            + identifier,
+            source_id=row["source_id"],
+        )
+    except ValidationError as error:
+        code = _published_text_reason(error)
+        field_key = (
+            table + ".name"
+            if table in {"pub_place", "pub_place_fsq"}
+            else "gazetteer_landmark.name_en"
+            if key == "landmarks" and row.get("kind") == "landmark"
+            else None
+        )
+        if (
+            unit == "published_text"
+            and code not in _PUBLISHED_TEXT_WITHHELD_REASONS
+            and field_key is not None
+            and _published_text_quarantine(field_key, str(value))
+        ):
+            return None
+        if unit != "published_text" or code not in _PUBLISHED_TEXT_WITHHELD_REASONS:
+            raise
+        ctx.withheld.append({"reason_key": code})
+        return None
+    if fact is None:
+        return None
+    return fact
+
+
 def ordinary(ctx: LayerRead) -> dict[str, Any]:
     key = ctx.key
     table = TABLES[key]
@@ -1303,40 +1400,6 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
     elif key == "landmarks":
         identities = _identity_map(_union_place_keys(ctx, rows))
     for table, row in rows:
-        if table == "pub_place":
-            # A row without the column is not a null: place_is_shown refuses it.
-            if "display_context" in row and row["display_context"] is None:
-                ctx.withheld.append({"reason_key": CONTEXT_UNPROVEN})
-                continue
-            status = None
-            check = checks.get(row["place_id"])
-            if check is not None:
-                verified = ctx.checked(
-                    "pub_place_verification", check["source_id"] or ""
-                )
-                if isinstance(verified, str):
-                    ctx.withheld.append({"reason_key": verified})
-                    continue
-                status = check["status"]
-            try:
-                if not place_is_shown(
-                    row.get("display_context"),
-                    confidence=row["confidence"],
-                    status=status,
-                ):
-                    continue
-            except ValueError as error:
-                ctx.withheld.append(
-                    {"reason_key": reason(error, "release_point_refused")}
-                )
-                continue
-        elif (
-            table == "pub_place_fsq"
-            and not row["category_ids"]
-            and listed_place_key(row["fsq_place_id"]) in LISTED_PLACES_LEFT_OUT
-        ):
-            ctx.withheld.append({"reason_key": CONTEXT_UNPROVEN})
-            continue
         identifier = (
             row["project_key"]
             if key == "fdi_projects"
@@ -1358,62 +1421,9 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
         raw_identifier = identifier
         if key == "fdi_projects" or (key == "landmarks" and "place_key" in row):
             identifier = identities[str(identifier)]
-        period = row.get("period") or "published"
-        value = (
-            row.get("name") or row.get("name_en") or row.get("company") or identifier
+        fact = ordinary_fact(
+            ctx, table, row, identifier, checks.get(row.get("place_id", ""))
         )
-        unit = "published_text"
-        if key == "parcels":
-            value, unit = row["area_m2"], "square_metre"
-        if value is None:
-            continue
-        if unit == "published_text" and not any(c.isdecimal() for c in str(value)):
-            held = ctx.table_chain(table)
-            if isinstance(held, ValueError):
-                raise held
-            source, _, _ = held
-            value, unit = source.retrieved, "calendar_date"
-        try:
-            fact = ctx.fact(
-                table,
-                METRICS[key],
-                value,
-                unit,
-                period,
-                (
-                    "place:"
-                    if key
-                    in {
-                        "public_places",
-                        "commercial_points",
-                        "landmarks",
-                        "health_centres",
-                    }
-                    else "feature:"
-                )
-                + identifier,
-                source_id=row["source_id"],
-            )
-        except ValidationError as error:
-            code = _published_text_reason(error)
-            field_key = (
-                table + ".name"
-                if table in {"pub_place", "pub_place_fsq"}
-                else "gazetteer_landmark.name_en"
-                if key == "landmarks" and row.get("kind") == "landmark"
-                else None
-            )
-            if (
-                unit == "published_text"
-                and code not in _PUBLISHED_TEXT_WITHHELD_REASONS
-                and field_key is not None
-                and _published_text_quarantine(field_key, str(value))
-            ):
-                continue
-            if unit != "published_text" or code not in _PUBLISHED_TEXT_WITHHELD_REASONS:
-                raise
-            ctx.withheld.append({"reason_key": code})
-            continue
         if fact is None:
             continue
         if key == "landmarks" and identifier != raw_identifier:

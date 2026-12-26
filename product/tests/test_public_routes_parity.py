@@ -1,7 +1,9 @@
 """Scoped embedded execution and stand-in ownership, never two-store evidence."""
 
 from dataclasses import replace
+from unittest.mock import patch
 
+import public_release_fixture
 import pytest
 from product.tests.test_mounted_release_http import loaded as loaded
 from product.tests.test_mounted_release_http import mounted as mounted
@@ -52,7 +54,23 @@ class CreditStandIn(SecondEngineStandIn):
 @pytest.fixture(scope="module")
 def executed(tmp_path_factory):
     folder = tmp_path_factory.mktemp("public-route-parity")
-    identity = build_fixture(folder, cards=True)
+    tables = list(public_release_fixture._cards_tables())
+    for index, table in enumerate(tables):
+        if table.name == "fact_lineage":
+            template = next(
+                row for row in table.rows if row["table_name"] == "pub_place"
+            )
+            # These newly consumed inputs need their own complete invented chain.
+            additions = tuple(
+                {**template, "lineage_id": "lin_" + name, "table_name": name}
+                for name in ("district", "pub_census_district")
+                if not any(row["table_name"] == name for row in table.rows)
+            )
+            tables[index] = replace(table, rows=(*table.rows, *additions))
+    with patch.object(
+        public_release_fixture, "_cards_tables", return_value=tuple(tables)
+    ):
+        identity = build_fixture(folder, cards=True)
     from test_live_public_release_load import _RecordingPostgres
 
     from eii_product.store.loader import _parquet_rows, run_load
@@ -111,6 +129,11 @@ def executed(tmp_path_factory):
                     ParityCase("imports_sheet", (("goods", "medical_equipment"),)),
                     ParityCase("licence_table", (("trade", "medical_equipment"),)),
                     ParityCase("hotel_sheet", (("indicator", "occupancy"),)),
+                    ParityCase("listed_near", (("area_id", area), ("kind", "cafes"))),
+                    ParityCase(
+                        "district_compare",
+                        (("districts", ["INVENTED-district-a"]), ("kind", "cafes")),
+                    ),
                 ),
             ),
         }
@@ -208,10 +231,16 @@ def test_all_named_reads_are_executed(executed):
         q.name
         for q in PACKAGED.queries
         if q.name.startswith(
-            ("layer_", "night_lights_", "venue_busyness_", "population_age_sex_")
+            (
+                "layer_",
+                "night_lights_",
+                "venue_busyness_",
+                "population_age_sex_",
+                "place_reads_",
+            )
         )
     }
-    assert len(new) == 27
+    assert len(new) == 30
     assert "layer_property_resi" in new
     assert "layer_fdi_gazetteer" in new
     assert "layer_company_points" in new
@@ -225,7 +254,13 @@ NEW_NAMES = tuple(
     q.name
     for q in PACKAGED.queries
     if q.name.startswith(
-        ("layer_", "night_lights_", "venue_busyness_", "population_age_sex_")
+        (
+            "layer_",
+            "night_lights_",
+            "venue_busyness_",
+            "population_age_sex_",
+            "place_reads_",
+        )
     )
 )
 
@@ -252,7 +287,7 @@ def test_each_missing_query_trace_is_refused(executed, removed):
 @pytest.mark.parametrize(
     "group,index",
     [("public_layers", i) for i in range(len(public_layer_descriptors()))]
-    + [("public_cards", i) for i in range(3)],
+    + [("public_cards", i) for i in range(5)],
 )
 def test_each_missing_case_is_refused(executed, group, index):
     tools, cases, inventory, result = executed[group]

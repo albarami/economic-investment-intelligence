@@ -502,6 +502,11 @@ def public_projection(
         ("imports_sheet", {"goods": "medical_equipment"}),
         ("licence_table", {"trade": "medical_equipment"}),
         ("hotel_sheet", {"indicator": "occupancy"}),
+        ("listed_near", {"area_id": made.payload["area_id"], "kind": "cafes"}),
+        (
+            "district_compare",
+            {"districts": ["INVENTED-district-a"], "kind": "cafes"},
+        ),
     ):
         result = run_card(traced, tool, args, context)
         from eii_product.api.results import PublicResult

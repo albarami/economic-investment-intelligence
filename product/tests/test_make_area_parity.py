@@ -157,6 +157,8 @@ def test_registry_is_closed_and_holds_make_area() -> None:
         "imports_sheet",
         "licence_table",
         "hotel_sheet",
+        "listed_near",
+        "district_compare",
     )
     assert {q.name for q in MAKE_AREA_INVENTORY.queries} == set(QUERY_NAMES)
     cases = parity_cases(SHAPE_INSIDE)
