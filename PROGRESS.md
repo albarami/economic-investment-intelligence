@@ -77152,3 +77152,17 @@ Later lines on the fourth train of slice four, 2026-12-26 (each corrects or adds
 | Found by the join | The approved December pay reference stood in this train first. The type check refused it: the reader of the December stock now asks for the register's keys, and the pay reference called it without them. The pay part left the train and is repaired and read on its own. |
 | Skills used for this entry | project-orientation, task-standards, sanad-provenance, verification-before-completion, muhasabah-gate, github-flow. |
 | Not claimed | No gate and no other box. No real table was looked for, opened or described. Nothing calls these readers in a world build yet, and `./eii build-world` still exits 1. |
+
+## S4-T11, the field scan admits the three aggregate calibration names, each in its own file and class (2026-12-26)
+
+| Field | Value |
+|---|---|
+| Why | The hosted run on `1ca648894a44` failed two of 4,252 cases of the third custodian part, both in `test_dat141_schema_scan.py`. The scan refused `nationality` and `gender` of `FurtherInputs` in `calibration/further.py` and `gender_draw` of `Selection` in `calibration/selection.py`. |
+| Personas | Builder: a privacy engineer who narrows an exception until one name in one place is left. Reader: a strict reviewer of privacy controls. |
+| What the three names are | The whole nationality-group mix; the whole gender mix or its absence; the word `drawn` or `not_drawn`. Decision 0022 item 2, decision 0036 item 6, decision 0037 item 1 and decision 0241 item 1 let the world build read these aggregate tables and report the state. No person stands in them. |
+| The change | The scan names the two classes as it names the two movement inputs: the whole path from the root of the repository, the class, and the exact fields. No marker, denied name or other rule changes. The code of the readers is unchanged. |
+| What stays refused | Each name in another file, another class or a copy of the folder; another spelling; a further denied field beside it; and the name itself when a key of a person or a company stands in the class. A test also asks that the two classes hold whole tables and a state, not a value. |
+| Tests | 64 cases are new and the 104 present ones are unchanged. Red on `1ca648894a44`: the two cases of the hosted run. Eight plants, each red at an assertion of a named test, each file restored byte for byte. Run by lane 2 through a small caller, not through pytest. |
+| Not run before this entry | pytest, linter, formatter, type check, the whole test and the hosted checks on this commit. |
+| Skills used | systematic-debugging, sharp-edges, sanad-provenance, test-driven-development, verification-before-completion. |
+| Not claimed | No box and no gate. |
