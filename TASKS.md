@@ -1509,6 +1509,33 @@ Under [decision 0246](docs/decisions/0246-what-the-second-live-release-still-car
 - Trigger: ordered 2026-12-26; owner lane 2; due with the first page update after the one that is built on that day.
 - Delivery: normal; personas Frontend; status queued.
 
+### S3-T37 — The list of questions and the matcher
+- Goal: Turn a typed question in English or Arabic into one key of a closed list, in the page and without a model.
+- Acceptance criteria: [ ] the list of [decision 0261](docs/decisions/0261-a-typed-question-decides-what-the-map-shows.md) item 1 loads, and each refusal it names has a test and a planted fault; [ ] each of the two turns of the 75 personas ends as the test set says, in both languages; [ ] a second set of wordings, written by another maker and kept from the builder, is run once and every miss is listed; [ ] the typed text is found in no request, address, log or storage, with a planted leak for each; [ ] a place name, a mixed text, an empty text and a very long text each end as documented; [ ] a kind of business and a stage are returned only when the words name them, each with a test that leaves them out, and words with two readings return both; [ ] one plot asked about with the words for a shop, a hotel and a factory gives three different results.
+- Scope: `product/assistant/catalogue/map_questions.yaml`, its loader and export, the matcher under `web/src/journeys/`, their tests, and document 09 by one paragraph. Nothing on the screen.
+- Depends: S3-T07, S3-T10.
+- Requirements: [decision 0261](docs/decisions/0261-a-typed-question-decides-what-the-map-shows.md) items 1 to 5 and 9; AI-02, AI-07, FE-123.
+- Trigger: ordered 2026-12-26; owner lane 2; brief due 2026-12-26 at 12:00, build due 2026-12-26 at 22:00. It does not hold the slice S3 gate.
+- Delivery: normal; personas AI and Frontend; status queued.
+
+### S3-T38 — The figures behind a question
+- Goal: Serve the public figures of each served key through closed routes, the same from both stores.
+- Acceptance criteria: [ ] each served key names one tested read, and an unknown value is refused with a closed reason; [ ] both stores return the same answer; [ ] each figure carries its complete source chain; [ ] a subject without rows ends in its sentence and never in a nought; [ ] no figure of a protected table is reachable, with a planted one refused.
+- Scope: read functions under `product/`, their registry entries and tests, and documents 03 and 08 where a route is added. The first subjects are licences, places by kind, the size of an activity, pay, imports, hotel months and visitor markets.
+- Depends: S3-T37, S3-T06.
+- Requirements: [decision 0261](docs/decisions/0261-a-typed-question-decides-what-the-map-shows.md) items 5 and 6; AI-02, BE-104.
+- Trigger: ordered 2026-12-26; owner lane 2; due 2026-12-27 at 12:00. It does not hold the slice S3 gate.
+- Delivery: hard; personas Backend; status queued.
+
+### S3-T39 — The map and the answer follow the question
+- Goal: Let one typed question set the map and the answer together, and let the visitor correct how it was understood.
+- Acceptance criteria: [ ] the screen follows the approved pictures of S3-T35 in both languages at every named size; [ ] two visitors who type the same words from the same state see the same picture, and the two written journeys that begin alike part only where their words do; [ ] one plot asked about as a shop, a hotel and a factory shows three different subjects on the same plot; [ ] changing one understood part changes map and answer together, and a layer of the former subject leaves the map; [ ] place, period, activity and comparison stay through a next question and a change of language; [ ] both turns of the 75 personas are run through the built page in both languages, with one line for each: answered, honest sentence or wrong, and no line is wrong.
+- Scope: the opening, the answer and the map state under `web/`, their tests, and documents 10 and 11.
+- Depends: S3-T35, S3-T36, S3-T37, S3-T38.
+- Requirements: [decision 0261](docs/decisions/0261-a-typed-question-decides-what-the-map-shows.md) items 4 to 9; FE-123, DES-131.
+- Trigger: ordered 2026-12-26; owner lead 1; starts when the pictures are approved, target 2026-12-28. It does not hold the slice S3 gate.
+- Delivery: hard; personas Frontend; status queued.
+
 ## slice S4 — Synthetic world, months, presence and traffic
 
 These coarse tasks are refined at the slice S3 gate without weakening their criteria.
