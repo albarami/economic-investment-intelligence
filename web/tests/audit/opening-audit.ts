@@ -59,11 +59,11 @@ const OPENING_SPEC: AuditSpec = {
   name: 'opening',
   westernChips: true,
   critical:
-    '[data-scene="opening"] h1,[data-action="guided-story"],[data-question="site"]',
+    '[data-scene="opening"] h1,[data-action="guided-story"],[data-question="electricity_growth"]',
   clipped:
     '.public-opening h1,.public-story h1,.resolve-picker label,.public-context-card p',
   contrast:
-    '.public-opening input,.opening-legend,.opening-legend button,.stage-credits button,.public-opening button,.public-opening h1,.public-opening p,.topbar button,.camera-controls button,.opening-camera button,.map-control-panel > summary,.layer-inspector > summary,.stage-credits,.context-legend',
+    '.public-opening input,.opening-legend,.opening-legend button,.stage-credits button,.public-opening button,.public-opening h1,.public-opening h1 span,.public-opening label:not(.visually-hidden),.public-opening .search-hint,.public-opening p,.topbar button,.camera-controls button,.opening-camera button,.map-control-panel > summary,.layer-inspector > summary,.stage-credits,.context-legend',
   controls:
     '.public-opening button,.public-opening input,.opening-legend button,.stage-credits button,.topbar button,.camera-controls button,.opening-camera button,.map-control-panel > summary,.layer-inspector > summary',
 };
@@ -86,9 +86,10 @@ export async function auditReport(
         .getBoundingClientRect();
       const selected = document.querySelector('.opening-feature');
       const questions = [
-        '[data-question="site"]',
-        '[data-question="health"]',
-        '[data-question="rail"]',
+        '[data-question="electricity_growth"]',
+        '[data-question="health_centres"]',
+        '[data-question="land_prices"]',
+        '[data-topics]',
       ];
       const details = [
         '.opening-legend',
@@ -438,6 +439,15 @@ export async function auditReport(
         transparent.includes(style.backgroundColor)
       )
         problems.push('attribution-plate');
+      // The opening uses a teal link and reverses the same two colours
+      // on Find. Both are normal text, with the full DES-15 floor.
+      const openingToken =
+        element.closest('.public-opening') &&
+        ['--opening-ink', '--opening-paper'].some((name) => {
+          const swatch = document.createElement('span').style;
+          swatch.color = theme.getPropertyValue(name).trim();
+          return swatch.color === style.color;
+        });
       const token = palette.find(({ color }) => color === style.color);
       pairs.push({
         selector: element.matches('.stage-credits')
@@ -445,7 +455,7 @@ export async function auditReport(
           : element.tagName.toLowerCase(),
         foreground: style.color,
         background: background(element),
-        role: token?.role ?? 'unknown',
+        role: token?.role ?? (openingToken ? 'text' : 'unknown'),
       });
     }
     function borderColors(node: HTMLElement) {

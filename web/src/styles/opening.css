@@ -1,0 +1,411 @@
+/* The opening shares the map row. Leave the attribution row to its content. */
+:root[data-theme='light'] {
+  --opening-ink: #00574c;
+  --opening-paper: #faf9f3;
+}
+:root[data-theme='dark'] {
+  --opening-ink: #78e0c2;
+  --opening-paper: #10242c;
+}
+
+.mounted-opening[data-opening-scene='opening']
+  :is(.answer-sheet, .brief-column) {
+  background: var(--opening-paper);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.public-opening {
+  --heading-size: 30px;
+  --row-size: 14px;
+  --space: var(--eii-space-2);
+  min-inline-size: 0;
+}
+
+.public-opening:lang(ar) {
+  --heading-size: 34px;
+  --row-size: 16px;
+}
+
+.opening-body:not([hidden]),
+.public-opening nav,
+.opening-response,
+.opening-topics {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.opening-body:not([hidden]) {
+  gap: var(--space);
+}
+
+.public-opening :is(h1, h2, h3, h4, p) {
+  margin: 0;
+}
+
+.public-opening h1 {
+  font: var(--eii-type-title);
+  font-size: var(--heading-size);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.public-opening h1 span {
+  display: block;
+  color: var(--opening-ink);
+}
+
+.public-opening h1:lang(ar) {
+  line-height: 1.6;
+  letter-spacing: var(--eii-type-tracking);
+}
+
+.public-opening .address-search form {
+  gap: var(--eii-space-2);
+}
+
+.public-opening .address-search input,
+.public-opening .address-search label:not(.visually-hidden) {
+  grid-area: 1 / 1;
+  font: var(--eii-type-body);
+  font-size: max(1rem, var(--row-size));
+  line-height: 1.6;
+}
+
+.public-opening .address-search input {
+  inline-size: 100%;
+  background: var(--opening-paper);
+  border-radius: var(--eii-space-3);
+  padding-block: var(--eii-space-2);
+}
+
+.public-opening .address-search label:not(.visually-hidden) {
+  align-self: center;
+  padding-inline: var(--eii-space-3);
+  color: var(--eii-text-2);
+  z-index: var(--eii-z-overlay);
+  pointer-events: none;
+}
+
+.public-opening .search-hint {
+  grid-area: 2 / 1 / auto / -1;
+  font: var(--eii-type-caption);
+  color: var(--eii-text-2);
+}
+
+.public-opening .address-search button[type='submit'] {
+  grid-area: 1 / 2;
+  background: var(--opening-ink);
+  color: var(--opening-paper);
+  border: none;
+  border-radius: var(--eii-space-3);
+  font-weight: 600;
+}
+
+.public-opening .address-search button:disabled {
+  background: transparent;
+  color: var(--eii-text-2);
+  border: var(--eii-edge) solid var(--eii-line-strong);
+}
+
+.opening-response {
+  grid-column: 1 / -1;
+}
+
+.opening-response p {
+  margin-block: var(--space);
+  font-weight: 600;
+}
+
+.opening-links,
+.opening-topics header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--eii-space-2);
+}
+
+.public-opening .place-instead,
+.public-opening
+  :is(nav, .opening-links, .topic-list, .opening-response)
+  button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--eii-space-2);
+  text-align: start;
+  color: var(--opening-ink);
+  background: transparent;
+  border: none;
+  border-block-end: var(--eii-edge) solid var(--eii-line-strong);
+  border-radius: 0;
+  padding: var(--eii-thread) 0;
+  font-size: var(--row-size);
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.public-opening :is([data-question], [data-choice], [data-topic])::after {
+  content: '';
+  flex: none;
+  inline-size: 0.4em;
+  block-size: 0.4em;
+  border-block-start: var(--eii-thread) solid currentColor;
+  border-inline-end: var(--eii-thread) solid currentColor;
+  transform: rotate(45deg);
+  margin-inline-end: var(--eii-space-1);
+}
+
+.public-opening
+  :is([data-question], [data-choice], [data-topic]):dir(rtl)::after {
+  transform: rotate(-45deg);
+}
+
+.public-opening .place-instead {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.public-opening .place-instead,
+.public-opening
+  :is(.opening-links, .topic-list)
+  :is([data-action], h4 ~ button) {
+  color: var(--eii-text-2);
+  font-weight: 400;
+}
+
+.public-opening button:enabled:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.public-opening :focus-visible {
+  outline: var(--eii-focus-ring) solid var(--opening-ink);
+  outline-offset: var(--eii-focus-offset);
+}
+
+.opening-topics {
+  grid-template-rows: auto minmax(0, 1fr);
+  block-size: min(70dvh, 52rem);
+  gap: var(--eii-space-3);
+}
+
+.opening-topics h2,
+.opening-topics h3 {
+  font: var(--eii-type-title);
+}
+
+.opening-topics h4 {
+  margin-block-start: var(--eii-space-3);
+  color: var(--eii-text-2);
+  font: var(--eii-type-caption);
+}
+
+.topic-list {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: var(--eii-space-3);
+  padding: var(--eii-space-2);
+}
+
+.topic-list button {
+  inline-size: 100%;
+}
+
+.topic-list [data-group] {
+  margin-block-end: var(--eii-space-5);
+}
+
+/* The map remains north-up. Only the paper edge follows the reading edge. */
+@media (min-width: 768px) and (min-height: 501px) {
+  .mounted-opening[data-opening-scene='opening'] .answer-sheet {
+    inline-size: min(47vw, 76rem);
+    block-size: 100%;
+    max-block-size: 100%;
+    margin: 0;
+  }
+
+  .mounted-opening[data-opening-scene='opening'] .answer-sheet::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    inset-block: 0;
+    inset-inline-start: 100%;
+    inline-size: 8vw;
+    background: linear-gradient(90deg, var(--opening-paper), transparent);
+  }
+
+  .mounted-opening[data-opening-scene='opening']
+    .answer-sheet:has(.opening-feature)::after {
+    display: none;
+  }
+
+  .mounted-opening[data-opening-scene='opening'] .answer-sheet:dir(rtl)::after {
+    transform: scaleX(-1);
+  }
+
+  .mounted-opening[data-opening-scene='opening'] .brief-column {
+    padding-block: 17dvh var(--eii-space-5);
+    padding-inline: 5vw var(--eii-space-5);
+  }
+
+  .mounted-opening[data-opening-scene='opening']
+    .brief-column:has(.opening-topics) {
+    padding-block-start: 6dvh;
+  }
+
+  .public-opening {
+    --space: clamp(16px, 2.5dvh, 36px);
+  }
+
+  .public-opening .address-search input {
+    padding-block: var(--eii-space-4);
+    box-shadow: var(--eii-shadow-2);
+  }
+
+  .public-opening :is(nav, .opening-response) button {
+    padding-block: 0.65em;
+  }
+}
+
+@media (min-width: 1200px) and (min-height: 501px) {
+  /* The centred name and sign need room on either side of the map centre. */
+  .mounted-opening[data-opening-scene='opening'] .answer-sheet {
+    inline-size: min(50vw - 96px, 76rem);
+  }
+
+  .public-opening {
+    --heading-size: 48px;
+    --row-size: 18px;
+  }
+  .public-opening:lang(ar) {
+    --heading-size: 54px;
+    --row-size: 20px;
+  }
+}
+
+@media (min-width: 1400px) and (min-height: 501px) {
+  .public-opening {
+    --heading-size: 56px;
+  }
+  .public-opening:lang(ar) {
+    --heading-size: 63px;
+  }
+}
+
+@media (min-width: 1800px) and (min-height: 501px) {
+  .public-opening {
+    --heading-size: 74px;
+    --row-size: 20px;
+  }
+  .public-opening:lang(ar) {
+    --heading-size: 83px;
+    --row-size: 22px;
+  }
+}
+
+@media (min-width: 2400px) and (min-height: 501px) {
+  .public-opening {
+    --heading-size: 88px;
+    --row-size: 24px;
+  }
+  .public-opening:lang(ar) {
+    --heading-size: 99px;
+    --row-size: 27px;
+  }
+}
+
+@media (max-width: 767px), (max-height: 500px) {
+  .public-opening {
+    --space: var(--eii-space-1);
+    --heading-size: 20px;
+  }
+
+  .public-opening:lang(ar) {
+    --heading-size: 22px;
+  }
+
+  .public-opening h1 span {
+    display: inline;
+  }
+
+  .public-opening .address-search input {
+    padding-block: var(--eii-space-1);
+  }
+
+  .public-opening .address-search label:not(.visually-hidden) {
+    padding-inline: var(--eii-space-2);
+  }
+
+  .public-opening .opening-feature {
+    font: var(--eii-type-caption);
+  }
+
+  .public-opening .opening-feature strong {
+    display: block;
+  }
+
+  .public-opening .opening-feature [data-publisher] {
+    display: inline;
+    margin-inline-end: var(--eii-space-1);
+  }
+
+  .public-opening .opening-feature [data-action] {
+    margin-block-start: var(--space);
+  }
+
+  .public-opening:has(.opening-feature) .search-hint {
+    display: none;
+  }
+
+  .opening-topics {
+    block-size: 60dvh;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) {
+  .mounted-opening[data-opening-scene='opening'] .answer-sheet {
+    margin-inline: 0;
+    inline-size: 100%;
+  }
+
+  .mounted-opening[data-opening-scene='opening'] .brief-column {
+    padding: var(--eii-space-2) var(--eii-space-4);
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .mounted-opening[data-opening-scene='opening'] .brief-column {
+    padding-inline: var(--eii-space-2);
+  }
+
+  .mounted-opening[data-opening-scene='opening'] .public-opening {
+    --space: var(--eii-thread);
+  }
+
+  .public-opening .address-search form {
+    row-gap: var(--eii-thread);
+  }
+
+  .public-opening .address-search form:has(.search-hint) label {
+    clip-path: inset(50%);
+  }
+
+  .public-opening .search-hint[data-filled='true'] {
+    visibility: hidden;
+  }
+
+  .public-opening .search-hint {
+    grid-area: 1 / 1;
+    align-self: center;
+    padding-inline: var(--eii-space-2);
+    z-index: var(--eii-z-overlay);
+    pointer-events: none;
+  }
+
+  .public-opening .address-search input,
+  .public-opening .address-search label:not(.visually-hidden) {
+    font: var(--eii-type-label);
+  }
+}

@@ -73,3 +73,32 @@ describe('the words of the parts under construction', () => {
     ]);
   });
 });
+
+it('T11 publishes every opening string in both languages with a review mark', () => {
+  const parts = import.meta.glob('../../src/i18n/parts/opening.*.json', {
+    eager: true,
+    import: 'default',
+  });
+  const english = parts['../../src/i18n/parts/opening.en.json'] as {
+    strings: Words;
+  };
+  const arabic = parts['../../src/i18n/parts/opening.ar.json'] as {
+    strings: Words;
+    review: Words;
+  };
+  expect(english?.strings).toBeDefined();
+  expect(arabic?.strings).toBeDefined();
+  const part = {
+    name: 'opening',
+    en: english.strings,
+    ar: arabic.strings,
+    review: arabic.review,
+  };
+  expect(faults(part)).toEqual([]);
+  expect(Object.keys(part.review).sort()).toEqual(Object.keys(part.en).sort());
+  for (const [key, word] of Object.entries(part.en)) {
+    expect(word.trim()).not.toBe('');
+    expect(part.ar[key]).toMatch(/\p{Script=Arabic}/u);
+    expect(part.review[key]).toBe('pending-native-review');
+  }
+});

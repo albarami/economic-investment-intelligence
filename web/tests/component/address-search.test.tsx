@@ -65,6 +65,10 @@ vi.mock('@deck.gl/maplibre', async () => {
   return overlayDouble(renderer);
 });
 
+const electricity = {
+  en: 'How has electricity use grown in this zone?',
+  ar: 'كيف نما استخدام الكهرباء في هذه المنطقة؟',
+};
 const query = 'SYN-query';
 const hit = {
   label: 'SYN-Citrine 714',
@@ -231,6 +235,17 @@ async function mount(
 
 type Controls = ReturnType<typeof within>;
 
+function chooseElectricity(
+  language: Language,
+  controls: Pick<Controls, 'queryByRole'> = screen,
+) {
+  const example = controls.queryByRole('button', {
+    name: electricity[language],
+  });
+  expect(example).not.toBeNull();
+  fireEvent.click(example!);
+}
+
 function picker() {
   return within(document.querySelector<HTMLElement>('[data-picker="place"]')!);
 }
@@ -239,8 +254,11 @@ function openLive(controls: Controls, language: Language = 'en') {
   const field = controls.queryByRole('searchbox');
   if (field) {
     expect(
-      controls.getByRole('searchbox', {
-        name: text(language, 'opening.search'),
+      controls.queryByRole('searchbox', {
+        name:
+          language === 'en'
+            ? 'Type a question or a place'
+            : 'اكتب سؤالك أو اسم المكان',
       }),
     ).toBe(field);
     expect(field.getAttribute('dir')).toBe('auto');
@@ -285,12 +303,7 @@ it.each([
   async (surface, language, reason) => {
     const { bar, calls } = await mount(reason, language);
     const inPicker = surface === 'place picker';
-    if (inPicker)
-      fireEvent.click(
-        screen.getByRole('button', {
-          name: text(language, 'opening.ask.site'),
-        }),
-      );
+    if (inPicker) chooseElectricity(language);
     const controls = inPicker ? picker() : bar;
     const before = browserState();
     const writes = vi.spyOn(Storage.prototype, 'setItem');
@@ -449,11 +462,7 @@ it('keeps a picker miss separate from the named-place request', async () => {
     'en',
     () => new Response('SYN-private', { status: 404 }),
   );
-  fireEvent.click(
-    screen.getByRole('button', {
-      name: 'What is around a place I have in mind?',
-    }),
-  );
+  chooseElectricity('en');
   submit(openLive(picker()));
   expect((await picker().findByRole('status')).textContent).toBe(
     text('en', 'draw.noMatch'),
@@ -472,11 +481,7 @@ it('keeps a picker miss separate from the named-place request', async () => {
 
 it('removes hits when edited and when the containing picker closes', async () => {
   await mount();
-  fireEvent.click(
-    screen.getByRole('button', {
-      name: 'What is around a place I have in mind?',
-    }),
-  );
+  chooseElectricity('en');
   const input = openLive(picker());
   submit(input);
   await picker().findByText(hit.label);
@@ -735,6 +740,7 @@ it.each(languages)(
           opening={opening}
           onOpen={vi.fn()}
           onClose={vi.fn()}
+          onAsk={vi.fn()}
           onStart={vi.fn()}
           onGuided={vi.fn()}
           onGazetteer={vi.fn()}
@@ -777,9 +783,7 @@ it.each(languages)(
     const { calls } = await mount(null, language, () =>
       Response.json({ results: [] }),
     );
-    fireEvent.click(
-      screen.getByRole('button', { name: text(language, 'opening.ask.site') }),
-    );
+    chooseElectricity(language);
     const top = within(
       document.querySelector<HTMLElement>('[data-part="ask-bar"]')!,
     );
@@ -1027,9 +1031,7 @@ it.each(languages)(
       expect(document.querySelector('[data-scene="opening"]')).not.toBeNull(),
     );
     // Another way into the area scene finds no place chosen.
-    fireEvent.click(
-      screen.getByRole('button', { name: text(language, 'opening.ask.site') }),
-    );
+    chooseElectricity(language);
     expect(document.querySelector('[data-scene="area"]')).not.toBeNull();
     expect(document.querySelector('[data-part="place-selected"]')).toBeNull();
     expect(sizes()).toEqual([]);
@@ -1092,8 +1094,19 @@ const leaves = [
     () => fireEvent.click(document.querySelector('[data-action="language"]')!),
   ],
   [
+    'a question without figures was chosen',
+    () => {
+      fireEvent.click(document.querySelector('[data-topics]')!);
+      fireEvent.click(document.querySelector('[data-topic="people_by_hour"]')!);
+      expect(document.querySelector('[data-sentence] p')).not.toBeNull();
+    },
+  ],
+  [
     'the scene has changed',
-    () => fireEvent.click(document.querySelector('[data-question="health"]')!),
+    () =>
+      fireEvent.click(
+        document.querySelector('[data-question="health_centres"]')!,
+      ),
   ],
 ] as const;
 const lateAnswers = [
@@ -1149,7 +1162,11 @@ it.each(
     expect(field).toHaveProperty('readOnly', false);
     expect(field).toHaveProperty(
       'value',
-      left === 'the text has changed' ? 'SYN-other' : '',
+      left === 'the text has changed'
+        ? 'SYN-other'
+        : left === 'Escape was pressed'
+          ? ''
+          : typedName,
     );
   },
 );
@@ -1170,14 +1187,15 @@ for (const language of languages) {
       );
       expect(
         bar.queryByRole('searchbox', {
-          name: text(language, 'opening.search'),
+          name:
+            language === 'en'
+              ? 'Type a question or a place'
+              : 'اكتب سؤالك أو اسم المكان',
           description: reason === null ? '' : scope,
         }),
         'opening field scope',
       ).toBe(field);
-      fireEvent.click(
-        bar.getByRole('button', { name: text(language, 'opening.ask.site') }),
-      );
+      chooseElectricity(language, bar);
       const top = within(
         document.querySelector<HTMLElement>('[data-part="ask-bar"]')!,
       );
@@ -1226,11 +1244,7 @@ for (const language of languages) {
     async (surface) => {
       const { bar, calls } = await mount('offline', language);
       const inPicker = surface === 'picker';
-      if (inPicker) {
-        fireEvent.click(
-          bar.getByRole('button', { name: text(language, 'opening.ask.site') }),
-        );
-      }
+      if (inPicker) chooseElectricity(language);
       const chosen = {
         ...sharedPlace,
         key: 'lm-SYN-quay',
@@ -1296,3 +1310,53 @@ for (const language of languages) {
     },
   );
 }
+for (const language of languages) {
+  it(`T7 searches invented names of one through four words and opens the result (${language})`, async () => {
+    const { bar, calls } = await mount(
+      'offline',
+      language,
+      results,
+      undefined,
+      found,
+    );
+    const input = openLive(bar, language);
+    const parts =
+      language === 'en'
+        ? ['SYN-Pale', 'Violet', 'Stone', 'Grove']
+        : ['روضة', 'السحاب', 'البنفسجي', 'المخترعة'];
+    for (let count = 1; count <= parts.length; count++) {
+      const value = parts.slice(0, count).join(count % 2 ? ' ' : '  ');
+      await act(async () => enter(input, value));
+      expect(calls()).toHaveLength(count);
+      expect(calls().at(-1)).toEqual(listRequest(value, language));
+      expect(entries().map((entry) => entry.dataset.candidate)).toEqual(
+        offered.map((entry) => entry.key),
+      );
+    }
+    await act(async () => fireEvent.click(entries()[1]!));
+    expect(
+      document.querySelector(
+        '[data-scene="area"] [data-part="place-selected"]',
+      ),
+    ).not.toBeNull();
+    expect(calls()).toHaveLength(4);
+    await act(async () => fireEvent.click(sizes()[0]!));
+    expect(calls()).toContainEqual(areaRequest(offered[1]!.key));
+  });
+}
+
+it('T10 drops a late address when a topic has replaced the search', async () => {
+  const { promise, resolve } = Promise.withResolvers<Response>();
+  const { bar, calls } = await mount(null, 'en', () => promise);
+  submit(openLive(bar));
+  await waitFor(() =>
+    expect(calls().map(([url]) => url)).toEqual([listPath, path]),
+  );
+  fireEvent.click(document.querySelector('[data-topics]')!);
+  fireEvent.click(document.querySelector('[data-topic="verdict"]')!);
+  expect(document.querySelector('[data-sentence]')).not.toBeNull();
+  await act(async () => resolve(results()));
+  expect(bar.queryByText(hit.label)).toBeNull();
+  expect(openLive(bar)).toHaveProperty('value', query);
+  expect(openLive(bar)).toHaveProperty('readOnly', false);
+});

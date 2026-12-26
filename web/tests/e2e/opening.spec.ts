@@ -1415,7 +1415,21 @@ for (const lang of ['en', 'ar'] as const) {
     await page.goto(mounted.origin + '/?lang=' + lang);
     await expect(page.locator('[data-scene="opening"] h1')).toBeVisible();
     await expect(page.locator('[data-journey]')).toHaveCount(0);
-    await expect(page.locator('[data-question]')).toHaveCount(6);
+    await expect(page.locator('[data-question]')).toHaveCount(3);
+    const topics = page.locator('[data-topics]');
+    await topics.press('Enter');
+    for (const key of [
+      'electricity_growth',
+      'health_centres',
+      'planned_rail',
+      'land_prices',
+      'sale_prices',
+      'building_permits',
+      'foreign_projects',
+    ])
+      await expect(page.locator(`[data-topic="${key}"]`).first()).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(topics).toBeFocused();
     await expect(
       page.locator('[data-fragment="opening_electricity_unavailable"]'),
     ).toHaveCount(0);
@@ -3159,7 +3173,7 @@ for (const lang of ['en', 'ar'] as const)
           theme,
         });
         expect((await page.locator('.stage').boundingBox())!.width).toBe(width);
-        await page.locator('[data-question="site"]').click();
+        await page.locator('[data-question="electricity_growth"]').click();
         await geometry(page, lang);
         await page.locator('.map-control-panel > summary').click();
         const view = () => mapView(page);
@@ -3310,7 +3324,7 @@ for (const lang of ['en', 'ar'] as const) {
     await page.goto(mounted.origin + '/?lang=' + lang);
     await page.locator('.stage[data-state="ready"]').waitFor();
     await expect(page.locator('.sheet-toggle')).toHaveCount(0);
-    await page.locator('[data-question="site"]').click();
+    await page.locator('[data-question="electricity_growth"]').click();
     const toggle = page.locator('.sheet-toggle');
     const sheet = page.locator('.answer-sheet');
     for (const [width, height] of [
@@ -3345,7 +3359,7 @@ for (const lang of ['en', 'ar'] as const) {
     await page.locator('[data-control="reset"]').click();
     await expect(page.locator('[data-scene="opening"]')).toBeVisible();
     await expect(toggle).toHaveCount(0);
-    await page.locator('[data-question="site"]').click();
+    await page.locator('[data-question="electricity_growth"]').click();
     expect(await toggle.getAttribute('aria-expanded')).toBe('false');
   });
 

@@ -81,7 +81,12 @@ for (const [width, height] of [
         expect(space.height, 'horizontal scrollbar takes room').toBeGreaterThan(
           0,
         );
-        await page.locator(`[data-question="${question}"]`).click();
+        if (question === 'projects') {
+          await page.locator('[data-topics]').click();
+          await page.locator('[data-topic="foreign_projects"]').first().click();
+        } else {
+          await page.locator('[data-question="electricity_growth"]').click();
+        }
         await expect(
           page.locator('.mounted-opening[data-opening-scene="area"]'),
         ).toBeVisible();

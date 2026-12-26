@@ -1227,7 +1227,6 @@ dialog.drawer {
   display: flex;
   gap: var(--eii-space-2);
 }
-.public-opening,
 .public-story,
 .resolve-picker,
 .layer-chooser {
@@ -1235,12 +1234,10 @@ dialog.drawer {
   min-inline-size: 0;
   gap: var(--eii-space-3);
 }
-.public-opening h1,
 .public-story h1 {
   font: var(--eii-type-title);
   margin-block: var(--eii-space-4);
 }
-.public-opening nav,
 .named-presets,
 .picker-results,
 .camera-controls {
@@ -1298,12 +1295,6 @@ dialog.drawer {
     grid-template-columns: minmax(0, 1fr) minmax(20rem, 45%);
     grid-template-rows: minmax(0, 1fr);
   }
-}
-.public-opening p {
-  margin: 0;
-}
-.public-opening h1 {
-  margin: 0;
 }
 @media (max-width: 767px) {
   .opening-app[data-opening-scene='opening'] .shell {
@@ -1392,14 +1383,6 @@ dialog.drawer {
   .mounted-opening .public-context-card {
     padding: var(--eii-space-2);
     gap: var(--eii-space-2);
-  }
-  .mounted-opening .public-opening {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--eii-space-2);
-  }
-  .mounted-opening .public-opening p {
-    grid-column: 1 / -1;
   }
   .mounted-opening
     [data-context-level='answer']:has([data-kind='calendar_month']) {
@@ -2321,41 +2304,6 @@ dialog.drawer {
   border-radius: inherit;
   background: var(--paper);
 }
-[data-opening-scene='opening'] .public-opening {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-}
-.public-opening nav {
-  gap: 8px;
-  align-items: start;
-  flex-direction: column;
-}
-.public-opening [data-question] {
-  border-radius: 22px;
-  text-align: start;
-  padding-inline: 16px;
-  font-weight: 600;
-}
-.public-opening [data-action='guided-story'],
-.opening-app .more-questions {
-  background: transparent;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  border-radius: 18px;
-}
-.public-opening .more-questions {
-  display: none;
-}
-.public-opening input {
-  background: var(--paper);
-  inline-size: 100%;
-  font: var(--eii-type-body);
-}
-
-.public-opening .address-search form {
-  gap: 6px;
-}
-.public-opening button:hover,
 .opening-camera button:hover,
 [data-opening-scene='opening'] .topbar button:hover {
   border-color: var(--eii-text);
@@ -2542,27 +2490,6 @@ dialog.drawer {
   .mounted-opening[data-opening-scene='opening'] .brief-column {
     padding: 10px;
   }
-  .mounted-opening[data-opening-scene='opening'] .public-opening {
-    gap: 6px;
-  }
-  .public-opening nav {
-    display: grid;
-    grid-template-columns: auto auto;
-    gap: 4px;
-  }
-  .public-opening [data-question] {
-    grid-column: 1/-1;
-    padding: var(--eii-thread) 10px;
-  }
-  .public-opening
-    nav[data-more='false']
-    [data-question='rail']
-    ~ [data-question] {
-    display: none;
-  }
-  .public-opening .more-questions {
-    display: block;
-  }
   .opening-legend button {
     display: block;
     position: absolute;
@@ -2638,10 +2565,6 @@ dialog.drawer {
   .mounted-opening[data-opening-scene='opening'] .brief-column {
     padding: 6px;
   }
-  .mounted-opening[data-opening-scene='opening'] .public-opening,
-  .public-opening nav {
-    gap: 1px;
-  }
   .mounted-opening[data-opening-scene='opening'] .stage-credits {
     padding: var(--eii-thread) 6px;
     column-gap: 5px;
@@ -2676,27 +2599,6 @@ dialog.drawer {
   }
 }
 
-.public-opening .address-search input,
-.public-opening .address-search label:not(.visually-hidden),
-.public-opening .search-hint {
-  grid-area: 1/1;
-}
-.public-opening .address-search label:not(.visually-hidden),
-.public-opening .search-hint {
-  align-self: center;
-  padding-inline: var(--eii-space-3);
-  color: var(--eii-text-2);
-  font: var(--eii-type-body);
-  z-index: var(--eii-z-overlay);
-  pointer-events: none;
-}
-.public-opening .search-hint {
-  text-wrap: balance;
-}
-/* Keep the row steady when a wrapped hint gives way to the query. */
-.public-opening .search-hint[data-filled='true'] {
-  visibility: hidden;
-}
 @media (min-width: 1600px) {
   [data-theme='light'] .mounted-opening[data-opening-scene='opening'] {
     --paper: var(--eii-surface-2);

@@ -721,7 +721,17 @@ describe('shell', () => {
       'pending-native-review',
     );
     expect(view.container.textContent ?? '').not.toContain('model-review');
-    expect(reviewMarks()).toHaveLength(Object.keys(en.strings).length);
+    const parts = import.meta.glob<{ strings: Record<string, string> }>(
+      '../../src/i18n/parts/*.en.json',
+      { eager: true, import: 'default' },
+    );
+    const partKeys = Object.values(parts).flatMap(({ strings }) =>
+      Object.keys(strings),
+    );
+    expect(partKeys).toContain('opening.hero');
+    expect(reviewMarks()).toHaveLength(
+      Object.keys(en.strings).length + partKeys.length,
+    );
     expect(
       reviewMarks().every(
         (mark) => mark === 'pending-native-review' || mark === 'model-review',

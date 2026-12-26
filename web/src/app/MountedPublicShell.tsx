@@ -17,6 +17,7 @@ import {
 } from '../api/public-opening';
 import type { RegistryInput } from '../facts/registry';
 import { text, type Language } from '../i18n';
+import type { Asked } from '../journeys/answer/contract';
 import { PublicOpening } from '../journeys/PublicOpening';
 import { PublicStory } from '../journeys/PublicStory';
 import {
@@ -167,6 +168,7 @@ export function MountedPublicShell({
   const [paused, setPaused] = useState(systemReducesMotion);
   const large = useLargeMap();
   const [scene, setScene] = useState<'opening' | 'area'>('opening');
+  const [asked, setAsked] = useState<Asked>();
   const [askKey, setAskKey] = useState(0);
   const opening = useOpeningLayers(scene === 'opening');
   const focusPlace = useRef(false);
@@ -310,6 +312,7 @@ export function MountedPublicShell({
     generation.current += 1;
     setAskKey((key) => key + 1);
     opening?.select(null);
+    setAsked(undefined);
     setNamed(null);
     resetArea();
     setMonth(undefined);
@@ -519,6 +522,8 @@ export function MountedPublicShell({
               <PublicOpening
                 language={language}
                 key={askKey}
+                former={asked}
+                onAsk={setAsked}
                 opening={opening}
                 onOpen={onOpen}
                 onClose={closeOpeningPlace}

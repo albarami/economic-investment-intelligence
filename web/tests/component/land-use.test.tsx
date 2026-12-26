@@ -356,7 +356,9 @@ it.each([
       });
     const { container } = render(<MountedPublicShell extractUrl={null} />);
     await act(async () => {
-      fireEvent.click(container.querySelector('[data-question="land"]')!);
+      const example = container.querySelector('[data-question="land_prices"]');
+      expect(example).not.toBeNull();
+      fireEvent.click(example!);
     });
     const press = (selector: string) =>
       container.querySelector<HTMLElement>(selector)?.click();
