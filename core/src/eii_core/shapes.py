@@ -32,7 +32,8 @@ from bisect import bisect_left
 from collections.abc import Callable, Iterator, Sequence
 from decimal import ROUND_HALF_EVEN, Decimal
 from fractions import Fraction
-from functools import cached_property
+from functools import cached_property, lru_cache
+from threading import Lock
 
 type Point = tuple[Fraction, Fraction]
 type Ring = tuple[Point, ...]
@@ -177,6 +178,16 @@ class PreparedPolygon:
     def __init__(self, rings: Polygon) -> None:
         self._rings = tuple(_PreparedRing(ring) for ring in rings)
 
+    @staticmethod
+    def kept(rings: tuple[tuple[tuple[float, float], ...], ...]) -> PreparedPolygon:
+        """The form of an outline of the release, made once for the process.
+
+        The corners are floats that the caller checked. Callers that ask at the
+        same moment wait for one making. No point is kept.
+        """
+        with _MAKING:
+            return _kept_polygon(rings)
+
     @property
     def boxed(self) -> bool:
         """Whether every held point lies in the box of the outer ring.
@@ -198,6 +209,19 @@ class PreparedPolygon:
         """The answer of ``point_on_polygon_boundary``: an edge of any ring."""
         point = _as_point(point)
         return any(ring.on_edge(point) for ring in self._rings)
+
+
+_MAKING = Lock()
+
+
+@lru_cache(maxsize=512)
+def _kept_polygon(
+    rings: tuple[tuple[tuple[float, float], ...], ...],
+) -> PreparedPolygon:
+    """One release holds some three hundred long outlines, and they never change."""
+    return PreparedPolygon(
+        tuple(tuple(exact_point(lat, lon) for lat, lon in ring) for ring in rings)
+    )
 
 
 class _PreparedRing:

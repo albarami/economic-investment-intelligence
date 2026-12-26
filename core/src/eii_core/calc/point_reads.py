@@ -11,7 +11,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from decimal import ROUND_HALF_EVEN, Decimal
 from functools import lru_cache
-from threading import Lock
 
 from eii_core.shapes import (
     Polygon,
@@ -39,7 +38,6 @@ _METRE = Decimal("1")
 # An outline of this many corners is kept in its exact form; a smaller one is
 # made exact for each point. A release holds some three hundred of them.
 _LONG_OUTLINE = 256
-_MAKING = Lock()
 type _Rings = tuple[tuple[tuple[float, float], ...], ...]
 type _Box = tuple[float, float, float, float]
 
@@ -415,21 +413,11 @@ def _is_long(rings: _Rings) -> bool:
 def _prepared(rings: _Rings) -> PreparedPolygon:
     """The exact form of a checked outline whose box holds the point.
 
-    Points that ask at the same moment for a long outline wait for one making.
+    A long one is made once, most of them already by ``check_outline`` at the
+    start. Small ones are made for each point and cannot take its place.
     """
-    if not _is_long(rings):
-        return PreparedPolygon(_polygon(rings))
-    with _MAKING:
-        return _prepared_once(rings)
-
-
-@lru_cache(maxsize=512)
-def _prepared_once(rings: _Rings) -> PreparedPolygon:
-    """A long outline made exact; the outlines of a release do not change.
-
-    Small outlines never come here, so they cannot take its place. No point is
-    kept.
-    """
+    if _is_long(rings):
+        return PreparedPolygon.kept(rings)
     return PreparedPolygon(_polygon(rings))
 
 

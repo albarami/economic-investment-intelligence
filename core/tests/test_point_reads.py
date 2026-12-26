@@ -12,6 +12,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from eii_core import shapes
 from eii_core.calc import point_reads
 from eii_core.calc.point_reads import (
     PointFeature,
@@ -1047,16 +1048,16 @@ def _long_box(south: float, west: float, corners: int) -> tuple:
 
 
 def _count_makings(monkeypatch: pytest.MonkeyPatch) -> list[int]:
-    """The corners of every outline that is made exact from here on."""
+    """The corners of every ring that is made exact from here on."""
     made: list[int] = []
-    real = point_reads.PreparedPolygon
+    real = shapes._PreparedRing
 
-    def counted(rings):
-        made.append(sum(len(ring) for ring in rings))
-        return real(rings)
+    def counted(ring):
+        made.append(len(ring))
+        return real(ring)
 
-    monkeypatch.setattr(point_reads, "PreparedPolygon", counted)
-    point_reads._prepared_once.cache_clear()
+    monkeypatch.setattr(shapes, "_PreparedRing", counted)
+    shapes._kept_polygon.cache_clear()
     return made
 
 
@@ -1076,7 +1077,7 @@ def test_a_long_outline_is_made_once_and_small_ones_never_push_it_out(
     assert made == [256] + [len(small[0])] * 600
     assert [_multipart(point, long) for point in points] == before
     assert made.count(256) == 1
-    kept = point_reads._prepared_once.cache_info()
+    kept = shapes._kept_polygon.cache_info()
     assert (kept.currsize, kept.maxsize) == (1, 512)
 
 
@@ -1087,7 +1088,7 @@ def test_an_outline_under_the_length_is_not_kept(
     row = _zone("inv-zone-a", ((_long_box(0.0, 0.0, 255),),))
     assert {_multipart((1.0, 1.0), [row]).keys for _ in range(2)} == {("inv-zone-a",)}
     assert made == [255, 255]
-    assert point_reads._prepared_once.cache_info().currsize == 0
+    assert shapes._kept_polygon.cache_info().currsize == 0
 
 
 def test_a_long_outline_is_made_before_the_first_point(
@@ -1106,13 +1107,13 @@ def test_points_at_the_same_moment_wait_for_one_making(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     made = _count_makings(monkeypatch)
-    counted = point_reads.PreparedPolygon
+    counted = shapes._PreparedRing
 
-    def slow(rings):
+    def slow(ring):
         time.sleep(0.05)
-        return counted(rings)
+        return counted(ring)
 
-    monkeypatch.setattr(point_reads, "PreparedPolygon", slow)
+    monkeypatch.setattr(shapes, "_PreparedRing", slow)
     row = _zone("inv-zone-a", ((_long_box(0.0, 0.0, 400),),))
     start = threading.Barrier(4)
 
@@ -1123,3 +1124,20 @@ def test_points_at_the_same_moment_wait_for_one_making(
     with ThreadPoolExecutor(4) as pool:
         assert list(pool.map(ask, range(4))) == [("inv-zone-a",)] * 4
     assert made == [400]
+
+
+def test_a_kept_outline_answers_as_the_plain_test_with_its_hole() -> None:
+    """Unequal sides and a hole, so neither the order of a corner nor a ring is lost."""
+    outer = tuple((lat, lon + 40.0) for lat, lon in _long_box(10.0, 0.0, 300))
+    hole = _box(10.5, 40.25, 11.0, 41.5)
+    rings = (outer, hole)
+    exact = tuple(tuple(shapes.exact_point(*corner) for corner in r) for r in rings)
+    row = [_zone("inv-zone-a", (rings,))]
+    answers = []
+    for step in range(9 * 9):
+        point = (9.75 + 0.25 * (step // 9), 39.75 + 0.25 * (step % 9))
+        held = shapes.point_in_polygon(shapes.exact_point(*point), exact)
+        assert _multipart(point, row).keys == (("inv-zone-a",) if held else ())
+        answers.append(held)
+    assert _multipart((10.75, 41.0), row).state == "no_zone"
+    assert True in answers and False in answers
