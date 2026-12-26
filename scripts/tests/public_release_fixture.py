@@ -1630,7 +1630,7 @@ def _cards_tables(
         elif table.name == "pub_licence_issued":
             rows = [
                 row(
-                    municipality_code="v-municipality-municipality_code",
+                    municipality_code=MUNICIPALITY_CODE,
                     activity_code=activity,
                     period=period,
                     issued_count=count,
@@ -1645,7 +1645,7 @@ def _cards_tables(
         elif table.name == "pub_licence_cancelled":
             rows = [
                 row(
-                    municipality_code="v-municipality-municipality_code",
+                    municipality_code=MUNICIPALITY_CODE,
                     activity_code=activity,
                     period=period,
                     cancelled_count=count,

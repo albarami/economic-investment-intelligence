@@ -592,6 +592,17 @@ def _licence_changes(
                     "cancelled",
                     False,
                 )
+                _emit_without_bulk(
+                    store,
+                    entries,
+                    facts,
+                    cancelled_chain,
+                    base,
+                    cancelled,
+                    cancelled_months,
+                    months,
+                    "cancelled_only",
+                )
                 continue
             if not shared:
                 for kind, basis in (
@@ -640,29 +651,17 @@ def _licence_changes(
                 "cancelled",
                 False,
             )
-            bulk_months = [
-                month
-                for month in shared
-                if cancelled[(activity, municipality, month)]["bulk"]
-            ]
-            if bulk_months:
-                kept = [month for month in shared if month not in bulk_months]
-                extra = {**base, "bulk_months": bulk_months}
-                _emit_total(
-                    store,
-                    entries,
-                    facts,
-                    cancelled_chain,
-                    extra,
-                    "cancelled_without_bulk",
-                    cancelled,
-                    kept,
-                    [month for month in months if month not in kept],
-                    "shared",
-                    "cancelled_without_bulk",
-                    "cancelled",
-                    False,
-                )
+            _emit_without_bulk(
+                store,
+                entries,
+                facts,
+                cancelled_chain,
+                base,
+                cancelled,
+                shared,
+                months,
+                "shared",
+            )
     if chosen is not None:
         for series, kind, table, chain, incomplete in (
             ("issued", "issued_month", issued, issued_chain, True),
@@ -739,6 +738,41 @@ def _licence_changes(
         },
         facts=tuple(facts),
         reason=None if facts else "missing_input",
+    )
+
+
+def _emit_without_bulk(
+    store: ReleaseStore,
+    entries: list[dict[str, object]],
+    facts: list[Fact],
+    chained: tuple[str, list[dict[str, Any]], list[dict[str, Any]]] | None,
+    base: Mapping[str, object],
+    table: dict[tuple[str, str, str], dict[str, Any]],
+    counted: Sequence[str],
+    months: Sequence[str],
+    basis: str,
+) -> None:
+    """Add the total without the flagged months, if any month is flagged."""
+    activity = str(base["activity_code"])
+    municipality = str(base["municipality_code"])
+    bulk = [m for m in counted if table[(activity, municipality, m)]["bulk"]]
+    if not bulk:
+        return
+    kept = [month for month in counted if month not in bulk]
+    _emit_total(
+        store,
+        entries,
+        facts,
+        chained,
+        {**base, "bulk_months": bulk},
+        "cancelled_without_bulk",
+        table,
+        kept,
+        [month for month in months if month not in kept],
+        basis,
+        "cancelled_without_bulk",
+        "cancelled",
+        False,
     )
 
 

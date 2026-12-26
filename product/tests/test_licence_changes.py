@@ -466,6 +466,7 @@ def test_t5_unpublished_activity_no_shared_month_and_bulk() -> None:
         cancelled_row(ACT_A, M1, "2025-05", 1),
         cancelled_row(ACT_A, M1, "2025-02", 7, bulk=True),
         cancelled_row(ACT_B, M1, "2025-04", 6),
+        cancelled_row(ACT_REST, M1, "2025-04", 9, bulk=True),
         cancelled_row(ACT_REST, M1, "2025-05", 2),
     ]
     tables = change_tables(issued, cancelled)
@@ -531,7 +532,18 @@ def test_t5_unpublished_activity_no_shared_month_and_bulk() -> None:
     assert issued_r["basis"] == "cancelled_only"
     assert cancelled_r["status"] == "OK"
     assert cancelled_r["basis"] == "cancelled_only"
-    assert facts_by_id(restaurants)[cancelled_r["fact_id"]].value == 2
+    assert facts_by_id(restaurants)[cancelled_r["fact_id"]].value == 11
+    without_r = [
+        row
+        for row in restaurants.payload["entries"]
+        if row["kind"] == "cancelled_without_bulk" and row["municipality_code"] == M1
+    ]
+    assert len(without_r) == 1
+    assert without_r[0]["status"] == "OK"
+    assert without_r[0]["basis"] == "cancelled_only"
+    assert without_r[0]["bulk_months"] == ["2025-04"]
+    assert without_r[0]["months"] == ["2025-05"]
+    assert facts_by_id(restaurants)[without_r[0]["fact_id"]].value == 2
     assert "fact_id" not in issued_r
 
 
