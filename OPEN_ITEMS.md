@@ -9919,6 +9919,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - NEEDED: reserve the shared port across every launcher that uses it, or isolate their network namespaces, before future binds. Keep the strict port and the disabled reuse.
 - NEEDED BY: after go-live.
 - STATUS 2026-12-26: answered by the repair of OI-565; it closes with that item.
+- CLOSED 2026-12-26 with OI-565.
 
 ## PO-S3-T27B1-SKILLS-RECORDS — the browser-proof returns omit the document-to-code result (proposed, 2026-12-20)
 
@@ -10539,6 +10540,7 @@ Release `2170c281a517`, commit `7482ea4e537c27128c600e628c3f69fe1a812e43`. Evide
 - NEEDED BY: the next change of the browser suites. Until then this suite runs once at a time on a machine.
 - OWNER: lead 1.
 - STATUS 2026-12-26: repaired by `45194c06ee17`, `fa31942` and `1f54da8affcc`, approved by S3L2-PORTCOLOURRD.rv1 (OpenAI). Each run has a port of its own and waits for the line that its own server prints; an answer from another server is no longer asked for. The item closes when the repair is on main (PROGRESS.md, **S3-support, the activity field leaves the area page, and the answer suite waits for its own server**).
+- CLOSED 2026-12-26: the repair is on main with pull request 518 (`1c95b67c6dfd`); the whole test of its head passed.
 
 ## OI-568 — The reviewed row of Lusail still names a district far from the city
 
