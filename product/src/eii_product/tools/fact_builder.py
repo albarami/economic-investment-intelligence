@@ -13,7 +13,10 @@ from eii_core.facts import Fact, fact_id, validate_chain
 
 LABELS = {
     "listed_place_count": ("Directory listings", "إدخالات الدليل"),
-    "district_residents": ("Published district residents", "سكان المنطقة المنشورون"),
+    "district_residents": (
+        "Published district residents",
+        "عدد سكان الحيّ بحسب التعداد المنشور",
+    ),  # pending-native-review
     "place_distance_metres": ("Straight distance", "المسافة المباشرة"),
     "night_lights_radiance": ("Night-time radiance", "الإشعاع الضوئي الليلي"),
     "venue_busyness_index": (
@@ -91,7 +94,10 @@ LABELS.update(
             "قيمة الواردات بالملايين",
         ),
         "hotel_occupancy": ("Hotel occupancy", "إشغال الفنادق"),
-        "hotel_adr": ("Hotel average daily rate", "متوسط السعر اليومي للفندق"),
+        "hotel_adr": (
+            "Hotel average daily rate",
+            "متوسط السعر اليومي للغرفة الفندقية",
+        ),  # pending-native-review
         "hotel_revpar": ("Hotel revenue per available room", "إيراد الغرفة المتاحة"),
     }
 )

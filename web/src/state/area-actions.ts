@@ -314,13 +314,19 @@ export function holdArea(): HeldArea {
  * back: it is left with its request, and false says so. */
 export function restoreArea(held: HeldArea): boolean {
   const { memory } = held;
+  const { choice, second } = memory;
+  const release =
+    held.answered?.presented === memory.presented
+      ? held.answered.release
+      : choice?.release;
   if (
-    held.answered?.presented === memory.presented &&
-    newestRelease !== null &&
-    held.answered.release?.trim() &&
-    held.answered.release !== newestRelease
+    (choice && getArea().releaseChanged) ||
+    (release?.trim() &&
+      ((newestRelease !== null && release !== newestRelease) ||
+        (choice && pageRelease !== null && release !== pageRelease)))
   ) {
-    leaveArea();
+    if (choice) releaseChanged();
+    else leaveArea();
     return false;
   }
   leaveRequest();
@@ -335,6 +341,20 @@ export function restoreArea(held: HeldArea): boolean {
       : idleSession(frameWidth, frameHeight),
     filtered: areaLayers(memory.presented),
   });
+  // Only a live read may leave a card waiting. Restart the first before
+  // its comparison, or just the comparison if the first was complete.
+  if (
+    choice &&
+    (choice.phase === 'pending' ||
+      (choice.phase === 'accepted' && !choice.answer))
+  ) {
+    void choosePlace(choice.origin, choice.named, choice.presetId, {
+      questions: choice.questions,
+      second,
+    });
+  } else if (second?.phase === 'pending') {
+    void compareSecond();
+  }
   return true;
 }
 
@@ -579,8 +599,6 @@ export function pressPlace(
   const area = getArea();
   if (area.releaseChanged || area.session.tool !== null) return;
   if (area.choice?.phase === 'accepted' && area.choice.answer) {
-    // A comparison on its way belongs to the spot that this one replaces.
-    requestGeneration += 1;
     const second: SecondPlace = {
       origin,
       named,
@@ -610,7 +628,7 @@ export async function choosePlace(
 ): Promise<void> {
   const fetchLike = fetchImpl;
   const body = choiceBody(origin, presetId);
-  if (!fetchLike || !body) return;
+  if (!body) return;
   leaveRequest();
   const generation = requestGeneration;
   answered = null;
@@ -632,8 +650,11 @@ export async function choosePlace(
     answer: null,
     questions: kept.questions,
   };
-  const second = kept.second ?? null;
-  replaceArea({ ...blank, choice: pending, second });
+  if (!fetchLike) {
+    replaceArea({ ...blank, choice: { ...pending, phase: 'failed' } });
+    return;
+  }
+  replaceArea({ ...blank, choice: pending, second: kept.second ?? null });
   const made = await makePlace(body, fetchLike, pending.release);
   if (generation !== requestGeneration) return;
   if (made.kind === 'changed') return releaseChanged();
@@ -670,18 +691,20 @@ export async function choosePlace(
     areaId: made.payload.area_id,
     pointAreaId: made.payload.area_id,
     choice,
-    second,
+    second: getArea().second,
   });
   const place = await readPlace(made.payload.area_id, fetchLike, made.release);
   if (generation !== requestGeneration) return;
   if (place.kind === 'changed') return releaseChanged();
+  const current = getArea().choice ?? choice;
   if (place.kind !== 'held') {
     selectedRequest = null;
     answered = null;
-    replaceArea({ ...blank, choice: { ...choice, phase: place.kind } });
+    replaceArea({ ...blank, choice: { ...current, phase: place.kind } });
     return;
   }
-  replaceArea({ ...getArea(), choice: { ...choice, answer: place.answer } });
+  replaceArea({ ...getArea(), choice: { ...current, answer: place.answer } });
+  if (getArea().second?.phase === 'pending') await compareSecond();
 }
 
 /**
@@ -699,13 +722,6 @@ export async function chooseReach(presetId: string): Promise<void> {
     questions: choice.questions,
     second: asked,
   });
-  const now = getArea();
-  if (
-    now.second?.phase === 'pending' &&
-    now.choice?.answer &&
-    now.choice.presetId === presetId
-  )
-    await compareSecond();
 }
 
 /** The same place and the same reach asked again: Retry, and "ask again". */
@@ -732,16 +748,24 @@ export async function compareSecond(): Promise<void> {
   const { choice, second } = getArea();
   const fetchLike = fetchImpl;
   const body = second && choice && choiceBody(second.origin, choice.presetId);
-  if (!choice?.answer || !second || !fetchLike || !body) return;
-  const generation = ++requestGeneration;
-  const asked: SecondPlace = { ...second, centre: null, answer: null };
-  placeSecond({ ...asked, phase: 'pending' });
+  if (!choice?.answer || !second || !body) return;
+  if (!fetchLike) return placeSecond({ ...second, phase: 'failed' });
+  // This pending object belongs to this comparison alone. Cancel, Back
+  // and a new choice replace it without interrupting the first place.
+  const asked: SecondPlace = {
+    ...second,
+    phase: 'pending',
+    centre: null,
+    answer: null,
+  };
+  placeSecond(asked);
   const made = await makePlace(body, fetchLike, choice.release);
+  if (getArea().second !== asked) return;
   const place =
     made.kind === 'made'
       ? await readPlace(made.payload.area_id, fetchLike, made.release)
       : made;
-  if (generation !== requestGeneration) return;
+  if (getArea().second !== asked) return;
   if (place.kind === 'changed') return releaseChanged();
   placeSecond(
     place.kind === 'held' && made.kind === 'made'
@@ -767,7 +791,6 @@ export function changeToSecond(): void {
 /** The first place and its answer stay as they were. */
 export function cancelSecond(): void {
   if (!getArea().second) return;
-  requestGeneration += 1;
   placeSecond(null);
 }
 

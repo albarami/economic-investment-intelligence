@@ -202,11 +202,16 @@ function Parts({ answer, show }: { answer: PlaceAnswer; show: Show }) {
 function Second({
   language,
   second,
+  firstReady,
 }: {
   language: Language;
   second: SecondPlace;
+  firstReady: boolean;
 }) {
-  const sentence = SECOND[second.phase];
+  const sentence =
+    !firstReady && second.phase === 'pending'
+      ? undefined
+      : SECOND[second.phase];
   const open = second.phase === 'offered' || second.phase === 'failed';
   return (
     <section
@@ -513,7 +518,9 @@ export function PlaceCard({
       {(accepted || phase === 'pending') && (
         <Reach language={language} presetId={choice.presetId} />
       )}
-      {second && <Second language={language} second={second} />}
+      {second && (
+        <Second language={language} second={second} firstReady={!!answer} />
+      )}
       {answer && compared && (
         <Compare
           language={language}

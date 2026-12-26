@@ -6,6 +6,7 @@ import { BusinessPath } from '../../src/atlas/BusinessPath';
 import { businessPath } from '../../src/atlas/business-path';
 import { text } from '../../src/i18n';
 import type { Asked } from '../../src/journeys/answer/contract';
+import { Sentence } from '../../src/journeys/answer/SentencePart';
 import { questionText } from '../../src/journeys/answer/questions';
 import { groups } from '../../src/journeys/opening/groups';
 import { hasDestination } from '../../src/journeys/opening/routes';
@@ -19,6 +20,49 @@ const site: Asked = {
   districts: ['INVENTED-district'],
   period: 'INVENTED-period',
 };
+
+for (const language of ['en', 'ar'] as const) {
+  it(`the shop offers active licences after nearby places in ${language}`, () => {
+    const asked = { ...site, key: 'places_nearby' };
+    const view = render(
+      createElement(BusinessPath, { asked, language, onAsk: vi.fn() }),
+    );
+    const next = view.container.querySelector('[data-next]');
+    expect(next?.getAttribute('data-next')).toBe('licences');
+    expect(next?.textContent).toBe(questionText('licences', language));
+  });
+
+  it(`Explore includes active licences for a shop in ${language}`, () => {
+    const shop = groups.find(([key]) => key === 'opening.shop');
+    expect(shop?.[1]).toContain('licences');
+    expect(questionText('licences', language)).toBeTruthy();
+  });
+
+  it.each(['industrial_site', 'break_even', 'revenue_range'] as const)(
+    `%s keeps its own sentence without claiming figures are held in ${language}`,
+    (key) => {
+      const { container } = render(
+        createElement(Sentence, { asked: { key, values: {} }, language }),
+      );
+      expect(container.querySelector('.answer-lead')?.textContent).toBe(
+        text(language, `atlas.later.${key}`),
+      );
+      expect(container.textContent).not.toContain(
+        text(language, 'answer.would.method'),
+      );
+      expect(container.querySelector('[data-part="answer-would"]')).toBeNull();
+    },
+  );
+
+  it(`asks what is missing in ${language}`, () => {
+    const { container } = render(
+      createElement(Sentence, { asked: site, language }),
+    );
+    expect(container.querySelector('.answer-eyebrow')?.textContent).toBe(
+      language === 'en' ? 'What’s missing' : 'ما الذي ينقص',
+    );
+  });
+}
 
 it('every topic and question offers a working alternative in both languages', () => {
   for (const [topic, questions] of groups) {

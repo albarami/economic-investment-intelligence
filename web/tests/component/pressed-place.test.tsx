@@ -7,7 +7,7 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { text, type Language, type StringKey } from '../../src/i18n';
-import { startOver } from '../../src/journeys/answer/turns';
+import { ask, getTurns, startOver } from '../../src/journeys/answer/turns';
 import { question } from '../../src/journeys/opening/routes';
 import { resetArea } from '../../src/state/area-actions';
 import { getArea } from '../../src/state/store';
@@ -28,7 +28,9 @@ import {
   hereOf,
   MARK_SPOT,
   placeService,
+  SECOND_SPOT,
   SPOT,
+  THIRD_SPOT,
   spotAnswer,
   type SpotAnswer,
 } from '../fixtures/pressed-place';
@@ -91,6 +93,28 @@ function serviceWith(
     },
   });
   return { service, answers };
+}
+
+async function findCentre(root: ParentNode) {
+  const field = screen.getByRole('searchbox');
+  fireEvent.change(field, { target: { value: 'Zuhra' } });
+  await act(async () => {
+    fireEvent.submit(field.closest('form')!);
+  });
+  await flush();
+  await press(root.querySelector('[data-local-hit]'));
+}
+
+function expectCentre(root: ParentNode, present: boolean) {
+  for (const selector of [
+    '.opening-feature',
+    '[data-mark="health_centres"]',
+    '.opening-legend',
+    '.stage-credits [data-source="health_centres"]',
+  ])
+    expect(root.querySelectorAll(selector), selector).toHaveLength(
+      present ? 1 : 0,
+    );
 }
 
 function status(root: ParentNode): string | null | undefined {
@@ -241,15 +265,62 @@ describe.each(LANGUAGES)('the %s page', (language) => {
     ]);
   });
 
+  it.each(['press', 'Enter', 'find'])(
+    'one place stays after %s and the new control keeps focus',
+    async (action) => {
+      const { root } = await mountPage({ language });
+      if (action === 'find') {
+        await pressGround(MIDDLE, MIDDLE);
+        expect(card(root)?.dataset.phase).toBe('accepted');
+        await findCentre(root);
+        expect(card(root)).toBeNull();
+        expect(
+          root.querySelector('[data-part="pin"], [data-part="outline"]'),
+        ).toBeNull();
+        expect(getArea().choice).toBeUndefined();
+        expectCentre(root, true);
+        expect(document.activeElement).toBe(
+          root.querySelector('.opening-feature [data-close]'),
+        );
+        return;
+      }
+      await findCentre(root);
+      expectCentre(root, true);
+      if (action === 'press') await pressGround(MIDDLE, MIDDLE);
+      else {
+        const target = root.querySelector<HTMLElement>(
+          '[data-part="place-target"]',
+        )!;
+        target.focus();
+        fireEvent.keyDown(target, { key: 'Enter' });
+        await flush();
+      }
+      expectCentre(root, false);
+      expect(root.querySelectorAll('[data-part="place-card"]')).toHaveLength(1);
+      expect(getArea().choice?.centre).toStrictEqual(SPOT);
+      expect(document.activeElement).toBe(card(root)?.querySelector('h1'));
+    },
+  );
+
+  it('the licence heading counts all activities and uses the licence unit', async () => {
+    const { root } = await mountPage({ language });
+    await pressGround(MIDDLE, MIDDLE);
+    const row = slotOf(root, 'municipality')?.querySelector(
+      '[data-row="municipality.0.licences.held"]',
+    );
+    expect(row?.textContent).toContain(
+      language === 'en'
+        ? 'Active licences, all activities'
+        : 'الرخص السارية، كل الأنشطة',
+    );
+    expect(t('pick.unit.licences')).toBe(
+      language === 'en' ? 'licences' : 'رخص',
+    );
+  });
+
   it('T3 a mark opens its detail with one button, which chooses its published position and name', async () => {
     const { root, service } = await mountPage({ language });
-    const field = screen.getByRole('searchbox');
-    fireEvent.change(field, { target: { value: 'Zuhra' } });
-    await act(async () => {
-      fireEvent.submit(field.closest('form')!);
-    });
-    await flush();
-    await press(root.querySelector('[data-local-hit]'));
+    await findCentre(root);
     const detail = root.querySelector('.opening-feature');
     expect(detail).not.toBeNull();
     expect(root.querySelector('[data-mark]')).not.toBeNull();
@@ -620,6 +691,100 @@ describe.each(LANGUAGES)('the %s page', (language) => {
     expect(service.posted.slice(before)).toStrictEqual([]);
   });
 
+  it.each(['before', 'after', 'new release', 'settled'])(
+    'Back to a place with its original reply %s',
+    async (when) => {
+      const service = placeService({ manual: true });
+      const { root } = await mountPage({
+        language,
+        service,
+        table: { places_nearby: INVENTED_TABLE.land_prices! },
+      });
+      async function reply(index = 0) {
+        service.letGo(index);
+        await flush();
+      }
+      await pressGround(MIDDLE, MIDDLE);
+      await reply();
+      expect(status(root)).toBe(t('pick.reading'));
+      if (when === 'settled') await reply();
+      const held = getArea().choice?.answer;
+      await press(card(root)?.querySelector('[data-question="places_nearby"]'));
+      expect(root.querySelector('[data-part="answer-page"]')).not.toBeNull();
+      if (when === 'before') await reply();
+      if (when === 'new release') service.state.release = 'rel_other';
+      const count = service.posted.length;
+      await press(root.querySelector('[data-action="answer-back"]'));
+      if (when === 'settled') {
+        expect(service.posted).toHaveLength(count);
+        expect(getArea().choice?.answer).toBe(held);
+      } else {
+        expect(service.posted.slice(count)).toStrictEqual([
+          { path: MAKE, body: { ...SPOT, ...FIRST } },
+        ]);
+        await reply(service.waiting - 1);
+        if (when === 'new release') {
+          await reply();
+          expect(card(root)).toBeNull();
+          expect(root.textContent).toContain(t('opening.updated'));
+          return;
+        }
+        expect(status(root)).toBe(t('pick.reading'));
+        await reply(service.waiting - 1);
+        const current = getArea().choice?.answer;
+        expect(current?.read.kind).toBe('held');
+        if (when === 'after') {
+          await reply();
+          expect(getArea().choice?.answer).toBe(current);
+        }
+      }
+      expect(service.waiting).toBe(0);
+      expect(status(root)).toBe('');
+      expect(slotOf(root, 'district')).not.toBeNull();
+      expect(
+        card(root)?.querySelector(
+          '[data-question="places_nearby"][data-asked]',
+        ),
+      ).not.toBeNull();
+    },
+  );
+
+  it('Back through a past question resumes its card without adding another turn', async () => {
+    const service = placeService({ manual: true });
+    const { root } = await mountPage({
+      language,
+      service,
+      table: INVENTED_TABLE,
+    });
+    await pressGround(MIDDLE, MIDDLE);
+    service.letGo();
+    await flush();
+    await press(card(root)?.querySelector('[data-question="land_prices"]'));
+    act(() => ask({ key: 'people_by_hour', values: {} }));
+    expect(getTurns().past).toHaveLength(1);
+    const back = () => press(root.querySelector('[data-action="answer-back"]'));
+    await back();
+    async function finish() {
+      while (service.waiting) {
+        service.letGo(service.waiting - 1);
+        await flush();
+      }
+      expect(getArea().choice?.answer?.read.kind).toBe('held');
+    }
+    await finish();
+    expect(getTurns().present?.asked).toMatchObject({
+      key: 'land_prices',
+      areaId: SPOT_ID,
+    });
+    expect(getTurns().past).toHaveLength(0);
+    await back();
+    await finish();
+    expect(getTurns().present).toBeNull();
+    expect(
+      card(root)?.querySelector('[data-question="land_prices"][data-asked]'),
+    ).not.toBeNull();
+  });
+
   it('T8 a typed question keeps the place too', async () => {
     const { root, service } = await mountPage({
       language,
@@ -826,3 +991,194 @@ it('T6 nothing here, not covered, still being prepared and not read never share 
   }
   expect(text('en', 'pick.gap.no_single_price_here')).not.toMatch(/no price/iu);
 });
+
+// Each row lists the actions the page does not offer. Compare includes
+// pressing a second spot to get the offer. A release is seen on the next
+// reply, so when nothing is loading we request a spot or another reach.
+type State =
+  'empty' | 'area' | 'evidence' | 'answered' | 'refused' | 'comparing';
+const unavailable: Record<State, string[]> = {
+  empty: ['reach', 'compare', 'cancel', 'back'],
+  area: ['compare', 'cancel'],
+  evidence: ['compare', 'cancel'],
+  answered: ['cancel'],
+  refused: ['reach', 'compare', 'cancel'],
+  comparing: ['compare'],
+};
+const actions = [
+  'press',
+  'find',
+  'reach',
+  'compare',
+  'cancel',
+  'back',
+  'reset',
+  'language',
+  'release',
+] as const;
+const pairs = (Object.keys(unavailable) as State[]).flatMap((state) =>
+  actions
+    .filter((action) => !unavailable[state].includes(action))
+    .flatMap((action) =>
+      ['oldest', 'newest'].map((order) => ({ state, action, order })),
+    ),
+);
+
+it.each(pairs)(
+  '$state then $action, $order reply first',
+  async ({ state, action, order }) => {
+    const service = placeService({
+      manual: true,
+      sea: state === 'refused' ? [SPOT] : [],
+    });
+    const { root } = await mountPage({ service });
+    const click = (selector: string) => press(root.querySelector(selector));
+    const spot = (point: typeof SPOT) =>
+      pressGround(point.longitude * FRAME, point.latitude * FRAME);
+    const reach = () => click('[data-reach="walk-a"]');
+    async function compare() {
+      await spot(SECOND_SPOT);
+      await click('[data-action="second-compare"]');
+    }
+    async function reply() {
+      service.letGo(order === 'oldest' ? 0 : service.waiting - 1);
+      await flush();
+    }
+    if (state !== 'empty') {
+      await pressGround(MIDDLE, MIDDLE);
+      if (state !== 'area') await reply();
+      if (state === 'answered' || state === 'comparing') await reply();
+      if (state === 'comparing') await compare();
+    }
+    const ready = state === 'answered' || state === 'comparing';
+    expect(getArea().choice?.phase).toBe(
+      state === 'empty'
+        ? undefined
+        : state === 'area'
+          ? 'pending'
+          : state === 'refused'
+            ? 'outside'
+            : 'accepted',
+    );
+    expect(!!getArea().choice?.answer).toBe(ready);
+    expect(service.waiting).toBe(
+      Number(['area', 'evidence', 'comparing'].includes(state)),
+    );
+    const count = service.posted.length;
+    switch (action) {
+      case 'press':
+        await spot(THIRD_SPOT);
+        break;
+      case 'find':
+        await findCentre(root);
+        break;
+      case 'reach':
+        await reach();
+        if (state === 'comparing') {
+          const statuses = root.querySelectorAll(
+            '[data-part="place-card"] [role="status"]',
+          );
+          expect(
+            [...statuses].filter(
+              (node) => node.textContent === text('en', 'pick.reading'),
+            ),
+          ).toHaveLength(1);
+          expect(
+            root.querySelector('[data-action="second-cancel"]'),
+          ).not.toBeNull();
+        }
+        break;
+      case 'compare':
+        await compare();
+        break;
+      case 'cancel':
+        await click('[data-action="second-cancel"]');
+        break;
+      case 'back':
+        await click('[data-action="place-back"]');
+        break;
+      case 'reset':
+        await click('[data-control="reset"]');
+        break;
+      case 'language':
+        await click('[data-control="language"]');
+        break;
+      case 'release':
+        service.state.release = 'rel_other';
+        if (state === 'answered') await reach();
+        else if (!service.waiting) await spot(SECOND_SPOT);
+    }
+    while (service.waiting) await reply();
+    checkPair(root, state, action, service.posted.length - count);
+  },
+);
+
+function checkPair(
+  root: HTMLElement,
+  state: State,
+  action: (typeof actions)[number],
+  posted: number,
+) {
+  const { choice, second } = getArea();
+  const ready = state === 'answered' || state === 'comparing';
+  expect(status(root)).not.toBe(
+    text(action === 'language' ? 'ar' : 'en', 'pick.reading'),
+  );
+  expectCentre(root, action === 'find');
+  expect(!!getArea().releaseChanged).toBe(action === 'release');
+  if (action === 'language')
+    expect(root.querySelector('.shell')?.getAttribute('lang')).toBe('ar');
+  if (
+    state === 'comparing' &&
+    ['cancel', 'back', 'reset', 'find', 'press'].includes(action)
+  )
+    expect(posted).toBe(0);
+  if (
+    ['find', 'reset', 'release'].includes(action) ||
+    (action === 'back' && state !== 'comparing') ||
+    (state === 'empty' && action === 'language')
+  ) {
+    expect(card(root)).toBeNull();
+    expect(choice).toBeUndefined();
+    expect(second).toBeFalsy();
+    return;
+  }
+  const refused = state === 'refused' && action === 'language';
+  expect(choice?.phase).toBe(refused ? 'outside' : 'accepted');
+  expect(choice?.answer?.read.kind).toBe(refused ? undefined : 'held');
+  expect(choice?.presetId).toBe(action === 'reach' ? 'walk-a' : 'distance-b');
+  expect(choice?.origin).toEqual({
+    kind: 'pin',
+    pin: action === 'press' && !ready ? THIRD_SPOT : SPOT,
+  });
+  const compared =
+    action === 'compare' ||
+    (state === 'comparing' && ['reach', 'language'].includes(action));
+  const offered = ready && action === 'press';
+  expect(second?.phase).toBe(
+    compared ? 'compared' : offered ? 'offered' : undefined,
+  );
+  expect(second?.answer?.read.kind).toBe(compared ? 'held' : undefined);
+  expect(second?.origin).toEqual(
+    compared || offered
+      ? { kind: 'pin', pin: offered ? THIRD_SPOT : SECOND_SPOT }
+      : undefined,
+  );
+  expect(root.querySelectorAll('[data-part="place-compare"]')).toHaveLength(
+    compared ? 1 : 0,
+  );
+}
+
+it.each(LANGUAGES)(
+  'the opening overlay follows the map frame direction in %s',
+  async (language) => {
+    const { root } = await mountPage({ language });
+    const frame = root.querySelector<HTMLElement>('.map-frame');
+    const overlay = root.querySelector<HTMLElement>(
+      '[data-part="area-overlay"]',
+    );
+    expect(frame?.dir).toBe(language === 'ar' ? 'rtl' : 'ltr');
+    expect(overlay?.dir).toBe(frame?.dir);
+    expect(frame?.querySelector<HTMLElement>('.stage-host')?.dir).toBe('ltr');
+  },
+);

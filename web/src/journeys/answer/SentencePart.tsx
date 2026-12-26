@@ -28,6 +28,8 @@ const WOULD: Readonly<Record<string, StringKey>> = {
   not_connected: 'answer.would.method',
 };
 
+const OWN_WORDS = new Set(['industrial_site', 'break_even', 'revenue_range']);
+
 /** The short count of the design, for people by hour at a chosen place. */
 function smallTest(asked: Asked, placed: boolean): readonly StringKey[] {
   if (asked.key !== 'people_by_hour' || !placed) return [];
@@ -50,7 +52,9 @@ export function Sentence({
     asked.areaId !== undefined ||
     area.presented?.showLayers === true;
   const detail = shortfalls.get(asked.key)?.detail;
-  const would = WOULD[sentenceKey(asked.key)];
+  const would = OWN_WORDS.has(asked.key)
+    ? undefined
+    : WOULD[sentenceKey(asked.key)];
   const test = smallTest(asked, placed);
   const refused = questionRow(asked.key)?.state === 'not_offered';
   return (

@@ -54,7 +54,7 @@
     "pick.station.planned": "The station is planned. The plan does not say that it is open.",
     "pick.municipality.title": "Municipality",
     "pick.municipality.where": "in the whole municipality",
-    "pick.municipality.licences": "Active business licences",
+    "pick.municipality.licences": "Active licences, all activities",
     "pick.municipality.residents": "Residents",
     "pick.permit.building_permit": "Building permits issued",
     "pick.permit.completion_certificate": "Completion certificates issued",

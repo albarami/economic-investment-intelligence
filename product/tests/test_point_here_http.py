@@ -492,6 +492,11 @@ def test_h1_municipality_gives_the_whole_municipality(client):
     assert slot["caveat_keys"] == ["whole_municipality"]
     (held,) = slot["areas"]
     place = public("municipality:" + MUNI)
+    licences = facts[held["licences"]["fact_id"]]
+    assert (licences["label_en"], licences["label_ar"]) == (
+        "Active licences, all activities",
+        "الرخص السارية، كل الأنشطة",
+    )
     assert value_of(facts, held["licences"]["fact_id"]) == (
         42,
         "count",

@@ -617,3 +617,106 @@ it.each([
   expect(getTurns().present).toBeNull();
   expect(page(container)).toBeNull();
 });
+
+it.each([
+  ['en', 'medical'],
+  ['en', 'medical equipment'],
+  ['en', 'medical devices'],
+  ['ar', 'معدات طبية'],
+  ['ar', 'المعدات الطبية'],
+  ['ar', 'أجهزة طبية'],
+] as const)(
+  'offers the importer questions for %s %s without a place request',
+  async (language, words) => {
+    const { container, request } = mount(language);
+    await act(async () => {
+      submit(words);
+    });
+    expect(
+      buttons(container, '[data-choice]').map(
+        (button) => button.dataset.choice,
+      ),
+    ).toEqual(['imports_by_origin', 'licences', 'health_centres']);
+    expect(matchQuestion(words).values.business).toBe('medical');
+    expect(request).not.toHaveBeenCalled();
+  },
+);
+
+it.each([
+  ['en', 'Doha'],
+  ['ar', 'الدوحة'],
+] as const)('still looks for a place name in %s', async (language, words) => {
+  const { request } = mount(language);
+  await act(async () => {
+    submit(words);
+  });
+  // The fixture returns a miss on the list, so address search follows it.
+  expect(request.mock.calls).toEqual([
+    [
+      '/api/tools/resolve',
+      expect.objectContaining({
+        body: JSON.stringify({ text: words, lang: language, kind: 'place' }),
+      }),
+    ],
+    [
+      '/api/address-search',
+      expect.objectContaining({
+        body: JSON.stringify({ text: words, lang: language }),
+      }),
+    ],
+  ]);
+});
+
+it.each([
+  'And how many food shops hold a licence in Doha?',
+  'وكم من محلات البقالة يحمل رخصة في الدوحة؟',
+  'وكم من متاجر البقالة تحمل رخصة في الدوحة؟',
+])(
+  'hears the shop follow-up as a question about active licences — %s',
+  (words) => {
+    const former = {
+      keys: ['places_nearby'],
+      values: { business: 'food_shop' },
+      followed: false,
+    };
+    expect(matchQuestion(words, former)).toEqual({
+      keys: ['licences'],
+      values: { business: 'food_shop', municipality: 'doha' },
+      followed: false,
+    });
+  },
+);
+
+it.each([
+  'medical equipment',
+  'medical devices',
+  'معدات طبية',
+  'المعدات الطبية',
+  'أجهزة طبية',
+])('keeps both word boundaries of %s', (words) => {
+  for (const longer of ['x' + words, words + 'x'])
+    expect(matchQuestion(longer).keys, longer).toEqual([]);
+  if (/\p{Script=Arabic}/u.test(words)) {
+    for (const prefix of ['و', 'ف', 'ب', 'ل', 'ك']) {
+      expect(matchQuestion(prefix + words).keys).toContain('imports_by_origin');
+      expect(matchQuestion(prefix + words + 'س').keys).toEqual([]);
+    }
+  }
+});
+
+it.each(['hold a licence', 'رخصة في', 'ورخصة في'])(
+  'matches the licence phrase only at token boundaries — %s',
+  (phrase) => {
+    expect(matchQuestion(phrase).keys).toEqual(['licences']);
+    for (const longer of ['x' + phrase, phrase + 'x'])
+      expect(matchQuestion(longer).keys, longer).toEqual([]);
+  },
+);
+
+it('does not divert another stored wording to active licences', () => {
+  for (const row of list.questions) {
+    if (row.question_key === 'licences') continue;
+    for (const words of [...row.wordings_en, ...row.wordings_ar])
+      expect(matchQuestion(words).keys, words).not.toContain('licences');
+  }
+});

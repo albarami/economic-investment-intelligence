@@ -3,6 +3,7 @@
  * A refused pin draws no circle. The strong line is only a refused polygon.
  */
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -14,7 +15,7 @@ import type { PinInput } from './area-request';
 import { ARROW_STEP_PX, type MapPort } from './draw-session';
 import { bindGround } from '../stage/layers/selection';
 import { circleBoundary } from '../stage/layers/area-filter';
-import { text, type Language } from '../i18n';
+import { direction, text, type Language } from '../i18n';
 import {
   activePort,
   dispatch,
@@ -26,19 +27,17 @@ import {
 } from '../state/area-actions';
 import { useArea } from '../state/store';
 
-/** The point under a pixel of the map becomes the visitor's choice. */
-function choosePixel(at: { x: number; y: number }): void {
-  const port = activePort();
-  if (port) pressPlace({ kind: 'pin', pin: port.unproject(at) });
-}
+type ChoosePixel = (at: { x: number; y: number }) => void;
 
 export function AreaOutline({
   language,
   choosing = false,
+  clearFound,
 }: {
   language: Language;
   /** The opening: a press on the ground, or the named target, chooses. */
   choosing?: boolean;
+  clearFound?: (id: null) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const crosshair = useRef<HTMLButtonElement>(null);
@@ -82,7 +81,19 @@ export function AreaOutline({
     session.focusedKnob,
   ]);
 
-  useEffect(() => (choosing ? bindGround(choosePixel) : undefined), [choosing]);
+  const choosePixel = useCallback<ChoosePixel>(
+    (at) => {
+      const active = activePort();
+      if (!active) return;
+      clearFound?.(null);
+      pressPlace({ kind: 'pin', pin: active.unproject(at) });
+    },
+    [clearFound],
+  );
+  useEffect(
+    () => (choosing ? bindGround(choosePixel) : undefined),
+    [choosing, choosePixel],
+  );
 
   const port = usePort();
   useViewRevision();
@@ -113,6 +124,7 @@ export function AreaOutline({
       ref={host}
       className={drawing ? 'area-overlay is-live' : 'area-overlay'}
       data-part="area-overlay"
+      dir={choosing ? direction(language) : undefined}
       data-phase={session.phase}
       data-closed={session.closed ? 'yes' : 'no'}
       onPointerDown={(event) => {
@@ -229,6 +241,7 @@ export function AreaOutline({
       ) : null}
       {choosing && port && !drawing ? (
         <PlaceTarget
+          choosePixel={choosePixel}
           language={language}
           width={session.frameWidth}
           height={session.frameHeight}
@@ -266,10 +279,12 @@ const ARROWS: Record<string, readonly [number, number] | undefined> = {
  * chooses the point under it.
  */
 function PlaceTarget({
+  choosePixel,
   language,
   width,
   height,
 }: {
+  choosePixel: ChoosePixel;
   language: Language;
   width: number;
   height: number;

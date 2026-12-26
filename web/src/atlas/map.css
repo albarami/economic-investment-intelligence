@@ -1,8 +1,13 @@
 /* The camera and the projected marks share one rectangle. Only the reading
    edge moves in Arabic. East is still to the right on a north-up map. */
 @media (min-width: 768px) and (min-height: 501px) {
-  .atlas[data-opening-scene='opening'] :is(.map-frame, .opening-marks) {
-    inset-inline-end: -33vw;
+  .atlas[data-opening-scene='opening'] {
+    --opening-shift: -33vw;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .atlas[data-opening-scene='opening'] {
+    --opening-shift: -42vw;
   }
 }
 

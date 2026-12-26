@@ -78,6 +78,9 @@ export function businessPath(
     ...(asked.key === 'people_by_hour'
       ? ['places_nearby', 'planned_rail']
       : []),
+    ...(context === 'opening.shop' && asked.key === 'places_nearby'
+      ? ['licences']
+      : []),
     ...(context ? topics[context] : []),
     ...nextKeys(asked.key),
     ...examples,

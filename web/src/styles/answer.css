@@ -2348,12 +2348,19 @@ dialog.drawer {
   grid-template-columns: minmax(0, 1fr);
   isolation: auto;
 }
+/* All three boxes follow the page direction in the map row above the
+   credits. The projected pixels inside the boxes run left to right. */
 [data-opening-scene='opening'] .map-frame,
-.opening-marks {
+[data-opening-scene='opening'] .opening-marks,
+[data-opening-scene='opening'] [data-part='area-overlay'] {
   position: absolute;
   grid-area: 1/1/2/2;
   inset: 0;
+  inset-inline-end: var(--opening-shift, 0);
   overflow: clip;
+}
+[data-opening-scene='opening'] [data-part='area-overlay'] > * {
+  direction: ltr;
 }
 .mounted-opening[data-opening-scene='opening'] .stage-credits {
   position: static;
@@ -2714,12 +2721,6 @@ dialog.drawer {
 }
 [data-opening-scene='opening'] .stage {
   overflow: clip;
-}
-@media (max-height: 500px) and (orientation: landscape) {
-  [data-opening-scene='opening'] .map-frame,
-  .opening-marks {
-    inset-inline-end: -42vw;
-  }
 }
 
 @media (min-width: 1600px) {

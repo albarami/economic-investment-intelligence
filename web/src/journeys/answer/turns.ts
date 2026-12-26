@@ -287,5 +287,26 @@ subscribeArea(() => {
     current = { ...current, present: { ...present, area: holdArea() } };
     return;
   }
+  // Back can restart a place read. Its acceptance finishes this turn,
+  // without putting another copy of the question on the Back stack.
+  const waiting = present.area.memory.choice;
+  if (
+    areaId &&
+    waiting?.phase === 'pending' &&
+    waiting.origin === getArea().choice?.origin
+  ) {
+    const id = current.serial + 1;
+    publish({
+      ...current,
+      serial: id,
+      present: {
+        ...present,
+        id,
+        asked: withAcceptedArea(present.asked),
+        area: holdArea(),
+      },
+    });
+    return;
+  }
   begin(present.asked, null);
 });

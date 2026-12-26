@@ -8,6 +8,7 @@ export const groups = [
       'people_by_hour',
       'reach_drive',
       'places_nearby',
+      'licences',
       'own_file',
       'area_change',
     ],

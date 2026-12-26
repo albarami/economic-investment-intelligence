@@ -21,6 +21,9 @@ import {
   chooseReach,
   compareSecond,
   dispatch,
+  holdArea,
+  keepQuestion,
+  leaveArea,
   pressPlace,
   registerFetch,
   registerLayers,
@@ -29,6 +32,7 @@ import {
   releaseAreaClient,
   releasePort,
   resetArea,
+  restoreArea,
   retryPlace,
   submitPlaceArea,
 } from '../../src/state/area-actions';
@@ -433,6 +437,42 @@ it('T9 two reaches are never mixed: another reach takes the answer of both place
   ]);
 });
 
+it.each(['area', 'evidence'])(
+  'cancel during the first place %s wait keeps only its new reach',
+  async (wait) => {
+    begin({ manual: true });
+    await accepted();
+    pressPlace(pin(SECOND_SPOT));
+    const comparing = compareSecond();
+    await letAllGo();
+    await comparing;
+    expect(getArea().second?.phase).toBe('compared');
+
+    const before = service.posted.length;
+    const changing = chooseReach('distance-c');
+    if (wait === 'evidence') {
+      service.letGo(0);
+      await settle();
+    }
+    expect(getArea().choice?.phase).toBe(
+      wait === 'area' ? 'pending' : 'accepted',
+    );
+    expect(getArea().second?.phase).toBe('pending');
+    cancelSecond();
+    await letAllGo();
+    await changing;
+
+    expect(getArea().choice?.answer?.read.kind).toBe('held');
+    expect(getArea().choice?.presetId).toBe('distance-c');
+    const reach = { mode: 'distance', cutoff: 1000 };
+    expect(service.posted.slice(before)).toStrictEqual([
+      { path: MAKE, body: { ...SPOT, ...reach } },
+      { path: POINT, body: { area_id: areaIdOf(SPOT, reach) } },
+    ]);
+    expect(getArea().second).toBeNull();
+  },
+);
+
 it('T9 cancel leaves the first place and its answer as they were', async () => {
   begin();
   const first = await accepted();
@@ -462,6 +502,59 @@ it('T9 change to this place asks for the second spot as a first place, at the sa
     origin: pin(SECOND_SPOT),
   });
   expect(getArea().second).toBeNull();
+});
+
+it.each(['area', 'evidence', 'comparison'])(
+  'Back resumes the held %s at its own reach with its questions and comparison',
+  async (wait) => {
+    begin({ manual: true });
+    void choosePlace({ kind: 'key', placeKey: PLACE_KEY }, null, 'walk-b');
+    await letAllGo();
+    keepQuestion('places_nearby');
+    pressPlace(pin(SECOND_SPOT));
+    void compareSecond();
+    if (wait !== 'comparison') {
+      await letAllGo();
+      void chooseReach('drive-a');
+      if (wait === 'evidence') {
+        service.letGo();
+        await settle();
+      }
+    }
+    const held = holdArea();
+    const before = made().length;
+    leaveArea();
+    expect(restoreArea(held)).toBe(true);
+    await letAllGo();
+    const reach =
+      wait === 'comparison'
+        ? { mode: 'walk', cutoff: 10 }
+        : { mode: 'drive', cutoff: 5 };
+    expect(
+      made()
+        .slice(before)
+        .map(({ body }) => body),
+    ).toStrictEqual([
+      ...(wait === 'comparison' ? [] : [{ place_key: PLACE_KEY, ...reach }]),
+      { ...SECOND_SPOT, ...reach },
+    ]);
+    expect(getArea().choice?.questions).toEqual(['places_nearby']);
+    expect(getArea().choice?.answer?.read.kind).toBe('held');
+    expect(getArea().second?.phase).toBe('compared');
+  },
+);
+
+it('Back refuses an unfinished place when another release is already known', async () => {
+  begin({ manual: true });
+  pressPlace(pin(SPOT));
+  const held = holdArea();
+  leaveArea();
+  registerPageRelease('rel_other');
+  expect(restoreArea(held)).toBe(false);
+  await letAllGo();
+  expect(getArea().releaseChanged).toBe(true);
+  expect(getArea().choice).toBeUndefined();
+  expect(service.posted).toHaveLength(1);
 });
 
 it('T10 Back from the comparison brings the first place as it was', async () => {
@@ -708,4 +801,84 @@ it('T14 choosing another place takes the identifier of the first away', async ()
   service.state.empty = [{ latitude: 0.61, longitude: 0.42 }];
   await submitPlaceArea('INVENTED-third', 'distance-a');
   expect(getArea()).not.toHaveProperty('pointAreaId');
+});
+
+it('a pending reply preserves questions asked after area acceptance', async () => {
+  begin({ manual: true });
+  pressPlace(pin(SPOT));
+  service.letGo();
+  await settle();
+  keepQuestion('places_nearby');
+  await letAllGo();
+  expect(getArea().choice?.questions).toEqual(['places_nearby']);
+});
+
+it('cancelling during the second evidence read ignores even a late change of release', async () => {
+  begin({ manual: true });
+  const first = await accepted();
+  pressPlace(pin(SECOND_SPOT));
+  void compareSecond();
+  service.letGo();
+  await settle();
+  expect(read()).toHaveLength(2);
+  cancelSecond();
+  service.state.release = 'rel_other';
+  await letAllGo();
+  expect(getArea().choice).toBe(first.choice);
+  expect(getArea().second).toBeNull();
+});
+
+it.each(['first', 'second'])(
+  'a missing client leaves Retry for the unfinished %s place',
+  async (which) => {
+    begin({ manual: true });
+    if (which === 'first') pressPlace(pin(SPOT));
+    else {
+      await accepted();
+      pressPlace(pin(SECOND_SPOT));
+      void compareSecond();
+    }
+    const held = holdArea();
+    leaveArea();
+    releaseAreaClient();
+    restoreArea(held);
+    expect(
+      (which === 'first' ? getArea().choice : getArea().second)?.phase,
+    ).toBe('failed');
+    await letAllGo();
+    registerFetch(service.fetchLike as never);
+    service.state.manual = false;
+    if (which === 'first') await retryPlace();
+    else await compareSecond();
+    expect(
+      (which === 'first' ? getArea().choice : getArea().second)?.answer?.read
+        .kind,
+    ).toBe('held');
+  },
+);
+
+it('Back cannot clear a release change already signalled by the old reply', async () => {
+  begin({ manual: true });
+  pressPlace(pin(SPOT));
+  const held = holdArea();
+  service.state.release = 'rel_other';
+  await letAllGo();
+  expect(getArea().releaseChanged).toBe(true);
+  expect(restoreArea(held)).toBe(false);
+  expect(getArea().releaseChanged).toBe(true);
+  expect(service.posted).toHaveLength(1);
+});
+
+it('a different layer release blocks Back even at the first area wait', async () => {
+  begin({ manual: true });
+  pressPlace(pin(SPOT));
+  const held = holdArea();
+  leaveArea();
+  registerLayers(PERMITS, 'rel_other');
+  expect(restoreArea(held)).toBe(false);
+  await letAllGo();
+  expect(getArea().releaseChanged).toBe(true);
+  expect(service.posted).toHaveLength(1);
+  registerLayers(null);
+  registerLayers(PERMITS, RELEASE);
 });

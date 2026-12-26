@@ -612,6 +612,7 @@ export function MountedPublicShell({
                 onClose={closeOpeningPlace}
                 onGazetteer={openGazetteer}
                 onPlace={openPlace}
+                onFound={area.choice ? leaveArea : undefined}
                 onStart={(key) => {
                   setLayer(key);
                   setScene('layer');

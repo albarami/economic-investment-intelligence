@@ -39,6 +39,7 @@ type Props = {
   onGuided: () => void;
   onGazetteer: () => void;
   onPlace: (place: PlaceCandidate) => void;
+  onFound?: () => void;
   /** The card of a chosen place, in the room of the opening's own words. */
   card?: (choose: (key: string) => void) => ReactElement;
   onUse?: (point: OpeningPoint) => void;
@@ -273,12 +274,13 @@ function OpeningSearch({
   opening,
   onGazetteer,
   onPlace,
+  onFound,
   reading,
   revision,
   consider,
   choose,
   clearReading,
-}: Pick<Props, 'language' | 'opening' | 'onGazetteer' | 'onPlace'> &
+}: Pick<Props, 'language' | 'opening' | 'onGazetteer' | 'onPlace' | 'onFound'> &
   ReturnType<typeof useDecision>) {
   // Either published name finds its row, on both pages; the text is compared as typed.
   function matches(query: string) {
@@ -322,6 +324,7 @@ function OpeningSearch({
                 data-local-hit=""
                 onClick={() => {
                   clear();
+                  onFound?.();
                   opening.select(point.feature.feature_id);
                 }}
               >

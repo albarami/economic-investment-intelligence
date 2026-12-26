@@ -211,9 +211,15 @@ values:
     medical:
       words_en:
       - medical
+      - medical equipment
+      - medical devices
       words_ar:
       - طبية
       - طبي
+      # pending-native-review
+      - معدات طبية
+      - المعدات الطبية
+      - أجهزة طبية
     carpentry:
       words_en:
       - carpentry
@@ -1078,6 +1084,7 @@ questions:
   text_ar: كم رخصة سارية للنشاط في كل بلدية؟
   wordings_en:
   - active licences
+  - hold a licence
   - licences are active
   - many licences
   - licences in force
@@ -1088,6 +1095,7 @@ questions:
   - الرخص السارية
   - رخص المقاهي
   - رخصة نجارة
+  - رخصة في  # pending-native-review
   - شركة توظيف تتنافس
 - question_key: licences_issued_cancelled
   state: not_yet

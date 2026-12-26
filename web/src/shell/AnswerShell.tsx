@@ -291,6 +291,7 @@ export function AnswerShell({
               key={opening ? 'choose' : 'draw'}
               language={language}
               choosing={!!opening}
+              clearFound={opening?.selected ? opening.select : undefined}
             />
           }
           quiet={quiet}

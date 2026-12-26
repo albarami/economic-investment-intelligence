@@ -612,10 +612,12 @@
         "الرخص السارية",
         "رخص المقاهي",
         "رخصة نجارة",
+        "رخصة في",
         "شركة توظيف تتنافس"
       ],
       "wordings_en": [
         "active licences",
+        "hold a licence",
         "licences are active",
         "many licences",
         "licences in force",
@@ -1446,8 +1448,14 @@
       },
       {
         "key": "medical",
-        "words_ar": ["طبية", "طبي"],
-        "words_en": ["medical"]
+        "words_ar": [
+          "طبية",
+          "طبي",
+          "معدات طبية",
+          "المعدات الطبية",
+          "أجهزة طبية"
+        ],
+        "words_en": ["medical", "medical equipment", "medical devices"]
       },
       {
         "key": "carpentry",
@@ -1676,5 +1684,5 @@
       }
     ]
   },
-  "version": "7749c9dac10867adb6ed51f0b8f17ff7078a29b52412322b58034883146baac2"
+  "version": "9e03d32331fcd955666a2714ce3f495870174d2dcd6d266e125dafc67731ed6a"
 }
