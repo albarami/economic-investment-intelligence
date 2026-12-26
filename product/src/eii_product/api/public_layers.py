@@ -881,6 +881,107 @@ def _sale_features(
     return features
 
 
+# Each end has its own identity even when the rounded metre prices coincide.
+GUIDE_BOUNDS = (
+    (
+        "low_fact_id",
+        "guide_price_low",
+        "published_low_fact_id",
+        "guide_price_low_published",
+    ),
+    (
+        "high_fact_id",
+        "guide_price_high",
+        "published_high_fact_id",
+        "guide_price_high_published",
+    ),
+)
+
+
+def _guide_price(
+    ctx: LayerRead,
+    row: Mapping[str, Any],
+    price: Decimal | int,
+    metric: str,
+    published_metric: str,
+    labels: tuple[str, str],
+) -> tuple[Fact, Fact | None] | None:
+    """One QAR/m² fact, with its published QAR/ft² companion only on conversion."""
+    basis = row["price_basis"]
+    code = "district:" + row["district_key"]
+    qualifiers = {"use_category": row["use_category"], "price_basis": basis}
+    main = ctx.fact(
+        "pub_land_price",
+        metric,
+        price_per_square_metre(Decimal(price), basis),
+        "qar_per_m2",
+        row["period"],
+        code,
+        qualifiers,
+        caveats=("calculated",) if basis == "per_ft2" else (),
+        source_id=row["source_id"],
+        labels=labels,
+    )
+    if main is None:
+        return None
+    if basis == "per_m2":
+        return main, None
+    published = ctx.fact(
+        "pub_land_price",
+        published_metric,
+        price,
+        "qar_per_ft2",
+        row["period"],
+        code,
+        qualifiers,
+        source_id=row["source_id"],
+    )
+    if published is None:
+        del ctx.facts[main.fact_id]
+        return None
+    return main, published
+
+
+def guide_range(ctx: LayerRead, row: Mapping[str, Any]) -> dict[str, str] | None:
+    """Bind one verified range atomically, without creating a class or a feature."""
+    ids: dict[str, str] = {}
+    labels = (
+        ("Lower guide price", "الحدّ الأدنى للسعر الاسترشادي"),
+        ("Upper guide price", "الحدّ الأعلى للسعر الاسترشادي"),
+    )
+    for (slot, metric, original, published_metric), label in zip(
+        GUIDE_BOUNDS, labels, strict=True
+    ):
+        pair = _guide_price(ctx, row, row[metric], metric, published_metric, label)
+        if pair is None:
+            for identifier in ids.values():
+                del ctx.facts[identifier]
+            return None
+        main, published = pair
+        ids[slot] = main.fact_id
+        if published:
+            ids[original] = published.fact_id
+    if row["price_basis"] == "per_ft2":
+        ids["price_divisor"] = str(SQUARE_METRES_PER_SQUARE_FOOT)
+    return {"price_basis": row["price_basis"], **ids}
+
+
+def _guide_state(
+    ctx: LayerRead, rows: Mapping[str, dict[str, Any]], use: str
+) -> dict[str, str]:
+    row = rows.get(use)
+    if row is None:
+        # The release does not identify why a district has no row.
+        reason_key = "no_price_for_this_use" if rows else "no_price_in_release"
+    else:
+        reason_key = "price_withheld"
+        if row["guide_price"] is None and row["price_basis"] in ("per_ft2", "per_m2"):
+            bounds = guide_range(ctx, row)
+            if bounds:
+                return {"use_category": use, "reason_key": "range_published", **bounds}
+    return {"use_category": use, "reason_key": reason_key}
+
+
 def land(ctx: LayerRead) -> dict[str, Any]:
     geometry = {
         r["district_key"]: r
@@ -888,56 +989,36 @@ def land(ctx: LayerRead) -> dict[str, Any]:
         if r["geometry"]
     }
     priced: dict[str, set[str]] = {key: set() for key in geometry}
+    rows: dict[str, dict[str, dict[str, Any]]] = {key: {} for key in geometry}
+    ranges: set[str] = set()
     features = []
     for row in ctx.rows("pub_land_price", "layer_land_prices"):
-        district = geometry.get(row["district_key"])
-        if district is None or row["guide_price"] is None:
+        key, use = row["district_key"], row["use_category"]
+        district = geometry.get(key)
+        if district is None:
             continue
-        identifier = (
-            "land:"
-            + row["use_category"]
-            + ":"
-            + row["district_key"].removeprefix("INVENTED-district-")
-        )
-        basis = row["price_basis"]
-        if basis not in ("per_ft2", "per_m2"):
+        rows[key][use] = row
+        if row["guide_price"] is None:
+            ranges.add(use)
+        if row["price_basis"] not in ("per_ft2", "per_m2"):
             ctx.withheld.append({"reason_key": "price_basis_unknown"})
             continue
-        code = "district:" + row["district_key"]
-        qualifiers = {"use_category": row["use_category"], "price_basis": basis}
-        # The store normalises whole decimal cells to int, not Decimal.
-        price = row["guide_price"]
-        if type(price) is int:
-            price = Decimal(price)
-        main = ctx.fact(
-            "pub_land_price",
-            "guide_price_class",
-            price_per_square_metre(price, basis),
-            "qar_per_m2",
-            row["period"],
-            code,
-            qualifiers,
-            caveats=("calculated",) if basis == "per_ft2" else (),
-            source_id=row["source_id"],
-            labels=("Guide price", "سعر استرشادي"),
-        )
-        if main is None:
+        if row["guide_price"] is None:
             continue
+        pair = _guide_price(
+            ctx,
+            row,
+            row["guide_price"],
+            "guide_price_class",
+            "guide_price_published",
+            ("Guide price", "سعر استرشادي"),
+        )
+        if pair is None:
+            continue
+        main, published = pair
+        identifier = "land:" + use + ":" + key.removeprefix("INVENTED-district-")
         companion = {}
-        if basis == "per_ft2":
-            published = ctx.fact(
-                "pub_land_price",
-                "guide_price_published",
-                row["guide_price"],
-                "qar_per_ft2",
-                row["period"],
-                code,
-                qualifiers,
-                source_id=row["source_id"],
-            )
-            if published is None:
-                del ctx.facts[main.fact_id]
-                continue
+        if published:
             companion = {
                 "published_price_fact_id": published.fact_id,
                 "price_divisor": str(SQUARE_METRES_PER_SQUARE_FOOT),
@@ -947,25 +1028,23 @@ def land(ctx: LayerRead) -> dict[str, Any]:
                 identifier,
                 main,
                 "guide_price_class",
-                class_group=row["use_category"],
-                price_basis=basis,
+                class_group=use,
+                price_basis=row["price_basis"],
                 **companion,
                 **polygon_fields(district["geometry"]),
                 name_segments=segments(district["name_en"], identifier),
             )
         )
-        priced[row["district_key"]].add(row["use_category"])
+        priced[key].add(use)
+    uses = sorted({f["class_group"] for f in features})
+    if ranges.difference(uses):
+        ctx.withheld.append({"reason_key": "no_class_for_use"})
     if not features:
         return ctx.response(features)
-    uses = {f["class_group"] for f in features}
-    groups = []
-    for use in sorted(uses):
-        groups.append(
-            class_group(
-                [f for f in features if f["class_group"] == use], ctx.facts, use
-            )
-        )
-    # A gap describes this map only. A missing row has no price or cause to cite.
+    groups = [
+        class_group([f for f in features if f["class_group"] == use], ctx.facts, use)
+        for use in uses
+    ]
     missing = [
         dict(
             feature_id="district:" + key,
@@ -973,9 +1052,14 @@ def land(ctx: LayerRead) -> dict[str, Any]:
             **polygon_fields(district["geometry"]),
             reason_key="no_single_price_here",
             available_uses=sorted(priced[key]),
+            use_states=[
+                _guide_state(ctx, rows[key], use)
+                for use in uses
+                if use not in priced[key]
+            ],
         )
         for key, district in geometry.items()
-        if priced[key] != uses
+        if len(priced[key]) != len(uses)
     ]
     return ctx.response(features, class_breaks=groups, not_ranked=missing)
 

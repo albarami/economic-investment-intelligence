@@ -37,7 +37,7 @@ import {
 } from '../state/area-actions';
 import { useArea } from '../state/store';
 import { Stage, type MapStarter } from '../stage/Stage';
-import type { LayerPayload } from '../stage/layers/payload';
+import { guideLimits, type LayerPayload } from '../stage/layers/payload';
 import type { AnswerRoom, MapSubject } from '../journeys/answer/contract';
 
 /** Laptop and wall, by the very condition of the drawer's rule in answer.css. */
@@ -58,6 +58,34 @@ function useMedia(query: string): boolean {
     return () => list.removeEventListener('change', onChange);
   }, [query]);
   return holds;
+}
+
+function guideConversion(
+  payload: LayerPayload | null,
+  id: string,
+): GuideConversion | undefined {
+  const layer = payload?.layers.find((layer) => layer.key === 'land_prices');
+  const row = layer?.features.find(
+    (f) => f.fact_id === id || f.published_price_fact_id === id,
+  );
+  if (row?.published_price_fact_id && row.price_divisor)
+    return {
+      publishedId: row.published_price_fact_id,
+      divisor: row.price_divisor,
+    };
+  for (const zone of layer?.not_ranked ?? []) {
+    for (const state of zone.use_states ?? []) {
+      if (
+        state.reason_key !== 'range_published' ||
+        state.price_basis !== 'per_ft2'
+      )
+        continue;
+      for (const bound of guideLimits(state))
+        if (bound.published && (id === bound.id || id === bound.published))
+          return { publishedId: bound.published, divisor: state.price_divisor };
+    }
+  }
+  return undefined;
 }
 
 export function AnswerShell({
@@ -198,20 +226,7 @@ export function AnswerShell({
         ? document.activeElement
         : null,
     );
-    const row = displayed?.layers
-      .find((layer) => layer.key === 'land_prices')
-      ?.features.find(
-        (feature) =>
-          feature.fact_id === factId ||
-          feature.published_price_fact_id === factId,
-      );
-    const guide =
-      row?.published_price_fact_id && row.price_divisor
-        ? {
-            publishedId: row.published_price_fact_id,
-            divisor: row.price_divisor,
-          }
-        : undefined;
+    const guide = guideConversion(displayed, factId);
     setOpenChain({
       id: factId,
       registry: from ?? registry,

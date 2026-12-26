@@ -47,6 +47,7 @@ import {
 } from '../state/area-actions';
 import type { LayerPayload } from './layers/payload';
 import { ClassLegend, GuideUse } from './layers/ClassLegend';
+import { GuideCase } from './layers/GuideCases';
 import { LayerLoadingContext, useLargeMap } from './layers/large-map';
 import { MarkLegend, MissingKey } from './layers/MarkLegend';
 import { SegmentText } from './layers/Segments';
@@ -1019,7 +1020,18 @@ function LayerTable({
                   />
                 </th>
                 <td>
-                  {text(language, `layers.not_ranked.${zone.reason_key}`)}
+                  {layer.key === 'land_prices' ? (
+                    <GuideCase
+                      table
+                      zone={zone}
+                      layer={layer}
+                      registry={registry}
+                      language={language}
+                      onOpen={onOpen}
+                    />
+                  ) : (
+                    text(language, `layers.not_ranked.${zone.reason_key}`)
+                  )}
                 </td>
               </tr>
             ))}

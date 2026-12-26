@@ -10,7 +10,7 @@ from product.tests.public_layer_render_fixture import seed_contract_rows
 from product.tests.test_tools_http import service as service
 
 from eii_core.facts import Fact, fact_id, validate_chain
-from eii_product.api.public_layers import LayerRead
+from eii_product.api.public_layers import LayerRead, land
 from h3 import get_resolution, int_to_str
 
 PUBLIC_KEYS = (
@@ -250,11 +250,177 @@ def test_land_price_drops_the_row_if_either_source_is_missing(
     assert _features(body) == []
 
 
+_COMMERCIAL = "invented_commercial"
+_RESIDENTIAL = "invented_residential"
+_RANGE_SLOTS = {
+    "low_fact_id": "guide_price_low",
+    "high_fact_id": "guide_price_high",
+    "published_low_fact_id": "guide_price_low_published",
+    "published_high_fact_id": "guide_price_high_published",
+}
+
+
+def _range_row(store, key="b", basis="per_ft2", low="300.00", high="400.00"):
+    return {
+        **store.tables["pub_land_price"][0],
+        "district_key": "INVENTED-district-" + key,
+        "use_category": _COMMERCIAL,
+        "guide_price": None,
+        "guide_price_low": Decimal(low),
+        "guide_price_high": Decimal(high),
+        "price_basis": basis,
+    }
+
+
+def _guide_answer(service, rows):
+    client, _, store, _ = service
+    store.tables["pub_land_price"] = rows
+    response = client.get("/api/layers/land_prices")
+    assert response.status_code == 200
+    return response.json()
+
+
+def _guide_district(body, key):
+    return next(
+        z
+        for z in body["payload"]["layers"][0]["not_ranked"]
+        if z["feature_id"] == "district:INVENTED-district-" + key
+    )
+
+
+@pytest.mark.parametrize(
+    "basis,low,high,shown",
+    [
+        ("per_ft2", "300.00", "400.00", [3229, 4306, 300, 400]),
+        ("per_ft2", "100.00", "100.01", [1076, 1076, 100, 100.01]),
+        ("per_m2", "812.75", "990.00", [812.75, 990]),
+    ],
+)
+def test_guide_range_bound_facts(service, basis, low, high, shown):
+    store = service[2]
+    row = _range_row(store, "b", basis, low, high)
+    body = _guide_answer(service, [store.tables["pub_land_price"][0], row])
+    district = _guide_district(body, "b")
+    assert district.get("use_states")
+    (state,) = district["use_states"]
+    assert state["reason_key"] == "range_published"
+    assert state["price_basis"] == basis
+    slots = list(_RANGE_SLOTS)[: len(shown)]
+    extra = {"price_divisor"} if basis == "per_ft2" else set()
+    assert set(state) == {"use_category", "reason_key", "price_basis", *slots, *extra}
+    if extra:
+        assert state["price_divisor"] == "0.09290304"
+    assert len({state[s] for s in slots}) == len(shown)
+    facts = _facts_by_id(body)
+    assert len(facts) == len(shown) + 2 == len(body["facts"])
+    for slot, value in zip(slots, shown, strict=True):
+        fact = facts[state[slot]]
+        published = slot.startswith("published_")
+        assert fact["value"] == value
+        assert fact["unit"] == ("qar_per_ft2" if published else "qar_per_m2")
+        assert fact["caveat_keys"] == (
+            ["calculated"] if not published and basis == "per_ft2" else []
+        )
+        assert fact["geography"] == {
+            "kind": "public",
+            "public_code": district["feature_id"],
+        }
+        assert fact["period"] == "2025"
+        assert fact["release_id"] == store.release_id
+        assert fact["lineage_ref"] == "lin_pub_land_price"
+        assert fact["fact_id"] == fact_id(
+            release_id=store.release_id,
+            metric_key=_RANGE_SLOTS[slot],
+            geography=fact["geography"],
+            period="2025",
+            qualifiers={"use_category": _COMMERCIAL, "price_basis": basis},
+        )
+
+
+@pytest.mark.parametrize("refused", _RANGE_SLOTS.values())
+def test_guide_range_atomic_withholding(service, monkeypatch, refused):
+    original = LayerRead.fact
+
+    def refuse_bound(self, table, metric, *args, **kwargs):
+        if metric == refused:
+            kwargs["source_id"] = "INVENTED-unregistered-bound"
+        return original(self, table, metric, *args, **kwargs)
+
+    monkeypatch.setattr(LayerRead, "fact", refuse_bound)
+    store = service[2]
+    rows = [store.tables["pub_land_price"][0], _range_row(store)]
+    _assert_range_rollback(store, rows)
+    body = _guide_answer(service, rows)
+    assert body["payload"].get("withheld") == [{"reason_key": "source_missing"}]
+    assert _guide_district(body, "b")["use_states"] == [
+        {"use_category": _COMMERCIAL, "reason_key": "price_withheld"}
+    ]
+    assert len(body["facts"]) == 2
+    assert all(f["geography"]["public_code"].endswith("-a") for f in body["facts"])
+
+
+def test_guide_range_cases_preserve_single_classes(service):
+    store = service[2]
+    single = store.tables["pub_land_price"][0]
+    homes = dict(single, use_category=_RESIDENTIAL, district_key="INVENTED-district-b")
+    store.tables["pub_land_price"] = [single, homes]
+    before = land(LayerRead(store, "land_prices"))["payload"]["layers"][0]
+    body = _guide_answer(
+        service,
+        [
+            single,
+            homes,
+            _range_row(store),
+            _range_row(store, "c", "per_m2"),
+            _range_row(store, "d", "per_unit"),
+            dict(single, district_key="INVENTED-district-f", price_basis="unknown"),
+        ],
+    )
+    payload = body["payload"]
+    layer = payload["layers"][0]
+    assert layer["class_breaks"] == before["class_breaks"]
+    assert layer["features"] == before["features"]
+    assert payload.get("withheld") == [{"reason_key": "price_basis_unknown"}] * 2
+    for key, available, reasons in (
+        ("a", [_COMMERCIAL], ["no_price_for_this_use"]),
+        ("b", [_RESIDENTIAL], ["range_published"]),
+        ("c", [], ["range_published", "no_price_for_this_use"]),
+        ("d", [], ["price_withheld", "no_price_for_this_use"]),
+        ("e", [], ["no_price_in_release", "no_price_in_release"]),
+        ("f", [], ["price_withheld", "no_price_for_this_use"]),
+    ):
+        district = _guide_district(body, key)
+        assert district["reason_key"] == "no_single_price_here"
+        assert district["available_uses"] == available
+        states = district.get("use_states", [])
+        assert [s["reason_key"] for s in states] == reasons, key
+        assert [s["use_category"] for s in states] == [
+            use for use in (_COMMERCIAL, _RESIDENTIAL) if use not in available
+        ]
+        for state in states:
+            if state["reason_key"] != "range_published":
+                assert set(state) == {"reason_key", "use_category"}
+
+
+@pytest.mark.parametrize("with_class", [True, False])
+def test_guide_range_only_use_is_reported_once(service, with_class):
+    store = service[2]
+    rows = [_range_row(store), _range_row(store, "c")]
+    if with_class:
+        rows.append(dict(store.tables["pub_land_price"][0], use_category=_RESIDENTIAL))
+    body = _guide_answer(service, rows)
+    assert body["payload"].get("withheld") == [{"reason_key": "no_class_for_use"}]
+    assert _COMMERCIAL not in json.dumps(body)
+    assert len(body["facts"]) == (2 if with_class else 0)
+    assert body["status"] == ("ok" if with_class else "NO_DATA")
+
+
 def test_land_missing_uses_once_per_district(service):
     client, *_ = service
     body = client.get("/api/layers/land_prices").json()
     layer = body["payload"]["layers"][0]
     missing = layer.pop("not_ranked", [])
+    assert body["payload"].pop("withheld", []) == [{"reason_key": "no_class_for_use"}]
     # Rebuild the old single-slot view from the actual published facts. Keep
     # its original hash over prices, IDs, classifications and credits.
     facts = _facts_by_id(body)
@@ -277,6 +443,12 @@ def test_land_missing_uses_once_per_district(service):
             "ring": feature["ring"],
             "reason_key": "no_single_price_here",
             "available_uses": ["invented_commercial"],
+            "use_states": [
+                {
+                    "use_category": "invented_residential",
+                    "reason_key": "no_price_for_this_use",
+                }
+            ],
         }
         for key, feature in zip("bcdefghi", layer["features"][2:10], strict=True)
     ]
@@ -1081,3 +1253,14 @@ def test_accidents_unsourced_safety_verdict_is_refused(service, monkeypatch):
     monkeypatch.setattr(LayerRead, "feature", plant_verdict)
     response = client.get("/api/layers/accidents")
     _assert_error_only(response, "fields_refused")
+
+
+def _assert_range_rollback(store, rows):
+    """A failed read must leave no partial bound even before HTTP projection."""
+    store.tables["pub_land_price"] = rows
+    ctx = LayerRead(store, "land_prices")
+    try:
+        land(ctx)
+    finally:
+        assert ctx.withheld == [{"reason_key": "source_missing"}]
+        assert len(ctx.facts) == 2  # Only the unchanged single and its companion.

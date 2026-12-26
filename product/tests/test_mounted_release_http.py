@@ -161,11 +161,23 @@ def test_land_price_range_load_read_and_unchanged_layer(mounted, loaded):
         "period",
         "use_category",
         "guide_price",
+        "guide_price_low",
+        "guide_price_high",
         "price_basis",
         "source_id",
     )
     assert len(result.rows) == 13
     assert sum(row[3] is None for row in result.rows) == 1
+    bounds = [row[4:6] for row in result.rows if row[3] is None]
+    assert bounds == [(Decimal("300.00"), Decimal("400.00"))]
+    # The store normalises whole decimals to integers after the query.
+    spec = PACKAGED.get(query.name)
+    assert spec is not None
+    with duckdb.connect(str(loaded[0] / "release.duckdb"), read_only=True) as db:
+        raw = [r[4:6] for r in db.execute(spec.text).fetchall() if r[3] is None]
+    assert raw == bounds
+    assert all(isinstance(end, Decimal) for end in raw[0])
+    assert all(row[4:6] == (None, None) for row in result.rows if row[3] is not None)
     answer = client.get("/api/layers/land_prices").json()
     assert answer["status"] == "ok"
     assert len(answer["facts"]) == 24
@@ -184,6 +196,40 @@ def test_land_price_range_load_read_and_unchanged_layer(mounted, loaded):
         assert chain["binding"]["metricKey"] == metric
         assert chain["lineage"]["tableName"] == "pub_land_price"
     assert "invented_range" not in json.dumps(answer)
+
+
+def test_mounted_range_opens_each_bound(unasked, monkeypatch):
+    client, store, _ = unasked
+    fetch = store.fetch
+
+    def range_for_residential(query, params):
+        result = fetch(query, params)
+        if query.name != "layer_land_prices":
+            return result
+        return QueryResult(
+            result.columns,
+            tuple(
+                ("INVENTED-district-b", row[1], "invented_residential", *row[3:])
+                if row[2] == "invented_range"
+                else row
+                for row in result.rows
+            ),
+        )
+
+    monkeypatch.setattr(store, "fetch", range_for_residential)
+    body = client.get("/api/layers/land_prices").json()
+    district = body["payload"]["layers"][0]["not_ranked"][0]
+    assert district.get("use_states")
+    (state,) = district["use_states"]
+    for slot, metric in (
+        ("low_fact_id", "guide_price_low"),
+        ("high_fact_id", "guide_price_high"),
+        ("published_low_fact_id", "guide_price_low_published"),
+        ("published_high_fact_id", "guide_price_high_published"),
+    ):
+        chain = client.get("/api/facts/" + state[slot] + "/lineage").json()
+        assert chain["binding"]["metricKey"] == metric
+        assert chain["lineage"]["tableName"] == "pub_land_price"
 
 
 @pytest.mark.parametrize("key", PUBLIC_LAYER_KEYS)

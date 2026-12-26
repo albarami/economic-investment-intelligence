@@ -4,7 +4,11 @@ import {
   type FactRegistry,
   type RegistryInput,
 } from '../facts/registry';
-import type { LayerPayload, TextSegment } from '../stage/layers/payload';
+import {
+  guideSlots,
+  type LayerPayload,
+  type TextSegment,
+} from '../stage/layers/payload';
 import { loadRegistryInput } from './release';
 
 export type PublicLayerKey =
@@ -40,6 +44,13 @@ function layerGroups(facts: readonly Fact[], payload: LayerPayload) {
       if (part.kind === 'reference') name(part.recordId, 'fdi_field');
   }
   for (const layer of payload.layers) {
+    if (layer.key === 'land_prices' && Array.isArray(layer.not_ranked))
+      for (const zone of layer.not_ranked) {
+        if (!Array.isArray(zone?.use_states)) continue;
+        for (const state of zone.use_states)
+          if (state?.reason_key === 'range_published')
+            for (const slot of guideSlots(state)) name(slot.id, slot.metric);
+      }
     for (const feature of layer.features) {
       name(feature.fact_id, feature.metric_key);
       name(feature.capex_fact_id, 'fdi_capex');

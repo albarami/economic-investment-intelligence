@@ -121,7 +121,14 @@ class GuidePriceParity(TestCase):
         keys = _literal("core/src/eii_core/facts.py", "METRIC_KEYS")
         self.assertEqual(
             {key for key in keys if key.startswith("guide_price_")},
-            {"guide_price_class", "guide_price_published"},
+            {
+                "guide_price_class",
+                "guide_price_published",
+                "guide_price_low",
+                "guide_price_high",
+                "guide_price_low_published",
+                "guide_price_high_published",
+            },
         )
         answer = json.loads(
             (ROOT / "web/tests/fixtures/land-price-layer.json").read_text()

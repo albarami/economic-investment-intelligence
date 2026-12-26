@@ -768,7 +768,7 @@ class MountedRelease:
         self.prepare(facts)()
 
     def layer(self, body: dict[str, Any], *, seat: str | None = None) -> dict[str, Any]:
-        from eii_product.api.public_layers import METRICS
+        from eii_product.api.public_layers import GUIDE_BOUNDS, METRICS
 
         # LayerRead and register make separate reads. Check the credit actually
         # sent with the geometry even if a subsequent lineage read is clean.
@@ -837,6 +837,14 @@ class MountedRelease:
                             companions[segment["recordId"]] = "fdi_field"
                 if feature.get("announced"):
                     companions[feature["announced"]["recordId"]] = "fdi_field"
+            if layer["key"] == "land_prices":
+                for district in layer.get("not_ranked", ()):
+                    for state in district["use_states"]:
+                        if state["reason_key"] == "range_published":
+                            for slot, metric, original, published in GUIDE_BOUNDS:
+                                companions[state[slot]] = metric
+                                if original in state:
+                                    companions[state[original]] = published
             for options in body["payload"].get("filter_options", {}).values():
                 for option in options:
                     for segment in option["label"]:

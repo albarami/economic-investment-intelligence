@@ -2114,6 +2114,132 @@ dialog.drawer {
   }
 }
 
+/* Guide limits stay paired outside the colour scale, including in RTL. */
+.mounted-opening
+  .stage:has(+ .drawing-disclosure)
+  > .stage-panels:has(> .layer-inspector[open] .guide-range) {
+  inline-size: min(100%, 36rem);
+}
+
+.guide-case,
+.guide-limit {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--eii-space-2);
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.guide-case {
+  container-type: inline-size;
+  margin-block: var(--eii-space-2);
+}
+
+.guide-case p {
+  margin: 0;
+}
+
+.guide-case-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--eii-space-2);
+  font: var(--eii-type-label);
+}
+
+.guide-case-name svg {
+  flex: none;
+  border: var(--eii-edge) solid var(--eii-line-strong);
+  background: var(--eii-map-land);
+  color: var(--eii-map-boundary);
+}
+
+.active-legend [data-excluded][data-case] {
+  flex-basis: 100%;
+}
+
+.guide-range {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: var(--eii-space-1);
+  row-gap: var(--eii-space-1);
+  unicode-bidi: isolate;
+}
+
+.guide-limit {
+  grid-row: 1 / span 4;
+  grid-template-rows: subgrid;
+  row-gap: inherit;
+  text-align: start;
+  align-items: end;
+}
+
+.guide-separator {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: center;
+  font: var(--eii-type-label);
+}
+
+.guide-limit .chip,
+.guide-limit .chip-root,
+.guide-limit .chip-figure {
+  direction: inherit;
+  justify-content: center;
+  gap: var(--eii-space-1);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.guide-limit .chip {
+  padding-inline: var(--eii-space-1);
+  min-block-size: var(--eii-target-min);
+  align-self: stretch;
+}
+
+/* Wrap the whole unit below its own figure when the pair is narrow. */
+.guide-limit .chip-figure {
+  flex-wrap: wrap;
+  text-align: center;
+}
+
+.guide-limit .chip-unit {
+  min-inline-size: 0;
+  font-size: clamp(0.875rem, 3cqi, 0.9375rem);
+}
+
+.guide-limit .chip[data-size='large'] .chip-num {
+  font-size: clamp(1rem, 6cqi, 1.625rem);
+}
+
+.guide-limit .chip[data-size='standard'] .chip-num {
+  font-size: clamp(0.875rem, 4.5cqi, 1.375rem);
+}
+
+.guide-limit .chip[data-size='inline'] .chip-num {
+  font-size: clamp(0.875rem, 4cqi, 1rem);
+}
+
+@media (max-width: 767px) {
+  .guide-limit .chip {
+    padding-inline: 0;
+  }
+}
+
+.active-legend[data-layer='land_prices'] table:has(.guide-range),
+.active-legend[data-layer='land_prices'] table:has(.guide-range) caption {
+  display: block;
+}
+
+.active-legend[data-layer='land_prices'] tbody:has(.guide-range),
+.active-legend[data-layer='land_prices'] tbody:has(.guide-range) tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.active-legend[data-layer='land_prices'] tbody:has(.guide-range) th {
+  inline-size: auto;
+}
+
 /* A period that opens its chain is as wide a target as the chips beside it. */
 .active-legend > button.chip[data-fact-chip='reference'],
 [data-part='night-legend'] > button.chip[data-fact-chip='reference'] {

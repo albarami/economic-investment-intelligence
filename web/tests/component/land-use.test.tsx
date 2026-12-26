@@ -5,6 +5,7 @@ import {
   choices,
   districts,
   guideMap,
+  guideGaps,
   guideUses,
   partial,
 } from '../fixtures/guide-districts';
@@ -143,8 +144,8 @@ it('shares click, Enter and Space use selection across plate, panel, legend and 
 });
 
 const gapMessage = {
-  en: 'This map shows no single price here for this use.',
-  ar: 'لا تعرض الخريطة سعراً محدداً هنا لهذا الاستخدام.',
+  en: 'Guide price for another use only',
+  ar: 'سعر استرشادي لاستخدام آخر فقط',
 };
 const gapPanel = '[data-part="not-ranked-panel"]';
 const pricedPanel = '[data-part="feature-panel"]';
@@ -273,7 +274,7 @@ it('a district with no priced use has no substitute price button', async () => {
   expect(button).not.toBeNull();
   fireEvent.click(button!);
   const answer = view.container.querySelector(gapPanel);
-  expect(answer?.textContent).toContain(gapMessage.en);
+  expect(answer?.textContent).toContain('No entry on this map');
   expect(answer!.querySelectorAll('button[data-use]')).toHaveLength(0);
 });
 
@@ -409,6 +410,7 @@ it.each(['Enter', ' '])(
         ...east,
         feature_id: 'district:INVENTED-other-' + i,
         available_uses: [],
+        use_states: guideGaps([]),
         ring: layer.features[0]!.ring,
       })),
     ];
@@ -471,6 +473,9 @@ it('a use held only by the neighbour cannot open its price', async () => {
   scene.layerPayload.layers[0]!.not_ranked![0]!.available_uses = [
     'ResidentialPriceFlats',
   ];
+  scene.layerPayload.layers[0]!.not_ranked![0]!.use_states = guideGaps([
+    'ResidentialPriceFlats',
+  ]);
   const { container, press } = await guideMap('en', scene);
   press();
   expect(container.querySelector(gapPanel)?.getAttribute('data-zone')).toBe(

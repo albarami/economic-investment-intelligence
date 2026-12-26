@@ -82,6 +82,23 @@ def _child_tables(contributors, registry):
             rows = _rows(table, bindings, registry)
         else:
             rows = table.rows
+        if "pub_land_price" in bindings:
+            if table.name == "pub_land_price":
+                bounds = next(row for row in rows if row["guide_price"] is None)
+                rows = (
+                    *rows,
+                    dict(
+                        bounds,
+                        district_key="INVENTED-district-b",
+                        use_category="invented_residential",
+                    ),
+                )
+            elif table.name == "district":
+                key = "INVENTED-district-k"
+                rows = (
+                    *rows,
+                    dict(rows[0], district_key=key, name_en=key, name_ar=key),
+                )
         yield replace(table, rows=rows)
 
 

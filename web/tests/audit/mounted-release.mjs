@@ -184,6 +184,31 @@ function selectedChain(key, { summary, layers, chains }, featureId) {
   return chain;
 }
 
+async function checkGuideLines(lang, ...groups) {
+  for (const figures of groups) {
+    for (const figure of await figures.all()) {
+      const together = await figure.evaluate((node, rtl) => {
+        const number = node.querySelector('.chip-num').getBoundingClientRect();
+        const unit = node.querySelector('.chip-unit');
+        const range = document.createRange();
+        range.selectNodeContents(unit);
+        const words = [...range.getClientRects()];
+        return (
+          words.length > 0 &&
+          words.every(
+            (word) =>
+              Math.abs(word.top - words[0].top) < 1 &&
+              word.top < number.bottom &&
+              word.bottom > number.top &&
+              (rtl ? word.right <= number.left : number.right <= word.left),
+          )
+        );
+      }, lang === 'ar');
+      assert.ok(together, await figure.textContent());
+    }
+  }
+}
+
 async function checkGuidePrices(page, lang, theme) {
   const inspector = page.locator('.layer-inspector');
   await inspector
@@ -215,32 +240,50 @@ async function checkGuidePrices(page, lang, theme) {
       nodes.map((node) => parseFloat(getComputedStyle(node).fontSize)),
     );
   assert.ok(sizes[0] > sizes[1]);
-  for (const figures of [prices, breaks]) {
-    for (const figure of await figures.all()) {
-      const together = await figure.evaluate((node, rtl) => {
-        const number = node.querySelector('.chip-num').getBoundingClientRect();
-        const unit = node.querySelector('.chip-unit');
-        const range = document.createRange();
-        range.selectNodeContents(unit);
-        const words = [...range.getClientRects()];
-        return (
-          words.length > 0 &&
-          words.every(
-            (word) =>
-              Math.abs(word.top - words[0].top) < 1 &&
-              word.top < number.bottom &&
-              word.bottom > number.top &&
-              (rtl ? word.right <= number.left : number.right <= word.left),
-          )
-        );
-      }, lang === 'ar');
-      assert.ok(together, await figure.textContent());
-    }
-  }
+  await checkGuideLines(lang, prices, breaks);
   const { width, height } = page.viewportSize();
   await page.screenshot({
     path: `${process.env.EII_TEST_SHOTS}/guide-${width}x${height}-${lang}-${theme}.png`,
   });
+  await inspector.locator('[data-use="invented_residential"]').first().click();
+  for (const letter of ['b', 'k']) {
+    const district = 'district:INVENTED-district-' + letter;
+    await inspector.locator('[data-not-ranked="' + district + '"]').click();
+    const gap = inspector.locator(
+      '[data-part="not-ranked-panel"][data-zone="' + district + '"]',
+    );
+    await gap.waitFor();
+    await gap.scrollIntoViewIfNeeded();
+    if (letter === 'b') {
+      const pair = gap.locator('.guide-range .chip-figure');
+      assert.deepEqual(await pair.allTextContents(), [
+        '3,229' + metre,
+        '300' + foot,
+        '4,306' + metre,
+        '400' + foot,
+      ]);
+      await checkGuideLines(lang, pair);
+      const [low, , high] = await pair.evaluateAll((nodes) =>
+        nodes.map((node) => node.getBoundingClientRect().x),
+      );
+      assert.ok(low < high);
+    } else {
+      assert.ok(
+        (await gap.innerText()).includes(
+          lang === 'ar'
+            ? 'لا يتوفّر على الخريطة سعر استرشادي لهذا الحيّ لأيّ استخدام في هذه النسخة.'
+            : 'For this edition, the map has no guide price for this district under any use.',
+        ),
+      );
+      assert.equal(await gap.locator('.chip-figure').count(), 0);
+    }
+    assert.ok(
+      await gap.evaluate((node) => node.scrollWidth <= node.clientWidth),
+    );
+    await page.screenshot({
+      path: `${process.env.EII_TEST_SHOTS}/guide-${letter}-${width}x${height}-${lang}-${theme}.png`,
+    });
+  }
 }
 
 async function expectCreditFields(row, lang, source) {
