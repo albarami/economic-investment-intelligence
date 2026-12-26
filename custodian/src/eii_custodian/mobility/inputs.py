@@ -1,24 +1,39 @@
 """Admit frame, rules, anchors and aggregates before any simulated row is read."""
 
 import hashlib
-import json
+import re
 from collections import defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass, fields
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import cast
 
-import yaml
-
 from eii_custodian.conformance.constants import AGE_BANDS as CONTRACT_AGE_BANDS
 from eii_custodian.conformance.nationality import resolve_nationality_groups
+from eii_custodian.mobility.door import (
+    file_path,
+    number,
+    once,
+    read_json,
+    read_text,
+    read_yaml,
+    text,
+    typed_mapping,
+    typed_rows,
+    whole,
+)
 from eii_custodian.mobility.models import (
-    ACTIVITY_SEGMENTS,
     CELL_KINDS,
     GENDER_VALUES,
+    HALF_HOURS,
+    HOURS,
+    ORDINARY_DAYS,
     S1_UNWRITTEN,
+    SLOT_MINUTES,
+    WORKER_ACTIVITIES,
     AgeCount,
+    BuildMetadata,
     Calibration,
     CategoryWeight,
     CellWeight,
@@ -50,6 +65,7 @@ ANCHOR_SOURCE_IDS = frozenset({"pop_muni_age_sex", "invented_pop_muni_age_sex"})
 PRESENCE_RESOLUTIONS = frozenset({8, 9})
 FLOW_RESOLUTION = 7
 EVENT_DAYS = ("national_day", "match_day", "ramadan_day")
+NUMBERED_EVENT_DAYS = frozenset({"national_day", "match_day"})
 EVENT_ENTRY_KEYS = frozenset({"base_day_type", "cells"})
 SCHEDULE_FIELDS = (
     ("sched.block_morning_start", "morning_start"),
@@ -61,17 +77,11 @@ SCHEDULE_FIELDS = (
     ("sched.friday_prayer_start", "friday_prayer_start"),
     ("sched.friday_closure_minutes", "friday_closure_minutes"),
 )
-Numbered = (
-    ZoneStock
-    | LabourPlacement
-    | TravelCost
-    | NationalityCount
-    | CellWeight
-    | CategoryWeight
-    | ShapeWeight
-    | Calibration
-    | EventNumbers
-)
+ANCHOR_ROW_KEYS = frozenset({"label", "municipality", "count"})
+AGE_LABEL = re.compile(r"([0-9]{1,3})(?:-([0-9]{1,3})|\+)")
+CLOCK = re.compile(r"([0-9]{1,2}):([0-9]{2})")
+HOUR_MINUTES = 2 * SLOT_MINUTES
+DAY_MINUTES = HOURS * HOUR_MINUTES
 AGGREGATE_FIELDS = frozenset(
     item.name
     for cls in (
@@ -170,6 +180,10 @@ class CheckedInputs:
             shares.append((row.cell, share))
         return tuple(shares)
 
+    def frame_cells(self) -> frozenset[int]:
+        """Every cell of the admitted frame."""
+        return frozenset(cell.cell for cell in self._frame)
+
     def flow_of(self, zone: str) -> int:
         """The one resolution-7 cell that receives the zone's trips."""
         cells = {
@@ -208,12 +222,18 @@ class CheckedInputs:
 
 def admit_gate(rules_path: Path, record: Mapping[str, object]) -> CheckedGate:
     """Load the slice S1 rules and refuse a missing, late or altered gate."""
-    if not rules_path.is_file():
+    if not file_path(rules_path).is_file():
         raise MobilityRefusal("rules_missing")
+    committed = {text(name): value for name, value in typed_mapping(record).items()}
+    checked = None
     try:
-        checked = load_rules(rules_path)
-        compare_gate_records(record, compute_gate_record(rules_path))
-    except RulesRefusal:
+        found = load_rules(rules_path)
+        compare_gate_records(committed, compute_gate_record(rules_path))
+        checked = found
+    except (RulesRefusal, ValueError, RecursionError):
+        # The reader names the field, and tomllib fails on a number too long.
+        pass
+    if checked is None:
         raise MobilityRefusal("gate_altered") from None
     return CheckedGate(
         rules_version_id=checked.rules_version_id,
@@ -254,6 +274,15 @@ def load_schedule(path: Path) -> Schedule:
         if not isinstance(entry, dict) or "value" not in entry:
             raise MobilityRefusal("missing_calibration")
         found[field] = _clock_minutes(entry["value"])
+    if not (
+        found["morning_start"]
+        < found["afternoon_start"]
+        < found["evening_start"]
+        < found["late_start"]
+        and found["school_start"] < found["school_end"]
+        and 0 < found["friday_closure_minutes"]
+    ):
+        raise MobilityRefusal("missing_calibration")
     return Schedule(
         morning_start=found["morning_start"],
         afternoon_start=found["afternoon_start"],
@@ -274,13 +303,16 @@ def admit_anchor(
         raise MobilityRefusal("arrivals_not_a_stock")
     if role != ANCHOR_ROLE:
         raise MobilityRefusal("non_anchor_sex_split")
-    if chain is None or chain.basis == "" or chain.sha256 == "":
+    if chain is None:
+        raise MobilityRefusal("missing_basis")
+    _chain_types(chain)
+    if chain.basis.strip() == "" or chain.sha256.strip() == "":
         raise MobilityRefusal("missing_basis")
     if (
-        chain.publisher == ""
-        or chain.dataset == ""
-        or chain.licence == ""
-        or chain.retrieval_date == ""
+        chain.publisher.strip() == ""
+        or chain.dataset.strip() == ""
+        or chain.licence.strip() == ""
+        or chain.retrieval_date.strip() == ""
     ):
         raise MobilityRefusal("missing_provenance")
     if chain.source_id not in ANCHOR_SOURCE_IDS:
@@ -291,18 +323,24 @@ def admit_anchor(
     return parse_anchor_payload(chain.payload)
 
 
+def _chain_types(chain: object) -> None:
+    """The chain is exactly its type. A missing word of it has a code of its own."""
+    if type(chain) is not SourceChain:
+        raise MobilityRefusal("person_row")
+    for item in fields(chain):
+        if type(getattr(chain, item.name)) is not item.type:
+            raise MobilityRefusal("missing_provenance")
+
+
 def parse_anchor_payload(
     payload: bytes,
 ) -> tuple[tuple[AgeCount, ...], tuple[GenderCount, ...]]:
     """One parser of the hashed age and gender bytes."""
     try:
-        text = payload.decode("utf-8")
+        source = payload.decode("utf-8")
     except UnicodeError:
-        raise MobilityRefusal("lineage_altered") from None
-    try:
-        document = json.loads(text)
-    except json.JSONDecodeError:
-        raise MobilityRefusal("lineage_altered") from None
+        source = ""
+    document = read_json(source, "lineage_altered")
     if not isinstance(document, dict):
         raise MobilityRefusal("lineage_altered")
     ages = tuple(_anchor_row(item, AgeCount) for item in _anchor_list(document, "ages"))
@@ -316,9 +354,17 @@ def parse_anchor_payload(
 
 def admit_plants(plants: tuple[PlantedRecord, ...]) -> None:
     """Refuse a person row, and any planted field outside the aggregate names."""
+    if type(plants) is not tuple:
+        raise MobilityRefusal("input_shape")
     for plant in plants:
         if type(plant) is not PlantedRecord:
             raise MobilityRefusal("person_row")
+        if type(plant.kind) is not str or type(plant.sector) is not str:
+            raise MobilityRefusal("unknown_enum")
+        if type(plant.fields) is not tuple or any(
+            type(name) is not str for name in plant.fields
+        ):
+            raise MobilityRefusal("joining_key")
         if plant.kind == "employment" and plant.sector == "government":
             raise MobilityRefusal("government_sector_worker")
         if plant.kind == "employment" and plant.sector == "other":
@@ -333,9 +379,9 @@ def admit_plants(plants: tuple[PlantedRecord, ...]) -> None:
 
 def load_events(path: Path) -> tuple[dict[str, str], dict[str, tuple[int, ...]]]:
     """Read area-only event cells. Any other key is a venue attribute."""
-    if not path.is_file():
+    if not file_path(path).is_file():
         raise MobilityRefusal("missing_calibration")
-    document = _load_json_text(_read_input_text(path))
+    document = read_json(read_text(path), "input_unparsable")
     if not isinstance(document, dict):
         raise MobilityRefusal("unknown_enum")
     if set(document) - set(EVENT_DAYS):
@@ -349,7 +395,7 @@ def load_events(path: Path) -> tuple[dict[str, str], dict[str, tuple[int, ...]]]
         if set(entry) - EVENT_ENTRY_KEYS:
             raise MobilityRefusal("venue_attribute")
         base = entry.get("base_day_type")
-        if base not in {"weekday", "friday", "saturday"}:
+        if type(base) is not str or base not in ORDINARY_DAYS:
             raise MobilityRefusal("unknown_enum")
         raw_cells = entry.get("cells", [])
         if not isinstance(raw_cells, list) or any(
@@ -358,7 +404,8 @@ def load_events(path: Path) -> tuple[dict[str, str], dict[str, tuple[int, ...]]]
             raise MobilityRefusal("unknown_enum")
         if len(raw_cells) == 0:
             raise MobilityRefusal("event_cell_missing")
-        bases[day] = str(base)
+        once(tuple(raw_cells))
+        bases[day] = base
         cells[day] = tuple(raw_cells)
     return bases, cells
 
@@ -377,23 +424,13 @@ def admit_inputs(request: object) -> CheckedInputs:
         )
 
         require_probability(request.schedule_parts)
-    _exact(request.frame, FrameCell)
-    _exact(request.stocks, ZoneStock)
-    _exact(request.labour, LabourPlacement)
-    _exact(request.costs, TravelCost)
-    _exact(request.nationality, NationalityCount)
-    _exact(request.cell_weights, CellWeight)
-    _exact(request.calibration.attraction, CategoryWeight)
-    _exact(request.calibration.shapes, ShapeWeight)
-    if type(request.age_chain) is not SourceChain:
-        raise MobilityRefusal("person_row")
-    if type(request.calibration) is not Calibration:
-        raise MobilityRefusal("person_row")
-    _numbers(request)
+    _types(request)
     _once(request)
     split_rule = load_split_rule(request.manifest_path)
     schedule = load_schedule(request.manifest_path)
     ages, genders = admit_anchor(ANCHOR_ROLE, request.age_chain)
+    fold_age(ages)
+    fold_gender(genders)
     if request.arrivals_chain is not None:
         admit_anchor(ARRIVALS_ROLE, request.arrivals_chain)
     admit_plants(request.plants)
@@ -402,12 +439,11 @@ def admit_inputs(request: object) -> CheckedInputs:
     _frame(request.frame, event_cells, request.plant_cells)
     _cell_weights(request.cell_weights, request.frame)
     _anchor_covers(request.frame, ages, genders)
-    _margins(request.stocks, request.labour)
+    _margins(request.stocks, request.labour, request.frame)
     shapes = _shapes(request.calibration)
     attraction = _attraction(request.calibration, request.frame)
-    costs = _costs(request.costs, request.stocks)
-    if "national_day" not in request.events or "match_day" not in request.events:
-        raise MobilityRefusal("event_numeric_unwritten")
+    costs = _costs(request.costs, request.stocks, request.frame, event_cells)
+    _event_numbers(request.events)
     return CheckedInputs(
         gate=gate,
         calibration=request.calibration,
@@ -444,36 +480,32 @@ def admit_inputs(request: object) -> CheckedInputs:
     )
 
 
-def _exact(rows: tuple[object, ...], typ: type[object]) -> None:
-    """A subclass is not the declared aggregate type."""
-    for row in rows:
-        if type(row) is not typ:
-            raise MobilityRefusal("person_row")
-
-
-def _numbers(request: PresenceRequest) -> None:
-    """Every decimal is a finite number before anything compares or adds it."""
-    handed: tuple[Iterable[Numbered], ...] = (
-        request.stocks,
-        request.labour,
-        request.costs,
-        request.nationality,
-        request.cell_weights,
-        request.calibration.attraction,
-        request.calibration.shapes,
-        (request.calibration,),
-        request.events.values(),
-    )
-    for rows in handed:
-        for row in rows:
-            for item in fields(row):
-                value = getattr(row, item.name)
-                if item.type not in (Decimal, Decimal | None):
-                    continue
-                if value is None and item.type != Decimal:
-                    continue
-                if type(value) is not Decimal or not value.is_finite():
-                    raise MobilityRefusal("negative_count")
+def _types(request: PresenceRequest) -> None:
+    """Every value of a request has its declared type before anything reads it."""
+    typed_rows((request.calibration,), Calibration)
+    _chain_types(request.age_chain)
+    typed_rows(request.frame, FrameCell)
+    typed_rows(request.stocks, ZoneStock)
+    typed_rows(request.labour, LabourPlacement)
+    typed_rows(request.costs, TravelCost)
+    typed_rows(request.nationality, NationalityCount)
+    typed_rows(request.cell_weights, CellWeight)
+    typed_rows(request.calibration.attraction, CategoryWeight)
+    typed_rows(request.calibration.shapes, ShapeWeight)
+    typed_rows((request.metadata,), BuildMetadata)
+    typed_rows(tuple(typed_mapping(request.events).values()), EventNumbers)
+    file_path(request.manifest_path)
+    file_path(request.events_path)
+    if type(request.plant_cells) is not frozenset:
+        raise MobilityRefusal("input_shape")
+    for cell in request.plant_cells:
+        whole(cell)
+    groups = request.nationality_groups
+    if groups is not None:
+        if type(groups) is not tuple:
+            raise MobilityRefusal("input_shape")
+        for name in groups:
+            text(name)
 
 
 def _once(request: PresenceRequest) -> None:
@@ -488,8 +520,8 @@ def _once(request: PresenceRequest) -> None:
             (row.category, row.day_type, row.hour) for row in request.calibration.shapes
         ),
     )
-    if any(len(set(found)) != len(found) for found in keys):
-        raise MobilityRefusal("repeated_row")
+    for found in keys:
+        once(found)
     margins = tuple((row.zone, row.group) for row in request.nationality)
     if len(set(margins)) != len(margins):
         raise MobilityRefusal("missing_nationality_margin")
@@ -500,7 +532,9 @@ def _frame(
     event_cells: dict[str, tuple[int, ...]],
     plant_cells: frozenset[int],
 ) -> None:
+    """Cells stand once. An event moves people, so its cells hold presence."""
     seen: set[int] = set()
+    presence: set[int] = set()
     for cell in frame:
         if cell.cell in seen:
             raise MobilityRefusal("outside_frame")
@@ -509,11 +543,12 @@ def _frame(
             continue
         if cell.resolution not in PRESENCE_RESOLUTIONS:
             raise MobilityRefusal("cell_resolution")
+        presence.add(cell.cell)
     for cells in event_cells.values():
         if plant_cells & set(cells):
             raise MobilityRefusal("event_plant_overlap")
         for event_cell in cells:
-            if event_cell not in seen:
+            if event_cell not in presence:
                 raise MobilityRefusal("outside_frame")
 
 
@@ -548,10 +583,16 @@ def _anchor_covers(
 
 
 def _margins(
-    stocks: tuple[ZoneStock, ...], labour: tuple[LabourPlacement, ...]
+    stocks: tuple[ZoneStock, ...],
+    labour: tuple[LabourPlacement, ...],
+    frame: tuple[FrameCell, ...],
 ) -> None:
     if not stocks:
         raise MobilityRefusal("missing_calibration")
+    placed = {cell.zone for cell in frame if cell.resolution in PRESENCE_RESOLUTIONS}
+    zones = {stock.zone for stock in stocks}
+    if not zones <= placed:
+        raise MobilityRefusal("outside_frame")
     for stock in stocks:
         counts = (
             stock.family_office,
@@ -568,8 +609,10 @@ def _margins(
         if any(count < 0 for count in counts):
             raise MobilityRefusal("negative_count")
     for placement in labour:
-        if placement.activity not in ACTIVITY_SEGMENTS or placement.count < 0:
+        if placement.activity not in WORKER_ACTIVITIES or placement.count < 0:
             raise MobilityRefusal("unknown_enum")
+        if not {placement.home_zone, placement.job_zone} <= zones:
+            raise MobilityRefusal("outside_frame")
 
 
 def _shapes(calibration: Calibration) -> dict[tuple[str, str, int], Decimal]:
@@ -577,6 +620,12 @@ def _shapes(calibration: Calibration) -> dict[tuple[str, str, int], Decimal]:
         raise MobilityRefusal("missing_shape")
     found: dict[tuple[str, str, int], Decimal] = {}
     for shape in calibration.shapes:
+        if (
+            shape.category not in CELL_KINDS
+            or shape.day_type not in ORDINARY_DAYS
+            or shape.hour >= HOURS
+        ):
+            raise MobilityRefusal("unknown_enum")
         if shape.weight < 0:
             raise MobilityRefusal("invalid_probability")
         found[(shape.category, shape.day_type, shape.hour)] = shape.weight
@@ -606,17 +655,36 @@ def _attraction(
 
 
 def _costs(
-    costs: tuple[TravelCost, ...], stocks: tuple[ZoneStock, ...]
+    costs: tuple[TravelCost, ...],
+    stocks: tuple[ZoneStock, ...],
+    frame: tuple[FrameCell, ...],
+    event_cells: dict[str, tuple[int, ...]],
 ) -> dict[tuple[str, str], Decimal]:
+    """Every home zone has a cost to every other one and to every event cell."""
     table = {(row.origin_zone, row.destination_zone): row.minutes for row in costs}
-    zones = [stock.zone for stock in stocks]
-    for origin in zones:
-        for destination in zones:
+    if any(minutes < 0 for minutes in table.values()):
+        raise MobilityRefusal("invalid_probability")
+    origins = [stock.zone for stock in stocks]
+    asked = {cell for cells in event_cells.values() for cell in cells}
+    destinations = {*origins, *(cell.zone for cell in frame if cell.cell in asked)}
+    for origin in origins:
+        for destination in destinations:
             if (origin, destination) not in table:
                 raise MobilityRefusal("missing_cost")
-            if table[(origin, destination)] < 0:
-                raise MobilityRefusal("invalid_probability")
     return table
+
+
+def _event_numbers(events: dict[str, EventNumbers]) -> None:
+    """The two days that move people, each with a load inside one day."""
+    if set(events) - NUMBERED_EVENT_DAYS:
+        raise MobilityRefusal("unknown_enum")
+    if NUMBERED_EVENT_DAYS - set(events):
+        raise MobilityRefusal("event_numeric_unwritten")
+    for numbers in events.values():
+        if numbers.attendance < 0:
+            raise MobilityRefusal("negative_count")
+        if not numbers.start_slot < numbers.end_slot <= HALF_HOURS:
+            raise MobilityRefusal("impossible_margin")
 
 
 def _nationality(
@@ -651,7 +719,20 @@ def _rates(calibration: Calibration) -> dict[str, Decimal]:
         "student": calibration.trip_rate_student,
         "visitor": calibration.trip_rate_visitor,
     }
-    if any(rate < 0 for rate in rates.values()):
+    factors = (
+        calibration.friday_factor,
+        calibration.saturday_factor,
+        calibration.work_beta,
+        calibration.discretionary_beta,
+        calibration.expansion_cap,
+        calibration.summer_discretionary_proxy,
+        calibration.ramadan_evening_factor,
+        calibration.national_day_trip_factor or Decimal(0),
+    )
+    shares = (calibration.summer_resident_absence, calibration.split_shift_share)
+    if any(value < 0 for value in (*rates.values(), *factors, *shares)):
+        raise MobilityRefusal("invalid_probability")
+    if any(share > 1 for share in shares):
         raise MobilityRefusal("invalid_probability")
     if calibration.panel_penetration <= 0 or calibration.panel_penetration > 1:
         raise MobilityRefusal("invalid_probability")
@@ -680,8 +761,9 @@ def fold_age(rows: tuple[AgeCount, ...]) -> dict[str, dict[str, Decimal]]:
     bands = contract_age_bands()
     names = (*(name for _lo, _hi, name in bands), "other")
     folded: dict[str, dict[str, Decimal]] = {}
-    if not rows:
+    if not typed_rows(rows, AgeCount):
         raise MobilityRefusal("missing_calibration")
+    once(tuple((row.municipality, row.label) for row in rows))
     for row in rows:
         if row.count < 0:
             raise MobilityRefusal("negative_count")
@@ -700,8 +782,9 @@ def fold_age(rows: tuple[AgeCount, ...]) -> dict[str, dict[str, Decimal]]:
 def fold_gender(rows: tuple[GenderCount, ...]) -> dict[str, dict[str, Decimal]]:
     """One-way gender counts on each municipality. A foreign label is refused."""
     folded: dict[str, dict[str, Decimal]] = {}
-    if not rows:
+    if not typed_rows(rows, GenderCount):
         raise MobilityRefusal("missing_calibration")
+    once(tuple((row.municipality, row.label) for row in rows))
     for row in rows:
         if row.label not in GENDER_VALUES:
             raise MobilityRefusal("non_anchor_sex_split")
@@ -732,18 +815,14 @@ def _age_target(label: str, bands: tuple[tuple[int, int | None, str], ...]) -> s
 
 
 def _parse_age(label: str) -> tuple[int, int | None] | None:
-    if label.endswith("+") and label[:-1].isdigit():
-        return int(label[:-1]), None
-    if "-" not in label:
+    found = AGE_LABEL.fullmatch(label)
+    if found is None:
         return None
-    left, right = label.split("-", 1)
-    if not left.isdigit() or not right.isdigit():
-        return None
-    lo = int(left)
-    hi = int(right)
-    if hi < lo:
-        return None
-    return lo, hi
+    lo = int(found[1])
+    if found[2] is None:
+        return lo, None
+    hi = int(found[2])
+    return None if hi < lo else (lo, hi)
 
 
 def _band_contains(blo: int, bhi: int | None, lo: int, hi: int | None) -> bool:
@@ -757,31 +836,12 @@ def _band_contains(blo: int, bhi: int | None, lo: int, hi: int | None) -> bool:
 
 
 def _yaml_document(path: Path) -> object:
-    if not path.is_file():
+    if not file_path(path).is_file():
         raise MobilityRefusal("missing_calibration")
-    try:
-        loaded = yaml.safe_load(_read_input_text(path))
-    except yaml.YAMLError:
-        raise MobilityRefusal("input_unparsable") from None
+    loaded = read_yaml(read_text(path))
     if loaded is None:
         raise MobilityRefusal("missing_calibration")
     return loaded
-
-
-def _read_input_text(path: Path) -> str:
-    """Read an input. A failure is a fixed code with no path and no source text."""
-    try:
-        return path.read_text(encoding="utf-8")
-    except (OSError, UnicodeError):
-        raise MobilityRefusal("input_unreadable") from None
-
-
-def _load_json_text(text: str) -> object:
-    """Parse JSON text. A failure is a fixed code with none of the text."""
-    try:
-        return json.loads(text)
-    except json.JSONDecodeError:
-        raise MobilityRefusal("input_unparsable") from None
 
 
 def _keys(node: object) -> tuple[str, ...]:
@@ -817,16 +877,16 @@ def _lookup(node: object, wanted: str) -> object | None:
 
 
 def _clock_minutes(value: object) -> int:
-    if isinstance(value, bool) or not isinstance(value, (int, str)):
+    """Minutes from midnight, or of a duration, within one day."""
+    minutes = value
+    if type(value) is str:
+        found = CLOCK.fullmatch(value)
+        if found is None or int(found[2]) >= HOUR_MINUTES:
+            raise MobilityRefusal("missing_calibration")
+        minutes = int(found[1]) * HOUR_MINUTES + int(found[2])
+    if type(minutes) is not int or not 0 <= minutes < DAY_MINUTES:
         raise MobilityRefusal("missing_calibration")
-    if isinstance(value, int):
-        return value
-    if ":" not in value:
-        raise MobilityRefusal("missing_calibration")
-    hour, minute = value.split(":", 1)
-    if not hour.isdigit() or not minute.isdigit():
-        raise MobilityRefusal("missing_calibration")
-    return int(hour) * 60 + int(minute)
+    return minutes
 
 
 def _anchor_list(document: Mapping[str, object], name: str) -> list[object]:
@@ -841,6 +901,8 @@ def _anchor_row[AnchorRow: (AgeCount, GenderCount)](
 ) -> AnchorRow:
     if not isinstance(item, dict):
         raise MobilityRefusal("lineage_altered")
+    if set(item) - ANCHOR_ROW_KEYS:
+        raise MobilityRefusal("joining_key")
     label = item.get("label")
     municipality = item.get("municipality")
     raw_count = item.get("count")
@@ -849,7 +911,9 @@ def _anchor_row[AnchorRow: (AgeCount, GenderCount)](
     if isinstance(raw_count, bool) or not isinstance(raw_count, (int, str)):
         raise MobilityRefusal("lineage_altered")
     try:
-        count = Decimal(str(raw_count))
-    except InvalidOperation as exc:
-        raise MobilityRefusal("lineage_altered") from exc
-    return typ(label, count, municipality)
+        count = Decimal(raw_count)
+    except InvalidOperation:
+        count = Decimal("NaN")
+    if not count.is_finite():
+        raise MobilityRefusal("lineage_altered")
+    return typ(label, number(count), municipality)

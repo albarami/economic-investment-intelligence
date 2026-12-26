@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import traceback
 from dataclasses import replace
 from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
@@ -882,7 +883,9 @@ def _plain_largest_remainder(
 
 
 def _displayed(exc: BaseException) -> str:
-    parts = [str(exc), repr(exc), "".join(traceback.format_exception(exc))]
+    # The line numbers of the source are no value of an input.
+    trace = re.sub(r", line [0-9]+,", ",", "".join(traceback.format_exception(exc)))
+    parts = [str(exc), repr(exc), trace]
     seen: set[int] = set()
     current: BaseException | None = exc
     while current is not None and id(current) not in seen:

@@ -1,19 +1,31 @@
 """Event-day relocation. People move; they are not added. Summer stays off."""
 
 from collections import defaultdict
-from decimal import Decimal
+from decimal import ROUND_DOWN, ROUND_HALF_EVEN, Context, Decimal
 
+from eii_custodian.mobility.door import (
+    number,
+    text,
+    typed_mapping,
+    typed_rows,
+    whole,
+)
 from eii_custodian.mobility.inputs import CheckedInputs, GroupFlow
 from eii_custodian.mobility.models import (
     ACTIVITY_SEGMENTS,
+    FEED_DAYS,
     HALF_HOURS,
+    PEOPLE_QUANTUM,
     RESIDENT_ACTIVITIES,
+    SEASONS,
     EventNumbers,
     MobilityRefusal,
 )
 
 VISITOR_ACTIVITIES = RESIDENT_ACTIVITIES | frozenset({"visitor"})
 SlotKey = tuple[str, str, int, str, int, str]
+# Wide enough for every sum of admitted numbers: such a sum is never rounded.
+EXACT = Context(prec=1000)
 
 
 def event_fraction(slot: int, numbers: EventNumbers) -> Decimal:
@@ -56,10 +68,84 @@ def relocate(
     presence: dict[SlotKey, Decimal],
     flows: tuple[GroupFlow, ...],
 ) -> dict[SlotKey, Decimal]:
-    """Move residents and visitors into the event cells. Workers stay."""
+    """Move residents and visitors into the event cells. Workers stay.
+
+    The handed rows stay as they are. The moved rows are returned, and each
+    half-hour and activity holds exactly the people that it held before.
+    """
+    _admit_move(inputs, presence, flows)
+    moved = dict(presence)
     for day in ("national_day", "match_day"):
-        _move_day(inputs, presence, day, flows)
-    return presence
+        _move_day(inputs, moved, day, flows)
+        _settle(presence, moved, day, frozenset(inputs.event_cells[day]))
+    return moved
+
+
+def _admit_move(
+    inputs: CheckedInputs,
+    presence: dict[SlotKey, Decimal],
+    flows: tuple[GroupFlow, ...],
+) -> None:
+    """Each row and each flow is typed and lies in the admitted zones and cells."""
+    if type(inputs) is not CheckedInputs:
+        raise MobilityRefusal("person_row")
+    zones = {stock.zone for stock in inputs.stocks}
+    for flow in typed_rows(flows, GroupFlow):
+        if flow.activity not in ACTIVITY_SEGMENTS:
+            raise MobilityRefusal("unknown_enum")
+        if not {flow.home_zone, flow.job_zone} <= zones:
+            raise MobilityRefusal("outside_frame")
+        if flow.count < 0:
+            raise MobilityRefusal("negative_count")
+    cells = inputs.frame_cells()
+    for key, people in typed_mapping(presence).items():
+        if type(key) is not tuple or len(key) != 6:
+            raise MobilityRefusal("input_shape")
+        day, season, slot, activity, cell, zone = key
+        if (
+            text(day) not in FEED_DAYS
+            or text(season) not in SEASONS
+            or whole(slot) >= HALF_HOURS
+            or text(activity) not in ACTIVITY_SEGMENTS
+        ):
+            raise MobilityRefusal("unknown_enum")
+        if whole(cell) not in cells or text(zone) not in zones:
+            raise MobilityRefusal("outside_frame")
+        if number(people) < 0:
+            raise MobilityRefusal("negative_count")
+
+
+def _settle(
+    before: dict[SlotKey, Decimal],
+    after: dict[SlotKey, Decimal],
+    day: str,
+    cells: frozenset[int],
+) -> None:
+    """Give what the divisions rounded away to the fullest event row.
+
+    A changed row keeps whole steps of the people quantum. The difference to
+    the total before the move, summed without rounding, goes to one event row.
+    """
+    gaps: dict[tuple[int, str], Decimal] = {}
+    fullest: dict[tuple[int, str], tuple[Decimal, SlotKey]] = {}
+    for rows, sign in ((before, 1), (after, -1)):
+        for key, people in tuple(rows.items()):
+            if key[:2] != (day, "regular") or people == 0:
+                continue
+            group = (key[2], key[3])
+            kept = people
+            if rows is after and before.get(key) != people:
+                kept = people.quantize(PEOPLE_QUANTUM, ROUND_DOWN, EXACT)
+                after[key] = kept
+                if key[4] in cells:
+                    best = fullest.get(group, (people, key))
+                    fullest[group] = max(best, (people, key))
+            gaps[group] = EXACT.add(gaps.get(group, Decimal(0)), sign * kept)
+    for group, (_people, key) in fullest.items():
+        after[key] = EXACT.add(after[key], gaps[group])
+    for key in [key for key, people in after.items() if people == 0]:
+        if key not in before:
+            del after[key]
 
 
 def _move_day(
@@ -98,6 +184,7 @@ def _move_day(
             for activity in sorted(VISITOR_ACTIVITIES):
                 count = stocks.get((activity, zone), Decimal(0))
                 take = fraction * allocated * count / zone_people
+                take = take.quantize(PEOPLE_QUANTUM, ROUND_HALF_EVEN, EXACT)
                 if take == 0:
                     continue
                 _transfer(presence, day, slot, activity, zone, take, cells)
@@ -180,9 +267,10 @@ def _transfer(
             portion = take * presence[key] / base
             removed += portion
         presence[key] -= portion
-        if presence[key] < 0:
+        # The whole zone may leave. A rounded share is then a dust too large.
+        if presence[key] < -PEOPLE_QUANTUM:
             raise MobilityRefusal("negative_count")
-        if presence[key] == 0:
+        if presence[key] <= 0:
             del presence[key]
     placed = Decimal(0)
     for index, cell in enumerate(cells):

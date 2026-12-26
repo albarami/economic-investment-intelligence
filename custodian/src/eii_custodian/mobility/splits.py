@@ -4,10 +4,21 @@ from collections import defaultdict
 from collections.abc import Mapping
 from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
 
+from eii_custodian.mobility.door import (
+    number,
+    once,
+    text,
+    typed_mapping,
+    typed_rows,
+    whole,
+)
 from eii_custodian.mobility.inputs import fold_age, fold_gender
 from eii_custodian.mobility.models import (
     COUNT_QUANTUM,
+    FEED_DAYS,
+    FEED_SEGMENTS,
     GENDER_VALUES,
+    HOURS,
     SPLIT_KINDS,
     AgeCount,
     FlowCount,
@@ -93,8 +104,17 @@ def split_cells(
     """Split cells. A share request is refused. Crosses never reach this function."""
     if emit_share or from_unreleased:
         reject_share_request(stored=emit_share, from_unreleased=from_unreleased)
-    if not nationality:
-        raise MobilityRefusal("missing_nationality_margin")
+    _check_margin(nationality)
+    _check_rows(presence, flows)
+    pairs = {} if flow_people is None else flow_people
+    pair_codes = {} if flow_municipalities is None else flow_municipalities
+    for people in (home_people, pairs):
+        for parts in typed_mapping(people).values():
+            _check_parts(parts)
+    for codes in (municipalities, pair_codes):
+        for cell, code in typed_mapping(codes).items():
+            whole(cell)
+            text(code)
     age_by_muni = fold_age(ages)
     gender_by_muni = fold_gender(genders)
     presence_rows = _presence_splits(
@@ -110,8 +130,8 @@ def split_cells(
         age_by_muni,
         gender_by_muni,
         nationality,
-        flow_people or {},
-        flow_municipalities or {},
+        pairs,
+        pair_codes,
     )
     return presence_rows, flow_rows
 
@@ -126,8 +146,6 @@ def _presence_splits(
 ) -> tuple[SplitCount, ...]:
     grouped: dict[tuple[int, str, bool, int], list[PresenceCount]] = defaultdict(list)
     for row in rows:
-        if row.expanded < 0 or row.panel_devices < 0:
-            raise MobilityRefusal("negative_count")
         grouped[(row.cell, row.day_type, row.summer, row.hour)].append(row)
     written: list[SplitCount] = []
     for key, members in grouped.items():
@@ -198,7 +216,6 @@ def _nationality_weights(
     parts: PeopleParts, nationality: tuple[NationalityCount, ...]
 ) -> tuple[tuple[str, Decimal], ...]:
     """Resident people take their zone's groups. Visitors are one group."""
-    _check_contributions(parts, nationality)
     resident = parts.get("resident", {})
     visitor = parts.get("visitor", {})
     if not resident and not visitor:
@@ -278,27 +295,53 @@ def _kinds(
     return tuple(written)
 
 
-def _check_contributions(
-    parts: PeopleParts, nationality: tuple[NationalityCount, ...]
-) -> None:
-    """Only zone aggregates, with no record keys or duplicate margins."""
-    if set(parts) - {"resident", "visitor"}:
-        raise MobilityRefusal("joining_key")
-    seen: set[tuple[str, str]] = set()
+def _check_margin(nationality: tuple[NationalityCount, ...]) -> None:
+    """Only zone aggregates, each zone and group once."""
+    if not typed_rows(nationality, NationalityCount):
+        raise MobilityRefusal("missing_nationality_margin")
+    margins = tuple((row.zone, row.group) for row in nationality)
+    if len(set(margins)) != len(margins):
+        raise MobilityRefusal("missing_nationality_margin")
     for row in nationality:
-        if type(row) is not NationalityCount:
-            raise MobilityRefusal("person_row")
-        key = (row.zone, row.group)
-        if key in seen or not row.zone or not row.group:
-            raise MobilityRefusal("missing_nationality_margin")
-        seen.add(key)
         if row.group == "international_visitors":
             raise MobilityRefusal("international_visitors_unapproved")
-        if type(row.count) is not Decimal or not row.count.is_finite() or row.count < 0:
+        if row.count < 0:
             raise MobilityRefusal("negative_count")
-    for zones in parts.values():
-        for zone, count in zones.items():
-            if type(zone) is not str or not zone:
-                raise MobilityRefusal("joining_key")
-            if type(count) is not Decimal or not count.is_finite() or count < 0:
+
+
+def _check_rows(
+    presence: tuple[PresenceCount, ...], flows: tuple[FlowCount, ...]
+) -> None:
+    """Count rows of the feed's own days, hours and segments, each once."""
+    for row in typed_rows(presence, PresenceCount):
+        if row.segment not in FEED_SEGMENTS:
+            raise MobilityRefusal("unknown_enum")
+    for counted in (*presence, *typed_rows(flows, FlowCount)):
+        if counted.day_type not in FEED_DAYS or counted.hour >= HOURS:
+            raise MobilityRefusal("unknown_enum")
+        if counted.expanded < 0:
+            raise MobilityRefusal("negative_count")
+    once(
+        tuple(
+            (row.cell, row.day_type, row.summer, row.hour, row.segment)
+            for row in presence
+        )
+    )
+    once(
+        tuple(
+            (row.origin_cell, row.destination_cell, row.day_type, row.summer, row.hour)
+            for row in flows
+        )
+    )
+
+
+def _check_parts(parts: object) -> None:
+    """People by home zone, as residents and as visitors, with no other key."""
+    kinds = typed_mapping(parts)
+    if set(kinds) - {"resident", "visitor"}:
+        raise MobilityRefusal("joining_key")
+    for zones in kinds.values():
+        for zone, count in typed_mapping(zones).items():
+            text(zone)
+            if number(count) < 0:
                 raise MobilityRefusal("negative_count")

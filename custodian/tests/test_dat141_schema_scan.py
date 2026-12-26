@@ -99,7 +99,17 @@ MOVEMENT_ALLOWED = _names("age_band gender nationality_group")
 MOVEMENT_TABLES = _names(
     "presence_split_hourly od_split_hourly presence_split flow_split"
 )
-MOVEMENT_INPUT_SCHEMAS = frozenset({"CheckedInputs", "PresenceRequest"})
+MOVEMENT_FOLDER = ("custodian", "src", "eii_custodian", "mobility")
+# The two classes that carry the aggregate margins of the splits, each in its own
+# file and with exactly these fields. The same name in another file is refused.
+MOVEMENT_INPUTS = {
+    ((*MOVEMENT_FOLDER, "inputs.py"), "CheckedInputs"): _names(
+        "ages genders nationality"
+    ),
+    ((*MOVEMENT_FOLDER, "models.py"), "PresenceRequest"): _names(
+        "age_chain nationality nationality_groups"
+    ),
+}
 COLUMN_COLLECTION_NAMES = _names("columns fields schema header names")
 SQL_CONSTRAINTS = _names("primary foreign unique check constraint key index exclude")
 CREATE_TABLE = re.compile(
@@ -179,8 +189,8 @@ def _allowed(schema: Schema, contexts: frozenset[str]) -> frozenset[str]:
         allowed |= WORLDPOP_ALLOWED
     if _normalised(schema.name) in MOVEMENT_TABLES:
         allowed |= MOVEMENT_ALLOWED
-    if "movement" in contexts and schema.name in MOVEMENT_INPUT_SCHEMAS:
-        allowed.add("nationality")
+    file = Path(schema.path).parts[-len(MOVEMENT_FOLDER) - 1 :]
+    allowed |= MOVEMENT_INPUTS.get((file, schema.name), frozenset())
     return frozenset(allowed)
 
 
@@ -653,6 +663,7 @@ PLANTED_FAILURES = (
         "class MovementRequest:\n    nationality: str\n",
         (
             ("PresenceRequest", "nationality", "nationality"),
+            ("CheckedInputs", "nationality", "nationality"),
             ("CheckedInputs", "gender", "sex"),
             ("MovementRequest", "nationality", "nationality"),
         ),
@@ -693,6 +704,58 @@ def test_planted_schema_fails_with_its_path_and_field(
     assert [
         (item.path, item.schema, item.field, item.category) for item in scan.violations
     ] == [(str(path), schema, field, category) for schema, field, category in expected]
+
+
+def _movement_scan(tmp_path: Path, file: str, text: str) -> list[tuple[str, str]]:
+    folder = tmp_path.joinpath(*MOVEMENT_FOLDER)
+    folder.mkdir(parents=True)
+    (folder / file).write_text(text, encoding="utf-8")
+    return [(item.schema, item.field) for item in scan_tree((tmp_path,)).violations]
+
+
+@pytest.mark.parametrize(
+    ("file", "name", "refused"),
+    [
+        ("inputs.py", "CheckedInputs", False),
+        ("models.py", "PresenceRequest", False),
+        ("models.py", "CheckedInputs", True),
+        ("inputs.py", "PresenceRequest", True),
+        ("cube.py", "CheckedInputs", True),
+        ("cube.py", "PresenceRequest", True),
+        ("inputs.py", "OtherInputs", True),
+    ],
+)
+def test_the_two_movement_inputs_are_admitted_in_their_own_files_only(
+    tmp_path: Path, file: str, name: str, refused: bool
+) -> None:
+    found = _movement_scan(tmp_path, file, f"class {name}:\n    nationality: str\n")
+    assert found == ([(name, "nationality")] if refused else [])
+
+
+@pytest.mark.parametrize(
+    ("line", "found"),
+    [
+        ("gender: str", ["gender"]),
+        ("citizenship: str", ["citizenship"]),
+        ("person_id: str", ["nationality"]),
+    ],
+)
+def test_a_movement_input_takes_no_further_field(
+    tmp_path: Path, line: str, found: list[str]
+) -> None:
+    text = f"class CheckedInputs:\n    nationality: str\n    {line}\n"
+    assert _movement_scan(tmp_path, "inputs.py", text) == [
+        ("CheckedInputs", field) for field in found
+    ]
+
+
+def test_each_admitted_movement_field_exists_in_its_class() -> None:
+    root = Path(__file__).resolve().parents[2]
+    for (file, name), admitted in MOVEMENT_INPUTS.items():
+        schemas = _python_schemas(root.joinpath(*file), ())
+        fields = [schema.fields for schema in schemas if schema.name == name]
+        assert len(fields) == 1
+        assert admitted <= set(fields[0])
 
 
 PLANTED_PASSES = (

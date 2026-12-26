@@ -34,6 +34,7 @@ FEED_DAYS = ORDINARY_DAYS + EVENT_DAYS
 SPLIT_KINDS = ("age_band", "gender", "nationality_group")
 AGE_BANDS = ("15-24", "25-34", "35-44", "45-54", "55-64", "65+")
 GENDER_VALUES = ("male", "female")
+SEASONS = ("regular", "summer", "ramadan")
 HALF_HOURS = 48
 HOURS = 24
 SLOT_MINUTES = 30
@@ -41,6 +42,14 @@ GRAVITY_TOLERANCE = Decimal("0.001")
 DRAW_SCALE = 1_000_000
 EXPANSION_QUANTUM = Decimal("0.0001")
 COUNT_QUANTUM = Decimal("0.01")
+# The feed stores a count of people as DECIMAL(14,2), so every handed number
+# stays below this one. A whole number is stored in 64 bits.
+COUNT_LIMIT = Decimal(10) ** 12
+WHOLE_LIMIT = 2**63
+# More places than any product of admitted numbers has. It bounds exact sums.
+PLACES_LIMIT = 400
+# The event move takes people in steps of a millionth of a millionth of a person.
+PEOPLE_QUANTUM = Decimal("1E-12")
 
 # Unpinned: section 3.1 of document 05 states no value for these clocks.
 # The outdoor-work ban and the private-sector Ramadan day length are section 12.5.
