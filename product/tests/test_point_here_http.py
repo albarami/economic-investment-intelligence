@@ -6,7 +6,6 @@ here is two-store evidence.
 """
 
 import importlib
-import importlib.util
 import json
 import threading
 from contextlib import contextmanager
@@ -112,12 +111,6 @@ BUILDING_RING = [
     [0.1400, 0.5150],
 ]
 NEAR, FAR = "INVENTED-order-z", "INVENTED-order-a"
-
-
-def new_module(name):
-    """A module of this answer; on the code before it, its absence is said."""
-    assert importlib.util.find_spec(name) is not None, name + " is not there"
-    return importlib.import_module(name)
 
 
 def _place(key, lat, lon, context="outside"):
@@ -579,7 +572,7 @@ def test_h1_a_spot_in_no_municipality_is_none_here(client, wide):
         "/api/tools/make_area", json={**pin, "mode": "distance", "cutoff": 500}
     )
     assert answered(refused)["status"] == "OUT_OF_SCOPE"
-    point_here = new_module("eii_product.tools.point_here")
+    point_here = importlib.import_module("eii_product.tools.point_here")
     spot = point_here._Spot(point_here.HereContext(None, None), store, "", FRINGE)
     slot = spot.municipality()
     assert (slot["state"], slot["reason"]) == ("none_here", "no_municipality_here")
@@ -793,7 +786,7 @@ def test_h5_the_same_rows_answer_on_a_release_that_is_not_mounted(wide, monkeypa
 
 
 def test_h6_a_call_answers_at_once_while_the_index_is_made(tmp_path, monkeypatch):
-    plot_index = new_module("eii_product.tools.plot_index")
+    plot_index = importlib.import_module("eii_product.tools.plot_index")
     started, release = threading.Event(), threading.Event()
     make = plot_index.build_tables
 
@@ -840,7 +833,7 @@ def test_h6_a_call_answers_at_once_while_the_index_is_made(tmp_path, monkeypatch
 
 
 def test_h6_a_failed_making_refuses_and_the_next_one_works(tmp_path, monkeypatch):
-    plot_index = new_module("eii_product.tools.plot_index")
+    plot_index = importlib.import_module("eii_product.tools.plot_index")
     make = plot_index.build_tables
     calls = []
 
@@ -869,7 +862,7 @@ def test_h6_a_failed_making_refuses_and_the_next_one_works(tmp_path, monkeypatch
 
 
 def test_h6_the_application_stops_while_a_making_runs(tmp_path, monkeypatch):
-    plot_index = new_module("eii_product.tools.plot_index")
+    plot_index = importlib.import_module("eii_product.tools.plot_index")
     started, release = threading.Event(), threading.Event()
 
     def never_ends(*args):
@@ -946,7 +939,7 @@ def test_h7_a_release_without_the_municipalities_has_no_coverage_of_them():
     so the slot is asked directly."""
     store = CardStore()
     _leave_out("municipality")(store.tables)
-    point_here = new_module("eii_product.tools.point_here")
+    point_here = importlib.import_module("eii_product.tools.point_here")
     spot = point_here._Spot(point_here.HereContext(None, None), store, "", SPOT)
     slot = spot.municipality()
     assert (slot["state"], slot["reason"]) == ("no_coverage", "table_not_released")
@@ -1127,7 +1120,7 @@ def test_h8_both_stores_give_equal_bytes_and_the_queries_are_owned(client, wide)
     """Two pins run every read of the part: one in a district with a census
     row, one in a district that reads its zone."""
     app, store, _ledger, _rows = wide
-    point_here = new_module("eii_product.tools.point_here")
+    point_here = importlib.import_module("eii_product.tools.point_here")
     assert point_here.HERE_QUERY_NAMES == HERE_QUERIES
     assert not set(HERE_QUERIES) & set(QUERY_NAMES)
     mount = app.state.release_mount
@@ -1238,7 +1231,7 @@ def _boxes(draw):
 def test_h10_the_index_and_the_exact_test_agree_with_a_walk_over_all_rows(
     shapes, lat, lon
 ):
-    pure = new_module("eii_core.calc.point_here")
+    pure = importlib.import_module("eii_core.calc.point_here")
     source = SourceRef(SOURCE_ID, "2026-01-02", None)
     rows = [
         ZoneFeature(f"row-{index}", None, None, tuple(parts), source)
@@ -1383,7 +1376,7 @@ def test_h5_a_read_by_key_is_refused_without_the_index(wide):
 
 
 def test_h6_the_making_refuses_a_table_that_is_not_the_receipts(wide):
-    plot_index = new_module("eii_product.tools.plot_index")
+    plot_index = importlib.import_module("eii_product.tools.plot_index")
     folder, schemas, digests = wide[0].state.release_mount.plot_index._inputs
     made = plot_index.build_tables(folder, schemas, digests, threading.Event())
     assert set(made) == {"pub_parcel", "pub_zoning"}
@@ -1395,7 +1388,7 @@ def test_h6_the_making_refuses_a_table_that_is_not_the_receipts(wide):
 
 
 def test_h6_a_making_ends_when_the_end_is_asked(wide):
-    plot_index = new_module("eii_product.tools.plot_index")
+    plot_index = importlib.import_module("eii_product.tools.plot_index")
     stop = threading.Event()
     stop.set()
     with pytest.raises(ValueError, match="operation_failed"):
@@ -1515,7 +1508,7 @@ def test_h8_a_distance_and_a_count_are_bound_to_their_own_metric_alone(client, w
 
 def test_h4_without_the_snapshot_of_the_map_the_places_have_no_coverage(client, wide):
     """The places of the part are those that the map shows, or none."""
-    point_here = new_module("eii_product.tools.point_here")
+    point_here = importlib.import_module("eii_product.tools.point_here")
     app, store, _ledger, _rows = wide
     good = area(client, SPOT)
     context = app.state.area_contexts.for_session(app.state.sessions.shapes(None))
@@ -1549,7 +1542,7 @@ def test_h4_an_identifier_that_both_tables_answer_refuses_the_answer(
 
 
 def test_h6_no_making_begins_after_the_end_is_asked(wide, monkeypatch):
-    plot_index = new_module("eii_product.tools.plot_index")
+    plot_index = importlib.import_module("eii_product.tools.plot_index")
     calls = []
     monkeypatch.setattr(plot_index, "build_tables", lambda *args: calls.append(1))
     inputs = wide[0].state.release_mount.plot_index._inputs
