@@ -1,0 +1,224 @@
+/** Match a typed question against the closed map-question list. */
+
+import generated from './map-questions.generated.json' with { type: 'json' };
+import { fold } from './fold';
+
+export type MatchValues = {
+  business?: string;
+  stage?: string;
+  municipality?: string;
+  when?: string;
+  place?: string;
+  hour_named?: boolean;
+};
+
+export type MatchResult = {
+  keys: string[];
+  values: MatchValues;
+  followed: boolean;
+};
+
+type QuestionRow = {
+  question_key: string;
+  wordings_en: string[];
+  wordings_ar: string[];
+};
+
+type ValueRow = {
+  key: string;
+  words_en: string[];
+  words_ar: string[];
+};
+
+type Generated = {
+  questions: QuestionRow[];
+  values: {
+    business: ValueRow[];
+    stage: ValueRow[];
+    municipality: ValueRow[];
+    when: ValueRow[];
+    place: ValueRow[];
+  };
+};
+
+const LIST = generated as Generated;
+const PREFIXES = new Set(['و', 'ف', 'ب', 'ل', 'ك']);
+const CONTINUE = [
+  'and',
+  'what about',
+  'now',
+  'then',
+  'also',
+  'و',
+  'وماذا عن',
+  'وفي',
+  'والان',
+];
+const TOKEN = /[^\p{L}\p{N}]+/u;
+const DIGIT = /\p{Nd}/u;
+const MAX_KEYS = 3;
+const KINDS = ['business', 'stage', 'municipality', 'when', 'place'] as const;
+
+function tokens(text: string): string[] {
+  return fold(text)
+    .split(TOKEN)
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
+}
+
+function variants(token: string): string[] {
+  const found = [token];
+  let current = token;
+  while (current.length > 2 && PREFIXES.has(current[0] ?? '')) {
+    current = current.slice(1);
+    found.push(current);
+  }
+  if (current.startsWith('ال') && current.length > 3) {
+    found.push(current.slice(2));
+  }
+  return found;
+}
+
+function sameToken(left: string, right: string): boolean {
+  const lefts = variants(left);
+  const rights = variants(right);
+  return lefts.some((item) => rights.includes(item));
+}
+
+function containsPhrase(haystack: string[], needle: string[]): boolean {
+  if (needle.length === 0 || needle.length > haystack.length) return false;
+  for (let start = 0; start <= haystack.length - needle.length; start += 1) {
+    let matched = true;
+    for (let offset = 0; offset < needle.length; offset += 1) {
+      const left = haystack[start + offset];
+      const right = needle[offset];
+      if (
+        left === undefined ||
+        right === undefined ||
+        !sameToken(left, right)
+      ) {
+        matched = false;
+        break;
+      }
+    }
+    if (matched) return true;
+  }
+  return false;
+}
+
+function wordingScore(query: string[], wordings: string[]): number {
+  let best = 0;
+  for (const wording of wordings) {
+    const parts = tokens(wording);
+    if (containsPhrase(query, parts) && parts.length > best) {
+      best = parts.length;
+    }
+  }
+  return best;
+}
+
+function namedKeys(query: string[]): string[] {
+  const scored: { key: string; score: number }[] = [];
+  for (const row of LIST.questions) {
+    const score = Math.max(
+      wordingScore(query, row.wordings_en),
+      wordingScore(query, row.wordings_ar),
+    );
+    if (score > 0) scored.push({ key: row.question_key, score });
+  }
+  if (scored.length === 0) return [];
+  const top = Math.max(...scored.map((item) => item.score));
+  const keys = scored
+    .filter((item) => item.score === top)
+    .map((item) => item.key)
+    .sort();
+  if (keys.length > MAX_KEYS) return [];
+  return keys;
+}
+
+function namedValue(query: string[], group: ValueRow[]): string | undefined {
+  let bestKey: string | undefined;
+  let best = 0;
+  let tied = false;
+  for (const row of group) {
+    const score = Math.max(
+      wordingScore(query, row.words_en),
+      wordingScore(query, row.words_ar),
+    );
+    if (score > best) {
+      best = score;
+      bestKey = row.key;
+      tied = false;
+    } else if (score > 0 && score === best) {
+      tied = true;
+    }
+  }
+  if (tied || best === 0) return undefined;
+  return bestKey;
+}
+
+function readValues(text: string, query: string[]): MatchValues {
+  const values: MatchValues = {};
+  for (const kind of KINDS) {
+    const found = namedValue(query, LIST.values[kind]);
+    if (found !== undefined) values[kind] = found;
+  }
+  if (DIGIT.test(text)) values.hour_named = true;
+  return values;
+}
+
+function mergeValues(former: MatchValues, named: MatchValues): MatchValues {
+  return { ...former, ...named };
+}
+
+function continuing(query: string[]): boolean {
+  const joined = query.join(' ');
+  return CONTINUE.some((item) => {
+    const parts = tokens(item);
+    return containsPhrase(query, parts) || joined === fold(item);
+  });
+}
+
+function empty(): MatchResult {
+  return { keys: [], values: {}, followed: false };
+}
+
+/** Find the closed keys and values of one typed text. */
+export function matchQuestion(text: string, former?: MatchResult): MatchResult {
+  try {
+    const query = tokens(text);
+    const values = readValues(text, query);
+    const keys = namedKeys(query);
+    if (keys.length > 0) {
+      const onlyFormer =
+        former !== undefined && keys.length === 1 && keys[0] === former.keys[0];
+      if (onlyFormer) {
+        return {
+          keys: [...former.keys],
+          values: mergeValues(former.values, values),
+          followed: true,
+        };
+      }
+      return {
+        keys,
+        values: former ? mergeValues(former.values, values) : values,
+        followed: false,
+      };
+    }
+    if (
+      former !== undefined &&
+      former.keys.length > 0 &&
+      (continuing(query) || Object.keys(values).length > 0)
+    ) {
+      return {
+        keys: [...former.keys],
+        values: mergeValues(former.values, values),
+        followed: true,
+      };
+    }
+    if (query.length === 0) return empty();
+    return { keys: [], values, followed: false };
+  } catch {
+    return empty();
+  }
+}

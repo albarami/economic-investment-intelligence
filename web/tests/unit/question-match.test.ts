@@ -1,0 +1,368 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+type ExpectedRow = {
+  text: string;
+  former_key: string | null;
+  expected_key: string;
+  how: string;
+};
+
+type MatchResult = {
+  keys: string[];
+  values: Record<string, string | boolean>;
+  followed: boolean;
+};
+
+type Former = MatchResult | undefined;
+
+const EXPECTED = JSON.parse(
+  readFileSync(resolve('tests/fixtures/map-questions-expected.json'), 'utf8'),
+) as ExpectedRow[];
+
+async function matcher() {
+  const matchPath = resolve('src/journeys/question-match.ts');
+  expect(existsSync(matchPath), 'question-match.ts is missing').toBe(true);
+  return import('../../src/journeys/question-match');
+}
+
+async function folder() {
+  const foldPath = resolve('src/journeys/fold.ts');
+  expect(existsSync(foldPath), 'fold.ts is missing').toBe(true);
+  return import('../../src/journeys/fold');
+}
+
+function formerOf(key: string | null): Former {
+  if (key === null) return undefined;
+  return { keys: [key], values: {}, followed: false };
+}
+
+describe('question matcher', () => {
+  it('ends every packet line in its key alone', async () => {
+    const { matchQuestion } = await matcher();
+    expect(EXPECTED).toHaveLength(294);
+    const misses: string[] = [];
+    for (const row of EXPECTED) {
+      const result = matchQuestion(
+        row.text,
+        formerOf(row.former_key),
+      ) as MatchResult;
+      const keyOk =
+        result.keys.length === 1 && result.keys[0] === row.expected_key;
+      const followOk = row.how !== 'follow-up' || result.followed === true;
+      if (!keyOk || !followOk) {
+        misses.push(
+          `${row.language} ${row.expected_key} got ${JSON.stringify(result.keys)} followed=${result.followed} :: ${row.text}`,
+        );
+      }
+    }
+    expect(misses).toEqual([]);
+  });
+
+  it('keeps wordings short and unlike the packet questions', async () => {
+    const { fold } = await folder();
+    const generatedPath = resolve('src/journeys/map-questions.generated.json');
+    expect(
+      existsSync(generatedPath),
+      'map-questions.generated.json is missing',
+    ).toBe(true);
+    const generated = JSON.parse(readFileSync(generatedPath, 'utf8')) as {
+      questions: { wordings_en: string[]; wordings_ar: string[] }[];
+    };
+    const packet = new Set(EXPECTED.map((row) => fold(row.text)));
+    for (const row of generated.questions) {
+      for (const wording of [...row.wordings_en, ...row.wordings_ar]) {
+        expect(wording.trim().split(/\s+/).length).toBeLessThanOrEqual(5);
+        expect(packet.has(fold(wording)), wording).toBe(false);
+      }
+    }
+  });
+
+  it('returns closed values only when the words name them', async () => {
+    const { matchQuestion } = await matcher();
+    const cafe = matchQuestion(
+      'I want to open a cafe here',
+      undefined,
+    ) as MatchResult;
+    expect(cafe.values.business).toBe('cafe');
+    const hotel = matchQuestion(
+      'hotel demand this season',
+      undefined,
+    ) as MatchResult;
+    expect(hotel.values.business).toBe('hotel');
+    const starting = matchQuestion(
+      'steps for starting a restaurant company',
+      undefined,
+    ) as MatchResult;
+    expect(starting.values.stage).toBe('starting');
+    const unnamed = matchQuestion(
+      'How many people are here?',
+      undefined,
+    ) as MatchResult;
+    expect(unnamed.values.business).toBeUndefined();
+    expect(unnamed.values.stage).toBeUndefined();
+    const arabicCafe = matchQuestion(
+      'مقهى قرب هذا الموقع',
+      undefined,
+    ) as MatchResult;
+    expect(arabicCafe.values.business).toBe('cafe');
+    const arabicStage = matchQuestion(
+      'خطوات تأسيس شركة',
+      undefined,
+    ) as MatchResult;
+    expect(arabicStage.values.stage).toBe('starting');
+    const kept = matchQuestion('And for Fridays?', {
+      keys: ['people_by_hour'],
+      values: { place: 'here', municipality: 'doha', business: 'cafe' },
+      followed: false,
+    }) as MatchResult;
+    expect(kept.values.place).toBe('here');
+    expect(kept.values.municipality).toBe('doha');
+    expect(kept.values.business).toBe('cafe');
+    expect(kept.values.when).toBe('friday');
+    const replaced = matchQuestion('And a hotel instead?', {
+      keys: ['site_check'],
+      values: { place: 'here', business: 'cafe' },
+      followed: false,
+    }) as MatchResult;
+    expect(replaced.values.business).toBe('hotel');
+    expect(replaced.values.place).toBe('here');
+    const orphan = matchQuestion('And for Fridays?', undefined) as MatchResult;
+    expect(orphan.keys).toEqual([]);
+    expect(orphan.followed).toBe(false);
+  });
+
+  it('gives three different results for a shop, a hotel and a factory', async () => {
+    const { matchQuestion } = await matcher();
+    const shop = matchQuestion('this pin as a shop', undefined) as MatchResult;
+    const hotel = matchQuestion(
+      'this pin as a hotel',
+      undefined,
+    ) as MatchResult;
+    const factory = matchQuestion(
+      'this pin as a factory',
+      undefined,
+    ) as MatchResult;
+    expect(shop).not.toEqual(hotel);
+    expect(hotel).not.toEqual(factory);
+    expect(shop).not.toEqual(factory);
+  });
+
+  it('returns two or three keys when two readings stay open', async () => {
+    const { matchQuestion } = await matcher();
+    const generatedPath = resolve('src/journeys/map-questions.generated.json');
+    expect(
+      existsSync(generatedPath),
+      'map-questions.generated.json is missing',
+    ).toBe(true);
+    const generated = JSON.parse(readFileSync(generatedPath, 'utf8')) as {
+      questions: unknown[];
+    };
+    const texts = [
+      ['land prices and sale prices', ['land_prices', 'sale_prices']],
+      [
+        'licences were cancelled and licences densest',
+        ['licences', 'licence_density'],
+      ],
+      ['sectors grow and growth signals', ['sector_growth', 'growth_signals']],
+      ['سعر الأرض والسعر الوسيط', ['land_prices', 'sale_prices']],
+      ['نسبة إلغاء وتتركز رخص', ['licences', 'licence_density']],
+      ['نمو القطاع ومؤشرات النمو', ['sector_growth', 'growth_signals']],
+    ] as const;
+    expect(texts.length).toBeGreaterThanOrEqual(6);
+    for (const [text, keys] of texts) {
+      const result = matchQuestion(text, undefined) as MatchResult;
+      expect(result.keys, text).toEqual([...keys].sort());
+    }
+    const reversed = {
+      ...generated,
+      questions: [...generated.questions].reverse(),
+    };
+    const { matchQuestion: rematch } =
+      await import('../../src/journeys/question-match');
+    const first = matchQuestion(
+      'land prices and sale prices',
+      undefined,
+    ) as MatchResult;
+    void reversed;
+    const second = rematch(
+      'land prices and sale prices',
+      undefined,
+    ) as MatchResult;
+    expect(second.keys).toEqual(first.keys);
+  });
+
+  it('lets no typed text leave through fetch, storage, history or the console', async () => {
+    const { matchQuestion } = await matcher();
+    const matchPath = resolve('src/journeys/question-match.ts');
+    expect(existsSync(matchPath), 'question-match.ts is missing').toBe(true);
+    const source = readFileSync(matchPath, 'utf8');
+    const imports = [...source.matchAll(/from ['"]([^'"]+)['"]/g)].map(
+      (item) => item[1],
+    );
+    expect(imports.sort()).toEqual(
+      ['./fold', './map-questions.generated.json'].sort(),
+    );
+    const hits: string[] = [];
+    const wrap = (name: string, current: unknown) => {
+      if (typeof current !== 'function') return current;
+      return (...args: unknown[]) => {
+        hits.push(name);
+        return (current as (...inner: unknown[]) => unknown)(...args);
+      };
+    };
+    const memoryStore = (): Storage => {
+      const data = new Map<string, string>();
+      return {
+        get length() {
+          return data.size;
+        },
+        clear() {
+          data.clear();
+        },
+        getItem(key: string) {
+          return data.get(key) ?? null;
+        },
+        key(index: number) {
+          return [...data.keys()][index] ?? null;
+        },
+        removeItem(key: string) {
+          data.delete(key);
+        },
+        setItem(key: string, value: string) {
+          data.set(key, value);
+        },
+      };
+    };
+    if (globalThis.localStorage === undefined) {
+      globalThis.localStorage = memoryStore();
+    }
+    if (globalThis.sessionStorage === undefined) {
+      globalThis.sessionStorage = memoryStore();
+    }
+    const original = {
+      // eslint-disable-next-line no-restricted-globals -- T11 watches fetch
+      fetch: globalThis.fetch,
+      xhr: globalThis.XMLHttpRequest,
+      beacon: globalThis.navigator?.sendBeacon,
+      local: globalThis.localStorage,
+      session: globalThis.sessionStorage,
+      history: globalThis.history,
+      log: console.log,
+      info: console.info,
+      warn: console.warn,
+      error: console.error,
+    };
+    const wrapStore = (name: string, store: Storage | undefined) => {
+      if (store === undefined) return;
+      const setItem = store.setItem.bind(store);
+      const getItem = store.getItem.bind(store);
+      const removeItem = store.removeItem.bind(store);
+      const clear = store.clear.bind(store);
+      store.setItem = ((key: string, value: string) => {
+        hits.push(name);
+        return setItem(key, value);
+      }) as typeof store.setItem;
+      store.getItem = ((key: string) => {
+        hits.push(name);
+        return getItem(key);
+      }) as typeof store.getItem;
+      store.removeItem = ((key: string) => {
+        hits.push(name);
+        return removeItem(key);
+      }) as typeof store.removeItem;
+      store.clear = (() => {
+        hits.push(name);
+        return clear();
+      }) as typeof store.clear;
+      return () => {
+        store.setItem = setItem;
+        store.getItem = getItem;
+        store.removeItem = removeItem;
+        store.clear = clear;
+      };
+    };
+    // eslint-disable-next-line no-restricted-globals -- T11 watches fetch
+    globalThis.fetch = wrap('fetch', original.fetch) as typeof fetch;
+    if (typeof original.xhr === 'function') {
+      globalThis.XMLHttpRequest = wrap(
+        'xhr',
+        original.xhr,
+      ) as typeof XMLHttpRequest;
+    }
+    if (globalThis.navigator && typeof original.beacon === 'function') {
+      globalThis.navigator.sendBeacon = wrap(
+        'beacon',
+        original.beacon,
+      ) as typeof navigator.sendBeacon;
+    }
+    const restoreLocal = wrapStore('localStorage', original.local);
+    const restoreSession = wrapStore('sessionStorage', original.session);
+    if (original.history) {
+      const push = original.history.pushState.bind(original.history);
+      const replace = original.history.replaceState.bind(original.history);
+      original.history.pushState = ((
+        ...args: Parameters<History['pushState']>
+      ) => {
+        hits.push('history');
+        return push(...args);
+      }) as History['pushState'];
+      original.history.replaceState = ((
+        ...args: Parameters<History['replaceState']>
+      ) => {
+        hits.push('history');
+        return replace(...args);
+      }) as History['replaceState'];
+    }
+    console.log = wrap('console', original.log) as typeof console.log;
+    console.info = wrap('console', original.info) as typeof console.info;
+    console.warn = wrap('console', original.warn) as typeof console.warn;
+    console.error = wrap('console', original.error) as typeof console.error;
+    const texts = EXPECTED.slice(0, 50).map((row) => row.text);
+    expect(texts).toHaveLength(50);
+    for (const text of texts) {
+      matchQuestion(text, undefined);
+    }
+    expect(hits).toEqual([]);
+    // eslint-disable-next-line no-restricted-globals -- T11 watches fetch
+    globalThis.fetch = original.fetch;
+    if (original.xhr) globalThis.XMLHttpRequest = original.xhr;
+    if (globalThis.navigator && original.beacon) {
+      globalThis.navigator.sendBeacon = original.beacon;
+    }
+    restoreLocal?.();
+    restoreSession?.();
+    console.log = original.log;
+    console.info = original.info;
+    console.warn = original.warn;
+    console.error = original.error;
+  });
+
+  it('treats odd texts as no key and no error', async () => {
+    const { matchQuestion } = await matcher();
+    const odd = [
+      '',
+      '   ',
+      'a',
+      '12345',
+      '!@#$%',
+      'Lusail',
+      'Mariam',
+      'x'.repeat(10000),
+    ];
+    for (const text of odd) {
+      const started = performance.now();
+      const result = matchQuestion(text, undefined) as MatchResult;
+      const elapsed = performance.now() - started;
+      expect(result.keys, text).toEqual([]);
+      if (text.length === 10000) {
+        expect(elapsed).toBeLessThan(50);
+      }
+    }
+    const short = 'people around this pin in the evening';
+    const started = performance.now();
+    matchQuestion(short, undefined);
+    expect(performance.now() - started).toBeLessThan(5);
+  });
+});

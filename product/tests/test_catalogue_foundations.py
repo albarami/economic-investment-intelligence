@@ -182,7 +182,7 @@ def test_template_scan_rejects_a_numeral() -> None:
         if unicodedata.category(character) in NUMERAL_CATEGORIES:
             assert find_numeral(character) == character
     names = {path.name for path in SHIPPED.glob("*.yaml")}
-    assert names == set(FILES)
+    assert names == set(FILES) | {"map_questions.yaml"}
     rendered: list[str] = []
     for path in sorted(SHIPPED.glob("*.yaml")):
         rendered.extend(_rendered(yaml.safe_load(path.read_text(encoding="utf-8"))))

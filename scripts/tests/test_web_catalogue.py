@@ -104,3 +104,72 @@ class ExportWebCatalogue(unittest.TestCase):
             code, fault = self._check(folder, target)
             self.assertEqual(code, 1)
             self.assertEqual(fault, "malformed")
+
+    def _second(self, target: Path) -> Path:
+        return target.with_name("map-questions.generated.json")
+
+    def test_export_writes_both_generated_files(self) -> None:
+        """A fresh export writes the brief catalogue and the map-question list."""
+        with tempfile.TemporaryDirectory(prefix="eii-catalogue-") as tmp:
+            folder, target, _fresh = self._exported(tmp)
+            second = self._second(target)
+            self.assertTrue(second.is_file(), "second generated file is missing")
+            first_before = target.read_bytes()
+            code, fault = self._check(folder, target)
+            self.assertEqual(code, 0, fault)
+            self.assertEqual(target.read_bytes(), first_before)
+
+    def test_stale_second_file_fails_by_name(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="eii-catalogue-") as tmp:
+            folder, target, _fresh = self._exported(tmp)
+            second = self._second(target)
+            self.assertTrue(second.is_file(), "second generated file is missing")
+            planted = second.read_text(encoding="utf-8").replace(
+                "map_questions", "map_questionz", 1
+            )
+            if planted == second.read_text(encoding="utf-8"):
+                planted = second.read_text(encoding="utf-8") + " "
+            second.write_text(planted, encoding="utf-8")
+            code, fault = self._check(folder, target)
+            self.assertEqual(code, 1)
+            self.assertEqual(fault, "stale")
+
+    def test_changed_second_file_fails_by_name(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="eii-catalogue-") as tmp:
+            folder, target, _fresh = self._exported(tmp)
+            second = self._second(target)
+            self.assertTrue(second.is_file(), "second generated file is missing")
+            parsed = json.loads(second.read_text(encoding="utf-8"))
+            parsed["version"] = "b" * 64
+            second.write_text(json.dumps(parsed), encoding="utf-8")
+            code, fault = self._check(folder, target)
+            self.assertEqual(code, 1)
+            self.assertEqual(fault, "changed-version")
+
+    def test_malformed_second_file_fails_by_name(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="eii-catalogue-") as tmp:
+            folder, target, _fresh = self._exported(tmp)
+            second = self._second(target)
+            self.assertTrue(second.is_file(), "second generated file is missing")
+            second.write_text("{", encoding="utf-8")
+            code, fault = self._check(folder, target)
+            self.assertEqual(code, 1)
+            self.assertEqual(fault, "malformed")
+
+    def test_refusal_of_the_second_list_writes_neither_file(self) -> None:
+        source = ROOT / "product" / "assistant" / "catalogue"
+        with tempfile.TemporaryDirectory(prefix="eii-catalogue-") as tmp:
+            folder = Path(tmp) / "catalogue"
+            shutil.copytree(source, folder)
+            listing = folder / "map_questions.yaml"
+            self.assertTrue(listing.is_file(), "map_questions.yaml is missing")
+            listing.write_text(
+                listing.read_text(encoding="utf-8") + "unknown_key: true\n",
+                encoding="utf-8",
+            )
+            target = Path(tmp) / "out.json"
+            second = self._second(target)
+            code = export_web_catalogue.run(folder, target, check=False)
+            self.assertEqual(code, 1)
+            self.assertFalse(target.exists())
+            self.assertFalse(second.exists())
