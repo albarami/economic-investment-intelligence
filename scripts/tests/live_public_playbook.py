@@ -499,6 +499,9 @@ def public_projection(
             {"area_id": made.payload["area_id"], "split": "sex"},
         ),
         ("venue_busyness", {"place_keys": ["INVENTED-venue-a"]}),
+        ("imports_sheet", {"goods": "medical_equipment"}),
+        ("licence_table", {"trade": "medical_equipment"}),
+        ("hotel_sheet", {"indicator": "occupancy"}),
     ):
         result = run_card(traced, tool, args, context)
         from eii_product.api.results import PublicResult

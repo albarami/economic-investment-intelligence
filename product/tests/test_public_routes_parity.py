@@ -108,6 +108,9 @@ def executed(tmp_path_factory):
                     ParityCase(
                         "population_age_sex", (("area_id", area), ("split", "sex"))
                     ),
+                    ParityCase("imports_sheet", (("goods", "medical_equipment"),)),
+                    ParityCase("licence_table", (("trade", "medical_equipment"),)),
+                    ParityCase("hotel_sheet", (("indicator", "occupancy"),)),
                 ),
             ),
         }

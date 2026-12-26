@@ -1,0 +1,29 @@
+[[tables]]
+name = "pub_customs_import"
+anchor = "7.3 Columns"
+key = ["tariff_code", "origin_iso3", "period"]
+
+[[tables.columns]]
+name = "tariff_code"
+type = "string"
+nullable = false
+
+[[tables.columns]]
+name = "origin_iso3"
+type = "string"
+nullable = false
+
+[[tables.columns]]
+name = "period"
+type = "string"
+nullable = false
+
+[[tables.columns]]
+name = "value_qar"
+type = "decimal(18,2)"
+nullable = false
+
+[[tables.columns]]
+name = "source_id"
+type = "string"
+nullable = false

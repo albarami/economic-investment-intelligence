@@ -46,6 +46,9 @@ def tool_keys() -> tuple[str, ...]:
         "venue_busyness",
         "population_age_sex",
         "point_context",
+        "imports_sheet",
+        "licence_table",
+        "hotel_sheet",
     )
 
 
@@ -299,6 +302,26 @@ def public_card_descriptors(context: MakeAreaContext) -> tuple[ToolDescriptor, .
         "venue_busyness": (
             "venue_busyness_rows",
             "venue_busyness_places",
+            "public_lineage_for_table",
+            "sector_facts_sources",
+        ),
+        "imports_sheet": (
+            "public_release_manifest",
+            "market_reads_customs",
+            "public_lineage_for_table",
+            "sector_facts_sources",
+        ),
+        "licence_table": (
+            "public_release_manifest",
+            "market_reads_licences",
+            "market_reads_municipalities",
+            "public_lineage_for_table",
+            "sector_facts_sources",
+        ),
+        "hotel_sheet": (
+            "public_release_manifest",
+            "market_reads_hotel_months",
+            "market_reads_hotel_facilities",
             "public_lineage_for_table",
             "sector_facts_sources",
         ),

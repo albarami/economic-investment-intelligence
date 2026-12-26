@@ -1580,6 +1580,50 @@ def _cards_tables(
                 for band in ("a00_14", "a15_64")
                 for sex in ("female", "male")
             ]
+        elif table.name == "pub_customs_import":
+            rows = [
+                row(
+                    tariff_code="901800000",
+                    origin_iso3="USA",
+                    period=f"2024-{month:02d}",
+                    value_qar=Decimal("1000000.00"),
+                    source_id=SOURCE_ID,
+                )
+                for month in range(1, 13)
+            ]
+        elif table.name == "pub_licence_active":
+            rows = [
+                row(
+                    municipality_code="v-municipality-municipality_code",
+                    activity_code=activity,
+                    activity_name_ar="INVENTED-licence-" + activity,
+                    period="2025-05",
+                    active_count=count,
+                    source_id=SOURCE_ID,
+                )
+                for activity, count in (("4649501", 11), ("4773032", 7))
+            ]
+        elif table.name == "pub_hotel_monthly":
+            rows = [
+                row(
+                    period="2024-01",
+                    star_class="INVENTED-3star",
+                    indicator="occupancy",
+                    value=Decimal("55.50"),
+                    unit="percent",
+                    source_id=SOURCE_ID,
+                )
+            ]
+        elif table.name == "pub_hotels_municipality":
+            rows = [
+                row(
+                    municipality_code="v-municipality-municipality_code",
+                    period="2024",
+                    facility_type="Hotels",
+                    facility_count=12,
+                    source_id=SOURCE_ID,
+                )
+            ]
         elif table.name == "pub_venue_busyness":
             days = (
                 "monday",

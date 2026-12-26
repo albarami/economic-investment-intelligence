@@ -1,0 +1,36 @@
+"""Both invented stores answer the three country-question cards alike."""
+
+from product.tests.market_reads_support import InventedStore, base_tables, context
+
+from eii_product.tools.public_context_tools import CARD_MODELS, run_card
+from eii_product.tools.registry import public_card_descriptors, tool_keys
+
+
+def _answer(store: InventedStore, tool: str, args: dict) -> tuple:
+    parsed = CARD_MODELS[tool].model_validate(args).model_dump(exclude_none=True)
+    result = run_card(store, tool, parsed, context())
+    facts = tuple(
+        (fact.fact_id, str(fact.value), fact.unit, fact.period) for fact in result.facts
+    )
+    return result.status, result.payload, facts
+
+
+def test_two_invented_stores_agree_on_each_card() -> None:
+    left = InventedStore(base_tables(), engine="embedded")
+    right = InventedStore(base_tables(), engine="postgres")
+    cases = (
+        ("imports_sheet", {"goods": "medical_equipment"}),
+        ("licence_table", {"trade": "medical_equipment"}),
+        ("hotel_sheet", {"indicator": "occupancy"}),
+    )
+    for tool, args in cases:
+        assert tool in CARD_MODELS
+        assert _answer(left, tool, args) == _answer(right, tool, args)
+
+
+def test_closed_reads_and_descriptors_name_the_new_queries() -> None:
+    assert {"imports_sheet", "licence_table", "hotel_sheet"} <= set(tool_keys())
+    owned = {item.key: item.queries for item in public_card_descriptors(context())}
+    assert set(owned) >= {"imports_sheet", "licence_table", "hotel_sheet"}
+    assert "public_lineage_for_table" in owned["imports_sheet"]
+    assert "market_reads_hotel_facilities" in owned["hotel_sheet"]

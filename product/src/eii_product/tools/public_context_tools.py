@@ -57,6 +57,17 @@ CARD_MODELS: dict[str, type[ClosedInput]] = {
 }
 
 
+def _bind_market_cards() -> None:
+    from eii_product.tools.market_reads import HotelInput, ImportsInput, LicenceInput
+
+    CARD_MODELS["imports_sheet"] = ImportsInput
+    CARD_MODELS["licence_table"] = LicenceInput
+    CARD_MODELS["hotel_sheet"] = HotelInput
+
+
+_bind_market_cards()
+
+
 def read(store: ReleaseStore, name: str, **params: Param) -> list[dict[str, Any]]:
     result = store.fetch(PACKAGED.lookup(name), params)
     return [dict(zip(result.columns, row, strict=True)) for row in result.rows]
@@ -108,6 +119,10 @@ def source_chain(
 def run_card(
     store: ReleaseStore, tool: str, args: Mapping[str, Any], context: MakeAreaContext
 ) -> PublicResult | MakeAreaResult:
+    if tool in {"imports_sheet", "licence_table", "hotel_sheet"}:
+        from eii_product.tools.market_reads import run_market
+
+        return run_market(store, tool, args)
     if tool == "venue_busyness":
         if "busyness" in context.hosting_off:
             return PublicResult(

@@ -235,9 +235,37 @@ def qualifiers(entry: Mapping[str, Any]) -> dict[str, str]:
             ("hour", "hour"),
             ("age_band", "age_band"),
             ("sex", "sex"),
+            ("goods", "goods"),
+            ("origin", "origin"),
+            ("activity", "activity_code"),
+            ("star_class", "star_class"),
+            ("facility_type", "facility_type"),
+            ("indicator", "indicator"),
         )
         if v in entry
     }
+
+
+def _market_metric(result: PublicResult, fact: Fact) -> str:
+    """Each country-question fact names its own metric from unit and card."""
+    if result.tool == "imports_sheet":
+        return (
+            "customs_import_million"
+            if fact.unit == "qar_million"
+            else "customs_import_qar"
+        )
+    if result.tool == "licence_table":
+        return "active_count"
+    if result.tool == "hotel_sheet":
+        if fact.unit == "count":
+            return "facilities"
+        indicator = str((result.payload or {}).get("indicator", ""))
+        return {
+            "occupancy": "hotel_occupancy",
+            "adr": "hotel_adr",
+            "revpar": "hotel_revpar",
+        }[indicator]
+    raise ValueError("metric_unbound")
 
 
 class MountedRelease:
@@ -784,7 +812,16 @@ class MountedRelease:
         entries = cast(list[dict[str, Any]], (result.payload or {}).get("entries", []))
         facts = []
         for fact in result.facts:
-            entry = next((e for e in entries if e.get("fact_id") == fact.fact_id), {})
+            entry = next(
+                (
+                    e
+                    for e in entries
+                    if e.get("fact_id") == fact.fact_id
+                    or e.get("exact_fact_id") == fact.fact_id
+                ),
+                {},
+            )
+            metric = metrics.get(result.tool) or _market_metric(result, fact)
             if result.tool == "venue_busyness":
                 if "retrieved_on" not in entry or "provider_updated_on" not in entry:
                     raise ValueError("row_citation_missing")
@@ -795,9 +832,7 @@ class MountedRelease:
             facts.append(
                 (
                     fact,
-                    Binding(
-                        metricKey=metrics[result.tool], qualifiers=qualifiers(entry)
-                    ),
+                    Binding(metricKey=metric, qualifiers=qualifiers(entry)),
                 )
             )
         return self.prepare(facts)

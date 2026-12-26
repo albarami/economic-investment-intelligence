@@ -48,6 +48,7 @@ UNITS = frozenset(
         "kilograms",
         "announced_jobs",
         "decimal_degree",
+        "qar_million",
     }
 )
 TRADE_UNIT_TABLES: dict[str, tuple[str, ...]] = {
@@ -162,6 +163,11 @@ METRIC_KEYS = frozenset(
         "municipality_residents",
         "municipality_licences_active",
         "municipality_permit_documents",
+        "customs_import_qar",
+        "customs_import_million",
+        "hotel_occupancy",
+        "hotel_adr",
+        "hotel_revpar",
     )
 )
 QUALIFIER_KEYS = frozenset(
@@ -210,6 +216,8 @@ QUALIFIER_KEYS = frozenset(
         "valuation_basis",
         "measure",
         "feature_key",
+        "goods",
+        "star_class",
     }
 )
 PERMIT_AREA_LINEAGE = "lin_pub_building_permits_area_c18_v1"

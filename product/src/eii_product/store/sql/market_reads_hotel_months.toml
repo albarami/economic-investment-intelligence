@@ -1,0 +1,34 @@
+[[tables]]
+name = "pub_hotel_monthly"
+anchor = "7.3 Columns"
+key = ["period", "star_class", "indicator"]
+
+[[tables.columns]]
+name = "period"
+type = "string"
+nullable = false
+
+[[tables.columns]]
+name = "star_class"
+type = "string"
+nullable = false
+
+[[tables.columns]]
+name = "indicator"
+type = "string"
+nullable = false
+
+[[tables.columns]]
+name = "value"
+type = "decimal(14,2)"
+nullable = false
+
+[[tables.columns]]
+name = "unit"
+type = "string"
+nullable = false
+
+[[tables.columns]]
+name = "source_id"
+type = "string"
+nullable = false
