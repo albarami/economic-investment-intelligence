@@ -49,8 +49,10 @@ WRITTEN = {
         "sweep": ["-5", "0", "5"],
         "unit": "points",
         "rule": (
-            "no post-2020 split is published; the share was 60.0% in 2015 "
-            "and 46.6% in 2020 [S5], so it moves"
+            "no post-2020 split is published; the labour-camp share was 60.0% in 2015 "
+            "and 46.6% in 2020 [S5], so it moves; percentage points added to the share "
+            "of labour_accommodation and taken from family_housing (decision 0219 "
+            "items 2 to 4)"
         ),
     },
     "pop.labour_zone_weight": {
@@ -89,7 +91,9 @@ WRITTEN = {
         "sweep": ["0.01", "0.03", "0.08"],
         "rule": (
             "residents whose housing class or address is unknown; the default "
-            "is the lowest value of the sweep (decision 0050 item 1)"
+            "is the lowest value of the sweep (decision 0050 item 1); a feed built at "
+            "3% or 8% is at or above the unknown threshold of DAT-54, is refused by the "
+            "residence suite and its sweep run is recorded as refused"
         ),
     },
     "res.employers_per_accommodation": {
@@ -190,7 +194,12 @@ WRITTEN["pop.within_zone_weight_source"] = {
     "value": "agesex_collapsed",
     "range": ["constrained_2020", "agesex_collapsed"],
     "sweep": ["constrained_2020", "agesex_collapsed"],
-    "rule": "places family homes inside a zone; the constrained grid has no reader yet",
+    "rule": (
+        "which of the two anchored surfaces places family-housing residents inside a "
+        "zone; the two grids differ in year and in method; the run over "
+        "constrained_2020 counts as not made until its reader exists (decision 0243 "
+        "item 5)"
+    ),
 }
 
 SHARE_RULE = (

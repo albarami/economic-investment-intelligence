@@ -82,7 +82,6 @@ CELL_KINDS = (
 )
 S1_UNWRITTEN = frozenset(
     {
-        "pop.within_zone_weight_source",
         "emp.municipal_share_census_weight",
         "mob.rooms_per_hotel_facility",
         "mob.guests_per_occupied_room",
