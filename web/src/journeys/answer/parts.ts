@@ -55,7 +55,12 @@ export function partOf(table: PartTable, key: string): AnswerPart | null {
 /** A served question with its own part; the opening hands only these over. A
  * question that is not served keeps its sentence beside the field. */
 export function hasAnswer(table: PartTable, key: string): boolean {
-  return served(key) && partOf(table, key) !== null;
+  return (
+    (served(key) ||
+      key === 'districts_residents' ||
+      key === 'districts_listed') &&
+    partOf(table, key) !== null
+  );
 }
 
 /** The room of a turn: the sheet, until the visitor brings the map forward. */

@@ -10,6 +10,7 @@ import { FactChip, type ReferenceKind } from '../../facts/FactChip';
 import type { FactRegistry } from '../../facts/registry';
 import type { Fact, SourceRow } from '../../facts/types';
 import { text, type Language, type StringKey } from '../../i18n';
+import { permittedUse } from '../../stage/layers/permitted-use';
 import { GuideUse } from '../../stage/layers/ClassLegend';
 import {
   nameMark,
@@ -389,7 +390,10 @@ function rowsOf(slot: Slot, show: Show): Row[] {
     case 'zoning':
       return slot.items.flatMap((item, index) => [
         ...ZONING_WORDS.flatMap(([field, label]) => {
-          const value = item.words[field];
+          const value =
+            field === 'zoningCode'
+              ? item.words[field]
+              : permittedUse(item.words[field], language)?.value;
           return value
             ? [
                 {

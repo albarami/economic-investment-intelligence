@@ -74,7 +74,6 @@
 }
 .atlas-brand strong {
   font-weight: 600;
-  font-size: 1.25em;
 }
 .atlas-brand svg {
   inline-size: 1.85em;
@@ -93,10 +92,10 @@
   z-index: var(--eii-z-tools);
   pointer-events: none;
 }
-.atlas[data-opening-scene='opening'] .atlas-brand strong {
+.atlas .atlas-brand strong {
   font-size: clamp(1.15em, 1.5vw, 2em);
 }
-.atlas[data-opening-scene='opening'] .atlas-brand svg {
+.atlas .atlas-brand svg {
   inline-size: clamp(1.6em, 2.1vw, 2.8em);
 }
 .atlas .topbar .display-toggle {
@@ -112,7 +111,7 @@
 .atlas .topbar button {
   border-radius: 2rem;
 }
-.atlas.mounted-opening[data-opening-scene='opening'] .topbar button {
+.atlas.mounted-opening .topbar button {
   box-shadow: none;
   background: var(--atlas-paper);
   border-color: var(--atlas-line);
@@ -175,13 +174,9 @@
 }
 @media (max-width: 767px), (max-height: 500px) {
   .atlas .atlas-brand {
-    display: none;
-  }
-  .atlas[data-opening-scene='opening'] .atlas-brand {
-    display: flex;
     gap: 0.35em;
   }
-  .atlas.mounted-opening[data-opening-scene='opening'] .topbar button {
+  .atlas.mounted-opening .topbar button {
     padding-inline: 0.5em;
   }
   .atlas .topbar .display-toggle span {
@@ -196,17 +191,55 @@
   }
 }
 @media (max-width: 429px) {
-  .atlas[data-opening-scene='opening'] .atlas-brand strong {
+  .atlas .atlas-brand strong {
     font-size: 1em;
   }
 }
 @media (max-width: 359px) {
-  .atlas[data-opening-scene='opening'] .atlas-brand strong {
+  .atlas .atlas-brand strong {
     display: none;
   }
 }
 @media (max-height: 500px) {
   .atlas[data-opening-scene='opening'] .atlas-brand {
     display: none;
+  }
+}
+
+.atlas:not([data-opening-scene='opening']) .topbar {
+  flex-wrap: nowrap;
+  justify-content: end;
+}
+.atlas .topbar .atlas-brand {
+  margin-inline-end: auto;
+}
+.atlas:not([data-opening-scene='opening']) .topbar .display-controls {
+  margin-inline-end: 0;
+}
+.atlas:not([data-opening-scene='opening'])
+  .topbar
+  .display-toggle[aria-expanded='true']
+  + .display-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  inline-size: fit-content;
+  max-inline-size: calc(100% - var(--eii-space-6));
+  inset-inline-start: auto;
+  border-radius: 1em;
+  gap: 0.5em;
+}
+.atlas:not([data-opening-scene='opening']) .topbar [data-part='ask-bar'] {
+  margin-inline-end: 0;
+}
+.atlas .topbar .display-options .address-search:has([aria-expanded='true']) {
+  position: static;
+  box-shadow: none;
+  padding: 0;
+  background: transparent;
+}
+@media (max-width: 767px) {
+  .atlas:not([data-opening-scene='opening']) .topbar {
+    padding-inline: 0.6em;
   }
 }

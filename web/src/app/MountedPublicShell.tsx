@@ -179,7 +179,7 @@ export function MountedPublicShell({
   const large = useLargeMap();
   useEffect(() => () => startOver(), []);
   const [asked, setAsked] = useState<Asked>();
-  const [place, setScene] = useState<'opening' | 'area'>('opening');
+  const [place, setScene] = useState<'opening' | 'area' | 'layer'>('opening');
   // The scene of an answer stands over the other two while a turn is held.
   // The offline list of places, opened from an answer, is the area scene.
   const { present: held, past } = useTurns();
@@ -190,7 +190,7 @@ export function MountedPublicShell({
       ? partOf(answerParts, held.asked.key)?.layer
       : undefined;
   const turn = held?.list || mapped ? null : held;
-  const scene = turn ? 'answer' : held ? 'area' : place;
+  const scene = turn ? 'answer' : held || place === 'layer' ? 'area' : place;
   const shopGuide =
     mapped === 'land_prices' &&
     !!held &&
@@ -258,14 +258,10 @@ export function MountedPublicShell({
     () => ({ layer, areaId, month }),
     [layer, areaId, month],
   );
-  const current = large
-    ? loaded?.selection === selection
-    : layer !== 'construction_pipeline' ||
-      (loaded?.selection.areaId === areaId &&
-        loaded?.selection.month === month);
+  const current = loaded?.selection === selection;
   const heldLayer =
     current && loaded?.result !== 'withdrawn' ? (loaded?.result ?? null) : null;
-  // On smaller screens the previous alert stays until the next answer.
+  // Keep a refusal visible on phones until the replacement request settles.
   const layerFailed = (!large || current) && loaded?.result === null;
   useEffect(() => {
     if (scene !== 'area') return;
@@ -457,9 +453,13 @@ export function MountedPublicShell({
       setManual(key === mapped ? undefined : { id: held.id, key });
     else setLayer(key);
   }
+  const layerOnly = held ? !!override : place === 'layer';
+  const foldTools = guided === null && (!!mapped || layerOnly);
   const chooser = (
     <LayerMenu
       key="layer"
+      compact={foldTools}
+      primary={layerOnly}
       language={language}
       layer={layer}
       large={large}
@@ -611,7 +611,7 @@ export function MountedPublicShell({
                 onPlace={openPlace}
                 onStart={(key) => {
                   setLayer(key);
-                  setScene('area');
+                  setScene('layer');
                 }}
                 onGuided={() => {
                   setGuided(0);
@@ -687,6 +687,7 @@ export function MountedPublicShell({
                   />
                 ) : null}
                 <PublicStory
+                  besideAnswer={foldTools}
                   language={language}
                   registry={registry}
                   cards={[

@@ -244,6 +244,11 @@ function chooseElectricity(
   });
   expect(example).not.toBeNull();
   fireEvent.click(example!);
+  const details = document.querySelector<HTMLDetailsElement>(
+    '.public-story details.story-selection',
+  );
+  if (details && !details.open)
+    fireEvent.click(details.querySelector('summary')!);
 }
 
 function picker() {

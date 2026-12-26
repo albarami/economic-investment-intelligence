@@ -1,9 +1,7 @@
 {
   "strings": {
     "opening.hero": "What’s your next",
-    "opening.focus": "business decision?",
     "opening.start": "Type a question or a place",
-    "opening.topics": "All topics",
     "opening.examples": "Try a question",
     "opening.which": "Which question do you mean?",
     "opening.noMatch": "I couldn’t match that question.",

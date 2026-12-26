@@ -33,7 +33,9 @@ export function PublicStory({
   onReset,
   named,
   onNamed,
+  besideAnswer = false,
 }: {
+  besideAnswer?: boolean;
   language: Language;
   registry: FactRegistry | null;
   cards: readonly ContextPayload[];
@@ -49,9 +51,14 @@ export function PublicStory({
 }) {
   const area = useArea();
   return (
-    <section className="public-story" data-scene="area">
-      <h1>{text(language, 'opening.action.site')}</h1>
+    <section
+      className="public-story"
+      data-scene="area"
+      data-optional={besideAnswer || undefined}
+    >
+      {!besideAnswer && <h1>{text(language, 'opening.action.site')}</h1>}
       <SitePicker
+        besideAnswer={besideAnswer}
         language={language}
         named={named}
         onNamed={onNamed}
@@ -96,7 +103,7 @@ export function PublicStory({
         </>
       ) : null}
       <button type="button" data-action="story-reset" onClick={onReset}>
-        {text(language, 'story.reset')}
+        {text(language, 'opening.reset')}
       </button>
     </section>
   );
@@ -107,12 +114,16 @@ export function SitePicker({
   language,
   named,
   onNamed,
+  initialPlace,
+  besideAnswer = false,
   answered = false,
 }: {
   language: Language;
   named?: PlaceCandidate | null;
   onNamed?: (place: PlaceCandidate, changed: boolean) => void;
   answered?: boolean;
+  besideAnswer?: boolean;
+  initialPlace?: string;
 }) {
   const area = useArea();
   const [chosen, setPlace] = useState<PlaceCandidate | null>(named ?? null);
@@ -145,10 +156,14 @@ export function SitePicker({
       <details
         className="story-selection"
         key={answered ? 'result' : 'selection'}
-        open={!answered}
+        open={!answered && (!besideAnswer || !!place)}
       >
-        <summary>{text(language, 'story.selection')}</summary>
+        <summary>
+          {text(language, besideAnswer ? 'atlas.siteStep' : 'story.selection')}
+        </summary>
         <ResolvePicker
+          key={initialPlace}
+          initialPlace={place ? undefined : initialPlace}
           language={language}
           kind="place"
           onSelect={(candidate) => {

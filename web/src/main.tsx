@@ -16,6 +16,9 @@ import { direction, text } from './i18n';
 import './atlas/map.css';
 import './atlas/reading.css';
 import './atlas/places.css';
+import './atlas/overlays.css';
+import './atlas/ground-tools.css';
+import './atlas/guided.css';
 
 // The application sets the theme of the address before the fonts load and
 // before its first frame. The page document itself holds no inline script.

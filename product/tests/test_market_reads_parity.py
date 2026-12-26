@@ -55,7 +55,9 @@ def test_the_stored_query_reads_the_asked_headings_alone(tmp_path) -> None:
         )
     store = EmbeddedStore(path, "a" * 64, PACKAGED)
     try:
-        read = store.fetch("market_reads_customs", {"headings": ["9018", "9022"]})
+        read = store.fetch(
+            PACKAGED.lookup("market_reads_customs"), {"headings": ["9018", "9022"]}
+        )
     finally:
         store.close()
     assert [row[0] for row in read.rows] == ["9018", "9018-01", "9018-10"]

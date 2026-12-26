@@ -366,7 +366,7 @@ describe('the answer page', () => {
     );
 
     const reset = [...container.querySelectorAll('button')].find(
-      (button) => button.textContent === text('en', 'story.reset'),
+      (button) => button.textContent === text('en', 'opening.reset'),
     );
     press(reset);
     expect(page(container)).toBeNull();
@@ -520,9 +520,10 @@ describe('the answer page', () => {
         } else {
           press(
             [...container.querySelectorAll('button')].find((button) =>
-              [text('en', 'story.reset'), text('ar', 'story.reset')].includes(
-                button.textContent ?? '',
-              ),
+              [
+                text('en', 'opening.reset'),
+                text('ar', 'opening.reset'),
+              ].includes(button.textContent ?? ''),
             ),
           );
           model = { past: [], present: null };

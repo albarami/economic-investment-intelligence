@@ -188,7 +188,12 @@ export function PublicOpening(props: Props) {
             language={language}
             topic={props.topic}
             previewOnly
-            onAsk={decision.setPreview}
+            onAsk={(next) => {
+              if (next.key === 'districts_residents') {
+                const place = openingPlace();
+                if (props.onAsk(next)) keepOpening(place);
+              } else decision.setPreview(next);
+            }}
           />
         )}
         {opening.selected ? (

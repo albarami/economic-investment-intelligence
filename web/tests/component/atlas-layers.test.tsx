@@ -60,6 +60,12 @@ describe.each(['en', 'ar'] as const)('atlas layers in %s', (language) => {
     fireEvent.click(entries[subjects.flat().indexOf('rail_plan')]!);
     const select = container.querySelector('.layer-chooser select');
     expect(select).toHaveProperty('value', 'rail_plan');
+    expect(
+      container.querySelector('.story-selection')?.hasAttribute('open'),
+    ).toBe(false);
+    expect(
+      container.querySelector('details.layer-chooser summary')?.textContent,
+    ).toBe(text(language, 'layers.name.rail_plan'));
     expect(request).toHaveBeenCalledWith(
       '/api/layers/rail_plan',
       expect.anything(),

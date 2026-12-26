@@ -1,8 +1,4 @@
-/**
- * The look's top bar (S3-T15, ported from web/spikes/look/shell.ts): the
- * wordmark at the inline start, search, display controls, the other language
- * and Reset. The bar follows the language's direction, so Arabic mirrors it.
- */
+/** One display menu and reset action across all scenes. */
 import { Glyph, Identity } from '../atlas/Identity';
 import { useContext, useId, useState, type Ref } from 'react';
 import { direction, text, type Language } from '../i18n';
@@ -62,28 +58,7 @@ export function TopBar({
         dir={direction(language)}
         aria-label={text(language, 'topbar.label')}
       >
-        {!opening && (
-          <>
-            <Identity language={language} inert={held} />
-            <div data-part="ask-bar" inert={held}>
-              <AddressSearch key={askKey} language={language}>
-                <button
-                  type="button"
-                  aria-describedby={scopeId}
-                  data-control="gazetteer"
-                  onClick={onGazetteer}
-                >
-                  {text(language, 'atlas.list')}
-                </button>
-              </AddressSearch>
-              {scopeId && (
-                <span id={scopeId} hidden>
-                  {text(language, 'atlas.scope')}
-                </span>
-              )}
-            </div>
-          </>
-        )}
+        {!opening && <Identity language={language} inert={held} />}
         <div
           className="display-controls"
           inert={held}
@@ -106,11 +81,28 @@ export function TopBar({
             onClick={() => setDisplayOpen(!displayOpen)}
           >
             <Glyph name="sun" />
-            <span>
-              {text(language, opening ? 'opening.display' : 'topbar.label')}
-            </span>
+            <span>{text(language, 'opening.display')}</span>
           </button>
           <div className="display-options">
+            {!opening && (
+              <div data-part="ask-bar" inert={held}>
+                <AddressSearch key={askKey} language={language}>
+                  <button
+                    type="button"
+                    aria-describedby={scopeId}
+                    data-control="gazetteer"
+                    onClick={onGazetteer}
+                  >
+                    {text(language, 'atlas.list')}
+                  </button>
+                </AddressSearch>
+                {scopeId && (
+                  <span id={scopeId} hidden>
+                    {text(language, 'atlas.scope')}
+                  </span>
+                )}
+              </div>
+            )}
             <div
               className="segmented"
               role="group"
@@ -169,7 +161,7 @@ export function TopBar({
             onReset();
           }}
         >
-          {text(language, opening ? 'opening.reset' : 'story.reset')}
+          {text(language, 'opening.reset')}
         </button>
       </header>
     </>

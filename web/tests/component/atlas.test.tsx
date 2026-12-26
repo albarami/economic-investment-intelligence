@@ -11,8 +11,12 @@ afterEach(() => {
   history.replaceState(null, '', '/');
 });
 
-async function atlas() {
-  vi.stubGlobal('fetch', async () => new Response(null, { status: 404 }));
+const unavailable = () =>
+  vi.fn<typeof globalThis.fetch>(
+    async () => new Response(null, { status: 404 }),
+  );
+async function atlas(transport = unavailable()) {
+  vi.stubGlobal('fetch', transport);
   const { container } = render(<MountedPublicShell extractUrl={null} />);
   await act(async () => {});
   return (selector: string) => container.querySelector<HTMLElement>(selector);
@@ -62,6 +66,7 @@ it('keeps a missed question editable and offers working starts with no guessed m
     'I need a site for my shop. What are land prices by district?',
   );
   fireEvent.click(get('[data-recover="land_prices"]')!);
+  expect(readUseChoice()).toEqual({ kind: 'chosen', key: 'CommercialPrices' });
   expect(get('[data-scene="area"]')).not.toBeNull();
 });
 
@@ -258,21 +263,121 @@ it('asks for a licence trade before requesting figures and keeps the chosen one 
 });
 
 it('keeps a confirmed food shop question and offers a place and district comparison on the same turn', async () => {
-  const get = await atlas();
+  const transport = unavailable();
+  const get = await atlas(transport);
   fireEvent.change(get('.public-opening input')!, {
     target: { value: 'Which grocery shops are near West Bay?' },
   });
   fireEvent.submit(get('.public-opening form')!);
   expect(get('[data-choice=places_nearby]')).not.toBeNull();
+  expect(get('[data-offer-context=place]')?.textContent).toBe('West Bay');
   fireEvent.click(get('[data-choice=places_nearby]')!);
   expect(get('[data-kind=business]')?.dataset.value).toBe('food_shop');
   expect(get('[data-need=area] [data-picker=place] input')).not.toBeNull();
   expect(get('[data-need=area] [data-picker=place] input')).toHaveProperty(
     'value',
-    '',
+    'West Bay',
   );
+  expect(
+    get('[data-need=area] [data-picker=place] [role=status]')?.textContent,
+  ).toBe('Searching the place list…');
+  expect(get('[data-place-preset]')).toBeNull();
+  await act(async () => {});
+  expect(
+    transport.mock.calls
+      .filter(([url]) => String(url).includes('/api/tools/resolve'))
+      .map(([, options]) => JSON.parse(String(options?.body)).text),
+  ).toEqual(['West Bay']);
   fireEvent.click(get('[data-compare-districts]')!);
   expect(get('[data-need=districts] input')).not.toBeNull();
   fireEvent.click(get('[data-action=answer-back]')!);
   expect(get('[data-kind=business]')?.dataset.value).toBe('food_shop');
 });
+it('repeats the factory question at the head of its answer', async () => {
+  const get = await atlas();
+  fireEvent.click(get('[data-question=electricity_growth]')!);
+  expect(get('[data-part=answer-title]')?.textContent).toBe(
+    'Where has electricity use grown across Qatar?',
+  );
+});
+it('announces a place lookup and gives three working plans when nothing matches', async () => {
+  const get = await atlas();
+  fireEvent.change(get('.public-opening input')!, {
+    target: { value: 'SYN-Orchid' },
+  });
+  fireEvent.submit(get('.public-opening form')!);
+  expect(get('.public-opening [data-searching]')?.textContent).toBe(
+    'Searching the place list…',
+  );
+  await act(async () => {});
+  expect(get('.public-opening [data-searching]')).toBeNull();
+  expect(
+    document.querySelectorAll('.public-opening button[data-question]'),
+  ).toHaveLength(3);
+});
+it('opens the optional site controls separately from the map answer', async () => {
+  const get = await atlas();
+  fireEvent.click(get('[data-question=electricity_growth]')!);
+  const details = get(
+    '.public-story details.story-selection',
+  ) as HTMLDetailsElement;
+  expect(details.open).toBe(false);
+  expect(details.querySelector('summary')?.textContent).toBe(
+    'Choose a site on the map or by name',
+  );
+  fireEvent.click(details.querySelector('summary')!);
+  expect(details.open).toBe(true);
+  expect(get('.public-story [data-picker=place] input')).not.toBeNull();
+});
+it('offers district totals beside the municipal age limitation without treating them as ages', async () => {
+  const get = await atlas();
+  fireEvent.click(get('[data-topics]')!);
+  fireEvent.click(get('[data-topic=residents_by_age]')!);
+  expect(get('[data-compare=residents]')?.textContent).toBe(
+    'Compare district populations',
+  );
+  fireEvent.click(get('[data-compare=residents]')!);
+  expect(get('[data-need=districts] input')).not.toBeNull();
+  expect(get('[data-part=answer-page]')?.dataset.question).toBe(
+    'districts_residents',
+  );
+});
+it('compares district hotel listings separately from the national months', async () => {
+  const get = await atlas();
+  fireEvent.click(get('[data-question=hotel_season]')!);
+  expect(get('[data-compare=hotels]')?.textContent).toBe(
+    'Compare hotel listings by district',
+  );
+  fireEvent.click(get('[data-compare=hotels]')!);
+  expect(get('[data-kind=business]')?.dataset.value).toBe('hotel');
+  expect(get('[data-part=answer-page]')?.dataset.question).toBe(
+    'districts_listed',
+  );
+  expect(get('[data-need=districts] input')).not.toBeNull();
+  fireEvent.click(get('[data-action=answer-back]')!);
+  expect(get('[data-part=answer-page]')?.dataset.question).toBe('hotel_season');
+});
+
+it.each(['en', 'ar'] as const)(
+  'keeps Display, language and Start over in the same header after an example (%s)',
+  async (lang) => {
+    const get = await atlas();
+    if (lang === 'ar') fireEvent.click(get('[data-control=language]')!);
+    const labels = () =>
+      [
+        ...document.querySelectorAll(
+          '.topbar .display-toggle,.topbar [data-control=reset],.topbar [data-control=language]',
+        ),
+      ].map((n) => n.textContent);
+    const opening = labels();
+    fireEvent.click(get('[data-question=electricity_growth]')!);
+    expect(labels()).toEqual(opening);
+    expect(get('.display-options [data-part=ask-bar]')).not.toBeNull();
+    const toggle = get('.display-toggle')!;
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.keyDown(get('[data-control=motion]')!, { key: 'Escape' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(toggle);
+  },
+);

@@ -254,7 +254,7 @@ Names follow the pinned interface vocabulary. Visual specification of each compo
 
 [Decision 0042](decisions/0042-the-front-end-foundation.md) item 10 makes explore mode a first-class Explore screen, with its inspector, search, lenses and restore controls; item 11 adds map-first answers and map input through item 4’s shared validated dispatcher.
 
-For the first screen, [decision 0207](decisions/0207-the-lit-opening.md) and [decision 0260](decisions/0260-the-opening-shows-no-marks-until-a-visitor-asks.md) replace decision 0042 item 7’s journey actions with a clear map without marks, one search, six questions and Guided story. A mark comes when a visitor asks for it. The seven journeys of section 4.9 stand. Public is a backend class here, never an audience label (decision 0035 items 1 and 4). Disclosure proceeds through answer, comparison, then evidence and method; each numerical view resolves to the same fact object (section 5).
+For the first screen, [decision 0207](decisions/0207-the-lit-opening.md) and [decision 0260](decisions/0260-the-opening-shows-no-marks-until-a-visitor-asks.md) replace decision 0042 item 7’s journey actions with a clear map without marks, one search, three working questions and Explore with all six starting destinations and Guided story (document 11, DES-131). A mark comes when a visitor asks for it. The seven journeys of section 4.9 stand. Public is a backend class here, never an audience label (decision 0035 items 1 and 4). Disclosure proceeds through answer, comparison, then evidence and method; each numerical view resolves to the same fact object (section 5).
 
 | Component | Responsibility | Inputs | States | Capability |
 |---|---|---|---|---|

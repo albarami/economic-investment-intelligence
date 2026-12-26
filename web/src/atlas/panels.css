@@ -106,6 +106,86 @@
   border-color: var(--atlas-line);
 }
 
+/* Keep the Stage's corner, width and scrolling limits. The scale runs from
+   low to high in both languages, wrapping only between whole entries. */
+.atlas .active-legend {
+  row-gap: var(--eii-space-1);
+}
+
+.atlas .active-legend > [data-legend='direction'] {
+  margin-inline-start: auto;
+}
+
+.atlas .active-legend [data-part='class-legend'] ul {
+  gap: var(--eii-space-1);
+}
+
+/* A price guide has a separate row for each long unit. */
+.atlas .active-legend [data-part='class-legend']:not([data-group]) li {
+  --atlas-swatch-width: 100%;
+  --atlas-swatch-height: var(--eii-space-2);
+  grid-template-rows: auto 1fr;
+  gap: 0;
+}
+
+.atlas .active-legend [data-swatch] {
+  border-radius: 0.125rem;
+}
+
+.atlas .active-legend li[data-class] > span[id] {
+  color: var(--atlas-muted);
+}
+
+/* The direction and each source-linked limit are visible. Keep ordinal
+   names on the swatches and in the accessible list, and the explanation
+   for a single colour in the key itself. */
+.atlas
+  .active-legend
+  [data-part='class-legend']:not([data-group])
+  li:not(:only-child)
+  [data-band-label] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Unbox the year and limits without shrinking the source targets or
+   changing the chips in the table, heights note or inspector. */
+.atlas .active-legend > .chip[data-fact-chip],
+.atlas .active-legend [data-part='class-legend'] .chip[data-fact-chip] {
+  padding: 0;
+  background: transparent;
+  border-color: transparent;
+  color: var(--atlas-ink);
+}
+
+.atlas .active-legend > span.chip[data-fact-chip='reference'] {
+  min-block-size: 0;
+}
+
+.atlas .active-legend > .legend-more {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  margin-inline-start: auto;
+}
+
+.atlas .active-legend > .legend-more[open] {
+  flex: 1 1 100%;
+}
+
+.atlas .active-legend > .legend-more > summary {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  font-weight: 500;
+}
+
+.atlas .active-legend > .legend-more table {
+  table-layout: fixed;
+}
+
 .atlas [data-part='company-card'] [data-field] {
   margin-block: 0;
   padding-block: 0.55rem;
@@ -254,4 +334,21 @@
   min-block-size: var(--eii-target-min);
   align-content: center;
   margin-inline-end: 0.5rem;
+}
+
+/* A short, wide map has room for a single row of limits alongside the idle
+   camera. An open menu or the drawing kit needs its half of the map back. */
+@container (min-width: 36rem) and (max-height: 16rem) {
+  .atlas
+    .stage:has(+ .drawing-disclosure:not([open])):not(
+      :has(.stage-panels > details[open])
+    )
+    > .active-legend {
+    inline-size: min(27rem, calc(100% - 18rem));
+    padding-block: var(--eii-space-1);
+    row-gap: 0;
+  }
+  .atlas .active-legend [data-part='class-legend']:not([data-group]) li {
+    flex-basis: var(--eii-target-min);
+  }
 }

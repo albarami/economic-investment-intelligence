@@ -25,6 +25,7 @@ export function permittedUse(
   } catch {
     return { value: raw };
   }
+  if (Array.isArray(fields) && fields.length === 0) return null;
   if (typeof fields !== 'object' || fields === null || Array.isArray(fields))
     return { value: raw };
   const kept = Object.entries(fields).flatMap(([name, value]) =>

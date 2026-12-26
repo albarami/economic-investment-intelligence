@@ -314,7 +314,9 @@ export function AnswerShell({
                 event.currentTarget.open = false;
             }}
           >
-            <summary>{text(language, 'draw.tools')}</summary>
+            <summary title={text(language, 'draw.tools')}>
+              <span>{text(language, 'draw.tools')}</span>
+            </summary>
             <DrawTools language={language} />
           </details>
         ) : null}

@@ -243,3 +243,44 @@
   padding: 0.4em 0.9em;
   color: var(--atlas-teal);
 }
+
+.atlas .place-geography {
+  display: block;
+}
+.atlas .place-geography + .place-geography {
+  font-size: 0.68em;
+  font-weight: 500;
+  color: var(--atlas-muted);
+}
+.atlas .place-card details.place-reach {
+  display: block;
+  background: transparent;
+  padding: 0;
+}
+.atlas .place-reach summary {
+  min-block-size: 44px;
+  align-content: center;
+  color: var(--atlas-teal);
+  font-weight: 600;
+  cursor: pointer;
+}
+.atlas .place-reach-mode {
+  padding-block: 0.4em;
+}
+.atlas .place-reach .chip {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+}
+.atlas .place-reach .draw-preset[aria-pressed='true'] {
+  background: var(--atlas-field);
+}
+.atlas[data-opening-scene='opening'] .brief-column:has(.place-card) {
+  padding-block-start: var(--gutter);
+}
+@media (min-width: 768px) and (min-height: 501px) {
+  .atlas[data-opening-scene='opening'] .brief-column:has(.place-card) {
+    padding-block-start: clamp(84px, 10dvh, 160px);
+  }
+}

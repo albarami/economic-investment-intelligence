@@ -115,7 +115,7 @@ export function BusinessPath(props: Props) {
   function follow(key: string) {
     const changed = { ...asked, key };
     if (
-      key === 'places_nearby' &&
+      (key === 'places_nearby' || key === 'districts_listed') &&
       check === 'atlas.check.hotels' &&
       !changed.values.business
     )
@@ -127,6 +127,25 @@ export function BusinessPath(props: Props) {
     <div className="atlas-business" key={asked.key}>
       <h3 data-check={check}>{text(language, 'atlas.check.note')}</h3>
       <p>{text(language, check)}</p>
+      {asked.key === 'residents_by_age' && (
+        <button
+          type="button"
+          data-compare="residents"
+          onClick={() => follow('districts_residents')}
+        >
+          {text(language, 'atlas.compare.residents')}
+        </button>
+      )}
+      {asked.key === 'hotel_season' &&
+        (!asked.values.business || asked.values.business === 'hotel') && (
+          <button
+            type="button"
+            data-compare="hotels"
+            onClick={() => follow('districts_listed')}
+          >
+            {text(language, 'atlas.compare.hotels')}
+          </button>
+        )}
       {!props.previewOnly && next.length > 0 && (
         <nav data-part="answer-next" aria-label={text(language, 'answer.next')}>
           <h3>{text(language, 'answer.next')}</h3>

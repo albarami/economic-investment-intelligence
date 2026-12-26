@@ -17,6 +17,14 @@ type Sentence = Omit<
 >;
 export type Reading = MatchResult | (Sentence & { values: MatchValues });
 
+// A recovery button explicitly names a trade. Keep the place and period,
+// even when this replaces the trade of an earlier answer.
+const trades = {
+  electricity_growth: 'factory',
+  hotel_season: 'hotel',
+  land_prices: 'shop',
+} as const;
+
 export function ResponseChoices({
   reading,
   language,
@@ -90,7 +98,9 @@ export function ResponseChoices({
             type="button"
             key={key}
             data-recover={key}
-            onClick={() => choose(key, reading.values)}
+            onClick={() =>
+              choose(key, { ...reading.values, business: trades[key] })
+            }
           >
             {openingWords(key, language)}
           </button>

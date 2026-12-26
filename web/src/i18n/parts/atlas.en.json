@@ -63,7 +63,7 @@
     "atlas.later.residents_by_age": "The age figures we have cover whole municipalities. A later update can show the age groups for a named municipality. They cannot describe a smaller area drawn on the map.",
     "atlas.later.site_choice": "There is no estimate yet of how much demand each site could cover. The location of each entrance matters for a comparison.",
     "atlas.later.growth_signals": "The map shows building permits by municipality, electricity use by zone and night lights by month. A combined view is planned. These signs alone cannot prove growth.",
-    "atlas.later.places_nearby": "We have listings for cafés, restaurants, food shops, hotels, clothing shops, shopping centres, banks, pharmacies and gyms. A later update can show nearby entries on this page.",
+    "atlas.later.places_nearby": "Nearby listings cover cafés, restaurants, food shops, hotels, clothing shops, shopping centres, banks, pharmacies and gyms. Choose a listed category to see the entries.",
     "atlas.later.residents_per_place": "The page cannot yet show residents per listed place. That comparison needs matching boundaries for both counts.",
     "atlas.later.licences": "The active licence count covers cafés, restaurants, food shops and medical equipment in the listed municipalities. Change the activity or municipality to see a covered group.",
     "atlas.later.licence_density": "We have counts of active licences and municipal populations. A later update can compare licences per resident, with a date for each count.",
@@ -241,6 +241,12 @@
     "atlas.trade.cafe": "Cafés",
     "atlas.trade.restaurant": "Restaurants",
     "atlas.trade.food_shop": "Food shops",
-    "atlas.trade.medical": "Medical equipment"
+    "atlas.trade.medical": "Medical equipment",
+    "atlas.searching": "Searching the place list…",
+    "atlas.addressSearching": "Searching for the address…",
+    "atlas.compare.residents": "Compare district populations",
+    "atlas.compare.hotels": "Compare hotel listings by district",
+    "atlas.legend.more": "Method and table",
+    "atlas.siteStep": "Choose a site on the map or by name"
   }
 }

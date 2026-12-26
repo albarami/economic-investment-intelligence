@@ -92,6 +92,27 @@ function PlaceName({
   );
 }
 
+function GroundName({
+  answer,
+  language,
+}: {
+  answer?: PlaceAnswer | null;
+  language: Language;
+}) {
+  const names = answer?.read.slots.flatMap((slot) =>
+    (slot.key === 'district' || slot.key === 'municipality') &&
+    slot.areas.length === 1
+      ? [slot.areas[0]!]
+      : [],
+  );
+  if (!names?.length) return text(language, 'pick.spot');
+  return names.map((name) => (
+    <span className="place-geography" key={name.key}>
+      <PlaceName named={name} language={language} />
+    </span>
+  ));
+}
+
 /** The nine reaches of the page: the present presets, as the present chips. */
 function Reach({
   language,
@@ -101,11 +122,8 @@ function Reach({
   presetId: string;
 }) {
   return (
-    <div
-      className="place-reach"
-      role="group"
-      aria-label={text(language, 'pick.reach')}
-    >
+    <details className="place-reach">
+      <summary>{text(language, 'pick.reach')}</summary>
       {REACHES.map(([label, presets]) => (
         <div
           key={label}
@@ -137,7 +155,7 @@ function Reach({
           ))}
         </div>
       ))}
-    </div>
+    </details>
   );
 }
 
@@ -393,7 +411,10 @@ function Questions({
 }) {
   // What was asked from this card comes first, the newest at the head.
   const offered = [
-    ...new Set([...[...kept].reverse(), ...examples.filter(hasDestination)]),
+    ...new Set([
+      ...[...kept].reverse(),
+      ...[...examples, 'places_nearby'].filter(hasDestination),
+    ]),
   ].slice(0, OFFERED);
   return (
     <nav className="place-questions" aria-label={text(language, 'pick.ask')}>
@@ -461,7 +482,11 @@ export function PlaceCard({
       </div>
       <h1 id={headingId} ref={heading} tabIndex={-1}>
         <span className="place-kicker">{text(language, 'pick.kicker')}</span>
-        <PlaceName named={choice.named} language={language} />
+        {choice.named ? (
+          <PlaceName named={choice.named} language={language} />
+        ) : (
+          <GroundName answer={answer} language={language} />
+        )}
       </h1>
       {choice.named && (
         <EnglishName

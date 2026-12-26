@@ -1774,7 +1774,13 @@ def test_true_absence_is_still_answered(request, release):
     payload = body["payload"]
     assert payload["zone"] == {**NOTHING, "shared_edge": False, "outlines": []}
     for slot in ("nearest", "station"):
-        assert payload[slot] == {**NOTHING, "keys": [], "fact_ids": [], "sources": []}
+        assert payload[slot] == {
+            **NOTHING,
+            "keys": [],
+            "names": [],
+            "fact_ids": [],
+            "sources": [],
+        }
     assert payload["within"] == {
         **NOTHING,
         "count_fact_id": None,

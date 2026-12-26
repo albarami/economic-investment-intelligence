@@ -36,16 +36,24 @@ function Needle({ handle }: { handle?: MapHandle }) {
   );
 }
 
+export function PanIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4" />
+    </svg>
+  );
+}
+
 export function CameraControls({
   language,
   handle,
   move,
-  opening,
+  placement,
 }: {
   language: Language;
   handle?: MapHandle;
   move: (command: CameraCommand) => void;
-  opening: boolean;
+  placement: 'opening' | 'rail' | 'panel';
 }) {
   const [expanded, setExpanded] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -79,6 +87,15 @@ export function CameraControls({
     );
   }
 
+  const arrows = (
+    <div className="map-directions" dir="ltr" role="group" aria-label={pan}>
+      {(['north', 'west', 'east', 'south'] as const).map(button)}
+    </div>
+  );
+  if (placement === 'panel') {
+    return <div className="camera-controls">{arrows}</div>;
+  }
+  const opening = placement === 'opening';
   return (
     <div
       className={opening ? 'opening-camera' : 'camera-controls'}
@@ -88,21 +105,21 @@ export function CameraControls({
     >
       {handle?.canFrameCountry && button('country')}
       {button('northUp')}
-      <div
-        className="map-move"
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget))
-            setExpanded(false);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape' && expanded) {
-            event.stopPropagation();
-            setExpanded(false);
-            toggle.current?.focus();
-          }
-        }}
-      >
-        {opening && (
+      {opening && (
+        <div
+          className="map-move"
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget))
+              setExpanded(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && expanded) {
+              event.stopPropagation();
+              setExpanded(false);
+              toggle.current?.focus();
+            }
+          }}
+        >
           <button
             type="button"
             ref={toggle}
@@ -112,22 +129,11 @@ export function CameraControls({
             disabled={!handle}
             onClick={() => setExpanded(!expanded)}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4" />
-            </svg>
+            <PanIcon />
           </button>
-        )}
-        {(!opening || expanded) && (
-          <div
-            className="map-directions"
-            dir="ltr"
-            role="group"
-            aria-label={pan}
-          >
-            {(['north', 'west', 'east', 'south'] as const).map(button)}
-          </div>
-        )}
-      </div>
+          {expanded && arrows}
+        </div>
+      )}
       <div className="map-zoom">
         {button('zoomIn')}
         {button('zoomOut')}

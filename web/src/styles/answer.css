@@ -1054,8 +1054,6 @@ dialog.drawer {
   }
 }
 .mounted-opening .topbar .wordmark {
-  margin: 0;
-  font: var(--eii-type-body);
   font-weight: 600;
 }
 .mounted-opening .stage-credits > p > bdi:lang(en) {
@@ -1073,11 +1071,13 @@ dialog.drawer {
     padding-block-start: var(--eii-space-2);
   }
 }
-.mounted-opening .topbar .display-controls,
-.mounted-opening .topbar .display-options {
+.mounted-opening .topbar .display-controls {
   display: contents;
 }
 .mounted-opening .topbar .display-toggle {
+  display: inline-flex;
+}
+.mounted-opening .topbar .display-options {
   display: none;
 }
 .mounted-opening .topbar .address-search:has([aria-expanded='true']),
@@ -1117,9 +1117,6 @@ dialog.drawer {
     flex-wrap: wrap;
     padding-block: var(--eii-space-1);
     gap: var(--eii-space-1);
-  }
-  .mounted-opening .topbar .wordmark {
-    display: none;
   }
   .mounted-opening .topbar [data-part='ask-bar'] {
     display: grid;

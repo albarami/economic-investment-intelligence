@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { FactChip } from '../../facts/FactChip';
 import type { FactRegistry } from '../../facts/registry';
 import { direction, text, type Language, type StringKey } from '../../i18n';
@@ -58,6 +59,7 @@ export function ClassLegend({
   /** MTH-126 layers only: one class there means that every value is equal. */
   sayOneValue?: boolean;
 }) {
+  const legendId = useId();
   const oneValue = sayOneValue && group.breaks.length === 1;
   const showLimit = useLargeMap() && sayOneValue && !oneValue;
   return (
@@ -66,43 +68,52 @@ export function ClassLegend({
         <GuideUse name={group.group_key} language={language} />
       ) : null}
       <ul>
-        {group.breaks.map((band) => (
-          <li
-            key={band.class_id}
-            data-class={band.class_id}
-            dir={group.group_key ? direction(language) : undefined}
-          >
-            <span
-              data-swatch={band.class_id}
-              data-ramp={rampToken(band.class_id) ?? ''}
-              style={{
-                display: 'inline-block',
-                width: SWATCH_EDGE,
-                height: SWATCH_EDGE,
-                background: `var(${rampToken(band.class_id)})`,
-              }}
-            />
-            <span>
-              {text(
-                language,
-                oneValue ? 'stage.scale.single' : CLASS_TEXT[band.class_id],
+        {group.breaks.map((band) => {
+          const label = `${legendId}-${band.class_id}`;
+          const name = text(
+            language,
+            oneValue ? 'stage.scale.single' : CLASS_TEXT[band.class_id],
+          );
+          return (
+            <li
+              key={band.class_id}
+              data-class={band.class_id}
+              aria-labelledby={showLimit ? `${label} ${label}-limit` : label}
+              dir={group.group_key ? direction(language) : undefined}
+            >
+              <span
+                aria-hidden="true"
+                title={name}
+                data-swatch={band.class_id}
+                data-ramp={rampToken(band.class_id) ?? ''}
+                style={{
+                  display: 'inline-block',
+                  width: `var(--atlas-swatch-width, ${SWATCH_EDGE})`,
+                  height: `var(--atlas-swatch-height, ${SWATCH_EDGE})`,
+                  background: `var(${rampToken(band.class_id)})`,
+                }}
+              />
+              <span id={label} data-band-label="">
+                {name}
+              </span>
+              {showLimit && (
+                <>
+                  {' '}
+                  <span id={`${label}-limit`}>
+                    {text(language, 'layers.class.upTo')}
+                  </span>{' '}
+                </>
               )}
-            </span>
-            {showLimit && (
-              <>
-                {' '}
-                <span>{text(language, 'layers.class.upTo')}</span>{' '}
-              </>
-            )}
-            <FactChip
-              variant="compact"
-              factId={band.fact_id}
-              registry={registry}
-              language={language}
-              onOpen={onOpenChain}
-            />
-          </li>
-        ))}
+              <FactChip
+                variant="compact"
+                factId={band.fact_id}
+                registry={registry}
+                language={language}
+                onOpen={onOpenChain}
+              />
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

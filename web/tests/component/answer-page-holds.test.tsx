@@ -243,6 +243,20 @@ async function drawAndAccept(areaId: string, release: string) {
 }
 
 describe('a shape is a shape', () => {
+  it('releases the previous site for a newly named place and restores it on Back', () => {
+    const { container } = renderShell();
+    ask({ key: 'invented_needs', values: { business: 'hotel' } });
+    acceptShape(SHAPES[0]!, 'INVENTED-prior');
+    ask({
+      key: 'places_nearby',
+      values: { business: 'hotel', place: 'west_bay' },
+    });
+    expect(turns.getTurns().present?.asked.areaId).toBeUndefined();
+    expect(getArea().presented).toBeNull();
+    press(backButton(container));
+    expect(turns.getTurns().present?.asked.areaId).toBe('INVENTED-prior');
+    expect(turns.getTurns().present?.asked.values.business).toBe('hotel');
+  });
   it.each(SHAPES)(
     'FIX-T1 an accepted %s answers the question for an area; another one is another turn',
     (shape) => {
@@ -986,9 +1000,10 @@ describe('the history with areas of every shape and two releases', () => {
         } else {
           press(
             [...container.querySelectorAll('button')].find((button) =>
-              [text('en', 'story.reset'), text('ar', 'story.reset')].includes(
-                button.textContent ?? '',
-              ),
+              [
+                text('en', 'opening.reset'),
+                text('ar', 'opening.reset'),
+              ].includes(button.textContent ?? ''),
             ),
           );
           model = NOTHING;

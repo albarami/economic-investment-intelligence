@@ -436,3 +436,24 @@ describe('question matcher', () => {
     expect(performance.now() - started).toBeLessThan(5);
   });
 });
+
+it.each([
+  ['lusail', 'Lusail', 'لوسيل'],
+  ['west_bay', 'West Bay', 'الخليج الغربي'],
+  ['msheireb', 'Msheireb', 'مشيرب'],
+  ['the_pearl', 'The Pearl', 'اللؤلؤة'],
+])('uses whole tokens for the offered place %s', async (key, en, ar) => {
+  const { matchQuestion } = await matcher();
+  function place(words: string) {
+    return matchQuestion(words, formerOf(NEARBY)).values.place;
+  }
+  for (const name of [en, ar]) {
+    expect(place(name), name).toBe(key);
+    expect(place('x' + name), name).toBeUndefined();
+    expect(place(name + 'x'), name).toBeUndefined();
+  }
+  for (const prefix of ['و', 'ف', 'ب', 'ل', 'ك']) {
+    expect(place(prefix + ar), prefix).toBe(key);
+    expect(place(prefix + ar + 'نا'), prefix).toBeUndefined();
+  }
+});

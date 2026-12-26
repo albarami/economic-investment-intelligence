@@ -46,7 +46,7 @@ export function Identity({
         />
         <circle cx="20" cy="20" r="2" fill="currentColor" />
       </svg>
-      <strong>{text(language, 'atlas.brand')}</strong>
+      <strong className="wordmark">{text(language, 'atlas.brand')}</strong>
       <span>{text(language, 'atlas.subtitle')}</span>
     </div>
   );

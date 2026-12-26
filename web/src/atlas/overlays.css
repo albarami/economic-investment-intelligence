@@ -1,0 +1,184 @@
+/* Desktop follows the Brief. Keep the measured top edge, the mobile sheet
+   and the browser's separate dialog.drawer under the existing rules. */
+@media (min-width: 1200px) {
+  .atlas .shell > aside.drawer {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+}
+
+@media (min-width: 1200px) and (prefers-reduced-motion: no-preference) {
+  .atlas .shell > aside.drawer {
+    animation-name: atlas-drawer-in;
+  }
+}
+
+@keyframes atlas-drawer-in {
+  from {
+    inset-inline-start: calc(var(--eii-brief-width) * -1);
+  }
+  to {
+    inset-inline-start: 0;
+  }
+}
+
+.atlas .shell > aside.drawer,
+.atlas.mounted-opening .stage-credits dialog {
+  color: var(--atlas-ink);
+  background: var(--atlas-paper);
+  border-color: var(--atlas-line);
+  box-shadow: var(--eii-shadow-2);
+  scrollbar-color: var(--atlas-line) var(--atlas-paper);
+  overflow-wrap: anywhere;
+}
+
+.atlas .stage-credits dialog::backdrop {
+  background: var(--atlas-shade);
+}
+
+.atlas aside.drawer .drawer-top {
+  flex-wrap: wrap;
+  padding-block-end: var(--eii-space-4);
+  margin-block-end: var(--eii-space-4);
+  border-block-end: var(--eii-edge) solid var(--atlas-rule);
+}
+
+.atlas aside.drawer .drawer-close,
+.atlas.mounted-opening .stage-credits dialog > button {
+  color: var(--atlas-teal);
+  background: var(--atlas-field);
+  border-color: var(--atlas-line);
+  border-radius: 2em;
+  font-weight: 600;
+}
+
+.atlas aside.drawer .drawer-body {
+  line-height: 1.6;
+}
+
+.atlas aside.drawer .drawer-body:lang(ar) {
+  line-height: 1.8;
+}
+
+.atlas aside.drawer .drawer-body p {
+  margin-block: 0;
+}
+
+.atlas aside.drawer [data-part='label'] {
+  font-size: 1.15em;
+  font-weight: 600;
+}
+
+.atlas aside.drawer .chip[data-figure] {
+  background: var(--atlas-field);
+  color: var(--atlas-ink);
+  border-color: var(--atlas-rule);
+}
+
+.atlas aside.drawer [data-size='large'][data-state='ready'] .chip-num {
+  color: var(--atlas-gold);
+}
+
+.atlas aside.drawer :is(span.chip, .chip-root, .chip-figure, .chip-range) {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  flex-wrap: wrap;
+}
+
+.atlas aside.drawer .mark-glyph {
+  flex-shrink: 0;
+}
+
+.atlas aside.drawer [data-part='status'] .mark,
+.atlas aside.drawer [data-part='fact'] {
+  color: var(--atlas-teal);
+  font-weight: 600;
+}
+
+.atlas aside.drawer .thread {
+  border-inline-start-color: var(--atlas-teal);
+}
+
+.atlas aside.drawer .thread > li + li,
+.atlas aside.drawer .drawer-block:last-child {
+  border-block-start: var(--eii-edge) solid var(--atlas-rule);
+  padding-block-start: var(--eii-space-3);
+}
+
+/* Only static references take this text treatment. Keep controls and the
+   repeated figure distinct, including when the reference is a long hash. */
+.atlas aside.drawer span.chip[data-fact-chip='reference'] {
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--atlas-ink);
+  font: inherit;
+}
+
+.atlas :is(aside.drawer, .stage-credits dialog) .chain-value {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+.atlas :is(aside.drawer, .stage-credits dialog) .chain-label {
+  color: var(--atlas-muted);
+  font-weight: 500;
+}
+
+.atlas aside.drawer .chain-pair:not([data-component]) {
+  gap: var(--eii-space-1);
+}
+
+.atlas aside.drawer [data-part='receipt'] {
+  color: var(--atlas-teal);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* The same notice lives in the opening sheet and in the header portal. */
+.atlas .release-update {
+  color: var(--atlas-ink);
+  background: var(--atlas-field);
+  border-block-end-color: var(--atlas-gold);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.atlas .release-update > button {
+  color: var(--atlas-paper);
+  background: var(--atlas-gold);
+  border-color: var(--atlas-gold);
+  border-radius: 2em;
+  font-weight: 600;
+}
+
+/* The font failure is mounted before the shell exists. */
+#root > section[role='alert'] {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  box-shadow: var(--eii-shadow-2);
+}
+
+.atlas .stage-status[role='alert'],
+.atlas .stage[data-state='asset-absent'] > .stage-status {
+  border-color: var(--atlas-gold);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.atlas aside.drawer > [data-part='missing'],
+.atlas .brief-column > p[role='alert'],
+.atlas .public-story p[role='alert'],
+.atlas .public-opening [data-missing-layer],
+.atlas [data-part='answer-failed'],
+.atlas .layer-plate [data-part='layer-refusal'] {
+  color: var(--atlas-ink);
+  border-inline-start: var(--eii-thread) solid var(--atlas-gold);
+  padding-inline-start: var(--eii-space-3);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}

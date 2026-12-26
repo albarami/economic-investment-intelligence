@@ -92,13 +92,26 @@ function withAcceptedArea(given: Asked): Asked {
 function begin(given: Asked, focus: string | null, list = false): void {
   const { past, present, serial } = current;
   if (!present) entry = { area: holdArea(), opening: null };
+  // A new named place must be resolved in its own right. Preserve the
+  // previous turn for Back rather than inheriting its accepted area.
+  const place = given.values.place;
+  const changed =
+    !!place && place !== 'here' && place !== present?.asked.values.place;
+  if (changed && (getArea().presented || getArea().choice)) {
+    moving = true;
+    try {
+      leaveArea();
+    } finally {
+      moving = false;
+    }
+  }
   const asked = withAcceptedArea(given);
   publish({
     past: present ? [...past, leave(present)] : past,
     present: {
       id: serial + 1,
       asked,
-      named: present?.named,
+      named: changed ? null : present?.named,
       subject: null,
       picked: null,
       presses: 0,

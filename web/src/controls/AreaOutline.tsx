@@ -213,6 +213,7 @@ export function AreaOutline({
         <span
           className="draw-pin"
           data-part="pin"
+          role="img"
           style={pinStyle(pin, port)}
           aria-label={text(language, 'draw.pin')}
         />
@@ -221,6 +222,7 @@ export function AreaOutline({
         <span
           className="draw-pin place-second-pin"
           data-part="second-pin"
+          role="img"
           style={pinStyle(other, port)}
           aria-label={text(language, 'pick.second.title')}
         />

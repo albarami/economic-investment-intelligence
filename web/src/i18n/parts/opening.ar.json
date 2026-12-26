@@ -1,10 +1,8 @@
 {
   "strings": {
     "opening.hero": "ما القرار الذي تفكّر فيه",
-    "opening.focus": "لمشروعك؟",
-    "opening.start": "اكتب سؤالك أو اسم المكان",
-    "opening.topics": "كل المواضيع",
-    "opening.examples": "جرّب سؤالاً",
+    "opening.start": "كتابة السؤال أو اسم المكان",
+    "opening.examples": "تجربة سؤال",
     "opening.which": "أيّ سؤال تقصد؟",
     "opening.noMatch": "لم أتمكّن من فهم سؤالك.",
     "opening.placeInstead": "البحث عن مكان بهذه الكلمات",
@@ -27,9 +25,7 @@
   },
   "review": {
     "opening.hero": "pending-native-review",
-    "opening.focus": "pending-native-review",
     "opening.start": "pending-native-review",
-    "opening.topics": "pending-native-review",
     "opening.examples": "pending-native-review",
     "opening.which": "pending-native-review",
     "opening.noMatch": "pending-native-review",

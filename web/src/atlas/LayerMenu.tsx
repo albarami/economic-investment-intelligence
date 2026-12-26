@@ -82,11 +82,15 @@ export function LayerMenu({
   language,
   layer,
   large,
+  compact = false,
+  primary = false,
   onChoose,
 }: {
   language: Language;
   layer: LayerKey;
   large: boolean;
+  compact?: boolean;
+  primary?: boolean;
   onChoose: (layer: LayerKey) => void;
 }) {
   function option(key: LayerKey, hidden: boolean) {
@@ -96,8 +100,8 @@ export function LayerMenu({
       </option>
     );
   }
-  return (
-    <label className="layer-chooser">
+  const label = (
+    <label className={compact ? undefined : 'layer-chooser'}>
       {text(language, 'layers.select')}
       <select
         value={layer}
@@ -111,5 +115,19 @@ export function LayerMenu({
         {emptyLayers.map((key) => option(key, large))}
       </select>
     </label>
+  );
+  const Title = primary ? 'h1' : 'span';
+  return compact ? (
+    <details className="layer-chooser" data-layer-menu="">
+      <summary>
+        <Title>
+          <Glyph name="layers" />
+          {text(language, primary ? `layers.name.${layer}` : 'atlas.layers')}
+        </Title>
+      </summary>
+      {label}
+    </details>
+  ) : (
+    label
   );
 }

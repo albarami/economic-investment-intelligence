@@ -21,7 +21,7 @@ import {
   roomOf,
   type PartTable,
 } from './parts';
-import { questionText, served } from './questions';
+import { questionText, served, valueWord } from './questions';
 import { ReadingLine } from './ReadingLine';
 import { Sentence } from './SentencePart';
 import {
@@ -168,10 +168,7 @@ export function AnswerPage({
       />
       <div className="answer-body" data-part="answer-body">
         <h2 data-part="answer-title" tabIndex={-1}>
-          {part?.layer
-            ? text(language, `layers.name.${part.layer}`)
-            : (questionText(asked.key, language) ??
-              text(language, 'answer.page'))}
+          {questionText(asked.key, language) ?? text(language, 'answer.page')}
         </h2>
         {turn.failed ? (
           failed
@@ -193,6 +190,12 @@ export function AnswerPage({
                     <SitePicker
                       language={language}
                       named={turn.named}
+                      initialPlace={
+                        asked.values.place && asked.values.place !== 'here'
+                          ? (valueWord('place', asked.values.place, language) ??
+                            undefined)
+                          : undefined
+                      }
                       onNamed={(place, changed) =>
                         setCandidate(id, place, changed)
                       }

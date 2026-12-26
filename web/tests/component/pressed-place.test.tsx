@@ -141,9 +141,20 @@ describe.each(LANGUAGES)('the %s page', (language) => {
     expect(root.querySelectorAll('[data-part="pin"]')).toHaveLength(1);
     expect(getArea().choice?.centre).toStrictEqual(SPOT);
     expect(root.querySelectorAll('[data-part="outline"]')).toHaveLength(1);
-    expect(card(root)?.querySelector('h1')?.textContent).toBe(
-      t('pick.kicker') + t('pick.spot'),
+    const heading = card(root)?.querySelector('h1');
+    expect(heading?.textContent).toContain(t('pick.kicker'));
+    expect(heading?.textContent).toContain(
+      language === 'en' ? 'INVENTED-District one' : 'منطقة مخترعة one',
     );
+    expect(heading?.textContent).toContain(
+      language === 'en' ? 'INVENTED-Municipality' : 'بلدية مخترعة',
+    );
+    expect(
+      card(root)?.querySelector('details.place-reach')?.hasAttribute('open'),
+    ).toBe(false);
+    expect(
+      card(root)?.querySelectorAll('details.place-reach [data-reach]'),
+    ).toHaveLength(9);
     expect(status(root)).toBe('');
     expect(slotOf(root, 'district')).not.toBeNull();
   });
@@ -301,6 +312,45 @@ describe.each(LANGUAGES)('the %s page', (language) => {
     expect(status(root)).toBe('');
     expect(card(root)?.querySelector('[role="alert"]')).toBeNull();
   });
+
+  it.each([
+    [
+      'permitted_use',
+      JSON.stringify({ LU_ENG: 'INVENTED permitted', LU_ARB: 'وصف مخترع' }),
+      language === 'ar' ? 'وصف مخترع' : 'INVENTED permitted',
+    ],
+    ['height_rule', '{}', null],
+    ['height_rule', '[ ]', null],
+    [
+      'setback_rule',
+      JSON.stringify({ FIELD: 'INVENTED setback' }),
+      'INVENTED setback',
+    ],
+  ] as const)(
+    'shows the published zoning words without keys for %s',
+    async (field, raw, expected) => {
+      const { service } = serviceWith((answer) => {
+        const item = (
+          hereOf(answer).zoning!.items as { words: Record<string, string> }[]
+        )[0]!;
+        item.words[field] = raw;
+      });
+      const { root } = await mountPage({ language, service });
+      await pressGround(MIDDLE, MIDDLE);
+      const zone = slotOf(root, 'zoning')!;
+      expect(zone.textContent).not.toContain(raw);
+      if (expected) expect(zone.textContent).toContain(expected);
+      else
+        expect(
+          zone.querySelector('[data-row="zoning.0.heightRule"]'),
+        ).toBeNull();
+      expect(
+        zone.querySelector(
+          '[data-row="zoning.0.record"] [data-fact-chip=value]',
+        ),
+      ).not.toBeNull();
+    },
+  );
 
   it('T5 the card shows every part in the order of the service, each with its words, date and source', async () => {
     const { service, answers } = serviceWith((answer) => {
@@ -512,6 +562,9 @@ describe.each(LANGUAGES)('the %s page', (language) => {
       card(root)!.querySelectorAll<HTMLElement>('[data-question]');
     expect(offered.length).toBeGreaterThan(0);
     expect(offered.length).toBeLessThanOrEqual(4);
+    expect(
+      card(root)?.querySelector('[data-question=places_nearby]'),
+    ).not.toBeNull();
     expect(root.querySelector('[data-topics]')).not.toBeNull();
     const first = offered[0]!;
     const key = first.dataset.question as string;

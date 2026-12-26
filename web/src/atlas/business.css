@@ -101,3 +101,16 @@
   margin: 0;
   color: var(--atlas-muted);
 }
+
+.atlas .atlas-business button[data-compare],
+.atlas .public-story button[data-compare-districts] {
+  min-block-size: 44px;
+  border: 1px solid var(--atlas-line);
+  border-radius: 1.5em;
+  color: var(--atlas-teal);
+  background: var(--atlas-field);
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  padding: 0.55em 1em;
+}

@@ -265,6 +265,11 @@ function AddressForm({
           text(language, 'draw.find')
         )}
       </button>
+      {outcome === 'loading' && (
+        <p data-searching="" aria-live="polite">
+          {text(language, local ? 'atlas.searching' : 'atlas.addressSearching')}
+        </p>
+      )}
       {question?.reply}
       {question?.offerPlace && (
         <button

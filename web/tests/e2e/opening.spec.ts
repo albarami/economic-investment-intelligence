@@ -3129,24 +3129,33 @@ async function geometry(page: Page, lang: string) {
       : brief.x - stage.x - stage.width,
     'Atlas reading column at inline start',
   ).toBeGreaterThanOrEqual(0);
-  const order = await page
-    .locator('.topbar button:visible')
-    .evaluateAll((nodes) =>
-      nodes
-        .sort(
-          (a, b) => a.getBoundingClientRect().x - b.getBoundingClientRect().x,
-        )
-        .map((node) => node.getAttribute('data-control')),
-    );
-  const expected = [
-    'gazetteer',
-    'theme-dark',
-    'theme-light',
-    'motion',
-    'language',
-    'reset',
-  ];
-  expect(order).toEqual(lang === 'ar' ? expected.reverse() : expected);
+  const orderOf = (selector: string) =>
+    page
+      .locator(selector)
+      .evaluateAll((nodes) =>
+        nodes
+          .sort(
+            (a, b) => a.getBoundingClientRect().x - b.getBoundingClientRect().x,
+          )
+          .map(
+            (node) =>
+              node.getAttribute('data-control') ??
+              (node.matches('.display-toggle') ? 'display' : 'unknown'),
+          ),
+      );
+  const display = page.locator('.topbar .display-toggle');
+  const expected = ['display', 'language', 'reset'];
+  expect(await orderOf('.topbar button:visible')).toEqual(
+    lang === 'ar' ? expected.reverse() : expected,
+  );
+  await display.click();
+  const options = ['gazetteer', 'theme-dark', 'theme-light', 'motion'];
+  expect(await orderOf('.topbar .display-options button:visible')).toEqual(
+    lang === 'ar' ? options.reverse() : options,
+  );
+  await display.press('Escape');
+  await expect(display).toBeFocused();
+  await expect(page.locator('.display-options')).toBeHidden();
 }
 
 for (const lang of ['en', 'ar'] as const)

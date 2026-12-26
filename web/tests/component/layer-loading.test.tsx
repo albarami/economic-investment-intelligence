@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { ask } from '../../src/journeys/answer/turns';
 import { MountedPublicShell } from '../../src/app/MountedPublicShell';
 import type { Fact } from '../../src/facts/types';
 import type { LayerPayload } from '../../src/stage/layers/payload';
@@ -90,6 +91,15 @@ for (const language of ['en', 'ar'] as const) {
     expect(view.getByRole('alert').textContent).toBe(
       text(language, 'layers.unavailable'),
     );
+    expect(draw()).toBeNull();
+  });
+
+  it(`withdraws the old map on a follow-up before the new reply (${language})`, async () => {
+    const { first, answer, message, draw } = open(language);
+    await act(async () => first.resolve(Response.json(answer)));
+    expect(draw()).not.toBeNull();
+    act(() => ask({ key: 'land_prices', values: {} }));
+    expect(message()?.textContent).toBe(loading);
     expect(draw()).toBeNull();
   });
 

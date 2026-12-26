@@ -194,9 +194,6 @@
   .atlas:not([data-opening-scene='opening']) .brief-column > * {
     flex-shrink: 0;
   }
-  .atlas .topbar .atlas-brand {
-    margin-inline-end: 1.25em;
-  }
 }
 @media (max-width: 1199px) {
   .atlas:not([data-opening-scene='opening']) {
@@ -243,4 +240,119 @@
   display: block;
   color: var(--atlas-muted);
   font-weight: 400;
+}
+
+/* The heading already says the question. Keep just the editable context. */
+.atlas .answer-page .reading-part[data-kind='subject'],
+.atlas
+  .answer-page
+  .reading-line:not(:has(.reading-part:not([data-kind='subject']))) {
+  display: none;
+}
+.atlas .public-opening [data-searching] {
+  grid-column: 1 / -1;
+  color: var(--atlas-muted);
+}
+
+.atlas .public-story[data-optional] {
+  margin-block-start: 0.75em;
+  padding-block-start: 0.75em;
+}
+.atlas .public-story[data-optional] .story-selection summary {
+  min-block-size: 44px;
+  color: var(--atlas-teal);
+  font: inherit;
+  font-weight: 600;
+  align-content: center;
+}
+.atlas
+  .public-story[data-optional]:has(.story-selection:not([open]))
+  [data-action='story-next']:disabled,
+.atlas .public-story[data-optional] [data-action='story-reset'] {
+  display: none;
+}
+.atlas .brief-column .layer-chooser {
+  margin-block-start: 0.75em;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6em;
+}
+.atlas .brief-column .layer-chooser select {
+  flex: 1 1 16em;
+  inline-size: auto;
+  max-inline-size: 100%;
+  border-color: var(--atlas-line);
+  background: var(--atlas-field);
+  color: var(--atlas-ink);
+  border-radius: 1.8em;
+  padding-inline: 1em;
+}
+.atlas.mounted-opening:not([data-opening-scene='opening']) .topbar .segmented {
+  padding: 0;
+  background: var(--atlas-field);
+  border-radius: 2em;
+}
+.atlas.mounted-opening:not([data-opening-scene='opening'])
+  .topbar
+  button[data-control^='theme-'] {
+  background: transparent;
+  color: var(--atlas-muted);
+  border-color: transparent;
+  border-radius: 2em;
+}
+.atlas.mounted-opening:not([data-opening-scene='opening'])
+  .topbar
+  button[data-control^='theme-'][aria-pressed='true'] {
+  color: var(--atlas-teal);
+  border-color: currentColor;
+  background: var(--atlas-paper);
+}
+.atlas .brief-column details.layer-chooser {
+  display: block;
+  font-size: max(0.94em, 16px);
+}
+.atlas details.layer-chooser summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  min-block-size: var(--eii-target-min);
+  color: var(--atlas-teal);
+  cursor: pointer;
+}
+.atlas details.layer-chooser summary .atlas-glyph {
+  inline-size: 1.25em;
+  block-size: 1.25em;
+}
+.atlas details.layer-chooser summary::after {
+  content: '';
+  display: inline-block;
+  width: 0.43em;
+  height: 0.43em;
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+  transform: rotate(45deg);
+}
+.atlas details.layer-chooser[open] summary::after {
+  transform: rotate(225deg);
+}
+.atlas details.layer-chooser label {
+  display: flex;
+  gap: 0.7em;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.atlas details.layer-chooser summary > :is(h1, span) {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin: 0;
+}
+.atlas details.layer-chooser summary h1 {
+  font-size: var(--reading-title);
+  color: var(--atlas-ink);
+  line-height: 1.35;
+}
+.atlas details.layer-chooser summary::after {
+  flex: none;
 }

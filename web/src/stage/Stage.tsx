@@ -8,6 +8,7 @@ import type { MapSubject } from '../journeys/answer/contract';
 import { OpeningCredit, OpeningLegend } from './layers/OpeningCredit';
 import type { OpeningPoint, OpeningView } from './layers/opening';
 import { FactChip } from '../facts/FactChip';
+import { Glyph } from '../atlas/Identity';
 /**
  * The map column. With no extract the page draws land and sea and
  * does not construct a map or request a tile.
@@ -78,7 +79,7 @@ import {
   type MapModes,
 } from './map-modes';
 import { requestLocal } from '../api/address-search.mjs';
-import { CameraControls } from './CameraControls';
+import { CameraControls, PanIcon } from './CameraControls';
 import { MapModeSwitch } from './MapModeSwitch';
 import { clockDay, clockTimestamp } from './clock';
 import { ClockLight, nightVisible, sunAbove } from './clock-light';
@@ -256,12 +257,12 @@ export function Stage({
     : result.key === requestKey
       ? result.phase
       : 'loading';
-  const cameraControls = (
+  const renderCamera = (placement: 'opening' | 'rail' | 'panel') => (
     <CameraControls
       key={resets}
       language={language}
       handle={phase === 'ready' ? result.handle : undefined}
-      opening={!!opening}
+      placement={placement}
       move={move}
     />
   );
@@ -271,7 +272,7 @@ export function Stage({
     modes.photoreal.meter === null;
   const controlContent = (
     <div className="map-controls" dir={direction(language)}>
-      {compactControls && cameraControls}
+      {compactControls && renderCamera('panel')}
       {!quiet && !openOnly ? (
         <>
           <MapModeSwitch
@@ -322,7 +323,7 @@ export function Stage({
   );
   const controls = opening ? (
     <>
-      {cameraControls}
+      {renderCamera('opening')}
       {opening.selected && (
         <OpeningLegend
           key={opening.revision}
@@ -334,10 +335,14 @@ export function Stage({
   ) : compactControls ? (
     <div className="stage-panels" dir={direction(language)}>
       <details className="map-control-panel" dir={direction(language)}>
-        <summary>{text(language, 'map.controls')}</summary>
+        <summary title={text(language, 'map.controls')}>
+          <PanIcon />
+          <span>{text(language, 'map.controls')}</span>
+        </summary>
         {controlContent}
       </details>
       {evidence}
+      {renderCamera('rail')}
     </div>
   ) : (
     controlContent
@@ -938,17 +943,19 @@ function ActiveLegend({
       {firms?.coverage_note_keys.includes('zone_without_district') && (
         <span>{text(language, 'layers.fc.zone')}</span>
       )}
-      <button type="button" onClick={() => onOpen(layer.sourceChainFactId)}>
-        {text(language, 'layers.fc.method')}
-      </button>
-      <LayerTable
-        key={layer.key}
-        title={title}
-        layer={layer}
-        language={language}
-        registry={registry}
-        onOpen={onOpen}
-      />
+      <details className="legend-more" key={layer.key}>
+        <summary>{text(language, 'atlas.legend.more')}</summary>
+        <button type="button" onClick={() => onOpen(layer.sourceChainFactId)}>
+          {text(language, 'layers.fc.method')}
+        </button>
+        <LayerTable
+          title={title}
+          layer={layer}
+          language={language}
+          registry={registry}
+          onOpen={onOpen}
+        />
+      </details>
       {note}
     </section>
   );
@@ -1091,7 +1098,10 @@ function LayerChrome({
   );
   return collapsible ? (
     <details className="layer-inspector" dir={direction(language)}>
-      <summary>{text(language, 'layers.choose')}</summary>
+      <summary title={text(language, 'layers.choose')}>
+        <Glyph name="layers" />
+        <span>{text(language, 'layers.choose')}</span>
+      </summary>
       {content}
     </details>
   ) : (
