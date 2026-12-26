@@ -842,8 +842,10 @@ async function checkProjection(wire) {
     loadModule(new URL('../../src/' + file, import.meta.url), deps, []);
   const least = await load('facts/least-real.ts', {});
   const registry = await load('facts/registry.ts', { './least-real': least });
+  const edition = await load('api/edition.ts', {});
   const { sourceRow } = await load('api/release.ts', {
     '../facts/registry': registry,
+    './edition': edition,
   });
   expectClosedCredit(sourceRow, wire);
 }
