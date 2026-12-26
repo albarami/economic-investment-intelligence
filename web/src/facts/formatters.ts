@@ -183,6 +183,7 @@ export function formatFactValue(
   language: Language,
   role: TextRole = 'fact',
   sign: SignMode = 'auto',
+  metricKey?: string,
 ): FormatResult {
   // Operational USD stays byte-identical to the server's exact decimal.
   if (role === 'operational' && unit === 'usd') {
@@ -221,8 +222,12 @@ export function formatFactValue(
   if (typeof value !== 'number') return { ok: false, reason: 'bad-value' };
   if (INTEGER_UNITS.has(unit) && !Number.isInteger(value))
     return { ok: false, reason: 'bad-value' };
-  const digits = fractionDigits(value);
-  if (digits === null) return { ok: false, reason: 'bad-value' };
+  const places = fractionDigits(value);
+  if (places === null) return { ok: false, reason: 'bad-value' };
+  // Preserve all published places. JSON numbers lose a trailing decimal zero.
+  const tenths =
+    metricKey === 'hotel_occupancy' || metricKey === 'customs_import_million';
+  const digits = tenths && places === 0 ? 1 : places;
   if (unit === 'percent') {
     return {
       ok: true,

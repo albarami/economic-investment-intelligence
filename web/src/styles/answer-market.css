@@ -1,0 +1,331 @@
+/* Round three. Each table has one series, a common baseline and direct labels. */
+:root,
+[data-theme='light'] {
+  --eii-accent-2: #006e69;
+}
+[data-theme='dark'] {
+  --eii-accent-2: #80e6dc;
+}
+
+.market,
+.market-column {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  color: var(--eii-text);
+  font: var(--eii-type-body);
+  font-size: clamp(1rem, min(1vw, 1.72vh), 1.4375rem);
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+.market {
+  container: market / inline-size;
+  background: var(--eii-surface-1);
+}
+.market:lang(ar),
+.market-column:lang(ar) {
+  line-height: 1.7;
+}
+.market-sheet,
+.market-column,
+.market-group,
+.market-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--eii-space-4);
+}
+.market-column,
+.market-intro {
+  max-inline-size: 36em;
+}
+.market-sheet {
+  align-items: start;
+  gap: var(--eii-space-6);
+}
+.market h3,
+.market caption {
+  color: var(--eii-text);
+  font: var(--eii-type-title);
+  font-size: 1.25em;
+  line-height: inherit;
+  text-align: start;
+  margin: 0;
+}
+.market-intro h3 {
+  font: var(--eii-type-display);
+  font-size: clamp(1.75rem, 4cqi, 3.5rem);
+  line-height: 1.23;
+  text-wrap: balance;
+}
+.market-intro h3:lang(ar) {
+  line-height: 1.5;
+}
+.market-intro p,
+.market-column p {
+  margin: 0;
+}
+.market-kicker {
+  font-weight: 600;
+}
+.market .market-kicker,
+.market .market-link,
+.market .market-next {
+  color: var(--eii-accent-2);
+}
+.market .market-group {
+  padding-block-start: var(--eii-space-4);
+  border-block-start: var(--eii-edge) solid var(--eii-line);
+}
+.market-translation,
+.market caption > span:not(.chip),
+.market-sources,
+.market-gap {
+  display: block;
+  color: var(--eii-text-2);
+  font: var(--eii-type-caption);
+  font-size: max(0.85em, 0.9375rem);
+  line-height: inherit;
+}
+.market caption > span:not(.chip),
+.market-translation {
+  margin-block-start: var(--eii-space-1);
+}
+.market-sources {
+  display: grid;
+  gap: var(--eii-space-2);
+}
+.market-sources details {
+  border-inline-start: var(--eii-thread) solid var(--eii-line);
+  padding-inline-start: var(--eii-space-3);
+}
+
+.market-column .market-measures,
+.market .market-count,
+.market .market-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--eii-space-2);
+}
+.market-column .market-measures {
+  border: var(--eii-edge) solid var(--eii-line);
+  border-radius: var(--eii-radius-m);
+  padding: var(--eii-space-1);
+  background: var(--eii-surface-1);
+}
+.market-column .market-measures button {
+  flex: 1 1 8em;
+  color: var(--eii-text);
+  font: inherit;
+  border: var(--eii-thread) solid transparent;
+  background: transparent;
+  border-radius: var(--eii-radius-s);
+  padding: var(--eii-space-1);
+}
+.market-column .market-measures [aria-pressed='true'] {
+  font-weight: 600;
+  border-color: var(--eii-accent);
+  background: var(--eii-bg);
+}
+
+.market button,
+.market summary,
+.market-column button {
+  cursor: pointer;
+  min-block-size: var(--eii-target-min);
+  min-inline-size: var(--eii-target-min);
+}
+.market summary {
+  align-content: center;
+}
+.market button:focus-visible,
+.market summary:focus-visible,
+.market-column button:focus-visible {
+  outline: var(--eii-focus-ring) solid var(--eii-accent-2);
+  outline-offset: var(--eii-focus-offset);
+}
+.market .chip,
+.market .market-count,
+.market .market-link,
+.market .market-next {
+  max-inline-size: 100%;
+  border: none;
+  padding: 0;
+  border-radius: 0;
+  font: inherit;
+  background: none;
+  text-align: start;
+}
+.market .chip,
+.market .market-count {
+  color: inherit;
+}
+.market :is(.chip-figure, .chip-root, .chip-num) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  flex-wrap: wrap;
+}
+.market .chip[data-size] .chip-num {
+  font: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.market .chip[data-fact-chip='reference'] {
+  vertical-align: baseline;
+}
+.market span.chip {
+  min-block-size: 0;
+  min-inline-size: 0;
+  display: inline;
+}
+.market button.chip {
+  min-inline-size: var(--eii-target-min);
+  justify-content: center;
+}
+.market button.chip .chip-num,
+.market .market-count .chip-num,
+.market .market-link {
+  text-decoration: underline dotted;
+  text-underline-offset: 0.18em;
+}
+.market button:hover .chip-num,
+.market .market-link:hover,
+.market .market-next:hover {
+  text-decoration: underline;
+}
+.market .market-amount {
+  display: block;
+  color: var(--eii-text);
+  font-size: clamp(2.125rem, 4.2cqi, 4rem);
+  line-height: 1.25;
+  margin-block: var(--eii-space-1);
+}
+.market .market-next {
+  justify-content: space-between;
+  border-block-start: var(--eii-edge) solid var(--eii-line);
+  padding-block: var(--eii-space-2);
+  font-weight: 600;
+}
+.market-next::after {
+  content: '↗';
+}
+.market-next:dir(rtl)::after {
+  content: '↖';
+}
+.market table {
+  table-layout: fixed;
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+.market caption {
+  padding-block-end: var(--eii-space-3);
+}
+.market tr {
+  position: relative;
+}
+.market th,
+.market td {
+  vertical-align: middle;
+  padding: var(--eii-space-2) 0;
+  text-align: start;
+  border-block-end: var(--eii-edge) solid var(--eii-line);
+}
+.market th {
+  font-weight: 500;
+  inline-size: 38%;
+  padding-inline-end: var(--eii-space-2);
+}
+.market td {
+  text-align: end;
+}
+.market .market-series :is(th, td) {
+  border: none;
+  padding-block: var(--eii-space-2) var(--eii-space-4);
+}
+.market .market-series th {
+  inline-size: 54%;
+}
+.market-bar {
+  display: block;
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-end: 0;
+  inline-size: 100%;
+  block-size: 10px;
+  background: var(--eii-line);
+  border-radius: 2px;
+  fill: var(--eii-accent-2);
+  pointer-events: none;
+}
+.market:dir(rtl) .market-bar {
+  transform: scaleX(-1);
+}
+.market-bar rect {
+  rx: 4px;
+}
+.market tr:is(:focus-within, :hover) .market-bar {
+  fill: var(--eii-accent);
+}
+.market .market-count {
+  justify-content: flex-end;
+  margin-inline-start: auto;
+  text-align: end;
+  row-gap: 0;
+}
+.market-count > span:first-child {
+  font-size: 0.9em;
+  color: var(--eii-text-2);
+}
+/* Both source tables count things. The row or drawer names them before
+   the figure, so the population suffix has no place in these two views. */
+.market-count .chip-figure .chip-unit,
+.drawer-body:has([data-part='table'] [data-record='pub_licence_active'])
+  [data-part='chip']
+  .chip-unit,
+.drawer-body:has([data-part='table'] [data-record='pub_hotels_municipality'])
+  [data-part='chip']
+  .chip-unit {
+  display: none;
+}
+.market-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@container market (min-width: 44rem) {
+  .market-sheet {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .market-intro {
+    grid-column: 1 / -1;
+  }
+}
+@container market (min-width: 66rem) {
+  .market-sheet {
+    grid-template-columns: minmax(0, 1.14fr) repeat(2, minmax(0, 1fr));
+    gap: clamp(1.5rem, 3cqi, 3.5rem);
+  }
+  .market-intro {
+    grid-column: auto;
+  }
+  .market-sheet > table {
+    position: relative;
+  }
+  .market-sheet > table::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: clamp(-1.75rem, -1.5cqi, -0.75rem);
+    border-inline-start: var(--eii-edge) solid var(--eii-line);
+  }
+}
+@media (forced-colors: active) {
+  .market-bar {
+    fill: CanvasText;
+    outline: thin solid CanvasText;
+  }
+}
