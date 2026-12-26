@@ -13,7 +13,7 @@ const layers = {
 
 export const examples = [
   'electricity_growth',
-  'health_centres',
+  'foreign_projects',
   'land_prices',
 ] as const satisfies readonly (keyof typeof layers)[];
 

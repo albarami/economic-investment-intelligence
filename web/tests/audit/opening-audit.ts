@@ -87,7 +87,7 @@ export async function auditReport(
       const selected = document.querySelector('.opening-feature');
       const questions = [
         '[data-question="electricity_growth"]',
-        '[data-question="health_centres"]',
+        '[data-question="foreign_projects"]',
         '[data-question="land_prices"]',
         '[data-topics]',
       ];

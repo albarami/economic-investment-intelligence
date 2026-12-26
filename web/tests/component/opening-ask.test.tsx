@@ -17,7 +17,7 @@ import { createRegistry } from '../../src/facts/registry';
 import { completeInput } from '../fixtures/facts';
 import type { Language } from '../../src/i18n';
 
-const examples = ['electricity_growth', 'health_centres', 'land_prices'];
+const examples = ['electricity_growth', 'foreign_projects', 'land_prices'];
 const served = list.questions.filter((row) => row.state === 'served');
 const question = (key: string) =>
   list.questions.find((row) => row.question_key === key)!;
@@ -444,7 +444,7 @@ it('T11 gives mixed text its own direction on the Arabic page', () => {
 });
 
 it('T2 withholds a configured example that has lost its destination', () => {
-  const row = question('health_centres');
+  const row = question('foreign_projects');
   const original = row.state;
   try {
     row.state = 'not_yet';

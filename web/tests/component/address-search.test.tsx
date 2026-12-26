@@ -1105,7 +1105,7 @@ const leaves = [
     'the scene has changed',
     () =>
       fireEvent.click(
-        document.querySelector('[data-question="health_centres"]')!,
+        document.querySelector('[data-question="electricity_growth"]')!,
       ),
   ],
 ] as const;
