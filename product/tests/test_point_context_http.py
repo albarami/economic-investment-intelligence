@@ -2233,8 +2233,8 @@ def test_no_part_of_a_chain_is_ever_enough(client, mounted):
         "lin_pub_health_centre",
         "lin_pub_rail_plan",
     ]
-    # The Facts of the part ``here`` are drawn with them: nine chains in all.
-    assert len({fact["lineage_ref"] for fact in facts}) == 9
+    # The Facts of the part ``here`` are drawn with them: ten chains in all, the licences included.
+    assert len({fact["lineage_ref"] for fact in facts}) == 10
 
     @settings(deadline=None)
     @given(data=st.data())
