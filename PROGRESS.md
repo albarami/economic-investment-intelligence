@@ -77075,3 +77075,13 @@ Later lines on the fourth train of slice four, 2026-12-26 (each corrects or adds
 - **Personas.** A senior back-end engineer for sourced place evidence, who tests a figure on the map before believing it. A strict reviewer who refuses a figure of another place, a figure without its own chain, an estimate for a named building, a gap shown as zero, and a press that waits for the index.
 - **Skills.** project-orientation, task-standards, sanad-provenance, sharp-edges, property-based-testing, test-driven-development, systematic-debugging, verification-before-completion, muhasabah-gate, spec-to-code-compliance.
 - The fixtures are invented. No box is ticked and no gate is claimed.
+
+### The product suite runs in four parts by measured time (decision 0267, 2026-12-26)
+
+- **Why.** In a whole test on the build machine the third product part was cut at its limit of 600 seconds at 64 per cent, with no failed test. Sixteen product test files were not in the table of decision 0222.
+- **Measured.** One run of every product test on commit `9a9c6f38dcd5`, the three old parts beside each other on three processors each, low priority, other work on the machine: 1,933 passed in 571.10 seconds, 2,063 passed in 443.45 seconds, 1,878 passed and one skipped (OI-10, no database) in 787.53 seconds. A first run of the same day had failures because the routing tool was not on the path of the lead's own start form; it is not used.
+- **Hosted, for comparison.** The three parts of the last merged change took 417, 284 and 315 seconds, without the tests of the page.
+- **The table.** Rebuilt by the unchanged generator with `--parts 4`: 191 files, every product test file once, 44, 54, 46 and 47 files, 447.5 seconds in each part.
+- **Unchanged.** The limit of 600 seconds, every product test and bound, the names of the required checks, the custodian and guard parts.
+- **Personas.** A senior test engineer who trusts a measured time and not a hash. A strict reviewer who refuses a raised limit, a lost test and a guard that no longer bites.
+- **Skills.** project-orientation, task-standards, systematic-debugging, test-driven-development, verification-before-completion, muhasabah-gate.

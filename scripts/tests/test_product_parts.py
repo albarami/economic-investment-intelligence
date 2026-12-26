@@ -30,9 +30,9 @@ PLUGIN = "pytest_custodian_part"
 OPTION = "--product-part"
 FOLDER = "product/tests"
 TABLE = "product_part_table.json"
-PART_NAMES = ("python-product-1", "python-product-2", "python-product-3")
-COUNT = 3
-A, B, C = (f"{FOLDER}/test_{name}.py::test_one" for name in "abc")
+PART_NAMES = tuple(f"python-product-{part}" for part in "1234")
+COUNT = 4
+A, B, C, D = (f"{FOLDER}/test_{name}.py::test_one" for name in "abcd")
 
 
 def oracle(module: str, count: int) -> int:
@@ -74,7 +74,7 @@ class ProductManifest(unittest.TestCase):
             suite="product",
         )
 
-    def test_product_part_count_is_three(self) -> None:
+    def test_product_part_count_is_four(self) -> None:
         self.assertEqual(plugin.PART_COUNTS["product"], COUNT)
         names = tuple(
             suite.name
@@ -132,7 +132,7 @@ class ProductManifest(unittest.TestCase):
         )
         self.assertEqual(set(times), set(table["modules"]))
 
-    def test_committed_table_states_three_nonempty_parts(self) -> None:
+    def test_committed_table_states_four_nonempty_parts(self) -> None:
         table_path = support.SCRIPTS / TABLE
         self.assertTrue(table_path.is_file(), f"{TABLE} is missing")
         table = json.loads(table_path.read_text(encoding="utf-8"))
@@ -171,26 +171,46 @@ class ProductManifest(unittest.TestCase):
         self.assertLessEqual(max(totals.values()), bound)
 
     def test_each_planted_violation_is_refused_by_its_own_clause(self) -> None:
-        assert_partition([A, B, C], [[A], [B], [C]])
+        assert_partition([A, B, C, D], [[A], [B], [C], [D]])
         again = A.replace("test_one", "test_two")
-        extra = f"{FOLDER}/test_d.py::test_one"
+        extra = f"{FOLDER}/test_e.py::test_one"
         planted: tuple[tuple[str, list[str], list[list[str]]], ...] = (
-            ("product parts overlap", [A, B, C], [[A, B], [B], [C]]),
-            ("product parts do not cover the whole", [A, B, C], [[A], [B], [extra]]),
-            ("product parts do not cover the whole", [A, B], [[A], [B], [C]]),
-            ("product part counts do not add up", [A, B, C], [[A, A], [B], [C]]),
+            ("product parts overlap", [A, B, C, D], [[A, B], [B], [C], [D]]),
             (
-                "all three product parts must be nonempty",
-                [A, B, C],
-                [[A, B, C], [], [C]],
-            ),
-            ("all three product parts must be nonempty", [A, B, C], [[A], [B]]),
-            (
-                "all three product parts must be nonempty",
-                [A, B, C],
+                "product parts do not cover the whole",
+                [A, B, C, D],
                 [[A], [B], [C], [extra]],
             ),
-            ("product module belongs to multiple", [A, again, B], [[A], [again], [B]]),
+            (
+                "product parts do not cover the whole",
+                [A, B, C],
+                [[A], [B], [C], [D]],
+            ),
+            (
+                "product part counts do not add up",
+                [A, B, C, D],
+                [[A, A], [B], [C], [D]],
+            ),
+            (
+                "all four product parts must be nonempty",
+                [A, B, C, D],
+                [[A, B], [], [C], [D]],
+            ),
+            (
+                "all four product parts must be nonempty",
+                [A, B, C],
+                [[A], [B], [C]],
+            ),
+            (
+                "all four product parts must be nonempty",
+                [A, B, C, D],
+                [[A], [B], [C], [D], [extra]],
+            ),
+            (
+                "product module belongs to multiple",
+                [A, again, B, C],
+                [[A], [again], [B], [C]],
+            ),
         )
         for reason, whole, parts in planted:
             with (
@@ -212,11 +232,13 @@ class ProductManifest(unittest.TestCase):
     def test_planted_empty_part_is_refused(self) -> None:
         ids = [f"{FOLDER}/test_{name}.py::test_one" for name in "abc"]
         with self.assertRaisesRegex(AssertionError, "nonempty"):
-            manifests.assert_partition(ids, (ids, [], []), suite="product", count=COUNT)
+            manifests.assert_partition(
+                ids, (ids, [], [], []), suite="product", count=COUNT
+            )
 
     @given(
         st.text(),
-        st.sampled_from((("custodian", 7), ("product", 3), ("guards", 3))),
+        st.sampled_from((("custodian", 7), ("product", 4), ("guards", 3))),
     )
     def test_every_path_lands_in_exactly_the_oracle_part(
         self, path: str, suite: tuple[str, int]
@@ -230,7 +252,7 @@ class ProductManifest(unittest.TestCase):
 
     def test_part_counts_are_the_decided_ones(self) -> None:
         self.assertEqual(
-            plugin.PART_COUNTS, {"custodian": 7, "product": 3, "guards": 3}
+            plugin.PART_COUNTS, {"custodian": 7, "product": 4, "guards": 3}
         )
 
 
@@ -242,7 +264,7 @@ class ProductPlugin(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = support.fixture_root(Path(tmp.name))
         shutil.copy2(plugin_path, self.root / "scripts" / plugin_path.name)
-        for name in ("a", "b", "c", "d", "e", "nested/test_nested"):
+        for name in ("a", "b", "c", "d", "e", "i", "nested/test_nested"):
             support.put(
                 self.root,
                 f"{FOLDER}/test_{name}.py",
@@ -273,7 +295,7 @@ class ProductPlugin(unittest.TestCase):
 
     def test_sha256_posix_module_paths_assign_all_cases_together(self) -> None:
         whole = collect(self.root)
-        self.assertEqual(len(whole), 12)
+        self.assertEqual(len(whole), 14)
         parts = [
             collect(self.root, "-p", PLUGIN, OPTION, str(part))
             for part in range(1, COUNT + 1)
@@ -291,7 +313,7 @@ class ProductPlugin(unittest.TestCase):
         (self.root / "empty").mkdir()
         both = (OPTION, "1", "--custodian-part", "1")
         for folder, args, detail in (
-            (FOLDER, (OPTION, "4"), "invalid choice"),
+            (FOLDER, (OPTION, "5"), "invalid choice"),
             (FOLDER, (OPTION, "0"), "invalid choice"),
             (FOLDER, (OPTION, ""), "invalid choice"),
             (FOLDER, (OPTION,), "expected one argument"),
@@ -306,7 +328,7 @@ class ProductPlugin(unittest.TestCase):
     def test_failed_collection_is_refused_and_never_read_as_empty(self) -> None:
         self.assertGreater(len(collect(self.root, "-p", PLUGIN, OPTION, "2")), 0)
         with self.assertRaisesRegex(AssertionError, "collection exit 4"):
-            collect(self.root, "-p", PLUGIN, OPTION, "4")
+            collect(self.root, "-p", PLUGIN, OPTION, "5")
 
     def test_excluded_items_are_deselected_and_never_skipped(self) -> None:
         proc = manifests.collect(self.root, (FOLDER, "-p", PLUGIN, OPTION, "1"))
@@ -414,7 +436,7 @@ class ProductPlugin(unittest.TestCase):
 
     def test_repeated_keys_are_refused(self) -> None:
         self.write_raw_table(
-            '{"format":1,"format":1,"parts":3,"inputs":[],"modules":{}}'
+            '{"format":1,"format":1,"parts":4,"inputs":[],"modules":{}}'
         )
         self.assert_loader_refusal(f"{TABLE} has a repeated key")
 

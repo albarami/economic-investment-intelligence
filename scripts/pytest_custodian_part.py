@@ -10,7 +10,7 @@ from typing import Any, cast
 
 import pytest
 
-PART_COUNTS = {"custodian": 7, "product": 3, "guards": 3}
+PART_COUNTS = {"custodian": 7, "product": 4, "guards": 3}
 TABLE_NAME = "custodian_part_table.json"
 GUARDS_TABLE_NAME = "guards_part_table.json"
 PRODUCT_TABLE_NAME = "product_part_table.json"
