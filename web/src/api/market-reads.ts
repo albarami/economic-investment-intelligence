@@ -2,6 +2,7 @@
 import { formatFactValue } from '../facts/formatters';
 import { createRegistry, type FactRegistry } from '../facts/registry';
 import type { Fact, FactBinding, LineageRow, SourceRow } from '../facts/types';
+import { sha256 } from './digest';
 import {
   closed,
   FACT_KEYS,
@@ -351,7 +352,7 @@ function hotelPayload(
  * qualifier. Verify the full selection on every ID before sharing a table
  * chain. Fields below and the constructed qualifiers are in sorted key order.
  */
-async function verifyFact(fact: Fact, claim: Claim, releaseId: string) {
+function verifyFact(fact: Fact, claim: Claim, releaseId: string) {
   check(fact.release_id === releaseId, 'fact_release');
   check(fact.period === claim.period, 'fact_period');
   check(fact.unit === claim.unit, 'fact_unit');
@@ -402,13 +403,7 @@ async function verifyFact(fact: Fact, claim: Claim, releaseId: string) {
     qualifiers: claim.qualifiers,
     release_id: releaseId,
   };
-  const bytes = new TextEncoder().encode(JSON.stringify(identity));
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-  const id =
-    'f_' +
-    Array.from(digest.slice(0, 16), (byte) =>
-      byte.toString(16).padStart(2, '0'),
-    ).join('');
+  const id = 'f_' + sha256(JSON.stringify(identity)).slice(0, 32);
   check(claim.id === id, 'identity');
 }
 
@@ -536,7 +531,7 @@ async function registryFor(raw: unknown[], claims: Claims, releaseId: string) {
     used.add(claim.id);
     const fact = byId.get(claim.id);
     check(fact, 'missing_fact');
-    await verifyFact(fact, claim, releaseId);
+    verifyFact(fact, claim, releaseId);
     const key = claim.metric + ':' + fact.lineage_ref;
     let group = groups.get(key);
     if (!group) {

@@ -6,6 +6,7 @@ import type { Fact, FactBinding, LineageRow, SourceRow } from '../facts/types';
 import { arabicNameProblem, plainHoldsDigit } from '../stage/layers/checks';
 import type { AttributionSource, TextSegment } from '../stage/layers/payload';
 import { segmentWords } from '../stage/layers/published-name';
+import { sha256 } from './digest';
 import {
   closed,
   FACT_KEYS,
@@ -538,16 +539,6 @@ function missing(raw: unknown, count = false) {
   );
 }
 
-async function areaOrigin(areaId: string) {
-  const bytes = await crypto.subtle.digest(
-    'SHA-256',
-    new TextEncoder().encode(areaId),
-  );
-  return Array.from(new Uint8Array(bytes), (byte) =>
-    byte.toString(16).padStart(2, '0'),
-  ).join('');
-}
-
 export async function loadListedNear(
   areaId: string,
   kind: PlaceKind,
@@ -581,7 +572,7 @@ export async function loadListedNear(
     const period =
       payload.edition === null ? 'published' : text(payload.edition);
     dateOf(period);
-    const origin = await areaOrigin(areaId);
+    const origin = sha256(areaId);
     evidence.context.origin = origin;
     count = evidence.count(
       row.fact_id,
