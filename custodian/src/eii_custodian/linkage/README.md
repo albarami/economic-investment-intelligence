@@ -2,8 +2,11 @@
 
 This package links the four source feeds on keyed tokens. It reads the feed
 bundles and writes `linked_job_month` and `linked_resident_month`. A table may be
-CSV or Parquet (document 03, Bundle layout); a table without a row is Parquet,
-because only there it can state its origin.
+CSV or Parquet (document 03, Bundle layout); an empty employment, wages or
+residence table is Parquet, because only there it can state its origin. Parquet
+instants are read in whole seconds: two pay files of one month whose instants
+differ by less, with different basic rates, are refused as
+`AMBIGUOUS_BASIC_RATE`.
 
 ASSUMPTION: the link key is an argument of exactly 32 bytes, the length of the
 SHA-256 derivation from the sealed scenario seed (PRV-93). The derivation

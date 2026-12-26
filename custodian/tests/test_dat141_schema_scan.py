@@ -1010,6 +1010,12 @@ def test_a_compound_name_fails(tmp_path: Path, field: str) -> None:
     ]
 
 
+@pytest.mark.parametrize("field", ["sex_date_of_birth", "date_of_birth_sex"])
+def test_the_longest_denied_run_names_the_group(field: str) -> None:
+    """The longest run of denied words decides, wherever it stands in the name."""
+    assert _denied_category(field) == "age"
+
+
 @pytest.mark.parametrize(
     "field",
     [

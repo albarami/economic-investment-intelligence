@@ -392,10 +392,10 @@ def test_files_are_read_once_in_bounded_parts(tmp_path, monkeypatch):
     @contextmanager
     def watched(path, *args, **kwargs):
         with original(path, *args, **kwargs) as stream:
-            if path.suffix != ".csv":
+            if path.stem not in CONTRACT_TABLES[CONTRACT]:
                 yield stream
                 return
-            seen[path.name] = seen.get(path.name, 0) + 1
+            seen[path.stem] = seen.get(path.stem, 0) + 1
 
             class Parts:
                 def read(self, size=-1):
@@ -407,7 +407,7 @@ def test_files_are_read_once_in_bounded_parts(tmp_path, monkeypatch):
     monkeypatch.setattr(Path, "open", watched)
     value = feed_sha256(bundle, CONTRACT)
     assert re.fullmatch(r"[a-f0-9]{64}", value)
-    assert seen == {"salary_file.csv": 1, "salary_record.csv": 1}
+    assert seen == {"salary_file": 1, "salary_record": 1}
 
 
 @pytest.mark.parametrize(
