@@ -58,7 +58,7 @@ const GAPS = {
   nearest: { no_coverage: ['rows_empty'] },
   station: { no_coverage: ['rows_empty'] },
   prices: {
-    none_here: ['no_single_price_here'],
+    none_here: ['no_single_price_here', 'range_published'],
     no_coverage: [NOT_RELEASED, 'row_withheld'],
   },
   sales: { none_here: ['no_recorded_sale_here'], no_coverage: [NOT_RELEASED] },

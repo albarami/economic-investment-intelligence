@@ -1217,6 +1217,7 @@ def test_closed_disk(client, mounted, monkeypatch):
     held = facts_of(body)
     count = held[within["count_fact_id"]]
     assert count["value"] == found.value == len(within["items"])
+    assert count["label_ar"] == "المراكز الصحية ضمن المسافة المختارة"
     assert count["unit"] == "count"
     credited = {item["sourceId"] for item in within["sources"]}
     assert ZONE_SOURCE in credited and SOURCE_ID in credited

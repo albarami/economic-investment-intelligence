@@ -200,7 +200,24 @@ it.each(['en', 'ar'] as const)(
       expect(title).not.toMatch(/[?؟\p{N}]|who are you|من أنت/iu);
       const order = [...group.querySelectorAll('button,h4')];
       const split = order.findIndex((el) => el.tagName === 'H4');
-      expect(group.querySelectorAll('h4')).toHaveLength(1);
+      const never = order.findIndex(
+        (el, i) => i > split && el.tagName === 'H4',
+      );
+      const hasLimit = order.some((el) =>
+        ['withheld_figure', 'verdict'].includes(
+          el.getAttribute('data-topic') ?? '',
+        ),
+      );
+      expect(group.querySelectorAll('h4')).toHaveLength(hasLimit ? 2 : 1);
+      if (hasLimit) {
+        expect(order[never]?.textContent).toBe(
+          language === 'en'
+            ? 'What the guide does not do'
+            : 'ما لا يقدّمه الدليل',
+        );
+        expect(never).toBeGreaterThan(split + 1);
+        expect(never).toBeLessThan(order.length - 1);
+      }
       expect(order[split]?.textContent).toBe(
         language === 'en'
           ? 'Figures not yet available'
@@ -208,11 +225,12 @@ it.each(['en', 'ar'] as const)(
       );
       expect(split).toBeLessThan(order.length - 1);
       for (const [i, entry] of order.entries()) {
-        if (i === split) continue;
+        if (i === split || i === never) continue;
         const row = question(entry.getAttribute('data-topic')!);
         expect(row).toBeDefined();
         expect(entry.textContent).toBe(label(row.question_key, language));
         expect(row.state === 'served').toBe(i < split);
+        expect(row.state === 'not_offered').toBe(never !== -1 && i > never);
         expect(entry.hasAttribute('disabled')).toBe(false);
         covered.add(row.question_key);
       }
@@ -728,3 +746,18 @@ it('does not divert another stored wording to active licences', () => {
       expect(matchQuestion(words).keys, words).not.toContain('licences');
   }
 });
+
+it.each(['en', 'ar'] as const)(
+  'T8 keeps the question of every %s wording',
+  (language) => {
+    const changed: string[] = [];
+    for (const row of list.questions) {
+      for (const words of row[`wordings_${language}`]) {
+        const keys = matchQuestion(words).keys;
+        if (keys.length !== 1 || keys[0] !== row.question_key)
+          changed.push(`${words} (${row.question_key}) → ${keys.join(',')}`);
+      }
+    }
+    expect(changed).toEqual([]);
+  },
+);

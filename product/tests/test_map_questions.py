@@ -593,7 +593,7 @@ SENTENCES = {
     ),
     "trips_by_origin": (
         "There are no figures yet for where trips into this district start.",
-        "لا توجد بعد أرقام للأماكن التي تبدأ منها الرحلات إلى هذا الحي.",
+        "لا توجد بعد أرقام للأماكن التي تبدأ منها الرحلات إلى هذا الحيّ.",
     ),
     "pay_and_homes": (
         "There are no figures yet for what people who live or work here earn.",

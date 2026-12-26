@@ -92,7 +92,7 @@ def count_fact(store: ReleaseStore, area_id: str, found: Any) -> Fact:
             coverage_keys=[],
             caveat_keys=["calculated"],
             label_en="Centres inside the closed distance",
-            label_ar="المراكز داخل المسافة المغلقة",
+            label_ar="المراكز الصحية ضمن المسافة المختارة",  # pending-native-review
             lineage_ref=lineage_of(store, HEALTH_TABLE),
             release_id=store.release_id,
         )

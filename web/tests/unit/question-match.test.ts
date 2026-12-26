@@ -518,3 +518,31 @@ it.each([
     expect(place(prefix + ar + 'نا'), prefix).toBeUndefined();
   }
 });
+
+it.each([
+  ['compare districts', 'districts_residents'],
+  ['two districts', 'districts_residents'],
+  ['مقارنة حيّين', 'districts_residents'],
+  ['مقارنة الأحياء', 'districts_residents'],
+  ['holds a licence', 'licences'],
+  ['حاصل على رخصة في', 'licences'],
+  ['لديه رخصة في', 'licences'],
+  ['كم الإيجار لمحل يحمل رخصة في الدوحة؟', 'rents'],
+  ['كم الإيجار لمحل حاصل على رخصة في الدوحة؟', 'rents'],
+  ['كم سعر الأرض لمطعم لديه رخصة في الدوحة؟', 'land_prices'],
+  ['rent levels where a shop holds a licence', 'rents'],
+  ['land price where a shop holds a licence', 'land_prices'],
+  ['كم سعر الأرض لمطعم يحمل رخصة في الدوحة؟', 'land_prices'],
+])('T8 hears %s', async (words, key) => {
+  const { matchQuestion } = await matcher();
+  expect(matchQuestion(words).keys).toEqual([key]);
+  if (key !== 'licences' && key !== 'districts_residents') return;
+  for (const longer of ['x' + words, words + 'x'])
+    expect(matchQuestion(longer).keys, longer).toEqual([]);
+  if (/\p{Script=Arabic}/u.test(words)) {
+    for (const prefix of ['و', 'ف', 'ب', 'ل', 'ك']) {
+      expect(matchQuestion(prefix + words).keys, prefix).toEqual([key]);
+      expect(matchQuestion(prefix + words + 'س').keys, prefix).toEqual([]);
+    }
+  }
+});

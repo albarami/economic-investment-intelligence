@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { text, type Language, type StringKey } from '../../src/i18n';
 import { startOver } from '../../src/journeys/answer/turns';
-import { resetArea } from '../../src/state/area-actions';
+import { releaseAreaClient, resetArea } from '../../src/state/area-actions';
 import { getArea } from '../../src/state/store';
 import { FRAME, map } from '../fixtures/pressed-map';
 import {
@@ -94,6 +94,73 @@ const act1 = (root: ParentNode, name: string) =>
 
 describe.each(LANGUAGES)('the %s page', (language) => {
   const t = (key: StringKey) => text(language, key);
+
+  it.each([
+    ['missing client', 'failed'],
+    ['broken', 'failed'],
+    ['sea', 'outside'],
+    ['empty', 'no_data'],
+    ['refused evidence', 'failed'],
+  ] as const)(
+    'T6 keeps the second card when the first has %s',
+    async (cause, phase) => {
+      const { root, service } = await mountPage({ language });
+      await pressGround(MIDDLE, MIDDLE);
+      await pressGround(OTHER.x, OTHER.y);
+      const kept = structuredClone(getArea().second);
+      expect(kept?.phase).toBe('offered');
+      if (cause === 'missing client') releaseAreaClient();
+      else if (cause === 'refused evidence') {
+        service.state.answer = (id, first) => {
+          const answer = spotAnswer(id, { first });
+          return { ...answer, body: { ...answer.body, status: 'INVALID' } };
+        };
+      } else service.state[cause] = [SPOT];
+      await press(card(root)?.querySelector('[data-reach="walk-b"]'));
+      expect(getArea().choice?.phase).toBe(phase);
+      expect(getArea().second).toStrictEqual(kept);
+      expect(second(root)?.querySelector('[role=status]')?.textContent).toBe(
+        t('pick.second.offer'),
+      );
+    },
+  );
+
+  it('T6 resumes comparison after retrying the first place', async () => {
+    const { root, service } = await mountPage({ language });
+    await pressGround(MIDDLE, MIDDLE);
+    await pressGround(OTHER.x, OTHER.y);
+    await act1(root, 'compare');
+    expect(compared(root)).not.toBeNull();
+    service.state.broken = [SPOT];
+    await press(card(root)?.querySelector('[data-reach="walk-b"]'));
+    expect(getArea().choice?.phase).toBe('failed');
+    expect(getArea().second?.phase).toBe('pending');
+    expect(getArea().second?.answer).toBeNull();
+    service.state.broken = [];
+    await press(card(root)?.querySelector('[data-action=place-retry]'));
+    expect(getArea().second?.centre).toStrictEqual(SECOND_SPOT);
+    expect(compared(root)).not.toBeNull();
+  });
+
+  it('T6 an outside second place loses only its pin', async () => {
+    const service = placeService({ sea: [SECOND_SPOT] });
+    const { root } = await mountPage({ language, service });
+    await pressGround(MIDDLE, MIDDLE);
+    const first = getArea().choice!;
+    const before = structuredClone(first.answer!.read);
+    await pressGround(OTHER.x, OTHER.y);
+    expect(root.querySelector('[data-part=second-pin]')).not.toBeNull();
+    await act1(root, 'compare');
+    expect(second(root)?.dataset.phase).toBe('outside');
+    expect(second(root)?.querySelector('[role=status]')?.textContent).toBe(
+      t('pick.outside'),
+    );
+    expect(getArea().choice).toBe(first);
+    expect(getArea().choice?.answer?.read).toStrictEqual(before);
+    expect(slotOf(root, 'district')).not.toBeNull();
+    expect(root.querySelector('[data-part=pin]')).not.toBeNull();
+    expect(root.querySelector('[data-part=second-pin]')).toBeNull();
+  });
 
   it('T9 a press beside an accepted place asks nothing, marks the spot and offers three buttons', async () => {
     const { root, service } = await mountPage({ language });

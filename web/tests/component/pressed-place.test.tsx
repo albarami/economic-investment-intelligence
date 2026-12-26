@@ -586,30 +586,47 @@ describe.each(LANGUAGES)('the %s page', (language) => {
     ).not.toBeNull();
   });
 
-  it('T6 no single guide price is said as that, and never as no price', async () => {
-    const { service } = serviceWith((answer) => {
-      const district = hereOf(answer).district as unknown as {
-        fact_ids: string[];
-        areas: { prices: Record<string, unknown> }[];
-      };
-      const gone = new Set([answer.ids.price, answer.ids.published]);
-      district.fact_ids = district.fact_ids.filter((id) => !gone.has(id));
-      district.areas[0]!.prices = {
-        state: 'none_here',
-        reason: 'no_single_price_here',
-        items: [],
-      };
-    });
-    const { root } = await mountPage({ language, service });
-    await pressGround(MIDDLE, MIDDLE);
-    const row = slotOf(root, 'district')?.querySelector(
-      '[data-row="district.0.price"]',
-    );
-    expect(row?.querySelector('[data-gap]')?.textContent).toBe(
-      t('pick.gap.no_single_price_here'),
-    );
-    expect(row?.querySelector('[data-fact-chip]')).toBeNull();
-  });
+  it.each(['no_single_price_here', 'range_published'] as const)(
+    'T3 names %s without a figure on the card',
+    async (reason) => {
+      const { service } = serviceWith((answer) => {
+        const district = hereOf(answer).district as unknown as {
+          fact_ids: string[];
+          areas: { prices: Record<string, unknown> }[];
+        };
+        const gone = new Set([answer.ids.price, answer.ids.published]);
+        district.fact_ids = district.fact_ids.filter((id) => !gone.has(id));
+        district.areas[0]!.prices = {
+          state: 'none_here',
+          reason,
+          items: [],
+        };
+      });
+      const { root } = await mountPage({ language, service });
+      await pressGround(MIDDLE, MIDDLE);
+      const row = slotOf(root, 'district')?.querySelector(
+        '[data-row="district.0.price"]',
+      );
+      expect(card(root)?.dataset.phase).toBe('accepted');
+      expect(row?.querySelector('[data-gap]')?.textContent).toBe(
+        t(`pick.gap.${reason}`) +
+          (reason === 'range_published' ? t('pick.pricesMap') : ''),
+      );
+      expect(row?.querySelector('[data-fact-chip]')).toBeNull();
+      if (reason === 'range_published') {
+        expect(row?.textContent).toContain(
+          language === 'en'
+            ? 'lower and an upper price'
+            : 'سعرًا أدنى وسعرًا أعلى',
+        );
+        const map = row?.querySelector('[data-action=place-prices]');
+        expect(map).not.toBeNull();
+        await press(map);
+        expect(getArea().choice?.questions).toContain('land_prices');
+        expect(getArea().areaId).toBe(SPOT_ID);
+      }
+    },
+  );
 
   it('T6 an answer with a reason outside the closed list is refused whole', async () => {
     const { service } = serviceWith((answer) => {
@@ -951,6 +968,7 @@ const REASONS = [
   'no_municipality_here',
   'rows_empty',
   'no_single_price_here',
+  'range_published',
   'no_recorded_sale_here',
   'no_census_row_here',
   'no_licence_row_here',
@@ -985,6 +1003,7 @@ it('T6 nothing here, not covered, still being prepared and not read never share 
         'index_preparing',
         'release_not_mounted',
         'no_single_price_here',
+        'range_published',
       ] as const
     ).map((reason) => text(language, `pick.gap.${reason}`));
     expect(new Set(words).size).toBe(words.length);

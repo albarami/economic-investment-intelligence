@@ -12,7 +12,7 @@ sentences:
     sentence_ar: لا توجد بعد أرقام لعدد السكان ضمن مسافة قيادة من هذا المكان.
   trips_by_origin:
     sentence_en: There are no figures yet for where trips into this district start.
-    sentence_ar: لا توجد بعد أرقام للأماكن التي تبدأ منها الرحلات إلى هذا الحي.
+    sentence_ar: لا توجد بعد أرقام للأماكن التي تبدأ منها الرحلات إلى هذا الحيّ.  # pending-native-review
   pay_and_homes:
     sentence_en: There are no figures yet for what people who live or work here earn.
     sentence_ar: لا توجد بعد أرقام لأجور من يسكنون هنا أو يعملون هنا.
@@ -894,7 +894,7 @@ questions:
   - sale_prices
   - planned_rail
   text_en: What land prices does the guide list by district?
-  text_ar: ما أسعار الأراضي في الدليل حسب الحي؟
+  text_ar: ما أسعار الأراضي في الدليل حسب الحيّ؟  # pending-native-review
   wordings_en:
   - prices does the guide list
   - land price
@@ -921,7 +921,7 @@ questions:
   - land_prices
   - building_permits
   text_en: What prices were recorded for home sales by district?
-  text_ar: بكم بيعت المساكن في كل حي حسب السجلات؟
+  text_ar: بكم بيعت المساكن في كل حيّ حسب السجلات؟  # pending-native-review
   wordings_en:
   - recorded for home sales
   - sale price
@@ -1085,6 +1085,7 @@ questions:
   wordings_en:
   - active licences
   - hold a licence
+  - holds a licence
   - licences are active
   - many licences
   - licences in force
@@ -1097,6 +1098,8 @@ questions:
   - رخصة نجارة
   - تحمل رخصة في
   - يحمل رخصة في  # pending-native-review
+  - حاصل على رخصة في  # pending-native-review
+  - لديه رخصة في  # pending-native-review
   - شركة توظيف تتنافس
 - question_key: licences_issued_cancelled
   state: not_yet
@@ -1731,7 +1734,7 @@ questions:
   - empty_plots
   - land_prices
   text_en: Which plots are on the market in a district I choose?
-  text_ar: ما الأراضي المعروضة للبيع في حي أختاره؟
+  text_ar: ما الأراضي المعروضة للبيع في حيّ أختاره؟  # pending-native-review
   wordings_en:
   - for sale
   - plots for sale
@@ -1806,7 +1809,7 @@ questions:
   - people_by_hour
   - planned_rail
   text_en: Where do daily trips to a district I choose start?
-  text_ar: من أين تبدأ الرحلات اليومية إلى الحي الذي أختاره؟
+  text_ar: من أين تبدأ الرحلات اليومية إلى الحيّ الذي أختاره؟  # pending-native-review
   wordings_en:
   - trips into
   - daily trips

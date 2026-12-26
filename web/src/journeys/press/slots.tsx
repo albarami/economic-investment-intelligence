@@ -27,6 +27,7 @@ export interface Show {
   onOpen: (factId: string, from?: FactRegistry) => void;
   /** Asks the same place again, where a part is still being prepared. */
   onAgain?: () => void;
+  onPrices?: () => void;
 }
 
 /** Words or chips; a number never stands here outside a Fact chip. */
@@ -146,6 +147,15 @@ function GapWords({ gap, show }: { gap: Gap; show: Show }) {
   return (
     <span data-gap={gap.reason} data-gap-state={gap.state}>
       {text(show.language, `pick.gap.${gap.reason}`)}
+      {gap.reason === 'range_published' && show.onPrices && (
+        <button
+          type="button"
+          data-action="place-prices"
+          onClick={show.onPrices}
+        >
+          {text(show.language, 'pick.pricesMap')}
+        </button>
+      )}
       {gap.state === 'preparing' && show.onAgain ? (
         <button type="button" data-action="place-again" onClick={show.onAgain}>
           {text(show.language, 'pick.again')}

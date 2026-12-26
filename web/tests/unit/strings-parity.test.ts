@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { unitLabel } from '../../src/i18n';
 import en from '../../src/i18n/en.json';
 import ar from '../../src/i18n/ar.json';
 
@@ -26,6 +27,16 @@ export function parity(
     OPENING_KEYS.every((key) => Boolean(left[key]) && Boolean(right[key]))
   );
 }
+
+it.each(['district_residents', 'census_residents', 'municipality_residents'])(
+  'uses the resident unit only for population counts (%s)',
+  (metric) => {
+    expect(unitLabel('ar', 'count', metric)).toBe('نسمة');
+    expect(unitLabel('en', 'count', metric)).toBe('people');
+    expect(unitLabel('ar', 'count', 'employees')).toBe('أشخاص');
+    expect(unitLabel('ar', 'count', 'guests')).toBe('أشخاص');
+  },
+);
 
 describe('bilingual opening catalogue', () => {
   it('has every opening/control key in both languages', () => {

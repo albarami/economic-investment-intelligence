@@ -737,8 +737,8 @@
   },
   "web/tests/audit/answer.spec.ts": "sha256:05850be95b541e68d7e7eb36e4e4a4430069109727c3de8f9a57b96699b20bc9",
   "web/tests/component/audience-origin.test.tsx": "sha256:11eb253a0b4e0baf4b80c30b9d186c8ef56c320191acc5a1f40925f6ef1f77d5",
-  "web/tests/component/chain.test.tsx": "sha256:55491737af2387e1fc946a9561bab404b6c1127479f5fc7982c207de9b1f83c6",
-  "web/tests/component/layers.test.tsx": "sha256:5f6950ee57a3870cf7f14444db5f5d1dcd78d861f45178ae16b74ce90c36a858",
+  "web/tests/component/chain.test.tsx": "sha256:73d115ecf8952a76ef81690d55f54a4a8c2ced71573a48dccf46d4f92dbfa8fd",
+  "web/tests/component/layers.test.tsx": "sha256:046e89f7926204ae000d1f003bfd189ace1bb124423b89856f613e8446f582b7",
   "web/tests/fixtures/audience-origin.ts": {
     "ACCESSIBLE_ATTRIBUTES": "sha256:2ff09ad53f021779f17f99bf201bd2ba712a22a293b1d6211025118970d5a1f6",
     "DIGIT_SETS": "sha256:623fd0496de2551620d2bf79b4e700a7c9aa81d857766978feb1411e94f99143",

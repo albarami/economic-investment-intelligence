@@ -673,6 +673,8 @@ describe('public layer screen', () => {
 
   it('keeps the Arabic model-review marks for layer strings', () => {
     const pendingCompanyKeys = [
+      'layers.fc.zone',
+      'layers.fc.district',
       'layers.name.company_points',
       'layers.company.nationality',
       'layers.company.name_ar',

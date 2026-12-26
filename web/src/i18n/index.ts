@@ -67,8 +67,11 @@ export function unitWord(language: Language, unit: string): string | null {
   return text(language, key);
 }
 
-/** Counts of things other than people name their own unit. */
+/** Metrics with a more specific unit than a general count of people. */
 const COUNT_UNITS: Readonly<Record<string, StringKey>> = {
+  district_residents: 'unit.residents',
+  census_residents: 'unit.residents',
+  municipality_residents: 'unit.residents',
   firms_per_tower: 'unit.firms',
   district_sale_count: 'unit.deals',
   building_permits: 'unit.building_permits',
