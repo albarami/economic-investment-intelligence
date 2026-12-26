@@ -20,7 +20,9 @@ class ReadFailure(Exception):
 def sha256_file(path: Path) -> str:
     """Lowercase hexadecimal SHA-256 of the file bytes."""
     digest = hashlib.sha256()
-    digest.update(path.read_bytes())
+    with path.open("rb") as stream:
+        while block := stream.read(1024 * 1024):
+            digest.update(block)
     return digest.hexdigest()
 
 
