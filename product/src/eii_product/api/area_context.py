@@ -17,6 +17,7 @@ from eii_core.shapes import PreparedLand
 from eii_product.api.session_store import SessionShapes, SessionStore
 from eii_product.assistant.playbooks.engine import UnregisteredShapes
 from eii_product.config import ConfigError
+from eii_product.kept import settle
 from eii_product.store.registry import PACKAGED
 from eii_product.store.release_check import CheckedRelease
 from eii_product.tools.kept_areas import KeptAreas
@@ -179,6 +180,7 @@ class ReadOnce[Value]:
         with self._lock:
             if self._kept is None:
                 self._kept = (self._read(),)
+                settle()
             return self._kept[0]
 
 

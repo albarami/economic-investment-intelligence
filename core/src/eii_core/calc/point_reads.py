@@ -14,10 +14,9 @@ from functools import lru_cache
 
 from eii_core.shapes import (
     Polygon,
+    PreparedPolygon,
     exact_point,
     great_circle_m,
-    point_in_polygon,
-    point_on_polygon_boundary,
     within_radius,
 )
 
@@ -36,6 +35,9 @@ _LAT_MAX = 90.0
 _LON_MIN = -180.0
 _LON_MAX = 180.0
 _METRE = Decimal("1")
+# An outline of this many corners is kept in its exact form; a smaller one is
+# made exact for each point. A release holds some three hundred of them.
+_LONG_OUTLINE = 256
 type _Rings = tuple[tuple[tuple[float, float], ...], ...]
 type _Box = tuple[float, float, float, float]
 
@@ -172,11 +174,11 @@ def zone_of_point(
     if not checked:
         return _empty_read()
     query_exact = exact_point(query[0], query[1])
-    held = [
-        zone
-        for zone in checked
-        if _in_box(query, zone.box) and point_in_polygon(query_exact, zone.polygon)
+    forms = [
+        (zone, _prepared(zone.rings)) for zone in checked if _in_box(query, zone.box)
     ]
+    found = [(zone, form) for zone, form in forms if form.holds(query_exact)]
+    held = [zone for zone, _ in found]
     sources_all = _sources(checked)
     if not held:
         return PointRead(
@@ -191,9 +193,7 @@ def zone_of_point(
         )
     keys = tuple(sorted(zone.key for zone in held))
     sources = _sources(held)
-    on_boundary = sum(
-        1 for zone in held if point_on_polygon_boundary(query_exact, zone.polygon)
-    )
+    on_boundary = sum(1 for _, form in found if form.on_boundary(query_exact))
     return PointRead(
         state="ok",
         reason=None,
@@ -273,10 +273,6 @@ class _Zone:
     rings: _Rings
     box: _Box
     source: SourceRef
-
-    @property
-    def polygon(self) -> Polygon:
-        return _polygon(self.rings)
 
 
 def _query_point(point: tuple[object, object]) -> tuple[float, float]:
@@ -358,7 +354,7 @@ def _holding_part(
     inside = [
         part
         for part in held
-        if not point_on_polygon_boundary(query, _polygon(_checked(part.rings)[0]))
+        if not _prepared(_checked(part.rings)[0]).on_boundary(query)
     ]
     return (inside or held or parts)[0]
 
@@ -373,8 +369,10 @@ def _checked(rings: object) -> tuple[_Rings, _Box]:
 
 
 def check_outline(rings: object) -> None:
-    """Check one outline before the first point asks about it."""
-    _checked(rings)
+    """Check one outline before the first point asks about it, and make a long one."""
+    checked = _checked(rings)[0]
+    if _is_long(checked):
+        _prepared(checked)
 
 
 @lru_cache(maxsize=16_384)
@@ -406,6 +404,21 @@ def _checked_once(rings: object) -> tuple[_Rings, _Box]:
 def _in_box(point: tuple[float, float], box: _Box) -> bool:
     south, west, north, east = box
     return south <= point[0] <= north and west <= point[1] <= east
+
+
+def _is_long(rings: _Rings) -> bool:
+    return sum(len(ring) for ring in rings) >= _LONG_OUTLINE
+
+
+def _prepared(rings: _Rings) -> PreparedPolygon:
+    """The exact form of a checked outline whose box holds the point.
+
+    A long one is made once, most of them already by ``check_outline`` at the
+    start. Small ones are made for each point and cannot take its place.
+    """
+    if _is_long(rings):
+        return PreparedPolygon.kept(rings)
+    return PreparedPolygon(_polygon(rings))
 
 
 def _polygon(rings: _Rings) -> Polygon:

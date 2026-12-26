@@ -464,3 +464,17 @@ def test_a_drawn_ring_meets_only_the_land_edges_near_it(
     assert crossings == 0
     assert polygon_inside_land(square, land) is True
     assert crossings == 4 * CORNERS
+
+
+@given(outer=_GRID_RINGS.map(tuple), hole=_GRID_RINGS.map(tuple))
+@example(outer=SQUARE, hole=((1, 1), (1, 2), (2, 2)))
+@example(outer=((0, 0), (0, 0), (2, 0)), hole=SQUARE)
+@example(outer=SQUARE, hole=((1, 1), (1, 1), (2, 1)))
+def test_the_boundary_is_that_of_the_plain_test(outer: Corners, hole: Corners) -> None:
+    """An edge or a corner of any ring, also of a ring with an edge of no length."""
+    rings = (_exact(outer), _exact(hole))
+    prepared = shapes.PreparedPolygon(rings)
+    for point in _items(rings):
+        assert prepared.on_boundary(point) is shapes.point_on_polygon_boundary(
+            point, rings
+        )
