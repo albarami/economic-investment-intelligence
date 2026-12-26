@@ -91,6 +91,7 @@ def _dates_and_duplicates(
 ) -> None:
     """DAT-04 deduplicates repeated records; DAT-32 merges overlapping spells."""
     groups = establishment_groups(dependencies)
+    several = _several_establishments(rows)
     for index, row in enumerate(rows):
         start = row.get("spell_start", "")
         end = row.get("spell_end", "")
@@ -99,19 +100,21 @@ def _dates_and_duplicates(
         month = row.get("reference_month", "")
         person = normalise(row.get("person_id", ""))
         establishment = normalise(row.get("establishment_id", ""))
-        if (month, establishment) not in groups and _needs_group(rows, person, month):
+        if (month, establishment) not in groups and (person, month) in several:
             tally.once("DAT-04", "MISSING_REGISTER_SNAPSHOT")
         _spell_window(tally, row, index)
 
 
-def _needs_group(rows: tuple[Row, ...], person: str, month: str) -> bool:
-    establishments = {
-        normalise(row.get("establishment_id", ""))
-        for row in rows
-        if normalise(row.get("person_id", "")) == person
-        and row.get("reference_month", "") == month
-    }
-    return len(establishments) > 1
+def _several_establishments(rows: tuple[Row, ...]) -> set[tuple[str, str]]:
+    """The persons and months with more than one establishment, in one walk."""
+    first: dict[tuple[str, str], str] = {}
+    several: set[tuple[str, str]] = set()
+    for row in rows:
+        key = (normalise(row.get("person_id", "")), row.get("reference_month", ""))
+        establishment = normalise(row.get("establishment_id", ""))
+        if first.setdefault(key, establishment) != establishment:
+            several.add(key)
+    return several
 
 
 MONTH_SHAPE = re.compile(r"^[0-9]{4}-(0[1-9]|1[0-2])$")
@@ -151,15 +154,17 @@ def _register_month(
     by_month = {
         month.month: month.establishment_ids for month in dependencies.register_months
     }
-    anywhere = set().union(*by_month.values()) if by_month else set()
+    known = {
+        month: {normalise(item) for item in establishments}
+        for month, establishments in by_month.items()
+    }
+    anywhere: set[str] = set().union(*known.values())
     for index, row in enumerate(rows):
         month = row.get("reference_month", "")
         establishment = normalise(row.get("establishment_id", ""))
-        known = {normalise(item) for item in by_month.get(month, frozenset())}
-        anywhere_norm = {normalise(item) for item in anywhere}
-        if establishment in known:
+        if establishment in known.get(month, ()):
             continue
-        if establishment in anywhere_norm:
+        if establishment in anywhere:
             tally.hit("DAT-30", "WRONG_MONTH", "employment_spell", index)
         else:
             tally.hit("DAT-30", "ESTABLISHMENT_ABSENT", "employment_spell", index)
