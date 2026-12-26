@@ -76836,3 +76836,33 @@ What lead 1 ran:
 Owed: the replay on merged code with the comparison of decision 0257 item 6, and the load of the new release into both stores.
 
 No box is ticked and no gate is claimed.
+
+## S3-support, the opening is clear, one found place at a time, and a page that stays open across a data update (S3-T16, S3-T28, S3-T36, decision 0260, 2026-12-26)
+
+| Field | Value |
+|---|---|
+| Joined | Three approved changes and the lead's repairs on main `1c95b67c6dfd`, in one pull request. |
+| Personas | A senior front-end engineer for maps and a strict reviewer of what a visitor sees first. |
+| Builders | OpenAI, GPT-6.3 Astra at maximum effort: S3L2-OPENSWITCH.b1, S3L2-HEIGHTCREDIT.b1, S3L2-CLEAROPEN.b1. Anthropic, Claude: the join, record 0260, the readers' one-line points and the lead's three commits. |
+| Reads | Moonshot AI, Kimi K3.1 Pro: S3L2-OPENSWITCHRD.rv1 APPROVED on `34e1e86e1537`; S3L2-HEIGHTCREDITRD.rv1 APPROVED on `ce1c2b4849c4`; S3L2-DECCLEAROPEN.rv1 APPROVED record 0260; S3L2-CLEAROPENRD.rv1 APPROVED the whole join on `86675d84f303`, no finding, five optional comments on tests. |
+
+What a visitor sees. The page opens with the map of Qatar and no marks on it. A search or a press shows one found place with its name, its kind and its source; Escape or a new search takes it away. A page that stays open while the data is updated says so once and offers to load again, and an old answer no longer replaces a newer one. The credit of the building heights names the second source and the year of its edition; it appears with the first release that carries that field.
+
+Three faults that the join showed, found by the lead's own look and the whole suites, each repaired with a test that was red first:
+
+1. On a phone the found place ended under the card, because the card grew while the map was moving. The map now measures its frame before it moves (`web/src/stage/map-boot.ts`).
+2. The marks of a chosen area disappeared whenever no list of sources was given. They are hidden only after a change of the release (`shownLayers` in `AnswerShell.tsx`).
+3. The count of texts that wait for a native reader was one short.
+
+What lead 1 ran:
+
+| Run | Head | Result | Exit |
+|---|---|---|---:|
+| Opening suite, two opening audits, map size, in a real browser | `44976ebe7685` | 235 passed | 0 |
+| Pictures on the released data: 1920 by 1080 in both languages and 3440 by 1440 in English, light and dark; 390 by 844 in both languages | `44976ebe7685` | looked at; no page error | 0 |
+
+The commit `86675d84f303` after `44976ebe7685` changes one line of the audience pin file; the commit with this section changes this file alone. On that commit lead 1 runs the guards, the pin modules, the unit and component suites, the mounted browser file and, on the merge result, the whole test. Their results stand in the pull request.
+
+Open. The Arabic words of the credit and of the update notice wait for a native reader. A press on a district in the list still leads to the older area page; the answer beside the map comes with S3-T31. The new design of the whole page (S3-T35) replaces this opening piece by piece.
+
+No box is ticked and no gate is claimed.
