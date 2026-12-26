@@ -1033,6 +1033,46 @@ def test_h7_a_published_range_is_never_shown_as_one_price(tmp_path):
     }
 
 
+def test_h7_a_price_of_an_unknown_basis_is_withheld_and_the_good_one_stays(tmp_path):
+    """As on the land layer: the row is named as withheld, never refused with
+    the whole press and never shown under a guessed unit."""
+
+    def change(tables):
+        return tuple(
+            _rows(
+                table,
+                [
+                    {**row, "price_basis": "INVENTED-basis"}
+                    if row["district_key"] == "INVENTED-district-b"
+                    or row["use_category"] == "invented_commercial"
+                    else row
+                    for row in table.rows
+                ],
+            )
+            if table.name == "pub_land_price"
+            else table
+            for table in widen(tables)
+        )
+
+    with world(tmp_path, change=change) as held:
+        mixed, facts = here_of(Client(held[0]), SPOT)
+        alone, _facts = here_of(Client(held[0]), NEIGHBOUR)
+    (area,) = mixed["district"]["areas"]
+    (price,) = area["prices"]["items"]
+    assert area["prices"]["state"] == "covered"
+    assert price["use_category"] == "invented_residential"
+    assert value_of(facts, price["fact_id"])[0] == 538.0
+    assert area["prices"]["withheld"] == [{"reason_key": "price_basis_unknown"}]
+    (area,) = alone["district"]["areas"]
+    assert area["prices"] == {
+        "state": "no_coverage",
+        "reason": "row_withheld",
+        "items": [],
+        "withheld": [{"reason_key": "price_basis_unknown"}],
+    }
+    assert "INVENTED-basis" not in json.dumps([mixed, alone, list(facts.values())])
+
+
 def test_h7_a_district_without_a_price_row_has_no_single_price_and_no_number(client):
     here, facts = here_of(client, BARE)
     slot = here["district"]

@@ -569,19 +569,22 @@ class _Spot:
         square foot (decision 0250). A district without a row, or with
         published ranges only (decision 0239), has no single price here: the
         release does not say that none is published, and no figure stands in
-        for it."""
+        for it. A price of an unknown basis is named as withheld, as on the
+        layer, and the other uses of the district stay."""
         table = "pub_land_price"
         if table not in self.read.declared:
             return _part(NO_COVERAGE, NOT_RELEASED, items=[])
         rows = self.read.rows(table, "point_here_land_prices", district_key=[key])
         newest = newest_period(str(row["period"]) for row in rows)
         items: list[dict[str, Any]] = []
+        withheld: list[dict[str, str]] = []
         for row in rows:
             if row["period"] != newest or row["guide_price"] is None:
                 continue
             basis = row["price_basis"]
             if basis not in ("per_ft2", "per_m2"):
-                raise ValueError("price_basis_unknown")
+                withheld.append({"reason_key": "price_basis_unknown"})
+                continue
             code = "district:" + key
             named = {"use_category": row["use_category"], "price_basis": basis}
             # The store normalises whole decimal cells to int, not Decimal.
@@ -620,9 +623,12 @@ class _Spot:
                     "published_fact_id": published.fact_id if published else None,
                 }
             )
+        more = {"withheld": withheld} if withheld else {}
+        if not items and withheld:
+            return _part(NO_COVERAGE, "row_withheld", items=[], **more)
         if not items:
             return _part(NONE_HERE, "no_single_price_here", items=[])
-        return _part(COVERED, None, items=items)
+        return _part(COVERED, None, items=items, **more)
 
     def _sales(self, district: Mapping[str, Any], used: set[Credit]) -> dict[str, Any]:
         """The recorded sales of the newest year that has any, by property

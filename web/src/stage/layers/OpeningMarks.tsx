@@ -101,7 +101,13 @@ export function OpeningFeature({
   language,
   onOpen,
   onClose,
-}: Props & { onOpen: (id: string) => void; onClose: () => void }) {
+  onUse,
+}: Props & {
+  onOpen: (id: string) => void;
+  onClose: () => void;
+  /** Chooses the published position of this mark as the place. */
+  onUse?: (point: OpeningPoint) => void;
+}) {
   return (
     <section className="opening-feature" dir={direction(language)}>
       <button type="button" data-close="" autoFocus onClick={onClose}>
@@ -141,6 +147,15 @@ export function OpeningFeature({
       >
         {text(language, 'layers.chain.action')}
       </button>
+      {onUse && (
+        <button
+          type="button"
+          data-action="use-place"
+          onClick={() => onUse(point)}
+        >
+          {text(language, 'pick.use')}
+        </button>
+      )}
     </section>
   );
 }

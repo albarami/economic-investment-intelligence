@@ -3,6 +3,7 @@
  */
 import type { FetchLike, AreaAnswer, PublicPointIds } from '../api/areas';
 import { postMakeArea, postShape } from '../api/areas';
+import { loadPointChains, postPointContext } from '../api/point-context';
 import {
   assembleDriveBody,
   assemblePinBody,
@@ -12,6 +13,8 @@ import {
   driveBodyExact,
   placePreset,
   type AreaMode,
+  type PinBody,
+  type PlaceBody,
 } from '../controls/area-request';
 import {
   applyGesture,
@@ -21,13 +24,22 @@ import {
   type SessionEvent,
 } from '../controls/draw-session';
 import { presentAnswer, type Presented } from '../controls/present';
+import { createRegistry } from '../facts/registry';
 import { filterPublicToOutline } from '../stage/layers/area-filter';
 import { resetUseChoice } from '../stage/layers/land-use';
 import { chooseSale } from '../stage/layers/property-sales';
 import type { LayerPayload } from '../stage/layers/payload';
 import { useSyncExternalStore } from 'react';
 
-import { clearArea, getArea, replaceArea } from './store';
+import {
+  clearArea,
+  getArea,
+  replaceArea,
+  type ChoiceName,
+  type PlaceAnswer,
+  type PlaceChoice,
+  type SecondPlace,
+} from './store';
 
 let port: MapPort | null = null;
 let portToken = 0;
@@ -220,6 +232,8 @@ export function registerLayers(
   // A permit response already contains this exact drawing and its polygons.
   if (
     area.areaId &&
+    // Only an outline that the visitor drew is sent with the permits.
+    !area.pointAreaId &&
     (next ? next.layers[0]?.key === 'construction_pipeline' : wasPermits)
   ) {
     replaceArea({ ...area, filtered: next });
@@ -257,10 +271,22 @@ function leaveRequest(): void {
  * drawing go together, so nothing of the old area stands beside the new choice.
  */
 export function leaveArea(): void {
+  discardArea(false);
+}
+
+/** An answer of another release than the page's: the choice goes whole. */
+function releaseChanged(): void {
+  former.length = 0;
+  discardArea(true);
+}
+
+function discardArea(changed: boolean): void {
   leaveRequest();
+  answered = null;
   port?.restoreGestures();
   const { frameWidth, frameHeight } = getArea().session;
   replaceArea({
+    ...(changed ? { releaseChanged: true } : {}),
     session: idleSession(frameWidth, frameHeight),
     presented: null,
     filtered: null,
@@ -462,6 +488,302 @@ function refusePlace(presetId: string): void {
   );
 }
 
+function areaWithoutPointId() {
+  const area = { ...getArea() };
+  delete area.pointAreaId;
+  return area;
+}
+
+/** The first reach of a new place: 500 m, in sight and open to change. */
+export const FIRST_REACH = 'distance-b';
+/** The earlier places, each as it was when another place replaced it. */
+const former: HeldArea[] = [];
+/** The release of the opening's own layers; null while the page names none. */
+let pageRelease: string | null = null;
+
+export function registerPageRelease(release: string | null): void {
+  pageRelease = release;
+}
+
+type Origin = PlaceChoice['origin'];
+type Gone = { kind: 'outside' | 'no_data' | 'failed' | 'changed' };
+
+/** The body of a choice: the visitor's own point, or the key as it is. */
+function choiceBody(origin: Origin, presetId: string) {
+  if (origin.kind === 'key')
+    return assemblePlaceBody(origin.placeKey, presetId);
+  const preset = placePreset(presetId);
+  if (!preset) return null;
+  const assembled = assemblePinBody(origin.pin, preset.mode, preset.cutoff);
+  return assembled.ok ? assembled.body : null;
+}
+
+/** The area of a place: its reach, and the centre that the server accepted. */
+async function makePlace(
+  body: PinBody | PlaceBody,
+  fetchLike: FetchLike,
+  release: string | null,
+) {
+  let answer: AreaAnswer;
+  try {
+    answer = await postMakeArea(body, fetchLike);
+  } catch {
+    return { kind: 'failed' } as const;
+  }
+  if (answer.kind !== 'envelope') return { kind: 'failed' } as const;
+  const { envelope } = answer;
+  if (release && envelope.release_id !== release)
+    return { kind: 'changed' } as const;
+  if (envelope.status === 'OUT_OF_SCOPE') return { kind: 'outside' } as const;
+  if (envelope.status === 'NO_DATA') return { kind: 'no_data' } as const;
+  const centre = envelope.payload?.record.point;
+  // A pin stands only on the centre that the server accepted.
+  if (envelope.status !== 'OK' || !envelope.payload || !centre)
+    return { kind: 'failed' } as const;
+  return {
+    kind: 'made',
+    answer,
+    payload: envelope.payload,
+    centre,
+    release: envelope.release_id,
+  } as const;
+}
+
+/** What is held at the place, and the source chain of each of its figures. */
+async function readPlace(
+  areaId: string,
+  fetchLike: FetchLike,
+  release: string,
+): Promise<{ kind: 'held'; answer: PlaceAnswer } | Gone> {
+  try {
+    const read = await postPointContext(areaId, fetchLike, release);
+    if (read.kind !== 'held')
+      return { kind: read.kind === 'refused' ? 'failed' : read.kind };
+    const registry = createRegistry(await loadPointChains(read));
+    return { kind: 'held', answer: { read, registry } };
+  } catch {
+    return { kind: 'failed' };
+  }
+}
+
+/**
+ * A press on the ground, or the button of a mark. Beside an accepted place
+ * it asks nothing yet: it marks the spot and offers the comparison. In every
+ * other case it chooses the place.
+ */
+export function pressPlace(
+  origin: Origin,
+  named: ChoiceName | null = null,
+): void {
+  const area = getArea();
+  if (area.releaseChanged || area.session.tool !== null) return;
+  if (area.choice?.phase === 'accepted' && area.choice.answer) {
+    // A comparison on its way belongs to the spot that this one replaces.
+    requestGeneration += 1;
+    const second: SecondPlace = {
+      origin,
+      named,
+      phase: 'offered',
+      centre: null,
+      answer: null,
+    };
+    replaceArea({ ...area, second });
+    return;
+  }
+  former.length = 0;
+  void choosePlace(origin, named);
+}
+
+/**
+ * One accepted place (decision 0218 item 4). The newest act owns the map:
+ * what stood before goes at once, and an answer that comes back for an older
+ * act is dropped. Sea and abroad leave no pin, no reach and no answer.
+ */
+export async function choosePlace(
+  origin: Origin,
+  named: ChoiceName | null = null,
+  presetId: string = FIRST_REACH,
+  kept: Pick<PlaceChoice, 'questions'> & { second?: SecondPlace | null } = {
+    questions: [],
+  },
+): Promise<void> {
+  const fetchLike = fetchImpl;
+  const body = choiceBody(origin, presetId);
+  if (!fetchLike || !body) return;
+  leaveRequest();
+  const generation = requestGeneration;
+  answered = null;
+  port?.restoreGestures();
+  const { frameWidth, frameHeight } = getArea().session;
+  const session: ReturnType<typeof getArea>['session'] = {
+    ...idleSession(frameWidth, frameHeight),
+    mode: body.mode,
+    cutoff: body.cutoff,
+  };
+  const blank = { session, presented: null, filtered: null, ownPin: null };
+  const pending: PlaceChoice = {
+    release: getArea().choice?.release ?? pageRelease,
+    origin,
+    named,
+    presetId,
+    phase: 'pending',
+    centre: null,
+    answer: null,
+    questions: kept.questions,
+  };
+  const second = kept.second ?? null;
+  replaceArea({ ...blank, choice: pending, second });
+  const made = await makePlace(body, fetchLike, pending.release);
+  if (generation !== requestGeneration) return;
+  if (made.kind === 'changed') return releaseChanged();
+  if (made.kind !== 'made') {
+    replaceArea({ ...blank, choice: { ...pending, phase: made.kind } });
+    return;
+  }
+  rememberSelection(made.answer, body, generation);
+  const presented = presentAnswer(made.answer, {
+    kind: origin.kind === 'key' ? 'place' : 'pin',
+    mode: body.mode,
+    cutoff: body.cutoff,
+    ownRing: [],
+    pin: origin.kind === 'pin' ? origin.pin : null,
+  });
+  answered = {
+    presented,
+    release: made.release,
+    points: made.payload.point_feature_ids,
+  };
+  const choice: PlaceChoice = {
+    ...pending,
+    release: made.release,
+    phase: 'accepted',
+    centre: made.centre,
+  };
+  replaceArea({
+    session: { ...session, phase: 'submitted' },
+    presented,
+    filtered: areaLayers(presented),
+    // A key never becomes the visitor's own pin.
+    ownPin: origin.kind === 'pin' ? origin.pin : null,
+    // The answer page keeps only an area that holds its identifier.
+    areaId: made.payload.area_id,
+    pointAreaId: made.payload.area_id,
+    choice,
+    second,
+  });
+  const place = await readPlace(made.payload.area_id, fetchLike, made.release);
+  if (generation !== requestGeneration) return;
+  if (place.kind === 'changed') return releaseChanged();
+  if (place.kind !== 'held') {
+    selectedRequest = null;
+    answered = null;
+    replaceArea({ ...blank, choice: { ...choice, phase: place.kind } });
+    return;
+  }
+  replaceArea({ ...getArea(), choice: { ...choice, answer: place.answer } });
+}
+
+/**
+ * Another reach at the same place: the same point, or the same key. A
+ * comparison follows its first place to the new reach; no old reach stays.
+ */
+export async function chooseReach(presetId: string): Promise<void> {
+  const { choice, second } = getArea();
+  if (!choice) return;
+  const asked: SecondPlace | null =
+    second && second.phase !== 'offered'
+      ? { ...second, phase: 'pending', centre: null, answer: null }
+      : (second ?? null);
+  await choosePlace(choice.origin, choice.named, presetId, {
+    questions: choice.questions,
+    second: asked,
+  });
+  const now = getArea();
+  if (
+    now.second?.phase === 'pending' &&
+    now.choice?.answer &&
+    now.choice.presetId === presetId
+  )
+    await compareSecond();
+}
+
+/** The same place and the same reach asked again: Retry, and "ask again". */
+export function retryPlace(): Promise<void> {
+  const { choice } = getArea();
+  if (!choice) return Promise.resolve();
+  return choosePlace(choice.origin, choice.named, choice.presetId, choice);
+}
+
+/** The card remembers the questions that were asked from it. */
+export function keepQuestion(key: string): void {
+  const area = getArea();
+  if (!area.choice || area.choice.questions.includes(key)) return;
+  const questions = [...area.choice.questions, key];
+  replaceArea({ ...area, choice: { ...area.choice, questions } });
+}
+
+function placeSecond(second: SecondPlace | null): void {
+  replaceArea({ ...getArea(), second });
+}
+
+/** The second place is asked at the reach of the first, and shown beside it. */
+export async function compareSecond(): Promise<void> {
+  const { choice, second } = getArea();
+  const fetchLike = fetchImpl;
+  const body = second && choice && choiceBody(second.origin, choice.presetId);
+  if (!choice?.answer || !second || !fetchLike || !body) return;
+  const generation = ++requestGeneration;
+  const asked: SecondPlace = { ...second, centre: null, answer: null };
+  placeSecond({ ...asked, phase: 'pending' });
+  const made = await makePlace(body, fetchLike, choice.release);
+  const place =
+    made.kind === 'made'
+      ? await readPlace(made.payload.area_id, fetchLike, made.release)
+      : made;
+  if (generation !== requestGeneration) return;
+  if (place.kind === 'changed') return releaseChanged();
+  placeSecond(
+    place.kind === 'held' && made.kind === 'made'
+      ? {
+          ...asked,
+          phase: 'compared',
+          centre: made.centre,
+          answer: place.answer,
+        }
+      : { ...asked, phase: place.kind === 'held' ? 'failed' : place.kind },
+  );
+}
+
+/** The second place takes the place of the first, which Back brings again. */
+export function changeToSecond(): void {
+  const area = getArea();
+  const { choice, second } = area;
+  if (!choice || !second) return;
+  former.push({ ...holdArea(), memory: { ...area, second: null } });
+  void choosePlace(second.origin, second.named, choice.presetId);
+}
+
+/** The first place and its answer stay as they were. */
+export function cancelSecond(): void {
+  if (!getArea().second) return;
+  requestGeneration += 1;
+  placeSecond(null);
+}
+
+/**
+ * One step back: from the comparison to the first place, from a place that
+ * replaced another to that earlier place, from the first place to the
+ * opening. A choice still on its way is given up in the same step.
+ */
+export function backPlace(): void {
+  const { choice, second } = getArea();
+  if (!choice) return;
+  if (second && choice.answer) return cancelSecond();
+  const earlier = former.pop();
+  if (earlier) restoreArea(earlier);
+  else leaveArea();
+}
+
 async function submitPolygon(
   fetchLike: FetchLike,
   generation: number,
@@ -470,7 +792,7 @@ async function submitPolygon(
   const shaped = assembleShapeBody(session.vertices);
   if (!shaped.ok || !session.closed) {
     replaceArea({
-      ...getArea(),
+      ...areaWithoutPointId(),
       session: { ...session, phase: 'refused' },
       presented: {
         status: 'INVALID_ARGUMENT',
@@ -519,7 +841,7 @@ async function submitPin(
   const session = getArea().session;
   if (!session.pin || !session.mode || session.cutoff === null) {
     replaceArea({
-      ...getArea(),
+      ...areaWithoutPointId(),
       session: { ...session, phase: 'refused' },
       presented: {
         status: 'INVALID_ARGUMENT',
@@ -602,10 +924,11 @@ function publish(
     },
     presented,
     ...(presented.showLayers &&
-    presented.shapeKind === 'polygon' &&
     envelope.kind === 'envelope' &&
     envelope.envelope.payload
-      ? { areaId: envelope.envelope.payload.area_id }
+      ? presented.shapeKind === 'polygon'
+        ? { areaId: envelope.envelope.payload.area_id }
+        : { pointAreaId: envelope.envelope.payload.area_id }
       : {}),
     filtered,
     ownPin: session.pin,
@@ -613,6 +936,7 @@ function publish(
 }
 
 export function resetArea(): void {
+  former.length = 0;
   leaveRequest();
   resetUseChoice();
   chooseSale({});

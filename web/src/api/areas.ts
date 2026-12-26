@@ -271,6 +271,8 @@ export interface AreaPayload {
     anchor_cell: string | null;
     traffic: string;
     shape: string;
+    /** The accepted centre of a pin or key request; a drawn shape has none. */
+    point?: { latitude: number; longitude: number };
   };
   sources: readonly SourceRow[];
 }
@@ -381,7 +383,7 @@ function twiceSignedArea(ring: readonly (readonly [number, number])[]): number {
 
 /** A closed linear ring of at least four positions on the globe that encloses
  * some area. */
-function closedRing(ring: unknown): boolean {
+export function closedRing(ring: unknown): boolean {
   if (!Array.isArray(ring) || ring.length < 4 || !ring.every(onGlobe))
     return false;
   const positions = ring as [number, number][];
@@ -487,6 +489,7 @@ function readPayload(value: unknown): AreaPayload | null {
   if (!outline || areaId === '') return null;
   const record = isRecord(value.record) ? value.record : {};
   const anchor = record.anchor_cell;
+  const centre = readCentre(record.request);
   return {
     area_id: areaId,
     outline,
@@ -497,9 +500,30 @@ function readPayload(value: unknown): AreaPayload | null {
       anchor_cell: typeof anchor === 'string' ? anchor : null,
       traffic: typeof record.traffic === 'string' ? record.traffic : '',
       shape: typeof record.shape === 'string' ? record.shape : '',
+      ...(centre ? { point: centre } : {}),
     },
     sources: readAreaSources(value.sources),
   };
+}
+
+/**
+ * The centre that make_area accepted, of a circle and of a routed shape
+ * alike: both coordinates as the record writes them, decimal text, on the
+ * globe. Anything else is no centre, and no pin is drawn from it.
+ */
+function readCentre(
+  request: unknown,
+): { latitude: number; longitude: number } | null {
+  const point = isRecord(request) ? request.point : null;
+  if (!isRecord(point)) return null;
+  const [latitude, longitude] = [point.latitude, point.longitude].map(
+    (value) =>
+      typeof value === 'string' && /^-?[0-9]+\.[0-9]+$/.test(value)
+        ? Number(value)
+        : NaN,
+  );
+  if (latitude === undefined || longitude === undefined) return null;
+  return onGlobe([longitude, latitude]) ? { latitude, longitude } : null;
 }
 
 function readAreaSources(value: unknown): readonly SourceRow[] {

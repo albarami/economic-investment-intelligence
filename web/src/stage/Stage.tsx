@@ -36,6 +36,8 @@ import type {
 } from './map-boot';
 import type { AddressCamera } from '../controls/AddressSearch';
 import { portFromHandle } from './live-port';
+import { watchGround } from '../journeys/press/ground';
+import { publishGround } from './layers/selection';
 import {
   publishViewRevision,
   subscribeReset,
@@ -483,6 +485,14 @@ export function Stage({
     mode,
     phase === 'ready' ? opening : undefined,
   );
+
+  // The ground of the opening: one press that no control or mark took.
+  const choosing = !!opening;
+  useEffect(() => {
+    const handle = result.handle;
+    if (!handle || phase !== 'ready' || !choosing) return;
+    return watchGround(handle, publishGround);
+  }, [choosing, phase, result.handle]);
 
   // Answers replace the overlay on the existing map. Camera, projection and
   // the focused drawing controls survive a new layer payload.

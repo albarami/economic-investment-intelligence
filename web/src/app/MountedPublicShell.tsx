@@ -34,10 +34,14 @@ import { LayerLoadingContext, useLargeMap } from '../stage/layers/large-map';
 import { FactChip } from '../facts/FactChip';
 import { SegmentText } from '../stage/layers/Segments';
 import {
+  backPlace,
+  keepQuestion,
   leaveArea,
+  pressPlace,
   resetArea,
   selectedAreaRequest,
 } from '../state/area-actions';
+import { PlaceCard } from '../journeys/press/PlaceCard';
 import { useArea } from '../state/store';
 import { AnswerShell } from '../shell/AnswerShell';
 import { AnswerPage, pickOnMap } from '../journeys/answer/AnswerPage';
@@ -48,6 +52,7 @@ import {
   type PartTable,
 } from '../journeys/answer/parts';
 import {
+  acceptedAreaId,
   ask,
   back,
   openList,
@@ -216,8 +221,11 @@ export function MountedPublicShell({
     },
     [],
   );
+  // The identifier of a pin or of a named place never joins a layer request.
   const areaId =
-    layer === 'construction_pipeline' && area.presented?.showLayers
+    layer === 'construction_pipeline' &&
+    area.presented?.showLayers &&
+    !area.pointAreaId
       ? area.areaId
       : undefined;
   // Going back to the same area or month starts a fresh request, not a replay.
@@ -437,7 +445,8 @@ export function MountedPublicShell({
   ) : noLayerData ? (
     <p role="status">{text(language, 'draw.reason.noData')}</p>
   ) : null;
-  const updated = opening?.changed ?? (answers.changed || changed);
+  const updated =
+    !!area.releaseChanged || (opening?.changed ?? (answers.changed || changed));
   const notice = (
     <div className={updated ? 'release-update' : 'visually-hidden'}>
       <span role="status">
@@ -459,12 +468,17 @@ export function MountedPublicShell({
       onKeyDown={(event) => {
         // A source drawer or the terms dialog owns Escape until it closes.
         if (
-          event.key === 'Escape' &&
-          opening?.selected &&
-          !event.currentTarget.querySelector('[role="dialog"], dialog[open]')
-        ) {
+          event.key !== 'Escape' ||
+          event.currentTarget.querySelector('[role="dialog"], dialog[open]')
+        )
+          return;
+        if (opening?.selected) {
           event.preventDefault();
           closeOpeningPlace();
+        } else if (opening && area.choice) {
+          // Escape gives up a choice on its way, and else goes one step back.
+          event.preventDefault();
+          backPlace();
         }
       }}
     >
@@ -524,17 +538,43 @@ export function MountedPublicShell({
                 key={askKey}
                 former={asked}
                 onAsk={(next) => {
+                  // A question from a chosen place keeps that place.
+                  const areaId = area.choice ? acceptedAreaId() : undefined;
+                  const kept = areaId ? { ...next, areaId } : next;
+                  if (areaId) keepQuestion(next.key);
                   // The answer page takes the question: Back from its first
                   // answer finds the former question of the opening.
                   if (!hasAnswer(answerParts, next.key)) {
-                    setAsked(next);
+                    setAsked(kept);
                     return false;
                   }
-                  ask(next);
+                  ask(kept);
                   return true;
                 }}
                 opening={opening}
                 onOpen={onOpen}
+                card={
+                  area.choice
+                    ? (choose) => (
+                        <PlaceCard
+                          language={language}
+                          onOpen={onOpen}
+                          choose={choose}
+                        />
+                      )
+                    : undefined
+                }
+                onUse={(point) => {
+                  const [longitude, latitude] = point.position;
+                  opening.select(null);
+                  pressPlace(
+                    { kind: 'pin', pin: { longitude, latitude } },
+                    {
+                      name: point.feature.name_segments ?? [],
+                      nameAr: point.feature.name_ar,
+                    },
+                  );
+                }}
                 onClose={closeOpeningPlace}
                 onGazetteer={openGazetteer}
                 onPlace={openPlace}
@@ -556,6 +596,16 @@ export function MountedPublicShell({
               />
             ) : (
               <>
+                {area.choice && (
+                  <button
+                    type="button"
+                    className="place-return"
+                    data-action="back-to-place"
+                    onClick={() => setScene('opening')}
+                  >
+                    {text(language, 'pick.backToPlace')}
+                  </button>
+                )}
                 {held && (
                   <div className="answer-bar">
                     <button

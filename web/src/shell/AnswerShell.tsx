@@ -33,6 +33,7 @@ import { direction, text, type Language } from '../i18n';
 import {
   adoptAreaClient,
   registerLayers,
+  registerPageRelease,
   releaseOwnedClient,
 } from '../state/area-actions';
 import { useArea } from '../state/store';
@@ -213,6 +214,11 @@ export function AnswerShell({
     return () => registerLayers(null);
   }, [sourceLayers, sourceRelease]);
 
+  const pageRelease = opening?.release ?? null;
+  useEffect(() => {
+    registerPageRelease(pageRelease);
+  }, [pageRelease]);
+
   const displayed = shownLayers(
     area.presented,
     area.filtered,
@@ -280,7 +286,13 @@ export function AnswerShell({
           layerPayload={displayed}
           registry={registry}
           onOpenChain={open}
-          canvas={opening ? null : <AreaOutline language={language} />}
+          canvas={
+            <AreaOutline
+              key={opening ? 'choose' : 'draw'}
+              language={language}
+              choosing={!!opening}
+            />
+          }
           quiet={quiet}
           opening={opening}
           subject={subject}

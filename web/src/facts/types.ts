@@ -82,9 +82,19 @@ export type HeightSourceRow =
       termsReadOn: null;
     });
 
+/** The plain-word method of a figure of the pressed spot, closed. */
+export type PointMethodKey =
+  | 'published_figure'
+  | 'straight_line_distance'
+  | 'places_in_reach'
+  | 'centres_in_radius'
+  | 'zone_electricity';
+
 export interface LineageRow {
   /** HTTP chain request identity; row citations remain bound to this Fact. */
   factId?: string;
+  /** Named by the chain of the pressed spot alone; the code name is `method`. */
+  methodKey?: PointMethodKey;
   lineageId: string;
   releaseId: string;
   tableName: string;
@@ -135,6 +145,8 @@ export interface FactBinding {
     sex?: 'female' | 'male' | 'none';
     /** The fallback a building-height error statistic measures (C47). */
     height_source?: string;
+    /** The one centre or station of a distance of the pressed spot. */
+    feature_key?: string;
   }>;
   rangeLowId?: string;
   rangeHighId?: string;

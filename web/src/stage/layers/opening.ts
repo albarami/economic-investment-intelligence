@@ -68,6 +68,8 @@ function openingView(results: Results) {
   );
   return {
     changed,
+    /** The release of these layers; null while none is read, or two differ. */
+    release: changed ? null : (inputs.map(inputRelease).find(Boolean) ?? null),
     loading: keys.some((key) => results[key] === undefined),
     missing: keys.filter(
       (key) =>

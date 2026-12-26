@@ -21,7 +21,7 @@ nullable = false
 [[tables.columns]]
 name = "guide_price"
 type = "decimal(12,2)"
-nullable = false
+nullable = true
 
 [[tables.columns]]
 name = "price_basis"

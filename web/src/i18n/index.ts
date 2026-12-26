@@ -8,6 +8,8 @@ import marketAr from './parts/market.ar.json' with { type: 'json' };
 import marketEn from './parts/market.en.json' with { type: 'json' };
 import openingAr from './parts/opening.ar.json' with { type: 'json' };
 import openingEn from './parts/opening.en.json' with { type: 'json' };
+import pickAr from './parts/pick.ar.json' with { type: 'json' };
+import pickEn from './parts/pick.en.json' with { type: 'json' };
 import placesAr from './parts/places.ar.json' with { type: 'json' };
 import placesEn from './parts/places.en.json' with { type: 'json' };
 
@@ -21,6 +23,7 @@ const ENGLISH = {
   ...answerEn.strings,
   ...marketEn.strings,
   ...openingEn.strings,
+  ...pickEn.strings,
   ...placesEn.strings,
 };
 
@@ -36,6 +39,7 @@ const TABLES: Readonly<
     ...answerAr.strings,
     ...marketAr.strings,
     ...openingAr.strings,
+    ...pickAr.strings,
     ...placesAr.strings,
   },
 };
@@ -65,6 +69,9 @@ const COUNT_UNITS: Readonly<Record<string, StringKey>> = {
   district_sale_count: 'unit.deals',
   building_permits: 'unit.building_permits',
   building_height_pairs: 'unit.buildings',
+  places_in_reach: 'pick.unit.places',
+  municipality_licences_active: 'pick.unit.licences',
+  municipality_permit_documents: 'pick.unit.documents',
 };
 
 export function unitLabel(
@@ -84,6 +91,7 @@ export function reviewMarks(): readonly string[] {
     ...answerAr.review,
     ...marketAr.review,
     ...openingAr.review,
+    ...pickAr.review,
     ...placesAr.review,
   });
 }

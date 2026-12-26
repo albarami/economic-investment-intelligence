@@ -1,0 +1,247 @@
+/*
+ * The card of a chosen place, the two places side by side, and the keyboard
+ * target on the map. Role tokens only; the second accent is defined here once.
+ */
+:root[data-theme='dark'],
+[data-theme='dark'] {
+  --eii-accent-2: #80e6dc;
+}
+
+:root[data-theme='light'],
+[data-theme='light'] {
+  --eii-accent-2: #006e69;
+}
+
+/* The card takes the room of the opening's own words, from the top. */
+@media (min-width: 768px) and (min-height: 501px) {
+  .mounted-opening[data-opening-scene='opening']
+    .brief-column:has(.place-card) {
+    padding-block-start: 6dvh;
+  }
+}
+
+.place-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--eii-space-3);
+  padding: var(--eii-space-4);
+  color: var(--eii-text);
+  background: var(--eii-surface-1);
+  border: var(--eii-edge) solid var(--eii-line);
+  border-radius: var(--eii-radius-l);
+  font-size: var(--row-size);
+  line-height: 1.6;
+}
+
+.place-card :is(h1, h2, p) {
+  margin: 0;
+}
+
+.public-opening .place-card h1 {
+  font-size: calc(var(--heading-size) * 0.62);
+  outline-offset: var(--eii-focus-offset);
+}
+
+.public-opening .place-card h1 .place-kicker {
+  display: block;
+  color: var(--eii-accent-2);
+  font: var(--eii-type-label);
+  font-size: var(--row-size);
+  line-height: 1.6;
+}
+
+.place-card h2 {
+  font: inherit;
+  font-weight: 600;
+  color: var(--eii-accent-2);
+}
+
+.place-bar,
+.place-actions,
+.place-reach-mode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--eii-space-2);
+}
+
+.place-card :is(.place-bar, .place-actions, .place-failed, .place-line) button,
+.place-return {
+  min-block-size: var(--eii-button-height);
+  padding-inline: var(--eii-space-3);
+  color: var(--eii-text);
+  background: var(--eii-surface-1);
+  border: var(--eii-edge) solid var(--eii-line-strong);
+  border-radius: var(--eii-radius-m);
+  font: inherit;
+  font-weight: 600;
+}
+
+.place-line button {
+  margin-inline-start: var(--eii-space-2);
+}
+
+.place-card :is(button, h1):focus-visible,
+.place-return:focus-visible {
+  outline: var(--eii-focus-ring) solid var(--eii-accent);
+  outline-offset: var(--eii-focus-offset);
+}
+
+.place-reach {
+  display: grid;
+  gap: var(--eii-space-2);
+}
+
+.place-label,
+.place-note,
+.place-credit,
+.place-asked,
+.place-where,
+.place-also {
+  color: var(--eii-text-2);
+}
+
+.place-label {
+  min-inline-size: 9em;
+  font-weight: 600;
+}
+
+.place-reach .draw-preset {
+  border-radius: var(--eii-radius-m);
+  padding-inline: var(--eii-space-2);
+}
+
+.place-reach .draw-preset[aria-pressed='true'] {
+  color: var(--eii-bg);
+  background: var(--eii-accent-2);
+  border-color: var(--eii-accent-2);
+}
+
+.place-part,
+.place-second,
+.place-compare,
+.place-questions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--eii-space-1);
+  padding-block-start: var(--eii-space-3);
+  border-block-start: var(--eii-edge) solid var(--eii-line);
+}
+
+.place-compare > .place-part:first-of-type {
+  border-block-start: none;
+}
+
+.place-row,
+.compare-row {
+  display: grid;
+  gap: var(--eii-space-1) var(--eii-space-3);
+  padding-block: var(--eii-space-1);
+  border-block-end: var(--eii-edge) solid var(--eii-line);
+}
+
+.place-row {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+
+.compare-row {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) minmax(0, 3fr);
+}
+
+.compare-head {
+  position: sticky;
+  inset-block-start: 0;
+  font-weight: 600;
+  background: var(--eii-surface-1);
+}
+
+.compare-head .place-label {
+  display: block;
+  min-inline-size: 0;
+}
+
+.place-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--eii-space-1) var(--eii-space-2);
+  min-inline-size: 0;
+}
+
+.place-kind,
+.place-asked {
+  display: block;
+  font-weight: 400;
+  color: var(--eii-text-2);
+}
+
+.place-area {
+  color: var(--eii-accent-2);
+}
+
+.place-little {
+  padding: var(--eii-space-3);
+  background: var(--eii-surface-2);
+  border-inline-start: var(--eii-thread) solid var(--eii-accent-2);
+  border-radius: var(--eii-radius-s);
+}
+
+.place-return {
+  justify-self: start;
+  margin-block-end: var(--eii-space-3);
+}
+
+/* The other spot stands apart from the one pin of the chosen place. */
+.place-second-pin {
+  background: var(--eii-surface-1);
+  border: var(--eii-thread) solid var(--eii-accent-2);
+  border-radius: 50%;
+}
+
+/* The keyboard's target shows itself when the keyboard reaches it. */
+.place-target {
+  opacity: 0;
+  border-radius: 50%;
+  border-color: var(--eii-accent-2);
+}
+
+.place-target:focus-visible {
+  opacity: 1;
+}
+
+/* Phone: the two places stand below each other, each under its own name. */
+@media (max-width: 767px), (max-height: 500px) {
+  .place-card {
+    padding: var(--eii-space-3);
+  }
+
+  .place-row,
+  .compare-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .compare-head {
+    position: static;
+  }
+
+  .compare-row [data-side]::before {
+    content: attr(data-side-name);
+    flex-basis: 100%;
+    color: var(--eii-text-2);
+    font-weight: 600;
+  }
+}
+
+@media (max-width: 1199px) {
+  .place-card button,
+  .place-return {
+    min-block-size: var(--eii-target-min);
+    min-inline-size: var(--eii-target-min);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .place-target {
+    transition: none;
+  }
+}

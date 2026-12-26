@@ -1,9 +1,9 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import type { PlaceCandidate } from '../api/areas';
 import type { PublicLayerKey } from '../api/public-layer';
 import { AddressSearch } from '../controls/AddressSearch';
 import { text, type Language } from '../i18n';
-import type { OpeningView } from '../stage/layers/opening';
+import type { OpeningPoint, OpeningView } from '../stage/layers/opening';
 import { segmentWords } from '../stage/layers/published-name';
 import { PointName } from '../stage/layers/PointName';
 import { OpeningFeature } from '../stage/layers/OpeningMarks';
@@ -34,6 +34,9 @@ type Props = {
   onGuided: () => void;
   onGazetteer: () => void;
   onPlace: (place: PlaceCandidate) => void;
+  /** The card of a chosen place, in the room of the opening's own words. */
+  card?: (choose: (key: string) => void) => ReactElement;
+  onUse?: (point: OpeningPoint) => void;
 };
 
 const FIELD = 'input[type="search"]';
@@ -151,11 +154,13 @@ export function PublicOpening(props: Props) {
       }}
     >
       <div className="opening-body" hidden={topics}>
-        <h1>
-          {text(language, 'atlas.opening')}{' '}
-          <span>{text(language, 'atlas.tail')}</span>
-        </h1>
-        {!reading && (
+        {props.card?.((key) => choose(key)) ?? (
+          <h1>
+            {text(language, 'atlas.opening')}{' '}
+            <span>{text(language, 'atlas.tail')}</span>
+          </h1>
+        )}
+        {!reading && !props.card && (
           <p className="atlas-intro">{text(language, 'atlas.prompt')}</p>
         )}
         <OpeningSearch {...props} {...decision} />
@@ -166,9 +171,11 @@ export function PublicOpening(props: Props) {
             language={language}
             onClose={props.onClose}
             onOpen={props.onOpen}
+            onUse={props.onUse}
           />
         ) : (
-          !reading && (
+          !reading &&
+          !props.card && (
             <nav aria-label={text(language, 'opening.examples')}>
               {examples.filter(hasDestination).map((key) => (
                 <button
