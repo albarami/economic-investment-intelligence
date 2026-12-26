@@ -146,12 +146,31 @@ test('the two audit launches partition every opening audit case by title', () =>
   assert.equal(whole.length, OPENING_AUDIT_CASE_COUNT);
 });
 
-test('the pressed card suite includes all six browser cases', () => {
+test('the pressed card suite is exactly the named browser cases', () => {
+  // A case that is dropped or exchanged must be a decision, so each is named.
+  const ground = 'a press on the ground chooses that point and shows the card';
+  const pin = 'the pin and the keyboard target stand on the ground they name';
+  const expected = [
+    `${ground} (en)`,
+    `${ground} (ar)`,
+    'a drag, a wheel zoom and a double press choose nothing',
+    'the keyboard target moves with the arrows and Enter chooses, never mirrored',
+    'a second press offers compare, change and cancel, and compares side by side',
+    'the card keeps inside its sheet at every size, in both languages',
+    `${pin} (3413x1440 en)`,
+    `${pin} (3413x1440 ar)`,
+    `${pin} (1920x1080 en)`,
+    `${pin} (1920x1080 ar)`,
+    `${pin} (844x390 en)`,
+    `${pin} (844x390 ar)`,
+    `${pin} (390x844 en)`,
+    `${pin} (390x844 ar)`,
+  ];
   const cases = listCases([
     'test',
     '--config',
     'playwright.opening.config.ts',
     'e2e/press.spec.ts',
   ]);
-  assert.equal(cases.length, 6);
+  assert.deepEqual([...cases].sort(), [...expected].sort());
 });
