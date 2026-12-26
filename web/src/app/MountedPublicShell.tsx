@@ -631,7 +631,11 @@ export function MountedPublicShell({
                     type="button"
                     className="place-return"
                     data-action="back-to-place"
-                    onClick={() => setScene('opening')}
+                    onClick={() => {
+                      // An answer that stands on the map ends with it.
+                      startOver();
+                      setScene('opening');
+                    }}
                   >
                     {text(language, 'pick.backToPlace')}
                   </button>
