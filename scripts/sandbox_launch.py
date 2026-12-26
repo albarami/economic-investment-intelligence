@@ -458,6 +458,9 @@ def build_argv(
     interpreter: Interpreter,
     command: Sequence[str],
     descriptors: Mapping[Path, int],
+    *,
+    world_members: Mapping[str, int] | None = None,
+    world_channels: Mapping[str, int] | None = None,
 ) -> list[str]:
     """Build the bubblewrap command line (pure; touches no file).
 
@@ -522,6 +525,19 @@ def build_argv(
             path,
             "/imagery/" + digest + (".tar" if path.suffix == ".tar" else ".json"),
         )
+    members = dict(world_members or {})
+    channels = dict(world_channels or {})
+    if members or channels:
+        if profile.name != tables.WORLD_OPERATION:
+            from world_inputs import WorldInputError
+
+            raise WorldInputError("WORLD_INPUT_OPERATION")
+        argv += [tables.MAKE_FOLDER, tables.WORLD_FOLDER]
+        for role, place in tables.WORLD_MOUNT_ROLES:
+            descriptor = members.get(role)
+            if descriptor is None:
+                continue
+            argv += [tables.READ_ONLY_BIND, str(descriptor), place]
     argv += bind(tables.WRITABLE_BIND, layout.vault, str(layout.vault))
     if profile.staging and layout.staging is not None:
         argv += bind(tables.WRITABLE_BIND, layout.staging, str(layout.staging))
@@ -922,7 +938,11 @@ def _drain(process: subprocess.Popen[str]) -> None:
 
 
 def _start(
-    profile: tables.Profile, argv: list[str], passed: tuple[int, ...], timeout: float
+    profile: tables.Profile,
+    argv: list[str],
+    passed: tuple[int, ...],
+    timeout: float,
+    extra: tuple[int, ...] = (),
 ) -> SandboxResult:
     """Start bubblewrap under the supervisor with the mount descriptors and wait.
 
@@ -937,7 +957,9 @@ def _start(
     control, keep = os.pipe()
     try:
         try:
-            command = supervisor_command(control, passed, argv)
+            command = supervisor_command(
+                control, tuple(sorted((*passed, *extra))), argv
+            )
             process = subprocess.Popen(
                 command,
                 # ctypes startup otherwise asks NSS for a home directory.
@@ -950,7 +972,7 @@ def _start(
                 encoding="utf-8",
                 errors="replace",
                 close_fds=True,
-                pass_fds=tuple(sorted((*passed, control))),
+                pass_fds=tuple(sorted((*passed, *extra, control))),
                 start_new_session=True,
             )
         finally:
@@ -1000,6 +1022,8 @@ def run_in_sandbox(
     *,
     timeout: float = tables.TIMEOUT_SECONDS,
     venv: Path | None = None,
+    world_members: Mapping[str, int] | None = None,
+    world_channels: Mapping[str, int] | None = None,
 ) -> SandboxResult:
     """Run a command inside a profile and return what it did.
 
@@ -1041,9 +1065,30 @@ def run_in_sandbox(
             f"bubblewrap is not installed at {tables.BWRAP}: install the distribution package bubblewrap"
         )
     interpreter = interpreter_for(venv if venv is not None else current_venv())
+    members = dict(world_members or {})
+    channels = dict(world_channels or {})
+    if (members or channels) and profile.name != tables.WORLD_OPERATION:
+        from world_inputs import WorldInputError
+
+        raise WorldInputError("WORLD_INPUT_OPERATION")
     descriptors = open_sources(profile, layout, interpreter)
     try:
-        argv = build_argv(profile, layout, interpreter, command, descriptors)
-        return _start(profile, argv, tuple(sorted(descriptors.values())), timeout)
+        argv = build_argv(
+            profile,
+            layout,
+            interpreter,
+            command,
+            descriptors,
+            world_members=members,
+            world_channels=channels,
+        )
+        extra = tuple(sorted({*members.values(), *channels.values()}))
+        return _start(
+            profile,
+            argv,
+            tuple(sorted(descriptors.values())),
+            timeout,
+            extra,
+        )
     finally:
         close_all(descriptors)

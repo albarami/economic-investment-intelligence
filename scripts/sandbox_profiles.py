@@ -55,6 +55,27 @@ CHILD_ENVIRONMENT_NAMES = (
     PROFILE_VARIABLE,
 )
 TIMEOUT_SECONDS = 120.0
+# The calibration set of the world build: one fixed place inside for each
+# read-only role, and the two descriptor numbers of the private channels.
+WORLD_SETTING = "EII_CALIBRATION_TABLE"
+WORLD_OPERATION = "build-world"
+WORLD_FOLDER = "/calibration"
+WORLD_DECLARATION_NAME = "declared_format.json"
+WORLD_CHANNEL_OUT = 64
+WORLD_CHANNEL_IN = 65
+WORLD_MOUNT_ROLES = (
+    ("declaration", "/calibration/declared_format.json"),
+    ("companies", "/calibration/companies.csv"),
+    ("workforce", "/calibration/workforce.csv"),
+    ("nationality_mix", "/calibration/nationality_mix.csv"),
+    ("gender_mix", "/calibration/gender_mix.csv"),
+    ("salary_spread", "/calibration/salary_spread.csv"),
+)
+WORLD_FIRST_TABLE = (("companies", "companies.csv"), ("workforce", "workforce.csv"))
+WORLD_FURTHER_ROLES = ("nationality_mix", "gender_mix", "salary_spread")
+WORLD_FIXED_NAMES = frozenset(
+    {"declared_format.json", "companies.csv", "workforce.csv"}
+)
 
 
 @dataclass(frozen=True)

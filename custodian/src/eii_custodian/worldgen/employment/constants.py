@@ -5,5 +5,25 @@ STOCK_YEAR = 2025
 STOCK_MONTH = 12
 # Document 05 section 9 F16: two central observations define an even median.
 MEDIAN_DIVISOR = 2
+# ISIC Rev.4: a division is two digits; a class is four digits.
+ISIC_DIVISION_LENGTH = 2
+ISIC_CLASS_LENGTH = 4
+# S4-T02: a whole number of the first table has at most this many digits.
+WHOLE_NUMBER_DIGITS = 18
+# S4-T02: an amount has at most this many digits before the decimal point.
+AMOUNT_INTEGER_DIGITS = 18
+# S4-T02: an amount has at most this many digits after the decimal point.
+AMOUNT_FRACTION_DIGITS = 6
+# SHA-256 written as small hexadecimal digits.
+SHA256_HEX_LENGTH = 64
+# Declared further-table file names: one leading character plus this many more.
+FILE_STEM_MAX = 40
 # SYN-12 and SYN-74: December 2025 stock period.
 STOCK_PERIOD = f"{STOCK_YEAR}-{STOCK_MONTH:02d}"
+STOCK_DATE = f"{STOCK_PERIOD}-31"
+# SYN-74: the twenty-four monthly stocks and the bounded redraw of one month.
+WINDOW_MONTHS = 24
+MONTH_ATTEMPTS = 100
+MONTHS_PER_YEAR = 12
+FIRST_GENERATED_MONTH = 2
+HALVING_DIVISOR = 2

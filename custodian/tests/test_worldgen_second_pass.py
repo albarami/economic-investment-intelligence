@@ -13,6 +13,7 @@ from custodian.tests.repository_root import repository_root
 from custodian.tests.test_worldgen_register import read
 from custodian.tests.test_worldgen_stock import stock_inputs
 
+from eii_custodian.worldgen.calibration.table import load_table
 from eii_custodian.worldgen.calibration.values import WorkforceCell
 from eii_custodian.worldgen.employment import stock
 from eii_custodian.worldgen.employment.inputs import read_parameters
@@ -23,6 +24,7 @@ from eii_custodian.worldgen.employment.stock import (
     select_employers,
 )
 from eii_custodian.worldgen.employment.streams import stream
+from eii_custodian.worldgen.isic import IsicReference
 
 
 def _two_a(args):
@@ -318,6 +320,22 @@ def test_fractional_dormancy_four_counts(tmp_path):
         )
         == 7
     )
+
+
+def test_pooled_residual_shape_and_duplicates(tmp_path):
+    companies = (
+        b"activity,area,size_band,companies\nA,national,s01_09,2\nB,national,s10_49,2\n"
+    )
+    declared = b'{"min_companies":1,"min_employees":1,"salary_rounding_unit":"7"}'
+    header = "occupation_group,activity,size_band,employees,salary_level_qar\n"
+    rows = "1,A,s01_09,1,14\n1,*,s01_09,1,21\n1,*,s01_09,1,28\n1,*,*,1,35\n"
+    ref = IsicReference(("A", "B"), {}, {})
+    workforce = (header + rows).encode()
+    assert len(load_table(companies, workforce, declared, ref).workforce) == 4
+    for extra in ("1,*,s01_09,1,21\n", "1,A,s01_09,1,42\n"):
+        planted = (header + rows + extra).encode()
+        with pytest.raises(ValueError, match=r"one_row_per_cell|overlapping_cells"):
+            load_table(companies, planted, declared, ref)
 
 
 def test_duplicate_employer_refused(tmp_path):

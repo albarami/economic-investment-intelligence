@@ -13,6 +13,7 @@ from builders import GROUPS, write_parquet
 from feed_builders import mobility_feed, rehash
 
 from eii_custodian.conformance import feed
+from eii_custodian.conformance.marker import CONTRACT_MARKERS
 from eii_custodian.conformance.readers import ParquetReader
 from eii_custodian.conformance.report import Entry, Report
 from eii_custodian.conformance.tally import Tally
@@ -24,9 +25,16 @@ def assert_report(report: Report, expected: list[Entry]) -> None:
     assert report.verdict == ("refuse" if expected else "pass")
 
 
-def empty_bundle(directory: Path) -> Path:
+def empty_bundle(
+    directory: Path, *, file_override: dict[str, str] | None = None
+) -> Path:
     return mobility_feed(
-        directory, presence=[], flows=[], presence_split=[], od_split=[]
+        directory,
+        presence=[],
+        flows=[],
+        presence_split=[],
+        od_split=[],
+        file_override=file_override,
     )
 
 
@@ -196,9 +204,14 @@ def test_listed_extra_and_duplicate_tables(tmp_path: Path, mode: str) -> None:
 
 @pytest.mark.parametrize("mode", ["unlisted", "absent", "unreadable", "short"])
 def test_table_read_failures_keep_their_requirement(tmp_path: Path, mode: str) -> None:
-    bundle = empty_bundle(tmp_path / "feed")
-    path = bundle / "presence_hourly.csv"
+    bundle = empty_bundle(
+        tmp_path / "feed",
+        file_override={"presence_hourly": "presence_hourly.csv"}
+        if mode != "unlisted"
+        else None,
+    )
     document = manifest(bundle)
+    path = bundle / document["tables"][0]["file"]
     if mode == "unlisted":
         document["tables"] = document["tables"][1:]
         save_manifest(bundle, document)
@@ -220,9 +233,16 @@ def test_table_read_failures_keep_their_requirement(tmp_path: Path, mode: str) -
 
 
 def test_a_failed_table_does_not_hide_later_defects(tmp_path: Path) -> None:
-    bundle = empty_bundle(tmp_path / "feed")
-    (bundle / "presence_hourly.csv").unlink()
-    (bundle / "od_hourly.csv").write_bytes(b"\xff")
+    bundle = empty_bundle(
+        tmp_path / "feed",
+        file_override={
+            "presence_hourly": "presence_hourly.csv",
+            "od_hourly": "od_hourly.csv",
+        },
+    )
+    document = manifest(bundle)
+    (bundle / document["tables"][0]["file"]).unlink()
+    (bundle / document["tables"][1]["file"]).write_bytes(b"\xff")
     assert_report(
         checked(bundle),
         [
@@ -233,12 +253,19 @@ def test_a_failed_table_does_not_hide_later_defects(tmp_path: Path) -> None:
 
 
 def test_an_unlocated_table_does_not_hide_later_defects(tmp_path: Path) -> None:
-    bundle = empty_bundle(tmp_path / "feed")
+    bundle = empty_bundle(
+        tmp_path / "feed",
+        file_override={
+            "presence_hourly": "presence_hourly.csv",
+            "od_hourly": "od_hourly.csv",
+        },
+    )
     document = manifest(bundle)
+    missing, unreadable = (bundle / item["file"] for item in document["tables"][:2])
     document["tables"] = document["tables"][1:]
     save_manifest(bundle, document)
-    (bundle / "presence_hourly.csv").unlink()
-    (bundle / "od_hourly.csv").write_bytes(b"\xff")
+    missing.unlink()
+    unreadable.write_bytes(b"\xff")
     assert_report(
         checked(bundle),
         [
@@ -323,16 +350,31 @@ def test_hash_and_count_defects_are_exact(
     ],
 )
 def test_csv_header_refusals(tmp_path: Path, header: str, reason: str) -> None:
-    bundle = empty_bundle(tmp_path / "feed")
+    bundle = empty_bundle(
+        tmp_path / "feed", file_override={"presence_hourly": "presence_hourly.csv"}
+    )
+    if reason == "HEADER_MISMATCH":
+        header += ",origin,generator_name,generator_version"
     (bundle / "presence_hourly.csv").write_text(header + "\n", encoding="utf-8")
     rehash(bundle, "presence_hourly")
-    assert_report(checked(bundle), [Entry("DAT-08", reason, 1, "refuse")])
+    assert_report(
+        checked(bundle),
+        [
+            Entry("DAT-173", "MARKER_MISSING", 1, "refuse"),
+            Entry("DAT-08", reason, 1, "refuse"),
+        ],
+    )
 
 
 def test_parquet_missing_header_has_mismatch_reason(tmp_path: Path) -> None:
     bundle = empty_bundle(tmp_path / "feed")
-    (bundle / "presence_hourly.csv").unlink()
-    write_parquet(bundle / "presence_hourly.parquet", ("invented",), [])
+    (bundle / manifest(bundle)["tables"][0]["file"]).unlink()
+    write_parquet(
+        bundle / "presence_hourly.parquet",
+        ("invented",),
+        [],
+        metadata=CONTRACT_MARKERS["mobility.v1"],
+    )
     document = manifest(bundle)
     document["tables"][0]["file"] = "presence_hourly.parquet"
     save_manifest(bundle, document)
@@ -341,12 +383,13 @@ def test_parquet_missing_header_has_mismatch_reason(tmp_path: Path) -> None:
 
 def test_unknown_parquet_column_does_not_hide_known_type_defect(tmp_path: Path) -> None:
     bundle = empty_bundle(tmp_path / "feed")
-    (bundle / "presence_hourly.csv").unlink()
+    (bundle / manifest(bundle)["tables"][0]["file"]).unlink()
     write_parquet(
         bundle / "presence_hourly.parquet",
         ("invented", "hour"),
         [],
         {"hour": "BOOLEAN"},
+        metadata=CONTRACT_MARKERS["mobility.v1"],
     )
     document = manifest(bundle)
     document["tables"][0]["file"] = "presence_hourly.parquet"

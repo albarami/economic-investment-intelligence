@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 from typing import Any, cast
 
+from eii_custodian.conformance.marker import check_level
 from eii_custodian.conformance.tally import Tally
 
 Json = dict[str, Any]
@@ -68,6 +69,7 @@ def read_coverage(
     tally: Tally,
     contract: str,
     reference_period: str,
+    manifest: Json | None = None,
 ) -> tuple[tuple[str, str], ...]:
     """Validate coverage.json and return the months whose status was accepted."""
     path = bundle / "coverage.json"
@@ -84,6 +86,7 @@ def read_coverage(
         return ()
     document = cast(Json, loaded)
     _structure(document, tally, contract, reference_period)
+    check_level(tally, contract, document, manifest, "DAT-06", "COVERAGE_INVALID")
     return _months(document.get("months"), tally, reference_period)
 
 

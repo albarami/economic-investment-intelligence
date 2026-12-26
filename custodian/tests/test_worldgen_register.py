@@ -148,7 +148,7 @@ def test_excluded_rows_still_reach_name_check(tmp_path: Path):
     assert len(centre_ar) == 2
 
 
-def test_status_and_nationality_columns_unread(tmp_path: Path):
+def test_status_and_nationality_columns_are_read(tmp_path: Path):
     first = read(tmp_path)
     biz, fc = standin_bytes()
     text = biz["establishments"].decode("utf-8").splitlines()
@@ -187,6 +187,11 @@ def test_status_and_nationality_columns_unread(tmp_path: Path):
         (r.key, r.name, r.cell, r.eligible) for r in second.rows
     ]
     assert first.counts == second.counts
+    planted_row = next(row for row in second.rows if row.source == "biz_register")
+    assert planted_row.licence_status == "SYN-ignored"
+    assert planted_row.registration_status == "SYN-ignored"
+    assert planted_row.establishment_nationality == "SYN-ignored"
+    assert planted_row.licence_issue_date == "2025-11-01"
     del header, fc
 
 

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed by lead 1, 2026-12-25. It takes effect when this record merges after an independent read by a maker other than its writer |
+| Status | In force since its merge on 2026-12-26, after an independent read by another maker |
 | Date | 2026-12-25 |
 | Owner | Lead 1, who runs it |
 | Amends | [Decision 0204](0204-one-offline-replay-assembly-for-the-next-public-release.md) items 1, 3, 5 and 6, as said below; AGENTS.md and CLAUDE.md rule 44 and their Status row; document 13, **S3-T28 Public assembly producer** |

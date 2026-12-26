@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed. Lead 1 accepted its content as a proposal on 2026-12-24. It takes effect when this record merges after an independent read by a maker other than its writer. It claims no schema, code, test or passed check |
+| Status | In force since its merge on 2026-12-25, after an independent read by another maker. It claims no schema, code, test or passed check |
 | Date | 2026-12-24 |
 | Owner | Lead 1 |
 | Amends | [Document 03](../03_DATA_CONTRACTS.md): the class `PROV` in section 1.3, one paragraph of section 3.1, the feed file hash of DAT-106 and the opening sentence of section 13. [Decision 0106](0106-c12-parameters-fixed-at-slice-s2.md) **Size** and item 8, in the name of the task only. [TASKS.md](../../TASKS.md): S4-T01, S5-T03, S5-T04, S5-T06, S5-T07, S5-T10, S6-T13, S8-T08 and S9-T01, and the new task S5-T14. [Document 14](../14_IMPLEMENTATION_PLAN.md): the same tasks where it names them. The [decision index](../README.md) by one row |

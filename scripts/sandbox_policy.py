@@ -41,6 +41,18 @@ _LOADER_DEST = "/lib64"
 _SYSTEM_GNU = "/usr/lib/x86_64-linux-gnu"
 _SYSTEM_LIB64 = "/usr/lib64"
 _SCENARIO_DEST = "/scenario/scenario.bin"
+_CALIBRATION_FOLDER = "/calibration"
+_CALIBRATION_PLACES = (
+    ("/calibration", "calibration folder", DIRECTORY),
+    ("/calibration/declared_format.json", "calibration declaration", READ_ONLY),
+    ("/calibration/companies.csv", "calibration companies", READ_ONLY),
+    ("/calibration/workforce.csv", "calibration workforce", READ_ONLY),
+    ("/calibration/nationality_mix.csv", "calibration nationality mix", READ_ONLY),
+    ("/calibration/gender_mix.csv", "calibration gender mix", READ_ONLY),
+    ("/calibration/salary_spread.csv", "calibration salary spread", READ_ONLY),
+)
+_CALIBRATION_ROLE = {place: role for place, role, _mode in _CALIBRATION_PLACES}
+_CALIBRATION_MODE = {place: mode for place, _role, mode in _CALIBRATION_PLACES}
 _PROFILE_VARIABLE = "EII_SANDBOX_PROFILE"
 # (staging, scenario) for the two profiles. The profile object's own flags are
 # not the source of this table.
@@ -187,6 +199,103 @@ class PolicyJudgement:
     problems: tuple[str, ...]
 
 
+def _calibration_places_in(item: PolicyInput) -> list[tuple[str, str]]:
+    """Return ``(destination, mode)`` of every calibration operation, in argv order."""
+    found: list[tuple[str, str]] = []
+    argv = list(item.argv)
+    index = 0
+    while index < len(argv):
+        token = argv[index]
+        if token == "--dir" and index + 1 < len(argv):
+            destination = argv[index + 1]
+            if destination == _CALIBRATION_FOLDER or destination.startswith(
+                _CALIBRATION_FOLDER + "/"
+            ):
+                found.append((destination, DIRECTORY))
+            index += 2
+            continue
+        if token in {"--ro-bind-fd", "--bind-fd"} and index + 2 < len(argv):
+            destination = argv[index + 2]
+            if destination == _CALIBRATION_FOLDER or destination.startswith(
+                _CALIBRATION_FOLDER + "/"
+            ):
+                mode = READ_ONLY if token == "--ro-bind-fd" else WRITABLE
+                found.append((destination, mode))
+            index += 3
+            continue
+        index += 1
+    return found
+
+
+def _valid_calibration(places: Sequence[tuple[str, str]]) -> bool:
+    """Return whether the calibration operations are one accepted closed set."""
+    if not places:
+        return True
+    if places[0] != (_CALIBRATION_FOLDER, DIRECTORY):
+        return False
+    names = [place for place, _mode in places]
+    if any(mode != _CALIBRATION_MODE.get(place) for place, mode in places):
+        return False
+    body = names[1:]
+    if not body or body[0] != "/calibration/declared_format.json":
+        return False
+    if body == ["/calibration/declared_format.json"]:
+        return True
+    if body[:3] != [
+        "/calibration/declared_format.json",
+        "/calibration/companies.csv",
+        "/calibration/workforce.csv",
+    ]:
+        return False
+    further = body[3:]
+    allowed = [
+        "/calibration/nationality_mix.csv",
+        "/calibration/gender_mix.csv",
+        "/calibration/salary_spread.csv",
+    ]
+    if any(place not in allowed for place in further):
+        return False
+    return further == [place for place in allowed if place in further]
+
+
+def _calibration_expected(item: PolicyInput) -> list[MountRecord]:
+    """Return the closed calibration mounts this argument list may carry."""
+    places = _calibration_places_in(item)
+    if (
+        not places
+        or item.profile.name != "build-world"
+        or not _valid_calibration(places)
+    ):
+        return []
+    records = []
+    for place, _mode in places:
+        records.append(MountRecord(_CALIBRATION_ROLE[place], _CALIBRATION_MODE[place]))
+    return records
+
+
+def _calibration_problems(item: PolicyInput) -> list[str]:
+    """Name every calibration mount the closed policy refuses."""
+    places = _calibration_places_in(item)
+    if not places:
+        return []
+    problems: list[str] = []
+    if item.profile.name != "build-world":
+        problems.append(
+            "calibration declaration: extra read-only mount, expected absent"
+        )
+        return problems
+    for place, mode in places:
+        role = _CALIBRATION_ROLE.get(place, "calibration unknown")
+        want = _CALIBRATION_MODE.get(place)
+        if want is None:
+            problems.append(f"{role}: extra {mode} mount, expected absent")
+        elif mode != want:
+            problems.append(f"{role}: mode {mode}, expected {want}")
+    if not _valid_calibration(places) and not problems:
+        problems.append("calibration: refused, expected a closed read-only set")
+    return problems
+
+
 def expected_mounts(item: PolicyInput) -> tuple[MountRecord, ...]:
     """Return the mount sequence the profile name must produce.
 
@@ -239,6 +348,7 @@ def expected_mounts(item: PolicyInput) -> tuple[MountRecord, ...]:
         MountRecord("imagery file " + digest, READ_ONLY)
         for _, digest in item.layout.imagery
     )
+    records.extend(_calibration_expected(item))
     records.append(MountRecord("vault", WRITABLE))
     if staging:
         records.append(MountRecord("release staging", WRITABLE))
@@ -282,8 +392,10 @@ def judge(item: PolicyInput) -> PolicyJudgement:
     if parse_problems == ["bubblewrap: missing, expected present"]:
         return PolicyJudgement(tuple(records), tuple(closed_problems + parse_problems))
     compared = _compare(records, expected_mounts(item))
+    calibration = _calibration_problems(item)
     return PolicyJudgement(
-        tuple(records), tuple(closed_problems + parse_problems + compared)
+        tuple(records),
+        tuple(closed_problems + parse_problems + compared + calibration),
     )
 
 
@@ -446,6 +558,12 @@ def _role(destination: str, item: PolicyInput) -> str:
         named[str(interpreter.alias)] = "interpreter alias"
     if destination in item.imagery_roles:
         return item.imagery_roles[destination]
+    if destination in _CALIBRATION_ROLE:
+        return _CALIBRATION_ROLE[destination]
+    if destination == _CALIBRATION_FOLDER or destination.startswith(
+        _CALIBRATION_FOLDER + "/"
+    ):
+        return "calibration unknown"
     if destination in named:
         return named[destination]
     folder = extensions / engine / platform

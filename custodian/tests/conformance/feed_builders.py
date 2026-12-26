@@ -17,6 +17,7 @@ from builders import (
     write_register,
 )
 
+from eii_custodian.conformance.marker import CONTRACT_MARKERS
 from eii_custodian.conformance.schema_check import load_schema
 
 ORIGIN = "43"
@@ -296,6 +297,7 @@ def write_coverage(
 ) -> None:
     manifest = json.loads((bundle / "feed_manifest.json").read_text(encoding="utf-8"))
     document: dict[str, object] = {
+        **CONTRACT_MARKERS.get(manifest["contract"], {}),
         "contract": manifest["contract"],
         "reference_period": manifest["reference_period"],
         "in_scope": "Invented stand-in coverage for the conformance suite.",
@@ -324,15 +326,18 @@ def parquet_feed(
 ) -> Path:
     """Write a Parquet feed bundle with declared DuckDB types per column."""
     directory.mkdir(parents=True, exist_ok=True)
+    marks = CONTRACT_MARKERS.get(contract, {})
     listed: list[dict[str, object]] = []
-    for name, table_rows in rows.items():
+    for name, supplied_rows in rows.items():
+        table_rows = [{**marks, **row} for row in supplied_rows]
         schema = load_schema(contract, name)
         columns = tuple(schema["properties"].keys())
         relative = f"{name}.parquet"
         path = directory / relative
-        write_parquet(path, columns, table_rows, typed.get(name))
+        write_parquet(path, columns, table_rows, typed.get(name), metadata=marks)
         listed.append(
             {
+                **marks,
                 "name": name,
                 "file": relative,
                 "format": "parquet",
@@ -341,6 +346,7 @@ def parquet_feed(
             }
         )
     manifest = {
+        **marks,
         "contract": contract,
         "contract_revision": "1",
         "reference_period": reference_period,
@@ -355,6 +361,7 @@ def parquet_feed(
     (directory / "coverage.json").write_text(
         json.dumps(
             {
+                **marks,
                 "contract": contract,
                 "reference_period": reference_period,
                 "in_scope": "Invented stand-in coverage for the conformance suite.",
@@ -389,3 +396,68 @@ def occupation_map(path: Path, rows: tuple[tuple[str, str, str, str], ...]) -> P
     lines.extend(",".join(row) for row in rows)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
+
+
+def change_marker(
+    bundle: Path,
+    level: str,
+    key: str,
+    value: str | bytes | None,
+    *,
+    table: str | None = None,
+    indices: tuple[int, ...] | None = None,
+) -> None:
+    """Change or drop one key at exactly one level of an invented feed."""
+    from eii_custodian.conformance.readers import parquet_kv, read_table
+
+    manifest_path = bundle / "feed_manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if level in {"bundle", "coverage", "table"}:
+        path = bundle / "coverage.json" if level == "coverage" else manifest_path
+        document = json.loads(path.read_text(encoding="utf-8"))
+        target = document
+        if level == "table":
+            target = next(item for item in document["tables"] if item["name"] == table)
+        if value is None:
+            target.pop(key, None)
+        else:
+            target[key] = value
+        path.write_text(json.dumps(document), encoding="utf-8")
+        return
+    item = next(item for item in manifest["tables"] if item["name"] == table)
+    path = bundle / item["file"]
+    header, original, physical = read_table(path)
+    rows = [dict(row) for row in original]
+    columns = list(header)
+    metadata = parquet_kv(path) if path.suffix == ".parquet" else {}
+    if level == "file":
+        if value is None:
+            metadata.pop(key, None)
+        else:
+            metadata[key] = value
+    elif level == "record":
+        if value is None:
+            columns = [column for column in columns if column != key]
+        elif key not in columns:
+            columns.append(key)
+        for index, row in enumerate(rows):
+            if indices is None or index in indices:
+                if value is None:
+                    row.pop(key, None)
+                else:
+                    row[key] = value
+    else:
+        raise ValueError("invented level unknown")
+    if path.suffix == ".parquet":
+        types = dict(zip(header, physical, strict=True))
+        write_parquet(path, tuple(columns), rows, types, metadata=metadata)
+    else:
+        import csv
+
+        with path.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=columns, extrasaction="ignore")
+            writer.writeheader()
+            writer.writerows(rows)
+    item["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+    item["row_count"] = len(rows)
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")

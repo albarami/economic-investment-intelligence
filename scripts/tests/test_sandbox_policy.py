@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import io
+import os
 import subprocess
 import sys
+import tempfile
 import unittest
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Literal
 from unittest.mock import patch
@@ -21,6 +23,7 @@ import sandbox_check
 import sandbox_launch as launch
 import sandbox_policy
 import sandbox_profiles as tables
+import world_inputs
 
 
 def _streams(argv: list[str]) -> tuple[int, str, str]:
@@ -124,8 +127,18 @@ class EnforcementRules(unittest.TestCase):
             interpreter: launch.Interpreter,
             command: Sequence[str],
             descriptors: Mapping[Path, int],
+            world_members: Mapping[str, int] | None = None,
+            world_channels: Mapping[str, int] | None = None,
         ) -> list[str]:
-            built = real_argv(profile, layout, interpreter, command, descriptors)
+            built = real_argv(
+                profile,
+                layout,
+                interpreter,
+                command,
+                descriptors,
+                world_members=world_members,
+                world_channels=world_channels,
+            )
             return [token for token in built if token != "--unshare-net"]
 
         with patch.object(launch, "build_argv", drop_net):
@@ -536,3 +549,588 @@ def _swap_env(argv: list[str], left: str, right: str) -> list[str]:
     found[left_at : left_at + 3] = right_tokens
     found[right_at : right_at + 3] = left_tokens
     return found
+
+
+class _RecordEnv(dict[str, str]):
+    """Environment that records every lookup of a name."""
+
+    def __init__(self, initial: Mapping[str, str]) -> None:
+        super().__init__(initial)
+        self.lookups: list[str] = []
+
+    def __getitem__(self, key: str) -> str:
+        self.lookups.append(key)
+        return super().__getitem__(key)
+
+    def get(self, key: str, default: str | None = None) -> str | None:  # type: ignore[override]
+        self.lookups.append(key)
+        return super().get(key, default)
+
+    def __contains__(self, key: object) -> bool:
+        if isinstance(key, str):
+            self.lookups.append(key)
+        return super().__contains__(key)
+
+
+def _outside_folder() -> tempfile.TemporaryDirectory[str]:
+    return tempfile.TemporaryDirectory(prefix="invented-calib-")
+
+
+def _refusal(
+    caught: BaseException,
+) -> tuple[str, str, BaseException | None, BaseException | None]:
+    return (
+        str(caught),
+        getattr(caught, "code", ""),
+        caught.__cause__,
+        caught.__context__,
+    )
+
+
+class WorldAdmissionRules(unittest.TestCase):
+    def test_closed_tables_name_six_read_only_roles(self) -> None:
+        self.assertEqual(
+            tables.WORLD_MOUNT_ROLES,
+            (
+                ("declaration", "/calibration/declared_format.json"),
+                ("companies", "/calibration/companies.csv"),
+                ("workforce", "/calibration/workforce.csv"),
+                ("nationality_mix", "/calibration/nationality_mix.csv"),
+                ("gender_mix", "/calibration/gender_mix.csv"),
+                ("salary_spread", "/calibration/salary_spread.csv"),
+            ),
+        )
+        self.assertEqual(tables.WORLD_CHANNEL_OUT, 64)
+        self.assertEqual(tables.WORLD_CHANNEL_IN, 65)
+        self.assertEqual(tables.WORLD_SETTING, "EII_CALIBRATION_TABLE")
+
+    def test_admit_refuses_another_operation_before_the_setting(self) -> None:
+        env = _RecordEnv({tables.WORLD_SETTING: "/invented-not-looked-up"})
+        opened: list[object] = []
+        real_open = os.open
+
+        def record_open(*args: object, **kwargs: object) -> int:
+            opened.append(args[0] if args else kwargs.get("path"))
+            return real_open(*args, **kwargs)  # type: ignore[arg-type]
+
+        with patch.object(os, "open", record_open):
+            with self.assertRaises(world_inputs.WorldInputError) as caught:
+                world_inputs.admit("build-release", env)
+        text, code, cause, context = _refusal(caught.exception)
+        self.assertEqual(text, "EII_CALIBRATION_TABLE: WORLD_INPUT_OPERATION")
+        self.assertEqual(code, "WORLD_INPUT_OPERATION")
+        self.assertIsNone(cause)
+        self.assertIsNone(context)
+        self.assertEqual(env.lookups, [])
+        self.assertEqual(opened, [])
+
+    def test_admit_refuses_each_check_command_as_an_operation(self) -> None:
+        env = _RecordEnv({tables.WORLD_SETTING: "/invented-not-looked-up"})
+        for operation in ("check", "check-extensions", "check-enforcement"):
+            env.lookups.clear()
+            with self.assertRaises(world_inputs.WorldInputError) as caught:
+                world_inputs.admit(operation, env)
+            self.assertEqual(
+                str(caught.exception), "EII_CALIBRATION_TABLE: WORLD_INPUT_OPERATION"
+            )
+            self.assertEqual(env.lookups, [])
+
+    def test_admit_refuses_each_setting_fault_alone(self) -> None:
+        with _outside_folder() as raw:
+            folder = Path(raw)
+            nested = folder / "nested"
+            nested.mkdir()
+            cases = {
+                "absent": {},
+                "empty": {tables.WORLD_SETTING: ""},
+                "relative": {tables.WORLD_SETTING: "invented-relative-set"},
+                "dotdot": {tables.WORLD_SETTING: str(folder / ".." / folder.name)},
+                "missing": {tables.WORLD_SETTING: str(folder / "no-such-folder")},
+                "file": {tables.WORLD_SETTING: str(folder / "not-a-folder")},
+                "inside": {tables.WORLD_SETTING: str(support.ROOT)},
+            }
+            (folder / "not-a-folder").write_text("invented\n", encoding="utf-8")
+            for label, mapping in cases.items():
+                env = _RecordEnv(mapping)
+                with self.subTest(label=label):
+                    with self.assertRaises(world_inputs.WorldInputError) as caught:
+                        world_inputs.admit("build-world", env)
+                    self.assertEqual(
+                        str(caught.exception),
+                        "EII_CALIBRATION_TABLE: WORLD_INPUT_SETTING",
+                    )
+                    self.assertEqual(caught.exception.code, "WORLD_INPUT_SETTING")
+                    self.assertEqual(env.lookups, [tables.WORLD_SETTING])
+                    self.assertNotIn(str(folder), str(caught.exception))
+
+    def test_no_folder_below_the_repository_is_admitted(self) -> None:
+        with _outside_folder() as raw:
+            root = Path(raw) / "invented-repository"
+            with patch("sandbox_launch.ROOT", root):
+                for name in (".overnight/set", "data/set", "set"):
+                    inside = root / name
+                    inside.mkdir(parents=True)
+                    with self.subTest(name=name):
+                        env = _RecordEnv({tables.WORLD_SETTING: str(inside)})
+                        with self.assertRaises(world_inputs.WorldInputError) as caught:
+                            world_inputs.admit("build-world", env)
+                        self.assertEqual(caught.exception.code, "WORLD_INPUT_SETTING")
+
+    def test_a_refused_answer_keeps_no_byte_of_it(self) -> None:
+        cases = (
+            (world_inputs._parse_step_one, b'{"digest": "invented-name.csv'),
+            (world_inputs._parse_step_one, b'{"code": "digest", "code": "digest"}'),
+            (world_inputs._parse_step_one, b"invented-name.csv\xff"),
+            (world_inputs._parse_step_two, b"invented-name.csv\xff"),
+        )
+        for parse, payload in cases:
+            with self.subTest(parse=parse.__name__, payload=payload):
+                with self.assertRaises(world_inputs.WorldAnswerError) as caught:
+                    parse(payload)
+                self.assertEqual(str(caught.exception), world_inputs.ANSWER_REFUSED)
+                self.assertIsNone(caught.exception.__cause__)
+                self.assertIsNone(caught.exception.__context__)
+
+    def test_whatever_step_one_leaves_refuses_and_is_removed(self) -> None:
+        def leave_file(scratch: Path) -> None:
+            (scratch / "invented-left").write_text("invented\n", encoding="utf-8")
+
+        def leave_nested(scratch: Path) -> None:
+            (scratch / "invented-left" / "deeper").mkdir(parents=True)
+
+        def leave_closed(scratch: Path) -> None:
+            closed = scratch / "invented-left"
+            (closed / "deeper").mkdir(parents=True)
+            closed.chmod(0)
+
+        def leave_link(scratch: Path) -> None:
+            (scratch / "invented-left").symlink_to(scratch.parent / "kept")
+
+        for leave in (leave_file, leave_nested, leave_closed, leave_link):
+            with self.subTest(leave=leave.__name__), _outside_folder() as raw:
+                base = Path(raw)
+                for name in ("set", "temporary", "temporary/kept"):
+                    (base / name).mkdir()
+                kept = base / "temporary" / "kept" / "file"
+                kept.write_text("invented\n", encoding="utf-8")
+                (base / "set" / tables.WORLD_DECLARATION_NAME).write_text(
+                    "{}\n", encoding="utf-8"
+                )
+
+                def step(
+                    _profile: str,
+                    layout: launch.Layout,
+                    _command: Sequence[str],
+                    *,
+                    timeout: float,
+                    world_members: Mapping[str, int],
+                    world_channels: Mapping[str, int],
+                    leave: Callable[[Path], None] = leave,
+                ) -> None:
+                    leave(layout.vault)
+                    os.write(world_channels["out"], b'{"code": "digest"}')
+
+                with (
+                    patch.object(tempfile, "tempdir", str(base / "temporary")),
+                    patch.object(launch, "run_in_sandbox", step),
+                    self.assertRaises(world_inputs.WorldInputError) as caught,
+                ):
+                    world_inputs.run_world_steps(
+                        "build-world",
+                        {tables.WORLD_SETTING: str(base / "set")},
+                        golden_layout("build-world")[1],
+                        [],
+                        [],
+                        1.0,
+                    )
+                self.assertEqual(caught.exception.code, world_inputs.STEP_ONE_WROTE)
+                self.assertIsNone(caught.exception.__context__)
+                self.assertEqual(
+                    [entry.name for entry in (base / "temporary").iterdir()], ["kept"]
+                )
+                self.assertTrue(kept.is_file())
+
+    def _steps_that_end_with(self, *exits: int) -> tuple[list[int], str]:
+        """Run both steps, each with its good answer and then its exit."""
+        ran: list[int] = []
+
+        def step(
+            _profile: str,
+            _layout: launch.Layout,
+            _command: Sequence[str],
+            *,
+            timeout: float,
+            world_members: Mapping[str, int],
+            world_channels: Mapping[str, int],
+        ) -> launch.SandboxResult:
+            pairs = b'[["companies", "companies.csv"], ["workforce", "workforce.csv"]]'
+            first = b'{"digest": "%s", "members": %s}' % (b"a" * 64, pairs)
+            os.write(world_channels["out"], b"passed" if ran else first)
+            ran.append(exits[len(ran)])
+            return launch.SandboxResult(ran[-1], "", "")
+
+        with _outside_folder() as raw:
+            names = (tables.WORLD_DECLARATION_NAME, "companies.csv", "workforce.csv")
+            for name in names:
+                (Path(raw) / name).write_text("invented\n", encoding="utf-8")
+            with patch.object(launch, "run_in_sandbox", step):
+                try:
+                    code = world_inputs.run_world_steps(
+                        "build-world",
+                        {tables.WORLD_SETTING: raw},
+                        golden_layout("build-world")[1],
+                        [],
+                        [],
+                        1.0,
+                    ).code
+                except world_inputs.WorldAnswerError as error:
+                    self.assertIsNone(error.__context__)
+                    code = str(error)
+        return ran, code
+
+    def test_a_first_step_that_fails_after_its_answer_is_refused(self) -> None:
+        self.assertEqual(self._steps_that_end_with(0, 0), ([0, 0], "passed"))
+        for status in (1, -9):
+            with self.subTest(status=status):
+                self.assertEqual(
+                    self._steps_that_end_with(status, 0),
+                    ([status], world_inputs.ANSWER_REFUSED),
+                )
+
+    def test_a_second_step_that_fails_after_passed_is_refused(self) -> None:
+        self.assertEqual(self._steps_that_end_with(0, 0), ([0, 0], "passed"))
+        for status in (1, -9):
+            with self.subTest(status=status):
+                self.assertEqual(
+                    self._steps_that_end_with(0, status),
+                    ([0, status], world_inputs.ANSWER_REFUSED),
+                )
+
+    def test_retired_settings_alone_are_a_setting_refusal(self) -> None:
+        with _outside_folder() as raw:
+            env = _RecordEnv(
+                {
+                    "EII_NATIONALITY_GROUPS_FILE": raw,
+                    "EII_CALIBRATION_FORMAT": raw,
+                }
+            )
+            with self.assertRaises(world_inputs.WorldInputError) as caught:
+                world_inputs.admit("build-world", env)
+            self.assertEqual(
+                str(caught.exception), "EII_CALIBRATION_TABLE: WORLD_INPUT_SETTING"
+            )
+            self.assertEqual(env.lookups, [tables.WORLD_SETTING])
+            self.assertNotIn("EII_NATIONALITY_GROUPS_FILE", env.lookups)
+            self.assertNotIn("EII_CALIBRATION_FORMAT", env.lookups)
+
+    def test_admit_returns_an_absolute_folder_outside_the_repository(self) -> None:
+        with _outside_folder() as raw:
+            env = _RecordEnv({tables.WORLD_SETTING: raw})
+            found = world_inputs.admit("build-world", env)
+            self.assertEqual(found, Path(raw))
+            self.assertEqual(env.lookups, [tables.WORLD_SETTING])
+
+    def test_check_member_refuses_each_name_fault_alone(self) -> None:
+        faults = (
+            ("unknown_role", "companies.csv", "read-only"),
+            ("companies", "companies.csv/extra", "read-only"),
+            ("companies", "compan ies.csv", "read-only"),
+            ("nationality_mix", "companies.csv", "read-only"),
+            ("nationality_mix", "workforce.csv", "read-only"),
+            ("salary_spread", "declared_format.json", "read-only"),
+            ("nationality_mix", "sub/nations.csv", "read-only"),
+            ("gender_mix", "gender_mix.txt", "read-only"),
+            ("companies", "companies.CSV", "read-only"),
+        )
+        for role, name, mode in faults:
+            with self.subTest(role=role, name=name):
+                with self.assertRaises(world_inputs.WorldInputError) as caught:
+                    world_inputs.check_member(role, name, mode)
+                self.assertEqual(
+                    str(caught.exception), "EII_CALIBRATION_TABLE: WORLD_INPUT_MEMBER"
+                )
+                self.assertNotIn(name, str(caught.exception))
+                self.assertEqual(str(caught.exception).count(":"), 1)
+
+    def test_check_member_refuses_a_writable_mode(self) -> None:
+        with self.assertRaises(world_inputs.WorldInputError) as caught:
+            world_inputs.check_member("companies", "companies.csv", "writable")
+        self.assertEqual(
+            str(caught.exception), "EII_CALIBRATION_TABLE: WORLD_INPUT_MODE"
+        )
+
+    def test_check_member_runs_before_any_open(self) -> None:
+        opened: list[object] = []
+        real_open = os.open
+
+        def record_open(*args: object, **kwargs: object) -> int:
+            opened.append(args[0] if args else None)
+            return real_open(*args, **kwargs)  # type: ignore[arg-type]
+
+        with patch.object(os, "open", record_open):
+            with self.assertRaises(world_inputs.WorldInputError) as caught:
+                world_inputs.check_member("companies", "bad/name.csv", "read-only")
+        self.assertEqual(
+            str(caught.exception), "EII_CALIBRATION_TABLE: WORLD_INPUT_MEMBER"
+        )
+        self.assertEqual(opened, [])
+
+    def test_a_member_with_a_wrong_role_or_name_is_never_opened(self) -> None:
+        with _outside_folder() as raw:
+            folder = Path(raw)
+            (folder / "sub").mkdir()
+            for name in ("companies.csv", "sub/nations.csv"):
+                (folder / name).write_text("invented\n", encoding="utf-8")
+            folder_fd, folder_status = world_inputs._open_folder(folder)
+            opened: list[object] = []
+            real_open = os.open
+
+            def record_open(*args: object, **kwargs: object) -> int:
+                opened.append(args[0])
+                return real_open(*args, **kwargs)  # type: ignore[arg-type]
+
+            def open_member(role: str, name: str) -> int | None:
+                return world_inputs._open_member(
+                    folder_fd,
+                    folder,
+                    folder_status,
+                    role,
+                    name,
+                    set(),
+                    absent_ok=False,
+                )
+
+            try:
+                with patch.object(os, "open", record_open):
+                    for role, name in (
+                        ("unlisted_role", "companies.csv"),
+                        ("nationality_mix", "sub/nations.csv"),
+                        ("companies", "sub/nations.csv"),
+                    ):
+                        with self.subTest(role=role):
+                            with self.assertRaises(
+                                world_inputs.WorldInputError
+                            ) as caught:
+                                open_member(role, name)
+                            code = caught.exception.code
+                            self.assertEqual(code, "WORLD_INPUT_MEMBER")
+                            self.assertEqual(opened, [])
+                    found = open_member("companies", "companies.csv")
+                    assert found is not None
+                    os.close(found)
+                    self.assertEqual(opened, ["companies.csv"])
+            finally:
+                os.close(folder_fd)
+
+    def test_check_member_accepts_the_fixed_and_further_names(self) -> None:
+        world_inputs.check_member("declaration", "declared_format.json", "read-only")
+        world_inputs.check_member("companies", "companies.csv", "read-only")
+        world_inputs.check_member("workforce", "workforce.csv", "read-only")
+        world_inputs.check_member(
+            "nationality_mix", "invented_nations.csv", "read-only"
+        )
+        world_inputs.check_member("gender_mix", "invented_gender.csv", "read-only")
+        world_inputs.check_member("salary_spread", "invented_salary.csv", "read-only")
+
+    def test_error_holds_neither_folder_nor_system_text(self) -> None:
+        with _outside_folder() as raw:
+            invented = str(Path(raw) / "invented-missing-folder")
+            env = {tables.WORLD_SETTING: invented}
+            with self.assertRaises(world_inputs.WorldInputError) as caught:
+                world_inputs.admit("build-world", env)
+            error = caught.exception
+            blob = " ".join(
+                [
+                    str(error),
+                    repr(error),
+                    repr(error.args),
+                    repr(getattr(error, "__dict__", {})),
+                    repr(error.__cause__),
+                    repr(error.__context__),
+                ]
+            )
+            self.assertEqual(str(error), "EII_CALIBRATION_TABLE: WORLD_INPUT_SETTING")
+            self.assertNotIn(invented, blob)
+            self.assertNotIn("invented-missing-folder", blob)
+            self.assertNotIn("No such file", blob)
+            self.assertIsNone(error.__cause__)
+            self.assertIsNone(error.__context__)
+
+
+class WorldPolicyLists(unittest.TestCase):
+    def _world_argv(
+        self, members: dict[str, int], channels: dict[str, int] | None = None
+    ) -> tuple[sandbox_policy.PolicyInput, list[str]]:
+        profile, layout, interpreter, descriptors = golden_layout("build-world")
+        argv = launch.build_argv(
+            profile,
+            layout,
+            interpreter,
+            COMMAND,
+            descriptors,
+            world_members=members,
+            world_channels=channels or {},
+        )
+        return sandbox_policy.PolicyInput(profile, layout, interpreter, argv), argv
+
+    def test_policy_accepts_nothing_declaration_alone_and_full_sets(self) -> None:
+        item = _item("build-world")
+        self.assertEqual(sandbox_policy.judge(item).problems, ())
+        declaration, argv = self._world_argv({"declaration": 40})
+        self.assertEqual(sandbox_policy.judge(declaration).problems, ())
+        self.assertIn("/calibration/declared_format.json", argv)
+        self.assertNotIn("/calibration/companies.csv", argv)
+        full, full_argv = self._world_argv(
+            {
+                "declaration": 40,
+                "companies": 41,
+                "workforce": 42,
+                "nationality_mix": 43,
+                "gender_mix": 44,
+                "salary_spread": 45,
+            }
+        )
+        self.assertEqual(sandbox_policy.judge(full).problems, ())
+        places = [
+            "/calibration/declared_format.json",
+            "/calibration/companies.csv",
+            "/calibration/workforce.csv",
+            "/calibration/nationality_mix.csv",
+            "/calibration/gender_mix.csv",
+            "/calibration/salary_spread.csv",
+        ]
+        positions = [full_argv.index(place) for place in places]
+        self.assertEqual(positions, sorted(positions))
+        without_gender, _ = self._world_argv(
+            {
+                "declaration": 40,
+                "companies": 41,
+                "workforce": 42,
+                "salary_spread": 45,
+            }
+        )
+        self.assertEqual(sandbox_policy.judge(without_gender).problems, ())
+
+    def test_policy_refuses_a_writable_member(self) -> None:
+        item, argv = self._world_argv(
+            {"declaration": 40, "companies": 41, "workforce": 42}
+        )
+        found = list(argv)
+        self.assertIn("/calibration/companies.csv", found)
+        index = found.index("/calibration/companies.csv")
+        found[index - 2] = "--bind-fd"
+        judged = sandbox_policy.judge(
+            sandbox_policy.PolicyInput(
+                item.profile, item.layout, item.interpreter, found
+            )
+        )
+        self.assertTrue(judged.problems)
+        self.assertTrue(
+            any(
+                "writable" in problem and "compan" in problem
+                for problem in judged.problems
+            )
+        )
+
+    def test_policy_refuses_a_member_in_build_release(self) -> None:
+        profile, layout, interpreter, descriptors = golden_layout("build-release")
+        argv = list(golden.GOLDEN_RELEASE)
+        planted = _insert(
+            argv, ["--ro-bind-fd", "40", "/calibration/declared_format.json"]
+        )
+        judged = sandbox_policy.judge(
+            sandbox_policy.PolicyInput(profile, layout, interpreter, planted)
+        )
+        self.assertTrue(judged.problems)
+        self.assertTrue(
+            any(
+                "calibration" in problem or "declaration" in problem
+                for problem in judged.problems
+            )
+        )
+        del descriptors
+
+    def test_policy_refuses_an_unknown_place_below_calibration(self) -> None:
+        item, argv = self._world_argv({"declaration": 40})
+        planted = _insert(
+            list(argv), ["--ro-bind-fd", "46", "/calibration/unknown.csv"]
+        )
+        judged = sandbox_policy.judge(
+            sandbox_policy.PolicyInput(
+                item.profile, item.layout, item.interpreter, planted
+            )
+        )
+        self.assertTrue(judged.problems)
+        self.assertTrue(any("calibration" in problem for problem in judged.problems))
+
+    def test_policy_refuses_a_wrong_order(self) -> None:
+        item, argv = self._world_argv(
+            {"declaration": 40, "companies": 41, "workforce": 42}
+        )
+        found = list(argv)
+        self.assertIn("/calibration/companies.csv", found)
+        self.assertIn("/calibration/workforce.csv", found)
+        companies = found.index("/calibration/companies.csv")
+        workforce = found.index("/calibration/workforce.csv")
+        found[companies], found[workforce] = found[workforce], found[companies]
+        found[companies - 1], found[workforce - 1] = (
+            found[workforce - 1],
+            found[companies - 1],
+        )
+        judged = sandbox_policy.judge(
+            sandbox_policy.PolicyInput(
+                item.profile, item.layout, item.interpreter, found
+            )
+        )
+        self.assertTrue(judged.problems)
+
+    def test_policy_refuses_the_first_table_without_the_declaration(self) -> None:
+        item, argv = self._world_argv({"companies": 41, "workforce": 42})
+        judged = sandbox_policy.judge(item)
+        self.assertTrue(judged.problems)
+        self.assertIn("/calibration/companies.csv", argv)
+
+    def test_policy_places_are_not_read_from_the_profile_table(self) -> None:
+        item, argv = self._world_argv({"declaration": 40})
+        planted = list(argv)
+        self.assertIn("/calibration/declared_format.json", planted)
+        planted[planted.index("/calibration/declared_format.json")] = (
+            "/calibration/moved_format.json"
+        )
+        with patch.object(
+            tables,
+            "WORLD_MOUNT_ROLES",
+            (
+                ("declaration", "/calibration/moved_format.json"),
+                *tables.WORLD_MOUNT_ROLES[1:],
+            ),
+        ):
+            judged = sandbox_policy.judge(
+                sandbox_policy.PolicyInput(
+                    item.profile, item.layout, item.interpreter, planted
+                )
+            )
+        self.assertTrue(judged.problems)
+
+    def test_golden_lines_stay_when_no_world_input_is_given(self) -> None:
+        for name, golden_argv in (
+            ("build-world", golden.GOLDEN_WORLD),
+            ("build-release", golden.GOLDEN_RELEASE),
+        ):
+            item = _item(name)
+            self.assertEqual(item.argv, golden_argv)
+
+    def test_build_argv_refuses_world_inputs_on_release(self) -> None:
+        profile, layout, interpreter, descriptors = golden_layout("build-release")
+        with self.assertRaises(world_inputs.WorldInputError) as caught:
+            launch.build_argv(
+                profile,
+                layout,
+                interpreter,
+                COMMAND,
+                descriptors,
+                world_members={"declaration": 40},
+            )
+        self.assertEqual(
+            str(caught.exception), "EII_CALIBRATION_TABLE: WORLD_INPUT_OPERATION"
+        )

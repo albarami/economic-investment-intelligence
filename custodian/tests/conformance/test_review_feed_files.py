@@ -85,8 +85,9 @@ def test_an_unlisted_file_is_an_extra_file(tmp_path: Path) -> None:
 def test_a_table_missing_from_manifest_and_folder_is_refused(tmp_path: Path) -> None:
     catalogue = _catalogue(tmp_path)
     bundle = _bundle(tmp_path / "feed", _presence(), [])
-    (bundle / "od_hourly.csv").unlink()
     manifest = _manifest(bundle)
+    item = next(item for item in manifest["tables"] if item["name"] == "od_hourly")
+    (bundle / item["file"]).unlink()
     tables = manifest["tables"]
     assert isinstance(tables, list)
     manifest["tables"] = [

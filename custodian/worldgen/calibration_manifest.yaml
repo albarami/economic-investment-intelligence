@@ -19,3 +19,18 @@
   value: lic_active
   source_ids: [lic_active]
   kind: Public
+"wage.joiner_rate":
+  status: ASSUMED
+  value: "0.015"
+  range: ["0.005", "0.03"]
+  sweep: ["0.005", "0.015", "0.03"]
+"wage.leaver_rate":
+  status: ASSUMED
+  value: "0.015"
+  range: ["0.005", "0.03"]
+  sweep: ["0.005", "0.015", "0.03"]
+"wage.mover_share":
+  status: ASSUMED
+  value: "0.30"
+  range: ["0.10", "0.50"]
+  sweep: ["0.10", "0.30", "0.50"]

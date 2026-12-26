@@ -199,6 +199,19 @@ inputs (section 8). `feed_manifest.json` fields: `contract` (for example
 `wages.v1`), `contract_revision`, `reference_period`, `adapter`, `produced_at` (provenance only,
 DAT-05), `seed` (synthetic feeds only) and `tables` (list of `{name, file, format, row_count, sha256}`).
 
+Each generated bundle must state `origin`, `generator_name` and `generator_version` at the root of
+`feed_manifest.json` and in each `tables[]` entry. Each Parquet file states the same three keys in
+its footer; a CSV states them in its three columns, with one value per column across all rows.
+A CSV with only a header states no file marker. Every record states its own three columns.
+Labour and residence use `synthetic` and `worldgen`; movement uses `simulated` and `mobility`.
+The version is `v` followed by one to four lowercase letters, initially `va`. Every nonblank
+text origin or generator name in an entry, footer or coverage root is compared with the bundle
+root, including unknown words; well-formed versions are also compared. Row comparisons cover
+known words and well-formed versions, including rows already set aside by the schema. Unknown
+row words fail the schema alone. No level inherits a missing key from another.
+`business_register.v1` carries none of the three keys (DAT-173).
+
+
 The hash of a feed, `feed_sha256` in `manifest.contracts` (section 8), is the lowercase hexadecimal
 SHA-256 of canonical UTF-8 JSON containing one object `{name, sha256}` for every table that the
 contract names, sorted by `name`, with sorted keys and no insignificant white space. `sha256` is the
@@ -214,6 +227,9 @@ item 4).
 `exclusions` (list of `{code, description, estimated_share}` with `estimated_share` null when not
 known), `exclusions_none_reason` (null unless `exclusions` is empty), `known_gaps` (list of
 sentences), `months` (list of `{month, status}` with status `complete` or `incomplete`).
+For a generated contract the root also states `origin`, `generator_name` and `generator_version`,
+with the values of section 3.1. When coverage is checked without a manifest, its origin and
+generator name are compared with the contract instead. The register coverage carries none.
 
 ### 3.3 Feed rules
 
@@ -222,6 +238,8 @@ sentences), `months` (list of `{month, status}` with status `complete` or `incom
 | DAT-09 | A feed bundle holds `feed_manifest.json`, `coverage.json` and exactly the tables its contract names; every file's SHA-256 and row count match the bundle manifest. | Extra file, missing file, hash mismatch and row-count mismatch fixtures each fail. |
 | DAT-10 | Conformance runs before any record enters the vault. One failed test stops the build. A row-level failure quarantines the row; a feed whose quarantined rows exceed 1% of any table fails (ASSUMPTION: a proposed acceptance threshold). Reports print rule names and row counts only, never record values or identifiers. | A failing fixture stops `./eii build-world`; a 2% placeholder fixture fails the feed; a log scan finds no `SYN-` token and no field value in the report. |
 | DAT-11 | A field whose crossing class is `NEVER`, `LINK` or `QC` never appears as a column, or as a value, in any release table. | The loader check DAT-83 runs over every release; the release builder test also scans every string column for the identifier pattern of section 4, with no exception since [decision 0022](decisions/0022-real-register-companies-with-a-synthetic-world.md) retired `firm_list.firm_key`, and checks that a `registration_number` appears only in `register_company_list`, `pub_register_company` and `pub_register_snapshot` (DAT-83, DAT-140, DAT-164). |
+| DAT-173 | Every generated feed states the three markers of section 3.1 at each level, and all nonblank text origins and generator names and well-formed versions at metadata levels agree with the bundle root; its origin and name agree with the contract. An absent, non-text, blank or malformed version in a manifest root or entry is `DAT-09 MANIFEST_INVALID`, and in coverage is `DAT-06 COVERAGE_INVALID`. Absent, non-text or blank Parquet marker values, a malformed footer version, non-UTF-8 metadata, or a header-only CSV produce `MARKER_MISSING`. A null record marker is `MARKER_BLANK`, once per bad row, which is quarantined; the named-adapter exception list is empty. A differing metadata marker, including an unknown origin or generator name, is `MARKER_DIFFERS`, once outside records. A differing known row marker is `MARKER_DIFFERS` once per differing row, including schema-rejected rows; unknown row words fail the schema alone. Row comparisons run before the quarantine threshold is checked. CSV blanks, unknown words and nonuniform column disagreements are refused at their rows without a second file refusal; a uniform known column value also supplies the CSV file marker. A marker on a register manifest, entry, footer or coverage is `MARKER_ON_PUBLIC`; a register marker column fails the existing header check. Missing generated columns fail the header, and unknown record words or malformed record values fail the schema. | Separate controls and plants remove, blank or change each key at each level; every generated contract and both wage files are covered. A planted null fails for an unknown adapter; the empty closed adapter list and a temporarily named invented adapter prove the exception. Inventory-based evidence preserves missing keys for the independent backend checker. |
+
 
 ## 4. Identifiers for synthetic entities
 
@@ -397,6 +415,9 @@ Table `employment_spell` (grain: one row per person, establishment and spell, va
 | `worksite_basis` | string | N | `registered_address`, `deployed_elsewhere`, `unknown`; a flag only, never a worksite location ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 12); whether the real records carry the flag is confirmed with the custodian, and if they do not, the synthetic feed holds `unknown` only | AGG (`deployed_elsewhere_count`) |
 | `gender` | string | Y | real-record format; drawn from the owner’s gender mix by occupation group and activity, null while that table is absent; release coverage reports "not drawn" (decision 0037; DAT-170) | DIM, only under document 06; never a joining key |
 | `nationality_group` | string | N | the worker's nationality group, coded as the real records code it (decision 0022 item 2); its closed list comes from the checked mix of the calibration set and is not committed ([decision 0241](decisions/0241-what-the-world-build-may-read-of-the-owners-calibration-set.md) items 3, 4 and 6) | DIM, only as a dimension that document 06 releases |
+| `origin` | string | Y | `synthetic`; null only for a named adapter of DAT-173 | PROV |
+| `generator_name` | string | Y | `worldgen`; null only for a named adapter of DAT-173 | PROV |
+| `generator_version` | string | Y | `v` and one to four lowercase letters; initially `va`; null only for a named adapter of DAT-173 | PROV |
 
 There is no sex, age or person-name field on the worker records, and no sex, gender or age field on residence or company records. Employment gender is permitted only by decision 0037 (DAT-141, DAT-170). Movement aggregates retain their separate exception ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 16), and they are not these tables.
 The one nationality field of this contract is `nationality_group`, in the format of the real records
@@ -439,6 +460,9 @@ Table `salary_file` (grain: one row per employer establishment per file).
 | `total_salaries` | decimal(18,2) | N | stated total, QAR | Total Salaries | QC |
 | `record_count` | int | N | stated number of records | Number of Records | QC |
 | `sif_version` | string | N | missing source value normalised to `0` by the adapter, as the public layout states; the normalisation is counted in conformance output | SIF Version | QC |
+| `origin` | string | Y | `synthetic`; null only for a named adapter of DAT-173 | — | PROV |
+| `generator_name` | string | Y | `worldgen`; null only for a named adapter of DAT-173 | — | PROV |
+| `generator_version` | string | Y | `v` and one to four lowercase letters; initially `va`; null only for a named adapter of DAT-173 | — | PROV |
 
 Table `salary_record` (grain: one row per person per file).
 
@@ -460,6 +484,9 @@ Table `salary_record` (grain: one row per person per file).
 | `transport_allowance` | decimal(18,2) | Y | not validated at source | Transportation Allowance | NEVER |
 | `overtime_allowance` | decimal(18,2) | Y | not validated at source | Over Time Allowance | NEVER |
 | `deduction_reason_code` | string | Y | `01`, `02`, `03`, `04`, `99`; required when `deductions` is not 0 | Deduction Reason Code | NEVER |
+| `origin` | string | Y | `synthetic`; null only for a named adapter of DAT-173 | — | PROV |
+| `generator_name` | string | Y | `worldgen`; null only for a named adapter of DAT-173 | — | PROV |
+| `generator_version` | string | Y | `v` and one to four lowercase letters; initially `va`; null only for a named adapter of DAT-173 | — | PROV |
 
 Excluded on purpose: worker name, worker bank, worker account, payer establishment, payer personal
 identifier, payer bank, payer account, notes, the two reserved fields. The public layout's
@@ -504,6 +531,9 @@ Table `residence` (grain: one row per person per `as_of_date`).
 | `cell_status` | string | N | `resolved`, `unresolved` | QC |
 | `housing_class` | string | N | `family_housing`, `labour_accommodation`, `institution`, `unknown` | DIM |
 | `address_updated_on` | date | Y | last address update; null when not recorded | QC |
+| `origin` | string | Y | `synthetic`; null only for a named adapter of DAT-173 | PROV |
+| `generator_name` | string | Y | `worldgen`; null only for a named adapter of DAT-173 | PROV |
+| `generator_version` | string | Y | `v` and one to four lowercase letters; initially `va`; null only for a named adapter of DAT-173 | PROV |
 
 | ID | Requirement | Conformance test |
 |---|---|---|
@@ -538,6 +568,9 @@ Table `presence_hourly` (grain: base cell × day type × summer switch × hour �
 | `panel_devices` | int | N | distinct panel devices; at least the active parameter set minimum, 20 under set A and 30 under set B | QC |
 | `expansion_factor` | decimal(9,4) | N | panel-to-population factor | QC |
 | `expanded_presence` | decimal(14,2) | N | expanded average presence | AGG (to `presence_count`) |
+| `origin` | string | Y | `simulated`; null only for a named adapter of DAT-173 | PROV |
+| `generator_name` | string | Y | `mobility`; null only for a named adapter of DAT-173 | PROV |
+| `generator_version` | string | Y | `v` and one to four lowercase letters; initially `va`; null only for a named adapter of DAT-173 | PROV |
 
 `weekday` is Sunday to Thursday. `national_day`, `ramadan_day` and `match_day` are the three
 simulated event day types of [decision 0016](decisions/0016-version-1-covers-the-whole-initiative.md)
@@ -551,6 +584,15 @@ type, summer, hour, `panel_devices` and `expansion_factor` fields, plus `origin_
 `expanded_trips` (decimal(14,2), N, AGG to `flow_hourly`).
 
 Tables `presence_split_hourly` and `od_split_hourly` (DAT-169). Each holds the one-way splits of one cell of `presence_hourly` or of `od_hourly`. A presence-split row keeps the area and time keys, excluding `segment`; an OD-split row keeps the origin, destination and time keys. Each row adds `split_kind` (`age_band`, `gender` or `nationality_group`), `split_value` (a value of that kind's closed list or `other`), `count` and `panel_devices` (the panel basis of that value, kept when it is below the count tables' active parameter set minimum, 20 under set A and 30 under set B, DAT-60, DAT-169). The presence split counts everyone present in the cell, the three segments together: presence is aggregated across segments before each one-way split, and its `count` is on the expanded basis of `expanded_presence`. The age rows of one cell cover every visitor of the cell, everyone present in it, the three segments together. For `od_split_hourly` the count is the person trips of the origin-destination cell in that value, on the basis of `expanded_trips` of `od_hourly` (the feed's expanded trips before any conversion to vehicles); only the presence split counts people present. Neither table carries a person, device or trip identifier (DAT-61). No two kinds are crossed, and neither is crossed with `segment`.
+
+The following columns also end each row of `od_hourly`, `presence_split_hourly` and
+`od_split_hourly`; they are provenance, never split dimensions or joining keys.
+
+| Field | Type | Null | Meaning and allowed values | Crosses as |
+|---|---|---|---|---|
+| `origin` | string | Y | `simulated`; null only for a named adapter of DAT-173 | PROV |
+| `generator_name` | string | Y | `mobility`; null only for a named adapter of DAT-173 | PROV |
+| `generator_version` | string | Y | `v` and one to four lowercase letters; initially `va`; null only for a named adapter of DAT-173 | PROV |
 
 The feed has no speed table. Road traffic is computed in the release build from released hourly
 flows (`traffic_hourly`, DAT-139), never from an untreated feed row. The optional live traffic
