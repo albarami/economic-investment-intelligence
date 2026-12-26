@@ -146,6 +146,13 @@ def test_nesting_too_deep_is_shape() -> None:
     _refuse(data, "declared_format_shape")
 
 
+def test_null_further_tables_is_shape() -> None:
+    """The field may stay out. A field that is there holds a list."""
+    raw = {**BASE, "further_tables": None}
+    _refuse(_bytes(raw), "declared_format_shape")
+    assert read_declaration(_bytes({**BASE, "further_tables": []})).further == ()
+
+
 def test_entry_of_wrong_form_is_shape() -> None:
     raw = {**BASE, "further_tables": ["SYN-not-an-object"]}
     _refuse(_bytes(raw), "declared_format_shape")

@@ -838,6 +838,7 @@ class WorldAdmissionRules(unittest.TestCase):
             ("nationality_mix", "companies.csv", "read-only"),
             ("nationality_mix", "workforce.csv", "read-only"),
             ("salary_spread", "declared_format.json", "read-only"),
+            ("nationality_mix", "sub/nations.csv", "read-only"),
             ("gender_mix", "gender_mix.txt", "read-only"),
             ("companies", "companies.CSV", "read-only"),
         )
@@ -873,6 +874,53 @@ class WorldAdmissionRules(unittest.TestCase):
             str(caught.exception), "EII_CALIBRATION_TABLE: WORLD_INPUT_MEMBER"
         )
         self.assertEqual(opened, [])
+
+    def test_a_member_with_a_wrong_role_or_name_is_never_opened(self) -> None:
+        with _outside_folder() as raw:
+            folder = Path(raw)
+            (folder / "sub").mkdir()
+            for name in ("companies.csv", "sub/nations.csv"):
+                (folder / name).write_text("invented\n", encoding="utf-8")
+            folder_fd, folder_status = world_inputs._open_folder(folder)
+            opened: list[object] = []
+            real_open = os.open
+
+            def record_open(*args: object, **kwargs: object) -> int:
+                opened.append(args[0])
+                return real_open(*args, **kwargs)  # type: ignore[arg-type]
+
+            def open_member(role: str, name: str) -> int | None:
+                return world_inputs._open_member(
+                    folder_fd,
+                    folder,
+                    folder_status,
+                    role,
+                    name,
+                    set(),
+                    absent_ok=False,
+                )
+
+            try:
+                with patch.object(os, "open", record_open):
+                    for role, name in (
+                        ("unlisted_role", "companies.csv"),
+                        ("nationality_mix", "sub/nations.csv"),
+                        ("companies", "sub/nations.csv"),
+                    ):
+                        with self.subTest(role=role):
+                            with self.assertRaises(
+                                world_inputs.WorldInputError
+                            ) as caught:
+                                open_member(role, name)
+                            code = caught.exception.code
+                            self.assertEqual(code, "WORLD_INPUT_MEMBER")
+                            self.assertEqual(opened, [])
+                    found = open_member("companies", "companies.csv")
+                    assert found is not None
+                    os.close(found)
+                    self.assertEqual(opened, ["companies.csv"])
+            finally:
+                os.close(folder_fd)
 
     def test_check_member_accepts_the_fixed_and_further_names(self) -> None:
         world_inputs.check_member("declaration", "declared_format.json", "read-only")

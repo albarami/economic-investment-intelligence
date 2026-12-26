@@ -567,6 +567,38 @@ def test_feed_csv_blank_is_only_a_row_failure(tmp_path, key):
     )
 
 
+@pytest.mark.parametrize(
+    "fault,shown", [("short", "ROW_WIDTH"), ("header", "HEADER_MISSING")]
+)
+def test_feed_table_that_is_not_read_hides_its_marker(tmp_path, fault, shown):
+    """A table that cannot be read ends there. Its repair shows the wrong marker."""
+    bundle = specimen(tmp_path, csv_file=True, count=200)
+    change_marker(
+        bundle, "record", "generator_version", "vb", table="residence", indices=(0,)
+    )
+    path = bundle / "residence.csv"
+    whole = path.read_text(encoding="utf-8")
+    header, *rows = whole.splitlines()
+    if fault == "short":
+        rows[-1] = rows[-1].rsplit(",", 1)[0]
+    else:
+        header = header.replace("generator_version", "generator_edition")
+    write_table(bundle, path, "\n".join((header, *rows)) + "\n")
+    assert reasons(bundle, "residence.v1", tmp_path) == refused("DAT-08", shown)
+    write_table(bundle, path, whole)
+    assert reasons(bundle, "residence.v1", tmp_path) == refused(
+        "DAT-173", "MARKER_DIFFERS"
+    )
+
+
+def write_table(bundle, path, text):
+    path.write_text(text, encoding="utf-8")
+    manifest_path = bundle / "feed_manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["tables"][0]["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+
 def test_projection_empty_table_checker(tmp_path):
     bundle = specimen(tmp_path, "wages.v1", empty=True)
     evidence = marker.bundle_evidence(bundle, "wages.v1")

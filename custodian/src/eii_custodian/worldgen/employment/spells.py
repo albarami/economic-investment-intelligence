@@ -106,6 +106,8 @@ def _chain(
         if opening > rate_starts:
             excess.append((month + 1, opening - rate_starts))
         stocks[month + 1] = stocks[month] - ends[month] + starts[month + 1]
+        if stocks[month + 1] < 0:
+            raise WorldRefusal("stock_below_zero")
     return stocks, starts, ends, tuple(excess)
 
 
@@ -412,3 +414,32 @@ def check_spells(
     allowed = set(companies)
     for rows in months:
         validate_stock(tuple(rows), allowed)
+    _check_accounts(walk, [len(rows) for rows in months])
+
+
+def _check_accounts(walk: SpellWalk, stocks: list[int]) -> None:
+    """Each month's rows, starts, ends and movers are the counts of the walk.
+
+    A person's later spell starts in the month after the earlier one ends.
+    """
+    starts: Counter[int] = Counter()
+    ends: Counter[int] = Counter()
+    movers: Counter[int] = Counter()
+    ended: dict[str, int] = {}
+    for spell in sorted(walk.spells, key=lambda spell: spell.first):
+        person = spell.row["person_id"]
+        end = spell.last or WINDOW_MONTHS
+        if person in ended:
+            if spell.first != ended[person] + 1:
+                raise WorldRefusal("person_months")
+            movers[ended[person]] += 1
+        ended[person] = end
+        starts[spell.first] += 1
+        ends[end] += spell.last is not None
+    if tuple(flow.month for flow in walk.flows) != tuple(range(1, WINDOW_MONTHS + 1)):
+        raise WorldRefusal("month_account")
+    for flow, stock in zip(walk.flows, stocks, strict=True):
+        begun = starts[flow.month] if flow.month > 1 else flow.starts
+        found = (stock, begun, ends[flow.month], movers[flow.month])
+        if found != (flow.stock, flow.starts, flow.ends, flow.movers):
+            raise WorldRefusal("month_account")

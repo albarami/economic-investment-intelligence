@@ -44,7 +44,7 @@ def read_declaration(data: bytes) -> DeclaredFormat:
     parsed, fault = _parse_object(data)
     if fault is not None or parsed is None:
         raise CalibrationError("declared_format_shape")
-    further_raw = parsed.get("further_tables", None)
+    further_raw = parsed.get("further_tables", [])
     allowed = _REQUIRED_TOP | {"further_tables"}
     if not _REQUIRED_TOP <= set(parsed) or not set(parsed) <= allowed:
         raise CalibrationError("declared_format_shape")
@@ -114,8 +114,6 @@ def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
 def _further_tables(
     raw: object,
 ) -> tuple[tuple[TableDecl, ...], bool, bool, bool]:
-    if raw is None:
-        return (), False, False, False
     if not isinstance(raw, list):
         return (), False, False, True
     from eii_custodian.worldgen.calibration.table import suggests_identity

@@ -44,7 +44,10 @@ class Parameters:
     keys: frozenset[str] = KEYS
 
 
-def _read_manifest(path: Path, keys: frozenset[str]) -> dict[str, Any]:
+def _read_manifest(
+    path: Path, keys: frozenset[str], closed_prefix: str | None
+) -> dict[str, Any]:
+    """Read the named entries. Under a closed prefix no other key may stand."""
     try:
         data = path.read_bytes()
         tree = yaml.compose(data)
@@ -62,12 +65,13 @@ def _read_manifest(path: Path, keys: frozenset[str]) -> dict[str, Any]:
         raise WorldRefusal("missing_calibration") from None
     if not isinstance(raw, dict):
         raise WorldRefusal("invalid_calibration")
-    prefix = next(iter(keys)).split(".", 1)[0] + "."
-    if any(str(key).startswith(prefix) and key not in keys for key in raw):
+    if closed_prefix is not None and any(
+        str(key).startswith(closed_prefix) and key not in keys for key in raw
+    ):
         raise WorldRefusal("unknown_calibration")
     if not keys <= raw.keys():
         raise WorldRefusal("missing_calibration")
-    for key in keys:
+    for key in sorted(keys):
         _check_entry(raw[key])
     return raw
 
@@ -113,19 +117,29 @@ def _digest(raw: dict[str, Any], keys: frozenset[str]) -> str:
     ).hexdigest()
 
 
+def _in_its_range(entry: dict[str, Any], value: Fraction) -> bool:
+    """An assumed value lies in the range that its own entry states."""
+    if "range" not in entry:
+        return True
+    bounds = entry["range"]
+    return Fraction(str(bounds[0])) <= value <= Fraction(str(bounds[-1]))
+
+
 def read_flow_rates(path: Path) -> FlowRates:
-    raw = _read_manifest(path, FLOW_KEYS)
+    raw = _read_manifest(path, FLOW_KEYS, None)
     try:
         values = {
             key: Fraction(str(raw[key]["value"]))
             for key in ("wage.joiner_rate", "wage.leaver_rate", "wage.mover_share")
         }
-        if any(not 0 <= value <= 1 for value in values.values()):
-            raise WorldRefusal("invalid_calibration")
-    except WorldRefusal:
-        raise
-    except (ValueError, ArithmeticError):
-        raise WorldRefusal("invalid_calibration") from None
+        inside = all(
+            0 <= value <= 1 and _in_its_range(raw[key], value)
+            for key, value in values.items()
+        )
+    except (KeyError, ValueError, ArithmeticError):
+        inside = False
+    if not inside:
+        raise WorldRefusal("invalid_calibration")
     return FlowRates(
         values["wage.joiner_rate"],
         values["wage.leaver_rate"],
@@ -135,7 +149,7 @@ def read_flow_rates(path: Path) -> FlowRates:
 
 
 def read_parameters(path: Path) -> Parameters:
-    raw = _read_manifest(path, KEYS)
+    raw = _read_manifest(path, KEYS, "emp.")
     if raw["emp.input_activity_mix"].get("value") != "lic_active" or raw[
         "emp.input_activity_mix"
     ].get("source_ids") != ["lic_active"]:

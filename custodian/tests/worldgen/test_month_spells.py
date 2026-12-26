@@ -6,7 +6,7 @@ import hashlib
 import random
 from collections import Counter, defaultdict
 from collections.abc import Mapping
-from dataclasses import replace
+from dataclasses import make_dataclass, replace
 from fractions import Fraction
 from itertools import pairwise
 from pathlib import Path
@@ -29,6 +29,7 @@ from eii_custodian.worldgen.employment.spells import (
     SPELL_STREAMS,
     CompanyMonths,
     Flow,
+    Spell,
     SpellWalk,
     check_spells,
     company_months,
@@ -153,12 +154,9 @@ def assert_monthly_accounts(walk: SpellWalk) -> None:
         if month > 1:
             assert sum(spell.first == month for spell in walk.spells) == flow.starts
         assert sum(spell.last == month for spell in walk.spells) == flow.ends
-    assert sum(earlier.last for earlier, _later in transitions(walk)) is not None
     assert Counter(earlier.last for earlier, _later in transitions(walk)) == Counter(
         {flow.month: flow.movers for flow in walk.flows if flow.movers}
     )
-    for person_spells in defaultdict(list, {}).values():
-        assert person_spells == []
     by_person = defaultdict(list)
     for spell in walk.spells:
         by_person[spell.row["person_id"]].append(spell)
@@ -195,6 +193,60 @@ def test_t1_rates_come_from_the_manifest(tmp_path: Path) -> None:
         path.write_text(yaml.safe_dump(changed))
         with pytest.raises(WorldRefusal, match=r"^missing_calibration$"):
             read_flow_rates(path)
+
+
+@pytest.mark.parametrize("value", ["1.5", "-0.1", "x", "nan", None, "0.031", "0.004"])
+def test_t1_a_rate_that_is_no_share_of_its_range_refuses(
+    tmp_path: Path, value: str | None
+) -> None:
+    """An anchored entry has no range. An assumed one keeps inside its own."""
+    raw = yaml.safe_load(MANIFEST.read_bytes())
+    entry = raw["wage.leaver_rate"]
+    if value in ("0.031", "0.004"):
+        entry["value"] = value
+        entry["sweep"].append(value)
+    else:
+        entry = {"status": "ANCHORED", "source_ids": ["invented"]}
+        if value is not None:
+            entry["value"] = value
+    raw["wage.leaver_rate"] = entry
+    assert _flow_code(tmp_path, raw) == "invalid_calibration"
+
+
+def test_t1_a_rate_at_an_end_of_its_range_is_read(tmp_path: Path) -> None:
+    raw = yaml.safe_load(MANIFEST.read_bytes())
+    raw["wage.leaver_rate"]["value"] = "0.03"
+    raw["wage.joiner_rate"]["value"] = "0.005"
+    assert _flow_code(tmp_path, raw) == ""
+
+
+def test_t1_another_wage_entry_is_left_to_its_reader(tmp_path: Path) -> None:
+    raw = yaml.safe_load(MANIFEST.read_bytes())
+    raw["wage.invented_entry"] = {"status": "ASSUMED"}
+    assert _flow_code(tmp_path, raw) == ""
+
+
+@pytest.mark.parametrize("first_is_missing", [True, False])
+def test_t1_two_faults_end_in_the_code_of_the_first_key(
+    tmp_path: Path, first_is_missing: bool
+) -> None:
+    raw = yaml.safe_load(MANIFEST.read_bytes())
+    faults = ({"status": "ASSUMED"}, {"status": "invented"})
+    first, last = faults if first_is_missing else faults[::-1]
+    raw["wage.joiner_rate"], raw["wage.mover_share"] = first, last
+    expected = "missing_calibration" if first_is_missing else "invalid_calibration"
+    assert _flow_code(tmp_path, raw) == expected
+
+
+def _flow_code(tmp_path: Path, raw: dict[str, object]) -> str:
+    """The code that the reader of the flow rates ends in, or an empty text."""
+    path = tmp_path / "manifest.yaml"
+    path.write_text(yaml.safe_dump(raw))
+    try:
+        read_flow_rates(path)
+    except Exception as error:
+        return str(error) if isinstance(error, WorldRefusal) else type(error).__name__
+    return ""
 
 
 def test_t2_december_files_do_not_move(tmp_path: Path) -> None:
@@ -298,6 +350,9 @@ def test_t6_counts_that_cannot_be_met_refuse() -> None:
     assert flow_table(250, {}, DEFAULT).flows[1].starts == 4
     with pytest.raises(WorldRefusal, match=r"^january_size$"):
         flow_table(40, {2: 40}, DEFAULT)
+    for leaver in ("1", "0.75"):
+        with pytest.raises(WorldRefusal, match=r"^stock_below_zero$"):
+            flow_table(100, {}, rates(joiner="0", leaver=leaver))
 
 
 def test_t7_each_rate_moves_the_small_world() -> None:
@@ -314,6 +369,7 @@ def test_t7_each_rate_moves_the_small_world() -> None:
         walk = walk_for(1200, flow_rates)
         assert walk.flows
         assert walk.flows[0].stock == expected_january, name
+        assert_monthly_accounts(walk)
         expected_movers = (
             2 if name == "mover-low" else 9 if name == "mover-high" else None
         )
@@ -510,6 +566,21 @@ def test_t16_walks_that_cannot_be_drawn_refuse() -> None:
     assert any(redrawn)
 
 
+def test_t16_more_starts_than_jobs_cannot_be_drawn() -> None:
+    december, companies = world(1500, late=0)
+    with pytest.raises((WorldRefusal, ValueError)) as ended:
+        derive_spells(december, companies, rates("0.999", "1", "0"), GROUPS, seed=SEED)
+    assert repr(ended.value) == "WorldRefusal('month_unplaced')"
+
+
+def test_t16_more_ends_than_lasting_jobs_cannot_be_drawn() -> None:
+    december, companies = world(late=0)
+    young = {eid: replace(company, first=6) for eid, company in companies.items()}
+    with pytest.raises((WorldRefusal, ValueError)) as ended:
+        derive_spells(december, young, rates("0", "0.1", "0"), GROUPS, seed=SEED)
+    assert repr(ended.value) == "WorldRefusal('month_unplaced')"
+
+
 def test_t17_the_bounds_refuse() -> None:
     december, companies = world(300)
     base = derive_spells(december, companies, DEFAULT, GROUPS, seed=SEED)
@@ -569,6 +640,55 @@ def test_t17_the_bounds_refuse() -> None:
     )
     with pytest.raises(WorldRefusal, match=r"^december_moved$"):
         check_spells(changed, december, companies)
+
+
+def test_t17_spells_that_leave_the_counts_refuse() -> None:
+    """Each month's rows, starts, ends and movers are the counts of the walk."""
+    december, companies = world(300)
+    base = derive_spells(december, companies, DEFAULT, GROUPS, seed=SEED)
+    pairs = transitions(base)
+    moved = {id(spell) for pair in pairs for spell in pair}
+    alone = next(
+        spell
+        for spell in base.spells
+        if spell.last is not None
+        and spell.first < spell.last
+        and id(spell) not in moved
+    )
+    earlier = next(pair[0] for pair in pairs)
+
+    def code(spells: tuple[Spell, ...], flows: tuple[Flow, ...] = base.flows) -> str:
+        try:
+            check_spells(replace(base, spells=spells, flows=flows), december, companies)
+        except WorldRefusal as error:
+            return str(error)
+        return ""
+
+    def swapped(old: Spell, *new: Spell) -> tuple[Spell, ...]:
+        kept = [spell for spell in base.spells if spell is not old]
+        return (*kept, *new)
+
+    assert alone.last is not None
+    assert code(base.spells) == ""
+    assert code(swapped(alone)) == "month_account"
+    assert code(swapped(earlier)) == "month_account"
+    halves = (replace(alone, last=alone.first), replace(alone, first=alone.first + 1))
+    assert code(swapped(alone, *halves)) == "month_account"
+    for field in ("stock", "starts", "ends", "movers"):
+        flow = base.flows[5]
+        changed = replace(flow, **{field: getattr(flow, field) + 1})
+        flows = (*base.flows[:5], changed, *base.flows[6:])
+        assert code(base.spells, flows) == "month_account", field
+    assert code(base.spells, base.flows[:-1]) == "month_account"
+    late = next(
+        spell
+        for spell in base.spells
+        if spell.first > alone.last + 1
+        and spell.last is None
+        and id(spell) not in moved
+    )
+    waited = {**alone.row, "person_id": late.row["person_id"]}
+    assert code(swapped(alone, replace(alone, row=waited))) == "person_months"
 
 
 @pytest.mark.parametrize(
@@ -653,6 +773,8 @@ def test_t21_no_value_leaves() -> None:
     assert walk.spells
     assert not any(character.isdigit() for character in repr(walk))
     assert not any(character.isdigit() for character in str(walk))
+    planted = make_dataclass("Planted", ["spells"])(walk.spells)
+    assert any(character.isdigit() for character in repr(planted))
     for code in (
         "movers_above_joiners",
         "january_size",
@@ -662,6 +784,9 @@ def test_t21_no_value_leaves() -> None:
         "spell_after_cancellation",
         "generated_company_month",
         "december_moved",
+        "month_account",
+        "person_months",
+        "stock_below_zero",
     ):
         assert str(WorldRefusal(code)) == code
         assert not any(character.isdigit() for character in repr(WorldRefusal(code)))
