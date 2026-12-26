@@ -40,8 +40,13 @@ import {
 import { useArea } from '../state/store';
 import { AnswerShell } from '../shell/AnswerShell';
 import { AnswerPage, pickOnMap } from '../journeys/answer/AnswerPage';
-import { PARTS, roomOf, type PartTable } from '../journeys/answer/parts';
-import { startOver, useTurns } from '../journeys/answer/turns';
+import {
+  hasAnswer,
+  PARTS,
+  roomOf,
+  type PartTable,
+} from '../journeys/answer/parts';
+import { ask, startOver, useTurns } from '../journeys/answer/turns';
 
 function requestParam(name: string): string | null {
   const search = globalThis.location?.search;
@@ -537,7 +542,12 @@ export function MountedPublicShell({
                 language={language}
                 key={askKey}
                 former={asked}
-                onAsk={setAsked}
+                onAsk={(next) => {
+                  setAsked(next);
+                  if (!hasAnswer(answerParts, next.key)) return false;
+                  ask(next);
+                  return true;
+                }}
                 opening={opening}
                 onOpen={onOpen}
                 onClose={closeOpeningPlace}

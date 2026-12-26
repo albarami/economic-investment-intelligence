@@ -15,6 +15,8 @@ import list from '../../src/journeys/map-questions.generated.json';
 import { matchQuestion } from '../../src/journeys/question-match';
 import { createRegistry } from '../../src/facts/registry';
 import { completeInput } from '../fixtures/facts';
+import { getTurns, startOver } from '../../src/journeys/answer/turns';
+import { page, renderShell } from '../support/answer-shell';
 import type { Language } from '../../src/i18n';
 
 const examples = ['electricity_growth', 'foreign_projects', 'land_prices'];
@@ -29,6 +31,7 @@ const topics = { en: 'All topics', ar: 'كل المواضيع' };
 
 afterEach(() => {
   cleanup();
+  startOver();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   history.replaceState(null, '', '/');
@@ -546,4 +549,31 @@ it('T8 offers only the served follow-up for a confirmed question', () => {
   );
   expect(container.querySelector('.place-instead')).toBeNull();
   expect(buttons(container, '[data-choice]')).toHaveLength(1);
+});
+
+it('hands a served question with its own part to the answer page, and Back returns', () => {
+  const { container } = renderShell();
+  const get = (selector: string) =>
+    container.querySelector<HTMLElement>(selector)!;
+  fireEvent.click(get('[data-question="land_prices"]'));
+  expect(page(container)?.dataset.question).toBe('land_prices');
+  expect(get('[data-scene="opening"]')).toBeNull();
+  fireEvent.click(get('[data-action="answer-back"]'));
+  expect(page(container)).toBeNull();
+  expect(get('[data-scene="opening"]')).not.toBeNull();
+});
+
+it.each([
+  ['a served question without a part', 'land_prices', false],
+  [
+    'a question that is not served, though it has a part',
+    'people_by_hour',
+    true,
+  ],
+] as const)('keeps %s off the answer page', (_name, key, invented) => {
+  const { container } = renderShell('en', invented);
+  fireEvent.click(container.querySelector('[data-topics]')!);
+  fireEvent.click(container.querySelector(`[data-topic="${key}"]`)!);
+  expect(getTurns().present).toBeNull();
+  expect(page(container)).toBeNull();
 });

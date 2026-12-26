@@ -24,7 +24,8 @@ type Props = {
   language: Language;
   opening: OpeningView;
   former?: Asked;
-  onAsk: (asked: Asked) => void;
+  /** True when the answer page took the question. */
+  onAsk: (asked: Asked) => boolean;
   onOpen: (id: string) => void;
   onClose: () => void;
   onStart: (layer: PublicLayerKey) => void;
@@ -42,7 +43,7 @@ function useDecision(
   function choose(key: string, values: MatchValues = former?.values ?? {}) {
     const end = destination(key);
     hideTopics();
-    onAsk({ key, values });
+    if (onAsk({ key, values })) return;
     if (end.kind === 'layer') {
       onStart(end.layer);
     } else {

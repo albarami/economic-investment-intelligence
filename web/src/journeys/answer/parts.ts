@@ -7,6 +7,7 @@ import type { ComponentType } from 'react';
 
 import generated from '../map-questions.generated.json' with { type: 'json' };
 import type { AnswerPart, AnswerPartProps, AnswerRoom } from './contract';
+import { served } from './questions';
 import { SentencePart } from './SentencePart';
 
 export type PartTable = Readonly<Record<string, AnswerPart>>;
@@ -30,6 +31,12 @@ export const DISTRICT_CHOICES: ComponentType<AnswerPartProps> | null = null;
 
 export function partOf(table: PartTable, key: string): AnswerPart | null {
   return Object.hasOwn(table, key) ? (table[key] as AnswerPart) : null;
+}
+
+/** A served question with its own part; the opening hands only these over. A
+ * question that is not served keeps its sentence beside the field. */
+export function hasAnswer(table: PartTable, key: string): boolean {
+  return served(key) && partOf(table, key) !== null;
 }
 
 /** The room of a turn: the sheet, until the visitor brings the map forward. */
