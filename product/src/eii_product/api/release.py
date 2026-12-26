@@ -185,6 +185,45 @@ def method_key_of(metric: str) -> str:
     return key
 
 
+class _CardBinding(Binding):
+    """The table that a card read for one figure, private to its projection."""
+
+    table: str
+
+
+# The one table behind each figure of a card. The three publications on residents
+# share their metric keys, so their card names the table beside every figure.
+CARD_TABLES = {
+    "night_lights_radiance": "pub_night_lights",
+    "population_grid_people": "pub_pop_agesex_grid",
+    "venue_busyness_index": "pub_venue_busyness",
+    "customs_import_million": "pub_customs_import",
+    "customs_import_qar": "pub_customs_import",
+    "active_count": "pub_licence_active",
+    "issued_total": "pub_licence_issued",
+    "issued_count": "pub_licence_issued",
+    "cancelled_total": "pub_licence_cancelled",
+    "cancelled_count": "pub_licence_cancelled",
+    "cancelled_without_bulk": "pub_licence_cancelled",
+    "hotel_occupancy": "pub_hotel_monthly",
+    "hotel_adr": "pub_hotel_monthly",
+    "hotel_revpar": "pub_hotel_monthly",
+    "facilities": "pub_hotels_municipality",
+    "place_listing": "pub_place",
+    "district_residents": "pub_census_district",
+}
+
+
+def card_binding(
+    metric: str, tags: Mapping[str, str], table: str | None = None
+) -> _CardBinding:
+    """The binding of one card figure; a metric without a table is refused."""
+    table = table or CARD_TABLES.get(metric)
+    if table is None:
+        raise ValueError("metric_unbound")
+    return _CardBinding(metricKey=metric, qualifiers=dict(tags), table=table)
+
+
 class _PlaceReadBinding(Binding):
     """Checked stored inputs of a fixed place read, retained for re-projection."""
 
@@ -461,10 +500,8 @@ class MountedRelease:
             )
             tables[fact.lineage_ref] = projection
         lineage = projection.lineage
-        if binding.metricKey in {"residents_count", "residents_share"} and (
-            binding.qualifiers.get("source_table") != lineage.tableName
-        ):
-            # Three publications count residents: a figure keeps its own one.
+        if isinstance(binding, _CardBinding) and lineage.tableName != binding.table:
+            # A registered chain, right in itself, of a table the card did not read.
             raise ValueError("chain_refused")
         from eii_product.api.public_layers import own_month_sources
 
@@ -912,7 +949,7 @@ class MountedRelease:
 
             return self.prepare(
                 [
-                    (fact, Binding(metricKey=metric, qualifiers=tags))
+                    (fact, card_binding(metric, tags, tags["source_table"]))
                     for fact, metric, tags in card_bindings(result)
                 ]
             )
@@ -928,13 +965,15 @@ class MountedRelease:
                 bound = result.bindings.get(fact.fact_id)
                 if bound is None:
                     raise ValueError("chain_refused")
-                fields = dict(metricKey=bound.metric, qualifiers=dict(bound.qualifiers))
                 binding = (
-                    _PlaceReadBinding.model_validate(
-                        {**fields, "inputs": bound.inputs, "method": bound.method}
+                    _PlaceReadBinding(
+                        metricKey=bound.metric,
+                        qualifiers=dict(bound.qualifiers),
+                        inputs=bound.inputs,
+                        method=bound.method,
                     )
                     if bound.inputs
-                    else Binding.model_validate(fields)
+                    else card_binding(bound.metric, bound.qualifiers)
                 )
                 bound_facts.append((fact, binding))
             return self.prepare(bound_facts)
@@ -944,7 +983,7 @@ class MountedRelease:
             "venue_busyness": "venue_busyness_index",
         }
         entries = cast(list[dict[str, Any]], (result.payload or {}).get("entries", []))
-        facts = []
+        facts: list[tuple[Fact, Binding]] = []
         for fact in result.facts:
             entry = next(
                 (
@@ -966,7 +1005,7 @@ class MountedRelease:
             facts.append(
                 (
                     fact,
-                    Binding(metricKey=metric, qualifiers=qualifiers(entry)),
+                    card_binding(metric, qualifiers(entry)),
                 )
             )
         return self.prepare(facts)
