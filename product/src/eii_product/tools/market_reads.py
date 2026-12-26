@@ -152,9 +152,16 @@ def run_market(store: ReleaseStore, tool: str, args: Mapping[str, Any]) -> Publi
 def _imports(store: ReleaseStore, args: Mapping[str, Any]) -> PublicResult:
     headings = GOODS[str(args["goods"])]
     chained = _chain_or_withhold(store, "pub_customs_import")
+    # The store hands over the run of codes from the first heading to the last;
+    # the core picks the headings themselves.
     rows = [
         row
-        for row in _read(store, "market_reads_customs", headings=list(headings))
+        for row in _read(
+            store,
+            "market_reads_customs",
+            first=min(headings),
+            beyond=str(int(max(headings)) + 1),
+        )
         if in_headings(str(row["tariff_code"]), headings)
     ]
     months: dict[str, set[str]] = {}

@@ -300,11 +300,10 @@ class InventedStore:
             ]
             rows.sort(key=lambda row: row["source_id"])
         elif name == "market_reads_customs":
-            wanted_headings = set(params["headings"])
             rows = [
                 row
                 for row in self.tables.get("pub_customs_import", [])
-                if str(row["tariff_code"])[:4] in wanted_headings
+                if params["first"] <= str(row["tariff_code"]) < params["beyond"]
             ]
             rows.sort(
                 key=lambda row: (row["period"], row["origin_iso3"], row["tariff_code"])

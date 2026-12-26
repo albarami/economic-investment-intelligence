@@ -82,8 +82,9 @@ try {
         .locator('input')
         .fill(lang === 'ar' ? 'حديقة مخترعة' : 'INVENTED-Garden');
       await place.locator('button[type="submit"]').click();
+      // The page says that it is searching; the listed place is the answer.
       await place
-        .locator('[data-candidate], p[role="status"]')
+        .locator('[data-candidate]')
         .first()
         .waitFor({ state: 'visible' });
       assert.equal(

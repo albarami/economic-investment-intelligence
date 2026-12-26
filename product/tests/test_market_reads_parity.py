@@ -51,13 +51,14 @@ def test_the_stored_query_reads_the_asked_headings_alone(tmp_path) -> None:
         )
         made.executemany(
             "INSERT INTO pub_customs_import VALUES (?, 'USA', '2024-01', 1, 'src')",
-            [["9018-01"], ["9018-10"], ["9017-01"], ["1901-80"], ["9018"]],
+            [["9018-01"], ["9022-90"], ["9017-01"], ["1901-80"], ["9018"], ["9023"]],
         )
     store = EmbeddedStore(path, "a" * 64, PACKAGED)
     try:
         read = store.fetch(
-            PACKAGED.lookup("market_reads_customs"), {"headings": ["9018", "9022"]}
+            PACKAGED.lookup("market_reads_customs"),
+            {"first": "9018", "beyond": "9023"},
         )
     finally:
         store.close()
-    assert [row[0] for row in read.rows] == ["9018", "9018-01", "9018-10"]
+    assert [row[0] for row in read.rows] == ["9018", "9018-01", "9022-90"]
