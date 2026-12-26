@@ -31,7 +31,7 @@ def test_employer_requires_each_label(tmp_path, field):
 @pytest.mark.parametrize("value", [None, 0, 1, "false"])
 def test_activity_policy_requires_boolean(tmp_path, value):
     inputs = fixture(tmp_path)
-    stock = read_december_stock(inputs["stock_folder"])
+    stock = read_december_stock(inputs["stock_folder"], inputs["register_keys"])
     policy = replace(inputs["policy"], activity_excluded={"A": wrong(value)})
     with pytest.raises(WorldRefusal) as caught:
         classify_coverage(stock.stock, inputs["employers"], policy)
@@ -40,7 +40,7 @@ def test_activity_policy_requires_boolean(tmp_path, value):
 
 def test_membership_missing_employer(tmp_path):
     inputs = fixture(tmp_path)
-    stock = read_december_stock(inputs["stock_folder"])
+    stock = read_december_stock(inputs["stock_folder"], inputs["register_keys"])
     with pytest.raises(WorldRefusal) as caught:
         spread_memberships(stock.stock, ())
     refused(caught, "PAY_CELL_MAPPING")

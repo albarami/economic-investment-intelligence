@@ -9,6 +9,7 @@ from decimal import Decimal
 from fractions import Fraction
 
 import pytest
+from custodian.tests.stock_register_keys import stock_register_keys
 from custodian.tests.test_worldgen_stock import stock_inputs
 from custodian.tests.worldgen.further_support import completed
 from hypothesis import given
@@ -144,6 +145,7 @@ def fixture(tmp_path):
     )
     kwargs = dict(
         stock_folder=folder,
+        register_keys=stock_register_keys(args[0], "SYN-stock"),
         destination=tmp_path / "pay",
         seed="SYN-pay",
         employers=employers,
@@ -311,7 +313,7 @@ def test_wages_non_private_and_excluded_coverage(tmp_path):
     from eii_custodian.worldgen.wages.coverage import classify_coverage
 
     kwargs = fixture(tmp_path)
-    stock = read_december_stock(kwargs["stock_folder"])
+    stock = read_december_stock(kwargs["stock_folder"], kwargs["register_keys"])
     rows = classify_coverage(
         stock.stock,
         kwargs["employers"],

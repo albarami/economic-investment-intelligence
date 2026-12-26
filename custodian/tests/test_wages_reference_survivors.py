@@ -141,7 +141,9 @@ def test_minimum_cell_count(tmp_path, minimum, reason):
 )
 def test_prepare_stock_guards(tmp_path, monkeypatch, plant, reason):
     inputs = fixture(tmp_path)
-    stock = reference.read_december_stock(inputs["stock_folder"])
+    stock = reference.read_december_stock(
+        inputs["stock_folder"], inputs["register_keys"]
+    )
     targets = stock.targets
     if plant == "duplicates":
         targets = (*targets, targets[0])
@@ -151,7 +153,9 @@ def test_prepare_stock_guards(tmp_path, monkeypatch, plant, reason):
         targets = ({**targets[0], "occupation_group": "2"}, *targets[1:])
     # The stock reader enforces the seam before these defensive reference checks.
     monkeypatch.setattr(
-        reference, "read_december_stock", lambda folder: replace(stock, targets=targets)
+        reference,
+        "read_december_stock",
+        lambda folder, register_keys: replace(stock, targets=targets),
     )
     with pytest.raises(WorldRefusal) as caught:
         build(inputs)

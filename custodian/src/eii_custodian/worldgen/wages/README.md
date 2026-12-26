@@ -12,7 +12,14 @@ reviewed `coverage.CoveragePolicy`, admitted `coverage.Employer` mappings,
 `DeclaredFormat`, a `levels.PayFormat`, a predeclared `levels.FitSpec`, Public
 `offers`, confirmed `MeanAdmission` entries, the existing `PayMap`, and the existing
 sandbox grant/mount/role. An optional existing `Resolution` supplies the retained
-Public pay source approval. No environment path or private table is discovered.
+Public pay source approval. `register_keys`, the pairs of establishment identifier
+and registration number of the register month, is a required input with no default:
+the caller takes it from the register, and `_prepare` hands it to
+`read_december_stock` as it is, so that reader's refusals keep their codes and a
+call without a mapping refuses `PAY_INPUT`. Nothing in this package builds,
+completes or repairs the pairs or reads them from the stock folder, and the
+metadata gains no entry for them, because the stock hash already binds the pairs
+of the rows that were checked. No environment path or private table is discovered.
 Reader calls use the same inputs, excluding the seed and output destination.
 
 Coverage requires private employment plus explicit section and job eligibility.

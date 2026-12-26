@@ -173,6 +173,7 @@ def _public_hash(
 def _prepare(
     *,
     stock_folder: Path,
+    register_keys: Mapping[str, str],
     employers: Sequence[Employer],
     policy: CoveragePolicy | None,
     further: FurtherInputs,
@@ -187,7 +188,11 @@ def _prepare(
     needed_role: str,
     resolution: Resolution | None = None,
 ) -> _Context:
-    stock = read_december_stock(stock_folder)
+    # The caller's pairs of the register month, handed on as they are: never
+    # built, completed or repaired here, and never read from the stock they check.
+    if not isinstance(register_keys, Mapping):
+        raise WorldRefusal("PAY_INPUT")
+    stock = read_december_stock(stock_folder, register_keys)
     if declared.sha256 != stock.sidecar["input_hashes"]["declared_format"]:
         raise WorldRefusal("PAY_DECLARED_FORMAT")
     require_fit(fit)
