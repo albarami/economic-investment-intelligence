@@ -77115,3 +77115,21 @@ Later lines on the fourth train of slice four, 2026-12-26 (each corrects or adds
 - **Measured before the merge of main.** The same files, in a trial clone: press suite 14 passed, opening suite 109 passed, each exit 0; the notice and the header alone: 302 server and script tests and 5,356 page tests passed. The whole test runs on the joined head and is recorded in the pull request.
 - **Personas.** A senior interface engineer for maps in two writing directions. A strict reviewer who refuses a figure beside a place that it does not describe.
 - **Skills.** project-orientation, task-standards, arabic-rtl, systematic-debugging, test-driven-development, verification-before-completion, muhasabah-gate.
+
+## S4-T02 and S4-T03, the fifth train of slice four: one key from every record to its register company, and a feed check in a fixed number of walks (2026-12-26)
+
+| Field | Value |
+|---|---|
+| Joined | First on main `a95718d264c6`, by lead 1, where the join was confirmed as `6254c7fca00e` by Google (Gemini 3.1 Pro): APPROVED, no finding. Then moved behind the new page of S3-T39, in this order; only this ledger met, and both texts are kept. Each of the four commits keeps its message and its patch; `git patch-id` gives the same value for each approved commit and its joined form, and no line met another. The first two share three test files and stand one after the other as they were built. |
+| Personas | Builders: senior engineers for simulated populations and data contracts. For the join: a release engineer who trusts a compared patch and not a clean message. Reader: a strict reviewer who refuses a record that can reach a second company. |
+| A number of another company is refused | `7f73c85a`, approved within `bb757d8d3a84`. Builder: S4L2-KEYPAIR.b1, Moonshot AI (Kimi K3.1 Pro). |
+| Jobs, pay and homes reach their company by the registration number alone | `fdbcfd01`, approved within `bb757d8d3a84`. Builder: S4L2-REGJOINS.b2, OpenAI (GPT-6.1 Sol). |
+| Each month's numbers are checked against the register | `137c83e4`, approved as `bb757d8d3a84`. Builder: S4L2-KEYWALK.b1, OpenAI (GPT-6.1 Sol). It repairs a caller that handed the check no number to compare. |
+| Reader of these three | S4L2-REGJOINSRD.rv1, Google (Gemini 3.1 Pro): APPROVED, no finding. It did not search for other callers and named one test that it had not opened; lead 1 looked at both afterwards and found them right. |
+| The feed check | `9223c8df`, approved as `9f277f07c614`. Builder: S4L2-FEEDLINEAR.b1, Anthropic (Claude Fable 5.2). Reader: S4L2-FEEDLINEARRD.rv1, Moonshot AI (Kimi K3.1 Pro): APPROVED with five comments. |
+| Comments that stay open | A key file that another process changes while it is read raises a plain error, whose text may hold a part of an invented key. The counter of held bytes leaves out one line that is longer than a part. Two small guards of the key file have no planted fault of their own. All three belong to S4-T03. |
+| Checks on the joined head, before this entry | 1,758 tests of the conformance, linkage and world folders and of the five changed seam and stock files passed, exit 0; documents, tree, linter, formatter and type check exit 0. |
+| Not run before this entry | The whole test and the hosted checks on the joined head; the pull request records them. |
+| The box | One box of S4-T02 is ticked: each establishment is a register company, and the attached records join it by its registration number only. It is shown on invented registers. No feed of the full world is written and `./eii build-world` still exits 1. |
+| Skills used for this entry | project-orientation, task-standards, sanad-provenance, verification-before-completion, muhasabah-gate, github-flow. |
+| Not claimed | No other box, no gate, no real register value: none was read for this train. |
