@@ -518,7 +518,7 @@ def _licence_changes(
     chosen = args.get("municipality_code")
     if chosen is not None:
         if chosen not in municipalities:
-            raise ValueError("INVALID_ARGUMENT")
+            raise ArgumentError("INVALID_ARGUMENT")
         municipalities = [str(chosen)]
     issued_span = _read(store, "market_reads_licence_issued_span")
     cancelled_span = _read(store, "market_reads_licence_cancelled_span")

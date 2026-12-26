@@ -27,6 +27,7 @@ from pydantic import ValidationError
 from eii_core.calc.market_reads import months_between
 from eii_core.facts import validate_chain
 from eii_product.api.release import Binding, MountedRelease
+from eii_product.api.results import error_response
 from eii_product.tools.public_context_tools import CARD_MODELS, run_card
 from eii_product.tools.registry import public_card_descriptors, tool_keys
 
@@ -797,3 +798,14 @@ def test_t11_both_stores_and_closed_lists() -> None:
     assert "licence_changes" in owned
     assert "market_reads_licence_issued" in owned["licence_changes"]
     assert "market_reads_licence_cancelled" in owned["licence_changes"]
+
+
+@pytest.mark.parametrize("tool", ["licence_changes", "licence_table"])
+def test_an_unknown_municipality_is_a_refusal_and_no_server_error(tool: str) -> None:
+    store = ChangeStore(t1_tables())
+    args = {"trade": "cafes", "municipality_code": "SYN-absent"}
+    with pytest.raises(ValueError) as caught:
+        run_card(store, tool, args, context())
+    answer = error_response(caught.value)
+    assert answer.status_code == 422
+    assert b"SYN-absent" not in bytes(answer.body)
