@@ -35,6 +35,8 @@ PAY_MEDIUM_MIN = 50
 PAY_LARGE_MIN = 100
 # Document 03 section 6.3 salary_record: decimal money has two fractional digits.
 PAY_CENTS_PER_QAR = 100
+# SHA-256 digest space: a month draw is the digest as a whole number over 2^256.
+DIGEST_SPACE = 2**256
 # Document 03 section 6.3 salary_record: decimal(18,2) bound in integer cents.
 PAY_CENTS_LIMIT = 10**18
 # Decision 0051 item 2: the four complete-stock spread size classes.
@@ -45,3 +47,13 @@ PAY_LOWER_PERCENTILE = "p10"
 PAY_UPPER_PERCENTILE = "p90"
 # ASSUMPTION: percentile integers express hundredths of the unit rank interval.
 PAY_PERCENTILE_SCALE = 100
+# SYN-12: first year of the wage window.
+WAGE_FIRST_YEAR = 2024
+# Document 05 wage.heap_at_minimum: basics below this QAR amount may heap.
+WAGE_HEAP_BELOW = 1300
+# Document 05 wage.heap_at_minimum: a drawn heap sets basic to this QAR amount.
+WAGE_HEAP_AMOUNT = 1000
+# No rule and no plan gives this number; it is the default precision of
+# Python's decimal module, written down as a fixed value so that the context
+# of a caller moves no cent.
+WAGE_LEVEL_PRECISION = 28
