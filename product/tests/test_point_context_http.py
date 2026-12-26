@@ -3320,3 +3320,21 @@ def test_any_order_of_requests_gives_the_shared_fact_one_binding(tmp_path):
                     assert chain(visitor, key)["binding"] == expected
 
         one_binding()
+
+
+def test_the_opening_release_writes_only_kinds_and_units_of_the_build():
+    """The browser's invented release cannot drift from what a press may read."""
+    from public_release_fixture import _opening_map, fixture_tables
+
+    from eii_product.tools.fact_builder import STORED_UNITS
+    from eii_product.tools.point_context import HEALTH_SHAPES, RAIL_SHAPES
+
+    tables = {table.name: _opening_map(table) for table in fixture_tables()}
+    for name, shapes in (
+        ("pub_health_centre", HEALTH_SHAPES),
+        ("pub_rail_plan", RAIL_SHAPES),
+    ):
+        kinds = {row["feature_kind"] for row in tables[name].rows}
+        assert kinds and kinds <= set(shapes)
+    units = {row["unit"] for row in tables["pub_census_zone"].rows}
+    assert units and units <= set(STORED_UNITS)

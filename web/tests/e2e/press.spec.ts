@@ -54,10 +54,14 @@ for (const language of ['en', 'ar'] as const) {
     await openMap(page, mounted.origin, `lang=${language}&theme=light`);
     await expect(page.locator(CARD)).toHaveCount(0);
     await pressGround(page);
-    const phase = await page.locator(CARD).getAttribute('data-phase');
-    expect(['accepted', 'outside', 'no_data']).toContain(phase);
-    await expect(page.locator('[data-part="pin"]')).toHaveCount(
-      phase === 'accepted' ? 1 : 0,
+    // The invented release holds this ground: a refused read is a fault.
+    await expect(page.locator(CARD)).toHaveAttribute('data-phase', 'accepted');
+    await expect(page.locator('[data-part="pin"]')).toHaveCount(1);
+    await expect(
+      page.locator('[data-row="nearest.0"] .place-near'),
+    ).not.toBeEmpty();
+    await expect(page.locator('[data-row="station.0"] .place-near')).toHaveText(
+      language === 'ar' ? 'محطة مخترعة' : 'INVENTED-Orbit',
     );
     await expect(page.locator(`${CARD} h1`)).toBeFocused();
     expect(page.url()).not.toMatch(POINT_TEXT);
@@ -106,10 +110,7 @@ test('a second press offers compare, change and cancel, and compares side by sid
 }) => {
   await openMap(page, mounted.origin, 'lang=en&theme=light');
   await pressGround(page);
-  test.skip(
-    (await page.locator(CARD).getAttribute('data-phase')) !== 'accepted',
-    'the invented release holds nothing at the free ground',
-  );
+  await expect(page.locator(CARD)).toHaveAttribute('data-phase', 'accepted');
   await expect(page.locator(`${CARD} [data-slot]`).first()).toBeVisible();
   const at = await freeGround(page);
   await page.mouse.click(at.x + 40, at.y + 30);

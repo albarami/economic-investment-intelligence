@@ -240,6 +240,13 @@ def _opening_map(table: TableWrite) -> TableWrite:
     Each named point holds an invented Arabic name beside its English one,
     except one centre, whose row publishes none. The line publishes none.
     """
+    if table.name == "pub_census_zone":
+        # The unit that the build writes; a press on the map reads the residents.
+        return TableWrite(
+            table.name,
+            table.columns,
+            tuple({**row, "unit": "persons"} for row in table.rows),
+        )
     if table.name not in {"pub_health_centre", "pub_rail_plan"}:
         return table
     from shapely.geometry import Point, shape
@@ -266,7 +273,7 @@ def _opening_map(table: TableWrite) -> TableWrite:
     )
     line = {
         **row,
-        "feature_kind": "planned_line",
+        "feature_kind": "line",
         "feature_key": "fea-abcdefabcdefabce",
         "name_en": "INVENTED-Arc",
         "name_ar": None,

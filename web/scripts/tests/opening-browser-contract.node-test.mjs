@@ -96,12 +96,7 @@ test('opening proofs launch separately in order with their own 600 s limits', ()
       600_000,
     ],
     [
-      [
-        'test',
-        '--config',
-        'playwright.opening.config.ts',
-        'e2e/press.spec.ts',
-      ],
+      ['test', '--config', 'playwright.opening.config.ts', 'e2e/press.spec.ts'],
       600_000,
     ],
   ]);
