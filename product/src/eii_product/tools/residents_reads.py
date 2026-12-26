@@ -83,10 +83,17 @@ def _emit(
     table: str,
     raw: list[dict[str, Any]],
     chosen: str | None,
+    row_sources: frozenset[str],
 ) -> tuple[list[dict[str, Any]], list[Fact]]:
     try:
         evidence = _chain_or_withhold(store, table)
     except ValueError:
+        evidence = None
+    if evidence is not None and not row_sources <= {
+        line["source_id"] for line in evidence[1] if line["table_name"] == table
+    }:
+        # A row of another source: its value also stands in the sums, the order
+        # and the scale of this part, so the whole part is withheld.
         evidence = None
     entries: list[dict[str, Any]] = []
     facts: list[Fact] = []
@@ -190,6 +197,13 @@ def run_residents(store: ReleaseStore, args: Mapping[str, Any]) -> PublicResult:
             )
             continue
         rows = _read(store, query)
+        # The two age tables have no column for a source; the survey names one a row.
+        row_sources = frozenset(
+            row["source_id"]
+            for row in rows
+            if "source_id" in row
+            and row["municipality_code"] in ([chosen] if chosen else municipalities)
+        )
         if kind == "country_year":
             try:
                 period, raw = survey_entries(rows, municipalities, chosen)
@@ -202,7 +216,7 @@ def run_residents(store: ReleaseStore, args: Mapping[str, Any]) -> PublicResult:
             period, raw = age_entries(
                 rows, [chosen] if chosen else municipalities, sex=kind == "age_sex"
             )
-        part, emitted = _emit(store, table, raw, chosen)
+        part, emitted = _emit(store, table, raw, chosen, row_sources)
         periods.append(period)
         entries.extend(part)
         facts.extend(emitted)

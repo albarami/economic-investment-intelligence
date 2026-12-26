@@ -461,6 +461,11 @@ class MountedRelease:
             )
             tables[fact.lineage_ref] = projection
         lineage = projection.lineage
+        if binding.metricKey in {"residents_count", "residents_share"} and (
+            binding.qualifiers.get("source_table") != lineage.tableName
+        ):
+            # Three publications count residents: a figure keeps its own one.
+            raise ValueError("chain_refused")
         from eii_product.api.public_layers import own_month_sources
 
         # One checked answer a table and request; each figure keeps its month.

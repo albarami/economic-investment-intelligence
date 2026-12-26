@@ -2,6 +2,7 @@
 
 import logging
 import random
+from dataclasses import replace
 from decimal import ROUND_HALF_UP, Decimal
 
 import pytest
@@ -502,3 +503,65 @@ def test_t8_empty_code_has_two_independent_refusals():
 
     with pytest.raises(ValueError, match=r"^INVALID_ARGUMENT$"):
         run_residents(ResidentsStore(), {"municipality_code": ""})
+
+
+def _foreign(tables, chosen):
+    """The rows that `chosen` names stand under the source of the age table."""
+    tables[TABLES[0]] = [
+        dict(r, source_id="SYN-pop-age") if chosen(r) else r for r in tables[TABLES[0]]
+    ]
+    return ResidentsStore(tables)
+
+
+def _refused_survey(result):
+    rows = [r for r in result.payload["entries"] if r["kind"] not in ("age", "age_sex")]
+    assert rows
+    assert {(r["status"], r.get("reason_key")) for r in rows} == {
+        ("NO_DATA", "chain_refused")
+    }
+    assert not any("bar" in r or "fact_id" in r for r in rows)
+    assert all(f.lineage_ref != "lin_" + TABLES[0] for f in result.facts)
+    assert all(r["status"] == "OK" for r in entries(result, "age"))
+    assert all(r["status"] == "OK" for r in entries(result, "age_sex"))
+
+
+@pytest.mark.parametrize("args", [{}, {"municipality_code": M1}])
+def test_t7_a_survey_under_another_registered_source_is_withheld(args):
+    store = _foreign(population_tables(), lambda row: True)
+    assert "SYN-pop-age" in {r["source_id"] for r in store.tables["source_registry"]}
+    result = answer(store, **args)
+    _refused_survey(result)
+    mount_for(store).prepare_card(result)()
+
+
+def test_t7_one_row_of_another_source_withholds_what_it_enters():
+    def row(r):
+        return (r["municipality_code"], r["period"]) == (M2, "2021")
+
+    _refused_survey(answer(_foreign(population_tables(), row)))
+    _refused_survey(answer(_foreign(population_tables(), row), municipality_code=M2))
+    other = answer(_foreign(population_tables(), row), municipality_code=M1)
+    assert all(r["status"] == "OK" for r in other.payload["entries"])
+
+
+@pytest.mark.parametrize("key", ["fact_id", "share_fact_id"])
+@pytest.mark.parametrize("wrong", [TABLES[0], TABLES[2]])
+def test_t7_the_admission_refuses_the_lineage_of_another_publication(key, wrong):
+    store = ResidentsStore()
+    result = answer(store)
+    chosen = entries(result, "age")[1][key]
+    moved = replace(
+        result,
+        facts=tuple(
+            f.model_copy(update={"lineage_ref": "lin_" + wrong})
+            if f.fact_id == chosen
+            else f
+            for f in result.facts
+        ),
+    )
+    mount = mount_for(store)
+    with pytest.raises(ValueError, match=r"^chain_refused$"):
+        mount.prepare_card(moved)
+    assert mount.emitted == {}
+    mount.prepare_card(result)()
+    assert chosen in mount.emitted
