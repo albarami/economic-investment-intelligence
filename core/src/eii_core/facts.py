@@ -179,6 +179,8 @@ METRIC_KEYS = frozenset(
         "issued_total",
         "cancelled_total",
         "cancelled_without_bulk",
+        "residents_count",
+        "residents_share",
     )
 )
 QUALIFIER_KEYS = frozenset(
@@ -230,6 +232,8 @@ QUALIFIER_KEYS = frozenset(
         "goods",
         "star_class",
         "series",
+        "period",
+        "age_group",
     }
 )
 PERMIT_AREA_LINEAGE = "lin_pub_building_permits_area_c18_v1"

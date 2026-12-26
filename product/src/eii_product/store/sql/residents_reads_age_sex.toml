@@ -1,0 +1,39 @@
+[[tables]]
+name = "pub_population_age_sex"
+anchor = "7.3 Columns"
+key = ["municipality_code", "period", "age_group", "sex", "indicator"]
+
+[[tables.columns]]
+name = "municipality_code"
+type = "string"
+nullable = false
+
+[[tables.columns]]
+name = "period"
+type = "string"
+nullable = false
+
+[[tables.columns]]
+name = "age_group"
+type = "string"
+nullable = false
+
+[[tables.columns]]
+name = "sex"
+type = "string"
+nullable = false
+
+[[tables.columns]]
+name = "indicator"
+type = "string"
+nullable = false
+
+[[tables.columns]]
+name = "value"
+type = "decimal(18,4)"
+nullable = false
+
+[[tables.columns]]
+name = "unit"
+type = "string"
+nullable = false

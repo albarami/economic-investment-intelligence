@@ -1511,6 +1511,33 @@ def _cards_tables(
                     transform=LINEAGE_TRANSFORM,
                 )
             )
+        elif table.name in {
+            "pub_population_municipality",
+            "pub_population_age",
+            "pub_population_age_sex",
+        }:
+            # Newly read municipality publications need valid invented cells.
+            # Other fixture families keep their existing neutral placeholders.
+            sexes: tuple[str | None, ...] = (
+                ("female", "male")
+                if table.name == "pub_population_age_sex"
+                else (None,)
+            )
+            rows = []
+            for sex in sexes:
+                values = dict(
+                    municipality_code=table.rows[0]["municipality_code"],
+                    period="2024",
+                    indicator="residents",
+                    value=Decimal(13 if sex == "male" else 7),
+                    unit="persons",
+                    source_id=SOURCE_ID,
+                )
+                if table.name != "pub_population_municipality":
+                    values["age_group"] = "0 +"
+                if sex is not None:
+                    values["sex"] = sex
+                rows.append(row(**values))
         elif table.name == "pub_building_permits":
             rows = [
                 row(

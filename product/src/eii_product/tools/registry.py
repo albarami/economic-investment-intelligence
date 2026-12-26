@@ -52,6 +52,7 @@ def tool_keys() -> tuple[str, ...]:
         "licence_changes",
         "listed_near",
         "district_compare",
+        "residents_sheet",
     )
 
 
@@ -364,6 +365,16 @@ def public_card_descriptors(context: MakeAreaContext) -> tuple[ToolDescriptor, .
                 "sector_facts_sources",
             ),
         }
+    )
+
+    owned["residents_sheet"] = (
+        "public_release_manifest",
+        "market_reads_municipalities",
+        "sector_facts_residents_all",
+        "residents_reads_age",
+        "residents_reads_age_sex",
+        "public_lineage_for_table",
+        "sector_facts_sources",
     )
 
     def descriptor_for(key: str, queries: tuple[str, ...]) -> ToolDescriptor:

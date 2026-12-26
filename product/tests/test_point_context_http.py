@@ -846,9 +846,9 @@ def test_credit_sent_is_the_credit_checked(client, mounted, monkeypatch):
     response = ask(client, good)
     refused(response, 500, "INTERNAL")
     assert response.json()["error"]["message_key"] == "chain_refused"
-    # Four reads of the present slots and eight of the part ``here``: the shared
-    # release also holds the licences of the municipality (S3-T39).
-    assert len(reads) == 12
+    # Four reads of the present slots and nine of the part ``here``: the shared
+    # card fixture holds the municipality's licences and published residents.
+    assert len(reads) == 13
     assert ledger.row_count() == before
 
 
@@ -2306,8 +2306,9 @@ def test_no_part_of_a_chain_is_ever_enough(client, mounted):
         "lin_pub_health_centre",
         "lin_pub_rail_plan",
     ]
-    # The Facts of the part ``here`` are drawn with them: ten chains in all, the licences included.
-    assert len({fact["lineage_ref"] for fact in facts}) == 10
+    # The Facts of ``here`` are drawn with them: eleven chains, including residents.
+    assert len({fact["lineage_ref"] for fact in facts}) == 11
+    assert "lin_pub_population_municipality" in {fact["lineage_ref"] for fact in facts}
 
     @settings(deadline=None)
     @given(data=st.data())

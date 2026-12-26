@@ -130,6 +130,7 @@ def executed(tmp_path_factory):
                     ParityCase("licence_table", (("trade", "medical_equipment"),)),
                     ParityCase("hotel_sheet", (("indicator", "occupancy"),)),
                     ParityCase("licence_changes", (("trade", "medical_equipment"),)),
+                    ParityCase("residents_sheet", ()),
                     ParityCase("listed_near", (("area_id", area), ("kind", "cafes"))),
                     ParityCase(
                         "district_compare",
@@ -238,10 +239,12 @@ def test_all_named_reads_are_executed(executed):
                 "venue_busyness_",
                 "population_age_sex_",
                 "place_reads_",
+                "residents_reads_",
+                "sector_facts_residents_all",
             )
         )
     }
-    assert len(new) == 30
+    assert len(new) == 33
     assert "layer_property_resi" in new
     assert "layer_fdi_gazetteer" in new
     assert "layer_company_points" in new
@@ -261,6 +264,8 @@ NEW_NAMES = tuple(
             "venue_busyness_",
             "population_age_sex_",
             "place_reads_",
+            "residents_reads_",
+            "sector_facts_residents_all",
         )
     )
 )
@@ -288,7 +293,7 @@ def test_each_missing_query_trace_is_refused(executed, removed):
 @pytest.mark.parametrize(
     "group,index",
     [("public_layers", i) for i in range(len(public_layer_descriptors()))]
-    + [("public_cards", i) for i in range(5)],
+    + [("public_cards", i) for i in range(10)],
 )
 def test_each_missing_case_is_refused(executed, group, index):
     tools, cases, inventory, result = executed[group]

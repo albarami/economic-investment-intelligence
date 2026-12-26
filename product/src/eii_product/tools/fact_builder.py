@@ -112,6 +112,13 @@ LABELS.update(
         ),
     }
 )
+LABELS.update(
+    {
+        "residents_count": ("Published residents", "عدد السكان المنشور"),
+        "residents_share": ("Share of published residents", "حصة السكان المنشورين"),
+    }
+)  # pending-native-review
+
 STORED_UNITS = {
     "persons": "count",
     "establishments": "count",

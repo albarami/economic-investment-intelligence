@@ -902,6 +902,15 @@ class MountedRelease:
 
     def prepare_card(self, result: PublicResult) -> Callable[[], None]:
         """Validate before the ledger transaction; admit only after its commit."""
+        if result.tool == "residents_sheet":
+            from eii_product.tools.residents_reads import card_bindings
+
+            return self.prepare(
+                [
+                    (fact, Binding(metricKey=metric, qualifiers=tags))
+                    for fact, metric, tags in card_bindings(result)
+                ]
+            )
         if result.tool in {"listed_near", "district_compare"}:
             from eii_product.tools.place_reads import PlaceResult
 
