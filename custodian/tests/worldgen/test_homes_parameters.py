@@ -500,6 +500,16 @@ def _range_of_numbers(doc):
     doc["res.wage_sorting"]["sweep"] = [0, "0.3"]
 
 
+def _sorting(low_to_high, value):
+    """The sorting entry with these ends, all of them in its sweep."""
+
+    def change(doc):
+        sweep = sorted({*low_to_high, value})
+        doc["res.wage_sorting"].update(range=low_to_high, sweep=sweep, value=value)
+
+    return change
+
+
 def _empty_sweep(doc):
     doc["res.wage_sorting"]["sweep"] = []
 
@@ -514,6 +524,29 @@ def _empty_sweep(doc):
         pytest.param(_drop_range, "missing_calibration", id="drop_range"),
         pytest.param(_range_as_text, "invalid_calibration", id="range_as_text"),
         pytest.param(_range_of_numbers, "invalid_calibration", id="range_of_numbers"),
+        pytest.param(
+            _sorting(["0.3"], "0.3"), "invalid_calibration", id="range_of_one"
+        ),
+        pytest.param(
+            _sorting(["0", "SYN", "0.6"], "0.3"),
+            "invalid_calibration",
+            id="range_of_three",
+        ),
+        pytest.param(
+            _sorting(["0", "mild"], "0"), "invalid_calibration", id="range_in_words"
+        ),
+        pytest.param(
+            _sorting(["0.6", "0"], "0.3"), "invalid_calibration", id="range_turned"
+        ),
+        pytest.param(
+            _sorting(["0", "1.05"], "0.3"), "invalid_calibration", id="range_above"
+        ),
+        pytest.param(
+            _sorting(["-1.05", "0.6"], "0.3"), "invalid_calibration", id="range_below"
+        ),
+        pytest.param(
+            _sorting(["0", "0.6"], "0.61"), "invalid_calibration", id="value_outside"
+        ),
         pytest.param(_value_outside_sweep, "invalid_calibration", id="outside_sweep"),
         pytest.param(_value_not_text, "invalid_calibration", id="value_not_text"),
         pytest.param(_unknown_pop, "unknown_calibration", id="unknown_pop"),
@@ -533,6 +566,31 @@ def test_homes_reader_refusal_branches(tmp_path, mutate, code):
     mutate(document)
     _write(path, document)
     with pytest.raises(WorldRefusal, match=r"^" + code + "$"):
+        read_parameters(path)
+
+
+def test_another_range_of_the_sorting_is_handed_on(tmp_path):
+    from eii_custodian.worldgen.residence.parameters import read_parameters
+
+    path, document = _ready(tmp_path)
+    _sorting(["-0.2", "0.8"], "0.5")(document)
+    _write(path, document)
+    parameters = read_parameters(path)
+    assert parameters.wage_sorting_range == ("-0.2", "0.8")
+    assert parameters.wage_sorting == "0.5"
+
+
+def test_field_that_an_entry_holds_twice_refused(tmp_path):
+    from eii_custodian.worldgen.residence.parameters import read_parameters
+
+    path = _copy_manifest(tmp_path)
+    source = path.read_text(encoding="utf-8")
+    line = '  range: ["0", "0.6"]\n'
+    assert source.count(line) == 1
+    path.write_text(
+        source.replace(line, '  range: ["0.3", "0.6"]\n' + line), encoding="utf-8"
+    )
+    with pytest.raises(WorldRefusal, match=r"^duplicate_calibration$"):
         read_parameters(path)
 
 

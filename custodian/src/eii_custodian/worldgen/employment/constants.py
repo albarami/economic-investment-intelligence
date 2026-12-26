@@ -53,6 +53,8 @@ PAY_CENTS_PER_QAR = 100
 DIGEST_SPACE = 2**256
 # Document 03 section 6.3 salary_record: decimal(18,2) bound in integer cents.
 PAY_CENTS_LIMIT = 10**18
+# Document 03 section 4.2 pub_property_sale: decimal(12,2) bound in integer cents.
+PRICE_CENTS_LIMIT = 10**12
 # Document 03 section 2 types: a stored whole number or cell is a 64-bit integer.
 STORED_WHOLE_LIMIT = 2**63
 # Decision 0051 item 2: the four complete-stock spread size classes.

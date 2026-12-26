@@ -251,6 +251,16 @@ def read_gatherings(
     )
 
 
+def employed_total(counts: Iterable[int | None]) -> int | None:
+    """The count of persons without a group: the nine employed ones, or none."""
+    total = 0
+    for count in counts:
+        if count is None:
+            return None
+        total += count
+    return total
+
+
 def read_occupations(
     path: Path, expected_sha256: str, zones: Iterable[str]
 ) -> Occupations:
@@ -285,11 +295,7 @@ def read_occupations(
         ):
             raise WorldRefusal("homes_occupation_shape")
         empty_count += sum(value is None for value in values.values())
-        values["unmapped"] = (
-            None
-            if any(value is None for value in values.values())
-            else sum(value for value in values.values() if value is not None)
-        )
+        values["unmapped"] = employed_total(values.values())
         counts[zone] = values
     return Occupations(
         {zone: counts[zone] for zone in sorted(counts)},

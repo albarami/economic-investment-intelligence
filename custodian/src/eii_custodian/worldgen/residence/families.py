@@ -19,6 +19,7 @@ from eii_custodian.worldgen.employment.constants import (
     FIT_PAIR,
     PAY_CENTS_LIMIT,
     PAY_CENTS_PER_QAR,
+    PRICE_CENTS_LIMIT,
 )
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.employment.streams import stream
@@ -35,8 +36,17 @@ from eii_custodian.worldgen.intake import (
 from eii_custodian.worldgen.population_weights import SOURCE, BaseWeight, BaseWeights
 from eii_custodian.worldgen.residence.classes import HousingClass
 from eii_custodian.worldgen.residence.margins import Capacities, _spread
-from eii_custodian.worldgen.residence.parameters import GROUPS, HomesParameters
-from eii_custodian.worldgen.residence.public import Occupations, Prices
+from eii_custodian.worldgen.residence.parameters import (
+    GROUPS,
+    HomesParameters,
+    sorting_target,
+)
+from eii_custodian.worldgen.residence.public import (
+    OCCUPATION_COLUMNS,
+    Occupations,
+    Prices,
+    employed_total,
+)
 
 Moments = tuple[Fraction, Fraction, Fraction]
 CLASSES = frozenset({"family_housing", "labour_accommodation", "unknown"})
@@ -132,15 +142,15 @@ def _plain_group(value: str) -> str:
     return value
 
 
-def _plain_count(value: int | None) -> int:
-    """An empty count is nought."""
-    return 0 if value is None else whole(value)
+def _plain_count(value: int | None) -> int | None:
+    return None if value is None else whole(value)
 
 
 def _plain_median(value: Decimal) -> Fraction:
-    """The price as a fraction. One that is no number has none and fails."""
+    """A price in whole cents, above nought and within the stored money type."""
     median = Fraction(exact(value, Decimal))
-    if median <= 0:
+    cents = median * PAY_CENTS_PER_QAR
+    if cents.denominator != 1 or not 0 < cents < PRICE_CENTS_LIMIT:
         raise ValueError
     return median
 
@@ -149,8 +159,18 @@ def _plain_district(value: str | None) -> str | None:
     return None if value is None else text(value)
 
 
-def _plain_occupations(counts: Mapping[str, int | None]) -> dict[str, int]:
-    return plain_mapping(counts, _plain_group, _plain_count, "homes_occupation_shape")
+def _plain_occupations(handed: Mapping[str, int | None]) -> dict[str, int]:
+    """The weights of one zone; an empty count is nought.
+
+    The count of persons without a group is derived from the nine others. One
+    that says something else would move the family homes of those persons.
+    """
+    counts = plain_mapping(handed, _plain_group, _plain_count, "homes_occupation_shape")
+    if counts["unmapped"] != employed_total(
+        counts[group] for group in OCCUPATION_COLUMNS
+    ):
+        raise ValueError
+    return {group: count or 0 for group, count in counts.items()}
 
 
 def _plain_family_capacity(row: Mapping[str, int]) -> int | None:
@@ -161,11 +181,9 @@ def _plain_family_capacity(row: Mapping[str, int]) -> int | None:
 
 def _plain_target(parameters: HomesParameters) -> Fraction:
     """The sorting target, within the range that the manifest declares for it."""
-    low, high = (Fraction(exact(end, str)) for end in parameters.wage_sorting_range)
-    target = Fraction(exact(parameters.wage_sorting, str))
-    if not low <= target <= high:
-        raise ValueError
-    return target
+    return sorting_target(
+        exact(parameters.wage_sorting_range, tuple), parameters.wage_sorting
+    )
 
 
 def _class_map(
