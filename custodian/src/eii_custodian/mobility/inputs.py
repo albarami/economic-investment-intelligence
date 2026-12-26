@@ -3,7 +3,7 @@
 import hashlib
 import re
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, fields
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -257,7 +257,7 @@ def read_simulated_rows(
 def load_split_rule(path: Path) -> str:
     """Read this task's manifest key. A slice S1 key or an event key is refused."""
     document = _yaml_document(path)
-    for key in _keys(document):
+    for key, _value in _entries(document):
         if key in S1_UNWRITTEN or key.startswith("event."):
             raise MobilityRefusal("s1_value_written")
     value = _lookup(document, SPLIT_KEY)
@@ -845,40 +845,23 @@ def _yaml_document(path: Path) -> object:
     return loaded
 
 
-def _keys(node: object) -> tuple[str, ...]:
-    found: list[str] = []
-    _walk_keys(node, found)
-    return tuple(found)
-
-
-def _walk_keys(node: object, found: list[str]) -> None:
+def _entries(node: object) -> Iterator[tuple[str, object]]:
+    """Every entry at any depth, its name in small letters. A key is a text here."""
     if isinstance(node, dict):
         for key, value in node.items():
-            found.append(str(key).casefold())
-            _walk_keys(value, found)
+            yield key.casefold(), value
+            yield from _entries(value)
     elif isinstance(node, list):
         for item in node:
-            _walk_keys(item, found)
+            yield from _entries(item)
 
 
 def _lookup(node: object, wanted: str) -> object | None:
     """The one entry of this name, in any case of its letters and at any depth."""
-    found: list[object] = []
-    _walk_values(node, wanted, found)
+    found = [value for name, value in _entries(node) if name == wanted]
     if len(found) > 1:
         raise MobilityRefusal("repeated_row")
     return found[0] if found else None
-
-
-def _walk_values(node: object, wanted: str, found: list[object]) -> None:
-    if isinstance(node, dict):
-        for key, value in node.items():
-            if str(key).casefold() == wanted:
-                found.append(value)
-            _walk_values(value, wanted, found)
-    elif isinstance(node, list):
-        for item in node:
-            _walk_values(item, wanted, found)
 
 
 def _clock_minutes(value: object) -> int:

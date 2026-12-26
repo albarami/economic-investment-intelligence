@@ -63,6 +63,9 @@ def _number_or_none(value: object) -> Decimal | None:
 
 # What the YAML reader raises for a tagged scalar that it cannot turn into a value.
 UNREAD_SCALARS = (ValueError, LookupError, AttributeError, OverflowError)
+YAML_TEXT = "tag:yaml.org,2002:str"
+YAML_MAPPING = "tag:yaml.org,2002:map"
+YAML_LIST = "tag:yaml.org,2002:seq"
 READERS: tuple[tuple[object, Callable[[object], object]], ...] = (
     (str, text),
     (int, whole),
@@ -130,10 +133,9 @@ def read_json(source: str, reason: str) -> object:
 
 
 def read_yaml(source: str) -> object:
-    """Parse YAML text whose keys each stand once and that does not hold itself."""
+    """Parse YAML text of plain mappings and lists whose text keys each stand once."""
     try:
-        node = yaml.compose(source, Loader=yaml.SafeLoader)
-        _keys_once(node)
+        _plain_tree(yaml.compose(source, Loader=yaml.SafeLoader))
         return cast("object", yaml.safe_load(source))
     except (yaml.YAMLError, *UNREAD_SCALARS, RecursionError):
         pass
@@ -147,19 +149,29 @@ def _members_once(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return found
 
 
-def _keys_once(node: object) -> None:
-    """A node that holds itself never ends here, and ends as a RecursionError."""
+def _plain_tree(node: object) -> None:
+    """Check the parsed text before a value is built from it.
+
+    Two keys of other types can be equal once they are built, as 1 and true are,
+    and the reader then drops the first entry without a word. A set or a list of
+    pairs would hide its entries from the search for a name. So a key is a text,
+    and a collection is a plain mapping or a plain list. A node that holds itself
+    never ends here, and ends as a RecursionError.
+    """
     if isinstance(node, yaml.MappingNode):
-        keys = [(key.tag, key.value) for key, _value in node.value if _is_scalar(key)]
-        if len(set(keys)) != len(keys):
+        keys = [_text_key(key) for key, _value in node.value]
+        if node.tag != YAML_MAPPING or len(set(keys)) != len(keys):
             raise ValueError
-        for key, value in node.value:
-            _keys_once(key)
-            _keys_once(value)
+        for _key, value in node.value:
+            _plain_tree(value)
     elif isinstance(node, yaml.SequenceNode):
+        if node.tag != YAML_LIST:
+            raise ValueError
         for item in node.value:
-            _keys_once(item)
+            _plain_tree(item)
 
 
-def _is_scalar(node: object) -> bool:
-    return isinstance(node, yaml.ScalarNode)
+def _text_key(node: object) -> str:
+    if not isinstance(node, yaml.ScalarNode) or node.tag != YAML_TEXT:
+        raise ValueError
+    return cast("str", node.value)

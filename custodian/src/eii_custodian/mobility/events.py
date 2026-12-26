@@ -237,7 +237,7 @@ def _transfer(
         for key in presence
         if key[:4] == (day, "regular", slot, activity) and key[5] == zone
     )
-    if not any(presence[key] for key in located):
+    if not located:
         return
     held = [_steps(presence[key]) for key in located]
     # The rows may hold less than their sum by one step each, and no more.

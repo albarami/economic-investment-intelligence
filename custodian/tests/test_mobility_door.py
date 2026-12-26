@@ -41,6 +41,7 @@ from custodian.tests.mobility_fixtures import (
 from eii_custodian.conformance.nationality import ENV_NAME, HEADER
 from eii_custodian.mobility.events import _allocate, relocate
 from eii_custodian.mobility.inputs import (
+    SPLIT_KEY,
     CheckedInputs,
     GroupFlow,
     admit_inputs,
@@ -503,11 +504,14 @@ EDGES: dict[str, Change] = {
 @pytest.mark.parametrize("name", EDGES)
 def test_a_value_at_its_edge_is_taken(tmp_path: Path, name: str) -> None:
     ended = "taken"
+    admitted = False
     try:
-        admit_inputs(EDGES[name](two_zone_request(tmp_path)))
+        checked = admit_inputs(EDGES[name](two_zone_request(tmp_path)))
+        admitted = checked.gate.admitted
     except MobilityRefusal as refusal:
         ended = refusal.reason
     assert ended == "taken"
+    assert admitted
 
 
 def _manifest(old: str, new: str) -> Callable[[str], str]:
@@ -515,6 +519,23 @@ def _manifest(old: str, new: str) -> Callable[[str], str]:
 
 
 EVENING = "sched.block_evening_start"
+EVENING_ENTRY = (
+    f'"{EVENING}":\n  status: ASSUMED\n  value: "19:00"\n'
+    "  pinned_to: weekday_evening\n"
+)
+# More digits than the interpreter turns into a text.
+LONG_KEY = f"? !!int 0x{'f' * 5000}\n: ok\n"
+
+
+def _beside(first: str, second: str) -> Callable[[str], str]:
+    """The evening entry stands under one key, and another evening under the next."""
+    pair = (
+        f"x: {{{first}: {{{EVENING}: {{value: '19:00'}}}}, "
+        f"{second}: {{{EVENING.upper()}: {{value: '18:00'}}}}}}\n"
+    )
+    return _manifest(EVENING_ENTRY, pair)
+
+
 SCHOOL_END = '"sched.school_day_end":\n  status: ASSUMED\n  value: '
 CLOCKS: dict[str, tuple[Callable[[str], str], str]] = {
     "clock_digit": (_manifest('"07:00"', '"\u00b2:00"'), "missing_calibration"),
@@ -563,6 +584,22 @@ CLOCKS: dict[str, tuple[Callable[[str], str], str]] = {
         lambda source: f'x:\n  {EVENING}:\n    value: "18:00"\n' + source,
         "repeated_row",
     ),
+    "key_of_one_and_of_true": (_beside("1", "true"), "input_unparsable"),
+    "key_of_two_numbers": (_beside("1", "1.0"), "input_unparsable"),
+    "key_of_many_digits": (lambda source: source + LONG_KEY, "input_unparsable"),
+    "key_that_is_a_list": (
+        lambda source: source + "!!str [a]: ok\n",
+        "input_unparsable",
+    ),
+    "entry_in_a_set": (
+        lambda source: source + f"x: !!set {{{EVENING}}}\n",
+        "input_unparsable",
+    ),
+    "entry_in_a_list_of_pairs": (
+        lambda source: source + f"x: !!omap [a: {{{EVENING}: {{value: '18:00'}}}}]\n",
+        "input_unparsable",
+    ),
+    "key_twice_under_text_keys": (_beside("a", "b"), "repeated_row"),
     "holds_itself": (lambda source: "a: &a [*a]\n", "input_unparsable"),
     "empty": (lambda source: "", "missing_calibration"),
 }
@@ -592,6 +629,10 @@ def test_the_split_rule_is_one_text_of_the_manifest(tmp_path: Path) -> None:
     assert load_split_rule(MANIFEST)
     path = tmp_path / "manifest.yaml"
     path.write_text(source + "\nx: 2026-13-45\n", encoding="utf-8")
+    _refused("input_unparsable", lambda: load_split_rule(path))
+    path.write_text(source + LONG_KEY, encoding="utf-8")
+    _refused("input_unparsable", lambda: load_split_rule(path))
+    path.write_text(source + f"x: {{1: {{{SPLIT_KEY}: a}}, true: b}}\n", "utf-8")
     _refused("input_unparsable", lambda: load_split_rule(path))
     path.write_text(
         source.replace("mob.split_nationality_from_simulated", "mob.other"),
@@ -824,6 +865,7 @@ MOVES: dict[str, tuple[object, object, str]] = {
         (VISIT,),
         "negative_count",
     ),
+    "slot_holds_nobody": ({SLOT: NOUGHT}, (VISIT,), "negative_count"),
     "slot_below": (
         {SLOT: Decimal(4000), (*SLOT[:2], 5, *SLOT[3:]): Decimal(-1)},
         (VISIT,),
@@ -1016,6 +1058,22 @@ def test_a_load_that_no_zone_can_fill_is_refused() -> None:
     rooms = {ZONE_A: 3, ZONE_B: 3}
     assert _allocate(3, weights, rooms) == {ZONE_A: 3, ZONE_B: 0}
     _refused("impossible_margin", lambda: _allocate(5, weights, rooms))
+
+
+def test_an_attendance_above_the_stock_by_less_than_a_step_is_refused(
+    tmp_path: Path,
+) -> None:
+    """The two numbers hold the same whole steps, and only the exact ones differ."""
+    presence: dict[Any, Decimal] = {
+        (day, "regular", slot, "visitor", CELL_A, ZONE_A): Decimal(3)
+        for day in ("national_day", "match_day")
+        for slot in range(48)
+    }
+    flows = (GroupFlow("visitor", ZONE_A, ZONE_A, Decimal(3), False),)
+    zones = {CELL_A: ZONE_A, CELL_B: ZONE_A}
+    assert relocate(_whole_load(tmp_path, zones, "3"), presence, flows)
+    above = _whole_load(tmp_path, zones, "3.0000000000001")
+    _refused("impossible_margin", lambda: relocate(above, presence, flows))
 
 
 def test_the_order_of_the_zones_does_not_change_their_parts() -> None:

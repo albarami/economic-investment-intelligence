@@ -14,9 +14,11 @@ population age and sex anchor, the nationality margin and the event file.
 looked up. A row, a mapping or a text has exactly its declared type, so no
 subclass can carry a field of a person. A number has an end and fits the
 column of the feed: a count lies below 10^12 and a whole number below 2^63. A
-key stands once, in a row as in a file. A refusal is one closed code. It names
-no value, zone or path, and it carries no earlier error. Each home zone needs
-a cost to every home zone and to every zone that holds an event cell.
+key stands once, in a row as in a file. The settings file holds plain
+mappings and lists with text keys, and is checked before a value is built. A
+refusal is one closed code. It names no value, zone or path, and it carries
+no earlier error. Each home zone needs a cost to every home zone and to
+every zone that holds an event cell.
 
 `relocate` moves residents and visitors into the event cells on National Day
 and the match day. Workers stay. People are moved, not added. Ramadan moves
