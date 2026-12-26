@@ -41,6 +41,7 @@ export function mapLibreDouble<TMap extends object, TOverlay extends object>(
       jumpTo(camera: Partial<typeof this.camera>) {
         this.camera = { ...this.camera, ...camera };
       }
+      resize = vi.fn();
       fitBounds = vi.fn();
       setMaxBounds = vi.fn();
       setMinZoom = vi.fn();

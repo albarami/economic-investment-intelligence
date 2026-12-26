@@ -88,6 +88,21 @@ it('recentres on the computed Country camera after moving away', async () => {
   handle.remove();
 });
 
+it('measures its frame before it flies to a place', async () => {
+  vi.spyOn(PMTiles.prototype, 'getHeader').mockResolvedValue(bounds as Header);
+  const handle = await startMap(container(), style);
+  const calls: string[] = [];
+  Object.assign(state.maps[0]!, {
+    resize: () => calls.push('resize'),
+    flyTo: () => calls.push('flyTo'),
+  });
+  handle.camera!({ longitude: 51.5, latitude: 25.3 });
+  // The flight keeps the middle of the frame it starts with. On a phone the
+  // frame grows with the card of the chosen place.
+  expect(calls).toEqual(['resize', 'flyTo']);
+  handle.remove();
+});
+
 it('retains world camera and records one closed reason if the header read fails', async () => {
   vi.spyOn(PMTiles.prototype, 'getHeader').mockRejectedValue(
     new Error('SYN-private-error'),
