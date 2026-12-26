@@ -57,6 +57,10 @@ export function text(language: Language, key: StringKey): string {
   return value;
 }
 
+export function hasText(key: string): key is StringKey {
+  return Object.hasOwn(ENGLISH, key);
+}
+
 export function unitWord(language: Language, unit: string): string | null {
   const key = `unit.${unit}` as StringKey;
   if (!(key in ENGLISH)) return null;

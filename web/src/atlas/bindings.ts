@@ -1,3 +1,4 @@
+import { shortfalls } from './shortfalls';
 import type { PublicLayerKey } from '../api/public-layer';
 import list from '../journeys/map-questions.generated.json' with { type: 'json' };
 
@@ -14,7 +15,7 @@ export const layers = {
 
 export const examples = [
   'electricity_growth',
-  'foreign_projects',
+  'planned_rail',
   'land_prices',
 ] as const satisfies readonly (keyof typeof layers)[];
 
@@ -29,12 +30,20 @@ const later = (read: string, next: string): Binding => ({
   next,
 });
 
-function layerQuestion(key: string) {
+export function layerQuestion(key: string) {
   return (
     Object.hasOwn(layers, key) &&
     list.questions.some(
       (row) => row.question_key === key && row.state === 'served',
     )
+  );
+}
+
+export function nextAvailable(key: string, choices: readonly string[]) {
+  return (
+    shortfalls.get(key)?.links.find(layerQuestion) ??
+    choices.find(layerQuestion) ??
+    examples[0]
   );
 }
 
@@ -45,7 +54,7 @@ export const bindings: Readonly<Record<string, Binding>> = {
       row.question_key,
       layerQuestion(row.question_key)
         ? filled(row.read)
-        : later(row.read, row.next_keys.find(layerQuestion) ?? examples[0]),
+        : later(row.read, nextAvailable(row.question_key, row.next_keys)),
     ]),
   ),
   opening: filled('basemap'),

@@ -25,7 +25,7 @@ import type { Fact } from '../../src/facts/types';
 import type { LayerPayload } from '../../src/stage/layers/payload';
 import { PublicLayers } from '../../src/stage/layers/PublicLayers';
 import { overlayFor } from '../../src/stage/layers/overlay';
-import { resetUseChoice } from '../../src/stage/layers/land-use';
+import { resetUseChoice, chooseUse } from '../../src/stage/layers/land-use';
 const body = land as unknown as { facts: Fact[]; payload: LayerPayload };
 afterEach(() => {
   cleanup();
@@ -539,3 +539,32 @@ for (const language of ['en', 'ar'] as const) {
     expect(numeralsOutsideChips(table)).toEqual([]);
   });
 }
+
+it('offers a different use when the requested commercial class is missing', () => {
+  chooseUse('CommercialPrices');
+  const view = render(
+    <PublicLayers
+      payload={body.payload}
+      registry={routeRegistry(body)}
+      language="en"
+      onOpenChain={() => {}}
+    />,
+  );
+  expect(
+    view.container.querySelector('[data-commercial-missing]')?.textContent,
+  ).toBe(
+    'Commercial prices are unavailable here. Choose another use to see its guide prices.',
+  );
+  expect(
+    view.container.querySelector('[data-use][aria-pressed="true"]'),
+  ).toBeNull();
+  fireEvent.click(
+    view.container.querySelector('[data-use="invented_residential"]')!,
+  );
+  expect(view.container.querySelector('[data-commercial-missing]')).toBeNull();
+  expect(
+    view.container.querySelector(
+      '[data-use="invented_residential"][aria-pressed="true"]',
+    ),
+  ).not.toBeNull();
+});

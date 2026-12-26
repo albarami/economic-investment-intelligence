@@ -54,7 +54,7 @@ export function TopBar({
   const held = inert && resetFree ? true : undefined;
   return (
     <>
-      {opening && <Identity language={language} />}
+      {opening && <Identity language={language} inert={inert} />}
       <header
         className="topbar"
         inert={inert && !resetFree}
@@ -64,7 +64,7 @@ export function TopBar({
       >
         {!opening && (
           <>
-            <Identity language={language} />
+            <Identity language={language} inert={held} />
             <div data-part="ask-bar" inert={held}>
               <AddressSearch key={askKey} language={language}>
                 <button
@@ -72,12 +72,12 @@ export function TopBar({
                   aria-describedby={scopeId}
                   onClick={onGazetteer}
                 >
-                  {text(language, 'draw.gazetteerOnly')}
+                  {text(language, 'atlas.list')}
                 </button>
               </AddressSearch>
               {scopeId && (
                 <span id={scopeId} hidden>
-                  {text(language, 'draw.searchScope')}
+                  {text(language, 'atlas.scope')}
                 </span>
               )}
             </div>

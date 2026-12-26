@@ -349,6 +349,17 @@ describe('an area of another release does not come back', () => {
     },
   );
 
+  it('restores an area with an unnamed release on Back', async () => {
+    const { container } = renderShell();
+    await drawAndAccept('INVENTED-old', '');
+    ask({ key: 'invented_needs', values: {} });
+    await drawAndAccept('INVENTED-new', 'INVENTED-other');
+    press(backButton(container));
+    press(backButton(container));
+    expect(getArea().areaId).toBe('INVENTED-old');
+    expect(turns.getTurns().present?.asked.areaId).toBe('INVENTED-old');
+  });
+
   it('FIX-T2 brings an area of the same release back (counter-case)', async () => {
     const { container } = renderShell();
     await twoReleases(container, 'INVENTED-release-old');
@@ -736,7 +747,7 @@ describe('the offline list of places from an answer', () => {
       ...container.querySelectorAll<HTMLButtonElement>(
         '[data-part="ask-bar"] button',
       ),
-    ].find((button) => button.textContent === text('en', 'draw.gazetteerOnly'));
+    ].find((button) => button.textContent === text('en', 'atlas.list'));
   }
 
   it.each([

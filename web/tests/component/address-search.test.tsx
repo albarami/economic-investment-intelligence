@@ -66,8 +66,8 @@ vi.mock('@deck.gl/maplibre', async () => {
 });
 
 const electricity = {
-  en: 'Where has electricity use grown across Qatar?',
-  ar: 'أين زاد استهلاك الكهرباء في قطر؟',
+  en: 'I’m planning a factory. Where has power use grown?',
+  ar: 'أخطط لإنشاء مصنع. أين زاد استهلاك الكهرباء؟',
 };
 const query = 'SYN-query';
 const hit = {
@@ -362,7 +362,7 @@ it.each(['no_key', 'offline', 'network', 'unknown'])(
     expect(bar.queryByRole('button', { name: liveLabel.en })).toBeNull();
     submit(openLive(bar));
     const local = await bar.findByRole('button', {
-      name: text('en', 'draw.gazetteerOnly'),
+      name: text('en', 'atlas.list'),
     });
     expect(local, 'the ask bar offers the offline place list').not.toBeNull();
     fireEvent.click(local!);
@@ -395,7 +395,7 @@ it('keeps the gazetteer when the stage has no camera', async () => {
   const { bar, calls } = await mount(null, 'en', results, null);
   expect(bar.queryByRole('button', { name: liveLabel.en })).toBeNull();
   submit(openLive(bar));
-  expect(await bar.findByText(text('en', 'draw.gazetteerOnly'))).not.toBeNull();
+  expect(await bar.findByText(text('en', 'atlas.list'))).not.toBeNull();
   expect(calls()).toEqual([listRequest(query, 'en')]);
 });
 
@@ -446,7 +446,7 @@ it.each([
     expect(bar.queryByRole('searchbox')).toBe(input);
     expect(input).toHaveProperty('value', query);
     fireEvent.click(
-      bar.getByRole('button', { name: text('en', 'draw.gazetteerOnly') }),
+      bar.getByRole('button', { name: text('en', 'atlas.list') }),
     );
     expect(document.activeElement).toBe(
       picker().getByLabelText(text('en', 'draw.namedPlace')),
@@ -640,7 +640,7 @@ it.each(misses)(
     expect(sentence?.getAttribute('role')).toBe('status');
     expect(sentence?.textContent).toBe(text(language, 'draw.noMatch'));
     expect(sentence?.nextElementSibling).toBe(
-      bar.getByRole('button', { name: text(language, 'draw.gazetteerOnly') }),
+      bar.getByRole('button', { name: text(language, 'atlas.list') }),
     );
     expect(document.body.textContent).not.toContain('SYN-private');
     // One request to the place list, then the address search where it is on.
@@ -695,7 +695,7 @@ it.each(languages)(
     const { bar } = await mount('offline', language);
     const input = openLive(bar, language);
     const noMatch = text(language, 'draw.noMatch');
-    const list = { name: text(language, 'draw.gazetteerOnly') };
+    const list = { name: text(language, 'atlas.list') };
     await act(async () => enter(input));
     expect(await bar.findByText(noMatch)).not.toBeNull();
     fireEvent.change(input, { target: { value: 'SYN-other' } });
@@ -807,7 +807,7 @@ it.each(languages)(
     expect(refocused, 'no focus for a field that goes').not.toHaveBeenCalled();
     expect(
       top.queryByRole('button', {
-        name: text(language, 'draw.gazetteerOnly'),
+        name: text(language, 'atlas.list'),
         description: '',
       }),
     ).not.toBeNull();
@@ -936,7 +936,7 @@ it.each(
     expect(document.activeElement).toBe(input);
     expect(bar.queryByText(text(language, 'draw.noMatch'))).toBeNull();
     expect(
-      bar.queryByRole('button', { name: text(language, 'draw.gazetteerOnly') }),
+      bar.queryByRole('button', { name: text(language, 'atlas.list') }),
     ).toBeNull();
     // One request: the address search is not asked, and no area is asked.
     expect(calls()).toEqual([listRequest(typedName, language)]);
@@ -1174,8 +1174,8 @@ it.each(
 for (const language of languages) {
   const scope =
     language === 'en'
-      ? 'Search only the places saved with this page.'
-      : 'ابحث فقط في قائمة الأماكن المحفوظة مع هذه الصفحة.';
+      ? 'Place search covers names on this map.'
+      : 'يشمل البحث أسماء الأماكن الواردة في الخريطة.';
   it.each(['offline', null])(
     `explains the saved list before typing on the opening and top bar only while offline (${language}, %s)`,
     async (reason) => {
@@ -1204,9 +1204,7 @@ for (const language of languages) {
       );
       const button = top.getByRole('button');
       const name =
-        reason === null
-          ? liveLabel[language]
-          : text(language, 'draw.gazetteerOnly');
+        reason === null ? liveLabel[language] : text(language, 'atlas.list');
       expect.soft(button.textContent, 'bar button text').toBe(name);
       if (reason !== null)
         expect.soft(top.getByText(scope).hidden, 'no extra line').toBe(true);
@@ -1360,3 +1358,44 @@ it('T10 drops a late address when a topic has replaced the search', async () => 
   expect(openLive(bar)).toHaveProperty('value', query);
   expect(openLive(bar)).toHaveProperty('readOnly', false);
 });
+
+it.each([1, 2])(
+  'asks for confirmation before using a listed place (%s candidates)',
+  async (count) => {
+    const { bar } = await mount('offline', 'en', results, undefined, () =>
+      Response.json({
+        ...gazetteer,
+        payload: { ...gazetteer.payload, candidates: offered.slice(0, count) },
+      }),
+    );
+    await act(async () => enter(openLive(bar), typedName));
+    expect(entries()).toHaveLength(count);
+    expect(document.querySelector('[data-place-confirm]')?.textContent).toBe(
+      count === 1 ? 'Did you mean this?' : 'Which place do you mean?',
+    );
+    expect(sizes()).toHaveLength(0);
+  },
+);
+
+it.each([true, false])(
+  'discards a late address after a different draft (hit %s)',
+  async (success) => {
+    const pending = Promise.withResolvers<Response>();
+    const { bar, calls } = await mount(null, 'en', () => pending.promise);
+    const input = openLive(bar);
+    submit(input);
+    await waitFor(() =>
+      expect(calls().map(([url]) => url)).toEqual([listPath, path]),
+    );
+    fireEvent.change(input, { target: { value: 'SYN-New' } });
+    await act(async () =>
+      pending.resolve(
+        success ? results() : new Response(null, { status: 404 }),
+      ),
+    );
+    expect(input).toHaveProperty('value', 'SYN-New');
+    expect(bar.queryByText(hit.label)).toBeNull();
+    expect(bar.queryByText(text('en', 'draw.noMatch'))).toBeNull();
+    expect(bar.queryByText(text('en', 'atlas.list'))).toBeNull();
+  },
+);

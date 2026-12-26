@@ -917,6 +917,11 @@ export function PublicLayers({
           data-part="land-use"
           aria-label={text(language, 'layers.guide.use')}
         >
+          {active === null && (
+            <p data-commercial-missing="" role="status">
+              {text(language, 'atlas.guide.absent')}
+            </p>
+          )}
           {groups.map((key) => (
             <button
               key={key}

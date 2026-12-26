@@ -85,12 +85,7 @@ export async function auditReport(
         .querySelector('.public-opening')!
         .getBoundingClientRect();
       const selected = document.querySelector('.opening-feature');
-      const questions = [
-        '[data-question="electricity_growth"]',
-        '[data-question="foreign_projects"]',
-        '[data-question="land_prices"]',
-        '[data-topics]',
-      ];
+      const questions = ['[data-question]', '[data-topics]'];
       const details = [
         '.opening-legend',
         '.stage-credits [data-source]',

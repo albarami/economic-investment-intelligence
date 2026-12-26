@@ -2,7 +2,7 @@
  * Firms-by-tower legend. Swatches carry the ramp; words carry the identity.
  * No origin sample is mounted here.
  */
-import type { ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 
 import { FactChip } from '../../facts/FactChip';
 import type { FactRegistry } from '../../facts/registry';
@@ -66,34 +66,14 @@ export function FcFirmsLegend({
           {text(language, DIRECTION[direction])}
         </span>
       ) : null}
-      <ul>
-        {section.breaks.map((band) => {
-          const word = classWord(band.class_id);
-          const token = rampToken(band.class_id);
-          return (
-            <li key={band.class_id} data-class={band.class_id}>
-              <span
-                data-swatch={band.class_id}
-                data-ramp={token ?? ''}
-                style={{
-                  display: 'inline-block',
-                  width: SWATCH_EDGE,
-                  height: SWATCH_EDGE,
-                  background: token ? `var(${token})` : 'transparent',
-                }}
-              />
-              {word ? <span>{text(language, CLASS_WORD[word])}</span> : null}
-              <FactChip
-                variant="compact"
-                factId={band.fact_id}
-                registry={registry}
-                language={language}
-                onOpen={onOpenChain}
-              />
-            </li>
-          );
-        })}
-      </ul>
+      {section.breaks.length > 0 && (
+        <BandKey
+          language={language}
+          registry={registry}
+          bands={section.breaks}
+          onOpenChain={onOpenChain}
+        />
+      )}
       {section.no_data ? (
         <p data-swatch="no-data">{text(language, 'layers.fc.nodata')}</p>
       ) : null}
@@ -102,9 +82,6 @@ export function FcFirmsLegend({
           {text(language, 'layers.fc.zone')}
         </p>
       ) : null}
-      <button type="button" data-action="show-as-table">
-        {text(language, 'layers.fc.table')}
-      </button>
       <button
         type="button"
         data-action="source-chain"
@@ -114,5 +91,78 @@ export function FcFirmsLegend({
         {text(language, 'layers.fc.method')}
       </button>
     </section>
+  );
+}
+
+// These rows describe the legend. Stage's separate layer table lists locations.
+function BandKey({
+  language,
+  registry,
+  bands,
+  onOpenChain,
+}: {
+  language: Language;
+  registry: FactRegistry;
+  bands: FcFirmsSection['breaks'];
+  onOpenChain: (factId: string) => void;
+}) {
+  const [tabular, setTabular] = useState(false);
+  const rows = bands.map((band) => {
+    const word = classWord(band.class_id);
+    const token = rampToken(band.class_id);
+    const title = (
+      <>
+        <span
+          data-swatch={band.class_id}
+          data-ramp={token ?? ''}
+          style={{
+            display: 'inline-block',
+            width: SWATCH_EDGE,
+            height: SWATCH_EDGE,
+            background: token ? `var(${token})` : 'transparent',
+          }}
+        />
+        {word ? <span>{text(language, CLASS_WORD[word])}</span> : null}
+      </>
+    );
+    const limit = (
+      <FactChip
+        variant="compact"
+        factId={band.fact_id}
+        registry={registry}
+        language={language}
+        onOpen={onOpenChain}
+      />
+    );
+    return tabular ? (
+      <tr key={band.class_id} data-class={band.class_id}>
+        <th scope="row">{title}</th>
+        <td>{limit}</td>
+      </tr>
+    ) : (
+      <li key={band.class_id} data-class={band.class_id}>
+        {title}
+        {limit}
+      </li>
+    );
+  });
+  return (
+    <>
+      <button
+        type="button"
+        data-action="show-as-table"
+        aria-expanded={tabular}
+        onClick={() => setTabular(!tabular)}
+      >
+        {text(language, 'layers.fc.table')}
+      </button>
+      {tabular ? (
+        <table aria-label={text(language, 'layers.fc.name')}>
+          <tbody>{rows}</tbody>
+        </table>
+      ) : (
+        <ul>{rows}</ul>
+      )}
+    </>
   );
 }

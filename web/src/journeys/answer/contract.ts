@@ -2,6 +2,7 @@
  * What the opening, the answer page and its parts hand to each other. Types
  * only. A part imports from here and never from another part.
  */
+import type { PublicLayerKey } from '../../api/public-layer';
 import type { ComponentType } from 'react';
 import type { FactRegistry } from '../../facts/registry';
 import type { Language } from '../../i18n';
@@ -69,6 +70,7 @@ export type AnswerRoom = 'sheet' | 'column';
  * question key to one of these. */
 export type AnswerPart = {
   room: AnswerRoom;
+  layer?: PublicLayerKey;
   /** Without these the page asks for them, one at a time. */
   needs: readonly ('area' | 'districts')[];
   Part: ComponentType<AnswerPartProps>;

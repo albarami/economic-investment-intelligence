@@ -108,6 +108,14 @@ export function ListedCandidates<C extends ResolveCandidate>({
 }) {
   return (
     <>
+      {candidates.length > 0 && (
+        <p role="status" data-place-confirm="">
+          {text(
+            language,
+            candidates.length === 1 ? 'atlas.confirmPlace' : 'atlas.whichPlace',
+          )}
+        </p>
+      )}
       <div className="picker-results">
         {candidates.map((candidate) => (
           <button

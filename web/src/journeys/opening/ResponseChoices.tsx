@@ -1,5 +1,5 @@
-import list from '../map-questions.generated.json' with { type: 'json' };
-import { questionText } from '../answer/questions';
+import { examples, hasDestination, openingWords } from './routes';
+import { questionText, sentenceText } from '../answer/questions';
 import { useLayoutEffect, useRef } from 'react';
 import { text, type Language } from '../../i18n';
 import type { MatchResult, MatchValues } from '../question-match';
@@ -43,11 +43,7 @@ export function ResponseChoices({
         data-sentence=""
         className="opening-response"
       >
-        <p role="status">
-          {reading.words === list.sentences.tenders
-            ? text(language, 'atlas.later.tenders')
-            : reading.words[`sentence_${language}`]}
-        </p>
+        <p role="status">{sentenceText(reading.key, language)}</p>
         {option(reading.next)}
       </div>
     );
@@ -57,10 +53,25 @@ export function ResponseChoices({
       <p role="status">
         {text(
           language,
-          reading.keys.length ? 'opening.which' : 'opening.noMatch',
+          reading.keys.length === 1
+            ? 'atlas.confirm'
+            : reading.keys.length
+              ? 'opening.which'
+              : 'opening.noMatch',
         )}
       </p>
       {reading.keys.map(option)}
+      {!reading.keys.length &&
+        examples.filter(hasDestination).map((key) => (
+          <button
+            type="button"
+            key={key}
+            data-recover={key}
+            onClick={() => choose(key, reading.values)}
+          >
+            {openingWords(key, language)}
+          </button>
+        ))}
     </div>
   );
 }

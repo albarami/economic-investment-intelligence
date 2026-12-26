@@ -1,7 +1,21 @@
-import { examples, layers } from '../../atlas/bindings';
+import {
+  examples,
+  layers,
+  layerQuestion,
+  nextAvailable,
+} from '../../atlas/bindings';
+import { hasText, text } from '../../i18n';
 import list from '../map-questions.generated.json' with { type: 'json' };
 
 export { examples };
+
+/** A plan on the opening names the actual map, never a projected outcome. */
+export function openingWords(key: string, language: 'ar' | 'en') {
+  const label = 'atlas.example.' + key;
+  if (hasText(label)) return text(language, label);
+  const plan = list.openings.find((row) => row.question_key === key);
+  return (plan ?? question(key))[`text_${language}`];
+}
 
 const catalogue = new Map(list.questions.map((row) => [row.question_key, row]));
 
@@ -11,7 +25,7 @@ export function question(key: string) {
 }
 
 export function hasDestination(key: string) {
-  return question(key).state === 'served' && Object.hasOwn(layers, key);
+  return layerQuestion(key);
 }
 
 export function destination(key: string) {
@@ -24,7 +38,8 @@ export function destination(key: string) {
   const row = question(key);
   return {
     kind: 'sentence',
+    key,
     words: list.sentences[row.read as keyof typeof list.sentences],
-    next: row.next_keys.find(hasDestination) ?? examples[0],
+    next: nextAvailable(key, row.next_keys),
   } as const;
 }

@@ -1,6 +1,8 @@
 import { text, type Language } from '../i18n';
 
 const glyphs = {
+  planned_rail:
+    'M6 17V6q0-3 6-3t6 3v11H6Zm0-7h12M9 17l-4 5m10-5 4 5M7 20h10m-8-7v1m6-1v1',
   pin: 'M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
   electricity_growth: 'M14 2 4 14h7l-1 8 10-12h-7Z',
   land_prices: 'M2 6 9 3l6 3 7-3v15l-7 3-6-3-7 3ZM9 3v15m6-12v15',
@@ -25,9 +27,15 @@ export function Glyph({ name }: { name: keyof typeof glyphs }) {
   );
 }
 
-export function Identity({ language }: { language: Language }) {
+export function Identity({
+  language,
+  inert,
+}: {
+  language: Language;
+  inert?: boolean;
+}) {
   return (
-    <div className="atlas-brand">
+    <div className="atlas-brand" inert={inert}>
       <svg aria-hidden="true" viewBox="0 0 40 40">
         <path
           fill="currentColor"

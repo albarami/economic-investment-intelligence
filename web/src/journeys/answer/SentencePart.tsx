@@ -10,6 +10,11 @@ import { questionRow, sentenceKey, sentenceText } from './questions';
 /** Which sentences name figures that are not published here, and which name
  * figures that are held and not shown yet. The others say it all themselves. */
 const WOULD: Readonly<Record<string, StringKey>> = {
+  drive_time: 'answer.would.figures',
+  residents_in_drive: 'answer.would.figures',
+  trips_by_origin: 'answer.would.figures',
+  not_held: 'answer.would.figures',
+  not_joined: 'answer.would.method',
   people_by_hour: 'answer.would.figures',
   pay_and_homes: 'answer.would.figures',
   age_by_area: 'answer.would.figures',

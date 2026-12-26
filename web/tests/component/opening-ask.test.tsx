@@ -17,9 +17,18 @@ import { createRegistry } from '../../src/facts/registry';
 import { completeInput } from '../fixtures/facts';
 import { getTurns, startOver } from '../../src/journeys/answer/turns';
 import { page, renderShell } from '../support/answer-shell';
+import atlasEn from '../../src/i18n/parts/atlas.en.json';
+import atlasAr from '../../src/i18n/parts/atlas.ar.json';
+function label(key: string, language: Language = 'en', kind = 'question') {
+  const words: Record<string, string> =
+    language === 'en' ? atlasEn.strings : atlasAr.strings;
+  return (
+    words['atlas.' + kind + '.' + key] ?? question(key)[`text_${language}`]
+  );
+}
 import type { Language } from '../../src/i18n';
 
-const examples = ['electricity_growth', 'foreign_projects', 'land_prices'];
+const examples = ['electricity_growth', 'planned_rail', 'land_prices'];
 const served = list.questions.filter((row) => row.state === 'served');
 const question = (key: string) =>
   list.questions.find((row) => row.question_key === key)!;
@@ -94,7 +103,7 @@ it.each(['en', 'ar'] as const)(
     expect(screen.getAllByRole('searchbox')).toHaveLength(1);
     expect(
       buttons(container, '[data-question]').map((b) => b.textContent),
-    ).toEqual(examples.map((key) => question(key)[`text_${language}`]));
+    ).toEqual(examples.map((key) => label(key, language, 'example')));
     expect(
       screen.queryByRole('button', { name: topics[language] }),
     ).not.toBeNull();
@@ -150,7 +159,7 @@ it.each(['en', 'ar'] as const)(
     for (const row of served) {
       const { panel } = expand(language);
       const target = within(panel).queryAllByRole<HTMLButtonElement>('button', {
-        name: row[`text_${language}`],
+        name: label(row.question_key, language),
       })[0];
       activate(target ?? null);
       expect(onAsk).toHaveBeenCalledExactlyOnceWith({
@@ -196,13 +205,7 @@ it.each(['en', 'ar'] as const)(
         if (i === split) continue;
         const row = question(entry.getAttribute('data-topic')!);
         expect(row).toBeDefined();
-        expect(entry.textContent).toBe(
-          row.question_key === 'tenders'
-            ? language === 'en'
-              ? 'Which government tenders are listed?'
-              : 'ما المناقصات الحكومية المدرجة؟'
-            : row[`text_${language}`],
-        );
+        expect(entry.textContent).toBe(label(row.question_key, language));
         expect(row.state === 'served').toBe(i < split);
         expect(entry.hasAttribute('disabled')).toBe(false);
         covered.add(row.question_key);
@@ -240,9 +243,15 @@ it.each([
     expect(request).not.toHaveBeenCalled();
     const options = buttons(container, '[data-choice]');
     expect(options.map((node) => node.textContent)).toEqual(
-      keys.map((key) => question(key).text_en),
+      keys.map((key) => label(key)),
     );
-    expect(screen.queryByText('Which question do you mean?')).not.toBeNull();
+    expect(
+      screen.queryByText(
+        keys.length === 1
+          ? 'Did you mean this?'
+          : 'Which question do you mean?',
+      ),
+    ).not.toBeNull();
     expect(screen.queryByRole('button', { name: placeAction })).not.toBeNull();
     activate(options.at(-1)!);
     const key = keys.at(-1)!;
@@ -323,9 +332,7 @@ it.each([
     sentence!.querySelector('canvas,svg,table,[data-fact-chip]'),
   ).toBeNull();
   const actions = buttons(sentence!, 'button');
-  expect(actions.map((action) => action.textContent)).toEqual([
-    question(next).text_en,
-  ]);
+  expect(actions.map((action) => action.textContent)).toEqual([label(next)]);
   activate(actions[0]!);
   expect(onStart).toHaveBeenCalledExactlyOnceWith(
     question(next).read.slice('layer:'.length),
@@ -452,13 +459,11 @@ it('T11 gives mixed text its own direction on the Arabic page', () => {
   expect(document.documentElement.dir).toBe('rtl');
   expect(input.getAttribute('dir')).toBe('auto');
   expect(input).toHaveProperty('value', 'SYN-Orchid المراكز الصحية؟');
-  expect(get('[data-choice]')?.textContent).toBe(
-    question('health_centres').text_ar,
-  );
+  expect(get('[data-choice]')?.textContent).toBe(label('health_centres', 'ar'));
 });
 
 it('T2 withholds a configured example that has lost its destination', () => {
-  const row = question('foreign_projects');
+  const row = question('planned_rail');
   const original = row.state;
   try {
     row.state = 'not_yet';
@@ -466,8 +471,8 @@ it('T2 withholds a configured example that has lost its destination', () => {
     expect(
       buttons(container, '[data-question]').map((button) => button.textContent),
     ).toEqual([
-      question('electricity_growth').text_en,
-      question('land_prices').text_en,
+      label('electricity_growth', 'en', 'example'),
+      label('land_prices', 'en', 'example'),
     ]);
   } finally {
     row.state = original;
@@ -502,7 +507,7 @@ it('T2 keeps a served row without a route below the unavailable heading', () => 
     const { panel } = expand();
     expect(
       panel.querySelector('h4 ~ [data-topic="people_by_hour"]')?.textContent,
-    ).toBe(row.text_en);
+    ).toBe(label(row.question_key));
   } finally {
     row.state = original;
   }
@@ -582,7 +587,10 @@ it.each([
     true,
   ],
 ] as const)('keeps %s off the answer page', (_name, key, invented) => {
-  const { container } = renderShell('en', invented);
+  // The live table now serves land prices. Remove its part alone for this case.
+  const { container } = invented
+    ? renderShell('en')
+    : render(<MountedPublicShell extractUrl={null} answerParts={{}} />);
   fireEvent.click(container.querySelector('[data-topics]')!);
   fireEvent.click(container.querySelector(`[data-topic="${key}"]`)!);
   expect(getTurns().present).toBeNull();

@@ -15,21 +15,26 @@ import {
   destination,
   examples,
   hasDestination,
-  question,
+  openingWords,
 } from './opening/routes';
 import { Topics } from './opening/Topics';
 import { ResponseChoices, type Reading } from './opening/ResponseChoices';
+import '../styles/opening.css';
 import { Glyph } from '../atlas/Identity';
+import { BusinessPath } from '../atlas/BusinessPath';
+import type { BusinessTopic } from '../atlas/business-path';
 import { LayerBrowser } from '../atlas/LayerBrowser';
 
 type Props = {
   language: Language;
   opening: OpeningView;
+  topic?: BusinessTopic;
   former?: Asked;
   /** True when the answer page took the question. */
   onAsk: (asked: Asked) => boolean;
   onOpen: (id: string) => void;
   onClose: () => void;
+  onTopic?: (topic: BusinessTopic) => void;
   onStart: (layer: PublicLayerKey) => void;
   onGuided: () => void;
   onGazetteer: () => void;
@@ -77,9 +82,11 @@ function useDecision(
   hideTopics: () => void,
 ) {
   const [reading, setReading] = useState<Reading>();
+  const [preview, setPreview] = useState<Asked>();
   const [revision, newSearch] = useState(0);
   function choose(key: string, values: MatchValues = former?.values ?? {}) {
     const end = destination(key);
+    setPreview({ key, values });
     const place = openingPlace();
     hideTopics();
     if (onAsk({ key, values })) return keepOpening(place);
@@ -109,6 +116,8 @@ function useDecision(
 
   return {
     reading,
+    preview,
+    setPreview,
     revision,
     choose,
     consider,
@@ -118,6 +127,11 @@ function useDecision(
 
 export function PublicOpening(props: Props) {
   const { language, opening, onGuided } = props;
+  const plans = {
+    electricity_growth: 'opening.factory',
+    planned_rail: 'opening.hotels',
+    land_prices: 'opening.shop',
+  } as const;
   const [topics, setTopics] = useState(false);
   const decision = useDecision(props, () => setTopics(false));
   const { reading, choose } = decision;
@@ -164,6 +178,15 @@ export function PublicOpening(props: Props) {
           <p className="atlas-intro">{text(language, 'atlas.prompt')}</p>
         )}
         <OpeningSearch {...props} {...decision} />
+        {reading && 'words' in reading && decision.preview && (
+          <BusinessPath
+            asked={decision.preview}
+            language={language}
+            topic={props.topic}
+            previewOnly
+            onAsk={decision.setPreview}
+          />
+        )}
         {opening.selected ? (
           <OpeningFeature
             key={opening.revision}
@@ -182,10 +205,13 @@ export function PublicOpening(props: Props) {
                   key={key}
                   type="button"
                   data-question={key}
-                  onClick={() => choose(key)}
+                  onClick={() => {
+                    props.onTopic?.(plans[key]);
+                    choose(key);
+                  }}
                 >
                   <Glyph name={key} />
-                  <span>{question(key)[`text_${language}`]}</span>
+                  <span>{openingWords(key, language)}</span>
                   <Glyph name="arrow" />
                 </button>
               ))}
@@ -221,7 +247,10 @@ export function PublicOpening(props: Props) {
         <Topics
           onSite={props.onGazetteer}
           language={language}
-          onChoose={(key) => choose(key)}
+          onChoose={(key, topic) => {
+            props.onTopic?.(topic);
+            choose(key);
+          }}
           onClose={closeTopics}
           onGuided={onGuided}
         />
@@ -307,7 +336,7 @@ function OpeningSearch({
       }}
     >
       <button type="button" onClick={onGazetteer}>
-        {text(language, 'draw.gazetteerOnly')}
+        {text(language, 'atlas.list')}
       </button>
     </AddressSearch>
   );

@@ -669,7 +669,7 @@ The route sets `lang` and `dir` on the root element. All component styles use CS
 
 | Mirrors in Arabic | Does not mirror |
 |---|---|
-| order of the Brief column, Plan rail and drawers (drawers open from the inline end) | the map and its canvas (north stays up; nothing is flipped) |
+| order of the Brief column, Plan rail and drawers (the Atlas source drawer covers the Brief from the inline start) | the map and its canvas (north stays up; nothing is flipped) |
 | text alignment and reading order | charts: band distribution bar, coverage bar, supplier lens |
 | directional icons (back and next arrows) | numerals and number ranges |
 | the story stepper's Back and Next buttons; the Dial's position moves to the other side | the Dial's quadrants, clockwise motion and order of its four situations |

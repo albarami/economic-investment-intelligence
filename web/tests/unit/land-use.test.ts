@@ -449,3 +449,14 @@ it('refuses a guide break pointing to the published fact', () => {
   band.fact_id = published.fact_id;
   expect(accept()).toEqual({ ok: false, code: 'class_break_invalid' });
 });
+
+it('never substitutes a residential class for a requested commercial guide', () => {
+  const groups = ['ResidentialPrices'];
+  chooseUse('CommercialPrices');
+  expect(activeUse(groups, readUseChoice())).toBeNull();
+  expect(activeUse([...groups, 'CommercialPrices'], readUseChoice())).toBe(
+    'CommercialPrices',
+  );
+  chooseUse('ResidentialPrices');
+  expect(activeUse(groups, readUseChoice())).toBe('ResidentialPrices');
+});

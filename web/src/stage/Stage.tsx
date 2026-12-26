@@ -648,7 +648,12 @@ export function Stage({
             {text(language, 'stage.land')}
           </span>
         </div>
-        <p className="stage-status" role="alert" dir={direction(language)}>
+        <p
+          className="stage-status"
+          role={opening ? 'alert' : undefined}
+          aria-live={opening ? undefined : 'polite'}
+          dir={direction(language)}
+        >
           {text(language, 'stage.error')}
         </p>
         {controls}
@@ -710,7 +715,8 @@ export function Stage({
       {!compactControls || phase !== 'ready' ? (
         <p
           className="stage-status"
-          role={phase === 'error' ? 'alert' : 'status'}
+          role={phase === 'error' ? 'alert' : undefined}
+          aria-live={phase === 'loading' ? 'polite' : undefined}
           dir={direction(language)}
         >
           {text(language, phaseKey(phase))}

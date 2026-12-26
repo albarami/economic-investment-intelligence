@@ -146,7 +146,11 @@ describe('the answer page', () => {
       ]);
       // No cup is drawn, and no next question without an answer is offered.
       expect(container.querySelector('[data-subject-point]')).toBeNull();
-      expect(container.querySelector('[data-part="answer-next"]')).toBeNull();
+      expect(
+        [...container.querySelectorAll('[data-part="answer-next"] button')].map(
+          (item) => item.getAttribute('data-next'),
+        ),
+      ).toEqual(['planned_rail']);
       expect(page(container)?.textContent).not.toMatch(/\p{Nd}/u);
       // Without the café the neutral words of the design stand there, and
       // without a place no count is proposed at all.

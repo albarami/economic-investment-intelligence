@@ -5,6 +5,7 @@ import {
   destination,
   examples,
   hasDestination,
+  openingWords,
 } from '../../src/journeys/opening/routes';
 import { matchQuestion } from '../../src/journeys/question-match';
 
@@ -25,6 +26,16 @@ it('offers no question at the opening without an answer today', () => {
     );
   }
 });
+
+it.each(examples)(
+  'offers the displayed example again in either language for %s',
+  (key) => {
+    for (const lang of ['en', 'ar'] as const) {
+      const printed = openingWords(key, lang);
+      expect(matchQuestion(printed).keys, printed).toEqual([key]);
+    }
+  },
+);
 
 it.each(list.openings)(
   'finds the question of $group again when its words are typed',

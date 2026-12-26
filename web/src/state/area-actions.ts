@@ -317,6 +317,7 @@ export function restoreArea(held: HeldArea): boolean {
   if (
     held.answered?.presented === memory.presented &&
     newestRelease !== null &&
+    held.answered.release?.trim() &&
     held.answered.release !== newestRelease
   ) {
     leaveArea();

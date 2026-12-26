@@ -3,8 +3,9 @@
  * question, its state, its reviewed sentence, its next keys, and the words of
  * the closed values. Nothing here is typed by the visitor.
  */
+import { shortfalls } from '../../atlas/shortfalls';
 import generated from '../map-questions.generated.json' with { type: 'json' };
-import { text, type Language } from '../../i18n';
+import { hasText, text, type Language } from '../../i18n';
 import type { MatchValues } from '../question-match';
 
 type Row = {
@@ -44,7 +45,8 @@ export function questionRow(key: string): Row | null {
 }
 
 export function questionText(key: string, language: Language): string | null {
-  if (key === 'tenders') return text(language, 'atlas.tenders');
+  const label = 'atlas.question.' + key;
+  if (hasText(label)) return text(language, label);
   const row = questionRow(key);
   return row ? (language === 'ar' ? row.text_ar : row.text_en) : null;
 }
@@ -57,6 +59,8 @@ export function sentenceKey(key: string): string {
 }
 
 export function sentenceText(key: string, language: Language): string {
+  const detail = shortfalls.get(key)?.words;
+  if (detail) return text(language, detail);
   if (key === 'tenders') return text(language, 'atlas.later.tenders');
   const sentence = LIST.sentences[sentenceKey(key)] as Sentence;
   return language === 'ar' ? sentence.sentence_ar : sentence.sentence_en;

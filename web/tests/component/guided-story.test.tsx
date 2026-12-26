@@ -131,7 +131,7 @@ it('starts on its own first step, distinct from the question entry', () => {
   vi.stubGlobal('fetch', async () => ({ ok: false }));
   const plain = render(<MountedPublicShell extractUrl={null} />);
   const question = screen.queryByRole('button', {
-    name: 'Where has electricity use grown across Qatar?',
+    name: 'I’m planning a factory. Where has power use grown?',
   });
   expect(question).not.toBeNull();
   fireEvent.click(question!);

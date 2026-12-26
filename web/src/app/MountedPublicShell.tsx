@@ -1,7 +1,13 @@
+import { chooseUse } from '../stage/layers/land-use';
 import { useOpeningLayers } from '../stage/layers/opening';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { PlaceCandidate } from '../api/areas';
+import {
+  industrialGuide,
+  planOf,
+  type BusinessTopic,
+} from '../atlas/business-path';
 import { LayerMenu, type LayerKey } from '../atlas/LayerMenu';
 import { loadPublicLayer } from '../api/public-layer';
 import {
@@ -47,6 +53,7 @@ import { AnswerShell } from '../shell/AnswerShell';
 import { AnswerPage, pickOnMap } from '../journeys/answer/AnswerPage';
 import {
   hasAnswer,
+  partOf,
   PARTS,
   roomOf,
   type PartTable,
@@ -167,13 +174,27 @@ export function MountedPublicShell({
   );
   const [paused, setPaused] = useState(systemReducesMotion);
   const large = useLargeMap();
+  useEffect(() => () => startOver(), []);
   const [asked, setAsked] = useState<Asked>();
   const [place, setScene] = useState<'opening' | 'area'>('opening');
   // The scene of an answer stands over the other two while a turn is held.
   // The offline list of places, opened from an answer, is the area scene.
   const held = useTurns().present;
-  const turn = held?.list ? null : held;
+  const [topic, setTopic] = useState<BusinessTopic>();
+  const [manual, setManual] = useState<{ id: number; key: LayerKey }>();
+  const mapped =
+    held && !held.list && !industrialGuide(held.asked, topic)
+      ? partOf(answerParts, held.asked.key)?.layer
+      : undefined;
+  const turn = held?.list || mapped ? null : held;
   const scene = turn ? 'answer' : held ? 'area' : place;
+  const shopGuide =
+    mapped === 'land_prices' &&
+    !!held &&
+    planOf(held.asked, topic) === 'opening.shop';
+  useLayoutEffect(() => {
+    if (shopGuide) chooseUse('CommercialPrices');
+  }, [shopGuide]);
   const [askKey, setAskKey] = useState(0);
   const opening = useOpeningLayers(scene === 'opening');
   const focusPlace = useRef(false);
@@ -181,7 +202,9 @@ export function MountedPublicShell({
   const [named, setNamed] = useState<PlaceCandidate | null>(null);
   /** The Guided story's step; null on the question entry's own path. */
   const [guided, setGuided] = useState<number | null>(null);
-  const [layer, setLayer] = useState<LayerKey>('zone_electricity_growth');
+  const [baseLayer, setLayer] = useState<LayerKey>('zone_electricity_growth');
+  const override = manual && held?.id === manual.id ? manual.key : undefined;
+  const layer = override ?? mapped ?? baseLayer;
   const [month, setMonth] = useState<string>();
   const [answers, setAnswers] = useState(initialAnswers);
   const { loaded, story, split } = answers;
@@ -323,6 +346,8 @@ export function MountedPublicShell({
     setAskKey((key) => key + 1);
     opening?.select(null);
     setAsked(undefined);
+    setTopic(undefined);
+    setManual(undefined);
     setNamed(null);
     resetArea();
     setMonth(undefined);
@@ -426,7 +451,9 @@ export function MountedPublicShell({
   function chooseLayer(key: LayerKey) {
     setAnswers((held) => ({ ...held, loaded: null }));
     setMonth(undefined);
-    setLayer(key);
+    if (held && mapped)
+      setManual(key === mapped ? undefined : { id: held.id, key });
+    else setLayer(key);
   }
   const chooser = (
     <LayerMenu
@@ -537,6 +564,8 @@ export function MountedPublicShell({
                 language={language}
                 key={askKey}
                 former={asked}
+                topic={topic}
+                onTopic={setTopic}
                 onAsk={(next) => {
                   // A question from a chosen place keeps that place.
                   const areaId = area.choice ? acceptedAreaId() : undefined;
@@ -590,6 +619,7 @@ export function MountedPublicShell({
             ) : turn ? (
               <AnswerPage
                 turn={turn}
+                topic={topic}
                 language={language}
                 onOpen={onOpen}
                 table={answerParts}
@@ -606,12 +636,21 @@ export function MountedPublicShell({
                     {text(language, 'pick.backToPlace')}
                   </button>
                 )}
-                {held && (
+                {held && mapped && !override && (
+                  <AnswerPage
+                    turn={held}
+                    topic={topic}
+                    language={language}
+                    onOpen={onOpen}
+                    table={answerParts}
+                  />
+                )}
+                {held && (!mapped || override) && (
                   <div className="answer-bar">
                     <button
                       type="button"
                       data-action="answer-back"
-                      onClick={back}
+                      onClick={override ? () => setManual(undefined) : back}
                     >
                       {text(language, 'answer.back')}
                     </button>

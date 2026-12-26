@@ -9,6 +9,7 @@ type Props = {
   language: Language;
   topic?: BusinessTopic;
   onAsk: (next: Asked) => void;
+  previewOnly?: boolean;
   available?: (key: string) => boolean;
 };
 
@@ -118,22 +119,24 @@ export function BusinessPath(props: Props) {
   }
   return (
     <div className="atlas-business" key={asked.key}>
-      <h3>{text(language, 'atlas.check.note')}</h3>
+      <h3 data-check={check}>{text(language, 'atlas.check.note')}</h3>
       <p>{text(language, check)}</p>
-      <nav aria-label={text(language, 'answer.next')}>
-        <h3>{text(language, 'answer.next')}</h3>
-        {next.map((key) => (
-          <button
-            type="button"
-            key={key}
-            data-focus-key={`next:${key}`}
-            data-next={key}
-            onClick={() => follow(key)}
-          >
-            {questionText(key, language)}
-          </button>
-        ))}
-      </nav>
+      {!props.previewOnly && next.length > 0 && (
+        <nav data-part="answer-next" aria-label={text(language, 'answer.next')}>
+          <h3>{text(language, 'answer.next')}</h3>
+          {next.map((key) => (
+            <button
+              type="button"
+              key={key}
+              data-focus-key={`next:${key}`}
+              data-next={key}
+              onClick={() => follow(key)}
+            >
+              {questionText(key, language)}
+            </button>
+          ))}
+        </nav>
+      )}
       {asked.key === 'people_by_hour' && <Hours {...props} />}
       {previews.get(asked.key)?.map((kind, index) => (
         <details

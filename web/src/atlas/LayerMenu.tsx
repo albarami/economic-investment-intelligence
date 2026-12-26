@@ -3,6 +3,7 @@ import type { PublicLayerKey } from '../api/public-layer';
 import { text, type Language, type StringKey } from '../i18n';
 import { Glyph } from './Identity';
 import './layers.css';
+import './panels.css';
 
 export type LayerKey = PublicLayerKey | 'fc_firms_per_tower';
 

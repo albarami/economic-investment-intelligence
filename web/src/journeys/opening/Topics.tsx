@@ -6,7 +6,7 @@ import { groups } from './groups';
 
 type Props = {
   language: Language;
-  onChoose: (key: string) => void;
+  onChoose: (key: string, topic: (typeof groups)[number][0]) => void;
   onClose: () => void;
   onSite: () => void;
   onGuided: () => void;
@@ -29,17 +29,19 @@ export function Topics({
     return () => document.removeEventListener('keydown', escape);
   }, [onClose]);
 
-  function action(key: string) {
-    return (
-      <button
-        key={key}
-        type="button"
-        data-topic={key}
-        onClick={() => onChoose(key)}
-      >
-        {questionText(key, language)}
-      </button>
-    );
+  function action(topic: (typeof groups)[number][0]) {
+    return function item(key: string) {
+      return (
+        <button
+          key={key}
+          type="button"
+          data-topic={key}
+          onClick={() => onChoose(key, topic)}
+        >
+          {questionText(key, language)}
+        </button>
+      );
+    };
   }
 
   return (
@@ -56,11 +58,11 @@ export function Topics({
           return (
             <section key={title} data-group={title}>
               <h3>{text(language, title)}</h3>
-              {keys.filter(hasDestination).map(action)}
+              {keys.filter(hasDestination).map(action(title))}
               {later.length > 0 && (
                 <>
                   <h4>{text(language, 'opening.unavailable')}</h4>
-                  {later.map(action)}
+                  {later.map(action(title))}
                 </>
               )}
             </section>

@@ -287,7 +287,7 @@ for (const language of ['en', 'ar'] as const)
         exact: true,
       });
       const list = card.getByRole('button', {
-        name: text(language, 'draw.gazetteerOnly'),
+        name: text(language, 'atlas.list'),
         exact: true,
       });
       await input.fill('NoT-dRaWn');
@@ -3124,10 +3124,10 @@ async function geometry(page: Page, lang: string) {
   const brief = (await page.locator('.brief-column').boundingBox())!;
   const stage = (await page.locator('.stage').boundingBox())!;
   expect(
-    lang === 'ar'
+    lang === 'en'
       ? stage.x - brief.x - brief.width
       : brief.x - stage.x - stage.width,
-    'Brief at inline end',
+    'Atlas reading column at inline start',
   ).toBeGreaterThanOrEqual(0);
   const order = await page
     .locator('.topbar button:visible')

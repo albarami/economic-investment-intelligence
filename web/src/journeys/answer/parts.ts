@@ -3,6 +3,8 @@
  * joiner adds one line for each key. A key without a line shows the sentence
  * of the list.
  */
+import { layers } from '../../atlas/bindings';
+import { LayerAnswer } from '../../atlas/FollowUp';
 import type { ComponentType } from 'react';
 
 import generated from '../map-questions.generated.json' with { type: 'json' };
@@ -21,8 +23,21 @@ const SENTENCES: PartTable = Object.fromEntries(
     .map((row) => [row.question_key, SENTENCE]),
 );
 
+const MAPS: PartTable = Object.fromEntries(
+  Object.entries(layers).map(([key, layer]) => [
+    key,
+    {
+      room: 'column',
+      needs: [],
+      layer,
+      Part: LayerAnswer,
+    } satisfies AnswerPart,
+  ]),
+);
+
 export const PARTS: PartTable = {
   ...SENTENCES,
+  ...MAPS,
 };
 
 /** What offers the published districts to choose from. A joiner that has a

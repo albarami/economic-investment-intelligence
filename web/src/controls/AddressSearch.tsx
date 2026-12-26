@@ -199,14 +199,16 @@ function AddressForm({
       return;
     }
     setOutcome('loading');
+    const token = ++asked.current;
     const search = createPlaceSearch(postAddressSearch);
     try {
       await search.search(query, language);
+      if (token !== asked.current) return;
       const hits = search.results;
       if (usableHits(hits)) setOutcome(hits);
       else miss();
     } catch {
-      miss();
+      if (token === asked.current) miss();
     } finally {
       search.close();
     }
@@ -229,7 +231,7 @@ function AddressForm({
       </label>
       {scopeId && (
         <span id={scopeId} className="search-hint" data-filled={!!query}>
-          {text(language, 'draw.searchScope')}
+          {text(language, 'atlas.scope')}
         </span>
       )}
       <input
