@@ -10,7 +10,8 @@ from decimal import Decimal
 from fractions import Fraction
 from typing import Any
 
-from .market_reads import add_exact, bar_length
+from eii_core.calc.market_reads import add_exact, bar_length
+
 from .public_series import rounded
 
 AGE = re.compile(r"\s*([0-9]+)\s*(?:(?:[-\u2013\u2014]\s*([0-9]+))|(\+))?\s*")
