@@ -18,13 +18,14 @@ The opening draws every named health centre and the planned rail before a visito
 
 1. **The first view.** The opening shows the base map, the question card and the map controls. It draws no health centre, no planned line and no planned station. With nothing drawn there is no key, no credit of the national GIS centre and no Sources button; the credit of the base map stays visible.
 2. **A question shows its topic.** One press on the question of the health centres, or of the planned rail, opens the view of that topic as before, with its marks, its key, its credit, its source and its own sentence when its data is missing.
-3. **A search asks for one place.** The search of the opening still finds a health centre or a planned station by either published name. Pressing a result draws that one place with its sign and its name and opens its card. While it is drawn, the key names its kind and the credit of its source stands below the map, whole. Closing the card takes the place, its key and its credit away.
-4. **Missing data is named when it matters.** The opening shows no sentence about a missing layer at the start. When a visitor has sent a search and one of the two lists could not be read, or is empty, the sentence for that list stands with the search, because the search could not look there. It goes when the text is changed.
+3. **A search asks for one place.** The search of the opening still finds a health centre or a planned station by either published name. Pressing a result draws that one place with its sign and its name and opens its card. While it is drawn, the key names its kind and the credit of its source stands below the map, whole. A second result replaces the first. Closing the card takes the place, its key and its credit away.
+4. **Missing data is named when it matters.** The opening shows no sentence about a missing layer at the start. When a visitor has sent a search and one of the two lists could not be read, or is empty, the sentence for that list stands with the search, because the search could not look there. While a list is still loading, no sentence stands for it; the sentence comes when the read fails or returns nothing. It goes when the text is changed.
 5. **Start over** returns to the clear map from every view, with no mark, no card and no text in the search.
 6. **Every window and both languages** follow items 1 to 5 alike.
 
 ## Consequences
 
+- The page follows this record when the build of S3-T36 lands. Until then it draws the marks at the start.
 - No topic, name, source or figure leaves the page. Each stays one press or one search away.
 - A test that expects marks, a key or a credit of the two layers at the start changes to the clear map, and the same demands are asked again where the marks now appear: in the views of the two topics and for a found place.
 - Decision 0252, still proposed, and the second round of the map design describe the pair of topics on the opening. Where they do, this record goes first; their new signs, streets and price cases are not touched.

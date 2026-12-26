@@ -330,6 +330,7 @@ def test_older_wsf_credit(tmp_path: Path, legacy: str) -> None:
             for field in ("edition_released_on", "read_on")
             for value in ("2015-02-29", "2016-02-29".replace("-", ""), "pending")
         ],
+        ("edition_released_on", "0999-12-31"),
         ("landing_page", "http://example.invalid/"),
         ("landing_page", "https://"),
         ("landing_page", "https://bad host.invalid/"),

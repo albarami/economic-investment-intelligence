@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Ordered by lead 1 in ruling L-7271 item 6, 2026-12-23. It takes effect when this record merges after an independent read by a maker other than its writer |
+| Status | Ordered by lead 1 in ruling L-7271 item 6, 2026-12-23. It takes effect when this record merges after an independent read by a maker other than its writer. Items 3 and 4, the purpose and the words "matching drawn names" of item 2 are amended by [decision 0260](0260-the-opening-shows-no-marks-until-a-visitor-asks.md) |
 | Date | 2026-12-23 |
 | Owner | Lead 1 |
 | Amends | Document 11, section 4.1, DES-16, DES-131 with [decision 0042](0042-the-front-end-foundation.md) item 7, DES-05, DES-61, DES-68, DES-53, section 14 and DES-88, and the matching opening text in document 10 |

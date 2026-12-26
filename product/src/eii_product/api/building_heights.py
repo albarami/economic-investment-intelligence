@@ -320,6 +320,9 @@ def _height_credits(manifest: dict[str, Any]) -> list[dict[str, str]]:
         value = block.get(field)
         if value == "pending" or not valid_terms_read_on(value):
             raise HeightsRefusal("heights_height_credit")
+    if block["edition_released_on"].startswith("0"):
+        # The page writes a calendar year of four digits, the first not nought.
+        raise HeightsRefusal("heights_height_credit")
     return [
         {
             "source": "wsf3d",
