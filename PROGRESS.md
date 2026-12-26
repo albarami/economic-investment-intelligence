@@ -76975,6 +76975,26 @@ Later lines on the fourth train of slice four, 2026-12-26 (each corrects or adds
 - **Addition to the row "Checks of lane 2".** The first run of the tests of the hash of a feed was cut after 80 seconds, because the machine was busy. A second run on the same bytes passed all 67.
 - **Repair of three red tests.** Lead 1 ran the custodian suite on `cea14bfc87e6`: `test_census_long_form.py`, `test_est_census_long_form.py` and `test_phcc_long_form.py` were red in one test each, because each holds the sum of all other rows of the source registry and the calendar line of decision 0255 changes the row `events_visit_qatar`. Each of the three now asserts the sum of the approved row, gives that one row back from its base text, `custodian/tests/fixtures/events_visit_qatar_row_before_copy_reason.yaml`, and then compares the same sums as before. No sum of the registry is new and no test is left out. In the first file the two cases of a missing record and of a wrong base text run for this row as well. By Anthropic, Claude (lane 2); a read by another maker follows.
 
+## S4-T04, first half: the movement inputs, their door and the move into an event (2026-12-26)
+
+| Field | Value |
+|---|---|
+| Joined | On `f116b67d43f9`, the head of the fourth train of slice four, by lane 2, alone in its step because it changes `custodian/worldgen/calibration_manifest.yaml`. Seven commits, `3f05205cd669` to `19bc80226a4f`; five keep their patch. |
+| Two joined files | In `calibration_manifest.yaml` the three wage rates of the third train and the schedule entries of the movement stand one after the other; no value changed. In `custodian/tests/test_dat141_schema_scan.py` the plural and compound names of the scan and the exact movement fields are both kept. |
+| Persona | Builder: senior engineer for simulated movement. For the join and the repair: a senior engineer for simulated populations and data contracts, and a strict reviewer who refuses a green case that no fault can turn red. |
+| Builder | S4L2-MOVEINPUTS.b1, xAI (Grok 4.7): 208 focused tests and 382 of the two pin modules passed, exit 0. It reuses code of an earlier branch. |
+| Repairs of the door | `8a754a8034f7` to `d724c3ea49e6` by Anthropic, Claude (lane 2); `19bc80226a4f`, lint, format and types, by Anthropic, Claude (lead 1). |
+| Reads | S3L2-MOVEREAD.k1, Moonshot AI (Kimi K3.1 Pro): REJECTED. S4L2-MOVEDOORRD.rv1 and S4L2-MOVECLOSERD.rv1, OpenAI (GPT-6.3 Astra): REJECTED, each with cases that were then built. S4L2-MOVELASTRD.rv1, OpenAI (GPT-6.3 Astra): APPROVED on `84ae3374bb8b` with two comments. |
+| Repair after the last read | `29ddb5401edd` by Anthropic, Claude (lane 2). An attendance of one step was taken from rows that hold nobody; it is refused as `negative_count` now, and the case was red on the code before. A gate returned without its admission was planted and is red at `assert admitted`. In the joined scan `nationality_ar` would have counted as the admitted `nationality`; it is refused. Five plants, each red at its case. It is new and is read together with this join. |
+| Checks of lane 2 on `29ddb5401edd` | Both control pins equal with the tree; `scripts/check_docs.py` and `scripts/check_tree.py` exit 0. The six movement modules (357 cases), the scan (104 cases) and five readers of the calibration manifest pass through a small caller of lane 2, not through pytest. |
+| Limit that is known | `schedule_parts` imports `eii_custodian.mobility.cube`, which comes with the second half; until then no presence is drawn. |
+| Not run before this entry | On the joined head: pytest, the linter, the formatter, the type check, the guard and pin modules as tests, the mutation runs of the movement modules, the whole test and the hosted checks. |
+| Skills used for this entry | sanad-provenance, systematic-debugging, test-driven-development, verification-before-completion, github-flow. |
+| Not claimed | No box is ticked and no gate is claimed. Every number is invented and simulated; no telecom operator and no real movement feed is contacted. |
+
+- **Moved.** The nine commits of this section stand on main `f4fe35ec98b9` now, one after the other and unchanged in their code; only this ledger met new lines of main, and both texts are kept.
+- **One name changed.** The scan of the history took an invented test constant for a key, because its name ended in that word. The constant of `custodian/tests/test_mobility_review.py` has another name and another invented text, from the commit that first wrote it. No check, no expected result and no other line differs.
+
 ### S3-T32, the server gives the evidence near a chosen point, service part (2026-12-24)
 
 - **Job.** S3L2-T32SERVICE.b1 (Grok 4.7, xAI), built on `83e19663f1f1`. The closed tool of S3-T31 gets four more reads, with facts, chains, tests and planted faults. No page file changes; the page part is the next job.
@@ -77085,3 +77105,13 @@ Later lines on the fourth train of slice four, 2026-12-26 (each corrects or adds
 - **Unchanged.** The limit of 600 seconds, every product test and bound, the names of the required checks, the custodian and guard parts.
 - **Personas.** A senior test engineer who trusts a measured time and not a hash. A strict reviewer who refuses a raised limit, a lost test and a guard that no longer bites.
 - **Skills.** project-orientation, task-standards, systematic-debugging, test-driven-development, verification-before-completion, muhasabah-gate.
+
+### S3-T39, the last repair of the new page before its release (2026-12-26)
+
+- **Why.** An independent read of `890afe19fa4e` (OpenAI) named four faults: a comparison cancelled by a change of reach left the first card without its place; the way back restored a place that was not finished; on the wide and the low Arabic openings the pin and the keyboard target stood beside the ground they name; a found place stayed open beside other pressed ground. Two Arabic names of figures were refused by their readers (decision 0140).
+- **What changed.** The four faults and the texts, in one commit of one builder. A browser test accepts a place by keyboard and by press in four windows and two languages and compares pin, target and ground. The wording of one licence question is three words long, because two words also caught a question on rent.
+- **Joined.** The notice that a newer release is served (`48edcf846f91`, approved, Moonshot AI) and the header that makes a browser ask for the start page (`1a99eeaf56d4`).
+- **Red first.** On `890afe19fa4e` the new browser cases give 3 failed and 5 passed, exit 1. With the old two words the matcher's test gives 1 failed and 16 passed.
+- **Measured before the merge of main.** The same files, in a trial clone: press suite 14 passed, opening suite 109 passed, each exit 0; the notice and the header alone: 302 server and script tests and 5,356 page tests passed. The whole test runs on the joined head and is recorded in the pull request.
+- **Personas.** A senior interface engineer for maps in two writing directions. A strict reviewer who refuses a figure beside a place that it does not describe.
+- **Skills.** project-orientation, task-standards, arabic-rtl, systematic-debugging, test-driven-development, verification-before-completion, muhasabah-gate.

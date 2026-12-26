@@ -1,0 +1,5 @@
+{
+  "national_day": {"base_day_type": "friday", "cells": []},
+  "match_day": {"base_day_type": "weekday", "cells": []},
+  "ramadan_day": {"base_day_type": "weekday", "cells": []}
+}
