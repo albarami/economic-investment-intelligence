@@ -61,6 +61,8 @@ export type AnswerPartProps = {
   onMap: (subject: MapSubject | null) => void;
   /** The listed point that was pressed on the map, by its id. */
   picked: string | null;
+  /** How many presses this turn has had: the same mark can be pressed again. */
+  presses?: number;
 };
 
 /** `sheet` takes the page, `column` stands beside the map. */

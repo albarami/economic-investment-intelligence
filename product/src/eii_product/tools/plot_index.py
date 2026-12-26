@@ -37,10 +37,10 @@ class TableIndex:
 
 def outline_parts(geometry: object) -> tuple[Any, ...]:
     """The parts of one stored outline, decoded as the point read decodes a zone."""
-    from eii_product.tools.point_context import _fields, _parts
+    from eii_product.tools.point_context import _outline
 
     text = geometry.hex().upper() if type(geometry) is bytes else geometry
-    return _parts(_fields(text))
+    return _outline(text)[1]
 
 
 def build_tables(

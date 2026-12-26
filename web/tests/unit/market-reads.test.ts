@@ -116,6 +116,19 @@ it('T1 accepts partial years, empty inputs and withheld rows without a complete 
   );
 });
 
+it('T1 keeps a published occupancy above one hundred per cent as published', async () => {
+  const p = hotelsPacket('occupancy');
+  p.facts[0]!.value = 102.8;
+  p.mount();
+  const read = await reader?.loadHotels('occupancy');
+  expect(read?.payload).toEqual(p.payload);
+  const id = p.facts[0]!.fact_id as string;
+  expect(read?.registry.resolve(id)).toMatchObject({
+    status: 'ready',
+    binding: { fact: { value: 102.8 } },
+  });
+});
+
 type Fault = [string, string, (p: Packet) => void];
 const common: Fault[] = [
   [
@@ -633,13 +646,6 @@ const series: Fault[] = [
     'chain_refused',
     (p) => {
       p.entries[2]!.bar = 0;
-    },
-  ],
-  [
-    'percent beyond scale',
-    'fact_value',
-    (p) => {
-      p.facts[0]!.value = 101;
     },
   ],
 ];

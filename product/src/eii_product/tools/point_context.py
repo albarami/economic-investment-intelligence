@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
+from functools import lru_cache
 from typing import TYPE_CHECKING, Any, cast
 
 from eii_core.calc.point_reads import (
@@ -216,13 +217,11 @@ def _zones(read: LayerRead, latitude: float, longitude: float) -> dict[str, Any]
     zones = []
     for row in rows:
         key = "zone:" + row["zone_code"]
-        fields = _fields(row["geometry"])
+        fields, parts = _outline(row["geometry"])
         source = SourceRef(
             row["source_id"], str(credits[row["source_id"]]["retrieved_on"]), None
         )
-        zones.append(
-            ZoneFeature(key, row["name_en"], row["name_ar"], _parts(fields), source)
-        )
+        zones.append(ZoneFeature(key, row["name_en"], row["name_ar"], parts, source))
         arabic = _arabic_name(row, key)
         outlines[key] = {
             "feature_id": key,
@@ -438,11 +437,20 @@ def _merged_sources(*groups: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]
     return [dict(merged[key]) for key in sorted(merged)]
 
 
-def _fields(geometry: Any) -> dict[str, Any]:
+def _outline(geometry: Any) -> tuple[dict[str, Any], tuple[Any, ...]]:
+    """The wire form of one stored outline, and its parts for the point read."""
     try:
-        return polygon_fields(geometry)
+        return _decoded(geometry)
     except Exception:
         raise ValueError("source_geometry_invalid") from None
+
+
+@lru_cache(maxsize=2048)
+def _decoded(geometry: str) -> tuple[dict[str, Any], tuple[Any, ...]]:
+    """Decoded and checked once: the stored text is the key, so a changed
+    outline is read anew. No reader changes what is kept."""
+    fields = polygon_fields(geometry)
+    return fields, _parts(fields)
 
 
 def _parts(fields: Mapping[str, Any]) -> tuple[Any, ...]:

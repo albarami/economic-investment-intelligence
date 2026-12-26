@@ -60,6 +60,8 @@ describe('the turns of the answer page', () => {
     turns.setSubject(former, inventedSubject(['a', 'b']));
     turns.setPicked(former, 'a');
     expect(turns.getTurns().present?.picked).toBe('a');
+    turns.setPicked(former, 'a');
+    expect(turns.getTurns().present?.presses).toBe(2);
     turns.ask({ key: 'land_prices', values: {} });
     expect(turns.getTurns().present?.subject).toBeNull();
     expect(turns.getTurns().present?.picked).toBeNull();

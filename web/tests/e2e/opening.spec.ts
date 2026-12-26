@@ -3136,10 +3136,10 @@ async function geometry(page: Page, lang: string) {
         .sort(
           (a, b) => a.getBoundingClientRect().x - b.getBoundingClientRect().x,
         )
-        .map((node) => node.getAttribute('data-control') ?? 'ask'),
+        .map((node) => node.getAttribute('data-control')),
     );
   const expected = [
-    'ask',
+    'gazetteer',
     'theme-dark',
     'theme-light',
     'motion',

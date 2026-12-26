@@ -1004,6 +1004,27 @@ def test_multipart_agrees_with_plain_box_arithmetic(zones, lat, lon, rng) -> Non
     assert result.state == ("ok" if held else "no_zone")
 
 
+def test_an_outline_elsewhere_is_checked_and_its_edges_are_never_measured(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    measured: list[object] = []
+    real = point_reads.point_in_polygon
+
+    def counted(point, polygon):
+        measured.append(polygon)
+        return real(point, polygon)
+
+    monkeypatch.setattr(point_reads, "point_in_polygon", counted)
+    near, far = (_box(0, 0, 2, 2),), (_box(10, 10, 12, 12),)
+    rows = [_zone("inv-zone-near", near), _zone("inv-zone-far", far)]
+    assert zone_of_point((1.0, 1.0), rows).keys == ("inv-zone-near",)
+    assert len(measured) == 1
+    broken = (((10.0, 10.0), (12.0, 10.0), (12.0, 200.0)),)
+    for rings in (broken, (list(far[0]),), ([*far[0]],)):
+        with pytest.raises(ValueError, match="position_invalid"):
+            zone_of_point((1.0, 1.0), [rows[0], _zone("inv-zone-far", rings)])
+
+
 @given(st.lists(_BOXES, min_size=1, max_size=4), _HALVES, _HALVES)
 def test_multipart_of_one_part_is_the_single_read(boxes, lat, lon) -> None:
     single = [_zone(f"inv-zone-{i}", (_box(*box),)) for i, box in enumerate(boxes)]

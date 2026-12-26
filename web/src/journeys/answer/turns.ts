@@ -23,6 +23,8 @@ export type Turn = {
   named?: PlaceCandidate | null;
   subject: MapSubject | null;
   picked: string | null;
+  /** Counts every press, so that the same mark is heard a second time. */
+  presses: number;
   /** The sheet room only: the visitor brought the map forward. */
   mapForward: boolean;
   scroll: number;
@@ -99,6 +101,7 @@ function begin(given: Asked, focus: string | null, list = false): void {
       named: present?.named,
       subject: null,
       picked: null,
+      presses: 0,
       mapForward: false,
       scroll: 0,
       focus,
@@ -200,6 +203,7 @@ export function failTurn(id: number): void {
       id: serial + 1,
       subject: null,
       picked: null,
+      presses: 0,
       failed: true,
     },
     serial: serial + 1,
@@ -229,7 +233,8 @@ export function setSubject(id: number, subject: MapSubject | null): void {
 }
 
 export function setPicked(id: number, picked: string | null): void {
-  change(id, { picked });
+  const presses = (current.present?.presses ?? 0) + 1;
+  change(id, { picked, presses });
 }
 
 export function setMapForward(id: number, mapForward: boolean): void {

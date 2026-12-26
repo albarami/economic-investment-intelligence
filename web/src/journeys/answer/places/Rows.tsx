@@ -86,23 +86,24 @@ export function useMap(
 }
 
 export function useLinks(
-  { onMap, picked }: AnswerPartProps,
+  { onMap, picked, presses = 0 }: AnswerPartProps,
   places: readonly Place[],
   districts: readonly string[],
   sources: MapSubject['sources'],
 ): Links {
   const [choice, setChoice] = useState<{
     picked: string | null;
+    presses: number;
     selected: Place | null;
     reveal: boolean;
-  }>({ picked: null, selected: null, reveal: false });
+  }>({ picked: null, presses: 0, selected: null, reveal: false });
   const byId = useMemo(
     () => new Map(places.map((place, index) => [place.id, { place, index }])),
     [places],
   );
-  if (picked !== choice.picked) {
+  if (picked !== choice.picked || presses !== choice.presses) {
     const selected = picked ? (byId.get(picked)?.place ?? null) : null;
-    setChoice({ picked, selected, reveal: true });
+    setChoice({ picked, presses, selected, reveal: true });
   }
   const { selected, reveal } = choice;
   const listed = useMemo(
@@ -124,6 +125,7 @@ export function useLinks(
   function choose(place: Place, reveal = false) {
     setChoice({
       picked,
+      presses,
       selected: selected === place ? null : place,
       reveal,
     });

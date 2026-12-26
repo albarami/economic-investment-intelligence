@@ -118,6 +118,7 @@ export function AnswerPage({
     },
     onMap: (subject) => setSubject(id, subject),
     picked: turn.picked,
+    presses: turn.presses,
   };
   const Choices = DISTRICT_CHOICES;
   const failed = (

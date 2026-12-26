@@ -24,6 +24,7 @@ from eii_core.facts import Fact
 from eii_product.api.results import PublicResult
 from eii_product.store.protocol import ReleaseStore
 from eii_product.tools.fact_builder import build_published
+from eii_product.tools.make_area import ArgumentError
 from eii_product.tools.public_context_tools import ClosedInput
 
 GOODS: dict[str, tuple[str, ...]] = {
@@ -153,7 +154,7 @@ def _imports(store: ReleaseStore, args: Mapping[str, Any]) -> PublicResult:
     chained = _chain_or_withhold(store, "pub_customs_import")
     rows = [
         row
-        for row in _read(store, "market_reads_customs")
+        for row in _read(store, "market_reads_customs", headings=list(headings))
         if in_headings(str(row["tariff_code"]), headings)
     ]
     months: dict[str, set[str]] = {}
@@ -307,7 +308,7 @@ def _licences(store: ReleaseStore, args: Mapping[str, Any]) -> PublicResult:
     chosen = args.get("municipality_code")
     if chosen is not None:
         if chosen not in municipalities:
-            raise ValueError("INVALID_ARGUMENT")
+            raise ArgumentError("INVALID_ARGUMENT")
         municipalities = [str(chosen)]
     chained = _chain_or_withhold(store, "pub_licence_active")
     rows = _read(store, "market_reads_licences", activity_codes=list(activities))

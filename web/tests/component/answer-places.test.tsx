@@ -254,6 +254,19 @@ it('T3 links rows, a ring, a different member and a hidden mark with focus and s
   }
 });
 
+it('T3 hears the same mark again after another row was chosen', async () => {
+  feed(sample({ size: 15 }));
+  const view = show();
+  await loaded();
+  view.change({ picked: 'INVENTED-0', presses: 1 });
+  expect(view.subject()?.selected).toBe('INVENTED-0');
+  fireEvent.click(rows()[3]!);
+  expect(view.subject()?.selected).toBe('INVENTED-3');
+  view.change({ picked: 'INVENTED-0', presses: 2 });
+  expect(view.subject()?.selected).toBe('INVENTED-0');
+  expect(document.activeElement).toBe(rows()[0]);
+});
+
 it('T4 clears the map on leaving the question and on changing kind, area or a failed read', async () => {
   feed(sample());
   const view = show();

@@ -364,8 +364,8 @@ function verifyFact(fact: Fact, claim: Claim, releaseId: string) {
       (claim.unit === 'qar_million'
         ? /^\d+(\.\d)?$/.test(String(v))
         : /^\d+(\.\d{1,2})?$/.test(String(v))) &&
-      (claim.unit !== 'count' || Number.isSafeInteger(v)) &&
-      (claim.unit !== 'percent' || v <= 100),
+      // The source publishes some occupancies above one hundred per cent.
+      (claim.unit !== 'count' || Number.isSafeInteger(v)),
     'fact_value',
   );
   const geography = claim.town

@@ -34,3 +34,28 @@ def test_closed_reads_and_descriptors_name_the_new_queries() -> None:
     assert set(owned) >= {"imports_sheet", "licence_table", "hotel_sheet"}
     assert "public_lineage_for_table" in owned["imports_sheet"]
     assert "market_reads_hotel_facilities" in owned["hotel_sheet"]
+
+
+def test_the_stored_query_reads_the_asked_headings_alone(tmp_path) -> None:
+    """The customs table is large: a card reads its own goods and no other row."""
+    import duckdb
+
+    from eii_product.store.embedded import EmbeddedStore
+    from eii_product.store.registry import PACKAGED
+
+    path = tmp_path / "release.duckdb"
+    with duckdb.connect(str(path)) as made:
+        made.execute(
+            "CREATE TABLE pub_customs_import (tariff_code VARCHAR, origin_iso3 "
+            "VARCHAR, period VARCHAR, value_qar DECIMAL(18, 2), source_id VARCHAR)"
+        )
+        made.executemany(
+            "INSERT INTO pub_customs_import VALUES (?, 'USA', '2024-01', 1, 'src')",
+            [["9018-01"], ["9018-10"], ["9017-01"], ["1901-80"], ["9018"]],
+        )
+    store = EmbeddedStore(path, "a" * 64, PACKAGED)
+    try:
+        read = store.fetch("market_reads_customs", {"headings": ["9018", "9022"]})
+    finally:
+        store.close()
+    assert [row[0] for row in read.rows] == ["9018", "9018-01", "9018-10"]

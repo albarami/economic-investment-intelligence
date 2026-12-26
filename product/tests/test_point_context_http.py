@@ -3344,4 +3344,14 @@ def test_the_opening_release_writes_only_kinds_and_units_of_the_build():
         for row in table.rows
         if "municipality_code" in row
     }
-    assert towns and towns <= set("12345678")
+    assert towns and towns <= set(map(str, range(1, 9)))
+
+
+def test_an_unknown_municipality_of_the_licences_is_a_refused_argument(client):
+    response = client.post(
+        "/api/tools/licence_table",
+        json={"trade": "cafes", "municipality_code": "SYN-absent"},
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "INVALID_ARGUMENT"
+    assert "SYN-absent" not in response.text
