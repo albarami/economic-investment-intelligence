@@ -66,8 +66,8 @@ vi.mock('@deck.gl/maplibre', async () => {
 });
 
 const electricity = {
-  en: 'How has electricity use grown in this zone?',
-  ar: 'كيف نما استخدام الكهرباء في هذه المنطقة؟',
+  en: 'Where has electricity use grown across Qatar?',
+  ar: 'أين زاد استهلاك الكهرباء في قطر؟',
 };
 const query = 'SYN-query';
 const hit = {

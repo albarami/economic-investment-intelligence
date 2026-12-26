@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
+import pytest
 import yaml
 
 from eii_product.assistant.catalogue.load import catalogue_version
@@ -747,6 +748,7 @@ def _document(*rows: dict[str, object], **top: object) -> dict[str, object]:
             },
         },
         "questions": list(rows) if rows else [_row(), _health(), _pending()],
+        "openings": [],
     }
     document.update(top)
     return document
@@ -821,12 +823,64 @@ def test_active_licences_and_issued_or_cancelled_ones_are_two_questions() -> Non
     assert not isinstance(loaded, Refusal)
     rows = {row.question_key: row for row in loaded.questions}
     active, moved = rows["licences"], rows["licences_issued_cancelled"]
-    assert active.text_en == "How many licences of this activity are active?"
-    assert active.text_ar == "كم رخصة سارية لهذا النشاط؟"
+    assert active.text_en == (
+        "How many active licences does a trade have in each municipality?"
+    )
+    assert active.text_ar == "كم رخصة سارية للنشاط في كل بلدية؟"
     assert moved.text_en == (
         "How many licences of this activity were issued or cancelled?"
     )
     assert moved.text_ar == "كم رخصة لهذا النشاط صدرت أو ألغيت؟"
+
+
+def test_every_question_of_the_opening_is_served_today() -> None:
+    """A question on the first screen opens an answer, never a missing one."""
+    loaded = _load()(SHIPPED)
+    assert not isinstance(loaded, Refusal)
+    rows = {row.question_key: row for row in loaded.questions}
+    assert [(row.group, row.question_key) for row in loaded.openings] == [
+        ("factory", "electricity_growth"),
+        ("hotels", "planned_rail"),
+        ("shop", "land_prices"),
+        ("selling", "foreign_projects"),
+    ]
+    assert all(rows[row.question_key].state == "served" for row in loaded.openings)
+
+
+def _opening(**overrides: object) -> dict[str, object]:
+    row: dict[str, object] = {
+        "group": "shop",
+        "question_key": "land_prices",
+        "text_en": "Land for a shop. What does it cost?",
+        "text_ar": "أبحث عن أرض لمتجر. كم سعرها؟",
+    }
+    row.update(overrides)
+    return row
+
+
+@pytest.mark.parametrize(
+    ("rows", "code"),
+    [
+        ([_opening(question_key="growth_signals")], "OPENING_UNSERVED"),
+        ([_opening(question_key="elsewhere")], "OPENING_UNSERVED"),
+        ([_opening(group="somebody")], "UNKNOWN_GROUP"),
+        ([_opening(), _opening()], "DUPLICATE_KEY"),
+        ([_opening(text_ar="")], "MISSING_LANGUAGE"),
+        ([_opening(text_en="Land for 3 shops")], "TEMPLATE_NUMERAL"),
+        ([_opening(note="x")], "UNKNOWN_PROPERTY"),
+        ({}, "NOT_MAPPING"),
+    ],
+)
+def test_an_opening_outside_the_rule_is_refused(
+    tmp_path: Path, rows: object, code: str
+) -> None:
+    _refuse(_write(tmp_path, _document(openings=rows)), code)
+
+
+def test_a_lawful_opening_loads(tmp_path: Path) -> None:
+    loaded = _load()(_write(tmp_path, _document(openings=[_opening()])))
+    assert not isinstance(loaded, Refusal)
+    assert [row.question_key for row in loaded.openings] == ["land_prices"]
 
 
 def test_no_sentence_says_that_no_source_is_known() -> None:

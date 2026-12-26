@@ -32,7 +32,7 @@ it('offers the single electricity example and guides it into the area scene', ()
   expect(view.container.querySelector('[data-fact-chip="value"]')).toBeNull();
   fireEvent.click(
     screen.getByRole('button', {
-      name: 'How has electricity use grown in this zone?',
+      name: 'Where has electricity use grown across Qatar?',
     }),
   );
   expect(view.container.querySelector('[data-scene="area"]')).not.toBeNull();

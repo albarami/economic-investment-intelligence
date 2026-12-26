@@ -1,4 +1,30 @@
 {
+  "openings": [
+    {
+      "group": "factory",
+      "question_key": "electricity_growth",
+      "text_ar": "أخطط لمصنع. أين زاد استهلاك الكهرباء؟",
+      "text_en": "New factory. Where has power use grown?"
+    },
+    {
+      "group": "hotels",
+      "question_key": "planned_rail",
+      "text_ar": "أخطط لفندق. أين يمرّ مسار السكك الحديدية المخطط له؟",
+      "text_en": "Planning a hotel. Where will the planned rail line run?"
+    },
+    {
+      "group": "shop",
+      "question_key": "land_prices",
+      "text_ar": "أبحث عن أرض لمتجر. ما أسعار الدليل؟",
+      "text_en": "Land for a shop. What prices does the guide list?"
+    },
+    {
+      "group": "selling",
+      "question_key": "foreign_projects",
+      "text_ar": "أبيع للمشاريع الجديدة. ما المشاريع الأجنبية المعلنة؟",
+      "text_en": "I sell to new projects. Which foreign ones were announced?"
+    }
+  ],
   "questions": [
     {
       "needs": ["place"],
@@ -217,16 +243,18 @@
       "question_key": "residents_by_age",
       "read": "age_by_area",
       "state": "not_yet",
-      "text_ar": "كم عدد السكان هنا بحسب العمر؟",
-      "text_en": "How many residents live here by age?",
+      "text_ar": "كم عدد سكان المنطقة في كل فئة عمرية؟",
+      "text_en": "How many people in each age group live in the area?",
       "view": "district",
       "wordings_ar": [
+        "في كل فئة عمرية",
         "بحسب العمر",
         "التركيبة العمرية",
         "كم طفلا",
         "الأطفال دون"
       ],
       "wordings_en": [
+        "people in each age group",
         "by age",
         "age profile",
         "age profile within",
@@ -369,11 +397,15 @@
       "question_key": "health_centres",
       "read": "layer:health_centres",
       "state": "served",
-      "text_ar": "أين المراكز الصحية؟",
-      "text_en": "Where are the health centres?",
+      "text_ar": "ما المناطق التي يظهر فيها مركز صحي على الخريطة؟",
+      "text_en": "Which areas have a health centre on the map?",
       "view": "places",
-      "wordings_ar": ["المراكز الصحية", "مراكز صحية"],
-      "wordings_en": ["health centres", "health centers"]
+      "wordings_ar": ["يظهر فيها مركز صحي", "المراكز الصحية", "مراكز صحية"],
+      "wordings_en": [
+        "have a health centre",
+        "health centres",
+        "health centers"
+      ]
     },
     {
       "needs": [],
@@ -382,10 +414,10 @@
       "question_key": "planned_rail",
       "read": "layer:rail_plan",
       "state": "served",
-      "text_ar": "أين مسار السكك المخطط؟",
-      "text_en": "Where is the planned rail line?",
+      "text_ar": "بأي مناطق يمرّ مسار السكك الحديدية المخطط له؟",
+      "text_en": "Which areas are on the planned rail route?",
       "view": "places",
-      "wordings_ar": ["السكك المخطط", "محطة القطار"],
+      "wordings_ar": ["مسار السكك الحديدية", "السكك المخطط", "محطة القطار"],
       "wordings_en": ["planned rail", "rail plan"]
     },
     {
@@ -395,10 +427,12 @@
       "question_key": "land_prices",
       "read": "layer:land_prices",
       "state": "served",
-      "text_ar": "ما سعر الأرض في هذه المنطقة؟",
-      "text_en": "What is the land price in this district?",
+      "text_ar": "ما أسعار الأراضي في الدليل حسب المنطقة؟",
+      "text_en": "What land prices does the guide list by district?",
       "view": "districts",
       "wordings_ar": [
+        "أسعار الدليل",
+        "أسعار الأراضي في الدليل",
         "سعر الأرض",
         "أسعار الأرض",
         "السعر الاسترشادي",
@@ -406,6 +440,7 @@
         "سعر القدم المربعة من الأرض"
       ],
       "wordings_en": [
+        "prices does the guide list",
         "land price",
         "land prices",
         "guide price",
@@ -420,11 +455,23 @@
       "question_key": "sale_prices",
       "read": "layer:property_prices",
       "state": "served",
-      "text_ar": "ما سعر بيع المساكن في هذه المنطقة؟",
-      "text_en": "What is the sale price of homes in this district?",
+      "text_ar": "بكم بيعت المساكن في كل منطقة حسب السجلات؟",
+      "text_en": "What prices were recorded for home sales by district?",
       "view": "districts",
-      "wordings_ar": ["سعر البيع", "أسعار البيع", "السعر الوسيط", "للفلل"],
-      "wordings_en": ["sale price", "sale prices", "price per square", "villas"]
+      "wordings_ar": [
+        "بيعت المساكن",
+        "سعر البيع",
+        "أسعار البيع",
+        "السعر الوسيط",
+        "للفلل"
+      ],
+      "wordings_en": [
+        "recorded for home sales",
+        "sale price",
+        "sale prices",
+        "price per square",
+        "villas"
+      ]
     },
     {
       "needs": [],
@@ -433,8 +480,8 @@
       "question_key": "building_permits",
       "read": "layer:construction_pipeline",
       "state": "served",
-      "text_ar": "كم رخصة بناء صدرت هنا؟",
-      "text_en": "How many building permits were issued here?",
+      "text_ar": "أين صدرت رخص البناء ومتى؟",
+      "text_en": "Where were building permits issued, and when?",
       "view": "municipalities",
       "wordings_ar": ["رخص البناء", "رخصة بناء"],
       "wordings_en": ["building permits", "building permit"]
@@ -446,11 +493,16 @@
       "question_key": "foreign_projects",
       "read": "layer:fdi_projects",
       "state": "served",
-      "text_ar": "أي المشاريع الأجنبية المعلنة مدرجة؟",
-      "text_en": "Which announced foreign projects are listed?",
+      "text_ar": "في أي قطاعات أُعلنت مشاريع أجنبية؟",
+      "text_en": "Which sectors feature in foreign project announcements?",
       "view": "calm",
       "wordings_ar": ["المشاريع الأجنبية", "مشاريع الاستثمار"],
-      "wordings_en": ["foreign projects", "investment projects"]
+      "wordings_en": [
+        "foreign ones were announced",
+        "foreign project announcements",
+        "foreign projects",
+        "investment projects"
+      ]
     },
     {
       "needs": [],
@@ -459,11 +511,19 @@
       "question_key": "electricity_growth",
       "read": "layer:zone_electricity_growth",
       "state": "served",
-      "text_ar": "كيف نما استخدام الكهرباء في هذه المنطقة؟",
-      "text_en": "How has electricity use grown in this zone?",
+      "text_ar": "أين زاد استهلاك الكهرباء في قطر؟",
+      "text_en": "Where has electricity use grown across Qatar?",
       "view": "zones",
-      "wordings_ar": ["نمو الكهرباء", "استخدام الكهرباء"],
-      "wordings_en": ["electricity growth", "electricity use"]
+      "wordings_ar": [
+        "زاد استهلاك الكهرباء",
+        "نمو الكهرباء",
+        "استخدام الكهرباء"
+      ],
+      "wordings_en": [
+        "power use grown",
+        "electricity growth",
+        "electricity use"
+      ]
     },
     {
       "needs": ["place"],
@@ -485,8 +545,8 @@
       "question_key": "places_nearby",
       "read": "not_connected",
       "state": "not_yet",
-      "text_ar": "أي الأماكن من هذا النوع تقع قريباً؟",
-      "text_en": "Which places of this kind sit near here?",
+      "text_ar": "ما الأماكن القريبة التي تقدّم الخدمة نفسها؟",
+      "text_en": "Which nearby places offer the same service?",
       "view": "ring",
       "wordings_ar": [
         "قريبة",
@@ -538,8 +598,8 @@
       "question_key": "licences",
       "read": "not_connected",
       "state": "not_yet",
-      "text_ar": "كم رخصة سارية لهذا النشاط؟",
-      "text_en": "How many licences of this activity are active?",
+      "text_ar": "كم رخصة سارية للنشاط في كل بلدية؟",
+      "text_en": "How many active licences does a trade have in each municipality?",
       "view": "municipalities",
       "wordings_ar": [
         "كم رخصة",
@@ -708,11 +768,21 @@
       "question_key": "hotel_season",
       "read": "not_connected",
       "state": "not_yet",
-      "text_ar": "ما موسمية الطلب على الفنادق؟",
-      "text_en": "How seasonal is hotel demand?",
+      "text_ar": "كيف يتغيّر إشغال الفنادق وسعر الغرفة من شهر إلى آخر؟",
+      "text_en": "How do hotel occupancy and room rates vary by month?",
       "view": "calm",
-      "wordings_ar": ["الطلب على الفنادق", "موسمية الطلب", "فئة النجوم"],
-      "wordings_en": ["hotel demand", "seasonal is hotel", "star class"]
+      "wordings_ar": [
+        "إشغال الفنادق وسعر الغرفة",
+        "الطلب على الفنادق",
+        "موسمية الطلب",
+        "فئة النجوم"
+      ],
+      "wordings_en": [
+        "hotel occupancy and room rates",
+        "hotel demand",
+        "seasonal is hotel",
+        "star class"
+      ]
     },
     {
       "needs": [],
@@ -738,10 +808,15 @@
       "question_key": "imports_by_origin",
       "read": "not_connected",
       "state": "not_yet",
-      "text_ar": "أي الدول تورّد هذا المنتج؟",
-      "text_en": "Which countries supply this product?",
+      "text_ar": "من أين تستورد قطر المعدات الطبية؟",
+      "text_en": "Where does Qatar import medical equipment from?",
       "view": "world",
-      "wordings_ar": ["الدول التي تورد", "بلدان المنشأ", "قيم الوحدة"],
+      "wordings_ar": [
+        "من أين تستورد قطر",
+        "الدول التي تورد",
+        "بلدان المنشأ",
+        "قيم الوحدة"
+      ],
       "wordings_en": [
         "countries supply",
         "which origins",
@@ -1548,5 +1623,5 @@
       }
     ]
   },
-  "version": "15565ced40d1f4381c54be2655bfe6b6c0eb25768e0b7662e0e39fb949c5bd18"
+  "version": "d84c7e027c9f501108bd19a386affbcc5e78429311152f879f27a9a7b9285d00"
 }

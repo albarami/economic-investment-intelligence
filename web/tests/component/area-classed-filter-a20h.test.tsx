@@ -581,7 +581,7 @@ async function proveAreaCards(circle: boolean): Promise<void> {
   vi.mocked(publicContextCard.PublicContextCard).mockClear();
   const view = render(<MountedPublicShell extractUrl={null} />);
   const question = screen.queryByRole('button', {
-    name: 'How has electricity use grown in this zone?',
+    name: 'Where has electricity use grown across Qatar?',
   });
   expect(question).not.toBeNull();
   fireEvent.click(question!);

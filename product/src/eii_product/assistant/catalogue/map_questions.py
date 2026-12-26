@@ -111,7 +111,27 @@ QUESTION_FIELDS = frozenset(
         "wordings_ar",
     }
 )
-TOP_FIELDS = frozenset({"version", "sentences", "values", "questions"})
+TOP_FIELDS = frozenset({"version", "sentences", "values", "questions", "openings"})
+OPENING_FIELDS = frozenset({"group", "question_key", "text_en", "text_ar"})
+OPENING_GROUPS = frozenset(
+    {
+        "shop",
+        "hotels",
+        "factory",
+        "market",
+        "branch",
+        "selling",
+        "transport",
+        "healthcare",
+        "education",
+        "property",
+        "banking",
+        "investing",
+        "client",
+        "jobs",
+        "advertising",
+    }
+)
 SENTENCE_FIELDS = frozenset({"sentence_en", "sentence_ar"})
 VALUE_KINDS = ("business", "stage", "municipality", "when", "place")
 VALUE_FIELDS = frozenset({"words_en", "words_ar"})
@@ -165,6 +185,16 @@ class MapQuestion:
 
 
 @dataclass(frozen=True)
+class Opening:
+    """How one group of visitors is offered a question that is served today."""
+
+    group: str
+    question_key: str
+    text_en: str
+    text_ar: str
+
+
+@dataclass(frozen=True)
 class MapQuestions:
     """The fifth catalogue file, outside catalogue_version."""
 
@@ -172,6 +202,7 @@ class MapQuestions:
     sentences: dict[str, Sentence]
     values: ClosedValues
     questions: tuple[MapQuestion, ...]
+    openings: tuple[Opening, ...]
 
 
 def load_map_questions(folder: Path) -> MapQuestions | Refusal:
@@ -200,7 +231,10 @@ def load_map_questions(folder: Path) -> MapQuestions | Refusal:
     shared = _shared_wordings(questions, values)
     if shared is not None:
         return shared
-    return MapQuestions(version, sentences, values, questions)
+    openings = _openings(document["openings"], questions)
+    if isinstance(openings, Refusal):
+        return openings
+    return MapQuestions(version, sentences, values, questions, openings)
 
 
 def _exact(row: dict[str, object], fields: frozenset[str], path: str) -> Refusal | None:
@@ -402,6 +436,41 @@ def _next_keys(
     if row.state != "served" and not any(item in served for item in row.next_keys):
         return Refusal("NEXT_UNSERVED", path)
     return None
+
+
+def _openings(
+    value: object, questions: tuple[MapQuestion, ...]
+) -> tuple[Opening, ...] | Refusal:
+    if not isinstance(value, list):
+        return Refusal("NOT_MAPPING", f"{FILE_NAME}.openings")
+    served = {row.question_key for row in questions if row.state == "served"}
+    items: list[Opening] = []
+    seen: set[str] = set()
+    for index, item in enumerate(value):
+        path = f"{FILE_NAME}.openings[{index}]"
+        row = _string_key_mapping(item, path)
+        if isinstance(row, Refusal):
+            return row
+        refusal = _exact(row, OPENING_FIELDS, path)
+        if refusal is not None:
+            return refusal
+        group = row["group"]
+        if not isinstance(group, str) or group not in OPENING_GROUPS:
+            return Refusal("UNKNOWN_GROUP", f"{path}.group")
+        if group in seen:
+            return Refusal("DUPLICATE_KEY", f"{path}.group")
+        seen.add(group)
+        key = row["question_key"]
+        if not isinstance(key, str) or key not in served:
+            return Refusal("OPENING_UNSERVED", f"{path}.question_key")
+        english = _plain(row["text_en"], f"{path}.text_en")
+        if isinstance(english, Refusal):
+            return english
+        arabic = _plain(row["text_ar"], f"{path}.text_ar")
+        if isinstance(arabic, Refusal):
+            return arabic
+        items.append(Opening(group, key, english, arabic))
+    return tuple(items)
 
 
 def _needs(value: object, path: str) -> tuple[str, ...] | Refusal:

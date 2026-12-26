@@ -666,9 +666,10 @@ questions:
   next_keys:
   - places_nearby
   - land_prices
-  text_en: How many residents live here by age?
-  text_ar: كم عدد السكان هنا بحسب العمر؟
+  text_en: How many people in each age group live in the area?
+  text_ar: كم عدد سكان المنطقة في كل فئة عمرية؟
   wordings_en:
+  - people in each age group
   - by age
   - age profile
   - age profile within
@@ -676,6 +677,7 @@ questions:
   - children under
   - residents by age
   wordings_ar:
+  - في كل فئة عمرية
   - بحسب العمر
   - التركيبة العمرية
   - كم طفلا
@@ -828,12 +830,14 @@ questions:
   next_keys:
   - places_nearby
   - planned_rail
-  text_en: Where are the health centres?
-  text_ar: أين المراكز الصحية؟
+  text_en: Which areas have a health centre on the map?
+  text_ar: ما المناطق التي يظهر فيها مركز صحي على الخريطة؟
   wordings_en:
+  - have a health centre
   - health centres
   - health centers
   wordings_ar:
+  - يظهر فيها مركز صحي
   - المراكز الصحية
   - مراكز صحية
 - question_key: planned_rail
@@ -845,12 +849,13 @@ questions:
   next_keys:
   - health_centres
   - land_prices
-  text_en: Where is the planned rail line?
-  text_ar: أين مسار السكك المخطط؟
+  text_en: Which areas are on the planned rail route?
+  text_ar: بأي مناطق يمرّ مسار السكك الحديدية المخطط له؟
   wordings_en:
   - planned rail
   - rail plan
   wordings_ar:
+  - مسار السكك الحديدية
   - السكك المخطط
   - محطة القطار
 - question_key: land_prices
@@ -862,15 +867,18 @@ questions:
   next_keys:
   - sale_prices
   - planned_rail
-  text_en: What is the land price in this district?
-  text_ar: ما سعر الأرض في هذه المنطقة؟
+  text_en: What land prices does the guide list by district?
+  text_ar: ما أسعار الأراضي في الدليل حسب المنطقة؟
   wordings_en:
+  - prices does the guide list
   - land price
   - land prices
   - guide price
   - land without a building
   - land per
   wordings_ar:
+  - أسعار الدليل
+  - أسعار الأراضي في الدليل
   - سعر الأرض
   - أسعار الأرض
   - السعر الاسترشادي
@@ -885,14 +893,16 @@ questions:
   next_keys:
   - land_prices
   - building_permits
-  text_en: What is the sale price of homes in this district?
-  text_ar: ما سعر بيع المساكن في هذه المنطقة؟
+  text_en: What prices were recorded for home sales by district?
+  text_ar: بكم بيعت المساكن في كل منطقة حسب السجلات؟
   wordings_en:
+  - recorded for home sales
   - sale price
   - sale prices
   - price per square
   - villas
   wordings_ar:
+  - بيعت المساكن
   - سعر البيع
   - أسعار البيع
   - السعر الوسيط
@@ -906,8 +916,8 @@ questions:
   next_keys:
   - electricity_growth
   - land_prices
-  text_en: How many building permits were issued here?
-  text_ar: كم رخصة بناء صدرت هنا؟
+  text_en: Where were building permits issued, and when?
+  text_ar: أين صدرت رخص البناء ومتى؟
   wordings_en:
   - building permits
   - building permit
@@ -923,9 +933,11 @@ questions:
   next_keys:
   - setup_steps
   - activity_profile
-  text_en: Which announced foreign projects are listed?
-  text_ar: أي المشاريع الأجنبية المعلنة مدرجة؟
+  text_en: Which sectors feature in foreign project announcements?
+  text_ar: في أي قطاعات أُعلنت مشاريع أجنبية؟
   wordings_en:
+  - foreign ones were announced
+  - foreign project announcements
   - foreign projects
   - investment projects
   wordings_ar:
@@ -940,12 +952,14 @@ questions:
   next_keys:
   - building_permits
   - growth_signals
-  text_en: How has electricity use grown in this zone?
-  text_ar: كيف نما استخدام الكهرباء في هذه المنطقة؟
+  text_en: Where has electricity use grown across Qatar?
+  text_ar: أين زاد استهلاك الكهرباء في قطر؟
   wordings_en:
+  - power use grown
   - electricity growth
   - electricity use
   wordings_ar:
+  - زاد استهلاك الكهرباء
   - نمو الكهرباء
   - استخدام الكهرباء
 - question_key: growth_signals
@@ -979,8 +993,8 @@ questions:
   - residents_by_age
   - site_check
   - land_prices
-  text_en: Which places of this kind sit near here?
-  text_ar: أي الأماكن من هذا النوع تقع قريباً؟
+  text_en: Which nearby places offer the same service?
+  text_ar: ما الأماكن القريبة التي تقدّم الخدمة نفسها؟
   wordings_en:
   - nearby
   - near mine
@@ -1037,8 +1051,8 @@ questions:
   - licence_density
   - places_nearby
   - building_permits
-  text_en: How many licences of this activity are active?
-  text_ar: كم رخصة سارية لهذا النشاط؟
+  text_en: How many active licences does a trade have in each municipality?
+  text_ar: كم رخصة سارية للنشاط في كل بلدية؟
   wordings_en:
   - active licences
   - licences are active
@@ -1213,13 +1227,15 @@ questions:
   next_keys:
   - visitor_markets
   - foreign_projects
-  text_en: How seasonal is hotel demand?
-  text_ar: ما موسمية الطلب على الفنادق؟
+  text_en: How do hotel occupancy and room rates vary by month?
+  text_ar: كيف يتغيّر إشغال الفنادق وسعر الغرفة من شهر إلى آخر؟
   wordings_en:
+  - hotel occupancy and room rates
   - hotel demand
   - seasonal is hotel
   - star class
   wordings_ar:
+  - إشغال الفنادق وسعر الغرفة
   - الطلب على الفنادق
   - موسمية الطلب
   - فئة النجوم
@@ -1250,14 +1266,15 @@ questions:
   next_keys:
   - activity_profile
   - foreign_projects
-  text_en: Which countries supply this product?
-  text_ar: أي الدول تورّد هذا المنتج؟
+  text_en: Where does Qatar import medical equipment from?
+  text_ar: من أين تستورد قطر المعدات الطبية؟
   wordings_en:
   - countries supply
   - which origins
   - unit values
   - import
   wordings_ar:
+  - من أين تستورد قطر
   - الدول التي تورد
   - بلدان المنشأ
   - قيم الوحدة
@@ -1771,3 +1788,20 @@ questions:
   wordings_ar:
   - الأنشطة التي تناسب
   - تناسب موقع
+openings:
+- group: factory
+  question_key: electricity_growth
+  text_en: New factory. Where has power use grown?
+  text_ar: أخطط لمصنع. أين زاد استهلاك الكهرباء؟
+- group: hotels
+  question_key: planned_rail
+  text_en: Planning a hotel. Where will the planned rail line run?
+  text_ar: أخطط لفندق. أين يمرّ مسار السكك الحديدية المخطط له؟
+- group: shop
+  question_key: land_prices
+  text_en: Land for a shop. What prices does the guide list?
+  text_ar: أبحث عن أرض لمتجر. ما أسعار الدليل؟
+- group: selling
+  question_key: foreign_projects
+  text_en: I sell to new projects. Which foreign ones were announced?
+  text_ar: أبيع للمشاريع الجديدة. ما المشاريع الأجنبية المعلنة؟
