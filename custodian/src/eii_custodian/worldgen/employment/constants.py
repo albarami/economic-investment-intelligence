@@ -27,3 +27,21 @@ MONTH_ATTEMPTS = 100
 MONTHS_PER_YEAR = 12
 FIRST_GENERATED_MONTH = 2
 HALVING_DIVISOR = 2
+# Decision 0051 item 2: complete-stock headcount boundaries for spread groups.
+PAY_SMALL_MIN = 10
+# Decision 0051 item 2: medium employers start at this employee count.
+PAY_MEDIUM_MIN = 50
+# Decision 0051 item 2: large employers start at this employee count.
+PAY_LARGE_MIN = 100
+# Document 03 section 6.3 salary_record: decimal money has two fractional digits.
+PAY_CENTS_PER_QAR = 100
+# Document 03 section 6.3 salary_record: decimal(18,2) bound in integer cents.
+PAY_CENTS_LIMIT = 10**18
+# Decision 0051 item 2: the four complete-stock spread size classes.
+PAY_SIZE_CLASSES = frozenset({"micro", "small", "medium", "large"})
+# Decision 0051 items 2 and 3: percentile labels use the p10-to-p90 endpoints.
+PAY_LOWER_PERCENTILE = "p10"
+# Decision 0051 items 2 and 3: upper declared spread endpoint.
+PAY_UPPER_PERCENTILE = "p90"
+# ASSUMPTION: percentile integers express hundredths of the unit rank interval.
+PAY_PERCENTILE_SCALE = 100
