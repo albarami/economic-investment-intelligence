@@ -1383,9 +1383,9 @@ it.each([1, 2])(
   },
 );
 
-it.each([true, false])(
-  'discards a late address after a different draft (hit %s)',
-  async (success) => {
+it.each(['hit', 'miss', 'failure'] as const)(
+  'discards a late address after a different draft (%s)',
+  async (response) => {
     const pending = Promise.withResolvers<Response>();
     const { bar, calls } = await mount(null, 'en', () => pending.promise);
     const input = openLive(bar);
@@ -1394,11 +1394,13 @@ it.each([true, false])(
       expect(calls().map(([url]) => url)).toEqual([listPath, path]),
     );
     fireEvent.change(input, { target: { value: 'SYN-New' } });
-    await act(async () =>
-      pending.resolve(
-        success ? results() : new Response(null, { status: 404 }),
-      ),
-    );
+    await act(async () => {
+      if (response === 'failure') pending.reject(new Error('unavailable'));
+      else
+        pending.resolve(
+          response === 'hit' ? results() : new Response(null, { status: 404 }),
+        );
+    });
     expect(input).toHaveProperty('value', 'SYN-New');
     expect(bar.queryByText(hit.label)).toBeNull();
     expect(bar.queryByText(text('en', 'draw.noMatch'))).toBeNull();

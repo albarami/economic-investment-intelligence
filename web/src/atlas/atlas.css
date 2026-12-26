@@ -92,9 +92,6 @@
   z-index: var(--eii-z-tools);
   pointer-events: none;
 }
-.atlas .atlas-brand strong {
-  font-size: clamp(1.15em, 1.5vw, 2em);
-}
 .atlas .atlas-brand svg {
   inline-size: clamp(1.6em, 2.1vw, 2.8em);
 }
@@ -188,11 +185,6 @@
   }
   .atlas .topbar .display-toggle .atlas-glyph {
     margin: 0;
-  }
-}
-@media (max-width: 429px) {
-  .atlas .atlas-brand strong {
-    font-size: 1em;
   }
 }
 @media (max-width: 359px) {

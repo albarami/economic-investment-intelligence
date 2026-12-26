@@ -336,17 +336,18 @@
   margin-inline-end: 0.5rem;
 }
 
-/* A short, wide map has room for a single row of limits alongside the idle
-   camera. An open menu or the drawing kit needs its half of the map back. */
+/* Leave the centre of a short map clear. Tighten the space between
+   limits before letting a longer unit wrap in its own column. */
 @container (min-width: 36rem) and (max-height: 16rem) {
+  .atlas .stage > .active-legend {
+    padding: var(--eii-space-1);
+    gap: 0 2px;
+  }
   .atlas
-    .stage:has(+ .drawing-disclosure:not([open])):not(
-      :has(.stage-panels > details[open])
-    )
-    > .active-legend {
-    inline-size: min(27rem, calc(100% - 18rem));
-    padding-block: var(--eii-space-1);
-    row-gap: 0;
+    .active-legend
+    [data-part='class-legend']:not([data-group])
+    :is(ul, .chip-figure) {
+    gap: 2px;
   }
   .atlas .active-legend [data-part='class-legend']:not([data-group]) li {
     flex-basis: var(--eii-target-min);

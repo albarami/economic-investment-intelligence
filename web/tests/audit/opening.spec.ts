@@ -618,8 +618,9 @@ for (const [width, height] of SIZES)
         expect(drawer).not.toBeNull();
         if (width >= 1200)
           expect(
-            lang === 'ar' ? drawer!.x : drawer!.x + drawer!.width,
-          ).toBeCloseTo(lang === 'ar' ? 0 : width, 0);
+            lang === 'en' ? drawer!.x : drawer!.x + drawer!.width,
+            'Drawer stays on the reading side of the map',
+          ).toBeCloseTo(lang === 'en' ? 0 : width, 0);
         await expectDrawerRule(page, width);
         const pairs = await dialog.locator('.chain-pair').evaluateAll((nodes) =>
           nodes.map((node) => ({
@@ -674,6 +675,14 @@ for (const [width, height] of SIZES)
         await expect(field).toHaveValue('');
         await expect(field).toBeFocused();
         await page.locator('[data-question="electricity_growth"]').click();
+        const answerTitle = page.locator(
+          '[data-question="electricity_growth"] [data-part="answer-title"]',
+        );
+        await expect(answerTitle).toBeInViewport({ ratio: 1 });
+        const display = page.locator('.topbar .display-toggle');
+        await checkControl(display);
+        await display.press('Enter');
+        await expect(display).toHaveAttribute('aria-expanded', 'true');
         const toggle = page.locator(
           '.topbar .address-search > button[aria-expanded]',
         );
@@ -691,6 +700,11 @@ for (const [width, height] of SIZES)
         await expect(page.locator('.topbar .address-search form')).toBeHidden();
         await expect(toggle).toHaveAttribute('aria-expanded', 'false');
         await expect(toggle).toBeFocused();
+        await expect(display).toHaveAttribute('aria-expanded', 'true');
+        await page.keyboard.press('Escape');
+        await expect(display).toBeFocused();
+        await expect(display).toHaveAttribute('aria-expanded', 'false');
+        await expect(toggle).toBeHidden();
         expect(await openingProblems(page)).toEqual([]);
       });
     }
@@ -1935,6 +1949,17 @@ test('overflow, numeral, origin, Arabic clipping and mirrored-map plants fail th
 }) => {
   await page.goto(mounted.origin + '/?lang=ar');
   await waitForOpening(page);
+  expect(await openingProblems(page)).toEqual([]);
+  const example = page.locator('button[data-question="electricity_growth"]');
+  const shift = await example.evaluate((node) => {
+    const previous = node.style.translate;
+    node.style.translate = '200vw';
+    return previous;
+  });
+  expect(await openingProblems(page)).toContain('opening-outside-viewport');
+  await example.evaluate((node, prior) => {
+    node.style.translate = prior;
+  }, shift);
   expect(await openingProblems(page)).toEqual([]);
   const probe = await page.evaluateHandle(() => {
     const chip = document.createElement('button');
