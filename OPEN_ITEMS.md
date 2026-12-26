@@ -10606,3 +10606,13 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - Needed: a decision which year the credit shows, then the release carries both fields and the page passes them on.
 - Due: the next page update, with its data rebuild. Task: S3-T16, whose credit rule it completes; the height manifest is S2-T20's.
 - Closed when: a building of that source is drawn with its complete credit, a build without either field draws none of them, and both show on the public page in English and Arabic.
+
+## OI-570 — A found place is measured before the map stands still
+
+- ID: OI-570
+- EVIDENCE: three times on 2026-12-26, each once in a run of 109 cases on the build machine with other work beside it. "arabic names of a centre and a planned station 390 dark" and, in a later run, the same case in light: the zoom after one step out was 0.0002 away from the zoom noted before it. "clear map then one found place 390 ar": the name beside the mark had opacity 0 where 1 was expected. All three cases passed in the run between them.
+- CAUSE: proven frame by frame. On the way to a found place the longitude arrives about 0.15 seconds before the flight ends. In that time the zoom is still up to 0.006 away and the name beside the mark is still hidden. The helper `findOpeningPlace` waited for the longitude alone. With the old helper the cases also passed 33 times in a row, 9 of them with the browser slowed eightfold, so a green repeat shows nothing here.
+- REPAIR: the helper waits until the map says that it stands still (`web/tests/e2e/opening.spec.ts`). No expected value and no tolerance was changed, and no line of the page.
+- NEEDED BY: the next merge that runs the opening suite.
+- CLOSES: when the repair is on main and the opening suite has passed with it on the hosted machine and on the build machine. A new failure at one of these lines keeps the row open.
+- OWNER: lead 1.

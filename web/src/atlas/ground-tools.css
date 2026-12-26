@@ -1,0 +1,246 @@
+/* The host stays centred on the projected point in the LTR map. The
+   rotated square's diagonal equals the host height, so its tip meets
+   the host centre. No offset, scale or motion on the projected node. */
+.atlas .area-overlay .draw-pin {
+  --pin-ink: var(--atlas-gold);
+  --pin-fill: var(--atlas-paper);
+  background: none;
+  border: none;
+  pointer-events: none;
+}
+.atlas .area-overlay .place-second-pin {
+  --pin-ink: var(--atlas-teal);
+}
+.atlas .draw-pin::before,
+.atlas .draw-pin::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: 0;
+  box-sizing: border-box;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+.atlas .draw-pin::before {
+  inline-size: 70.71%;
+  inline-size: calc(100% / sqrt(2));
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border-end-end-radius: 0;
+  background: var(--pin-ink);
+  border: var(--eii-thread) solid var(--pin-fill);
+  box-shadow: var(--eii-shadow-2);
+}
+.atlas .draw-pin::after {
+  inline-size: 25%;
+  aspect-ratio: 1;
+  background: var(--pin-fill);
+}
+.atlas .place-second-pin::after {
+  border-radius: 20%;
+}
+
+/* The named keyboard target still appears only on focus. Keep its centre
+   open around a small sight and preserve the existing physical arrow keys. */
+.atlas .area-overlay :is(.draw-crosshair, .draw-knob) {
+  padding: 0;
+  border: var(--eii-thread) solid var(--atlas-teal);
+  border-radius: 50%;
+  background: transparent;
+  box-shadow:
+    inset 0 0 0 var(--eii-thread) var(--atlas-paper),
+    0 0 0 var(--eii-thread) var(--atlas-paper);
+}
+.atlas .area-overlay :is(.draw-crosshair, .draw-knob):focus-visible {
+  outline: var(--eii-focus-ring) solid var(--atlas-gold);
+  outline-offset: var(--eii-thread);
+}
+.atlas .area-overlay .draw-crosshair::before,
+.atlas .area-overlay .draw-crosshair::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: 50%;
+  transform: translate(-50%, -50%);
+  inline-size: 45%;
+  block-size: var(--eii-thread);
+  background: var(--atlas-ink);
+  box-shadow: 0 0 0 var(--eii-edge) var(--atlas-paper);
+  pointer-events: none;
+}
+.atlas .area-overlay .draw-crosshair::after {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+/* Keep each native disclosure and its translated name. Only the closed
+   state uses just the icon. Opening it reveals the label beside the icon. */
+.atlas
+  .stage-column
+  :is(.map-control-panel, .drawing-disclosure, .layer-inspector) {
+  color: var(--atlas-ink);
+  background: var(--atlas-paper);
+  border-color: var(--atlas-line);
+  border-radius: 0.9rem;
+  box-shadow: var(--eii-shadow-2);
+  scrollbar-color: var(--atlas-line) var(--atlas-paper);
+}
+.atlas
+  .stage-column
+  :is(.map-control-panel, .drawing-disclosure, .layer-inspector)
+  > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+  min-inline-size: var(--eii-target-min);
+  min-block-size: var(--rail-target);
+  list-style: none;
+  color: var(--atlas-ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  outline-offset: calc(-1 * var(--eii-focus-ring));
+}
+.atlas
+  :is(.map-control-panel, .drawing-disclosure, .layer-inspector)
+  > summary::-webkit-details-marker {
+  display: none;
+}
+.atlas
+  .stage-column
+  :is(.map-control-panel, .drawing-disclosure, .layer-inspector):not([open]) {
+  inline-size: var(--rail-target);
+  block-size: var(--rail-target);
+  border: 0;
+  border-radius: 50%;
+  overflow: visible;
+  box-shadow: none;
+}
+.atlas
+  .stage-column
+  :is(.map-control-panel, .drawing-disclosure, .layer-inspector):not([open])
+  > summary {
+  justify-content: center;
+  padding: 0;
+  background: var(--atlas-paper);
+  border: var(--eii-edge) solid var(--atlas-line);
+  border-radius: 50%;
+  outline-offset: var(--eii-focus-offset);
+}
+.atlas
+  .stage-column
+  :is(.map-control-panel, .drawing-disclosure, .layer-inspector):not([open])
+  > summary
+  > span {
+  position: absolute;
+  inline-size: var(--eii-edge);
+  block-size: var(--eii-edge);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.atlas
+  .stage-column
+  :is(.map-control-panel, .drawing-disclosure, .layer-inspector)
+  > summary:is(:hover, :focus-visible) {
+  border-color: var(--atlas-gold);
+  box-shadow: inset 0 0 0 var(--eii-edge) var(--atlas-gold);
+}
+.atlas
+  .stage-column
+  :is(.map-control-panel, .drawing-disclosure, .layer-inspector)[open]
+  > summary {
+  background: var(--atlas-field);
+  box-shadow: inset 0 -1px var(--atlas-rule);
+}
+.atlas .stage-panels > details > summary svg {
+  flex: none;
+  inline-size: calc(var(--rail-target) * 0.46);
+  block-size: calc(var(--rail-target) * 0.46);
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+/* A cut-out pencil with a separate cap. */
+.atlas .drawing-disclosure > summary::before {
+  content: '';
+  flex: none;
+  inline-size: calc(var(--rail-target) * 0.46);
+  aspect-ratio: 1;
+  background: currentColor;
+  clip-path: polygon(
+    4% 96%,
+    11% 68%,
+    60% 19%,
+    81% 40%,
+    32% 89%,
+    4% 96%,
+    17% 83%,
+    27% 81%,
+    69% 40%,
+    60% 31%,
+    19% 73%,
+    17% 83%,
+    4% 96%,
+    11% 68%,
+    67% 12%,
+    77% 2%,
+    98% 23%,
+    88% 33%,
+    67% 12%,
+    11% 68%
+  );
+  forced-color-adjust: none;
+}
+
+.atlas .drawing-disclosure :is([role='group'], [data-part='presets']) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--eii-space-2);
+  margin-block-end: var(--eii-space-2);
+}
+.atlas .drawing-disclosure .draw-preset .chip {
+  padding: 0;
+  border: none;
+  gap: var(--eii-space-1);
+  color: inherit;
+  background: inherit;
+}
+.atlas .drawing-disclosure .draw-preset {
+  padding: 0 var(--eii-space-2);
+}
+.atlas .drawing-disclosure [data-part='mode-heading'] {
+  margin-block: var(--eii-space-2);
+  font-weight: 600;
+}
+.atlas .drawing-disclosure .draw-tool,
+.atlas .drawing-disclosure .draw-preset,
+.atlas .map-control-panel :is(.map-mode-switch, .comparison-controls) button {
+  min-block-size: var(--eii-target-min);
+  min-inline-size: var(--eii-target-min);
+  border-radius: 1.4em;
+  border-color: var(--atlas-line);
+  background: var(--atlas-field);
+  color: var(--atlas-ink);
+}
+.atlas .drawing-disclosure [data-part='use-area'] {
+  border-color: var(--atlas-gold);
+  font-weight: 600;
+}
+.atlas .drawing-disclosure button[aria-pressed='true'],
+.atlas
+  .map-control-panel
+  button:is([aria-checked='true'], [aria-pressed='true']) {
+  border-color: var(--atlas-teal);
+  box-shadow: inset 0 0 0 var(--eii-edge) var(--atlas-teal);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (forced-colors: active) {
+  .atlas .area-overlay .draw-pin {
+    forced-color-adjust: none;
+    --pin-ink: CanvasText;
+    --pin-fill: Canvas;
+  }
+}

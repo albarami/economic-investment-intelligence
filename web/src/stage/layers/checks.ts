@@ -10,6 +10,9 @@ import {
   COMPANY_ABSENT_REASON,
   FC_DIRECTION_KEYS,
   FC_LEGEND_CLASS_KEYS,
+  guideSlots,
+  type GuideRange,
+  type GuideState,
   SCREEN_NOTE_KEYS,
   isCompanyCardKey,
   type FcCardField,
@@ -597,6 +600,79 @@ export function publishedFdiPoint(
   );
 }
 
+export function validGuideState(state: GuideState): boolean {
+  if (!isRecord(state)) return false;
+  const keys = ['reason_key', 'use_category'];
+  switch (state.reason_key) {
+    case 'range_published':
+      keys.push('price_basis', 'low_fact_id', 'high_fact_id');
+      if (state.price_basis === 'per_ft2') {
+        if (state.price_divisor !== '0.09290304') return false;
+        keys.push(
+          'price_divisor',
+          'published_low_fact_id',
+          'published_high_fact_id',
+        );
+      } else if (state.price_basis !== 'per_m2') return false;
+      break;
+    case 'price_withheld':
+    case 'no_price_for_this_use':
+    case 'no_price_in_release':
+      break;
+    default:
+      return false;
+  }
+  return Object.keys(state).length === keys.length && hasOnlyKeys(state, keys);
+}
+
+function validGuideFact(fact: Fact, main: boolean, basis: string | undefined) {
+  return (
+    Number.isFinite(fact.value) &&
+    Array.isArray(fact.caveat_keys) &&
+    !!fact.geography &&
+    fact.unit === (main ? 'qar_per_m2' : 'qar_per_ft2') &&
+    fact.caveat_keys.includes('calculated') === (main && basis === 'per_ft2')
+  );
+}
+
+export function rangeProblem(
+  range: GuideRange,
+  district: string,
+  anchorId: string,
+  registry?: FactRegistry,
+): BindingCode | null {
+  const anchor = registry?.resolve(anchorId);
+  if (!registry || anchor?.status !== 'ready') return 'incomplete_source_chain';
+  const issue = anchor.binding.fact;
+  let chain: string | undefined;
+  for (const slot of guideSlots(range)) {
+    const resolved = registry.resolve(slot.id);
+    if (resolved.status !== 'ready') return 'incomplete_source_chain';
+    const { fact, metricKey } = resolved.binding;
+    if (fact.provenance !== 'public') return 'not_public';
+    const { method, methodVersion, sourceIds } = resolved.lineage;
+    const signature = JSON.stringify([
+      fact.lineage_ref,
+      method,
+      methodVersion,
+      sourceIds,
+    ]);
+    chain ??= signature;
+    if (
+      metricKey !== slot.metric ||
+      resolved.table.tableName !== 'pub_land_price' ||
+      !validGuideFact(fact, slot.main, range.price_basis) ||
+      fact.geography.kind !== 'public' ||
+      fact.geography.public_code !== district ||
+      fact.period !== issue.period ||
+      fact.release_id !== issue.release_id ||
+      signature !== chain
+    )
+      return 'measure_on_named_feature';
+  }
+  return null;
+}
+
 export function bindingProblem(
   entry: LayerEntry,
   feature: LayerFeature,
@@ -644,14 +720,7 @@ export function bindingProblem(
     if (entry.key === 'land_prices') {
       const fact = resolved.binding.fact;
       const main = slot.metric === 'guide_price_class';
-      if (
-        !Number.isFinite(fact.value) ||
-        !Array.isArray(fact.caveat_keys) ||
-        !fact.geography ||
-        fact.unit !== (main ? 'qar_per_m2' : 'qar_per_ft2') ||
-        fact.caveat_keys.includes('calculated') !==
-          (main && feature.price_basis === 'per_ft2')
-      )
+      if (!validGuideFact(fact, main, feature.price_basis))
         return 'measure_on_named_feature';
       if (main) guide = fact;
       else if (

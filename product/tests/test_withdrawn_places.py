@@ -8,7 +8,11 @@ from product.tests.public_layer_render_fixture import seed_contract_rows
 from product.tests.test_resolve_http import ResolveStore, request
 from product.tests.test_resolve_http import service as service
 from product.tests.test_tools_http import CardStore
-from product.tests.test_view_credit_http import SPINE_SOURCE
+from product.tests.test_view_credit_http import (
+    GAZETTEER_SOURCE,
+    ROADS_SOURCE,
+    SPINE_SOURCE,
+)
 from product.tests.test_view_credit_http import mounted as mounted
 
 from eii_product.api.public_layers import public_point_snapshot, read_layer
@@ -47,15 +51,61 @@ def namesakes(mounted, monkeypatch):
             }
         )
     projection.tables["gazetteer"] = rows
+    _project_places(store, projection, monkeypatch)
+    return client, projection
+
+
+def _project_places(store, projection, monkeypatch, *extra):
     original_fetch = store.fetch
 
     def fetch(query, params):
-        if query.name in {"resolve_gazetteer", "make_area_gazetteer_point"}:
+        if query.name in {"resolve_gazetteer", "make_area_gazetteer_point", *extra}:
             return projection.fetch(query, params)
         return original_fetch(query, params)
 
     monkeypatch.setattr(store, "fetch", fetch)
-    return client, projection
+
+
+@pytest.mark.parametrize("source", ["roads_osm", "src-activity-spine", "SYN-missing"])
+def test_t9_within_sources_follow_candidates_once(mounted, monkeypatch, source):
+    client, store, _ = mounted
+    projection = ResolveStore()
+    base = projection.tables["gazetteer"][0]
+    projection.tables["gazetteer"] = [
+        base,
+        {
+            **base,
+            "place_key": "INVENTED-second",
+            "lon": base["lon"] + Decimal(".1"),
+            "source_id": "src-activity-spine",
+        },
+    ]
+    projection.tables["district"] = [
+        {
+            **projection.tables["district"][0],
+            "geometry": projection.tables["municipality"][0]["geometry"],
+            "source_id": source,
+        }
+    ]
+    _project_places(store, projection, monkeypatch, "resolve_district")
+    response = client.post("/api/tools/resolve", json=request())
+    if source == "SYN-missing":
+        assert response.status_code == 500
+        assert response.json()["error"]["message_key"] == "chain_refused"
+        return
+    assert response.status_code == 200
+    payload = response.json()["payload"]
+    expected = [GAZETTEER_SOURCE, SPINE_SOURCE]
+    if source == "roads_osm":
+        expected.append(ROADS_SOURCE)
+    assert payload["sources"] == expected
+    assert [c.get("within") for c in payload["candidates"]] == [
+        {
+            "label_en": "INVENTED-district-a",
+            "label_ar": "INVENTED-district-a",
+            "source_id": source,
+        }
+    ] * 2
 
 
 @pytest.mark.parametrize(
@@ -100,6 +150,8 @@ def test_namesake_search_replacement_owns_all_fields(namesakes, lang):
     assert body["payload"]["candidates"] == [
         {
             "kind": "place",
+            "place_kind": "landmark",
+            "within": None,
             "key": "landmark:2",
             "label_en": "Msheireb",
             "label_ar": "مشيرب",
@@ -196,6 +248,8 @@ def test_name_to_district_area(places, lang, label, service):
     assert candidates == [
         {
             "kind": "place",
+            "place_kind": "district",
+            "within": None,
             "key": DISTRICT,
             "label_en": "Lusail",
             "label_ar": "لوسيل",
@@ -368,6 +422,8 @@ def test_other_place_keeps_its_answer(places):
     assert body["payload"]["candidates"] == [
         {
             "kind": "place",
+            "place_kind": base["kind"],
+            "within": None,
             "key": base["place_key"],
             "label_en": base["name_en"],
             "label_ar": base["name_ar"],

@@ -10,6 +10,10 @@
 | Purpose | Give every product part the same measured work, so the longest product suite finishes sooner when the parts run beside each other. |
 | Read first | AGENTS.md rules 12, 36, 37 and 44; decisions 0109, 0156, 0157 and 0206; document 12 section 2.1 |
 
+## Amendment — decision 0267
+
+[Decision 0267](0267-the-product-suite-runs-in-four-parts-by-measured-time.md) makes the three product parts of this record four and rebuilds the table from a new measurement. The table's form, the generator, the whole-module rule, the refusals and the limit of 600 seconds for each part are unchanged; the fallback is modulo 4. The text below remains historical.
+
 ## Context
 
 The hosted check `suite (python-product-2)` met its limit of 600 seconds on the run of train twelve, in the second in which its last test ended. No test failed. The two product parts were cut by a hash of the file name, so one of them held far more work than the other. The guards and the custodian suite are already cut by measured time (decisions 0157 and 0206). This record makes the product suite the third suite of the same table form.

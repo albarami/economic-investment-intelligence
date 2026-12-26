@@ -21,7 +21,11 @@ function opening() {
     get toggle() {
       return element('.sheet-toggle');
     },
-    ...{ start: () => fireEvent.click(element('[data-question="site"]')) },
+    start() {
+      const example = element('[data-question="electricity_growth"]');
+      expect(example).not.toBeNull();
+      fireEvent.click(example);
+    },
     bar: element('.topbar'),
     reset: element('[data-control="reset"]'),
 

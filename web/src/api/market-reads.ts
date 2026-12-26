@@ -1,0 +1,658 @@
+/** The three country questions. A bar is already scaled by the read. */
+import { formatFactValue } from '../facts/formatters';
+import { createRegistry, type FactRegistry } from '../facts/registry';
+import type { Fact, FactBinding, LineageRow, SourceRow } from '../facts/types';
+import { sha256 } from './digest';
+import { editionFetch } from './edition';
+import {
+  closed,
+  FACT_KEYS,
+  readReleaseSummary,
+  sourceRow,
+  text,
+} from './release';
+
+const activities = {
+  medical_equipment: ['4649501', '4773032'],
+  food_shops: ['745870'],
+  cafes: ['5630111', '1000145'],
+  restaurants: ['5610101'],
+} as const;
+const titles = {
+  '4649501': 'التجارة في الاجهزة الطبية',
+  '4773032': 'التجارة في المعدات الطبية',
+  '745870': 'ادارة وتشغيل متاجر هايبرماركت',
+  '5630111': 'تقديم المشروبات الساخنة و الباردة',
+  '1000145': 'مقهى (تقديم المشروبات الساخنة)',
+  '5610101': 'مطعم',
+} as const;
+export const municipalities = {
+  '1': 'doha',
+  '2': 'rayyan',
+  '3': 'wakrah',
+  '4': 'umm_salal',
+  '5': 'daayen',
+  '6': 'khor',
+  '7': 'shamal',
+  '8': 'shahaniya',
+} as const;
+export type Municipality = keyof typeof municipalities;
+export type Trade = keyof typeof activities;
+export type Indicator = 'occupancy' | 'adr' | 'revpar';
+export type Goods = 'medical_equipment';
+type Activity = keyof typeof titles;
+type Available = { status: 'OK'; fact_id: string };
+type Absent<R extends string = never> = {
+  status: 'NO_DATA';
+  reason_key: 'chain_refused' | R;
+};
+type Amount = (Available & { exact_fact_id: string; bar: number }) | Absent;
+export type Year = { period: string } & (
+  | ({ kind: 'year' } & Amount)
+  | {
+      kind: 'partial';
+      status: 'NO_DATA';
+      reason_key: 'period_incomplete';
+      first: string;
+      last: string;
+    }
+);
+export type Origin = { period: string } & (
+  { kind: 'origin'; origin: string } | { kind: 'others' }
+) &
+  Amount;
+export type Licence = {
+  kind: 'licences';
+  activity_code: Activity;
+  name_ar: string;
+  municipality_code: Municipality;
+} & (Available | Absent<'not_published'>);
+export type Month = { kind: 'month'; period: string; star_class: string } & (
+  (Available & { bar: number }) | Absent<'missing_input'>
+);
+export type Facility = {
+  kind: 'facilities';
+  period: string;
+  municipality_code: Municipality;
+  facility_type: 'Hotels' | 'Hotel Apartments';
+} & (Available | Absent);
+export type Imports = {
+  goods: Goods;
+  headings: string[];
+  period: string;
+  entries: (Year | Origin)[];
+};
+export type Licences = { trade: Trade; period: string; entries: Licence[] };
+export type Hotels = { indicator: Indicator; entries: (Facility | Month)[] };
+export type MarketAnswer<T> = { payload: T | null; registry: FactRegistry };
+type Tool = 'imports_sheet' | 'licence_table' | 'hotel_sheet';
+type Fields = Record<string, unknown>;
+type Claim = {
+  id: string;
+  period: string;
+  unit: string;
+  table: string;
+  metric: string;
+  qualifiers: Record<string, string>;
+  town?: string;
+};
+type Claims = Claim[];
+const YEAR = /^[1-9][0-9]{3}$/;
+const MONTH = /^[1-9][0-9]{3}-(0[1-9]|1[0-2])$/;
+
+function check(ok: unknown, reason: string): asserts ok {
+  if (!ok) throw new Error(reason);
+}
+function same(a: unknown, b: unknown) {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+const dimensions = {
+  year: ['period'],
+  partial: ['period', 'first', 'last'],
+  origin: ['period', 'origin'],
+  others: ['period'],
+  licences: ['activity_code', 'municipality_code', 'name_ar'],
+  month: ['period', 'star_class'],
+  facilities: ['period', 'municipality_code', 'facility_type'],
+};
+type Kind = keyof typeof dimensions;
+
+/** Check the exact wire variant before narrowing it for a specific card. */
+function rows(raw: unknown, kinds: readonly Kind[]) {
+  check(Array.isArray(raw), 'entries');
+  const seen = new Set<string>();
+  return raw.map((value: Fields) => {
+    const kind = value?.kind as Kind;
+    check(kinds.includes(kind), 'kind');
+    const fields = ['kind', 'status', ...dimensions[kind]];
+    check(value.status === 'OK' || value.status === 'NO_DATA', 'row_status');
+    if (value.status === 'NO_DATA' || kind === 'partial') {
+      closed(value, [...fields, 'reason_key']);
+      const valid =
+        value.reason_key === 'chain_refused' ||
+        (kind === 'licences' && value.reason_key === 'not_published') ||
+        (kind === 'month' && value.reason_key === 'missing_input');
+      check(kind === 'partial' || valid, 'reason');
+    } else {
+      const chart = kind !== 'facilities' && kind !== 'licences';
+      closed(value, [
+        ...fields,
+        'fact_id',
+        ...(chart ? ['bar'] : []),
+        ...(chart && kind !== 'month' ? ['exact_fact_id'] : []),
+      ]);
+      check(
+        !chart ||
+          (typeof value.bar === 'number' &&
+            Number.isInteger(value.bar) &&
+            value.bar >= 0 &&
+            value.bar <= 1000),
+        'bar',
+      );
+    }
+    const key = JSON.stringify([
+      kind === 'partial' ? 'year' : kind,
+      value.period,
+      value.origin,
+      value.activity_code,
+      value.municipality_code,
+      value.star_class,
+      value.facility_type,
+    ]);
+    check(!seen.has(key), 'duplicate_row');
+    seen.add(key);
+    return value;
+  });
+}
+
+function importsPayload(raw: unknown, goods: Goods, claims: Claims): Imports {
+  const payload = closed(raw, ['goods', 'period', 'headings', 'entries']);
+  check(payload.goods === goods, 'goods');
+  check(
+    same(payload.headings, ['9018', '9019', '9020', '9021', '9022']),
+    'headings',
+  );
+  const entries = rows(payload.entries, [
+    'year',
+    'partial',
+    'origin',
+    'others',
+  ]) as (Year | Origin)[];
+  const last = entries.filter((row) => row.kind === 'year').at(-1);
+  check(payload.period === (last?.period ?? ''), 'last_year');
+  for (const row of entries) {
+    const { period } = row;
+    check(typeof period === 'string' && YEAR.test(period), 'year');
+    if (row.kind === 'partial') {
+      check(
+        row.status === 'NO_DATA' &&
+          row.reason_key === 'period_incomplete' &&
+          typeof row.first === 'string' &&
+          typeof row.last === 'string' &&
+          MONTH.test(row.first) &&
+          MONTH.test(row.last) &&
+          row.first.startsWith(period) &&
+          row.last.startsWith(period) &&
+          row.first <= row.last,
+        'partial',
+      );
+      continue;
+    }
+    const qualifiers: Record<string, string> = { goods };
+    if (row.kind !== 'year') {
+      check(period === payload.period, 'origin_period');
+      check(
+        row.kind === 'others' ||
+          (typeof row.origin === 'string' && /^[A-Z]{3}$/.test(row.origin)),
+        'origin',
+      );
+      qualifiers.origin = row.kind === 'others' ? 'others' : row.origin;
+    }
+    if (row.status === 'OK') {
+      const base = { period, table: 'pub_customs_import' };
+      claims.push({
+        ...base,
+        id: text(row.exact_fact_id),
+        metric: 'customs_import_qar',
+        unit: 'qar',
+        qualifiers,
+      });
+      claims.push({
+        ...base,
+        id: text(row.fact_id),
+        metric: 'customs_import_million',
+        unit: 'qar_million',
+        qualifiers: { goods, measure: 'million', ...qualifiers },
+      });
+    }
+  }
+  return {
+    goods,
+    period: payload.period,
+    headings: payload.headings as string[],
+    entries,
+  };
+}
+
+function municipality(code: string) {
+  check(
+    typeof code === 'string' && Object.hasOwn(municipalities, code),
+    'municipality',
+  );
+  return code;
+}
+
+function licencePayload(
+  raw: unknown,
+  trade: Trade,
+  selection: Municipality | undefined,
+  claims: Claims,
+): Licences {
+  const payload = closed(raw, ['trade', 'period', 'entries']);
+  check(payload.trade === trade, 'trade');
+  const entries = rows(payload.entries, ['licences']) as Licence[];
+  const period = payload.period;
+  check(
+    typeof period === 'string' &&
+      (MONTH.test(period) ||
+        (period === '' &&
+          entries.every(
+            (r) => r.status === 'NO_DATA' && r.reason_key === 'not_published',
+          ))),
+    'reference_month',
+  );
+  for (const row of entries) {
+    const code = row.activity_code;
+    const town = municipality(row.municipality_code);
+    check(!selection || selection === town, 'selection');
+    check(
+      activities[trade].some((activity) => activity === code),
+      'activity',
+    );
+    check(
+      row.name_ar === titles[code] ||
+        (row.status === 'NO_DATA' &&
+          row.reason_key === 'not_published' &&
+          row.name_ar === ''),
+      'title',
+    );
+    if (row.status === 'OK')
+      claims.push({
+        id: text(row.fact_id),
+        period,
+        table: 'pub_licence_active',
+        metric: 'active_count',
+        unit: 'count',
+        town,
+        qualifiers: { activity: code },
+      });
+  }
+  return { trade, period, entries };
+}
+
+function hotelPayload(
+  raw: unknown,
+  indicator: Indicator,
+  claims: Claims,
+): Hotels {
+  const payload = closed(raw, ['indicator', 'entries']);
+  check(payload.indicator === indicator, 'indicator');
+  const entries = rows(payload.entries, ['month', 'facilities']) as (
+    Month | Facility
+  )[];
+  let year: string | undefined;
+  for (const row of entries) {
+    const { period } = row;
+    if (row.kind === 'month') {
+      check(typeof period === 'string' && MONTH.test(period), 'month');
+      check(
+        typeof row.star_class === 'string' &&
+          row.star_class.trim() !== '' &&
+          row.star_class.length <= 120,
+        'class',
+      );
+      if (row.status === 'OK')
+        claims.push({
+          id: text(row.fact_id),
+          period,
+          table: 'pub_hotel_monthly',
+          metric: 'hotel_' + indicator,
+          unit: indicator === 'occupancy' ? 'percent' : 'qar',
+          qualifiers: { indicator, star_class: row.star_class },
+        });
+    } else {
+      year ??= period;
+      check(
+        typeof period === 'string' && YEAR.test(period) && year === period,
+        'facility_year',
+      );
+      check(
+        row.facility_type === 'Hotels' ||
+          row.facility_type === 'Hotel Apartments',
+        'facility',
+      );
+      const town = municipality(row.municipality_code);
+      if (row.status === 'OK')
+        claims.push({
+          id: text(row.fact_id),
+          period,
+          table: 'pub_hotels_municipality',
+          metric: 'facilities',
+          unit: 'count',
+          town,
+          qualifiers: { facility_type: row.facility_type },
+        });
+    }
+  }
+  return { indicator, entries };
+}
+
+/**
+ * DAT-93. The entry binding omits goods, measure, indicator and the "others"
+ * qualifier. Verify the full selection on every ID before sharing a table
+ * chain. Fields below and the constructed qualifiers are in sorted key order.
+ */
+function verifyFact(fact: Fact, claim: Claim, releaseId: string) {
+  check(fact.release_id === releaseId, 'fact_release');
+  check(fact.period === claim.period, 'fact_period');
+  check(fact.unit === claim.unit, 'fact_unit');
+  const v = fact.value;
+  check(
+    typeof v === 'number' &&
+      Number.isFinite(v) &&
+      // Public customs amounts and hotel measures have at most two places.
+      (claim.unit === 'qar_million'
+        ? /^\d+(\.\d)?$/.test(String(v))
+        : /^\d+(\.\d{1,2})?$/.test(String(v))) &&
+      // The source publishes some occupancies above one hundred per cent.
+      (claim.unit !== 'count' || Number.isSafeInteger(v)),
+    'fact_value',
+  );
+  const geography = claim.town
+    ? { kind: 'public', public_code: 'municipality:' + claim.town }
+    : { kind: 'national' };
+  const geo = fact.geography;
+  check(
+    geo?.kind === geography.kind &&
+      geo.public_code === geography.public_code &&
+      Object.keys(geo).length === Object.keys(geography).length,
+    'geography',
+  );
+  const label = (s: string) =>
+    typeof s === 'string' && s.trim() !== '' && !/\p{Nd}/u.test(s);
+  check(
+    fact.provenance === 'public' &&
+      same(fact.input_classes, ['public']) &&
+      fact.evidence_status === 'observed' &&
+      fact.reliability === 'not_applicable' &&
+      same(fact.coverage_keys, []) &&
+      same(
+        fact.caveat_keys,
+        claim.table === 'pub_customs_import' ? ['calculated'] : [],
+      ) &&
+      label(fact.label_en) &&
+      label(fact.label_ar) &&
+      typeof fact.lineage_ref === 'string' &&
+      /^lin_[a-z0-9_]+$/.test(fact.lineage_ref),
+    'fact_fields',
+  );
+  const identity = {
+    geography,
+    metric_key: claim.metric,
+    period: claim.period,
+    qualifiers: claim.qualifiers,
+    release_id: releaseId,
+  };
+  const id = 'f_' + sha256(JSON.stringify(identity)).slice(0, 32);
+  check(claim.id === id, 'identity');
+}
+
+type Group = { lineage: LineageRow; sources: SourceRow[] };
+async function read(path: string, body?: object): Promise<unknown> {
+  const options: RequestInit = body
+    ? {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      }
+    : { method: 'GET' };
+  const response = await editionFetch(path, {
+    ...options,
+    credentials: 'same-origin',
+    redirect: 'error',
+  });
+  check(response.ok, 'transport');
+  return response.json();
+}
+
+/** The server projects only entry fields on a lineage binding. */
+function entryFields({ qualifiers: q }: Claim): Record<string, string> {
+  if (q.origin && q.origin !== 'others') return { origin: q.origin };
+  if (q.star_class) return { star_class: q.star_class };
+  if (q.activity) return { activity: q.activity };
+  if (q.facility_type) return { facility_type: q.facility_type };
+  return {};
+}
+
+async function groupFor(fact: Fact, claim: Claim): Promise<Group> {
+  const chain = closed(await read('/api/facts/' + claim.id + '/lineage'), [
+    'fact_id',
+    'release_id',
+    'binding',
+    'lineage',
+    'sources',
+  ]);
+  check(
+    chain.fact_id === claim.id && chain.release_id === fact.release_id,
+    'chain_identity',
+  );
+  const binding = closed(chain.binding, [
+    'metricKey',
+    'presentation',
+    'qualifiers',
+  ]);
+  check(
+    binding.metricKey === claim.metric &&
+      binding.presentation === 'ordinary' &&
+      same(binding.qualifiers, entryFields(claim)),
+    'binding',
+  );
+  const row = closed(chain.lineage, [
+    'lineageId',
+    'releaseId',
+    'tableName',
+    'method',
+    'methodVersion',
+    'inputClasses',
+    'sourceIds',
+  ]);
+  check(
+    row.lineageId === fact.lineage_ref &&
+      row.releaseId === fact.release_id &&
+      row.tableName === claim.table &&
+      same(row.inputClasses, ['public']),
+    'lineage',
+  );
+  const sources = Array.isArray(chain.sources)
+    ? chain.sources.map(sourceRow)
+    : [];
+  const sourceIds = Array.isArray(row.sourceIds) ? row.sourceIds.map(text) : [];
+  check(
+    sources.length &&
+      sourceIds.length === sources.length &&
+      sources.every((source) => sourceIds.includes(source.sourceId)) &&
+      new Set(sources.map((s) => s.sourceId)).size === sources.length &&
+      new Set(sourceIds).size === sourceIds.length &&
+      sources.every(
+        (source) =>
+          /^[0-9a-f]{64}$/.test(source.sha256) &&
+          formatFactValue(
+            source.retrievalDate,
+            'calendar_date',
+            'en',
+            'reference',
+          ).ok,
+      ),
+    'sources',
+  );
+  return {
+    lineage: {
+      lineageId: fact.lineage_ref,
+      releaseId: fact.release_id,
+      tableName: claim.table,
+      method: text(row.method),
+      methodVersion: text(row.methodVersion),
+      sourceIds,
+      inputClasses: ['public'],
+    },
+    sources,
+  };
+}
+
+async function registryFor(raw: unknown[], claims: Claims, releaseId: string) {
+  const byId = new Map<string, Fact>();
+  for (const value of raw) {
+    const f = closed(value, FACT_KEYS) as unknown as Fact;
+    check(!byId.has(f.fact_id), 'duplicate_fact');
+    byId.set(f.fact_id, f);
+  }
+  const facts: FactBinding[] = [];
+  const lineages: LineageRow[] = [];
+  const sources = new Map<string, SourceRow>();
+  const groups = new Map<string, Group>();
+  const byLineage = new Map<string, LineageRow>();
+  const { releaseId: mounted, tables } = readReleaseSummary(
+    await read('/api/release'),
+  );
+  check(releaseId === mounted, 'mounted_release');
+  const used = new Set<string>();
+  for (const claim of claims) {
+    check(!used.has(claim.id), 'reused_fact');
+    used.add(claim.id);
+    const fact = byId.get(claim.id);
+    check(fact, 'missing_fact');
+    verifyFact(fact, claim, releaseId);
+    const key = claim.metric + ':' + fact.lineage_ref;
+    let group = groups.get(key);
+    if (!group) {
+      group = await groupFor(fact, claim);
+      const previousLineage = byLineage.get(fact.lineage_ref);
+      check(
+        !previousLineage || same(previousLineage, group.lineage),
+        'lineage_conflict',
+      );
+      byLineage.set(fact.lineage_ref, group.lineage);
+      groups.set(key, group);
+      for (const source of group.sources) {
+        const previous = sources.get(source.sourceId);
+        check(!previous || same(previous, source), 'source_conflict');
+        sources.set(source.sourceId, source);
+      }
+    }
+    facts.push({ fact, metricKey: claim.metric, presentation: 'ordinary' });
+    lineages.push({ ...group.lineage, factId: claim.id });
+  }
+  check(byId.size === claims.length, 'unused_fact');
+  const registry = createRegistry({
+    facts,
+    lineages,
+    tables,
+    sources: [...sources.values()],
+    releases: [{ releaseId }],
+  });
+  check(
+    facts.every(
+      ({ fact }) => registry.resolve(fact.fact_id).status === 'ready',
+    ),
+    'unresolved',
+  );
+  return registry;
+}
+
+async function load<T>(
+  tool: Tool,
+  args: object,
+  parse: (raw: unknown, claims: Claims) => T,
+): Promise<MarketAnswer<T>> {
+  const response = await read('/api/tools/' + tool, args);
+  const body = closed(response, [
+    'tool',
+    'status',
+    'call_id',
+    'release_id',
+    'engine',
+    'blocks',
+    'facts',
+    'payload',
+    'caveat_keys',
+  ]);
+  check(
+    body.tool === tool &&
+      (body.engine === 'embedded' || body.engine === 'postgres') &&
+      same(body.blocks, []) &&
+      typeof body.call_id === 'string' &&
+      body.call_id.trim() !== '' &&
+      typeof body.release_id === 'string' &&
+      /^[0-9a-f]{64}$/.test(body.release_id) &&
+      Array.isArray(body.facts),
+    'envelope',
+  );
+  const claims: Claims = [];
+  let payload: T | null = null;
+  if (
+    body.payload &&
+    typeof body.payload === 'object' &&
+    Object.keys(body.payload).length === 1 &&
+    body.status === 'NO_DATA'
+  ) {
+    const entries = (body.payload as Fields).entries;
+    const only = closed(Array.isArray(entries) ? entries[0] : null, [
+      'status',
+      'reason_key',
+    ]);
+    check(
+      Array.isArray(entries) &&
+        entries.length === 1 &&
+        only.status === 'NO_DATA' &&
+        only.reason_key === 'missing_input',
+      'missing_input',
+    );
+  } else {
+    payload = parse(body.payload, claims);
+  }
+  check(body.status === (claims.length ? 'OK' : 'NO_DATA'), 'status');
+  const missing =
+    payload === null || (tool === 'imports_sheet' && !claims.length);
+  check(same(body.caveat_keys, missing ? ['missing_input'] : []), 'caveats');
+  return {
+    payload,
+    registry: await registryFor(body.facts, claims, body.release_id),
+  };
+}
+
+export function loadImports(goods: Goods) {
+  check(goods === 'medical_equipment', 'request');
+  return load('imports_sheet', { goods }, (raw, claims) =>
+    importsPayload(raw, goods, claims),
+  );
+}
+export function loadLicences(trade: Trade, municipality_code?: Municipality) {
+  check(
+    typeof trade === 'string' &&
+      Object.hasOwn(activities, trade) &&
+      (municipality_code === undefined ||
+        (typeof municipality_code === 'string' &&
+          Object.hasOwn(municipalities, municipality_code))),
+    'request',
+  );
+  return load('licence_table', { trade, municipality_code }, (raw, claims) =>
+    licencePayload(raw, trade, municipality_code, claims),
+  );
+}
+export function loadHotels(indicator: Indicator) {
+  check(['occupancy', 'adr', 'revpar'].includes(indicator), 'request');
+  return load('hotel_sheet', { indicator }, (raw, claims) =>
+    hotelPayload(raw, indicator, claims),
+  );
+}

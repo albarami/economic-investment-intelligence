@@ -9,7 +9,7 @@ from pathlib import Path
 
 import runner_support as support
 
-_EVERY = {2: "both", 3: "all three", 5: "all five", 7: "all seven"}
+_EVERY = {2: "both", 3: "all three", 4: "all four", 5: "all five", 7: "all seven"}
 
 
 def collect(

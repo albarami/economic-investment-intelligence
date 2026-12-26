@@ -34,6 +34,8 @@ export function InventedResolvePicker({
                   key: 'INVENTED-place',
                   label_en: 'INVENTED-Garden',
                   label_ar: 'حديقة مخترعة',
+                  place_kind: 'landmark',
+                  within: null,
                   source: 'gazetteer',
                   match: 'exact',
                   source_id: 'src-invented',

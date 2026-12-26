@@ -6,6 +6,7 @@ export default defineConfig({
   outputDir: '../.overnight/tmp/S3-T10-browser-results',
   testMatch: [
     'e2e/opening.spec.ts',
+    'e2e/press.spec.ts',
     'audit/opening.spec.ts',
     'audit/map-size.spec.ts',
   ],

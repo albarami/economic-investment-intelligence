@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { ResolveCandidate } from '../api/areas';
 import { text, type Language } from '../i18n';
 import { AddressSearch } from '../controls/AddressSearch';
@@ -9,23 +9,32 @@ import { findListed, ListedCandidates } from './ListedCandidates';
 export function ResolvePicker({
   language,
   kind,
+  initialPlace,
   onSelect,
 }: {
   language: Language;
   kind: 'place' | 'activity';
+  initialPlace?: string;
   onSelect: (candidate: ResolveCandidate) => void;
 }) {
   const id = useId();
   const noteId = useId();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialPlace ?? '');
+  const form = useRef<HTMLFormElement>(null);
   const [candidates, setCandidates] = useState<readonly ResolveCandidate[]>([]);
   const [sources, setSources] = useState<readonly SourceRow[]>([]);
   const [state, setState] = useState<'idle' | 'loading' | 'no_data' | 'shown'>(
     'idle',
   );
   const generation = useRef(0);
+  // Only a confirmed catalogue name may start this search. A returned
+  // candidate still takes an explicit press before its area can be used.
+  useEffect(() => {
+    if (initialPlace && !generation.current) form.current?.requestSubmit();
+  }, [initialPlace]);
   const resolver = (
     <form
+      ref={form}
       className="resolve-picker"
       data-picker={kind === 'activity' ? kind : undefined}
       onSubmit={(event) => {
@@ -70,6 +79,9 @@ export function ResolvePicker({
       <button type="submit" disabled={!query.trim() || state === 'loading'}>
         {text(language, 'draw.find')}
       </button>
+      {state === 'loading' && (
+        <p role="status">{text(language, 'atlas.searching')}</p>
+      )}
       {state === 'no_data' ? (
         <p role="status">{text(language, 'draw.noMatch')}</p>
       ) : null}

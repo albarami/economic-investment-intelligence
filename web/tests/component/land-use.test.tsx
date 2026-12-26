@@ -5,6 +5,7 @@ import {
   choices,
   districts,
   guideMap,
+  guideGaps,
   guideUses,
   partial,
 } from '../fixtures/guide-districts';
@@ -24,7 +25,7 @@ import type { Fact } from '../../src/facts/types';
 import type { LayerPayload } from '../../src/stage/layers/payload';
 import { PublicLayers } from '../../src/stage/layers/PublicLayers';
 import { overlayFor } from '../../src/stage/layers/overlay';
-import { resetUseChoice } from '../../src/stage/layers/land-use';
+import { resetUseChoice, chooseUse } from '../../src/stage/layers/land-use';
 const body = land as unknown as { facts: Fact[]; payload: LayerPayload };
 afterEach(() => {
   cleanup();
@@ -143,8 +144,8 @@ it('shares click, Enter and Space use selection across plate, panel, legend and 
 });
 
 const gapMessage = {
-  en: 'This map shows no single price here for this use.',
-  ar: 'لا تعرض الخريطة سعراً محدداً هنا لهذا الاستخدام.',
+  en: 'Guide price for another use only',
+  ar: 'سعر استرشادي لاستخدام آخر فقط',
 };
 const gapPanel = '[data-part="not-ranked-panel"]';
 const pricedPanel = '[data-part="feature-panel"]';
@@ -273,7 +274,7 @@ it('a district with no priced use has no substitute price button', async () => {
   expect(button).not.toBeNull();
   fireEvent.click(button!);
   const answer = view.container.querySelector(gapPanel);
-  expect(answer?.textContent).toContain(gapMessage.en);
+  expect(answer?.textContent).toContain('No entry on this map');
   expect(answer!.querySelectorAll('button[data-use]')).toHaveLength(0);
 });
 
@@ -356,7 +357,9 @@ it.each([
       });
     const { container } = render(<MountedPublicShell extractUrl={null} />);
     await act(async () => {
-      fireEvent.click(container.querySelector('[data-question="land"]')!);
+      const example = container.querySelector('[data-question="land_prices"]');
+      expect(example).not.toBeNull();
+      fireEvent.click(example!);
     });
     const press = (selector: string) =>
       container.querySelector<HTMLElement>(selector)?.click();
@@ -407,6 +410,7 @@ it.each(['Enter', ' '])(
         ...east,
         feature_id: 'district:INVENTED-other-' + i,
         available_uses: [],
+        use_states: guideGaps([]),
         ring: layer.features[0]!.ring,
       })),
     ];
@@ -469,6 +473,9 @@ it('a use held only by the neighbour cannot open its price', async () => {
   scene.layerPayload.layers[0]!.not_ranked![0]!.available_uses = [
     'ResidentialPriceFlats',
   ];
+  scene.layerPayload.layers[0]!.not_ranked![0]!.use_states = guideGaps([
+    'ResidentialPriceFlats',
+  ]);
   const { container, press } = await guideMap('en', scene);
   press();
   expect(container.querySelector(gapPanel)?.getAttribute('data-zone')).toBe(
@@ -532,3 +539,32 @@ for (const language of ['en', 'ar'] as const) {
     expect(numeralsOutsideChips(table)).toEqual([]);
   });
 }
+
+it('offers a different use when the requested commercial class is missing', () => {
+  chooseUse('CommercialPrices');
+  const view = render(
+    <PublicLayers
+      payload={body.payload}
+      registry={routeRegistry(body)}
+      language="en"
+      onOpenChain={() => {}}
+    />,
+  );
+  expect(
+    view.container.querySelector('[data-commercial-missing]')?.textContent,
+  ).toBe(
+    'Commercial prices are unavailable here. Choose another use to see its guide prices.',
+  );
+  expect(
+    view.container.querySelector('[data-use][aria-pressed="true"]'),
+  ).toBeNull();
+  fireEvent.click(
+    view.container.querySelector('[data-use="invented_residential"]')!,
+  );
+  expect(view.container.querySelector('[data-commercial-missing]')).toBeNull();
+  expect(
+    view.container.querySelector(
+      '[data-use="invented_residential"][aria-pressed="true"]',
+    ),
+  ).not.toBeNull();
+});

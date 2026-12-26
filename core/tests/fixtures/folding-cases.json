@@ -1,0 +1,87 @@
+[
+  {
+    "name": "empty",
+    "input": "",
+    "expected": ""
+  },
+  {
+    "name": "nfkc-fullwidth-l",
+    "input": "Ｌ",
+    "expected": "l"
+  },
+  {
+    "name": "case-fold-english",
+    "input": "Lusail",
+    "expected": "lusail"
+  },
+  {
+    "name": "case-fold-sharp-s",
+    "input": "Straße",
+    "expected": "strasse"
+  },
+  {
+    "name": "alef-madda",
+    "input": "آل",
+    "expected": "ال"
+  },
+  {
+    "name": "alef-hamza-above",
+    "input": "أل",
+    "expected": "ال"
+  },
+  {
+    "name": "alef-hamza-below",
+    "input": "إل",
+    "expected": "ال"
+  },
+  {
+    "name": "alef-wasla",
+    "input": "ٱل",
+    "expected": "ال"
+  },
+  {
+    "name": "diacritics",
+    "input": "مَدْ",
+    "expected": "مد"
+  },
+  {
+    "name": "tatweel",
+    "input": "مـد",
+    "expected": "مد"
+  },
+  {
+    "name": "superscript-alef",
+    "input": "رٰ",
+    "expected": "ر"
+  },
+  {
+    "name": "final-yaa",
+    "input": "فى",
+    "expected": "في"
+  },
+  {
+    "name": "taa-marbuta",
+    "input": "بـة",
+    "expected": "به"
+  },
+  {
+    "name": "mixed",
+    "input": "Cafe فى West",
+    "expected": "cafe في west"
+  },
+  {
+    "name": "outside-rule-persian-yeh",
+    "input": "ی",
+    "expected": "ی"
+  },
+  {
+    "name": "outside-rule-digits",
+    "input": "A1",
+    "expected": "a1"
+  },
+  {
+    "name": "spaces-kept",
+    "input": "  pin  ",
+    "expected": "  pin  "
+  }
+]

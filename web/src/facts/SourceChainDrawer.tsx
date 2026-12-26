@@ -261,6 +261,14 @@ function ReadyChain({
           />
         </li>
         <li data-part="method">
+          {resolution.lineage.methodKey && (
+            <p data-part="method-words">
+              <span className="chain-label">
+                {text(language, 'pick.method')}
+              </span>{' '}
+              {text(language, `pick.method.${resolution.lineage.methodKey}`)}
+            </p>
+          )}
           <Pair
             label={text(language, 'drawer.method')}
             value={resolution.lineage.method}

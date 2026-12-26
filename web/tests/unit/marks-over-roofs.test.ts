@@ -414,8 +414,8 @@ beforeAll(() => {
 afterAll(() => sheet.remove());
 
 describe.each([
-  ['dark', '#1e2630', '#828a96', '#66758a'],
-  ['light', '#e4e1db', '#545350', '#75716a'],
+  ['dark', '#182838', '#828a96', '#5bcdd1'],
+  ['light', '#ebe8db', '#545350', '#17616a'],
 ] as const)(
   'result 3: a thin edge in the %s theme',
   (theme, land, roof, ink) => {

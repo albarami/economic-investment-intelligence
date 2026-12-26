@@ -1,0 +1,855 @@
+/**
+ * The closed read of a pressed place (decisions 0218 item 10 and 0238): the
+ * zones that hold the point and what the service holds at the spot, in the
+ * order that it sent. The browser decides no membership and no order, and it
+ * forms no figure; an answer that is not exactly the closed shape is refused.
+ * The identifier goes in the POST body alone, never in an address.
+ */
+import type { Fact, RegistryInput, SourceRow } from '../facts/types';
+import type { TextSegment } from '../stage/layers/payload';
+import { closedRing, type FetchLike } from './areas';
+import { closed, loadRegistryInput, sourceRow } from './release';
+
+export const POINT_CONTEXT_PATH = '/api/tools/point_context';
+
+type Row = Record<string, unknown>;
+type Ring = readonly (readonly [number, number])[];
+/** One part of a zone: its outer ring first, then its holes. */
+export type ZonePart = readonly Ring[];
+type Name = readonly TextSegment[];
+
+export interface ZoneOutline {
+  featureId: string;
+  name: Name;
+  nameAr?: Name;
+  parts: readonly ZonePart[];
+  source: SourceRow;
+  retrievalDate: string;
+}
+
+export interface PointZone {
+  state: 'ok' | 'no_zone' | 'no_coverage';
+  sharedEdge: boolean;
+  outlines: readonly ZoneOutline[];
+}
+
+const NOT_RELEASED = 'table_not_released';
+const INDEXED = {
+  no_coverage: [NOT_RELEASED, 'release_not_mounted', 'row_withheld'],
+  preparing: ['index_preparing'],
+} as const;
+/** Each part with its closed gaps: the state, and the reasons of that state. */
+const GAPS = {
+  building: {
+    none_here: ['no_outline_here'],
+    no_coverage: ['outlines_not_released'],
+  },
+  plot: { none_here: ['no_parcel_here'], ...INDEXED },
+  zoning: { none_here: ['no_zoning_here'], ...INDEXED },
+  places: {
+    none_here: ['no_listed_place_in_reach'],
+    no_coverage: [NOT_RELEASED, 'places_snapshot_absent'],
+  },
+  district: { none_here: ['no_district_here'], no_coverage: [NOT_RELEASED] },
+  municipality: {
+    none_here: ['no_municipality_here'],
+    no_coverage: [NOT_RELEASED],
+  },
+  nearest: { no_coverage: ['rows_empty'] },
+  station: { no_coverage: ['rows_empty'] },
+  prices: {
+    none_here: ['no_single_price_here'],
+    no_coverage: [NOT_RELEASED, 'row_withheld'],
+  },
+  sales: { none_here: ['no_recorded_sale_here'], no_coverage: [NOT_RELEASED] },
+  census: { none_here: ['no_census_row_here'], no_coverage: [NOT_RELEASED] },
+  licences: { none_here: ['no_licence_row_here'], no_coverage: [NOT_RELEASED] },
+  permits: { none_here: ['no_permit_row_here'], no_coverage: [NOT_RELEASED] },
+  population: {
+    none_here: ['no_population_row_here'],
+    no_coverage: [NOT_RELEASED],
+  },
+} as const;
+type Part = keyof typeof GAPS;
+const GAP_STATES = ['none_here', 'no_coverage', 'preparing'] as const;
+export type GapState = (typeof GAP_STATES)[number];
+type Reasons<T> = T extends Record<string, readonly (infer R)[]> ? R : never;
+export type GapReason = Reasons<(typeof GAPS)[Part]>;
+/** Every reason for which a part may say that it holds nothing to show. */
+export const GAP_REASONS: readonly GapReason[] = [
+  ...new Set(
+    Object.values(GAPS).flatMap((states) => Object.values(states).flat()),
+  ),
+];
+export interface Gap {
+  state: GapState;
+  reason: GapReason;
+}
+
+/** One listed place as its directory publishes it: a listing, no tenant. */
+export interface Listing {
+  key: string;
+  table: string;
+  kind: Name;
+  name: Name;
+  nameAr?: Name;
+  source: SourceRow;
+  distance: Fact | null;
+}
+interface Held {
+  gap: Gap | null;
+  sources: readonly SourceRow[];
+}
+interface Inner {
+  gap: Gap | null;
+}
+interface Named {
+  key: string;
+  name: Name;
+  nameAr?: Name;
+}
+export interface ZoningWords {
+  zoningCode?: string;
+  permittedUse?: string;
+  heightRule?: string;
+  setbackRule?: string;
+}
+export interface DistrictArea extends Named {
+  prices: Inner & {
+    items: {
+      use: string;
+      basis: 'per_ft2' | 'per_m2';
+      fact: Fact;
+      published: Fact | null;
+    }[];
+    /** A price of this district is held and could not be read. */
+    withheld?: boolean;
+  };
+  sales: Inner & { items: { type: string; median: Fact; count: Fact }[] };
+  residents: Inner & { geography: 'district' | 'zone' | null; items: Fact[] };
+}
+export const PERMIT_DOCUMENTS = [
+  'building_permit',
+  'completion_certificate',
+] as const;
+export type PermitDocument = (typeof PERMIT_DOCUMENTS)[number];
+export interface MunicipalityArea extends Named {
+  licences: Inner & { fact: Fact | null };
+  permits: Inner & {
+    items: { document: PermitDocument; permit: string; fact: Fact }[];
+  };
+  residents: Inner & { fact: Fact | null };
+}
+export type Slot = Held &
+  (
+    | { key: 'building'; listings: Listing[]; more: boolean }
+    | {
+        key: 'plot';
+        items: { area: Fact | null; start: Fact | null; end: Fact | null }[];
+        withheld: boolean;
+      }
+    | {
+        key: 'zoning';
+        items: { fact: Fact; words: ZoningWords }[];
+        withheld: boolean;
+      }
+    | {
+        key: 'places';
+        counts: { table: string; fact: Fact }[];
+        items: Listing[];
+      }
+    | { key: 'district'; areas: DistrictArea[] }
+    | {
+        key: 'nearest' | 'station';
+        facts: Fact[];
+        /** The published name of each, in the order of the distances. */
+        names: (Omit<Named, 'key'> | null)[];
+      }
+    | { key: 'municipality'; areas: MunicipalityArea[] }
+  );
+
+export type PointRead =
+  | {
+      kind: 'held';
+      zone: PointZone;
+      /** The parts of the card, in the order of the service. */
+      slots: Slot[];
+      /** The Facts that the card shows, and the metric of each. */
+      facts: Fact[];
+      metrics: ReadonlyMap<Fact, string>;
+    }
+  | { kind: 'outside' }
+  | { kind: 'no_data' }
+  | { kind: 'refused' };
+
+export async function postPointContext(
+  areaId: string,
+  fetchImpl: FetchLike,
+  release?: string,
+): Promise<PointRead | { kind: 'changed' }> {
+  const response = await fetchImpl(POINT_CONTEXT_PATH, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ area_id: areaId }),
+  });
+  const value: unknown = await response.json();
+  if (
+    release !== undefined &&
+    response.status === 200 &&
+    isRecord(value) &&
+    value.tool === 'point_context' &&
+    value.release_id !== release
+  )
+    return { kind: 'changed' };
+  return readPointContext(value, response.status);
+}
+
+const ENVELOPE = [
+  'blocks',
+  'call_id',
+  'caveat_keys',
+  'engine',
+  'facts',
+  'payload',
+  'release_id',
+  'status',
+  'tool',
+];
+const PAYLOAD = [
+  'zone',
+  'nearest',
+  'within',
+  'station',
+  'multiple',
+  'series',
+  'sources',
+  'here',
+];
+/** The parts that the service may order; the card shows all but the last. */
+const ORDER = [
+  'building',
+  'plot',
+  'zoning',
+  'places',
+  'district',
+  'nearest',
+  'station',
+  'municipality',
+  'multiple',
+] as const;
+/** The parts that stand beside the part `here`, not inside it. */
+const BESIDE: readonly string[] = ['nearest', 'station', 'multiple'];
+const HERE = ['order', ...ORDER.filter((key) => !BESIDE.includes(key))];
+const SLOT = ['state', 'reason', 'keys', 'fact_ids', 'sources'];
+const PLACE_TABLES = ['pub_place', 'pub_place_fsq'];
+/** A distance to one centre or station is bound to its own row: no group. */
+const OWN_ROW = ['centre_distance', 'station_distance'];
+
+function refuse(): never {
+  throw new Error('refused');
+}
+
+/** Any answer that is not exactly the closed shape is refused, never shown. */
+export function readPointContext(value: unknown, httpStatus = 200): PointRead {
+  try {
+    if (httpStatus !== 200) return { kind: 'refused' };
+    const answer = closed(value, ENVELOPE);
+    if (answer.tool !== 'point_context' || !Array.isArray(answer.facts))
+      return { kind: 'refused' };
+    if (answer.payload === null)
+      return answer.status === 'OUT_OF_SCOPE'
+        ? { kind: 'outside' }
+        : answer.status === 'NO_DATA'
+          ? { kind: 'no_data' }
+          : { kind: 'refused' };
+    if (answer.status !== 'OK' && answer.status !== 'NO_DATA')
+      return { kind: 'refused' };
+    return readHeld(
+      closed(answer.payload, PAYLOAD),
+      answer.facts,
+      answer.release_id,
+    );
+  } catch {
+    return { kind: 'refused' };
+  }
+}
+
+/** The Facts of the answer: each is named once, for one figure of the card. */
+class Facts {
+  readonly metrics = new Map<Fact, string>();
+  private readonly held = new Map<string, Fact>();
+
+  constructor(facts: readonly unknown[], release: unknown) {
+    for (const fact of facts) {
+      if (
+        !isRecord(fact) ||
+        typeof fact.fact_id !== 'string' ||
+        fact.release_id !== release
+      )
+        refuse();
+      this.held.set(fact.fact_id, fact as unknown as Fact);
+    }
+  }
+
+  take(id: unknown, metric: string): Fact {
+    const fact = typeof id === 'string' ? this.held.get(id) : undefined;
+    if (!fact || this.metrics.has(fact)) return refuse();
+    this.metrics.set(fact, metric);
+    return fact;
+  }
+
+  maybe(id: unknown, metric: string): Fact | null {
+    return id === null ? null : this.take(id, metric);
+  }
+}
+
+function readHeld(
+  payload: Row,
+  facts: readonly unknown[],
+  release: unknown,
+): PointRead {
+  const zone = readZone(payload.zone, payload.sources);
+  if (
+    !zone ||
+    !(payload.within === null || isRecord(payload.within)) ||
+    !Array.isArray(payload.multiple) ||
+    !Array.isArray(payload.series)
+  )
+    return { kind: 'refused' };
+  const here = closed(payload.here, HERE);
+  const order = list(here.order);
+  if (
+    order.length !== new Set(order).size ||
+    order.some((key) => !(ORDER as readonly unknown[]).includes(key)) ||
+    ORDER.slice(0, -1).some((key) => !order.includes(key))
+  )
+    return { kind: 'refused' };
+  const book = new Facts(facts, release);
+  const slots = (order as (typeof ORDER)[number][]).flatMap((key) =>
+    key === 'multiple'
+      ? []
+      : [
+          key === 'nearest' || key === 'station'
+            ? readNear(key, payload[key], book)
+            : READERS[key](here[key], book),
+        ],
+  );
+  return {
+    kind: 'held',
+    zone,
+    slots,
+    facts: [...book.metrics.keys()],
+    metrics: book.metrics,
+  };
+}
+
+/** The state and the reason of one part: covered, or one of its own gaps. */
+function readGap(part: Part, row: Row, covered = 'covered'): Gap | null {
+  if (row.state === covered) return row.reason === null ? null : refuse();
+  const states: Partial<Record<GapState, readonly GapReason[]>> = GAPS[part];
+  const state = GAP_STATES.find((item) => item === row.state);
+  const reason = state && states[state]?.find((item) => item === row.reason);
+  return state && reason ? { state, reason } : refuse();
+}
+
+/** The frame of a part: its gap, its credits, and the Facts that it names. */
+function frame(
+  part: Part,
+  value: unknown,
+  more: readonly string[],
+  covered = 'covered',
+) {
+  const row = closed(value, [...SLOT, ...more]);
+  const sources = new Map(
+    list(row.sources).map((item) => {
+      const source = sourceRow(item);
+      return [source.sourceId, source];
+    }),
+  );
+  if (list(row.keys).some((key) => typeof key !== 'string')) refuse();
+  return { row, gap: readGap(part, row, covered), sources };
+}
+
+/** A part names exactly the Facts of its figures, and a gap shows no row. */
+function sealed(row: Row, gap: Gap | null, facts: (Fact | null)[], rows = 0) {
+  const named = facts.flatMap((fact) => (fact ? [fact.fact_id] : [])).sort();
+  const listed = [...list(row.fact_ids)].sort();
+  if (
+    JSON.stringify(named) !== JSON.stringify(listed) ||
+    (gap === null) !== rows > 0
+  )
+    refuse();
+}
+
+function names(row: Row): Omit<Named, 'key'> {
+  const name = readSegments(row.name_segments);
+  const nameAr =
+    row.name_ar === undefined ? undefined : readSegments(row.name_ar);
+  if (!name || nameAr === null) return refuse();
+  return { name, ...(nameAr ? { nameAr } : {}) };
+}
+
+function word(value: unknown): string {
+  return typeof value === 'string' && value.trim() !== '' ? value : refuse();
+}
+
+function readListing(
+  value: unknown,
+  sources: ReadonlyMap<string, SourceRow>,
+  book?: Facts,
+): Listing {
+  const keys = ['key', 'table', 'kind', 'name_segments', 'source_id'];
+  if (book) keys.push('distance_fact_id');
+  if (isRecord(value) && Object.hasOwn(value, 'name_ar')) keys.push('name_ar');
+  const row = closed(value, keys);
+  const kind = readSegments(row.kind);
+  const source = sources.get(word(row.source_id));
+  if (!kind || !source || !PLACE_TABLES.includes(word(row.table)))
+    return refuse();
+  return {
+    key: word(row.key),
+    table: word(row.table),
+    kind,
+    ...names(row),
+    source,
+    distance: book
+      ? book.take(row.distance_fact_id, 'place_straight_distance')
+      : null,
+  };
+}
+
+function withheld(value: unknown): boolean {
+  return (
+    list(value).map((item) => word(closed(item, ['reason_key']).reason_key))
+      .length > 0
+  );
+}
+
+function readInner<T>(
+  part: Part,
+  value: unknown,
+  more: readonly string[],
+  item: (row: Row) => T,
+): Inner & { items: T[]; row: Row } {
+  const row = closed(value, ['state', 'reason', 'items', ...more]);
+  const gap = readGap(part, row);
+  const items = list(row.items).map((found) => item(found as Row));
+  if ((gap === null) !== items.length > 0) refuse();
+  return { gap, items, row };
+}
+
+function readOne(part: Part, value: unknown, metric: string, book: Facts) {
+  const row = closed(value, ['state', 'reason', 'fact_id']);
+  const gap = readGap(part, row);
+  const fact = book.maybe(row.fact_id, metric);
+  if ((gap === null) !== (fact !== null)) refuse();
+  return { gap, fact };
+}
+
+function readDistrict(value: unknown, book: Facts): DistrictArea {
+  const keys = ['key', 'name_segments', 'prices', 'sales', 'residents'];
+  if (isRecord(value) && Object.hasOwn(value, 'name_ar')) keys.push('name_ar');
+  const row = closed(value, keys);
+  type Price = DistrictArea['prices']['items'][number];
+  const more =
+    isRecord(row.prices) && Object.hasOwn(row.prices, 'withheld')
+      ? ['withheld']
+      : [];
+  const prices = readInner('prices', row.prices, more, (found): Price => {
+    const item = closed(found, [
+      'use_category',
+      'price_basis',
+      'fact_id',
+      'published_fact_id',
+    ]);
+    const basis = item.price_basis;
+    if (basis !== 'per_ft2' && basis !== 'per_m2') return refuse();
+    return {
+      use: word(item.use_category),
+      basis,
+      fact: book.take(item.fact_id, 'guide_price_class'),
+      published: book.maybe(item.published_fact_id, 'guide_price_published'),
+    };
+  });
+  const sales = readInner('sales', row.sales, [], (found) => {
+    const item = closed(found, [
+      'property_type',
+      'median_fact_id',
+      'count_fact_id',
+    ]);
+    return {
+      type: word(item.property_type),
+      median: book.take(item.median_fact_id, 'district_sale'),
+      count: book.take(item.count_fact_id, 'district_sale_count'),
+    };
+  });
+  const residents = readInner('census', row.residents, ['geography'], (found) =>
+    book.take(closed(found, ['key', 'fact_id']).fact_id, 'census_residents'),
+  );
+  const geography = residents.row.geography;
+  if (
+    residents.gap
+      ? geography !== null
+      : geography !== 'district' && geography !== 'zone'
+  )
+    refuse();
+  return {
+    key: word(row.key),
+    ...names(row),
+    prices: {
+      gap: prices.gap,
+      items: prices.items,
+      ...(more.length ? { withheld: withheld(prices.row.withheld) } : {}),
+    },
+    sales: { gap: sales.gap, items: sales.items },
+    residents: {
+      gap: residents.gap,
+      geography: geography as 'district' | 'zone' | null,
+      items: residents.items,
+    },
+  };
+}
+
+function readMunicipality(value: unknown, book: Facts): MunicipalityArea {
+  const keys = ['key', 'name_segments', 'licences', 'permits', 'residents'];
+  if (isRecord(value) && Object.hasOwn(value, 'name_ar')) keys.push('name_ar');
+  const row = closed(value, keys);
+  const permits = readInner('permits', row.permits, [], (found) => {
+    const item = closed(found, ['document_type', 'permit_type', 'fact_id']);
+    const document = PERMIT_DOCUMENTS.find((key) => key === item.document_type);
+    if (!document) return refuse();
+    return {
+      document,
+      permit: word(item.permit_type),
+      fact: book.take(item.fact_id, 'municipality_permit_documents'),
+    };
+  });
+  return {
+    key: word(row.key),
+    ...names(row),
+    licences: readOne(
+      'licences',
+      row.licences,
+      'municipality_licences_active',
+      book,
+    ),
+    permits: { gap: permits.gap, items: permits.items },
+    residents: readOne(
+      'population',
+      row.residents,
+      'municipality_residents',
+      book,
+    ),
+  };
+}
+
+const WORDS: [keyof ZoningWords, string][] = [
+  ['zoningCode', 'zoning_code'],
+  ['permittedUse', 'permitted_use'],
+  ['heightRule', 'height_rule'],
+  ['setbackRule', 'setback_rule'],
+];
+
+function readWords(value: unknown): ZoningWords {
+  if (!isRecord(value)) return refuse();
+  const known = WORDS.map(([, name]) => name);
+  if (Object.keys(value).some((key) => !known.includes(key))) refuse();
+  return Object.fromEntries(
+    WORDS.flatMap(([name, key]) =>
+      Object.hasOwn(value, key) ? [[name, word(value[key])]] : [],
+    ),
+  );
+}
+
+type SlotKey = Exclude<Slot['key'], 'nearest' | 'station'>;
+
+const READERS: Record<SlotKey, (value: unknown, book: Facts) => Slot> = {
+  building(value) {
+    const part = frame('building', value, ['caveat_keys', 'places', 'more']);
+    const { row, gap, sources } = part;
+    const listings = list(row.places).map((item) => readListing(item, sources));
+    if (typeof row.more !== 'boolean' || (gap && listings.length)) refuse();
+    sealed(row, gap, [], gap ? 0 : 1);
+    if ((gap === null) !== list(row.keys).length > 0) refuse();
+    return {
+      key: 'building',
+      gap,
+      sources: [...sources.values()],
+      listings,
+      more: row.more as boolean,
+    };
+  },
+  plot(value, book) {
+    const { row, gap, sources } = frame('plot', value, ['items', 'withheld']);
+    const items = list(row.items).map((found) => {
+      const item = closed(found, [
+        'key',
+        'area_fact_id',
+        'start_fact_id',
+        'end_fact_id',
+      ]);
+      return {
+        area: book.maybe(item.area_fact_id, 'parcel_area'),
+        start: book.maybe(item.start_fact_id, 'parcel_date'),
+        end: book.maybe(item.end_fact_id, 'parcel_date'),
+      };
+    });
+    sealed(
+      row,
+      gap,
+      items.flatMap((item) => [item.area, item.start, item.end]),
+      items.length,
+    );
+    return {
+      key: 'plot',
+      gap,
+      sources: [...sources.values()],
+      items,
+      withheld: withheld(row.withheld),
+    };
+  },
+  zoning(value, book) {
+    const { row, gap, sources } = frame('zoning', value, ['items', 'withheld']);
+    const items = list(row.items).map((found) => {
+      const item = closed(found, ['key', 'fact_id', 'words']);
+      return {
+        fact: book.take(item.fact_id, 'permitted_use'),
+        words: readWords(item.words),
+      };
+    });
+    sealed(
+      row,
+      gap,
+      items.map((item) => item.fact),
+      items.length,
+    );
+    return {
+      key: 'zoning',
+      gap,
+      sources: [...sources.values()],
+      items,
+      withheld: withheld(row.withheld),
+    };
+  },
+  places(value, book) {
+    const more = ['caveat_keys', 'counts', 'items'];
+    const { row, gap, sources } = frame('places', value, more);
+    const counts = list(row.counts).map((found) => {
+      const item = closed(found, ['table', 'fact_id']);
+      if (!PLACE_TABLES.includes(word(item.table))) refuse();
+      return {
+        table: word(item.table),
+        fact: book.take(item.fact_id, 'places_in_reach'),
+      };
+    });
+    // Each directory has a count of its own; the two are never one figure.
+    if (new Set(counts.map((count) => count.table)).size !== counts.length)
+      refuse();
+    const items = list(row.items).map((item) =>
+      readListing(item, sources, book),
+    );
+    sealed(
+      row,
+      gap,
+      [...counts.map((c) => c.fact), ...items.map((i) => i.distance)],
+      items.length,
+    );
+    return {
+      key: 'places',
+      gap,
+      sources: [...sources.values()],
+      counts,
+      items,
+    };
+  },
+  district(value, book) {
+    const { row, gap, sources } = frame('district', value, ['areas']);
+    const areas = list(row.areas).map((item) => readDistrict(item, book));
+    sealed(
+      row,
+      gap,
+      areas.flatMap((area) => [
+        ...area.prices.items.flatMap((item) => [item.fact, item.published]),
+        ...area.sales.items.flatMap((item) => [item.median, item.count]),
+        ...area.residents.items,
+      ]),
+      areas.length,
+    );
+    return { key: 'district', gap, sources: [...sources.values()], areas };
+  },
+  municipality(value, book) {
+    const more = ['caveat_keys', 'areas'];
+    const { row, gap, sources } = frame('municipality', value, more);
+    const areas = list(row.areas).map((item) => readMunicipality(item, book));
+    sealed(
+      row,
+      gap,
+      areas.flatMap((area) => [
+        area.licences.fact,
+        ...area.permits.items.map((item) => item.fact),
+        area.residents.fact,
+      ]),
+      areas.length,
+    );
+    return { key: 'municipality', gap, sources: [...sources.values()], areas };
+  },
+};
+
+/** The name of one row; null where its source publishes none. */
+function ownName(value: unknown): Omit<Named, 'key'> | null {
+  const keys = ['name_segments'];
+  if (isRecord(value) && Object.hasOwn(value, 'name_ar')) keys.push('name_ar');
+  const row = closed(value, keys);
+  if (row.name_segments !== null) return names(row);
+  if (row.name_ar === undefined) return null;
+  const name = readSegments(row.name_ar);
+  return name ? { name, nameAr: name } : refuse();
+}
+
+/** The nearest health centre or planned station: one distance for each. */
+function readNear(
+  key: 'nearest' | 'station',
+  value: unknown,
+  book: Facts,
+): Slot {
+  const { row, gap, sources } = frame(key, value, ['names'], 'ok');
+  const metric = key === 'nearest' ? 'centre_distance' : 'station_distance';
+  const facts = list(row.fact_ids).map((id) => book.take(id, metric));
+  const named = list(row.names).map(ownName);
+  if ((gap === null) !== facts.length > 0 || named.length !== facts.length)
+    refuse();
+  return { key, gap, sources: [...sources.values()], facts, names: named };
+}
+
+/**
+ * One chain for each pair of table and metric, as a layer's Facts share
+ * theirs; a distance to a centre or a station keeps the chain of its own row.
+ */
+export function pointGroups(
+  read: Extract<PointRead, { kind: 'held' }>,
+): Map<Fact, { key: string; metricKey: string }> {
+  const groups = new Map<Fact, { key: string; metricKey: string }>();
+  for (const [fact, metricKey] of read.metrics)
+    if (!OWN_ROW.includes(metricKey))
+      groups.set(fact, {
+        key: JSON.stringify([fact.lineage_ref, metricKey]),
+        metricKey,
+      });
+  return groups;
+}
+
+/** The source chains of one card: few requests, and each chain closed. */
+export function loadPointChains(
+  read: Extract<PointRead, { kind: 'held' }>,
+): Promise<RegistryInput> {
+  return loadRegistryInput(read.facts, pointGroups(read), 'point');
+}
+
+function readZone(value: unknown, credits: unknown): PointZone | null {
+  if (
+    !isRecord(value) ||
+    (value.state !== 'ok' &&
+      value.state !== 'no_zone' &&
+      value.state !== 'no_coverage') ||
+    typeof value.shared_edge !== 'boolean' ||
+    !Array.isArray(value.outlines) ||
+    !Array.isArray(credits)
+  )
+    return null;
+  // Holders only with the state that says so, and that state only with holders.
+  if ((value.state === 'ok') !== value.outlines.length > 0) return null;
+  const sources = new Map<string, SourceRow>();
+  for (const item of credits) {
+    const row = sourceRow(item);
+    sources.set(row.sourceId, row);
+  }
+  const outlines: ZoneOutline[] = [];
+  const seen = new Set<string>();
+  for (const item of value.outlines) {
+    const outline = readOutline(item, sources);
+    if (!outline || seen.has(outline.featureId)) return null;
+    seen.add(outline.featureId);
+    outlines.push(outline);
+  }
+  return { state: value.state, sharedEdge: value.shared_edge, outlines };
+}
+
+function readOutline(
+  value: unknown,
+  sources: ReadonlyMap<string, SourceRow>,
+): ZoneOutline | null {
+  if (!isRecord(value)) return null;
+  const source =
+    typeof value.source_id === 'string' ? sources.get(value.source_id) : null;
+  const parts = readParts(value);
+  const name = readSegments(value.name_segments);
+  const nameAr =
+    value.name_ar === undefined ? undefined : readSegments(value.name_ar);
+  if (
+    typeof value.feature_id !== 'string' ||
+    value.feature_id === '' ||
+    !source ||
+    !parts ||
+    !name ||
+    nameAr === null ||
+    typeof value.retrieval_date !== 'string' ||
+    value.retrieval_date !== source.retrievalDate
+  )
+    return null;
+  return {
+    featureId: value.feature_id,
+    name,
+    ...(nameAr ? { nameAr } : {}),
+    parts,
+    source,
+    retrievalDate: value.retrieval_date,
+  };
+}
+
+/** A simple ring, or the geometry that keeps every part and every hole. */
+function readParts(value: Record<string, unknown>): ZonePart[] | null {
+  const geometry = value.geometry;
+  const polygons =
+    value.ring !== undefined && geometry === undefined
+      ? [[value.ring]]
+      : !isRecord(geometry) || value.ring !== undefined
+        ? null
+        : geometry.type === 'Polygon'
+          ? [geometry.coordinates]
+          : geometry.type === 'MultiPolygon'
+            ? geometry.coordinates
+            : null;
+  if (!Array.isArray(polygons) || polygons.length === 0) return null;
+  for (const polygon of polygons)
+    if (
+      !Array.isArray(polygon) ||
+      polygon.length === 0 ||
+      !polygon.every(closedRing)
+    )
+      return null;
+  return polygons as ZonePart[];
+}
+
+function readSegments(value: unknown): TextSegment[] | null {
+  // The service sends a published text as one segment at least.
+  if (!Array.isArray(value) || value.length === 0) return null;
+  for (const part of value) {
+    if (!isRecord(part)) return null;
+    const plain = part.kind === 'plain' && typeof part.text === 'string';
+    const reference =
+      part.kind === 'reference' &&
+      typeof part.value === 'string' &&
+      typeof part.recordId === 'string' &&
+      typeof part.referenceKind === 'string';
+    if (!plain && !reference) return null;
+  }
+  return value as TextSegment[];
+}
+
+function list(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : refuse();
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}

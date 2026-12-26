@@ -38,6 +38,9 @@ export function activeUse(
   groups: readonly string[],
   selected: UseChoice,
 ): string | null {
+  // A shop request cannot fall through to the first (often residential) class.
+  if (selected.kind === 'chosen' && selected.key === 'CommercialPrices')
+    return groups.includes(selected.key) ? selected.key : null;
   return selected.kind === 'chosen' && groups.includes(selected.key)
     ? selected.key
     : (groups[0] ?? null);

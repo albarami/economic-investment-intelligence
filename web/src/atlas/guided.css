@@ -1,0 +1,124 @@
+/* A ring shows the current step without implying completion of earlier
+   steps. The labels stay in the existing ordered list. */
+.atlas .guided-story {
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8em;
+  min-inline-size: 0;
+}
+.atlas .guided-title {
+  font-size: 1.2em;
+  font-weight: 600;
+  line-height: inherit;
+}
+.atlas .guided-story ol {
+  flex-basis: 100%;
+  order: 1;
+  min-inline-size: 0;
+  font-size: max(15px, 0.95em);
+  line-height: inherit;
+}
+.atlas .guided-story li {
+  position: relative;
+  padding-inline-start: 1.65em;
+  overflow-wrap: anywhere;
+}
+.atlas .guided-story li::before {
+  content: '';
+  position: absolute;
+  box-sizing: border-box;
+  inset-inline-start: 0.25em;
+  inset-block-start: calc(0.5lh - 0.3em);
+  inline-size: 0.6em;
+  block-size: 0.6em;
+  border: var(--eii-thread) solid var(--atlas-line);
+  border-radius: 50%;
+}
+.atlas .guided-story [aria-current='step']::before {
+  border-color: var(--atlas-teal);
+  background: var(--atlas-teal);
+  outline: var(--eii-thread) solid var(--atlas-teal);
+  outline-offset: 0.12em;
+}
+.atlas .guided-story li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0.55em;
+  inset-block-start: calc(0.5lh + 0.55em);
+  block-size: calc(100% - 1.1em);
+  border-inline-start: var(--eii-edge) solid var(--atlas-line);
+}
+
+/* Fit the reading column, including a narrow sheet on a wide screen. */
+@container (min-width: 24em) {
+  .atlas .guided-story ol {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .atlas .guided-story li {
+    padding-inline: 0.25em;
+    padding-block-start: 1.35em;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .atlas .guided-story li::before {
+    inset-inline-start: calc(50% - 0.3em);
+    inset-block-start: 0.3em;
+  }
+  .atlas .guided-story li:not(:last-child)::after {
+    inset-inline-start: calc(50% + 0.55em);
+    inset-block-start: 0.6em;
+    block-size: 0;
+    inline-size: calc(100% - 1.1em);
+    border-inline-start: none;
+    border-block-start: var(--eii-edge) solid var(--atlas-line);
+  }
+}
+
+.atlas .guided-moves {
+  flex-wrap: wrap;
+  margin-inline-start: auto;
+}
+.atlas .guided-moves button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  min-block-size: var(--eii-target-min);
+  min-inline-size: var(--eii-target-min);
+  padding: 0.45em 0.85em;
+  font: inherit;
+  font-weight: 500;
+  color: var(--atlas-ink);
+  border: var(--eii-edge) solid var(--atlas-line);
+  border-radius: 2em;
+  background: transparent;
+}
+.atlas .guided-story:not([data-guided-step='answer']) button:last-child {
+  background: var(--atlas-field);
+  border-color: var(--atlas-teal);
+  font-weight: 600;
+}
+.atlas .guided-story:not([data-guided-step='answer']) button:last-child::after,
+.atlas
+  .guided-story:not([data-guided-step='place'])
+  button:first-child::before {
+  content: '';
+  inline-size: 0.45em;
+  block-size: 0.45em;
+  border-block-start: var(--eii-thread) solid var(--atlas-teal);
+  border-inline-end: var(--eii-thread) solid var(--atlas-teal);
+}
+.atlas .guided-moves button::after {
+  transform: rotate(45deg);
+}
+.atlas .guided-moves button:dir(rtl)::after {
+  transform: rotate(-45deg);
+}
+.atlas .guided-moves button::before {
+  transform: rotate(-135deg);
+}
+.atlas .guided-moves button:dir(rtl)::before {
+  transform: rotate(135deg);
+}

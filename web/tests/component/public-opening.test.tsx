@@ -13,22 +13,26 @@ it('opens with the decision question and a working guided-story action', async (
   vi.stubGlobal('fetch', async () => ({ ok: false }));
   render(<MountedPublicShell extractUrl={null} />);
   expect(
-    screen.queryByRole('heading', { name: 'What decision are you making?' }),
+    screen.queryByRole('heading', {
+      name: 'What are you planning?',
+    }),
   ).not.toBeNull();
   expect(screen.queryByRole('button', { name: 'Guided story' })).not.toBeNull();
 });
 
-it('offers only the provided site action and guides it into the area scene', () => {
+it('offers the single electricity example and guides it into the area scene', () => {
   vi.stubGlobal('fetch', async () => ({ ok: false }));
   const view = render(<MountedPublicShell extractUrl={null} />);
-  const journeys = view.container.querySelectorAll('[data-question="site"]');
+  const journeys = view.container.querySelectorAll(
+    '[data-question="electricity_growth"]',
+  );
   expect(
     [...journeys].map((node) => node.getAttribute('data-question')),
-  ).toEqual(['site']);
+  ).toEqual(['electricity_growth']);
   expect(view.container.querySelector('[data-fact-chip="value"]')).toBeNull();
   fireEvent.click(
     screen.getByRole('button', {
-      name: 'What is around a place I have in mind?',
+      name: 'I’m planning a factory. Where has power use grown?',
     }),
   );
   expect(view.container.querySelector('[data-scene="area"]')).not.toBeNull();
@@ -49,6 +53,8 @@ it('changes language on the same route and keeps the question application-owned'
   expect(location.pathname).toBe('/');
   expect(new URLSearchParams(location.search).get('lang')).toBe('ar');
   expect(
-    screen.getByRole('heading', { name: 'ما القرار الذي تفكر فيه؟' }),
+    screen.queryByRole('heading', {
+      name: 'ما مشروعك القادم؟',
+    }),
   ).not.toBeNull();
 });

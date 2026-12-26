@@ -863,7 +863,13 @@
               [0.0, 0.0]
             ],
             "reason_key": "no_single_price_here",
-            "available_uses": ["invented_commercial"]
+            "available_uses": ["invented_commercial"],
+            "use_states": [
+              {
+                "use_category": "invented_residential",
+                "reason_key": "no_price_for_this_use"
+              }
+            ]
           },
           {
             "feature_id": "district:INVENTED-district-c",
@@ -881,7 +887,13 @@
               [0.0, 0.0]
             ],
             "reason_key": "no_single_price_here",
-            "available_uses": ["invented_commercial"]
+            "available_uses": ["invented_commercial"],
+            "use_states": [
+              {
+                "use_category": "invented_residential",
+                "reason_key": "no_price_for_this_use"
+              }
+            ]
           },
           {
             "feature_id": "district:INVENTED-district-d",
@@ -899,7 +911,13 @@
               [0.0, 0.0]
             ],
             "reason_key": "no_single_price_here",
-            "available_uses": ["invented_commercial"]
+            "available_uses": ["invented_commercial"],
+            "use_states": [
+              {
+                "use_category": "invented_residential",
+                "reason_key": "no_price_for_this_use"
+              }
+            ]
           },
           {
             "feature_id": "district:INVENTED-district-e",
@@ -917,7 +935,13 @@
               [0.0, 0.0]
             ],
             "reason_key": "no_single_price_here",
-            "available_uses": ["invented_commercial"]
+            "available_uses": ["invented_commercial"],
+            "use_states": [
+              {
+                "use_category": "invented_residential",
+                "reason_key": "no_price_for_this_use"
+              }
+            ]
           },
           {
             "feature_id": "district:INVENTED-district-f",
@@ -935,7 +959,13 @@
               [0.0, 0.0]
             ],
             "reason_key": "no_single_price_here",
-            "available_uses": ["invented_commercial"]
+            "available_uses": ["invented_commercial"],
+            "use_states": [
+              {
+                "use_category": "invented_residential",
+                "reason_key": "no_price_for_this_use"
+              }
+            ]
           },
           {
             "feature_id": "district:INVENTED-district-g",
@@ -953,7 +983,13 @@
               [0.0, 0.0]
             ],
             "reason_key": "no_single_price_here",
-            "available_uses": ["invented_commercial"]
+            "available_uses": ["invented_commercial"],
+            "use_states": [
+              {
+                "use_category": "invented_residential",
+                "reason_key": "no_price_for_this_use"
+              }
+            ]
           },
           {
             "feature_id": "district:INVENTED-district-h",
@@ -971,7 +1007,13 @@
               [0.0, 0.0]
             ],
             "reason_key": "no_single_price_here",
-            "available_uses": ["invented_commercial"]
+            "available_uses": ["invented_commercial"],
+            "use_states": [
+              {
+                "use_category": "invented_residential",
+                "reason_key": "no_price_for_this_use"
+              }
+            ]
           },
           {
             "feature_id": "district:INVENTED-district-i",
@@ -989,7 +1031,13 @@
               [0.0, 0.0]
             ],
             "reason_key": "no_single_price_here",
-            "available_uses": ["invented_commercial"]
+            "available_uses": ["invented_commercial"],
+            "use_states": [
+              {
+                "use_category": "invented_residential",
+                "reason_key": "no_price_for_this_use"
+              }
+            ]
           }
         ]
       }
@@ -1017,6 +1065,7 @@
         "retrievalDate": "2026-01-02"
       }
     ],
-    "gazetteer_points": []
+    "gazetteer_points": [],
+    "withheld": [{ "reason_key": "no_class_for_use" }]
   }
 }

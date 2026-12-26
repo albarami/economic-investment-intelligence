@@ -48,3 +48,23 @@ it('opens and collapses the standalone tools above the modes and credits', () =>
     /\.stage-plain:has\(\+ details\.draw-tools\) > \.area-overlay\s*\{[^}]*grid-row: 1 \/ 3;/,
   );
 });
+
+// Each frame follows the page direction. The pixels inside stay LTR.
+it('checks the shared opening rectangle in CSS source, not jsdom geometry', () => {
+  const styles = css + readFileSync('src/atlas/map.css', 'utf8');
+  for (const shift of ['-33vw', '-42vw']) {
+    expect(styles.split(shift)).toHaveLength(2);
+    expect(styles).toContain(`--opening-shift: ${shift};`);
+  }
+  const frames = ['.map-frame', '.opening-marks', "[data-part='area-overlay']"]
+    .map((selector) => "[data-opening-scene='opening'] " + selector)
+    .join(',\n');
+  expect(css).toContain(frames + ' {');
+  const rule = css.split(frames)[1]?.split('}')[0];
+  expect(rule).toMatch(/grid-area: 1\s*\/\s*1\s*\/\s*2\s*\/\s*2;/);
+  expect(rule).toContain('inset: 0;');
+  expect(rule).toContain('inset-inline-end: var(--opening-shift, 0);');
+  expect(css).toMatch(
+    /\[data-opening-scene='opening'\] \[data-part='area-overlay'\] > \*\s*\{\s*direction: ltr;/,
+  );
+});

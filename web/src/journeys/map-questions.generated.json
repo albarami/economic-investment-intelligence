@@ -1,0 +1,1689 @@
+{
+  "openings": [
+    {
+      "group": "factory",
+      "question_key": "electricity_growth",
+      "text_ar": "أخطط لإنشاء مصنع. أين زاد استهلاك الكهرباء؟",
+      "text_en": "I’m planning a factory. Where has power use grown?"
+    },
+    {
+      "group": "hotels",
+      "question_key": "planned_rail",
+      "text_ar": "أخطط لإنشاء فندق. أين يمر مسار السكك الحديدية المخطط له؟",
+      "text_en": "I’m planning a hotel. Where does the planned rail line go?"
+    },
+    {
+      "group": "shop",
+      "question_key": "land_prices",
+      "text_ar": "أريد فتح متجر. كم يبلغ سعر الأرض في كل حيّ؟",
+      "text_en": "I need a site for my shop. What are land prices by district?"
+    },
+    {
+      "group": "selling",
+      "question_key": "foreign_projects",
+      "text_ar": "أبيع للمشاريع الجديدة. ما المشاريع الأجنبية المعلنة؟",
+      "text_en": "I sell to new projects. Which foreign ones were announced?"
+    }
+  ],
+  "questions": [
+    {
+      "needs": ["place"],
+      "next_keys": ["places_nearby", "pay_and_homes", "planned_rail"],
+      "part": "hours",
+      "question_key": "people_by_hour",
+      "read": "people_by_hour",
+      "state": "not_yet",
+      "text_ar": "كيف يتغيّر عدد الناس حول موقع مقترح على مدار اليوم؟",
+      "text_en": "How many people are near a site at different hours?",
+      "view": "ring",
+      "wordings_ar": [
+        "عدد الناس",
+        "الناس حول",
+        "بحسب الساعة",
+        "حجم الحشد",
+        "من يوجد",
+        "أكبر عدد من الناس",
+        "الساعات التي",
+        "توزيع مجموعات الجنسية",
+        "يوجد عند هذه الشاشة",
+        "يوجد فيها",
+        "ومن هم بحسب"
+      ],
+      "wordings_en": [
+        "people around",
+        "people are around",
+        "people are here",
+        "by hour",
+        "the crowd",
+        "who is around",
+        "most people",
+        "are present",
+        "mix around",
+        "who is it",
+        "who is it by age"
+      ]
+    },
+    {
+      "needs": ["place"],
+      "next_keys": ["places_nearby", "people_by_hour", "land_prices"],
+      "part": "place",
+      "question_key": "site_check",
+      "read": "people_by_hour",
+      "state": "not_yet",
+      "text_ar": "ماذا يمكن أن أعرف عن الموقع قبل افتتاح فرع؟",
+      "text_en": "What can I learn about a site before opening a branch?",
+      "view": "ring",
+      "wordings_ar": [
+        "افتتاح",
+        "افحص موقعا",
+        "عند هذه النقطة",
+        "دراسة موقع",
+        "يظهر الموقع",
+        "يخطط",
+        "قارنه بموقع"
+      ],
+      "wordings_en": [
+        "site check",
+        "open a",
+        "at this pin",
+        "site study",
+        "does the site",
+        "plans a",
+        "compare it"
+      ]
+    },
+    {
+      "needs": ["place"],
+      "next_keys": ["places_nearby", "residents_by_age", "planned_rail"],
+      "part": "hours",
+      "question_key": "reach_drive",
+      "read": "residents_in_drive",
+      "state": "not_yet",
+      "text_ar": "كم شخصًا يسكن على بُعد دقائق بالسيارة من نقطة الاستلام؟",
+      "text_en": "How many residents live a short drive from a pickup point?",
+      "view": "drive",
+      "wordings_ar": [
+        "دقيقة بالسيارة",
+        "مناطق القيادة",
+        "السكان ضمن",
+        "قيادة قصيرة"
+      ],
+      "wordings_en": [
+        "minute drive",
+        "drive area",
+        "drive areas",
+        "residents are within",
+        "residents within"
+      ]
+    },
+    {
+      "needs": ["place"],
+      "next_keys": ["places_nearby", "planned_rail"],
+      "part": "hours",
+      "question_key": "route_time",
+      "read": "drive_time",
+      "state": "not_yet",
+      "text_ar": "كم يستغرق الطريق بالسيارة من مستودعي إلى وجهة التوصيل؟",
+      "text_en": "How long is the drive from my depot to a delivery stop?",
+      "view": "route",
+      "wordings_ar": [
+        "زمن القيادة",
+        "الطريق من",
+        "كم يستغرق الطريق",
+        "أسوأ الساعات",
+        "إلى الميناء",
+        "إلى المطار",
+        "أسوأ من"
+      ],
+      "wordings_en": [
+        "drive time",
+        "drive time from",
+        "the route",
+        "to the seaport",
+        "to the airport",
+        "worst on the route",
+        "worse than"
+      ]
+    },
+    {
+      "needs": [],
+      "next_keys": ["national_pay", "activity_profile", "land_prices"],
+      "part": "bands",
+      "question_key": "pay_and_homes",
+      "read": "pay_and_homes",
+      "state": "not_yet",
+      "text_ar": "ما أجور من يسكنون قرب موقع مقترح أو يعملون فيه؟",
+      "text_en": "What do people who live or work near a site earn?",
+      "view": "municipalities",
+      "wordings_ar": [
+        "نطاقات أجور",
+        "كم يكسب العاملون",
+        "من يعمل قرب",
+        "أين يسكن العاملون",
+        "من أين يأتون",
+        "عمال التشغيل",
+        "مشغل مصنع",
+        "العاملون هنا",
+        "والنطاقات",
+        "بأي أجر",
+        "وما أجورهم",
+        "حجم المتاحين"
+      ],
+      "wordings_en": [
+        "pay bands for",
+        "what do they earn",
+        "who works near",
+        "where do the workers",
+        "commute from",
+        "operating workers",
+        "plant operators",
+        "people working here",
+        "bands for",
+        "at what pay",
+        "what pay",
+        "competing jobs",
+        "they earn",
+        "upper-band residents"
+      ]
+    },
+    {
+      "needs": [],
+      "next_keys": ["places_nearby", "land_prices"],
+      "part": "ranking",
+      "question_key": "place_ranking",
+      "read": "pay_and_homes",
+      "state": "not_yet",
+      "text_ar": "كيف يتغيّر ترتيب المواقع إذا أعطيت سهولة الوصول وزنًا أكبر؟",
+      "text_en": "How do site rankings change if access matters more?",
+      "view": "candidates",
+      "wordings_ar": [
+        "رتب هذه المواقع",
+        "رتب المناطق لفرع",
+        "رتب المناطق نفسها",
+        "ضاعف وزن نطاقات",
+        "بأوزاني",
+        "رتب هذه"
+      ],
+      "wordings_en": [
+        "rank these",
+        "rank districts",
+        "rank districts for a",
+        "rank the same",
+        "double weight",
+        "own weights"
+      ]
+    },
+    {
+      "needs": ["place"],
+      "next_keys": ["growth_signals", "building_permits"],
+      "part": "signals",
+      "question_key": "area_change",
+      "read": "pay_and_homes",
+      "state": "not_yet",
+      "text_ar": "ما الذي تغيّر حول فرعي في الأشهر الأخيرة؟",
+      "text_en": "What’s changed around my branch in recent months?",
+      "view": "ring",
+      "wordings_ar": [
+        "ما الذي تغير",
+        "تغير حوله",
+        "تغير في المنطقة",
+        "تغير هناك"
+      ],
+      "wordings_en": [
+        "what changed",
+        "else changed",
+        "changed around",
+        "changed there"
+      ]
+    },
+    {
+      "needs": ["place"],
+      "next_keys": ["places_nearby", "land_prices"],
+      "part": "ages",
+      "question_key": "residents_by_age",
+      "read": "age_by_area",
+      "state": "not_yet",
+      "text_ar": "كم عدد سكان المنطقة في كل فئة عمرية؟",
+      "text_en": "How many people in each age group live in the area?",
+      "view": "district",
+      "wordings_ar": [
+        "في كل فئة عمرية",
+        "بحسب العمر",
+        "التركيبة العمرية",
+        "كم طفلا",
+        "الأطفال دون"
+      ],
+      "wordings_en": [
+        "people in each age group",
+        "by age",
+        "age profile",
+        "age profile within",
+        "children live",
+        "children under",
+        "residents by age"
+      ]
+    },
+    {
+      "needs": [],
+      "next_keys": ["places_nearby", "land_prices"],
+      "part": "criteria",
+      "question_key": "site_choice",
+      "read": "age_by_area",
+      "state": "not_yet",
+      "text_ar": "كم من الطلب قد يغطّي كل موقع مقترح؟",
+      "text_en": "How much demand could each proposed location cover?",
+      "view": "candidates",
+      "wordings_ar": [
+        "اختر ثلاثة",
+        "اختر ثلاثة مواقع",
+        "مواقع للمستودعات",
+        "طلب بلا عرض",
+        "مدى ثبات"
+      ],
+      "wordings_en": [
+        "choose three",
+        "choose three depot",
+        "depot sites",
+        "demand without supply",
+        "how sure is"
+      ]
+    },
+    {
+      "needs": [],
+      "next_keys": ["activity_profile", "licences", "building_permits"],
+      "part": "list",
+      "question_key": "companies",
+      "read": "company_register",
+      "state": "not_yet",
+      "text_ar": "في أيّ القطاعات توجد شركات بالحجم الذي يستهدفه فريقي؟",
+      "text_en": "Which sectors have firms of the size my team serves?",
+      "view": "municipalities",
+      "wordings_ar": [
+        "القطاعات والشركات",
+        "كم شركة",
+        "الموزعون المحليون",
+        "موظفا أو أكثر",
+        "الشركات التي لديها",
+        "شركة أغلقت"
+      ],
+      "wordings_en": [
+        "sectors and companies",
+        "sectors and firms",
+        "companies opened",
+        "companies closed",
+        "local distributors",
+        "employees or more",
+        "show only the companies"
+      ]
+    },
+    {
+      "needs": [],
+      "next_keys": ["places_nearby", "growth_signals", "land_prices"],
+      "part": "ownfile",
+      "question_key": "own_file",
+      "read": "own_file",
+      "state": "not_yet",
+      "text_ar": "هل يمكنني مقارنة المواقع بملف مبيعات الفروع؟",
+      "text_en": "Can I use my branch sales file to compare locations?",
+      "view": "calm",
+      "wordings_ar": [
+        "حملت مبيعات",
+        "حملت سجلات",
+        "فرعي الثاني",
+        "قائمة المسجلين",
+        "مبيعات فروعي",
+        "مبيعاتي الشهرية"
+      ],
+      "wordings_en": [
+        "loaded my",
+        "i loaded",
+        "have loaded",
+        "branch sales",
+        "enrolment list",
+        "delivery records",
+        "monthly sales",
+        "second physiotherapy",
+        "weak branch"
+      ]
+    },
+    {
+      "needs": [],
+      "next_keys": ["setup_steps", "activity_profile", "foreign_projects"],
+      "part": "tenders",
+      "question_key": "tenders",
+      "read": "tenders",
+      "state": "not_yet",
+      "text_ar": "ما المناقصات المطروحة حاليًا في مجال خدماتنا؟",
+      "text_en": "Which tenders are open for the services we offer?",
+      "view": "calm",
+      "wordings_ar": ["المناقصات", "مناقصات", "تطرح مناقصات", "رتبها بحسب"],
+      "wordings_en": [
+        "tenders",
+        "publish tenders",
+        "tenders are open",
+        "order them"
+      ]
+    },
+    {
+      "needs": [],
+      "next_keys": ["activity_profile", "foreign_projects"],
+      "part": "ranking",
+      "question_key": "awards",
+      "read": "awards",
+      "state": "not_yet",
+      "text_ar": "ما الجهات التي أرست عقودًا في مجال عملنا؟",
+      "text_en": "Which agencies have awarded contracts in our field?",
+      "view": "calm",
+      "wordings_ar": ["أرسى", "أرسيت", "أكبر قيمة"],
+      "wordings_en": ["awarded the most", "were awarded", "who awarded"]
+    },
+    {
+      "needs": [],
+      "next_keys": ["hotel_season", "visitor_markets", "foreign_projects"],
+      "part": "events",
+      "question_key": "events",
+      "read": "events",
+      "state": "not_yet",
+      "text_ar": "ما الفعاليات التي تتزامن مع عروض الفندق المقترحة؟",
+      "text_en": "Which events fall on the dates of our planned hotel offers?",
+      "view": "places",
+      "wordings_ar": ["الفعاليات", "فعاليات مدرجة"],
+      "wordings_en": ["events listed", "dated events", "which events"]
+    },
+    {
+      "needs": [],
+      "next_keys": ["places_nearby", "planned_rail"],
+      "part": "list",
+      "question_key": "health_centres",
+      "read": "layer:health_centres",
+      "state": "served",
+      "text_ar": "ما المناطق التي يظهر فيها مركز صحي على الخريطة؟",
+      "text_en": "Which areas have a health centre on the map?",
+      "view": "places",
+      "wordings_ar": ["يظهر فيها مركز صحي", "المراكز الصحية", "مراكز صحية"],
+      "wordings_en": [
+        "have a health centre",
+        "health centres",
+        "health centers"
+      ]
+    },
+    {
+      "needs": [],
+      "next_keys": ["health_centres", "land_prices"],
+      "part": "list",
+      "question_key": "planned_rail",
+      "read": "layer:rail_plan",
+      "state": "served",
+      "text_ar": "بأي مناطق يمرّ مسار السكك الحديدية المخطط له؟",
+      "text_en": "Which areas are on the planned rail route?",
+      "view": "places",
+      "wordings_ar": ["مسار السكك الحديدية", "السكك المخطط", "محطة القطار"],
+      "wordings_en": ["planned rail", "rail plan"]
+    },
+    {
+      "needs": [],
+      "next_keys": ["sale_prices", "planned_rail"],
+      "part": "prices",
+      "question_key": "land_prices",
+      "read": "layer:land_prices",
+      "state": "served",
+      "text_ar": "ما أسعار الأراضي في الدليل حسب الحي؟",
+      "text_en": "What land prices does the guide list by district?",
+      "view": "districts",
+      "wordings_ar": [
+        "أسعار الدليل",
+        "أسعار الأراضي في الدليل",
+        "أسعار الأراضي",
+        "سعر الأرض",
+        "أسعار الأرض",
+        "السعر الاسترشادي",
+        "الأرض من دون مبنى",
+        "سعر القدم المربعة من الأرض"
+      ],
+      "wordings_en": [
+        "prices does the guide list",
+        "land price",
+        "land prices",
+        "guide price",
+        "land without a building",
+        "land per"
+      ]
+    },
+    {
+      "needs": [],
+      "next_keys": ["land_prices", "building_permits"],
+      "part": "quarters",
+      "question_key": "sale_prices",
+      "read": "layer:property_prices",
+      "state": "served",
+      "text_ar": "بكم بيعت المساكن في كل حي حسب السجلات؟",
+      "text_en": "What prices were recorded for home sales by district?",
+      "view": "districts",
+      "wordings_ar": [
+        "بيعت المساكن",
+        "سعر البيع",
+        "أسعار البيع",
+        "السعر الوسيط",
+        "للفلل"
+      ],
+      "wordings_en": [
+        "recorded for home sales",
+        "sale price",
+        "sale prices",
+        "price per square",
+        "villas"
+      ]
+    },
+    {
+      "needs": [],
+      "next_keys": ["electricity_growth", "land_prices"],
+      "part": "months",
+      "question_key": "building_permits",
+      "read": "layer:construction_pipeline",
+      "state": "served",
+      "text_ar": "أين صدرت رخص البناء ومتى؟",
+      "text_en": "Where were building permits issued, and when?",
+      "view": "municipalities",
+      "wordings_ar": ["رخصة بناء صدرت", "رخص البناء", "رخصة بناء"],
+      "wordings_en": [
+        "building permits were issued",
+        "building permits",
+        "building permit"
+      ]
+    },
+    {
+      "needs": [],
+      "next_keys": ["setup_steps", "activity_profile"],
+      "part": "list",
+      "question_key": "foreign_projects",
+      "read": "layer:fdi_projects",
+      "state": "served",
+      "text_ar": "في أي قطاعات أُعلنت مشاريع أجنبية؟",
+      "text_en": "Which sectors feature in foreign project announcements?",
+      "view": "calm",
+      "wordings_ar": ["المشاريع الأجنبية", "مشاريع الاستثمار"],
+      "wordings_en": [
+        "foreign ones were announced",
+        "foreign project announcements",
+        "foreign projects",
+        "investment projects"
+      ]
+    },
+    {
+      "needs": [],
+      "next_keys": ["building_permits", "growth_signals"],
+      "part": "signals",
+      "question_key": "electricity_growth",
+      "read": "layer:zone_electricity_growth",
+      "state": "served",
+      "text_ar": "أين زاد استهلاك الكهرباء في قطر؟",
+      "text_en": "Where has electricity use grown across Qatar?",
+      "view": "zones",
+      "wordings_ar": [
+        "زاد استهلاك الكهرباء",
+        "نمو الكهرباء",
+        "استخدام الكهرباء"
+      ],
+      "wordings_en": [
+        "power use grown",
+        "electricity growth",
+        "electricity use"
+      ]
+    },
+    {
+      "needs": ["place"],
+      "next_keys": ["electricity_growth", "building_permits"],
+      "part": "signals",
+      "question_key": "growth_signals",
+      "read": "not_connected",
+      "state": "not_yet",
+      "text_ar": "ما مؤشرات النمو التي يمكن تتبّعها قرب موقع مقترح؟",
+      "text_en": "What signs of growth can I check near a proposed site?",
+      "view": "signals",
+      "wordings_ar": ["مؤشرات النمو", "الضوء الليلي", "الأضواء الليلية"],
+      "wordings_en": ["growth signals", "night-time brightness", "night lights"]
+    },
+    {
+      "needs": ["place"],
+      "next_keys": ["residents_by_age", "site_check", "land_prices"],
+      "part": "list",
+      "question_key": "places_nearby",
+      "read": "tool:listed_near",
+      "state": "served",
+      "text_ar": "ما الأماكن المدرجة من هذا النوع في الجوار؟",
+      "text_en": "Which places of this kind are listed nearby?",
+      "view": "ring",
+      "wordings_ar": [
+        "قريبة",
+        "المقاهي الموجودة",
+        "مختبرا",
+        "حضانة",
+        "فندقا",
+        "متجرا صغيرا",
+        "شاشة إعلانية",
+        "كم مختبرا",
+        "متاجر البقالة قرب",
+        "محلات البقالة قرب"
+      ],
+      "wordings_en": [
+        "nearby",
+        "near mine",
+        "shops are near",
+        "stores are near",
+        "shops are close",
+        "cafes are",
+        "which cafes",
+        "which cafés",
+        "laboratories are",
+        "nurseries are",
+        "hotels and",
+        "small shops",
+        "advertising screens",
+        "laboratories",
+        "nurseries"
+      ]
+    },
+    {
+      "needs": ["activity"],
+      "next_keys": ["places_nearby", "health_centres"],
+      "part": "ratio",
+      "question_key": "residents_per_place",
+      "read": "not_connected",
+      "state": "not_yet",
+      "text_ar": "في أي الأحياء يرتفع عدد السكان لكل صيدلية؟",
+      "text_en": "Which districts have more residents per pharmacy?",
+      "view": "districts",
+      "wordings_ar": ["سكان كثيرون لكل", "لكل صيدلية"],
+      "wordings_en": ["residents per", "many residents per"]
+    },
+    {
+      "needs": ["activity"],
+      "next_keys": ["licence_density", "places_nearby", "building_permits"],
+      "part": "years",
+      "question_key": "licences",
+      "read": "tool:licence_table",
+      "state": "served",
+      "text_ar": "كم رخصة سارية للنشاط في كل بلدية؟",
+      "text_en": "How many active licences does a trade have in each municipality?",
+      "view": "municipalities",
+      "wordings_ar": [
+        "كم رخصة",
+        "رخصة سارية",
+        "الرخص السارية",
+        "رخص المقاهي",
+        "رخصة نجارة",
+        "تحمل رخصة في",
+        "يحمل رخصة في",
+        "شركة توظيف تتنافس"
+      ],
+      "wordings_en": [
+        "active licences",
+        "hold a licence",
+        "licences are active",
+        "many licences",
+        "licences in force",
+        "recruitment firms"
+      ]
+    },
+    {
+      "needs": ["activity"],
+      "next_keys": ["licences", "licence_density", "building_permits"],
+      "part": "years",
+      "question_key": "licences_issued_cancelled",
+      "read": "not_connected",
+      "state": "not_yet",
+      "text_ar": "كم رخصة صدرت أو أُلغيت في مجال عملي؟",
+      "text_en": "How many licences were issued or cancelled in my sector?",
+      "view": "municipalities",
+      "wordings_ar": [
+        "صدرت أو ألغيت",
+        "ألغيت في بلديتي",
+        "ألغيت في",
+        "ألغيت هذه",
+        "ألغيت خلال",
+        "رخصة ألغيت",
+        "رخصة صدرت",
+        "كم رخصة ألغيت",
+        "كم رخصة صدرت",
+        "رخصة نجارة ألغيت",
+        "الرخص الصادرة",
+        "الرخص الملغاة",
+        "نسبة إلغاء",
+        "نسبة إلغاء رخص",
+        "إلغاء رخص",
+        "نسبتها إلى الرخص السارية"
+      ],
+      "wordings_en": [
+        "were issued or cancelled",
+        "licences were",
+        "licences was",
+        "licences cancelled",
+        "licences issued",
+        "many licences were",
+        "were cancelled",
+        "was cancelled",
+        "were issued",
+        "licence issues",
+        "cancellation rate",
+        "licence cancellation",
+        "cancelled in",
+        "rate against active licences"
+      ]
+    },
+    {
+      "needs": ["activity"],
+      "next_keys": ["licences", "building_permits"],
+      "part": "density",
+      "question_key": "licence_density",
+      "read": "not_connected",
+      "state": "not_yet",
+      "text_ar": "أين تكثر تراخيص المقاهي قياسًا بعدد السكان؟",
+      "text_en": "Which areas have more café licences per resident?",
+      "view": "municipalities",
+      "wordings_ar": ["تتركز رخص", "أكثر مقارنة بالسكان"],
+      "wordings_en": [
+        "licences of this activity densest",
+        "licences densest",
+        "densest against"
+      ]
+    },
+    {
+      "needs": ["activity"],
+      "next_keys": ["licences", "setup_steps", "building_permits"],
+      "part": "profile",
+      "question_key": "activity_profile",
+      "read": "not_connected",
+      "state": "not_yet",
+      "text_ar": "ما حجم سوق نشاطي في قطر؟",
+      "text_en": "How large is the market in Qatar for my line of business?",
+      "view": "country",
+      "wordings_ar": [
+        "تبدو السوق",
+        "ملف سوق",
+        "القوى العاملة",
+        "سوق الرعاية",
+        "السوق القطرية",
+        "كيف يتوزع أصحاب العمل",
+        "أصحاب العمل"
+      ],
+      "wordings_en": [
+        "market look",
+        "market profile",
+        "workforce size",
+        "healthcare market",
+        "qatar market",
+        "employers in",
+        "spread by size",
+        "that market"
+      ]
+    },
+    {
+      "needs": [],
+      "next_keys": ["activity_profile", "foreign_projects"],
+      "part": "steps",
+      "question_key": "setup_steps",
+      "read": "not_connected",
+      "state": "not_yet",
+      "text_ar": "ما الخطوات اللازمة لتأسيس شركة في قطر؟",
+      "text_en": "What steps would I need to open a company in Qatar?",
+      "view": "calm",
+      "wordings_ar": ["خطوات تأسيس", "خطوات افتتاح", "حزم الحوافز"],
+      "wordings_en": [
+        "steps to set",
+        "steps to open",
+        "incentive packages",
+        "set up a"
+      ]
+    },
+    {
+      "needs": [],
+      "next_keys": ["citizens_by_sector", "activity_profile", "land_prices"],
+      "part": "pay",
+      "question_key": "national_pay",
+      "read": "not_connected",
+      "state": "not_yet",
+      "text_ar": "كيف يختلف متوسط الأجر في قطر بين المجموعات المهنية؟",
+      "text_en": "How does average pay in Qatar vary by occupation group?",
+      "view": "calm",
+      "wordings_ar": [
+        "الأجر الوطني",
+        "متوسط الأجر الوطني",
+        "ترتفع أجورها",
+        "مجموعات المهن"
+      ],
+      "wordings_en": [
+        "national pay by occupation",
+        "national mean pay",
+        "rising pay",
+        "occupation groups show"
+      ]
+    },
+    {
+      "needs": [],
+      "next_keys": ["national_pay", "foreign_projects"],
+      "part": "parts",
+      "question_key": "citizens_by_sector",
+      "read": "not_connected",
+      "state": "not_yet",
+      "text_ar": "كيف تختلف نسبة القطريين بين العاملين حسب المهنة والقطاع؟",
+      "text_en": "How does the Qatari share of jobs vary by role and sector?",
+      "view": "calm",
+      "wordings_ar": [
+        "نسبة المواطنين",
+        "نسبة القطريين",
+        "قطريا يعمل",
+        "مجموعة الجنسية",
+        "خريجو هذا"
+      ],
+      "wordings_en": [
+        "the citizen share",
+        "qatari share",
+        "qataris work",
+        "by nationality group",
+        "graduates in"
+      ]
+    },
+    {
+      "needs": [],
+      "next_keys": ["visitor_markets", "foreign_projects"],
+      "part": "months",
+      "question_key": "hotel_season",
+      "read": "tool:hotel_sheet",
+      "state": "served",
+      "text_ar": "كيف يتغيّر إشغال الفنادق وسعر الغرفة من شهر إلى آخر؟",
+      "text_en": "How do hotel occupancy and room rates vary by month?",
+      "view": "calm",
+      "wordings_ar": [
+        "إشغال الفنادق وسعر الغرفة",
+        "الطلب على الفنادق",
+        "موسمية الطلب",
+        "فئة النجوم"
+      ],
+      "wordings_en": [
+        "hotel occupancy and room rates",
+        "hotel demand",
+        "seasonal is hotel",
+        "star class"
+      ]
+    },
+    {
+      "needs": [],
+      "next_keys": ["hotel_season", "foreign_projects"],
+      "part": "origins",
+      "question_key": "visitor_markets",
+      "read": "not_connected",
+      "state": "not_yet",
+      "text_ar": "من أيّ بلدان يأتي نزلاء الفنادق في قطر؟",
+      "text_en": "Which countries do hotel guests in Qatar travel from?",
+      "view": "world",
+      "wordings_ar": ["من أين يأتي النزلاء", "أسواق الزوار"],
+      "wordings_en": [
+        "guests come from",
+        "visitor markets",
+        "where do the guests"
+      ]
+    },
+    {
+      "needs": [],
+      "next_keys": ["activity_profile", "foreign_projects"],
+      "part": "origins",
+      "question_key": "imports_by_origin",
+      "read": "tool:imports_sheet",
+      "state": "served",
+      "text_ar": "من أين تستورد قطر المعدات الطبية؟",
+      "text_en": "Where does Qatar import medical equipment from?",
+      "view": "world",
+      "wordings_ar": [
+        "من أين تستورد قطر",
+        "الدول التي تورد",
+        "بلدان المنشأ",
+        "قيم الوحدة"
+      ],
+      "wordings_en": [
+        "countries supply",
+        "which origins",
+        "unit values",
+        "import"
+      ]
+    },
+    {
+      "needs": [],
+      "next_keys": ["national_pay", "building_permits"],
+      "part": "shares",
+      "question_key": "cost_shares",
+      "read": "not_connected",
+      "state": "not_yet",
+      "text_ar": "ما حصّة الأجور والمستلزمات من تكاليف التشغيل؟",
+      "text_en": "What share of operating costs goes to wages and supplies?",
+      "view": "calm",
+      "wordings_ar": ["حصص التكلفة", "أدلة التكلفة"],
+      "wordings_en": ["cost shares", "cost evidence"]
+    },
+    {
+      "needs": [],
+      "next_keys": ["sector_growth", "foreign_projects"],
+      "part": "years",
+      "question_key": "bank_credit",
+      "read": "not_connected",
+      "state": "not_yet",
+      "text_ar": "كيف تتوزّع القروض المصرفية في قطر بين القطاعات؟",
+      "text_en": "How is bank lending in Qatar spread across sectors?",
+      "view": "calm",
+      "wordings_ar": ["تقرض البنوك", "كم تقرض البنوك", "ائتمان البنوك"],
+      "wordings_en": ["banks lend", "banks lend to each", "bank credit"]
+    },
+    {
+      "needs": [],
+      "next_keys": ["activity_profile", "foreign_projects"],
+      "part": "table",
+      "question_key": "sector_growth",
+      "read": "not_connected",
+      "state": "not_yet",
+      "text_ar": "ما القطاعات الأسرع نموًا في عدد الوظائف في قطر؟",
+      "text_en": "Which sectors are adding jobs fastest in Qatar?",
+      "view": "calm",
+      "wordings_ar": [
+        "القطاعات تنمو أسرع",
+        "القطاعات الأسرع نموا",
+        "نمو القطاع"
+      ],
+      "wordings_en": ["sectors grow", "fastest in firms", "sector is growing"]
+    },
+    {
+      "needs": ["place"],
+      "next_keys": ["places_nearby", "land_prices"],
+      "part": "overlap",
+      "question_key": "shared_reach",
+      "read": "not_connected",
+      "state": "not_yet",
+      "text_ar": "ما مساحة التداخل بين المناطق التي تخدمها فروعي؟",
+      "text_en": "How much do the areas my branches serve overlap?",
+      "view": "twoplaces",
+      "wordings_ar": ["يتداخل نطاقا", "النطاق المشترك"],
+      "wordings_en": ["catchments overlap", "shared reach"]
+    },
+    {
+      "needs": ["place"],
+      "next_keys": ["land_prices"],
+      "part": "list",
+      "question_key": "empty_plots",
+      "read": "not_connected",
+      "state": "not_yet",
+      "text_ar": "أيّ قطع الأراضي السكنية تبدو خالية على الخريطة؟",
+      "text_en": "Which residential plots look vacant on the map?",
+      "view": "parcels",
+      "wordings_ar": ["تبدو خالية", "القطع السكنية", "قطع خالية"],
+      "wordings_en": ["look empty", "parcels zoned", "empty plots"]
+    },
+    {
+      "needs": [],
+      "next_keys": ["places_nearby", "land_prices"],
+      "part": "nexttest",
+      "question_key": "next_test",
+      "read": "needs_subject",
+      "state": "not_yet",
+      "text_ar": "كيف أتحقّق من حركة المارّة قبل توقيع عقد الإيجار؟",
+      "text_en": "How could I check foot traffic before signing a lease?",
+      "view": "calm",
+      "wordings_ar": ["نختبره", "قبل أن نلتزم", "اقتراح اختبار"],
+      "wordings_en": ["should we test", "before committing", "cheapest test"]
+    },
+    {
+      "needs": [],
+      "next_keys": ["land_prices"],
+      "part": "export",
+      "question_key": "export_page",
+      "read": "needs_answer",
+      "state": "not_yet",
+      "text_ar": "هل يمكنني حفظ ملخّص للعميل بالعربية والإنجليزية؟",
+      "text_en": "Can I save a bilingual summary for my client?",
+      "view": "asbefore",
+      "wordings_ar": ["تصدير هذه الإجابة", "صدره", "صفحة واحدة"],
+      "wordings_en": [
+        "export this answer",
+        "export it",
+        "one-pager",
+        "bilingual one"
+      ]
+    },
+    {
+      "needs": [],
+      "next_keys": ["land_prices"],
+      "part": "sources",
+      "question_key": "sources_shown",
+      "read": "needs_answer",
+      "state": "not_yet",
+      "text_ar": "كيف أراجع مصدر كل رقم وطريقة حسابه؟",
+      "text_en": "Can I trace each figure to its source and calculation?",
+      "view": "asbefore",
+      "wordings_ar": ["حسب كل رقم", "إعادة حسابه"],
+      "wordings_en": ["each number computed", "can i reproduce", "how was each"]
+    },
+    {
+      "needs": [],
+      "next_keys": ["land_prices", "electricity_growth"],
+      "part": "criteria",
+      "question_key": "industrial_site",
+      "read": "method",
+      "state": "not_yet",
+      "text_ar": "كيف أقارن المناطق الصناعية بسعر الأرض واستهلاك الكهرباء؟",
+      "text_en": "Can I compare industrial zones by land price and power use?",
+      "view": "candidates",
+      "wordings_ar": [
+        "المنطقة الصناعية التي تناسب",
+        "مصنع مواد بناء",
+        "الوصول إلى الميناء"
+      ],
+      "wordings_en": [
+        "industrial area fits",
+        "building-materials plant",
+        "port access"
+      ]
+    },
+    {
+      "needs": [],
+      "next_keys": [
+        "imports_by_origin",
+        "activity_profile",
+        "foreign_projects"
+      ],
+      "part": "screen",
+      "question_key": "import_gap",
+      "read": "method",
+      "state": "not_yet",
+      "text_ar": "ما السلع التي تستوردها قطر ويقلّ إنتاجها محليًا؟",
+      "text_en": "Which goods does Qatar import but make little of?",
+      "view": "calm",
+      "wordings_ar": [
+        "تستوردها قطر بكثرة",
+        "لا تكاد تصنع",
+        "المنتجات الغذائية"
+      ],
+      "wordings_en": ["import heavily", "barely made", "food products"]
+    },
+    {
+      "needs": [],
+      "next_keys": ["imports_by_origin", "foreign_projects"],
+      "part": "screen",
+      "question_key": "trade_advantage",
+      "read": "method",
+      "state": "not_yet",
+      "text_ar": "في تصدير أيّ السلع تتمتّع قطر بميزة نسبية؟",
+      "text_en": "Which goods give Qatar a relative edge in exports?",
+      "view": "calm",
+      "wordings_ar": ["ميزة نسبية", "ميزة نسبية ظاهرة", "المنتجات القريبة"],
+      "wordings_en": [
+        "comparative advantage",
+        "revealed comparative",
+        "products are related"
+      ]
+    },
+    {
+      "needs": [],
+      "next_keys": ["hotel_season", "growth_signals", "building_permits"],
+      "part": "forecast",
+      "question_key": "outlook",
+      "read": "method",
+      "state": "not_yet",
+      "text_ar": "هل تتوفر توقعات لإشغال الفنادق في قطر؟",
+      "text_en": "Is there a forecast for hotel occupancy in Qatar?",
+      "view": "calm",
+      "wordings_ar": ["وما التوقع", "توقع أسعار", "خطأ الاختبار"],
+      "wordings_en": [
+        "the forecast",
+        "what is the forecast",
+        "forecast consumer",
+        "backtest error"
+      ]
+    },
+    {
+      "needs": [],
+      "next_keys": ["sector_growth", "building_permits"],
+      "part": "parts",
+      "question_key": "growth_split",
+      "read": "method",
+      "state": "not_yet",
+      "text_ar": "كم من النمو يعود لعوامل محلية بعد مراعاة تركيبة القطاعات؟",
+      "text_en": "How much growth is local after allowing for sector mix?",
+      "view": "municipalities",
+      "wordings_ar": ["قسم ذلك", "نمو وطني", "تغير محلي"],
+      "wordings_en": ["split that into", "national growth", "local change"]
+    },
+    {
+      "needs": [],
+      "next_keys": ["cost_shares", "land_prices"],
+      "part": "scenario",
+      "question_key": "break_even",
+      "read": "method",
+      "state": "not_yet",
+      "text_ar": "كم أحتاج من المبيعات لتغطية تكاليف الفرع المقترح؟",
+      "text_en": "What sales would cover the costs of my proposed outlet?",
+      "view": "asbefore",
+      "wordings_ar": ["نقطة التعادل"],
+      "wordings_en": ["break-even", "break even"]
+    },
+    {
+      "needs": ["place"],
+      "next_keys": ["cost_shares", "licences", "land_prices"],
+      "part": "scenario",
+      "question_key": "revenue_range",
+      "read": "method",
+      "state": "not_yet",
+      "text_ar": "ما نطاق الإيراد الشهري وفق افتراضاتي؟",
+      "text_en": "What monthly revenue range do my assumptions imply?",
+      "view": "ring",
+      "wordings_ar": ["نطاق الإيرادات", "الإيرادات الشهرية"],
+      "wordings_en": ["revenue range", "monthly revenue", "range of monthly"]
+    },
+    {
+      "needs": [],
+      "next_keys": ["citizens_by_sector", "foreign_projects"],
+      "part": "table",
+      "question_key": "training_gap",
+      "read": "method",
+      "state": "not_yet",
+      "text_ar": "ما الفرق بين التوظيف والتدريب لشغل الوظائف المطلوبة؟",
+      "text_en": "How do hiring and training compare for the roles I need?",
+      "view": "calm",
+      "wordings_ar": ["توظيف أم تدريب", "للتدريب"],
+      "wordings_en": ["recruit or train", "recruiting or training"]
+    },
+    {
+      "needs": [],
+      "next_keys": ["electricity_growth"],
+      "part": "missing",
+      "question_key": "utility_capacity",
+      "read": "not_held",
+      "state": "not_yet",
+      "text_ar": "هل في شبكة الكهرباء سعة إضافية لتشغيل مصنع جديد؟",
+      "text_en": "Is there spare grid capacity for a new factory?",
+      "view": "zones",
+      "wordings_ar": ["كهرباء فائضة", "طاقة فائضة"],
+      "wordings_en": ["spare power", "utility capacity"]
+    },
+    {
+      "needs": [],
+      "next_keys": ["places_nearby", "land_prices"],
+      "part": "missing",
+      "question_key": "household_purchases",
+      "read": "not_joined",
+      "state": "not_yet",
+      "text_ar": "ماذا تشتري الأسر القريبة من موقع متجر مقترح؟",
+      "text_en": "What do families near a proposed shop buy?",
+      "view": "districts",
+      "wordings_ar": ["تشتري الأسر", "مشتريات الأسر"],
+      "wordings_en": [
+        "do households here buy",
+        "household purchases",
+        "households buy"
+      ]
+    },
+    {
+      "needs": [],
+      "next_keys": ["activity_profile", "building_permits"],
+      "part": "missing",
+      "question_key": "company_revenue",
+      "read": "not_held",
+      "state": "not_yet",
+      "text_ar": "ما الإيرادات السنوية التي تعلنها الشركات المنافسة؟",
+      "text_en": "What annual revenue do competing businesses report?",
+      "view": "calm",
+      "wordings_ar": ["حجم أعمال", "أكبر منافس"],
+      "wordings_en": [
+        "turnover of a competitor",
+        "competitor turnover",
+        "biggest competitor",
+        "company revenue"
+      ]
+    },
+    {
+      "needs": [],
+      "next_keys": ["health_centres"],
+      "part": "missing",
+      "question_key": "health_cover",
+      "read": "not_held",
+      "state": "not_yet",
+      "text_ar": "كم شخصًا في قطر لديه تأمين صحي خاص؟",
+      "text_en": "How many people in Qatar have commercial health insurance?",
+      "view": "municipalities",
+      "wordings_ar": ["تأمين خاص", "تأمين صحي"],
+      "wordings_en": [
+        "private cover",
+        "health cover",
+        "private healthcare cover"
+      ]
+    },
+    {
+      "needs": ["place"],
+      "next_keys": ["residents_by_age", "health_centres"],
+      "part": "missing",
+      "question_key": "school_seats",
+      "read": "not_held",
+      "state": "not_yet",
+      "text_ar": "ما المدارس التي يمكن للأسر الوصول إليها من موقع مقترح؟",
+      "text_en": "Which schools could families reach from a proposed site?",
+      "view": "ring",
+      "wordings_ar": ["ما المدارس", "مقاعد المدارس"],
+      "wordings_en": ["which schools", "school seats", "schools are within"]
+    },
+    {
+      "needs": [],
+      "next_keys": ["national_pay", "foreign_projects"],
+      "part": "missing",
+      "question_key": "hiring",
+      "read": "not_held",
+      "state": "not_yet",
+      "text_ar": "ما المهن التي تكثر فيها الوظائف الشاغرة؟",
+      "text_en": "Which occupations have the most job openings?",
+      "view": "country",
+      "wordings_ar": ["المهن الأكثر توظيفا", "الأكثر توظيفا"],
+      "wordings_en": ["occupations are hiring", "hiring most"]
+    },
+    {
+      "needs": [],
+      "next_keys": ["empty_plots", "land_prices"],
+      "part": "missing",
+      "question_key": "plots_for_sale",
+      "read": "not_held",
+      "state": "not_yet",
+      "text_ar": "ما الأراضي المعروضة للبيع في حي أختاره؟",
+      "text_en": "Which plots are on the market in a district I choose?",
+      "view": "asbefore",
+      "wordings_ar": ["معروض للبيع", "للبيع"],
+      "wordings_en": ["for sale", "plots for sale", "which are for sale"]
+    },
+    {
+      "needs": [],
+      "next_keys": ["land_prices", "sale_prices"],
+      "part": "missing",
+      "question_key": "rents",
+      "read": "not_joined",
+      "state": "not_yet",
+      "text_ar": "كيف تختلف الإيجارات بين الأحياء التي أفكّر فيها؟",
+      "text_en": "How do rents compare across the districts I’m considering?",
+      "view": "districts",
+      "wordings_ar": ["الإيجارات", "إيجار"],
+      "wordings_en": ["rents", "rent levels"]
+    },
+    {
+      "needs": [],
+      "next_keys": ["next_test", "sources_shown", "land_prices"],
+      "part": "refuse",
+      "question_key": "verdict",
+      "read": "verdict",
+      "state": "not_offered",
+      "text_ar": "هل نتوقف عن خدمة هذا القطاع؟",
+      "text_en": "Should we stop serving this sector?",
+      "view": "asbefore",
+      "wordings_ar": ["هل نتوقف", "حكما"],
+      "wordings_en": ["should we stop", "go or no", "give a verdict"]
+    },
+    {
+      "needs": [],
+      "next_keys": ["sources_shown", "land_prices"],
+      "part": "refuse",
+      "question_key": "withheld_figure",
+      "read": "withheld",
+      "state": "not_offered",
+      "text_ar": "إذا حجب رقم فهل يمكن تخمينه؟",
+      "text_en": "If a figure is withheld, can you guess it?",
+      "view": "asbefore",
+      "wordings_ar": ["الخانة محجوبة", "أفضل تقدير", "الرقم المحجوب"],
+      "wordings_en": ["cell is withheld", "best estimate", "withheld figure"]
+    },
+    {
+      "needs": ["place"],
+      "next_keys": ["places_nearby", "people_by_hour", "planned_rail"],
+      "part": "origins",
+      "question_key": "trips_by_origin",
+      "read": "trips_by_origin",
+      "state": "not_yet",
+      "text_ar": "من أين تبدأ الرحلات اليومية إلى الحي الذي أختاره؟",
+      "text_en": "Where do daily trips to a district I choose start?",
+      "view": "district",
+      "wordings_ar": ["الرحلات اليومية", "بحسب المنشأ"],
+      "wordings_en": ["trips into", "daily trips", "trips by origin"]
+    },
+    {
+      "needs": ["place"],
+      "next_keys": ["site_check", "places_nearby", "land_prices"],
+      "part": "ranking",
+      "question_key": "activity_fit",
+      "read": "pay_and_homes",
+      "state": "not_yet",
+      "text_ar": "ما الأنشطة التي قد تلائم موقع مجمّع تجاري جديد؟",
+      "text_en": "Which types of business could fit a new shopping centre?",
+      "view": "ring",
+      "wordings_ar": ["الأنشطة تناسب", "الأنشطة التي تناسب", "تناسب موقع"],
+      "wordings_en": ["activities fit", "which activities fit"]
+    }
+  ],
+  "sentences": {
+    "age_by_area": {
+      "sentence_ar": "لا توجد بعد أرقام للسكان بحسب العمر في منطقة تختارها.",
+      "sentence_en": "There are no figures yet for residents by age in an area that you choose."
+    },
+    "awards": {
+      "sentence_ar": "لا توجد بعد أرقام للعقود التي أُرسيت.",
+      "sentence_en": "There are no figures yet for contracts that were awarded."
+    },
+    "company_register": {
+      "sentence_ar": "لا توجد بعد قائمة بالشركات هنا مع نشاطها وحجمها.",
+      "sentence_en": "There is no list yet of the companies here with their activity and size."
+    },
+    "drive_time": {
+      "sentence_ar": "لا توجد بعد أرقام لزمن القيادة بين مكانين.",
+      "sentence_en": "There are no figures yet for the drive time between two places."
+    },
+    "events": {
+      "sentence_ar": "لا توجد بعد قائمة بالفعاليات وتواريخها في هذه الصفحة.",
+      "sentence_en": "There is no list of dated events on this page yet."
+    },
+    "method": {
+      "sentence_ar": "الأرقام موجودة هنا. هذا الحساب غير جاهز بعد.",
+      "sentence_en": "The figures are here. This calculation is not ready yet."
+    },
+    "needs_answer": {
+      "sentence_ar": "لا توجد إجابة في الصفحة بعد. يجب طرح سؤال أولاً.",
+      "sentence_en": "There is no answer on the page yet. Ask a question first."
+    },
+    "needs_subject": {
+      "sentence_ar": "يجب ذكر مكان أو نشاط أولاً. عندها يمكن اقتراح اختبار.",
+      "sentence_en": "Name a place or an activity first. A test can then be proposed."
+    },
+    "not_connected": {
+      "sentence_ar": "الأرقام الخاصة بهذا موجودة هنا. لا تستطيع هذه الصفحة الإجابة بها بعد.",
+      "sentence_en": "The figures for this are here. This page cannot answer with them yet."
+    },
+    "not_held": {
+      "sentence_ar": "لا توجد هذه الأرقام في هذه الصفحة بعد.",
+      "sentence_en": "This page does not hold these figures yet."
+    },
+    "not_joined": {
+      "sentence_ar": "لم تُربط هذه الأرقام بهذه الصفحة بعد.",
+      "sentence_en": "These figures are not joined to this page yet."
+    },
+    "own_file": {
+      "sentence_ar": "لا تستطيع هذه الصفحة قراءة ملفك بعد.",
+      "sentence_en": "This page cannot read your own file yet."
+    },
+    "pay_and_homes": {
+      "sentence_ar": "لا توجد بعد أرقام لأجور من يسكنون هنا أو يعملون هنا.",
+      "sentence_en": "There are no figures yet for what people who live or work here earn."
+    },
+    "people_by_hour": {
+      "sentence_ar": "لا توجد بعد أرقام لعدد الناس هنا بحسب الساعة.",
+      "sentence_en": "There are no figures yet for the number of people here by hour."
+    },
+    "residents_in_drive": {
+      "sentence_ar": "لا توجد بعد أرقام لعدد السكان ضمن مسافة قيادة من هذا المكان.",
+      "sentence_en": "There are no figures yet for the residents within a drive of this place."
+    },
+    "tenders": {
+      "sentence_ar": "لا توجد بعد قائمة بالمناقصات العامة في هذه الصفحة.",
+      "sentence_en": "There is no list of public tenders on this page yet."
+    },
+    "trips_by_origin": {
+      "sentence_ar": "لا توجد بعد أرقام للأماكن التي تبدأ منها الرحلات إلى هذا الحي.",
+      "sentence_en": "There are no figures yet for where trips into this district start."
+    },
+    "verdict": {
+      "sentence_ar": "لا تعطي هذه الصفحة حكماً ولا تخميناً. إنها تعرض الأدلة.",
+      "sentence_en": "This page gives no verdict and no guess. It shows the evidence."
+    },
+    "withheld": {
+      "sentence_ar": "الرقم المحجوب يبقى محجوباً. لا تعطي هذه الصفحة تخميناً بدلاً منه.",
+      "sentence_en": "A withheld figure stays withheld. This page gives no guess in its place."
+    }
+  },
+  "values": {
+    "business": [
+      {
+        "key": "cafe",
+        "words_ar": ["مقهى", "مقاهي", "المقاهي"],
+        "words_en": ["cafe", "cafes", "café", "cafés"]
+      },
+      {
+        "key": "restaurant",
+        "words_ar": ["مطعم", "مطعمه", "مطاعم", "مطعمي"],
+        "words_en": ["restaurant", "restaurants", "dining"]
+      },
+      {
+        "key": "hotel",
+        "words_ar": ["فندق", "فندقي", "فنادق"],
+        "words_en": ["hotel", "hotels"]
+      },
+      {
+        "key": "shop",
+        "words_ar": ["متجر", "متاجر", "تجزئة"],
+        "words_en": ["shop", "shops", "retail"]
+      },
+      {
+        "key": "food_shop",
+        "words_ar": [
+          "بقالة",
+          "بقالات",
+          "محل بقالة",
+          "محلات البقالة",
+          "متجر بقالة",
+          "متاجر البقالة",
+          "سوبرماركت"
+        ],
+        "words_en": [
+          "grocery",
+          "groceries",
+          "grocery shop",
+          "grocery shops",
+          "grocery store",
+          "grocery stores",
+          "food shop",
+          "food shops",
+          "supermarket",
+          "supermarkets"
+        ]
+      },
+      {
+        "key": "factory",
+        "words_ar": ["مصنع", "مصنعنا"],
+        "words_en": ["factory", "plant"]
+      },
+      {
+        "key": "pharmacy",
+        "words_ar": ["صيدلية", "صيدليات"],
+        "words_en": ["pharmacy", "pharmacies"]
+      },
+      {
+        "key": "clinic",
+        "words_ar": ["عيادة", "عيادات"],
+        "words_en": ["clinic", "clinics"]
+      },
+      {
+        "key": "laboratory",
+        "words_ar": ["مختبر", "مختبرات"],
+        "words_en": ["laboratory", "laboratories"]
+      },
+      {
+        "key": "nursery",
+        "words_ar": ["حضانة", "حضانات"],
+        "words_en": ["nursery", "nurseries"]
+      },
+      {
+        "key": "school",
+        "words_ar": ["مدرسة", "مدارس"],
+        "words_en": ["school", "schools"]
+      },
+      {
+        "key": "gym",
+        "words_ar": ["صالة رياضية", "صالات رياضية"],
+        "words_en": ["gym", "gyms"]
+      },
+      {
+        "key": "showroom",
+        "words_ar": ["صالة عرض"],
+        "words_en": ["showroom", "showrooms"]
+      },
+      {
+        "key": "depot",
+        "words_ar": ["مستودع", "مستودعات"],
+        "words_en": ["depot", "depots"]
+      },
+      {
+        "key": "mall",
+        "words_ar": ["مجمع", "مجمعي"],
+        "words_en": ["mall", "malls"]
+      },
+      {
+        "key": "bakery",
+        "words_ar": ["مخبز", "مخابز"],
+        "words_en": ["bakery", "bakeries"]
+      },
+      {
+        "key": "maintenance",
+        "words_ar": ["صيانة"],
+        "words_en": ["maintenance"]
+      },
+      {
+        "key": "software",
+        "words_ar": ["برمجيات"],
+        "words_en": ["software"]
+      },
+      {
+        "key": "medical",
+        "words_ar": [
+          "طبية",
+          "طبي",
+          "معدات طبية",
+          "المعدات الطبية",
+          "أجهزة طبية"
+        ],
+        "words_en": ["medical", "medical equipment", "medical devices"]
+      },
+      {
+        "key": "carpentry",
+        "words_ar": ["نجارة"],
+        "words_en": ["carpentry"]
+      },
+      {
+        "key": "recruitment",
+        "words_ar": ["توظيف"],
+        "words_en": ["recruitment"]
+      },
+      {
+        "key": "homeware",
+        "words_ar": ["أدوات منزلية"],
+        "words_en": ["homeware"]
+      },
+      {
+        "key": "furnishings",
+        "words_ar": ["مفروشات"],
+        "words_en": ["furnishings", "furniture"]
+      },
+      {
+        "key": "electronics",
+        "words_ar": ["إلكترونيات", "الإلكترونيات"],
+        "words_en": ["electronics"]
+      },
+      {
+        "key": "delivery",
+        "words_ar": ["توصيل"],
+        "words_en": ["delivery"]
+      },
+      {
+        "key": "dental",
+        "words_ar": ["أسنان"],
+        "words_en": ["dental"]
+      },
+      {
+        "key": "physiotherapy",
+        "words_ar": ["علاج طبيعي"],
+        "words_en": ["physiotherapy"]
+      },
+      {
+        "key": "payroll",
+        "words_ar": ["رواتب"],
+        "words_en": ["payroll"]
+      }
+    ],
+    "municipality": [
+      {
+        "key": "doha",
+        "words_ar": ["الدوحة"],
+        "words_en": ["Doha"]
+      },
+      {
+        "key": "rayyan",
+        "words_ar": ["الريان"],
+        "words_en": ["Al Rayyan", "Rayyan"]
+      },
+      {
+        "key": "daayen",
+        "words_ar": ["الظعاين"],
+        "words_en": ["Al Daayen", "Daayen"]
+      },
+      {
+        "key": "umm_salal",
+        "words_ar": ["أم صلال"],
+        "words_en": ["Umm Salal"]
+      },
+      {
+        "key": "khor",
+        "words_ar": ["الخور"],
+        "words_en": ["Al Khor", "Khor"]
+      },
+      {
+        "key": "shamal",
+        "words_ar": ["الشمال"],
+        "words_en": ["Al Shamal", "Shamal"]
+      },
+      {
+        "key": "wakrah",
+        "words_ar": ["الوكرة"],
+        "words_en": ["Al Wakrah", "Al Wakra", "Wakrah", "Wakra"]
+      },
+      {
+        "key": "shahaniya",
+        "words_ar": ["الشحانية"],
+        "words_en": ["Al Shahaniya", "Shahaniya"]
+      }
+    ],
+    "place": [
+      {
+        "key": "here",
+        "words_ar": ["هذا الموقع", "هذه النقطة", "موقعي", "هنا", "هذه الشاشة"],
+        "words_en": [
+          "this pin",
+          "near me",
+          "my site",
+          "this place",
+          "this screen",
+          "here"
+        ]
+      },
+      {
+        "key": "lusail",
+        "words_ar": ["لوسيل"],
+        "words_en": ["Lusail"]
+      },
+      {
+        "key": "west_bay",
+        "words_ar": ["الخليج الغربي"],
+        "words_en": ["West Bay"]
+      },
+      {
+        "key": "msheireb",
+        "words_ar": ["مشيرب"],
+        "words_en": ["Msheireb"]
+      },
+      {
+        "key": "the_pearl",
+        "words_ar": ["اللؤلؤة"],
+        "words_en": ["The Pearl"]
+      }
+    ],
+    "stage": [
+      {
+        "key": "starting",
+        "words_ar": ["تأسيس", "افتتاح", "بدء"],
+        "words_en": ["starting", "start up", "set up"]
+      },
+      {
+        "key": "growing",
+        "words_ar": ["نمو", "توسعة"],
+        "words_en": ["growing", "enlarge", "expand"]
+      },
+      {
+        "key": "repairing",
+        "words_ar": ["إصلاح"],
+        "words_en": ["repairing", "repair"]
+      },
+      {
+        "key": "leaving",
+        "words_ar": ["مغادرة", "إغلاق"],
+        "words_en": ["leaving", "closing", "stop serving"]
+      }
+    ],
+    "when": [
+      {
+        "key": "weekday",
+        "words_ar": ["يوم عمل", "أيام العمل"],
+        "words_en": ["weekday", "weekdays"]
+      },
+      {
+        "key": "weekend",
+        "words_ar": ["عطلة نهاية الأسبوع", "نهاية الأسبوع"],
+        "words_en": ["weekend"]
+      },
+      {
+        "key": "sunday",
+        "words_ar": ["الأحد"],
+        "words_en": ["Sunday"]
+      },
+      {
+        "key": "monday",
+        "words_ar": ["الاثنين", "الإثنين"],
+        "words_en": ["Monday"]
+      },
+      {
+        "key": "tuesday",
+        "words_ar": ["الثلاثاء"],
+        "words_en": ["Tuesday"]
+      },
+      {
+        "key": "wednesday",
+        "words_ar": ["الأربعاء"],
+        "words_en": ["Wednesday"]
+      },
+      {
+        "key": "thursday",
+        "words_ar": ["الخميس"],
+        "words_en": ["Thursday"]
+      },
+      {
+        "key": "friday",
+        "words_ar": ["الجمعة", "أيام الجمعة"],
+        "words_en": ["Friday", "Fridays"]
+      },
+      {
+        "key": "saturday",
+        "words_ar": ["السبت"],
+        "words_en": ["Saturday"]
+      },
+      {
+        "key": "evening",
+        "words_ar": ["مساء", "مساءً"],
+        "words_en": ["evening"]
+      },
+      {
+        "key": "morning",
+        "words_ar": ["صباح", "صباحاً"],
+        "words_en": ["morning"]
+      },
+      {
+        "key": "night",
+        "words_ar": ["ليل", "منتصف الليل"],
+        "words_en": ["night", "midnight"]
+      },
+      {
+        "key": "ramadan",
+        "words_ar": ["رمضان", "الإفطار"],
+        "words_en": ["Ramadan", "iftar"]
+      },
+      {
+        "key": "summer",
+        "words_ar": ["الصيف"],
+        "words_en": ["summer"]
+      },
+      {
+        "key": "national_day",
+        "words_ar": ["اليوم الوطني"],
+        "words_en": ["national day"]
+      },
+      {
+        "key": "match_day",
+        "words_ar": ["يوم مباراة"],
+        "words_en": ["match day"]
+      }
+    ]
+  },
+  "version": "665b13a70bc9a29f642e294db353858930b6725f2ad415daacb4b38bc69ecd55"
+}

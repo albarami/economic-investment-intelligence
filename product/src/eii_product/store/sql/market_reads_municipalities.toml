@@ -1,0 +1,14 @@
+[[tables]]
+name = "municipality"
+anchor = "7.3 Columns"
+key = ["municipality_code"]
+
+[[tables.columns]]
+name = "municipality_code"
+type = "string"
+nullable = false
+
+[[tables.columns]]
+name = "source_id"
+type = "string"
+nullable = false

@@ -1,4 +1,5 @@
 /** S3 opening/story transport. Only returned facts and closed user choices cross. */
+import { editionFetch } from './edition';
 import {
   catalogue,
   directiveAccepted,
@@ -336,7 +337,7 @@ async function postAreaCard(
   family: 'night_lights' | 'population_age_sex',
   args: AreaCardArgs,
 ) {
-  const response = await fetch('/api/tools/' + family, {
+  const response = await editionFetch('/api/tools/' + family, {
     method: 'POST',
     credentials: 'same-origin',
     redirect: 'error',
@@ -441,7 +442,7 @@ export async function runPublicStory(
   const selection = await storySelection(selected);
   // No activity chosen: the key is left out, never sent as null or empty text.
   const chosen = activity === null ? {} : { activity };
-  const response = await fetch('/api/playbooks/site_check', {
+  const response = await editionFetch('/api/playbooks/site_check', {
     method: 'POST',
     credentials: 'same-origin',
     redirect: 'error',
@@ -452,7 +453,7 @@ export async function runPublicStory(
   const started = (await response.json()) as Record<string, unknown>;
   const eventsUrl = startedEventsUrl(started);
   if (eventsUrl === null) throw new Error('story_refused');
-  const stream = await fetch(eventsUrl, {
+  const stream = await editionFetch(eventsUrl, {
     credentials: 'same-origin',
     redirect: 'error',
   });
@@ -529,7 +530,7 @@ export async function runPublicStory(
 export async function loadBusyness(
   placeKey: string,
 ): Promise<{ input: RegistryInput; cards: ContextPayload[] }> {
-  const response = await fetch('/api/tools/venue_busyness', {
+  const response = await editionFetch('/api/tools/venue_busyness', {
     method: 'POST',
     credentials: 'same-origin',
     redirect: 'error',

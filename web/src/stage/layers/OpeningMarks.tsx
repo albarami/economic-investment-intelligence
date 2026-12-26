@@ -101,7 +101,22 @@ export function OpeningFeature({
   language,
   onOpen,
   onClose,
-}: Props & { onOpen: (id: string) => void; onClose: () => void }) {
+  onUse,
+}: Props & {
+  onOpen: (id: string) => void;
+  onClose: () => void;
+  /** Chooses the published position of this mark as the place. */
+  onUse?: (point: OpeningPoint) => void;
+}) {
+  const named = pageName(
+    language,
+    point.feature.name_segments,
+    point.feature.name_ar,
+  );
+  // The map credit and source chain retain each service's exact registered title.
+  const mapService =
+    (point.key === 'rail_plan' && point.source.sourceId === 'gis_rail') ||
+    (point.key === 'health_centres' && point.source.sourceId === 'gis_phcc');
   return (
     <section className="opening-feature" dir={direction(language)}>
       <button type="button" data-close="" autoFocus onClick={onClose}>
@@ -113,17 +128,21 @@ export function OpeningFeature({
         original={point.feature.name_segments}
         arabic={point.feature.name_ar}
       />
-      <strong>{text(language, openingKind(point.key))}</strong>
+      {named && <strong>{text(language, openingKind(point.key))}</strong>}
       <div data-publisher="">
         <SegmentText language={language} segments={point.source.publisher} />
       </div>
-      <FactChip
-        variant="reference"
-        kind="published_text"
-        value={point.source.datasetOrPage}
-        recordId={point.source.sourceId}
-        language={language}
-      />
+      {mapService ? (
+        <div>{text(language, 'atlas.map.service')}</div>
+      ) : (
+        <FactChip
+          variant="reference"
+          kind="published_text"
+          value={point.source.datasetOrPage}
+          recordId={point.source.sourceId}
+          language={language}
+        />
+      )}
       <div>
         {text(language, 'drawer.retrieved')}{' '}
         <FactChip
@@ -141,6 +160,15 @@ export function OpeningFeature({
       >
         {text(language, 'layers.chain.action')}
       </button>
+      {onUse && (
+        <button
+          type="button"
+          data-action="use-place"
+          onClick={() => onUse(point)}
+        >
+          {text(language, 'pick.use')}
+        </button>
+      )}
     </section>
   );
 }

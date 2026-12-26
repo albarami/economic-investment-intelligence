@@ -499,6 +499,14 @@ def public_projection(
             {"area_id": made.payload["area_id"], "split": "sex"},
         ),
         ("venue_busyness", {"place_keys": ["INVENTED-venue-a"]}),
+        ("imports_sheet", {"goods": "medical_equipment"}),
+        ("licence_table", {"trade": "medical_equipment"}),
+        ("hotel_sheet", {"indicator": "occupancy"}),
+        ("listed_near", {"area_id": made.payload["area_id"], "kind": "cafes"}),
+        (
+            "district_compare",
+            {"districts": ["INVENTED-district-a"], "kind": "cafes"},
+        ),
     ):
         result = run_card(traced, tool, args, context)
         from eii_product.api.results import PublicResult
@@ -561,6 +569,41 @@ def _scan_projection(
     if envelope["blocks"].get("found_near_reason") != "neighbours_geography_unreleased":
         raise ValueError("scan_neighbours_invalid")
     return descriptor, case, envelope
+
+
+def _point_projection(
+    store: ReleaseStore, area: MakeAreaContext
+) -> tuple[ToolDescriptor, ParityCase, dict[str, Any]]:
+    """The zones of one invented pin that two overlapping zones hold."""
+    from eii_product.tools.registry import (
+        point_context_descriptor,
+        point_context_parity_cases,
+    )
+
+    pin = {"latitude": 1.75, "longitude": 1.75, "mode": "distance", "cutoff": 500}
+    made = make_area(store, pin, area)
+    if made.payload is None:
+        raise ValueError("fixture_area_missing")
+    payloads: list[bytes] = []
+    descriptor = point_context_descriptor(area, payloads)
+    (case,) = point_context_parity_cases(cast(str, made.payload["area_id"]))
+    result = descriptor.run(store, dict(case.inputs))
+    if result.status != "OK":
+        raise ValueError("fixture_card_empty")
+    (payload,) = payloads
+    held = json.loads(payload)
+    # The three point metrics are there, each a whole Fact of its own unit;
+    # the two engines are then compared field by field, the value among them.
+    units = {fact["fact_id"]: fact["unit"] for fact in held["facts"]}
+    slots = held["payload"]
+    for keys, unit in (
+        (slots["nearest"]["fact_ids"], "metres"),
+        (slots["station"]["fact_ids"], "metres"),
+        ([slots["within"]["count_fact_id"]], "count"),
+    ):
+        if not keys or any(units.get(key) != unit for key in keys):
+            raise ValueError("fixture_card_empty")
+    return descriptor, case, dict(tool=descriptor.key, **held)
 
 
 def _resolve_proof(
@@ -659,6 +702,8 @@ def public_routes_proof(
     for store in stores:
         output, trace, (context, area_id) = public_projection(store, folder)
         found = list(trace)
+        point, point_case, held = _point_projection(TracingStore(store, found), context)
+        output.append(held)
         scan, case, envelope = _scan_projection(
             TracingStore(store, found), context, area_id
         )
@@ -676,8 +721,8 @@ def public_routes_proof(
         (traces, public_query_names(scan_places=True)),
     ):
         cover(
-            tools=(*tools, scan),
-            cases=(*[ParityCase(t.key, ()) for t in tools], case),
+            tools=(*tools, point, scan),
+            cases=(*[ParityCase(t.key, ()) for t in tools], point_case, case),
             traces=executions,
             identities={s.engine: s.release_id for s in stores},
             query_names=names,
@@ -698,7 +743,9 @@ def _run(environ: Mapping[str, str], diverge: bool) -> int:
     target = load_proof._target(environ)
     with tempfile.TemporaryDirectory(prefix="invented-playbook-") as temporary:
         folder = Path(temporary) / "release"
-        identity = build_fixture(folder, resolver=True, scan_places=True)
+        identity = build_fixture(
+            folder, resolver=True, scan_places=True, point_zones=True
+        )
         database = load_proof.proof_database(identity)
         setup = load_proof._open(target, None, target.database)
         created = False

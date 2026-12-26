@@ -11,6 +11,7 @@ import { fragmentField } from '../../src/brief/catalogue';
 import { text, unitWord, type Language } from '../../src/i18n';
 import { auditReport, openingProblems, mapView } from '../audit/opening-audit';
 import { ARABIC_LINE_HEIGHT_FLOOR } from '../audit/floors';
+import { makeSource } from '../fixtures/facts';
 
 /**
  * The invented rows of the opening fixture. A centre and a planned station
@@ -70,6 +71,17 @@ async function findOpeningPlace(page: Page, query: string, press = 'Enter') {
   await expect
     .poll(async () => (await mapView(page)).lon)
     .toBeCloseTo(longitude, 6);
+  // The longitude arrives a little before the flight ends. The map is measured
+  // when it stands still, as a visitor sees it.
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        (
+          globalThis as unknown as { eiiMap: import('maplibre-gl').Map }
+        ).eiiMap.isMoving(),
+      ),
+    )
+    .toBe(false);
 }
 
 function openingControls(page: Page) {
@@ -159,13 +171,15 @@ async function checkCentre(
   }
 }
 
+const searchSizes = [
+  [390, 844],
+  [1440, 900],
+  [1920, 1080],
+  [3413, 1440],
+] as const;
+
 for (const language of ['en', 'ar'] as const)
-  for (const [width, height] of [
-    [390, 844],
-    [1440, 900],
-    [1920, 1080],
-    [3413, 1440],
-  ] as const)
+  for (const [width, height] of searchSizes)
     test(`clear map then one found place ${width} ${language}`, async ({
       page,
       mounted,
@@ -284,7 +298,7 @@ for (const language of ['en', 'ar'] as const)
         exact: true,
       });
       const list = card.getByRole('button', {
-        name: text(language, 'draw.gazetteerOnly'),
+        name: text(language, 'atlas.list'),
         exact: true,
       });
       await input.fill('NoT-dRaWn');
@@ -374,14 +388,33 @@ for (const language of ['en', 'ar'] as const)
       .waitFor();
     const input = page.getByRole('searchbox');
     await input.fill(name);
+    const find = input.locator('..').locator('button[type="submit"]');
+    const firstWidths = await Promise.all(
+      [input, find].map((item) => item.evaluate((el) => el.clientWidth)),
+    );
     await input.press('Enter');
     // The place stands under the field by its name, with the credit of its source.
     const entry = page.locator('.public-opening [data-candidate]');
     await expect(entry).toHaveCount(1);
     await expect(entry.locator('bdi')).toHaveText(name);
-    await expect(
-      page.locator('.public-opening [data-part="view-credit"]').first(),
-    ).toBeVisible();
+    await expect(entry).toHaveAccessibleName(name);
+    await expect(entry.locator('[data-part="place-line"]')).toHaveCount(0);
+    const credit = page
+      .locator('.public-opening [data-part="view-credit"]')
+      .first();
+    await expect(credit).toBeVisible();
+    await expect(credit).toHaveCSS('grid-column-start', '1');
+    await expect(credit).toHaveCSS('grid-column-end', '-1');
+    expect(
+      await Promise.all(
+        [input, find].map((item) => item.evaluate((el) => el.clientWidth)),
+      ),
+    ).toEqual(firstWidths);
+    if (language === 'ar') {
+      const publisher = credit.locator('[data-credit-publisher]');
+      await expect(publisher).toHaveAttribute('lang', 'en');
+      await expect(publisher).toHaveAttribute('dir', 'ltr');
+    }
     await expect(
       page.getByText(text(language, 'draw.noMatch'), { exact: true }),
     ).toHaveCount(0);
@@ -425,6 +458,82 @@ for (const language of ['en', 'ar'] as const)
     ]);
     expect(decodeURIComponent(page.url())).not.toContain(name);
   });
+
+for (const lang of ['en', 'ar'] as const)
+  for (const theme of ['light', 'dark']) {
+    test(`listed namesakes and both credits ${lang} ${theme}`, async ({
+      page,
+      mounted,
+    }) => {
+      const source = makeSource();
+      const district = makeSource({
+        sourceId: 'src-district',
+        publisher: 'INVENTED Centre for the Publication of District Borders',
+      });
+      const places = [
+        { label_en: 'SYN-West', label_ar: 'غرب مبتكر' },
+        { label_en: 'SYN-East', label_ar: 'شرق مبتكر' },
+      ];
+      const candidates = places.map((area, index) => ({
+        kind: 'place',
+        key: `lm-SYN-arch-${index}`,
+        label_en: 'SYN-Arch',
+        label_ar: 'قوس مبتكر',
+        source: 'gazetteer',
+        match: 'exact',
+        source_id: source.sourceId,
+        place_kind: 'landmark',
+        within: { ...area, source_id: district.sourceId },
+      }));
+      await page.route('**/api/tools/resolve', (route) =>
+        route.fulfill({
+          json: {
+            tool: 'resolve',
+            status: 'OK',
+            call_id: 'SYN-call',
+            engine: 'embedded',
+            release_id: 'SYN-release',
+            facts: [],
+            blocks: [],
+            caveat_keys: [],
+            payload: { candidates, sources: [source, district] },
+          },
+        }),
+      );
+      await openOpening(page, mounted.origin, `lang=${lang}&theme=${theme}`);
+      const name = lang === 'ar' ? 'قوس مبتكر' : 'SYN-Arch';
+      const input = page.getByRole('searchbox');
+      await input.fill(name);
+      await input.press('Enter');
+      const form = page.locator('.public-opening .address-search form');
+      const credits = form.locator('[data-part="view-credit"]');
+      await expect(credits).toHaveCount(2);
+      for (const [width, height] of searchSizes) {
+        await page.setViewportSize({ width, height });
+        for (const area of places) {
+          const line = lang === 'ar' ? area.label_ar : area.label_en;
+          const button = form.getByRole('button', {
+            name: name + ' ' + line,
+            exact: true,
+          });
+          await expect(button.locator('[data-part="place-line"]')).toHaveCSS(
+            'display',
+            'block',
+          );
+        }
+        for (const credit of await credits.all()) {
+          await expect(credit).toHaveCSS('grid-column-start', '1');
+          await expect(credit).toHaveCSS('grid-column-end', '-1');
+          expect(
+            await credit.evaluate((el) => el.scrollWidth <= el.clientWidth),
+          ).toBe(true);
+        }
+        await page.screenshot({
+          path: `../.overnight/OUT/shots/namesakes-${lang}-${theme}-${width}.png`,
+        });
+      }
+    });
+  }
 
 async function openOpening(page: Page, origin: string, query: string) {
   await page.goto(`${origin}/?${query}`);
@@ -1317,7 +1426,21 @@ for (const lang of ['en', 'ar'] as const) {
     await page.goto(mounted.origin + '/?lang=' + lang);
     await expect(page.locator('[data-scene="opening"] h1')).toBeVisible();
     await expect(page.locator('[data-journey]')).toHaveCount(0);
-    await expect(page.locator('[data-question]')).toHaveCount(6);
+    await expect(page.locator('[data-question]')).toHaveCount(3);
+    const topics = page.locator('[data-topics]');
+    await topics.press('Enter');
+    for (const key of [
+      'electricity_growth',
+      'health_centres',
+      'planned_rail',
+      'land_prices',
+      'sale_prices',
+      'building_permits',
+      'foreign_projects',
+    ])
+      await expect(page.locator(`[data-topic="${key}"]`).first()).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(topics).toBeFocused();
     await expect(
       page.locator('[data-fragment="opening_electricity_unavailable"]'),
     ).toHaveCount(0);
@@ -3012,29 +3135,38 @@ async function geometry(page: Page, lang: string) {
   const brief = (await page.locator('.brief-column').boundingBox())!;
   const stage = (await page.locator('.stage').boundingBox())!;
   expect(
-    lang === 'ar'
+    lang === 'en'
       ? stage.x - brief.x - brief.width
       : brief.x - stage.x - stage.width,
-    'Brief at inline end',
+    'Atlas reading column at inline start',
   ).toBeGreaterThanOrEqual(0);
-  const order = await page
-    .locator('.topbar button:visible')
-    .evaluateAll((nodes) =>
-      nodes
-        .sort(
-          (a, b) => a.getBoundingClientRect().x - b.getBoundingClientRect().x,
-        )
-        .map((node) => node.getAttribute('data-control') ?? 'ask'),
-    );
-  const expected = [
-    'ask',
-    'theme-dark',
-    'theme-light',
-    'motion',
-    'language',
-    'reset',
-  ];
-  expect(order).toEqual(lang === 'ar' ? expected.reverse() : expected);
+  const orderOf = (selector: string) =>
+    page
+      .locator(selector)
+      .evaluateAll((nodes) =>
+        nodes
+          .sort(
+            (a, b) => a.getBoundingClientRect().x - b.getBoundingClientRect().x,
+          )
+          .map(
+            (node) =>
+              node.getAttribute('data-control') ??
+              (node.matches('.display-toggle') ? 'display' : 'unknown'),
+          ),
+      );
+  const display = page.locator('.topbar .display-toggle');
+  const expected = ['display', 'language', 'reset'];
+  expect(await orderOf('.topbar button:visible')).toEqual(
+    lang === 'ar' ? expected.reverse() : expected,
+  );
+  await display.click();
+  const options = ['gazetteer', 'theme-dark', 'theme-light', 'motion'];
+  expect(await orderOf('.topbar .display-options button:visible')).toEqual(
+    lang === 'ar' ? options.reverse() : options,
+  );
+  await display.press('Escape');
+  await expect(display).toBeFocused();
+  await expect(page.locator('.display-options')).toBeHidden();
 }
 
 for (const lang of ['en', 'ar'] as const)
@@ -3061,7 +3193,7 @@ for (const lang of ['en', 'ar'] as const)
           theme,
         });
         expect((await page.locator('.stage').boundingBox())!.width).toBe(width);
-        await page.locator('[data-question="site"]').click();
+        await page.locator('[data-question="electricity_growth"]').click();
         await geometry(page, lang);
         await page.locator('.map-control-panel > summary').click();
         const view = () => mapView(page);
@@ -3212,7 +3344,7 @@ for (const lang of ['en', 'ar'] as const) {
     await page.goto(mounted.origin + '/?lang=' + lang);
     await page.locator('.stage[data-state="ready"]').waitFor();
     await expect(page.locator('.sheet-toggle')).toHaveCount(0);
-    await page.locator('[data-question="site"]').click();
+    await page.locator('[data-question="electricity_growth"]').click();
     const toggle = page.locator('.sheet-toggle');
     const sheet = page.locator('.answer-sheet');
     for (const [width, height] of [
@@ -3247,7 +3379,7 @@ for (const lang of ['en', 'ar'] as const) {
     await page.locator('[data-control="reset"]').click();
     await expect(page.locator('[data-scene="opening"]')).toBeVisible();
     await expect(toggle).toHaveCount(0);
-    await page.locator('[data-question="site"]').click();
+    await page.locator('[data-question="electricity_growth"]').click();
     expect(await toggle.getAttribute('aria-expanded')).toBe('false');
   });
 

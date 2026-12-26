@@ -145,6 +145,56 @@ export const NOT_RANKED_REASONS = [
   'no_denominator',
   'missing_input',
 ] as const;
+export type GuideRange = {
+  use_category: string;
+  reason_key: 'range_published';
+  low_fact_id: string;
+  high_fact_id: string;
+} & (
+  | { price_basis: 'per_m2' }
+  | {
+      price_basis: 'per_ft2';
+      published_low_fact_id: string;
+      published_high_fact_id: string;
+      price_divisor: string;
+    }
+);
+
+export type GuideState =
+  | GuideRange
+  | {
+      use_category: string;
+      reason_key:
+        'price_withheld' | 'no_price_for_this_use' | 'no_price_in_release';
+    };
+
+/** Lower first in both languages. Pair each limit only with its own original. */
+export function guideLimits(range: GuideRange) {
+  const converted = range.price_basis === 'per_ft2';
+  return [
+    {
+      end: 'low',
+      id: range.low_fact_id,
+      published: converted ? range.published_low_fact_id : undefined,
+    },
+    {
+      end: 'high',
+      id: range.high_fact_id,
+      published: converted ? range.published_high_fact_id : undefined,
+    },
+  ] as const;
+}
+
+export function guideSlots(range: GuideRange) {
+  return guideLimits(range).flatMap(({ end, id, published }) => {
+    const metric = 'guide_price_' + end;
+    const main = { id, metric, main: true };
+    return range.price_basis === 'per_ft2'
+      ? [main, { id: published!, metric: metric + '_published', main: false }]
+      : [main];
+  });
+}
+
 export interface NotRankedZone {
   feature_id: string;
   geometry?: Extract<SourceGeometry, { type: 'Polygon' | 'MultiPolygon' }>;
@@ -152,6 +202,7 @@ export interface NotRankedZone {
   reason_key: (typeof NOT_RANKED_REASONS)[number] | 'no_single_price_here';
   /** Only for a district missing at least one guide price. */
   available_uses?: readonly string[];
+  use_states?: readonly GuideState[];
   name_segments: readonly TextSegment[];
 }
 export interface ClassBreak {
@@ -354,6 +405,7 @@ export interface FcFirmsSection {
 }
 
 export interface LayerPayload {
+  withheld?: readonly { reason_key: string }[];
   layers: LayerRequest[];
   sources: AttributionSource[];
   gazetteer_points: string[];

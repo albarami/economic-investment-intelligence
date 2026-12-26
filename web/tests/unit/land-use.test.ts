@@ -125,6 +125,12 @@ const gap = {
   name_segments: [{ kind: 'plain', text: 'INVENTED-district-b' }],
   reason_key: 'no_single_price_here',
   available_uses: ['invented_commercial'],
+  use_states: [
+    {
+      use_category: 'invented_residential',
+      reason_key: 'no_price_for_this_use',
+    },
+  ],
   ring: body.payload.layers[0]!.features[2]!.ring,
 } as const;
 
@@ -138,7 +144,15 @@ function withGaps(...rows: unknown[]) {
 
 it('accepts a guide gap, including a district without any use', () => {
   expect(withGaps(gap).ok).toBe(true);
-  expect(withGaps({ ...gap, available_uses: [] }).ok).toBe(true);
+  expect(
+    withGaps({
+      ...gap,
+      available_uses: [],
+      use_states: ['invented_commercial', 'invented_residential'].map(
+        (use_category) => ({ use_category, reason_key: 'no_price_in_release' }),
+      ),
+    }).ok,
+  ).toBe(true);
 });
 
 it.each([
@@ -434,4 +448,15 @@ it('refuses a guide break pointing to the published fact', () => {
   expect(accept().ok).toBe(true);
   band.fact_id = published.fact_id;
   expect(accept()).toEqual({ ok: false, code: 'class_break_invalid' });
+});
+
+it('never substitutes a residential class for a requested commercial guide', () => {
+  const groups = ['ResidentialPrices'];
+  chooseUse('CommercialPrices');
+  expect(activeUse(groups, readUseChoice())).toBeNull();
+  expect(activeUse([...groups, 'CommercialPrices'], readUseChoice())).toBe(
+    'CommercialPrices',
+  );
+  chooseUse('ResidentialPrices');
+  expect(activeUse(groups, readUseChoice())).toBe('ResidentialPrices');
 });

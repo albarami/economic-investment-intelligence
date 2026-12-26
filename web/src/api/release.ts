@@ -1,9 +1,11 @@
 /** Document 03 mounted Public projections. No ID decoding or provenance defaults. */
 import { createRegistry } from '../facts/registry';
+import { editionFetch } from './edition';
 import type {
   Fact,
   FactBinding,
   LineageRow,
+  PointMethodKey,
   RegistryInput,
   ReleaseArtefact,
   ReleaseTable,
@@ -118,7 +120,7 @@ export function sourceRow(value: unknown): SourceRow {
 }
 
 async function get(path: string): Promise<unknown> {
-  const response = await fetch(path, {
+  const response = await editionFetch(path, {
     method: 'GET',
     credentials: 'same-origin',
     redirect: 'error',
@@ -223,8 +225,49 @@ function readLineage(
   };
 }
 
-function readBinding(value: unknown, fact: Fact): FactBinding {
-  const companion = closed(value, ['metricKey', 'presentation', 'qualifiers']);
+/** The plain-word method of a figure of the pressed spot: a closed list. */
+export const POINT_METHOD_KEYS = [
+  'published_figure',
+  'straight_line_distance',
+  'places_in_reach',
+  'centres_in_radius',
+  'zone_electricity',
+] as const satisfies readonly PointMethodKey[];
+
+const CHAIN_KEYS = ['fact_id', 'release_id', 'lineage', 'sources', 'binding'];
+const BINDING_KEYS = ['metricKey', 'presentation', 'qualifiers'];
+const ROW_KEYS = [
+  'calculation',
+  'calculationVersion',
+  'rowSourceId',
+  'rowRetrievalDate',
+];
+/**
+ * The metrics that are bound to their own row: the method of each, and
+ * whether the row is the one feature that its qualifier names.
+ */
+const ROW_METRICS: Readonly<
+  Record<string, { method: PointMethodKey; feature: boolean }>
+> = {
+  centre_distance: { method: 'straight_line_distance', feature: true },
+  station_distance: { method: 'straight_line_distance', feature: true },
+  centres_in_radius: { method: 'centres_in_radius', feature: false },
+};
+
+/** A distance from the own point names that point beside the public rows. */
+function ownPoint(classes: readonly string[]): boolean {
+  return (
+    classes.length === 2 &&
+    classes.includes('public') &&
+    classes.includes('user_input')
+  );
+}
+
+function readBinding(value: unknown, fact: Fact, row = false): FactBinding {
+  const companion = closed(
+    value,
+    row ? [...BINDING_KEYS, ...ROW_KEYS] : BINDING_KEYS,
+  );
   if (companion.presentation !== 'ordinary') throw new Error('chain_refused');
   const qualifiers = companion.qualifiers;
   if (
@@ -233,11 +276,12 @@ function readBinding(value: unknown, fact: Fact): FactBinding {
     Array.isArray(qualifiers)
   )
     throw new Error('chain_refused');
+  const admitted = row
+    ? ['feature_key']
+    : ['day_of_week', 'hour', 'age_band', 'sex'];
   if (
     Object.entries(qualifiers).some(
-      ([key, value]) =>
-        !['day_of_week', 'hour', 'age_band', 'sex'].includes(key) ||
-        typeof value !== 'string',
+      ([key, value]) => !admitted.includes(key) || typeof value !== 'string',
     )
   )
     throw new Error('chain_refused');
@@ -249,10 +293,69 @@ function readBinding(value: unknown, fact: Fact): FactBinding {
   };
 }
 
+/**
+ * The longer binding of the pressed spot: the calculation and its version,
+ * and the dated source of the row itself, which must be one of this chain.
+ * A distance names its one feature; the count of centres names none.
+ */
+function readRowBinding(
+  value: unknown,
+  fact: Fact,
+  method: PointMethodKey | undefined,
+  sources: readonly SourceRow[],
+): FactBinding {
+  const binding = readBinding(value, fact, true);
+  const row = value as Record<string, unknown>;
+  const metric = ROW_METRICS[binding.metricKey];
+  const feature = binding.qualifiers?.feature_key;
+  const source = sources.find((item) => item.sourceId === row.rowSourceId);
+  if (
+    !metric ||
+    metric.method !== method ||
+    row.calculation !== 'MTH-127' ||
+    row.calculationVersion !== 'MTH-127-v1' ||
+    (metric.feature
+      ? !feature || feature.trim() === ''
+      : feature !== undefined) ||
+    !source ||
+    source.retrievalDate !== row.rowRetrievalDate
+  )
+    throw new Error('chain_refused');
+  return binding;
+}
+
+/**
+ * The chain of a figure of the pressed spot: the five keys of a layer's
+ * chain, or a sixth, `method_key`, of the closed list. A chain that a layer
+ * has shown comes with five and is a layer's.
+ */
+function readPointChain(result: unknown): {
+  chain: Record<string, unknown>;
+  method?: PointMethodKey;
+} {
+  if (
+    typeof result !== 'object' ||
+    result === null ||
+    !Object.hasOwn(result, 'method_key')
+  )
+    return { chain: closed(result, CHAIN_KEYS) };
+  const chain = closed(result, [...CHAIN_KEYS, 'method_key']);
+  const method = POINT_METHOD_KEYS.find((key) => key === chain.method_key);
+  if (!method) throw new Error('chain_refused');
+  return { chain, method };
+}
+
+/**
+ * `read` says what is read: a layer, whose chain has exactly five keys and
+ * whose Facts are public alone, or the pressed spot, whose chain may name
+ * its method and bind a distance to its own row.
+ */
 export async function loadRegistryInput(
   facts: readonly Fact[],
   groups?: ReadonlyMap<Fact, { key: string; metricKey: string }>,
+  read: 'layer' | 'point' = 'layer',
 ): Promise<RegistryInput> {
+  const point = read === 'point';
   const { releaseId, tables } = readReleaseSummary(await get('/api/release'));
   const names = new Set(tables.map((table) => table.tableName));
   const bindings: FactBinding[] = [];
@@ -268,12 +371,15 @@ export async function loadRegistryInput(
   }
   for (const fact of facts) {
     closed(fact, FACT_KEYS);
+    const own = point && ownPoint(fact.input_classes);
     if (
       !/^f_[0-9a-f]{32}$/.test(fact.fact_id) ||
       fact.release_id !== releaseId ||
       fact.provenance !== 'public' ||
-      fact.input_classes.length !== 1 ||
-      fact.input_classes[0] !== 'public'
+      !(
+        own ||
+        (fact.input_classes.length === 1 && fact.input_classes[0] === 'public')
+      )
     )
       throw new Error('chain_refused');
     const group = groups?.get(fact);
@@ -281,16 +387,11 @@ export async function loadRegistryInput(
     if (entry) {
       if (entry.lineage.lineageId !== fact.lineage_ref)
         throw new Error('chain_refused');
-      addLineage({ ...entry.lineage, factId: fact.fact_id });
     } else {
       const result = await get('/api/facts/' + fact.fact_id + '/lineage');
-      const chain = closed(result, [
-        'fact_id',
-        'release_id',
-        'lineage',
-        'sources',
-        'binding',
-      ]);
+      const { chain, method } = point
+        ? readPointChain(result)
+        : { chain: closed(result, CHAIN_KEYS) };
       if (chain.fact_id !== fact.fact_id || chain.release_id !== releaseId)
         throw new Error('chain_refused');
       const lineage = readLineage(chain.lineage, fact, releaseId);
@@ -305,17 +406,36 @@ export async function loadRegistryInput(
         sourceIds: lineage.sourceIds,
         inputClasses: lineage.inputClasses,
       });
-      addLineage(lineage);
-      for (const value of list(chain.sources)) {
-        const source = sourceRow(value);
+      const rows = list(chain.sources).map(sourceRow);
+      for (const source of rows)
         appendConsistent(sources, source.sourceId, source);
-      }
-      const binding = readBinding(chain.binding, fact);
-      entry = { lineage, binding };
+      const longer =
+        point &&
+        typeof chain.binding === 'object' &&
+        chain.binding !== null &&
+        Object.hasOwn(chain.binding, 'calculation');
+      const binding = longer
+        ? readRowBinding(chain.binding, fact, method, rows)
+        : readBinding(chain.binding, fact);
+      // A metric that is bound to its row never comes with the short binding.
+      if (method && !longer && ROW_METRICS[binding.metricKey])
+        throw new Error('chain_refused');
+      entry = {
+        lineage: method ? { ...lineage, methodKey: method } : lineage,
+        binding,
+      };
       if (group) loaded.set(group.key, entry);
     }
     if (group && entry.binding.metricKey !== group.metricKey)
       throw new Error('chain_refused');
+    // Only a straight line from the own point names that point, and always.
+    if ((entry.lineage.methodKey === 'straight_line_distance') !== own)
+      throw new Error('chain_refused');
+    addLineage({
+      ...entry.lineage,
+      factId: fact.fact_id,
+      ...(own ? { inputClasses: ['public', 'user_input'] } : {}),
+    });
     bindings.push({ ...entry.binding, fact });
   }
   const input: RegistryInput = {

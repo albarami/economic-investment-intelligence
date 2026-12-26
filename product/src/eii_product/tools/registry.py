@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from eii_product.assistant.catalogue.schema import Catalogue
 from eii_product.store.normalise import Fact, ToolResult
@@ -27,6 +27,9 @@ from eii_product.tools.scan_places import ScanPlacesContext, scan_places
 from eii_product.tools.sector_facts import TOPICS, sector_facts
 from eii_product.tools.stage import stage
 
+if TYPE_CHECKING:
+    from eii_product.tools.point_here import HereContext
+
 TOOL_KEY = "make_area"
 RESOLVE_KEY = "resolve"
 
@@ -42,6 +45,12 @@ def tool_keys() -> tuple[str, ...]:
         "night_lights",
         "venue_busyness",
         "population_age_sex",
+        "point_context",
+        "imports_sheet",
+        "licence_table",
+        "hotel_sheet",
+        "listed_near",
+        "district_compare",
     )
 
 
@@ -298,7 +307,52 @@ def public_card_descriptors(context: MakeAreaContext) -> tuple[ToolDescriptor, .
             "public_lineage_for_table",
             "sector_facts_sources",
         ),
+        "imports_sheet": (
+            "public_release_manifest",
+            "market_reads_customs",
+            "public_lineage_for_table",
+            "sector_facts_sources",
+        ),
+        "licence_table": (
+            "public_release_manifest",
+            "market_reads_licences",
+            "market_reads_municipalities",
+            "public_lineage_for_table",
+            "sector_facts_sources",
+        ),
+        "hotel_sheet": (
+            "public_release_manifest",
+            "market_reads_hotel_months",
+            "market_reads_hotel_facilities",
+            "public_lineage_for_table",
+            "sector_facts_sources",
+        ),
     }
+
+    owned.update(
+        {
+            "listed_near": (
+                "place_reads_places",
+                "place_reads_editions",
+                "scan_places_verification",
+                "make_area_grid_cells",
+                "make_area_municipalities",
+                "public_release_manifest",
+                "public_lineage_for_table",
+                "sector_facts_sources",
+            ),
+            "district_compare": (
+                "place_reads_places",
+                "place_reads_editions",
+                "scan_places_verification",
+                "place_reads_census",
+                "layer_district_geometry",
+                "public_release_manifest",
+                "public_lineage_for_table",
+                "sector_facts_sources",
+            ),
+        }
+    )
 
     def descriptor_for(key: str, queries: tuple[str, ...]) -> ToolDescriptor:
         def run(store: ReleaseStore, inputs: Mapping[str, ToolInput]) -> ToolResult:
@@ -319,6 +373,56 @@ def public_card_descriptors(context: MakeAreaContext) -> tuple[ToolDescriptor, .
         return ToolDescriptor(key, run, queries)
 
     return tuple(descriptor_for(key, queries) for key, queries in owned.items())
+
+
+def point_context_descriptor(
+    context: MakeAreaContext,
+    payloads: list[bytes],
+    here: HereContext | None = None,
+) -> ToolDescriptor:
+    """The human-operated point read: its whole result is recorded with each
+    Fact as the answer sends it, and its Facts go to the comparison by value."""
+    import json
+
+    from eii_product.api.results import wire_fact
+    from eii_product.tools.point_context import POINT_KEY, QUERY_NAMES, point_context
+
+    def run(store: ReleaseStore, inputs: Mapping[str, ToolInput]) -> ToolResult:
+        # Without the part the tool is called exactly as it was before it.
+        part = {} if here is None else {"here": here}
+        result = point_context(store, str(inputs["area_id"]), context, **part)
+        body = dict(
+            status=result.status,
+            reason=result.reason,
+            payload=result.payload,
+            facts=[wire_fact(fact) for fact in result.facts],
+        )
+        payloads.append(
+            json.dumps(body, sort_keys=True, separators=(",", ":")).encode()
+        )
+        return ToolResult(
+            store.engine,
+            POINT_KEY,
+            0,
+            POINT_KEY,
+            result.status,
+            store.release_id,
+            tuple(
+                Fact(f.fact_id, f.unit, cast(NormalValue, f.value))
+                for f in result.facts
+            ),
+        )
+
+    if here is None:
+        return ToolDescriptor(POINT_KEY, run, QUERY_NAMES)
+    from eii_product.tools.point_here import HERE_QUERY_NAMES
+
+    return ToolDescriptor(POINT_KEY, run, (*QUERY_NAMES, *HERE_QUERY_NAMES))
+
+
+def point_context_parity_cases(area_id: str) -> tuple[ParityCase, ...]:
+    """The caller supplies the identifier of a pin of its own invented release."""
+    return (ParityCase("point_context", (("area_id", area_id),)),)
 
 
 def public_layer_descriptors() -> tuple[ToolDescriptor, ...]:

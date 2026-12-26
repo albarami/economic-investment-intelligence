@@ -1,5 +1,6 @@
 import { test, expect } from '../e2e/opening-fixture';
 import {
+  auditReport,
   openingProblems,
   openingReport,
   mapView,
@@ -23,7 +24,9 @@ async function checkRestingOpening(page: Page, width: number) {
     await openingProblems(page),
     'clear opening and uncovered basemap credit',
   ).toEqual([]);
-  await expect(page.locator('[data-question="site"]')).toBeVisible();
+  await expect(
+    page.locator('[data-question="electricity_growth"]'),
+  ).toBeVisible();
   await expect(
     page.locator(
       '[data-mark],.opening-feature,.opening-legend,.stage-credits [data-source],[data-action="sources"],[data-missing-layer]',
@@ -106,11 +109,26 @@ async function checkRestingOpening(page: Page, width: number) {
 }
 
 async function checkOpeningType(page: Page, width: number) {
-  // DES-01 and section 5.1: the Brief section title, body, labels and credits.
+  // Keep the size checks exact, including the larger decision and examples.
+  const headline =
+    width >= 2400
+      ? 88
+      : width >= 1800
+        ? 74
+        : width >= 1400
+          ? 56
+          : width >= 1200
+            ? 48
+            : width >= 768
+              ? 30
+              : 20;
+  const example =
+    width >= 2400 ? 24 : width >= 1800 ? 20 : width >= 1200 ? 18 : 14;
   const roles = {
-    '.public-opening h1': width < 1200 ? 20 : 22,
+    '.public-opening h1': headline,
+    '.public-opening nav button,.opening-links button': example,
     '.public-opening p,.wordmark': 16,
-    '.topbar button,.sheet-toggle,.public-opening button,.map-control-panel > summary,.stage-credits bdi': 14,
+    '.topbar button,.sheet-toggle,.public-opening button:not(nav button,.opening-links button),.map-control-panel > summary,.stage-credits bdi': 14,
   };
   const rows = await page.evaluate((roles) => {
     const loaded = [...document.fonts].filter(
@@ -211,6 +229,53 @@ async function tabOpening(page: Page, lang: string) {
   expect(visited.size, 'Tab visits all opening controls').toBe(count);
 }
 
+async function keyboardTopics(page: Page) {
+  const topics = page.locator('[data-topics]');
+  const panel = page.locator('.opening-topics');
+  await topics.press('Enter');
+  const close = panel.locator('header button');
+  await expect(close).toBeFocused();
+  await expect(panel.locator('[data-group]')).toHaveCount(15);
+  const report = await auditReport(page, {
+    name: 'topics',
+    critical: '.opening-topics header',
+    clipped: '.opening-topics :is(h2,h3,h4,button)',
+    contrast: '.opening-topics :is(h2,h3,h4,button)',
+    controls: '.opening-topics button',
+    groups: '.opening-topics',
+  });
+  expect(report.problems).toEqual([]);
+  await page.keyboard.press('Tab');
+  await expect(panel.locator('[data-topic]').first()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(topics).toBeFocused();
+  await topics.press('Space');
+  await close.press('Enter');
+  await expect(topics).toBeFocused();
+
+  for (const [question, layer] of [
+    ['electricity_growth', 'zone_electricity_growth'],
+    ['health_centres', 'health_centres'],
+    ['planned_rail', 'rail_plan'],
+    ['land_prices', 'land_prices'],
+    ['sale_prices', 'property_prices'],
+    ['building_permits', 'construction_pipeline'],
+    ['foreign_projects', 'fdi_projects'],
+  ] as const) {
+    await topics.press('Enter');
+    await panel.locator(`[data-topic="${question}"]`).first().press('Enter');
+    await expect(page.locator('.layer-chooser select')).toHaveValue(layer);
+    await expect(page.locator('[data-part="guided"]')).toHaveCount(0);
+    await page.locator('[data-control="reset"]').press('Enter');
+  }
+  await topics.press('Enter');
+  const last = panel.getByRole('button').last();
+  await expect(last).toHaveAttribute('data-action', 'guided-story');
+  await last.press('Space');
+  await expect(page.locator('[data-part="guided"]')).toHaveCount(1);
+  await page.locator('[data-control="reset"]').press('Enter');
+}
+
 async function keyboardOpening(page: Page, lang: string) {
   await tabOpening(page, lang);
   const display = page.locator('.display-toggle');
@@ -222,11 +287,14 @@ async function keyboardOpening(page: Page, lang: string) {
     await expect(display).toBeFocused();
     await expect(display).toHaveAttribute('aria-expanded', 'false');
   }
+  await keyboardTopics(page);
   for (const key of ['Enter', 'Space']) {
     for (const guided of [false, true]) {
       await page
         .locator(
-          guided ? '[data-action="guided-story"]' : '[data-question="site"]',
+          guided
+            ? '[data-action="guided-story"]'
+            : '[data-question="electricity_growth"]',
         )
         .press(key);
       await expect(page.locator('[data-scene="area"]')).toBeVisible();
@@ -550,8 +618,9 @@ for (const [width, height] of SIZES)
         expect(drawer).not.toBeNull();
         if (width >= 1200)
           expect(
-            lang === 'ar' ? drawer!.x : drawer!.x + drawer!.width,
-          ).toBeCloseTo(lang === 'ar' ? 0 : width, 0);
+            lang === 'en' ? drawer!.x : drawer!.x + drawer!.width,
+            'Drawer stays on the reading side of the map',
+          ).toBeCloseTo(lang === 'en' ? 0 : width, 0);
         await expectDrawerRule(page, width);
         const pairs = await dialog.locator('.chain-pair').evaluateAll((nodes) =>
           nodes.map((node) => ({
@@ -605,7 +674,15 @@ for (const [width, height] of SIZES)
         await page.keyboard.press('Escape');
         await expect(field).toHaveValue('');
         await expect(field).toBeFocused();
-        await page.locator('[data-question="site"]').click();
+        await page.locator('[data-question="electricity_growth"]').click();
+        const answerTitle = page.locator(
+          '[data-question="electricity_growth"] [data-part="answer-title"]',
+        );
+        await expect(answerTitle).toBeInViewport({ ratio: 1 });
+        const display = page.locator('.topbar .display-toggle');
+        await checkControl(display);
+        await display.press('Enter');
+        await expect(display).toHaveAttribute('aria-expanded', 'true');
         const toggle = page.locator(
           '.topbar .address-search > button[aria-expanded]',
         );
@@ -623,6 +700,11 @@ for (const [width, height] of SIZES)
         await expect(page.locator('.topbar .address-search form')).toBeHidden();
         await expect(toggle).toHaveAttribute('aria-expanded', 'false');
         await expect(toggle).toBeFocused();
+        await expect(display).toHaveAttribute('aria-expanded', 'true');
+        await page.keyboard.press('Escape');
+        await expect(display).toBeFocused();
+        await expect(display).toHaveAttribute('aria-expanded', 'false');
+        await expect(toggle).toBeHidden();
         expect(await openingProblems(page)).toEqual([]);
       });
     }
@@ -1867,6 +1949,17 @@ test('overflow, numeral, origin, Arabic clipping and mirrored-map plants fail th
 }) => {
   await page.goto(mounted.origin + '/?lang=ar');
   await waitForOpening(page);
+  expect(await openingProblems(page)).toEqual([]);
+  const example = page.locator('button[data-question="electricity_growth"]');
+  const shift = await example.evaluate((node) => {
+    const previous = node.style.translate;
+    node.style.translate = '200vw';
+    return previous;
+  });
+  expect(await openingProblems(page)).toContain('opening-outside-viewport');
+  await example.evaluate((node, prior) => {
+    node.style.translate = prior;
+  }, shift);
   expect(await openingProblems(page)).toEqual([]);
   const probe = await page.evaluateHandle(() => {
     const chip = document.createElement('button');

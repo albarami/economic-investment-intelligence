@@ -881,6 +881,107 @@ def _sale_features(
     return features
 
 
+# Each end has its own identity even when the rounded metre prices coincide.
+GUIDE_BOUNDS = (
+    (
+        "low_fact_id",
+        "guide_price_low",
+        "published_low_fact_id",
+        "guide_price_low_published",
+    ),
+    (
+        "high_fact_id",
+        "guide_price_high",
+        "published_high_fact_id",
+        "guide_price_high_published",
+    ),
+)
+
+
+def _guide_price(
+    ctx: LayerRead,
+    row: Mapping[str, Any],
+    price: Decimal | int,
+    metric: str,
+    published_metric: str,
+    labels: tuple[str, str],
+) -> tuple[Fact, Fact | None] | None:
+    """One QAR/m² fact, with its published QAR/ft² companion only on conversion."""
+    basis = row["price_basis"]
+    code = "district:" + row["district_key"]
+    qualifiers = {"use_category": row["use_category"], "price_basis": basis}
+    main = ctx.fact(
+        "pub_land_price",
+        metric,
+        price_per_square_metre(Decimal(price), basis),
+        "qar_per_m2",
+        row["period"],
+        code,
+        qualifiers,
+        caveats=("calculated",) if basis == "per_ft2" else (),
+        source_id=row["source_id"],
+        labels=labels,
+    )
+    if main is None:
+        return None
+    if basis == "per_m2":
+        return main, None
+    published = ctx.fact(
+        "pub_land_price",
+        published_metric,
+        price,
+        "qar_per_ft2",
+        row["period"],
+        code,
+        qualifiers,
+        source_id=row["source_id"],
+    )
+    if published is None:
+        del ctx.facts[main.fact_id]
+        return None
+    return main, published
+
+
+def guide_range(ctx: LayerRead, row: Mapping[str, Any]) -> dict[str, str] | None:
+    """Bind one verified range atomically, without creating a class or a feature."""
+    ids: dict[str, str] = {}
+    labels = (
+        ("Lower guide price", "الحدّ الأدنى للسعر الاسترشادي"),
+        ("Upper guide price", "الحدّ الأعلى للسعر الاسترشادي"),
+    )
+    for (slot, metric, original, published_metric), label in zip(
+        GUIDE_BOUNDS, labels, strict=True
+    ):
+        pair = _guide_price(ctx, row, row[metric], metric, published_metric, label)
+        if pair is None:
+            for identifier in ids.values():
+                del ctx.facts[identifier]
+            return None
+        main, published = pair
+        ids[slot] = main.fact_id
+        if published:
+            ids[original] = published.fact_id
+    if row["price_basis"] == "per_ft2":
+        ids["price_divisor"] = str(SQUARE_METRES_PER_SQUARE_FOOT)
+    return {"price_basis": row["price_basis"], **ids}
+
+
+def _guide_state(
+    ctx: LayerRead, rows: Mapping[str, dict[str, Any]], use: str
+) -> dict[str, str]:
+    row = rows.get(use)
+    if row is None:
+        # The release does not identify why a district has no row.
+        reason_key = "no_price_for_this_use" if rows else "no_price_in_release"
+    else:
+        reason_key = "price_withheld"
+        if row["guide_price"] is None and row["price_basis"] in ("per_ft2", "per_m2"):
+            bounds = guide_range(ctx, row)
+            if bounds:
+                return {"use_category": use, "reason_key": "range_published", **bounds}
+    return {"use_category": use, "reason_key": reason_key}
+
+
 def land(ctx: LayerRead) -> dict[str, Any]:
     geometry = {
         r["district_key"]: r
@@ -888,56 +989,36 @@ def land(ctx: LayerRead) -> dict[str, Any]:
         if r["geometry"]
     }
     priced: dict[str, set[str]] = {key: set() for key in geometry}
+    rows: dict[str, dict[str, dict[str, Any]]] = {key: {} for key in geometry}
+    ranges: set[str] = set()
     features = []
     for row in ctx.rows("pub_land_price", "layer_land_prices"):
-        district = geometry.get(row["district_key"])
-        if district is None or row["guide_price"] is None:
+        key, use = row["district_key"], row["use_category"]
+        district = geometry.get(key)
+        if district is None:
             continue
-        identifier = (
-            "land:"
-            + row["use_category"]
-            + ":"
-            + row["district_key"].removeprefix("INVENTED-district-")
-        )
-        basis = row["price_basis"]
-        if basis not in ("per_ft2", "per_m2"):
+        rows[key][use] = row
+        if row["guide_price"] is None:
+            ranges.add(use)
+        if row["price_basis"] not in ("per_ft2", "per_m2"):
             ctx.withheld.append({"reason_key": "price_basis_unknown"})
             continue
-        code = "district:" + row["district_key"]
-        qualifiers = {"use_category": row["use_category"], "price_basis": basis}
-        # The store normalises whole decimal cells to int, not Decimal.
-        price = row["guide_price"]
-        if type(price) is int:
-            price = Decimal(price)
-        main = ctx.fact(
-            "pub_land_price",
-            "guide_price_class",
-            price_per_square_metre(price, basis),
-            "qar_per_m2",
-            row["period"],
-            code,
-            qualifiers,
-            caveats=("calculated",) if basis == "per_ft2" else (),
-            source_id=row["source_id"],
-            labels=("Guide price", "سعر استرشادي"),
-        )
-        if main is None:
+        if row["guide_price"] is None:
             continue
+        pair = _guide_price(
+            ctx,
+            row,
+            row["guide_price"],
+            "guide_price_class",
+            "guide_price_published",
+            ("Guide price", "سعر استرشادي"),
+        )
+        if pair is None:
+            continue
+        main, published = pair
+        identifier = "land:" + use + ":" + key.removeprefix("INVENTED-district-")
         companion = {}
-        if basis == "per_ft2":
-            published = ctx.fact(
-                "pub_land_price",
-                "guide_price_published",
-                row["guide_price"],
-                "qar_per_ft2",
-                row["period"],
-                code,
-                qualifiers,
-                source_id=row["source_id"],
-            )
-            if published is None:
-                del ctx.facts[main.fact_id]
-                continue
+        if published:
             companion = {
                 "published_price_fact_id": published.fact_id,
                 "price_divisor": str(SQUARE_METRES_PER_SQUARE_FOOT),
@@ -947,25 +1028,23 @@ def land(ctx: LayerRead) -> dict[str, Any]:
                 identifier,
                 main,
                 "guide_price_class",
-                class_group=row["use_category"],
-                price_basis=basis,
+                class_group=use,
+                price_basis=row["price_basis"],
                 **companion,
                 **polygon_fields(district["geometry"]),
                 name_segments=segments(district["name_en"], identifier),
             )
         )
-        priced[row["district_key"]].add(row["use_category"])
+        priced[key].add(use)
+    uses = sorted({f["class_group"] for f in features})
+    if ranges.difference(uses):
+        ctx.withheld.append({"reason_key": "no_class_for_use"})
     if not features:
         return ctx.response(features)
-    uses = {f["class_group"] for f in features}
-    groups = []
-    for use in sorted(uses):
-        groups.append(
-            class_group(
-                [f for f in features if f["class_group"] == use], ctx.facts, use
-            )
-        )
-    # A gap describes this map only. A missing row has no price or cause to cite.
+    groups = [
+        class_group([f for f in features if f["class_group"] == use], ctx.facts, use)
+        for use in uses
+    ]
     missing = [
         dict(
             feature_id="district:" + key,
@@ -973,9 +1052,14 @@ def land(ctx: LayerRead) -> dict[str, Any]:
             **polygon_fields(district["geometry"]),
             reason_key="no_single_price_here",
             available_uses=sorted(priced[key]),
+            use_states=[
+                _guide_state(ctx, rows[key], use)
+                for use in uses
+                if use not in priced[key]
+            ],
         )
         for key, district in geometry.items()
-        if priced[key] != uses
+        if len(priced[key]) != len(uses)
     ]
     return ctx.response(features, class_breaks=groups, not_ranked=missing)
 
@@ -1144,15 +1228,28 @@ def accidents(ctx: LayerRead) -> dict[str, Any]:
     return body
 
 
-def hero(ctx: LayerRead) -> dict[str, Any]:
-    if "pub_zone_utility" not in ctx.declared:
-        return ctx.response([])
+UtilityRows = tuple[list[dict[str, Any]], list[dict[str, Any]]]
+
+
+def zone_utility_rows(store: Any) -> UtilityRows:
+    """The electricity rows of the two C9 years, and their national totals."""
+    rows = read(store, "sector_facts_utility", periods=["2021", "2025"])
+    totals = read(store, "sector_facts_utility_national", periods=["2021", "2025"])
+    return rows, totals
+
+
+def zone_momentum_result(
+    store: Any, held: UtilityRows | None = None
+) -> tuple[dict[str, Any], Context]:
+    """The C9 result of the published utility series, shared by the hero and the pin.
+
+    The pin has looked at the rows before it asks; the hero reads them here.
+    """
     calc_ctx = Context(
-        ctx.store,
+        store,
         Inputs(activity="INVENTED", topic="zone_momentum", geography="national"),
     )
-    rows = read(ctx.store, "sector_facts_utility", periods=["2021", "2025"])
-    totals = read(ctx.store, "sector_facts_utility_national", periods=["2021", "2025"])
+    rows, totals = zone_utility_rows(store) if held is None else held
 
     def energy(row: Mapping[str, Any], national: bool = False) -> AnnualEnergy:
         code = "national" if national else "zone:" + row["zone_code"]
@@ -1170,6 +1267,13 @@ def hero(ctx: LayerRead) -> dict[str, Any]:
         dict[str, Any],
         zone_momentum([energy(r) for r in rows], national["2021"], national["2025"]),
     )
+    return result, calc_ctx
+
+
+def hero(ctx: LayerRead) -> dict[str, Any]:
+    if "pub_zone_utility" not in ctx.declared:
+        return ctx.response([])
+    result, calc_ctx = zone_momentum_result(ctx.store)
     features = []
     not_ranked = []
     for zone in ctx.rows("zone", "layer_zone_geometry"):
@@ -1255,6 +1359,103 @@ def _showcase_checks(
     return {key: latest_verification(history) for key, history in grouped.items()}
 
 
+def ordinary_fact(
+    ctx: LayerRead,
+    table: str,
+    row: dict[str, Any],
+    identifier: str,
+    check: dict[str, Any] | None = None,
+) -> Fact | None:
+    """One shown-row decision and name fact for the layer and place cards."""
+    key = ctx.key
+    if table == "pub_place":
+        # A row without the column is not a null: place_is_shown refuses it.
+        if "display_context" in row and row["display_context"] is None:
+            ctx.withheld.append({"reason_key": CONTEXT_UNPROVEN})
+            return None
+        status = None
+        if check is not None:
+            verified = ctx.checked("pub_place_verification", check["source_id"] or "")
+            if isinstance(verified, str):
+                ctx.withheld.append({"reason_key": verified})
+                return None
+            status = check["status"]
+        try:
+            if not place_is_shown(
+                row.get("display_context"),
+                confidence=row["confidence"],
+                status=status,
+            ):
+                return None
+        except ValueError as error:
+            ctx.withheld.append({"reason_key": reason(error, "release_point_refused")})
+            return None
+    elif (
+        table == "pub_place_fsq"
+        and not row["category_ids"]
+        and listed_place_key(row["fsq_place_id"]) in LISTED_PLACES_LEFT_OUT
+    ):
+        ctx.withheld.append({"reason_key": CONTEXT_UNPROVEN})
+        return None
+    period = row.get("period") or "published"
+    value = row.get("name") or row.get("name_en") or row.get("company") or identifier
+    unit = "published_text"
+    if key == "parcels":
+        value, unit = row["area_m2"], "square_metre"
+    if value is None:
+        return None
+    if unit == "published_text" and not any(c.isdecimal() for c in str(value)):
+        held = ctx.table_chain(table)
+        if isinstance(held, ValueError):
+            raise held
+        source, _, _ = held
+        value, unit = source.retrieved, "calendar_date"
+    try:
+        fact = ctx.fact(
+            table,
+            METRICS[key],
+            value,
+            unit,
+            period,
+            (
+                "place:"
+                if key
+                in {
+                    "public_places",
+                    "commercial_points",
+                    "landmarks",
+                    "health_centres",
+                }
+                else "feature:"
+            )
+            + identifier,
+            source_id=row["source_id"],
+        )
+    except ValidationError as error:
+        code = _published_text_reason(error)
+        field_key = (
+            table + ".name"
+            if table in {"pub_place", "pub_place_fsq"}
+            else "gazetteer_landmark.name_en"
+            if key == "landmarks" and row.get("kind") == "landmark"
+            else None
+        )
+        if (
+            unit == "published_text"
+            and code not in _PUBLISHED_TEXT_WITHHELD_REASONS
+            and field_key is not None
+            and _published_text_quarantine(field_key, str(value))
+        ):
+            return None
+        if unit != "published_text" or code not in _PUBLISHED_TEXT_WITHHELD_REASONS:
+            raise
+        ctx.withheld.append({"reason_key": code})
+        return None
+    if fact is None:
+        return None
+    return fact
+
+
 def ordinary(ctx: LayerRead) -> dict[str, Any]:
     key = ctx.key
     table = TABLES[key]
@@ -1283,40 +1484,6 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
     elif key == "landmarks":
         identities = _identity_map(_union_place_keys(ctx, rows))
     for table, row in rows:
-        if table == "pub_place":
-            # A row without the column is not a null: place_is_shown refuses it.
-            if "display_context" in row and row["display_context"] is None:
-                ctx.withheld.append({"reason_key": CONTEXT_UNPROVEN})
-                continue
-            status = None
-            check = checks.get(row["place_id"])
-            if check is not None:
-                verified = ctx.checked(
-                    "pub_place_verification", check["source_id"] or ""
-                )
-                if isinstance(verified, str):
-                    ctx.withheld.append({"reason_key": verified})
-                    continue
-                status = check["status"]
-            try:
-                if not place_is_shown(
-                    row.get("display_context"),
-                    confidence=row["confidence"],
-                    status=status,
-                ):
-                    continue
-            except ValueError as error:
-                ctx.withheld.append(
-                    {"reason_key": reason(error, "release_point_refused")}
-                )
-                continue
-        elif (
-            table == "pub_place_fsq"
-            and not row["category_ids"]
-            and listed_place_key(row["fsq_place_id"]) in LISTED_PLACES_LEFT_OUT
-        ):
-            ctx.withheld.append({"reason_key": CONTEXT_UNPROVEN})
-            continue
         identifier = (
             row["project_key"]
             if key == "fdi_projects"
@@ -1338,62 +1505,9 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
         raw_identifier = identifier
         if key == "fdi_projects" or (key == "landmarks" and "place_key" in row):
             identifier = identities[str(identifier)]
-        period = row.get("period") or "published"
-        value = (
-            row.get("name") or row.get("name_en") or row.get("company") or identifier
+        fact = ordinary_fact(
+            ctx, table, row, identifier, checks.get(row.get("place_id", ""))
         )
-        unit = "published_text"
-        if key == "parcels":
-            value, unit = row["area_m2"], "square_metre"
-        if value is None:
-            continue
-        if unit == "published_text" and not any(c.isdecimal() for c in str(value)):
-            held = ctx.table_chain(table)
-            if isinstance(held, ValueError):
-                raise held
-            source, _, _ = held
-            value, unit = source.retrieved, "calendar_date"
-        try:
-            fact = ctx.fact(
-                table,
-                METRICS[key],
-                value,
-                unit,
-                period,
-                (
-                    "place:"
-                    if key
-                    in {
-                        "public_places",
-                        "commercial_points",
-                        "landmarks",
-                        "health_centres",
-                    }
-                    else "feature:"
-                )
-                + identifier,
-                source_id=row["source_id"],
-            )
-        except ValidationError as error:
-            code = _published_text_reason(error)
-            field_key = (
-                table + ".name"
-                if table in {"pub_place", "pub_place_fsq"}
-                else "gazetteer_landmark.name_en"
-                if key == "landmarks" and row.get("kind") == "landmark"
-                else None
-            )
-            if (
-                unit == "published_text"
-                and code not in _PUBLISHED_TEXT_WITHHELD_REASONS
-                and field_key is not None
-                and _published_text_quarantine(field_key, str(value))
-            ):
-                continue
-            if unit != "published_text" or code not in _PUBLISHED_TEXT_WITHHELD_REASONS:
-                raise
-            ctx.withheld.append({"reason_key": code})
-            continue
         if fact is None:
             continue
         if key == "landmarks" and identifier != raw_identifier:

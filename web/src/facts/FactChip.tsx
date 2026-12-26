@@ -234,6 +234,7 @@ function readyBody(
     language,
     'fact',
     sign,
+    resolution.binding.metricKey,
   );
   if (!formatted.ok) {
     const label = text(language, 'chip.error');

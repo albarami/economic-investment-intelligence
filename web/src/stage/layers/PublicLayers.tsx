@@ -19,6 +19,7 @@ import { direction, text, type Language, type StringKey } from '../../i18n';
 import { CompanyCard } from '../../views/CompanyCard';
 import { unimplementedReason } from './checks';
 import { ClassLegend, GuideUse } from './ClassLegend';
+import { GuideCase, guideAlternatives, guideState } from './GuideCases';
 import { SourceLines } from './SourceLines';
 import { useLargeMap } from './large-map';
 import { FcFirmsChrome, FcFirmsTowerPanel } from './FcFirmsTowerPanel';
@@ -26,11 +27,13 @@ import { FdiBlock } from './FdiPanel';
 import type {
   AttributionSource,
   ClassBreakGroup,
+  GuideState,
   LayerFeature,
   LayerPayload,
   NotRankedZone,
   TextSegment,
 } from './payload';
+import { guideSlots } from './payload';
 import { permittedUse } from './permitted-use';
 import { rampToken } from './ramp';
 import { acceptPayload, type DrawModel, type DrawnLayer } from './refuse';
@@ -154,7 +157,9 @@ function DistrictSales({
   release,
   language,
   open,
+  absent,
 }: {
+  absent: boolean;
   district: string;
   release: string;
   language: Language;
@@ -198,24 +203,29 @@ function DistrictSales({
     open();
   }
   return (
-    <button
-      type="button"
-      data-action="open-sales"
-      onClick={() => show(match)}
-      onKeyDown={onChoiceKey(() => show(match))}
-    >
-      {text(language, 'layers.name.property_prices')}
-    </button>
+    <>
+      {absent && <p>{text(language, 'layers.guide.seeSales')}</p>}
+      <button
+        type="button"
+        data-action="open-sales"
+        onClick={() => show(match)}
+        onKeyDown={onChoiceKey(() => show(match))}
+      >
+        {text(language, 'layers.name.property_prices')}
+      </button>
+    </>
   );
 }
 
 function GuideChoices({
+  reason,
   entry,
   layer,
   registry,
   language,
   select,
 }: {
+  reason: GuideState['reason_key'];
   entry: NotRankedZone;
   layer: DrawnLayer;
   registry: FactRegistry;
@@ -225,18 +235,31 @@ function GuideChoices({
   const open = useContext(OpenSales);
   const anchor = registry.resolve(layer.sourceChainFactId);
   const district = entry.feature_id;
+  if (anchor.status !== 'ready') return null;
+  const issue = anchor.binding.fact;
+  const choices =
+    reason === 'no_price_for_this_use'
+      ? guideAlternatives(entry).flatMap((key) => {
+          if (!entry.available_uses?.includes(key))
+            return [{ key, id: district }];
+          const price = layer.features.find((row) => {
+            if (row.class_group !== key) return false;
+            const fact = districtFact(registry, row.fact_id, district);
+            return (
+              fact?.release_id === issue.release_id &&
+              fact.period === issue.period
+            );
+          });
+          return price ? [{ key, id: price.feature_id }] : [];
+        })
+      : [];
   return (
     <>
-      {entry.available_uses?.map((key) => {
-        const price = layer.features.find(
-          (row) =>
-            row.class_group === key &&
-            districtFact(registry, row.fact_id, district),
-        );
-        if (!price) return null;
+      {choices.length > 0 && <p>{text(language, 'layers.guide.switchUse')}</p>}
+      {choices.map(({ key, id }) => {
         const show = () => {
           chooseUse(key);
-          select(price.feature_id);
+          select(id);
         };
         return (
           <button
@@ -250,8 +273,9 @@ function GuideChoices({
           </button>
         );
       })}
-      {open && anchor.status === 'ready' && (
+      {open && reason !== 'range_published' && (
         <DistrictSales
+          absent={reason === 'no_price_in_release'}
           key={district + ':' + anchor.binding.fact.release_id}
           district={district}
           release={anchor.binding.fact.release_id}
@@ -561,22 +585,36 @@ export function PublicLayers({
           segments={selectedNotRanked.entry.name_segments}
           language={language}
         />
-        <p>
-          {text(
-            language,
-            permits
-              ? 'draw.reason.noData'
-              : NOT_RANKED_TEXT[selectedNotRanked.entry.reason_key],
-          )}
-        </p>
-        {selectedNotRanked.entry.reason_key === 'no_single_price_here' && (
-          <GuideChoices
-            entry={selectedNotRanked.entry}
-            layer={draw.layers.find((layer) => layer.key === 'land_prices')!}
-            language={language}
-            registry={registry}
-            select={setSelected}
-          />
+        {selectedNotRanked.entry.reason_key === 'no_single_price_here' ? (
+          <>
+            <GuideCase
+              zone={selectedNotRanked.entry}
+              layer={selectedNotRanked.layer}
+              registry={registry}
+              language={language}
+              onOpen={onOpenChain}
+            />
+            <GuideChoices
+              reason={
+                guideState(selectedNotRanked.layer, selectedNotRanked.entry)!
+                  .reason_key
+              }
+              entry={selectedNotRanked.entry}
+              layer={draw.layers.find((layer) => layer.key === 'land_prices')!}
+              language={language}
+              registry={registry}
+              select={setSelected}
+            />
+          </>
+        ) : (
+          <p>
+            {text(
+              language,
+              permits
+                ? 'draw.reason.noData'
+                : NOT_RANKED_TEXT[selectedNotRanked.entry.reason_key],
+            )}
+          </p>
         )}
         {permits ? boundaryChain : null}
       </section>
@@ -879,6 +917,11 @@ export function PublicLayers({
           data-part="land-use"
           aria-label={text(language, 'layers.guide.use')}
         >
+          {active === null && (
+            <p data-commercial-missing="" role="status">
+              {text(language, 'atlas.guide.absent')}
+            </p>
+          )}
           {groups.map((key) => (
             <button
               key={key}
@@ -893,6 +936,11 @@ export function PublicLayers({
           ))}
         </div>
       ) : null}
+      {groups.length > 0 &&
+        Array.isArray(payload.withheld) &&
+        payload.withheld.some(
+          (row) => row?.reason_key === 'no_class_for_use',
+        ) && <p>{text(language, 'layers.guide.onlyRanges')}</p>}
       {sales.series && sales.use && sales.period ? (
         <section data-part="property-sales">
           <SaleButtons
@@ -1163,6 +1211,13 @@ function visibleChain(layer: DrawnLayer) {
           ? feature.published_price_fact_id
           : feature.deal_count_fact_id;
       if (companion) facts.add(companion);
+    }
+    if (layer.key === 'land_prices') {
+      for (const zone of layer.notRanked) {
+        const state = guideState(layer, zone);
+        if (state?.reason_key === 'range_published')
+          for (const slot of guideSlots(state)) facts.add(slot.id);
+      }
     }
     lineages = lineages.filter(({ factId }) => facts.has(factId));
     const ids = new Set(lineages.flatMap(({ lineage }) => lineage.sourceIds));

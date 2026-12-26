@@ -625,7 +625,9 @@ class BoundaryControls(WorkspaceCase):
             fc_setting_reader=lambda: None,
             startup_policy=ServingPolicy("live", IDENTITY, verify),
         )
-        with patch("eii_product.api.app.MountedRelease"):
+        with patch("eii_product.api.app.MountedRelease") as mounted:
+            # The mounted release carries its store, whose id marks the replies.
+            mounted.return_value.store = store
             with self.assertRaisesRegex(StartupRefusal, "startup_parity_failed"):
                 app.create_app(self.root, **options)
             mutant = controls_fixture.without_call(

@@ -35,6 +35,11 @@ async function openCredit(root, sourceId, lang) {
   assert.equal(await line.count(), 1, `${sourceId}.line`);
   assert.equal(await line.isVisible(), true, `${sourceId}.visible`);
   const expected = credits[sourceId];
+  if (lang === 'ar') {
+    const publisher = line.locator('[data-credit-publisher]');
+    assert.equal(await publisher.getAttribute('lang'), 'en');
+    assert.equal(await publisher.getAttribute('dir'), 'ltr');
+  }
   assert.equal(
     await line.locator('[data-credit-publisher]').textContent(),
     expected.publisher,
@@ -77,8 +82,9 @@ try {
         .locator('input')
         .fill(lang === 'ar' ? 'حديقة مخترعة' : 'INVENTED-Garden');
       await place.locator('button[type="submit"]').click();
+      // The page says that it is searching; the listed place is the answer.
       await place
-        .locator('[data-candidate], p[role="status"]')
+        .locator('[data-candidate]')
         .first()
         .waitFor({ state: 'visible' });
       assert.equal(

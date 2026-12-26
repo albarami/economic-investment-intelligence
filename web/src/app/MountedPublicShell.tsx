@@ -1,8 +1,18 @@
+import { FollowUp } from '../atlas/FollowUp';
+import { GuidePair } from '../atlas/GuidePair';
+import { chooseUse } from '../stage/layers/land-use';
 import { useOpeningLayers } from '../stage/layers/opening';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { PlaceCandidate } from '../api/areas';
-import { loadPublicLayer, type PublicLayerKey } from '../api/public-layer';
+import { useEditionChanged } from '../api/edition';
+import {
+  industrialGuide,
+  planOf,
+  type BusinessTopic,
+} from '../atlas/business-path';
+import { LayerMenu, type LayerKey } from '../atlas/LayerMenu';
+import { loadPublicLayer } from '../api/public-layer';
 import {
   loadBusyness,
   loadPopulationSplit,
@@ -17,6 +27,7 @@ import {
 } from '../api/public-opening';
 import type { RegistryInput } from '../facts/registry';
 import { text, type Language } from '../i18n';
+import type { Asked } from '../journeys/answer/contract';
 import { PublicOpening } from '../journeys/PublicOpening';
 import { PublicStory } from '../journeys/PublicStory';
 import {
@@ -32,42 +43,40 @@ import { LayerLoadingContext, useLargeMap } from '../stage/layers/large-map';
 import { FactChip } from '../facts/FactChip';
 import { SegmentText } from '../stage/layers/Segments';
 import {
+  backPlace,
+  keepQuestion,
+  pressPlace,
   leaveArea,
   resetArea,
   selectedAreaRequest,
 } from '../state/area-actions';
+import { PlaceCard } from '../journeys/press/PlaceCard';
 import { useArea } from '../state/store';
 import { AnswerShell } from '../shell/AnswerShell';
+import { AnswerPage, pickOnMap } from '../journeys/answer/AnswerPage';
+import {
+  hasAnswer,
+  partOf,
+  PARTS,
+  roomOf,
+  type PartTable,
+} from '../journeys/answer/parts';
+import {
+  acceptedAreaId,
+  ask,
+  setCandidate,
+  back,
+  openList,
+  startOver,
+  useTurns,
+} from '../journeys/answer/turns';
 
 function requestParam(name: string): string | null {
   const search = globalThis.location?.search;
   if (typeof search !== 'string') return null;
   return new URLSearchParams(search).get(name);
 }
-export const PUBLIC_LAYERS = [
-  'zone_electricity_growth',
-  'public_places',
-  'night_lights',
-  'land_prices',
-  'parcels',
-  'rail_plan',
-  'health_centres',
-  'zoning',
-  'commercial_points',
-  'address_points',
-  'landmarks',
-  'fdi_projects',
-  'property_prices',
-  'construction_pipeline',
-  'company_points',
-  'fc_firms_per_tower',
-] as const;
-type LayerKey = PublicLayerKey | 'fc_firms_per_tower';
-// The first public release has no rows for these layers. Keep existing selections valid.
-const EMPTY_LAYERS: ReadonlySet<LayerKey> = new Set([
-  'company_points',
-  'fc_firms_per_tower',
-]);
+export { PUBLIC_LAYERS } from '../atlas/LayerMenu';
 type ActiveStory = StoryEvidence & { selection: SelectedArea };
 type Split = Awaited<ReturnType<typeof loadPopulationSplit>>;
 type Layer = Awaited<ReturnType<typeof loadPublicLayer>>;
@@ -155,8 +164,11 @@ function receive(
 
 export function MountedPublicShell({
   extractUrl,
+  answerParts = PARTS,
 }: {
   extractUrl: string | null;
+  /** Stand-in for a shell test. Production leaves this unset. */
+  answerParts?: PartTable;
 }) {
   const [language, setLanguage] = useState<Language>(
     requestParam('lang') === 'ar' ? 'ar' : 'en',
@@ -166,7 +178,27 @@ export function MountedPublicShell({
   );
   const [paused, setPaused] = useState(systemReducesMotion);
   const large = useLargeMap();
-  const [scene, setScene] = useState<'opening' | 'area'>('opening');
+  useEffect(() => () => startOver(), []);
+  const [asked, setAsked] = useState<Asked>();
+  const [place, setScene] = useState<'opening' | 'area' | 'layer'>('opening');
+  // The scene of an answer stands over the other two while a turn is held.
+  // The offline list of places, opened from an answer, is the area scene.
+  const { present: held, past } = useTurns();
+  const [topic, setTopic] = useState<BusinessTopic>();
+  const [manual, setManual] = useState<{ id: number; key: LayerKey }>();
+  const mapped =
+    held && !held.list && !industrialGuide(held.asked, topic)
+      ? partOf(answerParts, held.asked.key)?.layer
+      : undefined;
+  const turn = held?.list || mapped ? null : held;
+  const scene = turn ? 'answer' : held || place === 'layer' ? 'area' : place;
+  const shopGuide =
+    mapped === 'land_prices' &&
+    !!held &&
+    planOf(held.asked, topic) === 'opening.shop';
+  useLayoutEffect(() => {
+    if (shopGuide) chooseUse('CommercialPrices');
+  }, [shopGuide]);
   const [askKey, setAskKey] = useState(0);
   const opening = useOpeningLayers(scene === 'opening');
   const focusPlace = useRef(false);
@@ -174,7 +206,9 @@ export function MountedPublicShell({
   const [named, setNamed] = useState<PlaceCandidate | null>(null);
   /** The Guided story's step; null on the question entry's own path. */
   const [guided, setGuided] = useState<number | null>(null);
-  const [layer, setLayer] = useState<LayerKey>('zone_electricity_growth');
+  const [baseLayer, setLayer] = useState<LayerKey>('zone_electricity_growth');
+  const override = manual && held?.id === manual.id ? manual.key : undefined;
+  const layer = override ?? mapped ?? baseLayer;
   const [month, setMonth] = useState<string>();
   const [answers, setAnswers] = useState(initialAnswers);
   const { loaded, story, split } = answers;
@@ -215,7 +249,9 @@ export function MountedPublicShell({
     [],
   );
   const areaId =
-    layer === 'construction_pipeline' && area.presented?.showLayers
+    layer === 'construction_pipeline' &&
+    area.presented?.showLayers &&
+    !area.pointAreaId
       ? area.areaId
       : undefined;
   // Going back to the same area or month starts a fresh request, not a replay.
@@ -223,17 +259,13 @@ export function MountedPublicShell({
     () => ({ layer, areaId, month }),
     [layer, areaId, month],
   );
-  const current = large
-    ? loaded?.selection === selection
-    : layer !== 'construction_pipeline' ||
-      (loaded?.selection.areaId === areaId &&
-        loaded?.selection.month === month);
+  const current = loaded?.selection === selection;
   const heldLayer =
     current && loaded?.result !== 'withdrawn' ? (loaded?.result ?? null) : null;
-  // On smaller screens the previous alert stays until the next answer.
+  // Keep a refusal visible on phones until the replacement request settles.
   const layerFailed = (!large || current) && loaded?.result === null;
   useEffect(() => {
-    if (scene === 'opening') return;
+    if (scene !== 'area') return;
     const token = ++layerGeneration.current;
     const { layer, areaId, month } = selection;
     const request =
@@ -292,7 +324,8 @@ export function MountedPublicShell({
   function openGazetteer() {
     focusPlace.current = true;
     setAskKey((key) => key + 1);
-    setScene('area');
+    // From an answer the list is a turn of its own, and Back leads back.
+    if (!openList()) setScene('area');
   }
   /** The area scene opens with that place chosen; an area chosen before goes. */
   function openPlace(place: PlaceCandidate) {
@@ -307,9 +340,13 @@ export function MountedPublicShell({
       ?.focus();
   }
   function reset() {
+    startOver();
     generation.current += 1;
     setAskKey((key) => key + 1);
     opening?.select(null);
+    setAsked(undefined);
+    setTopic(undefined);
+    setManual(undefined);
     setNamed(null);
     resetArea();
     setMonth(undefined);
@@ -413,22 +450,22 @@ export function MountedPublicShell({
   function chooseLayer(key: LayerKey) {
     setAnswers((held) => ({ ...held, loaded: null }));
     setMonth(undefined);
-    setLayer(key);
+    if (held && mapped)
+      setManual(key === mapped ? undefined : { id: held.id, key });
+    else setLayer(key);
   }
+  const layerOnly = held ? !!override : place === 'layer';
+  const foldTools = guided === null && (!!mapped || layerOnly);
   const chooser = (
-    <label className="layer-chooser" key="layer">
-      {text(language, 'layers.select')}
-      <select
-        value={layer}
-        onChange={(event) => chooseLayer(event.target.value as LayerKey)}
-      >
-        {PUBLIC_LAYERS.map((key) => (
-          <option key={key} value={key} hidden={large && EMPTY_LAYERS.has(key)}>
-            {text(language, `layers.name.${key}`)}
-          </option>
-        ))}
-      </select>
-    </label>
+    <LayerMenu
+      key="layer"
+      compact={foldTools}
+      primary={layerOnly}
+      language={language}
+      layer={layer}
+      large={large}
+      onChoose={chooseLayer}
+    />
   );
   const loading = scene === 'area' && (!loaded || !current) && !layerFailed;
   const layerStatus = layerFailed ? (
@@ -438,7 +475,10 @@ export function MountedPublicShell({
   ) : noLayerData ? (
     <p role="status">{text(language, 'draw.reason.noData')}</p>
   ) : null;
-  const updated = opening?.changed ?? (answers.changed || changed);
+  const updated =
+    useEditionChanged() ||
+    !!area.releaseChanged ||
+    (opening?.changed ?? (answers.changed || changed));
   const notice = (
     <div className={updated ? 'release-update' : 'visually-hidden'}>
       <span role="status">
@@ -453,19 +493,24 @@ export function MountedPublicShell({
   );
   const page = (
     <div
-      className="opening-app mounted-opening"
+      className="opening-app mounted-opening atlas"
       data-opening-scene={scene}
       data-loading={opening?.loading || undefined}
       ref={app}
       onKeyDown={(event) => {
         // A source drawer or the terms dialog owns Escape until it closes.
         if (
-          event.key === 'Escape' &&
-          opening?.selected &&
-          !event.currentTarget.querySelector('[role="dialog"], dialog[open]')
-        ) {
+          event.key !== 'Escape' ||
+          event.currentTarget.querySelector('[role="dialog"], dialog[open]')
+        )
+          return;
+        if (opening?.selected) {
           event.preventDefault();
           closeOpeningPlace();
+        } else if (opening && area.choice) {
+          // Escape gives up a choice on its way, and else goes one step back.
+          event.preventDefault();
+          backPlace();
         }
       }}
     >
@@ -476,13 +521,17 @@ export function MountedPublicShell({
         language={language}
         theme={theme}
         extractUrl={extractUrl}
-        sourceLayers={noLayerData ? null : (mounted?.payload ?? null)}
+        sourceLayers={noLayerData || turn ? null : (mounted?.payload ?? null)}
+        turn={turn?.id ?? null}
+        room={turn && roomOf(answerParts, turn.asked.key, turn.mapForward)}
+        subject={turn?.subject ?? null}
+        onPickSubject={turn ? (point) => pickOnMap(turn.id, point) : undefined}
         sourceRelease={mounted ? inputRelease(mounted.input) : null}
         registry={opening?.registry ?? registry}
         opening={opening}
         releaseChanged={updated}
         quiet={scene === 'opening'}
-        rings={currentStory?.rings ?? null}
+        rings={turn ? null : (currentStory?.rings ?? null)}
         renderBrief={(onOpen, resetSheet, inert, beside) => (
           <>
             {header &&
@@ -519,22 +568,119 @@ export function MountedPublicShell({
               <PublicOpening
                 language={language}
                 key={askKey}
+                former={asked}
+                topic={topic}
+                onTopic={setTopic}
+                onAsk={(next) => {
+                  // A question from a chosen place keeps that place.
+                  const areaId = area.choice ? acceptedAreaId() : undefined;
+                  const kept = areaId ? { ...next, areaId } : next;
+                  if (areaId) keepQuestion(next.key);
+                  // The answer page takes the question: Back from its first
+                  // answer finds the former question of the opening.
+                  if (!hasAnswer(answerParts, next.key)) {
+                    setAsked(kept);
+                    return false;
+                  }
+                  ask(kept);
+                  return true;
+                }}
                 opening={opening}
                 onOpen={onOpen}
+                card={
+                  area.choice
+                    ? (choose) => (
+                        <PlaceCard
+                          language={language}
+                          onOpen={onOpen}
+                          choose={choose}
+                        />
+                      )
+                    : undefined
+                }
+                onUse={(point) => {
+                  const [longitude, latitude] = point.position;
+                  opening.select(null);
+                  pressPlace(
+                    { kind: 'pin', pin: { longitude, latitude } },
+                    {
+                      name: point.feature.name_segments ?? [],
+                      nameAr: point.feature.name_ar,
+                    },
+                  );
+                }}
                 onClose={closeOpeningPlace}
                 onGazetteer={openGazetteer}
                 onPlace={openPlace}
+                onFound={area.choice ? leaveArea : undefined}
                 onStart={(key) => {
                   setLayer(key);
-                  setScene('area');
+                  setScene('layer');
                 }}
                 onGuided={() => {
                   setGuided(0);
                   setScene('area');
                 }}
               />
+            ) : turn ? (
+              <AnswerPage
+                turn={turn}
+                topic={topic}
+                language={language}
+                onOpen={onOpen}
+                table={answerParts}
+              />
             ) : (
               <>
+                {area.choice && !held && (
+                  <button
+                    type="button"
+                    className="place-return"
+                    data-action="back-to-place"
+                    onClick={() => {
+                      // An answer that stands on the map ends with it.
+                      startOver();
+                      setScene('opening');
+                    }}
+                  >
+                    {text(language, 'pick.backToPlace')}
+                  </button>
+                )}
+                {held && mapped && !override && (
+                  <AnswerPage
+                    turn={held}
+                    backToPlace={!!area.choice && !past.length}
+                    evidence={
+                      mapped === 'land_prices' &&
+                      mounted &&
+                      registry &&
+                      !noLayerData ? (
+                        <GuidePair
+                          key={held.id}
+                          payload={mounted.payload}
+                          registry={registry}
+                          language={language}
+                          onOpen={onOpen}
+                        />
+                      ) : null
+                    }
+                    topic={topic}
+                    language={language}
+                    onOpen={onOpen}
+                    table={answerParts}
+                  />
+                )}
+                {held && (!mapped || override) && (
+                  <div className="answer-bar">
+                    <button
+                      type="button"
+                      data-action="answer-back"
+                      onClick={override ? () => setManual(undefined) : back}
+                    >
+                      {text(language, 'answer.back')}
+                    </button>
+                  </div>
+                )}
                 {large && chooser}
                 {large && layerStatus}
                 {guided !== null ? (
@@ -545,6 +691,7 @@ export function MountedPublicShell({
                   />
                 ) : null}
                 <PublicStory
+                  besideAnswer={foldTools}
                   language={language}
                   registry={registry}
                   cards={[
@@ -578,8 +725,23 @@ export function MountedPublicShell({
                     resetSheet();
                     reset();
                   }}
-                  named={named}
+                  named={held?.named === undefined ? named : held.named}
+                  onNamed={(place, different) => {
+                    if (held) setCandidate(held.id, place, different);
+                    else {
+                      if (different) leaveArea();
+                      setNamed(place);
+                    }
+                  }}
                 />
+                {(!held || held.list || override) && (
+                  <FollowUp
+                    key={held?.id ?? 'site'}
+                    language={language}
+                    asked={held?.asked ?? asked}
+                    onAsk={ask}
+                  />
+                )}
                 {!large && chooser}
                 {permits?.month && permits.months ? (
                   <section data-part="permit-months">

@@ -272,7 +272,19 @@ def test_no_refusal_preserves_base_response(service, key, expected):
     seed_contract_rows(store)
     response = client.get("/api/layers/" + key)
     assert response.status_code == 200, response.text
-    assert _digest(response.json()) == expected
+    body = response.json()
+    if key == "land_prices":
+        # Check the additions before comparing every pre-range field to main.
+        payload = body["payload"]
+        assert payload.pop("withheld", []) == [{"reason_key": "no_class_for_use"}]
+        for zone in payload["layers"][0]["not_ranked"]:
+            assert zone.pop("use_states", []) == [
+                {
+                    "use_category": "invented_residential",
+                    "reason_key": "no_price_for_this_use",
+                }
+            ]
+    assert _digest(body) == expected
 
 
 @pytest.mark.parametrize(

@@ -17,10 +17,10 @@ from typing import Protocol, cast
 from eii_core.reasons import reason
 from eii_core.shapes import (
     GeometryTextError,
-    Polygon,
+    Point,
+    PreparedPolygon,
     decode_geometry,
     exact_point,
-    point_in_land,
 )
 from eii_core.text import normalise
 from eii_product.store.protocol import NormalValue, QueryResult
@@ -52,10 +52,14 @@ _KINDS = frozenset({"place", "activity", "both"})
 _CANDIDATE_KINDS = frozenset({"place", "activity"})
 _SOURCES = frozenset({"gazetteer", "activity_spine"})
 _MATCHES = frozenset({"exact", "normalised"})
-_PLACE_FIELDS = frozenset(
+_ADMINISTRATIVE = frozenset({"municipality", "zone", "district"})
+_PLACE_KINDS = _ADMINISTRATIVE | {"landmark", "building", "station", "place", "gateway"}
+_WITHIN_FIELDS = frozenset({"label_en", "label_ar", "source_id"})
+_COMMON_FIELDS = frozenset(
     {"kind", "key", "label_en", "label_ar", "source", "match", "source_id"}
 )
-_ACTIVITY_FIELDS = _PLACE_FIELDS | frozenset(
+_PLACE_FIELDS = _COMMON_FIELDS | {"place_kind", "within"}
+_ACTIVITY_FIELDS = _COMMON_FIELDS | frozenset(
     {"commerce_code", "isic_class", "place_category", "not_mappable"}
 )
 _REGISTER_PREFIX = "register:"
@@ -93,6 +97,7 @@ class _Fetcher(Protocol):
 @dataclass(frozen=True)
 class _Place:
     key: str
+    kind: str
     name_en: str
     name_ar: str
     aliases: tuple[str, ...]
@@ -115,14 +120,24 @@ class _Activity:
 
 
 @dataclass(frozen=True)
+class _Border:
+    key: str
+    name_en: str
+    name_ar: str
+    source_id: str
+    polygon: PreparedPolygon
+
+
+@dataclass(frozen=True)
 class ResolveIndex:
-    """Rows read once. Districts and zones are held because the contract reads them."""
+    """Rows, prepared outlines and on-land points for one store."""
 
     places: tuple[_Place, ...]
     activities: tuple[_Activity, ...]
-    districts: tuple[tuple[str, str, str], ...]
+    districts: tuple[_Border, ...]
     zones: tuple[tuple[str, str, str], ...]
-    land: tuple[Polygon, ...]
+    municipalities: tuple[_Border, ...]
+    points: Mapping[str, Point]
 
 
 @dataclass(frozen=True)
@@ -168,12 +183,21 @@ class ResolveContext:
 def load_index(store: object, inventory: Inventory) -> ResolveIndex:
     """Read the six tables through named queries. Matching does not read again."""
     places = _replace_withdrawn(_places(_fetch(store, inventory, GAZETTEER_QUERY)))
-    districts = _names(_fetch(store, inventory, DISTRICT_QUERY))
+    districts = _borders(_fetch(store, inventory, DISTRICT_QUERY), "district_key")
     zones = _names(_fetch(store, inventory, ZONE_QUERY))
-    land = _land(_fetch(store, inventory, MUNICIPALITY_QUERY))
+    municipalities = _borders(
+        _fetch(store, inventory, MUNICIPALITY_QUERY), "municipality_code"
+    )
     nodes = _records(_fetch(store, inventory, GRAPH_NODE_QUERY))
     edges = _records(_fetch(store, inventory, GRAPH_EDGE_QUERY))
-    return ResolveIndex(places, _activities(nodes, edges), districts, zones, land)
+    return ResolveIndex(
+        places,
+        _activities(nodes, edges),
+        districts,
+        zones,
+        municipalities,
+        _land_points(places, municipalities),
+    )
 
 
 def resolve(
@@ -242,7 +266,11 @@ def require_candidate(candidate: Mapping[str, object]) -> None:
     label_ar = _string(candidate, "label_ar", None)
     if _has_label_digit(label_en, label_ar):
         raise PayloadError(INVALID_ARGUMENT)
-    if kind == "activity":
+    if kind == "place":
+        _string(candidate, "place_kind", _PLACE_KINDS)
+        if candidate["within"] is not None:
+            _require_within(candidate["within"])
+    else:
         _string(candidate, "commerce_code", None)
         _string(candidate, "isic_class", None)
         _string(candidate, "place_category", None)
@@ -252,6 +280,19 @@ def require_candidate(candidate: Mapping[str, object]) -> None:
     for name, value in candidate.items():
         if name not in identifiers and type(value) is str and _has_numeral(value):
             raise PayloadError("candidate_numeral")
+
+
+def _require_within(value: object) -> None:
+    if not isinstance(value, Mapping) or set(value) != _WITHIN_FIELDS:
+        raise PayloadError(INVALID_ARGUMENT)
+    en = _string(value, "label_en", None)
+    ar = _string(value, "label_ar", None)
+    if not _string(value, "source_id", None).strip() or not _usable_name(en, ar):
+        raise PayloadError(INVALID_ARGUMENT)
+
+
+def _usable_name(en: str, ar: str) -> bool:
+    return bool(en.strip() or ar.strip()) and not (_has_numeral(en) or _has_numeral(ar))
 
 
 def _has_numeral(value: str) -> bool:
@@ -296,10 +337,75 @@ def _matched(release_id: str, parsed: _Parsed, index: ResolveIndex) -> ResolveRe
             None,
         )
     inside = _prefer_named_places(inside, parsed.text, index)
-    ordered = sorted(inside, key=_rank)
-    payload: dict[str, object] = {"candidates": ordered[:_CANDIDATE_CAP]}
+    distinct = _distinct_places(inside, index)
+    offered = sorted(distinct, key=_rank)[:_CANDIDATE_CAP]
+    _locate_namesakes(offered, index)
+    payload: dict[str, object] = {"candidates": offered}
     require_payload(payload)
     return _status(release_id, "OK", payload)
+
+
+def _names_of(candidate: Mapping[str, object]) -> tuple[str, str]:
+    return normalise(cast(str, candidate["label_en"])), normalise(
+        cast(str, candidate["label_ar"])
+    )
+
+
+def _same_name(left: tuple[str, str], right: tuple[str, str]) -> bool:
+    return any(a == b and a.strip() for a, b in zip(left, right, strict=True))
+
+
+def _distinct_places(
+    candidates: list[dict[str, object]], index: ResolveIndex
+) -> list[dict[str, object]]:
+    first: dict[tuple[str, str, str, Point], dict[str, object]] = {}
+    activities = []
+    for candidate in candidates:
+        if candidate["kind"] == "activity":
+            activities.append(candidate)
+            continue
+        key = cast(str, candidate["key"])
+        identity = (
+            *_names_of(candidate),
+            cast(str, candidate["place_kind"]),
+            index.points[key],
+        )
+        previous = first.get(identity)
+        if previous is None or key < cast(str, previous["key"]):
+            first[identity] = candidate
+    return [*first.values(), *activities]
+
+
+def _locate_namesakes(offered: list[dict[str, object]], index: ResolveIndex) -> None:
+    places = [(c, _names_of(c)) for c in offered if c["kind"] == "place"]
+    for candidate, names in places:
+        if candidate["place_kind"] in _ADMINISTRATIVE:
+            continue
+        if not any(
+            other is not candidate and _same_name(names, pair) for other, pair in places
+        ):
+            continue
+        point = index.points[cast(str, candidate["key"])]
+        candidate["within"] = _within(point, names, index)
+
+
+def _within(
+    point: Point, names: tuple[str, str], index: ResolveIndex
+) -> dict[str, str] | None:
+    # Both queries are in key order. If the first holding district has no
+    # useful name, try the municipality, never a different district.
+    for borders in (index.districts, index.municipalities):
+        area = next((b for b in borders if b.polygon.holds(point)), None)
+        if area is None or not _usable_name(area.name_en, area.name_ar):
+            continue
+        if _same_name(names, (normalise(area.name_en), normalise(area.name_ar))):
+            continue
+        return {
+            "label_en": area.name_en,
+            "label_ar": area.name_ar,
+            "source_id": area.source_id,
+        }
+    return None
 
 
 def _prefer_named_places(
@@ -348,7 +454,14 @@ def _collect(
             match = _best(parsed.text, (place.name_en, place.name_ar, *place.aliases))
             if match is None or _has_label_digit(place.name_en, place.name_ar):
                 continue
-            found.append((_place_candidate(place, match), _located(place, index.land)))
+            if not (place.name_en.strip() or place.name_ar.strip()):
+                continue
+            located = (
+                None
+                if place.latitude is None or place.longitude is None
+                else place.key in index.points
+            )
+            found.append((_place_candidate(place, match), located))
     if parsed.kind in {"activity", "both"}:
         for activity in index.activities:
             match = _best(parsed.text, (activity.label_en, activity.label_ar))
@@ -362,6 +475,8 @@ def _place_candidate(place: _Place, match: str) -> dict[str, object]:
     return {
         "kind": "place",
         "key": place.key,
+        "place_kind": place.kind,
+        "within": None,
         "label_en": place.name_en,
         "label_ar": place.name_ar,
         "source": "gazetteer",
@@ -409,14 +524,22 @@ def _rank(candidate: Mapping[str, object]) -> tuple[int, int, str]:
     return (match, kind, key)
 
 
-def _located(place: _Place, land: tuple[Polygon, ...]) -> bool | None:
-    if place.latitude is None or place.longitude is None:
-        return None
-    try:
-        point = exact_point(place.latitude, place.longitude)
-    except (TypeError, ValueError) as error:
-        raise DataRefusal(reason(error, "coordinate_range")) from None
-    return point_in_land(point, land)
+def _land_points(
+    places: tuple[_Place, ...], municipalities: tuple[_Border, ...]
+) -> dict[str, Point]:
+    # Land membership is independent of the query. Withdrawn aliases have
+    # their replacement's key and point.
+    points: dict[str, Point] = {}
+    for place in places:
+        if place.latitude is None or place.longitude is None:
+            continue
+        try:
+            point = exact_point(place.latitude, place.longitude)
+        except (TypeError, ValueError) as error:
+            raise DataRefusal(reason(error, "coordinate_range")) from None
+        if any(area.polygon.holds(point) for area in municipalities):
+            points[place.key] = point
+    return points
 
 
 def _places(result: QueryResult) -> tuple[_Place, ...]:
@@ -425,12 +548,16 @@ def _places(result: QueryResult) -> tuple[_Place, ...]:
         key = _cell_text(record.get("place_key"))
         if key is None:
             raise DataRefusal("candidate_key_missing")
+        kind = _cell_text(record.get("kind"))
+        if kind is None or kind not in _PLACE_KINDS:
+            raise DataRefusal(INVALID_ARGUMENT)
         longitude = _coordinate(record.get("lon"))
         latitude = _coordinate(record.get("lat"))
         cell = record.get("cell")
         rows.append(
             _Place(
                 key,
+                kind,
                 _cell_text(record.get("name_en")) or "",
                 _cell_text(record.get("name_ar")) or "",
                 _aliases(record.get("aliases")),
@@ -540,17 +667,27 @@ def _category(
     return sorted(codes)[0]
 
 
-def _land(result: QueryResult) -> tuple[Polygon, ...]:
-    polygons: list[Polygon] = []
+def _borders(result: QueryResult, key: str) -> tuple[_Border, ...]:
+    borders: list[_Border] = []
     for record in _records(result):
         text = record.get("geometry")
         if type(text) is not str:
             raise DataRefusal("geometry_refused")
         try:
-            polygons.extend(decode_geometry(text))
+            polygons = decode_geometry(text)
         except GeometryTextError as error:
             raise DataRefusal(reason(error, "geometry_refused")) from None
-    return tuple(polygons)
+        for polygon in polygons:
+            borders.append(
+                _Border(
+                    _cell_text(record.get(key)) or "",
+                    _cell_text(record.get("name_en")) or "",
+                    _cell_text(record.get("name_ar")) or "",
+                    _cell_text(record.get("source_id")) or "",
+                    PreparedPolygon(polygon),
+                )
+            )
+    return tuple(borders)
 
 
 def _names(result: QueryResult) -> tuple[tuple[str, str, str], ...]:

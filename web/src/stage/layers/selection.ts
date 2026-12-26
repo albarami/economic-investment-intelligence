@@ -29,3 +29,20 @@ export function bindCentre(next: () => void): () => void {
 export function pressCentre(): void {
   centre?.();
 }
+
+type Ground = (at: { x: number; y: number }) => void;
+
+let ground: Ground | null = null;
+
+/** The chooser of the opening listens; the return takes back only its own. */
+export function bindGround(next: Ground): () => void {
+  ground = next;
+  return () => {
+    if (ground === next) ground = null;
+  };
+}
+
+/** One press on ground that no control, drawing or mark took. */
+export function publishGround(at: { x: number; y: number }): void {
+  ground?.(at);
+}

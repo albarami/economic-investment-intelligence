@@ -17,12 +17,12 @@ TRADE = {
 }
 CORE = set(
     """announced_jobs calendar_date calendar_month calendar_year count decimal_degree
-    metres percent published_text qar qar_per_ft2 qar_per_m2 qar_per_month qar_thousand
+    metres percent published_text qar qar_per_ft2 qar_per_m2 qar_per_month qar_million qar_thousand
     radiance_nw_cm2_sr ratio relative_index size_band square_metre usd_current
     usd_million""".split()
 ) | set(TRADE.values())
 DOCUMENT = CORE | set(
-    """covers_per_day direction index kwh minutes people_per_km2 qar_million qar_per_kg
+    """covers_per_day direction index kwh minutes people_per_km2 qar_per_kg
     rank riders tonnage volume_band wage_band years""".split()
 )
 WEB = DOCUMENT - set(
@@ -121,7 +121,14 @@ class GuidePriceParity(TestCase):
         keys = _literal("core/src/eii_core/facts.py", "METRIC_KEYS")
         self.assertEqual(
             {key for key in keys if key.startswith("guide_price_")},
-            {"guide_price_class", "guide_price_published"},
+            {
+                "guide_price_class",
+                "guide_price_published",
+                "guide_price_low",
+                "guide_price_high",
+                "guide_price_low_published",
+                "guide_price_high_published",
+            },
         )
         answer = json.loads(
             (ROOT / "web/tests/fixtures/land-price-layer.json").read_text()

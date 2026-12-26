@@ -42,6 +42,8 @@ const place = {
   key: 'INVENTED-landmark-a',
   label_en: 'INVENTED-Garden',
   label_ar: 'حديقة مخترعة',
+  place_kind: 'landmark',
+  within: null,
   source: 'gazetteer',
   match: 'exact',
   source_id: 'gis_landmarks',

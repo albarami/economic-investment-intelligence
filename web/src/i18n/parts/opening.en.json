@@ -1,0 +1,26 @@
+{
+  "strings": {
+    "opening.hero": "What’s your next",
+    "opening.start": "Type a question or a place",
+    "opening.examples": "Try a question",
+    "opening.which": "Which question do you mean?",
+    "opening.noMatch": "I couldn’t match that question.",
+    "opening.placeInstead": "Look for a place with these words",
+    "opening.unavailable": "Figures not yet available",
+    "opening.market": "Entering the market",
+    "opening.branch": "Opening another branch",
+    "opening.shop": "Opening a first shop or café",
+    "opening.selling": "Selling to companies",
+    "opening.factory": "Running a factory or workshop",
+    "opening.transport": "Storage and transport",
+    "opening.healthcare": "Health and pharmacies",
+    "opening.education": "Schools and training",
+    "opening.property": "Property and construction",
+    "opening.hotels": "Hotels and visitors",
+    "opening.banking": "Banking and services",
+    "opening.investing": "Studying a sector for investment",
+    "opening.client": "Advising a client",
+    "opening.jobs": "Jobs and pay",
+    "opening.advertising": "Advertising and audiences"
+  }
+}

@@ -64,7 +64,7 @@ function candidate(kind: Kind, key: string, labels: Labels) {
     source_id: 'src_alpha',
   };
   return kind === 'place'
-    ? { ...shared, source: 'gazetteer' }
+    ? { ...shared, source: 'gazetteer', place_kind: 'place', within: null }
     : {
         ...shared,
         source: 'activity_spine',

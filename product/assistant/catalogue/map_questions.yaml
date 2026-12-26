@@ -1,0 +1,1853 @@
+version: 1
+sentences:
+  people_by_hour:
+    sentence_en: There are no figures yet for the number of people here by hour.
+    sentence_ar: لا توجد بعد أرقام لعدد الناس هنا بحسب الساعة.
+  drive_time:
+    sentence_en: There are no figures yet for the drive time between two places.
+    sentence_ar: لا توجد بعد أرقام لزمن القيادة بين مكانين.
+  residents_in_drive:
+    sentence_en: There are no figures yet for the residents within a drive of this
+      place.
+    sentence_ar: لا توجد بعد أرقام لعدد السكان ضمن مسافة قيادة من هذا المكان.
+  trips_by_origin:
+    sentence_en: There are no figures yet for where trips into this district start.
+    sentence_ar: لا توجد بعد أرقام للأماكن التي تبدأ منها الرحلات إلى هذا الحي.
+  pay_and_homes:
+    sentence_en: There are no figures yet for what people who live or work here earn.
+    sentence_ar: لا توجد بعد أرقام لأجور من يسكنون هنا أو يعملون هنا.
+  age_by_area:
+    sentence_en: There are no figures yet for residents by age in an area that you
+      choose.
+    sentence_ar: لا توجد بعد أرقام للسكان بحسب العمر في منطقة تختارها.
+  company_register:
+    sentence_en: There is no list yet of the companies here with their activity and
+      size.
+    sentence_ar: لا توجد بعد قائمة بالشركات هنا مع نشاطها وحجمها.
+  own_file:
+    sentence_en: This page cannot read your own file yet.
+    sentence_ar: لا تستطيع هذه الصفحة قراءة ملفك بعد.
+  tenders:
+    sentence_en: There is no list of public tenders on this page yet.
+    sentence_ar: لا توجد بعد قائمة بالمناقصات العامة في هذه الصفحة.
+  awards:
+    sentence_en: There are no figures yet for contracts that were awarded.
+    sentence_ar: لا توجد بعد أرقام للعقود التي أُرسيت.
+  events:
+    sentence_en: There is no list of dated events on this page yet.
+    sentence_ar: لا توجد بعد قائمة بالفعاليات وتواريخها في هذه الصفحة.
+  method:
+    sentence_en: The figures are here. This calculation is not ready yet.
+    sentence_ar: الأرقام موجودة هنا. هذا الحساب غير جاهز بعد.
+  not_connected:
+    sentence_en: The figures for this are here. This page cannot answer with them
+      yet.
+    sentence_ar: الأرقام الخاصة بهذا موجودة هنا. لا تستطيع هذه الصفحة الإجابة بها
+      بعد.
+  not_held:
+    sentence_en: This page does not hold these figures yet.
+    sentence_ar: لا توجد هذه الأرقام في هذه الصفحة بعد.
+  not_joined:
+    sentence_en: These figures are not joined to this page yet.
+    sentence_ar: لم تُربط هذه الأرقام بهذه الصفحة بعد.
+  verdict:
+    sentence_en: This page gives no verdict and no guess. It shows the evidence.
+    sentence_ar: لا تعطي هذه الصفحة حكماً ولا تخميناً. إنها تعرض الأدلة.
+  withheld:
+    sentence_en: A withheld figure stays withheld. This page gives no guess in its
+      place.
+    sentence_ar: الرقم المحجوب يبقى محجوباً. لا تعطي هذه الصفحة تخميناً بدلاً منه.
+  needs_answer:
+    sentence_en: There is no answer on the page yet. Ask a question first.
+    sentence_ar: لا توجد إجابة في الصفحة بعد. يجب طرح سؤال أولاً.
+  needs_subject:
+    sentence_en: Name a place or an activity first. A test can then be proposed.
+    sentence_ar: يجب ذكر مكان أو نشاط أولاً. عندها يمكن اقتراح اختبار.
+values:
+  business:
+    cafe:
+      words_en:
+      - cafe
+      - cafes
+      - café
+      - cafés
+      words_ar:
+      - مقهى
+      - مقاهي
+      - المقاهي
+    restaurant:
+      words_en:
+      - restaurant
+      - restaurants
+      - dining
+      words_ar:
+      - مطعم
+      - مطعمه
+      - مطاعم
+      - مطعمي
+    hotel:
+      words_en:
+      - hotel
+      - hotels
+      words_ar:
+      - فندق
+      - فندقي
+      - فنادق
+    shop:
+      words_en:
+      - shop
+      - shops
+      - retail
+      words_ar:
+      - متجر
+      - متاجر
+      - تجزئة
+    food_shop:
+      words_en:
+      - grocery
+      - groceries
+      - grocery shop
+      - grocery shops
+      - grocery store
+      - grocery stores
+      - food shop
+      - food shops
+      - supermarket
+      - supermarkets
+      words_ar:
+      - بقالة
+      - بقالات
+      - محل بقالة
+      - محلات البقالة
+      - متجر بقالة
+      - متاجر البقالة
+      - سوبرماركت
+    factory:
+      words_en:
+      - factory
+      - plant
+      words_ar:
+      - مصنع
+      - مصنعنا
+    pharmacy:
+      words_en:
+      - pharmacy
+      - pharmacies
+      words_ar:
+      - صيدلية
+      - صيدليات
+    clinic:
+      words_en:
+      - clinic
+      - clinics
+      words_ar:
+      - عيادة
+      - عيادات
+    laboratory:
+      words_en:
+      - laboratory
+      - laboratories
+      words_ar:
+      - مختبر
+      - مختبرات
+    nursery:
+      words_en:
+      - nursery
+      - nurseries
+      words_ar:
+      - حضانة
+      - حضانات
+    school:
+      words_en:
+      - school
+      - schools
+      words_ar:
+      - مدرسة
+      - مدارس
+    gym:
+      words_en:
+      - gym
+      - gyms
+      words_ar:
+      - صالة رياضية
+      - صالات رياضية
+    showroom:
+      words_en:
+      - showroom
+      - showrooms
+      words_ar:
+      - صالة عرض
+    depot:
+      words_en:
+      - depot
+      - depots
+      words_ar:
+      - مستودع
+      - مستودعات
+    mall:
+      words_en:
+      - mall
+      - malls
+      words_ar:
+      - مجمع
+      - مجمعي
+    bakery:
+      words_en:
+      - bakery
+      - bakeries
+      words_ar:
+      - مخبز
+      - مخابز
+    maintenance:
+      words_en:
+      - maintenance
+      words_ar:
+      - صيانة
+    software:
+      words_en:
+      - software
+      words_ar:
+      - برمجيات
+    medical:
+      words_en:
+      - medical
+      - medical equipment
+      - medical devices
+      words_ar:
+      - طبية
+      - طبي
+      # pending-native-review
+      - معدات طبية
+      - المعدات الطبية
+      - أجهزة طبية
+    carpentry:
+      words_en:
+      - carpentry
+      words_ar:
+      - نجارة
+    recruitment:
+      words_en:
+      - recruitment
+      words_ar:
+      - توظيف
+    homeware:
+      words_en:
+      - homeware
+      words_ar:
+      - أدوات منزلية
+    furnishings:
+      words_en:
+      - furnishings
+      - furniture
+      words_ar:
+      - مفروشات
+    electronics:
+      words_en:
+      - electronics
+      words_ar:
+      - إلكترونيات
+      - الإلكترونيات
+    delivery:
+      words_en:
+      - delivery
+      words_ar:
+      - توصيل
+    dental:
+      words_en:
+      - dental
+      words_ar:
+      - أسنان
+    physiotherapy:
+      words_en:
+      - physiotherapy
+      words_ar:
+      - علاج طبيعي
+    payroll:
+      words_en:
+      - payroll
+      words_ar:
+      - رواتب
+  stage:
+    starting:
+      words_en:
+      - starting
+      - start up
+      - set up
+      words_ar:
+      - تأسيس
+      - افتتاح
+      - بدء
+    growing:
+      words_en:
+      - growing
+      - enlarge
+      - expand
+      words_ar:
+      - نمو
+      - توسعة
+    repairing:
+      words_en:
+      - repairing
+      - repair
+      words_ar:
+      - إصلاح
+    leaving:
+      words_en:
+      - leaving
+      - closing
+      - stop serving
+      words_ar:
+      - مغادرة
+      - إغلاق
+  municipality:
+    doha:
+      words_en:
+      - Doha
+      words_ar:
+      - الدوحة
+    rayyan:
+      words_en:
+      - Al Rayyan
+      - Rayyan
+      words_ar:
+      - الريان
+    daayen:
+      words_en:
+      - Al Daayen
+      - Daayen
+      words_ar:
+      - الظعاين
+    umm_salal:
+      words_en:
+      - Umm Salal
+      words_ar:
+      - أم صلال
+    khor:
+      words_en:
+      - Al Khor
+      - Khor
+      words_ar:
+      - الخور
+    shamal:
+      words_en:
+      - Al Shamal
+      - Shamal
+      words_ar:
+      - الشمال
+    wakrah:
+      words_en:
+      - Al Wakrah
+      - Al Wakra
+      - Wakrah
+      - Wakra
+      words_ar:
+      - الوكرة
+    shahaniya:
+      words_en:
+      - Al Shahaniya
+      - Shahaniya
+      words_ar:
+      - الشحانية
+  when:
+    weekday:
+      words_en:
+      - weekday
+      - weekdays
+      words_ar:
+      - يوم عمل
+      - أيام العمل
+    weekend:
+      words_en:
+      - weekend
+      words_ar:
+      - عطلة نهاية الأسبوع
+      - نهاية الأسبوع
+    sunday:
+      words_en:
+      - Sunday
+      words_ar:
+      - الأحد
+    monday:
+      words_en:
+      - Monday
+      words_ar:
+      - الاثنين
+      - الإثنين
+    tuesday:
+      words_en:
+      - Tuesday
+      words_ar:
+      - الثلاثاء
+    wednesday:
+      words_en:
+      - Wednesday
+      words_ar:
+      - الأربعاء
+    thursday:
+      words_en:
+      - Thursday
+      words_ar:
+      - الخميس
+    friday:
+      words_en:
+      - Friday
+      - Fridays
+      words_ar:
+      - الجمعة
+      - أيام الجمعة
+    saturday:
+      words_en:
+      - Saturday
+      words_ar:
+      - السبت
+    evening:
+      words_en:
+      - evening
+      words_ar:
+      - مساء
+      - مساءً
+    morning:
+      words_en:
+      - morning
+      words_ar:
+      - صباح
+      - صباحاً
+    night:
+      words_en:
+      - night
+      - midnight
+      words_ar:
+      - ليل
+      - منتصف الليل
+    ramadan:
+      words_en:
+      - Ramadan
+      - iftar
+      words_ar:
+      - رمضان
+      - الإفطار
+    summer:
+      words_en:
+      - summer
+      words_ar:
+      - الصيف
+    national_day:
+      words_en:
+      - national day
+      words_ar:
+      - اليوم الوطني
+    match_day:
+      words_en:
+      - match day
+      words_ar:
+      - يوم مباراة
+  place:
+    here:
+      words_en:
+      - this pin
+      - near me
+      - my site
+      - this place
+      - this screen
+      - here
+      words_ar:
+      - هذا الموقع
+      - هذه النقطة
+      - موقعي
+      - هنا
+      - هذه الشاشة
+    lusail:
+      words_en:
+      - Lusail
+      words_ar:
+      - لوسيل
+    west_bay:
+      words_en:
+      - West Bay
+      words_ar:
+      - الخليج الغربي
+    msheireb:
+      words_en:
+      - Msheireb
+      words_ar:
+      - مشيرب
+    the_pearl:
+      words_en:
+      - The Pearl
+      words_ar:
+      - اللؤلؤة
+questions:
+- question_key: people_by_hour
+  state: not_yet
+  read: people_by_hour
+  view: ring
+  part: hours
+  needs:
+  - place
+  next_keys:
+  - places_nearby
+  - pay_and_homes
+  - planned_rail
+  text_en: How many people are near a site at different hours?
+  text_ar: كيف يتغيّر عدد الناس حول موقع مقترح على مدار اليوم؟
+  wordings_en:
+  - people around
+  - people are around
+  - people are here
+  - by hour
+  - the crowd
+  - who is around
+  - most people
+  - are present
+  - mix around
+  - who is it
+  - who is it by age
+  wordings_ar:
+  - عدد الناس
+  - الناس حول
+  - بحسب الساعة
+  - حجم الحشد
+  - من يوجد
+  - أكبر عدد من الناس
+  - الساعات التي
+  - توزيع مجموعات الجنسية
+  - يوجد عند هذه الشاشة
+  - يوجد فيها
+  - ومن هم بحسب
+- question_key: site_check
+  state: not_yet
+  read: people_by_hour
+  view: ring
+  part: place
+  needs:
+  - place
+  next_keys:
+  - places_nearby
+  - people_by_hour
+  - land_prices
+  text_en: What can I learn about a site before opening a branch?
+  text_ar: ماذا يمكن أن أعرف عن الموقع قبل افتتاح فرع؟
+  wordings_en:
+  - site check
+  - open a
+  - at this pin
+  - site study
+  - does the site
+  - plans a
+  - compare it
+  wordings_ar:
+  - افتتاح
+  - افحص موقعا
+  - عند هذه النقطة
+  - دراسة موقع
+  - يظهر الموقع
+  - يخطط
+  - قارنه بموقع
+- question_key: reach_drive
+  state: not_yet
+  read: residents_in_drive
+  view: drive
+  part: hours
+  needs:
+  - place
+  next_keys:
+  - places_nearby
+  - residents_by_age
+  - planned_rail
+  text_en: How many residents live a short drive from a pickup point?
+  text_ar: كم شخصًا يسكن على بُعد دقائق بالسيارة من نقطة الاستلام؟
+  wordings_en:
+  - minute drive
+  - drive area
+  - drive areas
+  - residents are within
+  - residents within
+  wordings_ar:
+  - دقيقة بالسيارة
+  - مناطق القيادة
+  - السكان ضمن
+  - قيادة قصيرة
+- question_key: route_time
+  state: not_yet
+  read: drive_time
+  view: route
+  part: hours
+  needs:
+  - place
+  next_keys:
+  - places_nearby
+  - planned_rail
+  text_en: How long is the drive from my depot to a delivery stop?
+  text_ar: كم يستغرق الطريق بالسيارة من مستودعي إلى وجهة التوصيل؟
+  wordings_en:
+  - drive time
+  - drive time from
+  - the route
+  - to the seaport
+  - to the airport
+  - worst on the route
+  - worse than
+  wordings_ar:
+  - زمن القيادة
+  - الطريق من
+  - كم يستغرق الطريق
+  - أسوأ الساعات
+  - إلى الميناء
+  - إلى المطار
+  - أسوأ من
+- question_key: pay_and_homes
+  state: not_yet
+  read: pay_and_homes
+  view: municipalities
+  part: bands
+  needs: []
+  next_keys:
+  - national_pay
+  - activity_profile
+  - land_prices
+  text_en: What do people who live or work near a site earn?
+  text_ar: ما أجور من يسكنون قرب موقع مقترح أو يعملون فيه؟
+  wordings_en:
+  - pay bands for
+  - what do they earn
+  - who works near
+  - where do the workers
+  - commute from
+  - operating workers
+  - plant operators
+  - people working here
+  - bands for
+  - at what pay
+  - what pay
+  - competing jobs
+  - they earn
+  - upper-band residents
+  wordings_ar:
+  - نطاقات أجور
+  - كم يكسب العاملون
+  - من يعمل قرب
+  - أين يسكن العاملون
+  - من أين يأتون
+  - عمال التشغيل
+  - مشغل مصنع
+  - العاملون هنا
+  - والنطاقات
+  - بأي أجر
+  - وما أجورهم
+  - حجم المتاحين
+- question_key: place_ranking
+  state: not_yet
+  read: pay_and_homes
+  view: candidates
+  part: ranking
+  needs: []
+  next_keys:
+  - places_nearby
+  - land_prices
+  text_en: How do site rankings change if access matters more?
+  text_ar: كيف يتغيّر ترتيب المواقع إذا أعطيت سهولة الوصول وزنًا أكبر؟
+  wordings_en:
+  - rank these
+  - rank districts
+  - rank districts for a
+  - rank the same
+  - double weight
+  - own weights
+  wordings_ar:
+  - رتب هذه المواقع
+  - رتب المناطق لفرع
+  - رتب المناطق نفسها
+  - ضاعف وزن نطاقات
+  - بأوزاني
+  - رتب هذه
+- question_key: area_change
+  state: not_yet
+  read: pay_and_homes
+  view: ring
+  part: signals
+  needs:
+  - place
+  next_keys:
+  - growth_signals
+  - building_permits
+  text_en: What’s changed around my branch in recent months?
+  text_ar: ما الذي تغيّر حول فرعي في الأشهر الأخيرة؟
+  wordings_en:
+  - what changed
+  - else changed
+  - changed around
+  - changed there
+  wordings_ar:
+  - ما الذي تغير
+  - تغير حوله
+  - تغير في المنطقة
+  - تغير هناك
+- question_key: residents_by_age
+  state: not_yet
+  read: age_by_area
+  view: district
+  part: ages
+  needs:
+  - place
+  next_keys:
+  - places_nearby
+  - land_prices
+  text_en: How many people in each age group live in the area?
+  text_ar: كم عدد سكان المنطقة في كل فئة عمرية؟
+  wordings_en:
+  - people in each age group
+  - by age
+  - age profile
+  - age profile within
+  - children live
+  - children under
+  - residents by age
+  wordings_ar:
+  - في كل فئة عمرية
+  - بحسب العمر
+  - التركيبة العمرية
+  - كم طفلا
+  - الأطفال دون
+- question_key: site_choice
+  state: not_yet
+  read: age_by_area
+  view: candidates
+  part: criteria
+  needs: []
+  next_keys:
+  - places_nearby
+  - land_prices
+  text_en: How much demand could each proposed location cover?
+  text_ar: كم من الطلب قد يغطّي كل موقع مقترح؟
+  wordings_en:
+  - choose three
+  - choose three depot
+  - depot sites
+  - demand without supply
+  - how sure is
+  wordings_ar:
+  - اختر ثلاثة
+  - اختر ثلاثة مواقع
+  - مواقع للمستودعات
+  - طلب بلا عرض
+  - مدى ثبات
+- question_key: companies
+  state: not_yet
+  read: company_register
+  view: municipalities
+  part: list
+  needs: []
+  next_keys:
+  - activity_profile
+  - licences
+  - building_permits
+  text_en: Which sectors have firms of the size my team serves?
+  text_ar: في أيّ القطاعات توجد شركات بالحجم الذي يستهدفه فريقي؟
+  wordings_en:
+  - sectors and companies
+  - sectors and firms
+  - companies opened
+  - companies closed
+  - local distributors
+  - employees or more
+  - show only the companies
+  wordings_ar:
+  - القطاعات والشركات
+  - كم شركة
+  - الموزعون المحليون
+  - موظفا أو أكثر
+  - الشركات التي لديها
+  - شركة أغلقت
+- question_key: own_file
+  state: not_yet
+  read: own_file
+  view: calm
+  part: ownfile
+  needs: []
+  next_keys:
+  - places_nearby
+  - growth_signals
+  - land_prices
+  text_en: Can I use my branch sales file to compare locations?
+  text_ar: هل يمكنني مقارنة المواقع بملف مبيعات الفروع؟
+  wordings_en:
+  - loaded my
+  - i loaded
+  - have loaded
+  - branch sales
+  - enrolment list
+  - delivery records
+  - monthly sales
+  - second physiotherapy
+  - weak branch
+  wordings_ar:
+  - حملت مبيعات
+  - حملت سجلات
+  - فرعي الثاني
+  - قائمة المسجلين
+  - مبيعات فروعي
+  - مبيعاتي الشهرية
+- question_key: tenders
+  state: not_yet
+  read: tenders
+  view: calm
+  part: tenders
+  needs: []
+  next_keys:
+  - setup_steps
+  - activity_profile
+  - foreign_projects
+  text_en: Which tenders are open for the services we offer?
+  text_ar: ما المناقصات المطروحة حاليًا في مجال خدماتنا؟
+  wordings_en:
+  - tenders
+  - publish tenders
+  - tenders are open
+  - order them
+  wordings_ar:
+  - المناقصات
+  - مناقصات
+  - تطرح مناقصات
+  - رتبها بحسب
+- question_key: awards
+  state: not_yet
+  read: awards
+  view: calm
+  part: ranking
+  needs: []
+  next_keys:
+  - activity_profile
+  - foreign_projects
+  text_en: Which agencies have awarded contracts in our field?
+  text_ar: ما الجهات التي أرست عقودًا في مجال عملنا؟
+  wordings_en:
+  - awarded the most
+  - were awarded
+  - who awarded
+  wordings_ar:
+  - أرسى
+  - أرسيت
+  - أكبر قيمة
+- question_key: events
+  state: not_yet
+  read: events
+  view: places
+  part: events
+  needs: []
+  next_keys:
+  - hotel_season
+  - visitor_markets
+  - foreign_projects
+  text_en: Which events fall on the dates of our planned hotel offers?
+  text_ar: ما الفعاليات التي تتزامن مع عروض الفندق المقترحة؟
+  wordings_en:
+  - events listed
+  - dated events
+  - which events
+  wordings_ar:
+  - الفعاليات
+  - فعاليات مدرجة
+- question_key: health_centres
+  state: served
+  read: layer:health_centres
+  view: places
+  part: list
+  needs: []
+  next_keys:
+  - places_nearby
+  - planned_rail
+  text_en: Which areas have a health centre on the map?
+  text_ar: ما المناطق التي يظهر فيها مركز صحي على الخريطة؟
+  wordings_en:
+  - have a health centre
+  - health centres
+  - health centers
+  wordings_ar:
+  - يظهر فيها مركز صحي
+  - المراكز الصحية
+  - مراكز صحية
+- question_key: planned_rail
+  state: served
+  read: layer:rail_plan
+  view: places
+  part: list
+  needs: []
+  next_keys:
+  - health_centres
+  - land_prices
+  text_en: Which areas are on the planned rail route?
+  text_ar: بأي مناطق يمرّ مسار السكك الحديدية المخطط له؟
+  wordings_en:
+  - planned rail
+  - rail plan
+  wordings_ar:
+  - مسار السكك الحديدية
+  - السكك المخطط
+  - محطة القطار
+- question_key: land_prices
+  state: served
+  read: layer:land_prices
+  view: districts
+  part: prices
+  needs: []
+  next_keys:
+  - sale_prices
+  - planned_rail
+  text_en: What land prices does the guide list by district?
+  text_ar: ما أسعار الأراضي في الدليل حسب الحي؟
+  wordings_en:
+  - prices does the guide list
+  - land price
+  - land prices
+  - guide price
+  - land without a building
+  - land per
+  wordings_ar:
+  - أسعار الدليل
+  - أسعار الأراضي في الدليل
+  - أسعار الأراضي
+  - سعر الأرض
+  - أسعار الأرض
+  - السعر الاسترشادي
+  - الأرض من دون مبنى
+  - سعر القدم المربعة من الأرض
+- question_key: sale_prices
+  state: served
+  read: layer:property_prices
+  view: districts
+  part: quarters
+  needs: []
+  next_keys:
+  - land_prices
+  - building_permits
+  text_en: What prices were recorded for home sales by district?
+  text_ar: بكم بيعت المساكن في كل حي حسب السجلات؟
+  wordings_en:
+  - recorded for home sales
+  - sale price
+  - sale prices
+  - price per square
+  - villas
+  wordings_ar:
+  - بيعت المساكن
+  - سعر البيع
+  - أسعار البيع
+  - السعر الوسيط
+  - للفلل
+- question_key: building_permits
+  state: served
+  read: layer:construction_pipeline
+  view: municipalities
+  part: months
+  needs: []
+  next_keys:
+  - electricity_growth
+  - land_prices
+  text_en: Where were building permits issued, and when?
+  text_ar: أين صدرت رخص البناء ومتى؟
+  wordings_en:
+  - building permits were issued
+  - building permits
+  - building permit
+  wordings_ar:
+  - رخصة بناء صدرت
+  - رخص البناء
+  - رخصة بناء
+- question_key: foreign_projects
+  state: served
+  read: layer:fdi_projects
+  view: calm
+  part: list
+  needs: []
+  next_keys:
+  - setup_steps
+  - activity_profile
+  text_en: Which sectors feature in foreign project announcements?
+  text_ar: في أي قطاعات أُعلنت مشاريع أجنبية؟
+  wordings_en:
+  - foreign ones were announced
+  - foreign project announcements
+  - foreign projects
+  - investment projects
+  wordings_ar:
+  - المشاريع الأجنبية
+  - مشاريع الاستثمار
+- question_key: electricity_growth
+  state: served
+  read: layer:zone_electricity_growth
+  view: zones
+  part: signals
+  needs: []
+  next_keys:
+  - building_permits
+  - growth_signals
+  text_en: Where has electricity use grown across Qatar?
+  text_ar: أين زاد استهلاك الكهرباء في قطر؟
+  wordings_en:
+  - power use grown
+  - electricity growth
+  - electricity use
+  wordings_ar:
+  - زاد استهلاك الكهرباء
+  - نمو الكهرباء
+  - استخدام الكهرباء
+- question_key: growth_signals
+  state: not_yet
+  read: not_connected
+  view: signals
+  part: signals
+  needs:
+  - place
+  next_keys:
+  - electricity_growth
+  - building_permits
+  text_en: What signs of growth can I check near a proposed site?
+  text_ar: ما مؤشرات النمو التي يمكن تتبّعها قرب موقع مقترح؟
+  wordings_en:
+  - growth signals
+  - night-time brightness
+  - night lights
+  wordings_ar:
+  - مؤشرات النمو
+  - الضوء الليلي
+  - الأضواء الليلية
+- question_key: places_nearby
+  state: served
+  read: tool:listed_near
+  view: ring
+  part: list
+  needs:
+  - place
+  next_keys:
+  - residents_by_age
+  - site_check
+  - land_prices
+  text_en: Which places of this kind are listed nearby?
+  text_ar: ما الأماكن المدرجة من هذا النوع في الجوار؟
+  wordings_en:
+  - nearby
+  - near mine
+  - shops are near
+  - stores are near
+  - shops are close
+  - cafes are
+  - which cafes
+  - which cafés
+  - laboratories are
+  - nurseries are
+  - hotels and
+  - small shops
+  - advertising screens
+  - laboratories
+  - nurseries
+  wordings_ar:
+  - قريبة
+  - المقاهي الموجودة
+  - مختبرا
+  - حضانة
+  - فندقا
+  - متجرا صغيرا
+  - شاشة إعلانية
+  - كم مختبرا
+  - متاجر البقالة قرب
+  - محلات البقالة قرب
+- question_key: residents_per_place
+  state: not_yet
+  read: not_connected
+  view: districts
+  part: ratio
+  needs:
+  - activity
+  next_keys:
+  - places_nearby
+  - health_centres
+  text_en: Which districts have more residents per pharmacy?
+  text_ar: في أي الأحياء يرتفع عدد السكان لكل صيدلية؟
+  wordings_en:
+  - residents per
+  - many residents per
+  wordings_ar:
+  - سكان كثيرون لكل
+  - لكل صيدلية
+- question_key: licences
+  state: served
+  read: tool:licence_table
+  view: municipalities
+  part: years
+  needs:
+  - activity
+  next_keys:
+  - licence_density
+  - places_nearby
+  - building_permits
+  text_en: How many active licences does a trade have in each municipality?
+  text_ar: كم رخصة سارية للنشاط في كل بلدية؟
+  wordings_en:
+  - active licences
+  - hold a licence
+  - licences are active
+  - many licences
+  - licences in force
+  - recruitment firms
+  wordings_ar:
+  - كم رخصة
+  - رخصة سارية
+  - الرخص السارية
+  - رخص المقاهي
+  - رخصة نجارة
+  - تحمل رخصة في
+  - يحمل رخصة في  # pending-native-review
+  - شركة توظيف تتنافس
+- question_key: licences_issued_cancelled
+  state: not_yet
+  read: not_connected
+  view: municipalities
+  part: years
+  needs:
+  - activity
+  next_keys:
+  - licences
+  - licence_density
+  - building_permits
+  text_en: How many licences were issued or cancelled in my sector?
+  text_ar: كم رخصة صدرت أو أُلغيت في مجال عملي؟
+  wordings_en:
+  - were issued or cancelled
+  - licences were
+  - licences was
+  - licences cancelled
+  - licences issued
+  - many licences were
+  - were cancelled
+  - was cancelled
+  - were issued
+  - licence issues
+  - cancellation rate
+  - licence cancellation
+  - cancelled in
+  - rate against active licences
+  wordings_ar:
+  - صدرت أو ألغيت
+  - ألغيت في بلديتي
+  - ألغيت في
+  - ألغيت هذه
+  - ألغيت خلال
+  - رخصة ألغيت
+  - رخصة صدرت
+  - كم رخصة ألغيت
+  - كم رخصة صدرت
+  - رخصة نجارة ألغيت
+  - الرخص الصادرة
+  - الرخص الملغاة
+  - نسبة إلغاء
+  - نسبة إلغاء رخص
+  - إلغاء رخص
+  - نسبتها إلى الرخص السارية
+- question_key: licence_density
+  state: not_yet
+  read: not_connected
+  view: municipalities
+  part: density
+  needs:
+  - activity
+  next_keys:
+  - licences
+  - building_permits
+  text_en: Which areas have more café licences per resident?
+  text_ar: أين تكثر تراخيص المقاهي قياسًا بعدد السكان؟
+  wordings_en:
+  - licences of this activity densest
+  - licences densest
+  - densest against
+  wordings_ar:
+  - تتركز رخص
+  - أكثر مقارنة بالسكان
+- question_key: activity_profile
+  state: not_yet
+  read: not_connected
+  view: country
+  part: profile
+  needs:
+  - activity
+  next_keys:
+  - licences
+  - setup_steps
+  - building_permits
+  text_en: How large is the market in Qatar for my line of business?
+  text_ar: ما حجم سوق نشاطي في قطر؟
+  wordings_en:
+  - market look
+  - market profile
+  - workforce size
+  - healthcare market
+  - qatar market
+  - employers in
+  - spread by size
+  - that market
+  wordings_ar:
+  - تبدو السوق
+  - ملف سوق
+  - القوى العاملة
+  - سوق الرعاية
+  - السوق القطرية
+  - كيف يتوزع أصحاب العمل
+  - أصحاب العمل
+- question_key: setup_steps
+  state: not_yet
+  read: not_connected
+  view: calm
+  part: steps
+  needs: []
+  next_keys:
+  - activity_profile
+  - foreign_projects
+  text_en: What steps would I need to open a company in Qatar?
+  text_ar: ما الخطوات اللازمة لتأسيس شركة في قطر؟
+  wordings_en:
+  - steps to set
+  - steps to open
+  - incentive packages
+  - set up a
+  wordings_ar:
+  - خطوات تأسيس
+  - خطوات افتتاح
+  - حزم الحوافز
+- question_key: national_pay
+  state: not_yet
+  read: not_connected
+  view: calm
+  part: pay
+  needs: []
+  next_keys:
+  - citizens_by_sector
+  - activity_profile
+  - land_prices
+  text_en: How does average pay in Qatar vary by occupation group?
+  text_ar: كيف يختلف متوسط الأجر في قطر بين المجموعات المهنية؟
+  wordings_en:
+  - national pay by occupation
+  - national mean pay
+  - rising pay
+  - occupation groups show
+  wordings_ar:
+  - الأجر الوطني
+  - متوسط الأجر الوطني
+  - ترتفع أجورها
+  - مجموعات المهن
+- question_key: citizens_by_sector
+  state: not_yet
+  read: not_connected
+  view: calm
+  part: parts
+  needs: []
+  next_keys:
+  - national_pay
+  - foreign_projects
+  text_en: How does the Qatari share of jobs vary by role and sector?
+  text_ar: كيف تختلف نسبة القطريين بين العاملين حسب المهنة والقطاع؟
+  wordings_en:
+  - the citizen share
+  - qatari share
+  - qataris work
+  - by nationality group
+  - graduates in
+  wordings_ar:
+  - نسبة المواطنين
+  - نسبة القطريين
+  - قطريا يعمل
+  - مجموعة الجنسية
+  - خريجو هذا
+- question_key: hotel_season
+  state: served
+  read: tool:hotel_sheet
+  view: calm
+  part: months
+  needs: []
+  next_keys:
+  - visitor_markets
+  - foreign_projects
+  text_en: How do hotel occupancy and room rates vary by month?
+  text_ar: كيف يتغيّر إشغال الفنادق وسعر الغرفة من شهر إلى آخر؟
+  wordings_en:
+  - hotel occupancy and room rates
+  - hotel demand
+  - seasonal is hotel
+  - star class
+  wordings_ar:
+  - إشغال الفنادق وسعر الغرفة
+  - الطلب على الفنادق
+  - موسمية الطلب
+  - فئة النجوم
+- question_key: visitor_markets
+  state: not_yet
+  read: not_connected
+  view: world
+  part: origins
+  needs: []
+  next_keys:
+  - hotel_season
+  - foreign_projects
+  text_en: Which countries do hotel guests in Qatar travel from?
+  text_ar: من أيّ بلدان يأتي نزلاء الفنادق في قطر؟
+  wordings_en:
+  - guests come from
+  - visitor markets
+  - where do the guests
+  wordings_ar:
+  - من أين يأتي النزلاء
+  - أسواق الزوار
+- question_key: imports_by_origin
+  state: served
+  read: tool:imports_sheet
+  view: world
+  part: origins
+  needs: []
+  next_keys:
+  - activity_profile
+  - foreign_projects
+  text_en: Where does Qatar import medical equipment from?
+  text_ar: من أين تستورد قطر المعدات الطبية؟
+  wordings_en:
+  - countries supply
+  - which origins
+  - unit values
+  - import
+  wordings_ar:
+  - من أين تستورد قطر
+  - الدول التي تورد
+  - بلدان المنشأ
+  - قيم الوحدة
+- question_key: cost_shares
+  state: not_yet
+  read: not_connected
+  view: calm
+  part: shares
+  needs: []
+  next_keys:
+  - national_pay
+  - building_permits
+  text_en: What share of operating costs goes to wages and supplies?
+  text_ar: ما حصّة الأجور والمستلزمات من تكاليف التشغيل؟
+  wordings_en:
+  - cost shares
+  - cost evidence
+  wordings_ar:
+  - حصص التكلفة
+  - أدلة التكلفة
+- question_key: bank_credit
+  state: not_yet
+  read: not_connected
+  view: calm
+  part: years
+  needs: []
+  next_keys:
+  - sector_growth
+  - foreign_projects
+  text_en: How is bank lending in Qatar spread across sectors?
+  text_ar: كيف تتوزّع القروض المصرفية في قطر بين القطاعات؟
+  wordings_en:
+  - banks lend
+  - banks lend to each
+  - bank credit
+  wordings_ar:
+  - تقرض البنوك
+  - كم تقرض البنوك
+  - ائتمان البنوك
+- question_key: sector_growth
+  state: not_yet
+  read: not_connected
+  view: calm
+  part: table
+  needs: []
+  next_keys:
+  - activity_profile
+  - foreign_projects
+  text_en: Which sectors are adding jobs fastest in Qatar?
+  text_ar: ما القطاعات الأسرع نموًا في عدد الوظائف في قطر؟
+  wordings_en:
+  - sectors grow
+  - fastest in firms
+  - sector is growing
+  wordings_ar:
+  - القطاعات تنمو أسرع
+  - القطاعات الأسرع نموا
+  - نمو القطاع
+- question_key: shared_reach
+  state: not_yet
+  read: not_connected
+  view: twoplaces
+  part: overlap
+  needs:
+  - place
+  next_keys:
+  - places_nearby
+  - land_prices
+  text_en: How much do the areas my branches serve overlap?
+  text_ar: ما مساحة التداخل بين المناطق التي تخدمها فروعي؟
+  wordings_en:
+  - catchments overlap
+  - shared reach
+  wordings_ar:
+  - يتداخل نطاقا
+  - النطاق المشترك
+- question_key: empty_plots
+  state: not_yet
+  read: not_connected
+  view: parcels
+  part: list
+  needs:
+  - place
+  next_keys:
+  - land_prices
+  text_en: Which residential plots look vacant on the map?
+  text_ar: أيّ قطع الأراضي السكنية تبدو خالية على الخريطة؟
+  wordings_en:
+  - look empty
+  - parcels zoned
+  - empty plots
+  wordings_ar:
+  - تبدو خالية
+  - القطع السكنية
+  - قطع خالية
+- question_key: next_test
+  state: not_yet
+  read: needs_subject
+  view: calm
+  part: nexttest
+  needs: []
+  next_keys:
+  - places_nearby
+  - land_prices
+  text_en: How could I check foot traffic before signing a lease?
+  text_ar: كيف أتحقّق من حركة المارّة قبل توقيع عقد الإيجار؟
+  wordings_en:
+  - should we test
+  - before committing
+  - cheapest test
+  wordings_ar:
+  - نختبره
+  - قبل أن نلتزم
+  - اقتراح اختبار
+- question_key: export_page
+  state: not_yet
+  read: needs_answer
+  view: asbefore
+  part: export
+  needs: []
+  next_keys:
+  - land_prices
+  text_en: Can I save a bilingual summary for my client?
+  text_ar: هل يمكنني حفظ ملخّص للعميل بالعربية والإنجليزية؟
+  wordings_en:
+  - export this answer
+  - export it
+  - one-pager
+  - bilingual one
+  wordings_ar:
+  - تصدير هذه الإجابة
+  - صدره
+  - صفحة واحدة
+- question_key: sources_shown
+  state: not_yet
+  read: needs_answer
+  view: asbefore
+  part: sources
+  needs: []
+  next_keys:
+  - land_prices
+  text_en: Can I trace each figure to its source and calculation?
+  text_ar: كيف أراجع مصدر كل رقم وطريقة حسابه؟
+  wordings_en:
+  - each number computed
+  - can i reproduce
+  - how was each
+  wordings_ar:
+  - حسب كل رقم
+  - إعادة حسابه
+- question_key: industrial_site
+  state: not_yet
+  read: method
+  view: candidates
+  part: criteria
+  needs: []
+  next_keys:
+  - land_prices
+  - electricity_growth
+  text_en: Can I compare industrial zones by land price and power use?
+  text_ar: كيف أقارن المناطق الصناعية بسعر الأرض واستهلاك الكهرباء؟
+  wordings_en:
+  - industrial area fits
+  - building-materials plant
+  - port access
+  wordings_ar:
+  - المنطقة الصناعية التي تناسب
+  - مصنع مواد بناء
+  - الوصول إلى الميناء
+- question_key: import_gap
+  state: not_yet
+  read: method
+  view: calm
+  part: screen
+  needs: []
+  next_keys:
+  - imports_by_origin
+  - activity_profile
+  - foreign_projects
+  text_en: Which goods does Qatar import but make little of?
+  text_ar: ما السلع التي تستوردها قطر ويقلّ إنتاجها محليًا؟
+  wordings_en:
+  - import heavily
+  - barely made
+  - food products
+  wordings_ar:
+  - تستوردها قطر بكثرة
+  - لا تكاد تصنع
+  - المنتجات الغذائية
+- question_key: trade_advantage
+  state: not_yet
+  read: method
+  view: calm
+  part: screen
+  needs: []
+  next_keys:
+  - imports_by_origin
+  - foreign_projects
+  text_en: Which goods give Qatar a relative edge in exports?
+  text_ar: في تصدير أيّ السلع تتمتّع قطر بميزة نسبية؟
+  wordings_en:
+  - comparative advantage
+  - revealed comparative
+  - products are related
+  wordings_ar:
+  - ميزة نسبية
+  - ميزة نسبية ظاهرة
+  - المنتجات القريبة
+- question_key: outlook
+  state: not_yet
+  read: method
+  view: calm
+  part: forecast
+  needs: []
+  next_keys:
+  - hotel_season
+  - growth_signals
+  - building_permits
+  text_en: Is there a forecast for hotel occupancy in Qatar?
+  text_ar: هل تتوفر توقعات لإشغال الفنادق في قطر؟
+  wordings_en:
+  - the forecast
+  - what is the forecast
+  - forecast consumer
+  - backtest error
+  wordings_ar:
+  - وما التوقع
+  - توقع أسعار
+  - خطأ الاختبار
+- question_key: growth_split
+  state: not_yet
+  read: method
+  view: municipalities
+  part: parts
+  needs: []
+  next_keys:
+  - sector_growth
+  - building_permits
+  text_en: How much growth is local after allowing for sector mix?
+  text_ar: كم من النمو يعود لعوامل محلية بعد مراعاة تركيبة القطاعات؟
+  wordings_en:
+  - split that into
+  - national growth
+  - local change
+  wordings_ar:
+  - قسم ذلك
+  - نمو وطني
+  - تغير محلي
+- question_key: break_even
+  state: not_yet
+  read: method
+  view: asbefore
+  part: scenario
+  needs: []
+  next_keys:
+  - cost_shares
+  - land_prices
+  text_en: What sales would cover the costs of my proposed outlet?
+  text_ar: كم أحتاج من المبيعات لتغطية تكاليف الفرع المقترح؟
+  wordings_en:
+  - break-even
+  - break even
+  wordings_ar:
+  - نقطة التعادل
+- question_key: revenue_range
+  state: not_yet
+  read: method
+  view: ring
+  part: scenario
+  needs:
+  - place
+  next_keys:
+  - cost_shares
+  - licences
+  - land_prices
+  text_en: What monthly revenue range do my assumptions imply?
+  text_ar: ما نطاق الإيراد الشهري وفق افتراضاتي؟
+  wordings_en:
+  - revenue range
+  - monthly revenue
+  - range of monthly
+  wordings_ar:
+  - نطاق الإيرادات
+  - الإيرادات الشهرية
+- question_key: training_gap
+  state: not_yet
+  read: method
+  view: calm
+  part: table
+  needs: []
+  next_keys:
+  - citizens_by_sector
+  - foreign_projects
+  text_en: How do hiring and training compare for the roles I need?
+  text_ar: ما الفرق بين التوظيف والتدريب لشغل الوظائف المطلوبة؟
+  wordings_en:
+  - recruit or train
+  - recruiting or training
+  wordings_ar:
+  - توظيف أم تدريب
+  - للتدريب
+- question_key: utility_capacity
+  state: not_yet
+  read: not_held
+  view: zones
+  part: missing
+  needs: []
+  next_keys:
+  - electricity_growth
+  text_en: Is there spare grid capacity for a new factory?
+  text_ar: هل في شبكة الكهرباء سعة إضافية لتشغيل مصنع جديد؟
+  wordings_en:
+  - spare power
+  - utility capacity
+  wordings_ar:
+  - كهرباء فائضة
+  - طاقة فائضة
+- question_key: household_purchases
+  state: not_yet
+  read: not_joined
+  view: districts
+  part: missing
+  needs: []
+  next_keys:
+  - places_nearby
+  - land_prices
+  text_en: What do families near a proposed shop buy?
+  text_ar: ماذا تشتري الأسر القريبة من موقع متجر مقترح؟
+  wordings_en:
+  - do households here buy
+  - household purchases
+  - households buy
+  wordings_ar:
+  - تشتري الأسر
+  - مشتريات الأسر
+- question_key: company_revenue
+  state: not_yet
+  read: not_held
+  view: calm
+  part: missing
+  needs: []
+  next_keys:
+  - activity_profile
+  - building_permits
+  text_en: What annual revenue do competing businesses report?
+  text_ar: ما الإيرادات السنوية التي تعلنها الشركات المنافسة؟
+  wordings_en:
+  - turnover of a competitor
+  - competitor turnover
+  - biggest competitor
+  - company revenue
+  wordings_ar:
+  - حجم أعمال
+  - أكبر منافس
+- question_key: health_cover
+  state: not_yet
+  read: not_held
+  view: municipalities
+  part: missing
+  needs: []
+  next_keys:
+  - health_centres
+  text_en: How many people in Qatar have commercial health insurance?
+  text_ar: كم شخصًا في قطر لديه تأمين صحي خاص؟
+  wordings_en:
+  - private cover
+  - health cover
+  - private healthcare cover
+  wordings_ar:
+  - تأمين خاص
+  - تأمين صحي
+- question_key: school_seats
+  state: not_yet
+  read: not_held
+  view: ring
+  part: missing
+  needs:
+  - place
+  next_keys:
+  - residents_by_age
+  - health_centres
+  text_en: Which schools could families reach from a proposed site?
+  text_ar: ما المدارس التي يمكن للأسر الوصول إليها من موقع مقترح؟
+  wordings_en:
+  - which schools
+  - school seats
+  - schools are within
+  wordings_ar:
+  - ما المدارس
+  - مقاعد المدارس
+- question_key: hiring
+  state: not_yet
+  read: not_held
+  view: country
+  part: missing
+  needs: []
+  next_keys:
+  - national_pay
+  - foreign_projects
+  text_en: Which occupations have the most job openings?
+  text_ar: ما المهن التي تكثر فيها الوظائف الشاغرة؟
+  wordings_en:
+  - occupations are hiring
+  - hiring most
+  wordings_ar:
+  - المهن الأكثر توظيفا
+  - الأكثر توظيفا
+- question_key: plots_for_sale
+  state: not_yet
+  read: not_held
+  view: asbefore
+  part: missing
+  needs: []
+  next_keys:
+  - empty_plots
+  - land_prices
+  text_en: Which plots are on the market in a district I choose?
+  text_ar: ما الأراضي المعروضة للبيع في حي أختاره؟
+  wordings_en:
+  - for sale
+  - plots for sale
+  - which are for sale
+  wordings_ar:
+  - معروض للبيع
+  - للبيع
+- question_key: rents
+  state: not_yet
+  read: not_joined
+  view: districts
+  part: missing
+  needs: []
+  next_keys:
+  - land_prices
+  - sale_prices
+  text_en: How do rents compare across the districts I’m considering?
+  text_ar: كيف تختلف الإيجارات بين الأحياء التي أفكّر فيها؟
+  wordings_en:
+  - rents
+  - rent levels
+  wordings_ar:
+  - الإيجارات
+  - إيجار
+- question_key: verdict
+  state: not_offered
+  read: verdict
+  view: asbefore
+  part: refuse
+  needs: []
+  next_keys:
+  - next_test
+  - sources_shown
+  - land_prices
+  text_en: Should we stop serving this sector?
+  text_ar: هل نتوقف عن خدمة هذا القطاع؟
+  wordings_en:
+  - should we stop
+  - go or no
+  - give a verdict
+  wordings_ar:
+  - هل نتوقف
+  - حكما
+- question_key: withheld_figure
+  state: not_offered
+  read: withheld
+  view: asbefore
+  part: refuse
+  needs: []
+  next_keys:
+  - sources_shown
+  - land_prices
+  text_en: If a figure is withheld, can you guess it?
+  text_ar: إذا حجب رقم فهل يمكن تخمينه؟
+  wordings_en:
+  - cell is withheld
+  - best estimate
+  - withheld figure
+  wordings_ar:
+  - الخانة محجوبة
+  - أفضل تقدير
+  - الرقم المحجوب
+- question_key: trips_by_origin
+  state: not_yet
+  read: trips_by_origin
+  view: district
+  part: origins
+  needs:
+  - place
+  next_keys:
+  - places_nearby
+  - people_by_hour
+  - planned_rail
+  text_en: Where do daily trips to a district I choose start?
+  text_ar: من أين تبدأ الرحلات اليومية إلى الحي الذي أختاره؟
+  wordings_en:
+  - trips into
+  - daily trips
+  - trips by origin
+  wordings_ar:
+  - الرحلات اليومية
+  - بحسب المنشأ
+- question_key: activity_fit
+  state: not_yet
+  read: pay_and_homes
+  view: ring
+  part: ranking
+  needs:
+  - place
+  next_keys:
+  - site_check
+  - places_nearby
+  - land_prices
+  text_en: Which types of business could fit a new shopping centre?
+  text_ar: ما الأنشطة التي قد تلائم موقع مجمّع تجاري جديد؟
+  wordings_en:
+  - activities fit
+  - which activities fit
+  wordings_ar:
+  - الأنشطة تناسب
+  - الأنشطة التي تناسب
+  - تناسب موقع
+openings:
+- group: factory
+  question_key: electricity_growth
+  text_en: I’m planning a factory. Where has power use grown?
+  text_ar: أخطط لإنشاء مصنع. أين زاد استهلاك الكهرباء؟
+- group: hotels
+  question_key: planned_rail
+  text_en: I’m planning a hotel. Where does the planned rail line go?
+  text_ar: أخطط لإنشاء فندق. أين يمر مسار السكك الحديدية المخطط له؟
+- group: shop
+  question_key: land_prices
+  text_en: I need a site for my shop. What are land prices by district?
+  text_ar: أريد فتح متجر. كم يبلغ سعر الأرض في كل حيّ؟
+- group: selling
+  question_key: foreign_projects
+  text_en: I sell to new projects. Which foreign ones were announced?
+  text_ar: أبيع للمشاريع الجديدة. ما المشاريع الأجنبية المعلنة؟

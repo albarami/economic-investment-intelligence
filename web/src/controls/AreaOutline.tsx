@@ -3,18 +3,23 @@
  * A refused pin draws no circle. The strong line is only a refused polygon.
  */
 import {
+  useCallback,
   useEffect,
   useRef,
+  useState,
   type KeyboardEvent,
   type PointerEvent,
 } from 'react';
 
 import type { PinInput } from './area-request';
-import type { MapPort } from './draw-session';
+import { ARROW_STEP_PX, type MapPort } from './draw-session';
+import { bindGround } from '../stage/layers/selection';
 import { circleBoundary } from '../stage/layers/area-filter';
-import { text, type Language } from '../i18n';
+import { direction, text, type Language } from '../i18n';
 import {
+  activePort,
   dispatch,
+  pressPlace,
   restoreOnUnmount,
   setFrame,
   usePort,
@@ -22,7 +27,18 @@ import {
 } from '../state/area-actions';
 import { useArea } from '../state/store';
 
-export function AreaOutline({ language }: { language: Language }) {
+type ChoosePixel = (at: { x: number; y: number }) => void;
+
+export function AreaOutline({
+  language,
+  choosing = false,
+  clearFound,
+}: {
+  language: Language;
+  /** The opening: a press on the ground, or the named target, chooses. */
+  choosing?: boolean;
+  clearFound?: (id: null) => void;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const crosshair = useRef<HTMLButtonElement>(null);
   const area = useArea();
@@ -40,7 +56,13 @@ export function AreaOutline({ language }: { language: Language }) {
   useEffect(() => {
     if (session.phase !== 'drawing' && session.phase !== 'editing') return;
     function onKey(event: globalThis.KeyboardEvent) {
-      if (event.key !== 'Escape') return;
+      // A sheet or a drawer that used the key keeps it: the drawing stays.
+      if (
+        event.key !== 'Escape' ||
+        event.defaultPrevented ||
+        document.querySelector('[role="dialog"], dialog[open]')
+      )
+        return;
       event.preventDefault();
       dispatch({ type: 'escape' });
     }
@@ -59,9 +81,31 @@ export function AreaOutline({ language }: { language: Language }) {
     session.focusedKnob,
   ]);
 
+  const choosePixel = useCallback<ChoosePixel>(
+    (at) => {
+      const active = activePort();
+      if (!active) return;
+      clearFound?.(null);
+      pressPlace({ kind: 'pin', pin: active.unproject(at) });
+    },
+    [clearFound],
+  );
+  useEffect(
+    () => (choosing ? bindGround(choosePixel) : undefined),
+    [choosing, choosePixel],
+  );
+
   const port = usePort();
   useViewRevision();
   const drawing = session.phase === 'drawing' || session.phase === 'editing';
+  // One pin, on the centre that the server accepted for a chosen place.
+  const { choice, second } = area;
+  const pin =
+    (choice?.phase === 'accepted' ? choice.centre : null) ??
+    (presented?.showPin ? area.ownPin : null);
+  const other =
+    second?.centre ??
+    (second?.origin.kind === 'pin' ? second.origin.pin : null);
   const ring = outlineRing(presented?.outline ?? null);
   const strong = presented?.line === 'strong' ? presented.ownRing : [];
   const accent = presented?.line === 'accent' && ring ? ring : [];
@@ -80,6 +124,7 @@ export function AreaOutline({ language }: { language: Language }) {
       ref={host}
       className={drawing ? 'area-overlay is-live' : 'area-overlay'}
       data-part="area-overlay"
+      dir={choosing ? direction(language) : undefined}
       data-phase={session.phase}
       data-closed={session.closed ? 'yes' : 'no'}
       onPointerDown={(event) => {
@@ -176,12 +221,30 @@ export function AreaOutline({ language }: { language: Language }) {
             );
           })
         : null}
-      {presented?.showPin && area.ownPin && port ? (
+      {pin && port ? (
         <span
           className="draw-pin"
           data-part="pin"
-          style={pinStyle(area.ownPin, port)}
+          role="img"
+          style={pinStyle(pin, port)}
           aria-label={text(language, 'draw.pin')}
+        />
+      ) : null}
+      {other && port ? (
+        <span
+          className="draw-pin place-second-pin"
+          data-part="second-pin"
+          role="img"
+          style={pinStyle(other, port)}
+          aria-label={text(language, 'pick.second.title')}
+        />
+      ) : null}
+      {choosing && port && !drawing ? (
+        <PlaceTarget
+          choosePixel={choosePixel}
+          language={language}
+          width={session.frameWidth}
+          height={session.frameHeight}
         />
       ) : null}
       {drawing ? (
@@ -200,6 +263,67 @@ export function AreaOutline({ language }: { language: Language }) {
         />
       ) : null}
     </div>
+  );
+}
+
+const ARROWS: Record<string, readonly [number, number] | undefined> = {
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+};
+
+/**
+ * The named target of the keyboard, in the middle of the map. The arrow keys
+ * move it over the map as the screen shows it, in both languages; Enter
+ * chooses the point under it.
+ */
+function PlaceTarget({
+  choosePixel,
+  language,
+  width,
+  height,
+}: {
+  choosePixel: ChoosePixel;
+  language: Language;
+  width: number;
+  height: number;
+}) {
+  const [moved, setMoved] = useState<{ x: number; y: number } | null>(null);
+  const middle = { x: width / 2, y: height / 2 };
+  const at = moved ?? middle;
+  return (
+    <button
+      type="button"
+      className="draw-crosshair place-target"
+      data-part="place-target"
+      style={{
+        insetInlineStart: `${at.x}px`,
+        insetBlockStart: `${at.y}px`,
+      }}
+      aria-label={text(language, 'pick.target')}
+      onKeyDown={(event) => {
+        const step = ARROWS[event.key];
+        if (step) {
+          event.preventDefault();
+          // Each key moves from where the last one left it, however fast.
+          setMoved((held) => {
+            const from = held ?? middle;
+            return {
+              x: Math.min(Math.max(from.x + step[0] * ARROW_STEP_PX, 0), width),
+              y: Math.min(
+                Math.max(from.y + step[1] * ARROW_STEP_PX, 0),
+                height,
+              ),
+            };
+          });
+        } else if (event.key === 'Enter') {
+          event.preventDefault();
+          choosePixel(at);
+        }
+      }}
+      onClick={() => choosePixel(at)}
+    />
   );
 }
 

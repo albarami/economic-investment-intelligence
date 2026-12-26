@@ -1,14 +1,48 @@
+import atlasAr from './parts/atlas.ar.json' with { type: 'json' };
+import atlasEn from './parts/atlas.en.json' with { type: 'json' };
 import ar from './ar.json' with { type: 'json' };
 import en from './en.json' with { type: 'json' };
+import answerAr from './parts/answer.ar.json' with { type: 'json' };
+import answerEn from './parts/answer.en.json' with { type: 'json' };
+import marketAr from './parts/market.ar.json' with { type: 'json' };
+import marketEn from './parts/market.en.json' with { type: 'json' };
+import openingAr from './parts/opening.ar.json' with { type: 'json' };
+import openingEn from './parts/opening.en.json' with { type: 'json' };
+import pickAr from './parts/pick.ar.json' with { type: 'json' };
+import pickEn from './parts/pick.en.json' with { type: 'json' };
+import placesAr from './parts/places.ar.json' with { type: 'json' };
+import placesEn from './parts/places.en.json' with { type: 'json' };
 
 export type Language = 'en' | 'ar';
 
-export type StringKey = keyof typeof en.strings;
+/** The words of a part under construction stand in its own two files. The join
+ * of the parts moves them into the two main files and removes these. */
+const ENGLISH = {
+  ...en.strings,
+  ...atlasEn.strings,
+  ...answerEn.strings,
+  ...marketEn.strings,
+  ...openingEn.strings,
+  ...pickEn.strings,
+  ...placesEn.strings,
+};
 
-const TABLES = {
-  en: en.strings,
-  ar: ar.strings,
-} as const;
+export type StringKey = keyof typeof ENGLISH;
+
+const TABLES: Readonly<
+  Record<Language, Readonly<Partial<Record<StringKey, string>>>>
+> = {
+  en: ENGLISH,
+  ar: {
+    ...ar.strings,
+    ...atlasAr.strings,
+    ...answerAr.strings,
+    ...marketAr.strings,
+    ...openingAr.strings,
+    ...pickAr.strings,
+    ...placesAr.strings,
+  },
+};
 
 export function direction(language: Language): 'ltr' | 'rtl' {
   return language === 'ar' ? 'rtl' : 'ltr';
@@ -23,9 +57,13 @@ export function text(language: Language, key: StringKey): string {
   return value;
 }
 
+export function hasText(key: string): key is StringKey {
+  return Object.hasOwn(ENGLISH, key);
+}
+
 export function unitWord(language: Language, unit: string): string | null {
   const key = `unit.${unit}` as StringKey;
-  if (!(key in en.strings)) return null;
+  if (!(key in ENGLISH)) return null;
   return text(language, key);
 }
 
@@ -35,6 +73,10 @@ const COUNT_UNITS: Readonly<Record<string, StringKey>> = {
   district_sale_count: 'unit.deals',
   building_permits: 'unit.building_permits',
   building_height_pairs: 'unit.buildings',
+  places_in_reach: 'pick.unit.places',
+  listed_place_count: 'places.entries',
+  municipality_licences_active: 'pick.unit.licences',
+  municipality_permit_documents: 'pick.unit.documents',
 };
 
 export function unitLabel(
@@ -42,11 +84,25 @@ export function unitLabel(
   unit: string,
   metricKey: string,
 ): string | null {
+  // Their row names what is counted before the figure.
+  if (
+    unit === 'count' &&
+    (metricKey === 'active_count' || metricKey === 'facilities')
+  )
+    return null;
   if (unit === 'count' && Object.hasOwn(COUNT_UNITS, metricKey))
     return text(language, COUNT_UNITS[metricKey] as StringKey);
   return unitWord(language, unit);
 }
 
 export function reviewMarks(): readonly string[] {
-  return Object.values(ar.review);
+  return Object.values({
+    ...ar.review,
+    ...atlasAr.review,
+    ...answerAr.review,
+    ...marketAr.review,
+    ...openingAr.review,
+    ...pickAr.review,
+    ...placesAr.review,
+  });
 }

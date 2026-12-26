@@ -280,7 +280,9 @@ def test_index_cache_control_no_transform(web):
 
     response, values = cache_response(web)
     assert response.status_code == 200
-    assert values == ["public, no-transform"]
+    # `no-cache` makes a browser ask before it shows a stored page: without it a
+    # visitor may be shown the page of an earlier release for hours.
+    assert values == ["public, no-cache, no-transform"]
     assert response.content == b"<main>INVENTED-bundle</main>"
     assert response.headers["content-type"] == "text/html; charset=utf-8"
     assert response.headers["x-content-type-options"] == "nosniff"

@@ -28,6 +28,8 @@ const candidate = {
   key: 'district:INVENTED-null',
   label_en: 'INVENTED-Court',
   label_ar: 'ساحة مخترعة',
+  place_kind: 'district',
+  within: null,
   source: 'gazetteer',
   match: 'exact',
   source_id: 'src-invented',

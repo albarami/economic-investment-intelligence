@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import replace
+from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
 
@@ -141,6 +142,8 @@ def test_resolve_mounted_envelope_and_read_once(service, lang, label):
             "candidates": [
                 {
                     "kind": "place",
+                    "place_kind": "landmark",
+                    "within": None,
                     "key": "INVENTED-landmark-a",
                     "label_en": "INVENTED-Garden",
                     "label_ar": "حديقة مخترعة",
@@ -352,8 +355,12 @@ def test_resolve_cap_normalisation_and_max_text(service):
     client, store, _, _ = service
     base = store.tables["gazetteer"][0]
     store.tables["gazetteer"] = [
-        {**base, "place_key": "INVENTED-choice-" + suffix}
-        for suffix in reversed("abcdefgh")
+        {
+            **base,
+            "place_key": "INVENTED-choice-" + suffix,
+            "lon": base["lon"] + Decimal(i) / 100,
+        }
+        for i, suffix in enumerate(reversed("abcdefgh"))
     ]
     response = client.post("/api/tools/resolve", json=request("invented-garden"))
     assert response.status_code == 200

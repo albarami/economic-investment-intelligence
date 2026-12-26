@@ -6,9 +6,12 @@ import {
   useRef,
   useState,
   type ReactElement,
+  type Dispatch,
+  type SetStateAction,
 } from 'react';
 import { postAddressSearch } from '../api/address-search.mjs';
 import { onGlobe } from '../api/areas';
+import { Glyph } from '../atlas/Identity';
 import { FactChip } from '../facts/FactChip';
 import { text, type Language } from '../i18n';
 import type { MapLngLat } from '../stage/map-boot';
@@ -22,6 +25,15 @@ type AddressHit = { label: string; point: MapLngLat };
 type SearchProps = {
   language: Language;
   children: ReactElement;
+  /** Only the opening may intercept a submission before any place lookup. */
+  question?: {
+    /** A chosen question retires pending results even if the field stays. */
+    revision: number;
+    consider: (query: string) => boolean;
+    clear: () => void;
+    reply?: ReactElement;
+    offerPlace: boolean;
+  };
   local?: (query: string, clear: () => void) => ReactElement | null;
   /** Coverage of the local lists for the submitted text, including a hit. */
   notices?: ReactElement[];
@@ -51,6 +63,8 @@ function usableHits(value: unknown): value is AddressHit[] {
 export function AddressSearch(props: SearchProps) {
   const camera = useContext(AddressCameraContext);
   const [revision, reset] = useState(0);
+  // The words outlive a language change. Requests and place results do not.
+  const draft = useState('');
   if (props.local)
     return (
       <div
@@ -58,15 +72,17 @@ export function AddressSearch(props: SearchProps) {
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
             event.preventDefault();
+            draft[1]('');
             reset((n) => n + 1);
           }
         }}
       >
         <AddressForm
           {...props}
-          key={`${props.language}:${revision}`}
+          key={`${props.language}:${revision}:${props.question?.revision}`}
           camera={camera}
           refocus={revision > 0}
+          draft={draft}
         />
       </div>
     );
@@ -122,7 +138,13 @@ function AddressForm({
   notices,
   listed,
   refocus,
-}: SearchProps & { camera: AddressCamera | null; refocus?: boolean }) {
+  draft,
+  question,
+}: SearchProps & {
+  camera: AddressCamera | null;
+  refocus?: boolean;
+  draft?: [string, Dispatch<SetStateAction<string>>];
+}) {
   const id = useId();
   const scopeId = local && !camera ? `${id}-scope` : undefined;
   const field = useRef<HTMLInputElement>(null);
@@ -134,7 +156,8 @@ function AddressForm({
     },
     [],
   );
-  const [query, setQuery] = useState('');
+  const live = useState('');
+  const [query, setQuery] = draft ?? live;
   const [outcome, setOutcome] = useState<
     'idle' | 'loading' | 'gazetteer_only' | AddressHit[] | ReactElement
   >('idle');
@@ -145,7 +168,12 @@ function AddressForm({
     if (local) field.current?.focus();
   }
 
-  async function find() {
+  async function find(explicitPlace = false) {
+    if (!explicitPlace && question?.consider(query)) {
+      setOutcome('idle');
+      return;
+    }
+    question?.clear();
     const matches = local?.(query, () => {
       setQuery('');
       setOutcome('idle');
@@ -165,19 +193,22 @@ function AddressForm({
         return;
       }
     }
-    if (!camera) {
+    // An explicit hand-off of a question authorises only the page's place list.
+    if (explicitPlace || !camera) {
       miss();
       return;
     }
     setOutcome('loading');
+    const token = ++asked.current;
     const search = createPlaceSearch(postAddressSearch);
     try {
       await search.search(query, language);
+      if (token !== asked.current) return;
       const hits = search.results;
       if (usableHits(hits)) setOutcome(hits);
       else miss();
     } catch {
-      miss();
+      if (token === asked.current) miss();
     } finally {
       search.close();
     }
@@ -192,14 +223,15 @@ function AddressForm({
       }}
     >
       <label
-        className={local && (scopeId || query) ? 'visually-hidden' : undefined}
+        className={local && query ? 'visually-hidden' : undefined}
         htmlFor={id}
       >
-        {text(language, local ? 'opening.search' : 'draw.liveAddress')}
+        {local && <Glyph name="search" />}
+        {text(language, local ? 'opening.start' : 'draw.liveAddress')}
       </label>
       {scopeId && (
         <span id={scopeId} className="search-hint" data-filled={!!query}>
-          {text(language, 'draw.searchScope')}
+          {text(language, 'atlas.scope')}
         </span>
       )}
       <input
@@ -216,13 +248,38 @@ function AddressForm({
         readOnly={outcome === 'loading'}
         onChange={(event) => {
           asked.current += 1;
+          question?.clear();
           setQuery(event.target.value);
           setOutcome('idle');
         }}
       />
       <button type="submit" disabled={!query.trim() || outcome === 'loading'}>
-        {text(language, 'draw.find')}
+        {local ? (
+          <>
+            <span className="visually-hidden">
+              {text(language, 'draw.find')}
+            </span>
+            <Glyph name="arrow" />
+          </>
+        ) : (
+          text(language, 'draw.find')
+        )}
       </button>
+      {outcome === 'loading' && (
+        <p data-searching="" aria-live="polite">
+          {text(language, local ? 'atlas.searching' : 'atlas.addressSearching')}
+        </p>
+      )}
+      {question?.reply}
+      {question?.offerPlace && (
+        <button
+          type="button"
+          className="place-instead"
+          onClick={() => void find(true)}
+        >
+          {text(language, 'opening.placeInstead')}
+        </button>
+      )}
       {typeof outcome !== 'string' && !Array.isArray(outcome) ? outcome : null}
       {Array.isArray(outcome) ? (
         <div className="picker-results">

@@ -1,0 +1,1597 @@
+"""What the release holds at the pressed spot: the part ``here`` of the point read.
+
+Every district, parcel, zoning polygon, building, place, count and source here
+is invented. The second engine of the parity case is a stand-in, so nothing
+here is two-store evidence.
+"""
+
+import importlib
+import json
+import threading
+from contextlib import contextmanager
+from dataclasses import replace
+from datetime import date
+from decimal import ROUND_HALF_EVEN, Decimal
+
+import pytest
+from fastapi.encoders import jsonable_encoder
+from hypothesis import given, settings
+from hypothesis import strategies as st
+from product.tests.public_http_support import Client
+from product.tests.test_building_heights_read import released as heights_asset
+from product.tests.test_point_context_http import (
+    altered,
+    answered,
+    area,
+    ask,
+    in_memory,
+    point_parity,
+    positions,
+    released,
+    unmounted,
+)
+from product.tests.test_tools_http import CardStore
+from public_release_fixture import SOURCE_ID, ZONE_SOURCE
+from shapely.geometry import MultiPolygon, Polygon, box
+
+from eii_core.calc.point_reads import SourceRef, ZoneFeature, multipart_zone_of_point
+from eii_core.facts import fact_id
+from eii_core.shapes import great_circle_m
+from eii_product.api.building_heights import ReleasedBuildingHeights
+from eii_product.tools.point_context import QUERY_NAMES, point_context
+
+ORDER = (
+    "building",
+    "plot",
+    "zoning",
+    "places",
+    "district",
+    "nearest",
+    "station",
+    "municipality",
+    "multiple",
+)
+SLOTS = ("building", "plot", "zoning", "places", "district", "municipality")
+HERE_METRICS = {
+    "parcel_area",
+    "parcel_date",
+    "permitted_use",
+    "places_in_reach",
+    "place_straight_distance",
+    "guide_price_class",
+    "guide_price_published",
+    "district_sale",
+    "district_sale_count",
+    "census_residents",
+    "municipality_licences_active",
+    "municipality_permit_documents",
+    "municipality_residents",
+}
+LISTED_LIMIT = 50
+LAND = "/api/layers/land_prices"
+METHOD_KEYS = {
+    "published_figure",
+    "straight_line_distance",
+    "places_in_reach",
+    "centres_in_radius",
+    "zone_electricity",
+}
+
+# Latitude and longitude. SPOT is the point RING of the present tests.
+SPOT = (0.515625, 0.140625)
+IN_HOLE = (0.515, 0.155)
+ON_EDGE = (0.5, 0.12)
+SECOND_PART = (0.105, 0.405)
+NEIGHBOUR = (0.5, 1.5)
+BARE = (1.5, 0.5)
+EMPTY = (2.25, 2.25)
+FRINGE = (2.75, 0.75)
+# Inside the box of the building's outline and outside the outline itself.
+NOTCH = (0.5162, 0.1415)
+# Inside both zoning polygons, and inside the one that is withheld alone.
+TWO_ZONINGS, WITHHELD_ONLY = (0.15, 0.47), (0.15, 0.65)
+ZONING_W = "fea-cccc" + "7" * 8 + "cccc"
+MARKET = (0.2, 1.2)
+MUNI = "1"
+PLOT_A, PLOT_B, PLOT_M = (
+    "fea-aaaaaaaaaaaaaaa1",
+    "fea-aaaaaaaaaaaaaaa2",
+    "fea-aaaaaaaaaaaaaaa3",
+)
+ZONING_A = "fea-bbbbbbbbbbbbbbb1"
+BUILDING = "SYN-B-0001"
+# An outline with a notch: the box of it holds more than it does.
+BUILDING_RING = [
+    [0.1400, 0.5150],
+    [0.1420, 0.5150],
+    [0.1420, 0.5158],
+    [0.1410, 0.5158],
+    [0.1410, 0.5165],
+    [0.1400, 0.5165],
+    [0.1400, 0.5150],
+]
+NEAR, FAR = "INVENTED-order-z", "INVENTED-order-a"
+
+
+def _place(key, lat, lon, context="outside"):
+    return {
+        "place_id": key,
+        "name": key,
+        "name_ar": "INVENTED-pub_place-name_ar",
+        "category": "invented_kind",
+        "lon": Decimal(str(lon)),
+        "lat": Decimal(str(lat)),
+        "cell": 619055948017172479,
+        "source_release": "v-pub_place-source_release",
+        "source_provider": "v-pub_place-source_provider",
+        "licence": "v-pub_place-licence",
+        "confidence": Decimal("0.9000"),
+        "merged_ids": None,
+        "display_context": context,
+        "source_id": SOURCE_ID,
+    }
+
+
+MARKET_ROWS = [
+    _place(NEAR, "0.200900", "1.2"),
+    _place(FAR, "0.200901", "1.2"),
+    *(
+        _place(f"INVENTED-stall-{chr(97 + i // 26)}{chr(97 + i % 26)}", lat, "1.2")
+        for i, lat in enumerate(
+            Decimal("0.20007") + Decimal("0.00005") * i for i in range(49)
+        )
+    ),
+]
+PLACES = [
+    _place("INVENTED-shop-inside", "0.5152", "0.1415"),
+    _place("INVENTED-shop-outside", "0.5160", "0.141009"),
+    _place("INVENTED-shop-twin", "0.5170", "0.1402"),
+    _place("INVENTED-shop-withheld", "0.5153", "0.1405", context=None),
+    *MARKET_ROWS,
+]
+
+
+def _rows(table, rows):
+    return replace(table, rows=tuple(rows))
+
+
+def widen(tables, leave_out=()):
+    """The invented release of the present tests with the rows of this answer."""
+    changed = []
+    for table in tables:
+        name, rows = table.name, list(table.rows)
+        if name in leave_out:
+            continue
+        if name == "fact_lineage":
+            rows = [
+                {**row, "source_id": ZONE_SOURCE}
+                if row["table_name"] == "pub_place_fsq"
+                else row
+                for row in rows
+                if row["table_name"] not in leave_out
+            ]
+        elif name == "district":
+            boxes = {"a": box(0, 0, 1, 1), "b": box(1, 0, 2, 1), "c": box(0, 1, 1, 2)}
+            rows = [
+                {
+                    **row,
+                    "geometry": boxes.get(
+                        row["district_key"][-1], box(2.9, 2.9, 2.95, 2.95)
+                    ).wkb,
+                }
+                for row in rows
+            ]
+        elif name == "pub_land_price":
+            rows = [row for row in rows if row["district_key"][-1] != "c"]
+            rows.append({**rows[0], "period": "2024", "guide_price": Decimal("7")})
+        elif name == "pub_census_district":
+            rows = [
+                {**rows[0], "district_key": key, "period": period, "indicator": i}
+                | {"value": Decimal(value), "unit": "persons"}
+                for key, period, i, value in (
+                    ("INVENTED-district-a", "2020", "residents", "1234"),
+                    ("INVENTED-district-a", "2010", "residents", "1000"),
+                    ("INVENTED-district-a", "2020", "households", "300"),
+                )
+            ]
+        elif name == "pub_census_zone":
+            rows = [
+                {**rows[0], "zone_code": "INVENTED-zone-b", "period": "2020"}
+                | {"indicator": "residents", "value": Decimal("4321")}
+                | {"unit": "persons"}
+            ]
+        elif name == "pub_licence_active":
+            rows = [
+                {**rows[0], "municipality_code": code, "activity_code": activity}
+                | {"period": period, "active_count": count}
+                for code, activity, period, count in (
+                    (MUNI, "invented-act-a", "2025-05", 15),
+                    (MUNI, "invented-act-b", "2025-05", 27),
+                    (MUNI, "invented-act-a", "2024-05", 99),
+                    ("INVENTED-other", "invented-act-a", "2025-05", 1000),
+                )
+            ]
+        elif name == "pub_building_permits":
+            rows = [
+                {**rows[0], "period": period, "document_type": document}
+                | {"permit_type": permit, "building_type": kind}
+                | {"document_count": count}
+                for period, document, permit, kind, count in (
+                    ("2023-12", "building_permit", "New Building", "all", 180),
+                    ("2024-03", "building_permit", "all", "all", 21),
+                    ("2024-03", "completion_certificate", "all", "all", 8),
+                    ("2024-03", "building_permit", "New Building", "all", 12),
+                    ("2024-03", "building_permit", "New Building", "villa", 5),
+                    ("2024", "building_permit", "all", "all", 300),
+                )
+            ]
+        elif name == "pub_population_municipality":
+            rows = [
+                {**rows[0], "municipality_code": MUNI, "period": period}
+                | {"indicator": i, "value": Decimal(value), "unit": "persons"}
+                for period, i, value in (
+                    ("2025", "residents", "5000"),
+                    ("2024", "residents", "4000"),
+                    ("2025", "employed", "3000"),
+                )
+            ]
+        elif name == "municipality":
+            # The municipality ends below the top of the land (FRINGE).
+            rows = [{**rows[0], "geometry": box(0, 0, 3, 2.6).wkb}]
+        elif name == "pub_parcel":
+            holed = Polygon(
+                box(0.10, 0.50, 0.20, 0.54).exterior.coords,
+                # A hole runs against its outline, as the release stores one.
+                [box(0.15, 0.51, 0.16, 0.52).exterior.coords[::-1]],
+            )
+            parts = MultiPolygon(
+                [box(0.30, 0.10, 0.31, 0.11), box(0.40, 0.10, 0.41, 0.11)]
+            )
+            rows = [
+                {**rows[0], "feature_key": key, "area_m2": Decimal(area_m2)}
+                | {"geometry": shape.wkb, "end_date": end}
+                for key, area_m2, shape, end in (
+                    (PLOT_A, "1234.50", holed, None),
+                    (PLOT_B, "77.25", box(0.13, 0.51, 0.15, 0.52), date(2026, 3, 4)),
+                    (PLOT_M, "9.75", parts, None),
+                )
+            ]
+        elif name == "pub_zoning":
+            rows = [
+                {**rows[0], "feature_key": ZONING_A, "zoning_code": "INVENTED-code"}
+                | {"height_rule": "INVENTED height words", "setback_rule": None}
+                | {"geometry": box(0.0, 0.0, 0.5, 1.0).wkb},
+                # A key that cannot be shown as a text: the layer withholds it.
+                {**rows[0], "feature_key": ZONING_W}
+                | {"geometry": box(0.45, 0.10, 0.70, 0.20).wkb},
+            ]
+        elif name == "pub_place":
+            rows = [*rows, *({**rows[0], **place} for place in PLACES)]
+        elif name == "pub_place_fsq":
+            twin = {**rows[0], "fsq_place_id": "INVENTED-fsq-twin"}
+            twin |= {"name": "INVENTED-shop-twin", "lat": Decimal("0.5170")}
+            twin |= {"lon": Decimal("0.1402")}
+            rows = [{**row, "source_id": ZONE_SOURCE} for row in (*rows, twin)]
+        changed.append(_rows(table, rows))
+    return tuple(changed)
+
+
+def _building(parts):
+    feature = parts["table"]["features"][0]
+    assert feature["properties"]["building_id"] == BUILDING
+    feature["geometry"]["coordinates"] = [BUILDING_RING]
+
+
+@contextmanager
+def world(folder, change=widen, building=True):
+    """The widened release, mounted, with its outlines and its index made."""
+    with released(folder, change=change) as held:
+        mount = held[0].state.release_mount
+        if building:
+            mount.heights = ReleasedBuildingHeights(
+                *heights_asset(folder.parent / (folder.name + "-heights"), _building)
+            )
+        made(held[0])
+        yield held
+
+
+def made(app):
+    """Wait for the index of this application, where the code has one."""
+    index = getattr(app.state.release_mount, "plot_index", None)
+    if index is not None:
+        index.join()
+    return index
+
+
+@pytest.fixture(scope="module")
+def wide(tmp_path_factory):
+    with world(tmp_path_factory.mktemp("point-here")) as held:
+        yield held
+
+
+@pytest.fixture
+def client(wide):
+    return Client(wide[0])
+
+
+def here_of(client, point, mode="distance", cutoff=500):
+    body = answered(ask(client, area(client, point, mode, cutoff)))
+    assert body["status"] == "OK"
+    assert "here" in body["payload"], "the answer has no part here"
+    return body["payload"]["here"], {fact["fact_id"]: fact for fact in body["facts"]}
+
+
+def value_of(facts, fact_id):
+    fact = facts[fact_id]
+    return fact["value"], fact["unit"], fact["period"], fact["geography"]
+
+
+def public(code):
+    return {"kind": "public", "public_code": code}
+
+
+def source_ids(slot):
+    return [record["sourceId"] for record in slot["sources"]]
+
+
+# --- H1: every slot, covered, none here and no coverage --------------------------
+
+
+def test_h1_order_is_the_closed_list_finest_first(client):
+    here, _facts = here_of(client, SPOT)
+    assert here["order"] == list(ORDER)
+    assert set(here) == {"order", *SLOTS}
+    for key in SLOTS:
+        assert here[key]["state"] in {"covered", "none_here", "no_coverage"}
+        assert {"state", "reason", "keys", "fact_ids", "sources"} <= set(here[key])
+
+
+def test_h1_district_gives_its_own_prices_sales_and_residents(client):
+    here, facts = here_of(client, SPOT)
+    slot = here["district"]
+    assert (slot["state"], slot["reason"]) == ("covered", None)
+    assert slot["keys"] == ["district:INVENTED-district-a"]
+    (held,) = slot["areas"]
+    place = public("district:INVENTED-district-a")
+    assert held["prices"]["state"] == "covered"
+    assert [
+        (item["use_category"], *value_of(facts, item["fact_id"]))
+        for item in held["prices"]["items"]
+    ] == [
+        ("invented_commercial", 11.0, "qar_per_m2", "2025", place),
+        ("invented_residential", 538.0, "qar_per_m2", "2025", place),
+    ]
+    assert [
+        value_of(facts, item["published_fact_id"]) for item in held["prices"]["items"]
+    ] == [
+        (1.0, "qar_per_ft2", "2025", place),
+        (50.0, "qar_per_ft2", "2025", place),
+    ]
+    assert held["sales"]["state"] == "covered"
+    assert [
+        (
+            value_of(facts, item["median_fact_id"]),
+            value_of(facts, item["count_fact_id"]),
+        )
+        for item in held["sales"]["items"]
+    ] == [
+        ((43.75, "qar_per_m2", "2025", place), (5, "count", "2025", place)),
+        ((44.25, "qar_per_m2", "2025", place), (6, "count", "2025", place)),
+    ]
+    residents = held["residents"]
+    assert (residents["state"], residents["geography"]) == ("covered", "district")
+    (counted,) = residents["items"]
+    assert counted["key"] == "district:INVENTED-district-a"
+    assert value_of(facts, counted["fact_id"]) == (1234.0, "count", "2020", place)
+    assert source_ids(slot) == [SOURCE_ID]
+    listed = [
+        *(
+            item[name]
+            for item in held["prices"]["items"]
+            for name in ("fact_id", "published_fact_id")
+        ),
+        *(
+            item[name]
+            for item in held["sales"]["items"]
+            for name in ("median_fact_id", "count_fact_id")
+        ),
+        counted["fact_id"],
+    ]
+    assert slot["fact_ids"] == listed and len(set(listed)) == 9
+
+
+def test_h1_district_price_is_the_fact_of_the_layer(client, wide):
+    """The same figure has one identity on the map and at the spot: the one
+    that the land layer gives its metric, district, year, use and basis."""
+    _app, store, _ledger, rows = wide
+    here, _facts = here_of(client, SPOT)
+    shown = {
+        row["use_category"]: fact_id(
+            release_id=store.release_id,
+            metric_key="guide_price_class",
+            geography=public("district:INVENTED-district-a"),
+            period="2025",
+            qualifiers={
+                "use_category": row["use_category"],
+                "price_basis": row["price_basis"],
+            },
+        )
+        for row in rows["pub_land_price"]
+        if row["district_key"] == "INVENTED-district-a"
+        and row["period"] == "2025"
+        and row["guide_price"] is not None
+    }
+    (held,) = here["district"]["areas"]
+    assert len(shown) == 2
+    assert {
+        item["use_category"]: item["fact_id"] for item in held["prices"]["items"]
+    } == shown
+
+
+def test_h1_the_map_and_the_spot_say_the_same_price(tmp_path):
+    """One district, use and year: the same value, unit, words and source chain
+    in the land layer and in the answer of a press, for the price per square
+    metre and for the published one; and a range is in neither as one price."""
+
+    def change(tables):
+        return tuple(
+            _rows(table, [row for row in table.rows if row["period"] == "2025"])
+            if table.name == "pub_land_price"
+            else table
+            for table in widen(tables)
+        )
+
+    with world(tmp_path, change=change) as held:
+        visitor = Client(held[0])
+        layer = answered(visitor.get(LAND))
+        here, facts = here_of(visitor, SPOT)
+    on_map = {fact["fact_id"]: fact for fact in layer["facts"]}
+    (area_held,) = here["district"]["areas"]
+    items = area_held["prices"]["items"]
+    assert len(items) == 2
+    for item in items:
+        for name in ("fact_id", "published_fact_id"):
+            assert facts[item[name]] == on_map[item[name]]
+    assert "invented_range" not in {item["use_category"] for item in items}
+    assert "invented_range" not in {
+        f["class_group"] for f in layer["payload"]["layers"][0]["features"]
+    }
+
+
+def test_h1_district_without_a_census_row_reads_the_zone_on_its_own_geography(client):
+    here, facts = here_of(client, NEIGHBOUR)
+    (held,) = here["district"]["areas"]
+    assert here["district"]["keys"] == ["district:INVENTED-district-b"]
+    residents = held["residents"]
+    assert (residents["state"], residents["geography"]) == ("covered", "zone")
+    (counted,) = residents["items"]
+    assert counted["key"] == "zone:INVENTED-zone-b"
+    assert value_of(facts, counted["fact_id"]) == (
+        4321.0,
+        "count",
+        "2020",
+        public("zone:INVENTED-zone-b"),
+    )
+    (price,) = held["prices"]["items"]
+    assert value_of(facts, price["fact_id"])[0] == 22.0
+    assert value_of(facts, price["published_fact_id"])[0] == 2.0
+
+
+def test_h1_municipality_gives_the_whole_municipality(client):
+    here, facts = here_of(client, SPOT)
+    slot = here["municipality"]
+    assert (slot["state"], slot["reason"]) == ("covered", None)
+    assert slot["keys"] == ["municipality:" + MUNI]
+    assert slot["caveat_keys"] == ["whole_municipality"]
+    (held,) = slot["areas"]
+    place = public("municipality:" + MUNI)
+    licences = facts[held["licences"]["fact_id"]]
+    assert (licences["label_en"], licences["label_ar"]) == (
+        "Active licences, all activities",
+        "الرخص السارية، كل الأنشطة",
+    )
+    assert value_of(facts, held["licences"]["fact_id"]) == (
+        42,
+        "count",
+        "2025-05",
+        place,
+    )
+    assert [
+        (item["document_type"], item["permit_type"], *value_of(facts, item["fact_id"]))
+        for item in held["permits"]["items"]
+    ] == [
+        ("building_permit", "New Building", 12, "count", "2024-03", place),
+        ("building_permit", "all", 21, "count", "2024-03", place),
+        ("completion_certificate", "all", 8, "count", "2024-03", place),
+    ]
+    assert value_of(facts, held["residents"]["fact_id"]) == (
+        5000.0,
+        "count",
+        "2025",
+        place,
+    )
+    assert source_ids(slot) == [SOURCE_ID]
+
+
+def test_h1_plot_and_zoning_give_the_published_area_dates_and_words(client):
+    here, facts = here_of(client, SPOT)
+    plot = here["plot"]
+    assert (plot["state"], plot["reason"]) == ("covered", None)
+    assert plot["keys"] == ["parcels:" + PLOT_A, "parcels:" + PLOT_B]
+    first, second = plot["items"]
+    assert value_of(facts, first["area_fact_id"]) == (
+        1234.5,
+        "square_metre",
+        "published",
+        public("feature:" + PLOT_A),
+    )
+    assert value_of(facts, second["area_fact_id"])[0] == 77.25
+    assert value_of(facts, first["start_fact_id"])[:2] == (
+        "2026-01-02",
+        "calendar_date",
+    )
+    assert first["end_fact_id"] is None
+    assert value_of(facts, second["end_fact_id"])[:2] == ("2026-03-04", "calendar_date")
+    assert "feature_key" not in json.dumps(plot)
+    zoning = here["zoning"]
+    assert (zoning["state"], zoning["keys"]) == ("covered", ["zoning:" + ZONING_A])
+    (item,) = zoning["items"]
+    assert item["words"] == {
+        "zoning_code": "INVENTED-code",
+        "permitted_use": '{"use":"INVENTED-use"}',
+        "height_rule": "INVENTED height words",
+    }
+    assert facts[item["fact_id"]]["geography"] == public("feature:" + ZONING_A)
+    assert source_ids(plot) == [SOURCE_ID] and source_ids(zoning) == [SOURCE_ID]
+
+
+def test_h1_none_here_is_not_no_coverage(client):
+    here, facts = here_of(client, EMPTY)
+    assert {
+        key: (here[key]["state"], here[key]["reason"])
+        for key in ("building", "plot", "zoning", "places", "district")
+    } == {
+        "building": ("none_here", "no_outline_here"),
+        "plot": ("none_here", "no_parcel_here"),
+        "zoning": ("none_here", "no_zoning_here"),
+        "places": ("none_here", "no_listed_place_in_reach"),
+        "district": ("none_here", "no_district_here"),
+    }
+    assert here["municipality"]["state"] == "covered"
+    for key in ("building", "plot", "zoning", "district"):
+        assert here[key]["keys"] == [] and here[key]["fact_ids"] == []
+    assert [facts[i]["value"] for i in here["places"]["fact_ids"]] == [0, 0]
+
+
+def test_h1_a_spot_in_no_municipality_is_none_here(client, wide):
+    """The land of a pin ends with the municipalities, so the pin itself is
+    refused there; the slot is asked directly and names its own absence."""
+    _app, store, _ledger, _rows = wide
+    pin = dict(zip(("latitude", "longitude"), FRINGE, strict=True))
+    refused = client.post(
+        "/api/tools/make_area", json={**pin, "mode": "distance", "cutoff": 500}
+    )
+    assert answered(refused)["status"] == "OUT_OF_SCOPE"
+    point_here = importlib.import_module("eii_product.tools.point_here")
+    spot = point_here._Spot(point_here.HereContext(None, None), store, "", FRINGE)
+    slot = spot.municipality()
+    assert (slot["state"], slot["reason"]) == ("none_here", "no_municipality_here")
+    assert slot["keys"] == [] and slot["fact_ids"] == [] and slot["areas"] == []
+
+
+def test_h1_a_release_without_outlines_has_no_coverage_of_the_building(tmp_path):
+    with world(tmp_path, building=False) as held:
+        here, _facts = here_of(Client(held[0]), SPOT)
+    slot = here["building"]
+    assert (slot["state"], slot["reason"]) == ("no_coverage", "outlines_not_released")
+    assert slot["keys"] == [] and slot["places"] == []
+
+
+# --- H2: boundary, hole, second part, two parcels --------------------------------
+
+
+def test_h2_boundary_hole_and_second_part(client):
+    edge, _facts = here_of(client, ON_EDGE)
+    assert edge["plot"]["keys"] == ["parcels:" + PLOT_A]
+    hole, _facts = here_of(client, IN_HOLE)
+    assert (hole["plot"]["state"], hole["plot"]["keys"]) == ("none_here", [])
+    second, facts = here_of(client, SECOND_PART)
+    assert second["plot"]["keys"] == ["parcels:" + PLOT_M]
+    assert facts[second["plot"]["items"][0]["area_fact_id"]]["value"] == 9.75
+
+
+def test_h2_two_parcels_over_one_point_give_both(client):
+    here, facts = here_of(client, SPOT)
+    assert [facts[item["area_fact_id"]]["value"] for item in here["plot"]["items"]] == [
+        1234.5,
+        77.25,
+    ]
+
+
+# --- H3: the building and the places inside its outline --------------------------
+
+
+def test_h3_building_lists_the_places_inside_its_outline(client):
+    here, _facts = here_of(client, SPOT)
+    slot = here["building"]
+    assert (slot["state"], slot["reason"]) == ("covered", None)
+    assert slot["keys"] == [BUILDING]
+    assert slot["caveat_keys"] == ["listed_by_published_position"]
+    assert [place["key"] for place in slot["places"]] == [
+        "public_places:INVENTED-shop-inside"
+    ]
+    assert slot["places"][0]["name_segments"] == [
+        {"kind": "plain", "text": "INVENTED-shop-inside"}
+    ]
+    assert slot["fact_ids"] == []
+    # No height, floor count, estimate, share, score or worker figure: the
+    # slot is closed, and what it holds beside its sources has no number.
+    assert set(slot) == {
+        "state",
+        "reason",
+        "keys",
+        "fact_ids",
+        "caveat_keys",
+        "places",
+        "more",
+        "sources",
+    }
+    assert slot["more"] is False
+    assert set(slot["places"][0]) == {"key", "table", "kind", "name_segments"} | {
+        "name_ar",
+        "source_id",
+    }
+    assert not any(c.isdigit() for c in json.dumps(slot["places"]))
+    listed = [item["key"] for item in here["places"]["items"]]
+    assert "public_places:INVENTED-shop-outside" in listed
+    assert "public_places:INVENTED-shop-withheld" not in listed
+
+
+def test_h3_a_point_in_the_box_of_an_outline_and_outside_it_has_no_building(client):
+    """The notch of the outline is inside its box and is not the building."""
+    here, _facts = here_of(client, NOTCH)
+    slot = here["building"]
+    assert (slot["state"], slot["reason"]) == ("none_here", "no_outline_here")
+    assert slot["keys"] == [] and slot["places"] == [] and slot["fact_ids"] == []
+    inside, _facts = here_of(client, SPOT)
+    assert inside["building"]["keys"] == [BUILDING]
+
+
+# --- H4: two tables, the limit and the order -------------------------------------
+
+
+def test_h4_the_same_shop_in_both_tables_has_two_sources_and_two_counts(client):
+    here, facts = here_of(client, SPOT)
+    slot = here["places"]
+    assert (slot["state"], slot["reason"]) == ("covered", None)
+    assert slot["caveat_keys"] == ["open_listings_incomplete"]
+    twins = [
+        (item["key"], item["table"], item["source_id"])
+        for item in slot["items"]
+        if item["name_segments"] == [{"kind": "plain", "text": "INVENTED-shop-twin"}]
+    ]
+    assert sorted(twins) == [
+        ("public_places:INVENTED-fsq-twin", "pub_place_fsq", ZONE_SOURCE),
+        ("public_places:INVENTED-shop-twin", "pub_place", SOURCE_ID),
+    ]
+    assert [
+        (count["table"], facts[count["fact_id"]]["value"]) for count in slot["counts"]
+    ] == [("pub_place", 3), ("pub_place_fsq", 1)]
+    assert sorted(source_ids(slot)) == [SOURCE_ID, ZONE_SOURCE]
+    for count in slot["counts"]:
+        assert facts[count["fact_id"]]["unit"] == "count"
+        assert facts[count["fact_id"]]["geography"]["kind"] == "area_shape"
+
+
+def _metres(point, row):
+    unrounded = great_circle_m(point, (float(row["lat"]), float(row["lon"])))
+    shown = Decimal.from_float(unrounded).quantize(
+        Decimal("1"), rounding=ROUND_HALF_EVEN
+    )
+    return unrounded, int(shown)
+
+
+def test_h4_fifty_one_places_give_fifty_rows_and_the_count_fifty_one(client):
+    here, facts = here_of(client, MARKET)
+    slot = here["places"]
+    assert LISTED_LIMIT == 50 and len(slot["items"]) == 50
+    (count,) = [c for c in slot["counts"] if c["table"] == "pub_place"]
+    assert facts[count["fact_id"]]["value"] == 51
+    expected = sorted(
+        (_metres(MARKET, row)[0], "public_places:" + row["place_id"], row)
+        for row in MARKET_ROWS
+    )[:50]
+    assert [item["key"] for item in slot["items"]] == [key for _, key, _ in expected]
+    assert [facts[item["distance_fact_id"]]["value"] for item in slot["items"]] == [
+        _metres(MARKET, row)[1] for _, _, row in expected
+    ]
+    assert all(
+        facts[item["distance_fact_id"]]["unit"] == "metres" for item in slot["items"]
+    )
+
+
+def test_h4_one_rounded_distance_keeps_the_unrounded_order(client):
+    here, facts = here_of(client, MARKET)
+    keys = [item["key"] for item in here["places"]["items"]]
+    near, far = keys.index("public_places:" + NEAR), keys.index("public_places:" + FAR)
+    values = [
+        facts[item["distance_fact_id"]]["value"] for item in here["places"]["items"]
+    ]
+    assert values[near] == values[far] == 100
+    assert far == near + 1
+
+
+# --- H5: a row that is not the verified release's --------------------------------
+
+
+def _first(field, value):
+    def change(rows):
+        assert rows
+        return [{**rows[0], field: value}, *rows[1:]]
+
+    return change
+
+
+ALTERED = {
+    "point_here_land_prices": ("guide_price", Decimal("3")),
+    "point_here_sales": ("deal_count", 77),
+    "point_here_census_district": ("value", Decimal("9999")),
+    "point_here_licences": ("active_count", 16),
+    "point_here_permits": ("document_count", 181),
+    "point_here_population": ("value", Decimal("5001")),
+    "point_here_places": ("name", "INVENTED-other-name"),
+    "point_here_places_fsq": ("name", "INVENTED-other-name"),
+    "point_here_parcels": ("area_m2", Decimal("1234.75")),
+    "point_here_zoning": ("zoning_code", "INVENTED-other-code"),
+    "point_here_municipalities": ("name_en", "INVENTED-other-name"),
+    "layer_district_geometry": ("name_en", "INVENTED-other-name"),
+}
+
+
+@pytest.mark.parametrize("name", ALTERED)
+def test_h5_a_row_that_differs_from_the_release_refuses_the_answer(
+    client, wide, monkeypatch, name
+):
+    """Also a parcel that is changed after the index was made."""
+    _app, store, ledger, _rows = wide
+    good = area(client, SPOT)
+    assert answered(ask(client, good))["status"] == "OK"
+    before = ledger.row_count()
+    altered(monkeypatch, store, name, _first(*ALTERED[name]))
+    response = ask(client, good)
+    assert response.status_code == 500
+    assert response.json()["error"]["message_key"] == "chain_refused"
+    assert ledger.row_count() == before
+
+
+def test_h5_the_same_rows_answer_on_a_release_that_is_not_mounted(wide, monkeypatch):
+    """The comparison is the mounted release's: without it the tool only reads."""
+    _app, store, _ledger, _rows = wide
+    served = unmounted(wide)
+    good = area(served, SPOT)
+    altered(
+        monkeypatch,
+        store,
+        "point_here_sales",
+        lambda rows: [{**row, "deal_count": 77} for row in rows],
+    )
+    body = answered(ask(served, good))
+    counts = [fact["value"] for fact in body["facts"] if fact["unit"] == "count"]
+    assert 77 in counts
+    plot = body["payload"]["here"]["plot"]
+    assert (plot["state"], plot["reason"]) == ("no_coverage", "release_not_mounted")
+
+
+# --- H6: the index is made beside the requests -----------------------------------
+
+
+def test_h6_a_call_answers_at_once_while_the_index_is_made(tmp_path, monkeypatch):
+    plot_index = importlib.import_module("eii_product.tools.plot_index")
+    started, release = threading.Event(), threading.Event()
+    make = plot_index.build_tables
+
+    def held_back(*args):
+        started.set()
+        assert release.wait(60)
+        return make(*args)
+
+    monkeypatch.setattr(plot_index, "build_tables", held_back)
+    with released(tmp_path, change=widen, wait=False) as held:
+        app = held[0]
+        index = app.state.release_mount.plot_index
+        try:
+            assert started.wait(30)
+            served = Client(app)
+            good = area(served, SPOT)
+            # A call that waits for the making is let go after a while, so
+            # that this test fails at its assertion and does not hang.
+            valve = threading.Timer(20, release.set)
+            valve.start()
+            try:
+                response = ask(served, good)
+                waited = release.is_set()
+            finally:
+                valve.cancel()
+            assert not waited, "the call waited for the index"
+            here = answered(response)["payload"]["here"]
+            for key in ("plot", "zoning"):
+                assert (here[key]["state"], here[key]["reason"]) == (
+                    "preparing",
+                    "index_preparing",
+                )
+                assert here[key]["keys"] == [] and here[key]["fact_ids"] == []
+            assert here["district"]["state"] == "covered"
+            assert here["municipality"]["state"] == "covered"
+            assert here["places"]["state"] == "covered"
+            assert here["order"] == list(ORDER)
+        finally:
+            release.set()
+        index.join()
+        after = answered(ask(served, good))["payload"]["here"]
+        assert after["plot"]["keys"] == ["parcels:" + PLOT_A, "parcels:" + PLOT_B]
+        assert after["zoning"]["state"] == "covered"
+
+
+def test_h6_a_failed_making_refuses_and_the_next_one_works(tmp_path, monkeypatch):
+    plot_index = importlib.import_module("eii_product.tools.plot_index")
+    make = plot_index.build_tables
+    calls = []
+
+    def fails_once(*args):
+        calls.append(1)
+        if len(calls) == 1:
+            raise ValueError("chain_refused")
+        return make(*args)
+
+    monkeypatch.setattr(plot_index, "build_tables", fails_once)
+    with released(tmp_path, change=widen) as held:
+        app, _store, ledger, _rows = held
+        index = app.state.release_mount.plot_index
+        index.join()
+        served = Client(app)
+        good = area(served, SPOT)
+        before = ledger.row_count()
+        response = ask(served, good)
+        assert response.status_code == 500
+        assert response.json()["error"]["message_key"] == "chain_refused"
+        assert ledger.row_count() == before
+        index.join()
+        here = answered(ask(served, good))["payload"]["here"]
+        assert here["plot"]["keys"] == ["parcels:" + PLOT_A, "parcels:" + PLOT_B]
+        assert len(calls) == 2
+
+
+def test_h6_the_application_stops_while_a_making_runs(tmp_path, monkeypatch):
+    plot_index = importlib.import_module("eii_product.tools.plot_index")
+    started, release = threading.Event(), threading.Event()
+
+    def never_ends(*args):
+        started.set()
+        release.wait(60)
+        raise ValueError("operation_failed")
+
+    monkeypatch.setattr(plot_index, "build_tables", never_ends)
+    with released(tmp_path, change=widen, wait=False) as held:
+        app = held[0]
+        index = app.state.release_mount.plot_index
+        try:
+            assert started.wait(30)
+            assert index.stop in app.router.on_shutdown
+            index.stop()
+            assert index.stopped
+            served = Client(app)
+            here = answered(ask(served, area(served, SPOT)))["payload"]["here"]
+            assert here["plot"]["state"] == "preparing"
+        finally:
+            release.set()
+        index.join()
+        assert index.stopped
+
+
+# --- H7: a release without each table in turn ------------------------------------
+
+WITHOUT = {
+    "pub_parcel": ("plot", None, "table_not_released"),
+    "pub_zoning": ("zoning", None, "table_not_released"),
+    "district": ("district", None, "table_not_released"),
+    "pub_land_price": ("district", "prices", "table_not_released"),
+    "pub_property_sale": ("district", "sales", "table_not_released"),
+    "pub_licence_active": ("municipality", "licences", "table_not_released"),
+    "pub_building_permits": ("municipality", "permits", "table_not_released"),
+    "pub_population_municipality": ("municipality", "residents", "table_not_released"),
+}
+
+
+def _leave_out(*names):
+    def change(tables):
+        for name in names:
+            del tables[name]
+        for table in ("release_manifest", "fact_lineage"):
+            tables[table] = [
+                row for row in tables[table] if row["table_name"] not in names
+            ]
+
+    return change
+
+
+@pytest.mark.parametrize("table", WITHOUT)
+def test_h7_a_release_without_the_table_has_no_coverage_and_no_number(tmp_path, table):
+    slot_key, part, reason = WITHOUT[table]
+    served, ledger = in_memory(tmp_path, _leave_out(table))
+    try:
+        here, _facts = here_of(served, SPOT)
+    finally:
+        ledger.close()
+    slot = here[slot_key]
+    if part is None:
+        assert (slot["state"], slot["reason"]) == ("no_coverage", reason)
+        assert slot["keys"] == [] and slot["fact_ids"] == []
+        return
+    assert slot["areas"]
+    for held in slot["areas"]:
+        assert (held[part]["state"], held[part]["reason"]) == ("no_coverage", reason)
+        assert "fact_id" not in held[part] or held[part]["fact_id"] is None
+        assert held[part].get("items", []) == []
+
+
+def test_h7_a_release_without_the_municipalities_has_no_coverage_of_them():
+    """No pin is made on such a release (its land is read of the same table),
+    so the slot is asked directly."""
+    store = CardStore()
+    _leave_out("municipality")(store.tables)
+    point_here = importlib.import_module("eii_product.tools.point_here")
+    spot = point_here._Spot(point_here.HereContext(None, None), store, "", SPOT)
+    slot = spot.municipality()
+    assert (slot["state"], slot["reason"]) == ("no_coverage", "table_not_released")
+    assert slot["keys"] == [] and slot["fact_ids"] == [] and slot["areas"] == []
+
+
+def test_h7_a_release_without_both_place_tables_has_no_coverage(tmp_path):
+    served, ledger = in_memory(tmp_path, _leave_out("pub_place", "pub_place_fsq"))
+    try:
+        here, _facts = here_of(served, SPOT)
+    finally:
+        ledger.close()
+    slot = here["places"]
+    assert (slot["state"], slot["reason"]) == ("no_coverage", "table_not_released")
+    assert slot["items"] == [] and slot["counts"] == [] and slot["fact_ids"] == []
+
+
+def test_h7_a_release_without_either_census_table_has_no_residents(tmp_path):
+    served, ledger = in_memory(
+        tmp_path, _leave_out("pub_census_district", "pub_census_zone")
+    )
+    try:
+        here, _facts = here_of(served, SPOT)
+    finally:
+        ledger.close()
+    for held in here["district"]["areas"]:
+        assert (held["residents"]["state"], held["residents"]["reason"]) == (
+            "no_coverage",
+            "table_not_released",
+        )
+        assert held["residents"]["items"] == []
+        assert held["residents"]["geography"] is None
+
+
+def test_h7_a_mounted_release_without_the_two_tables_has_no_coverage(tmp_path):
+    """Its index has nothing to make, and its two slots do not say preparing."""
+
+    def change(tables):
+        return widen(tables, leave_out=("pub_parcel", "pub_zoning"))
+
+    with world(tmp_path, change=change) as held:
+        here, _facts = here_of(Client(held[0]), SPOT)
+    for key in ("plot", "zoning"):
+        assert (here[key]["state"], here[key]["reason"]) == (
+            "no_coverage",
+            "table_not_released",
+        )
+    assert here["district"]["state"] == "covered"
+
+
+def test_h7_a_published_range_is_never_shown_as_one_price(tmp_path):
+    """Decision 0239: a range has two bounds and no single price. The press
+    answers, names no price for that use and invents none."""
+
+    def change(tables):
+        return tuple(
+            _rows(
+                table,
+                [
+                    {
+                        **row,
+                        "guide_price": None,
+                        "guide_price_low": Decimal("40"),
+                        "guide_price_high": Decimal("60"),
+                    }
+                    if row["district_key"] == "INVENTED-district-b"
+                    or row["use_category"] == "invented_commercial"
+                    else row
+                    for row in table.rows
+                ],
+            )
+            if table.name == "pub_land_price"
+            else table
+            for table in widen(tables)
+        )
+
+    with world(tmp_path, change=change) as held:
+        mixed, facts = here_of(Client(held[0]), SPOT)
+        ranged, _facts = here_of(Client(held[0]), NEIGHBOUR)
+    (area,) = mixed["district"]["areas"]
+    (price,) = area["prices"]["items"]
+    assert price["use_category"] == "invented_residential"
+    assert value_of(facts, price["fact_id"])[0] == 538.0
+    (area,) = ranged["district"]["areas"]
+    assert area["prices"] == {
+        "state": "none_here",
+        "reason": "no_single_price_here",
+        "items": [],
+    }
+
+
+def test_h7_a_price_of_an_unknown_basis_is_withheld_and_the_good_one_stays(tmp_path):
+    """As on the land layer: the row is named as withheld, never refused with
+    the whole press and never shown under a guessed unit."""
+
+    def change(tables):
+        return tuple(
+            _rows(
+                table,
+                [
+                    {**row, "price_basis": "INVENTED-basis"}
+                    if row["district_key"] == "INVENTED-district-b"
+                    or row["use_category"] == "invented_commercial"
+                    else row
+                    for row in table.rows
+                ],
+            )
+            if table.name == "pub_land_price"
+            else table
+            for table in widen(tables)
+        )
+
+    with world(tmp_path, change=change) as held:
+        mixed, facts = here_of(Client(held[0]), SPOT)
+        alone, _facts = here_of(Client(held[0]), NEIGHBOUR)
+    (area,) = mixed["district"]["areas"]
+    (price,) = area["prices"]["items"]
+    assert area["prices"]["state"] == "covered"
+    assert price["use_category"] == "invented_residential"
+    assert value_of(facts, price["fact_id"])[0] == 538.0
+    assert area["prices"]["withheld"] == [{"reason_key": "price_basis_unknown"}]
+    (area,) = alone["district"]["areas"]
+    assert area["prices"] == {
+        "state": "no_coverage",
+        "reason": "row_withheld",
+        "items": [],
+        "withheld": [{"reason_key": "price_basis_unknown"}],
+    }
+    assert "INVENTED-basis" not in json.dumps([mixed, alone, list(facts.values())])
+
+
+def test_h7_a_district_without_a_price_row_has_no_single_price_and_no_number(client):
+    here, facts = here_of(client, BARE)
+    slot = here["district"]
+    assert slot["keys"] == ["district:INVENTED-district-c"]
+    (held,) = slot["areas"]
+    assert (held["prices"]["state"], held["prices"]["reason"]) == (
+        "none_here",
+        "no_single_price_here",
+    )
+    assert held["prices"]["items"] == []
+    assert (held["sales"]["state"], held["sales"]["reason"]) == (
+        "none_here",
+        "no_recorded_sale_here",
+    )
+    assert (held["residents"]["state"], held["residents"]["reason"]) == (
+        "none_here",
+        "no_census_row_here",
+    )
+    assert slot["fact_ids"] == []
+    assert not any(
+        fact["geography"].get("public_code", "").startswith("district:")
+        for fact in facts.values()
+    )
+    assert "not_published" not in json.dumps(slot)
+
+
+# --- H8: both stores, the registry, and no position in any text ------------------
+
+HERE_QUERIES = (
+    "layer_district_geometry",
+    "point_here_municipalities",
+    "point_here_land_prices",
+    "point_here_sales",
+    "point_here_census_district",
+    "point_here_census_zone",
+    "point_here_licences",
+    "point_here_permits",
+    "point_here_population",
+    "point_here_places",
+    "point_here_places_fsq",
+    "point_here_parcels",
+    "point_here_zoning",
+)
+
+
+def test_h8_both_stores_give_equal_bytes_and_the_queries_are_owned(client, wide):
+    """Two pins run every read of the part: one in a district with a census
+    row, one in a district that reads its zone."""
+    app, store, _ledger, _rows = wide
+    point_here = importlib.import_module("eii_product.tools.point_here")
+    assert point_here.HERE_QUERY_NAMES == HERE_QUERIES
+    assert not set(HERE_QUERIES) & set(QUERY_NAMES)
+    mount = app.state.release_mount
+    here = point_here.HereContext(mount.plot_index, mount.heights)
+    good, other = area(client, SPOT), area(client, NEIGHBOUR)
+    payloads = []
+    result = point_parity(app, store, good, payloads, here, (other,))
+    assert result.coverage.passed and result.coverage.tools == 1
+    assert [r.status for r in result.results] == ["OK", "OK"]
+    assert len(payloads) == 4 and len(set(payloads)) == 2
+    assert all(payloads.count(payload) == 2 for payload in payloads)
+    served = answered(ask(client, good))
+    assert served["payload"] in [json.loads(p)["payload"] for p in payloads]
+    assert served["payload"]["here"]["plot"]["state"] == "covered"
+
+
+def test_h8_no_refusal_log_or_ledger_line_holds_the_position(
+    client, wide, monkeypatch, capfd, caplog
+):
+    _app, store, ledger, _rows = wide
+    good = area(client, SPOT)
+    assert answered(ask(client, good))["status"] == "OK"
+    altered(monkeypatch, store, "point_here_parcels", _first("area_m2", Decimal("2")))
+    refusal = ask(client, good)
+    assert refusal.status_code == 500
+    out, err = capfd.readouterr()
+    texts = [
+        refusal.text,
+        out,
+        err,
+        caplog.text,
+        json.dumps(ledger.rows()[-3:], default=str),
+    ]
+    for text in texts:
+        for position in positions(good, SPOT):
+            assert position not in text
+
+
+# --- H9: the answer of today -----------------------------------------------------
+
+
+def test_h9_the_answer_without_here_is_the_answer_of_today(client, wide):
+    """The tool without the part is the tool of today; the route only adds to it.
+
+    True before this answer and after it: the present slots and their Facts
+    are, byte for byte, what the tool gives without the part.
+    """
+    app, store, _ledger, _rows = wide
+    good = area(client, SPOT)
+    context = app.state.area_contexts.for_session(app.state.sessions.shapes(None))
+    today = point_context(store, good, context)
+    assert list(today.payload) == [
+        "zone",
+        "nearest",
+        "within",
+        "station",
+        "multiple",
+        "series",
+        "sources",
+    ]
+    served = answered(ask(client, good))
+    payload = dict(served["payload"])
+    here = payload.pop("here", None)
+    assert json.dumps(payload) == json.dumps(jsonable_encoder(today.payload))
+    old = [fact.fact_id for fact in today.facts]
+    assert [fact["fact_id"] for fact in served["facts"]][: len(old)] == old
+    assert served["facts"][: len(old)] == [
+        jsonable_encoder(fact.model_dump(mode="python")) for fact in today.facts
+    ]
+    added = {fact["fact_id"] for fact in served["facts"][len(old) :]}
+    named = (
+        set() if here is None else {i for key in SLOTS for i in here[key]["fact_ids"]}
+    )
+    assert added == named - set(old)
+
+
+# --- H10: the index and the exact test against a walk over all rows --------------
+
+_COORD = st.integers(min_value=0, max_value=40).map(lambda n: n / 16)
+
+
+@st.composite
+def _boxes(draw):
+    west, south = draw(_COORD), draw(_COORD)
+    east = west + draw(st.integers(min_value=1, max_value=12)) / 16
+    north = south + draw(st.integers(min_value=1, max_value=12)) / 16
+    outer = ((south, west), (south, east), (north, east), (north, west), (south, west))
+    if not draw(st.booleans()):
+        return (outer,)
+    lat, lon = (south + north) / 2, (west + east) / 2
+    quarter_lat, quarter_lon = (north - south) / 4, (east - west) / 4
+    hole = (
+        (lat - quarter_lat, lon - quarter_lon),
+        (lat - quarter_lat, lon + quarter_lon),
+        (lat + quarter_lat, lon + quarter_lon),
+        (lat + quarter_lat, lon - quarter_lon),
+        (lat - quarter_lat, lon - quarter_lon),
+    )
+    return (outer, hole)
+
+
+@settings(max_examples=120, deadline=None)
+@given(
+    shapes=st.lists(st.lists(_boxes(), min_size=1, max_size=2), max_size=12),
+    lat=_COORD,
+    lon=_COORD,
+)
+def test_h10_the_index_and_the_exact_test_agree_with_a_walk_over_all_rows(
+    shapes, lat, lon
+):
+    pure = importlib.import_module("eii_core.calc.point_here")
+    source = SourceRef(SOURCE_ID, "2026-01-02", None)
+    rows = [
+        ZoneFeature(f"row-{index}", None, None, tuple(parts), source)
+        for index, parts in enumerate(shapes)
+    ]
+    walk = multipart_zone_of_point((lat, lon), rows).keys if rows else ()
+    boxes = pure.TableBoxes.of([(row.key, pure.box_of(row.rings)) for row in rows])
+    candidates = pure.holding(boxes, lat, lon)
+    assert set(walk) <= set(candidates)
+    chosen = [row for row in rows if row.key in set(candidates)]
+    found = multipart_zone_of_point((lat, lon), chosen).keys if chosen else ()
+    assert found == walk
+
+
+# --- The source of every Fact of the part, and each refusal of it ----------------
+
+
+def test_h8_every_source_of_the_part_opens_for_its_seat_alone(wide):
+    """A Fact of the part opens for the seat that was answered it, with the
+    chain of its own table, and for no seat that was not."""
+    app, _store, _ledger, rows = wide
+    visitor, other = Client(app), Client(app)
+    body = answered(ask(visitor, area(visitor, SPOT)))
+    here = body["payload"]["here"]
+    named = [i for key in SLOTS for i in here[key]["fact_ids"]]
+    assert len(named) == len(set(named)) and len(named) >= 20
+    facts = {fact["fact_id"]: fact for fact in body["facts"]}
+    tables = {row["lineage_id"]: row["table_name"] for row in rows["fact_lineage"]}
+    # A second seat with an answer of its own, in another district.
+    elsewhere = answered(ask(other, area(other, NEIGHBOUR)))
+    own = {fact["fact_id"] for fact in elsewhere["facts"]}
+    kept_from_it = [identifier for identifier in named if identifier not in own]
+    assert {
+        i for key in ("plot", "places", "district") for i in here[key]["fact_ids"]
+    } <= set(kept_from_it)
+    metrics = set()
+    for identifier in named:
+        path = "/api/facts/" + identifier + "/lineage"
+        chain = answered(visitor.get(path))
+        fact = facts[identifier]
+        assert chain["fact_id"] == identifier
+        assert chain["lineage"]["lineageId"] == fact["lineage_ref"]
+        assert chain["lineage"]["tableName"] == tables[fact["lineage_ref"]]
+        assert chain["binding"]["qualifiers"] == {}
+        assert chain["sources"] and all(s["publisher"] for s in chain["sources"])
+        assert all(s["datasetOrPage"] and s["retrievalDate"] for s in chain["sources"])
+        assert chain["lineage"]["method"] and chain["lineage"]["methodVersion"]
+        assert "method_key" in chain and chain["method_key"] in METHOD_KEYS
+        metrics.add(chain["binding"]["metricKey"])
+        strangers = [Client(app), *([other] if identifier in kept_from_it else [])]
+        for stranger in strangers:
+            response = stranger.get(path)
+            assert response.status_code == 404
+            assert response.json()["error"]["code"] == "NOT_FOUND"
+    assert metrics == HERE_METRICS
+    for fact in body["facts"]:
+        chain = answered(visitor.get("/api/facts/" + fact["fact_id"] + "/lineage"))
+        assert "method_key" in chain and chain["method_key"] in METHOD_KEYS
+        assert chain["sources"] and all(
+            s["publisher"] and s["datasetOrPage"] and s["retrievalDate"]
+            for s in chain["sources"]
+        )
+        assert chain["lineage"]["method"] and chain["lineage"]["methodVersion"]
+
+
+def test_h8_a_method_key_outside_the_closed_list_refuses_the_chain():
+    """A chain of this tool never carries a method key that the page cannot name."""
+    release = importlib.import_module("eii_product.api.release")
+    chain = release.Chain(
+        fact_id="f_" + "a" * 32,
+        release_id="b" * 64,
+        lineage=release.Lineage(
+            lineageId="lin_pub_parcel",
+            releaseId="b" * 64,
+            tableName="pub_parcel",
+            method="invented.module.hold",
+            methodVersion="v1",
+            sourceIds=["src-invented"],
+            inputClasses=["public"],
+        ),
+        sources=[],
+        binding=release.Binding(metricKey="parcel_area", qualifiers={}),
+        method_key="not_a_method",
+    )
+    with pytest.raises(ValueError, match="chain_refused"):
+        chain.model_dump()
+    assert release.method_key_of("parcel_area") == "published_figure"
+    assert release.method_key_of("place_straight_distance") == "straight_line_distance"
+    assert release.method_key_of("ranked_ratio") == "zone_electricity"
+
+
+def test_h2_a_zoning_row_that_cannot_be_shown_is_named_as_withheld(client):
+    """Neither left out silently nor called an absence."""
+    both, facts = here_of(client, TWO_ZONINGS)
+    slot = both["zoning"]
+    assert slot["keys"] == ["zoning:" + ZONING_A] and slot["state"] == "covered"
+    assert slot["withheld"] == [{"reason_key": "published_text_identifier"}]
+    alone, _facts = here_of(client, WITHHELD_ONLY)
+    slot = alone["zoning"]
+    assert (slot["state"], slot["reason"]) == ("no_coverage", "row_withheld")
+    assert slot["withheld"] == [{"reason_key": "published_text_identifier"}]
+    assert slot["keys"] == [] and slot["fact_ids"] == [] and slot["items"] == []
+    assert ZONING_W not in json.dumps([both, alone, list(facts.values())])
+
+
+def test_h5_a_parcel_row_that_the_read_loses_refuses_the_answer(
+    client, wide, monkeypatch
+):
+    _app, store, ledger, _rows = wide
+    good = area(client, SPOT)
+    assert answered(ask(client, good))["status"] == "OK"
+    before = ledger.row_count()
+    altered(monkeypatch, store, "point_here_parcels", lambda rows: rows[1:])
+    response = ask(client, good)
+    assert response.status_code == 500
+    assert response.json()["error"]["message_key"] == "chain_refused"
+    assert ledger.row_count() == before
+
+
+def test_h5_a_read_by_key_is_refused_without_the_index(wide):
+    """The rows of the two large tables are compared with the index alone."""
+    point_bind = importlib.import_module("eii_product.api.point_bind")
+    app, store, _ledger, _rows = wide
+    mount = app.state.release_mount
+    reads = point_bind.PointReads(store)
+    reads.fetch(
+        mount.store.inventory.lookup("point_here_parcels")
+        if hasattr(mount.store, "inventory")
+        else importlib.import_module("eii_product.store.registry").PACKAGED.lookup(
+            "point_here_parcels"
+        ),
+        {"feature_key": [PLOT_A]},
+    )
+    assert len(reads.reads) == 1 and len(reads.reads[0].result.rows) == 1
+    point_bind.refuse_other_rows(
+        reads.reads, {}, mount.point_columns, mount.plot_index.ready()
+    )
+    with pytest.raises(ValueError, match="chain_refused"):
+        point_bind.refuse_other_rows(reads.reads, {}, mount.point_columns, None)
+    with pytest.raises(ValueError, match="chain_refused"):
+        point_bind.refuse_other_rows(reads.reads, {}, mount.point_columns, {})
+
+
+def test_h6_the_making_refuses_a_table_that_is_not_the_receipts(wide):
+    plot_index = importlib.import_module("eii_product.tools.plot_index")
+    folder, schemas, digests = wide[0].state.release_mount.plot_index._inputs
+    made = plot_index.build_tables(folder, schemas, digests, threading.Event())
+    assert set(made) == {"pub_parcel", "pub_zoning"}
+    assert len(made["pub_parcel"].boxes) == 3 and len(made["pub_zoning"].boxes) == 2
+    for table in made:
+        other = {**digests, table: "0" * 64}
+        with pytest.raises(ValueError, match="chain_refused"):
+            plot_index.build_tables(folder, schemas, other, threading.Event())
+
+
+def test_h6_a_making_ends_when_the_end_is_asked(wide):
+    plot_index = importlib.import_module("eii_product.tools.plot_index")
+    stop = threading.Event()
+    stop.set()
+    with pytest.raises(ValueError, match="operation_failed"):
+        plot_index.build_tables(*wide[0].state.release_mount.plot_index._inputs, stop)
+
+
+CHAINED = (
+    "pub_land_price",
+    "pub_property_sale",
+    "pub_census_district",
+    "pub_licence_active",
+    "pub_building_permits",
+    "pub_population_municipality",
+    "pub_parcel",
+    "pub_zoning",
+    "pub_place",
+    "pub_place_fsq",
+)
+
+
+@pytest.mark.parametrize("table", CHAINED)
+def test_h5_a_figure_without_its_chain_refuses_the_answer(
+    client, wide, monkeypatch, table
+):
+    """No figure of the part is sent without the chain of its own table."""
+    _app, store, ledger, _rows = wide
+    good = area(client, SPOT)
+    assert answered(ask(client, good))["status"] == "OK"
+    before = ledger.row_count()
+    altered(
+        monkeypatch,
+        store,
+        "public_lineage_for_table",
+        lambda rows: [row for row in rows if row["table_name"] != table],
+    )
+    response = ask(client, good)
+    assert response.status_code == 500
+    assert response.json()["error"]["message_key"] == "missing_input"
+    assert ledger.row_count() == before
+
+
+def test_h5_a_municipality_read_twice_refuses_the_answer(client, wide, monkeypatch):
+    _app, store, _ledger, _rows = wide
+    good = area(client, SPOT)
+    altered(monkeypatch, store, "point_here_municipalities", lambda rows: rows * 2)
+    response = ask(client, good)
+    assert response.status_code == 500
+    assert response.json()["error"]["message_key"] == "duplicate_feature_key"
+
+
+def test_h7_a_stored_unit_that_is_not_known_refuses_the_answer(
+    client, wide, monkeypatch
+):
+    """An unknown unit is never read as a count of persons."""
+    _app, store, _ledger, _rows = wide
+    good = area(client, SPOT)
+    served = unmounted(wide)
+    assert answered(ask(served, good))["status"] == "OK"
+    altered(
+        monkeypatch,
+        store,
+        "point_here_census_district",
+        lambda rows: [{**row, "unit": "INVENTED-unit"} for row in rows],
+    )
+    response = ask(served, good)
+    assert response.status_code == 500
+    assert response.json()["error"]["message_key"] == "input_type_invalid"
+
+
+def test_h8_a_source_of_the_part_that_is_not_the_registrys_refuses_the_answer(
+    client, wide, monkeypatch
+):
+    """The credit that a slot of the part sends is checked like the present ones."""
+    tool_routes = importlib.import_module("eii_product.api.tools")
+    _app, _store, ledger, _rows = wide
+    good = area(client, SPOT)
+    assert answered(ask(client, good))["status"] == "OK"
+    present = tool_routes.point_context
+
+    def other_credit(store, area_id, context, **part):
+        result = present(store, area_id, context, **part)
+        result.payload["here"]["district"]["sources"][0]["publisher"] = "INVENTED-x"
+        return result
+
+    monkeypatch.setattr(tool_routes, "point_context", other_credit)
+    before = ledger.row_count()
+    response = ask(client, good)
+    assert response.status_code == 500
+    assert response.json()["error"]["message_key"] == "chain_refused"
+    assert ledger.row_count() == before
+
+
+def test_h8_a_distance_and_a_count_are_bound_to_their_own_metric_alone(client, wide):
+    """A typed point enters the distance of a place and nothing else."""
+    release = importlib.import_module("eii_product.api.release")
+    point_facts = importlib.import_module("eii_product.tools.point_facts")
+    app, store, _ledger, _rows = wide
+    assert hasattr(point_facts, "place_fact"), "place_fact is not there"
+    good = area(client, SPOT)
+    mount = app.state.release_mount
+    distance = point_facts.place_fact(store, good, "pub_place", "INVENTED-k", 100)
+    count = point_facts.place_fact(store, good, "pub_place", None, 3)
+
+    def bound(fact, metric):
+        binding = release.Binding(metricKey=metric, qualifiers={})
+        return mount.checked([(fact, binding)], whole=True)
+
+    assert bound(distance, "place_straight_distance")
+    assert bound(count, "places_in_reach")
+    for fact, metric in (
+        (distance, "places_in_reach"),
+        (count, "place_straight_distance"),
+    ):
+        with pytest.raises(ValueError, match="chain_refused"):
+            bound(fact, metric)
+
+
+def test_h4_without_the_snapshot_of_the_map_the_places_have_no_coverage(client, wide):
+    """The places of the part are those that the map shows, or none."""
+    point_here = importlib.import_module("eii_product.tools.point_here")
+    app, store, _ledger, _rows = wide
+    good = area(client, SPOT)
+    context = app.state.area_contexts.for_session(app.state.sessions.shapes(None))
+    bare = replace(context, point_snapshot=None, public_points=None)
+    mount = app.state.release_mount
+    here = point_here.HereContext(mount.plot_index, mount.heights)
+    slot = point_context(store, good, bare, here=here).payload["here"]["places"]
+    assert (slot["state"], slot["reason"]) == ("no_coverage", "places_snapshot_absent")
+    assert slot["items"] == [] and slot["counts"] == [] and slot["fact_ids"] == []
+    held = point_context(store, good, bare, here=here).payload["here"]["building"]
+    assert held["state"] == "covered" and held["places"] == []
+
+
+def test_h4_an_identifier_that_both_tables_answer_refuses_the_answer(
+    client, wide, monkeypatch
+):
+    """The map names a place by its identifier alone; two rows of one
+    identifier could list a row that the map withholds."""
+    _app, store, _ledger, _rows = wide
+    good = area(client, SPOT)
+    assert answered(ask(client, good))["status"] == "OK"
+    altered(
+        monkeypatch,
+        store,
+        "point_here_places_fsq",
+        lambda rows: [{**row, "fsq_place_id": "INVENTED-shop-inside"} for row in rows],
+    )
+    response = ask(client, good)
+    assert response.status_code == 500
+    assert response.json()["error"]["message_key"] == "duplicate_feature_key"
+
+
+def test_h6_no_making_begins_after_the_end_is_asked(wide, monkeypatch):
+    plot_index = importlib.import_module("eii_product.tools.plot_index")
+    calls = []
+    monkeypatch.setattr(plot_index, "build_tables", lambda *args: calls.append(1))
+    inputs = wide[0].state.release_mount.plot_index._inputs
+    index = plot_index.PlotIndex(*inputs)
+    index.stop()
+    index.start()
+    index.join()
+    assert calls == [] and index.ready() is None and index.tables() is None
+    again = plot_index.PlotIndex(*inputs)
+    again.start()
+    again.join()
+    assert calls == [1]
+
+
+def test_a_press_finds_the_area_outlines_prepared(tmp_path, monkeypatch):
+    """The large outlines are decoded beside the requests, never by a press,
+    and the parcels do not push them out; a broken one is left to the press."""
+    from eii_product.tools import plot_index, point_context
+
+    point_context._decoded.cache_clear()
+    with world(tmp_path) as held:
+        areas = {
+            text
+            for query in (
+                "layer_zone_geometry",
+                "layer_district_geometry",
+                "point_here_municipalities",
+            )
+            for text in [
+                dict(zip(read.columns, row, strict=True))["geometry"]
+                for read in [
+                    held[1].fetch(plot_index.PACKAGED.lookup(query), {}),
+                ]
+                for row in read.rows
+            ]
+        }
+        assert areas
+        made = point_context._decoded.cache_info()
+        assert made.currsize == len(areas)
+        here, _facts = here_of(Client(held[0]), SPOT)
+        assert here["municipality"]["state"] == "covered"
+        assert point_context._decoded.cache_info().misses == made.misses
+
+    folder, schemas, _digests = held[0].state.release_mount.plot_index._inputs
+    del schemas
+    broken = [{"geometry": b"SYN"}, {"geometry": None}]
+    monkeypatch.setattr(plot_index, "_parquet_rows", lambda *args: broken)
+    plot_index.prepare_areas(folder, {"zone": ()}, threading.Event())
+    stopped = threading.Event()
+    stopped.set()
+    monkeypatch.setattr(plot_index, "_stored_text", lambda value: pytest.fail("read"))
+    plot_index.prepare_areas(folder, {"zone": ()}, stopped)

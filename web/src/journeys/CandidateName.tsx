@@ -6,6 +6,28 @@ export interface TwoNames {
   readonly label_ar: string;
 }
 
+/** Mirror eii_core.text for the returned labels only, never for a new search. */
+function folded(label: string): string {
+  return (
+    label
+      .normalize('NFKC')
+      .toLowerCase()
+      // Compare caseless forms, including multi-letter folds. Dotless i stays distinct.
+      .replace(/[^ı]/gu, (letter) => letter.toUpperCase())
+      .replace(/[آأإٱ]/gu, 'ا')
+      .replace(/\u0640|[\u064b-\u0652]|\u0670/gu, '')
+      .replace(/ى/gu, 'ي')
+      .replace(/ة/gu, 'ه')
+  );
+}
+
+export function shareName(left: TwoNames, right: TwoNames): boolean {
+  return (['label_en', 'label_ar'] as const).some((field) => {
+    const name = folded(left[field]);
+    return name.trim() !== '' && name === folded(right[field]);
+  });
+}
+
 /**
  * Which name a page of one language shows: its own first, and when that one is
  * empty the name in the other language, told apart by its language. Null when

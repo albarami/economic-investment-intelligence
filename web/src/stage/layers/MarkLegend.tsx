@@ -3,6 +3,7 @@ import { direction, text, type Language, type StringKey } from '../../i18n';
 import { subscribeView } from '../../state/area-actions';
 import type { MapHandle } from '../map-boot';
 import { FdiCredits } from './FdiPanel';
+import { GuideKey } from './GuideCases';
 import type { InvestmentCredits } from './payload';
 import { saleView, useSaleChoice } from './property-sales';
 import {
@@ -79,6 +80,8 @@ export function MissingKey({
   layer: DrawnLayer;
   language: Language;
 }) {
+  if (layer.key === 'land_prices')
+    return <GuideKey layer={layer} language={language} />;
   const reasons = new Set(layer.notRanked.map((row) => row.reason_key));
   return [...reasons].map((reason) => (
     <span key={reason} data-excluded={reason}>

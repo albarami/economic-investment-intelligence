@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
+from unittest import mock
 
 from eii_core.manifest import CATALOGUE, ColumnSpec, by_name
 from eii_core.source_chain import SOURCE_KEYS
+from eii_custodian.release import public_only
 from eii_custodian.release.public_only import TableWrite, write_public_only
 
 SEED = 15
@@ -44,6 +48,8 @@ RECONCILED_PUBLIC_TABLES = (
 )
 MARKER = "INVENTED-"
 SOURCE_ID = "src-invented"
+# The page names a municipality only by a code of the published list.
+MUNICIPALITY_CODE = "1"
 SOURCE_SHA = "ab" * 32
 SOURCE_TITLE = f"{MARKER}dataset"
 SOURCE_PUBLISHER = f"{MARKER}publisher"
@@ -236,6 +242,13 @@ def _opening_map(table: TableWrite) -> TableWrite:
     Each named point holds an invented Arabic name beside its English one,
     except one centre, whose row publishes none. The line publishes none.
     """
+    if table.name == "pub_census_zone":
+        # The unit that the build writes; a press on the map reads the residents.
+        return TableWrite(
+            table.name,
+            table.columns,
+            tuple({**row, "unit": "persons"} for row in table.rows),
+        )
     if table.name not in {"pub_health_centre", "pub_rail_plan"}:
         return table
     from shapely.geometry import Point, shape
@@ -243,6 +256,7 @@ def _opening_map(table: TableWrite) -> TableWrite:
     row = dict(table.rows[0])
     if table.name == "pub_health_centre":
         row.update(
+            feature_kind="centre",
             name_en="INVENTED-Aster",
             name_ar="مركز مخترع",
             geometry=Point(0.015, -0.009).wkb,
@@ -256,13 +270,14 @@ def _opening_map(table: TableWrite) -> TableWrite:
         }
         return TableWrite(table.name, table.columns, (row, alone))
     row.update(
+        feature_kind="planned_station",
         name_en="INVENTED-Orbit",
         name_ar="محطة مخترعة",
         geometry=Point(0.036, 0.009).wkb,
     )
     line = {
         **row,
-        "feature_kind": "planned_line",
+        "feature_kind": "line",
         "feature_key": "fea-abcdefabcdefabce",
         "name_en": "INVENTED-Arc",
         "name_ar": None,
@@ -291,12 +306,17 @@ def build_fixture(
     s3_opening: bool = False,
     artefacts: tuple[dict[str, str], ...] = (),
     wage_raw: bool = False,
+    point_zones: bool = False,
+    change: Callable[[tuple[TableWrite, ...]], tuple[TableWrite, ...]] | None = None,
 ) -> str:
     """Build the fixture release. Only the S3 opening omits the deferred C37 source.
 
     ``wage_raw`` gives the one ``pub_wage_table`` row the invented value
     ``WAGE_RAW``, which uses all 17 places of decimal(33,17); every other
-    table and every other caller keeps the default rows.
+    table and every other caller keeps the default rows. ``point_zones`` gives
+    the ``cards`` release the zones and the zone chain of ``POINT_ZONES``,
+    and the invented centres and planned stations of the point reads.
+    ``change`` is given all the tables and returns those that are written.
     """
     resolver = resolver or scan_places or s3_opening
     sources = (
@@ -315,6 +335,11 @@ def build_fixture(
     )
     if wage_raw:
         tables = tuple(_with_wage_raw(table) for table in tables)
+    if point_zones:
+        sources = _with_sources(sources, _zone_sources())
+        tables = tuple(_with_point_zones(table) for table in tables)
+    if change is not None:
+        tables = change(tables)
     if s3_opening:
         sources = tuple(s for s in sources if s["source_id"] != "busy_besttime")
         tables = tuple(
@@ -333,6 +358,22 @@ def build_fixture(
     )
 
 
+@contextmanager
+def typed_empty_geometry() -> Iterator[None]:
+    """Write files that keep the type of a geometry column without rows.
+
+    By default the writer's engine drops that type, and the loader cannot open
+    the table. The product's tests reach the writer only through this module.
+    """
+    plain = public_only._copy_sql
+
+    def typed(*args: Any) -> str:
+        return plain(*args, extra="GEOPARQUET_VERSION 'BOTH'")
+
+    with mock.patch.object(public_only, "_copy_sql", typed):
+        yield
+
+
 def _with_wage_raw(table: TableWrite) -> TableWrite:
     """The wage table with ``WAGE_RAW`` in its value column; any other table as is."""
     if table.name != WAGE_TABLE:
@@ -342,6 +383,208 @@ def _with_wage_raw(table: TableWrite) -> TableWrite:
         table.columns,
         tuple({**row, WAGE_COLUMN: WAGE_RAW} for row in table.rows),
     )
+
+
+def _ring(west: float, south: float, east: float, north: float) -> list[list[float]]:
+    """A closed box, longitude first, counter-clockwise."""
+    return [[west, south], [east, south], [east, north], [west, north], [west, south]]
+
+
+ZONE_SOURCE = "src-invented-zones"
+# Invented zones on the land square of 0 to 3 degrees: the source and the parts,
+# each part an outer ring with its holes (RFC 7946 order). ``a`` is a ring with
+# an island in its hole. It shares an edge with ``b`` and a corner with ``c``;
+# ``c`` and ``d`` overlap; the two parts of ``e`` meet at one corner. The other
+# three lie off the land.
+POINT_ZONES: dict[str, tuple[str, list[list[list[list[float]]]]]] = {
+    "a": (
+        ZONE_SOURCE,
+        [
+            [_ring(0.0, 0.0, 1.0, 1.0), _ring(0.25, 0.25, 0.75, 0.75)[::-1]],
+            [_ring(0.375, 0.375, 0.625, 0.625)],
+        ],
+    ),
+    "b": (SOURCE_ID, [[_ring(1.0, 0.0, 2.0, 1.0)]]),
+    "c": (ZONE_SOURCE, [[_ring(1.0, 1.0, 2.0, 2.0)]]),
+    "d": (SOURCE_ID, [[_ring(1.5, 1.5, 2.5, 2.5)]]),
+    "e": (SOURCE_ID, [[_ring(0.0, 2.0, 0.5, 2.5)], [_ring(0.5, 2.5, 1.0, 3.0)]]),
+    "floor": (SOURCE_ID, [[_ring(5.0, 5.0, 6.0, 6.0)]]),
+    "zero": (SOURCE_ID, [[_ring(6.0, 5.0, 7.0, 6.0)]]),
+    "missing": (SOURCE_ID, [[_ring(7.0, 5.0, 8.0, 6.0)]]),
+}
+
+# Invented centres and stations around the point-read query (0.515625, 0.140625).
+# Distances are unrounded spherical metres; shown metres are half-even.
+POINT_QUERY = (0.515625, 0.140625)
+POINT_TIE_N = "fea-c0a1c0a1c0a1c0a1"
+POINT_TIE_S = "fea-c0b2c0b2c0b2c0b2"
+POINT_SHOWN = "fea-c0c3c0c3c0c3c0c3"
+POINT_MID = "fea-c0d4c0d4c0d4c0d4"
+POINT_EDGE = "fea-c0e5c0e5c0e5c0e5"
+POINT_OUT = "fea-c0f6c0f6c0f6c0f6"
+POINT_CATCH = "fea-c107c107c107c107"
+POINT_ST_N = "fea-d0a1d0a1d0a1d0a1"
+POINT_ST_S = "fea-d0b2d0b2d0b2d0b2"
+POINT_ST_LINE = "fea-d0c3d0c3d0c3d0c3"
+POINT_EDGE_LON = 0.1451217839109971
+POINT_CENTRES: dict[str, tuple[str, str, float, float]] = {
+    POINT_TIE_N: ("centre", SOURCE_ID, 0.516625, 0.140625),
+    POINT_TIE_S: ("centre", ZONE_SOURCE, 0.514625, 0.140625),
+    POINT_SHOWN: ("centre", SOURCE_ID, 0.515625, 0.1416251),
+    POINT_MID: ("centre", SOURCE_ID, 0.515625, 0.143625),
+    POINT_EDGE: ("centre", SOURCE_ID, 0.515625, POINT_EDGE_LON - 1e-7),
+    POINT_OUT: ("centre", ZONE_SOURCE, 0.515625, POINT_EDGE_LON + 1e-7),
+    POINT_CATCH: ("catchment", SOURCE_ID, 0.515625, 0.140625),
+}
+POINT_STATIONS: dict[str, tuple[str, str, float, float]] = {
+    POINT_ST_N: ("planned_station", SOURCE_ID, 0.516625, 0.140625),
+    POINT_ST_S: ("planned_station", SOURCE_ID, 0.514625, 0.140625),
+    POINT_ST_LINE: ("line", SOURCE_ID, 0.515625, 0.140625),
+}
+
+
+def _zone_sources() -> tuple[dict[str, str], ...]:
+    """A zone source of its own date, and the roads source a routed area cites."""
+    return (
+        {
+            **_source_record(),
+            "licence_basis": "portal_terms",
+            "publisher": "INVENTED zone publisher",
+            "retrieved_on": "2026-02-03",
+            "sha256": "cd" * 32,
+            "source_id": ZONE_SOURCE,
+            "title": "INVENTED zone dataset",
+        },
+        next(
+            s for s in _cards_sources(scan_places=True) if s["source_id"] == "roads_osm"
+        ),
+    )
+
+
+def _with_sources(
+    rows: tuple[Any, ...], added: tuple[dict[str, Any], ...]
+) -> tuple[Any, ...]:
+    """The rows and each added source that they do not hold yet."""
+    held = {row["source_id"] for row in rows}
+    return (*rows, *(row for row in added if row["source_id"] not in held))
+
+
+def _point_health_rows(base: Mapping[str, object]) -> tuple[dict[str, object], ...]:
+    """Centres around the query, one catchment, and one centre of the other source."""
+    from shapely.geometry import Point, box
+
+    rows = []
+    for key, (kind, source_id, lat, lon) in POINT_CENTRES.items():
+        geometry = (
+            box(lon - 0.01, lat - 0.01, lon + 0.01, lat + 0.01).wkb
+            if kind == "catchment"
+            else Point(lon, lat).wkb
+        )
+        rows.append(
+            {
+                **base,
+                "feature_key": key,
+                "feature_kind": kind,
+                "name_en": "INVENTED-" + key,
+                "name_ar": None,
+                "period": None,
+                "geometry": geometry,
+                "source_id": source_id,
+            }
+        )
+    return tuple(rows)
+
+
+def _point_rail_rows(base: Mapping[str, object]) -> tuple[dict[str, object], ...]:
+    """Two tied planned stations and one planned line that is never a station."""
+    from shapely.geometry import Point, shape
+
+    rows = []
+    for key, (kind, source_id, lat, lon) in POINT_STATIONS.items():
+        geometry = (
+            shape(
+                {
+                    "type": "LineString",
+                    "coordinates": [(lon, lat), (lon + 0.01, lat)],
+                }
+            ).wkb
+            if kind == "line"
+            else Point(lon, lat).wkb
+        )
+        rows.append(
+            {
+                **base,
+                "feature_key": key,
+                "feature_kind": kind,
+                "name_en": "INVENTED-" + key,
+                "name_ar": None,
+                "geometry": geometry,
+                "source_id": source_id,
+            }
+        )
+    return tuple(rows)
+
+
+def _with_point_zones(table: TableWrite) -> TableWrite:
+    """The zone table, its two chain lines and their sources; others as they are."""
+    from shapely.geometry import shape
+
+    rows = table.rows
+    if table.name == "pub_health_centre":
+        rows = _point_health_rows(rows[0])
+    elif table.name == "pub_rail_plan":
+        rows = _point_rail_rows(rows[0])
+    elif table.name == "zone":
+        rows = tuple(
+            {
+                **rows[0],
+                "zone_code": "INVENTED-zone-" + key,
+                "name_en": "INVENTED-zone-" + key,
+                "name_ar": "منطقة مخترعة " + key,
+                "geometry": shape(
+                    {"type": "Polygon", "coordinates": parts[0]}
+                    if len(parts) == 1
+                    else {"type": "MultiPolygon", "coordinates": parts}
+                ).wkb,
+                "source_id": source_id,
+            }
+            for key, (source_id, parts) in POINT_ZONES.items()
+        )
+    elif table.name == "fact_lineage":
+        extra = []
+        for table_name in ("pub_health_centre", "pub_rail_plan"):
+            held = next(row for row in rows if row["table_name"] == table_name)
+            extra.append({**held, "source_id": ZONE_SOURCE})
+        rows = (
+            *rows,
+            *extra,
+            *(
+                {
+                    **rows[0],
+                    "lineage_id": "lin_zone",
+                    "table_name": "zone",
+                    "source_id": source_id,
+                    "input_class": "public",
+                    "transform": LINEAGE_TRANSFORM,
+                }
+                for source_id in (SOURCE_ID, ZONE_SOURCE)
+            ),
+        )
+    elif table.name == "source_registry":
+        rows = _with_sources(
+            rows,
+            tuple(
+                {
+                    **rows[0],
+                    **source,
+                    "retrieved_on": date.fromisoformat(source["retrieved_on"]),
+                    "terms_words": "INVENTED zone terms",
+                    "terms_read_on": "2026-01-20",
+                }
+                for source in _zone_sources()
+            ),
+        )
+    return TableWrite(table.name, table.columns, rows)
 
 
 def _scalars() -> dict[str, object]:
@@ -492,6 +735,8 @@ def _one_row(name: str, columns: tuple[ColumnSpec, ...]) -> dict[str, object]:
     row: dict[str, object] = {}
     for column in columns:
         row[column.name] = _value(name, column)
+    if "municipality_code" in row:
+        row["municipality_code"] = MUNICIPALITY_CODE
     if name == "pub_place":
         row["display_context"] = "outside"
     if name == "pub_land_price":
@@ -1059,7 +1304,7 @@ def _scan_rows(
                 name_ar=None,
                 category="SYN-food",
                 confidence=Decimal("0.9000"),
-                source_release="INVENTED-release",
+                source_release=rows[0]["source_release"],
                 source_provider=SOURCE_PUBLISHER,
                 licence=SOURCE_LICENCE,
                 merged_ids=None,
@@ -1237,6 +1482,17 @@ def _cards_tables(
                 }
                 for item in rows
             ]
+            rows.extend(
+                row(
+                    lineage_id="lin_" + name,
+                    table_name=name,
+                    source_id=SOURCE_ID,
+                    input_class="public",
+                    transform=LINEAGE_TRANSFORM,
+                )
+                for name in ("district", "pub_census_district")
+                if not any(item["table_name"] == name for item in rows)
+            )
             rows.append(
                 row(
                     lineage_id="lin_gazetteer",
@@ -1258,7 +1514,7 @@ def _cards_tables(
         elif table.name == "pub_building_permits":
             rows = [
                 row(
-                    municipality_code="v-municipality-municipality_code",
+                    municipality_code=MUNICIPALITY_CODE,
                     period="2023-12",
                     document_type="building_permit",
                     permit_type="New Building",
@@ -1347,6 +1603,50 @@ def _cards_tables(
                 for i, (lat, lon) in enumerate(centres)
                 for band in ("a00_14", "a15_64")
                 for sex in ("female", "male")
+            ]
+        elif table.name == "pub_customs_import":
+            rows = [
+                row(
+                    tariff_code="901800000",
+                    origin_iso3="USA",
+                    period=f"2024-{month:02d}",
+                    value_qar=Decimal("1000000.00"),
+                    source_id=SOURCE_ID,
+                )
+                for month in range(1, 13)
+            ]
+        elif table.name == "pub_licence_active":
+            rows = [
+                row(
+                    municipality_code=MUNICIPALITY_CODE,
+                    activity_code=activity,
+                    activity_name_ar="INVENTED-licence-" + activity,
+                    period="2025-05",
+                    active_count=count,
+                    source_id=SOURCE_ID,
+                )
+                for activity, count in (("4649501", 11), ("4773032", 7))
+            ]
+        elif table.name == "pub_hotel_monthly":
+            rows = [
+                row(
+                    period="2024-01",
+                    star_class="INVENTED-3star",
+                    indicator="occupancy",
+                    value=Decimal("55.50"),
+                    unit="percent",
+                    source_id=SOURCE_ID,
+                )
+            ]
+        elif table.name == "pub_hotels_municipality":
+            rows = [
+                row(
+                    municipality_code=MUNICIPALITY_CODE,
+                    period="2024",
+                    facility_type="Hotels",
+                    facility_count=12,
+                    source_id=SOURCE_ID,
+                )
             ]
         elif table.name == "pub_venue_busyness":
             days = (

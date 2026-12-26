@@ -8,11 +8,11 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import ROUND_HALF_EVEN, Decimal
+from functools import lru_cache
 
 from eii_core.shapes import (
-    Point,
     Polygon,
     exact_point,
     great_circle_m,
@@ -36,6 +36,8 @@ _LAT_MAX = 90.0
 _LON_MIN = -180.0
 _LON_MAX = 180.0
 _METRE = Decimal("1")
+type _Rings = tuple[tuple[tuple[float, float], ...], ...]
+type _Box = tuple[float, float, float, float]
 
 
 @dataclass(frozen=True)
@@ -170,7 +172,11 @@ def zone_of_point(
     if not checked:
         return _empty_read()
     query_exact = exact_point(query[0], query[1])
-    held = [zone for zone in checked if point_in_polygon(query_exact, zone.polygon)]
+    held = [
+        zone
+        for zone in checked
+        if _in_box(query, zone.box) and point_in_polygon(query_exact, zone.polygon)
+    ]
     sources_all = _sources(checked)
     if not held:
         return PointRead(
@@ -200,6 +206,23 @@ def zone_of_point(
         keys=keys,
         shared_edge=on_boundary >= 2,
     )
+
+
+def multipart_zone_of_point(
+    point: tuple[object, object], rows: Sequence[ZoneFeature]
+) -> PointRead:
+    """``zone_of_point`` for rows whose ``rings`` holds complete polygon parts.
+
+    One part stands for its zone, so a key, a source and a boundary count once
+    for each zone, however many of its parts hold the point.
+    """
+    zones: list[ZoneFeature] = []
+    for row in rows:
+        if type(row.rings) is not tuple or not row.rings:
+            raise ValueError("position_invalid")
+        parts = [replace(row, rings=rings) for rings in row.rings]
+        zones.append(parts[0] if len(parts) == 1 else _holding_part(point, parts))
+    return zone_of_point(point, zones)
 
 
 def electricity_multiple_of_zone(row: ZoneMultiple) -> PointRead:
@@ -247,8 +270,13 @@ class _Point:
 @dataclass(frozen=True)
 class _Zone:
     key: str
-    polygon: Polygon
+    rings: _Rings
+    box: _Box
     source: SourceRef
+
+    @property
+    def polygon(self) -> Polygon:
+        return _polygon(self.rings)
 
 
 def _query_point(point: tuple[object, object]) -> tuple[float, float]:
@@ -313,26 +341,76 @@ def _checked_zones(rows: Sequence[ZoneFeature]) -> tuple[_Zone, ...]:
         if row.key in seen:
             raise ValueError("feature_key_duplicate")
         seen.add(row.key)
-        checked.append(_Zone(row.key, _polygon(row.rings), row.source))
+        rings, box = _checked(row.rings)
+        checked.append(_Zone(row.key, rings, box, row.source))
     return tuple(checked)
 
 
-def _polygon(rings: object) -> Polygon:
+def _holding_part(
+    point: tuple[object, object], parts: Sequence[ZoneFeature]
+) -> ZoneFeature:
+    """A part that holds the point, one with it inside before one with it on an edge.
+
+    Every part is read, so a broken later part still refuses.
+    """
+    held = [part for part in parts if zone_of_point(point, (part,)).keys]
+    query = exact_point(*_query_point(point))
+    inside = [
+        part
+        for part in held
+        if not point_on_polygon_boundary(query, _polygon(_checked(part.rings)[0]))
+    ]
+    return (inside or held or parts)[0]
+
+
+def _checked(rings: object) -> tuple[_Rings, _Box]:
+    """The checked corners of an outline and the box of its outer ring."""
+    try:
+        return _checked_once(rings)
+    except TypeError:
+        # A list in the place of a tuple cannot be kept and is no outline.
+        raise ValueError("position_invalid") from None
+
+
+def check_outline(rings: object) -> None:
+    """Check one outline before the first point asks about it."""
+    _checked(rings)
+
+
+@lru_cache(maxsize=16_384)
+def _checked_once(rings: object) -> tuple[_Rings, _Box]:
+    """Check every corner of an outline; the outlines of a release do not change.
+
+    A corner is a float, which is exact: a point outside the closed box of the
+    outer ring is outside the outline, by the same exact comparison.
+    """
     if type(rings) is not tuple or not rings:
         raise ValueError("position_invalid")
-    converted: list[tuple[Point, ...]] = []
+    corners: list[tuple[tuple[float, float], ...]] = []
+    boxes: list[_Box] = []
     for ring in rings:
         if type(ring) is not tuple or len(ring) < 3:
             raise ValueError("position_invalid")
-        vertices: list[Point] = []
+        lats: list[float] = []
+        lons: list[float] = []
         for vertex in ring:
             if type(vertex) is not tuple or len(vertex) != 2:
                 raise ValueError("position_invalid")
-            lat = _coord(vertex[0], _LAT_MIN, _LAT_MAX)
-            lon = _coord(vertex[1], _LON_MIN, _LON_MAX)
-            vertices.append(exact_point(lat, lon))
-        converted.append(tuple(vertices))
-    return tuple(converted)
+            lats.append(_coord(vertex[0], _LAT_MIN, _LAT_MAX))
+            lons.append(_coord(vertex[1], _LON_MIN, _LON_MAX))
+        corners.append(tuple(zip(lats, lons, strict=True)))
+        boxes.append((min(lats), min(lons), max(lats), max(lons)))
+    return tuple(corners), boxes[0]
+
+
+def _in_box(point: tuple[float, float], box: _Box) -> bool:
+    south, west, north, east = box
+    return south <= point[0] <= north and west <= point[1] <= east
+
+
+def _polygon(rings: _Rings) -> Polygon:
+    """The exact corners of a checked outline."""
+    return tuple(tuple(exact_point(lat, lon) for lat, lon in ring) for ring in rings)
 
 
 def _measured(

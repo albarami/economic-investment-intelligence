@@ -2,12 +2,17 @@
  * FDI list, card and credits. Numbers stay in Fact chips.
  * Filters hide rows. They do not count the rows that remain.
  */
-import { useState } from 'react';
+import { useState, Fragment, type Dispatch, type SetStateAction } from 'react';
 
 import { FactChip } from '../../facts/FactChip';
 import type { FactRegistry } from '../../facts/registry';
 import { text, type Language } from '../../i18n';
-import { FDI_FILTERS, FDI_WORD_FIELDS, type FdiFilter } from './fdi';
+import {
+  FDI_FILTERS,
+  FDI_WORD_FIELDS,
+  type FdiFilter,
+  type FdiWordField,
+} from './fdi';
 import type {
   FdiFilterValue,
   InvestmentCredits,
@@ -62,49 +67,35 @@ export function FdiBlock({
 }) {
   const [filters, setFilters] = useState<FdiFilterValue>({});
   const shown = listed.filter((id) => matches(features, id, filters));
-  const cardId =
-    shown.find((id) => id === selectedId) ?? shown[0] ?? listed[0] ?? '';
+  const cardId = shown.find((id) => id === selectedId) ?? shown[0];
   return (
     <section data-part="fdi-panel">
-      <ul data-part="fdi-filters">
-        {FDI_FILTERS.map((key) => (
-          <li key={key} data-filter={key}>
-            {text(language, filterLabel(key))}
-            {(filterOptions?.[key] ?? []).map((option) => {
-              const choice = typeof option === 'string' ? option : option.key;
-              return (
-                <button
-                  key={choice}
-                  type="button"
-                  data-choice={choice}
-                  aria-pressed={filters[key] === choice}
-                  onClick={() =>
-                    setFilters((current) => ({
-                      ...current,
-                      [key]: current[key] === choice ? undefined : choice,
-                    }))
-                  }
-                >
-                  {typeof option === 'string' ? (
-                    <bdi dir="auto">{choice}</bdi>
-                  ) : (
-                    <SegmentText segments={option.label} language={language} />
-                  )}
-                </button>
-              );
-            })}
-          </li>
-        ))}
-      </ul>
-      <div data-part="fdi-card" data-project-card={cardId}>
-        <FdiFields
-          language={language}
-          registry={registry}
-          feature={features.find((feature) => feature.feature_id === cardId)}
-          onOpenChain={onOpenChain}
-        />
-        <FdiCredits language={language} credits={credits} surface="card" />
-      </div>
+      <p>{text(language, 'atlas.fdi.filters')}</p>
+      <ProjectFilters
+        language={language}
+        filters={filters}
+        setFilters={setFilters}
+        filterOptions={filterOptions}
+      />
+      {cardId !== undefined ? (
+        <>
+          <h3>{text(language, 'atlas.fdi.card')}</h3>
+          <div data-part="fdi-card" data-project-card={cardId}>
+            <FdiFields
+              language={language}
+              registry={registry}
+              feature={features.find(
+                (feature) => feature.feature_id === cardId,
+              )}
+              onOpenChain={onOpenChain}
+            />
+            <FdiCredits language={language} credits={credits} surface="card" />
+          </div>
+          <h3>{text(language, 'atlas.fdi.list')}</h3>
+        </>
+      ) : (
+        <p role="status">{text(language, 'atlas.fdi.empty')}</p>
+      )}
       <ul data-part="fdi-list">
         {shown.map((id) => (
           <li
@@ -148,6 +139,51 @@ export function FdiBlock({
         <FdiCredits language={language} credits={credits} surface="legend" />
       </div>
     </section>
+  );
+}
+
+function ProjectFilters({
+  language,
+  filters,
+  setFilters,
+  filterOptions,
+}: {
+  language: Language;
+  filters: FdiFilterValue;
+  setFilters: Dispatch<SetStateAction<FdiFilterValue>>;
+  filterOptions?: LayerPayload['filter_options'];
+}) {
+  return (
+    <ul data-part="fdi-filters">
+      {FDI_FILTERS.map((key) => (
+        <li key={key} data-filter={key}>
+          {text(language, filterLabel(key))}
+          {(filterOptions?.[key] ?? []).map((option) => {
+            const choice = typeof option === 'string' ? option : option.key;
+            return (
+              <button
+                key={choice}
+                type="button"
+                data-choice={choice}
+                aria-pressed={filters[key] === choice}
+                onClick={() =>
+                  setFilters((current) => ({
+                    ...current,
+                    [key]: current[key] === choice ? undefined : choice,
+                  }))
+                }
+              >
+                {typeof option === 'string' ? (
+                  <bdi dir="auto">{choice}</bdi>
+                ) : (
+                  <SegmentText segments={option.label} language={language} />
+                )}
+              </button>
+            );
+          })}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -241,57 +277,28 @@ function FdiFields({
   const jobsId =
     feature.jobs_fact_id ??
     (feature.metric_key === 'fdi_jobs' ? feature.fact_id : undefined);
-  return (
-    <div data-fdi-fields="all">
-      {FDI_WORD_FIELDS.map((field) => (
+  const word = (field: FdiWordField) => (
+    <Fragment key={field}>
+      <dt>{text(language, `atlas.fdi.field.${field}`)}</dt>
+      <dd data-field={field}>
         <FdiWord
-          key={field}
-          field={field}
           value={feature.words?.[field]}
           segments={feature.field_segments?.[field]}
           facts={fieldFacts}
           language={language}
         />
-      ))}
-      <FactSlot
-        field="capex_value"
-        factId={capexId}
-        year={feature.year}
-        language={language}
-        registry={registry}
-        onOpenChain={onOpenChain}
-      />
-      <FactSlot
-        field="jobs"
-        factId={jobsId}
-        year={feature.year}
-        language={language}
-        registry={registry}
-        onOpenChain={onOpenChain}
-      />
-      <FactSlot
-        field="lon"
-        factId={feature.lon_fact_id}
-        year={feature.year}
-        language={language}
-        registry={registry}
-        onOpenChain={onOpenChain}
-      />
-      <FactSlot
-        field="lat"
-        factId={feature.lat_fact_id}
-        year={feature.year}
-        language={language}
-        registry={registry}
-        onOpenChain={onOpenChain}
-      />
-      <FactSlot
-        field="announced"
-        factId={feature.announced?.recordId}
-        language={language}
-        registry={registry}
-        onOpenChain={onOpenChain}
-      />
+      </dd>
+    </Fragment>
+  );
+  const figures = [
+    ['capex_value', capexId, feature.year],
+    ['jobs', jobsId, feature.year],
+    ['lon', feature.lon_fact_id, feature.year],
+    ['lat', feature.lat_fact_id, feature.year],
+    ['announced', feature.announced?.recordId, undefined],
+  ] as const;
+  return (
+    <div data-fdi-fields="all">
       {feature.year === '' ? (
         <span data-label="year-not-published">
           {text(language, 'fdi.yearNotPublished')}
@@ -302,19 +309,34 @@ function FdiFields({
           {text(language, 'layers.fdi.announced')}
         </span>
       ) : null}
+      <dl>
+        {FDI_WORD_FIELDS.map(word)}
+        {figures.map(([field, factId, year]) => (
+          <Fragment key={field}>
+            <dt>{text(language, `atlas.fdi.field.${field}`)}</dt>
+            <dd data-field={field}>
+              <FactSlot
+                factId={factId}
+                year={year}
+                language={language}
+                registry={registry}
+                onOpenChain={onOpenChain}
+              />
+            </dd>
+          </Fragment>
+        ))}
+      </dl>
     </div>
   );
 }
 
 function FactSlot({
-  field,
   factId,
   year,
   language,
   registry,
   onOpenChain,
 }: {
-  field: string;
   factId: string | undefined;
   year?: string;
   language: Language;
@@ -322,12 +344,10 @@ function FactSlot({
   onOpenChain: (factId: string) => void;
 }) {
   if (!factId) {
-    return (
-      <span data-field={field}>{text(language, 'layers.fdi.unstated')}</span>
-    );
+    return text(language, 'layers.fdi.unstated');
   }
   return (
-    <span data-field={field}>
+    <>
       <FactChip
         variant="value"
         size="standard"
@@ -347,18 +367,16 @@ function FactSlot({
           recordId={`${factId}-year`}
         />
       ) : null}
-    </span>
+    </>
   );
 }
 
 function FdiWord({
-  field,
   value,
   language,
   segments,
   facts,
 }: {
-  field: string;
   value: string | undefined;
   language: Language;
   segments?: readonly TextSegment[];
@@ -366,18 +384,10 @@ function FdiWord({
 }) {
   if (segments)
     return (
-      <span data-field={field}>
-        <SegmentText segments={segments} language={language} facts={facts} />
-      </span>
+      <SegmentText segments={segments} language={language} facts={facts} />
     );
   if (!value) {
-    return (
-      <span data-field={field}>{text(language, 'layers.fdi.unstated')}</span>
-    );
+    return text(language, 'layers.fdi.unstated');
   }
-  return (
-    <span data-field={field}>
-      <bdi dir="auto">{value}</bdi>
-    </span>
-  );
+  return <bdi dir="auto">{value}</bdi>;
 }

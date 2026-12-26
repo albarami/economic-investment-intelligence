@@ -12,6 +12,12 @@ from eii_core.calc.facts import CalculationFact
 from eii_core.facts import Fact, fact_id, validate_chain
 
 LABELS = {
+    "listed_place_count": ("Directory listings", "إدخالات الدليل"),
+    "district_residents": (
+        "Published district residents",
+        "عدد سكان الحيّ بحسب التعداد المنشور",
+    ),  # pending-native-review
+    "place_distance_metres": ("Straight distance", "المسافة المباشرة"),
     "night_lights_radiance": ("Night-time radiance", "الإشعاع الضوئي الليلي"),
     "venue_busyness_index": (
         "BestTime relative busyness",
@@ -82,6 +88,17 @@ LABELS.update(
             "Reported trade measure",
             "مقياس التجارة المبلغ عنه",
         ),
+        "customs_import_qar": ("Import value", "قيمة الواردات"),
+        "customs_import_million": (
+            "Import value in millions",
+            "قيمة الواردات بالملايين",
+        ),
+        "hotel_occupancy": ("Hotel occupancy", "إشغال الفنادق"),
+        "hotel_adr": (
+            "Hotel average daily rate",
+            "متوسط السعر اليومي للغرفة الفندقية",
+        ),  # pending-native-review
+        "hotel_revpar": ("Hotel revenue per available room", "إيراد الغرفة المتاحة"),
     }
 )
 STORED_UNITS = {

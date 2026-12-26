@@ -10,6 +10,7 @@ import {
 } from '@testing-library/react';
 import { PMTiles, type Header } from 'pmtiles';
 import { afterEach, expect, it, vi } from 'vitest';
+import * as areas from '../../src/api/areas';
 import { MountedPublicShell } from '../../src/app/MountedPublicShell';
 import { AddressCameraContext } from '../../src/controls/AddressSearch';
 import { text, type Language } from '../../src/i18n';
@@ -64,6 +65,10 @@ vi.mock('@deck.gl/maplibre', async () => {
   return overlayDouble(renderer);
 });
 
+const electricity = {
+  en: 'I’m planning a factory. Where has power use grown?',
+  ar: 'أخطط لإنشاء مصنع. أين زاد استهلاك الكهرباء؟',
+};
 const query = 'SYN-query';
 const hit = {
   label: 'SYN-Citrine 714',
@@ -92,6 +97,8 @@ const gazetteer = {
         key: 'district:SYN-grove',
         label_en: 'SYN-Grove',
         label_ar: 'بستان افتراضي',
+        place_kind: 'district',
+        within: null,
         source: 'gazetteer',
         match: 'exact',
         source_id: 'src-invented',
@@ -100,12 +107,12 @@ const gazetteer = {
     sources: [
       {
         sourceId: 'src-invented',
-        kind: 'public_dataset',
-        inputClass: 'public',
+        kind: 'public_dataset' as const,
+        inputClass: 'public' as const,
         publisher: 'INVENTED-publisher',
         datasetOrPage: 'INVENTED-dataset',
         licenceOrTerms: 'INVENTED-licence',
-        licenceBasis: 'dataset',
+        licenceBasis: 'dataset' as const,
         termsWords: 'INVENTED terms',
         termsReadOn: '2026-04-05',
         retrievalDate: '2026-01-02',
@@ -228,6 +235,22 @@ async function mount(
 
 type Controls = ReturnType<typeof within>;
 
+function chooseElectricity(
+  language: Language,
+  controls: Pick<Controls, 'queryByRole'> = screen,
+) {
+  const example = controls.queryByRole('button', {
+    name: electricity[language],
+  });
+  expect(example).not.toBeNull();
+  fireEvent.click(example!);
+  const details = document.querySelector<HTMLDetailsElement>(
+    '.public-story details.story-selection',
+  );
+  if (details && !details.open)
+    fireEvent.click(details.querySelector('summary')!);
+}
+
 function picker() {
   return within(document.querySelector<HTMLElement>('[data-picker="place"]')!);
 }
@@ -236,8 +259,11 @@ function openLive(controls: Controls, language: Language = 'en') {
   const field = controls.queryByRole('searchbox');
   if (field) {
     expect(
-      controls.getByRole('searchbox', {
-        name: text(language, 'opening.search'),
+      controls.queryByRole('searchbox', {
+        name:
+          language === 'en'
+            ? 'Type a question or a place'
+            : 'كتابة السؤال أو اسم المكان',
       }),
     ).toBe(field);
     expect(field.getAttribute('dir')).toBe('auto');
@@ -282,12 +308,7 @@ it.each([
   async (surface, language, reason) => {
     const { bar, calls } = await mount(reason, language);
     const inPicker = surface === 'place picker';
-    if (inPicker)
-      fireEvent.click(
-        screen.getByRole('button', {
-          name: text(language, 'opening.ask.site'),
-        }),
-      );
+    if (inPicker) chooseElectricity(language);
     const controls = inPicker ? picker() : bar;
     const before = browserState();
     const writes = vi.spyOn(Storage.prototype, 'setItem');
@@ -346,7 +367,7 @@ it.each(['no_key', 'offline', 'network', 'unknown'])(
     expect(bar.queryByRole('button', { name: liveLabel.en })).toBeNull();
     submit(openLive(bar));
     const local = await bar.findByRole('button', {
-      name: text('en', 'draw.gazetteerOnly'),
+      name: text('en', 'atlas.list'),
     });
     expect(local, 'the ask bar offers the offline place list').not.toBeNull();
     fireEvent.click(local!);
@@ -379,7 +400,7 @@ it('keeps the gazetteer when the stage has no camera', async () => {
   const { bar, calls } = await mount(null, 'en', results, null);
   expect(bar.queryByRole('button', { name: liveLabel.en })).toBeNull();
   submit(openLive(bar));
-  expect(await bar.findByText(text('en', 'draw.gazetteerOnly'))).not.toBeNull();
+  expect(await bar.findByText(text('en', 'atlas.list'))).not.toBeNull();
   expect(calls()).toEqual([listRequest(query, 'en')]);
 });
 
@@ -430,7 +451,7 @@ it.each([
     expect(bar.queryByRole('searchbox')).toBe(input);
     expect(input).toHaveProperty('value', query);
     fireEvent.click(
-      bar.getByRole('button', { name: text('en', 'draw.gazetteerOnly') }),
+      bar.getByRole('button', { name: text('en', 'atlas.list') }),
     );
     expect(document.activeElement).toBe(
       picker().getByLabelText(text('en', 'draw.namedPlace')),
@@ -446,11 +467,7 @@ it('keeps a picker miss separate from the named-place request', async () => {
     'en',
     () => new Response('SYN-private', { status: 404 }),
   );
-  fireEvent.click(
-    screen.getByRole('button', {
-      name: 'What is around a place I have in mind?',
-    }),
-  );
+  chooseElectricity('en');
   submit(openLive(picker()));
   expect((await picker().findByRole('status')).textContent).toBe(
     text('en', 'draw.noMatch'),
@@ -469,11 +486,7 @@ it('keeps a picker miss separate from the named-place request', async () => {
 
 it('removes hits when edited and when the containing picker closes', async () => {
   await mount();
-  fireEvent.click(
-    screen.getByRole('button', {
-      name: 'What is around a place I have in mind?',
-    }),
-  );
+  chooseElectricity('en');
   const input = openLive(picker());
   submit(input);
   await picker().findByText(hit.label);
@@ -632,7 +645,7 @@ it.each(misses)(
     expect(sentence?.getAttribute('role')).toBe('status');
     expect(sentence?.textContent).toBe(text(language, 'draw.noMatch'));
     expect(sentence?.nextElementSibling).toBe(
-      bar.getByRole('button', { name: text(language, 'draw.gazetteerOnly') }),
+      bar.getByRole('button', { name: text(language, 'atlas.list') }),
     );
     expect(document.body.textContent).not.toContain('SYN-private');
     // One request to the place list, then the address search where it is on.
@@ -687,7 +700,7 @@ it.each(languages)(
     const { bar } = await mount('offline', language);
     const input = openLive(bar, language);
     const noMatch = text(language, 'draw.noMatch');
-    const list = { name: text(language, 'draw.gazetteerOnly') };
+    const list = { name: text(language, 'atlas.list') };
     await act(async () => enter(input));
     expect(await bar.findByText(noMatch)).not.toBeNull();
     fireEvent.change(input, { target: { value: 'SYN-other' } });
@@ -732,6 +745,7 @@ it.each(languages)(
           opening={opening}
           onOpen={vi.fn()}
           onClose={vi.fn()}
+          onAsk={vi.fn()}
           onStart={vi.fn()}
           onGuided={vi.fn()}
           onGazetteer={vi.fn()}
@@ -774,9 +788,7 @@ it.each(languages)(
     const { calls } = await mount(null, language, () =>
       Response.json({ results: [] }),
     );
-    fireEvent.click(
-      screen.getByRole('button', { name: text(language, 'opening.ask.site') }),
-    );
+    chooseElectricity(language);
     const top = within(
       document.querySelector<HTMLElement>('[data-part="ask-bar"]')!,
     );
@@ -800,7 +812,7 @@ it.each(languages)(
     expect(refocused, 'no focus for a field that goes').not.toHaveBeenCalled();
     expect(
       top.queryByRole('button', {
-        name: text(language, 'draw.gazetteerOnly'),
+        name: text(language, 'atlas.list'),
         description: '',
       }),
     ).not.toBeNull();
@@ -814,6 +826,7 @@ it.each(languages)(
 const pavilion = {
   ...listed,
   key: 'landmark:0',
+  place_kind: 'landmark',
   label_en: 'SYN-Pavilion',
   label_ar: '',
 };
@@ -821,6 +834,7 @@ const offered = [
   {
     ...listed,
     key: 'building:7',
+    place_kind: 'building',
     label_en: 'SYN-Tower',
     label_ar: 'برج افتراضي',
   },
@@ -828,6 +842,7 @@ const offered = [
   {
     ...listed,
     key: 'lm-aaaa-bbbb-cccc-dddd_2',
+    place_kind: 'landmark',
     label_en: '',
     label_ar: 'جناح افتراضي',
   },
@@ -926,7 +941,7 @@ it.each(
     expect(document.activeElement).toBe(input);
     expect(bar.queryByText(text(language, 'draw.noMatch'))).toBeNull();
     expect(
-      bar.queryByRole('button', { name: text(language, 'draw.gazetteerOnly') }),
+      bar.queryByRole('button', { name: text(language, 'atlas.list') }),
     ).toBeNull();
     // One request: the address search is not asked, and no area is asked.
     expect(calls()).toEqual([listRequest(typedName, language)]);
@@ -1021,9 +1036,7 @@ it.each(languages)(
       expect(document.querySelector('[data-scene="opening"]')).not.toBeNull(),
     );
     // Another way into the area scene finds no place chosen.
-    fireEvent.click(
-      screen.getByRole('button', { name: text(language, 'opening.ask.site') }),
-    );
+    chooseElectricity(language);
     expect(document.querySelector('[data-scene="area"]')).not.toBeNull();
     expect(document.querySelector('[data-part="place-selected"]')).toBeNull();
     expect(sizes()).toEqual([]);
@@ -1086,8 +1099,19 @@ const leaves = [
     () => fireEvent.click(document.querySelector('[data-action="language"]')!),
   ],
   [
+    'a question without figures was chosen',
+    () => {
+      fireEvent.click(document.querySelector('[data-topics]')!);
+      fireEvent.click(document.querySelector('[data-topic="people_by_hour"]')!);
+      expect(document.querySelector('[data-sentence] p')).not.toBeNull();
+    },
+  ],
+  [
     'the scene has changed',
-    () => fireEvent.click(document.querySelector('[data-question="health"]')!),
+    () =>
+      fireEvent.click(
+        document.querySelector('[data-question="electricity_growth"]')!,
+      ),
   ],
 ] as const;
 const lateAnswers = [
@@ -1143,7 +1167,11 @@ it.each(
     expect(field).toHaveProperty('readOnly', false);
     expect(field).toHaveProperty(
       'value',
-      left === 'the text has changed' ? 'SYN-other' : '',
+      left === 'the text has changed'
+        ? 'SYN-other'
+        : left === 'Escape was pressed'
+          ? ''
+          : typedName,
     );
   },
 );
@@ -1151,8 +1179,8 @@ it.each(
 for (const language of languages) {
   const scope =
     language === 'en'
-      ? 'Search only the places saved with this page.'
-      : 'ابحث فقط في قائمة الأماكن المحفوظة مع هذه الصفحة.';
+      ? 'Place search covers names on this map.'
+      : 'يشمل البحث أسماء الأماكن الواردة في الخريطة.';
   it.each(['offline', null])(
     `explains the saved list before typing on the opening and top bar only while offline (${language}, %s)`,
     async (reason) => {
@@ -1164,14 +1192,15 @@ for (const language of languages) {
       );
       expect(
         bar.queryByRole('searchbox', {
-          name: text(language, 'opening.search'),
+          name:
+            language === 'en'
+              ? 'Type a question or a place'
+              : 'كتابة السؤال أو اسم المكان',
           description: reason === null ? '' : scope,
         }),
         'opening field scope',
       ).toBe(field);
-      fireEvent.click(
-        bar.getByRole('button', { name: text(language, 'opening.ask.site') }),
-      );
+      chooseElectricity(language, bar);
       const top = within(
         document.querySelector<HTMLElement>('[data-part="ask-bar"]')!,
       );
@@ -1180,9 +1209,7 @@ for (const language of languages) {
       );
       const button = top.getByRole('button');
       const name =
-        reason === null
-          ? liveLabel[language]
-          : text(language, 'draw.gazetteerOnly');
+        reason === null ? liveLabel[language] : text(language, 'atlas.list');
       expect.soft(button.textContent, 'bar button text').toBe(name);
       if (reason !== null)
         expect.soft(top.getByText(scope).hidden, 'no extra line').toBe(true);
@@ -1199,3 +1226,184 @@ for (const language of languages) {
     },
   );
 }
+
+const sharedPlace = {
+  ...listed,
+  kind: 'place',
+  source: 'gazetteer',
+  match: 'exact',
+  place_kind: 'landmark',
+  key: 'lm-SYN-arch',
+  within: {
+    source_id: listed.source_id,
+    label_en: 'SYN-Arch',
+    label_ar: 'قوس مبتكر',
+  },
+} as const;
+
+for (const language of languages) {
+  it.each(['opening', 'picker'])(
+    `T11 reads the name then its location and opens that key in %s (${language})`,
+    async (surface) => {
+      const { bar, calls } = await mount('offline', language);
+      const inPicker = surface === 'picker';
+      if (inPicker) chooseElectricity(language);
+      const chosen = {
+        ...sharedPlace,
+        key: 'lm-SYN-quay',
+        within: {
+          source_id: listed.source_id,
+          label_en: language === 'ar' ? 'SYN-Quay' : '',
+          label_ar: language === 'en' ? 'رصيف مبتكر' : '',
+        },
+      };
+      const alone = {
+        ...sharedPlace,
+        key: 'district:SYN-cloud',
+        label_en: 'SYN-Cloud',
+        label_ar: 'سحابة مبتكرة',
+        place_kind: 'district',
+        within: null,
+      } as const;
+      // Exercise the two consumers independently of the envelope reader.
+      vi.spyOn(areas, 'postResolve').mockResolvedValueOnce({
+        kind: 'envelope',
+        envelope: {
+          ...gazetteer,
+          tool: 'resolve',
+          engine: 'embedded',
+          status: 'OK',
+          payload: {
+            candidates: [sharedPlace, chosen, alone],
+            sources: gazetteer.payload.sources,
+          },
+        },
+      });
+      const input = inPicker
+        ? picker().getByLabelText(text(language, 'draw.namedPlace'))
+        : openLive(bar, language);
+      await act(async () => submit(input, typedName));
+      const name = language === 'ar' ? listed.label_ar : listed.label_en;
+      const line = language === 'ar' ? 'SYN-Quay' : 'رصيف مبتكر';
+      const firstLine = language === 'ar' ? 'قوس مبتكر' : 'SYN-Arch';
+      expect(entries()).toHaveLength(3);
+      expect(
+        entries()[1]!.querySelector('[data-part="place-line"]')?.textContent,
+      ).toBe(line);
+      const button = bar.getByRole('button', { name: name + ' ' + line });
+      expect(button.dataset.candidate).toBe(chosen.key);
+      expect(bar.getByRole('button', { name: name + ' ' + firstLine })).toBe(
+        entries()[0],
+      );
+      const mark = button.querySelector('[data-part="place-line"] bdi');
+      expect(mark?.getAttribute('lang')).toBe(language === 'ar' ? 'en' : 'ar');
+      expect(mark?.getAttribute('dir')).toBe(language === 'ar' ? 'ltr' : 'rtl');
+      expect(
+        entries()[2]!.querySelector('[data-part="place-line"]'),
+      ).toBeNull();
+      expect(entries()[2]!.textContent).toBe(
+        language === 'ar' ? alone.label_ar : alone.label_en,
+      );
+      fireEvent.click(button);
+      expect(sizes().length).toBeGreaterThan(0);
+      fireEvent.click(sizes()[0]!);
+      await waitFor(() =>
+        expect(getArea().presented?.outline).toEqual(outline),
+      );
+      expect(calls()).toContainEqual(areaRequest(chosen.key));
+    },
+  );
+}
+for (const language of languages) {
+  it(`T7 searches invented names of one through four words and opens the result (${language})`, async () => {
+    const { bar, calls } = await mount(
+      'offline',
+      language,
+      results,
+      undefined,
+      found,
+    );
+    const input = openLive(bar, language);
+    const parts =
+      language === 'en'
+        ? ['SYN-Pale', 'Violet', 'Stone', 'Grove']
+        : ['روضة', 'السحاب', 'البنفسجي', 'المخترعة'];
+    for (let count = 1; count <= parts.length; count++) {
+      const value = parts.slice(0, count).join(count % 2 ? ' ' : '  ');
+      await act(async () => enter(input, value));
+      expect(calls()).toHaveLength(count);
+      expect(calls().at(-1)).toEqual(listRequest(value, language));
+      expect(entries().map((entry) => entry.dataset.candidate)).toEqual(
+        offered.map((entry) => entry.key),
+      );
+    }
+    await act(async () => fireEvent.click(entries()[1]!));
+    expect(
+      document.querySelector(
+        '[data-scene="area"] [data-part="place-selected"]',
+      ),
+    ).not.toBeNull();
+    expect(calls()).toHaveLength(4);
+    await act(async () => fireEvent.click(sizes()[0]!));
+    expect(calls()).toContainEqual(areaRequest(offered[1]!.key));
+  });
+}
+
+it('T10 drops a late address when a topic has replaced the search', async () => {
+  const { promise, resolve } = Promise.withResolvers<Response>();
+  const { bar, calls } = await mount(null, 'en', () => promise);
+  submit(openLive(bar));
+  await waitFor(() =>
+    expect(calls().map(([url]) => url)).toEqual([listPath, path]),
+  );
+  fireEvent.click(document.querySelector('[data-topics]')!);
+  fireEvent.click(document.querySelector('[data-topic="verdict"]')!);
+  expect(document.querySelector('[data-sentence]')).not.toBeNull();
+  await act(async () => resolve(results()));
+  expect(bar.queryByText(hit.label)).toBeNull();
+  expect(openLive(bar)).toHaveProperty('value', query);
+  expect(openLive(bar)).toHaveProperty('readOnly', false);
+});
+
+it.each([1, 2])(
+  'asks for confirmation before using a listed place (%s candidates)',
+  async (count) => {
+    const { bar } = await mount('offline', 'en', results, undefined, () =>
+      Response.json({
+        ...gazetteer,
+        payload: { ...gazetteer.payload, candidates: offered.slice(0, count) },
+      }),
+    );
+    await act(async () => enter(openLive(bar), typedName));
+    expect(entries()).toHaveLength(count);
+    expect(document.querySelector('[data-place-confirm]')?.textContent).toBe(
+      count === 1 ? 'Did you mean this?' : 'Which place do you mean?',
+    );
+    expect(sizes()).toHaveLength(0);
+  },
+);
+
+it.each(['hit', 'miss', 'failure'] as const)(
+  'discards a late address after a different draft (%s)',
+  async (response) => {
+    const pending = Promise.withResolvers<Response>();
+    const { bar, calls } = await mount(null, 'en', () => pending.promise);
+    const input = openLive(bar);
+    submit(input);
+    await waitFor(() =>
+      expect(calls().map(([url]) => url)).toEqual([listPath, path]),
+    );
+    fireEvent.change(input, { target: { value: 'SYN-New' } });
+    await act(async () => {
+      if (response === 'failure') pending.reject(new Error('unavailable'));
+      else
+        pending.resolve(
+          response === 'hit' ? results() : new Response(null, { status: 404 }),
+        );
+    });
+    expect(input).toHaveProperty('value', 'SYN-New');
+    expect(bar.queryByText(hit.label)).toBeNull();
+    expect(bar.queryByText(text('en', 'draw.noMatch'))).toBeNull();
+    expect(bar.queryByText(text('en', 'atlas.list'))).toBeNull();
+  },
+);

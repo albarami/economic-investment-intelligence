@@ -179,7 +179,7 @@ function clearMap(root: ParentNode) {
   expect(root.querySelector('[data-missing-layer]')).toBeNull();
   expect(screen.queryAllByRole('searchbox')).toHaveLength(1);
   expect(screen.getByRole('searchbox')).toHaveProperty('value', '');
-  expect(root.querySelectorAll('[data-question]')).toHaveLength(6);
+  expect(root.querySelectorAll('[data-question]')).toHaveLength(3);
   expect(
     root.querySelector('.buildings-legend,.layer-inspector,.sheet-toggle'),
   ).toBeNull();
@@ -212,7 +212,7 @@ it('starts light unless dark was requested', async () => {
   expect(document.documentElement.dataset.theme).toBe('dark');
 });
 
-it('offers one field and the six questions, not journeys or electricity', async () => {
+it('offers one field and three examples, with all destinations in topics', async () => {
   const root = await mount();
   expect(screen.queryAllByRole('searchbox')).toHaveLength(1);
   expect(
@@ -220,20 +220,27 @@ it('offers one field and the six questions, not journeys or electricity', async 
       '[data-journey],[data-fragment="opening_electricity_unavailable"]',
     ),
   ).toBeNull();
-  expect(root.querySelectorAll('[data-question]')).toHaveLength(6);
+  expect(root.querySelectorAll('[data-question]')).toHaveLength(3);
 });
 
+function openTopics(root: ParentNode) {
+  const toggle = root.querySelector('[data-topics]');
+  expect(toggle).not.toBeNull();
+  fireEvent.click(toggle!);
+}
+
 for (const [question, layer] of Object.entries({
-  site: 'zone_electricity_growth',
-  health: 'health_centres',
-  rail: 'rail_plan',
-  land: 'land_prices',
-  permits: 'construction_pipeline',
-  projects: 'fdi_projects',
+  electricity_growth: 'zone_electricity_growth',
+  health_centres: 'health_centres',
+  planned_rail: 'rail_plan',
+  land_prices: 'land_prices',
+  building_permits: 'construction_pipeline',
+  foreign_projects: 'fdi_projects',
 }))
   it(`opens ${question} in the area scene`, async () => {
     const root = await mount();
-    const button = root.querySelector(`[data-question="${question}"]`);
+    openTopics(root);
+    const button = root.querySelector(`[data-topic="${question}"]`);
     expect(button).not.toBeNull();
     fireEvent.click(button!);
     expect(root.querySelector('.layer-chooser select')).toHaveProperty(
@@ -248,6 +255,22 @@ function search(root: ParentNode, query: string) {
   const field = screen.getByRole('searchbox');
   fireEvent.change(field, { target: { value: query } });
   fireEvent.submit(field.closest('form')!);
+  // The invented English names include verbatim question phrases after
+  // punctuation folding. Confirm the place reading before choosing the hit.
+  if (query === 'INVENTED-health_centres' || query === 'INVENTED-rail_plan') {
+    const key =
+      query === 'INVENTED-health_centres' ? 'health_centres' : 'planned_rail';
+    expect(root.querySelector(`[data-choice="${key}"]`)).not.toBeNull();
+    expect(root.querySelector('[data-local-hit]')).toBeNull();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name:
+          document.documentElement.lang === 'ar'
+            ? 'البحث عن مكان بهذه الكلمات'
+            : 'Look for a place with these words',
+      }),
+    );
+  }
   return [...root.querySelectorAll<HTMLElement>('[data-local-hit]')];
 }
 
@@ -392,7 +415,7 @@ for (const action of ['Close', 'Escape'])
     expect(document.activeElement).toBe(screen.getByRole('searchbox'));
   });
 
-for (const scene of ['card', 'health', 'rail', 'guided'])
+for (const scene of ['card', 'health_centres', 'planned_rail', 'guided'])
   it(`T5 Start over from ${scene} returns to a clear map and an empty field`, async () => {
     const root = await mount();
     if (scene === 'card') {
@@ -402,10 +425,11 @@ for (const scene of ['card', 'health', 'rail', 'guided'])
         target: { value: 'INVENTED' },
       });
     } else {
+      openTopics(root);
       const control =
         scene === 'guided'
           ? '[data-action="guided-story"]'
-          : `[data-question="${scene}"]`;
+          : `[data-topic="${scene}"]`;
       await act(async () => {
         fireEvent.click(root.querySelector(control)!);
       });
@@ -594,16 +618,17 @@ it('T6 Start over removes notices and the submitted text', async () => {
 });
 
 for (const [question, key] of [
-  ['health', 'health_centres'],
-  ['rail', 'rail_plan'],
+  ['health_centres', 'health_centres'],
+  ['planned_rail', 'rail_plan'],
 ] as const)
   for (const empty of [false, true])
     it(`T7 opens ${question} in the area with ${empty ? 'its missing sentence' : 'its key and credit'}`, async () => {
       vi.stubGlobal('innerWidth', 1440);
       vi.stubGlobal('innerHeight', 900);
       const root = await mount([], empty ? [key] : []);
+      openTopics(root);
       await act(async () => {
-        fireEvent.click(root.querySelector(`[data-question="${question}"]`)!);
+        fireEvent.click(root.querySelector(`[data-topic="${question}"]`)!);
       });
       expect(root.querySelector('.layer-chooser select')).toHaveProperty(
         'value',

@@ -9,9 +9,16 @@ import '@fontsource/ibm-plex-sans-arabic/500.css';
 import '@fontsource/ibm-plex-sans-arabic/600.css';
 import './styles/tokens.css';
 import './styles/answer.css';
+import './atlas/atlas.css';
 import { glyphReadiness } from './api/glyphs';
 import { App } from './app/App';
 import { direction, text } from './i18n';
+import './atlas/map.css';
+import './atlas/reading.css';
+import './atlas/places.css';
+import './atlas/overlays.css';
+import './atlas/ground-tools.css';
+import './atlas/guided.css';
 
 // The application sets the theme of the address before the fonts load and
 // before its first frame. The page document itself holds no inline script.
@@ -25,7 +32,10 @@ if (container === null) {
   throw new Error('The element with id "root" is missing from index.html.');
 }
 
-const root = createRoot(container);
+const root = createRoot(container, {
+  // The boundary renders the safe, translated refusal. Never echo part errors.
+  onCaughtError: () => {},
+});
 const families = [
   { family: 'IBM Plex Sans', sample: text('en', 'opening.question') },
   { family: 'IBM Plex Sans Arabic', sample: text('ar', 'opening.question') },

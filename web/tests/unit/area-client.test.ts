@@ -16,14 +16,19 @@ import * as areas from '../../src/api/areas';
 
 const SHAPE_ID = 'ab'.repeat(32);
 
-const candidate = {
-  kind: 'place',
+const common = {
   key: 'INVENTED-garden',
   label_en: 'INVENTED-Garden',
   label_ar: 'حديقة مخترعة',
-  source: 'gazetteer',
   match: 'exact',
   source_id: 'src-invented',
+};
+const candidate = {
+  ...common,
+  kind: 'place',
+  place_kind: 'landmark',
+  within: null,
+  source: 'gazetteer',
 };
 const credit = {
   sourceId: 'src-invented',
@@ -157,7 +162,7 @@ describe('area client', () => {
 
   it('accepts the closed activity shape and sanitized refusals only', () => {
     const activity = {
-      ...candidate,
+      ...common,
       kind: 'activity',
       source: 'activity_spine',
       commerce_code: 'INVENTED-code',
@@ -343,5 +348,93 @@ describe('area client', () => {
     expect(malformed.ok).toBe(false);
     if (malformed.ok) return;
     expect(malformed.status).toBe(201);
+  });
+});
+
+describe('T8 closed place and its containing area', () => {
+  const within = {
+    label_en: 'SYN-Orchard',
+    label_ar: 'بستان مبتكر',
+    source_id: credit.sourceId,
+  };
+  const valid = { ...candidate, place_kind: 'landmark', within };
+  const read = (entry: unknown, sources = [credit]) =>
+    readResolveEnvelope(resolved({ candidates: [entry], sources }));
+
+  it('accepts only the eight kinds and both forms of within', () => {
+    for (const place_kind of [
+      'municipality',
+      'zone',
+      'district',
+      'landmark',
+      'building',
+      'station',
+      'place',
+      'gateway',
+    ]) {
+      expect(read({ ...valid, place_kind, within: null }).kind).toBe(
+        'envelope',
+      );
+    }
+    for (const field of ['label_en', 'label_ar']) {
+      expect(read({ ...valid, within: { ...within, [field]: '' } }).kind).toBe(
+        'envelope',
+      );
+    }
+  });
+
+  it('rejects an unknown kind and each single-field fault', () => {
+    expect(read(valid).kind).toBe('envelope');
+    const malformed = { kind: 'refused', code: 'malformed', httpStatus: 200 };
+    for (const place_kind of ['market', ['place'], null, false]) {
+      expect(read({ ...valid, place_kind })).toEqual(malformed);
+    }
+    for (const row of [valid, within]) {
+      const check = (value: unknown) =>
+        read(row === valid ? value : { ...valid, within: value });
+      expect(check({ ...row, extra: 'SYN' })).toEqual(malformed);
+      for (const key of Object.keys(row)) {
+        const missing: Record<string, unknown> = { ...row };
+        delete missing[key];
+        expect(check(missing), key).toEqual(malformed);
+      }
+    }
+    for (const bad of [
+      false,
+      [],
+      Object.assign([], within),
+      { ...within, source_id: ' ' },
+      { ...within, label_en: ' ', label_ar: '' },
+      ...Object.keys(within).map((key) => ({ ...within, [key]: false })),
+      ...['label_en', 'label_ar'].flatMap((key) =>
+        ['7', '٧', '۷', '²', '½', 'Ⅳ'].map((n) => ({ ...within, [key]: n })),
+      ),
+    ]) {
+      const readBad = () => read({ ...valid, within: bad });
+      expect(readBad).not.toThrow();
+      expect(readBad()).toEqual(malformed);
+    }
+  });
+
+  it('requires exactly the union of candidate and containing sources', () => {
+    const district = { ...credit, sourceId: 'src-orchard' };
+    const other = {
+      ...valid,
+      within: { ...within, source_id: district.sourceId },
+    };
+    expect(read(other, [credit, district]).kind).toBe('envelope');
+    expect(read(valid).kind).toBe('envelope');
+    for (const rows of [
+      [credit],
+      [district],
+      [credit, district, district],
+      [credit, district, { ...credit, sourceId: 'src-extra' }],
+    ]) {
+      expect(read(other, rows)).toEqual({
+        kind: 'refused',
+        code: 'malformed',
+        httpStatus: 200,
+      });
+    }
   });
 });

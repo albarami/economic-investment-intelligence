@@ -1,0 +1,238 @@
+/*
+ * The answer page: the line of the reading, the answer in its room, the next
+ * questions, and the subject of the answer on the one map. Every colour, size
+ * and distance is a token of tokens.css. Nothing here moves, so the setting
+ * for less movement has nothing to forbid.
+ */
+
+/* The sheet room: the answer takes the page. The map keeps its place and its
+   size below it, so one press brings it back as it was. */
+.shell[data-answer-room='sheet'] > .stage-column {
+  grid-row: 1;
+  visibility: hidden;
+}
+@media (min-width: 1200px) {
+  .shell[data-answer-room='sheet'] .brief-column {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    z-index: var(--eii-z-overlay);
+  }
+}
+@media (max-width: 1199px) {
+  .mounted-opening .shell[data-answer-room='sheet'] {
+    --eii-sheet-size: calc(100dvh - var(--eii-bar-edge, 0px));
+  }
+}
+
+.answer-page {
+  display: grid;
+  gap: var(--eii-space-4);
+  padding: var(--eii-space-4);
+  color: var(--eii-text);
+  letter-spacing: 0;
+}
+/* Large type on the wide screen does not stretch the reading column. */
+.answer-page[data-room='sheet'] > * {
+  inline-size: 100%;
+  max-inline-size: calc(2 * var(--eii-brief-width));
+  margin-inline: auto;
+}
+
+.answer-bar,
+.reading-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--eii-space-2);
+}
+.answer-bar [data-part='answer-field'] {
+  flex: 1;
+  min-inline-size: 0;
+}
+.answer-bar [data-part='answer-field']:empty {
+  display: none;
+}
+
+.answer-page button {
+  min-block-size: var(--eii-target-min);
+  min-inline-size: var(--eii-target-min);
+  padding-inline: var(--eii-space-3);
+  border: var(--eii-edge) solid var(--eii-line-strong);
+  border-radius: var(--eii-radius-s);
+  background: var(--eii-surface-1);
+  color: var(--eii-text);
+  font: var(--eii-type-label);
+  letter-spacing: 0;
+  cursor: pointer;
+}
+.answer-page button:focus-visible,
+.answer-page [data-part='answer-title']:focus-visible,
+.subject-marks button:focus-visible {
+  outline: var(--eii-focus-ring) solid var(--eii-accent);
+  outline-offset: var(--eii-focus-offset);
+}
+.answer-page [data-action='answer-room'][aria-pressed='true'] {
+  border-width: var(--eii-thread);
+}
+
+.reading-line {
+  padding-block: var(--eii-space-2);
+  border-block: var(--eii-edge) solid var(--eii-line);
+}
+.reading-label {
+  font: var(--eii-type-caption);
+  color: var(--eii-text-2);
+}
+.reading-part {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--eii-space-1);
+  min-block-size: var(--eii-target-min);
+  padding-inline: var(--eii-space-3);
+  border: var(--eii-edge) solid var(--eii-line-strong);
+  border-radius: var(--eii-radius-s);
+  background: var(--eii-surface-2);
+  font: var(--eii-type-label);
+}
+.reading-part[data-kind='subject'] {
+  border-color: transparent;
+  background: none;
+  padding-inline: 0;
+  font-weight: 600;
+}
+.reading-part > button {
+  border: none;
+  background: none;
+  padding-inline: var(--eii-space-1);
+}
+.reading-part:lang(en) bdi {
+  display: inline-block;
+}
+.reading-part:lang(en) bdi::first-letter {
+  text-transform: uppercase;
+}
+/* The mark of a list that opens, and the cross; neither is a word. */
+.reading-part [data-action='change']::after {
+  content: '\25be';
+  margin-inline-start: var(--eii-space-1);
+}
+.reading-part [data-action='remove']::before {
+  content: '\00d7';
+}
+.reading-part [data-action='remove'] {
+  border-inline-start: var(--eii-edge) solid var(--eii-line);
+  border-radius: 0;
+}
+.reading-part [data-part='reading-choices'] {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  z-index: var(--eii-z-tools);
+  display: grid;
+  gap: var(--eii-space-1);
+  max-block-size: 50dvh;
+  overflow: auto;
+  margin: 0;
+  padding: var(--eii-space-2);
+  list-style: none;
+  border: var(--eii-edge) solid var(--eii-line-strong);
+  border-radius: var(--eii-radius-s);
+  background: var(--eii-surface-1);
+  box-shadow: var(--eii-shadow-2);
+}
+.reading-part [data-part='reading-choices'] button {
+  inline-size: 100%;
+  text-align: start;
+  border: none;
+}
+
+.answer-body {
+  display: grid;
+  gap: var(--eii-space-3);
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+.answer-body h2 {
+  margin: 0;
+  font: var(--eii-type-title);
+}
+.answer-body h3,
+.answer-page [data-part='answer-next'] h3,
+.answer-eyebrow {
+  margin: 0;
+  font: var(--eii-type-caption);
+  color: var(--eii-text-2);
+}
+.answer-lead {
+  margin: 0;
+  font: var(--eii-type-label);
+}
+.answer-body section {
+  display: grid;
+  gap: var(--eii-space-2);
+  padding-block-start: var(--eii-space-3);
+  border-block-start: var(--eii-edge) solid var(--eii-line);
+}
+.answer-body p {
+  margin: 0;
+}
+.answer-page [data-part='answer-next'] {
+  display: grid;
+  gap: var(--eii-space-2);
+}
+.answer-page [data-part='answer-next'] button {
+  text-align: start;
+  border-inline: none;
+  border-block-start: none;
+  border-radius: 0;
+  color: var(--eii-accent);
+}
+
+/* The subject on the map. A point is a filled disc in a casing of the page's
+   own surface; a group has a ring around it; the chosen one is larger, has a
+   heavier casing and a centre of its own, so that colour is never alone. */
+.subject-marks {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+.subject-marks button {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: grid;
+  place-items: center;
+  inline-size: var(--eii-target-min);
+  block-size: var(--eii-target-min);
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.subject-sign {
+  box-sizing: border-box;
+  inline-size: var(--eii-space-4);
+  block-size: var(--eii-space-4);
+  border: var(--eii-thread) solid var(--eii-surface-1);
+  border-radius: 50%;
+  background: var(--eii-accent);
+}
+[data-group] > .subject-sign {
+  outline: var(--eii-thread) solid var(--eii-accent);
+  outline-offset: var(--eii-thread);
+}
+[data-chosen] > .subject-sign {
+  inline-size: var(--eii-space-5);
+  block-size: var(--eii-space-5);
+  border-width: var(--eii-space-1);
+  background: radial-gradient(
+    circle,
+    var(--eii-surface-1) 0 25%,
+    var(--eii-accent) 26%
+  );
+  box-shadow: 0 0 0 var(--eii-thread) var(--eii-text);
+}

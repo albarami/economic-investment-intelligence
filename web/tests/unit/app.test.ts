@@ -15,7 +15,7 @@ describe('App', () => {
       'data-fragment="opening_electricity_unavailable"',
     );
     expect(markup).toContain('data-scene="opening"');
-    expect(markup).toContain('What decision are you making?');
+    expect(markup.replace(/<[^>]*>/g, '')).toContain('What are you planning?');
     expect(markup).toContain('data-action="guided-story"');
     expect(markup).not.toContain('data-fragment="foundation_headline"');
     expect(markup).toContain('dir="ltr"');

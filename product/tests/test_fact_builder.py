@@ -219,3 +219,20 @@ def test_stock_first_calculation_requires_cancellations_lineage():
     fact = build_calculated(value, lineage_ref=cancelled_ref, **args)
     assert fact is not None
     assert fact.lineage_ref == cancelled_ref
+
+
+@pytest.mark.parametrize(
+    ("key", "english", "arabic"),
+    [
+        (
+            "district_residents",
+            "Published district residents",
+            "عدد سكان الحيّ بحسب التعداد المنشور",
+        ),
+        ("hotel_adr", "Hotel average daily rate", "متوسط السعر اليومي للغرفة الفندقية"),
+    ],
+)
+def test_source_labels_name_the_geography_and_unit(key, english, arabic):
+    from eii_product.tools.fact_builder import LABELS
+
+    assert LABELS[key] == (english, arabic)

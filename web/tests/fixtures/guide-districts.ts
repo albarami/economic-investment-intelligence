@@ -21,6 +21,17 @@ export const guideUses = [
 export const partial = 'district:INVENTED-district-b';
 export const choices = ['ResidentialPrices', 'ResidentialPriceVillas'];
 
+export function guideGaps(available: string[]) {
+  return guideUses
+    .filter(([use]) => !available.includes(use))
+    .map(([use_category]) => ({
+      use_category,
+      reason_key: available.length
+        ? ('no_price_for_this_use' as const)
+        : ('no_price_in_release' as const),
+    }));
+}
+
 /** Adjacent districts. A has every price. B has homes and villas only. */
 export function districts(available = choices) {
   const body = structuredClone(land) as unknown as {
@@ -71,6 +82,7 @@ export function districts(available = choices) {
       feature_id: partial,
       reason_key: 'no_single_price_here',
       available_uses: available,
+      use_states: guideGaps(available),
       ring,
       name_segments: east!.name_segments!,
     },

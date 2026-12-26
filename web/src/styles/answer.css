@@ -1054,8 +1054,6 @@ dialog.drawer {
   }
 }
 .mounted-opening .topbar .wordmark {
-  margin: 0;
-  font: var(--eii-type-body);
   font-weight: 600;
 }
 .mounted-opening .stage-credits > p > bdi:lang(en) {
@@ -1073,11 +1071,13 @@ dialog.drawer {
     padding-block-start: var(--eii-space-2);
   }
 }
-.mounted-opening .topbar .display-controls,
-.mounted-opening .topbar .display-options {
+.mounted-opening .topbar .display-controls {
   display: contents;
 }
 .mounted-opening .topbar .display-toggle {
+  display: inline-flex;
+}
+.mounted-opening .topbar .display-options {
   display: none;
 }
 .mounted-opening .topbar .address-search:has([aria-expanded='true']),
@@ -1118,9 +1118,6 @@ dialog.drawer {
     padding-block: var(--eii-space-1);
     gap: var(--eii-space-1);
   }
-  .mounted-opening .topbar .wordmark {
-    display: none;
-  }
   .mounted-opening .topbar [data-part='ask-bar'] {
     display: grid;
     flex: 1 1 15rem;
@@ -1145,8 +1142,31 @@ dialog.drawer {
   grid-template-columns: minmax(0, 1fr) auto;
 }
 .address-search label,
-.address-search .picker-results {
+.address-search .picker-results,
+.address-search [data-part='view-credit'] {
   grid-column: 1 / -1;
+}
+.address-search [data-part='view-credit'],
+.resolve-picker [data-part='view-credit'] {
+  min-inline-size: 0;
+  font: var(--eii-type-caption);
+  row-gap: 0;
+}
+.address-search
+  [data-part='view-credit']:not(:has(details[open]))
+  [data-credit-publisher],
+.resolve-picker
+  [data-part='view-credit']:not(:has(details[open]))
+  [data-credit-publisher] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.picker-results [data-part='place-line'] {
+  display: block;
+  font: var(--eii-type-caption);
+  color: var(--eii-text-2);
 }
 .address-search .chip {
   white-space: normal;
@@ -1204,7 +1224,6 @@ dialog.drawer {
   display: flex;
   gap: var(--eii-space-2);
 }
-.public-opening,
 .public-story,
 .resolve-picker,
 .layer-chooser {
@@ -1212,12 +1231,10 @@ dialog.drawer {
   min-inline-size: 0;
   gap: var(--eii-space-3);
 }
-.public-opening h1,
 .public-story h1 {
   font: var(--eii-type-title);
   margin-block: var(--eii-space-4);
 }
-.public-opening nav,
 .named-presets,
 .picker-results,
 .camera-controls {
@@ -1275,12 +1292,6 @@ dialog.drawer {
     grid-template-columns: minmax(0, 1fr) minmax(20rem, 45%);
     grid-template-rows: minmax(0, 1fr);
   }
-}
-.public-opening p {
-  margin: 0;
-}
-.public-opening h1 {
-  margin: 0;
 }
 @media (max-width: 767px) {
   .opening-app[data-opening-scene='opening'] .shell {
@@ -1369,14 +1380,6 @@ dialog.drawer {
   .mounted-opening .public-context-card {
     padding: var(--eii-space-2);
     gap: var(--eii-space-2);
-  }
-  .mounted-opening .public-opening {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--eii-space-2);
-  }
-  .mounted-opening .public-opening p {
-    grid-column: 1 / -1;
   }
   .mounted-opening
     [data-context-level='answer']:has([data-kind='calendar_month']) {
@@ -2108,6 +2111,132 @@ dialog.drawer {
   }
 }
 
+/* Guide limits stay paired outside the colour scale, including in RTL. */
+.mounted-opening
+  .stage:has(+ .drawing-disclosure)
+  > .stage-panels:has(> .layer-inspector[open] .guide-range) {
+  inline-size: min(100%, 36rem);
+}
+
+.guide-case,
+.guide-limit {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--eii-space-2);
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.guide-case {
+  container-type: inline-size;
+  margin-block: var(--eii-space-2);
+}
+
+.guide-case p {
+  margin: 0;
+}
+
+.guide-case-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--eii-space-2);
+  font: var(--eii-type-label);
+}
+
+.guide-case-name svg {
+  flex: none;
+  border: var(--eii-edge) solid var(--eii-line-strong);
+  background: var(--eii-map-land);
+  color: var(--eii-map-boundary);
+}
+
+.active-legend [data-excluded][data-case] {
+  flex-basis: 100%;
+}
+
+.guide-range {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: var(--eii-space-1);
+  row-gap: var(--eii-space-1);
+  unicode-bidi: isolate;
+}
+
+.guide-limit {
+  grid-row: 1 / span 4;
+  grid-template-rows: subgrid;
+  row-gap: inherit;
+  text-align: start;
+  align-items: end;
+}
+
+.guide-separator {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: center;
+  font: var(--eii-type-label);
+}
+
+.guide-limit .chip,
+.guide-limit .chip-root,
+.guide-limit .chip-figure {
+  direction: inherit;
+  justify-content: center;
+  gap: var(--eii-space-1);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.guide-limit .chip {
+  padding-inline: var(--eii-space-1);
+  min-block-size: var(--eii-target-min);
+  align-self: stretch;
+}
+
+/* Wrap the whole unit below its own figure when the pair is narrow. */
+.guide-limit .chip-figure {
+  flex-wrap: wrap;
+  text-align: center;
+}
+
+.guide-limit .chip-unit {
+  min-inline-size: 0;
+  font-size: clamp(0.875rem, 3cqi, 0.9375rem);
+}
+
+.guide-limit .chip[data-size='large'] .chip-num {
+  font-size: clamp(1rem, 6cqi, 1.625rem);
+}
+
+.guide-limit .chip[data-size='standard'] .chip-num {
+  font-size: clamp(0.875rem, 4.5cqi, 1.375rem);
+}
+
+.guide-limit .chip[data-size='inline'] .chip-num {
+  font-size: clamp(0.875rem, 4cqi, 1rem);
+}
+
+@media (max-width: 767px) {
+  .guide-limit .chip {
+    padding-inline: 0;
+  }
+}
+
+.active-legend[data-layer='land_prices'] table:has(.guide-range),
+.active-legend[data-layer='land_prices'] table:has(.guide-range) caption {
+  display: block;
+}
+
+.active-legend[data-layer='land_prices'] tbody:has(.guide-range),
+.active-legend[data-layer='land_prices'] tbody:has(.guide-range) tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.active-legend[data-layer='land_prices'] tbody:has(.guide-range) th {
+  inline-size: auto;
+}
+
 /* A period that opens its chain is as wide a target as the chips beside it. */
 .active-legend > button.chip[data-fact-chip='reference'],
 [data-part='night-legend'] > button.chip[data-fact-chip='reference'] {
@@ -2219,12 +2348,19 @@ dialog.drawer {
   grid-template-columns: minmax(0, 1fr);
   isolation: auto;
 }
+/* All three boxes follow the page direction in the map row above the
+   credits. The projected pixels inside the boxes run left to right. */
 [data-opening-scene='opening'] .map-frame,
-.opening-marks {
+[data-opening-scene='opening'] .opening-marks,
+[data-opening-scene='opening'] [data-part='area-overlay'] {
   position: absolute;
   grid-area: 1/1/2/2;
   inset: 0;
+  inset-inline-end: var(--opening-shift, 0);
   overflow: clip;
+}
+[data-opening-scene='opening'] [data-part='area-overlay'] > * {
+  direction: ltr;
 }
 .mounted-opening[data-opening-scene='opening'] .stage-credits {
   position: static;
@@ -2298,41 +2434,6 @@ dialog.drawer {
   border-radius: inherit;
   background: var(--paper);
 }
-[data-opening-scene='opening'] .public-opening {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-}
-.public-opening nav {
-  gap: 8px;
-  align-items: start;
-  flex-direction: column;
-}
-.public-opening [data-question] {
-  border-radius: 22px;
-  text-align: start;
-  padding-inline: 16px;
-  font-weight: 600;
-}
-.public-opening [data-action='guided-story'],
-.opening-app .more-questions {
-  background: transparent;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  border-radius: 18px;
-}
-.public-opening .more-questions {
-  display: none;
-}
-.public-opening input {
-  background: var(--paper);
-  inline-size: 100%;
-  font: var(--eii-type-body);
-}
-
-.public-opening .address-search form {
-  gap: 6px;
-}
-.public-opening button:hover,
 .opening-camera button:hover,
 [data-opening-scene='opening'] .topbar button:hover {
   border-color: var(--eii-text);
@@ -2519,27 +2620,6 @@ dialog.drawer {
   .mounted-opening[data-opening-scene='opening'] .brief-column {
     padding: 10px;
   }
-  .mounted-opening[data-opening-scene='opening'] .public-opening {
-    gap: 6px;
-  }
-  .public-opening nav {
-    display: grid;
-    grid-template-columns: auto auto;
-    gap: 4px;
-  }
-  .public-opening [data-question] {
-    grid-column: 1/-1;
-    padding: var(--eii-thread) 10px;
-  }
-  .public-opening
-    nav[data-more='false']
-    [data-question='rail']
-    ~ [data-question] {
-    display: none;
-  }
-  .public-opening .more-questions {
-    display: block;
-  }
   .opening-legend button {
     display: block;
     position: absolute;
@@ -2615,10 +2695,6 @@ dialog.drawer {
   .mounted-opening[data-opening-scene='opening'] .brief-column {
     padding: 6px;
   }
-  .mounted-opening[data-opening-scene='opening'] .public-opening,
-  .public-opening nav {
-    gap: 1px;
-  }
   .mounted-opening[data-opening-scene='opening'] .stage-credits {
     padding: var(--eii-thread) 6px;
     column-gap: 5px;
@@ -2646,34 +2722,7 @@ dialog.drawer {
 [data-opening-scene='opening'] .stage {
   overflow: clip;
 }
-@media (max-height: 500px) and (orientation: landscape) {
-  [data-opening-scene='opening'] .map-frame,
-  .opening-marks {
-    inset-inline-end: -42vw;
-  }
-}
 
-.public-opening .address-search input,
-.public-opening .address-search label:not(.visually-hidden),
-.public-opening .search-hint {
-  grid-area: 1/1;
-}
-.public-opening .address-search label:not(.visually-hidden),
-.public-opening .search-hint {
-  align-self: center;
-  padding-inline: var(--eii-space-3);
-  color: var(--eii-text-2);
-  font: var(--eii-type-body);
-  z-index: var(--eii-z-overlay);
-  pointer-events: none;
-}
-.public-opening .search-hint {
-  text-wrap: balance;
-}
-/* Keep the row steady when a wrapped hint gives way to the query. */
-.public-opening .search-hint[data-filled='true'] {
-  visibility: hidden;
-}
 @media (min-width: 1600px) {
   [data-theme='light'] .mounted-opening[data-opening-scene='opening'] {
     --paper: var(--eii-surface-2);

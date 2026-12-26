@@ -100,6 +100,15 @@ class SessionsFull(Exception):
     """No new session fits; the answer rolls back before admission."""
 
 
+def admit_session(request: Request) -> SessionKey:
+    """Admit the trusted cookie, or refuse when the session store is at its cap."""
+    sessions: SessionStore = request.app.state.sessions
+    found = sessions.admit(request.cookies.get("eii_session"))
+    if isinstance(found, CapReached):
+        raise SessionsFull("RATE_LIMITED")
+    return found
+
+
 class PlaybookRoute(APIRoute):
     """Keep request-validation errors on this router in the BE-91 envelope."""
 
@@ -133,12 +142,7 @@ def build_router(
     router = APIRouter(route_class=PlaybookRoute, lifespan=limiter.lifespan)
 
     def admitted(request: Request) -> SessionKey:
-        # An answer's lineage is held for the session that receives it.
-        sessions: SessionStore = request.app.state.sessions
-        found = sessions.admit(request.cookies.get("eii_session"))
-        if isinstance(found, CapReached):
-            raise SessionsFull("RATE_LIMITED")
-        return found
+        return admit_session(request)
 
     async def context_dependency(request: Request) -> MakeAreaContext | None:
         return None if area_contexts is None else area_contexts.dependency(request)

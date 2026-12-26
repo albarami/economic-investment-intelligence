@@ -32,7 +32,10 @@ export function PublicStory({
   onOpen,
   onReset,
   named,
+  onNamed,
+  besideAnswer = false,
 }: {
+  besideAnswer?: boolean;
   language: Language;
   registry: FactRegistry | null;
   cards: readonly ContextPayload[];
@@ -44,6 +47,83 @@ export function PublicStory({
   onReset: () => void;
   /** The place that was pressed under the search of the opening. */
   named?: PlaceCandidate | null;
+  onNamed?: (place: PlaceCandidate, changed: boolean) => void;
+}) {
+  const area = useArea();
+  return (
+    <section
+      className="public-story"
+      data-scene="area"
+      data-optional={besideAnswer || undefined}
+    >
+      {!besideAnswer && <h1>{text(language, 'opening.action.site')}</h1>}
+      <SitePicker
+        besideAnswer={besideAnswer}
+        language={language}
+        named={named}
+        onNamed={onNamed}
+        answered={!!cards.length}
+      />
+      <button
+        type="button"
+        data-action="story-next"
+        disabled={!area.presented?.showLayers || pending}
+        onClick={() => {
+          if (selectedAreaRequest()) onRun();
+        }}
+      >
+        {text(language, 'story.next')}
+      </button>
+      {pending ? <p role="status">{text(language, 'story.loading')}</p> : null}
+      {failed ? (
+        <p role="alert">{text(language, 'story.unavailable')}</p>
+      ) : null}
+      {registry && cards.length ? (
+        <>
+          <Brief
+            language={language}
+            registry={registry}
+            draft={null}
+            onOpen={onOpen}
+          />
+          <ContextCards
+            language={language}
+            registry={registry}
+            cards={cards}
+            population={population}
+            onOpen={onOpen}
+            chosenArea
+          />
+          <p data-fragment="foundation_decision">
+            {fragmentField(
+              'foundation_decision',
+              language === 'ar' ? 'cheapest_test_ar' : 'cheapest_test_en',
+            )}
+          </p>
+        </>
+      ) : null}
+      <button type="button" data-action="story-reset" onClick={onReset}>
+        {text(language, 'opening.reset')}
+      </button>
+    </section>
+  );
+}
+
+/** Naming the site and choosing its reach are separate decisions. */
+export function SitePicker({
+  language,
+  named,
+  onNamed,
+  initialPlace,
+  besideAnswer = false,
+  answered = false,
+}: {
+  language: Language;
+  named?: PlaceCandidate | null;
+  onNamed?: (place: PlaceCandidate, changed: boolean) => void;
+  answered?: boolean;
+  besideAnswer?: boolean;
+  initialPlace?: string;
 }) {
   const area = useArea();
   const [chosen, setPlace] = useState<PlaceCandidate | null>(named ?? null);
@@ -57,10 +137,14 @@ export function PublicStory({
   }, [named]);
   // An area drawn on the map is not the place that was named before it.
   const place =
-    area.presented?.showLayers && !area.presented.namedPlace ? null : chosen;
+    area.presented?.showLayers && !area.presented.namedPlace
+      ? null
+      : onNamed
+        ? named
+        : chosen;
   return (
-    <section className="public-story" data-scene="area">
-      <h1>{text(language, 'opening.action.site')}</h1>
+    <>
+      {' '}
       {place ? (
         <p data-part="place-selected">
           <span className="selection-caption">
@@ -71,18 +155,26 @@ export function PublicStory({
       ) : null}
       <details
         className="story-selection"
-        key={cards.length ? 'result' : 'selection'}
-        open={!cards.length}
+        key={answered ? 'result' : 'selection'}
+        open={!answered && (!besideAnswer || !!place)}
       >
-        <summary>{text(language, 'story.selection')}</summary>
+        <summary>
+          {text(language, besideAnswer ? 'atlas.siteStep' : 'story.selection')}
+        </summary>
         <ResolvePicker
+          key={initialPlace}
+          initialPlace={place ? undefined : initialPlace}
           language={language}
           kind="place"
           onSelect={(candidate) => {
             if (candidate.kind !== 'place') return;
             // The area and the cards of the place before go with its name.
-            if (candidate.key !== place?.key) leaveArea();
-            setPlace(candidate);
+            const changed = candidate.key !== place?.key;
+            if (onNamed) onNamed(candidate, changed);
+            else {
+              if (changed) leaveArea();
+              setPlace(candidate);
+            }
           }}
         />
         <p className="story-caption">
@@ -124,47 +216,6 @@ export function PublicStory({
           </div>
         ) : null}
       </details>
-      <button
-        type="button"
-        data-action="story-next"
-        disabled={!area.presented?.showLayers || pending}
-        onClick={() => {
-          if (selectedAreaRequest()) onRun();
-        }}
-      >
-        {text(language, 'story.next')}
-      </button>
-      {pending ? <p role="status">{text(language, 'story.loading')}</p> : null}
-      {failed ? (
-        <p role="alert">{text(language, 'story.unavailable')}</p>
-      ) : null}
-      {registry && cards.length ? (
-        <>
-          <Brief
-            language={language}
-            registry={registry}
-            draft={null}
-            onOpen={onOpen}
-          />
-          <ContextCards
-            language={language}
-            registry={registry}
-            cards={cards}
-            population={population}
-            onOpen={onOpen}
-            chosenArea
-          />
-          <p data-fragment="foundation_decision">
-            {fragmentField(
-              'foundation_decision',
-              language === 'ar' ? 'cheapest_test_ar' : 'cheapest_test_en',
-            )}
-          </p>
-        </>
-      ) : null}
-      <button type="button" data-action="story-reset" onClick={onReset}>
-        {text(language, 'story.reset')}
-      </button>
-    </section>
+    </>
   );
 }
