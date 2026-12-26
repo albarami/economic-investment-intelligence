@@ -56,6 +56,10 @@
   rotate: 45deg;
 }
 
+.atlas-business nav button:dir(rtl)::after {
+  rotate: -45deg;
+}
+
 .atlas-business fieldset {
   min-inline-size: 0;
   margin: 0;
