@@ -165,6 +165,8 @@ describe('height credits', () => {
     ['absent', undefined],
     ['plain http', 'http://wsf3d-landing.invalid/'],
     ['script scheme', 'javascript:void(0)'],
+    ['another scheme with a host', 'ftp://wsf3d-landing.invalid/'],
+    ['https without slashes', 'https:wsf3d-landing.invalid/'],
     ['not a URL', 'landing page'],
   ])('refuses a WSF 3D credit with a %s landing page', (_name, landingPage) => {
     const changed = inputs();

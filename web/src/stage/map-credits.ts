@@ -91,8 +91,9 @@ export function calendarAccepted(
 export function landingPageAccepted(value: unknown): value is string {
   return (
     typeof value === 'string' &&
-    /^https:\/\/[^/\s\\][^\s\\]*$/iu.test(value) &&
+    /^[a-z]+:\/\/[^/\s\\][^\s\\]*$/iu.test(value) &&
     URL.canParse(value) &&
+    new URL(value).protocol === 'https:' &&
     new URL(value).port !== '0'
   );
 }
