@@ -71,6 +71,17 @@ async function findOpeningPlace(page: Page, query: string, press = 'Enter') {
   await expect
     .poll(async () => (await mapView(page)).lon)
     .toBeCloseTo(longitude, 6);
+  // The longitude arrives a little before the flight ends. The map is measured
+  // when it stands still, as a visitor sees it.
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        (
+          globalThis as unknown as { eiiMap: import('maplibre-gl').Map }
+        ).eiiMap.isMoving(),
+      ),
+    )
+    .toBe(false);
 }
 
 function openingControls(page: Page) {
