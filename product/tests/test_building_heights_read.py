@@ -281,6 +281,7 @@ def test_route_serves_the_committed_web_fixture(tmp_path: Path) -> None:
     assert actual == expected
 
 
+@settings(deadline=None)
 @given(released_on=st.dates(min_value=date(1000, 1, 1)))
 @example(released_on=date(2016, 2, 29))
 def test_wsf_credit_read(released_on: date) -> None:

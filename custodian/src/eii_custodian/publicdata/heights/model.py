@@ -11,6 +11,7 @@ from __future__ import annotations
 import ast
 import json
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
@@ -19,7 +20,6 @@ from shapely.geometry import shape
 from shapely.geometry.base import BaseGeometry
 
 from eii_core.calc.building_heights import HEIGHT_SOURCES, height_value
-from eii_core.facts import valid_terms_read_on
 
 BUILDINGS_RELATIVE = "assets/buildings/buildings.geojson"
 LANDMARK_HEIGHTS_RELATIVE = "review/landmark_heights.yaml"
@@ -206,7 +206,13 @@ def _wsf_credit(raw: object) -> dict[str, str]:
         raise HeightError("rules_missing_key")
     credit = {key: _require_text(value, key) for key, value in raw.items()}
     for key in ("edition_released_on", "read_on"):
-        if credit[key] == "pending" or not valid_terms_read_on(credit[key]):
+        # eii_core.facts holds the same rule but loads pydantic, whose import
+        # writes are refused in the guarded release writer (spec_draft.py).
+        try:
+            exact = date.fromisoformat(credit[key]).isoformat() == credit[key]
+        except ValueError:
+            exact = False
+        if not exact:
             raise HeightError(f"rules_{key}")
     if credit["year_basis"] != "edition_release":
         raise HeightError("rules_year_basis")
