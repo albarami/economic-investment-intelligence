@@ -254,6 +254,7 @@ def _opening_map(table: TableWrite) -> TableWrite:
     row = dict(table.rows[0])
     if table.name == "pub_health_centre":
         row.update(
+            feature_kind="centre",
             name_en="INVENTED-Aster",
             name_ar="مركز مخترع",
             geometry=Point(0.015, -0.009).wkb,
@@ -267,6 +268,7 @@ def _opening_map(table: TableWrite) -> TableWrite:
         }
         return TableWrite(table.name, table.columns, (row, alone))
     row.update(
+        feature_kind="planned_station",
         name_en="INVENTED-Orbit",
         name_ar="محطة مخترعة",
         geometry=Point(0.036, 0.009).wkb,

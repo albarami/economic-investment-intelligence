@@ -51,7 +51,9 @@ function lineParts(asked: Asked, language: Language): LinePart[] {
       kind,
       word,
       value,
-      choices: valueKeys(kind).filter((key) => key !== value),
+      // A place is confirmed on the map, never swapped for another name here.
+      choices:
+        kind === 'place' ? [] : valueKeys(kind).filter((key) => key !== value),
       without: () => ({ ...asked, values }),
     });
   }

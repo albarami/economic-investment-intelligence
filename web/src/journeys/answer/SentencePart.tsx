@@ -44,7 +44,8 @@ export function Sentence({
 }) {
   const area = useArea();
   const placed =
-    asked.values.place !== undefined ||
+    // A place that was only typed is not chosen yet: the page confirms it first.
+    asked.values.place === 'here' ||
     asked.areaId !== undefined ||
     area.presented?.showLayers === true;
   const would = WOULD[sentenceKey(asked.key)];
