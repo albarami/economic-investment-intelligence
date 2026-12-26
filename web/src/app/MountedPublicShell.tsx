@@ -5,6 +5,7 @@ import { useOpeningLayers } from '../stage/layers/opening';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { PlaceCandidate } from '../api/areas';
+import { useEditionChanged } from '../api/edition';
 import {
   industrialGuide,
   planOf,
@@ -475,7 +476,9 @@ export function MountedPublicShell({
     <p role="status">{text(language, 'draw.reason.noData')}</p>
   ) : null;
   const updated =
-    !!area.releaseChanged || (opening?.changed ?? (answers.changed || changed));
+    useEditionChanged() ||
+    !!area.releaseChanged ||
+    (opening?.changed ?? (answers.changed || changed));
   const notice = (
     <div className={updated ? 'release-update' : 'visually-hidden'}>
       <span role="status">

@@ -9,6 +9,7 @@ import {
   type LayerPayload,
   type TextSegment,
 } from '../stage/layers/payload';
+import { editionFetch } from './edition';
 import { loadRegistryInput } from './release';
 
 export type PublicLayerKey =
@@ -101,7 +102,7 @@ export async function loadPublicLayer(
   status: 'ok' | 'NO_DATA';
 }> {
   const query = new URLSearchParams(selection).toString();
-  const response = await fetch(
+  const response = await editionFetch(
     '/api/layers/' + key + (query ? '?' + query : ''),
     {
       credentials: 'same-origin',

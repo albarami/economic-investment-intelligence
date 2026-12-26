@@ -7,6 +7,7 @@
 import type { PlaceBody } from '../controls/area-request';
 import type { SourceRow } from '../facts/types';
 import { plainHoldsDigit } from '../stage/layers/checks';
+import { editionFetch } from './edition';
 import { sourceRow } from './release';
 
 export interface ShapeGeometryBody {
@@ -309,7 +310,7 @@ export type FetchLike = (
 
 /** Same-origin fetch. Callers outside `src/api` never name fetch. */
 export function createSameOriginFetch(): FetchLike {
-  return (input, init) => fetch(input, init);
+  return (input, init) => editionFetch(input, init);
 }
 
 export async function postShape(

@@ -3,6 +3,7 @@ import { formatFactValue } from '../facts/formatters';
 import { createRegistry, type FactRegistry } from '../facts/registry';
 import type { Fact, FactBinding, LineageRow, SourceRow } from '../facts/types';
 import { sha256 } from './digest';
+import { editionFetch } from './edition';
 import {
   closed,
   FACT_KEYS,
@@ -416,7 +417,7 @@ async function read(path: string, body?: object): Promise<unknown> {
         body: JSON.stringify(body),
       }
     : { method: 'GET' };
-  const response = await fetch(path, {
+  const response = await editionFetch(path, {
     ...options,
     credentials: 'same-origin',
     redirect: 'error',

@@ -27,6 +27,7 @@ from eii_product.api.building_heights import (
     ReleasedBuildingHeights,
     building_heights_router,
 )
+from eii_product.api.edition import EditionApp, edition
 from eii_product.api.frontend import build_router as build_frontend_router
 from eii_product.api.gis_imagery import ReleasedImagery, imagery_router
 from eii_product.api.health import HealthSource
@@ -144,7 +145,7 @@ def create_app(
                 raise ConfigError("EII_FC_REGISTER_FILE") from None
             raise
     sessions = SessionStore(session_cap)
-    app = FastAPI(title="eii tile spike", docs_url=None, redoc_url=None)
+    app = EditionApp(title="eii tile spike", docs_url=None, redoc_url=None)
     app.state.sessions = sessions
     mount = (
         MountedRelease(store, release_dir, basemap_name=basemap_name)
@@ -153,6 +154,8 @@ def create_app(
     )
     app.state.release_mount = mount
     if mount is not None:
+        if web_dir is not None and web_dir.is_dir():
+            app.edition = edition(mount.store.release_id, web_dir)
         # The index of the two large tables is made beside the requests, from
         # the start of the process; the end of the process ends its making.
         mount.plot_index.start()

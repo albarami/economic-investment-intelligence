@@ -7,6 +7,7 @@ import { arabicNameProblem, plainHoldsDigit } from '../stage/layers/checks';
 import type { AttributionSource, TextSegment } from '../stage/layers/payload';
 import { segmentWords } from '../stage/layers/published-name';
 import { sha256 } from './digest';
+import { editionFetch } from './edition';
 import {
   closed,
   FACT_KEYS,
@@ -196,7 +197,7 @@ async function request(
   body?: object,
   signal?: AbortSignal,
 ): Promise<unknown> {
-  const response = await fetch(path, {
+  const response = await editionFetch(path, {
     method: body ? 'POST' : 'GET',
     credentials: 'same-origin',
     redirect: 'error',

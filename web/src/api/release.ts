@@ -1,5 +1,6 @@
 /** Document 03 mounted Public projections. No ID decoding or provenance defaults. */
 import { createRegistry } from '../facts/registry';
+import { editionFetch } from './edition';
 import type {
   Fact,
   FactBinding,
@@ -119,7 +120,7 @@ export function sourceRow(value: unknown): SourceRow {
 }
 
 async function get(path: string): Promise<unknown> {
-  const response = await fetch(path, {
+  const response = await editionFetch(path, {
     method: 'GET',
     credentials: 'same-origin',
     redirect: 'error',
