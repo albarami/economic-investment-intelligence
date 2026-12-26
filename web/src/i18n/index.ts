@@ -1,14 +1,36 @@
 import ar from './ar.json' with { type: 'json' };
 import en from './en.json' with { type: 'json' };
+import answerAr from './parts/answer.ar.json' with { type: 'json' };
+import answerEn from './parts/answer.en.json' with { type: 'json' };
+import marketAr from './parts/market.ar.json' with { type: 'json' };
+import marketEn from './parts/market.en.json' with { type: 'json' };
+import placesAr from './parts/places.ar.json' with { type: 'json' };
+import placesEn from './parts/places.en.json' with { type: 'json' };
 
 export type Language = 'en' | 'ar';
 
-export type StringKey = keyof typeof en.strings;
+/** The words of a part under construction stand in its own two files. The join
+ * of the parts moves them into the two main files and removes these. */
+const ENGLISH = {
+  ...en.strings,
+  ...answerEn.strings,
+  ...marketEn.strings,
+  ...placesEn.strings,
+};
 
-const TABLES = {
-  en: en.strings,
-  ar: ar.strings,
-} as const;
+export type StringKey = keyof typeof ENGLISH;
+
+const TABLES: Readonly<
+  Record<Language, Readonly<Partial<Record<StringKey, string>>>>
+> = {
+  en: ENGLISH,
+  ar: {
+    ...ar.strings,
+    ...answerAr.strings,
+    ...marketAr.strings,
+    ...placesAr.strings,
+  },
+};
 
 export function direction(language: Language): 'ltr' | 'rtl' {
   return language === 'ar' ? 'rtl' : 'ltr';
@@ -25,7 +47,7 @@ export function text(language: Language, key: StringKey): string {
 
 export function unitWord(language: Language, unit: string): string | null {
   const key = `unit.${unit}` as StringKey;
-  if (!(key in en.strings)) return null;
+  if (!(key in ENGLISH)) return null;
   return text(language, key);
 }
 
@@ -48,5 +70,10 @@ export function unitLabel(
 }
 
 export function reviewMarks(): readonly string[] {
-  return Object.values(ar.review);
+  return Object.values({
+    ...ar.review,
+    ...answerAr.review,
+    ...marketAr.review,
+    ...placesAr.review,
+  });
 }
