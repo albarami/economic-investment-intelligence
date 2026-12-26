@@ -336,7 +336,7 @@
     "language": "en",
     "text": "How many electronics retail licences were cancelled in my municipality?",
     "former_key": null,
-    "expected_key": "licences",
+    "expected_key": "licences_issued_cancelled",
     "how": "own words",
     "state": "not_yet"
   },
@@ -347,7 +347,7 @@
     "language": "ar",
     "text": "كم رخصة لتجارة الإلكترونيات بالتجزئة أُلغيت في بلديتي؟",
     "former_key": null,
-    "expected_key": "licences",
+    "expected_key": "licences_issued_cancelled",
     "how": "own words",
     "state": "not_yet"
   },
@@ -357,8 +357,8 @@
     "question_id": "C09-t2",
     "language": "en",
     "text": "As a rate against active licences?",
-    "former_key": "licences",
-    "expected_key": "licences",
+    "former_key": "licences_issued_cancelled",
+    "expected_key": "licences_issued_cancelled",
     "how": "own words",
     "state": "not_yet"
   },
@@ -368,8 +368,8 @@
     "question_id": "C09-t2",
     "language": "ar",
     "text": "وما نسبتها إلى الرخص السارية؟",
-    "former_key": "licences",
-    "expected_key": "licences",
+    "former_key": "licences_issued_cancelled",
+    "expected_key": "licences_issued_cancelled",
     "how": "own words",
     "state": "not_yet"
   },
@@ -754,7 +754,7 @@
     "language": "en",
     "text": "Then show licence issues and cancellations for that activity.",
     "former_key": "companies",
-    "expected_key": "licences",
+    "expected_key": "licences_issued_cancelled",
     "how": "own words",
     "state": "not_yet"
   },
@@ -765,7 +765,7 @@
     "language": "ar",
     "text": "ثم اعرض الرخص الصادرة والملغاة لهذا النشاط.",
     "former_key": "companies",
-    "expected_key": "licences",
+    "expected_key": "licences_issued_cancelled",
     "how": "own words",
     "state": "not_yet"
   },
@@ -1040,7 +1040,7 @@
     "language": "en",
     "text": "How many carpentry licences were cancelled in my municipality?",
     "former_key": null,
-    "expected_key": "licences",
+    "expected_key": "licences_issued_cancelled",
     "how": "own words",
     "state": "not_yet"
   },
@@ -1051,7 +1051,7 @@
     "language": "ar",
     "text": "كم رخصة نجارة أُلغيت في بلديتي؟",
     "former_key": null,
-    "expected_key": "licences",
+    "expected_key": "licences_issued_cancelled",
     "how": "own words",
     "state": "not_yet"
   },
@@ -1061,7 +1061,7 @@
     "question_id": "G05-030",
     "language": "en",
     "text": "What is my biggest competitor's turnover?",
-    "former_key": "licences",
+    "former_key": "licences_issued_cancelled",
     "expected_key": "company_revenue",
     "how": "own words",
     "state": "not_yet"
@@ -1072,7 +1072,7 @@
     "question_id": "G05-030",
     "language": "ar",
     "text": "ما حجم أعمال أكبر منافس لي؟",
-    "former_key": "licences",
+    "former_key": "licences_issued_cancelled",
     "expected_key": "company_revenue",
     "how": "own words",
     "state": "not_yet"
@@ -2228,7 +2228,7 @@
     "language": "en",
     "text": "What is the cancellation rate for restaurants in the municipality?",
     "former_key": "site_check",
-    "expected_key": "licences",
+    "expected_key": "licences_issued_cancelled",
     "how": "own words",
     "state": "not_yet"
   },
@@ -2239,7 +2239,7 @@
     "language": "ar",
     "text": "وما نسبة إلغاء رخص المطاعم في البلدية؟",
     "former_key": "site_check",
-    "expected_key": "licences",
+    "expected_key": "licences_issued_cancelled",
     "how": "own words",
     "state": "not_yet"
   },
@@ -2448,7 +2448,7 @@
     "language": "en",
     "text": "What is the licence cancellation rate for cafés against retail shops?",
     "former_key": null,
-    "expected_key": "licences",
+    "expected_key": "licences_issued_cancelled",
     "how": "own words",
     "state": "not_yet"
   },
@@ -2459,7 +2459,7 @@
     "language": "ar",
     "text": "ما نسبة إلغاء رخص المقاهي مقارنة بمتاجر التجزئة؟",
     "former_key": null,
-    "expected_key": "licences",
+    "expected_key": "licences_issued_cancelled",
     "how": "own words",
     "state": "not_yet"
   },
@@ -2469,7 +2469,7 @@
     "question_id": "G12-030",
     "language": "en",
     "text": "Where are café licences densest against population?",
-    "former_key": "licences",
+    "former_key": "licences_issued_cancelled",
     "expected_key": "licence_density",
     "how": "own words",
     "state": "not_yet"
@@ -2480,7 +2480,7 @@
     "question_id": "G12-030",
     "language": "ar",
     "text": "أين تتركز رخص المقاهي أكثر مقارنة بالسكان؟",
-    "former_key": "licences",
+    "former_key": "licences_issued_cancelled",
     "expected_key": "licence_density",
     "how": "own words",
     "state": "not_yet"
@@ -2558,7 +2558,7 @@
     "language": "en",
     "text": "And what share of restaurant licences was cancelled in this municipality?",
     "former_key": "revenue_range",
-    "expected_key": "licences",
+    "expected_key": "licences_issued_cancelled",
     "how": "own words",
     "state": "not_yet"
   },
@@ -2569,7 +2569,7 @@
     "language": "ar",
     "text": "وما نسبة إلغاء تراخيص المطاعم في هذه البلدية؟",
     "former_key": "revenue_range",
-    "expected_key": "licences",
+    "expected_key": "licences_issued_cancelled",
     "how": "own words",
     "state": "not_yet"
   },
@@ -2997,7 +2997,7 @@
     "question_id": "G14-028",
     "language": "en",
     "text": "Should we stop serving the construction sector?",
-    "former_key": "licences",
+    "former_key": "licences_issued_cancelled",
     "expected_key": "verdict",
     "how": "own words",
     "state": "not_offered"
@@ -3008,7 +3008,7 @@
     "question_id": "G14-028",
     "language": "ar",
     "text": "هل نتوقف عن خدمة قطاع الإنشاءات؟",
-    "former_key": "licences",
+    "former_key": "licences_issued_cancelled",
     "expected_key": "verdict",
     "how": "own words",
     "state": "not_offered"

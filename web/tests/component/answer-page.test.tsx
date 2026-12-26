@@ -171,7 +171,7 @@ describe('the answer page', () => {
   it('offers only the next questions that have an answer, and a press asks one', () => {
     vi.stubGlobal('fetch', async () => ({ ok: false }));
     const { container } = renderShell();
-    ask({ key: 'people_by_hour', values: { business: 'cafe' }, subject: 'x' });
+    ask({ key: 'site_check', values: { business: 'cafe' }, subject: 'x' });
     const next = [
       ...container.querySelectorAll<HTMLElement>('[data-next]'),
     ].map((button) => button.dataset.next);

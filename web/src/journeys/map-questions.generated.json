@@ -2,7 +2,7 @@
   "questions": [
     {
       "needs": ["place"],
-      "next_keys": ["pay_and_homes", "places_nearby", "land_prices"],
+      "next_keys": ["places_nearby", "pay_and_homes", "planned_rail"],
       "part": "hours",
       "question_key": "people_by_hour",
       "read": "people_by_hour",
@@ -68,10 +68,10 @@
     },
     {
       "needs": ["place"],
-      "next_keys": ["places_nearby", "residents_by_age", "land_prices"],
+      "next_keys": ["places_nearby", "residents_by_age", "planned_rail"],
       "part": "hours",
       "question_key": "reach_drive",
-      "read": "people_by_hour",
+      "read": "residents_in_drive",
       "state": "not_yet",
       "text_ar": "كم عدد السكان ضمن قيادة قصيرة من هذا المكان؟",
       "text_en": "How many residents sit within a short drive of this place?",
@@ -92,10 +92,10 @@
     },
     {
       "needs": ["place"],
-      "next_keys": ["reach_drive", "land_prices"],
+      "next_keys": ["places_nearby", "planned_rail"],
       "part": "hours",
       "question_key": "route_time",
-      "read": "people_by_hour",
+      "read": "drive_time",
       "state": "not_yet",
       "text_ar": "كم يستغرق الطريق من هنا إلى تلك الوجهة؟",
       "text_en": "How long is the drive from here to that destination?",
@@ -496,11 +496,16 @@
         "فندقا",
         "متجرا صغيرا",
         "شاشة إعلانية",
-        "كم مختبرا"
+        "كم مختبرا",
+        "متاجر البقالة قرب",
+        "محلات البقالة قرب"
       ],
       "wordings_en": [
         "nearby",
         "near mine",
+        "shops are near",
+        "stores are near",
+        "shops are close",
         "cafes are",
         "which cafes",
         "which cafés",
@@ -533,30 +538,66 @@
       "question_key": "licences",
       "read": "not_connected",
       "state": "not_yet",
+      "text_ar": "كم رخصة سارية لهذا النشاط؟",
+      "text_en": "How many licences of this activity are active?",
+      "view": "municipalities",
+      "wordings_ar": [
+        "كم رخصة",
+        "رخصة سارية",
+        "الرخص السارية",
+        "رخص المقاهي",
+        "رخصة نجارة",
+        "شركة توظيف تتنافس"
+      ],
+      "wordings_en": [
+        "active licences",
+        "licences are active",
+        "many licences",
+        "licences in force",
+        "recruitment firms"
+      ]
+    },
+    {
+      "needs": ["activity"],
+      "next_keys": ["licences", "licence_density", "building_permits"],
+      "part": "years",
+      "question_key": "licences_issued_cancelled",
+      "read": "not_connected",
+      "state": "not_yet",
       "text_ar": "كم رخصة لهذا النشاط صدرت أو ألغيت؟",
       "text_en": "How many licences of this activity were issued or cancelled?",
       "view": "municipalities",
       "wordings_ar": [
-        "كم رخصة",
-        "رخصة نجارة",
-        "رخص المقاهي",
+        "ألغيت في بلديتي",
+        "ألغيت في",
+        "ألغيت هذه",
+        "ألغيت خلال",
+        "رخصة ألغيت",
+        "رخصة صدرت",
+        "كم رخصة ألغيت",
+        "كم رخصة صدرت",
+        "رخصة نجارة ألغيت",
         "الرخص الصادرة",
+        "الرخص الملغاة",
         "نسبة إلغاء",
+        "نسبة إلغاء رخص",
         "إلغاء رخص",
-        "شركة توظيف تتنافس",
-        "رخص السارية",
-        "نسبتها إلى الرخص"
+        "نسبتها إلى الرخص السارية"
       ],
       "wordings_en": [
         "licences were",
+        "licences was",
         "licences cancelled",
+        "licences issued",
+        "many licences were",
+        "were cancelled",
+        "was cancelled",
+        "were issued",
         "licence issues",
         "cancellation rate",
         "licence cancellation",
-        "recruitment firms",
         "cancelled in",
-        "active licences",
-        "rate against"
+        "rate against active licences"
       ]
     },
     {
@@ -946,7 +987,7 @@
       "next_keys": ["electricity_growth"],
       "part": "missing",
       "question_key": "utility_capacity",
-      "read": "no_source",
+      "read": "not_held",
       "state": "not_yet",
       "text_ar": "هل توجد طاقة فائضة في هذه المنطقة؟",
       "text_en": "Is there spare power in this zone?",
@@ -959,7 +1000,7 @@
       "next_keys": ["places_nearby", "land_prices"],
       "part": "missing",
       "question_key": "household_purchases",
-      "read": "no_source",
+      "read": "not_joined",
       "state": "not_yet",
       "text_ar": "ماذا تشتري الأسر هنا؟",
       "text_en": "What do households here buy?",
@@ -972,7 +1013,7 @@
       "next_keys": ["activity_profile", "building_permits"],
       "part": "missing",
       "question_key": "company_revenue",
-      "read": "no_source",
+      "read": "not_held",
       "state": "not_yet",
       "text_ar": "ما حجم أعمال منافس؟",
       "text_en": "What is the turnover of a competitor?",
@@ -989,7 +1030,7 @@
       "next_keys": ["health_centres"],
       "part": "missing",
       "question_key": "health_cover",
-      "read": "no_source",
+      "read": "not_held",
       "state": "not_yet",
       "text_ar": "كم شخصاً لديه تأمين صحي خاص؟",
       "text_en": "How many people hold private health cover?",
@@ -1006,7 +1047,7 @@
       "next_keys": ["residents_by_age", "health_centres"],
       "part": "missing",
       "question_key": "school_seats",
-      "read": "no_source",
+      "read": "not_held",
       "state": "not_yet",
       "text_ar": "أي المدارس يمكن الوصول إليها من هنا؟",
       "text_en": "Which schools can be reached from here?",
@@ -1019,7 +1060,7 @@
       "next_keys": ["national_pay", "foreign_projects"],
       "part": "missing",
       "question_key": "hiring",
-      "read": "no_source",
+      "read": "not_held",
       "state": "not_yet",
       "text_ar": "أي المهن توظف أكثر؟",
       "text_en": "Which occupations are hiring most?",
@@ -1032,7 +1073,7 @@
       "next_keys": ["empty_plots", "land_prices"],
       "part": "missing",
       "question_key": "plots_for_sale",
-      "read": "no_source",
+      "read": "not_held",
       "state": "not_yet",
       "text_ar": "أي القطع معروضة للبيع؟",
       "text_en": "Which plots are offered for sale?",
@@ -1045,7 +1086,7 @@
       "next_keys": ["land_prices", "sale_prices"],
       "part": "missing",
       "question_key": "rents",
-      "read": "no_source",
+      "read": "not_joined",
       "state": "not_yet",
       "text_ar": "ما الإيجارات في هذه المنطقة؟",
       "text_en": "What are rents in this district?",
@@ -1081,10 +1122,10 @@
     },
     {
       "needs": ["place"],
-      "next_keys": ["people_by_hour", "land_prices"],
+      "next_keys": ["places_nearby", "people_by_hour", "planned_rail"],
       "part": "origins",
       "question_key": "trips_by_origin",
-      "read": "people_by_hour",
+      "read": "trips_by_origin",
       "state": "not_yet",
       "text_ar": "من أين تبدأ الرحلات اليومية إلى هذه المنطقة؟",
       "text_en": "Where do daily trips into this district start?",
@@ -1119,6 +1160,10 @@
       "sentence_ar": "لا توجد بعد قائمة بالشركات هنا مع نشاطها وحجمها.",
       "sentence_en": "There is no list yet of the companies here with their activity and size."
     },
+    "drive_time": {
+      "sentence_ar": "لا توجد بعد أرقام لزمن القيادة بين مكانين.",
+      "sentence_en": "There are no figures yet for the drive time between two places."
+    },
     "events": {
       "sentence_ar": "لا توجد بعد قائمة بالفعاليات وتواريخها في هذه الصفحة.",
       "sentence_en": "There is no list of dated events on this page yet."
@@ -1135,13 +1180,17 @@
       "sentence_ar": "اذكر مكاناً أو نشاطاً أولاً. عندها يمكن اقتراح اختبار.",
       "sentence_en": "Name a place or an activity first. A test can then be proposed."
     },
-    "no_source": {
-      "sentence_ar": "لا يُعرف مصدر منشور لهذا.",
-      "sentence_en": "No published source is known for this."
-    },
     "not_connected": {
       "sentence_ar": "الأرقام الخاصة بهذا موجودة هنا. لا تستطيع هذه الصفحة الإجابة بها بعد.",
       "sentence_en": "The figures for this are here. This page cannot answer with them yet."
+    },
+    "not_held": {
+      "sentence_ar": "لا توجد هذه الأرقام في هذه الصفحة بعد.",
+      "sentence_en": "This page does not hold these figures yet."
+    },
+    "not_joined": {
+      "sentence_ar": "لم تُضف هذه الأرقام إلى هذه الصفحة بعد.",
+      "sentence_en": "These figures are not joined to this page yet."
     },
     "own_file": {
       "sentence_ar": "لا تستطيع هذه الصفحة قراءة ملفك بعد.",
@@ -1155,9 +1204,17 @@
       "sentence_ar": "لا توجد بعد أرقام لعدد الناس هنا بحسب الساعة.",
       "sentence_en": "There are no figures yet for the number of people here by hour."
     },
+    "residents_in_drive": {
+      "sentence_ar": "لا توجد بعد أرقام لعدد السكان ضمن مسافة قيادة من هذا المكان.",
+      "sentence_en": "There are no figures yet for the residents within a drive of this place."
+    },
     "tenders": {
       "sentence_ar": "لا توجد بعد قائمة بالمناقصات العامة في هذه الصفحة.",
       "sentence_en": "There is no list of public tenders on this page yet."
+    },
+    "trips_by_origin": {
+      "sentence_ar": "لا توجد بعد أرقام للأماكن التي تبدأ منها الرحلات إلى هذه المنطقة.",
+      "sentence_en": "There are no figures yet for where trips into this district start."
     },
     "verdict": {
       "sentence_ar": "لا تعطي هذه الصفحة حكماً ولا تخميناً. إنها تعرض الأدلة.",
@@ -1189,6 +1246,30 @@
         "key": "shop",
         "words_ar": ["متجر", "متاجر", "تجزئة"],
         "words_en": ["shop", "shops", "retail"]
+      },
+      {
+        "key": "food_shop",
+        "words_ar": [
+          "بقالة",
+          "بقالات",
+          "محل بقالة",
+          "محلات البقالة",
+          "متجر بقالة",
+          "متاجر البقالة",
+          "سوبرماركت"
+        ],
+        "words_en": [
+          "grocery",
+          "groceries",
+          "grocery shop",
+          "grocery shops",
+          "grocery store",
+          "grocery stores",
+          "food shop",
+          "food shops",
+          "supermarket",
+          "supermarkets"
+        ]
       },
       {
         "key": "factory",
@@ -1467,5 +1548,5 @@
       }
     ]
   },
-  "version": "9974df7a380ffaef4076881e5a6bf0b683a68c30f60de9d8638dfa94331b4d16"
+  "version": "15565ced40d1f4381c54be2655bfe6b6c0eb25768e0b7662e0e39fb949c5bd18"
 }

@@ -24,7 +24,7 @@ KEYS = (
         "ring",
         "hours",
         ("place",),
-        ("pay_and_homes", "places_nearby", "land_prices"),
+        ("places_nearby", "pay_and_homes", "planned_rail"),
     ),
     (
         "site_check",
@@ -38,20 +38,20 @@ KEYS = (
     (
         "reach_drive",
         "not_yet",
-        "people_by_hour",
+        "residents_in_drive",
         "drive",
         "hours",
         ("place",),
-        ("places_nearby", "residents_by_age", "land_prices"),
+        ("places_nearby", "residents_by_age", "planned_rail"),
     ),
     (
         "route_time",
         "not_yet",
-        "people_by_hour",
+        "drive_time",
         "route",
         "hours",
         ("place",),
-        ("reach_drive", "land_prices"),
+        ("places_nearby", "planned_rail"),
     ),
     (
         "pay_and_homes",
@@ -241,6 +241,15 @@ KEYS = (
         "years",
         ("activity",),
         ("licence_density", "places_nearby", "building_permits"),
+    ),
+    (
+        "licences_issued_cancelled",
+        "not_yet",
+        "not_connected",
+        "municipalities",
+        "years",
+        ("activity",),
+        ("licences", "licence_density", "building_permits"),
     ),
     (
         "licence_density",
@@ -461,7 +470,7 @@ KEYS = (
     (
         "utility_capacity",
         "not_yet",
-        "no_source",
+        "not_held",
         "zones",
         "missing",
         (),
@@ -470,7 +479,7 @@ KEYS = (
     (
         "household_purchases",
         "not_yet",
-        "no_source",
+        "not_joined",
         "districts",
         "missing",
         (),
@@ -479,7 +488,7 @@ KEYS = (
     (
         "company_revenue",
         "not_yet",
-        "no_source",
+        "not_held",
         "calm",
         "missing",
         (),
@@ -488,7 +497,7 @@ KEYS = (
     (
         "health_cover",
         "not_yet",
-        "no_source",
+        "not_held",
         "municipalities",
         "missing",
         (),
@@ -497,7 +506,7 @@ KEYS = (
     (
         "school_seats",
         "not_yet",
-        "no_source",
+        "not_held",
         "ring",
         "missing",
         ("place",),
@@ -506,7 +515,7 @@ KEYS = (
     (
         "hiring",
         "not_yet",
-        "no_source",
+        "not_held",
         "country",
         "missing",
         (),
@@ -515,7 +524,7 @@ KEYS = (
     (
         "plots_for_sale",
         "not_yet",
-        "no_source",
+        "not_held",
         "asbefore",
         "missing",
         (),
@@ -524,7 +533,7 @@ KEYS = (
     (
         "rents",
         "not_yet",
-        "no_source",
+        "not_joined",
         "districts",
         "missing",
         (),
@@ -551,11 +560,11 @@ KEYS = (
     (
         "trips_by_origin",
         "not_yet",
-        "people_by_hour",
+        "trips_by_origin",
         "district",
         "origins",
         ("place",),
-        ("people_by_hour", "land_prices"),
+        ("places_nearby", "people_by_hour", "planned_rail"),
     ),
     (
         "activity_fit",
@@ -572,6 +581,18 @@ SENTENCES = {
     "people_by_hour": (
         "There are no figures yet for the number of people here by hour.",
         "لا توجد بعد أرقام لعدد الناس هنا بحسب الساعة.",
+    ),
+    "drive_time": (
+        "There are no figures yet for the drive time between two places.",
+        "لا توجد بعد أرقام لزمن القيادة بين مكانين.",
+    ),
+    "residents_in_drive": (
+        "There are no figures yet for the residents within a drive of this place.",
+        "لا توجد بعد أرقام لعدد السكان ضمن مسافة قيادة من هذا المكان.",
+    ),
+    "trips_by_origin": (
+        "There are no figures yet for where trips into this district start.",
+        "لا توجد بعد أرقام للأماكن التي تبدأ منها الرحلات إلى هذه المنطقة.",
     ),
     "pay_and_homes": (
         "There are no figures yet for what people who live or work here earn.",
@@ -609,9 +630,13 @@ SENTENCES = {
         "The figures for this are here. This page cannot answer with them yet.",
         "الأرقام الخاصة بهذا موجودة هنا. لا تستطيع هذه الصفحة الإجابة بها بعد.",
     ),
-    "no_source": (
-        "No published source is known for this.",
-        "لا يُعرف مصدر منشور لهذا.",
+    "not_held": (
+        "This page does not hold these figures yet.",
+        "لا توجد هذه الأرقام في هذه الصفحة بعد.",
+    ),
+    "not_joined": (
+        "These figures are not joined to this page yet.",
+        "لم تُضف هذه الأرقام إلى هذه الصفحة بعد.",
     ),
     "verdict": (
         "This page gives no verdict and no guess. It shows the evidence.",
@@ -776,6 +801,41 @@ def test_shipped_list_matches_the_decided_table() -> None:
     }
     assert len(loaded.values.municipality) == 8
     assert "here" in {item.key for item in loaded.values.place}
+
+
+def test_no_price_follows_a_question_about_travel_or_presence() -> None:
+    """A price is no answer to a journey; the places near the spot come first."""
+    loaded = _load()(SHIPPED)
+    assert not isinstance(loaded, Refusal)
+    rows = {row.question_key: row for row in loaded.questions}
+    asked = ("people_by_hour", "reach_drive", "route_time", "trips_by_origin")
+    for key in asked:
+        assert rows[key].next_keys[0] == "places_nearby", key
+        assert not {"land_prices", "sale_prices", "rents"} & {*rows[key].next_keys}, key
+    assert len({rows[key].read for key in asked}) == len(asked)
+
+
+def test_active_licences_and_issued_or_cancelled_ones_are_two_questions() -> None:
+    """The served count is of active licences, so its question names those alone."""
+    loaded = _load()(SHIPPED)
+    assert not isinstance(loaded, Refusal)
+    rows = {row.question_key: row for row in loaded.questions}
+    active, moved = rows["licences"], rows["licences_issued_cancelled"]
+    assert active.text_en == "How many licences of this activity are active?"
+    assert active.text_ar == "كم رخصة سارية لهذا النشاط؟"
+    assert moved.text_en == (
+        "How many licences of this activity were issued or cancelled?"
+    )
+    assert moved.text_ar == "كم رخصة لهذا النشاط صدرت أو ألغيت؟"
+
+
+def test_no_sentence_says_that_no_source_is_known() -> None:
+    """What the page lacks today may still have a source."""
+    loaded = _load()(SHIPPED)
+    assert not isinstance(loaded, Refusal)
+    for key, item in loaded.sentences.items():
+        assert "source" not in item.sentence_en, key
+        assert "مصدر" not in item.sentence_ar, key
 
 
 def test_catalogue_version_and_first_export_stay_at_the_base() -> None:

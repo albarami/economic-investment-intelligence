@@ -38,6 +38,9 @@ function formerOf(key: string | null): Former {
   return { keys: [key], values: {}, followed: false };
 }
 
+const ISSUED = 'licences_issued_cancelled';
+const NEARBY = 'places_nearby';
+
 describe('question matcher', () => {
   it('matches the displayed topic labels in both languages', async () => {
     const { matchQuestion } = await matcher();
@@ -187,11 +190,14 @@ describe('question matcher', () => {
       ['land prices and sale prices', ['land_prices', 'sale_prices']],
       [
         'licences were cancelled and licences densest',
-        ['licences', 'licence_density'],
+        ['licences_issued_cancelled', 'licence_density'],
       ],
       ['sectors grow and growth signals', ['sector_growth', 'growth_signals']],
       ['سعر الأرض والسعر الوسيط', ['land_prices', 'sale_prices']],
-      ['نسبة إلغاء وتتركز رخص', ['licences', 'licence_density']],
+      [
+        'نسبة إلغاء وتتركز رخص',
+        ['licences_issued_cancelled', 'licence_density'],
+      ],
       ['نمو القطاع ومؤشرات النمو', ['sector_growth', 'growth_signals']],
     ] as const;
     expect(texts.length).toBeGreaterThanOrEqual(6);
@@ -215,6 +221,46 @@ describe('question matcher', () => {
       undefined,
     ) as MatchResult;
     expect(second.keys).toEqual(first.keys);
+  });
+
+  it('tells active licences from issued or cancelled ones, and finds a grocery', async () => {
+    const { matchQuestion } = await matcher();
+    for (const [text, key, business] of [
+      ['How many pharmacy licences are active?', 'licences', 'pharmacy'],
+      ['How many café licences in force here?', 'licences', 'cafe'],
+      ['كم رخصة سارية للمقاهي؟', 'licences', 'cafe'],
+      ['How many licences were cancelled for cafes?', ISSUED, 'cafe'],
+      ['Were restaurant licences cancelled?', ISSUED, 'restaurant'],
+      ['Restaurant licences issued by month', ISSUED, 'restaurant'],
+      ['كم رخصة صدرت للمطاعم؟', ISSUED, 'restaurant'],
+      ['Which grocery shops are near West Bay?', NEARBY, 'food_shop'],
+      ['Are there supermarkets nearby?', NEARBY, 'food_shop'],
+      ['أي متاجر البقالة قريبة من الخليج الغربي؟', NEARBY, 'food_shop'],
+      ['محلات البقالة قرب هذا الموقع', NEARBY, 'food_shop'],
+      ['Which cafés are near this pin?', NEARBY, 'cafe'],
+    ] as const) {
+      const result = matchQuestion(text, undefined) as MatchResult;
+      expect(result.keys, text).toEqual([key]);
+      expect(result.values.business, text).toBe(business);
+    }
+    // Words that leave both open offer both; neither count stands for the other.
+    for (const text of [
+      'How many licences for cafes were cancelled?',
+      'كم رخصة مقهى أُلغيت هذه السنة؟',
+    ]) {
+      const result = matchQuestion(text, undefined) as MatchResult;
+      expect(result.keys, text).toEqual(['licences', ISSUED]);
+    }
+    // A shop beside a price, a rent or a licence keeps its own question.
+    for (const [text, key] of [
+      ['land price near a grocery shop', 'land_prices'],
+      ['rents near this shop', 'rents'],
+      ['asking rent for shops near the Corniche', undefined],
+      ['How far is the airport from the shops?', undefined],
+    ] as const) {
+      const result = matchQuestion(text, undefined) as MatchResult;
+      expect(result.keys, text).toEqual(key === undefined ? [] : [key]);
+    }
   });
 
   it('lets no typed text leave through fetch, storage, history or the console', async () => {

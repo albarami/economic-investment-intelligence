@@ -3,6 +3,16 @@ sentences:
   people_by_hour:
     sentence_en: There are no figures yet for the number of people here by hour.
     sentence_ar: لا توجد بعد أرقام لعدد الناس هنا بحسب الساعة.
+  drive_time:
+    sentence_en: There are no figures yet for the drive time between two places.
+    sentence_ar: لا توجد بعد أرقام لزمن القيادة بين مكانين.
+  residents_in_drive:
+    sentence_en: There are no figures yet for the residents within a drive of this
+      place.
+    sentence_ar: لا توجد بعد أرقام لعدد السكان ضمن مسافة قيادة من هذا المكان.
+  trips_by_origin:
+    sentence_en: There are no figures yet for where trips into this district start.
+    sentence_ar: لا توجد بعد أرقام للأماكن التي تبدأ منها الرحلات إلى هذه المنطقة.
   pay_and_homes:
     sentence_en: There are no figures yet for what people who live or work here earn.
     sentence_ar: لا توجد بعد أرقام لأجور من يسكنون هنا أو يعملون هنا.
@@ -34,9 +44,12 @@ sentences:
       yet.
     sentence_ar: الأرقام الخاصة بهذا موجودة هنا. لا تستطيع هذه الصفحة الإجابة بها
       بعد.
-  no_source:
-    sentence_en: No published source is known for this.
-    sentence_ar: لا يُعرف مصدر منشور لهذا.
+  not_held:
+    sentence_en: This page does not hold these figures yet.
+    sentence_ar: لا توجد هذه الأرقام في هذه الصفحة بعد.
+  not_joined:
+    sentence_en: These figures are not joined to this page yet.
+    sentence_ar: لم تُضف هذه الأرقام إلى هذه الصفحة بعد.
   verdict:
     sentence_en: This page gives no verdict and no guess. It shows the evidence.
     sentence_ar: لا تعطي هذه الصفحة حكماً ولا تخميناً. إنها تعرض الأدلة.
@@ -89,6 +102,26 @@ values:
       - متجر
       - متاجر
       - تجزئة
+    food_shop:
+      words_en:
+      - grocery
+      - groceries
+      - grocery shop
+      - grocery shops
+      - grocery store
+      - grocery stores
+      - food shop
+      - food shops
+      - supermarket
+      - supermarkets
+      words_ar:
+      - بقالة
+      - بقالات
+      - محل بقالة
+      - محلات البقالة
+      - متجر بقالة
+      - متاجر البقالة
+      - سوبرماركت
     factory:
       words_en:
       - factory
@@ -426,9 +459,9 @@ questions:
   needs:
   - place
   next_keys:
-  - pay_and_homes
   - places_nearby
-  - land_prices
+  - pay_and_homes
+  - planned_rail
   text_en: How many people are around this place by hour?
   text_ar: كم عدد الناس حول هذا المكان بحسب الساعة؟
   wordings_en:
@@ -486,7 +519,7 @@ questions:
   - قارنه بموقع
 - question_key: reach_drive
   state: not_yet
-  read: people_by_hour
+  read: residents_in_drive
   view: drive
   part: hours
   needs:
@@ -494,7 +527,7 @@ questions:
   next_keys:
   - places_nearby
   - residents_by_age
-  - land_prices
+  - planned_rail
   text_en: How many residents sit within a short drive of this place?
   text_ar: كم عدد السكان ضمن قيادة قصيرة من هذا المكان؟
   wordings_en:
@@ -510,14 +543,14 @@ questions:
   - قيادة قصيرة
 - question_key: route_time
   state: not_yet
-  read: people_by_hour
+  read: drive_time
   view: route
   part: hours
   needs:
   - place
   next_keys:
-  - reach_drive
-  - land_prices
+  - places_nearby
+  - planned_rail
   text_en: How long is the drive from here to that destination?
   text_ar: كم يستغرق الطريق من هنا إلى تلك الوجهة؟
   wordings_en:
@@ -951,6 +984,9 @@ questions:
   wordings_en:
   - nearby
   - near mine
+  - shops are near
+  - stores are near
+  - shops are close
   - cafes are
   - which cafes
   - which cafés
@@ -970,6 +1006,8 @@ questions:
   - متجرا صغيرا
   - شاشة إعلانية
   - كم مختبرا
+  - متاجر البقالة قرب
+  - محلات البقالة قرب
 - question_key: residents_per_place
   state: not_yet
   read: not_connected
@@ -999,28 +1037,64 @@ questions:
   - licence_density
   - places_nearby
   - building_permits
+  text_en: How many licences of this activity are active?
+  text_ar: كم رخصة سارية لهذا النشاط؟
+  wordings_en:
+  - active licences
+  - licences are active
+  - many licences
+  - licences in force
+  - recruitment firms
+  wordings_ar:
+  - كم رخصة
+  - رخصة سارية
+  - الرخص السارية
+  - رخص المقاهي
+  - رخصة نجارة
+  - شركة توظيف تتنافس
+- question_key: licences_issued_cancelled
+  state: not_yet
+  read: not_connected
+  view: municipalities
+  part: years
+  needs:
+  - activity
+  next_keys:
+  - licences
+  - licence_density
+  - building_permits
   text_en: How many licences of this activity were issued or cancelled?
   text_ar: كم رخصة لهذا النشاط صدرت أو ألغيت؟
   wordings_en:
   - licences were
+  - licences was
   - licences cancelled
+  - licences issued
+  - many licences were
+  - were cancelled
+  - was cancelled
+  - were issued
   - licence issues
   - cancellation rate
   - licence cancellation
-  - recruitment firms
   - cancelled in
-  - active licences
-  - rate against
+  - rate against active licences
   wordings_ar:
-  - كم رخصة
-  - رخصة نجارة
-  - رخص المقاهي
+  - ألغيت في بلديتي
+  - ألغيت في
+  - ألغيت هذه
+  - ألغيت خلال
+  - رخصة ألغيت
+  - رخصة صدرت
+  - كم رخصة ألغيت
+  - كم رخصة صدرت
+  - رخصة نجارة ألغيت
   - الرخص الصادرة
+  - الرخص الملغاة
   - نسبة إلغاء
+  - نسبة إلغاء رخص
   - إلغاء رخص
-  - شركة توظيف تتنافس
-  - رخص السارية
-  - نسبتها إلى الرخص
+  - نسبتها إلى الرخص السارية
 - question_key: licence_density
   state: not_yet
   read: not_connected
@@ -1484,7 +1558,7 @@ questions:
   - للتدريب
 - question_key: utility_capacity
   state: not_yet
-  read: no_source
+  read: not_held
   view: zones
   part: missing
   needs: []
@@ -1500,7 +1574,7 @@ questions:
   - طاقة فائضة
 - question_key: household_purchases
   state: not_yet
-  read: no_source
+  read: not_joined
   view: districts
   part: missing
   needs: []
@@ -1516,7 +1590,7 @@ questions:
   - مشتريات الأسر
 - question_key: company_revenue
   state: not_yet
-  read: no_source
+  read: not_held
   view: calm
   part: missing
   needs: []
@@ -1534,7 +1608,7 @@ questions:
   - أكبر منافس
 - question_key: health_cover
   state: not_yet
-  read: no_source
+  read: not_held
   view: municipalities
   part: missing
   needs: []
@@ -1551,7 +1625,7 @@ questions:
   - تأمين صحي
 - question_key: school_seats
   state: not_yet
-  read: no_source
+  read: not_held
   view: ring
   part: missing
   needs:
@@ -1570,7 +1644,7 @@ questions:
   - مقاعد المدارس
 - question_key: hiring
   state: not_yet
-  read: no_source
+  read: not_held
   view: country
   part: missing
   needs: []
@@ -1587,7 +1661,7 @@ questions:
   - الأكثر توظيفا
 - question_key: plots_for_sale
   state: not_yet
-  read: no_source
+  read: not_held
   view: asbefore
   part: missing
   needs: []
@@ -1605,7 +1679,7 @@ questions:
   - للبيع
 - question_key: rents
   state: not_yet
-  read: no_source
+  read: not_joined
   view: districts
   part: missing
   needs: []
@@ -1660,14 +1734,15 @@ questions:
   - الرقم المحجوب
 - question_key: trips_by_origin
   state: not_yet
-  read: people_by_hour
+  read: trips_by_origin
   view: district
   part: origins
   needs:
   - place
   next_keys:
+  - places_nearby
   - people_by_hour
-  - land_prices
+  - planned_rail
   text_en: Where do daily trips into this district start?
   text_ar: من أين تبدأ الرحلات اليومية إلى هذه المنطقة؟
   wordings_en:

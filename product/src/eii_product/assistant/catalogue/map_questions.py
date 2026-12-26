@@ -75,6 +75,9 @@ NEEDS = frozenset({"place", "activity"})
 READS = frozenset(
     {
         "people_by_hour",
+        "drive_time",
+        "residents_in_drive",
+        "trips_by_origin",
         "pay_and_homes",
         "age_by_area",
         "company_register",
@@ -86,7 +89,8 @@ READS = frozenset(
         "needs_subject",
         "needs_answer",
         "method",
-        "no_source",
+        "not_held",
+        "not_joined",
         "verdict",
         "withheld",
     }

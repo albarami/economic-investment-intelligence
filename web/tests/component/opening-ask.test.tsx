@@ -286,7 +286,12 @@ it.each([miss, 'SYN-Orchid?', 'غيمة؟', single])(
 );
 
 it.each([
-  ['people_by_hour', 'people_by_hour', 'land_prices'],
+  ['people_by_hour', 'people_by_hour', 'planned_rail'],
+  ['reach_drive', 'residents_in_drive', 'planned_rail'],
+  ['route_time', 'drive_time', 'planned_rail'],
+  ['trips_by_origin', 'trips_by_origin', 'planned_rail'],
+  ['rents', 'not_joined', 'land_prices'],
+  ['school_seats', 'not_held', 'health_centres'],
   ['verdict', 'verdict', 'land_prices'],
   ['foreign_projects', '', ''],
   ['next_test', 'needs_subject', 'electricity_growth'],
