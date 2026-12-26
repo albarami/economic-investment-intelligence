@@ -846,8 +846,9 @@ def test_credit_sent_is_the_credit_checked(client, mounted, monkeypatch):
     response = ask(client, good)
     refused(response, 500, "INTERNAL")
     assert response.json()["error"]["message_key"] == "chain_refused"
-    # Four reads of the present slots and seven of the part ``here``.
-    assert len(reads) == 11
+    # Four reads of the present slots and eight of the part ``here``: the shared
+    # release also holds the licences of the municipality (S3-T39).
+    assert len(reads) == 12
     assert ledger.row_count() == before
 
 
