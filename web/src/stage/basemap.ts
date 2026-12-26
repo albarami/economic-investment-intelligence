@@ -147,18 +147,14 @@ function readTheme(request: BasemapRequest): Themed {
   }
 }
 
-/**
- * The token for one colour key of the flavour (DES-53: every colour).
- * The major road class takes the boundary token: document 11's road pair
- * stays under 3:1 on land (OPEN_ITEMS, R1-LABELS assumption).
- */
+/** The Atlas palettes keep the coast distinct from both classes of road. */
 function tokenFor(key: string, tokens: MapTokens): string {
   if (key.endsWith('_halo') || key.includes('casing')) return tokens.land;
   if (key.startsWith('roads_label')) return tokens.label2;
   if (key.endsWith('_label')) return tokens.label1;
-  if (/(^|_)(highway|major|link)$/.test(key)) return tokens.boundary;
+  if (/(^|_)(highway|major|link)$/.test(key)) return tokens.roadMajor;
   if (/(^|_)(minor|minor_[ab]|minor_service|other)$/.test(key))
-    return tokens.roadMajor;
+    return tokens.roadMinor;
   if (key === 'buildings') return tokens.building;
   if (key === 'boundaries') return tokens.boundary;
   if (key === 'water' || key === 'background') return tokens.water;

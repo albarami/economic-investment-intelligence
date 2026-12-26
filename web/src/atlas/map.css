@@ -1,0 +1,257 @@
+/* The camera and the projected marks share one rectangle. Only the reading
+   edge moves in Arabic. East is still to the right on a north-up map. */
+@media (min-width: 768px) and (min-height: 501px) {
+  .atlas[data-opening-scene='opening'] :is(.map-frame, .opening-marks) {
+    inset-inline-end: -33vw;
+  }
+}
+
+.atlas .opening-camera {
+  --map-target: clamp(var(--eii-target-min), 2.9vw, 60px);
+  position: absolute;
+  /* Keep camera targets still as a source credit wraps below the map. */
+  grid-area: 1 / 1 / 3 / 2;
+  inset: auto;
+  inset-inline-end: max(var(--gutter), 3.3vw);
+  inset-block-end: clamp(128px, 14dvh, 184px);
+  z-index: var(--eii-z-tools);
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+  gap: clamp(6px, 1.3dvh, 16px);
+  background: none;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.atlas :is(.opening-camera, .camera-controls) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65em;
+  box-sizing: border-box;
+  inline-size: var(--map-target);
+  block-size: var(--map-target);
+  padding: 0;
+  background: var(--atlas-paper);
+  color: var(--atlas-ink);
+  border: 1px solid var(--atlas-line);
+  border-radius: 50%;
+  pointer-events: auto;
+}
+
+.atlas :is(.opening-camera, .camera-controls) svg {
+  inline-size: 46%;
+  block-size: 46%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.atlas :is(.opening-camera, .camera-controls) [data-camera='country'] {
+  inline-size: auto;
+  padding-inline: 1em;
+  border-radius: 2em;
+  white-space: nowrap;
+  color: var(--atlas-ink);
+}
+
+.atlas [data-camera='country'] svg {
+  inline-size: 1.25em;
+  block-size: 1.25em;
+  stroke: var(--atlas-teal);
+}
+
+.atlas .map-zoom {
+  display: flex;
+  flex-direction: column;
+}
+
+.atlas .map-zoom [data-camera='zoomIn'] {
+  border-radius: 1em 1em 0 0;
+}
+
+.atlas .map-zoom [data-camera='zoomOut'] {
+  border-radius: 0 0 1em 1em;
+  border-block-start: none;
+}
+
+.atlas .map-move {
+  position: relative;
+}
+
+.atlas .map-directions {
+  display: grid;
+  grid-template-areas: '. n .' 'w . e' '. s .';
+  place-items: center;
+}
+
+.atlas .opening-camera .map-directions {
+  position: absolute;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  padding: 6px;
+  border: 1px solid var(--atlas-line);
+  border-radius: 50%;
+  background: var(--atlas-field);
+  pointer-events: auto;
+}
+
+/* Align to the pan button's side using its direction before resetting
+   direction for the physical compass points. */
+.atlas .opening-camera:dir(ltr) .map-directions {
+  inset-inline-end: calc(100% + 10px);
+}
+
+.atlas .opening-camera:dir(rtl) .map-directions {
+  inset-inline-start: calc(100% + 10px);
+}
+
+.atlas [data-camera='north'] {
+  grid-area: n;
+}
+.atlas [data-camera='south'] {
+  grid-area: s;
+}
+.atlas [data-camera='east'] {
+  grid-area: e;
+}
+.atlas [data-camera='west'] {
+  grid-area: w;
+}
+
+.atlas
+  :is(.opening-camera, .camera-controls)
+  button:is(:hover, :focus-visible, [aria-expanded='true']):enabled {
+  position: relative;
+  z-index: 1;
+  color: var(--atlas-ink);
+  background: var(--atlas-field);
+  border-color: var(--atlas-gold);
+  box-shadow: inset 0 0 0 1px var(--atlas-gold);
+}
+
+.atlas .camera-controls {
+  --map-target: var(--eii-target-min);
+  justify-content: center;
+  align-items: center;
+  gap: var(--eii-space-2);
+}
+
+.atlas .camera-controls .map-move {
+  order: 1;
+}
+
+.atlas .camera-controls .map-zoom {
+  flex-direction: row;
+  gap: var(--eii-space-1);
+}
+
+.atlas .camera-controls .map-zoom button[data-camera] {
+  border: 1px solid var(--atlas-line);
+  border-radius: 50%;
+}
+
+.atlas .map-control-panel,
+.atlas .map-controls {
+  background: var(--atlas-paper);
+  color: var(--atlas-ink);
+}
+
+.atlas .map-control-panel {
+  border-radius: 1.35rem;
+}
+
+.atlas .map-control-panel .map-controls {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  inline-size: min(100%, 20rem);
+}
+
+.atlas
+  .map-controls
+  :is(.clock-control, .map-mode-switch, .scenario-comparison) {
+  border-block-start: 1px solid var(--atlas-rule);
+  padding-block-start: 1rem;
+}
+
+.atlas .clock-control input[type='range'] {
+  accent-color: var(--atlas-gold);
+  inline-size: 100%;
+}
+
+.atlas .stage-status {
+  inset: auto;
+  inset-block-start: 42%;
+  inset-inline-end: 15%;
+  max-inline-size: 60%;
+  padding: 0.65em 1em;
+  border-radius: 1rem;
+  background: var(--atlas-paper);
+  color: var(--atlas-ink);
+  border: 1px solid var(--atlas-line);
+  pointer-events: none;
+}
+
+@media (max-width: 767px), (max-height: 500px) {
+  .atlas .opening-camera {
+    --map-target: var(--eii-target-min);
+    grid-area: 1 / 1 / 2 / 2;
+    inset-inline-end: var(--eii-space-2);
+    inset-block-end: var(--eii-space-2);
+    flex-direction: row;
+    gap: var(--eii-space-1);
+  }
+
+  .atlas .opening-camera .map-zoom {
+    flex-direction: row;
+  }
+  .atlas .opening-camera .map-zoom [data-camera] {
+    border: 1px solid var(--atlas-line);
+    border-radius: 0;
+  }
+  .atlas .opening-camera .map-zoom [data-camera='zoomIn'] {
+    border-start-start-radius: 1em;
+    border-end-start-radius: 1em;
+  }
+  .atlas .opening-camera .map-zoom [data-camera='zoomOut'] {
+    border-start-end-radius: 1em;
+    border-end-end-radius: 1em;
+    border-inline-start: 0;
+  }
+
+  .atlas .opening-camera .map-move .map-directions {
+    inset-inline: auto;
+    inset-inline-end: -52px;
+    inset-block: auto calc(100% + 6px);
+    transform: none;
+  }
+
+  .atlas .opening-camera [data-camera='country'] {
+    padding: 0;
+    inline-size: var(--map-target);
+  }
+  .atlas .opening-camera [data-camera='country'] span {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) {
+  .atlas .opening-camera {
+    inset-inline: var(--eii-space-2) auto;
+  }
+  .atlas .opening-legend {
+    inset-block-end: var(--eii-space-2);
+    inset-inline-end: var(--eii-space-2);
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (min-height: 741px) {
+  .atlas .opening-camera {
+    grid-row: 1 / 3;
+    inset-block-end: 16dvh;
+  }
+}

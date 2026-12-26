@@ -2,7 +2,8 @@ import { useOpeningLayers } from '../stage/layers/opening';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { PlaceCandidate } from '../api/areas';
-import { loadPublicLayer, type PublicLayerKey } from '../api/public-layer';
+import { LayerMenu, type LayerKey } from '../atlas/LayerMenu';
+import { loadPublicLayer } from '../api/public-layer';
 import {
   loadBusyness,
   loadPopulationSplit,
@@ -46,37 +47,20 @@ import {
   roomOf,
   type PartTable,
 } from '../journeys/answer/parts';
-import { ask, startOver, useTurns } from '../journeys/answer/turns';
+import {
+  ask,
+  back,
+  openList,
+  startOver,
+  useTurns,
+} from '../journeys/answer/turns';
 
 function requestParam(name: string): string | null {
   const search = globalThis.location?.search;
   if (typeof search !== 'string') return null;
   return new URLSearchParams(search).get(name);
 }
-export const PUBLIC_LAYERS = [
-  'zone_electricity_growth',
-  'public_places',
-  'night_lights',
-  'land_prices',
-  'parcels',
-  'rail_plan',
-  'health_centres',
-  'zoning',
-  'commercial_points',
-  'address_points',
-  'landmarks',
-  'fdi_projects',
-  'property_prices',
-  'construction_pipeline',
-  'company_points',
-  'fc_firms_per_tower',
-] as const;
-type LayerKey = PublicLayerKey | 'fc_firms_per_tower';
-// The first public release has no rows for these layers. Keep existing selections valid.
-const EMPTY_LAYERS: ReadonlySet<LayerKey> = new Set([
-  'company_points',
-  'fc_firms_per_tower',
-]);
+export { PUBLIC_LAYERS } from '../atlas/LayerMenu';
 type ActiveStory = StoryEvidence & { selection: SelectedArea };
 type Split = Awaited<ReturnType<typeof loadPopulationSplit>>;
 type Layer = Awaited<ReturnType<typeof loadPublicLayer>>;
@@ -181,8 +165,10 @@ export function MountedPublicShell({
   const [asked, setAsked] = useState<Asked>();
   const [place, setScene] = useState<'opening' | 'area'>('opening');
   // The scene of an answer stands over the other two while a turn is held.
-  const turn = useTurns().present;
-  const scene = turn ? 'answer' : place;
+  // The offline list of places, opened from an answer, is the area scene.
+  const held = useTurns().present;
+  const turn = held?.list ? null : held;
+  const scene = turn ? 'answer' : held ? 'area' : place;
   const [askKey, setAskKey] = useState(0);
   const opening = useOpeningLayers(scene === 'opening');
   const focusPlace = useRef(false);
@@ -308,7 +294,8 @@ export function MountedPublicShell({
   function openGazetteer() {
     focusPlace.current = true;
     setAskKey((key) => key + 1);
-    setScene('area');
+    // From an answer the list is a turn of its own, and Back leads back.
+    if (!openList()) setScene('area');
   }
   /** The area scene opens with that place chosen; an area chosen before goes. */
   function openPlace(place: PlaceCandidate) {
@@ -434,19 +421,13 @@ export function MountedPublicShell({
     setLayer(key);
   }
   const chooser = (
-    <label className="layer-chooser" key="layer">
-      {text(language, 'layers.select')}
-      <select
-        value={layer}
-        onChange={(event) => chooseLayer(event.target.value as LayerKey)}
-      >
-        {PUBLIC_LAYERS.map((key) => (
-          <option key={key} value={key} hidden={large && EMPTY_LAYERS.has(key)}>
-            {text(language, `layers.name.${key}`)}
-          </option>
-        ))}
-      </select>
-    </label>
+    <LayerMenu
+      key="layer"
+      language={language}
+      layer={layer}
+      large={large}
+      onChoose={chooseLayer}
+    />
   );
   const loading = scene === 'area' && (!loaded || !current) && !layerFailed;
   const layerStatus = layerFailed ? (
@@ -471,7 +452,7 @@ export function MountedPublicShell({
   );
   const page = (
     <div
-      className="opening-app mounted-opening"
+      className="opening-app mounted-opening atlas"
       data-opening-scene={scene}
       data-loading={opening?.loading || undefined}
       ref={app}
@@ -498,7 +479,7 @@ export function MountedPublicShell({
         turn={turn?.id ?? null}
         room={turn && roomOf(answerParts, turn.asked.key, turn.mapForward)}
         subject={turn?.subject ?? null}
-        onPickSubject={pickOnMap}
+        onPickSubject={turn ? (point) => pickOnMap(turn.id, point) : undefined}
         sourceRelease={mounted ? inputRelease(mounted.input) : null}
         registry={opening?.registry ?? registry}
         opening={opening}
@@ -543,8 +524,12 @@ export function MountedPublicShell({
                 key={askKey}
                 former={asked}
                 onAsk={(next) => {
-                  setAsked(next);
-                  if (!hasAnswer(answerParts, next.key)) return false;
+                  // The answer page takes the question: Back from its first
+                  // answer finds the former question of the opening.
+                  if (!hasAnswer(answerParts, next.key)) {
+                    setAsked(next);
+                    return false;
+                  }
                   ask(next);
                   return true;
                 }}
@@ -571,6 +556,17 @@ export function MountedPublicShell({
               />
             ) : (
               <>
+                {held && (
+                  <div className="answer-bar">
+                    <button
+                      type="button"
+                      data-action="answer-back"
+                      onClick={back}
+                    >
+                      {text(language, 'answer.back')}
+                    </button>
+                  </div>
+                )}
                 {large && chooser}
                 {large && layerStatus}
                 {guided !== null ? (

@@ -14,7 +14,7 @@ it('opens with the decision question and a working guided-story action', async (
   render(<MountedPublicShell extractUrl={null} />);
   expect(
     screen.queryByRole('heading', {
-      name: 'What’s your next business decision?',
+      name: 'What are you planning?',
     }),
   ).not.toBeNull();
   expect(screen.queryByRole('button', { name: 'Guided story' })).not.toBeNull();
@@ -54,7 +54,7 @@ it('changes language on the same route and keeps the question application-owned'
   expect(new URLSearchParams(location.search).get('lang')).toBe('ar');
   expect(
     screen.queryByRole('heading', {
-      name: 'ما القرار الذي تفكّر فيه لمشروعك؟',
+      name: 'ما مشروعك القادم؟',
     }),
   ).not.toBeNull();
 });

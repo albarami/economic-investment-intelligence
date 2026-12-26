@@ -4,7 +4,7 @@
  * the closed values. Nothing here is typed by the visitor.
  */
 import generated from '../map-questions.generated.json' with { type: 'json' };
-import type { Language } from '../../i18n';
+import { text, type Language } from '../../i18n';
 import type { MatchValues } from '../question-match';
 
 type Row = {
@@ -44,6 +44,7 @@ export function questionRow(key: string): Row | null {
 }
 
 export function questionText(key: string, language: Language): string | null {
+  if (key === 'tenders') return text(language, 'atlas.tenders');
   const row = questionRow(key);
   return row ? (language === 'ar' ? row.text_ar : row.text_en) : null;
 }
@@ -56,6 +57,7 @@ export function sentenceKey(key: string): string {
 }
 
 export function sentenceText(key: string, language: Language): string {
+  if (key === 'tenders') return text(language, 'atlas.later.tenders');
   const sentence = LIST.sentences[sentenceKey(key)] as Sentence;
   return language === 'ar' ? sentence.sentence_ar : sentence.sentence_en;
 }

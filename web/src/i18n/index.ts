@@ -1,3 +1,5 @@
+import atlasAr from './parts/atlas.ar.json' with { type: 'json' };
+import atlasEn from './parts/atlas.en.json' with { type: 'json' };
 import ar from './ar.json' with { type: 'json' };
 import en from './en.json' with { type: 'json' };
 import answerAr from './parts/answer.ar.json' with { type: 'json' };
@@ -15,6 +17,7 @@ export type Language = 'en' | 'ar';
  * of the parts moves them into the two main files and removes these. */
 const ENGLISH = {
   ...en.strings,
+  ...atlasEn.strings,
   ...answerEn.strings,
   ...marketEn.strings,
   ...openingEn.strings,
@@ -29,6 +32,7 @@ const TABLES: Readonly<
   en: ENGLISH,
   ar: {
     ...ar.strings,
+    ...atlasAr.strings,
     ...answerAr.strings,
     ...marketAr.strings,
     ...openingAr.strings,
@@ -76,6 +80,7 @@ export function unitLabel(
 export function reviewMarks(): readonly string[] {
   return Object.values({
     ...ar.review,
+    ...atlasAr.review,
     ...answerAr.review,
     ...marketAr.review,
     ...openingAr.review,

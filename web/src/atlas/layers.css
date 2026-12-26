@@ -1,0 +1,92 @@
+.atlas-layer-index {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1.6rem 2.5rem;
+  color: var(--atlas-ink);
+}
+
+.atlas-layer-index h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin: 0 0 0.45em;
+  font: inherit;
+  font-size: 1.08em;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.atlas-layer-index h3 .atlas-glyph {
+  flex: none;
+  inline-size: 1.22em;
+  block-size: 1.22em;
+  color: var(--atlas-gold);
+}
+
+.atlas-layers .atlas-layer-index button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8em;
+  inline-size: 100%;
+  min-block-size: max(44px, 2.9em);
+  padding: 0.5em 0.4em;
+  border: 0;
+  scroll-margin-block: 8rem 0.5rem;
+  border-block-start: 1px solid var(--atlas-rule);
+  border-radius: 0;
+  color: var(--atlas-ink);
+  background: transparent;
+  text-align: start;
+  font: inherit;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.atlas-layer-index button::after {
+  content: '';
+  flex: none;
+  inline-size: 0.4em;
+  block-size: 0.4em;
+  border-block-start: 2px solid var(--atlas-teal);
+  border-inline-end: 2px solid var(--atlas-teal);
+  rotate: 45deg;
+}
+
+.atlas-layer-index button:dir(rtl)::after {
+  rotate: -45deg;
+}
+
+.atlas-layers .atlas-layer-index button:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--atlas-teal) 9%, var(--atlas-paper));
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+.opening-app .layer-chooser {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--atlas-muted);
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.opening-app .layer-chooser select {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: max(44px, 2.9em);
+  padding: 0.45em 0.6em;
+  border: 1px solid var(--atlas-muted);
+  border-radius: 0.5rem;
+  background: var(--atlas-paper);
+  color: var(--atlas-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.atlas-layers .atlas-layer-index button:focus-visible,
+.opening-app .layer-chooser select:focus-visible {
+  outline: 2px solid var(--atlas-teal);
+  outline-offset: 1px;
+}

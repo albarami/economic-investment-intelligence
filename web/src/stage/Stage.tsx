@@ -2,6 +2,7 @@ import { OpeningMarks } from './layers/OpeningMarks';
 import {
   AnswerSubjectCredits,
   AnswerSubjectMarks,
+  drawnSubject,
 } from './layers/answer-subject';
 import type { MapSubject } from '../journeys/answer/contract';
 import { OpeningCredit, OpeningLegend } from './layers/OpeningCredit';
@@ -74,6 +75,7 @@ import {
   type MapModes,
 } from './map-modes';
 import { requestLocal } from '../api/address-search.mjs';
+import { CameraControls } from './CameraControls';
 import { MapModeSwitch } from './MapModeSwitch';
 import { clockDay, clockTimestamp } from './clock';
 import { ClockLight, nightVisible, sunAbove } from './clock-light';
@@ -235,9 +237,39 @@ export function Stage({
       });
     return () => controller.abort();
   }, []);
+  const host = useRef<HTMLDivElement>(null);
+  const requestKey = `${theme}|${language}|${extractUrl ?? ''}`;
+  const [result, setResult] = useState<{
+    key: string;
+    phase: 'loading' | 'ready' | 'error';
+    handle?: MapHandle;
+    mounted?: MountedLayer | null;
+  }>({ key: '', phase: 'loading' });
+  const live = needsMap && !paused;
+  const phase: StagePhase = !live
+    ? !needsMap
+      ? 'asset-absent'
+      : 'paused'
+    : result.key === requestKey
+      ? result.phase
+      : 'loading';
+  const cameraControls = (
+    <CameraControls
+      key={resets}
+      language={language}
+      handle={phase === 'ready' ? result.handle : undefined}
+      opening={!!opening}
+      move={move}
+    />
+  );
+  const openOnly =
+    modes.satellite.reason === 'no_key' &&
+    modes.photoreal.reason === 'no_key' &&
+    modes.photoreal.meter === null;
   const controlContent = (
     <div className="map-controls" dir={direction(language)}>
-      {!quiet ? (
+      {compactControls && cameraControls}
+      {!quiet && !openOnly ? (
         <>
           <MapModeSwitch
             language={language}
@@ -274,35 +306,6 @@ export function Stage({
           onOpen={onOpenChain ?? (() => undefined)}
         />
       ) : null}
-      {compactControls ? (
-        <div
-          className="camera-controls"
-          role="group"
-          aria-label={text(language, 'map.pan')}
-        >
-          {(
-            [
-              'north',
-              'west',
-              'east',
-              'south',
-              'zoomIn',
-              'zoomOut',
-              'recentre',
-            ] as const
-          ).map((command) => (
-            <button
-              key={command}
-              type="button"
-              data-camera={command}
-              disabled={!needsMap || paused}
-              onClick={() => move(command)}
-            >
-              {text(language, `map.${command}`)}
-            </button>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
   const evidence = (
@@ -316,29 +319,7 @@ export function Stage({
   );
   const controls = opening ? (
     <>
-      <div className="opening-camera" dir={direction(language)}>
-        {(['zoomIn', 'zoomOut', 'recentre'] as const).map((command) => (
-          <button
-            key={command}
-            type="button"
-            data-camera={command}
-            aria-label={text(language, `map.${command}`)}
-            onClick={() => move(command)}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d={
-                  command === 'recentre'
-                    ? 'M12 2v5m0 10v5M2 12h5m10 0h5M12 5a7 7 0 1 0 0 14 7 7 0 1 0 0-14'
-                    : command === 'zoomIn'
-                      ? 'M4 12h16M12 4v16'
-                      : 'M4 12h16'
-                }
-              />
-            </svg>
-          </button>
-        ))}
-      </div>
+      {cameraControls}
       {opening.selected && (
         <OpeningLegend
           key={opening.revision}
@@ -358,22 +339,6 @@ export function Stage({
   ) : (
     controlContent
   );
-  const host = useRef<HTMLDivElement>(null);
-  const requestKey = `${theme}|${language}|${extractUrl ?? ''}`;
-  const [result, setResult] = useState<{
-    key: string;
-    phase: 'loading' | 'ready' | 'error';
-    handle?: MapHandle;
-    mounted?: MountedLayer | null;
-  }>({ key: '', phase: 'loading' });
-  const live = needsMap && !paused;
-  const phase: StagePhase = !live
-    ? !needsMap
-      ? 'asset-absent'
-      : 'paused'
-    : result.key === requestKey
-      ? result.phase
-      : 'loading';
   // BE-135 checks the key and offline switch before the tile base. A missing
   // tile address alone does not disable the separate BE-136 geocoder.
   const canSearch =
@@ -672,6 +637,9 @@ export function Stage({
             {text(language, 'stage.land')}
           </span>
         </div>
+        <p className="stage-status" role="alert" dir={direction(language)}>
+          {text(language, 'stage.error')}
+        </p>
         {controls}
         <MapCredits
           mountedArea={mountedArea}
@@ -729,7 +697,13 @@ export function Stage({
         />
       )}
       {!compactControls || phase !== 'ready' ? (
-        <p className="stage-status">{text(language, phaseKey(phase))}</p>
+        <p
+          className="stage-status"
+          role={phase === 'error' ? 'alert' : 'status'}
+          dir={direction(language)}
+        >
+          {text(language, phaseKey(phase))}
+        </p>
       ) : null}
       {controls}
       <MapCredits
@@ -1197,24 +1171,32 @@ export function MapCredits({
   // window (decision 0221 item 2 gives the form).
   const compact = mountedArea && mode === 'open' && !opening;
   const draw = heights ? buildingDraw(heights) : null;
-  if (mode === 'photoreal')
-    return (
-      <p
-        className="stage-credits"
-        data-part="attribution"
-        dir={direction(language)}
-      >
-        {credit ? (
-          <FactChip
-            variant="reference"
-            kind="published_text"
-            value={credit}
-            recordId="map-photoreal-credit"
-            language={language}
-          />
-        ) : null}
-      </p>
+  if (mode === 'photoreal') {
+    const view = credit ? (
+      <FactChip
+        variant="reference"
+        kind="published_text"
+        value={credit}
+        recordId="map-photoreal-credit"
+        language={language}
+      />
+    ) : null;
+    const place = {
+      className: 'stage-credits',
+      'data-part': 'attribution',
+      dir: direction(language),
+    };
+    // The listed points of an answer stay in this view: their credits stand
+    // beside its own.
+    return subject && drawnSubject(subject) ? (
+      <div {...place}>
+        <p>{view}</p>
+        <AnswerSubjectCredits subject={subject} language={language} />
+      </div>
+    ) : (
+      <p {...place}>{view}</p>
     );
+  }
   const base = (
     <p>
       <bdi dir="ltr" lang="en">

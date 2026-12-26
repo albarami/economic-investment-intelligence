@@ -24,10 +24,10 @@ const served = list.questions.filter((row) => row.state === 'served');
 const question = (key: string) =>
   list.questions.find((row) => row.question_key === key)!;
 const heading = {
-  en: 'What’s your next business decision?',
-  ar: 'ما القرار الذي تفكّر فيه لمشروعك؟',
+  en: 'What are you planning?',
+  ar: 'ما مشروعك القادم؟',
 };
-const topics = { en: 'All topics', ar: 'كل المواضيع' };
+const topics = { en: 'Explore', ar: 'استكشف' };
 
 afterEach(() => {
   cleanup();
@@ -196,7 +196,13 @@ it.each(['en', 'ar'] as const)(
         if (i === split) continue;
         const row = question(entry.getAttribute('data-topic')!);
         expect(row).toBeDefined();
-        expect(entry.textContent).toBe(row[`text_${language}`]);
+        expect(entry.textContent).toBe(
+          row.question_key === 'tenders'
+            ? language === 'en'
+              ? 'Which government tenders are listed?'
+              : 'ما المناقصات الحكومية المدرجة؟'
+            : row[`text_${language}`],
+        );
         expect(row.state === 'served').toBe(i < split);
         expect(entry.hasAttribute('disabled')).toBe(false);
         covered.add(row.question_key);

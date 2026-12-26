@@ -26,10 +26,18 @@ export function forgetSeen(): void {
   seen.props = {};
   seen.mounts = {};
   seen.firstLayout = {};
+  failing.clear();
 }
+
+/** What a failing part throws while it is drawn. The page shows none of it. */
+export const THROWN = 'INVENTED-thrown-detail';
+
+/** The keys whose part throws while it is drawn. */
+export const failing = new Set<string>();
 
 function InventedPart(props: AnswerPartProps) {
   const { key } = props.asked;
+  if (failing.has(key)) throw new Error(THROWN);
   const [loading] = useState(true);
   useLayoutEffect(() => {
     seen.props[key] = props;
@@ -103,6 +111,43 @@ export function acceptArea(areaId: string): void {
   act(() => {
     replaceArea({ ...getArea(), presented: { ...ACCEPTED }, areaId });
   });
+}
+
+/** The shapes of an accepted area: a drawn outline, a point with a radius,
+ * a walk, a drive and a named place. */
+export const SHAPES = ['outline', 'radius', 'walk', 'drive', 'place'] as const;
+export type Shape = (typeof SHAPES)[number];
+
+const SHAPE: Record<Shape, Partial<Presented>> = {
+  outline: { shapeKind: 'polygon' },
+  radius: { shapeKind: 'radius', mode: 'distance', cutoff: 250, showPin: true },
+  walk: { shapeKind: 'walk', mode: 'walk', cutoff: 5, showPin: true },
+  drive: { shapeKind: 'drive', mode: 'drive', cutoff: 5, showPin: true },
+  place: {
+    shapeKind: 'radius',
+    mode: 'distance',
+    cutoff: 250,
+    namedPlace: true,
+  },
+};
+
+/** The area state accepts an invented area of one shape, with the identifier
+ * that the server gave it. */
+export function acceptShape(shape: Shape, areaId: string): void {
+  act(() => {
+    replaceArea({
+      ...getArea(),
+      presented: { ...ACCEPTED, ...SHAPE[shape] },
+      areaId,
+    });
+  });
+}
+
+/** What the page asks for before it can answer, in its order. */
+export function shownNeeds(container: HTMLElement): string[] {
+  return [
+    ...container.querySelectorAll<HTMLElement>('[data-part="answer-need"]'),
+  ].map((need) => need.dataset.need as string);
 }
 
 export function page(container: HTMLElement): HTMLElement | null {

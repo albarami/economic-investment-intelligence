@@ -1,0 +1,103 @@
+.atlas-business {
+  max-inline-size: 64ch;
+  border-block-start: 1px solid var(--atlas-rule);
+  margin-block-start: 1.25em;
+  padding-block: 1.25em;
+  color: var(--atlas-ink);
+  line-height: 1.6;
+}
+
+.atlas-business :is(h3, legend) {
+  margin: 0;
+  padding: 0;
+  color: var(--atlas-gold);
+  font-size: 1em;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.atlas-business p {
+  margin: 0.3em 0 1em;
+}
+
+.atlas-business nav {
+  margin-block-end: 1.25em;
+}
+
+.atlas-business :is(button, summary) {
+  min-block-size: max(44px, var(--eii-target-min));
+  padding-block: 0.65em;
+  font: inherit;
+  line-height: 1.6;
+  color: var(--atlas-teal);
+  text-align: start;
+}
+
+.atlas-business nav button {
+  inline-size: 100%;
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  justify-content: space-between;
+  padding-inline: 0 0.45em;
+  background: none;
+  border: none;
+  border-block-end: 1px solid var(--atlas-rule);
+  border-radius: 0;
+}
+
+.atlas-business nav button::after {
+  content: '';
+  flex: none;
+  inline-size: 0.5em;
+  block-size: 0.5em;
+  border-block-start: 2px solid currentColor;
+  border-inline-end: 2px solid currentColor;
+  rotate: 45deg;
+}
+
+.atlas-business fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  border: 0;
+  padding: 0 0 1em;
+}
+
+.atlas-periods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+}
+
+.atlas-periods button {
+  border: 1px solid var(--atlas-line);
+  border-radius: 1.5em;
+  padding-inline: 1em;
+  background: var(--atlas-field);
+}
+
+.atlas-periods button[aria-pressed='true'] {
+  border-color: var(--atlas-teal);
+  background: var(--atlas-teal);
+  color: var(--atlas-paper);
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+.atlas-business details {
+  border-block-start: 1px solid var(--atlas-rule);
+}
+
+.atlas-business dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em 1em;
+  justify-content: space-between;
+  border-block-start: 1px solid var(--atlas-rule);
+  padding-block: 0.45em;
+}
+
+.atlas-business dd {
+  margin: 0;
+  color: var(--atlas-muted);
+}

@@ -9,6 +9,7 @@ import { PointName } from '../stage/layers/PointName';
 import { OpeningFeature } from '../stage/layers/OpeningMarks';
 import { findListed, ListedCandidates } from './ListedCandidates';
 import type { Asked } from './answer/contract';
+import { keepOpening, takeOpening, type OpeningPlace } from './answer/turns';
 import { matchQuestion, type MatchValues } from './question-match';
 import {
   destination,
@@ -18,7 +19,8 @@ import {
 } from './opening/routes';
 import { Topics } from './opening/Topics';
 import { ResponseChoices, type Reading } from './opening/ResponseChoices';
-import '../styles/opening.css';
+import { Glyph } from '../atlas/Identity';
+import { LayerBrowser } from '../atlas/LayerBrowser';
 
 type Props = {
   language: Language;
@@ -34,6 +36,39 @@ type Props = {
   onPlace: (place: PlaceCandidate) => void;
 };
 
+const FIELD = 'input[type="search"]';
+
+/** The opening as a question leaves it: the words in its field, its place
+ * and the question that was pressed. In memory only. */
+function openingPlace(): OpeningPlace {
+  const root = document.querySelector<HTMLElement>('.public-opening');
+  return {
+    words: root?.querySelector<HTMLInputElement>(FIELD)?.value ?? '',
+    scroll: root?.closest('.brief-column')?.scrollTop ?? 0,
+    focus: document.activeElement?.getAttribute('data-question') ?? null,
+  };
+}
+
+/** Back from the first answer: the field, the place and the focus as they
+ * were. The words go in as typing does, so the field holds them itself. */
+function returnTo(root: HTMLElement | null, place: OpeningPlace | null): void {
+  if (!root || !place) return;
+  const field = root.querySelector<HTMLInputElement>(FIELD);
+  if (field && place.words) {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      'value',
+    )?.set?.call(field, place.words);
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  const port = root.closest('.brief-column');
+  if (port) port.scrollTop = place.scroll;
+  const pressed = [...root.querySelectorAll<HTMLElement>('[data-question]')];
+  (
+    pressed.find((button) => button.dataset.question === place.focus) ?? field
+  )?.focus({ preventScroll: true });
+}
+
 function useDecision(
   { opening, former, onAsk, onStart, onClose }: Props,
   hideTopics: () => void,
@@ -42,8 +77,9 @@ function useDecision(
   const [revision, newSearch] = useState(0);
   function choose(key: string, values: MatchValues = former?.values ?? {}) {
     const end = destination(key);
+    const place = openingPlace();
     hideTopics();
-    if (onAsk({ key, values })) return;
+    if (onAsk({ key, values })) return keepOpening(place);
     if (end.kind === 'layer') {
       onStart(end.layer);
     } else {
@@ -84,6 +120,9 @@ export function PublicOpening(props: Props) {
   const { reading, choose } = decision;
   const trigger = useRef<HTMLButtonElement>(null);
   const restore = useRef(false);
+  const section = useRef<HTMLElement>(null);
+
+  useLayoutEffect(() => returnTo(section.current, takeOpening()), []);
 
   useLayoutEffect(() => {
     if (!topics && restore.current) trigger.current?.focus();
@@ -99,6 +138,7 @@ export function PublicOpening(props: Props) {
     <section
       className="public-opening"
       data-scene="opening"
+      ref={section}
       onKeyDownCapture={(event) => {
         if (event.key !== 'Escape' || (!topics && !reading)) return;
         event.preventDefault();
@@ -112,9 +152,12 @@ export function PublicOpening(props: Props) {
     >
       <div className="opening-body" hidden={topics}>
         <h1>
-          {text(language, 'opening.hero')}{' '}
-          <span>{text(language, 'opening.focus')}</span>
+          {text(language, 'atlas.opening')}{' '}
+          <span>{text(language, 'atlas.tail')}</span>
         </h1>
+        {!reading && (
+          <p className="atlas-intro">{text(language, 'atlas.prompt')}</p>
+        )}
         <OpeningSearch {...props} {...decision} />
         {opening.selected ? (
           <OpeningFeature
@@ -134,7 +177,9 @@ export function PublicOpening(props: Props) {
                   data-question={key}
                   onClick={() => choose(key)}
                 >
-                  {question(key)[`text_${language}`]}
+                  <Glyph name={key} />
+                  <span>{question(key)[`text_${language}`]}</span>
+                  <Glyph name="arrow" />
                 </button>
               ))}
             </nav>
@@ -149,8 +194,10 @@ export function PublicOpening(props: Props) {
               aria-expanded={topics}
               onClick={() => setTopics(true)}
             >
-              {text(language, 'opening.topics')}
+              <Glyph name="explore" />
+              {text(language, 'atlas.top')}
             </button>
+            <LayerBrowser language={language} onChoose={props.onStart} />
             {!reading && !topics && (
               <button
                 type="button"
@@ -165,6 +212,7 @@ export function PublicOpening(props: Props) {
       </div>
       {topics && (
         <Topics
+          onSite={props.onGazetteer}
           language={language}
           onChoose={(key) => choose(key)}
           onClose={closeTopics}

@@ -322,24 +322,24 @@ describe('label hierarchy and language (DES-55, DES-56)', () => {
 describe('map tokens (DES-53)', () => {
   it('holds the document 11 values in the token file for both themes', () => {
     expect(fileTokens('dark')).toEqual({
-      '--eii-map-land': '#1e2630',
-      '--eii-map-water': '#121b24',
-      '--eii-map-road-minor': '#27313d',
-      '--eii-map-road-major': '#3a4757',
+      '--eii-map-land': '#182838',
+      '--eii-map-water': '#10394d',
+      '--eii-map-road-minor': '#3b586d',
+      '--eii-map-road-major': '#638599',
       '--eii-map-building': '#828a96',
-      '--eii-map-boundary': '#66758a',
-      '--eii-map-label-1': '#d5dbe0',
-      '--eii-map-label-2': '#a3aeba',
+      '--eii-map-boundary': '#5bcdd1',
+      '--eii-map-label-1': '#e8ebeb',
+      '--eii-map-label-2': '#bdd4e0',
     });
     expect(fileTokens('light')).toEqual({
-      '--eii-map-land': '#e4e1db',
-      '--eii-map-water': '#c3ced6',
-      '--eii-map-road-minor': '#d6d2ca',
-      '--eii-map-road-major': '#c2beb5',
+      '--eii-map-land': '#ebe8db',
+      '--eii-map-water': '#99d0d7',
+      '--eii-map-road-minor': '#b9bbb4',
+      '--eii-map-road-major': '#728187',
       '--eii-map-building': '#545350',
-      '--eii-map-boundary': '#75716a',
-      '--eii-map-label-1': '#22282f',
-      '--eii-map-label-2': '#4e5660',
+      '--eii-map-boundary': '#17616a',
+      '--eii-map-label-1': '#143344',
+      '--eii-map-label-2': '#304d5c',
     });
     for (const theme of THEMES) {
       expect(Object.keys(fileTokens(theme)).sort()).toEqual(
@@ -379,14 +379,14 @@ describe('map tokens (DES-53)', () => {
         token['--eii-map-building'],
       );
       for (const id of ['roads_highway', 'roads_major', 'roads_link']) {
-        expect(paint(id)['line-color']).toBe(token['--eii-map-boundary']);
+        expect(paint(id)['line-color']).toBe(token['--eii-map-road-major']);
       }
       expect([...colours(paint('roads_minor')['line-color'])]).toEqual([
-        token['--eii-map-road-major'],
-        token['--eii-map-road-major'],
+        token['--eii-map-road-minor'],
+        token['--eii-map-road-minor'],
       ]);
       expect(paint('roads_other')['line-color']).toBe(
-        token['--eii-map-road-major'],
+        token['--eii-map-road-minor'],
       );
       expect(paint('places_locality')['text-color']).toBe(
         token['--eii-map-label-1'],
@@ -581,7 +581,7 @@ describe('road contrast against land (DES-15 formula)', () => {
       contrastRatio('#000000', '#ffffff'),
     );
     expect(luminance('#ffffff')).toBeCloseTo(1, 5);
-    // Document 11 section 4.2 states 3.26:1 for the dark boundary on land.
+    // The original boundary on land stays as a known calibration pair.
     expect(contrastRatio('#66758a', '#1e2630').toFixed(2)).toBe('3.26');
     expect(() => contrastRatio('rgb(0,0,0)', '#ffffff')).toThrow(
       'contrast_colour_not_hex: rgb(0,0,0)',
@@ -606,18 +606,18 @@ describe('road contrast against land (DES-15 formula)', () => {
       expect(contrastRatio(minor, land)).toBeGreaterThan(1);
       ratios[`${theme} major`] = contrastRatio(major, land).toFixed(2);
       ratios[`${theme} minor`] = contrastRatio(minor, land).toFixed(2);
-      ratios[`${theme} unused road-minor token`] = contrastRatio(
+      ratios[`${theme} road-minor token`] = contrastRatio(
         fileTokens(theme)['--eii-map-road-minor']!,
         land,
       ).toFixed(2);
     }
     expect(ratios).toEqual({
-      'dark major': '3.26',
-      'dark minor': '1.61',
-      'dark unused road-minor token': '1.16',
-      'light major': '3.72',
-      'light minor': '1.42',
-      'light unused road-minor token': '1.16',
+      'dark major': '3.82',
+      'dark minor': '2.00',
+      'dark road-minor token': '2.00',
+      'light major': '3.28',
+      'light minor': '1.58',
+      'light road-minor token': '1.58',
     });
   });
 });

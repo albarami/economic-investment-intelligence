@@ -22,6 +22,10 @@ export type Turn = {
   /** The control that gets the focus when this turn is shown. */
   focus: string | null;
   area: HeldArea;
+  /** The offline list of places stands in the place of the answer. */
+  list: boolean;
+  /** A part of this turn threw while it was drawn. */
+  failed: boolean;
 };
 
 export type Turns = {
@@ -33,10 +37,20 @@ export type Turns = {
 /** What the page measures of the turn that is left. */
 export type Leaving = { scroll: number; focus: string | null };
 
+/** The opening as the first question left it, with the words of its field. */
+export type OpeningPlace = Leaving & { words: string };
+
 const NOTHING: Turns = { past: [], present: null, serial: 0 };
 
 let current: Turns = NOTHING;
 let measure: (() => Leaving) | null = null;
+/** What stood before the first question: Back from the first answer gives
+ * it back. */
+let entry: { area: HeldArea; opening: OpeningPlace | null } | null = null;
+/** The opening that Back leads to, until it has taken its place again. */
+let returned: OpeningPlace | null = null;
+/** Back moves the area itself: the turns do not follow that move. */
+let moving = false;
 const listeners = new Set<() => void>();
 
 function publish(next: Turns): void {
@@ -64,8 +78,9 @@ function withAcceptedArea(given: Asked): Asked {
   return asked;
 }
 
-function begin(given: Asked, focus: string | null): void {
+function begin(given: Asked, focus: string | null, list = false): void {
   const { past, present, serial } = current;
+  if (!present) entry = { area: holdArea(), opening: null };
   const asked = withAcceptedArea(given);
   publish({
     past: present ? [...past, leave(present)] : past,
@@ -78,6 +93,8 @@ function begin(given: Asked, focus: string | null): void {
       scroll: 0,
       focus,
       area: holdArea(),
+      list,
+      failed: false,
     },
     serial: serial + 1,
   });
@@ -94,16 +111,89 @@ export function askFrom(id: number, asked: Asked, focus?: string): void {
   begin(asked, focus ?? null);
 }
 
-/** The former question with its subject, its area, its place and its focus. */
+/** The offline list of places takes the place of the answer, as a turn of
+ * its own: Back leads to the answer again. False while no answer is held. */
+export function openList(): boolean {
+  const { present } = current;
+  if (present && !present.list) begin(present.asked, null, true);
+  return present !== null;
+}
+
+/**
+ * The former question as a new turn, with its subject, its place and its
+ * focus: what an earlier drawing of it still answers changes nothing. Its
+ * area comes back only when the newest release answered it; otherwise the
+ * question stands without that area, its subject and its pick. From the first
+ * answer the opening comes back, with the area that stood before it, and a
+ * request on its way ends.
+ */
 export function back(): void {
-  const { past, serial } = current;
+  const { past, present, serial } = current;
+  if (!present) return;
   const former = past[past.length - 1] ?? null;
-  publish({ past: past.slice(0, -1), present: former, serial });
-  if (former) restoreArea(former.area);
+  const held = former ? former.area : entry?.area;
+  let kept = true;
+  moving = true;
+  try {
+    if (held) kept = restoreArea(held);
+  } finally {
+    moving = false;
+  }
+  if (!former) {
+    returned = entry?.opening ?? null;
+    entry = null;
+    publish({ ...NOTHING, serial });
+    return;
+  }
+  publish({
+    past: past.slice(0, -1),
+    present: {
+      ...former,
+      ...(kept ? {} : { subject: null, picked: null }),
+      id: serial + 1,
+      asked: withAcceptedArea(former.asked),
+      area: holdArea(),
+      failed: false,
+    },
+    serial: serial + 1,
+  });
 }
 
 export function startOver(): void {
+  entry = null;
+  returned = null;
   if (current !== NOTHING) publish({ ...NOTHING, serial: current.serial });
+}
+
+/** The opening tells how the first question left it. */
+export function keepOpening(place: OpeningPlace): void {
+  if (entry) entry.opening = place;
+}
+
+/** The opening that Back leads to takes its place once. */
+export function takeOpening(): OpeningPlace | null {
+  const place = returned;
+  returned = null;
+  return place;
+}
+
+/** A part of this turn threw while it was drawn. The turn goes on under a
+ * new number without its subject and its pick, so its source closes and
+ * what the failed drawing still answers changes nothing. */
+export function failTurn(id: number): void {
+  const { present, serial } = current;
+  if (present?.id !== id) return;
+  publish({
+    ...current,
+    present: {
+      ...present,
+      id: serial + 1,
+      subject: null,
+      picked: null,
+      failed: true,
+    },
+    serial: serial + 1,
+  });
 }
 
 function change(id: number, part: Partial<Turn>): void {
@@ -144,11 +234,16 @@ export function useTurns(): Turns {
 
 // The area of a question is the accepted one. Another accepted area, or none,
 // is a new turn of the same question; anything else stays with this turn.
+// The list of places stays until an area is accepted from it.
 subscribeArea(() => {
   const { present } = current;
-  if (!present) return;
+  if (!present || moving) return;
   const areaId = acceptedAreaId();
-  if (areaId === present.asked.areaId) {
+  const same = present.list
+    ? areaId === undefined ||
+      getArea().presented === present.area.memory.presented
+    : areaId === present.asked.areaId;
+  if (same) {
     current = { ...current, present: { ...present, area: holdArea() } };
     return;
   }

@@ -39,11 +39,13 @@ const style: StyleSpecification = {
 };
 const home = { center: [7, 9], zoom: 6, bearing: 0, pitch: 0 };
 const world = { center: [0, 0], zoom: 0, bearing: 0, pitch: 0 };
+const coversBay = { minLon: 51, minLat: 25, maxLon: 52, maxLat: 26 };
+const bay = { center: [51.5, 25.3], zoom: 11.6, bearing: 0, pitch: 0 };
 
 function container(width = 1000, height = 500): HTMLElement {
   const element = document.createElement('div');
   Object.defineProperties(element, {
-    clientWidth: { value: width },
+    clientWidth: { value: width, configurable: true },
     clientHeight: { value: height },
   });
   return element;
@@ -88,6 +90,73 @@ it('recentres on the computed Country camera after moving away', async () => {
   handle.remove();
 });
 
+it('opens on the bay, refits All Qatar to the current window and returns home', async () => {
+  vi.spyOn(PMTiles.prototype, 'getHeader').mockResolvedValue(
+    coversBay as Header,
+  );
+  const node = container();
+  const handle = await startMap(node, style);
+  expect(handle.canFrameCountry).toBe(true);
+  expect(handle.cameraState!()).toEqual(bay);
+  Object.defineProperty(node, 'clientWidth', { value: 500 });
+  handle.camera!('country');
+  expect(state.fit).toHaveBeenLastCalledWith(
+    [
+      [51, 25],
+      [52, 26],
+    ],
+    {
+      padding: { left: 40, right: 40, top: 40, bottom: 40 },
+      pitch: 0,
+      bearing: 0,
+      duration: 0,
+    },
+  );
+  expect(handle.cameraState!()).toEqual(home);
+  handle.camera!('recentre');
+  expect(handle.cameraState!()).toEqual(bay);
+  handle.remove();
+});
+
+it.each([
+  ['minLon', 51.51],
+  ['maxLon', 51.49],
+  ['minLat', 25.31],
+  ['maxLat', 25.29],
+] as const)(
+  'opens on the archive when %s excludes the bay',
+  async (key, edge) => {
+    vi.spyOn(PMTiles.prototype, 'getHeader').mockResolvedValue({
+      ...coversBay,
+      [key]: edge,
+    } as Header);
+    const handle = await startMap(container(), style);
+    expect(handle.cameraState!()).toEqual(home);
+    handle.remove();
+  },
+);
+
+it('north up restores direction alone at the current location and zoom', async () => {
+  vi.spyOn(PMTiles.prototype, 'getHeader').mockResolvedValue(bounds as Header);
+  const handle = await startMap(container(), style);
+  const tilted = { ...home, zoom: 13, bearing: -20, pitch: 30 };
+  handle.restoreCamera!(tilted);
+  Object.assign(state.maps[0]!, { panBy: vi.fn() });
+  handle.camera!('northUp');
+  expect(handle.cameraState!()).toEqual({ ...tilted, bearing: 0 });
+  handle.remove();
+});
+
+it('All Qatar still works after panning on an archive that excludes the bay', async () => {
+  vi.spyOn(PMTiles.prototype, 'getHeader').mockResolvedValue(bounds as Header);
+  const handle = await startMap(container(), style);
+  handle.restoreCamera!({ ...world });
+  Object.assign(state.maps[0]!, { panBy: vi.fn() });
+  handle.camera!('country');
+  expect(handle.cameraState!()).toEqual(home);
+  handle.remove();
+});
+
 it('measures its frame before it flies to a place', async () => {
   vi.spyOn(PMTiles.prototype, 'getHeader').mockResolvedValue(bounds as Header);
   const handle = await startMap(container(), style);
@@ -110,6 +179,7 @@ it('retains world camera and records one closed reason if the header read fails'
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   const handle = await startMap(container(), style);
   expect(state.fit).not.toHaveBeenCalled();
+  expect(handle.canFrameCountry).toBe(false);
   expect(handle.cameraState!()).toEqual(world);
   handle.restoreCamera!({ ...home });
   handle.camera!('recentre');

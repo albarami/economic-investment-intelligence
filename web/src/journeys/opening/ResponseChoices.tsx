@@ -1,7 +1,9 @@
+import list from '../map-questions.generated.json' with { type: 'json' };
+import { questionText } from '../answer/questions';
 import { useLayoutEffect, useRef } from 'react';
 import { text, type Language } from '../../i18n';
 import type { MatchResult, MatchValues } from '../question-match';
-import { question, type destination } from './routes';
+import { type destination } from './routes';
 
 type Sentence = Extract<ReturnType<typeof destination>, { kind: 'sentence' }>;
 export type Reading = MatchResult | (Sentence & { values: MatchValues });
@@ -28,7 +30,7 @@ export function ResponseChoices({
         data-choice={key}
         onClick={() => choose(key, reading.values)}
       >
-        {question(key)[`text_${language}`]}
+        {questionText(key, language)}
       </button>
     );
   }
@@ -41,7 +43,11 @@ export function ResponseChoices({
         data-sentence=""
         className="opening-response"
       >
-        <p role="status">{reading.words[`sentence_${language}`]}</p>
+        <p role="status">
+          {reading.words === list.sentences.tenders
+            ? text(language, 'atlas.later.tenders')
+            : reading.words[`sentence_${language}`]}
+        </p>
         {option(reading.next)}
       </div>
     );

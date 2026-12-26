@@ -36,6 +36,9 @@ let clientOwned = false;
 let layers: LayerPayload | null = null;
 /** The release of the held payload; null when its shell named none. */
 let layersRelease: string | null = null;
+/** The newest release that the page has seen, of a layer or of an area. It
+ * stays when a payload is withdrawn. */
+let newestRelease: string | null = null;
 /** What the server said of the presented area: its release and its points. */
 let answered: {
   presented: Presented;
@@ -211,6 +214,7 @@ export function registerLayers(
   const wasPermits = layers?.layers[0]?.key === 'construction_pipeline';
   layers = next;
   layersRelease = next ? release : null;
+  if (next && release) newestRelease = release;
   const area = getArea();
   // Keep the server's selection through the gap between layer responses.
   // A permit response already contains this exact drawing and its polygons.
@@ -279,14 +283,24 @@ export function holdArea(): HeldArea {
   return { memory: getArea(), request: selectedRequest, answered };
 }
 
-/** Brings a held area back; a request on its way belongs to the area left. */
-export function restoreArea(held: HeldArea): void {
+/** Brings a held area back; a request on its way belongs to the area left.
+ * An area that another release than the newest one answered does not come
+ * back: it is left with its request, and false says so. */
+export function restoreArea(held: HeldArea): boolean {
+  const { memory } = held;
+  if (
+    held.answered?.presented === memory.presented &&
+    newestRelease !== null &&
+    held.answered.release !== newestRelease
+  ) {
+    leaveArea();
+    return false;
+  }
   leaveRequest();
   selectedRequest = held.request;
   answered = held.answered;
   port?.restoreGestures();
   const { frameWidth, frameHeight } = getArea().session;
-  const { memory } = held;
   replaceArea({
     ...memory,
     session: memory.presented
@@ -294,6 +308,7 @@ export function restoreArea(held: HeldArea): void {
       : idleSession(frameWidth, frameHeight),
     filtered: areaLayers(memory.presented),
   });
+  return true;
 }
 
 export function dispatch(event: SessionEvent): void {
@@ -578,6 +593,7 @@ function publish(
           points: envelope.envelope.payload?.point_feature_ids ?? null,
         }
       : null;
+  if (answered) newestRelease = answered.release;
   const filtered = areaLayers(presented);
   replaceArea({
     session: {

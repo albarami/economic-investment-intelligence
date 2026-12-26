@@ -19,7 +19,11 @@ export type Asked = {
   values: MatchValues;
   /** Keys of published districts, in the order that the visitor chose. */
   districts?: readonly string[];
-  /** The accepted area of the page's own area state. No coordinate. */
+  /** The accepted area of the page's own area state, by the identifier that
+   * the server gave it. The identifier of a point holds its coordinates: it
+   * stays in the memory of the page and travels only in the body of a request
+   * to our own server. No attribute, text, address, storage, title, log or
+   * error holds it. */
   areaId?: string;
   /** One key of the closed list of a part, such as a group of goods. */
   subject?: string;

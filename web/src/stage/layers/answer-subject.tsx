@@ -16,6 +16,14 @@ import { OpeningCredit } from './OpeningCredit';
 
 type Place = { members: readonly ListedPoint[] };
 
+/** One rule for the marks and for their credits: a listed point is drawn
+ * only with a source to name. A subject without one is not drawn at all. */
+export function drawnSubject(subject: MapSubject | null): MapSubject | null {
+  return subject && subject.listed.length > 0 && subject.sources.length > 0
+    ? subject
+    : null;
+}
+
 /** The listed points by their published position, in the order of the list. */
 export function subjectPlaces(listed: readonly ListedPoint[]): Place[] {
   const places = new Map<string, ListedPoint[]>();
@@ -49,7 +57,7 @@ export function AnswerSubjectMarks({
   onPick?: (id: string) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const places = subjectPlaces(subject.listed);
+  const places = subjectPlaces(drawnSubject(subject)?.listed ?? []);
   useLayoutEffect(() => {
     const element = root.current;
     if (!element) return;
@@ -105,7 +113,7 @@ export function AnswerSubjectCredits({
   subject: MapSubject;
   language: Language;
 }) {
-  if (subject.listed.length === 0) return null;
+  if (!drawnSubject(subject)) return null;
   return (
     <>
       {subject.sources.map((source) => (

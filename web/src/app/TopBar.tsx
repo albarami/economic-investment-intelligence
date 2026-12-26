@@ -3,6 +3,7 @@
  * wordmark at the inline start, search, display controls, the other language
  * and Reset. The bar follows the language's direction, so Arabic mirrors it.
  */
+import { Glyph, Identity } from '../atlas/Identity';
 import { useContext, useId, useState, type Ref } from 'react';
 import { direction, text, type Language } from '../i18n';
 import { AddressCameraContext, AddressSearch } from '../controls/AddressSearch';
@@ -52,120 +53,124 @@ export function TopBar({
   // With Reset free each other part is held alone; otherwise the whole bar is.
   const held = inert && resetFree ? true : undefined;
   return (
-    <header
-      className="topbar"
-      inert={inert && !resetFree}
-      data-part="topbar"
-      dir={direction(language)}
-      aria-label={text(language, 'topbar.label')}
-    >
-      {!opening && (
-        <>
-          <p className="wordmark" lang="en" inert={held}>
-            {text(language, 'topbar.wordmark')}
-          </p>
-          <div data-part="ask-bar" inert={held}>
-            <AddressSearch key={askKey} language={language}>
-              <button
-                type="button"
-                aria-describedby={scopeId}
-                onClick={onGazetteer}
-              >
-                {text(language, 'draw.gazetteerOnly')}
-              </button>
-            </AddressSearch>
-            {scopeId && (
-              <span id={scopeId} hidden>
-                {text(language, 'draw.searchScope')}
-              </span>
-            )}
-          </div>
-        </>
-      )}
-      <div
-        className="display-controls"
-        inert={held}
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget))
-            setDisplayOpen(false);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape' && displayOpen) {
-            event.stopPropagation();
-            setDisplayOpen(false);
-            event.currentTarget.querySelector('button')?.focus();
-          }
-        }}
+    <>
+      {opening && <Identity language={language} />}
+      <header
+        className="topbar"
+        inert={inert && !resetFree}
+        data-part="topbar"
+        dir={direction(language)}
+        aria-label={text(language, 'topbar.label')}
       >
-        <button
-          type="button"
-          className="display-toggle"
-          aria-expanded={displayOpen}
-          onClick={() => setDisplayOpen(!displayOpen)}
+        {!opening && (
+          <>
+            <Identity language={language} />
+            <div data-part="ask-bar" inert={held}>
+              <AddressSearch key={askKey} language={language}>
+                <button
+                  type="button"
+                  aria-describedby={scopeId}
+                  onClick={onGazetteer}
+                >
+                  {text(language, 'draw.gazetteerOnly')}
+                </button>
+              </AddressSearch>
+              {scopeId && (
+                <span id={scopeId} hidden>
+                  {text(language, 'draw.searchScope')}
+                </span>
+              )}
+            </div>
+          </>
+        )}
+        <div
+          className="display-controls"
+          inert={held}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget))
+              setDisplayOpen(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && displayOpen) {
+              event.stopPropagation();
+              setDisplayOpen(false);
+              event.currentTarget.querySelector('button')?.focus();
+            }
+          }}
         >
-          {text(language, opening ? 'opening.display' : 'topbar.label')}
-        </button>
-        <div className="display-options">
-          <div
-            className="segmented"
-            role="group"
-            aria-label={text(language, 'theme.label')}
-          >
-            {(['dark', 'light'] as const).map((value) => (
-              <button
-                type="button"
-                key={value}
-                data-control={`theme-${value}`}
-                aria-pressed={theme === value}
-                onClick={() => onTheme(value)}
-              >
-                {text(language, `theme.${value}`)}
-              </button>
-            ))}
-          </div>
           <button
             type="button"
-            data-control="motion"
-            aria-pressed={paused}
-            onClick={onMotion}
+            className="display-toggle"
+            aria-expanded={displayOpen}
+            onClick={() => setDisplayOpen(!displayOpen)}
           >
-            <svg
-              className="control-glyph"
-              data-glyph={glyph}
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path d={MOTION_GLYPH[glyph]} />
-            </svg>
+            <Glyph name="sun" />
             <span>
-              {text(language, paused ? 'motion.resume' : 'motion.pause')}
+              {text(language, opening ? 'opening.display' : 'topbar.label')}
             </span>
           </button>
+          <div className="display-options">
+            <div
+              className="segmented"
+              role="group"
+              aria-label={text(language, 'theme.label')}
+            >
+              {(['dark', 'light'] as const).map((value) => (
+                <button
+                  type="button"
+                  key={value}
+                  data-control={`theme-${value}`}
+                  aria-pressed={theme === value}
+                  onClick={() => onTheme(value)}
+                >
+                  {text(language, `theme.${value}`)}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              data-control="motion"
+              aria-pressed={paused}
+              onClick={onMotion}
+            >
+              <svg
+                className="control-glyph"
+                data-glyph={glyph}
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d={MOTION_GLYPH[glyph]} />
+              </svg>
+              <span>
+                {text(language, paused ? 'motion.resume' : 'motion.pause')}
+              </span>
+            </button>
+          </div>
         </div>
-      </div>
-      <button
-        type="button"
-        data-control="language"
-        data-action="language"
-        inert={held}
-        lang={language === 'en' ? 'ar' : 'en'}
-        onClick={onLanguage}
-      >
-        {text(language, 'language.switch')}
-      </button>
-      <button
-        type="button"
-        data-control="reset"
-        ref={resetRef}
-        onClick={(event) => {
-          // Pressed beside the open drawer, Reset keeps the focus in view.
-          if (held) event.currentTarget.focus();
-          onReset();
-        }}
-      >
-        {text(language, opening ? 'opening.reset' : 'story.reset')}
-      </button>
-    </header>
+        <button
+          type="button"
+          data-control="language"
+          data-action="language"
+          inert={held}
+          lang={language === 'en' ? 'ar' : 'en'}
+          onClick={onLanguage}
+        >
+          {text(language, 'language.switch')}
+        </button>
+        <button
+          type="button"
+          data-control="reset"
+          ref={resetRef}
+          onClick={(event) => {
+            // Pressed beside the open drawer, Reset keeps the focus in view.
+            if (held) event.currentTarget.focus();
+            onReset();
+          }}
+        >
+          {text(language, opening ? 'opening.reset' : 'story.reset')}
+        </button>
+      </header>
+    </>
   );
 }

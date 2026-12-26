@@ -47,7 +47,7 @@ const RING = [
   [51.5, 25.3],
 ] as const;
 
-const BOUNDARY = [0x66, 0x75, 0x8a, 255];
+const BOUNDARY = [0x5b, 0xcd, 0xd1, 255];
 
 const RAMP_BYTES = {
   band_low: [0x2f, 0x4a, 0x5e, 255],

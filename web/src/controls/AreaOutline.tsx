@@ -40,7 +40,13 @@ export function AreaOutline({ language }: { language: Language }) {
   useEffect(() => {
     if (session.phase !== 'drawing' && session.phase !== 'editing') return;
     function onKey(event: globalThis.KeyboardEvent) {
-      if (event.key !== 'Escape') return;
+      // A sheet or a drawer that used the key keeps it: the drawing stays.
+      if (
+        event.key !== 'Escape' ||
+        event.defaultPrevented ||
+        document.querySelector('[role="dialog"], dialog[open]')
+      )
+        return;
       event.preventDefault();
       dispatch({ type: 'escape' });
     }

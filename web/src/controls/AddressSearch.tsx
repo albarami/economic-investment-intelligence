@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { postAddressSearch } from '../api/address-search.mjs';
 import { onGlobe } from '../api/areas';
+import { Glyph } from '../atlas/Identity';
 import { FactChip } from '../facts/FactChip';
 import { text, type Language } from '../i18n';
 import type { MapLngLat } from '../stage/map-boot';
@@ -223,6 +224,7 @@ function AddressForm({
         className={local && query ? 'visually-hidden' : undefined}
         htmlFor={id}
       >
+        {local && <Glyph name="search" />}
         {text(language, local ? 'opening.start' : 'draw.liveAddress')}
       </label>
       {scopeId && (
@@ -250,7 +252,16 @@ function AddressForm({
         }}
       />
       <button type="submit" disabled={!query.trim() || outcome === 'loading'}>
-        {text(language, 'draw.find')}
+        {local ? (
+          <>
+            <span className="visually-hidden">
+              {text(language, 'draw.find')}
+            </span>
+            <Glyph name="arrow" />
+          </>
+        ) : (
+          text(language, 'draw.find')
+        )}
       </button>
       {question?.reply}
       {question?.offerPlace && (

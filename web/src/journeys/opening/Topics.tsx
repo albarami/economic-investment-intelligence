@@ -1,16 +1,24 @@
+import { questionText } from '../answer/questions';
 import { useEffect, useId } from 'react';
 import { text, type Language } from '../../i18n';
-import { hasDestination, question } from './routes';
+import { hasDestination } from './routes';
 import { groups } from './groups';
 
 type Props = {
   language: Language;
   onChoose: (key: string) => void;
   onClose: () => void;
+  onSite: () => void;
   onGuided: () => void;
 };
 
-export function Topics({ language, onChoose, onClose, onGuided }: Props) {
+export function Topics({
+  language,
+  onChoose,
+  onClose,
+  onSite,
+  onGuided,
+}: Props) {
   const heading = useId();
   // Language and theme can move focus into the bar while topics stay open.
   useEffect(() => {
@@ -29,7 +37,7 @@ export function Topics({ language, onChoose, onClose, onGuided }: Props) {
         data-topic={key}
         onClick={() => onChoose(key)}
       >
-        {question(key)[`text_${language}`]}
+        {questionText(key, language)}
       </button>
     );
   }
@@ -37,7 +45,7 @@ export function Topics({ language, onChoose, onClose, onGuided }: Props) {
   return (
     <section role="region" aria-labelledby={heading} className="opening-topics">
       <header>
-        <h2 id={heading}>{text(language, 'opening.topics')}</h2>
+        <h2 id={heading}>{text(language, 'atlas.top')}</h2>
         <button type="button" autoFocus onClick={onClose}>
           {text(language, 'drawer.close')}
         </button>
@@ -58,6 +66,9 @@ export function Topics({ language, onChoose, onClose, onGuided }: Props) {
             </section>
           );
         })}
+        <button type="button" data-atlas-site="" onClick={onSite}>
+          {text(language, 'opening.action.site')}
+        </button>
         <button type="button" data-action="guided-story" onClick={onGuided}>
           {text(language, 'opening.guided')}
         </button>

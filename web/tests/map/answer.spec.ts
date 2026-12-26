@@ -28,7 +28,7 @@ const EXTRACT = '/tiles/basemap.pmtiles';
 const FONT_URL = '/fonts/Noto%20Sans%20Medium';
 const STACK_DIR = 'Noto Sans Medium';
 
-const LAND_TOKEN = { dark: '#1e2630', light: '#e4e1db' } as const;
+const LAND_TOKEN = { dark: '#182838', light: '#ebe8db' } as const;
 const LAPTOP_LABEL_PX = { en: [14, 14], ar: [16, 16] } as const;
 
 interface Seen {

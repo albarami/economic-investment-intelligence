@@ -56,7 +56,7 @@ export function fillColor(classId: string): [number, number, number, number] {
 
 /** DES-212 dark-column bytes of `--eii-map-boundary`, used when the token is absent. */
 const BOUNDARY_BYTES: [number, number, number, number] = [
-  0x66, 0x75, 0x8a, 255,
+  0x5b, 0xcd, 0xd1, 255,
 ];
 
 export const OUTLINE_WIDTH_PX = 1;
@@ -89,7 +89,7 @@ export function boundaryColor(): [number, number, number, number] {
 }
 
 /** Document 11 dark column of `--eii-map-land`, used when the token is absent. */
-const LAND_BYTES: [number, number, number, number] = [0x1e, 0x26, 0x30, 255];
+const LAND_BYTES: [number, number, number, number] = [0x18, 0x28, 0x38, 255];
 
 /**
  * The colour of the ground: the edge of a neutral round mark. On bare ground

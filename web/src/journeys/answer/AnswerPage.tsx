@@ -8,6 +8,7 @@ import { useLayoutEffect, useRef, type ReactElement } from 'react';
 import '../../styles/answer-page.css';
 import type { FactRegistry } from '../../facts/registry';
 import { direction, text, type Language } from '../../i18n';
+import { AnswerBoundary } from './AnswerBoundary';
 import type { AnswerPart, AnswerPartProps, Asked } from './contract';
 import {
   DISTRICT_CHOICES,
@@ -22,6 +23,7 @@ import { Sentence } from './SentencePart';
 import {
   askFrom,
   back,
+  failTurn,
   getTurns,
   setMapForward,
   setPicked,
@@ -123,6 +125,11 @@ export function AnswerPage({
   };
   const Choices = DISTRICT_CHOICES;
   const next = answerable(table, asked.key);
+  const failed = (
+    <p data-part="answer-failed" role="alert">
+      {text(language, 'answer.failed')}
+    </p>
+  );
   return (
     <section
       className="answer-page"
@@ -167,20 +174,30 @@ export function AnswerPage({
         <h2 data-part="answer-title" tabIndex={-1}>
           {questionText(asked.key, language) ?? text(language, 'answer.page')}
         </h2>
-        {need ? (
-          <div data-part="answer-need" data-need={need} role="status">
-            <p>{text(language, `answer.need.${need}`)}</p>
-            {need === 'districts' &&
-              (Choices ? (
-                <Choices {...props} />
-              ) : (
-                <p>{text(language, 'answer.need.noChoices')}</p>
-              ))}
-          </div>
-        ) : part ? (
-          <part.Part key={id} {...props} />
+        {turn.failed ? (
+          failed
         ) : (
-          <Sentence asked={asked} language={language} />
+          <AnswerBoundary
+            key={id}
+            fallback={failed}
+            onFail={() => failTurn(id)}
+          >
+            {need ? (
+              <div data-part="answer-need" data-need={need} role="status">
+                <p>{text(language, `answer.need.${need}`)}</p>
+                {need === 'districts' &&
+                  (Choices ? (
+                    <Choices {...props} />
+                  ) : (
+                    <p>{text(language, 'answer.need.noChoices')}</p>
+                  ))}
+              </div>
+            ) : part ? (
+              <part.Part key={id} {...props} />
+            ) : (
+              <Sentence asked={asked} language={language} />
+            )}
+          </AnswerBoundary>
         )}
       </div>
       {next.length > 0 && (
@@ -203,8 +220,9 @@ export function AnswerPage({
   );
 }
 
-/** A listed point was pressed on the map: the part of this turn hears it. */
-export function pickOnMap(pointId: string): void {
-  const present = getTurns().present;
-  if (present) setPicked(present.id, pointId);
+/** A listed point was pressed on the map. The press counts for the turn that
+ * drew the mark, and only while the subject that is shown lists the point. */
+export function pickOnMap(id: number, pointId: string): void {
+  const listed = getTurns().present?.subject?.listed ?? [];
+  if (listed.some((point) => point.id === pointId)) setPicked(id, pointId);
 }

@@ -57,6 +57,7 @@ export interface DrawingEvent {
 
 export interface MapHandle {
   focusArea?(outline: AreaOutline): void;
+  canFrameCountry?: boolean;
   camera?(command: CameraCommand | MapLngLat): void;
   cameraState?(): CameraState;
   restoreCamera?(view: CameraState): void;
@@ -89,7 +90,15 @@ export interface MapHandle {
 }
 
 export type CameraCommand =
-  'north' | 'south' | 'east' | 'west' | 'zoomIn' | 'zoomOut' | 'recentre';
+  | 'north'
+  | 'south'
+  | 'east'
+  | 'west'
+  | 'zoomIn'
+  | 'zoomOut'
+  | 'recentre'
+  | 'northUp'
+  | 'country';
 export interface CameraState {
   center: [number, number];
   zoom: number;
@@ -124,12 +133,20 @@ export const MAP_OPTIONS = {
 
 const protocol = new Protocol();
 
-/** DES-60 interim Country extent: archive degrees, padding in Stage CSS pixels. */
-async function frameCountry(
+/** DES-60, Atlas opening. The design camera is a view, never a selected place. */
+const BAY: CameraState = {
+  center: [51.5, 25.3],
+  zoom: 11.6,
+  bearing: 0,
+  pitch: 0,
+};
+
+/** Keep the verified archive extent. Refit it to today's frame on All Qatar. */
+async function frameOpening(
   map: Map,
   container: HTMLElement,
   style: StyleSpecification,
-): Promise<void> {
+): Promise<(() => void) | undefined> {
   const source = style.sources.protomaps;
   if (source?.type !== 'vector' || !source.url?.startsWith('pmtiles://'))
     return;
@@ -144,26 +161,33 @@ async function frameCountry(
       minLat >= maxLat
     )
       throw new Error('operation_failed');
-    // Dimensionless fraction times CSS pixels, independently on each axis.
-    const horizontal = container.clientWidth * 0.08;
-    const vertical = container.clientHeight * 0.08;
-    map.fitBounds(
-      [
-        [minLon, minLat],
-        [maxLon, maxLat],
-      ],
-      {
-        padding: {
-          left: horizontal,
-          right: horizontal,
-          top: vertical,
-          bottom: vertical,
+    const country = () => {
+      // Dimensionless fraction times CSS pixels, independently on each axis.
+      const horizontal = container.clientWidth * 0.08;
+      const vertical = container.clientHeight * 0.08;
+      map.fitBounds(
+        [
+          [minLon, minLat],
+          [maxLon, maxLat],
+        ],
+        {
+          padding: {
+            left: horizontal,
+            right: horizontal,
+            top: vertical,
+            bottom: vertical,
+          },
+          pitch: 0,
+          bearing: 0,
+          duration: 0,
         },
-        pitch: 0,
-        bearing: 0,
-        duration: 0,
-      },
-    );
+      );
+    };
+    const [lon, lat] = BAY.center;
+    if (minLon <= lon && lon <= maxLon && minLat <= lat && lat <= maxLat)
+      map.jumpTo(BAY);
+    else country();
+    return country;
   } catch {
     // Closed registry: api/reason-codes.generated.json; never log upstream text.
     console.warn('operation_failed');
@@ -187,7 +211,7 @@ export async function startMap(
     interactive: true,
     ...MAP_OPTIONS,
   });
-  await frameCountry(map, container, style);
+  const frameCountry = await frameOpening(map, container, style);
   (globalThis as { eiiMap?: Map }).eiiMap = map;
   const initialCenter = map.getCenter();
   const home: CameraState = {
@@ -244,6 +268,7 @@ export async function startMap(
       if (!bounds.isEmpty())
         map.fitBounds(bounds, { duration: 0, padding: 64, maxZoom: 16 });
     },
+    canFrameCountry: !!frameCountry,
     camera(command) {
       if (typeof command !== 'string') {
         // A flight keeps the middle of the frame it starts with.
@@ -256,6 +281,14 @@ export async function startMap(
       }
       if (command === 'recentre') {
         map.jumpTo(home);
+        return;
+      }
+      if (command === 'country') {
+        frameCountry?.();
+        return;
+      }
+      if (command === 'northUp') {
+        map.jumpTo({ bearing: 0 });
         return;
       }
       if (command === 'zoomIn') {

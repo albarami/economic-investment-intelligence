@@ -1,5 +1,48 @@
 export const groups = [
   [
+    'opening.shop',
+    [
+      'land_prices',
+      'rents',
+      'site_check',
+      'people_by_hour',
+      'reach_drive',
+      'places_nearby',
+      'own_file',
+      'area_change',
+    ],
+  ],
+  [
+    'opening.hotels',
+    [
+      'planned_rail',
+      'land_prices',
+      'hotel_season',
+      'pay_and_homes',
+      'outlook',
+      'places_nearby',
+      'events',
+      'people_by_hour',
+      'visitor_markets',
+    ],
+  ],
+  [
+    'opening.factory',
+    [
+      'electricity_growth',
+      'land_prices',
+      'pay_and_homes',
+      'route_time',
+      'industrial_site',
+      'utility_capacity',
+      'import_gap',
+      'imports_by_origin',
+      'licences',
+      'company_revenue',
+      'cost_shares',
+    ],
+  ],
+  [
     'opening.market',
     [
       'foreign_projects',
@@ -26,19 +69,6 @@ export const groups = [
     ],
   ],
   [
-    'opening.shop',
-    [
-      'land_prices',
-      'rents',
-      'site_check',
-      'people_by_hour',
-      'reach_drive',
-      'places_nearby',
-      'own_file',
-      'area_change',
-    ],
-  ],
-  [
     'opening.selling',
     [
       'foreign_projects',
@@ -48,22 +78,6 @@ export const groups = [
       'licences',
       'area_change',
       'awards',
-    ],
-  ],
-  [
-    'opening.factory',
-    [
-      'electricity_growth',
-      'land_prices',
-      'pay_and_homes',
-      'route_time',
-      'industrial_site',
-      'utility_capacity',
-      'import_gap',
-      'imports_by_origin',
-      'licences',
-      'company_revenue',
-      'cost_shares',
     ],
   ],
   [
@@ -117,20 +131,6 @@ export const groups = [
       'people_by_hour',
       'empty_plots',
       'plots_for_sale',
-    ],
-  ],
-  [
-    'opening.hotels',
-    [
-      'planned_rail',
-      'land_prices',
-      'hotel_season',
-      'pay_and_homes',
-      'outlook',
-      'places_nearby',
-      'events',
-      'people_by_hour',
-      'visitor_markets',
     ],
   ],
   [

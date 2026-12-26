@@ -16,6 +16,7 @@
     "answer.need.area": "Which area? Choose a place or draw it on the map.",
     "answer.need.districts": "Which districts?",
     "answer.need.noChoices": "The districts cannot be chosen on this page yet.",
+    "answer.failed": "This answer could not be read.",
     "answer.next": "Next questions",
     "answer.room.map": "See the map",
     "answer.room.wide": "See the full answer",
