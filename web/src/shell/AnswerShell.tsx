@@ -171,7 +171,12 @@ export function AnswerShell({
     return () => registerLayers(null);
   }, [sourceLayers, sourceRelease]);
 
-  const displayed = shownLayers(area.presented, area.filtered, sourceLayers);
+  const displayed = shownLayers(
+    area.presented,
+    area.filtered,
+    sourceLayers,
+    releaseChanged,
+  );
 
   function open(factId: string, from?: FactRegistry) {
     setOpener(
@@ -342,9 +347,11 @@ function shownLayers(
   presented: Presented | null,
   filtered: LayerPayload | null,
   sourceLayers: LayerPayload | null,
+  releaseChanged: boolean,
 ): LayerPayload | null {
-  // The previous filter survives until the source effect cleans up.
-  if (!sourceLayers) return null;
+  // After a release switch the previous filter survives until the source
+  // effect cleans up.
+  if (releaseChanged && !sourceLayers) return null;
   if (presented?.showLayers) return filtered;
   return sourceLayers;
 }

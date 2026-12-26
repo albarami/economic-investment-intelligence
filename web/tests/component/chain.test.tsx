@@ -729,7 +729,10 @@ describe('shell', () => {
     ).toBe(true);
     expect(
       reviewMarks().filter((mark) => mark === 'model-review'),
-    ).toHaveLength(237 + 18 + 2); // Decision 0207 plus the update notice and its button.
+      // Decision 0207 plus the update notice and its button. The credit of
+      // the second height source waits for its native review again.
+    ).toHaveLength(237 + 18 + 2 - 1);
+    expect(ar.review['credits.wsf3d.copyright']).toBe('pending-native-review');
     expect(ar.review['opening.updated']).toBe('model-review');
     expect(ar.review['opening.reload']).toBe('model-review');
     const chip = view.container.querySelector('.brief [data-fact-chip]');
