@@ -8,6 +8,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import ROUND_HALF_EVEN, Context, Decimal
+from functools import lru_cache
 
 from eii_product.store.protocol import (
     NormalValue,
@@ -22,6 +23,9 @@ QUANTUM = Decimal("0.000001")
 _QUANTISE_PRECISION = 28
 _QUANTISE_EXPONENT = 999_999
 _GEOMETRY_TEXT = re.compile(r"01(?:[0-9A-F]{2})*\Z")
+# From this length on the form of a text is remembered. The outlines of zones,
+# districts and municipalities are read, and compared, again for every answer.
+LONG_GEOMETRY = 1024
 
 
 def _quantise_context() -> Context:
@@ -40,7 +44,17 @@ def _quantise_context() -> Context:
 
 def is_geometry_text(value: object) -> bool:
     """Upper-case hexadecimal ISO WKB: an even run of 0-9A-F beginning with 01."""
-    return type(value) is str and _GEOMETRY_TEXT.fullmatch(value) is not None
+    if type(value) is not str:
+        return False
+    if len(value) >= LONG_GEOMETRY:
+        return _long_geometry(value)
+    return _GEOMETRY_TEXT.fullmatch(value) is not None
+
+
+@lru_cache(maxsize=4096)
+def _long_geometry(text: str) -> bool:
+    """The form of one long text: it depends on the characters alone."""
+    return _GEOMETRY_TEXT.fullmatch(text) is not None
 
 
 def hold_geometry(value: object) -> str | None:

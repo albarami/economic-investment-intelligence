@@ -32,7 +32,8 @@ from bisect import bisect_left
 from collections.abc import Callable, Iterator, Sequence
 from decimal import ROUND_HALF_EVEN, Decimal
 from fractions import Fraction
-from functools import cached_property
+from functools import cached_property, lru_cache
+from threading import Lock
 
 type Point = tuple[Fraction, Fraction]
 type Ring = tuple[Point, ...]
@@ -177,12 +178,50 @@ class PreparedPolygon:
     def __init__(self, rings: Polygon) -> None:
         self._rings = tuple(_PreparedRing(ring) for ring in rings)
 
+    @staticmethod
+    def kept(rings: tuple[tuple[tuple[float, float], ...], ...]) -> PreparedPolygon:
+        """The form of an outline of the release, made once for the process.
+
+        The corners are floats that the caller checked. Callers that ask at the
+        same moment wait for one making. No point is kept.
+        """
+        with _MAKING:
+            return _kept_polygon(rings)
+
+    @property
+    def boxed(self) -> bool:
+        """Whether every held point lies in the box of the outer ring.
+
+        A caller of many points may then leave out the points outside that box
+        before it makes them exact. A ring with an edge of no length has no box:
+        ``point_in_ring`` finds every point on such an edge.
+        """
+        return not self._rings[0].plain
+
     def holds(self, point: Point) -> bool:
         """Inside the outer ring and not strictly inside a hole."""
         point = _as_point(point)
         if not self._rings[0].holds(point):
             return False
         return not any(hole.strictly_holds(point) for hole in self._rings[1:])
+
+    def on_boundary(self, point: Point) -> bool:
+        """The answer of ``point_on_polygon_boundary``: an edge of any ring."""
+        point = _as_point(point)
+        return any(ring.on_edge(point) for ring in self._rings)
+
+
+_MAKING = Lock()
+
+
+@lru_cache(maxsize=512)
+def _kept_polygon(
+    rings: tuple[tuple[tuple[float, float], ...], ...],
+) -> PreparedPolygon:
+    """One release holds some three hundred long outlines, and they never change."""
+    return PreparedPolygon(
+        tuple(tuple(exact_point(lat, lon) for lat, lon in ring) for ring in rings)
+    )
 
 
 class _PreparedRing:
@@ -201,7 +240,7 @@ class _PreparedRing:
         self._closed = _closed(_as_ring(ring))
         edges = tuple(itertools.pairwise(self._closed))
         # The plain form finds every point on an edge of no length.
-        self._plain = any(
+        self.plain = any(
             start[_LAT] == end[_LAT] and start[_LON] == end[_LON]
             for start, end in edges
         )
@@ -241,17 +280,23 @@ class _PreparedRing:
 
     def holds(self, point: Point) -> bool:
         """The answer of ``point_in_ring``."""
-        if self._plain:
+        if self.plain:
             return point_in_ring(point, self._closed)
         edges = self._reached(point)
         return _on_any(point, edges) or _crossed_oddly(point, edges)
 
     def strictly_holds(self, point: Point) -> bool:
         """The answer of ``_strictly_inside``."""
-        if self._plain:
+        if self.plain:
             return _strictly_inside(point, self._closed)
         edges = self._reached(point)
         return not _on_any(point, edges) and _crossed_oddly(point, edges)
+
+    def on_edge(self, point: Point) -> bool:
+        """The answer of ``_on_boundary``."""
+        if self.plain:
+            return _on_boundary(point, self._closed)
+        return _on_any(point, self._reached(point))
 
     def _whole(self, part: Fraction) -> tuple[int, int]:
         """The scaled number rounded down, and what is left: zero when exact."""

@@ -167,6 +167,7 @@ def main() -> int:
     from eii_product.api.map_assets import map_asset_paths
     from eii_product.api.startup import ServingPolicy
     from eii_product.config import read_esri_api_key
+    from eii_product.kept import serve_for_life, settle
     from eii_product.ledger.local import LocalLedger
     from eii_product.store.embedded import EmbeddedStore
     from eii_product.store.postgres import PostgresStore
@@ -247,6 +248,7 @@ def main() -> int:
         ledger.row_count,
         lambda: local_assets(checked, application / "web/dist"),
     )
+    serve_for_life()
     with building_limit(connection):
         app = create_app(
             assets.tile_dir,
@@ -263,6 +265,7 @@ def main() -> int:
             key_reader=read_esri_api_key,
             fc_setting_reader=fc_setting_reader(env.name),
         )
+    settle()
     import uvicorn
 
     try:

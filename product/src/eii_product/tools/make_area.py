@@ -726,8 +726,16 @@ def _point_feature_ids(
         ring = tuple(exact_point(lat, lon) for lon, lat in rings[0])
 
         prepared = PreparedPolygon((ring,))
+        south, north = min(lat for _, lat in rings[0]), max(lat for _, lat in rings[0])
+        west, east = min(lon for lon, _ in rings[0]), max(lon for lon, _ in rings[0])
 
         def inside(latitude: Decimal, longitude: Decimal) -> bool:
+            # Exact numbers on both sides: a point outside the box of the ring
+            # is outside the ring, and the exact test decides every other one.
+            if prepared.boxed and not (
+                south <= latitude <= north and west <= longitude <= east
+            ):
+                return False
             return prepared.holds(exact_point(latitude, longitude))
 
     return {
