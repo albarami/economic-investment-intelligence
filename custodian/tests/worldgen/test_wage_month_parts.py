@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from decimal import Decimal
 from fractions import Fraction
 
@@ -376,6 +377,25 @@ def test_overtime_keys() -> None:
         assert mid_row.overtime_allowance == "100.00"
     else:
         assert mid_row.overtime_allowance == ZERO
+
+
+@pytest.mark.parametrize(
+    ("hours", "premium", "extra"),
+    [("100", "2", "5.00"), ("200", "4", "5.00"), ("300", "2", "15.00")],
+)
+def test_hours_and_premium_move_the_extra_hours_alone(
+    hours: str, premium: str, extra: str
+) -> None:
+    rates = invented_rates(overtime_incidence=SHARE_ONE)
+    moved = replace(
+        rates, overtime_monthly_hours=Decimal(hours), overtime_premium=Decimal(premium)
+    )
+    before = pay(PERSON_HEAP, "1450.00", "1000.00", HOUSING_EMPLOYER, rates)
+    after = pay(PERSON_HEAP, "1450.00", "1000.00", HOUSING_EMPLOYER, moved)
+    assert before.extra_hours == "10.00"
+    assert after.extra_hours == extra
+    assert after.overtime_allowance == "100.00"
+    assert replace(after, extra_hours=before.extra_hours) == before
 
 
 def test_deduction_keys() -> None:

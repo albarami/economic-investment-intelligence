@@ -10,10 +10,11 @@ from fractions import Fraction
 
 import pytest
 from custodian.tests.test_worldgen_stock import stock_inputs
+from custodian.tests.worldgen.further_support import completed
 from hypothesis import given
 from hypothesis import strategies as st
 
-from eii_custodian.worldgen.calibration.table import DeclaredFormat
+from eii_custodian.worldgen.calibration.values import DeclaredFormat
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.employment.stock import build_december_stock
 from eii_custodian.worldgen.wages.levels import money, repair_median
@@ -51,10 +52,10 @@ def test_wages_half_even(value, expected):
 
 
 def fixture(tmp_path):
+    from eii_custodian.worldgen.calibration.declared import read_declaration
     from eii_custodian.worldgen.calibration.further import load_further
     from eii_custodian.worldgen.calibration.relations import PayMap
     from eii_custodian.worldgen.calibration.sandbox import SandboxGrant
-    from eii_custodian.worldgen.calibration.table import read_format
     from eii_custodian.worldgen.isic import IsicReference
     from eii_custodian.worldgen.wages.coverage import CoveragePolicy, Employer
     from eii_custodian.worldgen.wages.levels import FitSpec, PayFormat
@@ -97,35 +98,37 @@ def fixture(tmp_path):
             ],
         },
     ]
-    cal = tmp_path / "further"
-    cal.mkdir()
-    (cal / "format.json").write_text(
-        json.dumps(
+    tables = {
+        "nationality_mix": b"act,grp,n\nA,syn_group,4\n",
+        "salary_spread": (
+            "act,occ,size,basis,pct,pay\n"
+            + "".join(
+                f"A,1,micro,{basis},{pct},{amount}\n"
+                for basis in ("basic", "net")
+                for pct, amount in [("p10", 900), ("p50", 2000), ("p90", 3400)]
+            )
+        ).encode(),
+    }
+    declared = read_declaration(
+        completed(
             {
                 "min_companies": 1,
                 "min_employees": 1,
                 "salary_rounding_unit": "100",
                 "further_tables": entries,
-            }
+            },
+            tables,
+            period="2025-12",
+            population="covered_private",
         )
     )
-    (cal / "mix.csv").write_text("act,grp,n\nA,syn_group,4\n")
-    (cal / "spread.csv").write_text(
-        "act,occ,size,basis,pct,pay\n"
-        + "".join(
-            f"A,1,micro,{basis},{pct},{amount}\n"
-            for basis in ("basic", "net")
-            for pct, amount in [("p10", 900), ("p50", 2000), ("p90", 3400)]
-        )
-    )
-    declared = read_format(cal / "format.json")
     args[1] = replace(args[1], declared_format=declared)
     stock = build_december_stock(*args, seed="SYN-stock", destination=folder)
     grant = SandboxGrant(
         mounts=frozenset({"calibration_mount"}), role="invented_reader"
     )
     further = load_further(
-        cal,
+        tables,
         declared,
         IsicReference(("A",), {}, {}),
         grant,

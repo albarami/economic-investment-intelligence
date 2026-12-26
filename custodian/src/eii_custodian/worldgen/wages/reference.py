@@ -31,7 +31,7 @@ from eii_custodian.worldgen.calibration.selection import (
     SelectionRequest,
     select_calibration,
 )
-from eii_custodian.worldgen.calibration.table import DeclaredFormat, rounded_median
+from eii_custodian.worldgen.calibration.values import DeclaredFormat, rounded_median
 from eii_custodian.worldgen.employment.constants import MEDIAN_DIVISOR
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.employment.stock import StockResult, read_december_stock

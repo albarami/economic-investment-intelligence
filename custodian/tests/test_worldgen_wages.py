@@ -3,7 +3,7 @@
 from decimal import Decimal
 from fractions import Fraction
 
-from eii_custodian.worldgen.calibration.table import DeclaredFormat, rounded_median
+from eii_custodian.worldgen.calibration.values import DeclaredFormat, rounded_median
 
 
 def test_wages_exact_median_repair_even_example():
