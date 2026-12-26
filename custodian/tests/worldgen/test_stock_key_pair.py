@@ -6,8 +6,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from custodian.tests.stock_register_keys import stock_register_keys
 from custodian.tests.test_worldgen_stock import stock_inputs
-from custodian.tests.test_worldgen_stock_survivors_seam import rewrite_table
+from custodian.tests.test_worldgen_stock_survivors_seam import (
+    folder_keys,
+    rewrite_table,
+)
 
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.employment.stock import (
@@ -82,13 +86,9 @@ def test_read_back_rejects_changed_key_after_hashes_are_made_again(
     tmp_path: Path,
 ) -> None:
     folder = tmp_path / "out"
-    result = build_december_stock(
-        *stock_inputs(tmp_path), seed="SYN-seed", destination=folder
-    )
-    register_keys = {
-        row["establishment_id"]: row["registration_number"] for row in result.stock
-    }
-    register_keys["SYN-E-9MQEAF"] = "ROW-cccccccccccccccccccc"
+    args = stock_inputs(tmp_path)
+    build_december_stock(*args, seed="SYN-seed", destination=folder)
+    register_keys = stock_register_keys(args[0], "SYN-seed")
     assert len(set(register_keys.values())) > 1
     rows = list(csv.reader((folder / "december_stock.csv").read_text().splitlines()))
     header = rows[0]
@@ -113,3 +113,17 @@ def test_register_keys_has_no_default(function: Any) -> None:
     parameters = tuple(inspect.signature(function).parameters.values())
     assert len(parameters) > 1
     assert parameters[1].default is inspect.Parameter.empty
+
+
+def test_t8_register_map_ignores_stock_bytes_and_excludes_header(
+    tmp_path: Path,
+) -> None:
+    args = stock_inputs(tmp_path)
+    folder = tmp_path / "out"
+    build_december_stock(*args, seed="SYN", destination=folder)
+    expected = stock_register_keys(args[0], "SYN")
+    assert len(expected) == len(args[0].rows)
+    assert "establishment_id" not in expected
+    assert "registration_number" not in expected.values()
+    (folder / "december_stock.csv").write_text("SYN-malformed-stock\n")
+    assert folder_keys(folder) == expected

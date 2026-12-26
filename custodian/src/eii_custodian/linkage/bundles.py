@@ -384,6 +384,22 @@ def _tokenize(
     return tie, fallback
 
 
+def _registration_months(rows: tuple[Row, ...]) -> None:
+    """One accepted establishment and canonical number per snapshot month."""
+    establishments: set[tuple[str, str]] = set()
+    registrations: set[tuple[str, str]] = set()
+    for row in rows:
+        month = row["as_of_date"][:7]
+        establishment = (month, row["establishment_id"])
+        registration = (month, row["registration_number"])
+        if establishment in establishments:
+            raise LinkageRefusal("DUPLICATE_ESTABLISHMENT_MONTH")
+        establishments.add(establishment)
+        if registration in registrations:
+            raise LinkageRefusal("REGISTRATION_REPEATED")
+        registrations.add(registration)
+
+
 def load_bundles(bundles: Mapping[str, Path], link_key: bytes) -> Loaded:
     """Verify every bundle, then read rows. A bad manifest, hash or header stops.
 
@@ -405,6 +421,7 @@ def load_bundles(bundles: Mapping[str, Path], link_key: bytes) -> Loaded:
         if name == "establishment_activity":
             continue
         kept[name] = _accept(intake, name, rows)
+    _registration_months(kept["establishment"])
     tie, fallback = _tokenize(kept, link_key)
     return Loaded(
         legal_entity=kept["legal_entity"],

@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from custodian.tests.stock_register_keys import stock_register_keys
 from custodian.tests.test_worldgen_stock import stock_inputs
 
 from eii_custodian.worldgen.calibration.values import WorkerGroups, WorkforceCell
@@ -292,8 +293,7 @@ def built_folder(tmp_path: Path) -> Path:
 
 
 def folder_keys(folder: Path) -> dict[str, str]:
-    with (folder / "december_stock.csv").open(newline="") as handle:
-        return {row[2]: row[1] for row in csv.reader(handle) if len(row) >= 3}
+    return stock_register_keys(fixture(folder.parent)[0], "SYN")
 
 
 def test_seam_members_and_input_refusals(tmp_path: Path) -> None:
