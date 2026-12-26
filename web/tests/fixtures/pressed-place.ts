@@ -590,7 +590,14 @@ export function spotAnswer(areaId: string, options: SpotOptions = {}) {
         ['INVENTED-centre'],
         [centre],
         ['pub_health_centre'],
-        {},
+        {
+          names: [
+            {
+              name_segments: plain('INVENTED-Clinic'),
+              name_ar: plain('مركز مخترع'),
+            },
+          ],
+        },
       ),
       within: null,
       station: slot(
@@ -599,7 +606,7 @@ export function spotAnswer(areaId: string, options: SpotOptions = {}) {
         ['INVENTED-station'],
         [station],
         ['pub_rail_plan'],
-        {},
+        { names: [{ name_segments: plain('INVENTED-Halt') }] },
       ),
       multiple: [],
       series: [],

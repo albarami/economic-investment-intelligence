@@ -20,3 +20,8 @@ browserSuite(
   [config, 'e2e/opening.spec.ts'],
   'opening_e2e_proof_timeout',
 );
+browserSuite(
+  'S3-T39 built pressed place end-to-end',
+  [config, 'e2e/press.spec.ts'],
+  'opening_press_e2e_proof_timeout',
+);

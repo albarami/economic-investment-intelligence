@@ -59,7 +59,7 @@ import h3
 from eii_product.api import tools as tool_routes
 from eii_product.api.app import create_app
 from eii_product.api.area_context import RoutingSource
-from eii_product.api.public_layers import read_layer
+from eii_product.api.public_layers import _arabic_name, read_layer, segments
 from eii_product.api.release import MountedRelease, method_key_of
 from eii_product.api.startup import developer_policy
 from eii_product.ledger.local import LocalLedger
@@ -1110,6 +1110,73 @@ def test_nearest_metres(client, mounted):
         assert fact["value"] == rail.distance_m
     assert {item["sourceId"] for item in nearest["sources"]} == {SOURCE_ID, ZONE_SOURCE}
     assert {item["sourceId"] for item in station["sources"]} == {SOURCE_ID}
+
+
+def test_nearest_names_follow_the_keys(client, mounted, monkeypatch):
+    """Each winner carries its own published name, in the order of the keys."""
+    held = {}
+    for query, _field in (CENTRE_ROWS, STATION_ROWS):
+
+        def kept(rows, query=query):
+            held[query] = rows
+            return rows
+
+        altered(monkeypatch, mounted[1], query, kept)
+    payload = answered(ask(client, area(client, RING)))["payload"]
+    for name, (query, field) in (("nearest", CENTRE_ROWS), ("station", STATION_ROWS)):
+        slot = payload[name]
+        rows = {row[field]: row for row in held[query]}
+        assert slot["names"] == [published(rows[key], key) for key in slot["keys"]]
+        assert len({json.dumps(item) for item in slot["names"]}) == 2
+
+
+def published(row, key):
+    """The name of a feature as every layer writes it."""
+    arabic = _arabic_name(row, key)
+    return {
+        "name_segments": segments(row["name_en"], key) if row["name_en"] else None,
+        **({} if arabic is None else {"name_ar": arabic}),
+    }
+
+
+@pytest.mark.parametrize(
+    ("english", "arabic", "expected"),
+    [
+        (None, None, {"name_segments": None}),
+        (POINT_TIE_N, None, {"name_segments": None}),
+        (
+            "INVENTED clinic",
+            "مركز مخترع",
+            {
+                "name_segments": [{"kind": "plain", "text": "INVENTED clinic"}],
+                "name_ar": [{"kind": "plain", "text": "مركز مخترع"}],
+            },
+        ),
+        (
+            "INVENTED clinic 7",
+            "مركز \u0667",
+            {
+                "name_segments": [
+                    {
+                        "kind": "reference",
+                        "referenceKind": "published_text",
+                        "value": "INVENTED clinic 7",
+                        "recordId": POINT_TIE_N,
+                    }
+                ]
+            },
+        ),
+    ],
+    ids=["none", "record", "both", "digits"],
+)
+def test_nearest_name_is_never_made_up(english, arabic, expected):
+    """A missing name stays missing, and a numeral is a reference, not a figure."""
+    from eii_core.calc.point_reads import PointFeature, SourceRef
+    from eii_product.tools.point_context import _own_name
+
+    source = SourceRef(SOURCE_ID, "2026-01-02", None)
+    row = PointFeature(POINT_TIE_N, english, arabic, 25.3, 51.5, source, "centre")
+    assert _own_name(row) == expected
 
 
 def test_closed_disk(client, mounted, monkeypatch):

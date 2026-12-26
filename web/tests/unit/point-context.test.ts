@@ -147,6 +147,15 @@ it('T5 reads the figures of the plot, the use, the district and the municipality
   expect(slotOf(read, 'station').facts.map((f) => f.fact_id)).toStrictEqual([
     ids.station,
   ]);
+  expect(slotOf(read, 'nearest').names).toStrictEqual([
+    {
+      name: [{ kind: 'plain', text: 'INVENTED-Clinic' }],
+      nameAr: [{ kind: 'plain', text: 'مركز مخترع' }],
+    },
+  ]);
+  expect(slotOf(read, 'station').names).toStrictEqual([
+    { name: [{ kind: 'plain', text: 'INVENTED-Halt' }] },
+  ]);
 });
 
 it('T5 names the metric of each Fact, and one chain serves each table and metric', () => {
@@ -226,8 +235,8 @@ const EMPTY: Record<string, Row> = {
   places: { counts: [], items: [] },
   district: { areas: [] },
   municipality: { areas: [] },
-  nearest: {},
-  station: {},
+  nearest: { names: [] },
+  station: { names: [] },
 };
 
 /** One part of an answer emptied: no key, no Fact and no row of its own. */
@@ -525,6 +534,16 @@ const CHANGES: [string, (answer: ReturnType<typeof spotAnswer>) => void][] = [
   [
     'a foreign key of the centre',
     (a) => ((a.body.payload.nearest as Row).items = []),
+  ],
+  [
+    'a centre without its name entry',
+    (a) => ((a.body.payload.nearest as Row).names = []),
+  ],
+  [
+    'a name of a station with a foreign key',
+    (a) =>
+      (((a.body.payload.station as Row).names as Row[])[0]!.tenant =
+        'INVENTED'),
   ],
   [
     'a Fact that the answer does not hold',

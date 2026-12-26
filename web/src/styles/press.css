@@ -168,6 +168,11 @@
   min-inline-size: 0;
 }
 
+.place-near {
+  display: block;
+  font-weight: 600;
+}
+
 .place-kind,
 .place-asked {
   display: block;

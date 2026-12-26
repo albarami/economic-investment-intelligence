@@ -95,6 +95,15 @@ test('opening proofs launch separately in order with their own 600 s limits', ()
       ],
       600_000,
     ],
+    [
+      [
+        'test',
+        '--config',
+        'playwright.opening.config.ts',
+        'e2e/press.spec.ts',
+      ],
+      600_000,
+    ],
   ]);
 });
 
@@ -106,6 +115,7 @@ test('opening proofs report a distinct exact timeout reason for each spec', () =
     'opening_audit_en_proof_timeout: no result within 600000 ms',
     'opening_audit_rest_proof_timeout: no result within 600000 ms',
     'opening_e2e_proof_timeout: no result within 600000 ms',
+    'opening_press_e2e_proof_timeout: no result within 600000 ms',
   ]);
 });
 

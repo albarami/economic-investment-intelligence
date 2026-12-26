@@ -318,6 +318,19 @@ def _position(
     return float(lat), float(lon)
 
 
+def _own_name(row: PointFeature) -> dict[str, Any]:
+    """The feature's own published name; a missing one stays missing.
+
+    A record identifier in the place of the name is no name.
+    """
+    english = row.name_en if row.name_en != row.key else None
+    arabic = _arabic_name({"name_ar": row.name_ar}, row.key)
+    return {
+        "name_segments": segments(english, row.key) if english else None,
+        **({} if arabic is None else {"name_ar": arabic}),
+    }
+
+
 def _nearest_slot(
     found: Any,
     rows: Sequence[PointFeature],
@@ -328,16 +341,19 @@ def _nearest_slot(
     facts: dict[str, Fact],
 ) -> dict[str, Any]:
     ids = []
+    names = []
     by_key = {row.key: row for row in rows}
     for key in found.keys:
         row = by_key[key]
         fact = distance_fact(store, area_id, metric, key, found, row)
         facts[fact.fact_id] = fact
         ids.append(fact.fact_id)
+        names.append(_own_name(row))
     return {
         "state": found.state,
         "reason": found.reason,
         "keys": list(found.keys),
+        "names": names,
         "fact_ids": ids,
         "sources": _credit_list(credits, found.sources),
     }

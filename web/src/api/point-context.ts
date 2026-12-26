@@ -159,7 +159,12 @@ export type Slot = Held &
         items: Listing[];
       }
     | { key: 'district'; areas: DistrictArea[] }
-    | { key: 'nearest' | 'station'; facts: Fact[] }
+    | {
+        key: 'nearest' | 'station';
+        facts: Fact[];
+        /** The published name of each, in the order of the distances. */
+        names: (Omit<Named, 'key'> | null)[];
+      }
     | { key: 'municipality'; areas: MunicipalityArea[] }
   );
 
@@ -690,17 +695,30 @@ const READERS: Record<SlotKey, (value: unknown, book: Facts) => Slot> = {
   },
 };
 
+/** The name of one row; null where its source publishes none. */
+function ownName(value: unknown): Omit<Named, 'key'> | null {
+  const keys = ['name_segments'];
+  if (isRecord(value) && Object.hasOwn(value, 'name_ar')) keys.push('name_ar');
+  const row = closed(value, keys);
+  if (row.name_segments !== null) return names(row);
+  if (row.name_ar === undefined) return null;
+  const name = readSegments(row.name_ar);
+  return name ? { name, nameAr: name } : refuse();
+}
+
 /** The nearest health centre or planned station: one distance for each. */
 function readNear(
   key: 'nearest' | 'station',
   value: unknown,
   book: Facts,
 ): Slot {
-  const { row, gap, sources } = frame(key, value, [], 'ok');
+  const { row, gap, sources } = frame(key, value, ['names'], 'ok');
   const metric = key === 'nearest' ? 'centre_distance' : 'station_distance';
   const facts = list(row.fact_ids).map((id) => book.take(id, metric));
-  if ((gap === null) !== facts.length > 0) refuse();
-  return { key, gap, sources: [...sources.values()], facts };
+  const named = list(row.names).map(ownName);
+  if ((gap === null) !== facts.length > 0 || named.length !== facts.length)
+    refuse();
+  return { key, gap, sources: [...sources.values()], facts, names: named };
 }
 
 /**

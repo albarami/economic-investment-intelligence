@@ -432,11 +432,24 @@ function rowsOf(slot: Slot, show: Show): Row[] {
       return districtRows(slot, show);
     case 'nearest':
     case 'station':
-      return slot.facts.map((fact, index) => ({
-        id: `${slot.key}.${index}`,
-        label: text(language, `pick.${slot.key}.line`),
-        value: measured(fact, show, straight),
-      }));
+      return slot.facts.map((fact, index) => {
+        const own = slot.names[index];
+        return {
+          id: `${slot.key}.${index}`,
+          label: text(language, `pick.${slot.key}.line`),
+          // Two places are compared row by row, each with its own nearest one.
+          value: (
+            <>
+              {own ? (
+                <span className="place-near">
+                  <PublishedName {...own} language={language} />
+                </span>
+              ) : null}
+              {measured(fact, show, straight)}
+            </>
+          ),
+        };
+      });
     case 'municipality':
       return municipalityRows(slot, show);
   }

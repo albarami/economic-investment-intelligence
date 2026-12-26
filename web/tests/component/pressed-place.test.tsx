@@ -331,6 +331,15 @@ describe.each(LANGUAGES)('the %s page', (language) => {
       expect(
         slotOf(root, key)?.querySelector(`[data-row="${key}.0"]`)?.textContent,
       ).toContain(t('pick.straight'));
+    // Each distance names what it leads to, as the source writes it.
+    expect(
+      slotOf(root, 'nearest')?.querySelector('[data-row="nearest.0"]')
+        ?.textContent,
+    ).toContain(language === 'ar' ? 'مركز مخترع' : 'INVENTED-Clinic');
+    expect(
+      slotOf(root, 'station')?.querySelector('[data-row="station.0"]')
+        ?.textContent,
+    ).toContain('INVENTED-Halt');
     // The two directories: two counts, each its own, and never one sum.
     const counts = slotOf(root, 'places')!.querySelectorAll(
       '[data-row^="places.count."]',
