@@ -87,18 +87,21 @@ def test_stock_seam_reproducible_and_tamper(tmp_path):
     args = stock_inputs(tmp_path)
     first = tmp_path / "one"
     second = tmp_path / "two"
-    build_december_stock(*args, seed="SYN-seed", destination=first)
+    result = build_december_stock(*args, seed="SYN-seed", destination=first)
+    register_keys = {
+        row["establishment_id"]: row["registration_number"] for row in result.stock
+    }
     reversed_args = (replace(args[0], rows=tuple(reversed(args[0].rows))), *args[1:])
     build_december_stock(*reversed_args, seed="SYN-seed", destination=second)
     assert {p.name: p.read_bytes() for p in first.iterdir()} == {
         p.name: p.read_bytes() for p in second.iterdir()
     }
     # Hand-worked: the shared fixture places 7 workers.
-    assert len(read_december_stock(first).stock) == 7
+    assert len(read_december_stock(first, register_keys).stock) == 7
     path = first / "december_stock.csv"
     path.write_bytes(path.read_bytes() + b"\n")
     with pytest.raises(ValueError, match="seam_hash"):
-        read_december_stock(first)
+        read_december_stock(first, register_keys)
 
 
 @pytest.mark.parametrize(
@@ -118,7 +121,12 @@ def test_seam_closedness(tmp_path, plant):
     )
 
     out = tmp_path / "out"
-    build_december_stock(*stock_inputs(tmp_path), seed="SYN-seed", destination=out)
+    result = build_december_stock(
+        *stock_inputs(tmp_path), seed="SYN-seed", destination=out
+    )
+    register_keys = {
+        row["establishment_id"]: row["registration_number"] for row in result.stock
+    }
     manifest_path = out / "december.json"
     manifest = json.loads(manifest_path.read_text())
     if plant == "extra_file":
@@ -152,7 +160,7 @@ def test_seam_closedness(tmp_path, plant):
         ).hexdigest()
         manifest_path.write_text(json.dumps(manifest))
     with pytest.raises(ValueError):
-        read_december_stock(out)
+        read_december_stock(out, register_keys)
 
 
 def test_seam_deeply_immutable(tmp_path):

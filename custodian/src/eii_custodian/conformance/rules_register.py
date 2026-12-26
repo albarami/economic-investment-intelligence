@@ -70,6 +70,15 @@ def check_register(
     entities = tables.get("legal_entity", ())
     establishments = tables.get("establishment", ())
     activities = tables.get("establishment_activity", ())
+    registrations: dict[tuple[str, str], list[int]] = {}
+    for index, row in enumerate(establishments):
+        if row.get("registration_number", ""):
+            key = (row.get("as_of_date", ""), row["registration_number"])
+            registrations.setdefault(key, []).append(index)
+    for indices in registrations.values():
+        if len({establishments[i].get("establishment_id", "") for i in indices}) > 1:
+            for index in indices:
+                tally.hit("DAT-12", "REGISTRATION_REPEATED", "establishment", index)
     _links(tally, entities, establishments, dependencies)
     _activities(tally, activities, establishments, dependencies)
     _cells(tally, establishments, catalogue)

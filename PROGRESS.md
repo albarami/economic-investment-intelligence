@@ -77115,3 +77115,54 @@ Later lines on the fourth train of slice four, 2026-12-26 (each corrects or adds
 - **Measured before the merge of main.** The same files, in a trial clone: press suite 14 passed, opening suite 109 passed, each exit 0; the notice and the header alone: 302 server and script tests and 5,356 page tests passed. The whole test runs on the joined head and is recorded in the pull request.
 - **Personas.** A senior interface engineer for maps in two writing directions. A strict reviewer who refuses a figure beside a place that it does not describe.
 - **Skills.** project-orientation, task-standards, arabic-rtl, systematic-debugging, test-driven-development, verification-before-completion, muhasabah-gate.
+
+## S4-T02 and S4-T03, the fifth train of slice four: one key from every record to its register company, and a feed check in a fixed number of walks (2026-12-26)
+
+| Field | Value |
+|---|---|
+| Joined | First on main `a95718d264c6`, by lead 1, where the join was confirmed as `6254c7fca00e` by Google (Gemini 3.1 Pro): APPROVED, no finding. Then moved behind the new page of S3-T39, in this order; only this ledger met, and both texts are kept. Each of the four commits keeps its message and its patch; `git patch-id` gives the same value for each approved commit and its joined form, and no line met another. The first two share three test files and stand one after the other as they were built. |
+| Personas | Builders: senior engineers for simulated populations and data contracts. For the join: a release engineer who trusts a compared patch and not a clean message. Reader: a strict reviewer who refuses a record that can reach a second company. |
+| A number of another company is refused | `1410a5db`, approved within `bb757d8d3a84`. Builder: S4L2-KEYPAIR.b1, Moonshot AI (Kimi K3.1 Pro). |
+| Jobs, pay and homes reach their company by the registration number alone | `9c171b91`, approved within `bb757d8d3a84`. Builder: S4L2-REGJOINS.b2, OpenAI (GPT-6.1 Sol). |
+| Each month's numbers are checked against the register | `42aa01b6`, approved as `bb757d8d3a84`. Builder: S4L2-KEYWALK.b1, OpenAI (GPT-6.1 Sol). It repairs a caller that handed the check no number to compare. |
+| Reader of these three | S4L2-REGJOINSRD.rv1, Google (Gemini 3.1 Pro): APPROVED, no finding. It did not search for other callers and named one test that it had not opened; lead 1 looked at both afterwards and found them right. |
+| The feed check | `6df5afe4`, approved as `9f277f07c614`. Builder: S4L2-FEEDLINEAR.b1, Anthropic (Claude Fable 5.2). Reader: S4L2-FEEDLINEARRD.rv1, Moonshot AI (Kimi K3.1 Pro): APPROVED with five comments. |
+| Comments that stay open | A key file that another process changes while it is read raises a plain error, whose text may hold a part of an invented key. The counter of held bytes leaves out one line that is longer than a part. Two small guards of the key file have no planted fault of their own. All three belong to S4-T03. |
+| Checks on the joined head, before this entry | 1,758 tests of the conformance, linkage and world folders and of the five changed seam and stock files passed, exit 0; documents, tree, linter, formatter and type check exit 0. |
+| Not run before this entry | The whole test and the hosted checks on the joined head; the pull request records them. |
+| The box | One box of S4-T02 is ticked: each establishment is a register company, and the attached records join it by its registration number only. It is shown on invented registers. No feed of the full world is written and `./eii build-world` still exits 1. |
+| Skills used for this entry | project-orientation, task-standards, sanad-provenance, verification-before-completion, muhasabah-gate, github-flow. |
+| Not claimed | No other box, no gate, no real register value: none was read for this train. |
+
+## S4-T11, in the fifth train of slice four: the readers of the three further calibration tables (2026-12-26)
+
+| Field | Value |
+|---|---|
+| Joined | Behind the four approved commits of the fifth train and their records, by lead 1. The two commits keep their messages and their patches: `git patch-id` gives the same value for each approved commit and its joined form, and no line met another. |
+| Personas | Builder: a senior statistician and engineer for governed data, who has calibrated invented populations on published figures. Reader: a statistician and data-governance engineer who has answered for calibration inputs that nobody outside a closed room may see. |
+| The approved readers, carried | `337bda02`, approved as `d11be73c`. Six modules and their three test files as xAI (Grok 4.7) built them in November, and the exact arithmetic of core that they use with its test: eleven files, carried byte for byte by lane 2. One function of `public_series.py` and its test come with them. |
+| The readers on the common door | `e6a7fdd1`, approved as `99c5a242`. Builder: S4L2-FURTHERTABLES.b1, Anthropic (Claude Fable 5.2). The tables come as handed bytes with a declared digest. The gender table that nobody hands over gives the state `not_drawn`; a faulty one refuses. Public figures lead and private ones fill in what they lack. |
+| Reader of both | S4L2-FURTHERTABLESRD.rv1, Moonshot AI (Kimi K3.1 Pro), on `99c5a242`: APPROVED, no finding, three comments. |
+| Plants | Twenty-nine: ten named in the brief and nineteen of the builder. Each fell at an assertion of the named test, and each file was restored byte for byte (list of the build). |
+| Boxes of S4-T11 that close | (1) Declared format and hash on invented tables of the same shape: criteria 1 and 2 of the read; `test_declared_names_hash_and_successful_read`, `test_one_changed_byte_refuses_with_digest`, `test_each_refusal_of_the_way_in_has_its_closed_code`. (2) No real value in a fixture, a report or a log: criterion 5; `test_committed_standin_is_invented_only`, `test_no_refusal_or_log_line_holds_a_planted_word`, `test_value_class_prints_only_its_own_name`. (3) An absent gender table is supported by name: criterion 3; `test_gender_table_that_is_not_handed_is_not_drawn`, `test_absent_gender_entry_is_not_drawn`. (4) No way round the sandbox or the reader's role: criterion 1; `test_wrong_grant_looks_up_no_handed_entry`, `test_sandbox_refusal_does_not_read`. |
+| Boxes of S4-T11 that stay open | The choice of public figures first: the read finds it met for pay and gender and not for the public share of Qataris by activity, which stays `unsupported_coverage`. The written declaration of method, denominator and population for each family of checks. |
+| Comments that stay open | A problem in a file report names the declared file, although no refusal and no log line shows it. The sum of shares is checked nowhere here; decision 0241 item 3 gives that check to the fit step, S4-T12. One small helper stands twice, in `table.py` and `values.py`. |
+| Checks on the joined head, before this entry | On the seven commits as joined, `e6a7fdd1c86e`: 1,981 tests of the conformance, linkage and world folders, of the three carried calibration files, of the stock and seam files and of the arithmetic guard of core passed in 408 seconds, exit 0; documents, tree, linter, formatter and type check exit 0. |
+| Not run before this entry | The whole test, the hosted checks and the proof of the sandbox on the joined head; the pull request records them. `scripts/mutation_explained.toml` has no rows yet for the exact arithmetic of core and for the counts of the public series. |
+| Found by the join | The approved December pay reference stood in this train first. The type check refused it: the reader of the December stock now asks for the register's keys, and the pay reference called it without them. The pay part left the train and is repaired and read on its own. |
+| Skills used for this entry | project-orientation, task-standards, sanad-provenance, verification-before-completion, muhasabah-gate, github-flow. |
+| Not claimed | No gate and no other box. No real table was looked for, opened or described. Nothing calls these readers in a world build yet, and `./eii build-world` still exits 1. |
+
+## S4-T11, the field scan admits the three aggregate calibration names, each in its own file and class (2026-12-26)
+
+| Field | Value |
+|---|---|
+| Why | The hosted run on `1ca648894a44` failed two of 4,252 cases of the third custodian part, both in `test_dat141_schema_scan.py`. The scan refused `nationality` and `gender` of `FurtherInputs` in `calibration/further.py` and `gender_draw` of `Selection` in `calibration/selection.py`. |
+| Personas | Builder: a privacy engineer who narrows an exception until one name in one place is left. Reader: a strict reviewer of privacy controls. |
+| What the three names are | The whole nationality-group mix; the whole gender mix or its absence; the word `drawn` or `not_drawn`. Decision 0022 item 2, decision 0036 item 6, decision 0037 item 1 and decision 0241 item 1 let the world build read these aggregate tables and report the state. No person stands in them. |
+| The change | The scan names the two classes as it names the two movement inputs: the whole path from the root of the repository, the class, and the exact fields. No marker, denied name or other rule changes. The code of the readers is unchanged. |
+| What stays refused | Each name in another file, another class or a copy of the folder; another spelling; a further denied field beside it; and the name itself when a key of a person or a company stands in the class. A test also asks that the two classes hold whole tables and a state, not a value. |
+| Tests | 64 cases are new and the 104 present ones are unchanged. Red on `1ca648894a44`: the two cases of the hosted run. Eight plants, each red at an assertion of a named test, each file restored byte for byte. Run by lane 2 through a small caller, not through pytest. |
+| Not run before this entry | pytest, linter, formatter, type check, the whole test and the hosted checks on this commit. |
+| Skills used | systematic-debugging, sharp-edges, sanad-provenance, test-driven-development, verification-before-completion. |
+| Not claimed | No box and no gate. |

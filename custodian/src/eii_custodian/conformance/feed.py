@@ -41,6 +41,7 @@ from eii_custodian.conformance.identifiers import (
     read_registration_numbers,
     registration_key,
 )
+from eii_custodian.conformance.key_log import KeyLog, repeated
 from eii_custodian.conformance.locate import PathRefusal, resolve_inside, under_vault
 from eii_custodian.conformance.marker import check_file, check_level, check_rows
 from eii_custodian.conformance.models import FeedDependencies, NationalityList
@@ -503,12 +504,11 @@ def _grain(tally: Tally, name: str, rows: tuple[Row, ...]) -> None:
     if fields is None:
         return
     rule_id = "DAT-61" if name in MOBILITY_GRAIN_TABLES else "DAT-20"
-    seen: set[tuple[str, ...]] = set()
+    log = KeyLog()
     for index, row in enumerate(rows):
-        key = tuple(row.get(field, "") for field in fields)
-        if key in seen:
-            tally.hit(rule_id, "DUPLICATE_GRAIN", name, index)
-        seen.add(key)
+        log.add(tuple(row.get(field, "") for field in fields), index)
+    for index in repeated(log):
+        tally.hit(rule_id, "DUPLICATE_GRAIN", name, index)
 
 
 def _schema_reason(defect: str) -> str:

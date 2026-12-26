@@ -27,9 +27,6 @@ def test_row_key_company_employs_and_key_is_letter_for_letter(tmp_path: Path) ->
     result = build_december_stock(*args, seed="SYN-seed", destination=tmp_path / "out")
     assert len(result.stock) == 1
     assert result.stock[0]["registration_number"] == row_company.key
-    assert (
-        result.stock[0]["registration_number"] == result.stock[0]["registration_number"]
-    )
     assert row_company.key in {row["registration_number"] for row in result.stock}
 
 

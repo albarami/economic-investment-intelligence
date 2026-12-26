@@ -138,29 +138,34 @@ def _register(
             anywhere.setdefault(normalise(establishment_id), item.month)
         for legal_entity, _members in item.legal_entity_establishments:
             anywhere.setdefault(normalise(legal_entity), item.month)
+    members = {
+        month: {
+            normalise(legal_entity): establishments
+            for legal_entity, establishments in snapshot.legal_entity_establishments
+        }
+        for month, snapshot in by_month.items()
+    }
+    known_establishments = {
+        month: {
+            normalise(establishment_id)
+            for establishment_id in snapshot.establishment_ids
+        }
+        for month, snapshot in by_month.items()
+    }
     for index, row in enumerate(files):
         salary_month = row.get("salary_month", "")
         employer = normalise(row.get("employer_establishment_id", ""))
-        snapshot = by_month.get(salary_month)
-        if snapshot is None:
+        if salary_month not in by_month:
             if employer in anywhere:
                 tally.hit("DAT-46", "WRONG_MONTH", "salary_file", index)
             else:
                 tally.hit("DAT-46", "ESTABLISHMENT_ABSENT", "salary_file", index)
             continue
-        members = {
-            normalise(legal_entity): establishments
-            for legal_entity, establishments in snapshot.legal_entity_establishments
-        }
-        known_establishments = {
-            normalise(establishment_id)
-            for establishment_id in snapshot.establishment_ids
-        }
-        if employer in members:
-            if len(members[employer]) != 1:
+        if employer in members[salary_month]:
+            if len(members[salary_month][employer]) != 1:
                 tally.hit("DAT-01", "AMBIGUOUS_REGISTRATION", "salary_file", index)
             continue
-        if employer not in known_establishments:
+        if employer not in known_establishments[salary_month]:
             if employer in anywhere:
                 tally.hit("DAT-46", "WRONG_MONTH", "salary_file", index)
             else:

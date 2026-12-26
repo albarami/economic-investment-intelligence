@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from custodian.tests.stock_register_keys import stock_register_keys
 from custodian.tests.test_worldgen_stock import stock_inputs
 
 from eii_custodian.worldgen.calibration.values import WorkerGroups, WorkforceCell
@@ -291,11 +292,15 @@ def built_folder(tmp_path: Path) -> Path:
     return folder
 
 
+def folder_keys(folder: Path) -> dict[str, str]:
+    return stock_register_keys(fixture(folder.parent)[0], "SYN")
+
+
 def test_seam_members_and_input_refusals(tmp_path: Path) -> None:
     folder = built_folder(tmp_path)
     (folder / "SYN-extra").write_text("invented")
-    refuses("seam_members", read_december_stock, folder)
-    refuses("seam_input", read_december_stock, tmp_path / "absent")
+    refuses("seam_members", read_december_stock, folder, folder_keys(folder))
+    refuses("seam_input", read_december_stock, tmp_path / "absent", {})
 
 
 @pytest.mark.parametrize(
@@ -328,7 +333,7 @@ def test_seam_sidecar_closedness_and_version(
     else:
         manifest["streams"] = []
     save_manifest(folder, manifest)
-    refuses(expected, read_december_stock, folder)
+    refuses(expected, read_december_stock, folder, folder_keys(folder))
 
 
 @pytest.mark.parametrize(
@@ -352,7 +357,7 @@ def test_seam_invalid_continuation(tmp_path: Path, case: str) -> None:
     else:
         state["counter"] = -1
     save_manifest(folder, manifest)
-    refuses("invalid_continuation", read_december_stock, folder)
+    refuses("invalid_continuation", read_december_stock, folder, folder_keys(folder))
 
 
 def test_seam_zero_continuation_is_valid(tmp_path: Path) -> None:
@@ -361,7 +366,7 @@ def test_seam_zero_continuation_is_valid(tmp_path: Path) -> None:
     manifest["continuation"]["E"]["counter"] = 0
     save_manifest(folder, manifest)
     # Hand-worked: the shared fixture places 7 workers.
-    assert len(read_december_stock(folder).stock) == 7
+    assert len(read_december_stock(folder, folder_keys(folder)).stock) == 7
 
 
 def test_seam_sidecar_and_table_hash_refusals(tmp_path: Path) -> None:
@@ -370,12 +375,12 @@ def test_seam_sidecar_and_table_hash_refusals(tmp_path: Path) -> None:
     manifest = json.loads(manifest_path.read_bytes())
     manifest["month"] = "SYN-other"
     save_manifest(folder, manifest, rehash=False)
-    refuses("seam_hash", read_december_stock, folder)
+    refuses("seam_hash", read_december_stock, folder, folder_keys(folder))
 
     folder = built_folder(tmp_path / "second")
     path = folder / "december_stock.csv"
     path.write_bytes(path.read_bytes() + b"\n")
-    refuses("seam_hash", read_december_stock, folder)
+    refuses("seam_hash", read_december_stock, folder, folder_keys(folder))
 
 
 def rewrite_table(folder: Path, name: str, rows: list[list[str]]) -> None:
@@ -403,6 +408,7 @@ def test_seam_table_schema_and_order(tmp_path: Path, case: str) -> None:
         "seam_order" if case == "order" else "seam_schema",
         read_december_stock,
         folder,
+        folder_keys(folder),
     )
 
 
@@ -411,7 +417,7 @@ def test_seam_document_schema_and_salary_persons(
 ) -> None:
     folder = built_folder(tmp_path)
     monkeypatch.setattr(stock, "document_errors", lambda *_args: ["SYN-error"])
-    refuses("seam_schema", read_december_stock, folder)
+    refuses("seam_schema", read_december_stock, folder, folder_keys(folder))
     monkeypatch.undo()
 
     folder = built_folder(tmp_path / "second")
@@ -420,7 +426,7 @@ def test_seam_document_schema_and_salary_persons(
     rows = [rows[0], rows[1]]
     rows[1][0] = "SYN-P-CD8N3PAB"
     rewrite_table(folder, name, rows)
-    refuses("salary_persons", read_december_stock, folder)
+    refuses("salary_persons", read_december_stock, folder, folder_keys(folder))
 
 
 def expand_with_licences(
