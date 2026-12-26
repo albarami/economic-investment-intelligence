@@ -289,6 +289,7 @@ def _mounted_heights(tmp_path, monkeypatch, *, older=False):
         _buildings_in_view(parts)
         if older:
             older_landmark(parts)
+            del parts["manifest"]["credits"]
 
     # Change only this call to the startup fixture, before it hashes the asset.
     with monkeypatch.context() as patch:

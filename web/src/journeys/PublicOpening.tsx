@@ -3,8 +3,9 @@ import type { PlaceCandidate } from '../api/areas';
 import { AddressSearch } from '../controls/AddressSearch';
 import { text, type Language } from '../i18n';
 import type { OpeningView } from '../stage/layers/opening';
+import { segmentWords } from '../stage/layers/published-name';
 import { PointName } from '../stage/layers/PointName';
-import { publishSelection } from '../stage/layers/selection';
+import { OpeningFeature } from '../stage/layers/OpeningMarks';
 import { findListed, ListedCandidates } from './ListedCandidates';
 
 const questions = {
@@ -20,6 +21,8 @@ type Question = keyof typeof questions;
 export function PublicOpening({
   language,
   opening,
+  onOpen,
+  onClose,
   onStart,
   onGuided,
   onGazetteer,
@@ -27,6 +30,8 @@ export function PublicOpening({
 }: {
   language: Language;
   opening: OpeningView;
+  onOpen: (id: string) => void;
+  onClose: () => void;
   onStart: (layer: (typeof questions)[Question]) => void;
   onGuided: () => void;
   onGazetteer: () => void;
@@ -37,12 +42,10 @@ export function PublicOpening({
   // Either published name finds its row, on both pages; the text is compared as typed.
   function matches(query: string) {
     return opening.points.filter(({ feature }) =>
-      [feature.name_segments, feature.name_ar].some((name) =>
-        name
-          ?.map((s) => (s.kind === 'plain' ? s.text : s.value))
-          .join('')
-          .toLowerCase()
-          .includes(query.trim().toLowerCase()),
+      [feature.name_segments, feature.name_ar].some(
+        (name) =>
+          name &&
+          segmentWords(name).toLowerCase().includes(query.trim().toLowerCase()),
       ),
     );
   }
@@ -51,6 +54,11 @@ export function PublicOpening({
       <h1>{text(language, 'opening.question')}</h1>
       <AddressSearch
         language={language}
+        notices={opening.missing.map((key) => (
+          <p key={key} data-missing-layer={key} role="status">
+            {text(language, `opening.missing.${key}`)}
+          </p>
+        ))}
         local={(query, clear) => {
           const hits = matches(query);
           return hits.length ? (
@@ -62,7 +70,7 @@ export function PublicOpening({
                   data-local-hit=""
                   onClick={() => {
                     clear();
-                    publishSelection(point.feature.feature_id, true);
+                    opening.select(point.feature.feature_id);
                   }}
                 >
                   <PointName as="bdi" point={point} language={language} />
@@ -72,7 +80,7 @@ export function PublicOpening({
           ) : null;
         }}
         listed={async (query) => {
-          // A text that finds no drawn mark goes once to the page's own list.
+          // A text that finds no local name goes once to the page's own list.
           const found = await findListed(query, language, 'place');
           return found ? (
             <ListedCandidates
@@ -88,34 +96,39 @@ export function PublicOpening({
           {text(language, 'draw.gazetteerOnly')}
         </button>
       </AddressSearch>
-      <nav aria-label={text(language, 'opening.journeys')} data-more={more}>
-        {(Object.keys(questions) as Question[]).map((key) => (
+      {opening.selected ? (
+        <OpeningFeature
+          key={opening.revision}
+          point={opening.selected}
+          language={language}
+          onClose={onClose}
+          onOpen={onOpen}
+        />
+      ) : (
+        <nav aria-label={text(language, 'opening.journeys')} data-more={more}>
+          {(Object.keys(questions) as Question[]).map((key) => (
+            <button
+              key={key}
+              type="button"
+              data-question={key}
+              onClick={() => onStart(questions[key])}
+            >
+              {text(language, `opening.ask.${key}`)}
+            </button>
+          ))}
           <button
-            key={key}
             type="button"
-            data-question={key}
-            onClick={() => onStart(questions[key])}
+            className="more-questions"
+            aria-expanded={more}
+            onClick={() => setMore(!more)}
           >
-            {text(language, `opening.ask.${key}`)}
+            {text(language, more ? 'opening.less' : 'opening.more')}
           </button>
-        ))}
-        <button
-          type="button"
-          className="more-questions"
-          aria-expanded={more}
-          onClick={() => setMore(!more)}
-        >
-          {text(language, more ? 'opening.less' : 'opening.more')}
-        </button>
-        <button type="button" data-action="guided-story" onClick={onGuided}>
-          {text(language, 'opening.guided')}
-        </button>
-      </nav>
-      {opening.missing.map((key) => (
-        <p key={key} data-missing-layer={key} role="status">
-          {text(language, `opening.missing.${key}`)}
-        </p>
-      ))}
+          <button type="button" data-action="guided-story" onClick={onGuided}>
+            {text(language, 'opening.guided')}
+          </button>
+        </nav>
+      )}
     </section>
   );
 }

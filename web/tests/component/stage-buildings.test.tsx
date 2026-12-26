@@ -73,14 +73,10 @@ function stage(
   };
 }
 
-/**
- * The fixture's WSF 3D row as a GloBFP row: the read carries no WSF 3D year of
- * production or landing page, so a WSF 3D height never draws (PUB-110).
- */
-function creditedBody() {
+/** Older manifests carry the terms alone. The API still sends the list. */
+function olderBody() {
   const body = heightsBody();
-  for (const row of body.buildings)
-    if (row.height_source === 'wsf3d') row.height_source = '3dglobfp';
+  body.height_credits = [];
   return body;
 }
 
@@ -115,7 +111,7 @@ function fakeFrames(map: ReturnType<typeof fakeMap>) {
 }
 
 async function movingStage(
-  body = creditedBody(),
+  body = heightsBody(),
   more: Partial<StageProps> = {},
 ) {
   serve(body);
@@ -201,7 +197,7 @@ it('samples only in motion, ignores one long frame and stops on idle or map remo
 });
 
 it('keeps intervals across stops, excludes the pause and resets on a new map', async () => {
-  serve(creditedBody());
+  serve(heightsBody());
   const map = fakeMap();
   const frames = fakeFrames(map);
   const isLive = () => true;
@@ -230,7 +226,7 @@ it('keeps intervals across stops, excludes the pause and resets on a new map', a
 });
 
 it('does not sample when no building can be drawn', async () => {
-  const body = creditedBody();
+  const body = heightsBody();
   body.buildings = body.buildings.filter((row) => row.height_m === null);
   const { frames } = await movingStage(body);
   frames.move(2, 40);
@@ -257,7 +253,7 @@ it('keeps the full cap, shadows and words for fast frames', async () => {
 });
 
 it('reads the heights, draws own-height buildings with capped shadows and mounts the legend', async () => {
-  serve(creditedBody());
+  serve(heightsBody());
   const map = fakeMap();
   const view = stage(map.handle, 2);
   await waitFor(() =>
@@ -310,27 +306,33 @@ it('selects again when the view moves, and a view with no building casts none', 
   expect(map.setBuildings.mock.calls.length).toBe(calls);
 });
 
-it('a picked building opens its own source in More evidence', async () => {
-  serve(creditedBody());
-  const map = fakeMap();
-  const view = stage(map.handle);
-  await waitFor(() => expect(map.setBuildings).toHaveBeenCalled());
-  const shadows = map.setBuildings.mock.lastCall![0][1]!;
-  const picked = (shadows.props.data as BuildingPart[]).find(
-    (part) => part.row.height_source === '3dglobfp',
-  )!;
-  const onClick = shadows.props.onClick as (
-    info: PickingInfo<BuildingPart>,
-  ) => void;
-  act(() => onClick({ object: picked } as PickingInfo<BuildingPart>));
-  await waitFor(() =>
-    expect(
-      view.container.querySelector(
-        '[data-part="building-evidence"] [data-height-source="3dglobfp"]',
-      ),
-    ).not.toBeNull(),
-  );
-});
+it.each(['wsf3d', '3dglobfp'])(
+  'a picked %s building opens its own source in More evidence',
+  async (source) => {
+    const body = heightsBody();
+    body.buildings.find((row) => row.height_source === 'wsf3d')!.height_source =
+      source;
+    serve(body);
+    const map = fakeMap();
+    const view = stage(map.handle);
+    await waitFor(() => expect(map.setBuildings).toHaveBeenCalled());
+    const shadows = map.setBuildings.mock.lastCall![0][1]!;
+    const picked = (shadows.props.data as BuildingPart[]).find(
+      (part) => part.row.height_source === source,
+    )!;
+    const onClick = shadows.props.onClick as (
+      info: PickingInfo<BuildingPart>,
+    ) => void;
+    act(() => onClick({ object: picked } as PickingInfo<BuildingPart>));
+    await waitFor(() =>
+      expect(
+        view.container.querySelector(
+          `[data-part="building-evidence"] [data-height-source="${source}"]`,
+        ),
+      ).not.toBeNull(),
+    );
+  },
+);
 
 it('a refused read draws no building and mounts no legend', async () => {
   const body = heightsBody();
@@ -391,9 +393,7 @@ it('a map that cannot draw buildings never requests the heights', async () => {
 
 it('shows the fallback height credits in the map credits while those heights draw (PUB-110)', async () => {
   const body = heightsBody();
-  // Only GloBFP and recorded heights draw: its credit line shows, dated by its row.
-  for (const row of body.buildings)
-    if (row.height_source === 'wsf3d') row.height_source = '3dglobfp';
+  body.buildings[0]!.height_source = '3dglobfp';
   serve(body);
   const map = fakeMap();
   const view = stage(map.handle);
@@ -401,6 +401,14 @@ it('shows the fallback height credits in the map credits while those heights dra
     expect(
       view.container.querySelector('[data-credit="bldg_3dglobfp"]'),
     ).not.toBeNull(),
+  );
+  await waitFor(() => expect(drawnKeys(map)).toContain('SYN-B-0005'));
+  const wsf = view.container.querySelector('[data-credit="bldg_wsf3d"]');
+  expect(wsf?.querySelector('[data-kind="calendar_year"]')?.textContent).toBe(
+    '2016',
+  );
+  expect(wsf?.querySelector('a')?.getAttribute('href')).toBe(
+    'https://settlement.invalid/SYN/edition',
   );
   const credit = view.container.querySelector('[data-credit="bldg_3dglobfp"]');
   expect(credit?.closest('[data-part="attribution"]')).not.toBeNull();
@@ -411,7 +419,7 @@ it('shows the fallback height credits in the map credits while those heights dra
 });
 
 it('refuses the WSF 3D credit in place while the read lacks its year and landing page', async () => {
-  serve(heightsBody());
+  serve(olderBody());
   const map = fakeMap();
   const view = stage(map.handle);
   await waitFor(() =>
@@ -419,7 +427,7 @@ it('refuses the WSF 3D credit in place while the read lacks its year and landing
       view.container
         .querySelector('[data-height-credit-refused]')
         ?.getAttribute('data-height-credit-refused'),
-    ).toBe('wsf3d_production_year_invalid'),
+    ).toBe('wsf3d_edition_year_invalid'),
   );
 });
 
@@ -449,7 +457,7 @@ function drawnKeys(map: ReturnType<typeof fakeMap>): string[] {
 }
 
 it('draws no WSF 3D height while its credit is refused (PUB-110)', async () => {
-  serve(heightsBody());
+  serve(olderBody());
   const map = fakeMap();
   const view = stage(map.handle);
   await waitFor(() =>
@@ -457,7 +465,7 @@ it('draws no WSF 3D height while its credit is refused (PUB-110)', async () => {
       view.container
         .querySelector('[data-height-credit-refused]')
         ?.getAttribute('data-height-credit-refused'),
-    ).toBe('wsf3d_production_year_invalid'),
+    ).toBe('wsf3d_edition_year_invalid'),
   );
   await waitFor(() => expect(map.setBuildings).toHaveBeenCalled());
   for (const call of map.setBuildings.mock.calls)
@@ -469,7 +477,7 @@ it('draws no WSF 3D height while its credit is refused (PUB-110)', async () => {
 });
 
 it('keeps a credited GloBFP height and its credit while the WSF 3D credit is refused', async () => {
-  const body = heightsBody();
+  const body = olderBody();
   const wsf = body.buildings.find((row) => row.height_source === 'wsf3d')!;
   body.buildings.push({
     ...structuredClone(wsf),
@@ -488,13 +496,13 @@ it('keeps a credited GloBFP height and its credit while the WSF 3D credit is ref
     view.container
       .querySelector('[data-height-credit-refused]')
       ?.getAttribute('data-height-credit-refused'),
-  ).toBe('wsf3d_production_year_invalid');
+  ).toBe('wsf3d_edition_year_invalid');
   await waitFor(() => expect(drawnKeys(map)).toContain('SYN-B-0007'));
   expect(drawnKeys(map)).not.toContain('SYN-B-0005');
 });
 
 it('shows the Overture and ODbL footprint credits while footprints draw (PUB-110)', async () => {
-  serve(creditedBody());
+  serve(heightsBody());
   const map = fakeMap();
   const view = stage(map.handle);
   await waitFor(() =>
@@ -510,7 +518,7 @@ it('shows the Overture and ODbL footprint credits while footprints draw (PUB-110
 });
 
 it('draws no building while a footprint contributor has no recorded credit', async () => {
-  const body = creditedBody();
+  const body = heightsBody();
   body.footprint_datasets = ['OpenStreetMap', 'SYN unlisted dataset'];
   serve(body);
   const map = fakeMap();
@@ -549,7 +557,7 @@ function sourceCredits(view: ReturnType<typeof stage>): string[] {
 }
 
 it('names no source when only an uncredited WSF 3D building is read (rv2 F8)', async () => {
-  const body = heightsBody();
+  const body = olderBody();
   body.buildings = body.buildings.filter(
     (row) => row.height_source === 'wsf3d',
   );
@@ -561,7 +569,7 @@ it('names no source when only an uncredited WSF 3D building is read (rv2 F8)', a
       view.container
         .querySelector('[data-height-credit-refused]')
         ?.getAttribute('data-height-credit-refused'),
-    ).toBe('wsf3d_production_year_invalid'),
+    ).toBe('wsf3d_edition_year_invalid'),
   );
   await drawnNothing(map);
   expect(sourceCredits(view)).toEqual([]);
@@ -584,7 +592,8 @@ it('names no source when only heightless buildings are read (rv2 F8)', async () 
 });
 
 it('names no GloBFP or footprint source while an unlisted contributor withholds every footprint (rv2 F8)', async () => {
-  const body = creditedBody();
+  const body = heightsBody();
+  body.buildings[0]!.height_source = '3dglobfp';
   body.buildings = body.buildings.filter(
     (row) => row.height_source === '3dglobfp',
   );
@@ -628,7 +637,7 @@ function areaView(language: Language): Partial<StageProps> {
 
 async function keyedStage(language: Language, width: number, height: number) {
   const media = viewport(width, height);
-  serve(creditedBody());
+  serve(heightsBody());
   const map = fakeMap();
   const view = stage(map.handle, 2, areaView(language));
   await view.change({});
@@ -674,7 +683,7 @@ for (const language of ['en', 'ar'] as const) {
     expect(found.more.querySelector('[data-words]')).toBeNull();
     expect(key!.firstElementChild?.tagName).toBe('STRONG');
     verifyBuildingWords(key!, {
-      casting: [creditedBody().buildings[0]!] as never,
+      casting: [heightsBody().buildings[0]!] as never,
       limited: true,
     });
   });
@@ -757,7 +766,7 @@ for (const language of ['en', 'ar'] as const) {
   it(`in the key the note says in its own sentence that shadows are off (${language})`, async () => {
     viewport(390, 844);
     const { frames, view } = await movingStage(
-      creditedBody(),
+      heightsBody(),
       areaView(language),
     );
     await view.change({});
@@ -782,7 +791,7 @@ function sentences(container: HTMLElement) {
 }
 
 it('below zoom 14 the map takes no building layer and the note keeps one sentence; from 14 the buildings are raised with their words, each time the zoom crosses', async () => {
-  serve(creditedBody());
+  serve(heightsBody());
   const map = fakeMap();
   const view = stage(map.handle, 2);
   await waitFor(() => expect(map.setBuildings).toHaveBeenCalled());
@@ -812,7 +821,7 @@ it('below zoom 14 the map takes no building layer and the note keeps one sentenc
 });
 
 it('below zoom 14 a move of the map builds no building layer', async () => {
-  serve(creditedBody());
+  serve(heightsBody());
   const map = fakeMap();
   stage(map.handle, 2);
   await waitFor(() => expect(map.setBuildings).toHaveBeenCalled());
@@ -828,7 +837,7 @@ it('below zoom 14 a move of the map builds no building layer', async () => {
 const LIVE = () => true;
 
 it('the selection below zoom 14 casts nothing and is neither limited nor off; from 14 it is the one of the view', async () => {
-  serve(creditedBody());
+  serve(heightsBody());
   const map = fakeMap();
   const hook = renderHook(() =>
     useBuildings({
@@ -857,7 +866,7 @@ it('the selection below zoom 14 casts nothing and is neither limited nor off; fr
 
 /** Two more invented buildings a tenth of a degree to the east. */
 function farBody() {
-  const body = creditedBody();
+  const body = heightsBody();
   for (const [key, lon] of [
     ['SYN-B-0101', 51.6],
     ['SYN-B-0102', 51.601],
@@ -941,7 +950,7 @@ it('brings the buildings newly in view while the shadows are off', async () => {
 });
 
 it('raises a tall building whose top reaches into a tilted view from beyond its edge, without a shadow, and none beyond its reach', async () => {
-  const body = creditedBody();
+  const body = heightsBody();
   // 111 m south of the near view: 300 m high reaches it, 6 m high does not.
   for (const [key, lon, height] of [
     ['SYN-B-0201', 51.5, '300.00'],
@@ -978,7 +987,7 @@ it.each([
 ] as const)(
   'the note speaks of shadows only while the sun is up, by the hour and by the centre of the view (%s)',
   async (_, cap, words) => {
-    serve(creditedBody());
+    serve(heightsBody());
     const map = fakeMap();
     const view = stage(map.handle, cap);
     await waitFor(() => expect(map.setBuildings).toHaveBeenCalled());

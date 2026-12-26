@@ -11,6 +11,7 @@ from __future__ import annotations
 import ast
 import json
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
@@ -52,8 +53,12 @@ _RULES_KEYS = frozenset(
         "match_3dglobfp",
         "match_wsf3d",
         "credit_3dglobfp",
+        "credit_wsf3d",
         "sources",
     }
+)
+_WSF_CREDIT_KEYS = frozenset(
+    {"edition", "edition_released_on", "read_on", "year_basis"}
 )
 _STOREY_KEYS = frozenset({"value", "label", "basis"})
 _STRUCTURE_KEYS = frozenset(
@@ -123,6 +128,7 @@ class Rules:
     match_3dglobfp: str
     match_wsf3d: str
     credit_3dglobfp: str
+    credit_wsf3d: dict[str, str]
     structures: dict[str, SourceStructure]
 
 
@@ -190,11 +196,34 @@ def _structure(raw: object, source_id: str) -> SourceStructure:
     )
 
 
+def _wsf_credit(raw: object) -> dict[str, str]:
+    """The reviewed edition and its dates, separate from the terms reading."""
+    if not isinstance(raw, dict):
+        raise HeightError("rules_credit_wsf3d")
+    if set(raw) - _WSF_CREDIT_KEYS:
+        raise HeightError("rules_unknown_key")
+    if _WSF_CREDIT_KEYS - set(raw):
+        raise HeightError("rules_missing_key")
+    credit = {key: _require_text(value, key) for key, value in raw.items()}
+    for key in ("edition_released_on", "read_on"):
+        # eii_core.facts holds the same rule but loads pydantic, whose import
+        # writes are refused in the guarded release writer (spec_draft.py).
+        try:
+            exact = date.fromisoformat(credit[key]).isoformat() == credit[key]
+        except ValueError:
+            exact = False
+        if not exact:
+            raise HeightError(f"rules_{key}")
+    if credit["year_basis"] != "edition_release":
+        raise HeightError("rules_year_basis")
+    return credit
+
+
 def load_rules(path: Path) -> Rules:
     """Read the committed height rules; every key is checked."""
     try:
         document = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except yaml.YAMLError:
+    except (yaml.YAMLError, ValueError):
         raise HeightError("rules_root") from None
     if not isinstance(document, dict):
         raise HeightError("rules_root")
@@ -230,6 +259,7 @@ def load_rules(path: Path) -> Rules:
         match_3dglobfp=_require_text(document["match_3dglobfp"], "match_3dglobfp"),
         match_wsf3d=_require_text(document["match_wsf3d"], "match_wsf3d"),
         credit_3dglobfp=_require_text(document["credit_3dglobfp"], "credit_3dglobfp"),
+        credit_wsf3d=_wsf_credit(document["credit_wsf3d"]),
         structures={
             source_id: _structure(sources[source_id], source_id)
             for source_id in SOURCE_IDS

@@ -1,43 +1,36 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useReducer, useState } from 'react';
 import { loadPublicLayer } from '../../api/public-layer';
-import { mergeInputs } from '../../api/public-opening';
-import { createRegistry } from '../../facts/registry';
+import {
+  inputRelease,
+  mergeInputs,
+  registryForDisplay,
+} from '../../api/public-opening';
 import { acceptPayload } from './refuse';
-import type { LayerFeature, LayerPayload } from './payload';
+import type { LayerPayload } from './payload';
 import { withPublishedName } from './published-name';
 
 const keys = ['health_centres', 'rail_plan'] as const;
 type Key = (typeof keys)[number];
 type Loaded = Awaited<ReturnType<typeof loadPublicLayer>>;
-type Results = Partial<Record<Key, Loaded | null>>;
+type Empty = { status: 'NO_DATA'; input: Loaded['input'] };
+type Results = Partial<Record<Key, Loaded | Empty | null>>;
 
-function drawable(feature: LayerFeature) {
-  return (
-    (feature.geometry_kind === 'point' && feature.position) ||
-    (feature.geometry_kind === 'line' && feature.path)
-  );
-}
-
-function openingView(results: Results, revision: number) {
+function openingView(results: Results) {
   const loaded = keys.flatMap((key) => {
     const result = results[key];
     if (!result || result.status === 'NO_DATA') return [];
     const row = result.payload.layers.find(
       (layer) => layer.visible && layer.key === key,
     );
-    const features = row?.features.filter(drawable);
-    if (!row || !features?.length) return [];
-    return [{ key, result, row: { ...row, features } }];
+    return row ? [{ result, row }] : [];
   });
-  let input;
-  try {
-    input = mergeInputs(loaded.map(({ result }) => result.input));
-  } catch {
-    // Two individually valid layers from different releases cannot share a drawer.
-    loaded.length = 0;
-    input = mergeInputs([]);
+  const inputs = loaded.map(({ result }) => result.input);
+  for (const key of keys) {
+    const result = results[key];
+    if (result?.status === 'NO_DATA') inputs.push(result.input);
   }
-  const registry = createRegistry(input);
+  const { registry, refused, changed } = registryForDisplay(inputs);
+  if (refused) loaded.length = 0;
   const sources = new Map(
     loaded.flatMap(({ result }) =>
       result.payload.sources.map(
@@ -54,15 +47,17 @@ function openingView(results: Results, revision: number) {
   const layers = accepted.ok ? accepted.draw.layers : [];
   const points = layers.flatMap((layer) =>
     layer.features.flatMap((feature) => {
+      if (feature.geometry_kind !== 'point' || !feature.position) return [];
+      const named = withPublishedName(layer.key, feature);
+      if (!named.name_segments?.length && !named.name_ar?.length) return [];
       const source =
         layer.sources.find((s) => s.sourceId === feature.source_id) ??
         layer.sources[0];
-      return feature.geometry_kind === 'point' && feature.position && source
+      return source
         ? [
             {
               key: layer.key,
-              // The marks, their cards and the search read this one row.
-              feature: withPublishedName(layer.key, feature),
+              feature: named,
               position: feature.position,
               source,
               factId: feature.fact_id ?? layer.sourceChainFactId,
@@ -72,25 +67,31 @@ function openingView(results: Results, revision: number) {
     }),
   );
   return {
-    revision,
+    changed,
     loading: keys.some((key) => results[key] === undefined),
     missing: keys.filter(
       (key) =>
+        !changed &&
         results[key] !== undefined &&
-        !layers.some((layer) => layer.key === key),
+        !points.some((point) => point.key === key),
     ),
-    sources: [...new Set(layers.flatMap((layer) => layer.sources))],
-    layers,
     points,
     registry,
-    payload: layers.length ? payload : null,
   };
 }
 
-export type OpeningView = ReturnType<typeof openingView>;
-export type OpeningPoint = OpeningView['points'][number];
+export type OpeningPoint = ReturnType<typeof openingView>['points'][number];
+export type OpeningView = NonNullable<ReturnType<typeof useOpeningLayers>>;
 
-export function useOpeningLayers(active: boolean, revision: number) {
+export function useOpeningLayers(active: boolean) {
+  // Pressing even the same result again must move the camera and focus its card.
+  const [{ id, revision }, select] = useReducer(
+    (previous: { id: string | null; revision: number }, id: string | null) => ({
+      id,
+      revision: previous.revision + 1,
+    }),
+    { id: null, revision: 0 },
+  );
   const [results, setResults] = useState<Results>({});
   useEffect(() => {
     if (!active) return;
@@ -100,9 +101,20 @@ export function useOpeningLayers(active: boolean, revision: number) {
       if (!current) return;
       for (const key of keys) {
         void loadPublicLayer(key)
-          .then((result) =>
-            acceptPayload(result.payload, result.registry).ok ? result : null,
-          )
+          .then((result) => {
+            // An empty layer has no source-chain anchor. Keep its identity only.
+            if (result.status === 'NO_DATA') {
+              const releaseId = inputRelease(result.input);
+              const releases = releaseId ? [{ releaseId }] : [];
+              return {
+                status: result.status,
+                input: { ...mergeInputs([]), releases },
+              } as const;
+            }
+            return acceptPayload(result.payload, result.registry).ok
+              ? result
+              : null;
+          })
           .catch(() => null)
           .then((result) => {
             if (current)
@@ -112,11 +124,17 @@ export function useOpeningLayers(active: boolean, revision: number) {
     });
     return () => {
       current = false;
+      select(null);
       setResults({});
     };
   }, [active]);
-  return useMemo(
-    () => (active ? openingView(results, revision) : undefined),
-    [active, results, revision],
-  );
+  const search = useMemo(() => openingView(results), [results]);
+  if (!active) return;
+  // Re-resolve the selection against the same checked rows as the search.
+  // A late conflict between releases withdraws the place and its credit together.
+  const selected =
+    id === null
+      ? undefined
+      : search.points.find((point) => point.feature.feature_id === id);
+  return { ...search, selected, select, revision };
 }

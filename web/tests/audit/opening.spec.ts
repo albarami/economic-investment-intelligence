@@ -21,9 +21,14 @@ async function checkRestingOpening(page: Page, width: number) {
   expect(await page.locator('h1:visible').count(), 'opening headlines').toBe(1);
   expect(
     await openingProblems(page),
-    'lit opening and uncovered credits',
+    'clear opening and uncovered basemap credit',
   ).toEqual([]);
   await expect(page.locator('[data-question="site"]')).toBeVisible();
+  await expect(
+    page.locator(
+      '[data-mark],.opening-feature,.opening-legend,.stage-credits [data-source],[data-action="sources"],[data-missing-layer]',
+    ),
+  ).toHaveCount(0);
   await expect(
     page.locator('[data-fragment="opening_electricity_unavailable"]'),
   ).toHaveCount(0);
@@ -352,6 +357,12 @@ async function expectStartedOver(page: Page) {
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('[data-scene="opening"]')).toBeVisible();
   await expect(page.locator('[data-scene="area"]')).toHaveCount(0);
+  await expect(
+    page.locator(
+      '[data-mark],.opening-feature,.opening-legend,.stage-credits [data-source],[data-action="sources"]',
+    ),
+  ).toHaveCount(0);
+  await expect(page.getByRole('searchbox')).toHaveValue('');
   await expect(page.locator('[data-context-family]')).toHaveCount(0);
   const reset = page.locator('[data-control="reset"]');
   await expect(reset).toBeFocused();
@@ -370,6 +381,7 @@ const SIZES = [
   [1440, 900],
   [1920, 1080],
   [2560, 1440],
+  [3413, 1440],
   [3440, 1440],
   [3840, 2160],
 ] as const;
@@ -684,6 +696,17 @@ for (const [width, height] of LAPTOPS)
       });
     }
 
+async function openCentreFromKeyboard(page: Page) {
+  const field = page.getByRole('searchbox');
+  await field.fill('INVENTED-Aster');
+  await field.press('Enter');
+  await page.locator('[data-local-hit]').press('Enter');
+  await expect(page.locator('[data-mark="health_centres"]')).toHaveCount(1);
+  await page
+    .locator('.opening-feature [data-action="source-chain"]')
+    .press('Enter');
+}
+
 for (const [width, height] of LAPTOPS)
   for (const lang of ['en', 'ar'] as const) {
     test(`Reset beside the open drawer of the opening ${width}x${height} ${lang}`, async ({
@@ -696,12 +719,8 @@ for (const [width, height] of LAPTOPS)
       await page.evaluate(() => document.fonts.ready);
       // The keys open the mark's card and its sources: no pointer is needed
       // before the press on Reset that this case is about.
-      await page.locator('[data-mark="health_centres"]').first().press('Enter');
-      await page
-        .locator('.opening-feature [data-action="source-chain"]')
-        .press('Enter');
+      await openCentreFromKeyboard(page);
       await settledDrawer(page);
-      // An open mark's card hides the Brief, so the page's scene mark is read.
       await expect(
         page.locator('.mounted-opening[data-opening-scene="opening"]'),
       ).toBeVisible();
@@ -771,13 +790,7 @@ for (const scene of ['area', 'opening'] as const)
         await page.goto(`${mounted.origin}/?lang=${lang}`);
         await waitForOpening(page);
         await page.evaluate(() => document.fonts.ready);
-        await page
-          .locator('[data-mark="health_centres"]')
-          .first()
-          .press('Enter');
-        await page
-          .locator('.opening-feature [data-action="source-chain"]')
-          .press('Enter');
+        await openCentreFromKeyboard(page);
       }
       await settledDrawer(page);
       await expect(
@@ -1104,8 +1117,7 @@ for (const [width, height] of LAPTOPS)
       });
     }
 
-// The longest set the mounted page can draw. The read has no production
-// year for WSF, so the last line must remain its specific refusal.
+// The mounted fixture carries both fallback credits, including the WSF link.
 /** Degrees that the invented buildings of the area page span, and their middle. */
 const RAISED_SPAN = 0.004;
 const RAISED_MIDDLE = 0.005 + RAISED_SPAN / 2;
@@ -1262,11 +1274,9 @@ function drawingGrid(overlay: Element) {
   return { total, free: free.length, boxes, corners: [] };
 }
 
-function expectMountedLines(lines: { name: string }[]) {
-  expect(lines.map((line) => line.name)).toEqual([
-    ...LONGEST_STRIP.slice(0, -1),
-    'wsf3d_production_year_invalid',
-  ]);
+function expectMountedLines(lines: { name: string; link: string | null }[]) {
+  expect(lines.map((line) => line.name)).toEqual(LONGEST_STRIP);
+  expect(lines.at(-1)?.link).toBe('https://settlement.invalid/SYN/edition');
 }
 
 async function readDialog(page: Page, trigger: Locator, lang: 'en' | 'ar') {

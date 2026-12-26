@@ -9,12 +9,13 @@ import {
   type PopulationCard,
   type SelectedArea,
   listedPlaceKey,
-  mergeInputs,
+  inputRelease,
+  registryForDisplay,
+  ReleaseConflict,
   runPublicStory,
   type StoryEvidence,
 } from '../api/public-opening';
-import { createRegistry, type RegistryInput } from '../facts/registry';
-import type { ContextPayload } from '../cards/PublicContextCard';
+import type { RegistryInput } from '../facts/registry';
 import { text, type Language } from '../i18n';
 import { PublicOpening } from '../journeys/PublicOpening';
 import { PublicStory } from '../journeys/PublicStory';
@@ -69,6 +70,88 @@ const EMPTY_LAYERS: ReadonlySet<LayerKey> = new Set([
 ]);
 type ActiveStory = StoryEvidence & { selection: SelectedArea };
 type Split = Awaited<ReturnType<typeof loadPopulationSplit>>;
+type Layer = Awaited<ReturnType<typeof loadPublicLayer>>;
+type Venue = Awaited<ReturnType<typeof loadBusyness>>;
+type Selection = { layer: LayerKey; areaId?: string; month?: string };
+type Choice = {
+  sex: 'female' | 'male';
+  result: Split | 'loading' | 'unavailable';
+};
+
+interface Answers {
+  // A withdrawn layer has finished loading. A null result is a failed request.
+  loaded: { selection: Selection; result: Layer | null | 'withdrawn' } | null;
+  story: ActiveStory | null;
+  split: Choice | null;
+  busyness: Venue | null;
+  changed: boolean;
+}
+const initialAnswers: Answers = {
+  loaded: null,
+  story: null,
+  split: null,
+  busyness: null,
+  changed: false,
+};
+type Arrival =
+  | { loaded: { selection: Selection; result: Layer } }
+  | { story: ActiveStory }
+  | { split: Choice & { result: Split } }
+  | { busyness: Venue };
+
+function arrivingInput(arrival: Arrival): RegistryInput {
+  if ('loaded' in arrival) return arrival.loaded.result.input;
+  if ('story' in arrival) return arrival.story.input;
+  if ('split' in arrival) return arrival.split.result.input;
+  return arrival.busyness.input;
+}
+
+/** Commit the reply and withdraw incompatible answers in the same update.
+ * A story already left by the visitor does not count as a withdrawal. */
+function receive(
+  held: Answers,
+  arrival: Arrival,
+  area: SelectedArea | null,
+): Answers {
+  const next: Answers = { ...held, ...arrival, changed: false };
+  const release = inputRelease(arrivingInput(arrival));
+  function older(answer: { input: RegistryInput }) {
+    const id = inputRelease(answer.input);
+    return release && id && id !== release;
+  }
+  const layer = next.loaded?.result;
+  if (next.loaded && layer && layer !== 'withdrawn' && older(layer)) {
+    next.loaded = { selection: next.loaded.selection, result: 'withdrawn' };
+    next.changed = true;
+  }
+  if (held.busyness && older(held.busyness)) {
+    // Its drawer may still be open when one venue reply replaces another.
+    if (!('busyness' in arrival)) next.busyness = null;
+    next.changed = true;
+  }
+  if (next.story && next.story.selection !== area) {
+    next.story = null;
+    next.split = null;
+  }
+  if (next.story && older(next.story)) {
+    // A separately verified choice can stand alone, without the old totals,
+    // other cards or ring. A refused split never reaches this path.
+    next.story =
+      'split' in arrival
+        ? {
+            ...next.story,
+            input: arrival.split.result.input,
+            cards: arrival.split.result.cards.filter(
+              (card) => card.sex === arrival.split.sex,
+            ),
+            rings: null,
+          }
+        : null;
+    next.split = null;
+    next.changed = true;
+  }
+  return next;
+}
 
 export function MountedPublicShell({
   extractUrl,
@@ -85,7 +168,7 @@ export function MountedPublicShell({
   const large = useLargeMap();
   const [scene, setScene] = useState<'opening' | 'area'>('opening');
   const [askKey, setAskKey] = useState(0);
-  const opening = useOpeningLayers(scene === 'opening', askKey);
+  const opening = useOpeningLayers(scene === 'opening');
   const focusPlace = useRef(false);
   /** The place pressed under the search of the opening; Reset forgets it. */
   const [named, setNamed] = useState<PlaceCandidate | null>(null);
@@ -93,15 +176,12 @@ export function MountedPublicShell({
   const [guided, setGuided] = useState<number | null>(null);
   const [layer, setLayer] = useState<LayerKey>('zone_electricity_growth');
   const [month, setMonth] = useState<string>();
-  const [story, setStory] = useState<ActiveStory | null>(null);
-  const [split, setSplit] = useState<{
-    sex: 'female' | 'male';
-    result: Split | 'loading' | 'unavailable';
-  } | null>(null);
-  const [busyness, setBusyness] = useState<{
-    input: RegistryInput;
-    cards: ContextPayload[];
-  } | null>(null);
+  const [answers, setAnswers] = useState(initialAnswers);
+  const { loaded, story, split } = answers;
+  function accept(arrival: Arrival) {
+    const selected = selectedAreaRequest();
+    setAnswers((held) => receive(held, arrival, selected));
+  }
   const [running, setRunning] = useState<SelectedArea | null>(null);
   // The area whose story failed, or the card of a venue; null for none.
   const [failed, setFailed] = useState<SelectedArea | 'venue' | null>(null);
@@ -143,16 +223,13 @@ export function MountedPublicShell({
     () => ({ layer, areaId, month }),
     [layer, areaId, month],
   );
-  const [loaded, setMounted] = useState<{
-    result: Awaited<ReturnType<typeof loadPublicLayer>> | null;
-    selection: typeof selection;
-  } | null>(null);
   const current = large
     ? loaded?.selection === selection
     : layer !== 'construction_pipeline' ||
       (loaded?.selection.areaId === areaId &&
         loaded?.selection.month === month);
-  const mounted = current ? (loaded?.result ?? null) : null;
+  const heldLayer =
+    current && loaded?.result !== 'withdrawn' ? (loaded?.result ?? null) : null;
   // On smaller screens the previous alert stays until the next answer.
   const layerFailed = (!large || current) && loaded?.result === null;
   useEffect(() => {
@@ -169,52 +246,49 @@ export function MountedPublicShell({
     void request
       .then((result) => {
         if (token !== layerGeneration.current) return;
-        // A server that changed its release while this page was open: the old
-        // answer goes before a layer of the new release is drawn beside it.
-        const release = result.input.releases[0]?.releaseId;
-        setStory((held) =>
-          release && held?.input.releases.some((r) => r.releaseId !== release)
-            ? null
-            : held,
-        );
-        setMounted({ result, selection });
+        accept({ loaded: { result, selection } });
       })
       .catch(() => {
         if (token !== layerGeneration.current) return;
-        setMounted({ result: null, selection });
+        setAnswers((held) => ({
+          ...held,
+          loaded: { result: null, selection },
+        }));
       });
     return () => {
       layerGeneration.current += 1;
     };
   }, [selection, scene]);
-  const permits =
-    layer === 'construction_pipeline' ? mounted?.payload.layers[0] : undefined;
-  const currentStory =
+  const heldStory =
     story &&
     area.presented?.showLayers &&
     story.selection === selectedAreaRequest()
       ? story
       : null;
+  const result = split?.result;
+  const storyInput =
+    heldStory &&
+    (result && typeof result !== 'string' ? result.input : heldStory.input);
+  const { registry, refused, changed } = useMemo(
+    () =>
+      registryForDisplay([
+        ...(heldLayer ? [heldLayer.input] : []),
+        ...(storyInput ? [storyInput] : []),
+        ...(answers.busyness ? [answers.busyness.input] : []),
+      ]),
+    [heldLayer, storyInput, answers.busyness],
+  );
+  const mounted = refused ? null : heldLayer;
+  const currentStory = refused ? null : heldStory;
+  const busyness = refused ? null : answers.busyness;
+  const permits =
+    layer === 'construction_pipeline' ? mounted?.payload.layers[0] : undefined;
   useLayoutEffect(() => {
     if (currentStory)
       app.current
         ?.querySelector('.public-context-card')
         ?.scrollIntoView?.({ block: 'start' });
   }, [currentStory]);
-  const result = split?.result;
-  const storyInput =
-    currentStory &&
-    (result && typeof result !== 'string' ? result.input : currentStory.input);
-  const input = useMemo(
-    () =>
-      mergeInputs([
-        ...(mounted ? [mounted.input] : []),
-        ...(storyInput ? [storyInput] : []),
-        ...(busyness ? [busyness.input] : []),
-      ]),
-    [mounted, storyInput, busyness],
-  );
-  const registry = useMemo(() => createRegistry(input), [input]);
   function openGazetteer() {
     focusPlace.current = true;
     setAskKey((key) => key + 1);
@@ -226,9 +300,16 @@ export function MountedPublicShell({
     setNamed(place);
     setScene('area');
   }
+  function closeOpeningPlace() {
+    opening?.select(null);
+    app.current
+      ?.querySelector<HTMLInputElement>('.public-opening input')
+      ?.focus();
+  }
   function reset() {
     generation.current += 1;
     setAskKey((key) => key + 1);
+    opening?.select(null);
     setNamed(null);
     resetArea();
     setMonth(undefined);
@@ -237,14 +318,11 @@ export function MountedPublicShell({
       .forEach((panel) => {
         panel.open = false;
       });
-    setStory(null);
-    setSplit(null);
-    setBusyness(null);
+    setAnswers(initialAnswers);
     setRunning(null);
     setFailed(null);
     setScene('opening');
     setGuided(null);
-    setMounted(null);
     setLayer('zone_electricity_growth');
   }
   /** Sets only lang and theme; path, other parameters and fragment stay. */
@@ -275,15 +353,17 @@ export function MountedPublicShell({
     const token = ++generation.current;
     setRunning(selection);
     setFailed(null);
-    setStory(null);
-    setSplit(null);
+    setAnswers((held) => ({ ...held, story: null, split: null }));
     try {
       const answer = await runPublicStory(null, language, selection);
       if (token === generation.current && selection === selectedAreaRequest())
-        setStory({ ...answer, selection });
-    } catch {
-      if (token === generation.current && selection === selectedAreaRequest())
-        setFailed(selection);
+        accept({ story: { ...answer, selection } });
+    } catch (error) {
+      if (token === generation.current && selection === selectedAreaRequest()) {
+        if (error instanceof ReleaseConflict)
+          setAnswers((held) => ({ ...held, changed: true }));
+        else setFailed(selection);
+      }
     } finally {
       if (token === generation.current) setRunning(null);
     }
@@ -294,29 +374,44 @@ export function MountedPublicShell({
   ) {
     const token = ++generation.current;
     if (sex === 'none') {
-      setSplit(null);
+      setAnswers((held) => ({ ...held, split: null }));
       return;
     }
     // The same verified response holds both categories for this story.
     if (result && typeof result !== 'string') {
-      setSplit({ sex, result });
+      accept({ split: { sex, result } });
       return;
     }
-    setSplit({ sex, result: 'loading' });
-    const answer = await loadPopulationSplit(active).catch(
-      () => 'unavailable' as const,
+    setAnswers((held) => ({ ...held, split: { sex, result: 'loading' } }));
+    const answer = await loadPopulationSplit(active).catch((error: unknown) =>
+      error instanceof ReleaseConflict
+        ? ('changed' as const)
+        : ('unavailable' as const),
     );
     if (
-      token === generation.current &&
-      active.selection === selectedAreaRequest()
+      token !== generation.current ||
+      active.selection !== selectedAreaRequest()
     )
-      setSplit({ sex, result: answer });
+      return;
+    setAnswers((held) => {
+      // A layer may have withdrawn the story without changing the selected area.
+      if (held.story !== active) return held;
+      if (answer === 'changed')
+        return { ...held, story: null, split: null, changed: true };
+      if (answer === 'unavailable')
+        return { ...held, split: { sex, result: answer } };
+      return receive(
+        held,
+        { split: { sex, result: answer } },
+        active.selection,
+      );
+    });
   }
   const noLayerData =
     mounted?.status === 'NO_DATA' &&
     mounted.payload.layers.every((row) => row.features.length === 0);
   function chooseLayer(key: LayerKey) {
-    setMounted(null);
+    setAnswers((held) => ({ ...held, loaded: null }));
     setMonth(undefined);
     setLayer(key);
   }
@@ -335,7 +430,7 @@ export function MountedPublicShell({
       </select>
     </label>
   );
-  const loading = scene === 'area' && !mounted && !layerFailed;
+  const loading = scene === 'area' && (!loaded || !current) && !layerFailed;
   const layerStatus = layerFailed ? (
     <p role="alert">{text(language, 'layers.unavailable')}</p>
   ) : loading ? (
@@ -343,12 +438,36 @@ export function MountedPublicShell({
   ) : noLayerData ? (
     <p role="status">{text(language, 'draw.reason.noData')}</p>
   ) : null;
+  const updated = opening?.changed ?? (answers.changed || changed);
+  const notice = (
+    <div className={updated ? 'release-update' : 'visually-hidden'}>
+      <span role="status">
+        {updated ? text(language, 'opening.updated') : null}
+      </span>
+      {updated && (
+        <button type="button" onClick={() => location.reload()}>
+          {text(language, 'opening.reload')}
+        </button>
+      )}
+    </div>
+  );
   const page = (
     <div
       className="opening-app mounted-opening"
       data-opening-scene={scene}
       data-loading={opening?.loading || undefined}
       ref={app}
+      onKeyDown={(event) => {
+        // A source drawer or the terms dialog owns Escape until it closes.
+        if (
+          event.key === 'Escape' &&
+          opening?.selected &&
+          !event.currentTarget.querySelector('[role="dialog"], dialog[open]')
+        ) {
+          event.preventDefault();
+          closeOpeningPlace();
+        }
+      }}
     >
       {/* Keep the camera provider and reset handler while placing the bar
           outside the scroll port and the collapsible sheet. */}
@@ -358,9 +477,10 @@ export function MountedPublicShell({
         theme={theme}
         extractUrl={extractUrl}
         sourceLayers={noLayerData ? null : (mounted?.payload ?? null)}
-        sourceRelease={mounted?.input.releases[0]?.releaseId ?? null}
+        sourceRelease={mounted ? inputRelease(mounted.input) : null}
         registry={opening?.registry ?? registry}
         opening={opening}
+        releaseChanged={updated}
         quiet={scene === 'opening'}
         rings={currentStory?.rings ?? null}
         renderBrief={(onOpen, resetSheet, inert, beside) => (
@@ -391,11 +511,17 @@ export function MountedPublicShell({
                 />,
                 header,
               )}
+            {opening
+              ? notice
+              : header &&
+                createPortal(<div inert={inert}>{notice}</div>, header)}
             {opening ? (
               <PublicOpening
                 language={language}
                 key={askKey}
                 opening={opening}
+                onOpen={onOpen}
+                onClose={closeOpeningPlace}
                 onGazetteer={openGazetteer}
                 onPlace={openPlace}
                 onStart={(key) => {
@@ -440,8 +566,9 @@ export function MountedPublicShell({
                     running !== null && running === selectedAreaRequest()
                   }
                   failed={
-                    failed !== null &&
-                    (failed === 'venue' || failed === selectedAreaRequest())
+                    (refused && !changed) ||
+                    (failed !== null &&
+                      (failed === 'venue' || failed === selectedAreaRequest()))
                   }
                   onRun={() => {
                     void run();
@@ -505,7 +632,7 @@ export function MountedPublicShell({
                               )
                                 .then((result) => {
                                   if (token === generation.current)
-                                    setBusyness(result);
+                                    accept({ busyness: result });
                                 })
                                 .catch(() => {
                                   if (token === generation.current)

@@ -9,6 +9,13 @@ order: "the recorded height; the floor count times the stated storey height; the
 match_3dglobfp: "the 3D-GloBFP footprints that contain the building's representative point; the one with the largest overlap area against the building footprint wins; a residual tie takes the lowest file name in sorted order, then the lowest row index within its file"
 match_wsf3d: "the WSF 3D cell that contains the representative point; the stored value times the declared scale is the height in metres; a no-data cell or a point outside the raster gives no value"
 credit_3dglobfp: "Building heights: 3D-GloBFP, Che et al. 2024, CC BY 4.0, retrieved {date}. Heights are estimates."
+# The publisher names no year of production.
+# Using the edition release year is an assumption that can be corrected here.
+credit_wsf3d:
+  edition: "2.0"
+  edition_released_on: "2023-02-15"
+  read_on: "2026-11-15"
+  year_basis: "edition_release"
 sources:
   bldg_3dglobfp:
     format: "shapefile_zip"

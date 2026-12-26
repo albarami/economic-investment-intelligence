@@ -128,6 +128,7 @@ class SourceResult:
     terms_read_on: str
     retrieved_utc: str
     read_counts: tuple[dict[str, int], ...] = ()
+    landing_url: str = ""
 
 
 def sha256_path(path: Path) -> str:
@@ -793,6 +794,7 @@ def read_sources(
             terms_read_on=rows[0].terms_read_on if rows else "",
             retrieved_utc=retrieved_utc,
             read_counts=tuple(read_counts),
+            landing_url=terms.landing_url if terms else "",
         )
     return results
 

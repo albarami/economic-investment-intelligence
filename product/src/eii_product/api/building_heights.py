@@ -23,6 +23,7 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, TypedDict
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
@@ -277,6 +278,60 @@ def _sources(
     return sorted(rows, key=lambda row: row["sourceId"])
 
 
+_WSF_EDITION_FIELDS = {
+    "edition",
+    "edition_released_on",
+    "read_on",
+    "year_basis",
+    "landing_page",
+}
+
+
+def _landing_page(value: object) -> bool:
+    """An absolute HTTPS link, with a host and a valid port if supplied."""
+    if not isinstance(value, str) or re.search(r"[\s\\]", value):
+        return False
+    try:
+        page = urlsplit(value)
+        return page.scheme == "https" and bool(page.hostname) and page.port != 0
+    except ValueError:
+        return False
+
+
+def _height_credits(manifest: dict[str, Any]) -> list[dict[str, str]]:
+    """Older manifests have no edition fields. A partial edition refuses."""
+    credits = manifest.get("credits", {})
+    if not isinstance(credits, dict):
+        raise HeightsRefusal("heights_height_credit")
+    block = credits.get("bldg_wsf3d", {})
+    if not isinstance(block, dict):
+        raise HeightsRefusal("heights_height_credit")
+    if _WSF_EDITION_FIELDS.isdisjoint(block):
+        return []
+    edition = block.get("edition")
+    if (
+        not isinstance(edition, str)
+        or not edition.strip()
+        or block.get("year_basis") != "edition_release"
+        or not _landing_page(block.get("landing_page"))
+    ):
+        raise HeightsRefusal("heights_height_credit")
+    for field in ("edition_released_on", "read_on"):
+        value = block.get(field)
+        if value == "pending" or not valid_terms_read_on(value):
+            raise HeightsRefusal("heights_height_credit")
+    if block["edition_released_on"].startswith("0"):
+        # The page writes a calendar year of four digits, the first not nought.
+        raise HeightsRefusal("heights_height_credit")
+    return [
+        {
+            "source": "wsf3d",
+            "edition_year": block["edition_released_on"][:4],
+            "landing_page": block["landing_page"],
+        }
+    ]
+
+
 def _footprint_datasets(inventory: Any) -> list[str]:
     """The record-level footprint datasets with a kept footprint (PUB-110).
 
@@ -464,6 +519,7 @@ class ReleasedBuildingHeights:
         )
         self.sources = _sources(manifest, inventory, _sha(table_body))
         self.footprint_datasets = _footprint_datasets(inventory)
+        self.height_credits = _height_credits(manifest)
         self.period = max(row["retrievalDate"] for row in self.sources)
         self.buildings = _buildings(rows, _footprints(table))
         self.errors, self.facts = self._errors(manifest["errors"])
@@ -573,6 +629,7 @@ class ReleasedBuildingHeights:
             },
             "sources": self.sources,
             "footprint_datasets": self.footprint_datasets,
+            "height_credits": self.height_credits,
         }
 
 

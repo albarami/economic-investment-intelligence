@@ -467,6 +467,12 @@ def rules_document(
         "match_3dglobfp": "invented 3D-GloBFP matching rule",
         "match_wsf3d": "invented WSF 3D matching rule",
         "credit_3dglobfp": "Invented credit line, retrieved {date}.",
+        "credit_wsf3d": {
+            "edition": "SYN-edition",
+            "edition_released_on": "2016-02-29",
+            "read_on": "2019-09-13",
+            "year_basis": "edition_release",
+        },
         "sources": {
             "bldg_3dglobfp": {
                 "format": globfp_format,

@@ -254,7 +254,7 @@ Names follow the pinned interface vocabulary. Visual specification of each compo
 
 [Decision 0042](decisions/0042-the-front-end-foundation.md) item 10 makes explore mode a first-class Explore screen, with its inspector, search, lenses and restore controls; item 11 adds map-first answers and map input through item 4’s shared validated dispatcher.
 
-For the first screen, [decision 0207](decisions/0207-the-lit-opening.md) replaces decision 0042 item 7’s quiet map and journey actions with named centres and planned rail, a dated source strip, one search, six questions and Guided story. The seven journeys of section 4.9 stand. Public is a backend class here, never an audience label (decision 0035 items 1 and 4). Disclosure proceeds through answer, comparison, then evidence and method; each numerical view resolves to the same fact object (section 5).
+For the first screen, [decision 0207](decisions/0207-the-lit-opening.md) and [decision 0260](decisions/0260-the-opening-shows-no-marks-until-a-visitor-asks.md) replace decision 0042 item 7’s journey actions with a clear map without marks, one search, six questions and Guided story. A mark comes when a visitor asks for it. The seven journeys of section 4.9 stand. Public is a backend class here, never an audience label (decision 0035 items 1 and 4). Disclosure proceeds through answer, comparison, then evidence and method; each numerical view resolves to the same fact object (section 5).
 
 | Component | Responsibility | Inputs | States | Capability |
 |---|---|---|---|---|
@@ -1043,13 +1043,17 @@ card holds search, the six questions and Guided story. The map fills the page
 above a wrapping credit row. Language, Start over, Display, zoom and recentre
 float over it. There is no opening sheet handle or Brief column.
 
-The two opening reads are `health_centres` and `rail_plan`. Only centre points,
-planned lines and planned points are drawn over the basemap. Missing data for
-one does not remove the other. English source names remain left to right.
-Pressing a mark opens its kind, name, publisher, service, retrieval date and
-source chain. The lower inline-end legend folds to marks on phones. The
-national GIS centre credit never folds; Sources opens terms and dates read.
-Search checks drawn names on submission. A text that finds none goes once to
+Under [decision 0260](decisions/0260-the-opening-shows-no-marks-until-a-visitor-asks.md) items 1 to 5
+the opening draws no mark at the start. Its two reads, `health_centres` and
+`rail_plan`, serve the search: a text is compared with their names on
+submission. Pressing a result draws that one centre or planned station with
+its sign and name and opens its card with kind, name, publisher, service,
+retrieval date and source chain. While it is drawn, the lower inline-end legend
+names its kind and folds to its mark on phones, and the national GIS centre
+credit of its source never folds; Sources opens terms and dates read. Closing
+the card clears the map. English source names remain left to right. A list that
+could not be read is named with the search after a text was sent; missing data
+for one does not remove the other. A text that finds none goes once to
 the page's own named place list (`/api/tools/resolve`, kind `place`): the
 places found stand under the field in the order of the answer, named as the
 place picker names them, with the credit of their source. A press opens the
@@ -1080,9 +1084,9 @@ its English name on the Arabic page,
 marked as English and left to right; no name is translated, transliterated,
 corrected or joined from another table, and the gap stays visible. The English
 page shows the English name only, whatever the payload carries. On both pages
-the opening's search finds a drawn row by either published name; the typed
+the opening's search finds a row of the two lists by either published name; the typed
 text is trimmed and compared as typed, without regard to letter case, and a
-text that finds a drawn name is neither logged nor sent. A text that finds
+text that finds such a name is neither logged nor sent. A text that finds
 none stands in the body of one request to the page's own named place list,
 and of the address search where that is asked next; it is never logged,
 stored, kept in the history or put in an address. A label follows the

@@ -84,15 +84,32 @@ export async function auditReport(
       const card = document
         .querySelector('.public-opening')!
         .getBoundingClientRect();
+      const selected = document.querySelector('.opening-feature');
+      const questions = [
+        '[data-question="site"]',
+        '[data-question="health"]',
+        '[data-question="rail"]',
+      ];
+      const details = [
+        '.opening-legend',
+        '.stage-credits [data-source]',
+        '.stage-credits [data-kind="calendar_date"]',
+        '.stage-credits [data-kind="published_text"]',
+        '.stage-credits [data-action="sources"]',
+      ];
+      if (
+        !selected &&
+        document.querySelector([...details, '[data-mark]'].join(','))
+      )
+        problems.push('opening-unrequested');
       for (const selector of [
         '.opening-camera button',
         '.opening-legend',
         '.stage-credits > button',
         '.public-opening input',
-        '[data-question="site"]',
-        '[data-question="health"]',
-        '[data-question="rail"]',
-        '[data-action="guided-story"]',
+        ...(selected
+          ? ['.opening-feature button']
+          : [...questions, '[data-action="guided-story"]']),
       ]) {
         for (const node of document.querySelectorAll<HTMLElement>(selector)) {
           const r = node.getBoundingClientRect();
@@ -125,18 +142,19 @@ export async function auditReport(
       )
         problems.push('credit-outside');
       for (const selector of [
-        '.opening-legend',
-        '[data-question="site"]',
-        '[data-question="health"]',
-        '[data-question="rail"]',
+        ...(selected
+          ? [
+              ...details,
+              '[data-mark]',
+              '.opening-feature [data-close]',
+              '.opening-feature [data-action="source-chain"]',
+            ]
+          : questions),
+        '.stage-credits > p > bdi',
         'input[type="search"]',
         '[data-camera="zoomIn"]',
         '[data-camera="zoomOut"]',
         '[data-camera="recentre"]',
-        '.stage-credits [data-source]',
-        '.stage-credits [data-kind="calendar_date"]',
-        '.stage-credits [data-kind="published_text"]',
-        '.stage-credits [data-action="sources"]',
       ]) {
         const element = document.querySelector<HTMLElement>(selector);
         if (
@@ -167,22 +185,24 @@ export async function auditReport(
       if (innerWidth === 390 && innerHeight === 844) {
         if (box.top - card.bottom < innerHeight * 0.4)
           problems.push('free-map');
-        const visible = [
-          ...document.querySelectorAll('[data-mark="health_centres"]'),
-        ].some((mark) => {
-          const r = mark.getBoundingClientRect();
-          return (
-            r.top >= card.bottom &&
-            r.bottom <= box.top &&
-            mark.contains(
-              document.elementFromPoint(
-                r.left + r.width / 2,
-                r.top + r.height / 2,
-              ),
-            )
+        if (selected) {
+          const visible = [...document.querySelectorAll('[data-mark]')].some(
+            (mark) => {
+              const r = mark.getBoundingClientRect();
+              return (
+                r.top >= card.bottom &&
+                r.bottom <= box.top &&
+                mark.contains(
+                  document.elementFromPoint(
+                    r.left + r.width / 2,
+                    r.top + r.height / 2,
+                  ),
+                )
+              );
+            },
           );
-        });
-        if (!visible) problems.push('no-visible-centre');
+          if (!visible) problems.push('no-visible-place');
+        }
       }
     }
 

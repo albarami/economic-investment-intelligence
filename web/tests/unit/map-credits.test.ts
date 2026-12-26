@@ -26,7 +26,7 @@ function inputs(): HeightCreditInputs {
     bldg_wsf3d: {
       retrievalDate: DATE,
       recordId: 'SYN-rec-wsf3d',
-      productionYear: '2023',
+      editionYear: '2023',
       landingPage: LANDING,
     },
   };
@@ -42,7 +42,7 @@ function joined(segments: readonly TextSegment[]): string {
 const GLOBFP_EN =
   'Building heights: 3D-GloBFP, Che et al. 2024, CC BY 4.0, retrieved 2026-11-15. Heights are estimates.';
 const WSF_EN =
-  'Building heights: WSF 3D, German Aerospace Center (DLR), CC BY 4.0, retrieved 2026-11-15. Heights are estimates. Copyright DLR 2023';
+  'Building heights: WSF 3D, German Aerospace Center (DLR), CC BY 4.0, retrieved 2026-11-15. Heights are estimates. Copyright DLR, edition released in 2023';
 
 const PLAIN_DIGIT = /\p{Nd}/u;
 
@@ -80,6 +80,7 @@ describe('height credits', () => {
         ['bldg_3dglobfp', 'bldg_wsf3d'],
         inputs(),
       );
+      expect(result.kind).toBe('credits');
       if (result.kind !== 'credits') throw new Error('refused');
       for (const line of result.lines) {
         for (const segment of line.segments) {
@@ -119,12 +120,12 @@ describe('height credits', () => {
     });
   });
 
-  it('refuses a WSF 3D credit without its year of production', () => {
+  it('refuses a WSF 3D credit without its edition year', () => {
     const changed = inputs();
-    changed.bldg_wsf3d = { ...changed.bldg_wsf3d!, productionYear: 'soon' };
+    changed.bldg_wsf3d = { ...changed.bldg_wsf3d!, editionYear: 'soon' };
     expect(heightCredits('en', ['bldg_wsf3d'], changed)).toEqual({
       kind: 'refused',
-      reason: 'wsf3d_production_year_invalid',
+      reason: 'wsf3d_edition_year_invalid',
     });
   });
 
@@ -151,12 +152,12 @@ describe('height credits', () => {
     );
   });
 
-  it('refuses the year of production 0000', () => {
+  it('refuses the edition year 0000', () => {
     const changed = inputs();
-    changed.bldg_wsf3d = { ...changed.bldg_wsf3d!, productionYear: '0000' };
+    changed.bldg_wsf3d = { ...changed.bldg_wsf3d!, editionYear: '0000' };
     expect(heightCredits('en', ['bldg_wsf3d'], changed)).toEqual({
       kind: 'refused',
-      reason: 'wsf3d_production_year_invalid',
+      reason: 'wsf3d_edition_year_invalid',
     });
   });
 
@@ -164,6 +165,8 @@ describe('height credits', () => {
     ['absent', undefined],
     ['plain http', 'http://wsf3d-landing.invalid/'],
     ['script scheme', 'javascript:void(0)'],
+    ['another scheme with a host', 'ftp://wsf3d-landing.invalid/'],
+    ['https without slashes', 'https:wsf3d-landing.invalid/'],
     ['not a URL', 'landing page'],
   ])('refuses a WSF 3D credit with a %s landing page', (_name, landingPage) => {
     const changed = inputs();
@@ -340,6 +343,7 @@ describe('height credits over the whole drawn-list domain (length up to four)', 
           });
           continue;
         }
+        expect(result.kind).toBe('credits');
         if (result.kind !== 'credits') throw new Error('refused');
         expect(result.lines.map((line) => line.sourceId)).toEqual(owed);
       }
@@ -408,7 +412,7 @@ describe('height credit inputs from the heights read', () => {
     const read = heightCreditInputs([source('bldg_wsf3d/SYN-cell', DATE)]);
     expect(heightCredits('en', ['bldg_wsf3d'], read)).toEqual({
       kind: 'refused',
-      reason: 'wsf3d_production_year_invalid',
+      reason: 'wsf3d_edition_year_invalid',
     });
   });
 });
@@ -436,6 +440,80 @@ describe('credited buildings', () => {
     { height_source: 'wsf3d' },
     { height_source: 'none' },
   ];
+
+  const edition = {
+    source: 'wsf3d',
+    edition_year: '2016',
+    landing_page: LANDING,
+  } as const;
+  const globfp = source('bldg_3dglobfp/SYN-part', DATE);
+
+  it.each(['bldg_wsf3d', 'bldg_wsf3d/SYN-cell'])(
+    'draws with the edition credit from %s and leaves GloBFP unchanged',
+    (key) => {
+      const read = heightCreditInputs(
+        [globfp, source(key, '2020-10-11')],
+        [edition],
+      );
+      expect(creditedBuildings(rows, read)).toEqual(rows);
+      expect(read.bldg_3dglobfp).toStrictEqual({
+        recordId: 'bldg_3dglobfp',
+        retrievalDate: DATE,
+      });
+      expect(heightCredits('en', ['bldg_wsf3d'], read)).toMatchObject({
+        kind: 'credits',
+        lines: [
+          {
+            link: LANDING,
+            segments: expect.arrayContaining([
+              {
+                referenceKind: 'calendar_date',
+                kind: 'reference',
+                value: '2020-10-11',
+                recordId: 'bldg_wsf3d',
+              },
+              {
+                referenceKind: 'calendar_year',
+                kind: 'reference',
+                value: '2016',
+                recordId: 'bldg_wsf3d',
+              },
+            ]),
+          },
+        ],
+      });
+    },
+  );
+
+  it('never borrows the retrieval date of a similarly named source', () => {
+    const read = heightCreditInputs(
+      [globfp, source('bldg_wsf3d_SYN', DATE)],
+      [edition],
+    );
+    expect(heightCredits('en', ['bldg_wsf3d'], read)).toEqual({
+      kind: 'refused',
+      reason: 'wsf3d_credit_absent',
+    });
+  });
+
+  it.each([
+    ['entry', 'wsf3d_edition_year_invalid'],
+    ['editionYear', 'wsf3d_edition_year_invalid'],
+    ['landingPage', 'wsf3d_landing_page_invalid'],
+  ] as const)('withholds only WSF without %s', (missing, reason) => {
+    const read =
+      missing === 'entry'
+        ? heightCreditInputs([globfp, source('bldg_wsf3d/SYN-cell', DATE)], [])
+        : inputs();
+    if (missing !== 'entry') delete read.bldg_wsf3d![missing];
+    expect(
+      creditedBuildings(rows, read).map((row) => row.height_source),
+    ).toEqual(['recorded', 'floor_count', '3dglobfp', 'none']);
+    expect(heightCredits('en', ['bldg_wsf3d'], read)).toEqual({
+      kind: 'refused',
+      reason,
+    });
+  });
 
   it('withholds only the rows of a fallback whose credit is refused', () => {
     expect(

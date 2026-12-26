@@ -12,6 +12,7 @@ import { cleanup, render } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { formatFactValue } from '../../src/facts/formatters';
 import { text, type Language } from '../../src/i18n';
+import { BuildingsLegend } from '../../src/stage/BuildingsLegend';
 import { readBuildingHeights } from '../../src/stage/buildings3d';
 import { FootprintCredits, HeightCredits } from '../../src/stage/HeightCredits';
 import type { TextSegment } from '../../src/stage/layers/payload';
@@ -60,7 +61,7 @@ const BOTH_HEIGHTS: HeightCreditInputs = {
   bldg_wsf3d: {
     retrievalDate: '2026-11-15',
     recordId: 'SYN-rec-wsf3d',
-    productionYear: '2023',
+    editionYear: '2023',
     landingPage: 'https://wsf3d-landing.invalid/',
   },
 };
@@ -133,6 +134,7 @@ function owedHeights(
   inputs: HeightCreditInputs,
 ): Line[] {
   const credits = heightCredits(language, drawn, inputs);
+  expect(credits.kind).toBe('credits');
   if (credits.kind !== 'credits') throw new Error('fixture: heights');
   return credits.lines.map((line) =>
     owed(language, line.sourceId, line.segments, line.link),
@@ -154,6 +156,95 @@ function expectInTheOpen(root: Element, lines: readonly Element[]) {
 }
 
 for (const language of LANGUAGES) {
+  const explanation =
+    language === 'en'
+      ? 'The year in this credit is the year in which the publisher released this edition. The publisher names no year of production.'
+      : 'السنة المذكورة في بيان المصدر هي سنة إصدار الناشر لهذه النسخة. ولا يذكر الناشر سنة الإنتاج.';
+
+  it(`credits the edition year in a reference chip with its link (${language})`, () => {
+    const { container } = render(
+      <HeightCredits
+        language={language}
+        drawn={['bldg_wsf3d']}
+        inputs={BOTH_HEIGHTS}
+      />,
+    );
+    const line = container.querySelector('[data-credit="bldg_wsf3d"]');
+    expect(line).not.toBeNull();
+    expect(line?.textContent).toContain(
+      language === 'en'
+        ? 'Copyright DLR, edition released in 2023'
+        : 'حقوق النشر DLR، صدرت هذه النسخة سنة 2023',
+    );
+    expect(
+      line?.querySelector(
+        '[data-fact-chip="reference"][data-kind="calendar_year"][data-record="SYN-rec-wsf3d"]',
+      )?.textContent,
+    ).toBe('2023');
+    expect(line?.querySelector('a')?.getAttribute('href')).toBe(
+      'https://wsf3d-landing.invalid/',
+    );
+    expect(numeralsOutsideChips(container)).toEqual([]);
+  });
+
+  it.each(['complete', 'older'])(
+    `limits the edition note to credited WSF evidence (${language}, %s)`,
+    (state) => {
+      const body = heightsBody();
+      if (state === 'older') body.height_credits = [];
+      const result = readBuildingHeights(body);
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      const { read } = result;
+      const { container } = render(
+        <>
+          <MapCredits language={language} heights={read} />
+          <BuildingsLegend
+            language={language}
+            heights={read}
+            selection={{ casting: [], limited: false }}
+            picked={read.buildings.find((row) => row.height_source === 'wsf3d')}
+            onOpenChain={() => undefined}
+          />
+        </>,
+      );
+      const refused = container.querySelector('[data-height-credit-refused]');
+      if (state === 'older') {
+        expect(refused?.getAttribute('data-height-credit-refused')).toBe(
+          'wsf3d_edition_year_invalid',
+        );
+        expect(refused?.textContent).toBe(
+          text(language, 'credits.heights.refused'),
+        );
+        expect(
+          container.querySelector('[data-credit="bldg_wsf3d"]'),
+        ).toBeNull();
+      } else {
+        expect(refused).toBeNull();
+        expect(
+          container
+            .querySelector('[data-credit="bldg_wsf3d"] a')
+            ?.getAttribute('href'),
+        ).toBe('https://settlement.invalid/SYN/edition');
+      }
+      for (const part of ['fallback-panel', 'building-evidence']) {
+        const section = container.querySelector(
+          `[data-part="${part}"] [data-fallback="wsf3d"]`,
+        );
+        expect(section).not.toBeNull();
+        const notes = [...section!.querySelectorAll('p')].map(
+          (p) => p.textContent,
+        );
+        expect(notes).toEqual(state === 'complete' ? [explanation] : []);
+      }
+      for (const other of ['3dglobfp', 'floor_count']) {
+        expect(
+          container.querySelector(`[data-fallback="${other}"]`)?.textContent,
+        ).not.toContain(explanation);
+      }
+    },
+  );
+
   it(`draws the longest credit set the page can mount, every line in the open and in its order (${language})`, () => {
     const body = heightsBody();
     const wsf = body.buildings.find((row) => row.height_source === 'wsf3d')!;
@@ -164,7 +255,8 @@ for (const language of LANGUAGES) {
     });
     body.footprint_datasets = [...DATASETS];
     const heights = readBuildingHeights(body);
-    if (!heights.ok) throw new Error(`fixture: ${heights.reason}`);
+    expect(heights.ok).toBe(true);
+    if (!heights.ok) return;
     const view = render(
       <MapCredits language={language} heights={heights.read} />,
     );
@@ -181,22 +273,15 @@ for (const language of LANGUAGES) {
       ...owedFootprints(language),
       ...owedHeights(
         language,
-        ['bldg_3dglobfp'],
-        heightCreditInputs(heights.read.sources),
+        ['bldg_3dglobfp', 'bldg_wsf3d'],
+        heightCreditInputs(heights.read.sources, heights.read.height_credits),
       ),
-      // The read holds no year of production, so this credit refuses in place.
-      {
-        name: 'refused:wsf3d_production_year_invalid',
-        words: text(language, 'credits.heights.refused'),
-        records: [],
-        link: null,
-      },
     ]);
     expect(lines.map((line) => shown(line).name)).toEqual([
       'basemap',
       ...FOOTPRINT_LINES,
       'bldg_3dglobfp',
-      'refused:wsf3d_production_year_invalid',
+      'bldg_wsf3d',
     ]);
     expectInTheOpen(strip, lines);
   });

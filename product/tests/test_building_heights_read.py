@@ -72,6 +72,13 @@ ERRORS: dict[str, dict[str, Any]] = {
         "reason": "",
     },
 }
+WSF_EDITION = {
+    "edition": "SYN-edition",
+    "edition_released_on": "2016-02-29",
+    "read_on": "2019-09-13",
+    "year_basis": "edition_release",
+    "landing_page": "https://settlement.invalid/SYN/edition",
+}
 # The producer's own ``_file_record`` fields (S2-T20), publisher included.
 FETCHED = [
     {
@@ -172,6 +179,14 @@ def _parts() -> dict[str, Any]:
         "card": "C47",
         "method": "MTH-125",
         "errors": copy.deepcopy(ERRORS),
+        "credits": {
+            "bldg_wsf3d": {
+                "terms_read_on": FETCHED[1]["terms_read_on"],
+                "terms_words": FETCHED[1]["terms_words"],
+                "terms_attempts": [],
+                **WSF_EDITION,
+            },
+        },
         "estimate_label": "Heights are estimates.",
         "files": [*copy.deepcopy(FETCHED)],
         "landmark_heights": [copy.deepcopy(LANDMARK)],
@@ -264,6 +279,81 @@ def test_route_serves_the_committed_web_fixture(tmp_path: Path) -> None:
     for source, wanted in zip(actual["sources"], expected["sources"], strict=True):
         assert source == wanted
     assert actual == expected
+
+
+@settings(deadline=None)
+@given(released_on=st.dates(min_value=date(1000, 1, 1)))
+@example(released_on=date(2016, 2, 29))
+def test_wsf_credit_read(released_on: date) -> None:
+    def change(parts: dict[str, Any]) -> None:
+        credit = parts["manifest"]["credits"]["bldg_wsf3d"]
+        credit["edition_released_on"] = released_on.isoformat()
+
+    with tempfile.TemporaryDirectory() as root:
+        read = ReleasedBuildingHeights(*released(Path(root), change)).read()
+    assert read.get("height_credits") == [
+        {
+            "source": "wsf3d",
+            "edition_year": str(released_on.year),
+            "landing_page": "https://settlement.invalid/SYN/edition",
+        }
+    ]
+
+
+@pytest.mark.parametrize("legacy", ["no_credits", "no_source", "terms_only"])
+def test_older_wsf_credit(tmp_path: Path, legacy: str) -> None:
+    def change(parts: dict[str, Any]) -> None:
+        manifest = parts["manifest"]
+        if legacy == "no_credits":
+            del manifest["credits"]
+        elif legacy == "no_source":
+            del manifest["credits"]["bldg_wsf3d"]
+        else:
+            for field in WSF_EDITION:
+                del manifest["credits"]["bldg_wsf3d"][field]
+
+    assert _refusal(change) is None
+    read = ReleasedBuildingHeights(*released(tmp_path, change)).read()
+    assert read.get("height_credits") == []
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("credits", None),
+        ("bldg_wsf3d", []),
+        *[(field, "absent") for field in WSF_EDITION],
+        *[(field, 12) for field in WSF_EDITION],
+        ("edition", " "),
+        ("year_basis", "other"),
+        *[
+            (field, value)
+            for field in ("edition_released_on", "read_on")
+            for value in ("2015-02-29", "2016-02-29".replace("-", ""), "pending")
+        ],
+        ("edition_released_on", "0999-12-31"),
+        ("landing_page", "http://example.invalid/"),
+        ("landing_page", "https://"),
+        ("landing_page", "https://bad host.invalid/"),
+        ("landing_page", "https://["),
+        ("landing_page", "https://example.invalid\\path"),
+        ("landing_page", "https://example.invalid:0/"),
+        ("landing_page", "https://example.invalid:99999/"),
+    ],
+)
+def test_invalid_wsf_credit(field: str, value: Any) -> None:
+    def change(parts: dict[str, Any]) -> None:
+        manifest = parts["manifest"]
+        if field == "credits":
+            manifest[field] = value
+        elif field == "bldg_wsf3d":
+            manifest["credits"][field] = value
+        elif value == "absent":
+            del manifest["credits"]["bldg_wsf3d"][field]
+        else:
+            manifest["credits"]["bldg_wsf3d"][field] = value
+
+    assert _refusal(change) == "heights_height_credit"
 
 
 def older_landmark(parts: dict[str, Any]) -> None:

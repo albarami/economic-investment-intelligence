@@ -43,12 +43,130 @@ const SHOWN = {
  */
 const OPENING_SIZE_FLOOR = 14;
 
+async function findOpeningPlace(page: Page, query: string, press = 'Enter') {
+  const input = page.getByRole('searchbox');
+  await input.fill(query);
+  await input.press('Enter');
+  const hit = page.locator('[data-local-hit]');
+  await expect(hit).toHaveCount(1);
+  if (press === 'pointer') {
+    if (page.viewportSize()?.width === 390) await hit.tap();
+    else await hit.click();
+  } else {
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(hit).toBeFocused();
+    await page.keyboard.press(press);
+  }
+  await expect(page.locator('.opening-feature [data-close]')).toBeFocused();
+  await expect(page.locator('[data-mark]')).toHaveCount(1);
+  // Longitudes of the three invented points in the mounted release fixture.
+  const longitude =
+    query === NAMED.station.english || query === NAMED.station.arabic
+      ? 0.036
+      : query === NAMED.alone.english
+        ? -0.003
+        : 0.015;
+  await expect
+    .poll(async () => (await mapView(page)).lon)
+    .toBeCloseTo(longitude, 6);
+}
+
+function openingControls(page: Page) {
+  return page
+    .locator(
+      '.topbar button:visible,.opening-camera button,.public-opening input,.public-opening button[type="submit"]',
+    )
+    .evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const { x, y } = node.getBoundingClientRect();
+        return { x, y };
+      }),
+    );
+}
+
+async function checkCentre(
+  page: Page,
+  language: Language,
+  width: number,
+  controls: Awaited<ReturnType<typeof openingControls>>,
+  clear: () => Promise<void>,
+) {
+  const input = page.getByRole('searchbox');
+  const mark = page.locator('[data-mark="health_centres"]');
+  const card = page.locator('.opening-feature');
+  for (const press of ['pointer', 'Enter', 'Space']) {
+    await findOpeningPlace(page, NAMED.centre.english, press);
+    expect(await openingControls(page)).toEqual(controls);
+    expect(await openingProblems(page)).toEqual([]);
+    await expect(mark).toBeVisible();
+    expect(
+      await mark.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        return node.contains(
+          document.elementFromPoint(
+            box.left + box.width / 2,
+            box.top + box.height / 2,
+          ),
+        );
+      }),
+    ).toBe(true);
+    const name = mark.locator('.mark-name');
+    expect(await name.evaluate((node) => getComputedStyle(node).opacity)).toBe(
+      '1',
+    );
+    expect(await name.getAttribute('lang')).toBe(SHOWN[language].lang);
+    expect(await name.getAttribute('dir')).toBe(SHOWN[language].dir);
+    expect(await name.innerText()).toBe(SHOWN[language].centre);
+    if (press === 'pointer') {
+      if (width === 390) await mark.tap();
+      else await mark.click();
+    } else {
+      await mark.focus();
+      expect(
+        await mark.evaluate((node) => node === document.activeElement),
+      ).toBe(true);
+      await page.keyboard.press(press);
+    }
+    await expect(card.locator('[data-close]')).toBeFocused();
+    expect(await card.isVisible(), press).toBe(true);
+    expect(await card.locator('h2').innerText()).toBe(SHOWN[language].centre);
+    expect(await card.locator('[data-publisher]').innerText()).toBe(
+      'INVENTED-publisher',
+    );
+    expect(await card.locator('[data-kind="published_text"]').innerText()).toBe(
+      'INVENTED-dataset',
+    );
+    expect(await card.locator('[data-kind="calendar_date"]').innerText()).toBe(
+      language === 'en' ? 'January 2, 2026' : '2 يناير 2026',
+    );
+    const chain = card.locator('[data-action="source-chain"]');
+    expect(await chain.count()).toBe(1);
+    if (press === 'pointer') {
+      await page.screenshot({
+        path: `../.overnight/OUT/shots/centre-${width}-${language}.png`,
+      });
+      await chain.click();
+      await expect(page.getByRole('dialog')).toContainText(
+        'INVENTED-publisher',
+      );
+      await page.keyboard.press('Escape');
+      await expect(chain).toBeFocused();
+      await card.locator('[data-close]').click();
+    } else await page.keyboard.press('Escape');
+    await clear();
+    await expect(input).toBeFocused();
+  }
+}
+
 for (const language of ['en', 'ar'] as const)
   for (const [width, height] of [
     [390, 844],
     [1440, 900],
+    [1920, 1080],
+    [3413, 1440],
   ] as const)
-    test(`lit centre before search ${width} ${language}`, async ({
+    test(`clear map then one found place ${width} ${language}`, async ({
       page,
       mounted,
     }) => {
@@ -59,72 +177,25 @@ for (const language of ['en', 'ar'] as const)
           request.url() + (request.postData() ?? '')
         ).includes('VeNtEd-OrB');
       });
-      await page.goto(`${mounted.origin}/?lang=${language}`);
-      await page.locator('.stage[data-state="ready"]').waitFor();
-      await page
-        .locator('[data-opening-scene="opening"]:not([data-loading])')
-        .waitFor();
-      const mark = page.locator('[data-mark="health_centres"]').first();
-      expect(await mark.isVisible(), 'visible centre before search').toBe(true);
-      expect(
-        await mark.evaluate((node) => {
-          const box = node.getBoundingClientRect();
-          return node.contains(
-            document.elementFromPoint(
-              box.left + box.width / 2,
-              box.top + box.height / 2,
-            ),
-          );
-        }),
-      ).toBe(true);
-      const name = mark.locator('.mark-name');
-      expect(
-        await name.evaluate((node) => getComputedStyle(node).opacity),
-      ).toBe('1');
-      expect(await name.getAttribute('lang')).toBe(SHOWN[language].lang);
-      expect(await name.getAttribute('dir')).toBe(SHOWN[language].dir);
-      expect(await name.innerText()).toBe(SHOWN[language].centre);
+      await openOpening(page, mounted.origin, `lang=${language}`);
+      const input = page.getByRole('searchbox');
+      const controls = await openingControls(page);
+      const clear = async () => {
+        await expect(
+          page.locator(
+            '[data-mark],.opening-feature,.opening-legend,.stage-credits [data-source],[data-action="sources"],[data-missing-layer]',
+          ),
+        ).toHaveCount(0);
+        await expect(input).toHaveValue('');
+        await expect(page.locator('.stage-credits > p')).toBeVisible();
+        expect(await openingControls(page)).toEqual(controls);
+      };
+      await clear();
+      const mark = page.locator('[data-mark="health_centres"]');
       const card = page.locator('.opening-feature');
-      for (const press of ['pointer', 'Enter', 'Space']) {
-        if (press === 'pointer') {
-          if (width === 390) await mark.tap();
-          else await mark.click();
-        } else {
-          expect(
-            await mark.evaluate((node) => node === document.activeElement),
-          ).toBe(true);
-          await page.keyboard.press(press);
-        }
-        expect(await card.isVisible(), press).toBe(true);
-        expect(await card.locator('h2').innerText()).toBe(
-          SHOWN[language].centre,
-        );
-        expect(await card.locator('[data-publisher]').innerText()).toBe(
-          'INVENTED-publisher',
-        );
-        expect(
-          await card.locator('[data-kind="published_text"]').innerText(),
-        ).toBe('INVENTED-dataset');
-        expect(
-          await card.locator('[data-kind="calendar_date"]').innerText(),
-        ).toBe(language === 'en' ? 'January 2, 2026' : '2 يناير 2026');
-        const chain = card.locator('[data-action="source-chain"]');
-        expect(await chain.count()).toBe(1);
-        if (press === 'pointer') {
-          await page.screenshot({
-            path: `../.overnight/OUT/shots/centre-${width}-${language}.png`,
-          });
-          await chain.click();
-          await expect(page.getByRole('dialog')).toContainText(
-            'INVENTED-publisher',
-          );
-          await page.keyboard.press('Escape');
-          await expect(chain).toBeFocused();
-          await card.locator('[data-close]').click();
-        } else await page.keyboard.press('Escape');
-        await expect(mark).toBeFocused();
-      }
-      const station = page.locator('[data-mark="rail_plan"]').first();
+      await checkCentre(page, language, width, controls, clear);
+      await findOpeningPlace(page, NAMED.station.english);
+      const station = page.locator('[data-mark="rail_plan"]');
       await station.press('Enter');
       expect(await card.locator('h2').innerText()).toBe(
         SHOWN[language].station,
@@ -132,8 +203,8 @@ for (const language of ['en', 'ar'] as const)
       expect(await card.locator('strong').innerText()).toContain(
         language === 'en' ? 'Planned' : 'مخطط',
       );
-      await page.keyboard.press('Escape');
-      await expect(station).toBeFocused();
+      expect(await openingControls(page)).toEqual(controls);
+      expect(await openingProblems(page)).toEqual([]);
       const strip = page.locator('.stage-credits');
       await strip.locator('[data-action="sources"]').click();
       const terms = strip.locator('dialog');
@@ -147,15 +218,23 @@ for (const language of ['en', 'ar'] as const)
       if (width === 390) {
         const legend = page.locator('.opening-legend button');
         await legend.tap();
-        expect(await legend.innerText()).toContain(
+        expect(await page.locator('.opening-legend').innerText()).toContain(
           language === 'en' ? 'Planned' : 'مخطط',
         );
         await legend.tap();
       }
-      await mark.press('Enter');
+      await station.press('Enter');
+      await page.keyboard.press('Escape');
+      await clear();
+      await expect(input).toBeFocused();
+      await findOpeningPlace(page, NAMED.centre.english);
+      await findOpeningPlace(page, NAMED.station.english);
+      await expect(mark).toHaveCount(0);
+      await expect(station).toHaveCount(1);
+      await expect(card.locator('h2')).toHaveText(SHOWN[language].station);
       await page.locator('[data-control="reset"]').click();
       expect(await card.count(), 'start over closes the mark').toBe(0);
-      const input = page.getByRole('searchbox');
+      await clear();
       const before = await mapView(page);
       await input.fill('VeNtEd-OrB');
       await input.press('Enter');
@@ -396,6 +475,7 @@ function labelState(label: Locator) {
         written.left >= box.left &&
         written.right <= box.right &&
         node.scrollWidth <= node.clientWidth &&
+        node.scrollHeight <= node.clientHeight + 1 &&
         box.left >= Math.max(frame.left, 0) &&
         box.right <= Math.min(frame.right, innerWidth) &&
         box.top >= frame.top &&
@@ -466,8 +546,8 @@ for (const [width, height] of [
       await openOpening(page, mounted.origin, `lang=ar&theme=${theme}`);
       const centres = page.locator('[data-mark="health_centres"]');
       const stations = page.locator('[data-mark="rail_plan"]');
-      await expect(centres).toHaveCount(2);
-      await expect(stations).toHaveCount(1);
+      await expect(centres).toHaveCount(0);
+      await expect(stations).toHaveCount(0);
       const card = page.locator('.opening-feature');
       const title = card.locator('h2');
       const english = card.locator('[data-label="name-english"]');
@@ -484,7 +564,15 @@ for (const [width, height] of [
         });
 
       // The centre's label is the Arabic name of its own row, whole and shown.
-      const centre = centres.first();
+      await shot('opening');
+      const named = (name: string) =>
+        page
+          .getByRole('button', { name })
+          .evaluateAll((nodes) =>
+            nodes.map((node) => node.getAttribute('data-mark')),
+          );
+      await findOpeningPlace(page, NAMED.centre.arabic);
+      const centre = centres;
       const label = centre.locator('.mark-name');
       expect(await label.innerText()).toBe(NAMED.centre.arabic);
       expect(await nameMarks(label)).toEqual(ARABIC_NAME);
@@ -492,67 +580,19 @@ for (const [width, height] of [
         ARABIC_LINE_HEIGHT_FLOOR,
       );
       expect(await labelState(label)).toEqual({ opacity: '1', whole: true });
-      // The centre whose row publishes no Arabic name keeps its English one.
-      const alone = centres.nth(1);
-      const aloneLabel = alone.locator('.mark-name');
-      expect(await aloneLabel.innerText()).toBe(NAMED.alone.english);
-      expect(await nameMarks(aloneLabel)).toEqual(ENGLISH_NAME);
-      expect(await labelState(aloneLabel)).toEqual({
-        opacity: '1',
-        whole: true,
-      });
       expect(await labelsOverSomething(page)).toEqual([]);
-      // The accessible name of a mark holds the name its page shows.
-      const named = (name: string) =>
-        page
-          .getByRole('button', { name })
-          .evaluateAll((nodes) =>
-            nodes.map((node) => node.getAttribute('data-mark')),
-          );
       expect(await named(NAMED.centre.arabic)).toEqual(['health_centres']);
-      expect(await named(NAMED.station.arabic)).toEqual(['rail_plan']);
-      expect(await named(NAMED.alone.english)).toEqual(['health_centres']);
       expect(await named(NAMED.centre.english)).toEqual([]);
-      expect(await named(NAMED.station.english)).toEqual([]);
-      await shot('opening');
 
-      // Farther out the Arabic name would lie over the next centre's sign, so
-      // it is left out; nearer again it is shown whole. Nothing is ever cut.
+      // A single name stays whole when zooming out and back in.
       const start = await mapView(page);
-      let steps = 0;
-      while ((await labelState(label)).opacity === '1') {
-        expect(steps, 'the two centres never met').toBeLessThan(4);
-        await page.locator('[data-camera="zoomOut"]').click();
-        steps += 1;
-        await expect
-          .poll(async () => (await mapView(page)).zoom)
-          .toBeCloseTo(start.zoom - steps, 6);
-        expect(await labelsOverSomething(page)).toEqual([]);
-      }
-      expect(steps).toBeGreaterThan(0);
-      expect(
-        await centres.evaluateAll(([first, second]) => {
-          const name = first!
-            .querySelector('.mark-name')!
-            .getBoundingClientRect();
-          return [
-            second!.firstElementChild!,
-            second!.querySelector('.mark-name')!,
-          ].some((node) => {
-            const box = node.getBoundingClientRect();
-            return (
-              name.left < box.right &&
-              name.right > box.left &&
-              name.top < box.bottom &&
-              name.bottom > box.top
-            );
-          });
-        }),
-        'left out where it would lie over the next centre',
-      ).toBe(true);
+      await page.locator('[data-camera="zoomOut"]').click();
+      await expect
+        .poll(async () => (await mapView(page)).zoom)
+        .toBeCloseTo(start.zoom - 1, 6);
+      expect(await labelsOverSomething(page)).toEqual([]);
       await shot('farther');
-      for (let step = steps; step > 0; step -= 1)
-        await page.locator('[data-camera="zoomIn"]').click();
+      await page.locator('[data-camera="zoomIn"]').click();
       await expect
         .poll(async () => (await mapView(page)).zoom)
         .toBeCloseTo(start.zoom, 6);
@@ -609,11 +649,11 @@ for (const [width, height] of [
         ({ role }) => role !== 'required-graphic',
       );
       expect(report.problems).toEqual([]);
-      // In the order of the page: the two labels, the title, the English line.
+      // One label now. The other centre's label is audited after its own search.
       expect(
         written.map(({ selector, role }) => `${selector} ${role}`),
-      ).toEqual(['bdi text', 'bdi text', 'h2 text', 'p text-2']);
-      // No run of the four is set smaller than the audit lets the opening be.
+      ).toEqual(['bdi text', 'h2 text', 'p text-2']);
+      // Keep the same floor on each run.
       const sizes = await page
         .locator(`${names},.mark-name`)
         .evaluateAll((lines) =>
@@ -629,14 +669,24 @@ for (const [width, height] of [
             return found;
           }),
         );
-      expect(sizes).toHaveLength(4);
+      expect(sizes).toHaveLength(3);
       expect(Math.min(...sizes)).toBeGreaterThanOrEqual(OPENING_SIZE_FLOOR);
       await shot('centre');
       await page.keyboard.press('Escape');
-      await expect(centre).toBeFocused();
+      await expect(page.getByRole('searchbox')).toBeFocused();
 
-      // The planned station's card.
-      await press(stations.first());
+      // The planned station's own sign, name and card.
+      await findOpeningPlace(page, NAMED.station.arabic);
+      expect(await named(NAMED.station.arabic)).toEqual(['rail_plan']);
+      expect(await named(NAMED.station.english)).toEqual([]);
+      const stationName = stations.locator('.mark-name');
+      expect(await nameMarks(stationName)).toEqual(ARABIC_NAME);
+      expect(await labelState(stationName)).toEqual({
+        opacity: '1',
+        whole: true,
+      });
+      expect(await labelsOverSomething(page)).toEqual([]);
+      await press(stations);
       expect(await title.innerText()).toBe(NAMED.station.arabic);
       expect(await nameMarks(title)).toEqual(ARABIC_NAME);
       await expect(english).toHaveCount(1);
@@ -651,10 +701,41 @@ for (const [width, height] of [
       );
       await shot('station');
       await page.keyboard.press('Escape');
-      await expect(stations.first()).toBeFocused();
+      await expect(page.getByRole('searchbox')).toBeFocused();
 
       // The gap is shown as it is: an English name, marked as English.
-      await press(alone);
+      await findOpeningPlace(page, NAMED.alone.english);
+      const aloneLabel = centres.locator('.mark-name');
+      expect(await aloneLabel.innerText()).toBe(NAMED.alone.english);
+      expect(await nameMarks(aloneLabel)).toEqual(ENGLISH_NAME);
+      expect(await labelState(aloneLabel)).toEqual({
+        opacity: '1',
+        whole: true,
+      });
+      expect(await labelsOverSomething(page)).toEqual([]);
+      expect(await named(NAMED.alone.english)).toEqual(['health_centres']);
+      const gap = await auditReport(page, {
+        name: 'fallback-name',
+        westernChips: true,
+        critical: '.mark-name',
+        // labelState checks the English run itself. Only Arabic copy takes
+        // the page's Arabic line-height floor.
+        clipped: '.mark-name:lang(ar)',
+        contrast: '.mark-name',
+        controls: '.opening-feature button',
+      });
+      expect(gap.problems).toEqual([]);
+      expect(
+        gap.contrast
+          .filter(({ role }) => role !== 'required-graphic')
+          .map(({ selector, role }) => `${selector} ${role}`),
+      ).toEqual(['bdi text']);
+      expect(
+        await aloneLabel.evaluate((node) =>
+          parseFloat(getComputedStyle(node).fontSize),
+        ),
+      ).toBeGreaterThanOrEqual(OPENING_SIZE_FLOOR);
+      await press(centres);
       expect(await title.innerText()).toBe(NAMED.alone.english);
       expect(await nameMarks(title)).toEqual(ENGLISH_NAME);
       await expect(english).toHaveCount(0);
@@ -729,7 +810,8 @@ for (const [width, height] of [
       },
     );
     await openOpening(page, mounted.origin, 'lang=ar&theme=light');
-    const centre = page.locator('[data-mark="health_centres"]').first();
+    await findOpeningPlace(page, NAMED.centre.arabic);
+    const centre = page.locator('[data-mark="health_centres"]');
     await (width === 390 ? centre.tap() : centre.click());
     const card = page.locator('.opening-feature');
     expect(await card.locator('h2').innerText()).toBe(NAMED.centre.arabic);
@@ -802,8 +884,7 @@ for (const language of ['en', 'ar'] as const)
         );
         await page.keyboard.press('Escape');
         await expect(card).toHaveCount(0);
-        // The sheet is hidden while a card is open and keeps its field: the
-        // press of the hit emptied it, and it is read once the sheet is back.
+        await expect(input).toBeFocused();
         expect(await input.inputValue()).toBe('');
       }
       expect(seen.length).toBeGreaterThan(0);
@@ -3064,7 +3145,8 @@ for (const lang of ['en', 'ar'] as const) {
       await page.goto(`${mounted.origin}/?lang=${lang}&theme=${theme}`);
       await page.locator('.stage[data-state="ready"]').waitFor();
       for (const layer of await layers) expect(layer.ok()).toBe(true);
-      await page.locator('.opening-legend').waitFor();
+      await page.locator('.mounted-opening:not([data-loading])').waitFor();
+      await expect(page.locator('.opening-legend,[data-mark]')).toHaveCount(0);
       expect(seen.routes.has('/api/layers/zone_electricity_growth')).toBe(
         false,
       );

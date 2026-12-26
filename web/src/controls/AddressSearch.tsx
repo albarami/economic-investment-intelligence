@@ -23,6 +23,8 @@ type SearchProps = {
   language: Language;
   children: ReactElement;
   local?: (query: string, clear: () => void) => ReactElement | null;
+  /** Coverage of the local lists for the submitted text, including a hit. */
+  notices?: ReactElement[];
   /**
    * The page's own place list, asked for a text that `local` did not find and
    * before the address search. It resolves to what it offers, or to null; it
@@ -117,6 +119,7 @@ function AddressForm({
   camera,
   children,
   local,
+  notices,
   listed,
   refocus,
 }: SearchProps & { camera: AddressCamera | null; refocus?: boolean }) {
@@ -248,6 +251,7 @@ function AddressForm({
       {missed && !local ? null : form}
       {missed ? <p role="status">{text(language, 'draw.noMatch')}</p> : null}
       {missed ? children : null}
+      {outcome !== 'idle' && notices}
     </>
   );
 }

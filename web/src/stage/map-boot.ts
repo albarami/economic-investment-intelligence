@@ -246,6 +246,8 @@ export async function startMap(
     },
     camera(command) {
       if (typeof command !== 'string') {
+        // A flight keeps the middle of the frame it starts with.
+        map.resize();
         map.flyTo({
           center: [command.longitude, command.latitude],
           animate: !motionPaused(),

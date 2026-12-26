@@ -74,6 +74,59 @@ function factOf(body: Body, index: number): Entry {
   return body.facts[index]!.fact as Entry;
 }
 
+describe('height credit wire format', () => {
+  const credit = {
+    source: 'wsf3d',
+    edition_year: '2016',
+    landing_page: 'https://settlement.invalid/SYN/edition',
+  };
+
+  it.each([[], [credit]].map((entries) => ({ entries })))(
+    'accepts the whole list $entries',
+    ({ entries }) => {
+      expect(
+        readBuildingHeights({ ...heightsBody(), height_credits: entries }),
+      ).toMatchObject({ ok: true, read: { height_credits: entries } });
+    },
+  );
+
+  it('requires the key even for older releases', () => {
+    const body: Partial<Body> = heightsBody();
+    delete body.height_credits;
+    expect(readBuildingHeights(body)).toEqual({
+      ok: false,
+      reason: 'heights_shape',
+    });
+  });
+
+  it.each([
+    ['object', credit],
+    ['array-like object', { 0: credit, length: 1 }],
+    ['second entry', [credit, credit]],
+    ['null entry', [null]],
+    ['other source', [{ ...credit, source: '3dglobfp' }]],
+    ['extra field', [{ ...credit, extra: true }]],
+    ...Object.keys(credit).map((key) => {
+      const partial: Entry = { ...credit };
+      delete partial[key];
+      return [`missing ${key}`, [partial]];
+    }),
+    ['number year', [{ ...credit, edition_year: 2016 }]],
+    ['bad year', [{ ...credit, edition_year: '0000' }]],
+    ['wrong link type', [{ ...credit, landing_page: ['https://x.invalid'] }]],
+    ['not HTTPS', [{ ...credit, landing_page: 'http://x.invalid/' }]],
+    ['missing host', [{ ...credit, landing_page: 'https://' }]],
+    ['invalid host', [{ ...credit, landing_page: 'https://[' }]],
+    ['invalid port', [{ ...credit, landing_page: 'https://x.invalid:0/' }]],
+    ['space in path', [{ ...credit, landing_page: 'https://x.invalid/a b' }]],
+    ['relative path', [{ ...credit, landing_page: 'https:example.invalid' }]],
+  ])('refuses %s', (_case, entries) => {
+    expect(
+      readBuildingHeights({ ...heightsBody(), height_credits: entries }),
+    ).toEqual({ ok: false, reason: 'height_credits_shape' });
+  });
+});
+
 describe('readBuildingHeights: the read is accepted whole or refused with one reason', () => {
   it('accepts the fixed read the route serves, with a registry of its own chain', () => {
     const result = readBuildingHeights(heightsBody());

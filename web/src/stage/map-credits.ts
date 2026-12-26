@@ -14,11 +14,18 @@ export type HeightSource =
   'recorded' | 'floor_count' | 'bldg_3dglobfp' | 'bldg_wsf3d';
 export type FallbackHeightSource = 'bldg_3dglobfp' | 'bldg_wsf3d';
 
+/** Reviewed WSF edition metadata from the fixed heights read. */
+export interface HeightCredit {
+  source: 'wsf3d';
+  edition_year: string;
+  landing_page: string;
+}
+
 export interface HeightCreditInput {
   retrievalDate: string;
   recordId: string;
-  /** WSF 3D only: the catalogue record's year of production. */
-  productionYear?: string;
+  /** WSF 3D only: the year the publisher released the edition. */
+  editionYear?: string;
   /** WSF 3D only: the recorded landing page (document 04, `bldg_wsf3d`). */
   landingPage?: string;
 }
@@ -30,7 +37,7 @@ export type HeightCreditReason =
   | 'globfp_credit_absent'
   | 'wsf3d_credit_absent'
   | 'height_retrieval_date_invalid'
-  | 'wsf3d_production_year_invalid'
+  | 'wsf3d_edition_year_invalid'
   | 'wsf3d_landing_page_invalid';
 
 type HeightPart = TextSegment | [TextSegment, TextSegment];
@@ -81,9 +88,14 @@ export function calendarAccepted(
 }
 
 /** A recorded landing page: an absolute HTTPS address only. */
-function landingPageAccepted(value: string | undefined): value is string {
-  if (value === undefined || !URL.canParse(value)) return false;
-  return new URL(value).protocol === 'https:';
+export function landingPageAccepted(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^[a-z]+:\/\/[^/\s\\][^\s\\]*$/iu.test(value) &&
+    URL.canParse(value) &&
+    new URL(value).protocol === 'https:' &&
+    new URL(value).port !== '0'
+  );
 }
 
 function plain(value: string): TextSegment {
@@ -142,12 +154,13 @@ function wsfLine(language: Language, input: HeightCreditInput, year: string) {
     plain(text(language, 'credits.retrieved')),
     date(input.retrievalDate, id),
     plain(text(language, 'credits.heights.estimates')),
-    ...labelled(text(language, 'credits.wsf3d.copyright'), {
+    plain(text(language, 'credits.wsf3d.copyright')),
+    {
       kind: 'reference',
       referenceKind: 'calendar_year',
       value: year,
       recordId: id,
-    }),
+    },
   );
 }
 
@@ -176,9 +189,9 @@ export function heightCredits(
       lines.push({ sourceId, ...globfpLine(language, input) });
       continue;
     }
-    const year = input.productionYear ?? '';
+    const year = input.editionYear ?? '';
     if (!calendarAccepted(year, 'calendar_year')) {
-      return { kind: 'refused', reason: 'wsf3d_production_year_invalid' };
+      return { kind: 'refused', reason: 'wsf3d_edition_year_invalid' };
     }
     if (!landingPageAccepted(input.landingPage)) {
       return { kind: 'refused', reason: 'wsf3d_landing_page_invalid' };
@@ -218,26 +231,35 @@ export function gisSourceLine(input: GisSourceLineInput): GisSourceLine {
 
 /**
  * The credit inputs of the fallback heights from the read's own source rows:
- * each fallback's rows share one retrieval date, or its date is refused. The
- * WSF 3D year of production and landing page are not carried by the read, so
- * its credit refuses until the release records them.
+ * each fallback's rows share one retrieval date, or its date is refused.
+ * WSF has a single registry key or a named part. Only it takes the edition.
  */
 export function heightCreditInputs(
   sources: readonly SourceMetadata[],
+  credits: readonly HeightCredit[] = [],
 ): HeightCreditInputs {
   const inputs: HeightCreditInputs = {};
   for (const sourceId of FALLBACKS) {
     const dates = new Set(
       sources
-        .filter((row) => row.sourceId.startsWith(sourceId + '/'))
+        .filter(
+          (row) =>
+            row.sourceId.startsWith(sourceId + '/') ||
+            (sourceId === 'bldg_wsf3d' && row.sourceId === sourceId),
+        )
         .map((row) => row.retrievalDate),
     );
     const [only, ...others] = [...dates];
     if (only === undefined) continue;
-    inputs[sourceId] = {
+    const input: HeightCreditInput = {
       retrievalDate: others.length === 0 ? only : '',
       recordId: sourceId,
     };
+    if (sourceId === 'bldg_wsf3d' && credits[0]) {
+      input.editionYear = credits[0].edition_year;
+      input.landingPage = credits[0].landing_page;
+    }
+    inputs[sourceId] = input;
   }
   return inputs;
 }

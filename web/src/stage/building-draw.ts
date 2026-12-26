@@ -39,10 +39,10 @@ export interface BuildingDraw {
 export function buildingDraw(
   read: Pick<
     BuildingHeightsRead,
-    'buildings' | 'footprint_datasets' | 'sources'
+    'buildings' | 'footprint_datasets' | 'sources' | 'height_credits'
   >,
 ): BuildingDraw {
-  const inputs = heightCreditInputs(read.sources);
+  const inputs = heightCreditInputs(read.sources, read.height_credits);
   // Credit validity does not depend on the language; English only selects
   // the wording checked.
   const footprintsRefused =
