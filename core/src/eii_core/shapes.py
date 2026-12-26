@@ -177,6 +177,16 @@ class PreparedPolygon:
     def __init__(self, rings: Polygon) -> None:
         self._rings = tuple(_PreparedRing(ring) for ring in rings)
 
+    @property
+    def boxed(self) -> bool:
+        """Whether every held point lies in the box of the outer ring.
+
+        A caller of many points may then leave out the points outside that box
+        before it makes them exact. A ring with an edge of no length has no box:
+        ``point_in_ring`` finds every point on such an edge.
+        """
+        return not self._rings[0].plain
+
     def holds(self, point: Point) -> bool:
         """Inside the outer ring and not strictly inside a hole."""
         point = _as_point(point)
@@ -201,7 +211,7 @@ class _PreparedRing:
         self._closed = _closed(_as_ring(ring))
         edges = tuple(itertools.pairwise(self._closed))
         # The plain form finds every point on an edge of no length.
-        self._plain = any(
+        self.plain = any(
             start[_LAT] == end[_LAT] and start[_LON] == end[_LON]
             for start, end in edges
         )
@@ -241,14 +251,14 @@ class _PreparedRing:
 
     def holds(self, point: Point) -> bool:
         """The answer of ``point_in_ring``."""
-        if self._plain:
+        if self.plain:
             return point_in_ring(point, self._closed)
         edges = self._reached(point)
         return _on_any(point, edges) or _crossed_oddly(point, edges)
 
     def strictly_holds(self, point: Point) -> bool:
         """The answer of ``_strictly_inside``."""
-        if self._plain:
+        if self.plain:
             return _strictly_inside(point, self._closed)
         edges = self._reached(point)
         return not _on_any(point, edges) and _crossed_oddly(point, edges)

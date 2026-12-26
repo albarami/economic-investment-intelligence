@@ -8,6 +8,7 @@ on the row. An empty selection is an empty tuple.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Sequence
 from fractions import Fraction
 
@@ -31,10 +32,27 @@ def base_cell(latitude: float, longitude: float, frame: Frame) -> int | None:
 
 
 def cells_in_polygon(polygon: Polygon, frame: Frame) -> tuple[int, ...]:
-    """Stored cells whose centres lie inside the polygon, at the stored resolution."""
+    """Stored cells whose centres lie inside the polygon, at the stored resolution.
+
+    A centre outside the box of the outer ring lies outside the polygon. The box
+    is one float wider on each side, so the exact test decides every other centre.
+    """
     prepared = PreparedPolygon(polygon)
+    south = west = -math.inf
+    north = east = math.inf
+    if prepared.boxed:
+        latitudes = [float(corner[0]) for corner in polygon[0]]
+        longitudes = [float(corner[1]) for corner in polygon[0]]
+        south = math.nextafter(min(latitudes), -math.inf)
+        north = math.nextafter(max(latitudes), math.inf)
+        west = math.nextafter(min(longitudes), -math.inf)
+        east = math.nextafter(max(longitudes), math.inf)
     return _selected(
-        lambda centre: prepared.holds(_float_point(centre)),
+        lambda centre: (
+            south <= centre[0] <= north
+            and west <= centre[1] <= east
+            and prepared.holds(_float_point(centre))
+        ),
         frame,
     )
 
