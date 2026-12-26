@@ -6,7 +6,7 @@ from fractions import Fraction
 
 from eii_custodian.worldgen.employment.constants import HOUSING_POINTS_SCALE
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
-from eii_custodian.worldgen.residence.classes import HousingClass, _ordered
+from eii_custodian.worldgen.residence.classes import HousingClass, ordered
 from eii_custodian.worldgen.residence.parameters import GROUPS, HomesParameters
 from eii_custodian.worldgen.residence.public import (
     GatheringMapping,
@@ -105,8 +105,8 @@ def yield_to_total(
         yielded, {group: Fraction(len(members)) for group, members in labour.items()}
     )
     for group, members in labour.items():
-        ordered = _ordered(members, seed, f"homes.v1.yield:{group}")
-        for person, _group in ordered[: by_group[group]]:
+        chosen = ordered(members, seed, f"homes.v1.yield:{group}")
+        for person, _group in chosen[: by_group[group]]:
             people[person] = "family_housing"
     family = sum(kind in {"family_housing", "unknown"} for kind in people.values())
     if family > sum(row["family_housing"] for row in capacities.values()):
