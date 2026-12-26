@@ -1494,8 +1494,8 @@ Under [decision 0246](docs/decisions/0246-what-the-second-live-release-still-car
 
 ### S3-T35 — The new design of the whole page
 - Goal: Design the opening, the layout, the answer panel, the marks, the type, the colours and the interaction of the Public page anew, for large screens first, in English and Arabic.
-- Acceptance criteria: [ ] pictures in both languages show each of these parts for the persona groups of document 01 section 2, with a comparison of the two public maps and of international practice; [ ] the pictures are approved before any part is built; [ ] a maker other than the designer reads the design; [ ] each part names its files, its tests and the rules of document 11 that it changes.
-- Scope: the design and its pictures; no product file. The build pieces are placed when the design is approved.
+- Acceptance criteria: [ ] pictures in both languages show each of these parts for the persona groups of document 01 section 2, with a comparison of the two public maps and of international practice; [ ] each finished set of pictures goes to the owner and to the readers as it comes, and no part of the build waits for it; what the designer changes afterwards enters the build in its next step; [ ] a maker other than the designer reads the design; [ ] each part names its files, its tests and the rules of document 11 that it changes.
+- Scope: the design and its pictures; no product file. The build pieces are placed under S3-T38 and S3-T39.
 - Depends: no task. It builds on the second round of the map design and its read, and on the clear opening of S3-T36.
 - Trigger: ordered 2026-12-26; owner lead 1; pictures due on 2026-12-26 at 09:00. It does not hold the slice S3 gate.
 - Delivery: hard; personas Frontend; status in progress.
@@ -1529,11 +1529,11 @@ Under [decision 0246](docs/decisions/0246-what-the-second-live-release-still-car
 
 ### S3-T39 — The map and the answer follow the question
 - Goal: Let one typed question set the map and the answer together, and let the visitor correct how it was understood.
-- Acceptance criteria: [ ] the screen follows the approved pictures of S3-T35 in both languages at every named size; [ ] two visitors who type the same words from the same state see the same picture, and the two written journeys that begin alike part only where their words do; [ ] one plot asked about as a shop, a hotel and a factory shows three different subjects on the same plot; [ ] changing one understood part changes map and answer together, and a layer of the former subject leaves the map; [ ] place, period, activity and comparison stay through a next question and a change of language; [ ] both turns of the 75 personas are run through the built page in both languages, with one line for each: answered, honest sentence or wrong, and no line is wrong.
+- Acceptance criteria: [ ] the screen follows the design paper and the pictures of S3-T35 in both languages at every named size, and the designer looks at the built page before its reader does; [ ] two visitors who type the same words from the same state see the same picture, and the two written journeys that begin alike part only where their words do; [ ] one plot asked about as a shop, a hotel and a factory shows three different subjects on the same plot; [ ] changing one understood part changes map and answer together, and a layer of the former subject leaves the map; [ ] place, period, activity and comparison stay through a next question and a change of language; [ ] both turns of the 75 personas are run through the built page in both languages, with one line for each: answered, honest sentence or wrong, and no line is wrong.
 - Scope: the opening, the answer and the map state under `web/`, their tests, and documents 10 and 11.
-- Depends: S3-T35, S3-T36, S3-T37, S3-T38.
+- Depends: S3-T36, S3-T37, S3-T38. S3-T35 goes on beside it and is no condition of its start.
 - Requirements: [decision 0261](docs/decisions/0261-a-typed-question-decides-what-the-map-shows.md) items 4 to 9; FE-123, DES-131.
-- Trigger: ordered 2026-12-26; owner lead 1; starts when the pictures are approved, target 2026-12-28. It does not hold the slice S3 gate.
+- Trigger: ordered 2026-12-26; owner lead 1; starts on 2026-12-26 beside the drawing. It does not hold the slice S3 gate.
 - Delivery: hard; personas Frontend; status queued.
 
 ## slice S4 — Synthetic world, months, presence and traffic
