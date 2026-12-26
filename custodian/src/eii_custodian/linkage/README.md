@@ -1,7 +1,9 @@
 # Linkage
 
 This package links the four source feeds on keyed tokens. It reads the feed
-bundles and writes `linked_job_month` and `linked_resident_month`.
+bundles and writes `linked_job_month` and `linked_resident_month`. A table may be
+CSV or Parquet (document 03, Bundle layout); a table without a row is Parquet,
+because only there it can state its origin.
 
 ASSUMPTION: the link key is an argument of exactly 32 bytes, the length of the
 SHA-256 derivation from the sealed scenario seed (PRV-93). The derivation

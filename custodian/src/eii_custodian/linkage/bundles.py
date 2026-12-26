@@ -10,6 +10,7 @@ from pathlib import Path
 
 from eii_custodian.conformance.constants import CONTRACT_TABLES
 from eii_custodian.conformance.identifiers import classify, normalise, placeholder
+from eii_custodian.conformance.readers import ReadFailure, read_parquet_table
 from eii_custodian.conformance.schema_check import header_names
 from eii_custodian.linkage.domains import load_contract
 from eii_custodian.linkage.refusals import LinkageRefusal, raise_closed, raise_named
@@ -179,7 +180,20 @@ def _listed(manifest: dict[str, object]) -> dict[str, tuple[str, str]]:
     return found
 
 
+def _parquet(path: Path) -> tuple[tuple[str, ...], tuple[Row, ...]]:
+    """Read one Parquet table as the feed check reads it: text, and a blank null."""
+    try:
+        header, rows, _types = read_parquet_table(path)
+    except ReadFailure:
+        pass
+    else:
+        return header, rows
+    raise_closed("ROW_SHAPE")
+
+
 def _header(path: Path) -> tuple[str, ...]:
+    if path.suffix == ".parquet":
+        return _parquet(path)[0]
     line = _read_text(path, "ROW_SHAPE").splitlines()
     first = line[0] if line else ""
     reason = ""
@@ -212,6 +226,8 @@ def _read_csv(path: Path) -> tuple[str, tuple[Row, ...]]:
 
 
 def _rows(path: Path) -> tuple[Row, ...]:
+    if path.suffix == ".parquet":
+        return _parquet(path)[1]
     held: tuple[Row, ...] | None = None
     reason = ""
     try:
