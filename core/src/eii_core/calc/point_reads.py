@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from decimal import ROUND_HALF_EVEN, Decimal
 from functools import lru_cache
+from threading import Lock
 
 from eii_core.shapes import (
     Polygon,
@@ -35,6 +36,10 @@ _LAT_MAX = 90.0
 _LON_MIN = -180.0
 _LON_MAX = 180.0
 _METRE = Decimal("1")
+# An outline of this many corners is kept in its exact form; a smaller one is
+# made exact for each point. A release holds some three hundred of them.
+_LONG_OUTLINE = 256
+_MAKING = Lock()
 type _Rings = tuple[tuple[tuple[float, float], ...], ...]
 type _Box = tuple[float, float, float, float]
 
@@ -171,11 +176,11 @@ def zone_of_point(
     if not checked:
         return _empty_read()
     query_exact = exact_point(query[0], query[1])
-    held = [
-        zone
-        for zone in checked
-        if _in_box(query, zone.box) and _prepared(zone.rings).holds(query_exact)
+    forms = [
+        (zone, _prepared(zone.rings)) for zone in checked if _in_box(query, zone.box)
     ]
+    found = [(zone, form) for zone, form in forms if form.holds(query_exact)]
+    held = [zone for zone, _ in found]
     sources_all = _sources(checked)
     if not held:
         return PointRead(
@@ -190,9 +195,7 @@ def zone_of_point(
         )
     keys = tuple(sorted(zone.key for zone in held))
     sources = _sources(held)
-    on_boundary = sum(
-        1 for zone in held if _prepared(zone.rings).on_boundary(query_exact)
-    )
+    on_boundary = sum(1 for _, form in found if form.on_boundary(query_exact))
     return PointRead(
         state="ok",
         reason=None,
@@ -368,8 +371,10 @@ def _checked(rings: object) -> tuple[_Rings, _Box]:
 
 
 def check_outline(rings: object) -> None:
-    """Check one outline before the first point asks about it."""
-    _checked(rings)
+    """Check one outline before the first point asks about it, and make a long one."""
+    checked = _checked(rings)[0]
+    if _is_long(checked):
+        _prepared(checked)
 
 
 @lru_cache(maxsize=16_384)
@@ -403,12 +408,27 @@ def _in_box(point: tuple[float, float], box: _Box) -> bool:
     return south <= point[0] <= north and west <= point[1] <= east
 
 
-@lru_cache(maxsize=256)
-def _prepared(rings: _Rings) -> PreparedPolygon:
-    """The exact form of a checked outline that a point met. The next point uses it.
+def _is_long(rings: _Rings) -> bool:
+    return sum(len(ring) for ring in rings) >= _LONG_OUTLINE
 
-    The outlines of a release do not change, and only an outline whose box holds
-    the point comes here. No point is kept.
+
+def _prepared(rings: _Rings) -> PreparedPolygon:
+    """The exact form of a checked outline whose box holds the point.
+
+    Points that ask at the same moment for a long outline wait for one making.
+    """
+    if not _is_long(rings):
+        return PreparedPolygon(_polygon(rings))
+    with _MAKING:
+        return _prepared_once(rings)
+
+
+@lru_cache(maxsize=512)
+def _prepared_once(rings: _Rings) -> PreparedPolygon:
+    """A long outline made exact; the outlines of a release do not change.
+
+    Small outlines never come here, so they cannot take its place. No point is
+    kept.
     """
     return PreparedPolygon(_polygon(rings))
 
