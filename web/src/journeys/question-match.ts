@@ -57,6 +57,30 @@ const CONTINUE = [
 const TOKEN = /[^\p{L}\p{N}]+/u;
 const DIGIT = /\p{Nd}/u;
 const MAX_KEYS = 3;
+
+/** What the page can show for a trade that is typed without a question. Each
+ * key is served, and the visitor chooses among them. */
+const TRADE_KEYS: Readonly<Record<string, readonly string[]>> = {
+  cafe: ['places_nearby', 'licences', 'land_prices'],
+  restaurant: ['places_nearby', 'licences', 'land_prices'],
+  food_shop: ['places_nearby', 'licences', 'land_prices'],
+  shop: ['licences', 'land_prices'],
+  hotel: ['hotel_season', 'places_nearby', 'land_prices'],
+  mall: ['places_nearby', 'land_prices'],
+  gym: ['places_nearby', 'land_prices'],
+  pharmacy: ['places_nearby', 'health_centres', 'land_prices'],
+  clinic: ['health_centres', 'land_prices'],
+  dental: ['health_centres', 'land_prices'],
+  physiotherapy: ['health_centres', 'land_prices'],
+  medical: ['imports_by_origin', 'licences', 'health_centres'],
+  factory: ['electricity_growth'],
+};
+const OTHER_TRADE = ['land_prices', 'building_permits'] as const;
+/** Words that stand around a trade and ask nothing. */
+const AROUND =
+  'a an the in at near for my i we want would like to open start run plan ' +
+  'planning new business company project ' +
+  'في عند قرب من أن أريد نريد أود أفتح نفتح فتح إنشاء جديد جديدة مشروع شركة';
 const KINDS = ['business', 'stage', 'municipality', 'when', 'place'] as const;
 
 function tokens(text: string): string[] {
@@ -182,6 +206,22 @@ function readValues(text: string, query: string[]): MatchValues {
   return values;
 }
 
+/** A trade alone, or with a place: the questions that the page can answer for
+ * it. Any other word is a question of its own and ends in none. */
+function tradeKeys(query: string[], values: MatchValues): string[] {
+  if (values.business === undefined) return [];
+  const known = tokens(AROUND);
+  for (const kind of ['business', 'municipality', 'place'] as const) {
+    const row = LIST.values[kind].find((item) => item.key === values[kind]);
+    if (row)
+      known.push(...tokens([...row.words_en, ...row.words_ar].join(' ')));
+  }
+  const alone = query.every((word) =>
+    known.some((other) => sameToken(word, other)),
+  );
+  return alone ? [...(TRADE_KEYS[values.business] ?? OTHER_TRADE)] : [];
+}
+
 function mergeValues(former: MatchValues, named: MatchValues): MatchValues {
   return { ...former, ...named };
 }
@@ -232,7 +272,7 @@ export function matchQuestion(text: string, former?: MatchResult): MatchResult {
       };
     }
     if (query.length === 0) return empty();
-    return { keys: [], values, followed: false };
+    return { keys: tradeKeys(query, values), values, followed: false };
   } catch {
     return empty();
   }

@@ -176,6 +176,66 @@ describe('question matcher', () => {
     expect(shop).not.toEqual(factory);
   });
 
+  it('offers the questions of a trade that is typed alone or with a place', async () => {
+    const { matchQuestion } = await matcher();
+    const offered = [
+      ['café', 'places_nearby licences land_prices'],
+      ['a café in Lusail', 'places_nearby licences land_prices'],
+      ['مقهى في لوسيل', 'places_nearby licences land_prices'],
+      ['hotel', 'hotel_season places_nearby land_prices'],
+      ['فندق', 'hotel_season places_nearby land_prices'],
+      ['أريد أن أفتح عيادة في الوكرة', 'health_centres land_prices'],
+      ['factory', 'electricity_growth'],
+      ['a software company', 'land_prices building_permits'],
+    ] as const;
+    for (const [typed, keys] of offered) {
+      expect(matchQuestion(typed).keys.join(' '), typed).toBe(keys);
+    }
+    expect(matchQuestion('a café in Lusail').values).toEqual({
+      business: 'cafe',
+      place: 'lusail',
+    });
+  });
+
+  it('offers for every trade only questions that the release serves', async () => {
+    const { matchQuestion } = await matcher();
+    const { default: list } =
+      await import('../../src/journeys/map-questions.generated.json');
+    const served = new Set(
+      list.questions
+        .filter((row) => row.state === 'served')
+        .map((row) => row.question_key),
+    );
+    for (const row of list.values.business) {
+      for (const typed of [row.words_en[0], row.words_ar[0]]) {
+        const { keys } = matchQuestion(typed ?? '');
+        expect(keys.length, typed).toBeGreaterThan(0);
+        expect(keys.length, typed).toBeLessThanOrEqual(3);
+        for (const key of keys) expect(served.has(key), key).toBe(true);
+      }
+    }
+  });
+
+  it('keeps a trade apart from a question and from a follow-up', async () => {
+    const { matchQuestion } = await matcher();
+    // Words that say more than the trade are a question of their own.
+    for (const typed of [
+      'the best café owner of the year',
+      'Lusail',
+      'West Bay',
+      'mosque',
+      '',
+    ]) {
+      expect(matchQuestion(typed).keys, typed).toEqual([]);
+    }
+    const former = matchQuestion('What are the land prices for a shop?');
+    expect(former.keys).toEqual(['land_prices']);
+    const next = matchQuestion('and for a hotel?', former);
+    expect(next.keys).toEqual(['land_prices']);
+    expect(next.values.business).toBe('hotel');
+    expect(next.followed).toBe(true);
+  });
+
   it('returns two or three keys when two readings stay open', async () => {
     const { matchQuestion } = await matcher();
     const generatedPath = resolve('src/journeys/map-questions.generated.json');
