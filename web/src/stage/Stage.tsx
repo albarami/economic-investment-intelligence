@@ -1,4 +1,9 @@
 import { OpeningMarks } from './layers/OpeningMarks';
+import {
+  AnswerSubjectCredits,
+  AnswerSubjectMarks,
+} from './layers/answer-subject';
+import type { MapSubject } from '../journeys/answer/contract';
 import { OpeningCredit, OpeningLegend } from './layers/OpeningCredit';
 import type { OpeningPoint, OpeningView } from './layers/opening';
 import { FactChip } from '../facts/FactChip';
@@ -126,6 +131,8 @@ export function Stage({
   contextRing = null,
   quiet = false,
   opening,
+  subject = null,
+  onPickSubject,
   compactControls = false,
   buildingCap,
 }: {
@@ -151,6 +158,9 @@ export function Stage({
   contextRing?: AreaOutline | null;
   quiet?: boolean;
   opening?: OpeningView;
+  /** What the map shows for an answer; null leaves the map calm. */
+  subject?: MapSubject | null;
+  onPickSubject?: (id: string) => void;
   compactControls?: boolean;
   /** The shadow cap (S3-T16); the measured default stands without one. */
   buildingCap?: number;
@@ -710,6 +720,14 @@ export function Stage({
           language={language}
         />
       )}
+      {subject && phase === 'ready' && result.handle && (
+        <AnswerSubjectMarks
+          subject={subject}
+          handle={result.handle}
+          language={language}
+          onPick={onPickSubject}
+        />
+      )}
       {!compactControls || phase !== 'ready' ? (
         <p className="stage-status">{text(language, phaseKey(phase))}</p>
       ) : null}
@@ -721,6 +739,7 @@ export function Stage({
         credit={credit.mode === mode ? credit.text : ''}
         opening={phase === 'ready' ? opening : undefined}
         heights={buildings?.heights ?? null}
+        subject={phase === 'ready' ? subject : null}
       />
       {!compactControls && evidence}
       {mountedArea &&
@@ -1160,6 +1179,7 @@ export function MapCredits({
   credit = '',
   heights = null,
   opening,
+  subject = null,
 }: {
   language: Language;
   mountedArea?: boolean;
@@ -1168,6 +1188,8 @@ export function MapCredits({
   /** The drawn building heights; their fallback credits show while drawn. */
   heights?: BuildingHeightsRead | null;
   opening?: { selected: Pick<OpeningPoint, 'source'> | undefined };
+  /** The drawn subject of an answer; its credits stand at every size. */
+  subject?: MapSubject | null;
 }) {
   // The credits name only the sources of the rows the layers draw (PUB-110).
   // The mounted area view of the open map keeps the basemap line and its
@@ -1229,6 +1251,9 @@ export function MapCredits({
       {base}
       {opening?.selected && (
         <OpeningCredit source={opening.selected.source} language={language} />
+      )}
+      {subject && (
+        <AnswerSubjectCredits subject={subject} language={language} />
       )}
       {compact && buildings ? (
         <CreditButton language={language}>

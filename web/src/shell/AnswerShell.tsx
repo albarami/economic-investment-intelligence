@@ -38,6 +38,7 @@ import {
 import { useArea } from '../state/store';
 import { Stage, type MapStarter } from '../stage/Stage';
 import type { LayerPayload } from '../stage/layers/payload';
+import type { AnswerRoom, MapSubject } from '../journeys/answer/contract';
 
 /** Laptop and wall, by the very condition of the drawer's rule in answer.css. */
 const BESIDE_QUERY = '(min-width: 1200px)';
@@ -76,6 +77,10 @@ export function AnswerShell({
   quiet = false,
   opening,
   rings = null,
+  turn = null,
+  room = null,
+  subject = null,
+  onPickSubject,
 }: {
   language: Language;
   theme: 'dark' | 'light';
@@ -94,7 +99,7 @@ export function AnswerShell({
   /** Stand-in for a shell test. Production leaves this unset. */
   areaClient?: FetchLike | null;
   renderBrief?: (
-    open: (factId: string) => void,
+    open: (factId: string, from?: FactRegistry) => void,
     resetSheet: () => void,
     inert?: boolean,
     /** The control that stays live beside the open drawer, on laptop and wall. */
@@ -104,6 +109,12 @@ export function AnswerShell({
   opening?: OpeningView;
   /** A story's accepted rings directive with its resolved wider outline. */
   rings?: StoryRings | null;
+  /** The turn of the answer page; a source of another turn closes. */
+  turn?: number | null;
+  /** The room of that turn: beside the map, or the page for itself. */
+  room?: AnswerRoom | null;
+  subject?: MapSubject | null;
+  onPickSubject?: (id: string) => void;
 }) {
   const area = useArea();
   const [addressCamera, setAddressCamera] = useState<AddressCamera | null>(
@@ -118,10 +129,13 @@ export function AnswerShell({
     registry: FactRegistry | null;
     page: FactRegistry | null;
     guide?: GuideConversion;
+    turn: number | null;
   } | null>(null);
   // Discard the previous drawer before commit, without remounting the map.
   if (releaseChanged && openChain && openChain.page !== registry)
     setOpenChain(null);
+  // A source belongs to its turn and leaves in the same step.
+  if (openChain && openChain.turn !== turn) setOpenChain(null);
   const openId = openChain?.id ?? null;
   const [expanded, setExpanded] = useState(false);
   const sheetControl = useRef<HTMLButtonElement>(null);
@@ -203,6 +217,7 @@ export function AnswerShell({
       registry: from ?? registry,
       page: registry,
       guide,
+      turn,
     });
   }
 
@@ -228,11 +243,15 @@ export function AnswerShell({
     <div
       className="shell"
       data-sheet-expanded={expanded}
+      data-answer-room={room ?? undefined}
       data-theme={theme}
       lang={language}
       dir={direction(language)}
     >
-      <div className="stage-column" inert={openId !== null ? true : undefined}>
+      <div
+        className="stage-column"
+        inert={openId !== null || room === 'sheet' ? true : undefined}
+      >
         <Stage
           language={language}
           theme={theme}
@@ -249,6 +268,8 @@ export function AnswerShell({
           canvas={opening ? null : <AreaOutline language={language} />}
           quiet={quiet}
           opening={opening}
+          subject={subject}
+          onPickSubject={onPickSubject}
           compactControls={Boolean(renderBrief)}
         />
         {!renderBrief ? <DrawTools language={language} /> : null}

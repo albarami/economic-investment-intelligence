@@ -39,6 +39,9 @@ import {
 } from '../state/area-actions';
 import { useArea } from '../state/store';
 import { AnswerShell } from '../shell/AnswerShell';
+import { AnswerPage, pickOnMap } from '../journeys/answer/AnswerPage';
+import { PARTS, roomOf, type PartTable } from '../journeys/answer/parts';
+import { startOver, useTurns } from '../journeys/answer/turns';
 
 function requestParam(name: string): string | null {
   const search = globalThis.location?.search;
@@ -156,8 +159,11 @@ function receive(
 
 export function MountedPublicShell({
   extractUrl,
+  answerParts = PARTS,
 }: {
   extractUrl: string | null;
+  /** Stand-in for a shell test. Production leaves this unset. */
+  answerParts?: PartTable;
 }) {
   const [language, setLanguage] = useState<Language>(
     requestParam('lang') === 'ar' ? 'ar' : 'en',
@@ -167,8 +173,11 @@ export function MountedPublicShell({
   );
   const [paused, setPaused] = useState(systemReducesMotion);
   const large = useLargeMap();
-  const [scene, setScene] = useState<'opening' | 'area'>('opening');
   const [asked, setAsked] = useState<Asked>();
+  const [place, setScene] = useState<'opening' | 'area'>('opening');
+  // The scene of an answer stands over the other two while a turn is held.
+  const turn = useTurns().present;
+  const scene = turn ? 'answer' : place;
   const [askKey, setAskKey] = useState(0);
   const opening = useOpeningLayers(scene === 'opening');
   const focusPlace = useRef(false);
@@ -235,7 +244,7 @@ export function MountedPublicShell({
   // On smaller screens the previous alert stays until the next answer.
   const layerFailed = (!large || current) && loaded?.result === null;
   useEffect(() => {
-    if (scene === 'opening') return;
+    if (scene !== 'area') return;
     const token = ++layerGeneration.current;
     const { layer, areaId, month } = selection;
     const request =
@@ -309,6 +318,7 @@ export function MountedPublicShell({
       ?.focus();
   }
   function reset() {
+    startOver();
     generation.current += 1;
     setAskKey((key) => key + 1);
     opening?.select(null);
@@ -479,13 +489,17 @@ export function MountedPublicShell({
         language={language}
         theme={theme}
         extractUrl={extractUrl}
-        sourceLayers={noLayerData ? null : (mounted?.payload ?? null)}
+        sourceLayers={noLayerData || turn ? null : (mounted?.payload ?? null)}
+        turn={turn?.id ?? null}
+        room={turn && roomOf(answerParts, turn.asked.key, turn.mapForward)}
+        subject={turn?.subject ?? null}
+        onPickSubject={pickOnMap}
         sourceRelease={mounted ? inputRelease(mounted.input) : null}
         registry={opening?.registry ?? registry}
         opening={opening}
         releaseChanged={updated}
         quiet={scene === 'opening'}
-        rings={currentStory?.rings ?? null}
+        rings={turn ? null : (currentStory?.rings ?? null)}
         renderBrief={(onOpen, resetSheet, inert, beside) => (
           <>
             {header &&
@@ -537,6 +551,13 @@ export function MountedPublicShell({
                   setGuided(0);
                   setScene('area');
                 }}
+              />
+            ) : turn ? (
+              <AnswerPage
+                turn={turn}
+                language={language}
+                onOpen={onOpen}
+                table={answerParts}
               />
             ) : (
               <>

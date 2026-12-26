@@ -1,0 +1,44 @@
+/**
+ * The one closed table from a question key to the part that answers it. A
+ * joiner adds one line for each key. A key without a line shows the sentence
+ * of the list.
+ */
+import type { ComponentType } from 'react';
+
+import generated from '../map-questions.generated.json' with { type: 'json' };
+import type { AnswerPart, AnswerPartProps, AnswerRoom } from './contract';
+import { SentencePart } from './SentencePart';
+
+export type PartTable = Readonly<Record<string, AnswerPart>>;
+
+const SENTENCE: AnswerPart = { room: 'column', needs: [], Part: SentencePart };
+
+/** Every question that is not served ends in its sentence. */
+const SENTENCES: PartTable = Object.fromEntries(
+  generated.questions
+    .filter((row) => row.state !== 'served')
+    .map((row) => [row.question_key, SENTENCE]),
+);
+
+export const PARTS: PartTable = {
+  ...SENTENCES,
+};
+
+/** What offers the published districts to choose from. A joiner that has a
+ * read of them sets it; without it the page says that it cannot offer them. */
+export const DISTRICT_CHOICES: ComponentType<AnswerPartProps> | null = null;
+
+export function partOf(table: PartTable, key: string): AnswerPart | null {
+  return Object.hasOwn(table, key) ? (table[key] as AnswerPart) : null;
+}
+
+/** The room of a turn: the sheet, until the visitor brings the map forward. */
+export function roomOf(
+  table: PartTable,
+  key: string,
+  mapForward: boolean,
+): AnswerRoom {
+  return partOf(table, key)?.room === 'sheet' && !mapForward
+    ? 'sheet'
+    : 'column';
+}

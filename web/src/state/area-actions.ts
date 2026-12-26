@@ -264,6 +264,38 @@ export function leaveArea(): void {
   });
 }
 
+/** An accepted area with what the server said of it, kept in memory only. */
+export type HeldArea = {
+  memory: ReturnType<typeof getArea>;
+  request: import('../api/public-opening').SelectedArea | null;
+  answered: {
+    presented: Presented;
+    release: string;
+    points: PublicPointIds | null;
+  } | null;
+};
+
+export function holdArea(): HeldArea {
+  return { memory: getArea(), request: selectedRequest, answered };
+}
+
+/** Brings a held area back; a request on its way belongs to the area left. */
+export function restoreArea(held: HeldArea): void {
+  leaveRequest();
+  selectedRequest = held.request;
+  answered = held.answered;
+  port?.restoreGestures();
+  const { frameWidth, frameHeight } = getArea().session;
+  const { memory } = held;
+  replaceArea({
+    ...memory,
+    session: memory.presented
+      ? { ...memory.session, frameWidth, frameHeight }
+      : idleSession(frameWidth, frameHeight),
+    filtered: areaLayers(memory.presented),
+  });
+}
+
 export function dispatch(event: SessionEvent): void {
   const leaves = event.type === 'escape' || event.type === 'select-tool';
   const active = port;
