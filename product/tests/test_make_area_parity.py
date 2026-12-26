@@ -76,14 +76,17 @@ def _payloads_equal(left: bytes, right: bytes) -> None:
 
 def _resolve_rows() -> dict[str, tuple]:
     places = tuple(
-        (key, "locality", key, key, None, lon, lat, None, "src-invented")
+        (key, "place", key, key, None, lon, lat, None, "src-invented")
         for key, lon, lat in geometry_rows()["make_area_gazetteer_point"]
     )
     return {
         "resolve_gazetteer": places,
         "resolve_district": (),
         "resolve_zone": (),
-        "resolve_municipality": geometry_rows()["make_area_municipalities"],
+        "resolve_municipality": tuple(
+            (code, "SYN-Town", "", geometry, "src-invented")
+            for code, geometry in geometry_rows()["make_area_municipalities"]
+        ),
         "resolve_graph_node": (),
         "resolve_graph_edge": (),
     }
@@ -99,11 +102,19 @@ def _add_resolve_tables(path: Path) -> None:
     connection.execute("ALTER TABLE gazetteer ADD COLUMN aliases VARCHAR")
     connection.execute("ALTER TABLE gazetteer ADD COLUMN cell BIGINT")
     connection.execute(
-        "UPDATE gazetteer SET kind = 'locality', "
+        "UPDATE gazetteer SET kind = 'place', "
         "name_en = place_key, name_ar = place_key, source_id = 'src-invented'"
     )
     connection.execute(
-        "CREATE TABLE district (district_key VARCHAR, name_en VARCHAR, name_ar VARCHAR)"
+        "CREATE TABLE district (district_key VARCHAR, name_en VARCHAR, name_ar VARCHAR, "
+        "geometry GEOMETRY, source_id VARCHAR)"
+    )
+    connection.execute(
+        "ALTER TABLE municipality ADD COLUMN name_en VARCHAR DEFAULT 'SYN-Town'"
+    )
+    connection.execute("ALTER TABLE municipality ADD COLUMN name_ar VARCHAR DEFAULT ''")
+    connection.execute(
+        "ALTER TABLE municipality ADD COLUMN source_id VARCHAR DEFAULT 'src-invented'"
     )
     connection.execute(
         "CREATE TABLE zone (zone_code VARCHAR, name_en VARCHAR, name_ar VARCHAR)"

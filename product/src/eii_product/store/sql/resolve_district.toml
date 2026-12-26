@@ -17,3 +17,13 @@ nullable = false
 name = "name_ar"
 type = "string"
 nullable = false
+
+[[tables.columns]]
+name = "geometry"
+type = "geometry"
+nullable = false
+
+[[tables.columns]]
+name = "source_id"
+type = "string"
+nullable = false

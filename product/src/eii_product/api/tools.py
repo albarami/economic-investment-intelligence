@@ -80,6 +80,7 @@ def _resolve_payload(
     if type(candidates) is not list:
         raise ValueError("resolve_result_invalid")
     source_ids: list[str] = []
+    within_ids: list[str] = []
     for candidate in candidates:
         if not isinstance(candidate, Mapping):
             raise ValueError("resolve_result_invalid")
@@ -87,7 +88,10 @@ def _resolve_payload(
         if type(source_id) is not str or source_id == "":
             raise ValueError("chain_refused")
         source_ids.append(source_id)
-    return {**payload, "sources": source_records(mount, source_ids)}
+        within = candidate.get("within")
+        if within is not None:
+            within_ids.append(within["source_id"])
+    return {**payload, "sources": source_records(mount, source_ids + within_ids)}
 
 
 def _made(

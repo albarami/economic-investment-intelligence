@@ -9,10 +9,10 @@ import {
   type ResolveAnswer,
   type ResolveCandidate,
 } from '../api/areas';
-import { ViewCredit } from '../facts/ViewCredit';
+import { Publisher, ViewCredit } from '../facts/ViewCredit';
 import type { SourceRow } from '../facts/types';
-import type { Language } from '../i18n';
-import { CandidateName, shownName } from './CandidateName';
+import { text, type Language } from '../i18n';
+import { CandidateName, shareName, shownName } from './CandidateName';
 
 type Kind = ResolveCandidate['kind'];
 type OfKind<K extends Kind> = Extract<ResolveCandidate, { kind: K }>;
@@ -53,6 +53,49 @@ export async function findListed<K extends Kind>(
   return { candidates, sources };
 }
 
+function PlaceLine({
+  language,
+  candidate,
+  candidates,
+  sources,
+}: Listed & { language: Language; candidate: ResolveCandidate }) {
+  if (candidate.kind !== 'place') return null;
+  const peers = candidates.filter(
+    (other) =>
+      other !== candidate &&
+      other.kind === 'place' &&
+      shareName(candidate, other),
+  );
+  if (!peers.length) return null;
+
+  const kind = candidate.place_kind;
+  const location =
+    kind === 'municipality' || kind === 'zone' || kind === 'district'
+      ? text(language, `draw.${kind}`)
+      : candidate.within && (
+          <CandidateName language={language} names={candidate.within} />
+        );
+  if (!location) return null;
+  const publisherOf = (entry: ResolveCandidate) =>
+    sources.find((source) => source.sourceId === entry.source_id)?.publisher;
+  const publisher = publisherOf(candidate);
+  const different = peers.some((other) => publisherOf(other) !== publisher);
+  return (
+    <>
+      {' '}
+      <span data-part="place-line">
+        {location}
+        {different && publisher && (
+          <>
+            {' · '}
+            <Publisher language={language} name={publisher} />
+          </>
+        )}
+      </span>
+    </>
+  );
+}
+
 /** The entries, each by its name, and then the credit of every source. */
 export function ListedCandidates<C extends ResolveCandidate>({
   language,
@@ -74,6 +117,12 @@ export function ListedCandidates<C extends ResolveCandidate>({
             onClick={() => onSelect(candidate)}
           >
             <CandidateName language={language} names={candidate} />
+            <PlaceLine
+              language={language}
+              candidate={candidate}
+              candidates={candidates}
+              sources={sources}
+            />
           </button>
         ))}
       </div>

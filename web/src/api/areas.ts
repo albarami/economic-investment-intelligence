@@ -43,14 +43,30 @@ export interface ResolveBody {
   kind: 'place' | 'activity' | 'both';
 }
 
-export interface PlaceCandidate {
-  kind: 'place';
-  key: string;
+const PLACE_KINDS = [
+  'municipality',
+  'zone',
+  'district',
+  'landmark',
+  'building',
+  'station',
+  'place',
+  'gateway',
+] as const;
+
+interface PlaceName {
   label_en: string;
   label_ar: string;
+  source_id: string;
+}
+
+export interface PlaceCandidate extends PlaceName {
+  kind: 'place';
+  key: string;
+  place_kind: (typeof PLACE_KINDS)[number];
+  within: PlaceName | null;
   source: 'gazetteer';
   match: 'exact' | 'normalised';
-  source_id: string;
 }
 
 export interface ActivityCandidate {
@@ -166,6 +182,9 @@ function readResolveSources(
     return false;
   }
   const named = new Set(candidates.map((item) => item.source_id));
+  for (const item of candidates) {
+    if (item.kind === 'place' && item.within) named.add(item.within.source_id);
+  }
   const held = new Set(rows.map((item) => item.sourceId));
   return (
     named.size === held.size &&
@@ -174,11 +193,26 @@ function readResolveSources(
   );
 }
 
+function readWithin(value: unknown): value is PlaceName | null {
+  return (
+    value === null ||
+    (isRecord(value) &&
+      Object.keys(value).sort().join(',') === 'label_ar,label_en,source_id' &&
+      typeof value.source_id === 'string' &&
+      value.source_id.trim() !== '' &&
+      typeof value.label_en === 'string' &&
+      typeof value.label_ar === 'string' &&
+      (value.label_en.trim() !== '' || value.label_ar.trim() !== '') &&
+      !/\p{N}/u.test(value.label_en) &&
+      !/\p{N}/u.test(value.label_ar))
+  );
+}
+
 function readCandidate(value: unknown): value is ResolveCandidate {
   if (!isRecord(value)) return false;
   const place = value.kind === 'place';
   const fields = place
-    ? 'key,kind,label_ar,label_en,match,source,source_id'
+    ? 'key,kind,label_ar,label_en,match,place_kind,source,source_id,within'
     : 'commerce_code,isic_class,key,kind,label_ar,label_en,match,not_mappable,place_category,source,source_id';
   if (
     Object.keys(value).sort().join(',') !== fields ||
@@ -196,12 +230,17 @@ function readCandidate(value: unknown): value is ResolveCandidate {
     (value.match !== 'exact' && value.match !== 'normalised')
   )
     return false;
+  if (place) {
+    return (
+      PLACE_KINDS.some((kind) => kind === value.place_kind) &&
+      readWithin(value.within)
+    );
+  }
   return (
-    place ||
-    (typeof value.commerce_code === 'string' &&
-      typeof value.isic_class === 'string' &&
-      typeof value.place_category === 'string' &&
-      typeof value.not_mappable === 'boolean')
+    typeof value.commerce_code === 'string' &&
+    typeof value.isic_class === 'string' &&
+    typeof value.place_category === 'string' &&
+    typeof value.not_mappable === 'boolean'
   );
 }
 

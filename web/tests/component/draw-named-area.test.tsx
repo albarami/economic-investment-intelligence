@@ -36,6 +36,8 @@ const CANDIDATE = {
   key: 'district:INVENTED-plaza',
   label_en: 'INVENTED-Plaza',
   label_ar: 'ساحة مخترعة',
+  place_kind: 'district',
+  within: null,
   source: 'gazetteer',
   match: 'exact',
   source_id: 'src-invented',

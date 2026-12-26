@@ -10,6 +10,7 @@ import {
 } from '@testing-library/react';
 import { PMTiles, type Header } from 'pmtiles';
 import { afterEach, expect, it, vi } from 'vitest';
+import * as areas from '../../src/api/areas';
 import { MountedPublicShell } from '../../src/app/MountedPublicShell';
 import { AddressCameraContext } from '../../src/controls/AddressSearch';
 import { text, type Language } from '../../src/i18n';
@@ -92,6 +93,8 @@ const gazetteer = {
         key: 'district:SYN-grove',
         label_en: 'SYN-Grove',
         label_ar: 'بستان افتراضي',
+        place_kind: 'district',
+        within: null,
         source: 'gazetteer',
         match: 'exact',
         source_id: 'src-invented',
@@ -100,12 +103,12 @@ const gazetteer = {
     sources: [
       {
         sourceId: 'src-invented',
-        kind: 'public_dataset',
-        inputClass: 'public',
+        kind: 'public_dataset' as const,
+        inputClass: 'public' as const,
         publisher: 'INVENTED-publisher',
         datasetOrPage: 'INVENTED-dataset',
         licenceOrTerms: 'INVENTED-licence',
-        licenceBasis: 'dataset',
+        licenceBasis: 'dataset' as const,
         termsWords: 'INVENTED terms',
         termsReadOn: '2026-04-05',
         retrievalDate: '2026-01-02',
@@ -814,6 +817,7 @@ it.each(languages)(
 const pavilion = {
   ...listed,
   key: 'landmark:0',
+  place_kind: 'landmark',
   label_en: 'SYN-Pavilion',
   label_ar: '',
 };
@@ -821,6 +825,7 @@ const offered = [
   {
     ...listed,
     key: 'building:7',
+    place_kind: 'building',
     label_en: 'SYN-Tower',
     label_ar: 'برج افتراضي',
   },
@@ -828,6 +833,7 @@ const offered = [
   {
     ...listed,
     key: 'lm-aaaa-bbbb-cccc-dddd_2',
+    place_kind: 'landmark',
     label_en: '',
     label_ar: 'جناح افتراضي',
   },
@@ -1196,6 +1202,97 @@ for (const language of languages) {
       if (reason === null)
         expect(openLive(top, language)).toHaveProperty('value', '');
       expect(calls()).toEqual([]);
+    },
+  );
+}
+
+const sharedPlace = {
+  ...listed,
+  kind: 'place',
+  source: 'gazetteer',
+  match: 'exact',
+  place_kind: 'landmark',
+  key: 'lm-SYN-arch',
+  within: {
+    source_id: listed.source_id,
+    label_en: 'SYN-Arch',
+    label_ar: 'قوس مبتكر',
+  },
+} as const;
+
+for (const language of languages) {
+  it.each(['opening', 'picker'])(
+    `T11 reads the name then its location and opens that key in %s (${language})`,
+    async (surface) => {
+      const { bar, calls } = await mount('offline', language);
+      const inPicker = surface === 'picker';
+      if (inPicker) {
+        fireEvent.click(
+          bar.getByRole('button', { name: text(language, 'opening.ask.site') }),
+        );
+      }
+      const chosen = {
+        ...sharedPlace,
+        key: 'lm-SYN-quay',
+        within: {
+          source_id: listed.source_id,
+          label_en: language === 'ar' ? 'SYN-Quay' : '',
+          label_ar: language === 'en' ? 'رصيف مبتكر' : '',
+        },
+      };
+      const alone = {
+        ...sharedPlace,
+        key: 'district:SYN-cloud',
+        label_en: 'SYN-Cloud',
+        label_ar: 'سحابة مبتكرة',
+        place_kind: 'district',
+        within: null,
+      } as const;
+      // Exercise the two consumers independently of the envelope reader.
+      vi.spyOn(areas, 'postResolve').mockResolvedValueOnce({
+        kind: 'envelope',
+        envelope: {
+          ...gazetteer,
+          tool: 'resolve',
+          engine: 'embedded',
+          status: 'OK',
+          payload: {
+            candidates: [sharedPlace, chosen, alone],
+            sources: gazetteer.payload.sources,
+          },
+        },
+      });
+      const input = inPicker
+        ? picker().getByLabelText(text(language, 'draw.namedPlace'))
+        : openLive(bar, language);
+      await act(async () => submit(input, typedName));
+      const name = language === 'ar' ? listed.label_ar : listed.label_en;
+      const line = language === 'ar' ? 'SYN-Quay' : 'رصيف مبتكر';
+      const firstLine = language === 'ar' ? 'قوس مبتكر' : 'SYN-Arch';
+      expect(entries()).toHaveLength(3);
+      expect(
+        entries()[1]!.querySelector('[data-part="place-line"]')?.textContent,
+      ).toBe(line);
+      const button = bar.getByRole('button', { name: name + ' ' + line });
+      expect(button.dataset.candidate).toBe(chosen.key);
+      expect(bar.getByRole('button', { name: name + ' ' + firstLine })).toBe(
+        entries()[0],
+      );
+      const mark = button.querySelector('[data-part="place-line"] bdi');
+      expect(mark?.getAttribute('lang')).toBe(language === 'ar' ? 'en' : 'ar');
+      expect(mark?.getAttribute('dir')).toBe(language === 'ar' ? 'ltr' : 'rtl');
+      expect(
+        entries()[2]!.querySelector('[data-part="place-line"]'),
+      ).toBeNull();
+      expect(entries()[2]!.textContent).toBe(
+        language === 'ar' ? alone.label_ar : alone.label_en,
+      );
+      fireEvent.click(button);
+      fireEvent.click(sizes()[0]!);
+      await waitFor(() =>
+        expect(getArea().presented?.outline).toEqual(outline),
+      );
+      expect(calls()).toContainEqual(areaRequest(chosen.key));
     },
   );
 }

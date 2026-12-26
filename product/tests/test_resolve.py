@@ -5,9 +5,13 @@ from __future__ import annotations
 import dataclasses
 from decimal import Decimal
 from pathlib import Path
+from time import perf_counter
 
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 from product.tests.make_area_support import (
+    INSIDE_RING,
     MUNICIPALITIES,
     ORIGIN,
     OUTSIDE,
@@ -18,6 +22,7 @@ from product.tests.make_area_support import (
 )
 from product.tests.test_make_area_parity import JOINED_INVENTORY, every_registered_run
 
+from eii_core.shapes import PreparedPolygon
 from eii_product.store.embedded import EmbeddedStore
 from eii_product.store.parity import run_parity
 from eii_product.store.protocol import QueryResult, StoreHealth
@@ -65,13 +70,24 @@ class Rows:
 
 
 def _land() -> tuple:
-    return tuple((row["code"], _geometry_hex(row)) for row in MUNICIPALITIES)
+    return tuple(
+        _border("resolve_municipality", row["code"], _TOWN, row)
+        for row in MUNICIPALITIES
+    )
 
 
 def _empty() -> dict[str, tuple]:
     return {
         "resolve_gazetteer": (),
-        "resolve_district": (("SYN-d1", "SYN-district", "SYN-district"),),
+        "resolve_district": (
+            (
+                "SYN-d1",
+                "SYN-district",
+                "SYN-district",
+                _geometry_hex(MUNICIPALITIES[4]),
+                "src-d",
+            ),
+        ),
         "resolve_zone": (("SYN-z1", "SYN-zone", "SYN-zone"),),
         "resolve_municipality": _land(),
         "resolve_graph_node": (),
@@ -88,7 +104,7 @@ def _place(
     lat: Decimal | None = ORIGIN[0],
     cell: int | None = 1,
 ) -> tuple:
-    return (key, "locality", name_en, name_ar, aliases, lon, lat, cell, "src-invented")
+    return (key, "place", name_en, name_ar, aliases, lon, lat, cell, "src-invented")
 
 
 def _request(text: str, lang: str = "en", kind: str = "place") -> dict[str, object]:
@@ -186,7 +202,12 @@ def test_namesake_district_arabic_and_unique_mosque_english(text, lang, expected
 def test_namesake_landmarks_without_preferred_name_stay(count):
     rows = _empty()
     rows["resolve_gazetteer"] = tuple(
-        _named_row(f"lm-INVENTED-{i}", "INVENTED Name", source="gis_landmarks")
+        _named_row(
+            f"lm-INVENTED-{i}",
+            "INVENTED Name",
+            source="gis_landmarks",
+            lon=Decimal(i) / 100,
+        )
         for i in range(count)
     )
     assert _keys(_run(rows, _request("INVENTED Name"))[1]) == [
@@ -282,6 +303,8 @@ def test_namesake_gis_source_cannot_prefer_itself(key):
 def _place_candidate(key: str = "SYN-p") -> dict[str, object]:
     return {
         "kind": "place",
+        "place_kind": "place",
+        "within": None,
         "key": key,
         "label_en": "SYN-label",
         "label_ar": "SYN-label",
@@ -481,7 +504,7 @@ def test_order_cap_and_a_second_call_keep_the_same_rank() -> None:
     rows["resolve_graph_edge"] = edges
     rows["resolve_gazetteer"] = (
         _place("SYN-z", "Lusail"),
-        _place("SYN-a", "lusail"),
+        _place("SYN-a", "lusail", lon=Decimal(".01")),
     )
     _store, result = _run(rows, _request("Lusail", kind="both"))
     assert _keys(result)[:2] == ["SYN-z", "SYN-a"]
@@ -489,7 +512,8 @@ def test_order_cap_and_a_second_call_keep_the_same_rank() -> None:
     assert result.payload["candidates"][1]["match"] == "normalised"
     crowded = _empty()
     crowded["resolve_gazetteer"] = tuple(
-        _place(f"SYN-{name}", "SYN-crowd") for name in ("f", "e", "d", "c", "b", "a")
+        _place(f"SYN-{name}", "SYN-crowd", lon=Decimal(i) / 100)
+        for i, name in enumerate(("f", "e", "d", "c", "b", "a"))
     )
     forward, first = _run(crowded, _request("SYN-crowd"))
     backward = _empty()
@@ -749,7 +773,7 @@ def test_named_sql_runs_on_the_embedded_store(tmp_path: Path) -> None:
         )
     finally:
         store.close()
-    assert index.districts[0][0] == "SYN-d1"
+    assert index.districts[0].key == "SYN-d1"
     assert index.zones[0][0] == "SYN-z1"
     assert result.status == "OK"
     assert _keys(result) == ["SYN-lusail"]
@@ -773,13 +797,15 @@ def _write(path: Path) -> None:
         "source_id VARCHAR)"
     )
     connection.execute(
-        "CREATE TABLE district (district_key VARCHAR, name_en VARCHAR, name_ar VARCHAR)"
+        "CREATE TABLE district (district_key VARCHAR, name_en VARCHAR, name_ar VARCHAR, "
+        "geometry GEOMETRY, source_id VARCHAR)"
     )
     connection.execute(
         "CREATE TABLE zone (zone_code VARCHAR, name_en VARCHAR, name_ar VARCHAR)"
     )
     connection.execute(
-        "CREATE TABLE municipality (municipality_code VARCHAR, geometry GEOMETRY)"
+        "CREATE TABLE municipality (municipality_code VARCHAR, name_en VARCHAR, "
+        "name_ar VARCHAR, geometry GEOMETRY, source_id VARCHAR)"
     )
     connection.execute(
         "CREATE TABLE graph_node ("
@@ -794,7 +820,7 @@ def _write(path: Path) -> None:
         "INSERT INTO gazetteer VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [
             "SYN-lusail",
-            "locality",
+            "place",
             "Lusail",
             "Lusail",
             None,
@@ -805,12 +831,14 @@ def _write(path: Path) -> None:
         ],
     )
     connection.execute(
-        "INSERT INTO district VALUES ('SYN-d1', 'SYN-district', 'SYN-district')"
+        "INSERT INTO district VALUES ('SYN-d1', 'SYN-district', 'SYN-district', "
+        "?::GEOMETRY, 'src-d')",
+        [_wkt(MUNICIPALITIES[4])],
     )
     connection.execute("INSERT INTO zone VALUES ('SYN-z1', 'SYN-zone', 'SYN-zone')")
     for row in MUNICIPALITIES:
         connection.execute(
-            "INSERT INTO municipality VALUES (?, ?::GEOMETRY)",
+            "INSERT INTO municipality VALUES (?, 'SYN-Town', '', ?::GEOMETRY, 'src-town')",
             [row["code"], _wkt(row)],
         )
     nodes, edges = _spine()
@@ -1020,3 +1048,325 @@ def test_a_planted_numeral_label_refuses_the_whole_result() -> None:
     _store, result = _run(rows, _request("SYN-shop 24", kind="activity"))
     assert result.status == "NO_DATA"
     assert result.payload is None
+
+
+# Decision 0262. Use the same invented outlines for both in-memory stores.
+_WEST = dict(label_en="SYN-West", label_ar="غرب مبتكر", source_id="src-west")
+_EAST = dict(label_en="SYN-East", label_ar="شرق مبتكر", source_id="src-east")
+_TOWN = dict(label_en="SYN-Town", label_ar="بلدة مبتكرة", source_id="src-town")
+
+
+def _border(query, key, label, shape):
+    fields = {
+        "district_key": key,
+        "municipality_code": key,
+        "name_en": label["label_en"],
+        "name_ar": label["label_ar"],
+        "source_id": label["source_id"],
+        "geometry": _geometry_hex(shape),
+    }
+    return tuple(fields[column.name] for column in PACKAGED.get(query).returns)
+
+
+def _branch(key, x, en="SYN-Arch", ar="", kind="landmark"):
+    return (key, kind, en, ar, "SYN-Find", Decimal(x), 0, None, "src-arch")
+
+
+def _tie_rows(*places, west=_WEST, town=_TOWN):
+    rows = _empty()
+    rows["resolve_gazetteer"] = places
+    rows["resolve_district"] = (
+        _border("resolve_district", "SYN-a", west, MUNICIPALITIES[3]),
+        _border("resolve_district", "SYN-b", _EAST, MUNICIPALITIES[4]),
+    )
+    rows["resolve_municipality"] = tuple(
+        _border("resolve_municipality", row["code"], town, row)
+        for row in MUNICIPALITIES
+    )
+    return rows
+
+
+def _tied(rows):
+    results = []
+    for engine in ("embedded", "postgres"):
+        store = Rows(rows, engine)
+        result = resolve(store, _request("SYN-Find"), ResolveContext(PACKAGED))
+        assert store.calls == list(QUERY_NAMES)
+        assert result.status == "OK"
+        results.append(result)
+    assert results[0] == results[1]
+    return results[0].payload["candidates"]
+
+
+def test_t1_shared_english_only_credits_each_district():
+    candidates = _tied(
+        _tie_rows(
+            _branch("SYN-a", "-.05"),
+            _branch("SYN-b", "0"),
+            _branch("SYN-c", ".01", "SYN-Tree"),
+        )
+    )
+    assert [item.get("within", "missing") for item in candidates] == [
+        _WEST,
+        _EAST,
+        None,
+    ]
+
+
+@pytest.mark.parametrize(
+    "left,right",
+    [
+        (("SYN-A", "أريج مبتكر"), ("SYN-B", "أريج مبتكر")),
+        (("SYN-A", "أَرِيـج مبتكرة"), ("SYN-B", "اريج مبتكره")),
+        (("SYN-ARCH", ""), ("syn-arch", "")),
+    ],
+)
+def test_t2_shared_folded_names(left, right):
+    candidates = _tied(
+        _tie_rows(_branch("SYN-a", "-.05", *left), _branch("SYN-b", "0", *right))
+    )
+    assert [item.get("within") for item in candidates] == [_WEST, _EAST]
+
+
+@pytest.mark.parametrize(
+    "west",
+    [
+        {**_WEST, "label_en": "SYN-West 7"},
+        {**_WEST, "label_ar": "غرب \u0667"},
+        {**_WEST, "label_en": "SYN-West Ⅲ"},
+        {**_WEST, "label_en": "syn-arch"},
+        {**_WEST, "label_ar": "قـوس مبتكر"},
+        {**_WEST, "label_en": " ", "label_ar": ""},
+    ],
+)
+def test_t3_unusable_district_falls_back(west):
+    rows = _tie_rows(
+        _branch("SYN-a", "-.05", ar="قوس مبتكر"), _branch("SYN-b", "0"), west=west
+    )
+    assert [item.get("within") for item in _tied(rows)] == [_TOWN, _EAST]
+
+
+@pytest.mark.parametrize(
+    "town,expected",
+    [
+        (_TOWN, _TOWN),
+        ({**_TOWN, "label_ar": "بلدة ٣"}, None),
+        ({**_TOWN, "label_en": "SYN-Arch"}, None),
+        ({**_TOWN, "label_en": "", "label_ar": " "}, None),
+    ],
+)
+def test_t3_no_nearest_district(town, expected):
+    rows = _tie_rows(_branch("SYN-a", ".05"), _branch("SYN-b", "0"), town=town)
+    assert [item.get("within", "missing") for item in _tied(rows)] == [
+        expected,
+        _EAST,
+    ]
+
+
+def test_t4_first_key_on_border_and_hole_excluded():
+    rows = _tie_rows(_branch("SYN-a", "-.03125"), _branch("SYN-b", "0"))
+    # The shared edge is west of a hole around the origin.
+    east = {**MUNICIPALITIES[4], "rings": (*MUNICIPALITIES[4]["rings"], INSIDE_RING)}
+    rows["resolve_district"] = (
+        rows["resolve_district"][0],
+        _border("resolve_district", "SYN-b", _EAST, east),
+    )
+    assert [item.get("within") for item in _tied(rows)] == [_WEST, _TOWN]
+
+
+def test_t5_administrative_places_keep_their_kind_only():
+    kinds = ["municipality", "zone", "district", "landmark"]
+    candidates = _tied(
+        _tie_rows(*(_branch(f"SYN-{i}", "0", kind=k) for i, k in enumerate(kinds)))
+    )
+    assert [item.get("place_kind") for item in candidates] == kinds
+    assert [item["within"] for item in candidates] == [None, None, None, _EAST]
+
+
+def test_t6_distinct_points_stay_and_first_key_wins_before_cap():
+    rows = _tie_rows(
+        _branch("SYN-b", "0"),
+        _branch("SYN-a", "0"),
+        *(_branch(f"SYN-{key}", f".0{i}") for i, key in enumerate("cdefg", 1)),
+    )
+    candidates = _tied(rows)
+    assert [item["key"] for item in candidates] == [
+        "SYN-a",
+        "SYN-c",
+        "SYN-d",
+        "SYN-e",
+        "SYN-f",
+    ]
+
+
+def test_t6_equal_point_keeps_a_different_second_name():
+    rows = _tie_rows(_branch("SYN-a", "0", ar="نجم"), _branch("SYN-b", "0", ar="قمر"))
+    assert [item["key"] for item in _tied(rows)] == ["SYN-a", "SYN-b"]
+
+
+def test_t8_unknown_or_absent_kind_withholds_the_row():
+    for kind in ("locality", None, 7):
+        rows = _tie_rows(_branch("SYN-a", "0", kind=kind))
+        result = _run(rows, _request("SYN-Find"))[1]
+        assert (result.status, result.reason, result.payload) == (
+            "NO_DATA",
+            "INVALID_ARGUMENT",
+            None,
+        )
+
+
+def test_t8_unnamed_place_cannot_match_by_alias():
+    rows = _tie_rows(_branch("SYN-a", "0", " ", ""))
+    result = _run(rows, _request("SYN-Find"))[1]
+    assert (result.status, result.payload) == ("NO_DATA", None)
+
+
+def test_t8_closed_place_and_within():
+    valid = {**_place_candidate(), "place_kind": "building", "within": _WEST}
+    require_candidate(valid)
+    for name in ("within", "place_kind"):
+        with pytest.raises(PayloadError, match=r"^INVALID_ARGUMENT$"):
+            require_candidate({k: v for k, v in valid.items() if k != name})
+    for kind in ("market", 0, None):
+        with pytest.raises(PayloadError, match=r"^INVALID_ARGUMENT$"):
+            require_candidate({**valid, "place_kind": kind})
+    with pytest.raises(PayloadError, match=r"^INVALID_ARGUMENT$"):
+        require_candidate({**valid, "extra": "SYN"})
+    for bad in (
+        [],
+        list(_WEST),
+        {**_WEST, "extra": "SYN"},
+        *({k: v for k, v in _WEST.items() if k != field} for field in _WEST),
+        *({**_WEST, field: False} for field in _WEST),
+        {**_WEST, "source_id": " "},
+        {**_WEST, "label_en": " ", "label_ar": ""},
+        *(
+            {**_WEST, field: digit}
+            for field in ("label_en", "label_ar")
+            for digit in ("7", "\u0667", "\u06f7", "²", "½", "Ⅳ")
+        ),
+    ):
+        with pytest.raises(PayloadError, match=r"^INVALID_ARGUMENT$"):
+            require_candidate({**valid, "within": bad})
+
+
+def test_t8_closed_kinds_and_one_published_name():
+    for kind in (
+        "municipality",
+        "zone",
+        "district",
+        "landmark",
+        "building",
+        "station",
+        "place",
+        "gateway",
+    ):
+        candidate = {**_place_candidate(), "place_kind": kind, "within": None}
+        require_candidate(candidate)
+    for field in ("label_en", "label_ar"):
+        require_candidate({**candidate, "within": {**_WEST, field: ""}})
+
+
+def test_t10_six_reads_and_no_border_for_names_alone_after_cap(monkeypatch):
+    places = tuple(
+        _branch(f"SYN-{i}", f".0{i}", en=f"SYN-{letter}")
+        for i, letter in enumerate("ABCDEA")
+    )
+    store = Rows(_tie_rows(*places))
+    context = ResolveContext(PACKAGED)
+    context.index_for(store)
+    calls = 0
+    original = PreparedPolygon.holds
+
+    def counted(polygon, point):
+        nonlocal calls
+        calls += 1
+        return original(polygon, point)
+
+    monkeypatch.setattr(PreparedPolygon, "holds", counted)
+    for _ in range(2):
+        result = resolve(store, _request("SYN-Find"), context)
+        assert _keys(result) == [row[0] for row in places[:5]]
+        assert calls == 0
+    assert store.calls == list(QUERY_NAMES)
+    # The sixth place is a namesake only when both are offered.
+    both = resolve(store, _request("SYN-A"), context)
+    assert _keys(both) == ["SYN-0", "SYN-5"]
+    assert calls > 0
+    assert store.calls == list(QUERY_NAMES)
+
+
+def test_t10_five_shared_names_under_fifty_ms():
+    store = Rows(_tie_rows(*(_branch(f"SYN-{i}", f".0{i}") for i in range(5))))
+    context = ResolveContext(PACKAGED)
+    context.index_for(store)
+    start = perf_counter()
+    result = resolve(store, _request("SYN-Find"), context)
+    elapsed = perf_counter() - start
+    print(f"five shared names: {elapsed * 1000:.3f} ms")
+    assert elapsed < 0.050
+    assert [c.get("within") for c in result.payload["candidates"]] == [
+        _EAST,
+        _EAST,
+        _EAST,
+        _EAST,
+        _TOWN,
+    ]
+    assert store.calls == list(QUERY_NAMES)
+
+
+@settings(max_examples=24, derandomize=True)
+@given(st.permutations(("a", "b", "c", "d")), st.integers(min_value=1, max_value=25))
+def test_t6_folded_duplicate_is_independent_of_row_order(order, offset):
+    places = {
+        "a": _branch("SYN-a", "0", "syn-arch", "أَرِيـج"),
+        "b": _branch("SYN-b", "0", "SYN-Arch", "اريج"),
+        "c": _branch("SYN-c", Decimal(offset) / 1000, "SYN-Arch", "اريج"),
+        "d": _branch("SYN-d", "0", "SYN-Arch", "اريج", kind="station"),
+    }
+    rows = _tie_rows(*(places[key] for key in order))
+    assert [item["key"] for item in _tied(rows)] == ["SYN-a", "SYN-c", "SYN-d"]
+
+
+@settings(max_examples=30, derandomize=True)
+@given(
+    st.characters(categories=("Nd", "Nl", "No")),
+    st.sampled_from(["label_en", "label_ar"]),
+)
+def test_t8_within_refuses_any_unicode_numeral(numeral, field):
+    valid = {**_place_candidate(), "place_kind": "landmark", "within": _WEST}
+    require_candidate(valid)
+    bad = {**_WEST, field: _WEST[field] + numeral}
+    with pytest.raises(PayloadError, match=r"^INVALID_ARGUMENT$"):
+        require_candidate({**valid, "within": bad})
+
+
+@pytest.mark.parametrize(
+    "geometry,reason", [(None, "geometry_refused"), ("BROKEN", "geometry text refused")]
+)
+def test_t8_district_geometry_is_checked_at_load(geometry, reason):
+    rows = _tie_rows(_branch("SYN-a", "0"))
+    columns = PACKAGED.get("resolve_district").returns
+    rows["resolve_district"] = tuple(
+        tuple(
+            geometry if column.name == "geometry" else value
+            for column, value in zip(columns, row, strict=True)
+        )
+        for row in rows["resolve_district"]
+    )
+    result = _run(rows, _request("SYN-Find"))[1]
+    assert (result.status, result.reason, result.payload) == (
+        "NO_DATA",
+        reason,
+        None,
+    )
+
+
+def test_t8_nonfinite_point_is_withheld():
+    rows = _tie_rows(_branch("SYN-a", "NaN"))
+    result = _run(rows, _request("SYN-Find"))[1]
+    assert (result.status, result.reason, result.payload) == (
+        "NO_DATA",
+        "geometry text refused",
+        None,
+    )

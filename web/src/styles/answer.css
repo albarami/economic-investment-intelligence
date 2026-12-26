@@ -1145,8 +1145,31 @@ dialog.drawer {
   grid-template-columns: minmax(0, 1fr) auto;
 }
 .address-search label,
-.address-search .picker-results {
+.address-search .picker-results,
+.address-search [data-part='view-credit'] {
   grid-column: 1 / -1;
+}
+.address-search [data-part='view-credit'],
+.resolve-picker [data-part='view-credit'] {
+  min-inline-size: 0;
+  font: var(--eii-type-caption);
+  row-gap: 0;
+}
+.address-search
+  [data-part='view-credit']:not(:has(details[open]))
+  [data-credit-publisher],
+.resolve-picker
+  [data-part='view-credit']:not(:has(details[open]))
+  [data-credit-publisher] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.picker-results [data-part='place-line'] {
+  display: block;
+  font: var(--eii-type-caption);
+  color: var(--eii-text-2);
 }
 .address-search .chip {
   white-space: normal;
