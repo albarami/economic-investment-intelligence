@@ -33,8 +33,8 @@
       "question_key": "people_by_hour",
       "read": "people_by_hour",
       "state": "not_yet",
-      "text_ar": "كم عدد الناس حول هذا المكان بحسب الساعة؟",
-      "text_en": "How many people are around this place by hour?",
+      "text_ar": "كيف يتغيّر عدد الناس حول موقع مقترح على مدار اليوم؟",
+      "text_en": "How many people are near a site at different hours?",
       "view": "ring",
       "wordings_ar": [
         "عدد الناس",
@@ -70,8 +70,8 @@
       "question_key": "site_check",
       "read": "people_by_hour",
       "state": "not_yet",
-      "text_ar": "ماذا يظهر هذا الموقع للنشاط الذي أسميه؟",
-      "text_en": "What does this site show for the business I name?",
+      "text_ar": "ماذا يمكن أن أعرف عن الموقع قبل افتتاح فرع؟",
+      "text_en": "What can I learn about a site before opening a branch?",
       "view": "ring",
       "wordings_ar": [
         "افتتاح",
@@ -99,8 +99,8 @@
       "question_key": "reach_drive",
       "read": "residents_in_drive",
       "state": "not_yet",
-      "text_ar": "كم عدد السكان ضمن قيادة قصيرة من هذا المكان؟",
-      "text_en": "How many residents sit within a short drive of this place?",
+      "text_ar": "كم شخصًا يسكن على بُعد دقائق بالسيارة من نقطة الاستلام؟",
+      "text_en": "How many residents live a short drive from a pickup point?",
       "view": "drive",
       "wordings_ar": [
         "دقيقة بالسيارة",
@@ -123,8 +123,8 @@
       "question_key": "route_time",
       "read": "drive_time",
       "state": "not_yet",
-      "text_ar": "كم يستغرق الطريق من هنا إلى تلك الوجهة؟",
-      "text_en": "How long is the drive from here to that destination?",
+      "text_ar": "كم يستغرق الطريق بالسيارة من مستودعي إلى وجهة التوصيل؟",
+      "text_en": "How long is the drive from my depot to a delivery stop?",
       "view": "route",
       "wordings_ar": [
         "زمن القيادة",
@@ -152,8 +152,8 @@
       "question_key": "pay_and_homes",
       "read": "pay_and_homes",
       "state": "not_yet",
-      "text_ar": "كم يكسب من يسكن أو يعمل هنا؟",
-      "text_en": "What do people who live or work here earn?",
+      "text_ar": "ما أجور من يسكنون قرب موقع مقترح أو يعملون فيه؟",
+      "text_en": "What do people who live or work near a site earn?",
       "view": "municipalities",
       "wordings_ar": [
         "نطاقات أجور",
@@ -193,8 +193,8 @@
       "question_key": "place_ranking",
       "read": "pay_and_homes",
       "state": "not_yet",
-      "text_ar": "كيف تترتب هذه الأماكن بحسب المعايير الظاهرة؟",
-      "text_en": "How do these places rank on the criteria I can see?",
+      "text_ar": "كيف يتغيّر ترتيب المواقع إذا أعطيت سهولة الوصول وزنًا أكبر؟",
+      "text_en": "How do site rankings change if access matters more?",
       "view": "candidates",
       "wordings_ar": [
         "رتب هذه المواقع",
@@ -220,8 +220,8 @@
       "question_key": "area_change",
       "read": "pay_and_homes",
       "state": "not_yet",
-      "text_ar": "ما الذي تغير في هذه المنطقة أخيراً؟",
-      "text_en": "What changed in this area lately?",
+      "text_ar": "ما الذي تغيّر حول فرعي في الأشهر الأخيرة؟",
+      "text_en": "What’s changed around my branch in recent months?",
       "view": "ring",
       "wordings_ar": [
         "ما الذي تغير",
@@ -270,8 +270,8 @@
       "question_key": "site_choice",
       "read": "age_by_area",
       "state": "not_yet",
-      "text_ar": "أي المواقع تغطي الطلب الذي أسميه؟",
-      "text_en": "Which sites cover the demand I name?",
+      "text_ar": "كم من الطلب قد يغطّي كل موقع مقترح؟",
+      "text_en": "How much demand could each proposed location cover?",
       "view": "candidates",
       "wordings_ar": [
         "اختر ثلاثة",
@@ -295,8 +295,8 @@
       "question_key": "companies",
       "read": "company_register",
       "state": "not_yet",
-      "text_ar": "أي الشركات والقطاعات أنظر إليها؟",
-      "text_en": "Which companies and sectors should I look at?",
+      "text_ar": "في أيّ القطاعات توجد شركات بالحجم الذي يستهدفه فريقي؟",
+      "text_en": "Which sectors have firms of the size my team serves?",
       "view": "municipalities",
       "wordings_ar": [
         "القطاعات والشركات",
@@ -323,8 +323,8 @@
       "question_key": "own_file",
       "read": "own_file",
       "state": "not_yet",
-      "text_ar": "هل تستطيع هذه الصفحة قراءة الملف الذي حملته؟",
-      "text_en": "Can this page read the file I loaded?",
+      "text_ar": "هل يمكنني مقارنة المواقع بملف مبيعات الفروع؟",
+      "text_en": "Can I use my branch sales file to compare locations?",
       "view": "calm",
       "wordings_ar": [
         "حملت مبيعات",
@@ -353,8 +353,8 @@
       "question_key": "tenders",
       "read": "tenders",
       "state": "not_yet",
-      "text_ar": "أي المناقصات العامة مدرجة؟",
-      "text_en": "Which public tenders are listed?",
+      "text_ar": "ما المناقصات المطروحة حاليًا في مجال خدماتنا؟",
+      "text_en": "Which tenders are open for the services we offer?",
       "view": "calm",
       "wordings_ar": ["المناقصات", "مناقصات", "تطرح مناقصات", "رتبها بحسب"],
       "wordings_en": [
@@ -371,8 +371,8 @@
       "question_key": "awards",
       "read": "awards",
       "state": "not_yet",
-      "text_ar": "أي العقود أرسيت؟",
-      "text_en": "Which contracts were awarded?",
+      "text_ar": "ما الجهات التي أرست عقودًا في مجال عملنا؟",
+      "text_en": "Which agencies have awarded contracts in our field?",
       "view": "calm",
       "wordings_ar": ["أرسى", "أرسيت", "أكبر قيمة"],
       "wordings_en": ["awarded the most", "were awarded", "who awarded"]
@@ -384,8 +384,8 @@
       "question_key": "events",
       "read": "events",
       "state": "not_yet",
-      "text_ar": "أي الفعاليات مدرجة؟",
-      "text_en": "Which dated events are listed?",
+      "text_ar": "ما الفعاليات التي تتزامن مع عروض الفندق المقترحة؟",
+      "text_en": "Which events fall on the dates of our planned hotel offers?",
       "view": "places",
       "wordings_ar": ["الفعاليات", "فعاليات مدرجة"],
       "wordings_en": ["events listed", "dated events", "which events"]
@@ -483,8 +483,12 @@
       "text_ar": "أين صدرت رخص البناء ومتى؟",
       "text_en": "Where were building permits issued, and when?",
       "view": "municipalities",
-      "wordings_ar": ["رخص البناء", "رخصة بناء"],
-      "wordings_en": ["building permits", "building permit"]
+      "wordings_ar": ["رخصة بناء صدرت", "رخص البناء", "رخصة بناء"],
+      "wordings_en": [
+        "building permits were issued",
+        "building permits",
+        "building permit"
+      ]
     },
     {
       "needs": [],
@@ -532,8 +536,8 @@
       "question_key": "growth_signals",
       "read": "not_connected",
       "state": "not_yet",
-      "text_ar": "هل ارتفعت مؤشرات النمو حول هذا المكان؟",
-      "text_en": "Have growth signals risen around this place?",
+      "text_ar": "ما مؤشرات النمو التي يمكن تتبّعها قرب موقع مقترح؟",
+      "text_en": "What signs of growth can I check near a proposed site?",
       "view": "signals",
       "wordings_ar": ["مؤشرات النمو", "الضوء الليلي", "الأضواء الليلية"],
       "wordings_en": ["growth signals", "night-time brightness", "night lights"]
@@ -585,8 +589,8 @@
       "question_key": "residents_per_place",
       "read": "not_connected",
       "state": "not_yet",
-      "text_ar": "أي المناطق فيها سكان كثيرون لكل مكان من هذا النوع؟",
-      "text_en": "Which areas have many residents for each place of this kind?",
+      "text_ar": "في أيّ المناطق يرتفع عدد السكان لكل صيدلية؟",
+      "text_en": "Which districts have more residents per pharmacy?",
       "view": "districts",
       "wordings_ar": ["سكان كثيرون لكل", "لكل صيدلية"],
       "wordings_en": ["residents per", "many residents per"]
@@ -624,10 +628,11 @@
       "question_key": "licences_issued_cancelled",
       "read": "not_connected",
       "state": "not_yet",
-      "text_ar": "كم رخصة لهذا النشاط صدرت أو ألغيت؟",
-      "text_en": "How many licences of this activity were issued or cancelled?",
+      "text_ar": "كم رخصة صدرت أو أُلغيت في مجال عملي؟",
+      "text_en": "How many licences were issued or cancelled in my sector?",
       "view": "municipalities",
       "wordings_ar": [
+        "صدرت أو ألغيت",
         "ألغيت في بلديتي",
         "ألغيت في",
         "ألغيت هذه",
@@ -645,6 +650,7 @@
         "نسبتها إلى الرخص السارية"
       ],
       "wordings_en": [
+        "were issued or cancelled",
         "licences were",
         "licences was",
         "licences cancelled",
@@ -667,11 +673,15 @@
       "question_key": "licence_density",
       "read": "not_connected",
       "state": "not_yet",
-      "text_ar": "أين تتركز رخص هذا النشاط أكثر؟",
-      "text_en": "Where are licences of this activity densest?",
+      "text_ar": "أين تكثر تراخيص المقاهي قياسًا بعدد السكان؟",
+      "text_en": "Which areas have more café licences per resident?",
       "view": "municipalities",
       "wordings_ar": ["تتركز رخص", "أكثر مقارنة بالسكان"],
-      "wordings_en": ["licences densest", "densest against"]
+      "wordings_en": [
+        "licences of this activity densest",
+        "licences densest",
+        "densest against"
+      ]
     },
     {
       "needs": ["activity"],
@@ -680,8 +690,8 @@
       "question_key": "activity_profile",
       "read": "not_connected",
       "state": "not_yet",
-      "text_ar": "كيف تبدو سوق هذا النشاط؟",
-      "text_en": "What does the market of this activity look like?",
+      "text_ar": "ما حجم سوق نشاطي في قطر؟",
+      "text_en": "How large is the market in Qatar for my line of business?",
       "view": "country",
       "wordings_ar": [
         "تبدو السوق",
@@ -710,8 +720,8 @@
       "question_key": "setup_steps",
       "read": "not_connected",
       "state": "not_yet",
-      "text_ar": "ما خطوات تأسيس هذه الشركة؟",
-      "text_en": "What are the steps to set up this company?",
+      "text_ar": "ما الخطوات اللازمة لتأسيس شركة في قطر؟",
+      "text_en": "What steps would I need to open a company in Qatar?",
       "view": "calm",
       "wordings_ar": ["خطوات تأسيس", "خطوات افتتاح", "حزم الحوافز"],
       "wordings_en": [
@@ -728,11 +738,17 @@
       "question_key": "national_pay",
       "read": "not_connected",
       "state": "not_yet",
-      "text_ar": "ما الأجر الوطني بحسب مجموعة المهن؟",
-      "text_en": "What is national pay by occupation group?",
+      "text_ar": "كيف يختلف متوسط الأجر في قطر بين المجموعات المهنية؟",
+      "text_en": "How does average pay in Qatar vary by occupation group?",
       "view": "calm",
-      "wordings_ar": ["متوسط الأجر الوطني", "ترتفع أجورها", "مجموعات المهن"],
+      "wordings_ar": [
+        "الأجر الوطني",
+        "متوسط الأجر الوطني",
+        "ترتفع أجورها",
+        "مجموعات المهن"
+      ],
       "wordings_en": [
+        "national pay by occupation",
         "national mean pay",
         "rising pay",
         "occupation groups show"
@@ -745,16 +761,18 @@
       "question_key": "citizens_by_sector",
       "read": "not_connected",
       "state": "not_yet",
-      "text_ar": "ما نسبة المواطنين بحسب المهنة والقطاع؟",
-      "text_en": "What is the citizen share by occupation and sector?",
+      "text_ar": "كيف تختلف نسبة القطريين بين العاملين حسب المهنة والقطاع؟",
+      "text_en": "How does the Qatari share of jobs vary by role and sector?",
       "view": "calm",
       "wordings_ar": [
+        "نسبة المواطنين",
         "نسبة القطريين",
         "قطريا يعمل",
         "مجموعة الجنسية",
         "خريجو هذا"
       ],
       "wordings_en": [
+        "the citizen share",
         "qatari share",
         "qataris work",
         "by nationality group",
@@ -791,8 +809,8 @@
       "question_key": "visitor_markets",
       "read": "not_connected",
       "state": "not_yet",
-      "text_ar": "من أين يأتي نزلاء الفنادق؟",
-      "text_en": "Where do hotel guests come from?",
+      "text_ar": "من أيّ بلدان يأتي نزلاء الفنادق في قطر؟",
+      "text_en": "Which countries do hotel guests in Qatar travel from?",
       "view": "world",
       "wordings_ar": ["من أين يأتي النزلاء", "أسواق الزوار"],
       "wordings_en": [
@@ -831,8 +849,8 @@
       "question_key": "cost_shares",
       "read": "not_connected",
       "state": "not_yet",
-      "text_ar": "ما الحصص التي تكوّن التكاليف هنا؟",
-      "text_en": "What shares make up the costs here?",
+      "text_ar": "ما حصّة الأجور والمستلزمات من تكاليف التشغيل؟",
+      "text_en": "What share of operating costs goes to wages and supplies?",
       "view": "calm",
       "wordings_ar": ["حصص التكلفة", "أدلة التكلفة"],
       "wordings_en": ["cost shares", "cost evidence"]
@@ -844,8 +862,8 @@
       "question_key": "bank_credit",
       "read": "not_connected",
       "state": "not_yet",
-      "text_ar": "كم تقرض البنوك كل قطاع؟",
-      "text_en": "How much do banks lend to each sector?",
+      "text_ar": "كيف تتوزّع القروض المصرفية في قطر بين القطاعات؟",
+      "text_en": "How is bank lending in Qatar spread across sectors?",
       "view": "calm",
       "wordings_ar": ["تقرض البنوك", "كم تقرض البنوك", "ائتمان البنوك"],
       "wordings_en": ["banks lend", "banks lend to each", "bank credit"]
@@ -857,10 +875,14 @@
       "question_key": "sector_growth",
       "read": "not_connected",
       "state": "not_yet",
-      "text_ar": "أي القطاعات تنمو أسرع؟",
-      "text_en": "Which sectors grow fastest?",
+      "text_ar": "ما القطاعات الأسرع نموًا في عدد الوظائف في قطر؟",
+      "text_en": "Which sectors are adding jobs fastest in Qatar?",
       "view": "calm",
-      "wordings_ar": ["القطاعات الأسرع نموا", "نمو القطاع"],
+      "wordings_ar": [
+        "القطاعات تنمو أسرع",
+        "القطاعات الأسرع نموا",
+        "نمو القطاع"
+      ],
       "wordings_en": ["sectors grow", "fastest in firms", "sector is growing"]
     },
     {
@@ -870,8 +892,8 @@
       "question_key": "shared_reach",
       "read": "not_connected",
       "state": "not_yet",
-      "text_ar": "كم يتداخل هذان النطاقان؟",
-      "text_en": "How much do these two catchments overlap?",
+      "text_ar": "ما مساحة التداخل بين المناطق التي تخدمها فروعي؟",
+      "text_en": "How much do the areas my branches serve overlap?",
       "view": "twoplaces",
       "wordings_ar": ["يتداخل نطاقا", "النطاق المشترك"],
       "wordings_en": ["catchments overlap", "shared reach"]
@@ -883,8 +905,8 @@
       "question_key": "empty_plots",
       "read": "not_connected",
       "state": "not_yet",
-      "text_ar": "أي القطع السكنية تبدو خالية هنا؟",
-      "text_en": "Which residential parcels look empty here?",
+      "text_ar": "أيّ قطع الأراضي السكنية تبدو خالية على الخريطة؟",
+      "text_en": "Which residential plots look vacant on the map?",
       "view": "parcels",
       "wordings_ar": ["تبدو خالية", "القطع السكنية", "قطع خالية"],
       "wordings_en": ["look empty", "parcels zoned", "empty plots"]
@@ -896,8 +918,8 @@
       "question_key": "next_test",
       "read": "needs_subject",
       "state": "not_yet",
-      "text_ar": "ما الذي نختبره قبل أن نلتزم؟",
-      "text_en": "What should we test before committing?",
+      "text_ar": "كيف أتحقّق من حركة المارّة قبل توقيع عقد الإيجار؟",
+      "text_en": "How could I check foot traffic before signing a lease?",
       "view": "calm",
       "wordings_ar": ["نختبره", "قبل أن نلتزم", "اقتراح اختبار"],
       "wordings_en": ["should we test", "before committing", "cheapest test"]
@@ -909,11 +931,16 @@
       "question_key": "export_page",
       "read": "needs_answer",
       "state": "not_yet",
-      "text_ar": "هل يمكن تصدير هذه الإجابة في صفحة؟",
-      "text_en": "Can I export this answer as a page?",
+      "text_ar": "هل يمكنني حفظ ملخّص للعميل بالعربية والإنجليزية؟",
+      "text_en": "Can I save a bilingual summary for my client?",
       "view": "asbefore",
-      "wordings_ar": ["صدره", "صفحة واحدة"],
-      "wordings_en": ["export it", "one-pager", "bilingual one"]
+      "wordings_ar": ["تصدير هذه الإجابة", "صدره", "صفحة واحدة"],
+      "wordings_en": [
+        "export this answer",
+        "export it",
+        "one-pager",
+        "bilingual one"
+      ]
     },
     {
       "needs": [],
@@ -922,8 +949,8 @@
       "question_key": "sources_shown",
       "read": "needs_answer",
       "state": "not_yet",
-      "text_ar": "كيف حسب كل رقم؟",
-      "text_en": "How was each number computed?",
+      "text_ar": "كيف أراجع مصدر كل رقم وطريقة حسابه؟",
+      "text_en": "Can I trace each figure to its source and calculation?",
       "view": "asbefore",
       "wordings_ar": ["حسب كل رقم", "إعادة حسابه"],
       "wordings_en": ["each number computed", "can i reproduce", "how was each"]
@@ -935,8 +962,8 @@
       "question_key": "industrial_site",
       "read": "method",
       "state": "not_yet",
-      "text_ar": "أي منطقة صناعية تناسب هذا المصنع؟",
-      "text_en": "Which industrial area fits this plant?",
+      "text_ar": "كيف أقارن المناطق الصناعية بسعر الأرض واستهلاك الكهرباء؟",
+      "text_en": "Can I compare industrial zones by land price and power use?",
       "view": "candidates",
       "wordings_ar": [
         "المنطقة الصناعية التي تناسب",
@@ -960,8 +987,8 @@
       "question_key": "import_gap",
       "read": "method",
       "state": "not_yet",
-      "text_ar": "أي المنتجات المستوردة لا تكاد تصنع هنا؟",
-      "text_en": "Which imported products are barely made here?",
+      "text_ar": "ما السلع التي تستوردها قطر ويقلّ إنتاجها محليًا؟",
+      "text_en": "Which goods does Qatar import but make little of?",
       "view": "calm",
       "wordings_ar": [
         "تستوردها قطر بكثرة",
@@ -977,8 +1004,8 @@
       "question_key": "trade_advantage",
       "read": "method",
       "state": "not_yet",
-      "text_ar": "في أي منتجات تظهر ميزة تجارية؟",
-      "text_en": "In which products does this country show a trade advantage?",
+      "text_ar": "في تصدير أيّ السلع تتمتّع قطر بميزة نسبية؟",
+      "text_en": "Which goods give Qatar a relative edge in exports?",
       "view": "calm",
       "wordings_ar": ["ميزة نسبية", "ميزة نسبية ظاهرة", "المنتجات القريبة"],
       "wordings_en": [
@@ -994,8 +1021,8 @@
       "question_key": "outlook",
       "read": "method",
       "state": "not_yet",
-      "text_ar": "ما التوقع لهذه السلسلة؟",
-      "text_en": "What is the forecast for this series?",
+      "text_ar": "هل تتوفر توقعات لإشغال الفنادق في قطر؟",
+      "text_en": "Is there a forecast for hotel occupancy in Qatar?",
       "view": "calm",
       "wordings_ar": ["وما التوقع", "توقع أسعار", "خطأ الاختبار"],
       "wordings_en": [
@@ -1012,8 +1039,8 @@
       "question_key": "growth_split",
       "read": "method",
       "state": "not_yet",
-      "text_ar": "كيف ينقسم النمو إلى أجزاء وطنية وتركيبية ومحلية؟",
-      "text_en": "How does growth split into national, mix and local parts?",
+      "text_ar": "كم من النمو يعود لعوامل محلية بعد مراعاة تركيبة القطاعات؟",
+      "text_en": "How much growth is local after allowing for sector mix?",
       "view": "municipalities",
       "wordings_ar": ["قسم ذلك", "نمو وطني", "تغير محلي"],
       "wordings_en": ["split that into", "national growth", "local change"]
@@ -1025,8 +1052,8 @@
       "question_key": "break_even",
       "read": "method",
       "state": "not_yet",
-      "text_ar": "ما نقطة التعادل لهذا المنفذ؟",
-      "text_en": "What is the break-even for this outlet?",
+      "text_ar": "كم أحتاج من المبيعات لتغطية تكاليف الفرع المقترح؟",
+      "text_en": "What sales would cover the costs of my proposed outlet?",
       "view": "asbefore",
       "wordings_ar": ["نقطة التعادل"],
       "wordings_en": ["break-even", "break even"]
@@ -1038,8 +1065,8 @@
       "question_key": "revenue_range",
       "read": "method",
       "state": "not_yet",
-      "text_ar": "ما نطاق الإيراد الشهري هنا؟",
-      "text_en": "What is the range of monthly revenue here?",
+      "text_ar": "ما نطاق الإيراد الشهري وفق افتراضاتي؟",
+      "text_en": "What monthly revenue range do my assumptions imply?",
       "view": "ring",
       "wordings_ar": ["نطاق الإيرادات", "الإيرادات الشهرية"],
       "wordings_en": ["revenue range", "monthly revenue", "range of monthly"]
@@ -1051,8 +1078,8 @@
       "question_key": "training_gap",
       "read": "method",
       "state": "not_yet",
-      "text_ar": "هل تملأ وظائف هذا النوع بالتوظيف أم بالتدريب؟",
-      "text_en": "Should roles of this kind be filled by recruiting or training?",
+      "text_ar": "ما الفرق بين التوظيف والتدريب لشغل الوظائف المطلوبة؟",
+      "text_en": "How do hiring and training compare for the roles I need?",
       "view": "calm",
       "wordings_ar": ["توظيف أم تدريب", "للتدريب"],
       "wordings_en": ["recruit or train", "recruiting or training"]
@@ -1064,8 +1091,8 @@
       "question_key": "utility_capacity",
       "read": "not_held",
       "state": "not_yet",
-      "text_ar": "هل توجد طاقة فائضة في هذه المنطقة؟",
-      "text_en": "Is there spare power in this zone?",
+      "text_ar": "هل في شبكة الكهرباء سعة إضافية لتشغيل مصنع جديد؟",
+      "text_en": "Is there spare grid capacity for a new factory?",
       "view": "zones",
       "wordings_ar": ["كهرباء فائضة", "طاقة فائضة"],
       "wordings_en": ["spare power", "utility capacity"]
@@ -1077,11 +1104,15 @@
       "question_key": "household_purchases",
       "read": "not_joined",
       "state": "not_yet",
-      "text_ar": "ماذا تشتري الأسر هنا؟",
-      "text_en": "What do households here buy?",
+      "text_ar": "ماذا تشتري الأسر القريبة من موقع متجر مقترح؟",
+      "text_en": "What do families near a proposed shop buy?",
       "view": "districts",
-      "wordings_ar": ["مشتريات الأسر"],
-      "wordings_en": ["household purchases", "households buy"]
+      "wordings_ar": ["تشتري الأسر", "مشتريات الأسر"],
+      "wordings_en": [
+        "do households here buy",
+        "household purchases",
+        "households buy"
+      ]
     },
     {
       "needs": [],
@@ -1090,11 +1121,12 @@
       "question_key": "company_revenue",
       "read": "not_held",
       "state": "not_yet",
-      "text_ar": "ما حجم أعمال منافس؟",
-      "text_en": "What is the turnover of a competitor?",
+      "text_ar": "ما الإيرادات السنوية التي تعلنها الشركات المنافسة؟",
+      "text_en": "What annual revenue do competing businesses report?",
       "view": "calm",
       "wordings_ar": ["حجم أعمال", "أكبر منافس"],
       "wordings_en": [
+        "turnover of a competitor",
         "competitor turnover",
         "biggest competitor",
         "company revenue"
@@ -1107,8 +1139,8 @@
       "question_key": "health_cover",
       "read": "not_held",
       "state": "not_yet",
-      "text_ar": "كم شخصاً لديه تأمين صحي خاص؟",
-      "text_en": "How many people hold private health cover?",
+      "text_ar": "كم شخصًا في قطر لديه تأمين صحي خاص؟",
+      "text_en": "How many people in Qatar have commercial health insurance?",
       "view": "municipalities",
       "wordings_ar": ["تأمين خاص", "تأمين صحي"],
       "wordings_en": [
@@ -1124,8 +1156,8 @@
       "question_key": "school_seats",
       "read": "not_held",
       "state": "not_yet",
-      "text_ar": "أي المدارس يمكن الوصول إليها من هنا؟",
-      "text_en": "Which schools can be reached from here?",
+      "text_ar": "ما المدارس التي يمكن للأسر الوصول إليها من موقع مقترح؟",
+      "text_en": "Which schools could families reach from a proposed site?",
       "view": "ring",
       "wordings_ar": ["ما المدارس", "مقاعد المدارس"],
       "wordings_en": ["which schools", "school seats", "schools are within"]
@@ -1137,8 +1169,8 @@
       "question_key": "hiring",
       "read": "not_held",
       "state": "not_yet",
-      "text_ar": "أي المهن توظف أكثر؟",
-      "text_en": "Which occupations are hiring most?",
+      "text_ar": "ما المهن التي تكثر فيها الوظائف الشاغرة؟",
+      "text_en": "Which occupations have the most job openings?",
       "view": "country",
       "wordings_ar": ["المهن الأكثر توظيفا", "الأكثر توظيفا"],
       "wordings_en": ["occupations are hiring", "hiring most"]
@@ -1150,8 +1182,8 @@
       "question_key": "plots_for_sale",
       "read": "not_held",
       "state": "not_yet",
-      "text_ar": "أي القطع معروضة للبيع؟",
-      "text_en": "Which plots are offered for sale?",
+      "text_ar": "ما الأراضي المعروضة للبيع في منطقة أختارها؟",
+      "text_en": "Which plots are on the market in a district I choose?",
       "view": "asbefore",
       "wordings_ar": ["معروض للبيع", "للبيع"],
       "wordings_en": ["for sale", "plots for sale", "which are for sale"]
@@ -1163,8 +1195,8 @@
       "question_key": "rents",
       "read": "not_joined",
       "state": "not_yet",
-      "text_ar": "ما الإيجارات في هذه المنطقة؟",
-      "text_en": "What are rents in this district?",
+      "text_ar": "كيف تختلف الإيجارات بين المناطق التي أفكّر فيها؟",
+      "text_en": "How do rents compare across the districts I’m considering?",
       "view": "districts",
       "wordings_ar": ["الإيجارات", "إيجار"],
       "wordings_en": ["rents", "rent levels"]
@@ -1202,8 +1234,8 @@
       "question_key": "trips_by_origin",
       "read": "trips_by_origin",
       "state": "not_yet",
-      "text_ar": "من أين تبدأ الرحلات اليومية إلى هذه المنطقة؟",
-      "text_en": "Where do daily trips into this district start?",
+      "text_ar": "من أين تبدأ الرحلات اليومية إلى المنطقة التي أختارها؟",
+      "text_en": "Where do daily trips to a district I choose start?",
       "view": "district",
       "wordings_ar": ["الرحلات اليومية", "بحسب المنشأ"],
       "wordings_en": ["trips into", "daily trips", "trips by origin"]
@@ -1215,10 +1247,10 @@
       "question_key": "activity_fit",
       "read": "pay_and_homes",
       "state": "not_yet",
-      "text_ar": "أي الأنشطة تناسب هذا الموقع؟",
-      "text_en": "Which activities fit this site?",
+      "text_ar": "ما الأنشطة التي قد تلائم موقع مجمّع تجاري جديد؟",
+      "text_en": "Which types of business could fit a new shopping centre?",
       "view": "ring",
-      "wordings_ar": ["الأنشطة التي تناسب", "تناسب موقع"],
+      "wordings_ar": ["الأنشطة تناسب", "الأنشطة التي تناسب", "تناسب موقع"],
       "wordings_en": ["activities fit", "which activities fit"]
     }
   ],
@@ -1623,5 +1655,5 @@
       }
     ]
   },
-  "version": "d84c7e027c9f501108bd19a386affbcc5e78429311152f879f27a9a7b9285d00"
+  "version": "505c0636ebc8876020ccaa57d188efbb7a53e7617c84228d2aff58eba630bbd3"
 }

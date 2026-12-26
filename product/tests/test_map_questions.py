@@ -828,9 +828,9 @@ def test_active_licences_and_issued_or_cancelled_ones_are_two_questions() -> Non
     )
     assert active.text_ar == "كم رخصة سارية للنشاط في كل بلدية؟"
     assert moved.text_en == (
-        "How many licences of this activity were issued or cancelled?"
+        "How many licences were issued or cancelled in my sector?"
     )
-    assert moved.text_ar == "كم رخصة لهذا النشاط صدرت أو ألغيت؟"
+    assert moved.text_ar == "كم رخصة صدرت أو أُلغيت في مجال عملي؟"
 
 
 def test_every_question_of_the_opening_is_served_today() -> None:

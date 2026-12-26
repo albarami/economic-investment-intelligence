@@ -462,8 +462,8 @@ questions:
   - places_nearby
   - pay_and_homes
   - planned_rail
-  text_en: How many people are around this place by hour?
-  text_ar: كم عدد الناس حول هذا المكان بحسب الساعة؟
+  text_en: How many people are near a site at different hours?
+  text_ar: كيف يتغيّر عدد الناس حول موقع مقترح على مدار اليوم؟
   wordings_en:
   - people around
   - people are around
@@ -499,8 +499,8 @@ questions:
   - places_nearby
   - people_by_hour
   - land_prices
-  text_en: What does this site show for the business I name?
-  text_ar: ماذا يظهر هذا الموقع للنشاط الذي أسميه؟
+  text_en: What can I learn about a site before opening a branch?
+  text_ar: ماذا يمكن أن أعرف عن الموقع قبل افتتاح فرع؟
   wordings_en:
   - site check
   - open a
@@ -528,8 +528,8 @@ questions:
   - places_nearby
   - residents_by_age
   - planned_rail
-  text_en: How many residents sit within a short drive of this place?
-  text_ar: كم عدد السكان ضمن قيادة قصيرة من هذا المكان؟
+  text_en: How many residents live a short drive from a pickup point?
+  text_ar: كم شخصًا يسكن على بُعد دقائق بالسيارة من نقطة الاستلام؟
   wordings_en:
   - minute drive
   - drive area
@@ -551,8 +551,8 @@ questions:
   next_keys:
   - places_nearby
   - planned_rail
-  text_en: How long is the drive from here to that destination?
-  text_ar: كم يستغرق الطريق من هنا إلى تلك الوجهة؟
+  text_en: How long is the drive from my depot to a delivery stop?
+  text_ar: كم يستغرق الطريق بالسيارة من مستودعي إلى وجهة التوصيل؟
   wordings_en:
   - drive time
   - drive time from
@@ -579,8 +579,8 @@ questions:
   - national_pay
   - activity_profile
   - land_prices
-  text_en: What do people who live or work here earn?
-  text_ar: كم يكسب من يسكن أو يعمل هنا؟
+  text_en: What do people who live or work near a site earn?
+  text_ar: ما أجور من يسكنون قرب موقع مقترح أو يعملون فيه؟
   wordings_en:
   - pay bands for
   - what do they earn
@@ -618,8 +618,8 @@ questions:
   next_keys:
   - places_nearby
   - land_prices
-  text_en: How do these places rank on the criteria I can see?
-  text_ar: كيف تترتب هذه الأماكن بحسب المعايير الظاهرة؟
+  text_en: How do site rankings change if access matters more?
+  text_ar: كيف يتغيّر ترتيب المواقع إذا أعطيت سهولة الوصول وزنًا أكبر؟
   wordings_en:
   - rank these
   - rank districts
@@ -644,8 +644,8 @@ questions:
   next_keys:
   - growth_signals
   - building_permits
-  text_en: What changed in this area lately?
-  text_ar: ما الذي تغير في هذه المنطقة أخيراً؟
+  text_en: What’s changed around my branch in recent months?
+  text_ar: ما الذي تغيّر حول فرعي في الأشهر الأخيرة؟
   wordings_en:
   - what changed
   - else changed
@@ -691,8 +691,8 @@ questions:
   next_keys:
   - places_nearby
   - land_prices
-  text_en: Which sites cover the demand I name?
-  text_ar: أي المواقع تغطي الطلب الذي أسميه؟
+  text_en: How much demand could each proposed location cover?
+  text_ar: كم من الطلب قد يغطّي كل موقع مقترح؟
   wordings_en:
   - choose three
   - choose three depot
@@ -715,8 +715,8 @@ questions:
   - activity_profile
   - licences
   - building_permits
-  text_en: Which companies and sectors should I look at?
-  text_ar: أي الشركات والقطاعات أنظر إليها؟
+  text_en: Which sectors have firms of the size my team serves?
+  text_ar: في أيّ القطاعات توجد شركات بالحجم الذي يستهدفه فريقي؟
   wordings_en:
   - sectors and companies
   - sectors and firms
@@ -742,8 +742,8 @@ questions:
   - places_nearby
   - growth_signals
   - land_prices
-  text_en: Can this page read the file I loaded?
-  text_ar: هل تستطيع هذه الصفحة قراءة الملف الذي حملته؟
+  text_en: Can I use my branch sales file to compare locations?
+  text_ar: هل يمكنني مقارنة المواقع بملف مبيعات الفروع؟
   wordings_en:
   - loaded my
   - i loaded
@@ -771,8 +771,8 @@ questions:
   - setup_steps
   - activity_profile
   - foreign_projects
-  text_en: Which public tenders are listed?
-  text_ar: أي المناقصات العامة مدرجة؟
+  text_en: Which tenders are open for the services we offer?
+  text_ar: ما المناقصات المطروحة حاليًا في مجال خدماتنا؟
   wordings_en:
   - tenders
   - publish tenders
@@ -792,8 +792,8 @@ questions:
   next_keys:
   - activity_profile
   - foreign_projects
-  text_en: Which contracts were awarded?
-  text_ar: أي العقود أرسيت؟
+  text_en: Which agencies have awarded contracts in our field?
+  text_ar: ما الجهات التي أرست عقودًا في مجال عملنا؟
   wordings_en:
   - awarded the most
   - were awarded
@@ -812,8 +812,8 @@ questions:
   - hotel_season
   - visitor_markets
   - foreign_projects
-  text_en: Which dated events are listed?
-  text_ar: أي الفعاليات مدرجة؟
+  text_en: Which events fall on the dates of our planned hotel offers?
+  text_ar: ما الفعاليات التي تتزامن مع عروض الفندق المقترحة؟
   wordings_en:
   - events listed
   - dated events
@@ -919,9 +919,11 @@ questions:
   text_en: Where were building permits issued, and when?
   text_ar: أين صدرت رخص البناء ومتى؟
   wordings_en:
+  - building permits were issued
   - building permits
   - building permit
   wordings_ar:
+  - رخصة بناء صدرت
   - رخص البناء
   - رخصة بناء
 - question_key: foreign_projects
@@ -972,8 +974,8 @@ questions:
   next_keys:
   - electricity_growth
   - building_permits
-  text_en: Have growth signals risen around this place?
-  text_ar: هل ارتفعت مؤشرات النمو حول هذا المكان؟
+  text_en: What signs of growth can I check near a proposed site?
+  text_ar: ما مؤشرات النمو التي يمكن تتبّعها قرب موقع مقترح؟
   wordings_en:
   - growth signals
   - night-time brightness
@@ -1032,8 +1034,8 @@ questions:
   next_keys:
   - places_nearby
   - health_centres
-  text_en: Which areas have many residents for each place of this kind?
-  text_ar: أي المناطق فيها سكان كثيرون لكل مكان من هذا النوع؟
+  text_en: Which districts have more residents per pharmacy?
+  text_ar: في أيّ المناطق يرتفع عدد السكان لكل صيدلية؟
   wordings_en:
   - residents per
   - many residents per
@@ -1077,9 +1079,10 @@ questions:
   - licences
   - licence_density
   - building_permits
-  text_en: How many licences of this activity were issued or cancelled?
-  text_ar: كم رخصة لهذا النشاط صدرت أو ألغيت؟
+  text_en: How many licences were issued or cancelled in my sector?
+  text_ar: كم رخصة صدرت أو أُلغيت في مجال عملي؟
   wordings_en:
+  - were issued or cancelled
   - licences were
   - licences was
   - licences cancelled
@@ -1094,6 +1097,7 @@ questions:
   - cancelled in
   - rate against active licences
   wordings_ar:
+  - صدرت أو ألغيت
   - ألغيت في بلديتي
   - ألغيت في
   - ألغيت هذه
@@ -1119,9 +1123,10 @@ questions:
   next_keys:
   - licences
   - building_permits
-  text_en: Where are licences of this activity densest?
-  text_ar: أين تتركز رخص هذا النشاط أكثر؟
+  text_en: Which areas have more café licences per resident?
+  text_ar: أين تكثر تراخيص المقاهي قياسًا بعدد السكان؟
   wordings_en:
+  - licences of this activity densest
   - licences densest
   - densest against
   wordings_ar:
@@ -1138,8 +1143,8 @@ questions:
   - licences
   - setup_steps
   - building_permits
-  text_en: What does the market of this activity look like?
-  text_ar: كيف تبدو سوق هذا النشاط؟
+  text_en: How large is the market in Qatar for my line of business?
+  text_ar: ما حجم سوق نشاطي في قطر؟
   wordings_en:
   - market look
   - market profile
@@ -1166,8 +1171,8 @@ questions:
   next_keys:
   - activity_profile
   - foreign_projects
-  text_en: What are the steps to set up this company?
-  text_ar: ما خطوات تأسيس هذه الشركة؟
+  text_en: What steps would I need to open a company in Qatar?
+  text_ar: ما الخطوات اللازمة لتأسيس شركة في قطر؟
   wordings_en:
   - steps to set
   - steps to open
@@ -1187,13 +1192,15 @@ questions:
   - citizens_by_sector
   - activity_profile
   - land_prices
-  text_en: What is national pay by occupation group?
-  text_ar: ما الأجر الوطني بحسب مجموعة المهن؟
+  text_en: How does average pay in Qatar vary by occupation group?
+  text_ar: كيف يختلف متوسط الأجر في قطر بين المجموعات المهنية؟
   wordings_en:
+  - national pay by occupation
   - national mean pay
   - rising pay
   - occupation groups show
   wordings_ar:
+  - الأجر الوطني
   - متوسط الأجر الوطني
   - ترتفع أجورها
   - مجموعات المهن
@@ -1206,14 +1213,16 @@ questions:
   next_keys:
   - national_pay
   - foreign_projects
-  text_en: What is the citizen share by occupation and sector?
-  text_ar: ما نسبة المواطنين بحسب المهنة والقطاع؟
+  text_en: How does the Qatari share of jobs vary by role and sector?
+  text_ar: كيف تختلف نسبة القطريين بين العاملين حسب المهنة والقطاع؟
   wordings_en:
+  - the citizen share
   - qatari share
   - qataris work
   - by nationality group
   - graduates in
   wordings_ar:
+  - نسبة المواطنين
   - نسبة القطريين
   - قطريا يعمل
   - مجموعة الجنسية
@@ -1248,8 +1257,8 @@ questions:
   next_keys:
   - hotel_season
   - foreign_projects
-  text_en: Where do hotel guests come from?
-  text_ar: من أين يأتي نزلاء الفنادق؟
+  text_en: Which countries do hotel guests in Qatar travel from?
+  text_ar: من أيّ بلدان يأتي نزلاء الفنادق في قطر؟
   wordings_en:
   - guests come from
   - visitor markets
@@ -1287,8 +1296,8 @@ questions:
   next_keys:
   - national_pay
   - building_permits
-  text_en: What shares make up the costs here?
-  text_ar: ما الحصص التي تكوّن التكاليف هنا؟
+  text_en: What share of operating costs goes to wages and supplies?
+  text_ar: ما حصّة الأجور والمستلزمات من تكاليف التشغيل؟
   wordings_en:
   - cost shares
   - cost evidence
@@ -1304,8 +1313,8 @@ questions:
   next_keys:
   - sector_growth
   - foreign_projects
-  text_en: How much do banks lend to each sector?
-  text_ar: كم تقرض البنوك كل قطاع؟
+  text_en: How is bank lending in Qatar spread across sectors?
+  text_ar: كيف تتوزّع القروض المصرفية في قطر بين القطاعات؟
   wordings_en:
   - banks lend
   - banks lend to each
@@ -1323,13 +1332,14 @@ questions:
   next_keys:
   - activity_profile
   - foreign_projects
-  text_en: Which sectors grow fastest?
-  text_ar: أي القطاعات تنمو أسرع؟
+  text_en: Which sectors are adding jobs fastest in Qatar?
+  text_ar: ما القطاعات الأسرع نموًا في عدد الوظائف في قطر؟
   wordings_en:
   - sectors grow
   - fastest in firms
   - sector is growing
   wordings_ar:
+  - القطاعات تنمو أسرع
   - القطاعات الأسرع نموا
   - نمو القطاع
 - question_key: shared_reach
@@ -1342,8 +1352,8 @@ questions:
   next_keys:
   - places_nearby
   - land_prices
-  text_en: How much do these two catchments overlap?
-  text_ar: كم يتداخل هذان النطاقان؟
+  text_en: How much do the areas my branches serve overlap?
+  text_ar: ما مساحة التداخل بين المناطق التي تخدمها فروعي؟
   wordings_en:
   - catchments overlap
   - shared reach
@@ -1359,8 +1369,8 @@ questions:
   - place
   next_keys:
   - land_prices
-  text_en: Which residential parcels look empty here?
-  text_ar: أي القطع السكنية تبدو خالية هنا؟
+  text_en: Which residential plots look vacant on the map?
+  text_ar: أيّ قطع الأراضي السكنية تبدو خالية على الخريطة؟
   wordings_en:
   - look empty
   - parcels zoned
@@ -1378,8 +1388,8 @@ questions:
   next_keys:
   - places_nearby
   - land_prices
-  text_en: What should we test before committing?
-  text_ar: ما الذي نختبره قبل أن نلتزم؟
+  text_en: How could I check foot traffic before signing a lease?
+  text_ar: كيف أتحقّق من حركة المارّة قبل توقيع عقد الإيجار؟
   wordings_en:
   - should we test
   - before committing
@@ -1396,13 +1406,15 @@ questions:
   needs: []
   next_keys:
   - land_prices
-  text_en: Can I export this answer as a page?
-  text_ar: هل يمكن تصدير هذه الإجابة في صفحة؟
+  text_en: Can I save a bilingual summary for my client?
+  text_ar: هل يمكنني حفظ ملخّص للعميل بالعربية والإنجليزية؟
   wordings_en:
+  - export this answer
   - export it
   - one-pager
   - bilingual one
   wordings_ar:
+  - تصدير هذه الإجابة
   - صدره
   - صفحة واحدة
 - question_key: sources_shown
@@ -1413,8 +1425,8 @@ questions:
   needs: []
   next_keys:
   - land_prices
-  text_en: How was each number computed?
-  text_ar: كيف حسب كل رقم؟
+  text_en: Can I trace each figure to its source and calculation?
+  text_ar: كيف أراجع مصدر كل رقم وطريقة حسابه؟
   wordings_en:
   - each number computed
   - can i reproduce
@@ -1431,8 +1443,8 @@ questions:
   next_keys:
   - land_prices
   - electricity_growth
-  text_en: Which industrial area fits this plant?
-  text_ar: أي منطقة صناعية تناسب هذا المصنع؟
+  text_en: Can I compare industrial zones by land price and power use?
+  text_ar: كيف أقارن المناطق الصناعية بسعر الأرض واستهلاك الكهرباء؟
   wordings_en:
   - industrial area fits
   - building-materials plant
@@ -1451,8 +1463,8 @@ questions:
   - imports_by_origin
   - activity_profile
   - foreign_projects
-  text_en: Which imported products are barely made here?
-  text_ar: أي المنتجات المستوردة لا تكاد تصنع هنا؟
+  text_en: Which goods does Qatar import but make little of?
+  text_ar: ما السلع التي تستوردها قطر ويقلّ إنتاجها محليًا؟
   wordings_en:
   - import heavily
   - barely made
@@ -1470,8 +1482,8 @@ questions:
   next_keys:
   - imports_by_origin
   - foreign_projects
-  text_en: In which products does this country show a trade advantage?
-  text_ar: في أي منتجات تظهر ميزة تجارية؟
+  text_en: Which goods give Qatar a relative edge in exports?
+  text_ar: في تصدير أيّ السلع تتمتّع قطر بميزة نسبية؟
   wordings_en:
   - comparative advantage
   - revealed comparative
@@ -1490,8 +1502,8 @@ questions:
   - hotel_season
   - growth_signals
   - building_permits
-  text_en: What is the forecast for this series?
-  text_ar: ما التوقع لهذه السلسلة؟
+  text_en: Is there a forecast for hotel occupancy in Qatar?
+  text_ar: هل تتوفر توقعات لإشغال الفنادق في قطر؟
   wordings_en:
   - the forecast
   - what is the forecast
@@ -1510,8 +1522,8 @@ questions:
   next_keys:
   - sector_growth
   - building_permits
-  text_en: How does growth split into national, mix and local parts?
-  text_ar: كيف ينقسم النمو إلى أجزاء وطنية وتركيبية ومحلية؟
+  text_en: How much growth is local after allowing for sector mix?
+  text_ar: كم من النمو يعود لعوامل محلية بعد مراعاة تركيبة القطاعات؟
   wordings_en:
   - split that into
   - national growth
@@ -1529,8 +1541,8 @@ questions:
   next_keys:
   - cost_shares
   - land_prices
-  text_en: What is the break-even for this outlet?
-  text_ar: ما نقطة التعادل لهذا المنفذ؟
+  text_en: What sales would cover the costs of my proposed outlet?
+  text_ar: كم أحتاج من المبيعات لتغطية تكاليف الفرع المقترح؟
   wordings_en:
   - break-even
   - break even
@@ -1547,8 +1559,8 @@ questions:
   - cost_shares
   - licences
   - land_prices
-  text_en: What is the range of monthly revenue here?
-  text_ar: ما نطاق الإيراد الشهري هنا؟
+  text_en: What monthly revenue range do my assumptions imply?
+  text_ar: ما نطاق الإيراد الشهري وفق افتراضاتي؟
   wordings_en:
   - revenue range
   - monthly revenue
@@ -1565,8 +1577,8 @@ questions:
   next_keys:
   - citizens_by_sector
   - foreign_projects
-  text_en: Should roles of this kind be filled by recruiting or training?
-  text_ar: هل تملأ وظائف هذا النوع بالتوظيف أم بالتدريب؟
+  text_en: How do hiring and training compare for the roles I need?
+  text_ar: ما الفرق بين التوظيف والتدريب لشغل الوظائف المطلوبة؟
   wordings_en:
   - recruit or train
   - recruiting or training
@@ -1581,8 +1593,8 @@ questions:
   needs: []
   next_keys:
   - electricity_growth
-  text_en: Is there spare power in this zone?
-  text_ar: هل توجد طاقة فائضة في هذه المنطقة؟
+  text_en: Is there spare grid capacity for a new factory?
+  text_ar: هل في شبكة الكهرباء سعة إضافية لتشغيل مصنع جديد؟
   wordings_en:
   - spare power
   - utility capacity
@@ -1598,12 +1610,14 @@ questions:
   next_keys:
   - places_nearby
   - land_prices
-  text_en: What do households here buy?
-  text_ar: ماذا تشتري الأسر هنا؟
+  text_en: What do families near a proposed shop buy?
+  text_ar: ماذا تشتري الأسر القريبة من موقع متجر مقترح؟
   wordings_en:
+  - do households here buy
   - household purchases
   - households buy
   wordings_ar:
+  - تشتري الأسر
   - مشتريات الأسر
 - question_key: company_revenue
   state: not_yet
@@ -1614,9 +1628,10 @@ questions:
   next_keys:
   - activity_profile
   - building_permits
-  text_en: What is the turnover of a competitor?
-  text_ar: ما حجم أعمال منافس؟
+  text_en: What annual revenue do competing businesses report?
+  text_ar: ما الإيرادات السنوية التي تعلنها الشركات المنافسة؟
   wordings_en:
+  - turnover of a competitor
   - competitor turnover
   - biggest competitor
   - company revenue
@@ -1631,8 +1646,8 @@ questions:
   needs: []
   next_keys:
   - health_centres
-  text_en: How many people hold private health cover?
-  text_ar: كم شخصاً لديه تأمين صحي خاص؟
+  text_en: How many people in Qatar have commercial health insurance?
+  text_ar: كم شخصًا في قطر لديه تأمين صحي خاص؟
   wordings_en:
   - private cover
   - health cover
@@ -1650,8 +1665,8 @@ questions:
   next_keys:
   - residents_by_age
   - health_centres
-  text_en: Which schools can be reached from here?
-  text_ar: أي المدارس يمكن الوصول إليها من هنا؟
+  text_en: Which schools could families reach from a proposed site?
+  text_ar: ما المدارس التي يمكن للأسر الوصول إليها من موقع مقترح؟
   wordings_en:
   - which schools
   - school seats
@@ -1668,8 +1683,8 @@ questions:
   next_keys:
   - national_pay
   - foreign_projects
-  text_en: Which occupations are hiring most?
-  text_ar: أي المهن توظف أكثر؟
+  text_en: Which occupations have the most job openings?
+  text_ar: ما المهن التي تكثر فيها الوظائف الشاغرة؟
   wordings_en:
   - occupations are hiring
   - hiring most
@@ -1685,8 +1700,8 @@ questions:
   next_keys:
   - empty_plots
   - land_prices
-  text_en: Which plots are offered for sale?
-  text_ar: أي القطع معروضة للبيع؟
+  text_en: Which plots are on the market in a district I choose?
+  text_ar: ما الأراضي المعروضة للبيع في منطقة أختارها؟
   wordings_en:
   - for sale
   - plots for sale
@@ -1703,8 +1718,8 @@ questions:
   next_keys:
   - land_prices
   - sale_prices
-  text_en: What are rents in this district?
-  text_ar: ما الإيجارات في هذه المنطقة؟
+  text_en: How do rents compare across the districts I’m considering?
+  text_ar: كيف تختلف الإيجارات بين المناطق التي أفكّر فيها؟
   wordings_en:
   - rents
   - rent levels
@@ -1760,8 +1775,8 @@ questions:
   - places_nearby
   - people_by_hour
   - planned_rail
-  text_en: Where do daily trips into this district start?
-  text_ar: من أين تبدأ الرحلات اليومية إلى هذه المنطقة؟
+  text_en: Where do daily trips to a district I choose start?
+  text_ar: من أين تبدأ الرحلات اليومية إلى المنطقة التي أختارها؟
   wordings_en:
   - trips into
   - daily trips
@@ -1780,12 +1795,13 @@ questions:
   - site_check
   - places_nearby
   - land_prices
-  text_en: Which activities fit this site?
-  text_ar: أي الأنشطة تناسب هذا الموقع؟
+  text_en: Which types of business could fit a new shopping centre?
+  text_ar: ما الأنشطة التي قد تلائم موقع مجمّع تجاري جديد؟
   wordings_en:
   - activities fit
   - which activities fit
   wordings_ar:
+  - الأنشطة تناسب
   - الأنشطة التي تناسب
   - تناسب موقع
 openings:
