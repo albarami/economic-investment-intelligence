@@ -307,6 +307,7 @@ def test_real_manifest_holds_the_written_values():
         expected = WRITTEN[f"{SHARE_PREFIX}.{group}"]["value"]
         assert parameters.labour_accommodation_share[group] == expected
     assert parameters.wage_sorting == WRITTEN["res.wage_sorting"]["value"]
+    assert parameters.wage_sorting_range == ("0", "0.6")
     assert parameters.address_staleness == WRITTEN["res.address_staleness"]["value"]
     assert "pop.within_zone_weight_source" in document
 
@@ -494,6 +495,11 @@ def _empty_range(doc):
     doc["res.wage_sorting"]["range"] = []
 
 
+def _range_of_numbers(doc):
+    doc["res.wage_sorting"]["range"] = [0, "0.3"]
+    doc["res.wage_sorting"]["sweep"] = [0, "0.3"]
+
+
 def _empty_sweep(doc):
     doc["res.wage_sorting"]["sweep"] = []
 
@@ -507,6 +513,7 @@ def _empty_sweep(doc):
         pytest.param(_assumed_as_anchored, "invalid_calibration", id="wrong_status"),
         pytest.param(_drop_range, "missing_calibration", id="drop_range"),
         pytest.param(_range_as_text, "invalid_calibration", id="range_as_text"),
+        pytest.param(_range_of_numbers, "invalid_calibration", id="range_of_numbers"),
         pytest.param(_value_outside_sweep, "invalid_calibration", id="outside_sweep"),
         pytest.param(_value_not_text, "invalid_calibration", id="value_not_text"),
         pytest.param(_unknown_pop, "unknown_calibration", id="unknown_pop"),

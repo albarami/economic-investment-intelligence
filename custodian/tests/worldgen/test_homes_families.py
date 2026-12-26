@@ -1280,12 +1280,34 @@ def _outcome(call, *arguments, **named):
     return given_back[0] if given_back else refusal
 
 
+def _changed(call, handed, changes):
+    """The outcome of a call on correct inputs of which the named ones changed."""
+    for name, change in changes.items():
+        handed[name] = change(handed[name])
+    return _outcome(call, *handed.values())
+
+
 def _sorted_from(**changes):
     names = ("slots", "classes", "groups", "pay", "districts", "prices")
     handed = dict(zip(names, _sorting_fixture(), strict=True))
-    for name, change in changes.items():
-        handed[name] = change(handed[name])
-    return _outcome(families.sort_homes, *handed.values(), BASE, "SYN-sort-seed")
+    handed |= {"parameters": BASE, "seed": "SYN-sort-seed"}
+    return _changed(families.sort_homes, handed, changes)
+
+
+def _slots_from(**changes):
+    classes, groups, labour_zones = _hand_case(4)
+    handed = {
+        "classes": classes,
+        "groups": groups,
+        "labour_zones": labour_zones,
+        "occupations": _occupations({"1": 50, "2": 50}),
+        "municipalities": {"1": "M1", "2": "M1"},
+        "capacities": _capacities(),
+        "weights": _base_weights((("1", 101, 1), ("2", 102, 1))),
+        "parameters": BASE,
+        "seed": "SYN-handed",
+    }
+    return _changed(families.family_slots, handed, changes)
 
 
 def test_groups_whose_look_up_fails_with_another_error():
@@ -1293,25 +1315,11 @@ def test_groups_whose_look_up_fails_with_another_error():
 
 
 def test_groups_of_the_slots_whose_look_up_fails_with_another_error():
-    classes, groups, labour_zones = _hand_case(0)
-    result = _refusal(
-        families.family_slots,
-        classes,
-        _Broken(groups),
-        labour_zones,
-        _occupations({"1": 50, "2": 50}),
-        {"1": "M1", "2": "M1"},
-        _capacities(),
-        _base_weights((("1", 101, 1), ("2", 102, 1))),
-        BASE,
-        "SYN-handed",
-    )
-    assert result == _closed("homes_person_set")
+    assert _slots_from(groups=_Broken) == _closed("homes_person_set")
 
 
 def test_family_capacity_whose_look_up_fails_with_another_error():
-    result = _refusal(_slots_with, capacities=_Broken({"M1": {}}))
-    assert result == _closed("homes_family_margin")
+    assert _slots_from(capacities=_Broken) == _closed("homes_family_margin")
 
 
 def test_slot_source_that_fails_with_a_value_in_its_text():
@@ -1443,38 +1451,345 @@ def test_labour_zone_that_is_no_text():
 
 
 def test_target_that_is_no_text():
-    slots, classes, groups, pay, districts, prices = _sorting_fixture()
-    parameters = replace(BASE, wage_sorting=Decimal("0.3"))
-    result = _refusal(
-        families.sort_homes,
-        slots,
-        classes,
-        groups,
-        pay,
-        districts,
-        prices,
-        parameters,
-        "SYN",
-    )
-    assert result == _closed("homes_sort_unreached")
+    def change(parameters):
+        return replace(parameters, wage_sorting=Decimal("0.3"))
+
+    assert _sorted_from(parameters=change) == _closed("homes_sort_unreached")
 
 
 def test_grid_source_that_is_no_text():
-    classes, groups, labour_zones = _hand_case(0)
-    result = _refusal(
-        families.family_slots,
-        classes,
-        groups,
-        labour_zones,
-        _occupations({"1": 50, "2": 50}),
-        {"1": "M1", "2": "M1"},
-        _capacities(),
-        _base_weights((("1", 101, 1), ("2", 102, 1))),
-        replace(BASE, within_zone_weight_source=_OtherText("agesex_collapsed")),
-        "SYN-handed",
-    )
-    assert result == _closed("homes_grid_source")
+    def change(parameters):
+        named = _OtherText("agesex_collapsed")
+        return replace(parameters, within_zone_weight_source=named)
+
+    assert _slots_from(parameters=change) == _closed("homes_grid_source")
 
 
 def test_districts_that_answer_once_give_the_same_homes():
     assert _sorted_from(districts=_Once) == _sort()
+
+
+def _to(value):
+    """A change that hands this value in the place of the correct one."""
+    return lambda _handed: value
+
+
+def _first(**fields):
+    """A change of the first row alone."""
+    return lambda rows: (replace(rows[0], **fields), *rows[1:])
+
+
+def _entry(value, key=None):
+    """A change of one entry of a mapping: of its first, or of a new one."""
+    return lambda rows: {**rows, (min(rows) if key is None else key): value}
+
+
+def _twice(value, last=False):
+    """The entries as a list of pairs that holds the first key a second time."""
+
+    def change(rows):
+        key = min(rows)
+        pairs = [pair for pair in rows.items() if pair[0] != key]
+        both = [(key, rows[key]), (key, value)]
+        return [*pairs, *(both if last else reversed(both))]
+
+    return change
+
+
+def _counts(change, zone=None):
+    """A change of the occupation counts, or of those of one zone."""
+
+    def changed(occupations):
+        counts = dict(occupations.counts)
+        if zone is not None:
+            return replace(occupations, counts={**counts, zone: change(counts[zone])})
+        return replace(occupations, counts=change(counts))
+
+    return changed
+
+
+def _family(value, last=None):
+    """A family capacity of M1; with last, as pairs that hold it two times."""
+
+    def change(capacities):
+        row = {**capacities["M1"], "family_housing": value}
+        if last is None:
+            return {"M1": row}
+        good = ("family_housing", 100)
+        both = [good, ("family_housing", value)]
+        return {"M1": both if last else both[::-1]}
+
+    return change
+
+
+def _weight(**fields):
+    return lambda weights: replace(weights, rows=_first(**fields)(weights.rows))
+
+
+def _medians(change):
+    def changed(prices):
+        medians = dict(prices.calculated_median_price_per_m2)
+        return replace(prices, calculated_median_price_per_m2=change(medians))
+
+    return changed
+
+
+def _parameter(**fields):
+    return lambda parameters: replace(parameters, **fields)
+
+
+SLOT_INPUTS = {
+    "person_empty": ("classes", _first(person_id=""), "homes_person_set"),
+    "person_blank": ("classes", _first(person_id=" SYN"), "homes_person_set"),
+    "person_number": ("classes", _first(person_id=1), "homes_person_set"),
+    "person_twice": ("classes", lambda rows: (*rows, rows[0]), "homes_person_set"),
+    "person_left_out": ("classes", lambda rows: rows[1:], "homes_person_set"),
+    "class_number": ("classes", _first(housing_class=7), "homes_class_infeasible"),
+    "class_other": (
+        "classes",
+        _first(housing_class="institution"),
+        "homes_class_infeasible",
+    ),
+    "group_other": ("groups", _entry("10"), "homes_group_unknown"),
+    "group_number": ("groups", _entry(1), "homes_person_set"),
+    "groups_pairs": ("groups", _twice("2"), "homes_person_set"),
+    "groups_pairs_last": ("groups", _twice("2", last=True), "homes_person_set"),
+    "labour_zone_other": ("labour_zones", _entry("77"), "homes_person_set"),
+    "labour_zone_number": ("labour_zones", _entry(1), "homes_person_set"),
+    "labour_zones_pairs": ("labour_zones", _twice("2"), "homes_person_set"),
+    "counts_pairs": (
+        "occupations",
+        _counts(_twice({"1": 0})),
+        "homes_occupation_shape",
+    ),
+    "count_pairs": (
+        "occupations",
+        _counts(_twice(0, last=True), "1"),
+        "homes_occupation_shape",
+    ),
+    "count_pairs_first": (
+        "occupations",
+        _counts(_twice(0), "1"),
+        "homes_occupation_shape",
+    ),
+    "count_below": ("occupations", _counts(_entry(-1), "1"), "homes_occupation_shape"),
+    "count_above": (
+        "occupations",
+        _counts(_entry(2**63), "1"),
+        "homes_occupation_shape",
+    ),
+    "count_truth": (
+        "occupations",
+        _counts(_entry(True), "1"),
+        "homes_occupation_shape",
+    ),
+    "count_group": (
+        "occupations",
+        _counts(_entry(5, "10"), "1"),
+        "homes_occupation_shape",
+    ),
+    "count_zone": ("occupations", _counts(_entry({}, "77")), "homes_occupation_zone"),
+    "municipality_empty": ("municipalities", _entry(""), "homes_family_margin"),
+    "municipality_number": ("municipalities", _entry(1), "homes_family_margin"),
+    "municipality_other": ("municipalities", _entry("M9"), "homes_family_margin"),
+    "municipalities_pairs": ("municipalities", _twice("M2"), "homes_family_margin"),
+    "capacities_pairs": ("capacities", _twice({}), "homes_family_margin"),
+    "capacity_pairs": ("capacities", _family(5, last=True), "homes_family_margin"),
+    "capacity_pairs_first": (
+        "capacities",
+        _family(5, last=False),
+        "homes_family_margin",
+    ),
+    "capacity_absent": ("capacities", _family(None), "homes_family_margin"),
+    "capacity_truth": ("capacities", _family(True), "homes_family_margin"),
+    "capacity_above": ("capacities", _family(2**63), "homes_family_margin"),
+    "capacity_below_unused": (
+        "capacities",
+        _entry({"family_housing": -1}, "M2"),
+        "homes_family_margin",
+    ),
+    "weight_below": ("weights", _weight(weight=Decimal(-1)), "homes_weights_shape"),
+    "weight_whole": ("weights", _weight(weight=1), "homes_weights_shape"),
+    "weight_endless": (
+        "weights",
+        _weight(weight=Decimal("Infinity")),
+        "homes_weights_shape",
+    ),
+    "weight_kind": ("weights", _weight(kind="work"), "homes_weights_shape"),
+    "weight_cell_below": ("weights", _weight(cell=-1), "homes_weights_shape"),
+    "weight_cell_above": ("weights", _weight(cell=2**63), "homes_weights_shape"),
+    "weight_cell_truth": ("weights", _weight(cell=True), "homes_weights_shape"),
+    "weight_cell_twice": ("weights", _weight(cell=102), "homes_weights_shape"),
+    "weight_zone_other": ("weights", _weight(zone="77"), "homes_weights_shape"),
+    "weight_zone_type": (
+        "weights",
+        _weight(zone=_OtherText("1")),
+        "homes_weights_shape",
+    ),
+    "weight_zone_number": ("weights", _weight(zone=1), "homes_weights_shape"),
+    "grid_other": (
+        "parameters",
+        _parameter(within_zone_weight_source="constrained_2020"),
+        "homes_grid_source",
+    ),
+    "provenance_other": (
+        "weights",
+        lambda weights: replace(
+            weights, provenance=replace(weights.provenance, source_id="SYN-other")
+        ),
+        "homes_grid_source",
+    ),
+    "seed_number": ("seed", _to(7), "homes_seed_shape"),
+    "seed_empty": ("seed", _to(""), "homes_seed_shape"),
+}
+
+
+@pytest.mark.parametrize("case", SLOT_INPUTS)
+def test_wrong_input_of_the_slots(case):
+    name, change, reason = SLOT_INPUTS[case]
+    assert _slots_from(**{name: change}) == _closed(reason)
+
+
+SORT_INPUTS = {
+    "person_empty": ("classes", _first(person_id=""), "homes_person_set"),
+    "person_twice": ("classes", lambda rows: (*rows, rows[0]), "homes_person_set"),
+    "class_number": ("classes", _first(housing_class=7), "homes_class_infeasible"),
+    "group_other": ("groups", _entry("10"), "homes_group_unknown"),
+    "groups_pairs": ("groups", _twice("2"), "homes_person_set"),
+    "slot_zone_number": ("slots", _first(zone=1), "homes_frame_cell"),
+    "slot_zone_empty": ("slots", _first(zone=""), "homes_frame_cell"),
+    "slot_two_zones": (
+        "slots",
+        lambda rows: (*rows[:-1], replace(rows[-1], zone="7", cell=rows[0].cell)),
+        "homes_frame_cell",
+    ),
+    "slot_group_number": ("slots", _first(occupation_group=1), "homes_person_set"),
+    "slot_group_other": ("slots", _first(occupation_group="10"), "homes_person_set"),
+    "slot_cell_truth": ("slots", _first(cell=True), "homes_frame_cell"),
+    "slot_cell_other": ("slots", _first(cell=98765), "homes_frame_cell"),
+    "slot_left_out": ("slots", lambda rows: rows[1:], "homes_person_set"),
+    "pay_nought": ("pay", _entry(Fraction(0)), "homes_pay_shape"),
+    "pay_below": ("pay", _entry(Fraction(-2000)), "homes_pay_shape"),
+    "pay_part_of_a_cent": ("pay", _entry(Fraction(2000, 3)), "homes_pay_shape"),
+    "pay_above": ("pay", _entry(Fraction(10**16)), "homes_pay_shape"),
+    "pay_whole": ("pay", _entry(2000), "homes_pay_shape"),
+    "pay_pairs": ("pay", _twice(Fraction(1)), "homes_pay_shape"),
+    "district_cell_below": ("districts", _entry("D01", -1), "homes_frame_cell"),
+    "district_cell_above": ("districts", _entry("D01", 2**63), "homes_frame_cell"),
+    "district_empty": ("districts", _entry(""), "homes_frame_cell"),
+    "district_number": ("districts", _entry(7), "homes_frame_cell"),
+    "districts_pairs": ("districts", _twice("D02"), "homes_frame_cell"),
+    "price_year": (
+        "prices",
+        lambda prices: replace(prices, period="2024"),
+        "homes_prices_shape",
+    ),
+    "price_type": (
+        "prices",
+        lambda prices: replace(prices, property_type="commercial"),
+        "homes_prices_shape",
+    ),
+    "median_nought": ("prices", _medians(_entry(Decimal(0))), "homes_prices_shape"),
+    "median_whole": ("prices", _medians(_entry(1000)), "homes_prices_shape"),
+    "median_endless": (
+        "prices",
+        _medians(_entry(Decimal("Infinity"))),
+        "homes_prices_shape",
+    ),
+    "median_district_empty": (
+        "prices",
+        _medians(_entry(Decimal(1), "")),
+        "homes_prices_shape",
+    ),
+    "median_district_blank": (
+        "prices",
+        _medians(_entry(Decimal(1), " D01")),
+        "homes_prices_shape",
+    ),
+    "medians_pairs": ("prices", _medians(_twice(Decimal(1))), "homes_prices_shape"),
+    "target_above": (
+        "parameters",
+        _parameter(wage_sorting="0.61"),
+        "homes_sort_unreached",
+    ),
+    "target_below": (
+        "parameters",
+        _parameter(wage_sorting="-0.01"),
+        "homes_sort_unreached",
+    ),
+    "target_words": (
+        "parameters",
+        _parameter(wage_sorting="mild"),
+        "homes_sort_unreached",
+    ),
+    "range_of_numbers": (
+        "parameters",
+        _parameter(wage_sorting_range=(0, 1)),
+        "homes_sort_unreached",
+    ),
+    "seed_number": ("seed", _to(7), "homes_seed_shape"),
+    "seed_empty": ("seed", _to(""), "homes_seed_shape"),
+}
+
+
+@pytest.mark.parametrize("case", SORT_INPUTS)
+def test_wrong_input_of_the_sorting(case):
+    name, change, reason = SORT_INPUTS[case]
+    assert _sorted_from(**{name: change}) == _closed(reason)
+
+
+def test_correct_inputs_of_both_helpers_are_not_refused():
+    assert _slots_from() == _slots_with()
+    assert _sorted_from() == _sort()
+
+
+def test_pay_of_a_person_who_is_not_handed_changes_no_home():
+    foreign = _entry(Fraction(9999), "SYN-foreign")
+    assert _sorted_from(pay=foreign) == _sort()
+
+
+def _pair_sorted(target, first_pay=3000):
+    people = ("SYN-two-a", "SYN-two-b")
+    return _outcome(
+        families.sort_homes,
+        (Slot("1", "1", 101), Slot("2", "1", 102)),
+        tuple(HousingClass(person, "family_housing") for person in people),
+        dict.fromkeys(people, "1"),
+        {people[0]: Fraction(first_pay), people[1]: Fraction(5000)},
+        {101: "D01", 102: "D02"},
+        Prices(
+            {"D01": Decimal(1000), "D02": Decimal(2000)},
+            0,
+            "2025",
+            "residential",
+            "SYN-invented-prices",
+        ),
+        replace(BASE, wage_sorting=target),
+        "SYN-two",
+    )
+
+
+def test_perfect_order_against_a_target_that_no_order_has():
+    assert _pair_sorted("1.05") == _closed("homes_sort_unreached")
+
+
+def _three_sorted(first_pay):
+    people = ("SYN-three-a", "SYN-three-b", "SYN-three-c")
+    prices = {"D01": Decimal(1000), "D02": Decimal(2000), "D03": Decimal(3000)}
+    return _outcome(
+        families.sort_homes,
+        (Slot("1", "1", 101), Slot("3", "1", 103), Slot("2", "2", 102)),
+        tuple(HousingClass(person, "family_housing") for person in people),
+        dict(zip(people, ("1", "1", "2"), strict=True)),
+        dict(zip(people, map(Fraction, (first_pay, 1000, 3000)), strict=True)),
+        {101: "D01", 102: "D02", 103: "D03"},
+        Prices(prices, 0, "2025", "residential", "SYN-invented-prices"),
+        replace(BASE, wage_sorting="0.6"),
+        "SYN-three",
+    )
+
+
+def test_pay_below_nought_moves_nobody_into_another_home():
+    homes = {home.person_id: home.cell for home in _three_sorted(2000).homes}
+    assert homes == {"SYN-three-a": 103, "SYN-three-b": 101, "SYN-three-c": 102}
+    assert _three_sorted(-2000) == _closed("homes_pay_shape")

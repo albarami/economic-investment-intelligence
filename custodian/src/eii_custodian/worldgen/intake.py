@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
 
+from eii_custodian.worldgen.employment.constants import STORED_WHOLE_LIMIT
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 
 
@@ -19,6 +20,29 @@ def exact[T](value: object, kind: type[T]) -> T:
     if not isinstance(value, kind) or type(value) is not kind:
         raise TypeError
     return value
+
+
+def text(value: object) -> str:
+    """A name or a code: never empty, and without blanks around it."""
+    name = exact(value, str)
+    if not name or name != name.strip():
+        raise ValueError
+    return name
+
+
+def whole(value: object) -> int:
+    """A count of persons or a cell, within the stored 64-bit type."""
+    number = exact(value, int)
+    if not 0 <= number < STORED_WHOLE_LIMIT:
+        raise ValueError
+    return number
+
+
+def entries[K, V](handed: Mapping[K, V]) -> dict[K, V]:
+    """The entries of a mapping. A list of pairs would lose a key it holds twice."""
+    if not isinstance(handed, Mapping):
+        raise TypeError
+    return dict(handed)
 
 
 def at_door[T](read: Callable[[], T], reason: str) -> T:
@@ -44,10 +68,10 @@ def plain_rows[T, R](
 
 
 def plain_mapping[K, V, R](
-    handed: Mapping[K, V], key: type[K], read: Callable[[V], R], reason: str
+    handed: Mapping[K, V], key: Callable[[K], K], read: Callable[[V], R], reason: str
 ) -> dict[K, R]:
-    """Each entry read once: a key of exactly this type and a plain value."""
+    """Each entry of a mapping read once, its key and its value."""
     return at_door(
-        lambda: {exact(name, key): read(value) for name, value in dict(handed).items()},
+        lambda: {key(name): read(value) for name, value in entries(handed).items()},
         reason,
     )

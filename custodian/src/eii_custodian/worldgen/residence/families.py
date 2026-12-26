@@ -15,20 +15,27 @@ from eii_custodian.worldgen.calibration.fit import (
     f15_check,
 )
 from eii_custodian.worldgen.employment.allocation import controlled_round
-from eii_custodian.worldgen.employment.constants import FIT_PAIR
+from eii_custodian.worldgen.employment.constants import (
+    FIT_PAIR,
+    PAY_CENTS_LIMIT,
+    PAY_CENTS_PER_QAR,
+)
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.employment.streams import stream
 from eii_custodian.worldgen.intake import (
     at_door,
+    entries,
     exact,
     handed_rows,
     plain_mapping,
     plain_rows,
+    text,
+    whole,
 )
 from eii_custodian.worldgen.population_weights import SOURCE, BaseWeight, BaseWeights
 from eii_custodian.worldgen.residence.classes import HousingClass
 from eii_custodian.worldgen.residence.margins import Capacities, _spread
-from eii_custodian.worldgen.residence.parameters import HomesParameters
+from eii_custodian.worldgen.residence.parameters import GROUPS, HomesParameters
 from eii_custodian.worldgen.residence.public import Occupations, Prices
 
 Moments = tuple[Fraction, Fraction, Fraction]
@@ -74,38 +81,60 @@ class _Pair:
     price: Fraction = field(repr=False)
 
 
-def _text(value: str) -> str:
-    return exact(value, str)
+def _plain_pay(value: Fraction) -> Fraction:
+    """A pay in whole cents, above nought and within the stored money type."""
+    cents = exact(value, Fraction) * PAY_CENTS_PER_QAR
+    if cents.denominator != 1 or not 0 < cents < PAY_CENTS_LIMIT:
+        raise ValueError
+    return value
 
 
-def _fraction(value: Fraction) -> Fraction:
-    return exact(value, Fraction)
+def _plain_classes(source: tuple[HousingClass, ...]) -> tuple[tuple[str, str], ...]:
+    """Person and class, each read once and refused under its own code."""
+    rows = plain_rows(
+        source, lambda row: (row.person_id, row.housing_class), "homes_person_set"
+    )
+    people = plain_rows(rows, lambda row: text(row[0]), "homes_person_set")
+    kinds = plain_rows(rows, lambda row: text(row[1]), "homes_class_infeasible")
+    return tuple(zip(people, kinds, strict=True))
 
 
-def _plain_class(row: HousingClass) -> tuple[str, str]:
-    return exact(row.person_id, str), exact(row.housing_class, str)
-
-
-def _plain_slot(row: Slot) -> Slot:
-    return Slot(
-        exact(row.zone, str), exact(row.occupation_group, str), exact(row.cell, int)
+def _plain_slots(source: tuple[Slot, ...]) -> tuple[Slot, ...]:
+    """Zone, group and cell, each read once. A cell lies in one zone."""
+    rows = plain_rows(
+        source,
+        lambda row: (row.zone, row.occupation_group, row.cell),
+        "homes_frame_cell",
+    )
+    groups = plain_rows(rows, lambda row: text(row[1]), "homes_person_set")
+    places = plain_rows(
+        rows, lambda row: (text(row[0]), whole(row[-1])), "homes_frame_cell"
+    )
+    if len(set(places)) != len({cell for _zone, cell in places}):
+        raise WorldRefusal("homes_frame_cell")
+    return tuple(
+        Slot(zone, group, cell)
+        for (zone, cell), group in zip(places, groups, strict=True)
     )
 
 
 def _plain_weight(row: BaseWeight) -> tuple[str, int, Fraction]:
     """Zone, cell and weight. One that is no number has no fraction and fails."""
     weight = Fraction(exact(row.weight, Decimal))
-    if weight < 0:
+    if weight < 0 or text(row.kind) != "residence":
         raise ValueError
-    return exact(row.zone, str), exact(row.cell, int), weight
+    return text(row.zone), whole(row.cell), weight
+
+
+def _plain_group(value: str) -> str:
+    if text(value) not in GROUPS:
+        raise ValueError
+    return value
 
 
 def _plain_count(value: int | None) -> int:
-    """An empty count is nought; one below nought is refused."""
-    count = 0 if value is None else exact(value, int)
-    if count < 0:
-        raise ValueError
-    return count
+    """An empty count is nought."""
+    return 0 if value is None else whole(value)
 
 
 def _plain_median(value: Decimal) -> Fraction:
@@ -117,17 +146,26 @@ def _plain_median(value: Decimal) -> Fraction:
 
 
 def _plain_district(value: str | None) -> str | None:
-    return None if value is None else exact(value, str)
+    return None if value is None else text(value)
 
 
 def _plain_occupations(counts: Mapping[str, int | None]) -> dict[str, int]:
-    return plain_mapping(counts, str, _plain_count, "homes_occupation_shape")
+    return plain_mapping(counts, _plain_group, _plain_count, "homes_occupation_shape")
 
 
 def _plain_family_capacity(row: Mapping[str, int]) -> int | None:
     """The family places alone; a municipality without them keeps none."""
-    places = dict(row).get("family_housing")
-    return None if places is None else exact(places, int)
+    places = entries(row).get("family_housing")
+    return None if places is None else whole(places)
+
+
+def _plain_target(parameters: HomesParameters) -> Fraction:
+    """The sorting target, within the range that the manifest declares for it."""
+    low, high = (Fraction(exact(end, str)) for end in parameters.wage_sorting_range)
+    target = Fraction(exact(parameters.wage_sorting, str))
+    if not low <= target <= high:
+        raise ValueError
+    return target
 
 
 def _class_map(
@@ -136,6 +174,8 @@ def _class_map(
     people = dict(rows)
     if len(people) != len(rows) or people.keys() != person_groups.keys():
         raise WorldRefusal("homes_person_set")
+    if not set(GROUPS).issuperset(person_groups.values()):
+        raise WorldRefusal("homes_group_unknown")
     if not CLASSES.issuperset(people.values()):
         raise WorldRefusal("homes_class_infeasible")
     return people
@@ -156,19 +196,19 @@ def family_slots(
     # Handed sources end first: what they change on the way is read after it.
     class_source = handed_rows(classes, "homes_person_set")
     weight_source = at_door(lambda: tuple(base_weights.rows), "homes_weights_shape")
-    class_rows = plain_rows(class_source, _plain_class, "homes_person_set")
+    class_rows = _plain_classes(class_source)
     weight_rows = plain_rows(weight_source, _plain_weight, "homes_weights_shape")
-    group_of = plain_mapping(person_groups, str, _text, "homes_person_set")
-    labour_zone_of = plain_mapping(labour_zones, str, _text, "homes_person_set")
+    group_of = plain_mapping(person_groups, text, text, "homes_person_set")
+    labour_zone_of = plain_mapping(labour_zones, text, text, "homes_person_set")
     municipality_of = plain_mapping(
-        zone_municipalities, str, _text, "homes_family_margin"
+        zone_municipalities, text, text, "homes_family_margin"
     )
     family_capacity = plain_mapping(
-        capacities, str, _plain_family_capacity, "homes_family_margin"
+        capacities, text, _plain_family_capacity, "homes_family_margin"
     )
     occupation_counts = at_door(
         lambda: plain_mapping(
-            occupations.counts, str, _plain_occupations, "homes_occupation_shape"
+            occupations.counts, text, _plain_occupations, "homes_occupation_shape"
         ),
         "homes_occupation_shape",
     )
@@ -179,6 +219,7 @@ def family_slots(
         ),
         "homes_grid_source",
     )
+    run = at_door(lambda: text(seed), "homes_seed_shape")
     zones = sorted(municipality_of)
     groups = sorted(set(group_of.values()))
 
@@ -194,6 +235,11 @@ def family_slots(
         raise WorldRefusal("homes_grid_source")
     if len({cell for _zone, cell, _weight in weight_rows}) != len(weight_rows):
         raise WorldRefusal("homes_weights_shape")
+    # A row of a zone that the frame does not hold would lose its people silently.
+    if any(zone not in municipality_of for zone, _cell, _weight in weight_rows):
+        raise WorldRefusal("homes_weights_shape")
+    if not occupation_counts.keys() <= municipality_of.keys():
+        raise WorldRefusal("homes_occupation_zone")
 
     totals = Counter(group_of.values())
     family = Counter(
@@ -271,7 +317,7 @@ def family_slots(
         cells = [
             int(cell) for cell, number in cell_counts.items() for _ in range(number)
         ]
-        stream(seed, f"homes.v1.slot:{zone}").shuffle(cells)
+        stream(run, f"homes.v1.slot:{zone}").shuffle(cells)
         cursor = 0
         for group_index, group in enumerate(groups):
             following = cursor + rounded[group_index][zone_index]
@@ -355,34 +401,33 @@ def sort_homes(
     # Handed sources end first: what they change on the way is read after it.
     class_source = handed_rows(classes, "homes_person_set")
     slot_source = handed_rows(slots, "homes_person_set")
-    class_rows = plain_rows(class_source, _plain_class, "homes_person_set")
-    slot_rows = plain_rows(slot_source, _plain_slot, "homes_frame_cell")
-    group_of = plain_mapping(person_groups, str, _text, "homes_person_set")
-    pay_of = plain_mapping(pay_reference, str, _fraction, "homes_pay_shape")
+    class_rows = _plain_classes(class_source)
+    slot_rows = _plain_slots(slot_source)
+    group_of = plain_mapping(person_groups, text, text, "homes_person_set")
+    pay_of = plain_mapping(pay_reference, text, _plain_pay, "homes_pay_shape")
     district_of = plain_mapping(
-        cell_districts, int, _plain_district, "homes_frame_cell"
+        cell_districts, whole, _plain_district, "homes_frame_cell"
     )
     selection, medians = at_door(
         lambda: (
             (exact(prices.period, str), exact(prices.property_type, str)),
             plain_mapping(
                 prices.calculated_median_price_per_m2,
-                str,
+                text,
                 _plain_median,
                 "homes_prices_shape",
             ),
         ),
         "homes_prices_shape",
     )
-    target = at_door(
-        lambda: Fraction(exact(parameters.wage_sorting, str)), "homes_sort_unreached"
-    )
+    target = at_door(lambda: _plain_target(parameters), "homes_sort_unreached")
+    run = at_door(lambda: text(seed), "homes_seed_shape")
     kinds = _class_map(class_rows, group_of)
     if selection != PRICE_SELECTION:
         raise WorldRefusal("homes_prices_shape")
     if any(slot.cell not in district_of for slot in slot_rows):
         raise WorldRefusal("homes_frame_cell")
-    start = _starting_assignments(slot_rows, kinds, group_of, seed)
+    start = _starting_assignments(slot_rows, kinds, group_of, run)
     counts: Counter[str] = Counter()
     pairs: list[_Pair] = []
     price_by_cell: dict[int, Fraction] = {}
@@ -411,7 +456,7 @@ def sort_homes(
         return SortedHomes((), report)
 
     ordered = sorted(pairs, key=lambda pair: pair.person_id)
-    stream(seed, "homes.v1.sort").shuffle(ordered)
+    stream(run, "homes.v1.sort").shuffle(ordered)
 
     def evaluate(count: int) -> Moments:
         return _integer_moments(

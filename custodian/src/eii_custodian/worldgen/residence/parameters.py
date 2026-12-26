@@ -71,6 +71,7 @@ class HomesParameters:
     accommodation_site_size: str
     labour_accommodation_share: MappingProxyType[str, str]
     wage_sorting: str
+    wage_sorting_range: tuple[str, str]
     address_staleness: str
     within_zone_weight_source: str
     sha256: str
@@ -145,11 +146,20 @@ def _text(entry: dict[str, object]) -> str:
     return value
 
 
+def _bounds(entry: dict[str, object]) -> tuple[str, str]:
+    """The declared lower and upper end, each written as a text."""
+    bounds = entry["range"]
+    if not isinstance(bounds, list) or not all(isinstance(end, str) for end in bounds):
+        raise WorldRefusal("invalid_calibration")
+    return bounds[0], bounds[-1]
+
+
 def read_parameters(path: Path) -> HomesParameters:
     """Read every homes entry; an absent key refuses, with no default."""
     raw = _load(path)
     _closed(raw)
     values = {key: _text(_entry(raw, key)) for key in KEYS}
+    sorting_range = _bounds(_entry(raw, "res.wage_sorting"))
     if values["pop.within_zone_weight_source"] not in {
         "constrained_2020",
         "agesex_collapsed",
@@ -176,6 +186,7 @@ def read_parameters(path: Path) -> HomesParameters:
         accommodation_site_size=values["res.accommodation_site_size"],
         labour_accommodation_share=shares,
         wage_sorting=values["res.wage_sorting"],
+        wage_sorting_range=sorting_range,
         address_staleness=values["res.address_staleness"],
         within_zone_weight_source=values["pop.within_zone_weight_source"],
         sha256=hashlib.sha256(body).hexdigest(),
