@@ -10212,10 +10212,10 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - TYPE: OPEN
 - RAISED BY: lane 2, from the preparation of the slice S3 gate, 2026-12-23
 - CONCERNS: `PHASES` in `custodian/src/eii_custodian/release/producer.py`; the table `pub_register_company`; the layers `company_points` and `fc_firms_per_tower`; the gate clause on the financial centre's firms per tower
-- EVIDENCE: `PHASES` names no phase for the register tables (lead ruling L-6182 item 1), so both layers answer `NO_DATA`. S3-T17 box 1 is open and waits for decision 0188, which only the owner can accept. OI-513 holds the open question of the count lineage.
-- NEEDED: the owner's decision on record 0188 and S3-T17 box 1; the count lineage of OI-513; a reviewed producer phase that carries the staged register of decisions 0102, 0131 and 0147; then the counts per tower, the district rule and the company list of a tower proved on a release that holds the register, in English and Arabic.
+- EVIDENCE: `PHASES` names no phase for the register tables (lead ruling L-6182 item 1), so both layers answer `NO_DATA`. S3-T17 box 1 is open. The owner accepted decision 0188 on 2026-12-26; the scanner of that record is not merged yet and has not been run. OI-513 holds the open question of the count lineage.
+- NEEDED: the scanner of decision 0188 merged and run with every match count zero, and S3-T17 box 1; the count lineage of OI-513; a reviewed producer phase that carries the staged register of decisions 0102, 0131 and 0147; then the counts per tower, the district rule and the company list of a tower proved on a release that holds the register, in English and Arabic.
 - NEEDED BY: the first release that carries the register (document 14, **Work moved by decision 0216**).
-- OWNER: lead 1; the owner for decision 0188.
+- OWNER: lead 1.
 
 ## OI-540 — The opening audit has a tight time limit on the hosted machine
 
