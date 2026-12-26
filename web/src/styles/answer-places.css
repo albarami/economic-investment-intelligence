@@ -1,0 +1,353 @@
+:root,
+[data-theme='light'] {
+  --eii-accent-2: #006e69;
+}
+:root[data-theme='dark'],
+[data-theme='dark'] {
+  --eii-accent-2: #80e6dc;
+}
+
+.places,
+.places-search {
+  --place-ink: var(--eii-accent-2);
+  --place-warm: var(--eii-accent);
+  --place-rule: var(--eii-edge) solid var(--eii-line);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-inline-size: 41em;
+  gap: var(--eii-space-3);
+  color: var(--eii-text);
+  font: var(--eii-type-body);
+  font-size: clamp(1rem, min(1vw, 1.75vh), 1.45rem);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  letter-spacing: 0;
+}
+
+/* Deepen the existing light accent against the chip surface. */
+[data-theme='light'] :is(.places, .places-search) {
+  --place-warm: color-mix(in srgb, var(--eii-accent) 82%, var(--eii-text));
+}
+.places :is(p, h3, ol) {
+  margin: 0;
+}
+.places :is(button, .chip),
+.places-search :is(button, input, summary) {
+  min-inline-size: var(--eii-target-min);
+  min-block-size: var(--eii-target-min);
+  max-inline-size: 100%;
+  padding: var(--eii-space-1);
+  background: none;
+  border: 0;
+  border-radius: var(--eii-radius-s);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.places button,
+.places-search :is(button, summary) {
+  cursor: pointer;
+  font-weight: 500;
+}
+.places button:hover,
+.places-search button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+.places :focus-visible,
+.places-search :focus-visible {
+  outline: var(--eii-focus-ring) solid var(--eii-accent-2);
+  outline-offset: var(--eii-edge);
+}
+.places
+  :is(
+    .places-actions,
+    .places-lead,
+    .places-options,
+    .places-edition,
+    .places-group
+  ) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--eii-space-2);
+}
+.places .places-lead {
+  justify-content: space-between;
+}
+.places :is(.places-count, .places-pick, .places-source) {
+  display: flex;
+  align-items: center;
+  gap: var(--eii-space-2);
+}
+.places .places-count {
+  flex-direction: column;
+  align-items: start;
+  padding-inline: 0;
+}
+.places .places-count .chip-unit {
+  display: none;
+}
+.places :is(.places-pick, .places-count, .places-reach) .chip {
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 0;
+}
+.places .chip .chip-num,
+.places .chip .chip-unit {
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.places button.chip {
+  min-inline-size: var(--eii-target-min);
+  min-block-size: var(--eii-target-min);
+}
+.places button.chip,
+.places .places-count .chip-num {
+  text-decoration: underline dotted;
+  text-decoration-thickness: var(--eii-edge);
+  text-underline-offset: 0.2em;
+}
+.places .places-count .chip .chip-num {
+  font: var(--eii-num-large);
+  font-size: clamp(1.65rem, 8cqi, 2.85em);
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  max-inline-size: 100%;
+}
+.places .places-lead .chip[data-size='large'] .chip-num {
+  font-size: clamp(2.6rem, 3.4vw, 4.4rem);
+  color: var(--place-warm);
+}
+.places .places-reach {
+  font-weight: 600;
+}
+.places .places-edition,
+.places small,
+.places-notes {
+  color: var(--eii-text-2);
+  font-size: 0.95em;
+}
+.places .places-edition {
+  gap: 0;
+}
+.places small,
+.places-pick bdi,
+.places-columns h3 bdi {
+  display: block;
+}
+.places bdi bdi {
+  display: inline;
+}
+.places .places-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: var(--eii-space-1);
+  background: var(--eii-surface-1);
+  border: var(--place-rule);
+  border-radius: var(--eii-radius-l);
+}
+.places-switch button {
+  text-align: center;
+  border-radius: var(--eii-radius-m);
+}
+.places-switch [aria-pressed='true'] {
+  background: var(--place-warm);
+  color: var(--eii-surface-1);
+  font-weight: 600;
+}
+.places-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--eii-space-4);
+  container-type: inline-size;
+}
+.places-columns > section {
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--eii-space-2);
+  padding-block: var(--eii-space-3);
+  border-block: var(--place-rule);
+}
+.places-columns > section:only-child {
+  grid-column: 1 / -1;
+}
+.places-columns > section:nth-child(even) {
+  --place-ink: var(--place-warm);
+}
+.places .places-columns h3 {
+  display: flex;
+  align-items: start;
+  gap: var(--eii-space-2);
+  color: var(--eii-text);
+  font: inherit;
+  font-weight: 600;
+}
+.places-columns h3 bdi + bdi {
+  color: var(--eii-text-2);
+  font-weight: 400;
+}
+.places-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 1.65em;
+  block-size: 1.65em;
+  border-radius: 50%;
+  background: var(--place-ink);
+  color: var(--eii-surface-1);
+  font-weight: 600;
+  line-height: 1;
+}
+.places-columns > section:nth-child(even) .places-mark {
+  border-radius: var(--eii-radius-s);
+}
+.places-mark:empty {
+  transform: scale(0.55);
+}
+.places progress {
+  appearance: none;
+  inline-size: 100%;
+  block-size: 0.5em;
+  accent-color: var(--place-ink);
+  border: none;
+  background: var(--eii-line);
+}
+.places progress::-webkit-progress-bar {
+  background: var(--eii-line);
+}
+.places progress::-webkit-progress-value {
+  background: var(--place-ink);
+}
+.places progress::-moz-progress-bar {
+  background: var(--place-ink);
+}
+.places [data-context] {
+  margin-block-start: var(--eii-space-3);
+  padding-block-start: var(--eii-space-2);
+  border-block-start: var(--place-rule);
+}
+.places [data-context] .places-count {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.places [data-context] .places-count .chip .chip-num {
+  font-size: 1.1em;
+}
+.places .places-list {
+  padding: 0;
+  list-style: none;
+}
+.places-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  padding-block: var(--eii-space-1);
+  border-block-start: var(--place-rule);
+  scroll-margin-block: var(--eii-space-4);
+}
+.places-list li[data-chosen] {
+  background: var(--eii-surface-1);
+  box-shadow: inset 0 0 0 var(--eii-thread) var(--place-ink);
+  border-radius: var(--eii-radius-m);
+}
+.places-list [aria-pressed='true'] {
+  font-weight: 600;
+  text-decoration: underline;
+}
+.places .places-pick > span:last-child {
+  min-inline-size: 0;
+}
+.places .places-source {
+  justify-content: center;
+  color: var(--eii-text-2);
+}
+.places .places-group {
+  grid-column: 1 / -1;
+  padding: var(--eii-space-2);
+}
+.places-group > span,
+.places-options h3 {
+  flex-basis: 100%;
+}
+.places .places-actions,
+.places .places-options {
+  align-items: start;
+}
+.places-columns .places-actions {
+  margin-block-start: auto;
+}
+.places .places-actions button,
+.places-options button,
+.places-search button {
+  border: var(--place-rule);
+  padding-inline: var(--eii-space-2);
+}
+.places-search {
+  max-inline-size: 100%;
+  font-size: inherit;
+}
+.places-search label {
+  display: grid;
+  gap: var(--eii-space-1);
+}
+.places-search input {
+  inline-size: 100%;
+  border: var(--eii-edge) solid var(--eii-text-2);
+}
+.places-search button:disabled {
+  color: var(--eii-text-2);
+  cursor: default;
+}
+.places-notes {
+  display: grid;
+  gap: var(--eii-space-2);
+}
+.places-notes p:last-child {
+  color: var(--eii-text);
+  font-weight: 500;
+}
+.places:lang(ar) {
+  line-height: 1.7;
+}
+@container (max-width:29rem) {
+  .places-columns .places-pick {
+    flex-wrap: wrap;
+  }
+  .places-columns .places-pick > span:last-child {
+    flex-basis: 100%;
+  }
+  .places-columns .places-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .places-columns .places-pick {
+    grid-column: 1 / -1;
+  }
+  .places-columns .places-source {
+    justify-self: end;
+    grid-column: 2;
+  }
+}
+@media (max-width: 600px) {
+  .places-columns {
+    gap: var(--eii-space-3);
+  }
+  .places .places-list li > button.chip {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+  .places .places-actions button {
+    inline-size: 100%;
+  }
+}
+@media (forced-colors: active) {
+  .places-mark,
+  .places-list li[data-chosen],
+  .places-switch [aria-pressed='true'] {
+    outline: var(--eii-thread) solid currentColor;
+  }
+}
