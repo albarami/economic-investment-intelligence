@@ -1,4 +1,4 @@
-"""Read the further calibration tables inside a supplied sandbox grant."""
+"""Read the further calibration tables, handed as bytes, inside a sandbox grant."""
 
 from __future__ import annotations
 
@@ -7,22 +7,28 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from eii_custodian.worldgen.calibration.selection import SourceChain
 
-from eii_core.calc.exact import positive_amount, unit_share
-from eii_custodian.worldgen.calibration.declared import ColumnDecl, TableDecl
+from eii_core.calc.exact import unit_share
 from eii_custodian.worldgen.calibration.sandbox import SandboxGrant, require_grant
 from eii_custodian.worldgen.calibration.table import (
-    CalibrationError,
-    DeclaredFormat,
     FileReport,
     RuleResult,
+    _amount_ok,
     _parse,
+    _result,
+    _whole_ok,
     suggests_identity,
+)
+from eii_custodian.worldgen.calibration.values import (
+    CalibrationError,
+    ColumnDecl,
+    DeclaredFormat,
+    TableDecl,
+    _hidden,
 )
 from eii_custodian.worldgen.isic import IsicReference
 
@@ -62,14 +68,12 @@ RULES = (
     "codes",
     "one_row_per_cell",
 )
-_WHOLE = re.compile(r"[0-9]+")
-_AMOUNT = re.compile(r"[0-9]+(?:\.[0-9]+)?")
 _CATEGORY = re.compile(r"[a-z][a-z0-9_]{0,32}")
 _PERCENTILE = re.compile(r"p[0-9]{2}")
 _PERIOD = re.compile(r"[0-9]{4}(?:-[0-9]{2})?")
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, repr=False)
 class FurtherTable:
     """One further table that passed every declared rule, with its SHA-256."""
 
@@ -81,8 +85,14 @@ class FurtherTable:
     period: str | None = None
     population: str | None = None
 
+    def __repr__(self) -> str:
+        return _hidden("FurtherTable")
 
-@dataclass(frozen=True, slots=True)
+    def __str__(self) -> str:
+        return _hidden("FurtherTable")
+
+
+@dataclass(frozen=True, slots=True, repr=False)
 class GenderState:
     """Private gender draw. Absent input is not drawn; it is not a substitute."""
 
@@ -90,8 +100,14 @@ class GenderState:
     table: FurtherTable | None
     chain: tuple[SourceChain, ...] = ()
 
+    def __repr__(self) -> str:
+        return _hidden("GenderState")
 
-@dataclass(frozen=True, slots=True)
+    def __str__(self) -> str:
+        return _hidden("GenderState")
+
+
+@dataclass(frozen=True, slots=True, repr=False)
 class FurtherInputs:
     """Nationality and salary are required. Gender may be not drawn."""
 
@@ -99,6 +115,21 @@ class FurtherInputs:
     salary: FurtherTable
     gender: GenderState
     reports: tuple[FileReport, ...]
+
+    def __repr__(self) -> str:
+        return _hidden("FurtherInputs")
+
+    def __str__(self) -> str:
+        return _hidden("FurtherInputs")
+
+
+def _share_ok(value: str) -> bool:
+    """A share has the form and the digit limits of an amount; it lies from 0 to 1.
+
+    The amount rule refuses zero, which a share may be. Its form and limits are
+    therefore read from the same text with a one in the place of every nought.
+    """
+    return _amount_ok(value.replace("0", "1")) and unit_share(Decimal(value))
 
 
 def _valid(kind: str, value: str, isic: IsicReference) -> bool:
@@ -109,11 +140,11 @@ def _valid(kind: str, value: str, isic: IsicReference) -> bool:
     if kind == "category":
         return _CATEGORY.fullmatch(value) is not None
     if kind == "whole":
-        return _WHOLE.fullmatch(value) is not None
+        return _whole_ok(value)
     if kind == "amount":
-        return _AMOUNT.fullmatch(value) is not None and positive_amount(Decimal(value))
+        return _amount_ok(value)
     if kind == "share":
-        return _AMOUNT.fullmatch(value) is not None and unit_share(Decimal(value))
+        return _share_ok(value)
     if kind == "size":
         return _CATEGORY.fullmatch(value) is not None
     if kind == "percentile":
@@ -125,23 +156,17 @@ def _valid(kind: str, value: str, isic: IsicReference) -> bool:
     return False
 
 
-def _result(rule: str, found: list[tuple[str, str]]) -> RuleResult:
-    places = tuple(dict.fromkeys(place for place, _problem in found if place))
-    problems = tuple(problem for _place, problem in found)
-    return RuleResult(rule=rule, passed=not found, places=places, problems=problems)
-
-
 def _failed(rules: tuple[RuleResult, ...]) -> str:
     return ";".join(sorted({rule.rule for rule in rules if not rule.passed}))
 
 
 def _load_one(
-    folder: Path, spec: TableDecl, isic: IsicReference
+    data: bytes | None, spec: TableDecl, isic: IsicReference
 ) -> tuple[FileReport, FurtherTable | None]:
-    path = folder / spec.file_name
+    """Check the handed bytes of one table; only plain bytes count as handed."""
     names = tuple(column.name for column in spec.columns)
     kinds = {column.name: column.kind for column in spec.columns}
-    if not path.is_file():
+    if not isinstance(data, bytes):
         report = FileReport(
             spec.file_name,
             False,
@@ -152,9 +177,8 @@ def _load_one(
             (_result("readable", [("", f"{spec.file_name}: missing")]),),
         )
         return report, None
-    data = path.read_bytes()
     digest = hashlib.sha256(data).hexdigest()
-    if spec.expected_sha256 is not None and digest != spec.expected_sha256:
+    if digest != spec.expected_sha256:
         report = FileReport(
             spec.file_name,
             True,
@@ -265,9 +289,9 @@ def _load_one(
 
 
 def _require(
-    folder: Path, spec: TableDecl, isic: IsicReference, log: list[str] | None
+    data: bytes | None, spec: TableDecl, isic: IsicReference, log: list[str] | None
 ) -> tuple[FileReport, FurtherTable]:
-    report, table = _load_one(folder, spec, isic)
+    report, table = _load_one(data, spec, isic)
     if log is not None:
         log.append(spec.role)
     if table is None:
@@ -276,7 +300,7 @@ def _require(
 
 
 def load_further(
-    folder: Path,
+    tables: Mapping[str, bytes],
     declared: DeclaredFormat,
     isic: IsicReference,
     grant: SandboxGrant | None,
@@ -285,21 +309,26 @@ def load_further(
     needed_role: str,
     log: list[str] | None = None,
 ) -> FurtherInputs:
-    """Load nationality and salary, and the gender draw when its file is present."""
+    """Load nationality and salary, and the gender draw when its table is handed.
+
+    `tables` maps a declared role to the bytes of its table. Nothing is opened
+    here, and no entry of `tables` is looked up before the grant is checked.
+    """
     require_grant(grant, needed_mounts=needed_mounts, needed_role=needed_role)
     if log is not None:
         log.append("further_load")
     by_role = {item.role: item for item in declared.further}
     if any(role not in by_role for role in REQUIRED):
         raise CalibrationError("missing_further_entry")
+    if any(role not in by_role for role in tables):
+        raise CalibrationError("undeclared_table")
     reports: list[FileReport] = []
-    gender_decl = by_role.get(GENDER)
-    if gender_decl is None or not (folder / gender_decl.file_name).is_file():
+    if GENDER not in tables:
         gender = GenderState("not_drawn", None)
         if log is not None:
             log.append(GENDER)
     else:
-        report, table = _require(folder, gender_decl, isic, log)
+        report, table = _require(tables[GENDER], by_role[GENDER], isic, log)
         reports.append(report)
         from eii_custodian.worldgen.calibration.private_detail import (
             _private_chain,
@@ -309,8 +338,10 @@ def load_further(
         period = _source_period(table, [])
         gender = GenderState("drawn", table, (_private_chain(table, period or ""),))
     nationality_report, nationality = _require(
-        folder, by_role["nationality_mix"], isic, log
+        tables.get("nationality_mix"), by_role["nationality_mix"], isic, log
     )
-    salary_report, salary = _require(folder, by_role["salary_spread"], isic, log)
+    salary_report, salary = _require(
+        tables.get("salary_spread"), by_role["salary_spread"], isic, log
+    )
     reports.extend((nationality_report, salary_report))
     return FurtherInputs(nationality, salary, gender, tuple(reports))

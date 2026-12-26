@@ -10,14 +10,13 @@ from pathlib import Path
 
 import pytest
 from custodian.tests.repository_root import repository_root
+from custodian.tests.test_calibration import handed
+from custodian.tests.worldgen.further_support import Recorded, handed_further
 
+from eii_custodian.worldgen.calibration.declared import read_declaration
 from eii_custodian.worldgen.calibration.further import load_further
 from eii_custodian.worldgen.calibration.sandbox import SandboxGrant
-from eii_custodian.worldgen.calibration.table import (
-    CalibrationError,
-    load_table,
-    read_format,
-)
+from eii_custodian.worldgen.calibration.table import CalibrationError, load_table
 from eii_custodian.worldgen.isic import IsicReference
 
 ROOT = repository_root(Path(__file__))
@@ -102,10 +101,10 @@ def _world(
 
 
 def _load(folder: Path, grant: SandboxGrant | None = GRANT, **kwargs: object):
-    declared = read_format(folder / "declared_format.json")
+    tables, declaration = handed_further(folder)
     return load_further(
-        folder,
-        declared,
+        tables,
+        read_declaration(declaration),
         REFERENCE,
         grant,
         needed_mounts=MOUNTS,
@@ -259,7 +258,8 @@ def test_sandbox_refusal_does_not_read(
     role: str,
 ) -> None:
     _world(tmp_path)
-    declared = read_format(tmp_path / "declared_format.json")
+    tables, declaration = handed_further(tmp_path)
+    declared = read_declaration(declaration)
     seen: list[str] = []
     real_is_file = Path.is_file
 
@@ -275,7 +275,7 @@ def test_sandbox_refusal_does_not_read(
     monkeypatch.setattr(Path, "read_bytes", read_bytes)
     with pytest.raises(CalibrationError, match="sandbox_refused") as caught:
         load_further(
-            tmp_path,
+            Recorded(tables, seen),
             declared,
             REFERENCE,
             grant,
@@ -371,7 +371,7 @@ def test_original_loader_accepts_an_extended_format(tmp_path: Path) -> None:
     raw = json.loads(path.read_text())
     raw["further_tables"] = []
     path.write_text(json.dumps(raw))
-    assert load_table(folder, REFERENCE, format_path=path).companies
+    assert load_table(*handed(folder), REFERENCE).companies
 
 
 def test_path_like_file_name_is_refused(tmp_path: Path) -> None:
@@ -380,9 +380,10 @@ def test_path_like_file_name_is_refused(tmp_path: Path) -> None:
     raw = json.loads(path.read_text())
     raw["further_tables"][0]["file"] = "invented/mix.csv"
     path.write_text(json.dumps(raw))
-    with pytest.raises(CalibrationError, match="missing_declared_format") as caught:
-        read_format(path)
-    assert str(caught.value.__context__) == "declared_format_shape"
+    _tables, declaration = handed_further(tmp_path)
+    with pytest.raises(CalibrationError, match="declared_format_shape") as caught:
+        read_declaration(declaration)
+    assert str(caught.value) == "declared_format_shape"
 
 
 def test_pooled_activity_is_a_valid_code(tmp_path: Path) -> None:

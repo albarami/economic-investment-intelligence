@@ -4,15 +4,21 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from eii_custodian.worldgen.calibration.table import CalibrationError
+from eii_custodian.worldgen.calibration.values import CalibrationError, _hidden
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, repr=False)
 class SandboxGrant:
     """Mounts and reader role the caller actually holds."""
 
     mounts: frozenset[str]
     role: str
+
+    def __repr__(self) -> str:
+        return _hidden("SandboxGrant")
+
+    def __str__(self) -> str:
+        return _hidden("SandboxGrant")
 
 
 def require_grant(

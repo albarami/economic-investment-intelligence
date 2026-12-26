@@ -26,6 +26,7 @@ from eii_custodian.worldgen.calibration.relations import (
     size_class_reason,
 )
 from eii_custodian.worldgen.calibration.sandbox import SandboxGrant, require_grant
+from eii_custodian.worldgen.calibration.values import _hidden
 
 WAGE_SOURCES = frozenset({"wage_occ", "wage_act"})
 SIZE_SOURCE = "sec_hr_size"
@@ -39,7 +40,7 @@ UNSUPPORTED = (
 CENSUS_TABLE = "pub_census_national"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, repr=False)
 class SourceChain:
     """Publisher, licence, retrieval, hash and period for one anchor."""
 
@@ -69,8 +70,14 @@ class SourceChain:
             self.method_version,
         )
 
+    def __repr__(self) -> str:
+        return _hidden("SourceChain")
 
-@dataclass(frozen=True, slots=True)
+    def __str__(self) -> str:
+        return _hidden("SourceChain")
+
+
+@dataclass(frozen=True, slots=True, repr=False)
 class PublicOffer:
     """Rows already shaped for an existing reader, plus their chain."""
 
@@ -83,8 +90,14 @@ class PublicOffer:
     chain: SourceChain
     cache: Path | None = None
 
+    def __repr__(self) -> str:
+        return _hidden("PublicOffer")
 
-@dataclass(frozen=True, slots=True)
+    def __str__(self) -> str:
+        return _hidden("PublicOffer")
+
+
+@dataclass(frozen=True, slots=True, repr=False)
 class SelectionRequest:
     """The population, period and measure the caller asked to select."""
 
@@ -93,8 +106,14 @@ class SelectionRequest:
     measure: str
     worker_groups: frozenset[str]
 
+    def __repr__(self) -> str:
+        return _hidden("SelectionRequest")
 
-@dataclass(frozen=True, slots=True)
+    def __str__(self) -> str:
+        return _hidden("SelectionRequest")
+
+
+@dataclass(frozen=True, slots=True, repr=False)
 class CategoryMap:
     """A confirmed map from source categories and activities onto worker groups."""
 
@@ -103,16 +122,28 @@ class CategoryMap:
     period: str
     confirmed: bool
 
+    def __repr__(self) -> str:
+        return _hidden("CategoryMap")
 
-@dataclass(frozen=True, slots=True)
+    def __str__(self) -> str:
+        return _hidden("CategoryMap")
+
+
+@dataclass(frozen=True, slots=True, repr=False)
 class CoverageGap:
     """A value-free reason a table was not selected."""
 
     table: str
     reason: str
 
+    def __repr__(self) -> str:
+        return _hidden("CoverageGap")
 
-@dataclass(frozen=True, slots=True)
+    def __str__(self) -> str:
+        return _hidden("CoverageGap")
+
+
+@dataclass(frozen=True, slots=True, repr=False)
 class Anchor:
     """One selected figure for a named consumer."""
 
@@ -129,14 +160,26 @@ class Anchor:
     chain: SourceChain | None
     percentile: str = ""
 
+    def __repr__(self) -> str:
+        return _hidden("Anchor")
 
-@dataclass(frozen=True, slots=True)
+    def __str__(self) -> str:
+        return _hidden("Anchor")
+
+
+@dataclass(frozen=True, slots=True, repr=False)
 class Selection:
     """Public anchors, private missing detail, and the gaps that were not filled."""
 
     anchors: tuple[Anchor, ...]
     gaps: tuple[CoverageGap, ...]
     gender_draw: str
+
+    def __repr__(self) -> str:
+        return _hidden("Selection")
+
+    def __str__(self) -> str:
+        return _hidden("Selection")
 
     def public_status(self) -> str:
         """Status text with public values only. Private cells stay off this text."""

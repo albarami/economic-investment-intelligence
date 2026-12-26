@@ -30,10 +30,11 @@ from custodian.tests.test_calibration_selection import (
     _select,
     _wage_rows,
 )
+from custodian.tests.worldgen.further_support import completed, handed_further
 
 from eii_custodian.publicdata.fetch.snapshots import SnapshotError, read_snapshot
 from eii_custodian.worldgen.calibration import lineage
-from eii_custodian.worldgen.calibration.declared import parse_further_tables
+from eii_custodian.worldgen.calibration.declared import read_declaration
 from eii_custodian.worldgen.calibration.relations import SizeRelation
 from eii_custodian.worldgen.calibration.selection import (
     CategoryMap,
@@ -374,11 +375,11 @@ def test_private_period_is_not_relabelled(tmp_path: Path) -> None:
         (("A", "basic", "p50", "14.5", "2017"),),
     )
     from eii_custodian.worldgen.calibration.further import load_further
-    from eii_custodian.worldgen.calibration.table import read_format
 
+    tables, declaration = handed_further(tmp_path, period="2017")
     further = load_further(
-        tmp_path,
-        read_format(tmp_path / "declared_format.json"),
+        tables,
+        read_declaration(declaration),
         REFERENCE,
         GRANT,
         needed_mounts=MOUNTS,
@@ -442,11 +443,11 @@ def test_distinct_occupations_and_sizes_stay_distinct(tmp_path: Path) -> None:
         ),
     )
     from eii_custodian.worldgen.calibration.further import load_further
-    from eii_custodian.worldgen.calibration.table import read_format
 
+    tables, declaration = handed_further(tmp_path)
     further = load_further(
-        tmp_path,
-        read_format(tmp_path / "declared_format.json"),
+        tables,
+        read_declaration(declaration),
         REFERENCE,
         GRANT,
         needed_mounts=MOUNTS,
@@ -503,11 +504,11 @@ def test_mismatched_private_population_is_not_relabelled(tmp_path: Path) -> None
         (("A", "basic", "p50", "14.5"),),
     )
     from eii_custodian.worldgen.calibration.further import load_further
-    from eii_custodian.worldgen.calibration.table import read_format
 
+    tables, declaration = handed_further(tmp_path)
     further = load_further(
-        tmp_path,
-        read_format(tmp_path / "declared_format.json"),
+        tables,
+        read_declaration(declaration),
         REFERENCE,
         GRANT,
         needed_mounts=MOUNTS,
@@ -614,8 +615,14 @@ def test_changed_bytes_refuse_the_expected_digest(
     ],
 )
 def test_declared_shape_refuses(raw: object) -> None:
+    payload = {
+        "min_companies": 1,
+        "min_employees": 1,
+        "salary_rounding_unit": "1",
+        "further_tables": raw,
+    }
     with pytest.raises(CalibrationError, match="declared_format_shape"):
-        parse_further_tables(raw)
+        read_declaration(completed(payload, {}))
 
 
 def test_ambiguous_amount_column_emits_nothing(tmp_path: Path) -> None:
@@ -661,11 +668,11 @@ def test_ambiguous_amount_column_emits_nothing(tmp_path: Path) -> None:
         (("A", "1", "s01_09", "basic", "p50", "14.5", "16.5"),),
     )
     from eii_custodian.worldgen.calibration.further import load_further
-    from eii_custodian.worldgen.calibration.table import read_format
 
+    tables, declaration = handed_further(tmp_path)
     further = load_further(
-        tmp_path,
-        read_format(tmp_path / "declared_format.json"),
+        tables,
+        read_declaration(declaration),
         REFERENCE,
         GRANT,
         needed_mounts=MOUNTS,
@@ -1009,11 +1016,11 @@ def _load_changed(folder: Path, role: str, kind: str, change: str):
         (tuple(value for _name, _kind, value in salary),),
     )
     from eii_custodian.worldgen.calibration.further import load_further
-    from eii_custodian.worldgen.calibration.table import read_format
 
+    tables, declaration = handed_further(folder)
     return load_further(
-        folder,
-        read_format(folder / "declared_format.json"),
+        tables,
+        read_declaration(declaration),
         REFERENCE,
         GRANT,
         needed_mounts=MOUNTS,
@@ -1199,11 +1206,11 @@ def _sentinel_world(folder: Path) -> None:
 
 def _load_sentinels(folder: Path):
     from eii_custodian.worldgen.calibration.further import load_further
-    from eii_custodian.worldgen.calibration.table import read_format
 
+    tables, declaration = handed_further(folder)
     return load_further(
-        folder,
-        read_format(folder / "declared_format.json"),
+        tables,
+        read_declaration(declaration),
         _sentinel_reference(),
         GRANT,
         needed_mounts=MOUNTS,
@@ -1261,11 +1268,11 @@ def test_every_private_cell_stays_out_of_sinks(tmp_path: Path, role: str) -> Non
     with path.open("w", newline="") as handle:
         csv.writer(handle).writerows(rows)
     from eii_custodian.worldgen.calibration.further import _load_one
-    from eii_custodian.worldgen.calibration.table import read_format
 
-    declared = read_format(tmp_path / "declared_format.json")
+    tables, declaration = handed_further(tmp_path)
+    declared = read_declaration(declaration)
     spec = next(item for item in declared.further if item.role == role)
-    report, table = _load_one(tmp_path, spec, _sentinel_reference())
+    report, table = _load_one(tables[role], spec, _sentinel_reference())
     assert table is None
     _assert_cells_absent(_report_texts(report))
     with pytest.raises(CalibrationError) as caught:

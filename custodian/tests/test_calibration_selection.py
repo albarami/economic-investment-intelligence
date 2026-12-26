@@ -10,11 +10,13 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from custodian.tests.worldgen.further_support import handed_further
 
 from eii_custodian.publicdata.fetch.registry import Entry
 from eii_custodian.publicdata.fetch.snapshots import publish_snapshot
 from eii_custodian.publicdata.series.parse import FIELD_MAP
 from eii_custodian.publicdata.series.reconcile import Resolution
+from eii_custodian.worldgen.calibration.declared import read_declaration
 from eii_custodian.worldgen.calibration.further import load_further
 from eii_custodian.worldgen.calibration.sandbox import SandboxGrant
 from eii_custodian.worldgen.calibration.selection import (
@@ -26,7 +28,7 @@ from eii_custodian.worldgen.calibration.selection import (
     SourceChain,
     select_calibration,
 )
-from eii_custodian.worldgen.calibration.table import CalibrationError, read_format
+from eii_custodian.worldgen.calibration.table import CalibrationError
 from eii_custodian.worldgen.isic import IsicReference
 
 REFERENCE = IsicReference(sections=("A", "B", "C"), section_of_division={}, classes={})
@@ -41,6 +43,12 @@ PAY = (
     ("basis", "measure"),
     ("pct", "percentile"),
     ("pay", "amount"),
+)
+GENDER = (
+    ("occ", "occupation_group"),
+    ("act", "activity"),
+    ("grp", "category"),
+    ("n", "whole"),
 )
 UNSUPPORTED = (
     "comp_nat_act",
@@ -81,6 +89,7 @@ def _further(
     *,
     period: str | None = None,
     population: str | None = None,
+    gender_rows: tuple[tuple[str, ...], ...] | None = None,
 ):
     def declared(role: str, file_name: str, columns: tuple[tuple[str, str], ...]):
         item = _decl(role, file_name, columns)
@@ -99,12 +108,22 @@ def _further(
             declared("salary_spread", "invented_spread.csv", PAY),
         ],
     }
+    if gender_rows is not None:
+        payload["further_tables"].append(
+            declared("gender_mix", "invented_gender.csv", GENDER)
+        )
+        _write(
+            folder / "invented_gender.csv",
+            tuple(name for name, _k in GENDER),
+            gender_rows,
+        )
     (folder / "declared_format.json").write_text(json.dumps(payload))
     _write(folder / "invented_mix.csv", tuple(name for name, _k in NAT), nat_rows)
     _write(folder / "invented_spread.csv", tuple(name for name, _k in PAY), pay_rows)
+    tables, declaration = handed_further(folder)
     return load_further(
-        folder,
-        read_format(folder / "declared_format.json"),
+        tables,
+        read_declaration(declaration),
         REFERENCE,
         GRANT,
         needed_mounts=MOUNTS,
@@ -694,3 +713,156 @@ def test_selection_refuses_without_a_grant(tmp_path: Path) -> None:
         )
     assert "synth_a" not in str(caught.value)
     assert "17.5" not in str(caught.value)
+
+
+_PAY_MEANS = (
+    ("A", "1", "s01_09", "mean", "p50", "99"),
+    ("B", "1", "s01_09", "mean", "p50", "88"),
+    ("C", "1", "s01_09", "mean", "p50", "77"),
+    ("A", "1", "s01_09", "basic", "p50", "14.5"),
+)
+_PAY_MAP = PayMap(True, {"occ_a": "A", "act_b": "B"}, frozenset({"A", "B", "C"}))
+_PRIVATE = "private_missing_detail"
+
+
+def _activity_wage_rows() -> tuple[dict[str, object], ...]:
+    def row(gender: str, workers: int, wage: str) -> dict[str, object]:
+        return {
+            "year": "2018",
+            "gender": gender,
+            "lnw": gender,
+            "economic_activity": "act_b",
+            "lnsht_lqtsdy": "act_b",
+            "paid_employment_workers": workers,
+            "monthly_average_wage_qr": Decimal(wage),
+        }
+
+    return (row("synth_a", 1, "30"), row("synth_b", 3, "50"))
+
+
+def _means(result) -> list[tuple[str, str, str, Decimal]]:
+    """Every mean among the anchors: its origin, source, activity and value."""
+    return sorted(
+        (item.origin, item.source_id, item.activity, item.value)
+        for item in result.anchors
+        if item.measure in {"monthly_average_wage", "mean"}
+    )
+
+
+@pytest.mark.parametrize(
+    "order", [("wage_occ", "wage_act"), ("wage_act", "wage_occ")], ids="-".join
+)
+def test_public_mean_leads_in_both_orders_of_the_offers(
+    tmp_path: Path, order: tuple[str, str]
+) -> None:
+    """Decision 0040 item 5: where both cover an activity, the public mean leads."""
+    further = _further(
+        tmp_path, pay_rows=_PAY_MEANS, period="2018", population="invented_paid"
+    )
+    rows = {"wage_occ": _wage_rows(), "wage_act": _activity_wage_rows()}
+    offers = tuple(
+        _offer(
+            name,
+            "monthly_average_wage",
+            rows[name],
+            population="invented_paid",
+            cache=tmp_path / "pub",
+        )
+        for name in order
+    )
+    result = _select(
+        further,
+        offers,
+        _request("monthly_average_wage", "invented_paid"),
+        resolution=_approved(tmp_path),
+        pay_map=_PAY_MAP,
+    )
+    assert _means(result) == [
+        (_PRIVATE, "salary_spread", "C", Decimal(77)),
+        ("public", "wage_act", "act_b", Decimal(45)),
+        ("public", "wage_occ", "occ_a", Decimal("17.5")),
+    ]
+    origins = [item.origin for item in result.anchors]
+    assert origins == ["public", "public", _PRIVATE, _PRIVATE]
+    assert [item.source_id for item in result.anchors[:2]] == list(order)
+    assert any(
+        item.measure == "basic" and item.value == Decimal("14.5")
+        for item in result.anchors
+    )
+    status = result.public_status()
+    for cell in ("99", "88", "77", "14.5"):
+        assert cell not in status
+
+
+def test_private_mean_fills_in_where_no_public_mean_is_offered(
+    tmp_path: Path,
+) -> None:
+    """The control of the case above: the same table, and no public offer."""
+    further = _further(
+        tmp_path, pay_rows=_PAY_MEANS, period="2018", population="invented_paid"
+    )
+    result = _select(
+        further,
+        (),
+        _request("monthly_average_wage", "invented_paid"),
+        resolution=_approved(tmp_path),
+        pay_map=_PAY_MAP,
+    )
+    assert _means(result) == [
+        (_PRIVATE, "salary_spread", "A", Decimal(99)),
+        (_PRIVATE, "salary_spread", "B", Decimal(88)),
+        (_PRIVATE, "salary_spread", "C", Decimal(77)),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("gender_rows", "state"),
+    [(None, "not_drawn"), ((("1", "A", "sentinel_gamma", "47"),), "drawn")],
+    ids=["no_gender_table", "gender_table"],
+)
+def test_public_split_by_sex_never_reaches_the_gender_state(
+    tmp_path: Path, gender_rows: tuple[tuple[str, ...], ...] | None, state: str
+) -> None:
+    """Decision 0040 item 6: a public sex split never anchors the gender draw."""
+    further = _further(
+        tmp_path,
+        period="2018",
+        population="invented_paid",
+        gender_rows=gender_rows,
+    )
+    before = further.gender
+    held = (before.status, before.table, before.chain)
+    assert before.status == state
+
+    def select(offers: tuple[PublicOffer, ...]):
+        return _select(
+            further,
+            offers,
+            _request("monthly_average_wage", "invented_paid"),
+            resolution=_approved(tmp_path),
+            pay_map=PayMap(True, {"occ_a": "A"}, frozenset({"A"})),
+        )
+
+    offer = _offer(
+        "wage_occ",
+        "monthly_average_wage",
+        _wage_rows(),
+        population="invented_paid",
+        cache=tmp_path / "pub",
+    )
+    sexes = {str(row["gender"]) for row in offer.rows}
+    assert sexes == {"synth_a", "synth_b"}
+    without = select(())
+    with_offer = select((offer,))
+    assert [item.value for item in with_offer.anchors if item.origin == "public"] == [
+        Decimal("17.5")
+    ]
+    assert without.gender_draw == state
+    assert with_offer.gender_draw == state
+    assert further.gender is before
+    after = further.gender
+    assert (after.status, after.table, after.chain) == held
+    assert (after.table is None) == (gender_rows is None)
+    for item in with_offer.anchors:
+        shown = {item.activity, item.group, item.class_label, item.percentile}
+        assert not shown & sexes
