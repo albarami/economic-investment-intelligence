@@ -108,6 +108,13 @@ SECTORAL_BASE_FIXTURE_SHA256 = (
 SECTORAL_APPROVED_ROW_SHA256 = (
     "f0b25a108e0c1d3f1d47bb317acc8dea525e44342b06bfa0febb9182afcee82b"
 )
+EVENT_CALENDAR = "events_visit_qatar"
+EVENT_CALENDAR_BASE_FIXTURE_SHA256 = (
+    "7f30dc17f43bdebf3127aeb38cc5c2ffd4abecbbd822e7ee1212a96f10b53003"
+)
+EVENT_CALENDAR_APPROVED_ROW_SHA256 = (
+    "0945a7ab7cdf8f9128cc0e8337b89bafb8e895d3c0bfcfaca7d5e0cfc1341ff9"
+)
 BASE_REGISTRY_ROWS_SHA256 = (
     "bd61b0050f1a3f52a6213b670ee919cbae094338a5310920cf45790996380fb1"
 )
@@ -294,6 +301,11 @@ def test_n1_exact_registry_shape_and_unchanged_other_rows() -> None:
             "mfg_non_metallic_row_before_long_form.yaml",
             MFG_NON_METALLIC_BASE_FIXTURE_SHA256,
         ),
+        (
+            EVENT_CALENDAR,
+            "events_visit_qatar_row_before_copy_reason.yaml",
+            EVENT_CALENDAR_BASE_FIXTURE_SHA256,
+        ),
     ):
         base_bytes = (Path(__file__).parent / "fixtures" / fixture).read_bytes()
         assert hashlib.sha256(base_bytes).hexdigest() == fixture_sha256, (
@@ -388,6 +400,15 @@ def test_n1_exact_registry_shape_and_unchanged_other_rows() -> None:
                 "row_count_min": before["row_count_min"],
                 "row_count_max": before["row_count_max"],
                 "basis_note": before["basis_note"],
+            }
+        elif row["key"] == EVENT_CALENDAR:
+            assert digest(row) == EVENT_CALENDAR_APPROVED_ROW_SHA256, (
+                f"{EVENT_CALENDAR}: approved row sha256 differs"
+            )
+            row = {
+                **row,
+                "skip_reason": before["skip_reason"],
+                "caveat_keys": before["caveat_keys"],
             }
         assert row == before
 

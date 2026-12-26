@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import ast
+import json
 import re
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import pytest
 import yaml
@@ -48,12 +51,24 @@ DENIED_FIELDS: dict[str, frozenset[str]] = {
 DENIED_BY_NAME = {
     name: category for category, names in DENIED_FIELDS.items() for name in names
 }
+CONTRACT_SUBJECTS: dict[str, str] = {
+    "business_register.v1": "business",
+    "employment.v1": "employment",
+    "wages.v1": "payroll",
+    "residence.v1": "residence",
+    "mobility.v1": "mobility",
+    "release.v1": "protected",
+    "area.v1.schema.json": "protected",
+}
 SPLIT_ADMITTED_COLUMNS: dict[str, frozenset[str]] = {
     "sex": frozenset({"sex", "gender"}),
     "nationality": frozenset({"nationality"}),
 }
 CONTEXT_MARKERS: dict[str, frozenset[str]] = {
-    "worker": _names("worker workers workforce employee employees employment payroll"),
+    "worker": _names(
+        "worker workers workforce employee employees employment payroll"
+        " wage wages salary salaries pay"
+    ),
     "residence": _names(
         "residence residences resident residents dwelling dwellings household"
         " households"
@@ -166,6 +181,76 @@ def _allowed(schema: Schema, contexts: frozenset[str]) -> frozenset[str]:
     return frozenset(allowed)
 
 
+def _singular(word: str) -> str:
+    """Return a small English singular of one field word."""
+    if word == "sexes":
+        return "sex"
+    if word.endswith("ies") and len(word) > 3:
+        return f"{word[:-3]}y"
+    if word.endswith("ss"):
+        return word
+    if word.endswith("s"):
+        return word[:-1]
+    return word
+
+
+def _judged_name(field: str) -> str:
+    """Normalise a field and take off one closing _ar before judgement."""
+    name = _normalised(field)
+    if name.endswith("_ar") and name != "_ar":
+        return name[: -len("_ar")]
+    return name
+
+
+def _denied_runs() -> dict[tuple[str, ...], str]:
+    found: dict[tuple[str, ...], str] = {}
+    for category, names in DENIED_FIELDS.items():
+        for name in names:
+            key = tuple(_singular(part) for part in _tokens(name))
+            found[key] = category
+    return found
+
+
+DENIED_RUNS = _denied_runs()
+
+
+def _denied_category(field: str) -> str | None:
+    """Return the group of the longest denied run of singular words."""
+    words = tuple(_singular(part) for part in _tokens(_judged_name(field)))
+    best_length = 0
+    best_category: str | None = None
+    for start in range(len(words)):
+        for end in range(start + 1, len(words) + 1):
+            category = DENIED_RUNS.get(words[start:end])
+            length = end - start
+            if category is not None and length > best_length:
+                best_length = length
+                best_category = category
+    return best_category
+
+
+def _admission_names(field: str) -> frozenset[str]:
+    """Exact present names, and the same name with a closing _ar."""
+    name = _normalised(field)
+    names = {name}
+    if name.endswith("_ar") and name != "_ar":
+        names.add(name[: -len("_ar")])
+    return frozenset(names)
+
+
+def _field_admitted(
+    field: str, allowed: frozenset[str], splits: tuple[str, ...]
+) -> bool:
+    names = _admission_names(field)
+    if names & allowed:
+        return True
+    return any(
+        names & SPLIT_ADMITTED_COLUMNS[split]
+        for split in splits
+        if split in SPLIT_ADMITTED_COLUMNS
+    )
+
+
 def _violations(schema: Schema) -> tuple[Violation, ...]:
     contexts = _contexts(schema.context)
     if not contexts:
@@ -173,14 +258,8 @@ def _violations(schema: Schema) -> tuple[Violation, ...]:
     allowed = _allowed(schema, contexts)
     found: list[Violation] = []
     for field in schema.fields:
-        name = _normalised(field)
-        category = DENIED_BY_NAME.get(name)
-        admitted = any(
-            name in SPLIT_ADMITTED_COLUMNS[split]
-            for split in schema.splits
-            if split in SPLIT_ADMITTED_COLUMNS
-        )
-        if category is None or name in allowed or admitted:
+        category = _denied_category(field)
+        if category is None or _field_admitted(field, allowed, schema.splits):
             continue
         found.append(Violation(schema.path, schema.name, field, category))
     return tuple(found)
@@ -361,6 +440,56 @@ def _yaml_schemas(
     return tuple(schemas), tuple(declarations)
 
 
+def _contract_subject(path: Path, root: Path) -> tuple[str, ...]:
+    """Return the closed subject word of a JSON file under contracts."""
+    if root.name != "contracts":
+        return ()
+    key = path.relative_to(root).parts[0]
+    word = CONTRACT_SUBJECTS.get(key)
+    if word is None:
+        raise ValueError(f"unnamed JSON contract: {path}")
+    return _tokens(word)
+
+
+def _json_objects(node: Any) -> tuple[dict[str, Any], ...]:
+    found: list[dict[str, Any]] = []
+    if isinstance(node, dict):
+        found.append(node)
+        for value in node.values():
+            found.extend(_json_objects(value))
+    elif isinstance(node, list):
+        for item in node:
+            found.extend(_json_objects(item))
+    return tuple(found)
+
+
+def _json_schemas(path: Path, base: tuple[str, ...], root: Path) -> tuple[Schema, ...]:
+    extra = _contract_subject(path, root)
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise ValueError(f"JSON contract is not valid JSON: {path}") from error
+    if not isinstance(loaded, dict):
+        raise ValueError(f"JSON contract top is not an object: {path}")
+    found: list[Schema] = []
+    for obj in _json_objects(loaded):
+        properties = obj.get("properties")
+        if not isinstance(properties, dict):
+            continue
+        fields = tuple(str(name) for name in properties)
+        name = path.stem if not found else f"{path.stem}.{len(found)}"
+        found.append(
+            Schema(
+                str(path),
+                name,
+                fields,
+                "json",
+                base + extra + _tokens(path.stem),
+            )
+        )
+    return tuple(found)
+
+
 def scan_tree(roots: tuple[Path, ...], registry: Path | None = None) -> Scan:
     """Scan the given roots, and the registry when one is named."""
     schemas: list[Schema] = []
@@ -377,6 +506,8 @@ def scan_tree(roots: tuple[Path, ...], registry: Path | None = None) -> Scan:
                 schemas.extend(_python_schemas(path, base))
             elif path.suffix == ".sql":
                 schemas.extend(_sql_schemas(path, base))
+            elif path.suffix == ".json":
+                schemas.extend(_json_schemas(path, base, base_root))
     if registry is not None:
         registry_path = Path(registry)
         if not registry_path.is_file():
@@ -395,6 +526,13 @@ def test_repository_schemas_carry_no_denied_field() -> None:
     assert scan.violations == ()
     assert scan.schemas
     assert any(schema.kind == "python" for schema in scan.schemas)
+    json_files = tuple(sorted((REPO / "contracts").rglob("*.json")))
+    assert len(json_files) == 13
+    for path in json_files:
+        assert any(
+            schema.path == str(path) and schema.kind == "json"
+            for schema in scan.schemas
+        )
 
 
 def test_worldpop_public_declarations_are_discovered() -> None:
@@ -694,3 +832,284 @@ def test_register_company_nationality_group_declaration_still_fails(
     assert [(v.schema, v.field, v.category) for v in scan.violations] == [
         ("biz_register", "nationality_group", "nationality")
     ]
+
+
+def _copy_contracts(tmp_path: Path) -> Path:
+    dest = tmp_path / "contracts"
+    shutil.copytree(REPO / "contracts", dest)
+    return dest
+
+
+def _plant_property(path: Path, field: str) -> None:
+    document = json.loads(path.read_text(encoding="utf-8"))
+    properties = document["properties"]
+    assert isinstance(properties, dict)
+    properties[field] = {"type": "string"}
+    path.write_text(json.dumps(document), encoding="utf-8")
+
+
+def test_every_json_contract_is_read() -> None:
+    """Every JSON contract is read, and each file yields at least one schema."""
+    scan = scan_tree(SCAN_ROOTS, REGISTRY)
+    json_files = tuple(sorted((REPO / "contracts").rglob("*.json")))
+    assert len(json_files) == 13
+    found = {schema.path for schema in scan.schemas if schema.kind == "json"}
+    assert found >= {str(path) for path in json_files}
+    for path in json_files:
+        assert any(
+            schema.path == str(path) and schema.kind == "json" and schema.fields
+            for schema in scan.schemas
+        )
+
+
+PLANTED_CONTRACT_FIELDS = (
+    ("wages.v1/salary_record.schema.json", "gender", "sex"),
+    ("residence.v1/residence.schema.json", "age", "age"),
+    ("business_register.v1/establishment.schema.json", "nationality", "nationality"),
+    ("employment.v1/employment_spell.schema.json", "sex", "sex"),
+    ("mobility.v1/presence_hourly.schema.json", "gender", "sex"),
+    ("business_register.v1/legal_entity.schema.json", "religion", "religion"),
+)
+
+
+@pytest.mark.parametrize(
+    ("relative", "field", "category"),
+    PLANTED_CONTRACT_FIELDS,
+    ids=[case[0] for case in PLANTED_CONTRACT_FIELDS],
+)
+def test_a_personal_field_in_a_json_contract_fails(
+    tmp_path: Path, relative: str, field: str, category: str
+) -> None:
+    """A planted personal field in a copied JSON contract fails."""
+    root = _copy_contracts(tmp_path)
+    path = root / relative
+    _plant_property(path, field)
+    scan = scan_tree((root,))
+    assert any(
+        item.path == str(path) and item.field == field and item.category == category
+        for item in scan.violations
+    )
+
+
+def test_a_nested_json_field_fails(tmp_path: Path) -> None:
+    """A personal field two objects deep in a JSON document fails."""
+    path = tmp_path / "worker_nested.json"
+    path.write_text(
+        json.dumps(
+            {
+                "outer": {
+                    "inner": {"properties": {"gender": {"type": "string"}}},
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    scan = scan_tree((tmp_path,))
+    assert [(item.path, item.field, item.category) for item in scan.violations] == [
+        (str(path), "gender", "sex")
+    ]
+
+
+def test_a_pay_record_is_judged(tmp_path: Path) -> None:
+    """A salary Python record is judged, so a gender field fails."""
+    path = tmp_path / "salary_row.py"
+    path.write_text(
+        "from dataclasses import dataclass\n\n\n"
+        "@dataclass(frozen=True)\n"
+        "class SalaryRow:\n"
+        "    record_key: str\n"
+        "    gender: str\n",
+        encoding="utf-8",
+    )
+    scan = scan_tree((tmp_path,))
+    assert [
+        (item.path, item.schema, item.field, item.category) for item in scan.violations
+    ] == [(str(path), "SalaryRow", "gender", "sex")]
+
+
+def test_an_unnamed_contract_refuses(tmp_path: Path) -> None:
+    """A JSON file under contracts whose folder is not in the table refuses."""
+    root = _copy_contracts(tmp_path)
+    folder = root / "unnamed.v1"
+    folder.mkdir()
+    planted = folder / "row.schema.json"
+    planted.write_text(
+        '{"properties": {"record_key": {"type": "string"}}}', encoding="utf-8"
+    )
+    with pytest.raises(ValueError) as caught:
+        scan_tree((root,))
+    assert str(planted) in str(caught.value)
+
+
+@pytest.mark.parametrize(
+    "payload",
+    ["{not json", "[1, 2]"],
+    ids=["invalid", "not-object"],
+)
+def test_a_broken_json_contract_refuses(tmp_path: Path, payload: str) -> None:
+    """Invalid JSON, or a top that is not an object, refuses and names the path."""
+    root = tmp_path / "contracts"
+    folder = root / "wages.v1"
+    folder.mkdir(parents=True)
+    path = folder / "broken.schema.json"
+    path.write_text(payload, encoding="utf-8")
+    with pytest.raises(ValueError) as caught:
+        scan_tree((root,))
+    assert str(path) in str(caught.value)
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "sexes",
+        "genders",
+        "nationalities",
+        "age_bands",
+        "ages",
+        "ethnicities",
+        "religions",
+        "languages",
+        "dates_of_birth",
+    ],
+)
+def test_a_plural_name_fails(tmp_path: Path, field: str) -> None:
+    """A plural form of a forbidden personal field on a worker record fails."""
+    path = tmp_path / "worker_records.py"
+    path.write_text(
+        "from dataclasses import dataclass\n\n\n"
+        "@dataclass(frozen=True)\n"
+        "class WorkerRecord:\n"
+        "    record_key: str\n"
+        f"    {field}: str\n",
+        encoding="utf-8",
+    )
+    scan = scan_tree((tmp_path,))
+    assert [(item.schema, item.field) for item in scan.violations] == [
+        ("WorkerRecord", field)
+    ]
+
+
+@pytest.mark.parametrize(
+    "field",
+    ["worker_gender", "head_nationality", "person_age_band", "workers_genders"],
+)
+def test_a_compound_name_fails(tmp_path: Path, field: str) -> None:
+    """A compound name that holds a forbidden personal field fails."""
+    path = tmp_path / "worker_records.py"
+    path.write_text(
+        "from dataclasses import dataclass\n\n\n"
+        "@dataclass(frozen=True)\n"
+        "class WorkerRecord:\n"
+        "    record_key: str\n"
+        f"    {field}: str\n",
+        encoding="utf-8",
+    )
+    scan = scan_tree((tmp_path,))
+    assert [(item.schema, item.field) for item in scan.violations] == [
+        ("WorkerRecord", field)
+    ]
+
+
+@pytest.mark.parametrize("field", ["sex_date_of_birth", "date_of_birth_sex"])
+def test_the_longest_denied_run_names_the_group(field: str) -> None:
+    """The longest run of denied words decides, wherever it stands in the name."""
+    assert _denied_category(field) == "age"
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "stage",
+        "wages",
+        "average",
+        "usage",
+        "message",
+        "passage_code",
+        "sector",
+        "address_status",
+        "business_class",
+    ],
+)
+def test_an_ordinary_word_passes(tmp_path: Path, field: str) -> None:
+    """An ordinary word that only resembles a forbidden name still passes."""
+    path = tmp_path / "worker_records.py"
+    path.write_text(
+        "from dataclasses import dataclass\n\n\n"
+        "@dataclass(frozen=True)\n"
+        "class WorkerRecord:\n"
+        "    record_key: str\n"
+        f"    {field}: str\n",
+        encoding="utf-8",
+    )
+    scan = scan_tree((tmp_path,))
+    assert [schema.name for schema in scan.schemas] == ["WorkerRecord"]
+    assert scan.violations == ()
+
+
+def _employment_spell_source(field: str) -> str:
+    return (
+        "from dataclasses import dataclass\n\n\n"
+        "@dataclass(frozen=True)\n"
+        "class EmploymentSpell:\n"
+        "    spell_key: str\n"
+        f"    {field}: str\n"
+    )
+
+
+def test_an_admitted_name_admits_no_plural_and_no_longer_name(tmp_path: Path) -> None:
+    """The nationality_group exception admits that exact name only."""
+    only_admitted = tmp_path / "admitted"
+    only_admitted.mkdir()
+    (only_admitted / "employment_spell.py").write_text(
+        _employment_spell_source("nationality_group"), encoding="utf-8"
+    )
+    only_plural = tmp_path / "plural"
+    only_plural.mkdir()
+    (only_plural / "employment_spell.py").write_text(
+        _employment_spell_source("nationality_groups"), encoding="utf-8"
+    )
+    only_longer = tmp_path / "longer"
+    only_longer.mkdir()
+    (only_longer / "employment_spell.py").write_text(
+        _employment_spell_source("worker_nationality_group"), encoding="utf-8"
+    )
+    assert scan_tree((only_admitted,)).violations == ()
+    assert [
+        (item.schema, item.field, item.category)
+        for item in scan_tree((only_plural,)).violations
+    ] == [("EmploymentSpell", "nationality_groups", "nationality")]
+    assert [
+        (item.schema, item.field, item.category)
+        for item in scan_tree((only_longer,)).violations
+    ] == [("EmploymentSpell", "worker_nationality_group", "nationality")]
+
+
+def test_the_arabic_twin_of_an_admitted_name_passes_and_of_another_fails(
+    tmp_path: Path,
+) -> None:
+    """A closing _ar keeps an admitted name admitted, and no other name."""
+    admitted = tmp_path / "admitted"
+    admitted.mkdir()
+    (admitted / "employment_spell.py").write_text(
+        "from dataclasses import dataclass\n\n\n"
+        "@dataclass(frozen=True)\n"
+        "class EmploymentSpell:\n"
+        "    spell_key: str\n"
+        "    nationality_group_ar: str\n",
+        encoding="utf-8",
+    )
+    denied = tmp_path / "denied"
+    denied.mkdir()
+    (denied / "worker_records.py").write_text(
+        "from dataclasses import dataclass\n\n\n"
+        "@dataclass(frozen=True)\n"
+        "class WorkerRecord:\n"
+        "    record_key: str\n"
+        "    gender_ar: str\n",
+        encoding="utf-8",
+    )
+    assert scan_tree((admitted,)).violations == ()
+    assert [
+        (item.schema, item.field, item.category)
+        for item in scan_tree((denied,)).violations
+    ] == [("WorkerRecord", "gender_ar", "sex")]

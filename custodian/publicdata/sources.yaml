@@ -29074,7 +29074,7 @@ sources:
     public_splits: []
     commit_allowed: false
     release_tables: []
-    caveat_keys: [acquisition_bound_unconfirmed]
+    caveat_keys: [event_list_not_complete]
     columns:
     - name: title
       type: string
@@ -29089,7 +29089,7 @@ sources:
     row_count_min: null
     row_count_max: null
     reconciliation: none
-    skip_reason: acquisition_bound_unconfirmed
+    skip_reason: event_copy_unselected
     extension: html
 
   - key: events_qncc

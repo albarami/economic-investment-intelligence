@@ -10,6 +10,10 @@
 | Purpose | Run the web checks in two parts beside each other, so that each part has more room inside its limit on a slow machine and a pull request waits less. |
 | Read first | AGENTS.md rules 12, 36, 37 and 44; decisions 0156 and 0206; document 12 section 2.1 |
 
+## Amendment — decision 0215
+
+[Decision 0215](0215-two-test-files-join-the-web-checks.md) puts the two files of `web/tests/node/` into `web-checks-1` and into `npm run test:checks`. It amends items 1, 2 and 6 below, and the sentence of item 5 that `npm run test:checks` is unchanged. The text below remains historical.
+
 ## Context
 
 The suite `web-checks` ran all Node test files of the web checks in one row: 69 files at commit `c20c65a3769a`, the base of this record. It was the longest wait of a pull request.

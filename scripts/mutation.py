@@ -47,6 +47,7 @@ SOURCE_TEXT_GUARDS = {
     "custodian/tests/conformance/test_readers_speed_equivalence.py::test_every_instruction_and_engine_call_fault_closes_and_preserves_reads": "The opcode sweep reads ParquetReader method code objects, bytecode offsets and f_lasti, which trampolines replace.",
     "custodian/tests/conformance/test_readers_speed_equivalence.py::test_the_acquisition_window_is_detected_and_closed_through_its_recorder[_open before ownership store-table]": "The acquisition plant reads ParquetReader._open.__code__ and faults the offset before its ownership store, which a trampoline lacks.",
     "custodian/tests/conformance/test_readers_speed_equivalence.py::test_the_acquisition_window_is_detected_and_closed_through_its_recorder[_open before ownership store-kv]": "The acquisition plant reads ParquetReader._open.__code__ and faults the offset before its ownership store, which a trampoline lacks.",
+    "custodian/tests/linkage/test_pass3.py::test_raised_reason_literals_match_the_closed_set_both_ways": "The scan reads the raised reason literals of the linkage sources, and mutmut's copy holds every mutant's variant of them.",
 }
 
 EVAL_MODULES = {

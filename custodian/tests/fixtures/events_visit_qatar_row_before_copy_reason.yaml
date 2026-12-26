@@ -1,0 +1,41 @@
+  - key: events_visit_qatar
+    source_id: events_visit_qatar
+    refetch:
+      value: daily
+      family: event_pages
+      evidence: decision 0045 item 4; decision 0046 item 8
+    slug: ''
+    kind: public_page
+    title_en: Events calendar
+    publisher: Visit Qatar
+    licence_id: publisher terms; owner decision 0026
+    licence_basis: owner_decision
+    decision_record: '0026'
+    fetch_host: visitqatar.com
+    url: https://visitqatar.com/calendar
+    terms_url: https://visitqatar.com/intl-en/legal/terms-and-conditions
+    terms_words: reproduce any Content from our Website(s) without our express written permission, which we may withhold
+      or grant (on terms acceptable to us), in our absolute discretion;
+    terms_read_on: '2026-11-17'
+    landing_url: https://visitqatar.com/calendar
+    nightly_live_fetch: false
+    public_splits: []
+    commit_allowed: false
+    release_tables: []
+    caveat_keys: [acquisition_bound_unconfirmed]
+    columns:
+    - name: title
+      type: string
+    - name: location
+      type: string
+    - name: start
+      type: string
+    - name: end
+      type: string
+    - name: path
+      type: string
+    row_count_min: null
+    row_count_max: null
+    reconciliation: none
+    skip_reason: acquisition_bound_unconfirmed
+    extension: html
