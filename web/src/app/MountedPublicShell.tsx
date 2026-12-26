@@ -168,7 +168,7 @@ export function MountedPublicShell({
   const large = useLargeMap();
   const [scene, setScene] = useState<'opening' | 'area'>('opening');
   const [askKey, setAskKey] = useState(0);
-  const opening = useOpeningLayers(scene === 'opening', askKey);
+  const opening = useOpeningLayers(scene === 'opening');
   const focusPlace = useRef(false);
   /** The place pressed under the search of the opening; Reset forgets it. */
   const [named, setNamed] = useState<PlaceCandidate | null>(null);
@@ -300,9 +300,16 @@ export function MountedPublicShell({
     setNamed(place);
     setScene('area');
   }
+  function closeOpeningPlace() {
+    opening?.select(null);
+    app.current
+      ?.querySelector<HTMLInputElement>('.public-opening input')
+      ?.focus();
+  }
   function reset() {
     generation.current += 1;
     setAskKey((key) => key + 1);
+    opening?.select(null);
     setNamed(null);
     resetArea();
     setMonth(undefined);
@@ -450,6 +457,17 @@ export function MountedPublicShell({
       data-opening-scene={scene}
       data-loading={opening?.loading || undefined}
       ref={app}
+      onKeyDown={(event) => {
+        // A source drawer or the terms dialog owns Escape until it closes.
+        if (
+          event.key === 'Escape' &&
+          opening?.selected &&
+          !event.currentTarget.querySelector('[role="dialog"], dialog[open]')
+        ) {
+          event.preventDefault();
+          closeOpeningPlace();
+        }
+      }}
     >
       {/* Keep the camera provider and reset handler while placing the bar
           outside the scroll port and the collapsible sheet. */}
@@ -502,6 +520,8 @@ export function MountedPublicShell({
                 language={language}
                 key={askKey}
                 opening={opening}
+                onOpen={onOpen}
+                onClose={closeOpeningPlace}
                 onGazetteer={openGazetteer}
                 onPlace={openPlace}
                 onStart={(key) => {

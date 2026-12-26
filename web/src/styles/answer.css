@@ -2273,8 +2273,7 @@ dialog.drawer {
   gap: 8px;
   margin-block: var(--eii-space-3);
 }
-.mounted-opening[data-opening-scene='opening'] .answer-sheet,
-.opening-feature {
+.mounted-opening[data-opening-scene='opening'] .answer-sheet {
   grid-area: 1/1/2/2;
   position: relative;
   display: flex;
@@ -2408,13 +2407,9 @@ dialog.drawer {
 .opening-legend button {
   display: none;
 }
-.opening-legend > div {
-  display: grid;
-  padding: var(--eii-space-3) 16px;
-  gap: 6px;
-}
 .legend-entry {
   display: flex;
+  padding: var(--eii-space-3) 16px;
   gap: 10px;
   align-items: center;
 }
@@ -2456,16 +2451,6 @@ dialog.drawer {
   background: var(--paper);
   border: 3px solid var(--eii-map-boundary);
 }
-.legend-entry .rail-sign {
-  margin-inline: 6px;
-  box-shadow: none;
-}
-.legend-entry .rail-sign > span {
-  position: absolute;
-  inline-size: 24px;
-  block-size: var(--eii-thread);
-  background: var(--eii-map-boundary);
-}
 .opening-marks {
   pointer-events: none;
 }
@@ -2481,10 +2466,6 @@ dialog.drawer {
   place-items: center;
   cursor: pointer;
 }
-.opening-marks button:focus-visible,
-.opening-marks button:hover {
-  z-index: var(--eii-z-overlay);
-}
 .mark-name {
   pointer-events: none;
   position: absolute;
@@ -2496,15 +2477,8 @@ dialog.drawer {
   font: var(--eii-type-label);
 }
 .opening-feature {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  inline-size: min(340px, var(--card));
-  z-index: var(--eii-z-tools);
-  display: block;
-  overflow: auto;
+  min-inline-size: 0;
   overflow-wrap: anywhere;
-  padding: 16px;
 }
 .opening-feature [data-close] {
   float: inline-end;
@@ -2525,9 +2499,6 @@ dialog.drawer {
 }
 .opening-feature [data-action] {
   margin-block-start: 10px;
-}
-[data-opening-scene='opening'] .shell:has(.opening-feature) .answer-sheet {
-  visibility: hidden;
 }
 @media (max-width: 1199px) {
   .mounted-opening[data-opening-scene='opening'] {
@@ -2569,21 +2540,24 @@ dialog.drawer {
   .public-opening .more-questions {
     display: block;
   }
-  .opening-legend > div {
-    display: none;
-  }
   .opening-legend button {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: var(--paper);
-    border-radius: 16px;
+    display: block;
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    background: transparent;
+    border-radius: inherit;
   }
-  .opening-legend button[aria-expanded='false'] .legend-name {
+  .legend-entry {
+    box-sizing: border-box;
+    min-inline-size: var(--eii-target-min);
+    min-block-size: var(--eii-target-min);
+    justify-content: center;
+    padding: var(--eii-space-2) var(--eii-space-3);
+  }
+  .opening-legend button[aria-expanded='false'] + .legend-entry .legend-name {
     display: none;
-  }
-  .opening-legend button[aria-expanded='true'] {
-    display: grid;
   }
   .mounted-opening[data-opening-scene='opening'] .stage-credits {
     column-gap: 8px;
@@ -2598,9 +2572,14 @@ dialog.drawer {
     --card: calc(100% - 20px);
     --card-top: 60px;
   }
+  /* Anchor the controls to the stage while the attribution row wraps.
+     Leave the selected point between the card and the key. */
   .opening-camera {
-    inset-block-start: auto;
-    inset-block-end: 70px;
+    grid-row: 1 / 3;
+    inset-block-start: 56dvh;
+  }
+  [data-opening-scene='opening'] .stage:has(> .opening-marks) .stage-host {
+    inset-block-end: -36dvh;
   }
 }
 
@@ -2708,6 +2687,8 @@ dialog.drawer {
 }
 @media (max-width: 767px) and (orientation: portrait) and (max-height: 740px) {
   .opening-camera {
+    grid-row: 1 / 2;
+    inset-block-start: auto;
     inset-inline-start: var(--inset);
     inset-inline-end: auto;
     inset-block-end: var(--inset);

@@ -19,7 +19,7 @@ import {
 } from '../../src/state/area-actions';
 import { clearArea, getArea } from '../../src/state/store';
 import { heightsBody } from '../fixtures/building-heights';
-import { completeRegistry, makeSource } from '../fixtures/facts';
+import { makeSource } from '../fixtures/facts';
 import { layerSourceRow } from '../fixtures/layer-registry';
 import { plainPort } from '../fixtures/plain-port';
 import { viewport } from '../fixtures/window-size';
@@ -177,14 +177,7 @@ for (const language of ['en', 'ar'] as const) {
     );
     expect(strip().children).toHaveLength(10);
     const opening = {
-      revision: 1,
-      loading: false,
-      missing: [],
-      layers: [],
-      points: [],
-      sources: [layerSourceRow(makeSource())],
-      registry: completeRegistry(),
-      payload: null,
+      selected: { source: layerSourceRow(makeSource()) },
     };
     view.rerender(<MapCredits language={language} opening={opening} />);
     expect(screen.getByRole('button').textContent).toBe(

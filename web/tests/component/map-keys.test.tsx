@@ -194,29 +194,30 @@ describe.each(languages)('visible rows in %s', (language) => {
     const accepted = acceptPayload(payload, registry);
     if (!accepted.ok) throw new Error(accepted.code);
     const feature = payload.layers[0]!.features[0]!;
-    const source = payload.sources[0]!;
+    const source = accepted.draw.layers[0]!.sources[0]!;
+    const selected = {
+      key: 'health_centres',
+      feature,
+      source,
+      position: feature.position!,
+      factId: feature.fact_id!,
+    };
     await view.change({
       quiet: true,
       registry,
       opening: {
-        revision: 0,
+        revision: 1,
         loading: false,
         missing: ['rail_plan'],
-        sources: [source],
-        layers: accepted.draw.layers,
-        points: [
-          {
-            key: 'health_centres',
-            feature,
-            source,
-            position: feature.position!,
-            factId: feature.fact_id!,
-          },
-        ],
+        points: [selected],
+        selected,
+        select: vi.fn(),
         registry,
-        payload,
       },
     });
+    expect(
+      view.container.querySelectorAll('.opening-legend .legend-entry'),
+    ).toHaveLength(1);
     expect(
       view.container.querySelector('.opening-legend')?.textContent,
     ).toContain(text(language, 'opening.health'));

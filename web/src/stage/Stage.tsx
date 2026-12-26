@@ -1,6 +1,6 @@
 import { OpeningMarks } from './layers/OpeningMarks';
 import { OpeningCredit, OpeningLegend } from './layers/OpeningCredit';
-import type { OpeningView } from './layers/opening';
+import type { OpeningPoint, OpeningView } from './layers/opening';
 import { FactChip } from '../facts/FactChip';
 /**
  * The map column. With no extract the page draws land and sea and
@@ -162,7 +162,9 @@ export function Stage({
   // and at midnight while the night layer is chosen, whose pixels and key are
   // shown only with the sun down. Reset gives the hour back to this rule.
   const [ownFraction, setOwnFraction] = useState<string | null>(null);
-  const nightChosen = !!(quiet ? opening?.payload : layerPayload)?.layers.some(
+  // The opening draws its single HTML mark without a layer overlay.
+  const visiblePayload = quiet ? null : layerPayload;
+  const nightChosen = !!visiblePayload?.layers.some(
     (layer) => layer.visible && layer.key === 'night_lights',
   );
   const fraction = ownFraction ?? (nightChosen ? '0' : '0.5');
@@ -293,7 +295,6 @@ export function Stage({
       ) : null}
     </div>
   );
-  const visiblePayload = quiet ? (opening?.payload ?? null) : layerPayload;
   const evidence = (
     <LayerChrome
       language={language}
@@ -328,11 +329,13 @@ export function Stage({
           </button>
         ))}
       </div>
-      <OpeningLegend
-        key={opening.revision}
-        view={opening}
-        language={language}
-      />
+      {opening.selected && (
+        <OpeningLegend
+          key={opening.revision}
+          point={opening.selected}
+          language={language}
+        />
+      )}
     </>
   ) : compactControls ? (
     <div className="stage-panels" dir={direction(language)}>
@@ -699,13 +702,12 @@ export function Stage({
       <div className="map-frame" dir={direction(language)}>
         <div ref={host} className="stage-host" dir="ltr" />
       </div>
-      {opening && phase === 'ready' && result.handle && (
+      {opening?.selected && phase === 'ready' && result.handle && (
         <OpeningMarks
           key={opening.revision}
-          view={opening}
+          point={opening.selected}
           handle={result.handle}
           language={language}
-          onOpen={(id) => onOpenChain?.(id)}
         />
       )}
       {!compactControls || phase !== 'ready' ? (
@@ -1165,7 +1167,7 @@ export function MapCredits({
   credit?: string;
   /** The drawn building heights; their fallback credits show while drawn. */
   heights?: BuildingHeightsRead | null;
-  opening?: OpeningView;
+  opening?: { selected: Pick<OpeningPoint, 'source'> | undefined };
 }) {
   // The credits name only the sources of the rows the layers draw (PUB-110).
   // The mounted area view of the open map keeps the basemap line and its
@@ -1225,7 +1227,9 @@ export function MapCredits({
       dir={direction(language)}
     >
       {base}
-      {opening && <OpeningCredit view={opening} language={language} />}
+      {opening?.selected && (
+        <OpeningCredit source={opening.selected.source} language={language} />
+      )}
       {compact && buildings ? (
         <CreditButton language={language}>
           {base}

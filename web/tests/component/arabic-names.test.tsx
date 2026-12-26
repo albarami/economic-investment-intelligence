@@ -193,11 +193,15 @@ afterEach(() => {
   history.replaceState(null, '', '/');
 });
 
-/** The marks of one layer in the order of its rows: both names, then alone. */
-function marks(root: ParentNode, key: Key) {
-  const found = [...root.querySelectorAll<HTMLElement>(`[data-mark="${key}"]`)];
-  expect(found).toHaveLength(2);
-  return { both: found[0]!, alone: found[1]! };
+/** Reach each row by a published name, even when the other name is absent. */
+function choose(root: ParentNode, key: Key, query: string) {
+  const hits = find(root, query);
+  expect(hits).toHaveLength(1);
+  fireEvent.click(hits[0]!);
+  const marks = root.querySelectorAll<HTMLElement>('[data-mark]');
+  expect(marks).toHaveLength(1);
+  expect(marks[0]!.dataset.mark).toBe(key);
+  return marks[0]!;
 }
 
 /** The element that holds a mark's name and carries its language mark. */
@@ -259,28 +263,26 @@ describe('the opening of the Arabic page', () => {
   for (const key of KEYS) {
     it(`names a ${key} mark in Arabic where the row publishes an Arabic name`, async () => {
       const root = await open('ar');
-      const name = nameOf(marks(root, key).both);
+      const mark = choose(root, key, NAMES[key].arabic);
+      const name = nameOf(mark);
       expect(name.textContent).toBe(NAMES[key].arabic);
       expect(marked(name)).toEqual(ARABIC);
-      expect(namedMarks(new RegExp(NAMES[key].arabic, 'u'))).toEqual([
-        marks(root, key).both,
-      ]);
+      expect(namedMarks(new RegExp(NAMES[key].arabic, 'u'))).toEqual([mark]);
       expect(namedMarks(new RegExp(NAMES[key].english, 'u'))).toEqual([]);
     });
 
     it(`keeps the English name of a ${key} mark whose row publishes no Arabic one`, async () => {
       const root = await open('ar');
-      const name = nameOf(marks(root, key).alone);
+      const mark = choose(root, key, NAMES[key].alone);
+      const name = nameOf(mark);
       expect(name.textContent).toBe(NAMES[key].alone);
       expect(marked(name)).toEqual(ENGLISH);
-      expect(namedMarks(new RegExp(NAMES[key].alone, 'u'))).toEqual([
-        marks(root, key).alone,
-      ]);
+      expect(namedMarks(new RegExp(NAMES[key].alone, 'u'))).toEqual([mark]);
     });
 
     it(`heads the ${key} card with the Arabic name and shows the English one once below it`, async () => {
       const root = await open('ar');
-      fireEvent.click(marks(root, key).both);
+      choose(root, key, NAMES[key].arabic);
       const shown = card(root);
       expect(shown.getAttribute('dir')).toBe('rtl');
       const heading = shown.querySelector('h2');
@@ -298,7 +300,7 @@ describe('the opening of the Arabic page', () => {
 
     it(`marks the English name on the Arabic ${key} card as English and left to right`, async () => {
       const root = await open('ar');
-      fireEvent.click(marks(root, key).both);
+      choose(root, key, NAMES[key].arabic);
       const line = card(root).querySelector('[data-label="name-english"]');
       expect(line?.textContent).toBe(NAMES[key].english);
       expect(line?.children).toHaveLength(1);
@@ -309,7 +311,7 @@ describe('the opening of the Arabic page', () => {
 
     it(`heads the ${key} card with the English name where the row publishes no Arabic one`, async () => {
       const root = await open('ar');
-      fireEvent.click(marks(root, key).alone);
+      choose(root, key, NAMES[key].alone);
       const shown = card(root);
       const heading = shown.querySelector('h2');
       expect(heading?.textContent).toBe(NAMES[key].alone);
@@ -323,7 +325,7 @@ describe('the opening of the Arabic page', () => {
     const root = await open('ar', (features, key) => {
       if (key === 'health_centres') delete features[0]!.name_segments;
     });
-    fireEvent.click(marks(root, 'health_centres').both);
+    choose(root, 'health_centres', NAMES.health_centres.arabic);
     const shown = card(root);
     expect(shown.querySelector('h2')?.textContent).toBe(
       NAMES.health_centres.arabic,
@@ -344,14 +346,15 @@ describe('the opening of the Arabic page', () => {
           },
         ];
     });
-    const name = nameOf(marks(root, 'health_centres').both);
+    const mark = choose(root, 'health_centres', published);
+    const name = nameOf(mark);
     expect(name.textContent).toBe(published);
     expect(marked(name)).toEqual(ARABIC);
     const chip = name.querySelector('[data-fact-chip="reference"]');
     expect(chip?.getAttribute('data-kind')).toBe('published_text');
     expect(chip?.getAttribute('data-record')).toBe('fea-invented');
     expect(chip?.textContent).toBe(published);
-    fireEvent.click(marks(root, 'health_centres').both);
+    fireEvent.click(mark);
     expect(card(root).querySelector('h2')?.textContent).toBe(published);
     expect(numeralsOutsideChips(root)).toEqual([]);
   });
@@ -361,6 +364,11 @@ describe('the opening of the Arabic page', () => {
       if (key === 'health_centres')
         features[0]!.name_ar = [plain('مركز مخترع ٧')];
     });
+    expect(root.querySelector('[data-missing-layer]')).toBeNull();
+    expect(find(root, 'INVENTED').map((hit) => hit.textContent)).toEqual([
+      NAMES.rail_plan.arabic,
+      NAMES.rail_plan.alone,
+    ]);
     expect(
       [...root.querySelectorAll('[data-missing-layer]')].map((node) =>
         node.getAttribute('data-missing-layer'),
@@ -369,7 +377,10 @@ describe('the opening of the Arabic page', () => {
     expect(root.querySelectorAll('[data-mark="health_centres"]')).toHaveLength(
       0,
     );
-    expect(root.querySelectorAll('[data-mark="rail_plan"]')).toHaveLength(2);
+    for (const query of [NAMES.rail_plan.arabic, NAMES.rail_plan.alone]) {
+      const mark = choose(root, 'rail_plan', query);
+      expect(nameOf(mark).textContent).toBe(query);
+    }
     expect(numeralsOutsideChips(root)).toEqual([]);
   });
 });
@@ -401,7 +412,7 @@ describe('a record code in the place of the English name', () => {
     for (const [form, code, segment] of CODES) {
       it(`is no second name on the Arabic ${key} card (${form})`, async () => {
         const root = await open('ar', coded(code, segment));
-        fireEvent.click(marks(root, key).both);
+        choose(root, key, NAMES[key].arabic);
         const shown = card(root);
         expect(shown.querySelector('h2')?.textContent).toBe(NAMES[key].arabic);
         expect(shown.querySelector('[data-label="name-english"]')).toBeNull();
@@ -411,8 +422,9 @@ describe('a record code in the place of the English name', () => {
 
       it(`is no name on the English ${key} mark, card and hit (${form})`, async () => {
         const root = await open('en', coded(code, segment));
-        expect(nameOf(marks(root, key).both).textContent).toBe('');
-        fireEvent.click(marks(root, key).both);
+        const mark = choose(root, key, NAMES[key].arabic);
+        expect(nameOf(mark).textContent).toBe('');
+        fireEvent.click(mark);
         const kind = text('en', KIND[key]);
         expect(card(root).querySelector('h2')?.textContent).toBe(kind);
         expect(find(root, code)).toEqual([]);
@@ -448,11 +460,9 @@ describe('the opening of the English page', () => {
   for (const key of KEYS) {
     it(`names a ${key} mark and its card in English only`, async () => {
       const root = await open('en');
-      for (const [row, english] of [
-        ['both', NAMES[key].english],
-        ['alone', NAMES[key].alone],
-      ] as const) {
-        const mark = marks(root, key)[row];
+      for (const english of [NAMES[key].english, NAMES[key].alone]) {
+        const mark = choose(root, key, english);
+        expect(namedMarks(new RegExp(english, 'u'))).toEqual([mark]);
         expect(nameOf(mark).textContent).toBe(english);
         expect(marked(nameOf(mark))).toEqual(ENGLISH);
         fireEvent.click(mark);
@@ -463,9 +473,6 @@ describe('the opening of the English page', () => {
         expect(shown.querySelector('[data-label="name-english"]')).toBeNull();
         expect(occurrences(shown.textContent, english)).toBe(1);
       }
-      expect(namedMarks(new RegExp(NAMES[key].english, 'u'))).toEqual([
-        marks(root, key).both,
-      ]);
       expect(textOutsideSwitch(root)).not.toMatch(/\p{Script=Arabic}/u);
     });
   }
@@ -475,7 +482,7 @@ describe('the opening of the English page', () => {
       const root = await open('en', change);
       const pages = [markup(root)];
       for (const key of KEYS) {
-        fireEvent.click(marks(root, key).both);
+        choose(root, key, NAMES[key].english);
         pages.push(markup(root));
       }
       find(root, 'invented');
@@ -540,18 +547,24 @@ describe('the search of the opening', () => {
       );
     });
 
-    it(`neither sends nor logs a typed Arabic name that it found on the ${language} page`, async () => {
+    it(`T9 neither sends nor logs a typed Arabic name that it found on the ${language} page`, async () => {
       const logged = (['log', 'info', 'debug', 'warn', 'error'] as const).map(
         (level) => vi.spyOn(console, level).mockImplementation(() => {}),
       );
       const root = await open(language);
       const before = sent.mock.calls.length;
       const typed = NAMES.rail_plan.arabic;
-      expect(find(root, typed)).toHaveLength(1);
+      const hits = find(root, typed);
+      expect(hits).toHaveLength(1);
+      fireEvent.click(hits[0]!);
+      expect(card(root).querySelector('h2')?.textContent).toBe(
+        shown('rail_plan').name,
+      );
       await act(async () => {
         await Promise.resolve();
       });
       expect(sent.mock.calls).toHaveLength(before);
+      for (const spy of logged) expect(spy).not.toHaveBeenCalled();
       const written = JSON.stringify([
         sent.mock.calls,
         logged.map((spy) => spy.mock.calls),
@@ -565,7 +578,7 @@ describe('the search of the opening', () => {
 
 describe('the labels of the marks', () => {
   /** A fixed layout: a mark's sign around its point and its name below it. */
-  function layout() {
+  function layout(withCamera = false) {
     const box = (left: number, top: number, width: number, height: number) =>
       ({
         left,
@@ -582,6 +595,8 @@ describe('the labels of the marks', () => {
       function (this: Element) {
         if (this.classList.contains('opening-marks'))
           return box(0, 0, 390, 844);
+        if (withCamera && this.classList.contains('opening-camera'))
+          return box(250, 300, 60, 80);
         const mark = this.closest<HTMLElement>('[data-mark]');
         const at = /translate\((-?[\d.]+)px, ?(-?[\d.]+)px\)/u.exec(
           mark?.style.transform ?? '',
@@ -618,43 +633,28 @@ describe('the labels of the marks', () => {
   }
 
   const centres = NAMES.health_centres;
-  const far = { 5: [300, 600], 7: [340, 700] } as const;
-
-  it('leave out a name that would lie over an Arabic one until the map is nearer', async () => {
-    layout();
-    place({ 1: [100, 300], 3: [200, 300], ...far });
+  it('hides the found name over a control and shows it again when clear', async () => {
+    layout(true);
+    place({ 1: [100, 300], 3: [300, 300], 5: [260, 300], 7: [340, 700] });
     const root = await open('ar');
+    choose(root, 'rail_plan', NAMES.rail_plan.arabic);
+    expect(labels(root, '0')).toEqual([NAMES.rail_plan.arabic]);
+    place({ 1: [100, 300], 3: [300, 300], 5: [100, 300], 7: [340, 700] });
+    nearer();
+    expect(labels(root, '1')).toEqual([NAMES.rail_plan.arabic]);
+  });
+
+  it('leaves out an Arabic name that would not fit whole inside the map', async () => {
+    layout();
+    place({ 1: [30, 300], 3: [300, 300], 5: [300, 600], 7: [340, 700] });
+    const root = await open('ar');
+    choose(root, 'health_centres', centres.arabic);
+    expect(labels(root, '0')).toEqual([centres.arabic]);
+    place({ 1: [100, 300], 3: [300, 300], 5: [300, 600], 7: [340, 700] });
+    nearer();
     expect(labels(root, '1')).toEqual([centres.arabic]);
-    expect(labels(root, '0')).toEqual([centres.alone]);
-    place({ 1: [100, 300], 3: [300, 300], ...far });
-    nearer();
-    expect(labels(root, '1')).toEqual([centres.arabic, centres.alone]);
-    expect(labels(root, '0')).toEqual([]);
-  });
-
-  it('leave out an Arabic name that would lie over an earlier one until the map is nearer', async () => {
-    layout();
-    place({ 1: [200, 300], 3: [100, 300], ...far });
-    // The rows are drawn in their order: the row without an Arabic name first.
-    const root = await open('ar', (features, key) => {
-      if (key === 'health_centres') features.reverse();
-    });
+    choose(root, 'health_centres', centres.alone);
     expect(labels(root, '1')).toEqual([centres.alone]);
-    expect(labels(root, '0')).toEqual([centres.arabic]);
-    place({ 1: [300, 300], 3: [100, 300], ...far });
-    nearer();
-    expect(labels(root, '1')).toEqual([centres.alone, centres.arabic]);
-  });
-
-  it('leave out an Arabic name that would not fit whole inside the map', async () => {
-    layout();
-    place({ 1: [30, 300], 3: [300, 300], ...far });
-    const root = await open('ar');
-    expect(labels(root, '0')).toEqual([centres.arabic]);
-    expect(labels(root, '1')).toEqual([centres.alone]);
-    place({ 1: [100, 300], 3: [300, 300], ...far });
-    nearer();
-    expect(labels(root, '1')).toEqual([centres.arabic, centres.alone]);
   });
 });
 

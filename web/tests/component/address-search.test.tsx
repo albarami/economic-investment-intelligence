@@ -707,7 +707,7 @@ it.each(languages)(
 );
 
 it.each(languages)(
-  'shows the hit of a drawn name on the next search, with no further request (%s)',
+  'shows the hit of a local name on the next search, with no further request (%s)',
   async (language) => {
     const transport = vi.fn(async (url: string) =>
       Response.json(url === listPath ? noEntry : { results: [] }),
@@ -730,6 +730,8 @@ it.each(languages)(
         <PublicOpening
           language={language}
           opening={opening}
+          onOpen={vi.fn()}
+          onClose={vi.fn()}
           onStart={vi.fn()}
           onGuided={vi.fn()}
           onGazetteer={vi.fn()}
@@ -749,7 +751,7 @@ it.each(languages)(
     ).toEqual([drawnName]);
     expect(bar.queryByText(text(language, 'draw.noMatch'))).toBeNull();
     expect(bar.queryByRole('searchbox')).toBe(input);
-    // The text of the drawn name went nowhere: both requests are of the miss.
+    // The text of the local name went nowhere: both requests are of the miss.
     await act(async () => undefined);
     expect(transport.mock.calls).toEqual([
       listRequest(query, language),
