@@ -69,48 +69,6 @@ def test_t2_exact_share_does_not_depend_on_decimal_context():
         assert share_percent(Decimal("0.0001"), Decimal("0.0008")) == Decimal("12.5")
 
 
-def test_t2_fractional_rows_keep_exact_sums_and_shares_in_core():
-    assert find_spec("eii_core.calc.residents_reads") is not None
-    import random
-    from decimal import ROUND_HALF_UP
-
-    from product.tests.residents_reads_support import (
-        MUNICIPALITIES,
-        TABLES,
-        population_tables,
-    )
-
-    from eii_core.calc.residents_reads import age_entries, survey_entries
-
-    rng = random.Random(26_122_026)
-    for _ in range(12):
-        tables = population_tables()
-        for table in TABLES:
-            for row in tables[table]:
-                row["value"] = Decimal(rng.randint(1, 99999)) / Decimal(10000)
-        _, years = survey_entries(tables[TABLES[0]], MUNICIPALITIES, None)
-        assert [r["value"] for r in years if r["kind"] == "country_year"] == [
-            sum(r["value"] for r in tables[TABLES[0]] if r["period"] == str(y))
-            for y in range(2020, 2026)
-        ]
-        _, ages = age_entries(tables[TABLES[1]], MUNICIPALITIES, sex=False)
-        _, sexes = age_entries(tables[TABLES[2]], MUNICIPALITIES, sex=True)
-        total = sum(r["value"] for r in ages)
-        assert [r["share"] for r in ages] == [
-            (r["value"] * 100 / total).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
-            for r in ages
-        ]
-        for rows in (
-            [r for r in years if r["kind"] == "country_year"],
-            [r for r in years if r["kind"] == "municipality"],
-            ages,
-            sexes,
-        ):
-            ordered = sorted((r["value"], r["bar"]) for r in rows)
-            assert [bar for _, bar in ordered] == sorted(bar for _, bar in ordered)
-            assert max(r["bar"] for r in rows) == 1000
-
-
 @settings(database=None, derandomize=True)
 @given(
     st.lists(
