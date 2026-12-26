@@ -60,6 +60,7 @@ HERE_METRICS = {
     "places_in_reach",
     "place_straight_distance",
     "guide_price_class",
+    "guide_price_published",
     "district_sale",
     "district_sale_count",
     "census_residents",
@@ -68,6 +69,7 @@ HERE_METRICS = {
     "municipality_residents",
 }
 LISTED_LIMIT = 50
+LAND = "/api/layers/land_prices"
 METHOD_KEYS = {
     "published_figure",
     "straight_line_distance",
@@ -363,8 +365,14 @@ def test_h1_district_gives_its_own_prices_sales_and_residents(client):
         (item["use_category"], *value_of(facts, item["fact_id"]))
         for item in held["prices"]["items"]
     ] == [
-        ("invented_commercial", 1.0, "qar_per_ft2", "2025", place),
-        ("invented_residential", 50.0, "qar_per_ft2", "2025", place),
+        ("invented_commercial", 11.0, "qar_per_m2", "2025", place),
+        ("invented_residential", 538.0, "qar_per_m2", "2025", place),
+    ]
+    assert [
+        value_of(facts, item["published_fact_id"]) for item in held["prices"]["items"]
+    ] == [
+        (1.0, "qar_per_ft2", "2025", place),
+        (50.0, "qar_per_ft2", "2025", place),
     ]
     assert held["sales"]["state"] == "covered"
     assert [
@@ -384,7 +392,11 @@ def test_h1_district_gives_its_own_prices_sales_and_residents(client):
     assert value_of(facts, counted["fact_id"]) == (1234.0, "count", "2020", place)
     assert source_ids(slot) == [SOURCE_ID]
     listed = [
-        *(item["fact_id"] for item in held["prices"]["items"]),
+        *(
+            item[name]
+            for item in held["prices"]["items"]
+            for name in ("fact_id", "published_fact_id")
+        ),
         *(
             item[name]
             for item in held["sales"]["items"]
@@ -392,7 +404,7 @@ def test_h1_district_gives_its_own_prices_sales_and_residents(client):
         ),
         counted["fact_id"],
     ]
-    assert slot["fact_ids"] == listed and len(set(listed)) == 7
+    assert slot["fact_ids"] == listed and len(set(listed)) == 9
 
 
 def test_h1_district_price_is_the_fact_of_the_layer(client, wide):
@@ -412,13 +424,45 @@ def test_h1_district_price_is_the_fact_of_the_layer(client, wide):
             },
         )
         for row in rows["pub_land_price"]
-        if row["district_key"] == "INVENTED-district-a" and row["period"] == "2025"
+        if row["district_key"] == "INVENTED-district-a"
+        and row["period"] == "2025"
+        and row["guide_price"] is not None
     }
     (held,) = here["district"]["areas"]
     assert len(shown) == 2
     assert {
         item["use_category"]: item["fact_id"] for item in held["prices"]["items"]
     } == shown
+
+
+def test_h1_the_map_and_the_spot_say_the_same_price(tmp_path):
+    """One district, use and year: the same value, unit, words and source chain
+    in the land layer and in the answer of a press, for the price per square
+    metre and for the published one; and a range is in neither as one price."""
+
+    def change(tables):
+        return tuple(
+            _rows(table, [row for row in table.rows if row["period"] == "2025"])
+            if table.name == "pub_land_price"
+            else table
+            for table in widen(tables)
+        )
+
+    with world(tmp_path, change=change) as held:
+        visitor = Client(held[0])
+        layer = answered(visitor.get(LAND))
+        here, facts = here_of(visitor, SPOT)
+    on_map = {fact["fact_id"]: fact for fact in layer["facts"]}
+    (area_held,) = here["district"]["areas"]
+    items = area_held["prices"]["items"]
+    assert len(items) == 2
+    for item in items:
+        for name in ("fact_id", "published_fact_id"):
+            assert facts[item[name]] == on_map[item[name]]
+    assert "invented_range" not in {item["use_category"] for item in items}
+    assert "invented_range" not in {
+        f["class_group"] for f in layer["payload"]["layers"][0]["features"]
+    }
 
 
 def test_h1_district_without_a_census_row_reads_the_zone_on_its_own_geography(client):
@@ -436,7 +480,8 @@ def test_h1_district_without_a_census_row_reads_the_zone_on_its_own_geography(cl
         public("zone:INVENTED-zone-b"),
     )
     (price,) = held["prices"]["items"]
-    assert value_of(facts, price["fact_id"])[0] == 2.0
+    assert value_of(facts, price["fact_id"])[0] == 22.0
+    assert value_of(facts, price["published_fact_id"])[0] == 2.0
 
 
 def test_h1_municipality_gives_the_whole_municipality(client):
@@ -945,6 +990,47 @@ def test_h7_a_mounted_release_without_the_two_tables_has_no_coverage(tmp_path):
             "table_not_released",
         )
     assert here["district"]["state"] == "covered"
+
+
+def test_h7_a_published_range_is_never_shown_as_one_price(tmp_path):
+    """Decision 0239: a range has two bounds and no single price. The press
+    answers, names no price for that use and invents none."""
+
+    def change(tables):
+        return tuple(
+            _rows(
+                table,
+                [
+                    {
+                        **row,
+                        "guide_price": None,
+                        "guide_price_low": Decimal("40"),
+                        "guide_price_high": Decimal("60"),
+                    }
+                    if row["district_key"] == "INVENTED-district-b"
+                    or row["use_category"] == "invented_commercial"
+                    else row
+                    for row in table.rows
+                ],
+            )
+            if table.name == "pub_land_price"
+            else table
+            for table in widen(tables)
+        )
+
+    with world(tmp_path, change=change) as held:
+        mixed, facts = here_of(Client(held[0]), SPOT)
+        ranged, _facts = here_of(Client(held[0]), NEIGHBOUR)
+    (area,) = mixed["district"]["areas"]
+    (price,) = area["prices"]["items"]
+    assert price["use_category"] == "invented_residential"
+    assert value_of(facts, price["fact_id"])[0] == 538.0
+    (area,) = ranged["district"]["areas"]
+    assert area["prices"] == {
+        "state": "none_here",
+        "reason": "no_single_price_here",
+        "items": [],
+    }
 
 
 def test_h7_a_district_without_a_price_row_has_no_single_price_and_no_number(client):

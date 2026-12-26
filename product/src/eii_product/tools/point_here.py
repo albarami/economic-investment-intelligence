@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from decimal import Decimal
 from functools import lru_cache
 from typing import Any
 
@@ -30,6 +31,7 @@ from eii_core.calc.point_reads import (
     ZoneFeature,
     multipart_zone_of_point,
 )
+from eii_core.calc.public_methods import price_per_square_metre
 from eii_core.facts import Fact
 from eii_core.layer_text import (
     _PUBLISHED_TEXT_WITHHELD_REASONS,
@@ -543,7 +545,12 @@ class _Spot:
                     "residents": residents,
                 }
             )
-            ids += [item["fact_id"] for item in prices["items"]]
+            for item in prices["items"]:
+                ids += [
+                    name
+                    for name in (item["fact_id"], item["published_fact_id"])
+                    if name is not None
+                ]
             for item in sales["items"]:
                 ids += [item["median_fact_id"], item["count_fact_id"]]
             ids += [item["fact_id"] for item in residents["items"]]
@@ -557,41 +564,64 @@ class _Spot:
         )
 
     def _prices(self, key: str, used: set[Credit]) -> dict[str, Any]:
-        """The guide price of each use in the newest year. A district without a
-        row has no single price here: the release does not say that none is
-        published, and no figure stands in for it."""
+        """The guide price of each use in the newest year, as the land layer
+        shows it: per square metre first, beside it the published price per
+        square foot (decision 0250). A district without a row, or with
+        published ranges only (decision 0239), has no single price here: the
+        release does not say that none is published, and no figure stands in
+        for it."""
         table = "pub_land_price"
         if table not in self.read.declared:
             return _part(NO_COVERAGE, NOT_RELEASED, items=[])
         rows = self.read.rows(table, "point_here_land_prices", district_key=[key])
         newest = newest_period(str(row["period"]) for row in rows)
-        if newest is None:
-            return _part(NONE_HERE, "no_single_price_here", items=[])
-        items = []
+        items: list[dict[str, Any]] = []
         for row in rows:
-            if row["period"] != newest:
+            if row["period"] != newest or row["guide_price"] is None:
                 continue
-            fact = self.fact(
+            basis = row["price_basis"]
+            if basis not in ("per_ft2", "per_m2"):
+                raise ValueError("price_basis_unknown")
+            code = "district:" + key
+            named = {"use_category": row["use_category"], "price_basis": basis}
+            # The store normalises whole decimal cells to int, not Decimal.
+            price = Decimal(row["guide_price"])
+            shown = self.fact(
                 table,
                 "guide_price_class",
-                row["guide_price"],
-                "qar_per_ft2",
+                price_per_square_metre(price, basis),
+                "qar_per_m2",
                 row["period"],
-                "district:" + key,
-                {
-                    "use_category": row["use_category"],
-                    "price_basis": row["price_basis"],
-                },
+                code,
+                named,
+                caveats=("calculated",) if basis == "per_ft2" else (),
                 source_id=row["source_id"],
+                labels=("Guide price", "سعر استرشادي"),
+            )
+            published = (
+                self.fact(
+                    table,
+                    "guide_price_published",
+                    row["guide_price"],
+                    "qar_per_ft2",
+                    row["period"],
+                    code,
+                    named,
+                    source_id=row["source_id"],
+                )
+                if basis == "per_ft2"
+                else None
             )
             used.add((table, str(row["source_id"])))
             items.append(
                 {
-                    "use_category": row["use_category"],
-                    "price_basis": row["price_basis"],
-                    "fact_id": fact.fact_id,
+                    **named,
+                    "fact_id": shown.fact_id,
+                    "published_fact_id": published.fact_id if published else None,
                 }
             )
+        if not items:
+            return _part(NONE_HERE, "no_single_price_here", items=[])
         return _part(COVERED, None, items=items)
 
     def _sales(self, district: Mapping[str, Any], used: set[Credit]) -> dict[str, Any]:

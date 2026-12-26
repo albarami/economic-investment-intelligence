@@ -233,6 +233,10 @@ def here_metrics(here: Mapping[str, Any] | None) -> dict[str, str]:
     )
     for area in here["district"]["areas"]:
         put("guide_price_class", *(i["fact_id"] for i in area["prices"]["items"]))
+        put(
+            "guide_price_published",
+            *(i["published_fact_id"] for i in area["prices"]["items"]),
+        )
         put("district_sale", *(i["median_fact_id"] for i in area["sales"]["items"]))
         put(
             "district_sale_count",

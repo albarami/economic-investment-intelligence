@@ -59,6 +59,7 @@ import h3
 from eii_product.api import tools as tool_routes
 from eii_product.api.app import create_app
 from eii_product.api.area_context import RoutingSource
+from eii_product.api.public_layers import read_layer
 from eii_product.api.release import MountedRelease, method_key_of
 from eii_product.api.startup import developer_policy
 from eii_product.ledger.local import LocalLedger
@@ -3229,7 +3230,14 @@ def test_any_order_of_requests_gives_the_shared_fact_one_binding(tmp_path):
                 key = None
                 for step in steps:
                     if step == "layer":
-                        key = asked_by_the_page(answered(stranger.get(HERO)))[0]
+                        # The finished layer is kept once for the life of the
+                        # application (decision 0226), the emptied record of its
+                        # facts is not: each order makes the layer as a first
+                        # request does.
+                        shown = mount.layer(
+                            read_layer(held[1], HERO.rsplit("/", 1)[1], None)
+                        )
+                        key = asked_by_the_page(shown)[0]
                     else:
                         body = answered(ask(visitor, good))
                         key = body["payload"]["multiple"][0]["fact_id"]
