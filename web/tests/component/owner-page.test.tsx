@@ -200,8 +200,7 @@ describe('short credits on every window (result 4)', () => {
       it(`the mounted stage keeps the sentence on estimated heights in the open at ${width} by ${height} while its credits are short (${language})`, async () => {
         viewport(width, height);
         const body = heightsBody();
-        for (const row of body.buildings)
-          if (row.height_source === 'wsf3d') row.height_source = '3dglobfp';
+        body.buildings[0]!.height_source = '3dglobfp';
         serve(body);
         const map = fakeMap();
         const view = render(
@@ -241,6 +240,11 @@ describe('short credits on every window (result 4)', () => {
         expect(
           strip.querySelector('dialog [data-credit="bldg_3dglobfp"]'),
         ).not.toBeNull();
+        expect(
+          strip
+            .querySelector('dialog [data-credit="bldg_wsf3d"] a')
+            ?.getAttribute('href'),
+        ).toBe('https://settlement.invalid/SYN/edition');
         expect(
           view.container.querySelectorAll('[data-words="heights-estimates"]'),
         ).toHaveLength(1);

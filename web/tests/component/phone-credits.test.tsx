@@ -48,7 +48,7 @@ const licence = {
   ar: 'بيانات الخريطة: رخصة قاعدة البيانات المفتوحة (ODbL)',
 };
 
-// All notices, one credited height and one refusal, as in credit-strip-lines.
+// All notices and both credited heights, as in credit-strip-lines.
 function longestRead() {
   const body = heightsBody();
   body.buildings[0]!.height_source = '3dglobfp';
@@ -63,7 +63,12 @@ function longestRead() {
   return result.read;
 }
 
-const area = { mountedArea: true, heights: longestRead() };
+const area = {
+  mountedArea: true,
+  get heights() {
+    return longestRead();
+  },
+};
 
 function strip() {
   return document.querySelector('.stage-credits')!;
@@ -263,7 +268,7 @@ it.each(['begun', 'closed'])(
   },
 );
 
-it('keeps the WSF licence version and copyright year with their Latin labels', () => {
+it('keeps the WSF licence pair and isolates DLR inside the Arabic edition credit', () => {
   const { container } = render(
     <HeightCredits
       language="ar"
@@ -271,7 +276,7 @@ it('keeps the WSF licence version and copyright year with their Latin labels', (
       inputs={{
         bldg_wsf3d: {
           recordId: 'SYN-source',
-          productionYear: '2023',
+          editionYear: '2023',
           retrievalDate: '2026-11-15',
           landingPage: 'https://wsf3d-landing.invalid/',
         },
@@ -284,7 +289,17 @@ it('keeps the WSF licence version and copyright year with their Latin labels', (
   expect(pairs.some((pair) => pair.textContent?.includes('CC BY 4.0'))).toBe(
     true,
   );
-  expect(pairs.some((pair) => pair.textContent?.includes('DLR 2023'))).toBe(
-    true,
+  const line = container.querySelector('[data-credit="bldg_wsf3d"]')!;
+  expect(line).not.toBeNull();
+  expect(line.textContent).toContain(
+    'حقوق النشر DLR، صدرت هذه النسخة سنة 2023',
+  );
+  expect(
+    [...line.querySelectorAll('bdi[dir="ltr"][lang="en"]')].some(
+      (part) => part.textContent === 'DLR',
+    ),
+  ).toBe(true);
+  expect(line.querySelector('[data-kind="calendar_year"]')?.textContent).toBe(
+    '2023',
   );
 });

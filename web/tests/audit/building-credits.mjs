@@ -22,6 +22,7 @@ const words = {
     lead: 'Building footprints: ',
     globfp:
       'Building heights: 3D-GloBFP, Che et al. 2024, CC BY 4.0, retrieved November 1, 2026. Heights are estimates.',
+    wsf: 'Building heights: WSF 3D, German Aerospace Center (DLR), CC BY 4.0, retrieved November 2, 2026. Heights are estimates. Copyright DLR, edition released in 2016 Landing page',
     refusal:
       'Fallback building heights are not drawn: their credit is missing.',
     error: 'Mean absolute error',
@@ -33,6 +34,7 @@ const words = {
     lead: 'بصمات المباني: ',
     globfp:
       'ارتفاعات المباني: 3D-GloBFP، Che et al. 2024، CC BY 4.0، استُرجعت في 1 نوفمبر 2026. الارتفاعات تقديرات.',
+    wsf: 'ارتفاعات المباني: WSF 3D، المركز الألماني للفضاء الجوي (DLR)، CC BY 4.0، استُرجعت في 2 نوفمبر 2026. الارتفاعات تقديرات. حقوق النشر DLR، صدرت هذه النسخة سنة 2016 الصفحة المرجعية للبيانات',
     refusal:
       'لا تُرسم ارتفاعات المباني البديلة: بيانات الإسناد إلى المصدر غير متوفرة.',
     error: 'متوسط الخطأ المطلق',
@@ -86,9 +88,7 @@ const sources = {
 
 // S3-T10: the wide windows at which the credits of the area page are read,
 // and the recorded notices of map-credits.ts that this mount does not carry.
-// With them the list holds the longest set the page can show: the WSF 3D
-// credit cannot draw until a release records its year and its landing page,
-// so its refusal stands in its place.
+// The full mount has both fallback credits. The older mount lacks WSF metadata.
 const windows = [
   [1920, 1080],
   [1366, 768],
@@ -150,16 +150,28 @@ async function expectMapCredits(block, lang) {
   }
   const height = block.locator('[data-credit="bldg_3dglobfp"]');
   await expectLine(height, words[lang].globfp, 'bldg_3dglobfp');
-  assert.equal(
-    await block.locator('[data-credit="bldg_wsf3d"]').count(),
-    0,
-    'WSF 3D without a production year',
-  );
+  const wsf = block.locator('[data-credit="bldg_wsf3d"]');
   const refused = block.locator('[data-height-credit-refused]');
-  await expectLine(refused, words[lang].refusal, 'WSF 3D refusal');
+  if (mount === 'older') {
+    assert.equal(await wsf.count(), 0, 'WSF 3D without an edition credit');
+    await expectLine(refused, words[lang].refusal, 'WSF 3D refusal');
+    assert.equal(
+      await refused.getAttribute('data-height-credit-refused'),
+      'wsf3d_edition_year_invalid',
+    );
+    return;
+  }
+  assert.equal(await refused.count(), 0);
+  await expectLine(wsf, words[lang].wsf, 'bldg_wsf3d');
   assert.equal(
-    await refused.getAttribute('data-height-credit-refused'),
-    'wsf3d_production_year_invalid',
+    await wsf
+      .locator('[data-fact-chip="reference"][data-kind="calendar_year"]')
+      .textContent(),
+    '2016',
+  );
+  assert.equal(
+    await wsf.locator('a').getAttribute('href'),
+    'https://settlement.invalid/SYN/edition',
   );
 }
 

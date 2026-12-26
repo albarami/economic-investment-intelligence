@@ -18,6 +18,7 @@ import type {
   ShadowSelection,
 } from './buildings3d';
 import { PlainRun } from './layers/Segments';
+import { heightCreditInputs, heightCredits } from './map-credits';
 
 const ERROR_ROWS: readonly (readonly [FallbackSlot, StringKey])[] = [
   ['pairs_fact_id', 'buildings.error.pairs'],
@@ -38,11 +39,13 @@ function sourceLabel(language: Language, source: HeightSource) {
 function FallbackRow({
   language,
   registry,
+  wsfCredited,
   error,
   onOpenChain,
 }: {
   language: Language;
   registry: FactRegistry;
+  wsfCredited: boolean;
   error: FallbackError;
   onOpenChain: (factId: string) => void;
 }): ReactElement {
@@ -71,6 +74,9 @@ function FallbackRow({
           ))}
         </dl>
       )}
+      {error.source === 'wsf3d' && wsfCredited ? (
+        <p>{text(language, 'credits.wsf3d.yearBasis')}</p>
+      ) : null}
     </section>
   );
 }
@@ -79,11 +85,13 @@ function FallbackRow({
 export function FallbackPanel({
   language,
   registry,
+  wsfCredited,
   errors,
   onOpenChain,
 }: {
   language: Language;
   registry: FactRegistry;
+  wsfCredited: boolean;
   errors: readonly FallbackError[];
   onOpenChain: (factId: string) => void;
 }): ReactElement {
@@ -95,6 +103,7 @@ export function FallbackPanel({
           key={error.source}
           language={language}
           registry={registry}
+          wsfCredited={wsfCredited}
           error={error}
           onOpenChain={onOpenChain}
         />
@@ -107,12 +116,14 @@ export function FallbackPanel({
 function BuildingEvidence({
   language,
   registry,
+  wsfCredited,
   building,
   errors,
   onOpenChain,
 }: {
   language: Language;
   registry: FactRegistry;
+  wsfCredited: boolean;
   building: BuildingRow;
   errors: readonly FallbackError[];
   onOpenChain: (factId: string) => void;
@@ -127,6 +138,7 @@ function BuildingEvidence({
         <FallbackRow
           language={language}
           registry={registry}
+          wsfCredited={wsfCredited}
           error={error}
           onOpenChain={onOpenChain}
         />
@@ -150,6 +162,12 @@ export function BuildingsLegend({
   onOpenChain: (factId: string) => void;
 }): ReactElement {
   const { registry, fallback_errors: errors } = heights;
+  const wsfCredited =
+    heightCredits(
+      language,
+      ['bldg_wsf3d'],
+      heightCreditInputs(heights.sources, heights.height_credits),
+    ).kind === 'credits';
   return (
     <section
       data-part="buildings-legend"
@@ -179,6 +197,7 @@ export function BuildingsLegend({
           <BuildingEvidence
             language={language}
             registry={registry}
+            wsfCredited={wsfCredited}
             building={picked}
             errors={errors}
             onOpenChain={onOpenChain}
@@ -187,6 +206,7 @@ export function BuildingsLegend({
         <FallbackPanel
           language={language}
           registry={registry}
+          wsfCredited={wsfCredited}
           errors={errors}
           onOpenChain={onOpenChain}
         />

@@ -111,7 +111,7 @@ def _credits(
     results: dict[str, SourceResult],
     terms_attempts: tuple[dict[str, object], ...] = (),
 ) -> dict[str, object]:
-    """The doc-04 credit text for 3D-GloBFP; WSF 3D keeps its recorded terms.
+    """The doc-04 credits, with WSF edition and landing page kept together.
 
     An unread terms page of this run is carried as an attempt beside the
     recorded reading date and words, which stay as the registry holds them
@@ -121,6 +121,12 @@ def _credits(
     credit = ""
     if globfp.retrieved_utc:
         credit = rules.credit_3dglobfp.replace("{date}", globfp.retrieved_utc[:10])
+    wsf = results["bldg_wsf3d"]
+    edition = (
+        {**rules.credit_wsf3d, "landing_page": wsf.landing_url}
+        if wsf.state == "read" and wsf.landing_url.strip()
+        else {}
+    )
     return {
         "bldg_3dglobfp": {
             "credit": credit,
@@ -130,8 +136,9 @@ def _credits(
         },
         "bldg_wsf3d": {
             "terms_attempts": _attempts_of("bldg_wsf3d", terms_attempts),
-            "terms_read_on": results["bldg_wsf3d"].terms_read_on,
-            "terms_words": results["bldg_wsf3d"].terms_words,
+            "terms_read_on": wsf.terms_read_on,
+            "terms_words": wsf.terms_words,
+            **edition,
         },
     }
 

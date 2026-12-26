@@ -87,6 +87,15 @@ another sample type by name (`structure_mismatch`); the value `to be confirmed`
 marks a source whose structure is not yet confirmed and that source is absent
 with reason `structure_unconfirmed`, never a failure.
 
+The closed `credit_wsf3d` block records `edition`, `edition_released_on`,
+`read_on` and `year_basis` as nonblank text. Both dates use `YYYY-MM-DD`.
+DLR names no year of production. The credit uses the year DLR released
+the edition (`year_basis` is `edition_release`). This assumption can be
+corrected in the rules file. Only a source in state `read` with a nonblank
+registry `landing_url` adds all four fields and that URL as `landing_page`
+to `credits.bldg_wsf3d`. The terms words, reading date and attempts stay
+separate and unchanged.
+
 ## Sources
 
 The height and calibration sources are the registry rows of

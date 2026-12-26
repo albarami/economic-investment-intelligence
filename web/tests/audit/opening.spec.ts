@@ -1104,8 +1104,7 @@ for (const [width, height] of LAPTOPS)
       });
     }
 
-// The longest set the mounted page can draw. The read has no production
-// year for WSF, so the last line must remain its specific refusal.
+// The mounted fixture carries both fallback credits, including the WSF link.
 /** Degrees that the invented buildings of the area page span, and their middle. */
 const RAISED_SPAN = 0.004;
 const RAISED_MIDDLE = 0.005 + RAISED_SPAN / 2;
@@ -1262,11 +1261,9 @@ function drawingGrid(overlay: Element) {
   return { total, free: free.length, boxes, corners: [] };
 }
 
-function expectMountedLines(lines: { name: string }[]) {
-  expect(lines.map((line) => line.name)).toEqual([
-    ...LONGEST_STRIP.slice(0, -1),
-    'wsf3d_production_year_invalid',
-  ]);
+function expectMountedLines(lines: { name: string; link: string | null }[]) {
+  expect(lines.map((line) => line.name)).toEqual(LONGEST_STRIP);
+  expect(lines.at(-1)?.link).toBe('https://settlement.invalid/SYN/edition');
 }
 
 async function readDialog(page: Page, trigger: Locator, lang: 'en' | 'ar') {

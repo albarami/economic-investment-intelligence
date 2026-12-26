@@ -28,7 +28,7 @@ const BOTH_HEIGHTS: HeightCreditInputs = {
   bldg_wsf3d: {
     retrievalDate: '2026-11-15',
     recordId: 'SYN-rec-wsf3d',
-    productionYear: '2023',
+    editionYear: '2023',
     landingPage: 'https://wsf3d-landing.invalid/',
   },
 };

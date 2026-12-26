@@ -17,7 +17,11 @@ import type {
   LineageRow,
 } from '../facts/types';
 import { buildingColor } from './layers/ramp';
-import { calendarAccepted } from './map-credits';
+import {
+  calendarAccepted,
+  landingPageAccepted,
+  type HeightCredit,
+} from './map-credits';
 
 export const HEIGHT_SOURCES = [
   'recorded',
@@ -64,6 +68,7 @@ export interface BuildingHeightsRead {
   sources: HeightSourceRow[];
   /** Record-level footprint datasets with a kept footprint (PUB-110). */
   footprint_datasets: string[];
+  height_credits: HeightCredit[];
 }
 
 export type HeightsRefusal =
@@ -76,6 +81,7 @@ export type HeightsRefusal =
   | 'fallback_reason_unknown'
   | 'heights_chain'
   | 'footprint_datasets_shape'
+  | 'height_credits_shape'
   | 'fallback_fact_binding';
 
 export type HeightsRead =
@@ -91,6 +97,7 @@ const READ_KEYS = [
   'release_id',
   'sources',
   'footprint_datasets',
+  'height_credits',
 ] as const;
 const LINEAGE_KEYS = [
   'lineageId',
@@ -301,6 +308,29 @@ function bindingRefusal(
   return used.length === chain.facts.length ? null : 'fallback_fact_binding';
 }
 
+function readHeightCredits(value: unknown): HeightCredit[] {
+  if (!Array.isArray(value) || value.length > 1)
+    throw new Refused('height_credits_shape');
+  if (value.length === 0) return [];
+  const entry: unknown = value[0];
+  if (
+    !isRecord(entry) ||
+    !sameKeys(entry, ['source', 'edition_year', 'landing_page']) ||
+    entry.source !== 'wsf3d' ||
+    typeof entry.edition_year !== 'string' ||
+    !calendarAccepted(entry.edition_year, 'calendar_year') ||
+    !landingPageAccepted(entry.landing_page)
+  )
+    throw new Refused('height_credits_shape');
+  return [
+    {
+      source: entry.source,
+      edition_year: entry.edition_year,
+      landing_page: entry.landing_page,
+    },
+  ];
+}
+
 function readOrRefuse(value: unknown): BuildingHeightsRead {
   if (
     !isRecord(value) ||
@@ -339,6 +369,7 @@ function readOrRefuse(value: unknown): BuildingHeightsRead {
     registry: chain.registry,
     sources: chain.sources,
     footprint_datasets: [...(datasets as string[])],
+    height_credits: readHeightCredits(value.height_credits),
   };
 }
 

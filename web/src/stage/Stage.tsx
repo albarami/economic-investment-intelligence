@@ -1212,7 +1212,7 @@ export function MapCredits({
           <HeightCredits
             language={language}
             drawn={draw.heights}
-            inputs={heightCreditInputs(heights.sources)}
+            inputs={heightCreditInputs(heights.sources, heights.height_credits)}
           />
         )}
       </>

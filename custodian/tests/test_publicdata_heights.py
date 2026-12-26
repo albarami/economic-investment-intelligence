@@ -134,15 +134,16 @@ def _manifest(out_dir: Path) -> dict:
     return json.loads((out_dir / "manifest.heights.json").read_text())
 
 
-def _card_setup(tmp_path):
+def _card_setup(tmp_path, landing="", read_wsf=True):
     """The card's fixture: seven buildings, one 3D-GloBFP file, one raster."""
     tmp_path.mkdir(parents=True, exist_ok=True)
     buildings, globfp, wsf = invented.card_fixture(tmp_path)
     globfp_row = invented.entry("bldg_3dglobfp", extension="zip")
-    wsf_row = invented.entry("bldg_wsf3d", extension="tif")
+    wsf_row = invented.entry("bldg_wsf3d", extension="tif", landing_url=landing)
     cache = tmp_path / "data" / "public_cache"
     invented.store(cache, globfp_row, globfp)
-    invented.store(cache, wsf_row, wsf)
+    if read_wsf:
+        invented.store(cache, wsf_row, wsf)
     path = tmp_path / "data" / "assets" / "buildings" / "buildings.geojson"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(buildings)
@@ -224,6 +225,89 @@ def test_the_card_fixture_end_to_end(tmp_path: Path) -> None:
     assert block["storey_height_m"]["label"] == "ASSUMPTION"
     assert block["sources"]["bldg_3dglobfp"]["state"] == "read"
     assert any("PASS heights" in line for line in lines)
+
+
+_EDITION = {
+    "edition": "SYN-edition",
+    "edition_released_on": "2016-02-29",
+    "read_on": "2019-09-13",
+    "year_basis": "edition_release",
+}
+
+
+def test_invalid_wsf_credit_yaml_date(tmp_path: Path) -> None:
+    document = invented.rules_document()
+    document["credit_wsf3d"] = _EDITION
+    path = tmp_path / "rules.yaml"
+    path.write_text(yaml.safe_dump(document).replace("'2019-09-13'", "2017-02-29"))
+    with pytest.raises(ValueError) as caught:
+        load_rules(path)
+    assert isinstance(caught.value, HeightError)
+    assert str(caught.value) == "rules_root"
+
+
+def test_committed_wsf_credit() -> None:
+    assert getattr(load_rules(RULES_PATH), "credit_wsf3d", None) == {
+        "edition": "2.0",
+        "edition_released_on": "2023-02-15",
+        "read_on": "2026-11-15",
+        "year_basis": "edition_release",
+    }
+
+
+@pytest.mark.parametrize(
+    ("block", "reason"),
+    [
+        (None, "rules_missing_key"),
+        ([], "rules_credit_wsf3d"),
+        ({**_EDITION, "extra": "SYN"}, "rules_unknown_key"),
+        *[
+            ({k: v for k, v in _EDITION.items() if k != field}, "rules_missing_key")
+            for field in _EDITION
+        ],
+        *[
+            ({**_EDITION, field: value}, f"rules_{field}")
+            for field in _EDITION
+            for value in (12, " ")
+        ],
+        *[
+            ({**_EDITION, field: value}, f"rules_{field}")
+            for field in ("edition_released_on", "read_on")
+            for value in ("2017-02-29", "2016-02-29".replace("-", ""), "pending")
+        ],
+        ({**_EDITION, "year_basis": "other"}, "rules_year_basis"),
+    ],
+)
+def test_invalid_wsf_credit_rule(tmp_path: Path, block, reason: str) -> None:
+    rules = invented.rules_document()
+    if block is None:
+        rules.pop("credit_wsf3d", None)
+    else:
+        rules["credit_wsf3d"] = block
+    with pytest.raises(HeightError) as caught:
+        load_rules(invented.write_rules(tmp_path / "rules.yaml", rules))
+    assert caught.value.name == reason
+
+
+@pytest.mark.parametrize(
+    ("landing", "read"),
+    [
+        ("https://example.invalid/SYN/edition", True),
+        ("", True),
+        (" ", True),
+        ("https://example.invalid/SYN/edition", False),
+    ],
+)
+def test_wsf_credit_manifest(tmp_path: Path, landing: str, read: bool) -> None:
+    out, _ = _card_setup(tmp_path, landing, read)
+    expected = {
+        "terms_attempts": [],
+        "terms_read_on": "2026-11-14",
+        "terms_words": "invented terms words for a test",
+    }
+    if landing.strip() and read:
+        expected.update(_EDITION, landing_page=landing)
+    assert _manifest(out)["credits"]["bldg_wsf3d"] == expected
 
 
 def test_the_3dglobfp_credit_fills_the_receipt_date(tmp_path: Path) -> None:
