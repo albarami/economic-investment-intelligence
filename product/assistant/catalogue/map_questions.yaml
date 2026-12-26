@@ -12,7 +12,7 @@ sentences:
     sentence_ar: لا توجد بعد أرقام لعدد السكان ضمن مسافة قيادة من هذا المكان.
   trips_by_origin:
     sentence_en: There are no figures yet for where trips into this district start.
-    sentence_ar: لا توجد بعد أرقام للأماكن التي تبدأ منها الرحلات إلى هذه المنطقة.
+    sentence_ar: لا توجد بعد أرقام للأماكن التي تبدأ منها الرحلات إلى هذا الحي.
   pay_and_homes:
     sentence_en: There are no figures yet for what people who live or work here earn.
     sentence_ar: لا توجد بعد أرقام لأجور من يسكنون هنا أو يعملون هنا.
@@ -49,7 +49,7 @@ sentences:
     sentence_ar: لا توجد هذه الأرقام في هذه الصفحة بعد.
   not_joined:
     sentence_en: These figures are not joined to this page yet.
-    sentence_ar: لم تُضف هذه الأرقام إلى هذه الصفحة بعد.
+    sentence_ar: لم تُربط هذه الأرقام بهذه الصفحة بعد.
   verdict:
     sentence_en: This page gives no verdict and no guess. It shows the evidence.
     sentence_ar: لا تعطي هذه الصفحة حكماً ولا تخميناً. إنها تعرض الأدلة.
@@ -59,10 +59,10 @@ sentences:
     sentence_ar: الرقم المحجوب يبقى محجوباً. لا تعطي هذه الصفحة تخميناً بدلاً منه.
   needs_answer:
     sentence_en: There is no answer on the page yet. Ask a question first.
-    sentence_ar: لا توجد إجابة في الصفحة بعد. اطرح سؤالاً أولاً.
+    sentence_ar: لا توجد إجابة في الصفحة بعد. يجب طرح سؤال أولاً.
   needs_subject:
     sentence_en: Name a place or an activity first. A test can then be proposed.
-    sentence_ar: اذكر مكاناً أو نشاطاً أولاً. عندها يمكن اقتراح اختبار.
+    sentence_ar: يجب ذكر مكان أو نشاط أولاً. عندها يمكن اقتراح اختبار.
 values:
   business:
     cafe:
@@ -450,6 +450,26 @@ values:
       - موقعي
       - هنا
       - هذه الشاشة
+    lusail:
+      words_en:
+      - Lusail
+      words_ar:
+      - لوسيل
+    west_bay:
+      words_en:
+      - West Bay
+      words_ar:
+      - الخليج الغربي
+    msheireb:
+      words_en:
+      - Msheireb
+      words_ar:
+      - مشيرب
+    the_pearl:
+      words_en:
+      - The Pearl
+      words_ar:
+      - اللؤلؤة
 questions:
 - question_key: people_by_hour
   state: not_yet
@@ -868,7 +888,7 @@ questions:
   - sale_prices
   - planned_rail
   text_en: What land prices does the guide list by district?
-  text_ar: ما أسعار الأراضي في الدليل حسب المنطقة؟
+  text_ar: ما أسعار الأراضي في الدليل حسب الحي؟
   wordings_en:
   - prices does the guide list
   - land price
@@ -879,6 +899,7 @@ questions:
   wordings_ar:
   - أسعار الدليل
   - أسعار الأراضي في الدليل
+  - أسعار الأراضي
   - سعر الأرض
   - أسعار الأرض
   - السعر الاسترشادي
@@ -894,7 +915,7 @@ questions:
   - land_prices
   - building_permits
   text_en: What prices were recorded for home sales by district?
-  text_ar: بكم بيعت المساكن في كل منطقة حسب السجلات؟
+  text_ar: بكم بيعت المساكن في كل حي حسب السجلات؟
   wordings_en:
   - recorded for home sales
   - sale price
@@ -1035,7 +1056,7 @@ questions:
   - places_nearby
   - health_centres
   text_en: Which districts have more residents per pharmacy?
-  text_ar: في أيّ المناطق يرتفع عدد السكان لكل صيدلية؟
+  text_ar: في أي الأحياء يرتفع عدد السكان لكل صيدلية؟
   wordings_en:
   - residents per
   - many residents per
@@ -1701,7 +1722,7 @@ questions:
   - empty_plots
   - land_prices
   text_en: Which plots are on the market in a district I choose?
-  text_ar: ما الأراضي المعروضة للبيع في منطقة أختارها؟
+  text_ar: ما الأراضي المعروضة للبيع في حي أختاره؟
   wordings_en:
   - for sale
   - plots for sale
@@ -1719,7 +1740,7 @@ questions:
   - land_prices
   - sale_prices
   text_en: How do rents compare across the districts I’m considering?
-  text_ar: كيف تختلف الإيجارات بين المناطق التي أفكّر فيها؟
+  text_ar: كيف تختلف الإيجارات بين الأحياء التي أفكّر فيها؟
   wordings_en:
   - rents
   - rent levels
@@ -1776,7 +1797,7 @@ questions:
   - people_by_hour
   - planned_rail
   text_en: Where do daily trips to a district I choose start?
-  text_ar: من أين تبدأ الرحلات اليومية إلى المنطقة التي أختارها؟
+  text_ar: من أين تبدأ الرحلات اليومية إلى الحي الذي أختاره؟
   wordings_en:
   - trips into
   - daily trips
@@ -1812,7 +1833,7 @@ openings:
 - group: hotels
   question_key: planned_rail
   text_en: I’m planning a hotel. Where does the planned rail line go?
-  text_ar: أخطط لإنشاء فندق. أين يمرّ مسار السكك الحديدية المقترح؟
+  text_ar: أخطط لإنشاء فندق. أين يمر مسار السكك الحديدية المخطط له؟
 - group: shop
   question_key: land_prices
   text_en: I need a site for my shop. What are land prices by district?

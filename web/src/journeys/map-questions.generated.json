@@ -9,7 +9,7 @@
     {
       "group": "hotels",
       "question_key": "planned_rail",
-      "text_ar": "أخطط لإنشاء فندق. أين يمرّ مسار السكك الحديدية المقترح؟",
+      "text_ar": "أخطط لإنشاء فندق. أين يمر مسار السكك الحديدية المخطط له؟",
       "text_en": "I’m planning a hotel. Where does the planned rail line go?"
     },
     {
@@ -427,12 +427,13 @@
       "question_key": "land_prices",
       "read": "layer:land_prices",
       "state": "served",
-      "text_ar": "ما أسعار الأراضي في الدليل حسب المنطقة؟",
+      "text_ar": "ما أسعار الأراضي في الدليل حسب الحي؟",
       "text_en": "What land prices does the guide list by district?",
       "view": "districts",
       "wordings_ar": [
         "أسعار الدليل",
         "أسعار الأراضي في الدليل",
+        "أسعار الأراضي",
         "سعر الأرض",
         "أسعار الأرض",
         "السعر الاسترشادي",
@@ -455,7 +456,7 @@
       "question_key": "sale_prices",
       "read": "layer:property_prices",
       "state": "served",
-      "text_ar": "بكم بيعت المساكن في كل منطقة حسب السجلات؟",
+      "text_ar": "بكم بيعت المساكن في كل حي حسب السجلات؟",
       "text_en": "What prices were recorded for home sales by district?",
       "view": "districts",
       "wordings_ar": [
@@ -589,7 +590,7 @@
       "question_key": "residents_per_place",
       "read": "not_connected",
       "state": "not_yet",
-      "text_ar": "في أيّ المناطق يرتفع عدد السكان لكل صيدلية؟",
+      "text_ar": "في أي الأحياء يرتفع عدد السكان لكل صيدلية؟",
       "text_en": "Which districts have more residents per pharmacy?",
       "view": "districts",
       "wordings_ar": ["سكان كثيرون لكل", "لكل صيدلية"],
@@ -1182,7 +1183,7 @@
       "question_key": "plots_for_sale",
       "read": "not_held",
       "state": "not_yet",
-      "text_ar": "ما الأراضي المعروضة للبيع في منطقة أختارها؟",
+      "text_ar": "ما الأراضي المعروضة للبيع في حي أختاره؟",
       "text_en": "Which plots are on the market in a district I choose?",
       "view": "asbefore",
       "wordings_ar": ["معروض للبيع", "للبيع"],
@@ -1195,7 +1196,7 @@
       "question_key": "rents",
       "read": "not_joined",
       "state": "not_yet",
-      "text_ar": "كيف تختلف الإيجارات بين المناطق التي أفكّر فيها؟",
+      "text_ar": "كيف تختلف الإيجارات بين الأحياء التي أفكّر فيها؟",
       "text_en": "How do rents compare across the districts I’m considering?",
       "view": "districts",
       "wordings_ar": ["الإيجارات", "إيجار"],
@@ -1234,7 +1235,7 @@
       "question_key": "trips_by_origin",
       "read": "trips_by_origin",
       "state": "not_yet",
-      "text_ar": "من أين تبدأ الرحلات اليومية إلى المنطقة التي أختارها؟",
+      "text_ar": "من أين تبدأ الرحلات اليومية إلى الحي الذي أختاره؟",
       "text_en": "Where do daily trips to a district I choose start?",
       "view": "district",
       "wordings_ar": ["الرحلات اليومية", "بحسب المنشأ"],
@@ -1280,11 +1281,11 @@
       "sentence_en": "The figures are here. This calculation is not ready yet."
     },
     "needs_answer": {
-      "sentence_ar": "لا توجد إجابة في الصفحة بعد. اطرح سؤالاً أولاً.",
+      "sentence_ar": "لا توجد إجابة في الصفحة بعد. يجب طرح سؤال أولاً.",
       "sentence_en": "There is no answer on the page yet. Ask a question first."
     },
     "needs_subject": {
-      "sentence_ar": "اذكر مكاناً أو نشاطاً أولاً. عندها يمكن اقتراح اختبار.",
+      "sentence_ar": "يجب ذكر مكان أو نشاط أولاً. عندها يمكن اقتراح اختبار.",
       "sentence_en": "Name a place or an activity first. A test can then be proposed."
     },
     "not_connected": {
@@ -1296,7 +1297,7 @@
       "sentence_en": "This page does not hold these figures yet."
     },
     "not_joined": {
-      "sentence_ar": "لم تُضف هذه الأرقام إلى هذه الصفحة بعد.",
+      "sentence_ar": "لم تُربط هذه الأرقام بهذه الصفحة بعد.",
       "sentence_en": "These figures are not joined to this page yet."
     },
     "own_file": {
@@ -1320,7 +1321,7 @@
       "sentence_en": "There is no list of public tenders on this page yet."
     },
     "trips_by_origin": {
-      "sentence_ar": "لا توجد بعد أرقام للأماكن التي تبدأ منها الرحلات إلى هذه المنطقة.",
+      "sentence_ar": "لا توجد بعد أرقام للأماكن التي تبدأ منها الرحلات إلى هذا الحي.",
       "sentence_en": "There are no figures yet for where trips into this district start."
     },
     "verdict": {
@@ -1548,6 +1549,26 @@
           "this screen",
           "here"
         ]
+      },
+      {
+        "key": "lusail",
+        "words_ar": ["لوسيل"],
+        "words_en": ["Lusail"]
+      },
+      {
+        "key": "west_bay",
+        "words_ar": ["الخليج الغربي"],
+        "words_en": ["West Bay"]
+      },
+      {
+        "key": "msheireb",
+        "words_ar": ["مشيرب"],
+        "words_en": ["Msheireb"]
+      },
+      {
+        "key": "the_pearl",
+        "words_ar": ["اللؤلؤة"],
+        "words_en": ["The Pearl"]
       }
     ],
     "stage": [
@@ -1655,5 +1676,5 @@
       }
     ]
   },
-  "version": "147c604fe153c11f8024d08404b406664f8c999822e832b0943db2011614e2aa"
+  "version": "7749c9dac10867adb6ed51f0b8f17ff7078a29b52412322b58034883146baac2"
 }

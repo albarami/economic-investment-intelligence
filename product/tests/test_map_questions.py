@@ -593,7 +593,7 @@ SENTENCES = {
     ),
     "trips_by_origin": (
         "There are no figures yet for where trips into this district start.",
-        "لا توجد بعد أرقام للأماكن التي تبدأ منها الرحلات إلى هذه المنطقة.",
+        "لا توجد بعد أرقام للأماكن التي تبدأ منها الرحلات إلى هذا الحي.",
     ),
     "pay_and_homes": (
         "There are no figures yet for what people who live or work here earn.",
@@ -637,7 +637,7 @@ SENTENCES = {
     ),
     "not_joined": (
         "These figures are not joined to this page yet.",
-        "لم تُضف هذه الأرقام إلى هذه الصفحة بعد.",
+        "لم تُربط هذه الأرقام بهذه الصفحة بعد.",
     ),
     "verdict": (
         "This page gives no verdict and no guess. It shows the evidence.",
@@ -649,11 +649,11 @@ SENTENCES = {
     ),
     "needs_answer": (
         "There is no answer on the page yet. Ask a question first.",
-        "لا توجد إجابة في الصفحة بعد. اطرح سؤالاً أولاً.",
+        "لا توجد إجابة في الصفحة بعد. يجب طرح سؤال أولاً.",
     ),
     "needs_subject": (
         "Name a place or an activity first. A test can then be proposed.",
-        "اذكر مكاناً أو نشاطاً أولاً. عندها يمكن اقتراح اختبار.",
+        "يجب ذكر مكان أو نشاط أولاً. عندها يمكن اقتراح اختبار.",
     ),
 }
 
@@ -802,7 +802,15 @@ def test_shipped_list_matches_the_decided_table() -> None:
         "leaving",
     }
     assert len(loaded.values.municipality) == 8
-    assert "here" in {item.key for item in loaded.values.place}
+    named = {item.key: (item.words_en, item.words_ar) for item in loaded.values.place}
+    assert set(named) == {"here", "lusail", "west_bay", "msheireb", "the_pearl"}
+    gazetteer = yaml.safe_load(
+        (ROOT / "custodian/publicdata/review/showcase_gazetteer.yaml").read_text(
+            encoding="utf-8"
+        )
+    )
+    reviewed = {((row["name_en"],), (row["name_ar"],)) for row in gazetteer}
+    assert {words for key, words in named.items() if key != "here"} == reviewed
 
 
 def test_no_price_follows_a_question_about_travel_or_presence() -> None:
