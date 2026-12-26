@@ -372,6 +372,11 @@ def _checked(rings: object) -> tuple[_Rings, _Box]:
         raise ValueError("position_invalid") from None
 
 
+def check_outline(rings: object) -> None:
+    """Check one outline before the first point asks about it."""
+    _checked(rings)
+
+
 @lru_cache(maxsize=16_384)
 def _checked_once(rings: object) -> tuple[_Rings, _Box]:
     """Check every corner of an outline; the outlines of a release do not change.

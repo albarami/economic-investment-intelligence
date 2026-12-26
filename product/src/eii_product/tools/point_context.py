@@ -299,6 +299,12 @@ def _keyed(rows: list[dict[str, Any]], field: str) -> list[dict[str, Any]]:
     return rows
 
 
+@lru_cache(maxsize=8192)
+def _feature(geometry: str, rail: bool) -> dict[str, Any]:
+    """One centre, station or line, decoded once; the stored text is the key."""
+    return source_geometry(geometry, rail_plan=rail)
+
+
 def _position(
     geometry: object, allowed: frozenset[str], *, rail: bool
 ) -> tuple[float, float] | None:
@@ -306,7 +312,7 @@ def _position(
     if type(geometry) is not str:
         raise ValueError("source_geometry_invalid")
     try:
-        decoded = source_geometry(geometry, rail_plan=rail)
+        decoded = _feature(geometry, rail)
     except Exception:
         raise ValueError("source_geometry_invalid") from None
     if decoded["type"] not in allowed:
@@ -435,6 +441,13 @@ def _merged_sources(*groups: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]
         for record in group:
             merged.setdefault(str(record["sourceId"]), record)
     return [dict(merged[key]) for key in sorted(merged)]
+
+
+def _fields(geometry: Any) -> dict[str, Any]:
+    try:
+        return polygon_fields(geometry)
+    except Exception:
+        raise ValueError("source_geometry_invalid") from None
 
 
 def _outline(geometry: Any) -> tuple[dict[str, Any], tuple[Any, ...]]:

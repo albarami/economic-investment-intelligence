@@ -1557,3 +1557,43 @@ def test_h6_no_making_begins_after_the_end_is_asked(wide, monkeypatch):
     again.start()
     again.join()
     assert calls == [1]
+
+
+def test_a_press_finds_the_area_outlines_prepared(tmp_path, monkeypatch):
+    """The large outlines are decoded beside the requests, never by a press,
+    and the parcels do not push them out; a broken one is left to the press."""
+    from eii_product.tools import plot_index, point_context
+
+    point_context._decoded.cache_clear()
+    with world(tmp_path) as held:
+        areas = {
+            text
+            for query in (
+                "layer_zone_geometry",
+                "layer_district_geometry",
+                "point_here_municipalities",
+            )
+            for text in [
+                dict(zip(read.columns, row, strict=True))["geometry"]
+                for read in [
+                    held[1].fetch(plot_index.PACKAGED.lookup(query), {}),
+                ]
+                for row in read.rows
+            ]
+        }
+        assert areas
+        made = point_context._decoded.cache_info()
+        assert made.currsize == len(areas)
+        here, _facts = here_of(Client(held[0]), SPOT)
+        assert here["municipality"]["state"] == "covered"
+        assert point_context._decoded.cache_info().misses == made.misses
+
+    folder, schemas, _digests = held[0].state.release_mount.plot_index._inputs
+    del schemas
+    broken = [{"geometry": b"SYN"}, {"geometry": None}]
+    monkeypatch.setattr(plot_index, "_parquet_rows", lambda *args: broken)
+    plot_index.prepare_areas(folder, {"zone": ()}, threading.Event())
+    stopped = threading.Event()
+    stopped.set()
+    monkeypatch.setattr(plot_index, "_stored_text", lambda value: pytest.fail("read"))
+    plot_index.prepare_areas(folder, {"zone": ()}, stopped)

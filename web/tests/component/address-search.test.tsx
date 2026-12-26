@@ -263,7 +263,7 @@ function openLive(controls: Controls, language: Language = 'en') {
         name:
           language === 'en'
             ? 'Type a question or a place'
-            : 'اكتب سؤالك أو اسم المكان',
+            : 'كتابة السؤال أو اسم المكان',
       }),
     ).toBe(field);
     expect(field.getAttribute('dir')).toBe('auto');
@@ -1195,7 +1195,7 @@ for (const language of languages) {
           name:
             language === 'en'
               ? 'Type a question or a place'
-              : 'اكتب سؤالك أو اسم المكان',
+              : 'كتابة السؤال أو اسم المكان',
           description: reason === null ? '' : scope,
         }),
         'opening field scope',

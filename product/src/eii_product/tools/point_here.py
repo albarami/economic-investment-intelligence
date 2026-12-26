@@ -51,7 +51,13 @@ from eii_product.store.protocol import ReleaseStore
 from eii_product.tools.fact_builder import STORED_UNITS
 from eii_product.tools.make_area import MakeAreaContext, _point_feature_ids
 from eii_product.tools.plot_index import PlotIndex, outline_parts
-from eii_product.tools.point_context import POINT_KEY, _closed, _credits, _keyed
+from eii_product.tools.point_context import (
+    POINT_KEY,
+    _closed,
+    _credits,
+    _keyed,
+    _outline,
+)
 from eii_product.tools.point_facts import place_fact
 
 # The slot keys in the order in which the page shows them, finest first. The
@@ -509,7 +515,7 @@ class _Spot:
             raise ValueError("duplicate_feature_key")
         held = _holding(
             self.point,
-            [(key, outline_parts(row["geometry"])) for key, row in by_key.items()],
+            [(key, _outline(row["geometry"])[1]) for key, row in by_key.items()],
         )
         return [by_key[key] for key in held]
 

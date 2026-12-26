@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from eii_core.calc.point_here import TableBoxes, box_of
+from eii_core.calc.point_reads import check_outline
 from eii_core.manifest import CatalogueTable, ColumnSpec, by_name
 from eii_core.reasons import reason
 from eii_product.store.loader import _parquet_rows
@@ -24,6 +25,8 @@ from eii_product.store.release_check import digest_rows
 # Each of the two large tables and the read that takes its rows by key.
 PLOT_READS = {"pub_parcel": "point_here_parcels", "pub_zoning": "point_here_zoning"}
 PLOT_TABLES = tuple(PLOT_READS)
+# The few large outlines that every press asks about, prepared before the first.
+AREA_TABLES = ("municipality", "district", "zone")
 ABANDONED = "operation_failed"
 
 
@@ -37,10 +40,35 @@ class TableIndex:
 
 def outline_parts(geometry: object) -> tuple[Any, ...]:
     """The parts of one stored outline, decoded as the point read decodes a zone."""
+    from eii_product.tools.point_context import _fields, _parts
+
+    return _parts(_fields(_stored_text(geometry)))
+
+
+def _stored_text(geometry: object) -> object:
+    """The text of an outline as both stores hand it over."""
+    return geometry.hex().upper() if type(geometry) is bytes else geometry
+
+
+def prepare_areas(
+    folder: Path, schemas: Mapping[str, Sequence[ColumnSpec]], stop: threading.Event
+) -> None:
+    """Decode and check the area outlines once, so that no visitor waits for it.
+
+    The point read keeps them by their stored text. Nothing is answered from
+    here: a press reads its own rows, and refuses a broken outline itself.
+    """
     from eii_product.tools.point_context import _outline
 
-    text = geometry.hex().upper() if type(geometry) is bytes else geometry
-    return _outline(text)[1]
+    for name, columns in schemas.items():
+        for row in _parquet_rows(folder / ("tables/" + name + ".parquet"), columns):
+            if stop.is_set():
+                return
+            try:
+                for rings in _outline(_stored_text(row["geometry"]))[1]:
+                    check_outline(rings)
+            except ValueError:
+                continue
 
 
 def build_tables(
@@ -86,8 +114,10 @@ class PlotIndex:
         folder: Path,
         schemas: Mapping[str, Sequence[ColumnSpec]],
         digests: Mapping[str, str],
+        areas: Mapping[str, Sequence[ColumnSpec]] | None = None,
     ) -> None:
         self._inputs = (folder, schemas, digests)
+        self._areas = areas or {}
         self._lock = threading.Lock()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -108,6 +138,7 @@ class PlotIndex:
 
     def _run(self) -> None:
         try:
+            prepare_areas(self._inputs[0], self._areas, self._stop)
             tables = build_tables(*self._inputs, self._stop)
         except Exception as error:
             with self._lock:

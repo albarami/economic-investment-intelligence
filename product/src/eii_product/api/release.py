@@ -53,7 +53,7 @@ from eii_product.store.release_check import (
     digest_rows,
     manifest_rows,
 )
-from eii_product.tools.plot_index import PLOT_TABLES, PlotIndex
+from eii_product.tools.plot_index import AREA_TABLES, PLOT_TABLES, PlotIndex
 from eii_product.tools.public_context_tools import read
 
 ZONE_TABLE = "zone"
@@ -359,7 +359,12 @@ class MountedRelease:
             }
             # The index of the two large tables; the application starts and
             # ends its making, and no mounting waits for it.
-            self.plot_index = PlotIndex(checked.folder, plots, digests)
+            areas = {
+                name: checked.schemas[name]
+                for name in AREA_TABLES
+                if name in checked.schemas
+            }
+            self.plot_index = PlotIndex(checked.folder, plots, digests, areas)
             self.summary()
         except Exception as error:
             raise ValueError(reason(error, "mount_unverified")) from None

@@ -36,7 +36,7 @@ const heading = {
   en: 'What are you planning?',
   ar: 'ما مشروعك القادم؟',
 };
-const topics = { en: 'Explore', ar: 'استكشف' };
+const topics = { en: 'Explore', ar: 'استكشاف' };
 
 afterEach(() => {
   cleanup();
