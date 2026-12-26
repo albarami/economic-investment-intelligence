@@ -48,6 +48,8 @@ RECONCILED_PUBLIC_TABLES = (
 )
 MARKER = "INVENTED-"
 SOURCE_ID = "src-invented"
+# The page names a municipality only by a code of the published list.
+MUNICIPALITY_CODE = "1"
 SOURCE_SHA = "ab" * 32
 SOURCE_TITLE = f"{MARKER}dataset"
 SOURCE_PUBLISHER = f"{MARKER}publisher"
@@ -733,6 +735,8 @@ def _one_row(name: str, columns: tuple[ColumnSpec, ...]) -> dict[str, object]:
     row: dict[str, object] = {}
     for column in columns:
         row[column.name] = _value(name, column)
+    if "municipality_code" in row:
+        row["municipality_code"] = MUNICIPALITY_CODE
     if name == "pub_place":
         row["display_context"] = "outside"
     if name == "pub_land_price":
@@ -1510,7 +1514,7 @@ def _cards_tables(
         elif table.name == "pub_building_permits":
             rows = [
                 row(
-                    municipality_code="v-municipality-municipality_code",
+                    municipality_code=MUNICIPALITY_CODE,
                     period="2023-12",
                     document_type="building_permit",
                     permit_type="New Building",
@@ -1614,7 +1618,7 @@ def _cards_tables(
         elif table.name == "pub_licence_active":
             rows = [
                 row(
-                    municipality_code="v-municipality-municipality_code",
+                    municipality_code=MUNICIPALITY_CODE,
                     activity_code=activity,
                     activity_name_ar="INVENTED-licence-" + activity,
                     period="2025-05",
@@ -1637,7 +1641,7 @@ def _cards_tables(
         elif table.name == "pub_hotels_municipality":
             rows = [
                 row(
-                    municipality_code="v-municipality-municipality_code",
+                    municipality_code=MUNICIPALITY_CODE,
                     period="2024",
                     facility_type="Hotels",
                     facility_count=12,

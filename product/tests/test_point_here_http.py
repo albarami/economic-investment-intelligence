@@ -93,7 +93,7 @@ NOTCH = (0.5162, 0.1415)
 TWO_ZONINGS, WITHHELD_ONLY = (0.15, 0.47), (0.15, 0.65)
 ZONING_W = "fea-cccc" + "7" * 8 + "cccc"
 MARKET = (0.2, 1.2)
-MUNI = "v-municipality-municipality_code"
+MUNI = "1"
 PLOT_A, PLOT_B, PLOT_M = (
     "fea-aaaaaaaaaaaaaaa1",
     "fea-aaaaaaaaaaaaaaa2",

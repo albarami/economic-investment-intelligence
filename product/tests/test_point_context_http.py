@@ -3338,3 +3338,10 @@ def test_the_opening_release_writes_only_kinds_and_units_of_the_build():
         assert kinds and kinds <= set(shapes)
     units = {row["unit"] for row in tables["pub_census_zone"].rows}
     assert units and units <= set(STORED_UNITS)
+    towns = {
+        row["municipality_code"]
+        for table in tables.values()
+        for row in table.rows
+        if "municipality_code" in row
+    }
+    assert towns and towns <= set("12345678")
