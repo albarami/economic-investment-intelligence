@@ -4,10 +4,13 @@ from decimal import Decimal
 from fractions import Fraction
 from types import MappingProxyType
 
+from eii_custodian.worldgen.calibration.table import FileReport, RuleResult, TableReport
 from eii_custodian.worldgen.calibration.values import (
     CalibrationTable,
+    ColumnDecl,
     CompanyCell,
     DeclaredFormat,
+    TableDecl,
     WorkerGroups,
     WorkforceCell,
 )
@@ -63,6 +66,59 @@ def test_calibration_table_text_hides_values() -> None:
 
 def test_worker_groups_text_hides_values() -> None:
     _assert_hidden(WorkerGroups(("syn_secret",), (Fraction(1),), "d" * 64))
+
+
+def test_column_decl_text_hides_values() -> None:
+    _assert_hidden(ColumnDecl("SYN-activity", "activity"))
+
+
+def test_table_decl_text_hides_values() -> None:
+    _assert_hidden(
+        TableDecl(
+            "nationality_mix",
+            "SYN-activity.csv",
+            (ColumnDecl("SYN-activity", "activity"),),
+            "a" * 64,
+            "SYN-area",
+            "SYN-key",
+        )
+    )
+
+
+def test_rule_result_text_hides_values() -> None:
+    _assert_hidden(RuleResult("codes", False, ("SYN-activity",), ("17",)))
+
+
+def test_file_report_text_hides_values() -> None:
+    _assert_hidden(
+        FileReport(
+            "SYN-activity",
+            True,
+            "b" * 64,
+            17,
+            1,
+            ("SYN-area",),
+            (RuleResult("codes", True),),
+        )
+    )
+
+
+def test_table_report_text_hides_values() -> None:
+    _assert_hidden(
+        TableReport(
+            (
+                FileReport(
+                    "SYN-activity",
+                    True,
+                    "b" * 64,
+                    17,
+                    1,
+                    ("SYN-area",),
+                    (RuleResult("codes", True),),
+                ),
+            )
+        )
+    )
 
 
 def test_stock_result_text_hides_values() -> None:

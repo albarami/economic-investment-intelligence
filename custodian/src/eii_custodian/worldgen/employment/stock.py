@@ -316,6 +316,13 @@ def _select_nationality_group(
     )
 
 
+def whole_number_weights(weights: tuple[Fraction, ...]) -> tuple[int, ...]:
+    denominator = 1
+    for weight in weights:
+        denominator = denominator * weight.denominator
+    return tuple(int(weight * denominator) for weight in weights)
+
+
 def build_december_stock(
     registers: RegisterInputs,
     table: CalibrationTable,
@@ -385,10 +392,7 @@ def build_december_stock(
         expanded.workforce,
         key=lambda c: (c.occupation_group, c.activity, c.size_band, c.salary_level_qar),
     )
-    denominator = 1
-    for weight in weights:
-        denominator = denominator * weight.denominator
-    integer_weights = tuple(int(weight * denominator) for weight in weights)
+    integer_weights = whole_number_weights(weights)
     rng = stream(seed, "nationality")
     jobs = []
     targets = []

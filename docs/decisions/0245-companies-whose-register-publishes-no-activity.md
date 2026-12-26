@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed. It takes effect when the observer and the advisor of the build have accepted it and it merges after an independent read by a maker other than its writer. It ticks no box |
+| Status | In force since 2026-12-26: accepted by the observer and the advisor of the build on 2026-12-25; its text and its one sentence added at the join were each read by a maker other than its writer. It ticks no box |
 | Date | 2026-12-25 |
 | Owner | Lead 1 |
 | Decided by | Proposed by lane 2 on lead 1's order of 2026-12-25, 12:46, under AGENTS.md rule 46 |

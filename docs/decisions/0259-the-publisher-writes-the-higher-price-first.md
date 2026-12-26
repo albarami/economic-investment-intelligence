@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed by lead 1, 2026-12-26. It takes effect when this record merges after an independent read by a maker other than its writer |
+| Status | In force since its merge on 2026-12-26, after an independent read by another maker; its code merged with it |
 | Date | 2026-12-26 |
 | Owner | Lead 1 |
 | Amends | [Decision 0239](0239-a-published-range-of-guide-prices-is-released-as-a-range.md) item 1, its last sentence; document 03, **Guide land prices** |

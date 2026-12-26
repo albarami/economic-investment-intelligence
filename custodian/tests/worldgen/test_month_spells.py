@@ -1,0 +1,792 @@
+"""Monthly spell accounts, walks and register bounds on invented worlds."""
+
+from __future__ import annotations
+
+import hashlib
+import random
+from collections import Counter, defaultdict
+from collections.abc import Mapping
+from dataclasses import make_dataclass, replace
+from fractions import Fraction
+from itertools import pairwise
+from pathlib import Path
+
+import pytest
+import yaml
+from custodian.tests.test_worldgen_stock import stock_inputs
+from hypothesis import example, given, settings
+from hypothesis import strategies as st
+
+from eii_custodian.worldgen.calibration.values import WorkerGroups
+from eii_custodian.worldgen.employment import spells as spell_module
+from eii_custodian.worldgen.employment.identifiers import ID_STREAMS, IdentifierSequence
+from eii_custodian.worldgen.employment.inputs import (
+    FlowRates,
+    WorldRefusal,
+    read_flow_rates,
+)
+from eii_custodian.worldgen.employment.spells import (
+    SPELL_STREAMS,
+    CompanyMonths,
+    Flow,
+    Spell,
+    SpellWalk,
+    check_spells,
+    company_months,
+    derive_spells,
+    flow_table,
+)
+from eii_custodian.worldgen.employment.stock import StockResult, build_december_stock
+from eii_custodian.worldgen.employment.streams import RNG_STREAMS
+from eii_custodian.worldgen.register.reader import RegisterCompany
+
+MANIFEST = Path("custodian/worldgen/calibration_manifest.yaml")
+SEED = "SYN-spell-seed"
+GROUPS = WorkerGroups(
+    ("national", "international"),
+    (Fraction(1, 2), Fraction(1, 2)),
+    "a" * 64,
+)
+DEFAULT = FlowRates(Fraction(3, 200), Fraction(3, 200), Fraction(3, 10), "test")
+VARIATIONS = (
+    (
+        "joiner-low",
+        FlowRates(Fraction(1, 200), DEFAULT.leaver, DEFAULT.mover_share, "test"),
+        1519,
+    ),
+    (
+        "joiner-high",
+        FlowRates(Fraction(3, 100), DEFAULT.leaver, DEFAULT.mover_share, "test"),
+        849,
+    ),
+    (
+        "leaver-low",
+        FlowRates(DEFAULT.joiner, Fraction(1, 200), DEFAULT.mover_share, "test"),
+        955,
+    ),
+    (
+        "leaver-high",
+        FlowRates(DEFAULT.joiner, Fraction(3, 100), DEFAULT.mover_share, "test"),
+        1719,
+    ),
+)
+
+
+def rates(
+    joiner: str = "0.015", leaver: str = "0.015", mover: str = "0.30"
+) -> FlowRates:
+    return FlowRates(Fraction(joiner), Fraction(leaver), Fraction(mover), "test")
+
+
+def world(
+    size: int = 1200,
+    *,
+    late: int = 3,
+    employers: int = 12,
+    shared_legal: bool = False,
+    seed: str = SEED,
+):
+    people = IdentifierSequence(seed, "P")
+    establishments = IdentifierSequence(seed, "E")
+    eids = [establishments.next() for _ in range(employers + 2)]
+    rows = []
+    ordinary = [
+        eid for index, eid in enumerate(eids[:employers]) if index != 1 or not late
+    ]
+    for index in range(size):
+        eid = eids[1] if index < late else ordinary[index % len(ordinary)]
+        rows.append(
+            {
+                "person_id": people.next(),
+                "registration_number": "SYN-REG-" + eid[-6:],
+                "establishment_id": eid,
+                "occupation_group": str((index // 7) % 4),
+                "employer_sector": "private",
+                "worksite_basis": "unknown",
+                "nationality_group": GROUPS.keys[index % 2],
+            }
+        )
+    december = StockResult(tuple(rows), (), {"continuation": {"P": people.state()}})
+    companies = {}
+    for index, eid in enumerate(eids):
+        first = 18 if index == 1 and late else (None if index == 0 else 0)
+        companies[eid] = CompanyMonths(
+            "SYN-L-SHARED" if shared_legal else f"SYN-L-{index}",
+            "A",
+            first,
+            None,
+        )
+    return december, companies
+
+
+def coverage(walk: SpellWalk) -> dict[int, list[Mapping[str, str]]]:
+    result = {month: [] for month in range(1, 25)}
+    for spell in walk.spells:
+        for month in range(spell.first, (spell.last or 24) + 1):
+            result[month].append(spell.row)
+    return result
+
+
+def transitions(walk: SpellWalk):
+    by_person = defaultdict(list)
+    for spell in walk.spells:
+        by_person[spell.row["person_id"]].append(spell)
+    result = []
+    for person_spells in by_person.values():
+        ordered = sorted(person_spells, key=lambda spell: spell.first)
+        result.extend(pairwise(ordered))
+    return result
+
+
+def walk_for(size: int = 300, flow_rates: FlowRates = DEFAULT, seed: str = SEED):
+    december, companies = world(size, seed=seed)
+    return derive_spells(december, companies, flow_rates, GROUPS, seed=seed)
+
+
+def assert_monthly_accounts(walk: SpellWalk) -> None:
+    months = coverage(walk)
+    flows = {flow.month: flow for flow in walk.flows}
+    assert set(months) == set(flows)
+    for month, rows in months.items():
+        flow = flows[month]
+        assert len(rows) == flow.stock
+        assert len({row["person_id"] for row in rows}) == len(rows)
+        if month > 1:
+            assert sum(spell.first == month for spell in walk.spells) == flow.starts
+        assert sum(spell.last == month for spell in walk.spells) == flow.ends
+    assert Counter(earlier.last for earlier, _later in transitions(walk)) == Counter(
+        {flow.month: flow.movers for flow in walk.flows if flow.movers}
+    )
+    by_person = defaultdict(list)
+    for spell in walk.spells:
+        by_person[spell.row["person_id"]].append(spell)
+    for person_spells in by_person.values():
+        ordered = sorted(person_spells, key=lambda spell: spell.first)
+        for earlier, later in pairwise(ordered):
+            assert later.first == (earlier.last or 24) + 1
+
+
+def test_t1_rates_come_from_the_manifest(tmp_path: Path) -> None:
+    raw = yaml.safe_load(MANIFEST.read_bytes())
+    expected = {
+        "wage.joiner_rate": ("0.015", ["0.005", "0.03"], ["0.005", "0.015", "0.03"]),
+        "wage.leaver_rate": ("0.015", ["0.005", "0.03"], ["0.005", "0.015", "0.03"]),
+        "wage.mover_share": ("0.30", ["0.10", "0.50"], ["0.10", "0.30", "0.50"]),
+    }
+    assert set(expected) <= raw.keys()
+    for key, (value, bounds, sweep) in expected.items():
+        assert raw[key]["status"] == "ASSUMED"
+        assert raw[key]["value"] == value
+        assert raw[key]["range"] == bounds
+        assert raw[key]["sweep"] == sweep
+    found = read_flow_rates(MANIFEST)
+    assert (found.joiner, found.leaver, found.mover_share) == (
+        Fraction(3, 200),
+        Fraction(3, 200),
+        Fraction(3, 10),
+    )
+    assert found.sha256
+    for key in expected:
+        changed = dict(raw)
+        changed.pop(key)
+        path = tmp_path / (key + ".yaml")
+        path.write_text(yaml.safe_dump(changed))
+        with pytest.raises(WorldRefusal, match=r"^missing_calibration$"):
+            read_flow_rates(path)
+
+
+@pytest.mark.parametrize("value", ["1.5", "-0.1", "x", "nan", None, "0.031", "0.004"])
+def test_t1_a_rate_that_is_no_share_of_its_range_refuses(
+    tmp_path: Path, value: str | None
+) -> None:
+    """An anchored entry has no range. An assumed one keeps inside its own."""
+    raw = yaml.safe_load(MANIFEST.read_bytes())
+    entry = raw["wage.leaver_rate"]
+    if value in ("0.031", "0.004"):
+        entry["value"] = value
+        entry["sweep"].append(value)
+    else:
+        entry = {"status": "ANCHORED", "source_ids": ["invented"]}
+        if value is not None:
+            entry["value"] = value
+    raw["wage.leaver_rate"] = entry
+    assert _flow_code(tmp_path, raw) == "invalid_calibration"
+
+
+def test_t1_a_rate_at_an_end_of_its_range_is_read(tmp_path: Path) -> None:
+    raw = yaml.safe_load(MANIFEST.read_bytes())
+    raw["wage.leaver_rate"]["value"] = "0.03"
+    raw["wage.joiner_rate"]["value"] = "0.005"
+    assert _flow_code(tmp_path, raw) == ""
+
+
+def test_t1_another_wage_entry_is_left_to_its_reader(tmp_path: Path) -> None:
+    raw = yaml.safe_load(MANIFEST.read_bytes())
+    raw["wage.invented_entry"] = {"status": "ASSUMED"}
+    assert _flow_code(tmp_path, raw) == ""
+
+
+@pytest.mark.parametrize("first_is_missing", [True, False])
+def test_t1_two_faults_end_in_the_code_of_the_first_key(
+    tmp_path: Path, first_is_missing: bool
+) -> None:
+    raw = yaml.safe_load(MANIFEST.read_bytes())
+    faults = ({"status": "ASSUMED"}, {"status": "invented"})
+    first, last = faults if first_is_missing else faults[::-1]
+    raw["wage.joiner_rate"], raw["wage.mover_share"] = first, last
+    expected = "missing_calibration" if first_is_missing else "invalid_calibration"
+    assert _flow_code(tmp_path, raw) == expected
+
+
+def _flow_code(tmp_path: Path, raw: dict[str, object]) -> str:
+    """The code that the reader of the flow rates ends in, or an empty text."""
+    path = tmp_path / "manifest.yaml"
+    path.write_text(yaml.safe_dump(raw))
+    try:
+        read_flow_rates(path)
+    except Exception as error:
+        return str(error) if isinstance(error, WorldRefusal) else type(error).__name__
+    return ""
+
+
+def test_t2_december_files_do_not_move(tmp_path: Path) -> None:
+    expected = {
+        "december_stock.csv": "f4a7b0d527bc75932d11d471a22230e8dc14f0d013201e364ba8633b6e61e4b1",
+        "december_salary_targets.csv": "52f30e25a49435ed72f518922309d996c137eb56a8e5373f3e416cdb1f983c62",
+        "december.json": "ad30ee159703e594c51c3026e04e0b6494f90af3f5e3aa886b79215e7fa36497",
+    }
+    out = tmp_path / "out"
+    december = build_december_stock(
+        *stock_inputs(tmp_path), seed="SYN-seed", destination=out
+    )
+
+    def digests():
+        return {
+            name: hashlib.sha256((out / name).read_bytes()).hexdigest()
+            for name in expected
+        }
+
+    assert digests() == expected
+    assert set(SPELL_STREAMS).isdisjoint(RNG_STREAMS)
+    companies = {
+        row["establishment_id"]: CompanyMonths(
+            "SYN-L-" + row["establishment_id"], "A", None, None
+        )
+        for row in december.stock
+    }
+    if december.stock:
+        derive_spells(december, companies, DEFAULT, GROUPS, seed="SYN-seed")
+    assert digests() == expected
+
+
+@settings(max_examples=8, deadline=None)
+@example(0)
+@example(250)
+@example(300)
+@given(st.integers(min_value=0, max_value=1200))
+def test_t3_equal_rates_keep_the_size(size: int) -> None:
+    table = flow_table(size, {}, DEFAULT)
+    assert [flow.stock for flow in table.flows] == [size] * 24
+    assert all(
+        table.flows[month].starts == table.flows[month - 1].ends
+        for month in range(1, 24)
+    )
+    assert table.added_in_december == 0
+    if size == 300:
+        assert (table.flows[1].starts, table.flows[0].ends, table.flows[0].movers) == (
+            4,
+            4,
+            1,
+        )
+    if size == 250:
+        assert table.flows[1].starts == 4
+
+
+@settings(max_examples=6, deadline=None)
+@example(1200, VARIATIONS[0])
+@example(1200, VARIATIONS[1])
+@example(1200, VARIATIONS[2])
+@example(1200, VARIATIONS[3])
+@given(st.integers(min_value=300, max_value=1200), st.sampled_from(VARIATIONS))
+def test_t4_other_rates_follow_the_month_before(size: int, variation) -> None:
+    _name, flow_rates, expected_january = variation
+    table = flow_table(size, {18: 3}, flow_rates)
+    assert len(table.flows) == 24
+    flows = {flow.month: flow for flow in table.flows}
+    for month in range(1, 24):
+        previous = flows[max(month - 1, 1)].stock
+        assert flows[month].ends == round(flow_rates.leaver * previous)
+        expected_start = max(
+            round(flow_rates.joiner * flows[month].stock), 3 if month + 1 == 18 else 0
+        )
+        if month < 23:
+            assert flows[month + 1].starts == expected_start
+        assert flows[month].movers == round(flow_rates.mover_share * flows[month].ends)
+        assert (
+            flows[month + 1].stock
+            == flows[month].stock - flows[month].ends + flows[month + 1].starts
+        )
+    assert flows[24].stock == size
+    if size == 1200:
+        assert flows[1].stock == expected_january
+
+
+def test_t5_openings_above_rate_are_kept() -> None:
+    for openings, january, starts, excess in (
+        (18, 1200, 18, 0),
+        (19, 1199, 19, 1),
+        (60, 1156, 60, 43),
+    ):
+        table = flow_table(1200, {18: openings}, DEFAULT)
+        assert len(table.flows) == 24
+        assert table.flows[0].stock == january
+        assert table.flows[17].starts == starts
+        assert table.starts_above_rate == (((18, excess),) if excess else ())
+
+
+def test_t6_counts_that_cannot_be_met_refuse() -> None:
+    with pytest.raises(WorldRefusal, match=r"^movers_above_joiners$"):
+        flow_table(250, {}, rates(joiner="0.005"))
+    assert flow_table(250, {}, DEFAULT).flows[1].starts == 4
+    with pytest.raises(WorldRefusal, match=r"^january_size$"):
+        flow_table(40, {2: 40}, DEFAULT)
+    for leaver in ("1", "0.75"):
+        with pytest.raises(WorldRefusal, match=r"^stock_below_zero$"):
+            flow_table(100, {}, rates(joiner="0", leaver=leaver))
+
+
+def test_t7_each_rate_moves_the_small_world() -> None:
+    baseline = walk_for(1200)
+    baseline_persons = {
+        spell.row["person_id"] for spell in baseline.spells if spell.last is not None
+    }
+    variations = (
+        *VARIATIONS,
+        ("mover-low", rates(mover="0.10"), 1200),
+        ("mover-high", rates(mover="0.50"), 1200),
+    )
+    for name, flow_rates, expected_january in variations:
+        walk = walk_for(1200, flow_rates)
+        assert walk.flows
+        assert walk.flows[0].stock == expected_january, name
+        assert_monthly_accounts(walk)
+        expected_movers = (
+            2 if name == "mover-low" else 9 if name == "mover-high" else None
+        )
+        if expected_movers is not None:
+            assert walk.flows[0].movers == expected_movers
+        persons = {
+            spell.row["person_id"] for spell in walk.spells if spell.last is not None
+        }
+        assert persons != baseline_persons, name
+
+
+def test_t8_december_is_the_stock() -> None:
+    december, _companies = world()
+    walk = walk_for(1200)
+    assert getattr(walk, "january_start_unknown", False)
+    open_rows = sorted(
+        (spell.row for spell in walk.spells if spell.last is None),
+        key=lambda row: row["person_id"],
+    )
+    assert open_rows == sorted(december.stock, key=lambda row: row["person_id"])
+
+
+@settings(max_examples=3, deadline=None)
+@given(st.integers(min_value=300, max_value=1200))
+def test_t9_months_follow_the_counts(size: int) -> None:
+    assert_monthly_accounts(walk_for(size))
+
+
+@settings(max_examples=3, deadline=None)
+@given(st.integers(min_value=300, max_value=1200))
+def test_t10_a_mover_changes_employer(size: int) -> None:
+    december, companies = world(size)
+    walk = derive_spells(december, companies, DEFAULT, GROUPS, seed=SEED)
+    changed = transitions(walk)
+    assert changed
+    for earlier, later in changed:
+        assert (
+            companies[earlier.row["establishment_id"]].legal_entity
+            != companies[later.row["establishment_id"]].legal_entity
+        )
+        assert earlier.row["person_id"] == later.row["person_id"]
+        assert earlier.row["occupation_group"] == later.row["occupation_group"]
+        assert earlier.row["nationality_group"] == later.row["nationality_group"]
+
+
+def test_t11_companies_stand_in_their_own_months() -> None:
+    december, companies = world()
+    late_eid = next(eid for eid, company in companies.items() if company.first == 18)
+    undated_eid = next(
+        eid for eid, company in companies.items() if company.first is None
+    )
+    walk = derive_spells(december, companies, DEFAULT, GROUPS, seed=SEED)
+    months = coverage(walk)
+    assert [
+        sum(row["establishment_id"] == late_eid for row in months[month])
+        for month in range(1, 25)
+    ] == [0] * 17 + [3] * 7
+    assert all(
+        any(row["establishment_id"] == undated_eid for row in months[month])
+        for month in range(1, 25)
+    )
+    assert walk.companies_without_date == 1
+
+
+@settings(max_examples=4, deadline=None)
+@example(300, DEFAULT)
+@example(300, rates(joiner="0.03"))
+@given(
+    st.integers(min_value=300, max_value=1200),
+    st.sampled_from((DEFAULT, rates(joiner="0.03"))),
+)
+def test_t12_no_draw_empties_a_company(size: int, flow_rates: FlowRates) -> None:
+    december, companies = world(size)
+    walk = derive_spells(december, companies, flow_rates, GROUPS, seed=SEED)
+    staffed = {row["establishment_id"] for row in december.stock}
+    months = coverage(walk)
+    for eid in staffed:
+        first = companies[eid].first
+        for month in range(max(first or 1, 1), 25):
+            assert any(row["establishment_id"] == eid for row in months[month])
+    controlled_companies = {
+        "SYN-E-A": CompanyMonths("SYN-L-A", "A", None, None),
+        "SYN-E-B": CompanyMonths("SYN-L-B", "A", None, None),
+    }
+    current = [
+        spell_module._Current(
+            {
+                "establishment_id": eid,
+                "occupation_group": "1",
+                "person_id": "SYN-P-" + eid[-1],
+            },
+            eid,
+            None,
+        )
+        for eid in controlled_companies
+    ]
+
+    class Controlled:
+        def sample(self, population, count):
+            assert count == 2
+            return [1, 0]
+
+        def shuffle(self, values):
+            return None
+
+    assert (
+        spell_module._draw_month(
+            23,
+            current,
+            controlled_companies,
+            Flow(23, 2, 0, 0, 1, 0),
+            Flow(24, 2, 2, 0, 0, 0),
+            Controlled(),
+            Controlled(),
+            Controlled(),
+        )
+        is None
+    )
+
+
+@settings(max_examples=3, deadline=None)
+@given(st.integers(min_value=300, max_value=1200))
+def test_t13_every_job_copies_a_december_job(size: int) -> None:
+    december, companies = world(size)
+    walk = derive_spells(december, companies, DEFAULT, GROUPS, seed=SEED)
+    places = {row["person_id"]: row for row in december.stock}
+    assert walk.spells
+    for spell in walk.spells:
+        original = places[spell.place]
+        assert original["establishment_id"] == spell.row["establishment_id"]
+        assert original["occupation_group"] == spell.row["occupation_group"]
+    empty = set(companies) - {row["establishment_id"] for row in december.stock}
+    assert len(empty) == 2
+    assert all(spell.row["establishment_id"] not in empty for spell in walk.spells)
+
+
+def test_t14_new_persons_go_on_with_the_numbers() -> None:
+    december, companies = world()
+    initial = december.sidecar["continuation"]["P"]["counter"]
+    walk = derive_spells(december, companies, DEFAULT, GROUPS, seed=SEED)
+    new = {spell.row["person_id"] for spell in walk.spells} - {
+        row["person_id"] for row in december.stock
+    }
+    assert new
+    assert walk.state["counter"] == initial + len(new)
+    with pytest.raises(WorldRefusal, match=r"^invalid_continuation$"):
+        derive_spells(december, companies, DEFAULT, GROUPS, seed="SYN-other-seed")
+
+
+def test_t15_each_stream_moves_only_its_own_draws(monkeypatch) -> None:
+    december, companies = world()
+    first = derive_spells(december, companies, DEFAULT, GROUPS, seed=SEED)
+    assert first == derive_spells(december, companies, DEFAULT, GROUPS, seed=SEED)
+    assert first.spells
+    assert set(SPELL_STREAMS).isdisjoint(RNG_STREAMS)
+    assert set(SPELL_STREAMS).isdisjoint(ID_STREAMS.values())
+    original = spell_module.stream
+
+    def changed(seed: str, name: str):
+        return (
+            random.Random(17) if name == "spell_nationality" else original(seed, name)
+        )
+
+    monkeypatch.setattr(spell_module, "stream", changed)
+    second = derive_spells(december, companies, DEFAULT, GROUPS, seed=SEED)
+
+    def without_nationality(walk):
+        return tuple(
+            replace(spell, row={**spell.row, "nationality_group": ""})
+            for spell in walk.spells
+        )
+
+    assert without_nationality(first) == without_nationality(second)
+    assert any(
+        a.row["nationality_group"] != b.row["nationality_group"]
+        for a, b in zip(first.spells, second.spells, strict=True)
+    )
+
+
+def test_t16_walks_that_cannot_be_drawn_refuse() -> None:
+    december, companies = world(300, late=0, employers=1)
+    with pytest.raises(WorldRefusal, match=r"^month_unplaced$"):
+        derive_spells(december, companies, DEFAULT, GROUPS, seed=SEED)
+    december, companies = world()
+    eid = next(iter(companies))
+    closing = dict(companies)
+    closing[eid] = replace(closing[eid], last=20)
+    with pytest.raises(WorldRefusal, match=r"^closing_company$"):
+        derive_spells(december, closing, DEFAULT, GROUPS, seed=SEED)
+    redrawn = [
+        walk_for(300, seed=f"SYN-seed-{index}").months_drawn_again
+        for index in range(20)
+    ]
+    assert any(redrawn)
+
+
+def test_t16_more_starts_than_jobs_cannot_be_drawn() -> None:
+    december, companies = world(1500, late=0)
+    with pytest.raises((WorldRefusal, ValueError)) as ended:
+        derive_spells(december, companies, rates("0.999", "1", "0"), GROUPS, seed=SEED)
+    assert repr(ended.value) == "WorldRefusal('month_unplaced')"
+
+
+def test_t16_more_ends_than_lasting_jobs_cannot_be_drawn() -> None:
+    december, companies = world(late=0)
+    young = {eid: replace(company, first=6) for eid, company in companies.items()}
+    with pytest.raises((WorldRefusal, ValueError)) as ended:
+        derive_spells(december, young, rates("0", "0.1", "0"), GROUPS, seed=SEED)
+    assert repr(ended.value) == "WorldRefusal('month_unplaced')"
+
+
+def test_t17_the_bounds_refuse() -> None:
+    december, companies = world(300)
+    base = derive_spells(december, companies, DEFAULT, GROUPS, seed=SEED)
+    assert base.spells
+    check_spells(base, december, companies)
+    late_eid = next(eid for eid, company in companies.items() if company.first == 18)
+    late_spell = next(
+        spell
+        for spell in base.spells
+        if spell.row["establishment_id"] == late_eid and spell.first == 18
+    )
+    early = replace(
+        base,
+        spells=tuple(
+            replace(spell, first=17) if spell == late_spell else spell
+            for spell in base.spells
+        ),
+    )
+    with pytest.raises(WorldRefusal, match=r"^spell_before_registration$"):
+        check_spells(early, december, companies)
+    cancelled = dict(companies)
+    cancelled[late_eid] = replace(cancelled[late_eid], last=20)
+    with pytest.raises(WorldRefusal, match=r"^spell_after_cancellation$"):
+        check_spells(base, december, cancelled)
+
+    def truncated(first: int | None = None, last: int | None = None):
+        result = []
+        for spell in base.spells:
+            if spell.row["establishment_id"] != late_eid:
+                result.append(spell)
+                continue
+            end = spell.last or 24
+            new_first, new_last = max(spell.first, first or 1), min(end, last or 24)
+            if new_first <= new_last:
+                result.append(
+                    replace(
+                        spell,
+                        first=new_first,
+                        last=None if new_last == 24 else new_last,
+                    )
+                )
+        return replace(base, spells=tuple(result))
+
+    with pytest.raises(WorldRefusal, match=r"^generated_company_month$"):
+        check_spells(truncated(first=20), december, companies)
+    with pytest.raises(WorldRefusal, match=r"^generated_company_month$"):
+        check_spells(truncated(last=22), december, companies)
+    open_spell = next(spell for spell in base.spells if spell.last is None)
+    changed = replace(
+        base,
+        spells=tuple(
+            replace(spell, row={**spell.row, "nationality_group": "changed"})
+            if spell == open_spell
+            else spell
+            for spell in base.spells
+        ),
+    )
+    with pytest.raises(WorldRefusal, match=r"^december_moved$"):
+        check_spells(changed, december, companies)
+
+
+def test_t17_spells_that_leave_the_counts_refuse() -> None:
+    """Each month's rows, starts, ends and movers are the counts of the walk."""
+    december, companies = world(300)
+    base = derive_spells(december, companies, DEFAULT, GROUPS, seed=SEED)
+    pairs = transitions(base)
+    moved = {id(spell) for pair in pairs for spell in pair}
+    alone = next(
+        spell
+        for spell in base.spells
+        if spell.last is not None
+        and spell.first < spell.last
+        and id(spell) not in moved
+    )
+    earlier = next(pair[0] for pair in pairs)
+
+    def code(spells: tuple[Spell, ...], flows: tuple[Flow, ...] = base.flows) -> str:
+        try:
+            check_spells(replace(base, spells=spells, flows=flows), december, companies)
+        except WorldRefusal as error:
+            return str(error)
+        return ""
+
+    def swapped(old: Spell, *new: Spell) -> tuple[Spell, ...]:
+        kept = [spell for spell in base.spells if spell is not old]
+        return (*kept, *new)
+
+    assert alone.last is not None
+    assert code(base.spells) == ""
+    assert code(swapped(alone)) == "month_account"
+    assert code(swapped(earlier)) == "month_account"
+    halves = (replace(alone, last=alone.first), replace(alone, first=alone.first + 1))
+    assert code(swapped(alone, *halves)) == "month_account"
+    for field in ("stock", "starts", "ends", "movers"):
+        flow = base.flows[5]
+        changed = replace(flow, **{field: getattr(flow, field) + 1})
+        flows = (*base.flows[:5], changed, *base.flows[6:])
+        assert code(base.spells, flows) == "month_account", field
+    assert code(base.spells, base.flows[:-1]) == "month_account"
+    late = next(
+        spell
+        for spell in base.spells
+        if spell.first > alone.last + 1
+        and spell.last is None
+        and id(spell) not in moved
+    )
+    waited = {**alone.row, "person_id": late.row["person_id"]}
+    assert code(swapped(alone, replace(alone, row=waited))) == "person_months"
+
+
+@pytest.mark.parametrize(
+    "field,value,reason",
+    [
+        ("employer_sector", "other", "non_private_sector"),
+        ("worksite_basis", "deployed_elsewhere", "worksite_basis"),
+        ("extra", "invented", "stock_schema"),
+    ],
+)
+def test_t18_rows_of_an_earlier_month_pass_the_stocks_own_check(
+    field: str, value: str, reason: str
+) -> None:
+    december, companies = world(300)
+    base = derive_spells(december, companies, DEFAULT, GROUPS, seed=SEED)
+    assert base.spells
+    target = next(
+        spell
+        for spell in base.spells
+        if spell.first <= 5 <= (spell.last or 24) and (spell.last or 24) < 24
+    )
+    changed = replace(
+        base,
+        spells=tuple(
+            replace(spell, row={**spell.row, field: value})
+            if spell == target
+            else spell
+            for spell in base.spells
+        ),
+    )
+    with pytest.raises(WorldRefusal, match=f"^{reason}$"):
+        check_spells(changed, december, companies)
+
+
+def test_t19_a_companys_month_comes_from_the_register() -> None:
+    rows = tuple(
+        RegisterCompany(
+            "biz_register",
+            f"SYN-{index}",
+            "Invented",
+            "A",
+            "A",
+            None,
+            True,
+            f"SYN-{index}",
+            registration_issue_date=day,
+        )
+        for index, day in enumerate(("2025-06-01", "2023-12-31", None), start=1)
+    )
+    registers = type("Registers", (), {"rows": rows})()
+    identifiers = {
+        f"biz_register:{row.key}": (f"SYN-E-{index}", f"SYN-L-{index}")
+        for index, row in enumerate(rows, start=1)
+    }
+    found = company_months(registers, identifiers)
+    assert [(company.first, company.last) for company in found.values()] == [
+        (18, None),
+        (0, None),
+        (None, None),
+    ]
+    december = StockResult(
+        (), (), {"continuation": {"P": IdentifierSequence(SEED, "P").state()}}
+    )
+    walk = derive_spells(december, found, DEFAULT, GROUPS, seed=SEED)
+    assert walk.companies_without_date == 1
+
+
+def test_t20_two_unlinked_registrations_are_two_employers() -> None:
+    december, companies = world(300, late=0, employers=2)
+    walk = derive_spells(december, companies, DEFAULT, GROUPS, seed=SEED)
+    assert transitions(walk)
+    shared = {
+        eid: replace(company, legal_entity="SYN-L-SHARED")
+        for eid, company in companies.items()
+    }
+    with pytest.raises(WorldRefusal, match=r"^month_unplaced$"):
+        derive_spells(december, shared, DEFAULT, GROUPS, seed=SEED)
+
+
+def test_t21_no_value_leaves() -> None:
+    walk = walk_for(300)
+    assert walk.spells
+    assert not any(character.isdigit() for character in repr(walk))
+    assert not any(character.isdigit() for character in str(walk))
+    planted = make_dataclass("Planted", ["spells"])(walk.spells)
+    assert any(character.isdigit() for character in repr(planted))
+    for code in (
+        "movers_above_joiners",
+        "january_size",
+        "month_unplaced",
+        "closing_company",
+        "spell_before_registration",
+        "spell_after_cancellation",
+        "generated_company_month",
+        "december_moved",
+        "month_account",
+        "person_months",
+        "stock_below_zero",
+    ):
+        assert str(WorldRefusal(code)) == code
+        assert not any(character.isdigit() for character in repr(WorldRefusal(code)))

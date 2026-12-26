@@ -1,0 +1,7 @@
+occupation_group,activity,size_band,employees,salary_level_qar
+1,A,s01_09,3,14
+2,B,s10_49,3,21
+3,C,s50_plus,3,28
+4,*,*,3,35
+1,*,s01_09,3,21
+1,*,s01_09,3,28

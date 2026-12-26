@@ -13,6 +13,9 @@ from eii_custodian.worldgen.employment.inputs import WorldRefusal
 class CalibrationError(ValueError):
     """The calibration table cannot be used; the message names no value of it."""
 
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+
 
 def _hidden(name: str) -> str:
     return f"{name}()"
@@ -54,6 +57,38 @@ class WorkforceCell:
 
 
 @dataclass(frozen=True, slots=True, repr=False)
+class ColumnDecl:
+    """One column of a further table, in declared order."""
+
+    name: str
+    kind: str
+
+    def __repr__(self) -> str:
+        return _hidden("ColumnDecl")
+
+    def __str__(self) -> str:
+        return _hidden("ColumnDecl")
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class TableDecl:
+    """One further table. The file name and columns come from the declaration."""
+
+    role: str
+    file_name: str
+    columns: tuple[ColumnDecl, ...]
+    expected_sha256: str | None = None
+    period: str | None = None
+    population: str | None = None
+
+    def __repr__(self) -> str:
+        return _hidden("TableDecl")
+
+    def __str__(self) -> str:
+        return _hidden("TableDecl")
+
+
+@dataclass(frozen=True, slots=True, repr=False)
 class DeclaredFormat:
     """Format properties handed with the table, never production defaults."""
 
@@ -61,6 +96,7 @@ class DeclaredFormat:
     min_employees: int
     salary_rounding_unit: Decimal
     sha256: str
+    further: tuple[TableDecl, ...] = ()
 
     def __repr__(self) -> str:
         return _hidden("DeclaredFormat")
