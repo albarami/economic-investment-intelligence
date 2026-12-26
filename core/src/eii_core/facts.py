@@ -174,6 +174,11 @@ METRIC_KEYS = frozenset(
         "hotel_occupancy",
         "hotel_adr",
         "hotel_revpar",
+        "issued_count",
+        "cancelled_count",
+        "issued_total",
+        "cancelled_total",
+        "cancelled_without_bulk",
     )
 )
 QUALIFIER_KEYS = frozenset(
@@ -224,6 +229,7 @@ QUALIFIER_KEYS = frozenset(
         "feature_key",
         "goods",
         "star_class",
+        "series",
     }
 )
 PERMIT_AREA_LINEAGE = "lin_pub_building_permits_area_c18_v1"

@@ -157,6 +157,7 @@ def test_registry_is_closed_and_holds_make_area() -> None:
         "imports_sheet",
         "licence_table",
         "hotel_sheet",
+        "licence_changes",
         "listed_near",
         "district_compare",
     )

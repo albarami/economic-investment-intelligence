@@ -1627,6 +1627,37 @@ def _cards_tables(
                 )
                 for activity, count in (("4649501", 11), ("4773032", 7))
             ]
+        elif table.name == "pub_licence_issued":
+            rows = [
+                row(
+                    municipality_code="v-municipality-municipality_code",
+                    activity_code=activity,
+                    period=period,
+                    issued_count=count,
+                    source_id=SOURCE_ID,
+                )
+                for activity, months in (
+                    ("4649501", (("2025-03", 3), ("2025-04", 0), ("2025-05", 5))),
+                    ("4773032", (("2025-05", 2),)),
+                )
+                for period, count in months
+            ]
+        elif table.name == "pub_licence_cancelled":
+            rows = [
+                row(
+                    municipality_code="v-municipality-municipality_code",
+                    activity_code=activity,
+                    period=period,
+                    cancelled_count=count,
+                    bulk_month=False,
+                    source_id=SOURCE_ID,
+                )
+                for activity, months in (
+                    ("4649501", (("2025-03", 2), ("2025-04", 4), ("2025-05", 1))),
+                    ("4773032", (("2025-05", 3),)),
+                )
+                for period, count in months
+            ]
         elif table.name == "pub_hotel_monthly":
             rows = [
                 row(

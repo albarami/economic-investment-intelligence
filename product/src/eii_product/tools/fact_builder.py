@@ -99,6 +99,17 @@ LABELS.update(
             "متوسط السعر اليومي للغرفة الفندقية",
         ),  # pending-native-review
         "hotel_revpar": ("Hotel revenue per available room", "إيراد الغرفة المتاحة"),
+        "issued_count": ("Licence issues", "إصدار التراخيص"),
+        "cancelled_count": ("Licence cancellations", "إلغاء التراخيص"),
+        "issued_total": ("Licence issues in the span", "إصدار التراخيص في المدة"),
+        "cancelled_total": (
+            "Licence cancellations in the span",
+            "إلغاء التراخيص في المدة",
+        ),
+        "cancelled_without_bulk": (
+            "Licence cancellations without flagged months",
+            "إلغاء التراخيص دون الأشهر المحددة",
+        ),
     }
 )
 STORED_UNITS = {

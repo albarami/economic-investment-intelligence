@@ -71,6 +71,7 @@ def _bind_market_cards() -> None:
     CARD_MODELS["imports_sheet"] = ImportsInput
     CARD_MODELS["licence_table"] = LicenceInput
     CARD_MODELS["hotel_sheet"] = HotelInput
+    CARD_MODELS["licence_changes"] = LicenceInput
 
 
 _bind_market_cards()
@@ -127,7 +128,7 @@ def source_chain(
 def run_card(
     store: ReleaseStore, tool: str, args: Mapping[str, Any], context: MakeAreaContext
 ) -> PublicResult | MakeAreaResult:
-    if tool in {"imports_sheet", "licence_table", "hotel_sheet"}:
+    if tool in {"imports_sheet", "licence_table", "hotel_sheet", "licence_changes"}:
         from eii_product.tools.market_reads import run_market
 
         return run_market(store, tool, args)

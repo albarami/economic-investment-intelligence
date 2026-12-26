@@ -248,6 +248,7 @@ def qualifiers(entry: Mapping[str, Any]) -> dict[str, str]:
             ("star_class", "star_class"),
             ("facility_type", "facility_type"),
             ("indicator", "indicator"),
+            ("series", "series"),
         )
         if v in entry
     }
@@ -263,6 +264,24 @@ def _market_metric(result: PublicResult, fact: Fact) -> str:
         )
     if result.tool == "licence_table":
         return "active_count"
+    if result.tool == "licence_changes":
+        raw_entries = (result.payload or {}).get("entries", [])
+        entries = raw_entries if isinstance(raw_entries, list) else []
+        entry = next(
+            (
+                row
+                for row in entries
+                if isinstance(row, dict) and row.get("fact_id") == fact.fact_id
+            ),
+            {},
+        )
+        return {
+            "issued_total": "issued_total",
+            "issued_month": "issued_count",
+            "cancelled_total": "cancelled_total",
+            "cancelled_month": "cancelled_count",
+            "cancelled_without_bulk": "cancelled_without_bulk",
+        }[str(entry.get("kind", ""))]
     if result.tool == "hotel_sheet":
         if fact.unit == "count":
             return "facilities"
