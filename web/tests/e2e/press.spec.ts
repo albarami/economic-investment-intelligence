@@ -129,12 +129,12 @@ test('a second press offers compare, change and cancel, and compares side by sid
   await expect(page.locator('[data-part="pin"]')).toHaveCount(1);
 });
 
-test('the card keeps inside its sheet at every size, in both languages', async ({
-  page,
-  mounted,
-}) => {
-  for (const [width, height] of SIZES)
-    for (const language of ['en', 'ar'] as const) {
+for (const [width, height] of SIZES)
+  for (const language of ['en', 'ar'] as const)
+    test(`the card keeps inside its sheet (${width}x${height} ${language})`, async ({
+      page,
+      mounted,
+    }) => {
       await page.setViewportSize({ width, height });
       await openMap(page, mounted.origin, `lang=${language}&theme=light`);
       await pressGround(page);
@@ -147,11 +147,9 @@ test('the card keeps inside its sheet at every size, in both languages', async (
             .filter((box) => box.width > 0 && box.height < 44).length,
         };
       });
-      expect(fit.wide, `${width}x${height} ${language}`).toBeLessThanOrEqual(1);
-      if (width < 1200)
-        expect(fit.small, `${width}x${height} ${language}`).toBe(0);
-    }
-});
+      expect(fit.wide).toBeLessThanOrEqual(1);
+      if (width < 1200) expect(fit.small).toBe(0);
+    });
 
 /** The sizes at which the map reaches further than its page, and a phone. */
 const PLACE_SIZES = [
