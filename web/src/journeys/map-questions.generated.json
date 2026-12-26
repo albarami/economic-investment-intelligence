@@ -3,20 +3,20 @@
     {
       "group": "factory",
       "question_key": "electricity_growth",
-      "text_ar": "أخطط لمصنع. أين زاد استهلاك الكهرباء؟",
-      "text_en": "New factory. Where has power use grown?"
+      "text_ar": "أخطط لإنشاء مصنع. أين زاد استهلاك الكهرباء؟",
+      "text_en": "I’m planning a factory. Where has power use grown?"
     },
     {
       "group": "hotels",
       "question_key": "planned_rail",
-      "text_ar": "أخطط لفندق. أين يمرّ مسار السكك الحديدية المخطط له؟",
-      "text_en": "Planning a hotel. Where will the planned rail line run?"
+      "text_ar": "أخطط لإنشاء فندق. أين يمرّ مسار السكك الحديدية المقترح؟",
+      "text_en": "I’m planning a hotel. Where does the planned rail line go?"
     },
     {
       "group": "shop",
       "question_key": "land_prices",
-      "text_ar": "أبحث عن أرض لمتجر. ما أسعار الدليل؟",
-      "text_en": "Land for a shop. What prices does the guide list?"
+      "text_ar": "أريد فتح متجر. كم يبلغ سعر الأرض في كل حيّ؟",
+      "text_en": "I need a site for my shop. What are land prices by district?"
     },
     {
       "group": "selling",
@@ -549,8 +549,8 @@
       "question_key": "places_nearby",
       "read": "not_connected",
       "state": "not_yet",
-      "text_ar": "ما الأماكن القريبة التي تقدّم الخدمة نفسها؟",
-      "text_en": "Which nearby places offer the same service?",
+      "text_ar": "ما الأماكن المدرجة من هذا النوع في الجوار؟",
+      "text_en": "Which places of this kind are listed nearby?",
       "view": "ring",
       "wordings_ar": [
         "قريبة",
@@ -1655,5 +1655,5 @@
       }
     ]
   },
-  "version": "505c0636ebc8876020ccaa57d188efbb7a53e7617c84228d2aff58eba630bbd3"
+  "version": "3b858cf9cb0b1b52b3f78d320c2413719cfc465f1a35d85c976fc8536f22eaeb"
 }

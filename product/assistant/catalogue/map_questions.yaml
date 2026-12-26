@@ -995,8 +995,8 @@ questions:
   - residents_by_age
   - site_check
   - land_prices
-  text_en: Which nearby places offer the same service?
-  text_ar: ما الأماكن القريبة التي تقدّم الخدمة نفسها؟
+  text_en: Which places of this kind are listed nearby?
+  text_ar: ما الأماكن المدرجة من هذا النوع في الجوار؟
   wordings_en:
   - nearby
   - near mine
@@ -1807,16 +1807,16 @@ questions:
 openings:
 - group: factory
   question_key: electricity_growth
-  text_en: New factory. Where has power use grown?
-  text_ar: أخطط لمصنع. أين زاد استهلاك الكهرباء؟
+  text_en: I’m planning a factory. Where has power use grown?
+  text_ar: أخطط لإنشاء مصنع. أين زاد استهلاك الكهرباء؟
 - group: hotels
   question_key: planned_rail
-  text_en: Planning a hotel. Where will the planned rail line run?
-  text_ar: أخطط لفندق. أين يمرّ مسار السكك الحديدية المخطط له؟
+  text_en: I’m planning a hotel. Where does the planned rail line go?
+  text_ar: أخطط لإنشاء فندق. أين يمرّ مسار السكك الحديدية المقترح؟
 - group: shop
   question_key: land_prices
-  text_en: Land for a shop. What prices does the guide list?
-  text_ar: أبحث عن أرض لمتجر. ما أسعار الدليل؟
+  text_en: I need a site for my shop. What are land prices by district?
+  text_ar: أريد فتح متجر. كم يبلغ سعر الأرض في كل حيّ؟
 - group: selling
   question_key: foreign_projects
   text_en: I sell to new projects. Which foreign ones were announced?
