@@ -11,7 +11,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import fields
 from decimal import Decimal
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 import yaml
 
@@ -86,7 +86,7 @@ def typed_rows[Row](rows: object, kind: type[Row]) -> tuple[Row, ...]:
     for row in rows:
         if type(row) is not kind:
             raise MobilityRefusal("person_row")
-        for item in fields(row):
+        for item in fields(cast("Any", row)):
             for declared, read in READERS:
                 if item.type == declared:
                     read(getattr(row, item.name))

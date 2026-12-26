@@ -298,7 +298,11 @@ def _check_rows(
     for row in typed_rows(presence, PresenceCount):
         if row.segment not in FEED_SEGMENTS:
             raise MobilityRefusal("unknown_enum")
-    for counted in (*presence, *typed_rows(flows, FlowCount)):
+    rows: tuple[PresenceCount | FlowCount, ...] = (
+        *presence,
+        *typed_rows(flows, FlowCount),
+    )
+    for counted in rows:
         if counted.day_type not in FEED_DAYS or counted.hour >= HOURS:
             raise MobilityRefusal("unknown_enum")
         if counted.expanded < 0:

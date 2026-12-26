@@ -520,8 +520,7 @@ def _manifest(old: str, new: str) -> Callable[[str], str]:
 
 EVENING = "sched.block_evening_start"
 EVENING_ENTRY = (
-    f'"{EVENING}":\n  status: ASSUMED\n  value: "19:00"\n'
-    "  pinned_to: weekday_evening\n"
+    f'"{EVENING}":\n  status: ASSUMED\n  value: "19:00"\n  pinned_to: weekday_evening\n'
 )
 # More digits than the interpreter turns into a text.
 LONG_KEY = f"? !!int 0x{'f' * 5000}\n: ok\n"

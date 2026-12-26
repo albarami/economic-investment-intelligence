@@ -7,7 +7,6 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, fields
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import cast
 
 from eii_custodian.conformance.constants import AGE_BANDS as CONTRACT_AGE_BANDS
 from eii_custodian.conformance.nationality import resolve_nationality_groups
