@@ -2,8 +2,10 @@
  * What the opening, the answer page and its parts hand to each other. Types
  * only. A part imports from here and never from another part.
  */
+import type { ComponentType } from 'react';
 import type { FactRegistry } from '../../facts/registry';
 import type { Language } from '../../i18n';
+import type { AttributionSource } from '../../stage/layers/payload';
 import type { MatchValues } from '../question-match';
 
 /**
@@ -25,10 +27,17 @@ export type Asked = {
   period?: string;
 };
 
-/** What the map shows for an answer. `null` leaves a calm map. */
-export type MapSubject =
-  | { kind: 'listed'; category: string; features: readonly ListedPoint[] }
-  | { kind: 'districts'; keys: readonly string[] };
+/** What the map shows for an answer, beside the outline of the accepted area.
+ * An empty subject leaves a calm map. */
+export type MapSubject = {
+  /** Published district keys, in the order of the columns. */
+  districts: readonly string[];
+  listed: readonly ListedPoint[];
+  /** The row that the visitor chose in the list or on the map. */
+  selected: string | null;
+  /** The credit of every drawn row; it stands in view with the map. */
+  sources: readonly AttributionSource[];
+};
 
 export type ListedPoint = {
   id: string;
@@ -40,12 +49,23 @@ export type ListedPoint = {
 export type AnswerPartProps = {
   asked: Asked;
   language: Language;
-  /** The map takes the page back when a part gives its room up. */
+  /** One part of the question changed, or a next question was pressed. */
   onAsk: (next: Asked) => void;
   /** Opens the source of one figure, from the registry of its own read. */
   onOpen: (factId: string, registry: FactRegistry) => void;
   onMap: (subject: MapSubject | null) => void;
+  /** The listed point that was pressed on the map, by its id. */
+  picked: string | null;
 };
 
 /** `sheet` takes the page, `column` stands beside the map. */
 export type AnswerRoom = 'sheet' | 'column';
+
+/** What a part tells the answer page. The page holds the closed table from a
+ * question key to one of these. */
+export type AnswerPart = {
+  room: AnswerRoom;
+  /** Without these the page asks for them, one at a time. */
+  needs: readonly ('area' | 'districts')[];
+  Part: ComponentType<AnswerPartProps>;
+};
