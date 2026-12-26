@@ -704,14 +704,22 @@ it.each([
   }
 });
 
-it.each(['hold a licence', 'رخصة في', 'ورخصة في'])(
-  'matches the licence phrase only at token boundaries — %s',
-  (phrase) => {
-    expect(matchQuestion(phrase).keys).toEqual(['licences']);
-    for (const longer of ['x' + phrase, phrase + 'x'])
-      expect(matchQuestion(longer).keys, longer).toEqual([]);
-  },
-);
+it.each([
+  'hold a licence',
+  'تحمل رخصة في',
+  'وتحمل رخصة في',
+  'يحمل رخصة في',
+  'ويحمل رخصة في',
+])('matches the licence phrase only at token boundaries — %s', (phrase) => {
+  expect(matchQuestion(phrase).keys).toEqual(['licences']);
+  for (const longer of ['x' + phrase, phrase + 'x'])
+    expect(matchQuestion(longer).keys, longer).toEqual([]);
+});
+
+it('needs the verb: the two words alone name no licence question', () => {
+  for (const words of ['رخصة في', 'ورخصة في', 'الرخصة في'])
+    expect(matchQuestion(words).keys, words).toEqual([]);
+});
 
 it('does not divert another stored wording to active licences', () => {
   for (const row of list.questions) {

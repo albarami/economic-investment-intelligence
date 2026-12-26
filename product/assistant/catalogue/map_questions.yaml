@@ -1096,6 +1096,7 @@ questions:
   - رخص المقاهي
   - رخصة نجارة
   - تحمل رخصة في
+  - يحمل رخصة في  # pending-native-review
   - شركة توظيف تتنافس
 - question_key: licences_issued_cancelled
   state: not_yet
