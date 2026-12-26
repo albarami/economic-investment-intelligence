@@ -43,7 +43,10 @@ def _refuse(reason: str) -> NationalityList:
 
 
 def _parse(text: str) -> NationalityList:
-    rows = list(csv.reader(text.splitlines()))
+    try:
+        rows = list(csv.reader(text.splitlines()))
+    except csv.Error:
+        return _refuse("NATIONALITY_LIST_INVALID")
     if not rows or tuple(rows[0]) != HEADER:
         if not rows:
             return _refuse("NATIONALITY_LIST_ABSENT")
