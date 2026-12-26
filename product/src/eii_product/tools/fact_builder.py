@@ -118,7 +118,15 @@ LABELS.update(
         "residents_share": ("Share of published residents", "حصة السكان المنشورين"),
     }
 )  # pending-native-review
-
+LABELS.update(
+    {
+        "pay_monthly_mean": (
+            "Average monthly pay",
+            "متوسط الأجر الشهري",
+        ),  # pending-native-review
+        "pay_paid_workers": ("Paid workers", "العاملون بأجر"),  # pending-native-review
+    }
+)
 STORED_UNITS = {
     "persons": "count",
     "establishments": "count",

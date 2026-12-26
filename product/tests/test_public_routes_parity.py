@@ -131,6 +131,8 @@ def executed(tmp_path_factory):
                     ParityCase("hotel_sheet", (("indicator", "occupancy"),)),
                     ParityCase("licence_changes", (("trade", "medical_equipment"),)),
                     ParityCase("residents_sheet", ()),
+                    ParityCase("pay_sheet", ()),
+                    ParityCase("pay_sheet", (("occupation", "clerks"),)),
                     ParityCase("listed_near", (("area_id", area), ("kind", "cafes"))),
                     ParityCase(
                         "district_compare",

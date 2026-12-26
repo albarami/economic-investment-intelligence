@@ -86,6 +86,15 @@ def _bind_residents_card() -> None:
 _bind_residents_card()
 
 
+def _bind_pay_card() -> None:
+    from eii_product.tools.pay_reads import PayInput
+
+    CARD_MODELS["pay_sheet"] = PayInput
+
+
+_bind_pay_card()
+
+
 def read(store: ReleaseStore, name: str, **params: Param) -> list[dict[str, Any]]:
     result = store.fetch(PACKAGED.lookup(name), params)
     return [dict(zip(result.columns, row, strict=True)) for row in result.rows]
@@ -145,6 +154,10 @@ def run_card(
         from eii_product.tools.market_reads import run_market
 
         return run_market(store, tool, args)
+    if tool == "pay_sheet":
+        from eii_product.tools.pay_reads import run_pay
+
+        return run_pay(store, args)
     if tool == "district_compare":
         return district_compare(store, args)
     if tool == "venue_busyness":

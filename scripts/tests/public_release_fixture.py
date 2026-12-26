@@ -10,6 +10,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 from unittest import mock
+from urllib.parse import quote
 
 from eii_core.manifest import CATALOGUE, ColumnSpec, by_name
 from eii_core.source_chain import SOURCE_KEYS
@@ -63,6 +64,18 @@ LINEAGE_TRANSFORM = "invented.module.hold@v1"
 # Invented wage value (decimal(33,17)): sixteen digits before the point and
 # seventeen after, so a store that keeps only six places differs from it.
 WAGE_TABLE = "pub_wage_table"
+# The nine groups of the published occupation table, for the cards release.
+PAY_GROUPS = (
+    "Clerks",
+    "Craft and Related Trades Workers",
+    "Elementary Occupations",
+    "Legislators, Senior Officials and Managers",
+    "Plant and Machine Operators and Assemblers",
+    "Professionals",
+    "Service Workers and Shop and Market Sales Workers",
+    "Skilled Agricultural and Fishery Workers",
+    "Technicians and Associate Professionals",
+)
 WAGE_COLUMN = "value"
 WAGE_RAW = Decimal("9876543210123456.98765432101234567")
 # Document 04 names access_score_grid on the worldpop_qat_2020 registry row, so
@@ -1641,6 +1654,25 @@ def _cards_tables(
                     source_id=SOURCE_ID,
                 )
                 for month in range(1, 13)
+            ]
+        elif table.name == WAGE_TABLE:
+            # One complete invented year of the occupation table, for the pay card.
+            rows = [
+                row(
+                    table_code="wage_occ",
+                    period="2024",
+                    breakdown_key=f"gender={cell}&occupation={quote(group, safe='')}",
+                    indicator=indicator,
+                    value=Decimal(value),
+                    unit=unit,
+                    source_id=SOURCE_ID,
+                )
+                for group in PAY_GROUPS
+                for cell, workers, pay in (("Females", 10, 4000), ("Males", 30, 6000))
+                for indicator, value, unit in (
+                    ("paid_workers", workers, "persons"),
+                    ("monthly_average_wage", pay, "QAR"),
+                )
             ]
         elif table.name == "pub_licence_active":
             rows = [

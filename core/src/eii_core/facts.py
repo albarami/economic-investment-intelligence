@@ -181,6 +181,8 @@ METRIC_KEYS = frozenset(
         "cancelled_without_bulk",
         "residents_count",
         "residents_share",
+        "pay_monthly_mean",
+        "pay_paid_workers",
     )
 )
 QUALIFIER_KEYS = frozenset(

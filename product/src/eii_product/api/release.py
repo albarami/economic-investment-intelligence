@@ -140,6 +140,12 @@ class Binding(Closed):
     qualifiers: dict[str, str]
 
 
+class _PayBinding(Binding):
+    """A pay fact rests on the one source of its own rows, among its table's."""
+
+    rowSourceId: str
+
+
 class PointBinding(Binding):
     """Closed binding of one point-read Fact: table transform plus MTH-127."""
 
@@ -510,6 +516,11 @@ class MountedRelease:
 
         # One checked answer a table and request; each figure keeps its month.
         kept = own_month_sources(lineage.tableName, lineage.sourceIds, fact.period)
+        if isinstance(binding, _PayBinding):
+            # The wage table has several sources; a pay fact names its own alone.
+            if binding.rowSourceId not in kept:
+                raise ValueError("chain_refused")
+            kept = [binding.rowSourceId]
         narrowed = kept != lineage.sourceIds
         if narrowed:
             lineage = lineage.model_copy(update={"sourceIds": kept})
@@ -980,6 +991,15 @@ class MountedRelease:
                 )
                 bound_facts.append((fact, binding))
             return self.prepare(bound_facts)
+        if result.tool == "pay_sheet":
+            from eii_product.tools.pay_reads import pay_bindings
+
+            return self.prepare(
+                [
+                    (fact, _PayBinding.model_validate(fields))
+                    for fact, fields in pay_bindings(result)
+                ]
+            )
         metrics = {
             "night_lights": "night_lights_radiance",
             "population_age_sex": "population_grid_people",
