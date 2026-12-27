@@ -6,6 +6,8 @@ import json
 import subprocess
 import sys
 import weakref
+from functools import partial
+from itertools import pairwise
 
 import pytest
 from fastapi import FastAPI
@@ -317,5 +319,128 @@ asyncio.run(run())
     )
     print(result.stdout)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.fixture
+def growth_release(tmp_path, monkeypatch):
+    from product.tests import test_point_context_http as points
+
+    monkeypatch.setattr(
+        points, "build_fixture", partial(points.build_fixture, s3_opening=True)
+    )
+    with points.released(tmp_path / "INVENTED-growth") as held:
+        yield held
+
+
+def test_t6_repeated_questions_and_presses_keep_one_seats_sources(growth_release):
+    from product.tests.public_http_support import Client
+    from product.tests.test_playbook_lineage_http import AREA, START, answer_facts_of
+    from product.tests.test_point_context_http import RING, area, ask
+
+    def run(held):
+        app = held[0]
+        visitor, stranger = Client(app), Client(app)
+        stranger.cookies["eii_session"] = app.state.sessions.admit(None).key
+        point = area(visitor, RING)
+        mount = app.state.release_mount
+        counts = {}
+        identities = set()
+        for number in range(1, 41):
+            started = visitor.post(
+                "/api/playbooks/site_check",
+                json={**START, **AREA},
+            )
+            assert started.status_code == 202
+            facts = answer_facts_of(visitor, started)
+            pressed = ask(visitor, point)
+            assert pressed.status_code == 200
+            facts += pressed.json()["facts"]
+            identities.update(fact["fact_id"] for fact in facts)
+            if number in {1, 10, 40}:
+                seat = visitor.cookies["eii_session"]
+                counts[number] = (
+                    len(mount.answered.get(seat, {})),
+                    len(mount.kept.get(seat, {})),
+                    len(mount.emitted),
+                )
+        print("INVENTED repeated visits", counts)
+        assert counts[1] == counts[10] == counts[40]
+        assert counts[1][0] > 0 and counts[1][1] > 0
+        for identity in identities:
+            path = f"/api/facts/{identity}/lineage"
+            assert visitor.get(path).status_code == 200
+            response = stranger.get(path)
+            assert response.status_code == 404
+            assert response.json()["error"]["code"] == "NOT_FOUND"
+
+    run(growth_release)
+
+
+def test_t6_distinct_questions_and_places_add_session_facts(growth_release):
+    from product.tests.public_http_support import Client
+    from product.tests.test_playbook_lineage_http import AREA, START, answer_facts_of
+    from product.tests.test_point_context_http import RING, area, ask
+
+    def run(held):
+        app = held[0]
+        visitor = Client(app)
+        mount = app.state.release_mount
+        rows = []
+        for number in range(3):
+            point = (RING[0] + number / 1000, RING[1])
+            started = visitor.post(
+                "/api/playbooks/site_check",
+                json={**START, **AREA, "cutoff": (5, 10, 15)[number]},
+            )
+            assert started.status_code == 202
+            assert answer_facts_of(visitor, started)
+            pressed = ask(visitor, area(visitor, point))
+            assert pressed.status_code == 200 and pressed.json()["facts"]
+            seat = visitor.cookies["eii_session"]
+            rows.append(
+                (len(mount.answered[seat]), len(mount.kept[seat]), len(mount.emitted))
+            )
+        print("INVENTED distinct visits", rows)
+        assert all(
+            right[0] > left[0] and right[1] > left[1] for left, right in pairwise(rows)
+        )
+
+    run(growth_release)
+
+
+def test_t6_visible_sources_survive_http_answer_eviction(growth_release, monkeypatch):
+    from product.tests.public_http_support import Client
+    from product.tests.test_playbook_lineage_http import AREA, START
+
+    monkeypatch.setattr(playbooks, "MAX_ANSWERS", 2, raising=False)
+    visitor = Client(growth_release[0])
+    stranger = Client(visitor.app)
+    histories = {}
+    identities = set()
+    for _ in range(6):
+        started = visitor.post("/api/playbooks/site_check", json={**START, **AREA})
+        assert started.status_code == 202
+        address = started.json()["events_url"]
+        response = visitor.get(address)
+        assert response.status_code == 200 and "event: done" in response.text
+        histories[address] = response.text
+        for part in response.text.split("\r\n\r\n"):
+            if "event: evidence" in part:
+                data = json.loads(part.split("data: ", 1)[1])
+                identities.update(fact["fact_id"] for fact in data["facts"])
+    assert identities
+    for number, (address, text) in enumerate(histories.items()):
+        response = visitor.get(address)
+        if number < 4:
+            assert response.status_code == 404
+            assert response.json()["error"]["code"] == "NOT_FOUND"
+        else:
+            assert response.status_code == 200 and response.text == text
+    for identity in identities:
+        path = f"/api/facts/{identity}/lineage"
+        assert visitor.get(path).status_code == 200
+        response = stranger.get(path)
+        assert response.status_code == 404
+        assert response.json()["error"]["code"] == "NOT_FOUND"
 
 
