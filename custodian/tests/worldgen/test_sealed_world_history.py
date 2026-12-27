@@ -170,3 +170,296 @@ def test_verify_specs_refuses_a_foreign_object(tmp_path: Path) -> None:
     with pytest.raises(SealedWorldError, match=r"^SPEC_HISTORY$") as caught:
         verify_specs(root, FrozenSpecs("a" * 40, ()))  # type: ignore[arg-type]
     assert_closed(caught.value, "SPEC_HISTORY")
+
+
+def test_verify_specs_foreign_object_branch(tmp_path: Path) -> None:
+    root, _head, _body = _ready(tmp_path)
+    _refusal(lambda: verify_specs(root, object()), "SPEC_HISTORY")  # type: ignore[arg-type]
+
+
+def _refusal(call: object, code: str, marker: Path | None = None) -> None:
+    try:
+        call()  # type: ignore[operator]
+    except Exception as error:
+        if marker is not None:
+            assert not marker.exists()
+        assert_closed(error, code)
+    else:
+        if marker is not None:
+            assert not marker.exists()
+        pytest.fail("expected " + code)
+
+
+@pytest.mark.parametrize("entry", ["absolute", "empty"])
+def test_caller_path_cannot_select_git(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, entry: str
+) -> None:
+    root, head, _body = _ready(tmp_path)
+    expected = freeze_specs(root, head, (COMMITMENT_PATH, SCHEMA_PATH))
+    decoy = tmp_path / "decoy"
+    decoy.mkdir()
+    marker = decoy / "ran"
+    program = decoy / "git"
+    program.write_text(f"#!/bin/sh\nprintf ran > '{marker}'\n")
+    program.chmod(0o700)
+    monkeypatch.chdir(decoy)
+    monkeypatch.setenv(
+        "PATH", (str(decoy) if entry == "absolute" else "") + ":/usr/bin:/bin"
+    )
+    try:
+        actual = freeze_specs(root, head, (COMMITMENT_PATH, SCHEMA_PATH))
+    except SealedWorldError:
+        actual = None
+    assert not marker.exists()
+    assert actual == expected
+
+
+def test_fixed_git_search_has_no_executable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from eii_custodian.worldgen import history as module
+
+    root, head, _body = _ready(tmp_path)
+    original = module.shutil.which
+
+    def only_fixed_path(name: str, *, path: str | None = None) -> str | None:
+        if path is None:
+            return original(name)
+        assert all(Path(part).is_absolute() for part in path.split(":"))
+        return None
+
+    monkeypatch.setattr(module.shutil, "which", only_fixed_path)
+    _refusal(lambda: freeze_specs(root, head, (SCHEMA_PATH,)), "SPEC_HISTORY")
+    _refusal(module._git_binary, "SPEC_HISTORY")
+
+
+@pytest.mark.parametrize("attack", ["run_replace", "prior_replace", "graft"])
+def test_history_ignores_alternate_pasts(tmp_path: Path, attack: str) -> None:
+    root, head, _body = _ready(tmp_path)
+    expected = freeze_specs(root, head, (COMMITMENT_PATH, SCHEMA_PATH))
+    prior = git(root, "rev-parse", "HEAD~1")
+    if attack == "graft":
+        (root / ".git/info/grafts").write_text(head + "\n")
+    else:
+        target = head if attack == "run_replace" else prior
+        alternate = git(
+            root, "commit-tree", target + "^{tree}", "-m", "test: alternate origin"
+        )
+        substitute = git(
+            root,
+            "commit-tree",
+            target + "^{tree}",
+            "-p",
+            alternate,
+            "-m",
+            "test: alternative past",
+        )
+        git(root, "replace", target, substitute)
+    try:
+        actual = freeze_specs(root, head, (COMMITMENT_PATH, SCHEMA_PATH))
+    except SealedWorldError:
+        actual = None
+    assert actual == expected
+
+
+@pytest.mark.parametrize("attack", ["run_replace", "prior_replace", "graft"])
+def test_alternate_past_cannot_age_a_runs_specification(
+    tmp_path: Path, attack: str
+) -> None:
+    root, _head, body = _ready(tmp_path)
+    (root / COMMITMENT_PATH).write_bytes(commitments(body) + b" ")
+    git(root, "add", COMMITMENT_PATH)
+    git(root, "commit", "-qm", "test: specification at run")
+    head = git(root, "rev-parse", "HEAD")
+    prior = git(root, "rev-parse", "HEAD~1")
+    alternate = git(
+        root, "commit-tree", head + "^{tree}", "-m", "test: invented older tree"
+    )
+    if attack == "graft":
+        (root / ".git/info/grafts").write_text(head + " " + alternate + "\n")
+    else:
+        target = head if attack == "run_replace" else prior
+        substitute = git(
+            root,
+            "commit-tree",
+            head + "^{tree}",
+            "-p",
+            alternate,
+            "-m",
+            "test: altered ancestry",
+        )
+        git(root, "replace", target, substitute)
+    _refusal(
+        lambda: freeze_specs(root, head, (COMMITMENT_PATH,)), "SPEC_NOT_BEFORE_RUN"
+    )
+
+
+def test_repository_worktree_cannot_hide_changed_code(tmp_path: Path) -> None:
+    import shutil
+
+    root, head, _body = _ready(tmp_path)
+    clean = tmp_path / "clean"
+    shutil.copytree(root, clean)
+    git(root, "config", "core.worktree", str(clean))
+    (root / "code.py").write_text("# altered invented code\n")
+    _refusal(lambda: freeze_specs(root, head, (SCHEMA_PATH,)), "SPEC_CHANGED")
+
+
+@pytest.mark.parametrize(
+    "setting", ["fsmonitor", "filter", "included_filter", "signature", "hooks"]
+)
+def test_repository_programs_never_start(tmp_path: Path, setting: str) -> None:
+    root, head, _body = _ready(tmp_path)
+    expected = freeze_specs(root, head, (COMMITMENT_PATH, SCHEMA_PATH))
+    marker = tmp_path / "ran"
+    program = tmp_path / "program"
+    program.write_text(f"#!/bin/sh\nprintf ran > '{marker}'\nexit 1\n")
+    program.chmod(0o700)
+    if setting == "fsmonitor":
+        git(root, "config", "core.fsmonitor", str(program))
+    elif setting in {"filter", "included_filter"}:
+        (root / ".git/info/attributes").write_text("code.py filter=invented\n")
+        if setting == "filter":
+            git(root, "config", "filter.invented.clean", str(program))
+        else:
+            include = tmp_path / "included.config"
+            include.write_text(f'[filter "invented"]\n clean = {program}\n')
+            git(root, "config", "include.path", str(include))
+        (root / "code.py").write_text("# changed to trigger filter\n")
+    elif setting == "signature":
+        prior = git(root, "rev-parse", "HEAD~1")
+        headers, message = git(root, "cat-file", "commit", prior).split("\n\n", 1)
+        signed = tmp_path / "invented-commit"
+        signed.write_text(
+            headers
+            + "\ngpgsig -----BEGIN PGP SIGNATURE-----\n \n U1lOLUlOVkVOVEVE\n -----END PGP SIGNATURE-----\n\n"
+            + message
+            + "\n"
+        )
+        signed_prior = git(root, "hash-object", "-t", "commit", "-w", str(signed))
+        head = git(
+            root,
+            "commit-tree",
+            head + "^{tree}",
+            "-p",
+            signed_prior,
+            "-m",
+            "test: run after signature",
+        )
+        git(root, "update-ref", "HEAD", head)
+        expected = freeze_specs(root, head, (COMMITMENT_PATH, SCHEMA_PATH))
+        git(root, "config", "log.showSignature", "true")
+        git(root, "config", "gpg.program", str(program))
+    else:
+        hooks = tmp_path / "hooks"
+        hooks.mkdir()
+        (hooks / "post-index-change").symlink_to(program)
+        git(root, "config", "core.hooksPath", str(hooks))
+    if setting in {"filter", "included_filter"}:
+        _refusal(
+            lambda: freeze_specs(root, head, (SCHEMA_PATH,)), "SPEC_HISTORY", marker
+        )
+    else:
+        try:
+            actual = freeze_specs(root, head, (COMMITMENT_PATH, SCHEMA_PATH))
+        except SealedWorldError:
+            actual = None
+        assert not marker.exists()
+        assert actual == expected
+
+
+def test_nested_folder_is_not_a_repository_root(tmp_path: Path) -> None:
+    root, head, _body = _ready(tmp_path)
+    nested = root / "nested"
+    nested.mkdir()
+    _refusal(lambda: freeze_specs(nested, head, (SCHEMA_PATH,)), "SPEC_HISTORY")
+
+
+def test_linked_worktree_passes(tmp_path: Path) -> None:
+    root, head, _body = _ready(tmp_path)
+    expected = freeze_specs(root, head, (COMMITMENT_PATH, SCHEMA_PATH))
+    linked = tmp_path / "linked"
+    git(root, "worktree", "add", "--detach", str(linked), head)
+    assert (linked / ".git").is_file()
+    assert freeze_specs(linked, head, (COMMITMENT_PATH, SCHEMA_PATH)) == expected
+
+
+@pytest.mark.parametrize("argument", ["root", "run_commit", "names", "name"])
+@pytest.mark.parametrize("value", [None, 7, object(), [], {}])
+def test_freeze_wrong_types_are_closed(
+    tmp_path: Path, argument: str, value: object
+) -> None:
+    root, head, _body = _ready(tmp_path)
+    args: dict[str, object] = dict(root=root, run_commit=head, names=(SCHEMA_PATH,))
+    args[argument if argument != "name" else "names"] = (
+        value if argument != "name" else (value,)
+    )
+    _refusal(lambda: freeze_specs(**args), "SPEC_HISTORY")  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("damage", ["files", "file", "commit", "name"])
+def test_damaged_frozen_fields_are_closed(tmp_path: Path, damage: str) -> None:
+    from eii_custodian.worldgen.history import SpecFile
+
+    root, head, _body = _ready(tmp_path)
+    frozen = FrozenSpecs(head, ())
+    if damage == "files":
+        frozen = FrozenSpecs(head, None)  # type: ignore[arg-type]
+    elif damage == "file":
+        frozen = FrozenSpecs(head, (object(),))  # type: ignore[arg-type]
+    elif damage == "commit":
+        frozen = FrozenSpecs(None, (SpecFile(SCHEMA_PATH, "a" * 64, head, ()),))  # type: ignore[arg-type]
+    else:
+        frozen = FrozenSpecs(head, (SpecFile(None, "a" * 64, head, ()),))  # type: ignore[arg-type]
+    _refusal(lambda: verify_specs(root, frozen), "SPEC_HISTORY")
+
+
+def test_git_binary_requires_an_absolute_name(monkeypatch: pytest.MonkeyPatch) -> None:
+    from eii_custodian.worldgen import history as module
+
+    monkeypatch.setattr(module.shutil, "which", lambda *args, **kwargs: "git")
+    _refusal(module._git_binary, "SPEC_HISTORY")
+
+
+def test_git_child_uses_the_fixed_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from eii_custodian.worldgen import history as module
+
+    root, head, _body = _ready(tmp_path)
+    original = module.subprocess.run
+    seen = []
+
+    def inspect(*args: object, **kwargs: object) -> object:
+        env = kwargs["env"]
+        assert isinstance(env, dict)
+        assert env["PATH"] == "/usr/bin:/bin"
+        assert all(Path(part).is_absolute() for part in env["PATH"].split(":"))
+        seen.append(True)
+        return original(*args, **kwargs)  # type: ignore[call-overload]
+
+    monkeypatch.setattr(module.subprocess, "run", inspect)
+    assert freeze_specs(root, head, (SCHEMA_PATH,)).run_commit == head
+    assert seen
+
+
+@pytest.mark.parametrize("damage", ["sha256", "introduced_commit", "versions"])
+def test_other_damaged_frozen_fields_refuse(tmp_path: Path, damage: str) -> None:
+    from dataclasses import replace
+
+    root, head, _body = _ready(tmp_path)
+    valid = freeze_specs(root, head, (SCHEMA_PATH,))
+    file = replace(valid.files[0], **{damage: None})
+    _refusal(lambda: verify_specs(root, FrozenSpecs(head, (file,))), "SPEC_CHANGED")
+
+
+def test_dirty_tracked_submodule_still_refuses(tmp_path: Path) -> None:
+    root, _head, _body = _ready(tmp_path)
+    nested = root / "nested"
+    history(nested)
+    git(root, "add", "nested")
+    git(root, "commit", "-qm", "test: invented gitlink")
+    head = git(root, "rev-parse", "HEAD")
+    freeze_specs(root, head, (SCHEMA_PATH,))
+    (nested / "code.py").write_text("# altered invented nested code\n")
+    _refusal(lambda: freeze_specs(root, head, (SCHEMA_PATH,)), "SPEC_CHANGED")

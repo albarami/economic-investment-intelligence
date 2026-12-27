@@ -28,7 +28,22 @@ class SealedWorldError(WorldRefusal):
     """No input, name, path, label, marker or private value enters an error."""
 
     def __init__(self, code: str = "WORLD_INPUT") -> None:
-        super().__init__(code if code in REFUSALS else "WORLD_INPUT")
+        super().__init__(
+            code if type(code) is str and code in REFUSALS else "WORLD_INPUT"
+        )
+
+
+def error_code(error: SealedWorldError, fallback: str) -> str:
+    """Retain only a valid closed code, even from a damaged input exception."""
+    try:
+        arguments = error.args
+        if type(arguments) is tuple and len(arguments) == 1:
+            code = arguments[0]
+            if type(code) is str and code in REFUSALS:
+                return code
+    except Exception:
+        pass
+    return fallback
 
 
 def refuse(code: str = "WORLD_INPUT") -> NoReturn:
@@ -85,13 +100,14 @@ def json_object(body: bytes, code: str) -> dict[str, Any]:
             result[key] = value
         return result
 
+    code = code if type(code) is str and code in REFUSALS else "WORLD_INPUT"
     parsed: object = None
     failed = False
     try:
         parsed = json.loads(body, object_pairs_hook=pairs)
     except SealedWorldError:
         failed = True
-    except (ValueError, UnicodeError, TypeError):
+    except Exception:
         failed = True
     if failed or type(parsed) is not dict:
         refuse(code)

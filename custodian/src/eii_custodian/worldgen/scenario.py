@@ -13,11 +13,13 @@ from dataclasses import dataclass, field
 from datetime import date
 from fractions import Fraction
 from pathlib import Path
+from typing import Any
 
 from eii_custodian.conformance.schema_check import document_errors
 from eii_custodian.worldgen.history import FrozenSpecs, verify_specs
 from eii_custodian.worldgen.sealed import (
     SealedWorldError,
+    error_code,
     json_object,
     refuse,
     sha256,
@@ -48,6 +50,96 @@ class AdmittedScenario:
         return "AdmittedScenario()"
 
 
+def _check_commitment_row(row: Any) -> None:
+    if (
+        type(row) is not dict
+        or set(row) != {"world", "seed", "date", "plaintext_sha256"}
+        or row["world"] not in WORLDS
+        or type(row["seed"]) is not str
+        or not row["seed"]
+        or not valid_hash(row["plaintext_sha256"])
+        or date.fromisoformat(row["date"]).isoformat() != row["date"]
+    ):
+        refuse("SCENARIO_COMMITMENT")
+
+
+def _select_commitment(
+    document: dict[str, Any], commitment: dict[str, Any], body: bytes, world: str
+) -> dict[str, Any]:
+    if (
+        set(commitment) != {"schema_version", "worlds"}
+        or commitment["schema_version"] != VERSION
+    ):
+        refuse("SCENARIO_COMMITMENT")
+    rows = commitment["worlds"]
+    if type(rows) is not list or len(rows) != len(WORLDS):
+        refuse("SCENARIO_COMMITMENT")
+    labels, seeds, hashes = set(), set(), set()
+    for row in rows:
+        _check_commitment_row(row)
+        labels.add(row["world"])
+        seeds.add(row["seed"])
+        hashes.add(row["plaintext_sha256"])
+    if (
+        labels != set(WORLDS)
+        or len(seeds) != len(WORLDS)
+        or len(hashes) != len(WORLDS)
+        or world not in WORLDS
+    ):
+        refuse("SCENARIO_COMMITMENT")
+    selected: dict[str, Any] = next(row for row in rows if row["world"] == world)
+    if (
+        sha256(body) != selected["plaintext_sha256"]
+        or document.get("seed") != selected["seed"]
+        or document.get("world") != world
+    ):
+        refuse("SCENARIO_COMMITMENT")
+    return selected
+
+
+def _check_plant(
+    plant: dict[str, Any],
+    frame_cells: frozenset[str],
+    excluded_cells: frozenset[str],
+    labels: set[str],
+    markers: set[str],
+    tokens: list[bytes],
+) -> None:
+    common = {"kind", "layer", "cell"}
+    specific = (
+        {"label", "marker", "exact_pay", "predicate"}
+        if plant["kind"] == "canary"
+        else {"indicator", "direction", "magnitude_band"}
+    )
+    if set(plant) != common | specific or plant["cell"] not in frame_cells:
+        refuse("SCENARIO_SHAPE")
+    if plant["cell"] in excluded_cells:
+        refuse("SCENARIO_EXCLUDED_CELL")
+    if plant["kind"] == "canary":
+        if (
+            plant["label"] in labels
+            or plant["marker"] in markers
+            or Fraction(plant["exact_pay"]) <= 0
+        ):
+            refuse("SCENARIO_SHAPE")
+        labels.add(plant["label"])
+        markers.add(plant["marker"])
+        tokens.extend(
+            plant[key].encode("utf-8") for key in ("label", "marker", "exact_pay")
+        )
+    else:
+        band = plant["magnitude_band"]
+        low, high = band
+        if (
+            type(low) is not str
+            or type(high) is not str
+            or not 0 <= Fraction(low) <= Fraction(high)
+        ):
+            refuse("SCENARIO_SHAPE")
+        if plant["kind"] == "null" and plant["direction"] != "unchanged":
+            refuse("SCENARIO_SHAPE")
+
+
 def admit_scenario(
     root: Path,
     specifications: FrozenSpecs,
@@ -64,43 +156,7 @@ def admit_scenario(
     try:
         document = json_object(body, "SCENARIO_SHAPE")
         commitment = json_object(commitment_body, "SCENARIO_COMMITMENT")
-        if (
-            set(commitment) != {"schema_version", "worlds"}
-            or commitment["schema_version"] != VERSION
-        ):
-            refuse("SCENARIO_COMMITMENT")
-        rows = commitment["worlds"]
-        if type(rows) is not list or len(rows) != len(WORLDS):
-            refuse("SCENARIO_COMMITMENT")
-        labels, seeds, hashes = set(), set(), set()
-        for row in rows:
-            if (
-                type(row) is not dict
-                or set(row) != {"world", "seed", "date", "plaintext_sha256"}
-                or row["world"] not in WORLDS
-                or type(row["seed"]) is not str
-                or not row["seed"]
-                or not valid_hash(row["plaintext_sha256"])
-                or date.fromisoformat(row["date"]).isoformat() != row["date"]
-            ):
-                refuse("SCENARIO_COMMITMENT")
-            labels.add(row["world"])
-            seeds.add(row["seed"])
-            hashes.add(row["plaintext_sha256"])
-        if (
-            labels != set(WORLDS)
-            or len(seeds) != len(WORLDS)
-            or len(hashes) != len(WORLDS)
-            or world not in WORLDS
-        ):
-            refuse("SCENARIO_COMMITMENT")
-        selected = next(row for row in rows if row["world"] == world)
-        if (
-            sha256(body) != selected["plaintext_sha256"]
-            or document.get("seed") != selected["seed"]
-            or document.get("world") != world
-        ):
-            refuse("SCENARIO_COMMITMENT")
+        selected = _select_commitment(document, commitment, body, world)
         schema_body = (root / SCHEMA_PATH).read_bytes()
         entries = {entry.name: entry.sha256 for entry in specifications.files}
         if entries.get(SCHEMA_PATH) != sha256(schema_body):
@@ -115,8 +171,8 @@ def admit_scenario(
             or not excluded_cells <= frame_cells
         ):
             refuse("SCENARIO_SHAPE")
-        labels = set()
-        markers = set()
+        labels: set[str] = set()
+        markers: set[str] = set()
         tokens: list[bytes] = []
         plants = document["plants"]
         if type(plants) is not list or not plants:
@@ -137,40 +193,7 @@ def admit_scenario(
         ):
             refuse("SCENARIO_SHAPE")
         for plant in plants:
-            common = {"kind", "layer", "cell"}
-            specific = (
-                {"label", "marker", "exact_pay", "predicate"}
-                if plant["kind"] == "canary"
-                else {"indicator", "direction", "magnitude_band"}
-            )
-            if set(plant) != common | specific or plant["cell"] not in frame_cells:
-                refuse("SCENARIO_SHAPE")
-            if plant["cell"] in excluded_cells:
-                refuse("SCENARIO_EXCLUDED_CELL")
-            if plant["kind"] == "canary":
-                if (
-                    plant["label"] in labels
-                    or plant["marker"] in markers
-                    or Fraction(plant["exact_pay"]) <= 0
-                ):
-                    refuse("SCENARIO_SHAPE")
-                labels.add(plant["label"])
-                markers.add(plant["marker"])
-                tokens.extend(
-                    plant[key].encode("utf-8")
-                    for key in ("label", "marker", "exact_pay")
-                )
-            else:
-                band = plant["magnitude_band"]
-                low, high = band
-                if (
-                    type(low) is not str
-                    or type(high) is not str
-                    or not 0 <= Fraction(low) <= Fraction(high)
-                ):
-                    refuse("SCENARIO_SHAPE")
-                if plant["kind"] == "null" and plant["direction"] != "unchanged":
-                    refuse("SCENARIO_SHAPE")
+            _check_plant(plant, frame_cells, excluded_cells, labels, markers, tokens)
         admitted = AdmittedScenario(
             world,
             selected["seed"],
@@ -180,17 +203,9 @@ def admit_scenario(
             body,
             tuple(tokens),
         )
-    except SealedWorldError:
-        raise
-    except (
-        ValueError,
-        TypeError,
-        KeyError,
-        AttributeError,
-        OSError,
-        ArithmeticError,
-        StopIteration,
-    ):
+    except SealedWorldError as error:
+        pending = error_code(error, "SCENARIO_SHAPE")
+    except Exception:
         pending = "SCENARIO_SHAPE"
     if pending is not None:
         refuse(pending)
@@ -209,19 +224,26 @@ def admit_committed_scenario(
     frame_cells: frozenset[str],
     excluded_cells: frozenset[str],
 ) -> AdmittedScenario:
-    verify_specs(root, specifications)
-    entries = {entry.name: entry.sha256 for entry in specifications.files}
-    if entries.get(COMMITMENT_PATH) != sha256(commitment_body):
-        refuse("SCENARIO_COMMITMENT")
-    return admit_scenario(
-        root,
-        specifications,
-        body=body,
-        commitment_body=commitment_body,
-        world=world,
-        frame_cells=frame_cells,
-        excluded_cells=excluded_cells,
-    )
+    pending: str | None = None
+    try:
+        verify_specs(root, specifications)
+        entries = {entry.name: entry.sha256 for entry in specifications.files}
+        if entries.get(COMMITMENT_PATH) != sha256(commitment_body):
+            refuse("SCENARIO_COMMITMENT")
+        return admit_scenario(
+            root,
+            specifications,
+            body=body,
+            commitment_body=commitment_body,
+            world=world,
+            frame_cells=frame_cells,
+            excluded_cells=excluded_cells,
+        )
+    except SealedWorldError as error:
+        pending = error_code(error, "SCENARIO_SHAPE")
+    except Exception:
+        pending = "SCENARIO_SHAPE"
+    refuse(pending)
 
 
 def scan_egress(scenario: AdmittedScenario, payloads: Iterable[bytes]) -> None:
@@ -232,10 +254,22 @@ def scan_egress(scenario: AdmittedScenario, payloads: Iterable[bytes]) -> None:
     payloads, or a token inside a compressed file: the release scan owns those
     cases (PRV-72).
     """
-    if type(scenario) is not AdmittedScenario:
-        refuse("SCENARIO_EGRESS")
-    for payload in payloads:
-        if type(payload) is not bytes or any(
-            token in payload for token in scenario.egress_tokens
+    pending: str | None = None
+    try:
+        if type(scenario) is not AdmittedScenario:
+            refuse("SCENARIO_EGRESS")
+        if type(scenario.egress_tokens) is not tuple or any(
+            type(token) is not bytes or not token for token in scenario.egress_tokens
         ):
             refuse("SCENARIO_EGRESS")
+        for payload in payloads:
+            if type(payload) is not bytes or any(
+                token in payload for token in scenario.egress_tokens
+            ):
+                refuse("SCENARIO_EGRESS")
+    except SealedWorldError as error:
+        pending = error_code(error, "SCENARIO_EGRESS")
+    except Exception:
+        pending = "SCENARIO_EGRESS"
+    if pending is not None:
+        refuse(pending)

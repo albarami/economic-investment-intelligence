@@ -483,3 +483,297 @@ def test_commitment_must_be_frozen_in_prior_git_history(tmp_path: Path) -> None:
     git(root, "commit", "-qm", "test: late commitment")
     with pytest.raises(SealedWorldError, match=r"^SPEC_NOT_BEFORE_RUN$"):
         freeze_specs(root, git(root, "rev-parse", "HEAD"), (COMMITMENT_PATH,))
+
+
+def _closed_call(call: object, code: str) -> None:
+    try:
+        call()  # type: ignore[operator]
+    except Exception as error:
+        assert_closed(error, code)
+    else:
+        pytest.fail("expected " + code)
+
+
+@pytest.mark.parametrize("code", ["SCENARIO_SHAPE", "SCENARIO_COMMITMENT"])
+def test_deep_json_is_closed(code: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    import sys
+
+    from eii_custodian.worldgen.sealed import json_object
+
+    # The accelerated scanner in this slot accepts this depth. Exercise the
+    # standard-library recursive scanner too, without changing the limit.
+    monkeypatch.setattr(json.scanner, "make_scanner", json.scanner.py_make_scanner)
+    depth = sys.getrecursionlimit() + 100
+    body = b'{"nested":' + b"[" * depth + b"0" + b"]" * depth + b"}"
+    _closed_call(lambda: json_object(body, code), code)
+
+
+@pytest.mark.parametrize("value", [None, 7, object(), [], {}])
+@pytest.mark.parametrize("argument", ["body", "code"])
+def test_json_wrong_types_are_closed(argument: str, value: object) -> None:
+    from eii_custodian.worldgen.sealed import json_object
+
+    args: dict[str, object] = dict(body=b"{", code="SCENARIO_SHAPE")
+    args[argument] = value
+    _closed_call(
+        lambda: json_object(**args),
+        "WORLD_INPUT" if argument == "code" else "SCENARIO_SHAPE",
+    )  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("value", [None, 7, object(), [], {}])
+@pytest.mark.parametrize("argument", ["scenario", "payloads", "tokens"])
+def test_scan_wrong_types_are_closed(argument: str, value: object) -> None:
+    admitted = admit()
+    if argument == "tokens":
+        admitted = AdmittedScenario(
+            "W0", "synthetic", VERSION, "a" * 64, "b" * 64, b"{}", value
+        )  # type: ignore[arg-type]
+    args = {"scenario": admitted, "payloads": (b"safe",)}
+    if argument != "tokens":
+        args[argument] = value  # type: ignore[assignment]
+    if argument == "payloads" and value in ([], {}):
+        scan_egress(admitted, value)  # type: ignore[arg-type]
+    else:
+        _closed_call(lambda: scan_egress(**args), "SCENARIO_EGRESS")  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "error_type", [ValueError, RuntimeError, TypeError, RecursionError]
+)
+def test_iterator_errors_are_closed(error_type: type[Exception]) -> None:
+    def payloads() -> object:
+        yield b"safe"
+        raise error_type(CANARY_LABEL)
+
+    _closed_call(lambda: scan_egress(admit(), payloads()), "SCENARIO_EGRESS")  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("error_type", [KeyboardInterrupt, SystemExit])
+def test_scan_process_control_passes(error_type: type[BaseException]) -> None:
+    def payloads() -> object:
+        raise error_type()
+        yield b"safe"
+
+    with pytest.raises(error_type):
+        scan_egress(admit(), payloads())  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("committed", [False, True])
+@pytest.mark.parametrize(
+    "argument",
+    [
+        "root",
+        "specifications",
+        "body",
+        "commitment_body",
+        "world",
+        "frame_cells",
+        "excluded_cells",
+    ],
+)
+@pytest.mark.parametrize("value", [None, 7, object(), [], {}])
+def test_admission_wrong_types_are_closed(
+    tmp_path: Path, committed: bool, argument: str, value: object
+) -> None:
+    from eii_custodian.worldgen.history import freeze_specs
+
+    root = tmp_path / "repo"
+    body = canonical(scenario())
+    _, head = history(root, {COMMITMENT_PATH: commitments(body)})
+    specifications = freeze_specs(root, head, (COMMITMENT_PATH, SCHEMA_PATH))
+    args: dict[str, object] = dict(
+        root=root,
+        specifications=specifications,
+        body=body,
+        commitment_body=commitments(body),
+        world="W0",
+        frame_cells=FRAME_CELLS,
+        excluded_cells=EXCLUDED_CELLS,
+    )
+    args[argument] = value
+    code = "SCENARIO_SHAPE"
+    if committed and argument in {"root", "specifications"}:
+        code = "SPEC_HISTORY"
+    elif (argument == "commitment_body" and not committed) or argument == "world":
+        code = "SCENARIO_COMMITMENT"
+    function = admit_committed_scenario if committed else admit_scenario
+    _closed_call(lambda: function(**args), code)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("committed", [False, True])
+def test_admission_damaged_frozen_fields_are_closed(
+    tmp_path: Path, committed: bool
+) -> None:
+    from eii_custodian.worldgen.history import freeze_specs
+
+    root = tmp_path / "repo"
+    body = canonical(scenario())
+    _, head = history(root, {COMMITMENT_PATH: commitments(body)})
+    valid = freeze_specs(root, head, (COMMITMENT_PATH, SCHEMA_PATH))
+    broken = FrozenSpecs(valid.run_commit, None)  # type: ignore[arg-type]
+    function = admit_committed_scenario if committed else admit_scenario
+    _closed_call(
+        lambda: function(
+            root,
+            broken,
+            body=body,
+            commitment_body=commitments(body),
+            world="W0",
+            frame_cells=FRAME_CELLS,
+            excluded_cells=EXCLUDED_CELLS,
+        ),
+        "SPEC_HISTORY" if committed else "SCENARIO_SHAPE",
+    )
+
+
+def test_plant_check_order_is_unchanged(tmp_path: Path) -> None:
+    document = scenario()
+    plants = document["plants"]
+    assert isinstance(plants, list)
+    plants[0]["cell"] = "syn-cell-b"
+    plants[0]["extra"] = "invented"
+    schema = tmp_path / SCHEMA_PATH
+    schema.parent.mkdir(parents=True)
+    schema.write_bytes(b"{}")
+    frozen = FrozenSpecs(
+        "a" * 40, (SpecFile(SCHEMA_PATH, digest(b"{}"), "b" * 40, ()),)
+    )
+    body = canonical(document)
+    _closed_call(
+        lambda: admit_scenario(
+            tmp_path,
+            frozen,
+            body=body,
+            commitment_body=commitments(body),
+            world="W0",
+            frame_cells=FRAME_CELLS,
+            excluded_cells=EXCLUDED_CELLS,
+        ),
+        "SCENARIO_SHAPE",
+    )
+
+
+@given(
+    st.recursive(
+        st.none() | st.integers() | st.text(),
+        lambda child: st.lists(child, max_size=3),
+        max_leaves=15,
+    )
+)
+def test_json_non_objects_always_have_a_closed_refusal(value: object) -> None:
+    from eii_custodian.worldgen.sealed import json_object
+
+    _closed_call(
+        lambda: json_object(canonical(value), "SCENARIO_SHAPE"), "SCENARIO_SHAPE"
+    )
+
+
+@pytest.mark.parametrize("target", ["freeze", "verify", "json", "admit", "committed"])
+@pytest.mark.parametrize("exception", [KeyboardInterrupt, SystemExit, RuntimeError])
+def test_outer_boundaries_handle_only_exceptions(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    target: str,
+    exception: type[BaseException],
+) -> None:
+    from eii_custodian.worldgen import history as history_module
+    from eii_custodian.worldgen import scenario as scenario_module
+    from eii_custodian.worldgen import sealed as sealed_module
+
+    def fail(*args: object, **kwargs: object) -> object:
+        raise exception(CANARY_LABEL)
+
+    specs = FrozenSpecs("a" * 40, (SpecFile(SCHEMA_PATH, "b" * 64, "c" * 40, ()),))
+    root = tmp_path / "repo"
+    body = canonical(scenario())
+    _, head = history(root, {COMMITMENT_PATH: commitments(body)})
+    if target in {"freeze", "verify"}:
+        monkeypatch.setattr(history_module, "_git", fail)
+    elif target == "json":
+        monkeypatch.setattr(sealed_module.json, "loads", fail)
+    elif target == "admit":
+        monkeypatch.setattr(scenario_module, "json_object", fail)
+    else:
+        monkeypatch.setattr(scenario_module, "verify_specs", fail)
+    calls = {
+        "freeze": lambda: history_module.freeze_specs(root, head, (SCHEMA_PATH,)),
+        "verify": lambda: history_module.verify_specs(root, specs),
+        "json": lambda: sealed_module.json_object(b"{}", "SCENARIO_SHAPE"),
+        "admit": lambda: admit(),
+        "committed": lambda: admit_committed_scenario(
+            root,
+            specs,
+            body=body,
+            commitment_body=commitments(body),
+            world="W0",
+            frame_cells=FRAME_CELLS,
+            excluded_cells=EXCLUDED_CELLS,
+        ),
+    }
+    call = calls[target]
+    code = "SPEC_HISTORY" if target in {"freeze", "verify"} else "SCENARIO_SHAPE"
+    if exception is RuntimeError:
+        _closed_call(call, code)
+    else:
+        with pytest.raises(exception):
+            call()
+
+
+@pytest.mark.parametrize("field", ["body", "commitment_body"])
+@pytest.mark.parametrize("committed", [False, True])
+def test_deep_json_admission_is_closed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, field: str, committed: bool
+) -> None:
+    import sys
+
+    from eii_custodian.worldgen.history import freeze_specs
+
+    root = tmp_path / "repo"
+    body = canonical(scenario())
+    deep = (
+        b'{"nested":'
+        + b"[" * (sys.getrecursionlimit() + 100)
+        + b"0"
+        + b"]" * (sys.getrecursionlimit() + 100)
+        + b"}"
+    )
+    chosen_body = deep if field == "body" else body
+    commitment = deep if field == "commitment_body" else commitments(chosen_body)
+    _, head = history(root, {COMMITMENT_PATH: commitment})
+    specs = freeze_specs(root, head, (COMMITMENT_PATH, SCHEMA_PATH))
+    monkeypatch.setattr(json.scanner, "make_scanner", json.scanner.py_make_scanner)
+    function = admit_committed_scenario if committed else admit_scenario
+    _closed_call(
+        lambda: function(
+            root,
+            specs,
+            body=chosen_body,
+            commitment_body=commitment,
+            world="W0",
+            frame_cells=FRAME_CELLS,
+            excluded_cells=EXCLUDED_CELLS,
+        ),
+        "SCENARIO_SHAPE" if field == "body" else "SCENARIO_COMMITMENT",
+    )
+
+
+@pytest.mark.parametrize("arguments", [(), (CANARY_LABEL,), ([],)])
+def test_damaged_refusal_from_an_iterator_is_closed(
+    arguments: tuple[object, ...],
+) -> None:
+    def payloads() -> object:
+        error = SealedWorldError("SCENARIO_EGRESS")
+        error.args = arguments
+        raise error
+        yield b"safe"
+
+    _closed_call(lambda: scan_egress(admit(), payloads()), "SCENARIO_EGRESS")  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("code", [None, 7, object(), [], {}, "invented-code"])
+def test_refusal_constructor_closes_wrong_codes(code: object) -> None:
+    def fail() -> None:
+        raise SealedWorldError(code)  # type: ignore[arg-type]
+
+    _closed_call(fail, "WORLD_INPUT")
