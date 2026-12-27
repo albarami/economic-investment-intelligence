@@ -8,6 +8,7 @@ from typing import Literal
 
 from eii_core.manifest import by_name, engine_versions_reason
 from eii_custodian.conformance.constants import SUPPRESSION_CODES
+from eii_custodian.conformance.marker import MARKER_KEYS
 from eii_custodian.conformance.release_tables import (
     ASCII_DIGITS,
     BAND,
@@ -176,7 +177,7 @@ def _table_items(value: object, tally: Tally) -> None:
         return
     seen: set[str] = set()
     for item in value:
-        if not isinstance(item, dict) or set(item) != _TABLE_KEYS:
+        if not isinstance(item, dict) or set(item) - set(MARKER_KEYS) != _TABLE_KEYS:
             tally.once("DAT-80", "TABLE_ITEM")
             if not isinstance(item, dict):
                 continue

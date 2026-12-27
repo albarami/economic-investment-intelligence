@@ -68,6 +68,9 @@ def check_level(
     manifest: Mapping[str, object] | None,
     rule: str,
     missing: str,
+    *,
+    marker_rule: str = "DAT-173",
+    independent: bool = False,
 ) -> None:
     """Check one level's own keys, then compare every nonblank name and origin."""
     expected = CONTRACT_MARKERS.get(contract)
@@ -75,18 +78,18 @@ def check_level(
         if contract == "business_register.v1" and any(
             key in document for key in MARKER_KEYS
         ):
-            tally.once("DAT-173", "MARKER_ON_PUBLIC")
+            tally.once(marker_rule, "MARKER_ON_PUBLIC")
         return
     if any(not _text(key, document.get(key)) for key in MARKER_KEYS):
         tally.once(rule, missing)
-    if manifest is None:
+    if manifest is None or independent:
         if any(
             _text(key, document.get(key)) and document[key] != expected[key]
             for key in MARKER_KEYS[:2]
         ):
-            tally.once("DAT-173", "MARKER_DIFFERS")
-    elif _differs(document, manifest):
-        tally.once("DAT-173", "MARKER_DIFFERS")
+            tally.once(marker_rule, "MARKER_DIFFERS")
+    if manifest is not None and _differs(document, manifest):
+        tally.once(marker_rule, "MARKER_DIFFERS")
 
 
 def _footer(path: Path, reader: ParquetReader) -> dict[str, str]:
