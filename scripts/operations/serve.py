@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import importlib.metadata
 import json
 import os
@@ -266,6 +267,7 @@ def main() -> int:
             fc_setting_reader=fc_setting_reader(env.name),
         )
     settle()
+    gc.set_threshold(*gc.get_threshold()[:2], 50)
     import uvicorn
 
     try:

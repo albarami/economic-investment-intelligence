@@ -1,5 +1,6 @@
 """Invented visits bound replay retention without losing a visible Fact's source."""
 
+import ast
 import asyncio
 import gc
 import json
@@ -8,6 +9,7 @@ import sys
 import weakref
 from functools import partial
 from itertools import pairwise
+from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
@@ -444,3 +446,94 @@ def test_t6_visible_sources_survive_http_answer_eviction(growth_release, monkeyp
         assert response.json()["error"]["code"] == "NOT_FOUND"
 
 
+GC_LOAD = """
+import gc
+import json
+import sys
+import time
+import tracemalloc
+
+exec(sys.argv[1])
+assert gc.isenabled()
+made = gone = 0
+class Waste:
+    __slots__ = ("cycle", "payload")
+    def __init__(self):
+        global made
+        made += 1
+        self.cycle = self
+        self.payload = bytearray(64)
+    def __del__(self):
+        global gone
+        gone += 1
+
+full = []
+started = 0
+def observed(phase, info):
+    global started
+    if info["generation"] == 2:
+        if phase == "start":
+            started = time.perf_counter()
+        else:
+            full.append((time.perf_counter() - started, tracemalloc.get_traced_memory()[0]))
+
+gc.callbacks.append(observed)
+tracemalloc.start()
+kept = [None] * 16
+for number in range(4400):
+    rows = [[] for _ in range(1000)]
+    for row in rows:
+        row.append(row)
+    kept[number % len(kept)] = (rows, [Waste() for _ in range(32)])
+gc.callbacks.remove(observed)
+current, peak = tracemalloc.get_traced_memory()
+print(json.dumps({"thresholds": gc.get_threshold(), "full": len(full),
+    "full_seconds": sum(row[0] for row in full), "full_samples": full,
+    "created": made, "reclaimed": gone, "current_bytes": current, "peak_bytes": peak}))
+assert gc.isenabled() and not gc.garbage
+assert gone > made // 2, (made, gone)
+assert len(full) >= 3, full
+assert full[-1][1] <= full[-3][1] + 512 * 1024, full
+"""
+
+
+def test_t7_entry_sets_full_collection_threshold_once_and_waste_is_reclaimed():
+    root = Path(__file__).resolve().parents[2]
+    tree = ast.parse((root / "scripts/operations/serve.py").read_text())
+    main = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "main"
+    )
+    calls = [node for node in ast.walk(main) if isinstance(node, ast.Call)]
+    settings = [
+        node
+        for node in calls
+        if isinstance(node.func, ast.Attribute)
+        and isinstance(node.func.value, ast.Name)
+        and node.func.value.id == "gc"
+        and node.func.attr == "set_threshold"
+    ]
+    assert len(settings) == 1
+    setting = settings[0]
+    assert ast.unparse(setting) == "gc.set_threshold(*gc.get_threshold()[:2], 50)"
+    settle = next(
+        node
+        for node in calls
+        if isinstance(node.func, ast.Name) and node.func.id == "settle"
+    )
+    run = next(
+        node
+        for node in calls
+        if isinstance(node.func, ast.Attribute) and node.func.attr == "run"
+    )
+    assert settle.lineno < setting.lineno < run.lineno
+    results = []
+    for code in ("pass", ast.unparse(setting)):
+        child = subprocess.run(
+            [sys.executable, "-P", "-c", GC_LOAD, code], capture_output=True, text=True
+        )
+        print(child.stdout)
+        assert child.returncode == 0, child.stdout + child.stderr
+        results.append(json.loads(child.stdout))
+    assert results[0]["full"] > results[1]["full"]
