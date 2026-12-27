@@ -265,7 +265,7 @@ function openLive(controls: Controls, language: Language = 'en') {
   if (field) {
     expect(
       controls.queryByRole('searchbox', {
-        name: language === 'en' ? 'Search for a place' : 'ابحث عن مكان',
+        name: language === 'en' ? 'Search for a place' : 'البحث عن مكان',
       }),
     ).toBe(field);
     expect(field.getAttribute('dir')).toBe('auto');
@@ -1215,7 +1215,7 @@ for (const language of languages) {
       );
       expect(
         bar.queryByRole('searchbox', {
-          name: language === 'en' ? 'Search for a place' : 'ابحث عن مكان',
+          name: language === 'en' ? 'Search for a place' : 'البحث عن مكان',
           description: reason === null ? '' : scope,
         }),
         'opening field scope',
