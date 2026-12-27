@@ -31,3 +31,7 @@ unsettled.
 The committed words table holds its header alone. A real build therefore
 refuses at the first word until a reviewed table is there. That table
 holds public vocabulary only, prepared without sight of a register file.
+
+The label door in `labels.py` refuses the committed parameter file with
+`missing_calibration` until `name.min_edit_distance` is ruled and recorded.
+No caller uses the door yet; the first full world build calls it in S4-T05.
