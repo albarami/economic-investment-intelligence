@@ -130,6 +130,24 @@ LABELS.update(
         "pay_paid_workers": ("Paid workers", "العاملون بأجر"),  # pending-native-review
     }
 )
+LABELS.update(
+    {
+        "size_establishments": ("Establishments", "المنشآت"),  # pending-native-review
+        "size_employees": ("Employees", "الموظفون"),  # pending-native-review
+        "size_establishments_share": (
+            "Share of establishments",
+            "حصة المنشآت",
+        ),  # pending-native-review
+        "size_employees_share": (
+            "Share of employees",
+            "حصة الموظفين",
+        ),  # pending-native-review
+        "size_employees_per_establishment": (
+            "Employees per establishment",
+            "الموظفون لكل منشأة",
+        ),  # pending-native-review
+    }
+)
 STORED_UNITS = {
     "persons": "count",
     "establishments": "count",

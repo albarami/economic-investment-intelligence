@@ -95,6 +95,15 @@ def _bind_pay_card() -> None:
 _bind_pay_card()
 
 
+def _bind_size_card() -> None:
+    from eii_product.tools.size_reads import SizeInput
+
+    CARD_MODELS["business_size_sheet"] = SizeInput
+
+
+_bind_size_card()
+
+
 def read(store: ReleaseStore, name: str, **params: Param) -> list[dict[str, Any]]:
     result = store.fetch(PACKAGED.lookup(name), params)
     return [dict(zip(result.columns, row, strict=True)) for row in result.rows]
@@ -158,6 +167,10 @@ def run_card(
         from eii_product.tools.pay_reads import run_pay
 
         return run_pay(store, args)
+    if tool == "business_size_sheet":
+        from eii_product.tools.size_reads import run_size
+
+        return run_size(store, args)
     if tool == "district_compare":
         return district_compare(store, args)
     if tool == "venue_busyness":

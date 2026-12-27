@@ -505,6 +505,7 @@ def public_projection(
         ("licence_changes", {"trade": "medical_equipment"}),
         ("residents_sheet", {}),
         ("pay_sheet", {}),
+        ("business_size_sheet", {}),
         ("listed_near", {"area_id": made.payload["area_id"], "kind": "cafes"}),
         (
             "district_compare",

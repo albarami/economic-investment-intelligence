@@ -51,6 +51,7 @@ def tool_keys() -> tuple[str, ...]:
         "hotel_sheet",
         "licence_changes",
         "pay_sheet",
+        "business_size_sheet",
         "listed_near",
         "district_compare",
         "residents_sheet",
@@ -382,6 +383,16 @@ def public_card_descriptors(context: MakeAreaContext) -> tuple[ToolDescriptor, .
             "pay_sheet": (
                 "public_release_manifest",
                 "sector_facts_wages",
+                "public_lineage_for_table",
+                "sector_facts_sources",
+            ),
+        }
+    )
+    owned.update(
+        {
+            "business_size_sheet": (
+                "public_release_manifest",
+                "size_reads_rows",
                 "public_lineage_for_table",
                 "sector_facts_sources",
             ),

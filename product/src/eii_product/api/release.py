@@ -214,6 +214,16 @@ CARD_TABLES = {
     "pay_monthly_mean": "pub_wage_table",
     "pay_paid_workers": "pub_wage_table",
 }
+# The business size card: each of its figures rests on the one size table.
+CARD_TABLES.update(
+    {
+        "size_establishments": "pub_establishment_size",
+        "size_employees": "pub_establishment_size",
+        "size_establishments_share": "pub_establishment_size",
+        "size_employees_share": "pub_establishment_size",
+        "size_employees_per_establishment": "pub_establishment_size",
+    }
+)
 
 
 def card_binding(
@@ -229,6 +239,14 @@ def card_binding(
 class _PayBinding(_CardBinding):
     """A pay fact rests on the one publication of its rows, among its table's
     sources, and on the binding that its own identity gives it (DAT-93)."""
+
+    rowSourceId: str
+
+
+class _SizeBinding(_CardBinding):
+    """A fact of the business size card rests on the registered source of its
+    own table code, among its table's sources, and on the binding that its
+    own identity gives it (DAT-93)."""
 
     rowSourceId: str
 
@@ -557,6 +575,26 @@ class MountedRelease:
             ):
                 raise ValueError("chain_refused")
             kept = [binding.rowSourceId]
+        if isinstance(binding, _SizeBinding):
+            # The size table holds several publications. A fact of the size
+            # card rests on the registered source of its own table code alone,
+            # under the binding of its own identity: asked here again, before
+            # the chain is narrowed, whatever the card has checked.
+            from eii_product.tools import size_reads
+
+            registered = size_reads.ROW_SOURCES.get(
+                binding.qualifiers.get("table_code", "")
+            )
+            if (
+                registered is None
+                or binding.rowSourceId != registered
+                or registered not in kept
+                or not size_reads.own_binding(
+                    fact, binding.metricKey, binding.qualifiers
+                )
+            ):
+                raise ValueError("chain_refused")
+            kept = [registered]
         narrowed = kept != lineage.sourceIds
         if narrowed:
             lineage = lineage.model_copy(update={"sourceIds": kept})
@@ -1055,6 +1093,15 @@ class MountedRelease:
                 binding = _PayBinding.model_validate({**fields, "table": table})
                 paid.append((fact, binding))
             return self.prepare(paid)
+        if result.tool == "business_size_sheet":
+            from eii_product.tools.size_reads import size_bindings
+
+            sized: list[tuple[Fact, Binding]] = []
+            for fact, fields in size_bindings(result):
+                table = card_binding(str(fields["metricKey"]), {}).table
+                binding = _SizeBinding.model_validate({**fields, "table": table})
+                sized.append((fact, binding))
+            return self.prepare(sized)
         metrics = {
             "night_lights": "night_lights_radiance",
             "population_age_sex": "population_grid_people",

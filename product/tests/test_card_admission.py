@@ -11,6 +11,7 @@ from hypothesis import strategies as st
 from product.tests.market_reads_support import M1, lineage_row, source_row
 from product.tests.pay_reads_support import BothStore, PayStore
 from product.tests.residents_reads_support import ResidentsStore
+from product.tests.size_reads_support import HOTELS, SizeStore
 from product.tests.test_licence_changes import ChangeStore, t1_tables
 from product.tests.test_market_reads import InventedStore, card, mount_for
 from product.tests.test_tools_http import CardStore
@@ -56,6 +57,17 @@ ANSWERS = {
     "pay beside the other table": (BothStore, "pay_sheet", {}),
     "busyness": (CardStore, "venue_busyness", MONDAY),
 }
+# The business size card, without a choice and with one.
+ANSWERS.update(
+    {
+        "sizes": (SizeStore, "business_size_sheet", {}),
+        "sizes of a pair": (
+            SizeStore,
+            "business_size_sheet",
+            {"table_code": HOTELS, "activity": "561"},
+        ),
+    }
+)
 # Every card but the one whose table its reader names beside the figures.
 OTHER_CARDS = [name for name in ANSWERS if name != "busyness"]
 # The figures whose cards need an area or a district to answer.

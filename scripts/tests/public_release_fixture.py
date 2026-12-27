@@ -69,6 +69,10 @@ WAGE_TABLE = "pub_wage_table"
 # pay by activity. Their publisher, title, address and figures are invented.
 PAY_SOURCE = "wage_occ"
 PAY_OTHER_SOURCE = "wage_act"
+# The size table of hotels and restaurants, by the name the release registers
+# its publication under. Its publisher, title, address and figures are invented.
+SIZE_TABLE = "pub_establishment_size"
+SIZE_SOURCE = "sec_hr_size"
 # The nine groups of the published occupation table, for the cards release.
 PAY_GROUPS = (
     "Clerks",
@@ -1078,6 +1082,7 @@ _CARD_CREDITS = {
     "worldpop_qat_agesex": ("owner_decision", "INVENTED grid terms", "2025-11-04"),
     PAY_SOURCE: ("dataset", "INVENTED pay by occupation terms", "2025-12-04"),
     PAY_OTHER_SOURCE: ("dataset", "INVENTED pay by activity terms", "2025-12-05"),
+    SIZE_SOURCE: ("dataset", "INVENTED size table terms", "2025-12-06"),
 }
 
 
@@ -1492,6 +1497,7 @@ def _cards_tables(
                 "pub_venue_busyness": "busy_besttime",
                 "pub_pop_agesex_grid": "worldpop_qat_agesex",
                 WAGE_TABLE: PAY_SOURCE,
+                SIZE_TABLE: SIZE_SOURCE,
             }
             rows = [
                 {
@@ -1688,6 +1694,29 @@ def _cards_tables(
                 for indicator, value, unit in (
                     ("paid_workers", workers, "persons"),
                     ("monthly_average_wage", pay, "QAR"),
+                )
+            ]
+        elif table.name == SIZE_TABLE:
+            # One complete invented year of the size table of hotels and
+            # restaurants, for the business size card.
+            rows = [
+                row(
+                    table_code=SIZE_SOURCE,
+                    activity_key="INVENTED-activity",
+                    size_class=band,
+                    period="2024",
+                    indicator=indicator,
+                    value=Decimal(value),
+                    unit="count",
+                    source_id=SIZE_SOURCE,
+                )
+                for band, sites, staff in (
+                    ("under_10", 30, 90),
+                    ("10_or_more", 10, 310),
+                )
+                for indicator, value in (
+                    ("establishments", sites),
+                    ("employees", staff),
                 )
             ]
         elif table.name == "pub_licence_active":

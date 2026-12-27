@@ -183,6 +183,11 @@ METRIC_KEYS = frozenset(
         "residents_share",
         "pay_monthly_mean",
         "pay_paid_workers",
+        "size_establishments",
+        "size_employees",
+        "size_establishments_share",
+        "size_employees_share",
+        "size_employees_per_establishment",
     )
 )
 QUALIFIER_KEYS = frozenset(
