@@ -12,7 +12,7 @@ from product.tests.test_licence_changes import ChangeStore, t1_tables
 from product.tests.test_market_reads import InventedStore, card, mount_for
 
 from eii_core.facts import METRIC_KEYS
-from eii_product.api.release import CARD_TABLES, Binding, card_binding
+from eii_product.api.release import CARD_TABLES, Artefact, Binding, card_binding
 
 SAME = "SYN-one-publisher"
 OTHER = "SYN-other-publisher"
@@ -99,6 +99,52 @@ def test_a_figure_under_another_registered_table_is_refused(name, source):
     # The chain itself is whole: without a card's binding it can be opened.
     plain = Binding(metricKey="active_count", qualifiers={})
     assert mount.project(moved, plain)["lineage"]["tableName"] == "pub_invented_table"
+
+
+def _under_a_file(name):
+    """An answer whose last figure names a file of the release as its chain."""
+    store, result = _answer(name)
+    path, digest = "artefacts/SYN-invented.json", "ab" * 32
+    moved = result.facts[-1].model_copy(update={"lineage_ref": "lin_syn_file"})
+    mount = mount_for(store)
+    file = Artefact(releaseId=store.release_id, path=path, sha256=digest)
+    mount.artefacts = (file,)
+    mount.artefact_lineages["lin_syn_file"] = [
+        {
+            "lineage_id": "lin_syn_file",
+            "release_id": store.release_id,
+            "artefact_path": path,
+            "artefact_sha256": digest,
+            "method": "invented.file",
+            "method_version": "v1",
+            "input_class": "public",
+            "source_id": store.tables["source_registry"][0]["source_id"],
+        }
+    ]
+    # The chain itself is whole: without a card's binding it can be opened.
+    plain = Binding(metricKey="active_count", qualifiers={})
+    assert mount.project(moved, plain)["lineage"]["artefactPath"] == path
+    return mount, result, moved
+
+
+@pytest.mark.parametrize("name", ANSWERS)
+def test_a_figure_under_a_file_of_the_release_is_refused(name):
+    """A card reads tables only."""
+    mount, result, moved = _under_a_file(name)
+    with pytest.raises(ValueError, match=r"^chain_refused$"):
+        mount.prepare_card(replace(result, facts=(*result.facts[:-1], moved)))
+    assert mount.emitted == {}
+
+
+@pytest.mark.parametrize("name", ANSWERS)
+def test_a_figure_under_a_file_is_refused_when_it_is_opened(name):
+    """The same at a later opening, had such a figure ever been let in."""
+    mount, result, moved = _under_a_file(name)
+    mount.prepare_card(result)()
+    _, declared = mount.emitted[moved.fact_id]
+    mount.emitted[moved.fact_id] = (moved, declared)
+    with pytest.raises(ValueError, match=r"^chain_refused$"):
+        mount.opened(moved.fact_id, None)
 
 
 @pytest.mark.parametrize("metric", sorted(CARD_TABLES))

@@ -488,6 +488,9 @@ class MountedRelease:
             raise ValueError("metric_unbound")
         verified_summary = summary()
         if fact.lineage_ref in self.artefact_lineages:
+            if isinstance(binding, _CardBinding):
+                # A card reads tables only: a file is never the chain of its figure.
+                raise ValueError("chain_refused")
             return self._project_artefact(fact, binding)
         if isinstance(binding, _PermitBinding):
             return self._project_permit(fact, binding, verified_summary)
