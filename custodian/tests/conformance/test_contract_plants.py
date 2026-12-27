@@ -13,6 +13,7 @@ from builders import (
     write_parquet,
     write_release,
 )
+from release_builders import table_markers
 
 from eii_custodian.conformance import check_feed, check_release
 from eii_custodian.conformance.constants import RELEASE_CATALOGUE
@@ -240,8 +241,9 @@ def test_a_missing_required_table_and_a_duplicate_name_are_refused(
         tmp_path / "duplicate", "protected", {"worker_pay": [_worker()]}, complete=True
     )
     first = tmp_path / "duplicate" / "tables" / "worker_pay_first.parquet"
-    bad = _worker(unit_id="")
-    write_parquet(first, tuple(bad.keys()), [bad])
+    marks = table_markers("worker_pay")
+    bad = {**_worker(unit_id=""), **marks}
+    write_parquet(first, tuple(bad.keys()), [bad], metadata=marks)
     payload = first.read_bytes()
     manifest = json.loads((duplicate / "manifest.json").read_text(encoding="utf-8"))
     import hashlib

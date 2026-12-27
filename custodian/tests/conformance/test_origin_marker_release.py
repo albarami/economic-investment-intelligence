@@ -1,6 +1,7 @@
 """Independent origin markers on invented release rows, tables, files and roots."""
 
 import json
+import re
 import shutil
 
 import pytest
@@ -12,7 +13,10 @@ from release_builders import (
     column_types,
     finish_manifest,
     release_unit_row,
+    root_markers,
+    table_markers,
 )
+from test_fifth_specimen import COMPANY_A, COMPANY_B, _blank, _protected_tables
 from test_review_release import _group
 
 from eii_custodian.conformance import check_release
@@ -621,3 +625,94 @@ def test_t3_raw_metadata_decoder_keeps_strict_default(specimen):
     except UnicodeError:
         value = None
     assert value is None
+
+
+def test_t1_shared_protected_specimen_carries_the_marker(tmp_path):
+    """The older files' shared protected specimen holds the marker at each level."""
+    release = write_release(
+        tmp_path / "shared",
+        "protected",
+        _protected_tables(),
+        window_period="2026-01/2026-02",
+        complete=True,
+    )
+    report = check_release(
+        release,
+        ReleaseDependencies(register_numbers=frozenset({COMPANY_A, COMPANY_B})),
+    )
+    assert {entry.reason for entry in report.entries} == set(), report.text()
+    document = _manifest(release)
+    assert {key: document[key] for key in MARKER_KEYS} == root_markers(
+        "protected", _protected_tables()
+    )
+    for name in TABLES:
+        marks = table_markers(name)
+        item = _entry(document, name)
+        assert {key: item[key] for key in MARKER_KEYS} == marks
+        path = release / "tables" / (name + ".parquet")
+        footer = parquet_kv(path)
+        assert {key: footer[key] for key in MARKER_KEYS} == marks
+        _header, rows, _ = read_table(path)
+        assert rows
+        for row in rows:
+            assert {key: row[key] for key in MARKER_KEYS} == marks
+
+
+def test_t1_blank_fits_every_patterned_never_null_column():
+    """A patterned never-null column gets a fitting blank, named when it does not."""
+    for table_name, table in REGISTRY.items():
+        for column in table.columns:
+            if not column.pattern or column.null != "never":
+                continue
+            value = _blank(column)
+            assert re.fullmatch(column.pattern, value) is not None, (
+                table_name,
+                column.name,
+                value,
+            )
+
+
+@pytest.mark.parametrize(
+    "helper",
+    ["shared", "complete", "partial"],
+)
+def test_t2_protected_helper_has_no_marker_reason(tmp_path, helper):
+    """A protected specimen without a planted marker fault has no marker reason."""
+    if helper == "shared":
+        tables = _protected_tables()
+        deps = ReleaseDependencies(register_numbers=frozenset({COMPANY_A, COMPANY_B}))
+        window = "2026-01/2026-02"
+    elif helper == "complete":
+        tables = {}
+        deps = None
+        window = None
+    else:
+        tables = {
+            "worker_pay": [
+                {
+                    "unit_id": "unit-alpha",
+                    "period": "2026-01",
+                    "measure": "net",
+                    "band_from": "ALL",
+                    "band_to": "ALL",
+                    "earner_count": "2",
+                }
+            ]
+        }
+        deps = None
+        window = None
+    release = write_release(
+        tmp_path / helper,
+        "protected",
+        tables,
+        window_period=window,
+        complete=True,
+    )
+    report = check_release(release, deps)
+    reasons = {
+        entry.reason
+        for entry in report.entries
+        if entry.rule_id == RULE
+        or entry.reason in {"MARKER_MISSING", "MARKER_DIFFERS", "MARKER_ON_PUBLIC"}
+    }
+    assert reasons == set(), report.text()

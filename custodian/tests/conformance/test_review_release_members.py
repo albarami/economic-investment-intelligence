@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from builders import ident, write_parquet, write_release
+from release_builders import table_markers
 from test_review_release import _group, _presence, _reasons, _split
 
 from eii_custodian.conformance import check_release
@@ -119,6 +120,7 @@ def test_a_release_item_without_sha256_or_row_count_is_refused(tmp_path: Path) -
                 release / "tables" / "presence_count.parquet",
                 tuple(rewritten[0].keys()),
                 rewritten,
+                metadata=table_markers("presence_count"),
             )
         (release / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
         assert "MANIFEST_INVALID" in _reasons(check_release(release))
