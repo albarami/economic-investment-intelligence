@@ -521,15 +521,14 @@ class MountedRelease:
         kept = own_month_sources(lineage.tableName, lineage.sourceIds, fact.period)
         if isinstance(binding, _PayBinding):
             # The wage table has several sources, and their means differ. A pay
-            # fact rests on the table of pay by occupation alone, under the
-            # binding of its own identity: asked here again, before the chain
-            # is narrowed, whatever the card has checked.
-            from eii_product.tools.pay_reads import ROW_SOURCE, own_binding
+            # fact rests on the one publication of its own table code alone,
+            # under the binding of its own identity: the closed pairing of
+            # table code, source and group is asked here again, before the
+            # chain is narrowed, whatever the card has checked.
+            from eii_product.tools.pay_reads import own_binding
 
-            if (
-                binding.rowSourceId != ROW_SOURCE
-                or binding.rowSourceId not in kept
-                or not own_binding(fact, binding.metricKey, binding.qualifiers)
+            if binding.rowSourceId not in kept or not own_binding(
+                fact, binding.metricKey, binding.qualifiers, binding.rowSourceId
             ):
                 raise ValueError("chain_refused")
             kept = [binding.rowSourceId]

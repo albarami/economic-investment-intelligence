@@ -149,6 +149,70 @@ def rows_of(cells: dict[str, dict[str, Cell]], **kwargs: Any) -> list[dict[str, 
     return rows
 
 
+# The other publication of the table: pay by activity. Its labels are invented
+# and hold what the release writes with a percent sign: a space, a comma, an
+# ampersand, an equals sign and the percent sign itself.
+ACTIVITIES = (
+    "SYN-Alphaworks, retail & repair",
+    "SYN-Betaworks = 50% hire",
+    "SYN-Gammaworks",
+)
+# Three years of the other table. Each holds the paid workers of the first
+# table in that year (170, 175, 581); pay may carry a part of a riyal, and one
+# cell of nought workers has no pay.
+OTHER_CELLS: dict[str, dict[str, Cell]] = {
+    "2023": {ACTIVITIES[0]: (70, 50000, 100, 60000)},
+    "2024": {
+        ACTIVITIES[0]: (10, "4000.5", 40, "6000.5"),
+        ACTIVITIES[1]: (25, "3000.5", 50, "5200.5"),
+        ACTIVITIES[2]: (0, None, 50, "6998.5"),
+    },
+    "2025": {
+        ACTIVITIES[0]: (81, "5000.5", 200, 8000),
+        ACTIVITIES[1]: (100, 4008, 200, 7000),
+    },
+}
+
+
+def other_key(activity: str, slot_label: str) -> str:
+    """The key as the release writes it: its names in sorted order."""
+    return (
+        "economic_activity="
+        + quote(activity, safe="")
+        + "&gender="
+        + quote(slot_label, safe="")
+    )
+
+
+def other_rows(
+    cells: dict[str, dict[str, Cell]] | None = None,
+    *,
+    code: str = SOURCE_ACT,
+    source: str = SOURCE_ACT,
+) -> list[dict[str, Any]]:
+    """Rows of the other table. Odd years write the second form of each label."""
+    rows: list[dict[str, Any]] = []
+    cells = OTHER_CELLS if cells is None else cells
+    for year in sorted(cells):
+        form = int(year) % 2
+        for activity, (w1, p1, w2, p2) in cells[year].items():
+            for labels, workers, pay in ((FIRST, w1, p1), (SECOND, w2, p2)):
+                key = other_key(activity, labels[form])
+                rows.extend(
+                    {**row, "breakdown_key": key}
+                    for row in wage_rows(
+                        year,
+                        labels[form],
+                        activity,
+                        workers,
+                        pay,
+                        code=code,
+                        source=source,
+                    )
+                )
+    return rows
+
+
 def pay_tables(
     rows: list[dict[str, Any]] | None = None,
 ) -> dict[str, list[dict[str, Any]]]:
@@ -205,6 +269,13 @@ class PayStore(InventedStore):
         return QueryResult(
             names, tuple(tuple(row[column] for column in names) for row in rows)
         )
+
+
+class BothStore(PayStore):
+    """The invented store that holds both published tables of pay."""
+
+    def __init__(self, engine: str = "embedded") -> None:
+        super().__init__(pay_tables(rows_of(t1_cells()) + other_rows()), engine)
 
 
 def without(
