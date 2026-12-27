@@ -10,6 +10,7 @@ import { OpeningFeature } from '../stage/layers/OpeningMarks';
 import { findListed, ListedCandidates } from './ListedCandidates';
 import type { Asked } from './answer/contract';
 import { keepOpening, takeOpening, type OpeningPlace } from './answer/turns';
+import { fold } from './fold';
 import { destination } from './opening/routes';
 import { Topics } from './opening/Topics';
 import {
@@ -258,14 +259,20 @@ function OpeningSearch({
   | 'onFound'
 > &
   ReturnType<typeof useDecision>) {
-  // Either published name finds its row, on both pages; the text is compared as typed.
+  // Both pages search either published name by folded substring and show it as published.
   function matches(query: string) {
+    const part = fold(query).trim();
+    if (!part) return [];
+    // Keep literal hits too. NFKC can join a letter to a mark just beyond the typed part.
+    const literal = query.trim().toLowerCase();
     return opening.points.filter(({ feature }) =>
-      [feature.name_segments, feature.name_ar].some(
-        (name) =>
-          name &&
-          segmentWords(name).toLowerCase().includes(query.trim().toLowerCase()),
-      ),
+      [feature.name_segments, feature.name_ar].some((name) => {
+        const words = name && segmentWords(name);
+        return (
+          words &&
+          (fold(words).includes(part) || words.toLowerCase().includes(literal))
+        );
+      }),
     );
   }
   return (
