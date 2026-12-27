@@ -1,0 +1,83 @@
+import { loadResidents, type Resident } from '../../../api/sheets';
+import { text } from '../../../i18n';
+import type { AnswerPartProps } from '../contract';
+import { municipalityOf } from './choices';
+import { Read, Reference, type Display } from './Market';
+import { Line, Section, TownPicker, townName, Year } from './Sheet';
+
+function Subject({ row, d }: { row: Resident; d: Display }) {
+  const place = row.municipality_code;
+  if (place)
+    return (
+      <>{townName(place, d.language) ?? <Reference d={d} value={place} />}</>
+    );
+  if (row.age_group)
+    return (
+      <>
+        <bdi dir="ltr">
+          <Reference d={d} value={row.age_group} row={row} />
+        </bdi>
+        {row.sex && <> · {text(d.language, `market.sheet.${row.sex}`)}</>}
+      </>
+    );
+  return row.kind === 'country_year' ? text(d.language, 'market.qatar') : null;
+}
+
+export function ResidentsPart(props: AnswerPartProps) {
+  const { asked, language, onOpen } = props;
+  const town = municipalityOf(asked);
+  return (
+    <div className="publication">
+      <p data-sheet-lead="">{text(language, 'market.sheet.independent')}</p>
+      <div className="sheet-filters">
+        <TownPicker props={props} all={false} />
+      </div>
+      <Read
+        key={town ?? 'country'}
+        load={() => loadResidents(town)}
+        language={language}
+        onOpen={onOpen}
+      >
+        {({ entries }, d) => (
+          <div className="market-sheet">
+            {(['survey', 'municipalities', 'age', 'age_sex'] as const).map(
+              (section) => {
+                const rows = entries.filter((r) =>
+                  section === 'survey'
+                    ? r.kind === 'country_year' || r.kind === 'year'
+                    : section === 'municipalities'
+                      ? r.kind === 'municipality'
+                      : r.kind === section,
+                );
+                return (
+                  <Section
+                    key={section}
+                    d={d}
+                    rows={rows}
+                    title={text(language, `market.sheet.${section}`)}
+                  >
+                    {rows.map((r) => (
+                      <Line
+                        key={[
+                          r.kind,
+                          r.period,
+                          r.municipality_code,
+                          r.age_group,
+                          r.sex,
+                        ].join(':')}
+                        row={r}
+                        d={d}
+                      >
+                        <Subject row={r} d={d} /> <Year row={r} d={d} />
+                      </Line>
+                    ))}
+                  </Section>
+                );
+              },
+            )}
+          </div>
+        )}
+      </Read>
+    </div>
+  );
+}

@@ -96,7 +96,8 @@ const PERIODS: readonly (readonly [RegExp, ReferenceKind])[] = [
 /** The year, month or date that the Fact itself holds; it opens the source. */
 function Period({ fact, show }: { fact: Fact; show: Show }) {
   const kind = PERIODS.find(([shape]) => shape.test(fact.period))?.[1];
-  if (!kind) return null;
+  if (!kind || show.registry.resolve(fact.fact_id).status !== 'ready')
+    return null;
   return (
     <FactChip
       variant="reference"

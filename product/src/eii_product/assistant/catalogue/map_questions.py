@@ -100,8 +100,11 @@ TOOL_READS = frozenset(
     {
         "tool:hotel_sheet",
         "tool:imports_sheet",
+        "tool:licence_changes",
         "tool:licence_table",
         "tool:listed_near",
+        "tool:pay_sheet",
+        "tool:residents_sheet",
     }
 )
 LAYER_READS = frozenset(f"layer:{key}" for key in PUBLIC_LAYER_KEYS)

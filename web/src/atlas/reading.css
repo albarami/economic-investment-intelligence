@@ -200,7 +200,14 @@
     --paper-edge: 16px;
     --reading-title: 26px;
   }
+  .atlas .guided-story {
+    box-sizing: border-box;
+    padding-inline: 0 calc(var(--eii-target-min) + 0.75em);
+  }
   .atlas .sheet-toggle {
+    flex-shrink: 0;
+    min-block-size: var(--eii-target-min);
+    margin-block: var(--eii-space-1) 0;
     color: var(--atlas-teal);
     background: var(--atlas-paper);
     border-color: var(--atlas-line);
@@ -215,6 +222,17 @@
   .atlas[data-opening-scene='opening']
     .answer-sheet:has(:is(.atlas-business, .opening-response)) {
     max-block-size: 61dvh;
+  }
+  .atlas:not([data-opening-scene='opening'])
+    .shell[data-sheet-expanded='false']:has(.answer-page) {
+    --eii-sheet-size: min(25rem, 54dvh);
+  }
+  .atlas:not([data-opening-scene='opening']) .brief-column {
+    padding-block-start: 0.5em;
+    --reading-title: 1.3em;
+  }
+  .atlas .answer-page {
+    gap: 0.35em;
   }
   .atlas .brief-column:has(.opening-response) {
     overflow-y: auto;

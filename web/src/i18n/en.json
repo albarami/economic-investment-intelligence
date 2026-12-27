@@ -226,10 +226,10 @@
     "layers.sales.year": "Sale year",
     "layers.sales.price": "Median sale price",
     "layers.sales.count": "Deal count",
-    "layers.not_ranked.below_ranking_floor": "Below the ranking floor.",
-    "layers.not_ranked.no_denominator": "No baseline denominator is available.",
-    "layers.not_ranked.missing_input": "The source series is missing.",
-    "layers.not_ranked.name": "Not ranked",
+    "layers.not_ranked.below_ranking_floor": "Starting use was too low for comparison.",
+    "layers.not_ranked.no_denominator": "There is no usable starting figure for comparison.",
+    "layers.not_ranked.missing_input": "Some figures are missing.",
+    "layers.not_ranked.name": "No comparison available",
     "layers.hero.name": "Zone electricity growth",
     "stage.scale.order": "Low to high",
     "stage.scale.single": "Every value here is the same, so the map shows a single colour.",
@@ -274,8 +274,8 @@
     "draw.activity": "Choose an activity",
     "draw.activityOptional": "Optional. The activity names are in Arabic; enter the full name.",
     "draw.find": "Find",
-    "draw.gazetteerOnly": "Search the offline place list",
-    "draw.noMatch": "No matching entry",
+    "draw.gazetteerOnly": "This search covers places saved with the map.",
+    "draw.noMatch": "No matching name found.",
     "draw.moveVertex": "Tap the destination to move the selected vertex.",
     "map.pan": "Move the map",
     "map.north": "North",
@@ -438,6 +438,8 @@
     "comparison.history.unavailable": "Imagery comparison unavailable: this release does not contain distinct verified imagery dates for this place.",
     "layers.press.hint": "Press a place on the map to read about it here.",
     "layers.press.centre": "Choose what is in the middle of the map",
-    "layers.zoning.unpublished": "No permitted use is published for this zone."
+    "layers.zoning.unpublished": "No permitted use is published for this zone.",
+    "unit.qar_per_month": "QAR per month",
+    "unit.paidWorkers": "paid workers"
   }
 }

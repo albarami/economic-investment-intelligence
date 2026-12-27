@@ -69,6 +69,13 @@ export function unitWord(language: Language, unit: string): string | null {
 
 /** Metrics with a more specific unit than a general count of people. */
 const COUNT_UNITS: Readonly<Record<string, StringKey>> = {
+  residents_count: 'unit.residents',
+  pay_paid_workers: 'unit.paidWorkers',
+  issued_count: 'pick.unit.licences',
+  issued_total: 'pick.unit.licences',
+  cancelled_count: 'pick.unit.licences',
+  cancelled_total: 'pick.unit.licences',
+  cancelled_without_bulk: 'pick.unit.licences',
   district_residents: 'unit.residents',
   census_residents: 'unit.residents',
   municipality_residents: 'unit.residents',

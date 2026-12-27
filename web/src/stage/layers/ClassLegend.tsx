@@ -2,7 +2,6 @@ import { useId } from 'react';
 import { FactChip } from '../../facts/FactChip';
 import type { FactRegistry } from '../../facts/registry';
 import { direction, text, type Language, type StringKey } from '../../i18n';
-import { useLargeMap } from './large-map';
 import type { ClassBreakGroup } from './payload';
 import { rampToken } from './ramp';
 
@@ -61,7 +60,7 @@ export function ClassLegend({
 }) {
   const legendId = useId();
   const oneValue = sayOneValue && group.breaks.length === 1;
-  const showLimit = useLargeMap() && sayOneValue && !oneValue;
+  const showLimit = sayOneValue && !oneValue;
   return (
     <section data-part="class-legend" data-group={group.group_key ?? undefined}>
       {group.group_key ? (

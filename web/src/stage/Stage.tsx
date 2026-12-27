@@ -915,6 +915,11 @@ function ActiveLegend({
       <span data-legend="direction">
         {text(language, sense ? `direction.${sense}` : 'stage.scale.order')}
       </span>
+      {layer.key === 'night_lights' && group?.breaks.length ? (
+        <span data-legend="unit">
+          {text(language, 'unit.radiance_nw_cm2_sr')}
+        </span>
+      ) : null}
       {group?.breaks.length ? (
         <ClassLegend
           group={group}
@@ -947,6 +952,9 @@ function ActiveLegend({
       )}
       {firms?.coverage_note_keys.includes('zone_without_district') && (
         <span>{text(language, 'layers.fc.zone')}</span>
+      )}
+      {layer.key === 'zone_electricity_growth' && (
+        <span data-legend="scope">{text(language, 'market.sheet.scope')}</span>
       )}
       <details className="legend-more" key={layer.key}>
         <summary>{text(language, 'atlas.legend.more')}</summary>

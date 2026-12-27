@@ -242,7 +242,12 @@ describe.each(languages)('class boundaries in %s', (language) => {
       ).toEqual(Array(5).fill(words));
     }
     size(1024, 768);
-    expect(view.plate()!.textContent).not.toContain(words);
+    const compact = [
+      ...view.plate()!.querySelectorAll('li[data-class] [data-fact-id]'),
+    ];
+    expect(
+      compact.map((chip) => chip.previousElementSibling?.textContent),
+    ).toEqual(Array(5).fill(words));
     size(1440, 900);
     const one = fixture('zone_electricity_growth');
     const layer = one.layerPayload.layers[0]!;

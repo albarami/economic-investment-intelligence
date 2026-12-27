@@ -1,6 +1,6 @@
 /**
  * Narrow port built inside the Stage from the live map handle.
- * Only project and unproject cross, with the gesture calls.
+ * Only projection, gestures and camera commands cross.
  * The map object stays on the stage side of the handle.
  * There is no screen-fraction projection in production.
  */
@@ -11,6 +11,13 @@ export function portFromHandle(handle: MapHandle): MapPort {
   return {
     recentre() {
       handle.camera?.('recentre');
+    },
+    preview(point) {
+      const previous = handle.cameraState?.();
+      if (previous) handle.camera?.(point);
+      return () => {
+        if (previous) handle.restoreCamera?.(previous);
+      };
     },
     project(vertex) {
       return handle.project(vertex);

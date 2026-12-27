@@ -697,6 +697,8 @@ export function MountedPublicShell({
               />
             ) : (
               <>
+                {!large && chooser}
+                {!large && layerStatus}
                 {area.choice && !held && (
                   <button
                     type="button"
@@ -806,7 +808,6 @@ export function MountedPublicShell({
                     onAsk={ask}
                   />
                 )}
-                {!large && chooser}
                 {permits?.month && permits.months ? (
                   <section data-part="permit-months">
                     <SaleButtons
@@ -836,7 +837,6 @@ export function MountedPublicShell({
                     ) : null}
                   </section>
                 ) : null}
-                {!large && layerStatus}
                 {mounted?.payload.layers.flatMap((row) =>
                   row.key === 'public_places' &&
                   mounted.input.tables.some(

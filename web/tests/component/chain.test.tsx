@@ -743,9 +743,16 @@ describe('shell', () => {
       // Decision 0207 plus the update notice and its button. The credit of
       // the second height source waits for its native review again.
       // The expand button and both district notices await another review.
-    ).toHaveLength(237 + 18 + 2 - 1 - 3);
+      // Four comparison labels and two place-search messages changed.
+    ).toHaveLength(237 + 18 + 2 - 1 - 3 - 4 - 2);
     for (const key of [
       'sheet.expand',
+      'draw.noMatch',
+      'draw.gazetteerOnly',
+      'layers.not_ranked.below_ranking_floor',
+      'layers.not_ranked.no_denominator',
+      'layers.not_ranked.missing_input',
+      'layers.not_ranked.name',
       'layers.fc.zone',
       'layers.fc.district',
     ] as const)

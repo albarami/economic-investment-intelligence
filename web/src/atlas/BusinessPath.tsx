@@ -129,7 +129,11 @@ export function BusinessPath(props: Props) {
       <p>{text(language, check)}</p>
       {(asked.key === 'residents_by_age' ||
         (planOf(asked, topic) === 'opening.healthcare' &&
-          asked.key !== 'districts_residents')) && (
+          ![
+            'districts_residents',
+            'national_pay',
+            'municipality_ages',
+          ].includes(asked.key))) && (
         <button
           type="button"
           data-compare="residents"
