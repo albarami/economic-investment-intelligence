@@ -1435,6 +1435,8 @@ Decision 0218 item 10 extends this boundary for `point_context` when it emits po
 
 Decision 0238 extends the same tool with the part `here`. The index of parcels and zoning is made once for each serving process, in a worker thread, and holds no geometry. A press does not wait for it.
 
+The mounted release reads the months of the night lights from the store once, when it is mounted, and refuses the mount with `mount_unverified` unless they are the months of the checked file of that table; the summary then gives the kept months and still reads the manifest from the store at every call. Every read of a press is still compared with the verified rows: a read whose rows are those rows themselves, value by value and type by type, needs no digest, and every other read is decided by the two digests as before. A read that holds an outline or a whole decimal stays on the digests, because the release file holds an outline as bytes and a decimal as a decimal, and a store hands over a text and a whole number.
+
 ### S3 re-cut exact membership integration
 
 The area-context factory binds a trusted callback to the same serving release's
