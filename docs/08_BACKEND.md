@@ -956,7 +956,7 @@ Every answer follows the five stages of the master design (section 17.4): First 
 | ID | Requirement |
 |---|---|
 | BE-65 | Every `evidence` event of the playbook bundle is sent before the first `narrative` event, and every fact id in a structured brief item's `slots` has been sent in an earlier `evidence` event. Components appear only after their typed catalogue schemas validate. The whole structured brief is buffered until the accounting gate has passed on the complete brief (BE-107); evidence events are not held back by it. |
-| BE-66 | Reconnecting with `Last-Event-ID` replays every later event of the same answer exactly once and in order. |
+| BE-66 | Reconnecting with `Last-Event-ID` replays every later event of the same answer exactly once and in order, while the process keeps the answer ([decision 0272](decisions/0272-the-server-keeps-a-limited-number-of-finished-answers.md)). |
 | BE-67 | Every request body model forbids unknown fields; playbook, tool, layer, situation, cutoff, hour, day, month, case and sample-file key values are closed enumerations. The one-time seat-selection handler accepts only the two pinned company seat keys ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 15) and no later route accepts a seat field. |
 | BE-68 | Changed by [decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 15, which removed the oversight routes with the oversight seat: no route serves the question log, a request to a retired oversight path receives 404 `NOT_FOUND` from every seat, and an unknown seat receives 404. |
 | BE-69 | Every tool call on any route writes one ledger entry, whether it came from the model, a playbook or a direct call. |

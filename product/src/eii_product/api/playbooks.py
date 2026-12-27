@@ -3,17 +3,18 @@
 from __future__ import annotations
 
 import json
-from collections.abc import AsyncIterator, Callable, Coroutine
+from collections.abc import AsyncGenerator, Callable, Coroutine
+from contextlib import aclosing
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Annotated, Any
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Header, Request, Response
-from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
-from fastapi.sse import EventSourceResponse, ServerSentEvent
+from fastapi.sse import EventSourceResponse
+from starlette.types import Receive, Scope, Send
 
 from eii_core.reasons import closed_code, reason
 
@@ -41,6 +42,48 @@ from eii_product.tools.make_area import ArgumentError, MakeAreaContext
 STORIES_AT_ONCE = 4
 # At most this many tool answers are made at the same moment, beside the stories.
 TOOLS_AT_ONCE = 8
+# Bounds on finished replay histories, measured as their retained UTF-8 frames.
+MAX_ANSWERS = 256
+MAX_EVENT_BYTES = 64 * 1024 * 1024
+
+
+class KeptAnswers(dict[str, Answer]):
+    """Insertion order is age; producers and open readers may exceed the bounds."""
+
+    def __setitem__(self, identity: str, answer: Answer) -> None:
+        answer.retention_changed = self.trim
+        super().__setitem__(identity, answer)
+        self.trim()
+
+    def trim(self) -> None:
+        size = sum(answer.event_bytes for answer in self.values())
+        for identity, answer in list(self.items()):
+            if len(self) <= MAX_ANSWERS and size <= MAX_EVENT_BYTES:
+                break
+            if answer.readers == 0 and (answer.task is None or answer.finished):
+                size -= answer.event_bytes
+                answer.retention_changed = None
+                del self[identity]
+
+
+class AnswerResponse(EventSourceResponse):
+    """Hold the answer through headers, body sends and deterministic teardown."""
+
+    def __init__(self, answer: Answer, events: AsyncGenerator[bytes]) -> None:
+        super().__init__(events)
+        self._answer = answer
+        self._events = events
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        self._answer.readers += 1
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            try:
+                await self._events.aclose()
+            finally:
+                self._answer.readers -= 1
+                self._answer.notify_keeper()
 
 
 async def in_worker_thread[Made](
@@ -137,7 +180,7 @@ def build_router(
     """A store cannot serve playbooks without the BE-69 writer."""
     if ledger is None:
         raise ValueError("ledger_required")
-    answers: dict[str, Answer] = {}
+    answers: dict[str, Answer] = KeptAnswers()
     limiter = AnswerWorkers(STORIES_AT_ONCE)
     router = APIRouter(route_class=PlaybookRoute, lifespan=limiter.lifespan)
 
@@ -259,18 +302,11 @@ def answer_router(answers: dict[str, Answer]) -> APIRouter:
         except ValueError:
             return refusal(422, "INVALID_ARGUMENT")
 
-        async def stream() -> AsyncIterator[str]:
-            async for event in answer.events(after):
-                frame = ServerSentEvent(
-                    data=event.data, event=event.kind, id=str(event.id)
-                )
-                data = json.dumps(
-                    jsonable_encoder(frame.data),
-                    ensure_ascii=False,
-                    separators=(",", ":"),
-                )
-                yield f"id: {frame.id}\r\nevent: {frame.event}\r\ndata: {data}\r\n\r\n"
+        async def stream() -> AsyncGenerator[bytes]:
+            async with aclosing(answer.events(after)) as reader:
+                async for event in reader:
+                    yield event.wire
 
-        return EventSourceResponse(stream())
+        return AnswerResponse(answer, stream())
 
     return router
