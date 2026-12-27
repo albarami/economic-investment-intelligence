@@ -295,14 +295,16 @@ def test_each_missing_query_trace_is_refused(executed, removed):
 @pytest.mark.parametrize(
     "group,index",
     [("public_layers", i) for i in range(len(public_layer_descriptors()))]
-    + [("public_cards", i) for i in range(10)],
+    + [("public_cards", i) for i in range(11)],
 )
 def test_each_missing_case_is_refused(executed, group, index):
     tools, cases, inventory, result = executed[group]
+    assert group != "public_cards" or len(tools) == 11
+    key = tools[index].key  # a card with two cases is missing when both are
     with pytest.raises(StoreRefusal, match="tool case missing"):
         cover(
             tools=tools,
-            cases=cases[:index] + cases[index + 1 :],
+            cases=tuple(case for case in cases if case.tool != key),
             traces=result.traces,
             identities=dict.fromkeys(result.traces, "INVENTED-release"),
             query_names=tuple(q.name for q in inventory.queries),

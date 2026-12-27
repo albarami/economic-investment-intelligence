@@ -140,13 +140,6 @@ class Binding(Closed):
     qualifiers: dict[str, str]
 
 
-class _PayBinding(Binding):
-    """A pay fact rests on the one publication of its rows, among its table's
-    sources, and on the binding that its own identity gives it (DAT-93)."""
-
-    rowSourceId: str
-
-
 class PointBinding(Binding):
     """Closed binding of one point-read Fact: table transform plus MTH-127."""
 
@@ -218,6 +211,8 @@ CARD_TABLES = {
     "facilities": "pub_hotels_municipality",
     "place_listing": "pub_place",
     "district_residents": "pub_census_district",
+    "pay_monthly_mean": "pub_wage_table",
+    "pay_paid_workers": "pub_wage_table",
 }
 
 
@@ -229,6 +224,13 @@ def card_binding(
     if table is None:
         raise ValueError("metric_unbound")
     return _CardBinding(metricKey=metric, qualifiers=dict(tags), table=table)
+
+
+class _PayBinding(_CardBinding):
+    """A pay fact rests on the one publication of its rows, among its table's
+    sources, and on the binding that its own identity gives it (DAT-93)."""
+
+    rowSourceId: str
 
 
 class _PlaceReadBinding(Binding):
@@ -522,11 +524,10 @@ class MountedRelease:
             # fact rests on the table of pay by occupation alone, under the
             # binding of its own identity: asked here again, before the chain
             # is narrowed, whatever the card has checked.
-            from eii_product.tools.pay_reads import ROW_SOURCE, TABLE, own_binding
+            from eii_product.tools.pay_reads import ROW_SOURCE, own_binding
 
             if (
-                lineage.tableName != TABLE
-                or binding.rowSourceId != ROW_SOURCE
+                binding.rowSourceId != ROW_SOURCE
                 or binding.rowSourceId not in kept
                 or not own_binding(fact, binding.metricKey, binding.qualifiers)
             ):
@@ -1005,12 +1006,12 @@ class MountedRelease:
         if result.tool == "pay_sheet":
             from eii_product.tools.pay_reads import pay_bindings
 
-            return self.prepare(
-                [
-                    (fact, _PayBinding.model_validate(fields))
-                    for fact, fields in pay_bindings(result)
-                ]
-            )
+            paid: list[tuple[Fact, Binding]] = []
+            for fact, fields in pay_bindings(result):
+                table = card_binding(str(fields["metricKey"]), {}).table
+                binding = _PayBinding.model_validate({**fields, "table": table})
+                paid.append((fact, binding))
+            return self.prepare(paid)
         metrics = {
             "night_lights": "night_lights_radiance",
             "population_age_sex": "population_grid_people",

@@ -7,6 +7,7 @@ from dataclasses import replace
 
 import pytest
 from product.tests.market_reads_support import M1, lineage_row, source_row
+from product.tests.pay_reads_support import PayStore
 from product.tests.residents_reads_support import ResidentsStore
 from product.tests.test_licence_changes import ChangeStore, t1_tables
 from product.tests.test_market_reads import InventedStore, card, mount_for
@@ -43,6 +44,8 @@ ANSWERS = {
     "changes here": (_changes, "licence_changes", {**MEDICAL, "municipality_code": M1}),
     "residents": (ResidentsStore, "residents_sheet", {}),
     "residents here": (ResidentsStore, "residents_sheet", {"municipality_code": M1}),
+    "pay": (PayStore, "pay_sheet", {}),
+    "pay of a group": (PayStore, "pay_sheet", {"occupation": "clerks"}),
 }
 # The figures whose cards need an area, a venue or a district to answer.
 ELSEWHERE = {
