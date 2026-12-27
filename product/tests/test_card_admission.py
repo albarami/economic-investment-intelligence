@@ -15,6 +15,7 @@ from product.tests.size_reads_support import HOTELS, SizeStore
 from product.tests.test_licence_changes import ChangeStore, t1_tables
 from product.tests.test_market_reads import InventedStore, card, mount_for
 from product.tests.test_tools_http import CardStore
+from product.tests.transit_reads_support import TransitStore
 
 from eii_core.facts import METRIC_KEYS
 from eii_product.api.release import CARD_TABLES, Artefact, Binding, card_binding
@@ -56,6 +57,8 @@ ANSWERS = {
     # Its last figure is the mean of the other published table of pay.
     "pay beside the other table": (BothStore, "pay_sheet", {}),
     "busyness": (CardStore, "venue_busyness", MONDAY),
+    "transit": (TransitStore, "transit_sheet", {}),
+    "transit of a mode": (TransitStore, "transit_sheet", {"mode": "metro"}),
 }
 # The business size card, without a choice and with one.
 ANSWERS.update(

@@ -141,6 +141,8 @@ def executed(tmp_path_factory):
                             ("activity", "INVENTED-activity"),
                         ),
                     ),
+                    ParityCase("transit_sheet", ()),
+                    ParityCase("transit_sheet", (("mode", "metro"),)),
                     ParityCase("listed_near", (("area_id", area), ("kind", "cafes"))),
                     ParityCase(
                         "district_compare",
@@ -303,11 +305,11 @@ def test_each_missing_query_trace_is_refused(executed, removed):
 @pytest.mark.parametrize(
     "group,index",
     [("public_layers", i) for i in range(len(public_layer_descriptors()))]
-    + [("public_cards", i) for i in range(12)],
+    + [("public_cards", i) for i in range(13)],
 )
 def test_each_missing_case_is_refused(executed, group, index):
     tools, cases, inventory, result = executed[group]
-    assert group != "public_cards" or len(tools) == 12
+    assert group != "public_cards" or len(tools) == 13
     key = tools[index].key  # a card with two cases is missing when both are
     with pytest.raises(StoreRefusal, match="tool case missing"):
         cover(

@@ -188,6 +188,9 @@ METRIC_KEYS = frozenset(
         "size_establishments_share",
         "size_employees_share",
         "size_employees_per_establishment",
+        "transit_users",
+        "transit_users_year",
+        "transit_users_change",
     )
 )
 QUALIFIER_KEYS = frozenset(
@@ -241,6 +244,7 @@ QUALIFIER_KEYS = frozenset(
         "series",
         "period",
         "age_group",
+        "mode",
     }
 )
 PERMIT_AREA_LINEAGE = "lin_pub_building_permits_area_c18_v1"

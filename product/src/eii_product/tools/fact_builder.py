@@ -148,6 +148,24 @@ LABELS.update(
         ),  # pending-native-review
     }
 )
+LABELS.update(
+    {
+        "transit_users": (
+            "Monthly users as the publisher counts them",
+            "المستخدمون الشهريون كما يحصيهم الناشر",
+        ),  # pending-native-review
+        "transit_users_year": (
+            "Monthly users as the publisher counts them, summed over the year",
+            "المستخدمون الشهريون كما يحصيهم الناشر، مجموع أشهر السنة",
+        ),  # pending-native-review
+        "transit_users_change": (
+            "Change in monthly users as the publisher counts them, "
+            "against the same month one year before",
+            "التغير في المستخدمين الشهريين كما يحصيهم الناشر، "
+            "مقارنة بالشهر نفسه قبل سنة",
+        ),  # pending-native-review
+    }
+)
 STORED_UNITS = {
     "persons": "count",
     "establishments": "count",

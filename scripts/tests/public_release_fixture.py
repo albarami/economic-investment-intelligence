@@ -73,6 +73,11 @@ PAY_OTHER_SOURCE = "wage_act"
 # its publication under. Its publisher, title, address and figures are invented.
 SIZE_TABLE = "pub_establishment_size"
 SIZE_SOURCE = "sec_hr_size"
+# The table of monthly public transport users and its one publication, by the
+# name the release registers it under. Every figure of it here is invented.
+TRANSIT_TABLE = "pub_transit_monthly"
+TRANSIT_SOURCE = "transit_monthly"
+TRANSIT_MODES = (("bus", 1000, 10), ("metro", 5000, 100), ("tram", 200, 1))
 # The nine groups of the published occupation table, for the cards release.
 PAY_GROUPS = (
     "Clerks",
@@ -1083,6 +1088,7 @@ _CARD_CREDITS = {
     PAY_SOURCE: ("dataset", "INVENTED pay by occupation terms", "2025-12-04"),
     PAY_OTHER_SOURCE: ("dataset", "INVENTED pay by activity terms", "2025-12-05"),
     SIZE_SOURCE: ("dataset", "INVENTED size table terms", "2025-12-06"),
+    TRANSIT_SOURCE: ("dataset", "INVENTED transport users terms", "2025-12-06"),
 }
 
 
@@ -1498,6 +1504,7 @@ def _cards_tables(
                 "pub_pop_agesex_grid": "worldpop_qat_agesex",
                 WAGE_TABLE: PAY_SOURCE,
                 SIZE_TABLE: SIZE_SOURCE,
+                TRANSIT_TABLE: TRANSIT_SOURCE,
             }
             rows = [
                 {
@@ -1718,6 +1725,20 @@ def _cards_tables(
                     ("establishments", sites),
                     ("employees", staff),
                 )
+            ]
+        elif table.name == TRANSIT_TABLE:
+            # Fourteen invented months of the three modes, for the transit card:
+            # one whole year, one change against a year before, one marked row.
+            rows = [
+                row(
+                    period=f"{2024 + index // 12}-{index % 12 + 1:02d}",
+                    mode=mode,
+                    riders=start + step * index,
+                    anomaly_flag=(index, mode) == (6, "tram"),
+                    source_id=TRANSIT_SOURCE,
+                )
+                for index in range(14)
+                for mode, start, step in TRANSIT_MODES
             ]
         elif table.name == "pub_licence_active":
             rows = [

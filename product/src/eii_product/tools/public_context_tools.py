@@ -104,6 +104,15 @@ def _bind_size_card() -> None:
 _bind_size_card()
 
 
+def _bind_transit_card() -> None:
+    from eii_product.tools.transit_reads import TransitInput
+
+    CARD_MODELS["transit_sheet"] = TransitInput
+
+
+_bind_transit_card()
+
+
 def read(store: ReleaseStore, name: str, **params: Param) -> list[dict[str, Any]]:
     result = store.fetch(PACKAGED.lookup(name), params)
     return [dict(zip(result.columns, row, strict=True)) for row in result.rows]
@@ -171,6 +180,10 @@ def run_card(
         from eii_product.tools.size_reads import run_size
 
         return run_size(store, args)
+    if tool == "transit_sheet":
+        from eii_product.tools.transit_reads import run_transit
+
+        return run_transit(store, args)
     if tool == "district_compare":
         return district_compare(store, args)
     if tool == "venue_busyness":

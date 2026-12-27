@@ -213,6 +213,9 @@ CARD_TABLES = {
     "district_residents": "pub_census_district",
     "pay_monthly_mean": "pub_wage_table",
     "pay_paid_workers": "pub_wage_table",
+    "transit_users": "pub_transit_monthly",
+    "transit_users_year": "pub_transit_monthly",
+    "transit_users_change": "pub_transit_monthly",
 }
 # The business size card: each of its figures rests on the one size table.
 CARD_TABLES.update(
@@ -247,6 +250,14 @@ class _SizeBinding(_CardBinding):
     """A fact of the business size card rests on the registered source of its
     own table code, among its table's sources, and on the binding that its
     own identity gives it (DAT-93)."""
+
+    rowSourceId: str
+
+
+class _TransitBinding(_CardBinding):
+    """A figure of monthly transport users rests on the one registered source
+    of its table and on the binding that its own identity gives it (DAT-93).
+    The source is the constant of the card, set and asked for by the admission."""
 
     rowSourceId: str
 
@@ -595,6 +606,22 @@ class MountedRelease:
             ):
                 raise ValueError("chain_refused")
             kept = [registered]
+        if isinstance(binding, _TransitBinding):
+            # The table of monthly transport users has one registered source.
+            # The admission asks for that source by itself, and for the
+            # binding of the fact's own identity, before the chain is
+            # narrowed, whatever the card has checked.
+            from eii_product.tools import transit_reads
+
+            if (
+                binding.rowSourceId != transit_reads.ROW_SOURCE
+                or binding.rowSourceId not in kept
+                or not transit_reads.own_binding(
+                    fact, binding.metricKey, binding.qualifiers
+                )
+            ):
+                raise ValueError("chain_refused")
+            kept = [binding.rowSourceId]
         narrowed = kept != lineage.sourceIds
         if narrowed:
             lineage = lineage.model_copy(update={"sourceIds": kept})
@@ -1102,6 +1129,19 @@ class MountedRelease:
                 binding = _SizeBinding.model_validate({**fields, "table": table})
                 sized.append((fact, binding))
             return self.prepare(sized)
+        if result.tool == "transit_sheet":
+            from eii_product.tools import transit_reads
+
+            ridden: list[tuple[Fact, Binding]] = []
+            for fact, fields in transit_reads.transit_bindings(result):
+                # The table and the source are the card's own: the answer
+                # names neither, and neither is taken from it.
+                table = card_binding(str(fields["metricKey"]), {}).table
+                held = {"table": table, "rowSourceId": transit_reads.ROW_SOURCE}
+                ridden.append(
+                    (fact, _TransitBinding.model_validate({**fields, **held}))
+                )
+            return self.prepare(ridden)
         metrics = {
             "night_lights": "night_lights_radiance",
             "population_age_sex": "population_grid_people",
