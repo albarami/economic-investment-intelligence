@@ -10,8 +10,9 @@ from pathlib import Path
 
 import public_release_fixture as fixture
 import pytest
-from hypothesis import example, given, settings
+from hypothesis import example, find, given, settings
 from hypothesis import strategies as st
+from hypothesis.errors import NoSuchExample
 from public_assembly_fixture import dump, inputs
 
 from eii_core.manifest import CATALOGUE, schema_document
@@ -657,21 +658,79 @@ def test_command_mode_never_writes_the_approval(tmp_path, capsys):
     assert "spec_draft_exists" in shown.out + shown.err
 
 
-_PUBLIC = sorted(
+_PHASES = ("frame", "gis_property_singles", "fsq")
+_PUBLIC_TABLES = sorted(
     row.name
     for row in CATALOGUE
-    if row.manifest_class == "public"
-    and row.writer == "publicdata"
-    # A table with a fixed primary source binds its untagged rows to a real key
-    # that these invented records never carry; its own tests cover it (the
-    # random failure of 2026-11-25 drew pub_property_quarter).
-    and row.name not in producer._PRIMARY_SOURCE
+    if row.manifest_class == "public" and row.writer == "publicdata"
 )
 _KINDS = (
     st.booleans(),
     st.integers(-(2**31), 2**31),
     st.text(alphabet="INVETDab-", min_size=1, max_size=6).map("INVENTED-".__add__),
 )
+
+
+@st.composite
+def typed_rows(draw):
+    """One to three invented rows with consistently typed extra columns."""
+    width = draw(st.integers(1, 3))
+    kinds = [draw(st.sampled_from(_KINDS)) for _ in range(width)]
+    rows = []
+    for _ in range(draw(st.integers(1, 3))):
+        row = {}
+        for index, kind in enumerate(kinds):
+            row["c" + str(index)] = draw(kind)
+        rows.append(row)
+    return rows
+
+
+@st.composite
+def land_price_rows(draw):
+    """Invented QAR per square foot: single prices or strictly ordered bounds."""
+    rows = draw(typed_rows())
+    for row in rows:
+        price = draw(st.integers(1, 1000))
+        if draw(st.booleans()):
+            row["guide_price"] = price
+        else:
+            row["guide_price_low"] = price
+            row["guide_price_high"] = price + draw(st.integers(1, 100))
+    # A single-form table must not gain an entirely null, unresolved column.
+    fields = {key for row in rows for key in row if key.startswith("guide_price")}
+    return [dict.fromkeys(fields) | row for row in rows]
+
+
+def table_form(name, phase):
+    """The row strategy and the closed refusal for an excluded table/phase."""
+    exclusions = {
+        # Fixed primary sources cannot bind to the invented untagged chain.
+        "pub_property_quarter": dict.fromkeys(_PHASES, "producer_chain_incomplete"),
+        "pub_place": dict.fromkeys(_PHASES, "producer_schema_refused"),
+        # The frame review needs its own sources; the other phases do not.
+        producer.place_review.VERIFICATION_TABLE: {
+            "frame": "producer_chain_incomplete"
+        },
+    }
+    return (
+        land_price_rows if name == "pub_land_price" else typed_rows
+    ), exclusions.get(name, {}).get(phase)
+
+
+_PUBLIC = [
+    name
+    for name in _PUBLIC_TABLES
+    if any(table_form(name, phase)[1] is None for phase in _PHASES)
+]
+
+
+@st.composite
+def table_phase(draw, name):
+    """The shared phase and row draw for one catalogue table."""
+    homes = [phase for phase in _PHASES if table_form(name, phase)[1] is None]
+    phase = draw(st.sampled_from(homes))
+    row_form, _ = table_form(name, phase)
+    return {phase: {name: draw(row_form())}}
 
 
 @st.composite
@@ -682,22 +741,8 @@ def phase_sets(draw):
     )
     phases = {}
     for name in names:
-        # The place review of the frame binds to its own named sources, which these
-        # invented records never carry; the refusal test below covers that input
-        # (the random failure of 2026-12-23 drew it).
-        homes = ["frame", "gis_property_singles", "fsq"]
-        if name == producer.place_review.VERIFICATION_TABLE:
-            homes.remove("frame")
-        phase = draw(st.sampled_from(homes))
-        width = draw(st.integers(1, 3))
-        kinds = [draw(st.sampled_from(_KINDS)) for _ in range(width)]
-        rows = []
-        for _ in range(draw(st.integers(1, 3))):
-            row = {}
-            for index, kind in enumerate(kinds):
-                row["c" + str(index)] = draw(kind)
-            rows.append(row)
-        phases.setdefault(phase, {})[name] = rows
+        for phase, tables in draw(table_phase(name)).items():
+            phases.setdefault(phase, {}).update(tables)
     return phases
 
 
@@ -725,6 +770,15 @@ def test_frame_place_review_without_its_own_sources_is_refused(tmp_path):
 
 @settings(max_examples=25, deadline=None)
 @given(phase_sets())
+@example(
+    {
+        "frame": {
+            "pub_land_price": [
+                {"c0": False, "guide_price_low": 1, "guide_price_high": 2}
+            ]
+        }
+    }
+)
 def test_any_phase_record_set_drafts_a_spec_the_producer_accepts(phases):
     with tempfile.TemporaryDirectory(prefix="INVENTED-draft-") as folder:
         cache = Path(folder) / "INVENTED-cache"
@@ -759,6 +813,84 @@ def test_any_phase_record_set_drafts_a_spec_the_producer_accepts(phases):
             "fact_lineage",
         }
         assert not (cache / producer.APPROVAL).exists()
+
+
+@pytest.fixture(scope="module")
+def drawn_forms():
+    """Reuse the immutable code registry and deterministic invented samples."""
+    return {}, producer.load_registry()
+
+
+@pytest.mark.parametrize("name", _PUBLIC_TABLES)
+@pytest.mark.parametrize("phase", _PHASES)
+def test_every_public_table_phase_uses_its_drawn_form(
+    name, phase, drawn_forms, monkeypatch
+):
+    """Catalogue coverage is exhaustive, including every named exclusion."""
+    samples, registry = drawn_forms
+    monkeypatch.setattr(producer, "load_registry", lambda: registry)
+    row_form, refusal = table_form(name, phase)
+    if row_form not in samples:
+        samples[row_form] = find(
+            row_form(),
+            lambda _: True,
+            settings=settings(database=None, derandomize=True, deadline=None),
+        )
+    phases = {phase: {name: samples[row_form]}}
+    check = test_any_phase_record_set_drafts_a_spec_the_producer_accepts.hypothesis.inner_test
+    if refusal is not None:
+        with pytest.raises(ValueError, match=rf"\A{refusal}\Z"):
+            check(phases)
+    else:
+        assert name in _PUBLIC, f"{name} / {phase}: missing from draw"
+        try:
+            check(phases)
+        except (ValueError, AssertionError) as error:
+            error.add_note(f"{name} / {phase}: {error}")
+            raise
+
+
+@pytest.mark.parametrize("phase", _PHASES)
+def test_land_price_generic_row_is_refused_through_the_draft(phase):
+    check = test_any_phase_record_set_drafts_a_spec_the_producer_accepts.hypothesis.inner_test
+    with pytest.raises(ValueError, match=r"\Aguide_price_form_invalid\Z"):
+        check({phase: {"pub_land_price": [{"c0": False}]}})
+
+
+@pytest.mark.parametrize("phase", _PHASES)
+@pytest.mark.parametrize("form", ["single", "range", "mixed"])
+def test_draw_reaches_each_land_price_form_in_each_phase(phase, form):
+    assert "pub_land_price" in _PUBLIC
+
+    def contains_form(phases):
+        rows = phases.get(phase, {}).get("pub_land_price", [])
+        single = any(row.get("guide_price") is not None for row in rows)
+        bounds = any(
+            row.get("guide_price_low") is not None
+            and row.get("guide_price_high") is not None
+            for row in rows
+        )
+        return {"single": single, "range": bounds, "mixed": single and bounds}[form]
+
+    try:
+        phases = find(
+            table_phase("pub_land_price"),
+            contains_form,
+            settings=settings(
+                max_examples=2000, database=None, derandomize=True, deadline=None
+            ),
+        )
+    except NoSuchExample:
+        phases = None
+    assert phases is not None, f"pub_land_price / {phase}: draw never reaches {form}"
+    assert contains_form(phases)
+    assert all(
+        any(key.startswith("c") for key in row)
+        for row in phases[phase]["pub_land_price"]
+    )
+    test_any_phase_record_set_drafts_a_spec_the_producer_accepts.hypothesis.inner_test(
+        phases
+    )
 
 
 @pytest.mark.parametrize(
