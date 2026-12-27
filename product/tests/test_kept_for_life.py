@@ -99,7 +99,10 @@ def test_the_installed_entry_says_it_before_and_settles_after_the_application():
         if isinstance(node, ast.FunctionDef) and node.name == "main"
     )
     calls = sorted(
-        (node.lineno, node.func.id if isinstance(node.func, ast.Name) else "run")
+        (
+            node.lineno,
+            node.func.id if isinstance(node.func, ast.Name) else node.func.attr,
+        )
         for node in ast.walk(main)
         if isinstance(node, ast.Call)
         and (
@@ -107,12 +110,16 @@ def test_the_installed_entry_says_it_before_and_settles_after_the_application():
                 (isinstance(node.func, ast.Name))
                 and node.func.id in {"serve_for_life", "create_app", "settle"}
             )
-            or (isinstance(node.func, ast.Attribute) and node.func.attr == "run")
+            or (
+                isinstance(node.func, ast.Attribute)
+                and node.func.attr in {"set_threshold", "run"}
+            )
         )
     )
     assert [name for _, name in calls] == [
         "serve_for_life",
         "create_app",
         "settle",
+        "set_threshold",
         "run",
     ]

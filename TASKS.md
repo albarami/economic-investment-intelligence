@@ -1536,6 +1536,24 @@ Under [decision 0246](docs/decisions/0246-what-the-second-live-release-still-car
 - Trigger: ordered 2026-12-26; owner lead 1; starts on 2026-12-26 beside the drawing. It does not hold the slice S3 gate.
 - Delivery: hard; personas Frontend; status queued.
 
+### S3-T44 — A pressed place answers sooner when several visitors press at once
+- Goal: Take repeated work out of the answer to a pressed place and out of each opened source, and keep every check that the shown rows are the rows of the checked release.
+- Acceptance criteria: [ ] the months of the night lights are read once, when the release is mounted, and compared with the checked file of the release; a difference refuses the mount; [ ] the manifest is still read and compared at every call; [ ] rows that are equal value by value and type by type need no digest, and in every other case the present digests decide; [ ] each refusal keeps its word and its place, on both engines; [ ] a profile before and after stands in the record of the task, and four visitors at once are measured again on a staged copy with the page's own code.
+- Scope: `product/src/eii_product/api/release.py` and `product/src/eii_product/api/point_bind.py`, their tests, and the affected sentences of document 08.
+- Depends: S3-T32.
+- Requirements: [decision 0238](docs/decisions/0238-what-the-release-holds-at-the-pressed-spot.md) and the row "Reads" of the point read in document 08.
+- Trigger: ordered 2026-12-27 after the four measurements of that night; owner lead 1; due with the first update that is ready for it. It does not hold the slice S3 gate.
+- Delivery: normal; personas Backend; status queued.
+
+### S3-T45 — The serving process keeps a limited number of finished answers
+- Goal: Let the server run for days without the pauses that grow with use, and find a published name that is stored with a space around it.
+- Acceptance criteria: [ ] finished answers have the two limits of decision 0272; the oldest finished one goes first, and never one that is made or read at that moment; [ ] a kept answer replays with the same bytes from every cursor, and one that has gone says `NOT_FOUND`; [ ] an equal question asked again adds nothing to what a session holds; what different questions add is counted and written down; [ ] the full clean-up of the serving entry has one setting, is never switched off, and a growth test does not lean on it; [ ] a name is found with and without the white space around it, and is shown as published; [ ] the length and the number of the full clean-ups are measured on a copy of the release before and after.
+- Scope: `product/src/eii_product/api/`, `product/src/eii_product/tools/resolve.py`, `scripts/operations/serve.py`, their tests, decision 0272 and BE-66 in document 08.
+- Depends: S3-T32, S3-T37.
+- Requirements: BE-66, BE-109; decisions 0061, 0230 and 0256.
+- Trigger: ordered 2026-12-27; owner lead 1; the public release of the new page waits for it. It does not hold the slice S3 gate.
+- Delivery: normal; personas Backend; status queued.
+
 ## slice S4 — Synthetic world, months, presence and traffic
 
 These coarse tasks are refined at the slice S3 gate without weakening their criteria.

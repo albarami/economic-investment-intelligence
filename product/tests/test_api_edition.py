@@ -210,9 +210,9 @@ def test_t3_first_event_precedes_second(serving, monkeypatch):
     order = []
 
     async def events(self, after):
-        yield Event(1, "plan_step", {})
+        yield Event(1, "plan_step", b"id: 1\r\nevent: plan_step\r\ndata: {}\r\n\r\n")
         order.append("make second")
-        yield Event(2, "done", {})
+        yield Event(2, "done", b"id: 2\r\nevent: done\r\ndata: {}\r\n\r\n")
 
     async def observe(scope, receive, send):
         async def record(message):

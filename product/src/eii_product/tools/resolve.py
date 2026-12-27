@@ -346,13 +346,15 @@ def _matched(release_id: str, parsed: _Parsed, index: ResolveIndex) -> ResolveRe
 
 
 def _names_of(candidate: Mapping[str, object]) -> tuple[str, str]:
-    return normalise(cast(str, candidate["label_en"])), normalise(
-        cast(str, candidate["label_ar"])
+    return normalise(cast(str, candidate["label_en"]).strip()), normalise(
+        cast(str, candidate["label_ar"]).strip()
     )
 
 
 def _same_name(left: tuple[str, str], right: tuple[str, str]) -> bool:
-    return any(a == b and a.strip() for a, b in zip(left, right, strict=True))
+    return any(
+        a.strip() == b.strip() and a.strip() for a, b in zip(left, right, strict=True)
+    )
 
 
 def _distinct_places(
@@ -502,10 +504,14 @@ def _activity_candidate(activity: _Activity, match: str) -> dict[str, object]:
 
 
 def _best(text: str, labels: tuple[str, ...]) -> str | None:
+    text = text.strip()
+    if not text:
+        return None
     found: str | None = None
     exact = unicodedata.normalize("NFC", text)
     folded = normalise(text)
     for label in labels:
+        label = label.strip()
         if label == "":
             continue
         if unicodedata.normalize("NFC", label) == exact:
