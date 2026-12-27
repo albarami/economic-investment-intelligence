@@ -446,26 +446,46 @@ for (const language of ['en', 'ar'] as const) {
   );
 }
 
+// Every question is pressed; the list is walked in eight parts, so that no one
+// case comes near the time limit of a test on a slower machine.
+const SLICES = 8;
+const slices = Array.from({ length: SLICES }, (_, part) =>
+  list.questions.filter((_row, index) => index % SLICES === part),
+);
+it('T8 walks every question once and both withheld subjects among them', () => {
+  expect(
+    slices
+      .flat()
+      .map((row) => row.question_key)
+      .sort(),
+  ).toEqual(list.questions.map((row) => row.question_key).sort());
+  const later = list.questions
+    .filter((row) => row.state !== 'served')
+    .map((row) => row.question_key);
+  expect(later).toEqual(
+    expect.arrayContaining(['rents', 'household_purchases']),
+  );
+});
 for (const language of ['en', 'ar'] as const) {
-  it(
+  it.each(slices.map((rows, part) => ({ part, rows })))(
     'T8 keeps absences beside the opening and all pressed next questions served ' +
-      language,
-    async () => {
+      language +
+      ' part $part',
+    async ({ rows }) => {
+      expect(rows.length).toBeGreaterThan(0);
       history.replaceState(null, '', '/?lang=' + language);
       const get = await atlas();
       const noClaim = () =>
         expect(document.body.textContent).not.toContain(
           text(language, 'answer.would.method'),
         );
-      const later = new Set<string>();
-      for (const { question_key: key, state } of list.questions) {
+      for (const { question_key: key, state } of rows) {
         fireEvent.click(get('[data-topics]')!);
         const button = get('[data-topic="' + key + '"]');
         expect(button, key).not.toBeNull();
         fireEvent.click(button!);
         noClaim();
         if (state !== 'served') {
-          later.add(key);
           expect(get('[data-part=answer-page]'), key).toBeNull();
           expect(get('[data-sentence] p')?.textContent, key).toBeTruthy();
           const next = get('[data-sentence] [data-choice]');
@@ -485,7 +505,15 @@ for (const language of ['en', 'ar'] as const) {
         }
         fireEvent.click(get('[data-action=answer-back]')!);
       }
-      expect(later.has('rents') && later.has('household_purchases')).toBe(true);
+    },
+  );
+
+  it(
+    'T8 names the page list in the place picker without the untrue sentence ' +
+      language,
+    async () => {
+      history.replaceState(null, '', '/?lang=' + language);
+      const get = await atlas();
       fireEvent.click(get('[data-topics]')!);
       fireEvent.click(get('[data-atlas-site]')!);
       expect(get('[data-picker=place]')?.textContent).toContain(
