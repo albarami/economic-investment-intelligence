@@ -7,17 +7,25 @@ rounded once, half up, to the whole riyal. No figure here is a published one.
 from __future__ import annotations
 
 import dataclasses
+import functools
 import json
 import logging
 import re
+from collections.abc import Callable
 from decimal import Decimal
 from fractions import Fraction
+from pathlib import Path
 from typing import Any
 
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
-from product.tests.market_reads_support import SOURCE_A, context, facts_by_id
+from product.tests.market_reads_support import (
+    SOURCE_A,
+    context,
+    facts_by_id,
+    lineage_row,
+)
 from product.tests.pay_reads_support import (
     FIRST,
     LABELS,
@@ -35,11 +43,14 @@ from product.tests.pay_reads_support import (
     wage_rows,
     without,
 )
+from product.tests.public_http_support import Client
 from product.tests.test_market_reads import mount_for
 from pydantic import ValidationError
 
-from eii_core.facts import validate_chain
+from eii_core.facts import Fact, fact_id, validate_chain
+from eii_product.api.app import create_app
 from eii_product.api.results import wire_fact
+from eii_product.ledger.local import LocalLedger
 from eii_product.tools.make_area import ArgumentError
 from eii_product.tools.public_context_tools import CARD_MODELS, run_card
 from eii_product.tools.registry import public_card_descriptors, tool_keys
@@ -96,6 +107,20 @@ def card(store: PayStore, args: dict[str, Any]) -> Any:
     assert TOOL in CARD_MODELS, "the pay card is not bound"
     parsed = CARD_MODELS[TOOL].model_validate(args).model_dump(exclude_none=True)
     return run_card(store, TOOL, parsed, context())
+
+
+def calm(store: PayStore, args: dict[str, Any]) -> Any:
+    """The answer of the card where the demand is a withheld answer.
+
+    An error on the way fails the demand of the test that calls: a guard that
+    is gone shows as a failed assertion there, never as a crash on the way.
+    """
+    try:
+        return card(store, args)
+    except Exception as error:
+        raise AssertionError(
+            f"the card raised {type(error).__name__} where it must answer"
+        ) from error
 
 
 def of_kind(result: Any, kind: str) -> list[dict[str, Any]]:
@@ -535,7 +560,7 @@ def test_t7_a_cut_chain_withholds_every_entry(cut: str) -> None:
     store.tables["source_registry"] = [
         r for r in store.tables["source_registry"] if r["source_id"] != cut
     ]
-    result = card(store, {"occupation": "managers"})
+    result = calm(store, {"occupation": "managers"})
     assert result.status == "NO_DATA"
     assert result.facts == ()
     # An answer without its chain names no source and binds nothing.
@@ -554,7 +579,7 @@ def test_t7_a_chain_of_another_source_of_the_table_is_refused() -> None:
         for r in store.tables["fact_lineage"]
         if not (r["table_name"] == TABLE and r["source_id"] == SOURCE_OCC)
     ]
-    result = card(store, {})
+    result = calm(store, {})
     assert result.status == "NO_DATA"
     assert result.facts == ()
     assert {row["reason_key"] for row in result.payload["entries"]} == {"chain_refused"}
@@ -576,6 +601,129 @@ def test_t7_a_chain_of_another_source_of_the_table_is_refused() -> None:
     assert mount.emitted == {}
 
 
+def _one_row_of_the_other() -> list[dict[str, Any]]:
+    rows = rows_of(t1_cells())
+    rows[-1] = {**rows[-1], "source_id": SOURCE_ACT}
+    return rows
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        rows_of(t1_cells(), source=SOURCE_ACT),
+        rows_of(t1_cells(), source="SYN-unlisted"),
+        _one_row_of_the_other(),
+    ],
+    ids=[
+        "every_row_of_the_other_publication",
+        "every_row_of_an_unknown_source",
+        "one_row_of_the_other_publication",
+    ],
+)
+def test_t7_rows_of_another_source_withhold_every_entry(
+    rows: list[dict[str, Any]],
+) -> None:
+    store = store_with(rows)
+    # Both publications stay registered and in the checked chain of the table.
+    lines = [r for r in store.tables["fact_lineage"] if r["table_name"] == TABLE]
+    assert [r["source_id"] for r in lines] == [SOURCE_ACT, SOURCE_OCC]
+    result = calm(store, {"occupation": "managers"})
+    assert result.status == "NO_DATA"
+    assert result.reason == "chain_refused"
+    assert result.facts == ()
+    assert result.source_id is None
+    assert result.bindings == {}
+    assert len(result.payload["entries"]) == 21
+    for row in result.payload["entries"]:
+        assert (row["status"], row["reason_key"]) == ("NO_DATA", "chain_refused")
+        assert "fact_id" not in row and "exact_fact_id" not in row and "bar" not in row
+    # A withheld entry keeps its kind, its group and its year.
+    assert [
+        (row["kind"], row.get("occupation"), row["period"])
+        for row in result.payload["entries"]
+    ] == [
+        *(("country", None, year) for year in YEARS),
+        *(("occupation", group[0], "2025") for group in GROUPS_2025),
+        *(("occupation_year", "managers", year) for year in YEARS),
+    ]
+    mount = mount_for(store)
+    mount.prepare_card(result)()
+    assert mount.emitted == {}
+
+
+@given(st.data())
+def test_t7_any_row_of_another_source_withholds_every_entry(
+    data: st.DataObject,
+) -> None:
+    """Every row, or any part of the rows, under a source that is registered
+    and in the chain, registered and not in it, or not registered at all."""
+    rows = rows_of(t1_cells())
+    wrong = data.draw(st.sampled_from((SOURCE_ACT, SOURCE_A, "SYN-unlisted")))
+    marked = data.draw(
+        st.one_of(
+            st.just(frozenset(range(len(rows)))),
+            st.frozensets(st.integers(0, len(rows) - 1), min_size=1),
+        )
+    )
+    tagged = [
+        {**row, "source_id": wrong} if index in marked else row
+        for index, row in enumerate(rows)
+    ]
+    result = calm(store_with(tagged), {})
+    assert (result.status, result.reason) == ("NO_DATA", "chain_refused")
+    assert result.facts == ()
+    assert result.source_id is None
+    assert result.bindings == {}
+    assert {row["reason_key"] for row in result.payload["entries"]} == {"chain_refused"}
+
+
+@pytest.mark.parametrize(
+    "source",
+    [SOURCE_ACT, "SYN-unregistered"],
+    ids=["the_other_publication", "an_unregistered_source"],
+)
+def test_t7_a_good_answer_under_another_source_is_not_admitted(source: str) -> None:
+    store = PayStore()
+    good = card(store, {"occupation": "managers"})
+    assert (good.status, good.source_id, len(good.facts)) == ("OK", SOURCE_OCC, 40)
+    registered = {r["source_id"] for r in store.tables["source_registry"]}
+    assert {SOURCE_ACT, SOURCE_OCC} <= registered
+    assert "SYN-unregistered" not in registered
+    mount = mount_for(store)
+    # Nothing but the source is replaced.
+    replaced = dataclasses.replace(good, source_id=source)
+    assert (replaced.facts, replaced.bindings, replaced.payload) == (
+        good.facts,
+        good.bindings,
+        good.payload,
+    )
+    with pytest.raises(ValueError) as caught:
+        mount.prepare_card(replaced)
+    assert caught.value.args == ("chain_refused",)
+    assert mount.emitted == {}
+    # The unchanged answer is admitted by the same mount: the source alone was
+    # the fault.
+    mount.prepare_card(good)()
+    assert set(mount.emitted) == {fact.fact_id for fact in good.facts}
+
+
+def test_t7_a_chain_that_does_not_name_the_source_admits_nothing() -> None:
+    good = card(PayStore(), {"occupation": "managers"})
+    assert (good.status, good.source_id, len(good.facts)) == ("OK", SOURCE_OCC, 40)
+    # The same release, but the chain of its table names the other source alone.
+    store = PayStore()
+    store.tables["fact_lineage"] = [
+        r
+        for r in store.tables["fact_lineage"]
+        if not (r["table_name"] == TABLE and r["source_id"] == SOURCE_OCC)
+    ]
+    mount = mount_for(store)
+    with pytest.raises(ValueError) as caught:
+        mount.prepare_card(good)
+    assert caught.value.args == ("chain_refused",)
+    assert mount.emitted == {}
+
+
 def test_t7_a_fact_that_cannot_be_built_withholds_its_entry(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -583,7 +731,7 @@ def test_t7_a_fact_that_cannot_be_built_withholds_its_entry(
 
     assert WORKERS in fact_builder.LABELS, "the pay card has no labels"
     monkeypatch.delitem(fact_builder.LABELS, WORKERS)
-    result = card(PayStore(), {})
+    result = calm(PayStore(), {})
     assert (result.status, result.reason, result.facts) == (
         "NO_DATA",
         "chain_refused",
@@ -645,13 +793,17 @@ def test_t8_refusals_are_closed_and_do_not_repeat_the_sent_value(
     store = PayStore()
     with pytest.raises(ValidationError):
         CARD_MODELS[TOOL].model_validate(args)
+    # The closed input refuses by itself, before any lookup of what was sent.
+    with pytest.raises(ArgumentError) as chosen:
+        pay_reads._chosen(args)
+    assert chosen.value.args == ("INVALID_ARGUMENT",)
     # The card refuses by itself as well, whoever calls it.
     with pytest.raises(ArgumentError) as caught:
         pay_reads.run_pay(store, args)
     assert str(caught.value) == "INVALID_ARGUMENT"
     assert caught.value.args == ("INVALID_ARGUMENT",)
     assert store.asked == []
-    text = repr(caught.value) + caplog.text
+    text = repr(chosen.value) + repr(caught.value) + caplog.text
     for value in args.values():
         sent = value[0] if isinstance(value, list) else value
         if sent != "clerks":
@@ -728,3 +880,212 @@ def test_t10_no_sex_in_the_whole_answer() -> None:
         & (SEX_WORDS | {"third"})
         == set()
     )
+
+
+OTHER_TABLE = "pub_hotel_monthly"
+
+
+def _fact_changed(result: Any, fact: Fact, **changes: Any) -> Any:
+    """The answer with one field of one fact changed and nothing else."""
+    changed = fact.model_copy(update=changes)
+    return dataclasses.replace(
+        result, facts=tuple(changed if f is fact else f for f in result.facts)
+    )
+
+
+def _rebound(result: Any, fact: Fact, **changes: str | None) -> Any:
+    """The answer with one qualifier of one fact changed; None takes it away."""
+    qualifiers = {**result.bindings[fact.fact_id], **changes}
+    return dataclasses.replace(
+        result,
+        bindings={
+            **result.bindings,
+            fact.fact_id: {k: v for k, v in qualifiers.items() if v is not None},
+        },
+    )
+
+
+def _whole_fact_of_group(result: Any, fact: Fact, group: str) -> Any:
+    """One fact with the identity and the binding of another group: the two
+    agree with each other, so the identity alone cannot tell."""
+    identity = fact_id(
+        release_id=fact.release_id,
+        metric_key=PAY,
+        geography=fact.geography,
+        period=fact.period,
+        qualifiers={"table_code": "wage_occ", "breakdown_key": group},
+    )
+    bindings = {k: v for k, v in result.bindings.items() if k != fact.fact_id}
+    bindings[identity] = {**result.bindings[fact.fact_id], "breakdown_key": group}
+    changed = fact.model_copy(update={"fact_id": identity})
+    return dataclasses.replace(
+        result,
+        facts=tuple(changed if f is fact else f for f in result.facts),
+        bindings=bindings,
+    )
+
+
+# One fault each, in the binding of the country's newest pay fact (or of the
+# workers behind it): everything else stays as the card answered it.
+BINDING_FAULTS: dict[str, Callable[[Any, Fact, Fact], Any]] = {
+    "another_unit": lambda good, pay, count: _fact_changed(good, count, unit="qar"),
+    "the_unit_of_the_other_measure": lambda good, pay, count: _fact_changed(
+        good, pay, unit="count"
+    ),
+    "another_table_code": lambda good, pay, count: _rebound(
+        good, pay, table_code="wage_act"
+    ),
+    "the_chain_of_another_table": lambda good, pay, count: _fact_changed(
+        good, pay, lineage_ref="lin_" + OTHER_TABLE
+    ),
+    "a_group_that_does_not_exist": lambda good, pay, count: _rebound(
+        good, pay, breakdown_key="SYN-pilots"
+    ),
+    "a_whole_fact_of_a_group_that_does_not_exist": lambda good, pay, count: (
+        _whole_fact_of_group(good, pay, "SYN-pilots")
+    ),
+    "a_group_that_is_not_the_facts": lambda good, pay, count: _rebound(
+        good, pay, breakdown_key="clerks"
+    ),
+    "the_year_of_another_fact": lambda good, pay, count: _rebound(
+        good, pay, period="2024"
+    ),
+    "no_table_code": lambda good, pay, count: _rebound(good, pay, table_code=None),
+    "no_group": lambda good, pay, count: _rebound(good, pay, breakdown_key=None),
+    "no_period": lambda good, pay, count: _rebound(good, pay, period=None),
+    "a_further_qualifier": lambda good, pay, count: _rebound(
+        good, pay, indicator="monthly_average_wage"
+    ),
+    "a_place_that_the_identity_refuses": lambda good, pay, count: _fact_changed(
+        good, pay, geography={"kind": "national", "apportioned_from": "SYN-m1"}
+    ),
+}
+
+
+@pytest.mark.parametrize("fault", list(BINDING_FAULTS))
+def test_t11_a_binding_that_is_not_its_facts_own_is_refused(fault: str) -> None:
+    store = PayStore()
+    # Another table of the release whose checked chain names the same source.
+    store.tables["fact_lineage"].append(lineage_row(OTHER_TABLE, SOURCE_OCC))
+    good = card(store, {"occupation": "managers"})
+    entry = of_kind(good, "country")[-1]
+    facts = facts_by_id(good)
+    pay, count = facts[entry["fact_id"]], facts[entry["exact_fact_id"]]
+    assert (pay.unit, count.unit, pay.period) == ("qar_per_month", "count", "2025")
+    assert good.bindings[pay.fact_id] == {
+        "table_code": "wage_occ",
+        "breakdown_key": ALL,
+        "period": "2025",
+    }
+    # The unchanged answer passes on this store, and its chains open.
+    passing = mount_for(store)
+    passing.prepare_card(good)()
+    assert set(passing.emitted) == set(facts)
+    for fact in (pay, count):
+        opened = passing.opened(fact.fact_id, None)
+        assert opened is not None
+        assert opened["lineage"]["sourceIds"] == [SOURCE_OCC]
+    changed = BINDING_FAULTS[fault](good, pay, count)
+    assert changed.source_id == SOURCE_OCC
+    mount = mount_for(store)
+    with pytest.raises(ValueError) as caught:
+        mount.prepare_card(changed)
+    assert caught.value.args == ("chain_refused",)
+    assert mount.emitted == {}
+
+
+@functools.cache
+def _good_answer() -> tuple[PayStore, Any]:
+    store = PayStore()
+    return store, card(store, {})
+
+
+@given(
+    st.dictionaries(
+        st.sampled_from(("table_code", "breakdown_key", "period", "indicator", "sex")),
+        st.sampled_from(
+            ("wage_occ", "wage_act", ALL, "clerks", "SYN-pilots", "2025", "2024", "")
+        ),
+    )
+)
+def test_t11_only_the_facts_own_qualifiers_are_admitted(
+    qualifiers: dict[str, str],
+) -> None:
+    store, good = _good_answer()
+    newest = of_kind(good, "country")[-1]["fact_id"]
+    changed = dataclasses.replace(good, bindings={**good.bindings, newest: qualifiers})
+    mount = mount_for(store)
+    if qualifiers == {"table_code": "wage_occ", "breakdown_key": ALL, "period": "2025"}:
+        mount.prepare_card(changed)()
+        assert set(mount.emitted) == {fact.fact_id for fact in good.facts}
+        return
+    with pytest.raises(ValueError) as caught:
+        mount.prepare_card(changed)
+    assert caught.value.args == ("chain_refused",)
+    assert mount.emitted == {}
+
+
+def test_t12_a_supplied_null_is_not_an_absent_field(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    from eii_product.tools import pay_reads
+
+    caplog.set_level(logging.DEBUG)
+    store = PayStore()
+    with pytest.raises(ArgumentError) as chosen:
+        pay_reads._chosen({"occupation": None})
+    assert chosen.value.args == ("INVALID_ARGUMENT",)
+    with pytest.raises(ArgumentError) as caught:
+        pay_reads.run_pay(store, {"occupation": None})
+    assert caught.value.args == ("INVALID_ARGUMENT",)
+    assert store.asked == []
+    text = repr(chosen.value) + repr(caught.value) + caplog.text
+    for sent in ("occupation", "None", "null"):
+        assert sent not in text
+    # No field at all stays the national request.
+    assert pay_reads._chosen({}) is None
+    national = pay_reads.run_pay(store, {})
+    assert (national.status, national.payload["occupation"]) == ("OK", None)
+    assert answer(national) == answer(card(PayStore(), {}))
+
+
+def test_t12_a_supplied_null_is_refused_over_http(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    store = PayStore()
+    ledger = LocalLedger(tmp_path / "ledger.sqlite")
+    try:
+        client = Client(
+            create_app(
+                Path("product/tests/fixtures/tiles"),
+                store=store,
+                ledger=ledger,
+                fc_setting_reader=lambda: None,
+            )
+        )
+        assert store.asked == []
+        response = client.post("/api/tools/" + TOOL, json={"occupation": None})
+        assert response.status_code == 422, response.status_code
+        body = response.json()
+        assert set(body) == {"error"}
+        assert set(body["error"]) == {"code", "message_key", "error_id"}
+        assert body["error"]["code"] == "INVALID_ARGUMENT"
+        assert store.asked == []
+        assert ledger.rows() == []
+        captured = capsys.readouterr()
+        output = response.text + captured.out + captured.err + caplog.text
+        assert "occupation" not in output
+        with pytest.raises(ValidationError):
+            CARD_MODELS[TOOL].model_validate({"occupation": None})
+        # No field at all stays the national request, and is answered.
+        assert CARD_MODELS[TOOL].model_validate({}).model_dump(exclude_none=True) == {}
+        national = client.post("/api/tools/" + TOOL, json={})
+        assert national.status_code == 200, national.status_code
+        assert national.json()["status"] == "OK"
+        assert national.json()["payload"]["occupation"] is None
+        assert {json.dumps(row["arguments"]) for row in ledger.rows()} == {"{}"}
+    finally:
+        ledger.close()

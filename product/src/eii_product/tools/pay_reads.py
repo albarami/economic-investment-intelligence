@@ -13,6 +13,8 @@ from fractions import Fraction
 from typing import Any, Literal
 from urllib.parse import unquote
 
+from pydantic import field_validator
+
 from eii_core.calc.pay_reads import (
     held_cell,
     pay_bar,
@@ -22,7 +24,7 @@ from eii_core.calc.pay_reads import (
     whole_riyal,
 )
 from eii_core.calc.public_series import Group
-from eii_core.facts import Fact
+from eii_core.facts import Fact, fact_id
 from eii_product.api.results import PublicResult
 from eii_product.store.protocol import ReleaseStore
 from eii_product.tools.fact_builder import build_published
@@ -40,6 +42,11 @@ TOOL = "pay_sheet"
 TABLE = "pub_wage_table"
 # The table holds several published tables. This card reads this one alone.
 TABLE_CODE = "wage_occ"
+# The one publication that the rows of that table code come from, by the name
+# the release registers it under. The other source of the table publishes pay
+# by activity, and its means differ for the same year: no figure of this card
+# may stand under it.
+ROW_SOURCE = "wage_occ"
 # `fact_id` of an entry: the mean pay in riyals a month (`qar_per_month`), over
 # both cells of a group with the workers as weights, rounded once, half up, to
 # the whole riyal.
@@ -47,6 +54,10 @@ PAY_METRIC = "pay_monthly_mean"
 # `exact_fact_id` of an entry: the paid workers behind that mean, a whole count.
 WORKERS_METRIC = "pay_paid_workers"
 ALL_OCCUPATIONS = "all_occupations"
+# The two units of the facts of this card, each with its own metric.
+_METRIC_OF_UNIT = {"qar_per_month": PAY_METRIC, "count": WORKERS_METRIC}
+# The qualifiers of a fact of this card: its table, its group and its year.
+_QUALIFIERS = frozenset({"table_code", "breakdown_key", "period"})
 # The packaged wage query asks for named years; these are the years it names.
 YEARS = tuple(str(year) for year in range(1990, 2100))
 OccupationKey = Literal[
@@ -88,6 +99,14 @@ _Chain = tuple[str, list[dict[str, Any]], list[dict[str, Any]]]
 
 class PayInput(ClosedInput):
     occupation: OccupationKey | None = None
+
+    @field_validator("occupation", mode="before")
+    @classmethod
+    def _supplied(cls, value: object) -> object:
+        """A supplied null is not an absent field: only no field is the country."""
+        if value is None:
+            raise ValueError("INVALID_ARGUMENT")
+        return value
 
 
 @dataclass(frozen=True)
@@ -199,10 +218,14 @@ def _closed(store: ReleaseStore, chosen: str | None, reason: str) -> PayResult:
 
 
 def _chosen(args: Mapping[str, Any]) -> str | None:
-    """The closed input once more, whoever calls; nothing sent is repeated."""
+    """The closed input once more, whoever calls; nothing sent is repeated.
+
+    No field at all is the country. A supplied null is not an absent field.
+    """
     occupation = args.get("occupation")
-    if set(args) - {"occupation"} or not (
-        occupation is None or (type(occupation) is str and occupation in OCCUPATIONS)
+    if set(args) - {"occupation"} or (
+        "occupation" in args
+        and not (type(occupation) is str and occupation in OCCUPATIONS)
     ):
         raise ArgumentError("INVALID_ARGUMENT")
     return occupation
@@ -213,15 +236,19 @@ def _own_chain(
 ) -> tuple[_Chain | None, str | None]:
     """The checked chain of the table and the one source of the rows read.
 
-    The table has several sources. Rows of two sources, or of a source that the
-    chain does not name, have no chain of their own: every entry is withheld.
+    The table has several sources, and this card reads one publication only:
+    every row read must carry `ROW_SOURCE`, and the whole checked chain of the
+    table must name it. Rows of the other source, of two sources or of an
+    unknown one have no chain of their own: every entry is withheld.
     """
     chained = _chain_or_withhold(store, TABLE)
-    named = {str(row["source_id"]) for row in rows}
-    own = next(iter(named)) if len(named) == 1 else None
-    if chained is None or own not in {line["source_id"] for line in chained[1]}:
+    if (
+        chained is None
+        or {str(row["source_id"]) for row in rows} != {ROW_SOURCE}
+        or ROW_SOURCE not in {str(line["source_id"]) for line in chained[1]}
+    ):
         return None, None
-    return chained, own
+    return chained, ROW_SOURCE
 
 
 def _lines(
@@ -353,17 +380,46 @@ def _facts(
     return None if pay is None or count is None else (pay, count)
 
 
+def own_binding(fact: Fact, metric: str, qualifiers: Mapping[str, str]) -> bool:
+    """Whether a binding is the one of this fact and of no other.
+
+    Exactly the table, the group and the period: the table is the one this
+    card reads, the group is one of its keys, the period is the fact's own; and
+    the identity that DAT-93 gives them is the identity of the fact.
+    """
+    group = qualifiers.get("breakdown_key", "")
+    if (
+        set(qualifiers) != _QUALIFIERS
+        or qualifiers.get("table_code") != TABLE_CODE
+        or group not in (*OCCUPATIONS, ALL_OCCUPATIONS)
+        or qualifiers.get("period") != fact.period
+    ):
+        return False
+    try:
+        identity = fact_id(
+            release_id=fact.release_id,
+            metric_key=metric,
+            geography=fact.geography,
+            period=fact.period,
+            qualifiers={"table_code": TABLE_CODE, "breakdown_key": group},
+        )
+    except ValueError:
+        return False
+    return identity == fact.fact_id
+
+
 def pay_bindings(result: PublicResult) -> list[tuple[Fact, dict[str, object]]]:
     """Each fact of an answer with its metric, its qualifiers and the one source
-    of its rows; an answer that does not name them is refused."""
+    of its rows; an answer that does not name them, or a fact in a unit that is
+    not one of the two of this card, is refused."""
     own = getattr(result, "source_id", None)
     bound = getattr(result, "bindings", {})
     out: list[tuple[Fact, dict[str, object]]] = []
     for fact in result.facts:
         qualifiers = bound.get(fact.fact_id)
-        if own is None or qualifiers is None:
+        metric = _METRIC_OF_UNIT.get(fact.unit)
+        if own is None or qualifiers is None or metric is None:
             raise ValueError("chain_refused")
-        metric = PAY_METRIC if fact.unit == "qar_per_month" else WORKERS_METRIC
         out.append(
             (
                 fact,

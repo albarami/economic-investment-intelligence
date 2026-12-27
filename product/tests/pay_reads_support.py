@@ -17,8 +17,10 @@ from eii_product.store.protocol import QueryResult
 from eii_product.store.registry import PACKAGED, require_query
 
 TABLE = "pub_wage_table"
-SOURCE_OCC = "SYN-wage-occ"
-SOURCE_ACT = "SYN-wage-act"
+# The names that the release gives the two publications of this table. Their
+# publisher, title, address, hash and every figure here are invented.
+SOURCE_OCC = "wage_occ"
+SOURCE_ACT = "wage_act"
 YEARS = ("2020", "2021", "2022", "2023", "2024", "2025")
 # The nine published labels, by the key of the card.
 LABELS = {

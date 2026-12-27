@@ -141,7 +141,8 @@ class Binding(Closed):
 
 
 class _PayBinding(Binding):
-    """A pay fact rests on the one source of its own rows, among its table's."""
+    """A pay fact rests on the one publication of its rows, among its table's
+    sources, and on the binding that its own identity gives it (DAT-93)."""
 
     rowSourceId: str
 
@@ -517,8 +518,18 @@ class MountedRelease:
         # One checked answer a table and request; each figure keeps its month.
         kept = own_month_sources(lineage.tableName, lineage.sourceIds, fact.period)
         if isinstance(binding, _PayBinding):
-            # The wage table has several sources; a pay fact names its own alone.
-            if binding.rowSourceId not in kept:
+            # The wage table has several sources, and their means differ. A pay
+            # fact rests on the table of pay by occupation alone, under the
+            # binding of its own identity: asked here again, before the chain
+            # is narrowed, whatever the card has checked.
+            from eii_product.tools.pay_reads import ROW_SOURCE, TABLE, own_binding
+
+            if (
+                lineage.tableName != TABLE
+                or binding.rowSourceId != ROW_SOURCE
+                or binding.rowSourceId not in kept
+                or not own_binding(fact, binding.metricKey, binding.qualifiers)
+            ):
                 raise ValueError("chain_refused")
             kept = [binding.rowSourceId]
         narrowed = kept != lineage.sourceIds

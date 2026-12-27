@@ -64,6 +64,11 @@ LINEAGE_TRANSFORM = "invented.module.hold@v1"
 # Invented wage value (decimal(33,17)): sixteen digits before the point and
 # seventeen after, so a store that keeps only six places differs from it.
 WAGE_TABLE = "pub_wage_table"
+# The two publications of the pay table, by the names the release registers
+# them under: pay by occupation, which the rows of the cards release carry, and
+# pay by activity. Their publisher, title, address and figures are invented.
+PAY_SOURCE = "wage_occ"
+PAY_OTHER_SOURCE = "wage_act"
 # The nine groups of the published occupation table, for the cards release.
 PAY_GROUPS = (
     "Clerks",
@@ -1071,6 +1076,8 @@ _CARD_CREDITS = {
     "ntl_blackmarble": ("portal_terms", "terms to be read", "pending"),
     "busy_besttime": ("provider_terms", "INVENTED provider terms", "2025-12-03"),
     "worldpop_qat_agesex": ("owner_decision", "INVENTED grid terms", "2025-11-04"),
+    PAY_SOURCE: ("dataset", "INVENTED pay by occupation terms", "2025-12-04"),
+    PAY_OTHER_SOURCE: ("dataset", "INVENTED pay by activity terms", "2025-12-05"),
 }
 
 
@@ -1484,6 +1491,7 @@ def _cards_tables(
                 "pub_night_lights": "ntl_blackmarble",
                 "pub_venue_busyness": "busy_besttime",
                 "pub_pop_agesex_grid": "worldpop_qat_agesex",
+                WAGE_TABLE: PAY_SOURCE,
             }
             rows = [
                 {
@@ -1495,6 +1503,14 @@ def _cards_tables(
                 }
                 for item in rows
             ]
+            # The pay table has two publications; both stand in its chain.
+            rows.extend(
+                [
+                    {**item, "source_id": PAY_OTHER_SOURCE}
+                    for item in rows
+                    if item["table_name"] == WAGE_TABLE
+                ]
+            )
             rows.extend(
                 row(
                     lineage_id="lin_" + name,
@@ -1665,7 +1681,7 @@ def _cards_tables(
                     indicator=indicator,
                     value=Decimal(value),
                     unit=unit,
-                    source_id=SOURCE_ID,
+                    source_id=PAY_SOURCE,
                 )
                 for group in PAY_GROUPS
                 for cell, workers, pay in (("Females", 10, 4000), ("Males", 30, 6000))
