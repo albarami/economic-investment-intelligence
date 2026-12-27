@@ -662,6 +662,131 @@ def test_venue_lineage_preserves_stored_row_citation(mounted):
     assert lineage["providerUpdatedOn"] == entry["provider_updated_on"]
 
 
+BUSY_TABLE = "pub_venue_busyness"
+# Every key of the busyness tool's answer, and of the chain of one of its
+# figures, with the path that leads to it; the items of a list share a level.
+BUSY_TOOL_KEYS = {
+    "/tool",
+    "/call_id",
+    "/release_id",
+    "/engine",
+    "/status",
+    "/blocks",
+    "/facts",
+    "/facts[]/fact_id",
+    "/facts[]/value",
+    "/facts[]/unit",
+    "/facts[]/period",
+    "/facts[]/geography",
+    "/facts[]/geography/kind",
+    "/facts[]/geography/public_code",
+    "/facts[]/provenance",
+    "/facts[]/input_classes",
+    "/facts[]/evidence_status",
+    "/facts[]/reliability",
+    "/facts[]/coverage_keys",
+    "/facts[]/caveat_keys",
+    "/facts[]/label_en",
+    "/facts[]/label_ar",
+    "/facts[]/lineage_ref",
+    "/facts[]/release_id",
+    "/payload",
+    "/payload/entries",
+    "/payload/entries[]/place_key",
+    "/payload/entries[]/weekday",
+    "/payload/entries[]/hour",
+    "/payload/entries[]/status",
+    "/payload/entries[]/reason_key",
+    "/payload/entries[]/retrieved_on",
+    "/payload/entries[]/provider_updated_on",
+    "/payload/entries[]/fact_id",
+    "/caveat_keys",
+}
+BUSY_CHAIN_KEYS = {
+    "/fact_id",
+    "/release_id",
+    "/lineage",
+    "/lineage/lineageId",
+    "/lineage/releaseId",
+    "/lineage/tableName",
+    "/lineage/method",
+    "/lineage/methodVersion",
+    "/lineage/sourceIds",
+    "/lineage/inputClasses",
+    "/lineage/rowRetrievalDate",
+    "/lineage/providerUpdatedOn",
+    "/sources",
+    "/sources[]/sourceId",
+    "/sources[]/kind",
+    "/sources[]/inputClass",
+    "/sources[]/publisher",
+    "/sources[]/datasetOrPage",
+    "/sources[]/licenceOrTerms",
+    "/sources[]/licenceBasis",
+    "/sources[]/termsWords",
+    "/sources[]/termsReadOn",
+    "/sources[]/retrievalDate",
+    "/sources[]/sha256",
+    "/binding",
+    "/binding/metricKey",
+    "/binding/presentation",
+    "/binding/qualifiers",
+    "/binding/qualifiers/day_of_week",
+    "/binding/qualifiers/hour",
+}
+
+
+def _key_paths(value, path=""):
+    if isinstance(value, dict):
+        for key, inner in value.items():
+            yield f"{path}/{key}"
+            yield from _key_paths(inner, f"{path}/{key}")
+    elif isinstance(value, list):
+        for inner in value:
+            yield from _key_paths(inner, path + "[]")
+
+
+def test_the_busyness_answers_keep_their_keys_and_name_the_table_nowhere_new(mounted):
+    client, _store, rows = mounted
+    response = client.post(
+        "/api/tools/venue_busyness", json={"place_keys": ["INVENTED-venue-a"]}
+    )
+    body = response.json()
+    assert response.status_code == 200 and body["status"] == "OK"
+    assert set(_key_paths(body)) == BUSY_TOOL_KEYS
+
+    def level(prefix):
+        return {
+            path.removeprefix(prefix)
+            for path in BUSY_TOOL_KEYS
+            if path.startswith(prefix + "/")
+        }
+
+    entries = body["payload"]["entries"]
+    assert {entry["status"] for entry in entries} == {"OK", "NO_DATA"}
+    for entry in entries:
+        absent = set() if entry["status"] == "OK" else {"/fact_id"}
+        assert set(_key_paths(entry)) == level("/payload/entries[]") - absent
+    assert all(set(_key_paths(fact)) == level("/facts[]") for fact in body["facts"])
+    # The table's name stands in this answer only inside the lineage id of a figure.
+    (ref,) = {
+        row["lineage_id"]
+        for row in rows["fact_lineage"]
+        if row["table_name"] == BUSY_TABLE
+    }
+    assert {fact.pop("lineage_ref") for fact in body["facts"]} == {ref}
+    assert BUSY_TABLE not in json.dumps(body)
+    for fact in body["facts"]:
+        answer = client.get("/api/facts/" + fact["fact_id"] + "/lineage")
+        chain = answer.json()
+        assert answer.status_code == 200
+        assert set(_key_paths(chain)) == BUSY_CHAIN_KEYS
+        # In a chain it stands where it stood: the id and the table of the chain.
+        lineage = chain["lineage"]
+        assert (lineage.pop("lineageId"), lineage.pop("tableName")) == (ref, BUSY_TABLE)
+        assert BUSY_TABLE not in json.dumps(chain)
+
+
 def test_ledger_failure_does_not_admit_an_unemitted_fact(
     loaded, mounted, tmp_path, monkeypatch
 ):

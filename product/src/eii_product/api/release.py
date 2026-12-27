@@ -192,11 +192,11 @@ class _CardBinding(Binding):
 
 
 # The one table behind each figure of a card. The three publications on residents
-# share their metric keys, so their card names the table beside every figure.
+# share their metric keys, so their card names the table beside every figure. The
+# busyness table has one reader, and that reader alone names it, in its answer.
 CARD_TABLES = {
     "night_lights_radiance": "pub_night_lights",
     "population_grid_people": "pub_pop_agesex_grid",
-    "venue_busyness_index": "pub_venue_busyness",
     "customs_import_million": "pub_customs_import",
     "customs_import_qar": "pub_customs_import",
     "active_count": "pub_licence_active",
@@ -1061,6 +1061,8 @@ class MountedRelease:
             "venue_busyness": "venue_busyness_index",
         }
         entries = cast(list[dict[str, Any]], (result.payload or {}).get("entries", []))
+        # Only the busyness answer is asked for its table: its reader named it.
+        named = result.table if result.tool == "venue_busyness" else None
         facts: list[tuple[Fact, Binding]] = []
         for fact in result.facts:
             entry = next(
@@ -1073,6 +1075,8 @@ class MountedRelease:
                 {},
             )
             metric = metrics.get(result.tool) or _market_metric(result, fact)
+            # Bound first: a figure without a table leaves no citation behind.
+            binding = card_binding(metric, qualifiers(entry), named)
             if result.tool == "venue_busyness":
                 if "retrieved_on" not in entry or "provider_updated_on" not in entry:
                     raise ValueError("row_citation_missing")
@@ -1080,12 +1084,7 @@ class MountedRelease:
                     rowRetrievalDate=entry["retrieved_on"],
                     providerUpdatedOn=entry["provider_updated_on"],
                 )
-            facts.append(
-                (
-                    fact,
-                    card_binding(metric, qualifiers(entry)),
-                )
-            )
+            facts.append((fact, binding))
         return self.prepare(facts)
 
     def prepare_point(

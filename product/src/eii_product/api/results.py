@@ -33,6 +33,8 @@ class PublicResult:
     blocks: tuple[Mapping[str, object], ...] = ()
     caveat_keys: tuple[str, ...] = ()
     reason: str | None = field(default=None)
+    # The table that the one reader of a guarded source read; it is never sent.
+    table: str | None = field(default=None, kw_only=True)
 
 
 def wire_fact(fact: Fact) -> dict[str, Any]:

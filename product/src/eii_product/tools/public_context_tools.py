@@ -280,7 +280,8 @@ def venue(store: ReleaseStore, args: Mapping[str, Any]) -> PublicResult:
             "venue_busyness", "OUT_OF_SCOPE", store.release_id, reason="unlisted_place"
         )
     rows = read(store, "venue_busyness_rows", place_keys=args["place_keys"])
-    source, lines, sources = chain(store, "pub_venue_busyness")
+    table = "pub_venue_busyness"
+    source, lines, sources = chain(store, table)
     facts = []
     entries = []
     for place in dict.fromkeys(args["place_keys"]):
@@ -316,4 +317,5 @@ def venue(store: ReleaseStore, args: Mapping[str, Any]) -> PublicResult:
         store.release_id,
         payload={"entries": entries},
         facts=tuple(facts),
+        table=table,
     )
