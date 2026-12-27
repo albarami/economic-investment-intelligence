@@ -349,3 +349,32 @@ def two_zone_request(directory: Path) -> PresenceRequest:
         events_path=path,
         labour=(LabourPlacement(ZONE_A, ZONE_B, "outdoor_worker", Decimal("4000")),),
     )
+
+
+def feed_support(directory: Path) -> tuple[Path, Path, Path]:
+    """Invented cell catalogue and empty register files for a feed check."""
+    import csv
+
+    catalogue = directory / "cells.csv"
+    with catalogue.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(
+            handle, fieldnames=["cell", "resolution", "in_greater_doha"]
+        )
+        writer.writeheader()
+        writer.writerow(
+            {"cell": str(CELL_A), "resolution": "9", "in_greater_doha": "true"}
+        )
+        writer.writerow(
+            {"cell": str(FLOW_A), "resolution": "7", "in_greater_doha": "false"}
+        )
+        writer.writerow(
+            {"cell": str(CELL_B), "resolution": "9", "in_greater_doha": "true"}
+        )
+        writer.writerow(
+            {"cell": str(FLOW_B), "resolution": "7", "in_greater_doha": "false"}
+        )
+    main = directory / "main.csv"
+    centre = directory / "centre.csv"
+    for path in (main, centre):
+        path.write_text("registration_number\n", encoding="utf-8")
+    return catalogue, main, centre

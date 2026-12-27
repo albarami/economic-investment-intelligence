@@ -419,9 +419,7 @@ def admit_inputs(request: object) -> CheckedInputs:
     gate = admit_gate(request.rules_path, request.gate_record)
     read_simulated_rows(gate, request.stocks)
     if request.schedule_parts is not None:
-        from eii_custodian.mobility.cube import (  # type: ignore[import-untyped]
-            require_probability,
-        )
+        from eii_custodian.mobility.cube import require_probability
 
         require_probability(request.schedule_parts)
     _types(request)
