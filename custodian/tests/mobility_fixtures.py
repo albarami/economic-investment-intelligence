@@ -30,10 +30,27 @@ MANIFEST = ROOT / "worldgen" / "calibration_manifest.yaml"
 EVENTS = ROOT / "mobility" / "events.json"
 CELL_A = 101
 CELL_B = 102
+CELL_C = 103
 FLOW_A = 71
 FLOW_B = 72
+FLOW_C = 73
 ZONE_A = "zone-alpha"
 ZONE_B = "zone-beta"
+ZONE_C = "zone-gamma"
+PAIR_CELLS = ((CELL_A, FLOW_A), (CELL_B, FLOW_B))
+SHARP_CELLS = (*PAIR_CELLS, (CELL_C, FLOW_C))
+SHARP_EVENT_CELLS = {
+    "national_day": [CELL_C, CELL_A],
+    "match_day": [CELL_B, CELL_C, CELL_A],
+    "ramadan_day": [CELL_B],
+}
+SHARP_ATTRACTION = (
+    (CELL_B, "retail", "6.000000000000000000000000004"),
+    (CELL_A, "retail", "6"),
+    (CELL_B, "mosque", "5.000000000000000000000000004"),
+    (CELL_C, "mosque", "7"),
+    (CELL_B, "cafe", "1.000000000000000000000000006"),
+)
 GROUPS = ("group_alpha", "group_beta")
 MUNICIPALITY = "muni-north"
 ANCHOR_SOURCE = "invented_pop_muni_age_sex"
@@ -351,7 +368,63 @@ def two_zone_request(directory: Path) -> PresenceRequest:
     )
 
 
-def feed_support(directory: Path) -> tuple[Path, Path, Path]:
+def sharp_labour() -> tuple[LabourPlacement, ...]:
+    """Five placements, four of one home zone, listed against the fixed order.
+
+    Three share a home zone and an activity, and two share a pair of zones.
+    """
+    return (
+        LabourPlacement(
+            ZONE_B, ZONE_A, "outdoor_worker", Decimal("300.0000000000000000000000007")
+        ),
+        LabourPlacement(
+            ZONE_A, ZONE_C, "shift_worker", Decimal("600.0000000000000000000000002")
+        ),
+        LabourPlacement(
+            ZONE_A, ZONE_B, "shift_worker", Decimal("500.0000000000000000000000026")
+        ),
+        LabourPlacement(
+            ZONE_A, ZONE_B, "outdoor_worker", Decimal("1900.000000000000000000000003")
+        ),
+        LabourPlacement(
+            ZONE_A, ZONE_A, "shift_worker", Decimal("100.0000000000000000000000006")
+        ),
+    )
+
+
+def sharp_request(directory: Path) -> PresenceRequest:
+    """Three zones whose sums have an order. Every number is invented.
+
+    The counts and weights are unequal decimals of many digits, so the same
+    numbers added in another order give another last digit. The residents of
+    the first zone stand at the edge of their panel draw: one order of its
+    placements draws one device more than another. The placements, the
+    categories of the second cell and the event cells are listed against the
+    fixed order of the build.
+    """
+    path = directory / "events.json"
+    write_events(path, SHARP_EVENT_CELLS)
+    zones = (ZONE_A, ZONE_B, ZONE_C)
+    return request_for(
+        (
+            stock(ZONE_A, "4000", "2001.73934", "2000", "4000", "4000"),
+            stock(ZONE_B, "4000", "2000", "2000", "4000", "4000"),
+            stock(ZONE_C, "4000", "2000", "2000", "4000", "4000"),
+        ),
+        tuple(
+            frame_cell(cell, flow, zone)
+            for (cell, flow), zone in zip(SHARP_CELLS, zones, strict=True)
+        ),
+        zones,
+        SHARP_ATTRACTION,
+        events_path=path,
+        labour=sharp_labour(),
+    )
+
+
+def feed_support(
+    directory: Path, cells: tuple[tuple[int, int], ...] = PAIR_CELLS
+) -> tuple[Path, Path, Path]:
     """Invented cell catalogue and empty register files for a feed check."""
     import csv
 
@@ -361,20 +434,20 @@ def feed_support(directory: Path) -> tuple[Path, Path, Path]:
             handle, fieldnames=["cell", "resolution", "in_greater_doha"]
         )
         writer.writeheader()
-        writer.writerow(
-            {"cell": str(CELL_A), "resolution": "9", "in_greater_doha": "true"}
-        )
-        writer.writerow(
-            {"cell": str(FLOW_A), "resolution": "7", "in_greater_doha": "false"}
-        )
-        writer.writerow(
-            {"cell": str(CELL_B), "resolution": "9", "in_greater_doha": "true"}
-        )
-        writer.writerow(
-            {"cell": str(FLOW_B), "resolution": "7", "in_greater_doha": "false"}
-        )
+        for cell, flow in cells:
+            writer.writerow(
+                {"cell": str(cell), "resolution": "9", "in_greater_doha": "true"}
+            )
+            writer.writerow(
+                {"cell": str(flow), "resolution": "7", "in_greater_doha": "false"}
+            )
     main = directory / "main.csv"
     centre = directory / "centre.csv"
     for path in (main, centre):
         path.write_text("registration_number\n", encoding="utf-8")
     return catalogue, main, centre
+
+
+def sharp_support(directory: Path) -> tuple[Path, Path, Path]:
+    """The feed support of the sharp world: its third cell stands in the catalogue."""
+    return feed_support(directory, SHARP_CELLS)

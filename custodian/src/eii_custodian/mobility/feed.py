@@ -17,6 +17,7 @@ from eii_custodian.mobility.cube import (
     CubeResult,
     hourly_presence_mean,
     hourly_trip_sum,
+    placements_in_order,
     situation_mean,
 )
 from eii_custodian.mobility.events import event_summer_disabled, require_event_grid
@@ -312,7 +313,7 @@ def _factors(
             + stock.family_student
         )
         visitors[stock.zone] = stock.visitors
-    for placement in inputs.labour:
+    for placement in placements_in_order(inputs):
         residents[placement.home_zone] += placement.count
     factors: dict[str, dict[str, Decimal | None]] = {}
     dropped: list[str] = []

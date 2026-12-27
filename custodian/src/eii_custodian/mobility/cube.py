@@ -27,6 +27,7 @@ from eii_custodian.mobility.models import (
     WORKER_ACTIVITIES,
     FlowCount,
     HalfHourPresence,
+    LabourPlacement,
     MobilityRefusal,
     PresenceCount,
     Schedule,
@@ -267,6 +268,20 @@ def build_presence(request: object) -> CubeResult:
     return _project(inputs, presence, trips, computed)
 
 
+def placements_in_order(inputs: CheckedInputs) -> tuple[LabourPlacement, ...]:
+    """The labour placements by home zone, job zone and activity.
+
+    The gate admits each such key once, so this order has one answer, and the
+    order of the handed rows changes no sum of their people.
+    """
+    return tuple(
+        sorted(
+            inputs.labour,
+            key=lambda row: (row.home_zone, row.job_zone, row.activity),
+        )
+    )
+
+
 def _group_flows(inputs: CheckedInputs) -> tuple[GroupFlow, ...]:
     grouped: list[GroupFlow] = []
     for activity, origin_name, job_name in (
@@ -284,7 +299,7 @@ def _group_flows(inputs: CheckedInputs) -> tuple[GroupFlow, ...]:
             if count == 0:
                 continue
             grouped.append(GroupFlow(activity, home, job, count, True))
-    for placement in inputs.labour:
+    for placement in placements_in_order(inputs):
         grouped.append(
             GroupFlow(
                 placement.activity,
@@ -523,7 +538,8 @@ def _attractions(
             raise MobilityRefusal("missing_cost")
         decay = (-inputs.calibration.discretionary_beta * minutes).exp()
         attraction = Decimal(0)
-        for category, level in categories:
+        # A cell holds each category once, so the sorted order has one answer.
+        for category, level in sorted(categories):
             shape = inputs.shapes.get((category, day, hour))
             if shape is None:
                 raise MobilityRefusal("missing_shape")

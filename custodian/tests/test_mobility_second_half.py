@@ -13,37 +13,61 @@ from pathlib import Path
 
 import pytest
 from custodian.tests.mobility_fixtures import (
+    CELL_B,
     GROUPS,
+    SHARP_ATTRACTION,
+    SHARP_EVENT_CELLS,
+    ZONE_A,
+    ages,
+    chain,
     feed_support,
+    genders,
     metadata,
     one_zone_request,
+    sharp_labour,
+    sharp_request,
+    sharp_support,
     two_zone_request,
+    write_events,
 )
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.conformance.feed import check_feed
 from eii_custodian.conformance.marker import CONTRACT_MARKERS, MARKER_KEYS
 from eii_custodian.mobility.cube import (
+    _attractions,
+    _group_flows,
+    _half_hours,
     build_presence,
     hourly_presence_mean,
     hourly_trip_sum,
     situation_mean,
 )
 from eii_custodian.mobility.events import event_summer_disabled
-from eii_custodian.mobility.feed import count_feed_defects, write_feed
+from eii_custodian.mobility.feed import (
+    _factors,
+    _flow_rows,
+    _unit,
+    count_feed_defects,
+    write_feed,
+)
+from eii_custodian.mobility.inputs import admit_inputs
 from eii_custodian.mobility.models import (
+    ORDINARY_DAYS,
     FlowCount,
     MobilityRefusal,
     PresenceCount,
+    PresenceRequest,
     SplitCount,
 )
-from eii_custodian.mobility.panel import retain_feeds
+from eii_custodian.mobility.panel import draw_panel_devices, retain_feeds
 
 MARKS = CONTRACT_MARKERS["mobility.v1"]
 EVENT_DAYS = ("national_day", "match_day", "ramadan_day")
 PLANTED_ZONE = "zone-alpha"
 PLANTED_PATH_TOKEN = "planted-path-token"
+EVENING_SLOT = 38
 
 
 def _presence(cell: int, panel: int, segment: str = "resident") -> PresenceCount:
@@ -226,6 +250,179 @@ def test_handed_row_order_changes_no_byte_of_the_bundle(
         build_presence(source), second, metadata(), catalogue, main, centre, GROUPS
     )
     assert _bundle_bytes(first) == _bundle_bytes(second)
+
+
+def _turned_event_cells(request: PresenceRequest, directory: Path) -> PresenceRequest:
+    """The sharp request with each list of event cells turned round."""
+    path = directory / "events-turned.json"
+    write_events(
+        path, {day: list(reversed(cells)) for day, cells in SHARP_EVENT_CELLS.items()}
+    )
+    return replace(request, events_path=path)
+
+
+def _turned(request: PresenceRequest, directory: Path) -> dict[str, PresenceRequest]:
+    """The sharp request with each handed list turned round, alone and all at once."""
+    calibration = request.calibration
+    attraction = tuple(reversed(calibration.attraction))
+    shapes = tuple(reversed(calibration.shapes))
+    turns: dict[str, dict[str, object]] = {
+        "stocks": {"stocks": tuple(reversed(request.stocks))},
+        "frame": {"frame": tuple(reversed(request.frame))},
+        "costs": {"costs": tuple(reversed(request.costs))},
+        "nationality": {"nationality": tuple(reversed(request.nationality))},
+        "cell_weights": {"cell_weights": tuple(reversed(request.cell_weights))},
+        "labour": {"labour": tuple(reversed(request.labour))},
+        "attraction": {"calibration": replace(calibration, attraction=attraction)},
+        "shapes": {"calibration": replace(calibration, shapes=shapes)},
+        "anchor": {
+            "age_chain": chain(tuple(reversed(ages())), tuple(reversed(genders())))
+        },
+        "event_numbers": {"events": dict(reversed(request.events.items()))},
+        "event_cells": {
+            "events_path": _turned_event_cells(request, directory).events_path
+        },
+        "groups": {"nationality_groups": tuple(reversed(GROUPS))},
+    }
+    everything: dict[str, object] = {}
+    for change in turns.values():
+        everything.update(change)
+    everything["calibration"] = replace(
+        calibration, attraction=attraction, shapes=shapes
+    )
+    found = {name: replace(request, **change) for name, change in turns.items()}
+    found["all"] = replace(request, **everything)
+    return found
+
+
+def _sharp_bundle(
+    request: PresenceRequest, directory: Path, name: str
+) -> dict[str, bytes]:
+    catalogue, main, centre = sharp_support(directory)
+    target = directory / name
+    write_feed(
+        build_presence(request), target, metadata(), catalogue, main, centre, GROUPS
+    )
+    return _bundle_bytes(target)
+
+
+def test_turned_rows_of_the_sharp_world_change_no_byte_of_the_bundle(
+    tmp_path: Path,
+) -> None:
+    """T1: each handed list turned round, alone and all at once, writes the same bundle."""
+    request = sharp_request(tmp_path)
+    stock = request.stocks[0]
+    family = stock.family_office + stock.family_not_working + stock.family_student
+    home = [row.count for row in request.labour if row.home_zone == ZONE_A]
+    shift = [
+        row.count
+        for row in request.labour
+        if row.home_zone == ZONE_A and row.activity == "shift_worker"
+    ]
+    levels = [
+        row.weight for row in request.calibration.attraction if row.cell == CELL_B
+    ]
+    # The world is sharp: the same numbers added in two orders give two sums.
+    assert stock.zone == ZONE_A
+    assert len(shift) >= 3
+    assert len(levels) >= 3
+    assert sum(home, family) != sum(reversed(home), family)
+    assert sum(shift, Decimal(0)) != sum(reversed(shift), Decimal(0))
+    assert sum(levels, Decimal(0)) != sum(reversed(levels), Decimal(0))
+    # And the two sums of the residents stand on the two sides of their panel draw.
+    unit = _unit(request.metadata.seed, f"zone|resident|{ZONE_A}")
+    penetration = request.calibration.panel_penetration
+    assert draw_panel_devices(
+        sum(home, family), penetration, unit
+    ) != draw_panel_devices(sum(reversed(home), family), penetration, unit)
+    written = _sharp_bundle(request, tmp_path, "as-handed")
+    changed = [
+        name
+        for name, turned in _turned(request, tmp_path).items()
+        if _sharp_bundle(turned, tmp_path, name) != written
+    ]
+    assert changed == []
+
+
+def _undrawn(request: PresenceRequest) -> tuple[object, object, object, object]:
+    """The attraction, the presence, the factors and the flows before a draw of devices."""
+    inputs = admit_inputs(request)
+    attraction = {
+        (stock.zone, day): _attractions(inputs, stock.zone, EVENING_SLOT, day)
+        for stock in inputs.stocks
+        for day in ORDINARY_DAYS
+    }
+    presence, trips, _computed = _half_hours(inputs, _group_flows(inputs))
+    factors, _dropped = _factors(inputs)
+    _rows, _withheld, flows = _flow_rows(inputs, trips, factors)
+    return attraction, dict(presence), factors, flows
+
+
+@settings(deadline=None, max_examples=25)
+@given(
+    labour=st.permutations(range(len(sharp_labour()))),
+    attraction=st.permutations(range(len(SHARP_ATTRACTION))),
+)
+@example(labour=[4, 3, 2, 1, 0], attraction=[4, 3, 2, 1, 0])
+def test_any_order_of_placements_and_attraction_rows_gives_the_same_numbers(
+    labour: list[int], attraction: list[int], tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    """T2: no order of the placements or of the attraction rows moves a last digit."""
+    request = sharp_request(tmp_path_factory.mktemp("sharp"))
+    calibration = request.calibration
+    shuffled = replace(
+        request,
+        labour=tuple(request.labour[index] for index in labour),
+        calibration=replace(
+            calibration,
+            attraction=tuple(calibration.attraction[index] for index in attraction),
+        ),
+    )
+    want_attraction, want_presence, want_factors, want_flows = _undrawn(request)
+    got_attraction, got_presence, got_factors, got_flows = _undrawn(shuffled)
+    assert got_attraction == want_attraction
+    assert got_presence == want_presence
+    assert got_factors == want_factors
+    assert got_flows == want_flows
+
+
+def _every_number(request: PresenceRequest) -> tuple[object, ...]:
+    """Every number of one build: before the draw of devices, and the rows after it."""
+    built = build_presence(request)
+    return (
+        *_undrawn(request),
+        built.half_hours,
+        built.event_grid,
+        built.presence,
+        built.flows,
+        built.presence_splits,
+        built.flow_splits,
+        built.situations,
+        built.dropped_zones,
+        (built.withheld_presence_rows, built.withheld_flow_rows),
+    )
+
+
+def test_no_turned_list_of_the_sharp_world_moves_a_number(tmp_path: Path) -> None:
+    """Each handed list turned round, alone and all at once, leaves every last digit."""
+    request = sharp_request(tmp_path)
+    want = _every_number(request)
+    moved = [
+        name
+        for name, turned in _turned(request, tmp_path).items()
+        if _every_number(turned) != want
+    ]
+    assert moved == []
+
+
+def test_order_of_the_event_cells_changes_no_half_hour(tmp_path: Path) -> None:
+    """The event cells listed in another order hold the same people in each half-hour."""
+    request = sharp_request(tmp_path)
+    turned = _turned_event_cells(request, tmp_path)
+    assert turned.events_path.read_text(
+        encoding="utf-8"
+    ) != request.events_path.read_text(encoding="utf-8")
+    assert build_presence(turned).half_hours == build_presence(request).half_hours
 
 
 def test_minimum_nineteen_and_twenty_under_set_a() -> None:
@@ -434,23 +631,37 @@ def test_summer_switch_changes_nothing_on_the_three_event_days(tmp_path: Path) -
             assert summer_halves == []
 
 
-def test_bundle_bytes_match_under_two_hash_seeds(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("world", "support"),
+    [("two_zone_request", "feed_support"), ("sharp_request", "sharp_support")],
+)
+def test_bundle_bytes_match_under_two_hash_seeds(
+    world: str, support: str, tmp_path: Path
+) -> None:
     """T8: two PYTHONHASHSEED values write the same bundle, each in its process."""
     script = r"""
 import json
 import sys
 from pathlib import Path
 
-sys.path[:0] = sys.argv[3:]
-from custodian.tests.mobility_fixtures import GROUPS, feed_support, metadata, two_zone_request
+sys.path[:0] = sys.argv[5:]
+from custodian.tests import mobility_fixtures as fixtures
 from eii_custodian.mobility.cube import build_presence
 from eii_custodian.mobility.feed import write_feed
 
 root = Path(sys.argv[1])
 out = Path(sys.argv[2])
-request = two_zone_request(root / "events")
-catalogue, main, centre = feed_support(root)
-write_feed(build_presence(request), out, metadata(), catalogue, main, centre, GROUPS)
+request = getattr(fixtures, sys.argv[3])(root / "events")
+catalogue, main, centre = getattr(fixtures, sys.argv[4])(root)
+write_feed(
+    build_presence(request),
+    out,
+    fixtures.metadata(),
+    catalogue,
+    main,
+    centre,
+    fixtures.GROUPS,
+)
 payload = {path.name: path.read_bytes().hex() for path in sorted(out.iterdir())}
 print(json.dumps(payload, sort_keys=True))
 """
@@ -473,6 +684,8 @@ print(json.dumps(payload, sort_keys=True))
                 str(runner),
                 str(folder),
                 str(folder / "bundle"),
+                world,
+                support,
                 tests_dir,
                 src_dir,
                 repo,
