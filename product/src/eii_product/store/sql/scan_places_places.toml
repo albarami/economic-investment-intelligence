@@ -57,3 +57,8 @@ nullable = false
 name = "confidence"
 type = "decimal(5,4)"
 nullable = false
+
+[[tables.columns]]
+name = "display_context"
+type = "string"
+nullable = true

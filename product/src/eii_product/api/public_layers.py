@@ -80,11 +80,62 @@ _OPAQUE_HEX = str.maketrans("0123456789", "ghijklmnop")
 LISTED_PLACES_LEFT_OUT = frozenset(
     {"minlhdmplplmdalglpnoekmldlbdimfalnekdljlegkfbckbgfjjoncnlkppnoof"}
 )
+# Each place directory of the layer: its table, its read and its key column.
+PLACE_DIRECTORIES = (
+    ("pub_place", "layer_public_places", "place_id"),
+    ("pub_place_fsq", "layer_public_places_fsq", "fsq_place_id"),
+)
 
 
 def listed_place_key(place_id: str) -> str:
     """One-way key of a source place id; no name and no id is kept here."""
     return hashlib.sha256(place_id.encode()).hexdigest().translate(_OPAQUE_HEX)
+
+
+def context_unproven(table: str, row: Mapping[str, Any]) -> bool:
+    """The one rule of an unproven display context, for the map and each count.
+
+    A ``pub_place`` row whose display context is null is unreviewed (decision
+    0223 item 1), and so is the one listed place of ``pub_place_fsq`` without a
+    category (decision 0233). A row without the column is not a null:
+    place_is_shown refuses it. A row that was judged and left out is not
+    unproven.
+    """
+    if table == "pub_place":
+        return "display_context" in row and row["display_context"] is None
+    return (
+        table == "pub_place_fsq"
+        and not row["category_ids"]
+        and listed_place_key(row["fsq_place_id"]) in LISTED_PLACES_LEFT_OUT
+    )
+
+
+def count_unknown(table: str, rows: Iterable[Mapping[str, Any]]) -> bool:
+    """Whether a count of these rows of one directory is unknown: one of them
+    is withheld as unproven, so the number of the others would be too low."""
+    return any(context_unproven(table, row) for row in rows)
+
+
+def unproven_place_points(
+    store: ReleaseStore,
+) -> Mapping[str, tuple[PublicPoint, ...]]:
+    """The published positions of the unproven rows of each place directory.
+
+    The map shows none of them and the snapshot holds none of them, so a
+    reader that counts what the map shows asks here whether one lies inside
+    its reach. The serving process reads this once, as it reads the snapshot.
+    """
+    ctx = LayerRead(store, "public_places")
+    return MappingProxyType(
+        {
+            table: tuple(
+                (str(row[key]), Decimal(str(row["lat"])), Decimal(str(row["lon"])))
+                for row in ctx.rows(table, query)
+                if context_unproven(table, row)
+            )
+            for table, query, key in PLACE_DIRECTORIES
+        }
+    )
 
 
 def public_point_snapshot(store: ReleaseStore) -> Mapping[str, tuple[PublicPoint, ...]]:
@@ -1368,11 +1419,10 @@ def ordinary_fact(
 ) -> Fact | None:
     """One shown-row decision and name fact for the layer and place cards."""
     key = ctx.key
+    if context_unproven(table, row):
+        ctx.withheld.append({"reason_key": CONTEXT_UNPROVEN})
+        return None
     if table == "pub_place":
-        # A row without the column is not a null: place_is_shown refuses it.
-        if "display_context" in row and row["display_context"] is None:
-            ctx.withheld.append({"reason_key": CONTEXT_UNPROVEN})
-            return None
         status = None
         if check is not None:
             verified = ctx.checked("pub_place_verification", check["source_id"] or "")
@@ -1390,13 +1440,6 @@ def ordinary_fact(
         except ValueError as error:
             ctx.withheld.append({"reason_key": reason(error, "release_point_refused")})
             return None
-    elif (
-        table == "pub_place_fsq"
-        and not row["category_ids"]
-        and listed_place_key(row["fsq_place_id"]) in LISTED_PLACES_LEFT_OUT
-    ):
-        ctx.withheld.append({"reason_key": CONTEXT_UNPROVEN})
-        return None
     period = row.get("period") or "published"
     value = row.get("name") or row.get("name_en") or row.get("company") or identifier
     unit = "published_text"

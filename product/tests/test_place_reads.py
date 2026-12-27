@@ -252,6 +252,16 @@ def test_t2_each_hidden_reason(service, context, confidence, status):
     )
     assert response.status_code == 200, response.text
     body = response.json()
+    if context is None:
+        # A null context is unreviewed, not judged: the count is unknown, and
+        # the answer is the one of a release without the table.
+        assert body["status"] == "NO_DATA" and body["facts"] == []
+        assert body["payload"]["entries"] == [
+            {"entry": "count", "status": "NO_DATA", "reason_key": "missing_input"}
+        ]
+        assert body["payload"]["edition"] is None
+        assert body["payload"]["sources"] == []
+        return
     assert body["status"] == "OK"
     assert [r["entry"] for r in body["payload"]["entries"]] == ["count"]
     assert value(body, body["payload"]["entries"][0]) == 0

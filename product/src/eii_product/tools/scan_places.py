@@ -480,10 +480,13 @@ def _places(
     context: ScanPlacesContext,
     facts: _Facts,
 ) -> list[Place]:
+    from eii_product.api.public_layers import context_unproven
+
     origin, mode = _origin(payload)
     candidates = []
     for row in rows:
-        if not _inside(row, payload, origin):
+        # The map names no place whose display context is unproven; nor does this.
+        if context_unproven(table, row) or not _inside(row, payload, origin):
             continue
         check = (
             calc.latest_verification(

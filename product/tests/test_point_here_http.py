@@ -88,6 +88,9 @@ EMPTY = (2.25, 2.25)
 FRINGE = (2.75, 0.75)
 # Inside the box of the building's outline and outside the outline itself.
 NOTCH = (0.5162, 0.1415)
+# Beside the building: its reach holds the place outside the outline and the
+# twins, and neither the place inside the outline nor the withheld one.
+CLEAR = (0.52, 0.141)
 # Inside both zoning polygons, and inside the one that is withheld alone.
 TWO_ZONINGS, WITHHELD_ONLY = (0.15, 0.47), (0.15, 0.65)
 ZONING_W = "fea-cccc" + "7" * 8 + "cccc"
@@ -642,7 +645,16 @@ def test_h3_building_lists_the_places_inside_its_outline(client):
         "source_id",
     }
     assert not any(c.isdigit() for c in json.dumps(slot["places"]))
+    # A withheld row of the first directory lies in this reach, so the slot of
+    # the listed places leaves that directory out whole; the building keeps the
+    # row that the map shows, with its own credit.
     listed = [item["key"] for item in here["places"]["items"]]
+    assert listed == ["public_places:INVENTED-fsq-twin"]
+    assert source_ids(slot) == [SOURCE_ID]
+    # Beside the building no withheld row lies in the reach: the place outside
+    # the outline is listed there, and the withheld one is not.
+    clear, _facts = here_of(client, CLEAR)
+    listed = [item["key"] for item in clear["places"]["items"]]
     assert "public_places:INVENTED-shop-outside" in listed
     assert "public_places:INVENTED-shop-withheld" not in listed
 
@@ -660,8 +672,28 @@ def test_h3_a_point_in_the_box_of_an_outline_and_outside_it_has_no_building(clie
 # --- H4: two tables, the limit and the order -------------------------------------
 
 
-def test_h4_the_same_shop_in_both_tables_has_two_sources_and_two_counts(client):
+def test_h4_a_withheld_row_in_the_reach_leaves_its_directory_out(client):
+    """One row of the first directory beside SPOT has no reviewed context. Its
+    count would be too low, so that directory gives nothing here: no count,
+    no item, no distance and no credit. The other directory is as before."""
     here, facts = here_of(client, SPOT)
+    slot = here["places"]
+    assert (slot["state"], slot["reason"]) == ("covered", None)
+    assert [
+        (item["key"], item["table"], item["source_id"]) for item in slot["items"]
+    ] == [("public_places:INVENTED-fsq-twin", "pub_place_fsq", ZONE_SOURCE)]
+    assert [
+        (count["table"], facts[count["fact_id"]]["value"]) for count in slot["counts"]
+    ] == [("pub_place_fsq", 1)]
+    assert slot["fact_ids"] == [
+        slot["counts"][0]["fact_id"],
+        slot["items"][0]["distance_fact_id"],
+    ]
+    assert source_ids(slot) == [ZONE_SOURCE]
+
+
+def test_h4_the_same_shop_in_both_tables_has_two_sources_and_two_counts(client):
+    here, facts = here_of(client, CLEAR)
     slot = here["places"]
     assert (slot["state"], slot["reason"]) == ("covered", None)
     assert slot["caveat_keys"] == ["open_listings_incomplete"]
@@ -676,7 +708,7 @@ def test_h4_the_same_shop_in_both_tables_has_two_sources_and_two_counts(client):
     ]
     assert [
         (count["table"], facts[count["fact_id"]]["value"]) for count in slot["counts"]
-    ] == [("pub_place", 3), ("pub_place_fsq", 1)]
+    ] == [("pub_place", 2), ("pub_place_fsq", 1)]
     assert sorted(source_ids(slot)) == [SOURCE_ID, ZONE_SOURCE]
     for count in slot["counts"]:
         assert facts[count["fact_id"]]["unit"] == "count"
@@ -1124,7 +1156,10 @@ def test_h8_both_stores_give_equal_bytes_and_the_queries_are_owned(client, wide)
     assert point_here.HERE_QUERY_NAMES == HERE_QUERIES
     assert not set(HERE_QUERIES) & set(QUERY_NAMES)
     mount = app.state.release_mount
-    here = point_here.HereContext(mount.plot_index, mount.heights)
+    layers = importlib.import_module("eii_product.api.public_layers")
+    here = point_here.HereContext(
+        mount.plot_index, mount.heights, lambda: layers.unproven_place_points(store)
+    )
     good, other = area(client, SPOT), area(client, NEIGHBOUR)
     payloads = []
     result = point_parity(app, store, good, payloads, here, (other,))
@@ -1520,6 +1555,38 @@ def test_h4_without_the_snapshot_of_the_map_the_places_have_no_coverage(client, 
     assert slot["items"] == [] and slot["counts"] == [] and slot["fact_ids"] == []
     held = point_context(store, good, bare, here=here).payload["here"]["building"]
     assert held["state"] == "covered" and held["places"] == []
+
+
+def test_h4_without_the_unproven_positions_no_directory_gives_a_count(client, wide):
+    """A count is known only where no unproven row lies in the reach. A part
+    that is not told where those rows lie gives no count, never a number of
+    the shown rows; the building keeps the row that the map shows."""
+    point_here = importlib.import_module("eii_product.tools.point_here")
+    app, store, _ledger, _rows = wide
+    clear = area(client, CLEAR)
+    context = app.state.area_contexts.for_session(app.state.sessions.shapes(None))
+    mount = app.state.release_mount
+    untold = point_here.HereContext(mount.plot_index, mount.heights)
+    slot = point_context(store, clear, context, here=untold).payload["here"]["places"]
+    assert (slot["state"], slot["reason"]) == ("no_coverage", "places_snapshot_absent")
+    assert slot["items"] == [] and slot["counts"] == [] and slot["fact_ids"] == []
+    assert slot["sources"] == []
+    good = area(client, SPOT)
+    held = point_context(store, good, context, here=untold).payload["here"]["building"]
+    assert [place["key"] for place in held["places"]] == [
+        "public_places:INVENTED-shop-inside"
+    ]
+    # Told where they lie, and with none of them in this reach, it counts.
+    layers = importlib.import_module("eii_product.api.public_layers")
+    told = point_here.HereContext(
+        mount.plot_index, mount.heights, lambda: layers.unproven_place_points(store)
+    )
+    slot = point_context(store, clear, context, here=told).payload["here"]["places"]
+    assert (slot["state"], slot["reason"]) == ("covered", None)
+    assert [count["table"] for count in slot["counts"]] == [
+        "pub_place",
+        "pub_place_fsq",
+    ]
 
 
 def test_h4_an_identifier_that_both_tables_answer_refuses_the_answer(
