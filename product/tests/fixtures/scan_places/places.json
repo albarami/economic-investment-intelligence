@@ -10,6 +10,7 @@
     "source_release": "2025-01-01",
     "source_provider": "SYN-publisher",
     "licence": "SYN-licence",
-    "confidence": 0.8
+    "confidence": 0.8,
+    "display_context": "outside"
   }
 ]

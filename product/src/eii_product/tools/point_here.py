@@ -8,7 +8,7 @@ no figure. Nothing here puts the point, or its identifier, into a text.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from functools import lru_cache
@@ -49,7 +49,11 @@ from eii_product.api.public_layers import (
 from eii_product.api.release import _project_sources
 from eii_product.store.protocol import ReleaseStore
 from eii_product.tools.fact_builder import STORED_UNITS
-from eii_product.tools.make_area import MakeAreaContext, _point_feature_ids
+from eii_product.tools.make_area import (
+    MakeAreaContext,
+    PublicPoint,
+    _point_feature_ids,
+)
 from eii_product.tools.plot_index import PlotIndex, outline_parts
 from eii_product.tools.point_context import (
     POINT_KEY,
@@ -111,10 +115,13 @@ Credit = tuple[str, str | None]
 @dataclass(frozen=True)
 class HereContext:
     """What the serving process holds beside the store: the index of the two
-    large tables and the released outlines of buildings; each may be absent."""
+    large tables, the released outlines of buildings, and the positions of the
+    listed rows whose display context is unproven; each may be absent. Without
+    the last no count of a directory is known, and none is given."""
 
     index: PlotIndex | None
     heights: ReleasedBuildingHeights | None
+    unproven: Callable[[], Mapping[str, tuple[PublicPoint, ...]]] | None = None
 
     def part(
         self,
@@ -136,7 +143,8 @@ class HereContext:
         inside = _point_feature_ids(layers, outline)
         reach = None if inside is None else set(inside.get(PLACE_LAYER, ()))
         building, within = spot.building(shown)
-        places, listed = spot.places(reach, within)
+        unknown = set() if reach is None else self.unknown(outline)
+        places, listed = spot.places(reach, within, unknown)
         building["places"], building["more"] = (
             listed[:LISTED_LIMIT],
             len(listed) > LISTED_LIMIT,
@@ -155,6 +163,15 @@ class HereContext:
             "municipality": spot.municipality(),
         }
         return part, list(spot.read.facts.values())
+
+    def unknown(self, outline: Mapping[str, object]) -> set[str]:
+        """The directories whose count is unknown at this spot: a row of theirs
+        with an unproven display context lies inside the reach, so the number
+        of the rows that the map shows would be too low."""
+        if self.unproven is None:
+            return set(PLACE_TABLES)
+        held = _point_feature_ids(self.unproven(), outline) or {}
+        return {table for table, inside in held.items() if inside}
 
 
 @lru_cache(maxsize=2)
@@ -279,10 +296,12 @@ class _Spot:
         return _slot(COVERED, None, keys, **caveat), within
 
     def places(
-        self, reach: set[str] | None, within: set[str]
+        self, reach: set[str] | None, within: set[str], unknown: Collection[str]
     ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         """The listed places inside the reach, nearest first, each table with a
-        count of its own; and the rows of the places inside the building."""
+        count of its own; and the rows of the places inside the building. A
+        table whose count is unknown is left out of the slot whole: no count,
+        no item, no distance and no credit; the building keeps its shown rows."""
         caveat: dict[str, Any] = {
             "caveat_keys": ["open_listings_incomplete"],
             "counts": [],
@@ -293,6 +312,7 @@ class _Spot:
             return _slot(NO_COVERAGE, NOT_RELEASED, **caveat), []
         if reach is None:
             return _slot(NO_COVERAGE, "places_snapshot_absent", **caveat), []
+        counted = [name for name in tables if name not in unknown]
         wanted = sorted(
             identifier.removeprefix(PLACE_LAYER + ":") for identifier in reach | within
         )
@@ -315,7 +335,7 @@ class _Spot:
                 seen.add(identifier)
                 if identifier in within:
                     inside.append(self._listed(table, row))
-                if identifier not in reach:
+                if identifier not in reach or table in unknown:
                     continue
                 key = table + "|" + str(row[column])
                 rows[key] = (table, row)
@@ -331,7 +351,7 @@ class _Spot:
                     )
                 )
         counts = []
-        for table in tables:
+        for table in counted:
             count, _nearest = listed_nearest_first(
                 self.point, features[table], LISTED_LIMIT
             )
@@ -350,15 +370,24 @@ class _Spot:
             )
             self.read.facts[fact.fact_id] = fact
             items.append({**item, "distance_fact_id": fact.fact_id})
+        # Without an item, a table that is left out is a place that could not
+        # be read here; "none stands here" is said only of a count that is known.
+        state, reason = (
+            (COVERED, None)
+            if items
+            else (NO_COVERAGE, "places_snapshot_absent")
+            if len(counted) < len(tables)
+            else (NONE_HERE, "no_listed_place_in_reach")
+        )
         slot = _slot(
-            COVERED if items else NONE_HERE,
-            None if items else "no_listed_place_in_reach",
+            state,
+            reason,
             [item["key"] for item in items],
             [
                 *(count["fact_id"] for count in counts),
                 *(item["distance_fact_id"] for item in items),
             ],
-            self.records((table, None) for table in tables),
+            self.records((table, None) for table in counted),
             caveat_keys=caveat["caveat_keys"],
             counts=counts,
             items=items,

@@ -141,9 +141,11 @@ def test_only_public_contract_tables():
     }
 
 
-# Independently transcribed from brief B3, not derived from query headers.
+# Independently transcribed from brief B3, not derived from query headers. The
+# last column of "places" was added later: the scan drops a row whose display
+# context is unproven, as the map does, and so its read projects that column.
 EXPECTED_RETURNS = {
-    "places": "place_id:text name:text name_ar:text category:text lon:numeric lat:numeric cell:bigint source_release:text source_provider:text licence:text confidence:numeric",
+    "places": "place_id:text name:text name_ar:text category:text lon:numeric lat:numeric cell:bigint source_release:text source_provider:text licence:text confidence:numeric display_context:text",
     "fsq": "fsq_place_id:text name:text name_ar:text category_ids:text category_labels:text lon:numeric lat:numeric cell:bigint source_release:text licence:text",
     "verification": "place_id:text check_date:date reviewer_role:text verification_link:text status:text source_id:text",
     "visits": "venue_key:text place_id:text venue_kind:text name_en:text name_ar:text region:text period:text indicator:text value:bigint unit:text",

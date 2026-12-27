@@ -1177,7 +1177,11 @@ display context is null does not break the snapshot: the layer withholds it with
 `display_context_unproven`, and the area leaves it out as the map does
 ([decision 0223](decisions/0223-an-area-leaves-out-the-places-that-the-map-withholds.md)). One listed place without
 a category is withheld and left out in the same way
-([decision 0233](decisions/0233-one-listed-place-without-a-category-is-left-out.md)). The browser's Part-C refusal state is described below; Part B adds no display prose.
+([decision 0233](decisions/0233-one-listed-place-without-a-category-is-left-out.md)). A count of a
+directory is unknown when a row that belongs to it is withheld in this way: the
+card of a spot, `listed_near` and `district_compare` then give no count, no
+Fact, no bar and no credit of that directory, never a zero, and `scan_places`
+names no such place. The browser's Part-C refusal state is described below; Part B adds no display prose.
 
 ## 13. Performance budgets
 
