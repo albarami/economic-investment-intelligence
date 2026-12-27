@@ -242,7 +242,7 @@ export function salaries(occupation: string | null = null, other?: string) {
         ? {
             status: 'OK',
             fact_id: id(
-              country,
+              'all_activities',
               'pay_monthly_mean',
               'qar_per_month',
               2477,

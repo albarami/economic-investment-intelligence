@@ -511,12 +511,13 @@ function salaries(
     if (r.status !== 'OK') continue;
     const source =
       r.kind === 'other_table' ? ('wage_act' as const) : ('wage_occ' as const);
+    const total = source === 'wage_act' ? 'all_activities' : 'all_occupations';
     const base = {
       source,
       table: 'pub_wage_table',
       period: text(r.period),
       qualifiers: {
-        breakdown_key: r.occupation ? text(r.occupation) : 'all_occupations',
+        breakdown_key: r.occupation ? text(r.occupation) : total,
         table_code: source,
       },
       caveats: ['calculated', 'named_table'],
