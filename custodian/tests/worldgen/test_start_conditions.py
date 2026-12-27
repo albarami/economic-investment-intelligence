@@ -25,6 +25,7 @@ from eii_custodian.publicdata.fetch.snapshots import publish_snapshot
 from eii_custodian.worldgen import start_conditions as start
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.isic import load_isic
+from eii_custodian.worldgen.register.reader import _activity_map
 
 ROOT = repository_root(Path(__file__))
 ISIC = load_isic(ROOT / "custodian/worldgen/isic_rev4.toml")
@@ -353,8 +354,8 @@ def test_one_condition_taken_away_is_named_alone(
     "code,there",
     [
         ("A", True),
-        ("47", True),
-        ("4711", True),
+        ("47", False),
+        ("4711", False),
         ("Z", False),
         ("00", False),
         ("471", False),
@@ -399,7 +400,7 @@ STATUSES = [
     ("In force since 2026-12-26", True),
     ("In force", False),
     ("In force since", False),
-    ("In force since its merge on 2026-12-25", False),
+    ("In force since its merge on 2026-12-25", True),
     ("In force since 2026-02-30", False),
     ("In force since 2026-12-261", False),
     ("In force sincerely 2026-12-26", False),
@@ -886,3 +887,294 @@ def test_a_date_that_no_calendar_has_never_counts(
     with tempfile.TemporaryDirectory() as folder:
         missing = start.missing_conditions(_one_record(folder, status))
     assert ("decision_0033" not in missing) is real
+
+
+# T1: the map holds sections only.
+
+MAP_SECTIONS = [
+    pytest.param({"syn category": "A", "syn type": "B"}, True, id="a-section"),
+    pytest.param({"syn category": "A", "syn type": "47"}, False, id="a-division"),
+    pytest.param({"syn category": "A", "syn type": "4711"}, False, id="a-class"),
+    pytest.param(
+        {"syn category": "A", "syn type": "B", "syn extra": "47"},
+        False,
+        id="a-section-beside-a-division",
+    ),
+]
+
+
+@pytest.mark.parametrize("mapping,there", MAP_SECTIONS)
+def test_the_map_holds_sections_only(
+    tmp_path: Path, mapping: dict[str, str], there: bool
+) -> None:
+    inputs = _map(json.dumps(mapping))(_world(tmp_path))
+    assert start.missing_conditions(inputs) == (() if there else ("activity_map",))
+    if not there:
+        assert _refusal(inputs).args == ("start_activity_map",)
+
+
+# T2: a copy counts for its own key only.
+
+
+def _named_copy(cache: Path, key: str, source_id: str) -> start.SourceCopy:
+    """Publish one invented copy whose registry key and source_id may differ."""
+    snapshot = publish_snapshot(
+        cache / key,
+        "json",
+        json.dumps({"invented": key}).encode(),
+        {
+            "source_id": source_id,
+            "key": key,
+            "retrieved_utc": STAMP,
+            "source_modified": "",
+        },
+    )
+    return start.SourceCopy(key=key, folder=cache / key, identity=snapshot.sha256)
+
+
+def _rewrite_pair(copy: start.SourceCopy, change: Callable[[dict], None]) -> None:
+    """Keep receipt and index in agreement after one invented sidecar change."""
+    receipt_path = _receipt(copy)
+    index_path = _index(copy)
+    side = json.loads(receipt_path.read_bytes())
+    row = json.loads(index_path.read_bytes())
+    change(side)
+    change(row)
+    receipt_body = (json.dumps(side, sort_keys=True, ensure_ascii=True) + "\n").encode()
+    receipt_path.write_bytes(receipt_body)
+    row["receipt_sha256"] = hashlib.sha256(receipt_body).hexdigest()
+    index_path.write_bytes(
+        (json.dumps(row, sort_keys=True, ensure_ascii=True) + "\n").encode()
+    )
+
+
+def _drop_key(side: dict) -> None:
+    side.pop("key", None)
+
+
+def _numeric_key(side: dict) -> None:
+    side["key"] = 1
+
+
+def _assert_source_refusal_holds_neither(
+    inputs: start.StartInputs, planted: tuple[str, ...]
+) -> None:
+    error = _refusal(inputs)
+    assert error.args == ("start_source",)
+    shown = _shown(error)
+    for item in planted:
+        assert item not in shown
+    assert _chain(error) == [error]
+
+
+def test_b_handed_the_folder_and_identity_of_a_is_missing(tmp_path: Path) -> None:
+    inputs = _world(tmp_path)
+    first, second = inputs.sources
+    swapped = replace(first, folder=second.folder, identity=second.identity)
+    inputs = replace(inputs, sources=(swapped, second))
+    assert start.missing_conditions(inputs) == (SOURCE_KEYS[0],)
+    _assert_source_refusal_holds_neither(
+        inputs,
+        (
+            SOURCE_KEYS[0],
+            SOURCE_KEYS[1],
+            str(first.folder),
+            str(second.folder),
+            first.identity,
+            second.identity,
+        ),
+    )
+
+
+def test_both_sources_swapped_are_missing_in_their_order(tmp_path: Path) -> None:
+    inputs = _world(tmp_path)
+    first, second = inputs.sources
+    inputs = replace(
+        inputs,
+        sources=(
+            replace(first, folder=second.folder, identity=second.identity),
+            replace(second, folder=first.folder, identity=first.identity),
+        ),
+    )
+    assert start.missing_conditions(inputs) == SOURCE_KEYS
+    assert _refusal(inputs).args == ("start_source",)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        pytest.param(_drop_key, id="no-key"),
+        pytest.param(_numeric_key, id="key-no-text"),
+    ],
+)
+def test_a_whole_copy_without_a_text_key_is_missing(
+    tmp_path: Path, change: Callable[[dict], None]
+) -> None:
+    inputs = _world(tmp_path)
+    first, *rest = inputs.sources
+    _rewrite_pair(first, change)
+    inputs = replace(inputs, sources=(first, *rest))
+    assert start.missing_conditions(inputs) == (SOURCE_KEYS[0],)
+    assert _refusal(inputs).args == ("start_source",)
+
+
+def test_a_copy_whose_key_and_source_id_differ_still_counts(tmp_path: Path) -> None:
+    cache = tmp_path / "cache"
+    copies = (
+        _named_copy(cache, SOURCE_KEYS[0], "syn_source_b_id"),
+        _named_copy(cache, SOURCE_KEYS[1], "syn_source_a_id"),
+    )
+    inputs = _world(tmp_path, copies=copies)
+    assert start.missing_conditions(inputs) == ()
+    start.require_start(inputs)
+
+
+# T3: the forms of a status.
+
+
+def _record_status(number: str) -> str:
+    """The Status cell of one committed decision record."""
+    (path,) = (ROOT / "docs/decisions").glob(number + "-*.md")
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("| Status |"):
+            return line.split("|")[2].strip()
+    raise AssertionError(number)
+
+
+RECORD_FORMS = ("0030", "0033", "0220", "0245", "0254", "0257", "0259")
+TAKE_BACK = (
+    "in part",
+    "partly",
+    "withdrawn",
+    "superseded",
+    "with the exception",
+)
+TAKE_BACK_SIGNS = ("", ",", ";", ".", "-")
+NEAR_MISS = (
+    "in partial",
+    "partliness",
+    "withdrawnly",
+    "supersededness",
+    "with the exceptional",
+)
+
+
+@pytest.mark.parametrize("number", RECORD_FORMS)
+def test_the_status_forms_of_the_records_themselves(
+    tmp_path: Path, number: str
+) -> None:
+    status = _record_status(number)
+    inputs = _status("0033", status)(_world(tmp_path))
+    assert start.missing_conditions(inputs) == ()
+    start.require_start(inputs)
+
+
+@pytest.mark.parametrize("word", TAKE_BACK)
+@pytest.mark.parametrize("sign", TAKE_BACK_SIGNS)
+def test_a_word_that_takes_accepted_back_does_not_count(
+    tmp_path: Path, word: str, sign: str
+) -> None:
+    status = f"Accepted{sign} {word} of an invented record"
+    inputs = _status("0033", status)(_world(tmp_path))
+    assert start.missing_conditions(inputs) == ("decision_0033",)
+    assert _refusal(inputs).args == ("start_decision_0033",)
+
+
+@pytest.mark.parametrize("word", NEAR_MISS)
+def test_a_near_miss_of_a_take_back_word_still_counts(
+    tmp_path: Path, word: str
+) -> None:
+    status = f"Accepted {word} of an invented record"
+    inputs = _status("0033", status)(_world(tmp_path))
+    assert start.missing_conditions(inputs) == ()
+    start.require_start(inputs)
+
+
+@pytest.mark.parametrize(
+    "status,there",
+    [
+        ("Accepted, as amended by later records", True),
+        ("Accepted by an invented reader on 2031-01-02", True),
+        ("In force since its merge on 2026-02-30", False),
+        ("In force since its merge", False),
+        ("In force since its merge on", False),
+    ],
+)
+def test_the_kept_and_refused_status_forms(
+    tmp_path: Path, status: str, there: bool
+) -> None:
+    inputs = _status("0033", status)(_world(tmp_path))
+    assert start.missing_conditions(inputs) == (() if there else ("decision_0033",))
+
+
+# T4: a doubled word refuses.
+
+
+DOUBLED = [
+    pytest.param(
+        {"Syn Category": "A", "syn category": "B"},
+        id="by-case",
+    ),
+    pytest.param(
+        {"syn category": "A", "syn  category": "B"},
+        id="by-blanks",
+    ),
+    pytest.param(
+        {"Syn Category": "A", "syn category": "A"},
+        id="the-same-section-twice",
+    ),
+]
+
+
+@pytest.mark.parametrize("mapping", DOUBLED)
+def test_a_doubled_word_refuses(tmp_path: Path, mapping: dict[str, str]) -> None:
+    path = tmp_path / "doubled.json"
+    path.write_text(json.dumps(mapping), encoding="utf-8")
+    with pytest.raises(WorldRefusal) as caught:
+        _activity_map(path)
+    assert caught.value.args == ("source_shape",)
+    inputs = _map(json.dumps(mapping))(_world(tmp_path))
+    assert start.missing_conditions(inputs) == ("activity_map",)
+    assert _refusal(inputs).args == ("start_activity_map",)
+
+
+def test_words_that_only_look_alike_stay_two(tmp_path: Path) -> None:
+    mapping = {"syn category": "A", "syn categories": "B"}
+    path = tmp_path / "alike.json"
+    path.write_text(json.dumps(mapping), encoding="utf-8")
+    folded, _digest = _activity_map(path)
+    assert set(folded) == {"syn category", "syn categories"}
+    inputs = _map(json.dumps(mapping))(_world(tmp_path))
+    assert start.missing_conditions(inputs) == ()
+    start.require_start(inputs)
+
+
+@settings(deadline=None)
+@given(day=st.dates(min_value=date(1000, 1, 1)), rest=CELL)
+def test_any_real_date_after_in_force_since_its_merge_on_counts(
+    day: date, rest: str
+) -> None:
+    status = f"In force since its merge on {day.isoformat()}: {rest}"
+    with tempfile.TemporaryDirectory() as folder:
+        missing = start.missing_conditions(_one_record(folder, status))
+    assert "decision_0033" not in missing
+
+
+@settings(deadline=None)
+@given(
+    left=st.text(min_size=1, max_size=12).filter(lambda text: text.strip()),
+    gap=st.sampled_from([" ", "  ", "\t"]),
+)
+def test_two_words_that_fold_together_refuse(left: str, gap: str) -> None:
+    right = gap.join(left.swapcase().split()) if left.swapcase() != left else gap + left
+    if " ".join(left.casefold().split()) != " ".join(right.casefold().split()):
+        right = " ".join(left.casefold().split())
+    if left == right:
+        right = left + " "
+    mapping = {left: "A", right: "B"}
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "map.json"
+        path.write_text(json.dumps(mapping), encoding="utf-8")
+        with pytest.raises(WorldRefusal) as caught:
+            _activity_map(path)
+        assert caught.value.args == ("source_shape",)

@@ -27,7 +27,17 @@ from eii_custodian.worldgen.register.words import (
 SOURCE = "source"
 _STATUS_ROW = re.compile(r"\|\s*Status\s*\|([^|]*)")
 _ACCEPTED = re.compile(r"Accepted\b")
-_IN_FORCE = re.compile(r"In force since ([0-9]{4}-[0-9]{2}-[0-9]{2})\b")
+_IN_FORCE = re.compile(
+    r"In force since (?:its merge on )?([0-9]{4}-[0-9]{2}-[0-9]{2})\b"
+)
+_TAKE_BACK = (
+    "in part",
+    "partly",
+    "withdrawn",
+    "superseded",
+    "with the exception",
+)
+_TAKE_BACK_SIGNS = frozenset({",", ";", ".", "-"})
 
 
 @dataclass(frozen=True, repr=False)
@@ -62,10 +72,24 @@ def _head_table(text: str) -> list[str]:
     return rows
 
 
+def _taken_back(status: str) -> bool:
+    """The words directly after Accepted cut it or take it back."""
+    rest = status[len("Accepted") :].lstrip()
+    if rest[:1] in _TAKE_BACK_SIGNS:
+        rest = rest[1:].lstrip()
+    folded = rest.casefold()
+    for phrase in _TAKE_BACK:
+        if folded == phrase:
+            return True
+        if folded.startswith(phrase) and not folded[len(phrase)].isalnum():
+            return True
+    return False
+
+
 def _accepted(status: str) -> bool:
-    """Begins with the word Accepted, or with In force since and a real date."""
+    """Accepted at the start, unless taken back; or In force since a real date."""
     if _ACCEPTED.match(status):
-        return True
+        return not _taken_back(status)
     since = _IN_FORCE.match(status)
     if since is None:
         return False
@@ -94,12 +118,13 @@ def _decision(number: str) -> Callable[[StartInputs], bool]:
 
 
 def _map_there(inputs: StartInputs) -> bool:
-    """The reader of main reads the map; it has a row and only valid codes."""
+    """The reader of main reads the map; it has a row and only section letters."""
     try:
         rows, _digest = _activity_map(inputs.activity_map)
     except Exception:  # any refusal or failure of the reader
         return False
-    return bool(rows) and all(inputs.isic.is_code(code) for code in rows.values())
+    sections = inputs.isic.sections
+    return bool(rows) and all(code in sections for code in rows.values())
 
 
 def _words(fields: frozenset[str]) -> Callable[[StartInputs], bool]:
@@ -116,12 +141,13 @@ def _words(fields: frozenset[str]) -> Callable[[StartInputs], bool]:
 
 
 def _whole(copy: SourceCopy) -> bool:
-    """The reader of kept copies checks the index, the receipt and the body."""
+    """The kept copy is whole, and its receipt key is the key handed over."""
     try:
-        read_snapshot(copy.folder, copy.identity)
+        snapshot = read_snapshot(copy.folder, copy.identity)
     except Exception:  # any refusal or failure of the reader
         return False
-    return True
+    key = snapshot.sidecar.get("key")
+    return isinstance(key, str) and key == copy.key
 
 
 def _missing_sources(inputs: StartInputs) -> Iterator[str]:
