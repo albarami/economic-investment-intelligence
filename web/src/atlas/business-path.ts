@@ -34,6 +34,7 @@ const topics = {
 // A business the visitor names or corrects takes precedence over the topic
 // that opened the conversation. A shared question alone implies no trade.
 const businesses = new Map<string, BusinessTopic>([
+  ['medical', 'opening.market'],
   ['food_shop', 'opening.shop'],
   ['shop', 'opening.shop'],
   ['cafe', 'opening.shop'],
@@ -71,10 +72,33 @@ export function businessPath(
   const context =
     planOf(asked, topic) ??
     (asked.key === 'hotel_season' ? 'opening.hotels' : undefined);
+  const medicalLicences =
+    asked.key === 'licences' && context === 'opening.market';
+  const checks: Record<string, StringKey> = {
+    licences: medicalLicences
+      ? 'atlas.check.market'
+      : 'market.sheet.checkLicence',
+    licences_issued_cancelled: 'market.sheet.checkLicence',
+    national_pay: 'market.sheet.checkPay',
+    municipality_ages: 'market.sheet.checkAges',
+  };
   const check: StringKey = context
     ? (`atlas.check.${context.slice('opening.'.length)}` as StringKey)
     : 'atlas.check.scope';
+  const related = [
+    'licences',
+    'licences_issued_cancelled',
+    'residents_by_age',
+    'pay_and_homes',
+    'municipality_ages',
+    'national_pay',
+  ];
   const candidates = new Set([
+    ...(medicalLicences
+      ? ['licences_issued_cancelled', 'foreign_projects']
+      : related.includes(asked.key)
+        ? nextKeys(asked.key)
+        : []),
     ...(asked.key === 'people_by_hour'
       ? ['places_nearby', 'planned_rail']
       : []),
@@ -90,5 +114,8 @@ export function businessPath(
   const next = [...candidates]
     .filter(available)
     .slice(0, served(asked.key) ? 2 : 1);
-  return { check, next };
+  return {
+    check: Object.hasOwn(checks, asked.key) ? checks[asked.key]! : check,
+    next,
+  };
 }

@@ -17,7 +17,10 @@ LABELS = {
         "Published district residents",
         "عدد سكان الحيّ بحسب التعداد المنشور",
     ),  # pending-native-review
-    "place_distance_metres": ("Straight distance", "المسافة المباشرة"),
+    "place_distance_metres": (
+        "Straight distance",
+        "المسافة بخط مستقيم",
+    ),  # pending-native-review
     "night_lights_radiance": ("Night-time radiance", "الإشعاع الضوئي الليلي"),
     "venue_busyness_index": (
         "BestTime relative busyness",
@@ -99,6 +102,32 @@ LABELS.update(
             "متوسط السعر اليومي للغرفة الفندقية",
         ),  # pending-native-review
         "hotel_revpar": ("Hotel revenue per available room", "إيراد الغرفة المتاحة"),
+        "issued_count": ("Licence issues", "إصدار التراخيص"),
+        "cancelled_count": ("Licence cancellations", "إلغاء التراخيص"),
+        "issued_total": ("Licence issues in the span", "إصدار التراخيص في المدة"),
+        "cancelled_total": (
+            "Licence cancellations in the span",
+            "إلغاء التراخيص في المدة",
+        ),
+        "cancelled_without_bulk": (
+            "Licence cancellations without flagged months",
+            "إلغاء التراخيص دون الأشهر المحددة",
+        ),
+    }
+)
+LABELS.update(
+    {
+        "residents_count": ("Published residents", "عدد السكان المنشور"),
+        "residents_share": ("Share of published residents", "حصة السكان المنشورين"),
+    }
+)  # pending-native-review
+LABELS.update(
+    {
+        "pay_monthly_mean": (
+            "Average monthly pay",
+            "متوسط الأجر الشهري",
+        ),  # pending-native-review
+        "pay_paid_workers": ("Paid workers", "العاملون بأجر"),  # pending-native-review
     }
 )
 STORED_UNITS = {

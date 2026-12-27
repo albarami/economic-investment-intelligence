@@ -673,6 +673,8 @@ describe('public layer screen', () => {
 
   it('keeps the Arabic model-review marks for layer strings', () => {
     const pendingCompanyKeys = [
+      'layers.fc.zone',
+      'layers.fc.district',
       'layers.name.company_points',
       'layers.company.nationality',
       'layers.company.name_ar',
@@ -740,6 +742,10 @@ describe('public layer screen', () => {
       'layers.key.zoomIn',
       'layers.sources.more',
       'layers.not_ranked.no_single_price_here',
+      'layers.not_ranked.below_ranking_floor',
+      'layers.not_ranked.no_denominator',
+      'layers.not_ranked.missing_input',
+      'layers.not_ranked.name',
       'layers.guide.homes',
       'layers.guide.centre',
       'layers.guide.flats',

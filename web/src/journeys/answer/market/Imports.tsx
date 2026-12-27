@@ -127,7 +127,11 @@ function Sheet({
   const selected =
     years.find((row) => row.kind === 'year' && row.period === asked.period) ??
     years.find((row) => row.kind === 'year' && row.period === payload.period);
-  const next = { ...asked, key: 'licences' };
+  const next = {
+    ...asked,
+    key: 'licences',
+    values: { ...asked.values, business: asked.values.business ?? 'medical' },
+  };
   delete next.subject;
   return (
     <div className="market-sheet">

@@ -238,7 +238,7 @@
     },
     {
       "needs": ["place"],
-      "next_keys": ["places_nearby", "land_prices"],
+      "next_keys": ["municipality_ages", "places_nearby", "land_prices"],
       "part": "ages",
       "question_key": "residents_by_age",
       "read": "age_by_area",
@@ -261,6 +261,34 @@
         "children live",
         "children under",
         "residents by age"
+      ]
+    },
+    {
+      "needs": [],
+      "next_keys": ["national_pay", "health_centres", "places_nearby"],
+      "part": "ages",
+      "question_key": "municipality_ages",
+      "read": "tool:residents_sheet",
+      "state": "served",
+      "text_ar": "كم عدد السكان في كل فئة عمرية في قطر أو في بلدية معيّنة؟",
+      "text_en": "How many residents are in each age group in Qatar or a municipality?",
+      "view": "municipalities",
+      "wordings_ar": [
+        "سكان كل بلدية",
+        "أعمار سكان قطر",
+        "السكان حسب البلدية",
+        "سكان قطر حسب العمر",
+        "الفئات العمرية حسب البلدية",
+        "أعمار سكان البلدية"
+      ],
+      "wordings_en": [
+        "residents by municipality",
+        "population of Qatar by age",
+        "ages in each municipality",
+        "age groups by municipality",
+        "residents by age in Qatar",
+        "municipality by age",
+        "age groups in Qatar"
       ]
     },
     {
@@ -427,7 +455,7 @@
       "question_key": "land_prices",
       "read": "layer:land_prices",
       "state": "served",
-      "text_ar": "ما أسعار الأراضي في الدليل حسب الحي؟",
+      "text_ar": "ما أسعار الأراضي في الدليل حسب الحيّ؟",
       "text_en": "What land prices does the guide list by district?",
       "view": "districts",
       "wordings_ar": [
@@ -456,7 +484,7 @@
       "question_key": "sale_prices",
       "read": "layer:property_prices",
       "state": "served",
-      "text_ar": "بكم بيعت المساكن في كل حي حسب السجلات؟",
+      "text_ar": "بكم بيعت المساكن في كل حيّ حسب السجلات؟",
       "text_en": "What prices were recorded for home sales by district?",
       "view": "districts",
       "wordings_ar": [
@@ -598,7 +626,12 @@
     },
     {
       "needs": ["activity"],
-      "next_keys": ["licence_density", "places_nearby", "building_permits"],
+      "next_keys": [
+        "licences_issued_cancelled",
+        "licence_density",
+        "places_nearby",
+        "building_permits"
+      ],
       "part": "years",
       "question_key": "licences",
       "read": "tool:licence_table",
@@ -614,11 +647,14 @@
         "رخصة نجارة",
         "تحمل رخصة في",
         "يحمل رخصة في",
+        "حاصل على رخصة في",
+        "لديه رخصة في",
         "شركة توظيف تتنافس"
       ],
       "wordings_en": [
         "active licences",
         "hold a licence",
+        "holds a licence",
         "licences are active",
         "many licences",
         "licences in force",
@@ -630,8 +666,8 @@
       "next_keys": ["licences", "licence_density", "building_permits"],
       "part": "years",
       "question_key": "licences_issued_cancelled",
-      "read": "not_connected",
-      "state": "not_yet",
+      "read": "tool:licence_changes",
+      "state": "served",
       "text_ar": "كم رخصة صدرت أو أُلغيت في مجال عملي؟",
       "text_en": "How many licences were issued or cancelled in my sector?",
       "view": "municipalities",
@@ -740,12 +776,16 @@
       "next_keys": ["citizens_by_sector", "activity_profile", "land_prices"],
       "part": "pay",
       "question_key": "national_pay",
-      "read": "not_connected",
-      "state": "not_yet",
+      "read": "tool:pay_sheet",
+      "state": "served",
       "text_ar": "كيف يختلف متوسط الأجر في قطر بين المجموعات المهنية؟",
       "text_en": "How does average pay in Qatar vary by occupation group?",
       "view": "calm",
       "wordings_ar": [
+        "الأجر حسب المهنة",
+        "متوسط الأجر الشهري",
+        "الأجور حسب المهنة",
+        "الرواتب حسب المهنة",
         "الأجر الوطني",
         "متوسط الأجر الوطني",
         "ترتفع أجورها",
@@ -753,6 +793,10 @@
       ],
       "wordings_en": [
         "national pay by occupation",
+        "average monthly pay",
+        "pay by occupation",
+        "salaries by occupation",
+        "wages by occupation",
         "national mean pay",
         "rising pay",
         "occupation groups show"
@@ -1186,7 +1230,7 @@
       "question_key": "plots_for_sale",
       "read": "not_held",
       "state": "not_yet",
-      "text_ar": "ما الأراضي المعروضة للبيع في حي أختاره؟",
+      "text_ar": "ما الأراضي المعروضة للبيع في حيّ أختاره؟",
       "text_en": "Which plots are on the market in a district I choose?",
       "view": "asbefore",
       "wordings_ar": ["معروض للبيع", "للبيع"],
@@ -1238,7 +1282,7 @@
       "question_key": "trips_by_origin",
       "read": "trips_by_origin",
       "state": "not_yet",
-      "text_ar": "من أين تبدأ الرحلات اليومية إلى الحي الذي أختاره؟",
+      "text_ar": "من أين تبدأ الرحلات اليومية إلى الحيّ الذي أختاره؟",
       "text_en": "Where do daily trips to a district I choose start?",
       "view": "district",
       "wordings_ar": ["الرحلات اليومية", "بحسب المنشأ"],
@@ -1324,7 +1368,7 @@
       "sentence_en": "There is no list of public tenders on this page yet."
     },
     "trips_by_origin": {
-      "sentence_ar": "لا توجد بعد أرقام للأماكن التي تبدأ منها الرحلات إلى هذا الحي.",
+      "sentence_ar": "لا توجد بعد أرقام للأماكن التي تبدأ منها الرحلات إلى هذا الحيّ.",
       "sentence_en": "There are no figures yet for where trips into this district start."
     },
     "verdict": {
@@ -1685,5 +1729,5 @@
       }
     ]
   },
-  "version": "665b13a70bc9a29f642e294db353858930b6725f2ad415daacb4b38bc69ecd55"
+  "version": "800435e74292cdb621af87b03168a1e8489ab4e9634fae44d0a7407f593fe730"
 }

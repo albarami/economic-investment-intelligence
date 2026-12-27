@@ -88,7 +88,16 @@ KEYS = (
         "district",
         "ages",
         ("place",),
-        ("places_nearby", "land_prices"),
+        ("municipality_ages", "places_nearby", "land_prices"),
+    ),
+    (
+        "municipality_ages",
+        "served",
+        "tool:residents_sheet",
+        "municipalities",
+        "ages",
+        (),
+        ("national_pay", "health_centres", "places_nearby"),
     ),
     (
         "site_choice",
@@ -241,12 +250,17 @@ KEYS = (
         "municipalities",
         "years",
         ("activity",),
-        ("licence_density", "places_nearby", "building_permits"),
+        (
+            "licences_issued_cancelled",
+            "licence_density",
+            "places_nearby",
+            "building_permits",
+        ),
     ),
     (
         "licences_issued_cancelled",
-        "not_yet",
-        "not_connected",
+        "served",
+        "tool:licence_changes",
         "municipalities",
         "years",
         ("activity",),
@@ -281,8 +295,8 @@ KEYS = (
     ),
     (
         "national_pay",
-        "not_yet",
-        "not_connected",
+        "served",
+        "tool:pay_sheet",
         "calm",
         "pay",
         (),
@@ -593,7 +607,7 @@ SENTENCES = {
     ),
     "trips_by_origin": (
         "There are no figures yet for where trips into this district start.",
-        "لا توجد بعد أرقام للأماكن التي تبدأ منها الرحلات إلى هذا الحي.",
+        "لا توجد بعد أرقام للأماكن التي تبدأ منها الرحلات إلى هذا الحيّ.",
     ),
     "pay_and_homes": (
         "There are no figures yet for what people who live or work here earn.",

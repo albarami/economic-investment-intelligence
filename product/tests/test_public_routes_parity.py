@@ -129,6 +129,10 @@ def executed(tmp_path_factory):
                     ParityCase("imports_sheet", (("goods", "medical_equipment"),)),
                     ParityCase("licence_table", (("trade", "medical_equipment"),)),
                     ParityCase("hotel_sheet", (("indicator", "occupancy"),)),
+                    ParityCase("licence_changes", (("trade", "medical_equipment"),)),
+                    ParityCase("residents_sheet", ()),
+                    ParityCase("pay_sheet", ()),
+                    ParityCase("pay_sheet", (("occupation", "clerks"),)),
                     ParityCase("listed_near", (("area_id", area), ("kind", "cafes"))),
                     ParityCase(
                         "district_compare",
@@ -237,10 +241,12 @@ def test_all_named_reads_are_executed(executed):
                 "venue_busyness_",
                 "population_age_sex_",
                 "place_reads_",
+                "residents_reads_",
+                "sector_facts_residents_all",
             )
         )
     }
-    assert len(new) == 30
+    assert len(new) == 33
     assert "layer_property_resi" in new
     assert "layer_fdi_gazetteer" in new
     assert "layer_company_points" in new
@@ -260,6 +266,8 @@ NEW_NAMES = tuple(
             "venue_busyness_",
             "population_age_sex_",
             "place_reads_",
+            "residents_reads_",
+            "sector_facts_residents_all",
         )
     )
 )
@@ -287,14 +295,16 @@ def test_each_missing_query_trace_is_refused(executed, removed):
 @pytest.mark.parametrize(
     "group,index",
     [("public_layers", i) for i in range(len(public_layer_descriptors()))]
-    + [("public_cards", i) for i in range(5)],
+    + [("public_cards", i) for i in range(11)],
 )
 def test_each_missing_case_is_refused(executed, group, index):
     tools, cases, inventory, result = executed[group]
+    assert group != "public_cards" or len(tools) == 11
+    key = tools[index].key  # a card with two cases is missing when both are
     with pytest.raises(StoreRefusal, match="tool case missing"):
         cover(
             tools=tools,
-            cases=cases[:index] + cases[index + 1 :],
+            cases=tuple(case for case in cases if case.tool != key),
             traces=result.traces,
             identities=dict.fromkeys(result.traces, "INVENTED-release"),
             query_names=tuple(q.name for q in inventory.queries),

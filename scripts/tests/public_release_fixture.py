@@ -10,6 +10,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 from unittest import mock
+from urllib.parse import quote
 
 from eii_core.manifest import CATALOGUE, ColumnSpec, by_name
 from eii_core.source_chain import SOURCE_KEYS
@@ -63,6 +64,23 @@ LINEAGE_TRANSFORM = "invented.module.hold@v1"
 # Invented wage value (decimal(33,17)): sixteen digits before the point and
 # seventeen after, so a store that keeps only six places differs from it.
 WAGE_TABLE = "pub_wage_table"
+# The two publications of the pay table, by the names the release registers
+# them under: pay by occupation, which the rows of the cards release carry, and
+# pay by activity. Their publisher, title, address and figures are invented.
+PAY_SOURCE = "wage_occ"
+PAY_OTHER_SOURCE = "wage_act"
+# The nine groups of the published occupation table, for the cards release.
+PAY_GROUPS = (
+    "Clerks",
+    "Craft and Related Trades Workers",
+    "Elementary Occupations",
+    "Legislators, Senior Officials and Managers",
+    "Plant and Machine Operators and Assemblers",
+    "Professionals",
+    "Service Workers and Shop and Market Sales Workers",
+    "Skilled Agricultural and Fishery Workers",
+    "Technicians and Associate Professionals",
+)
 WAGE_COLUMN = "value"
 WAGE_RAW = Decimal("9876543210123456.98765432101234567")
 # Document 04 names access_score_grid on the worldpop_qat_2020 registry row, so
@@ -1058,6 +1076,8 @@ _CARD_CREDITS = {
     "ntl_blackmarble": ("portal_terms", "terms to be read", "pending"),
     "busy_besttime": ("provider_terms", "INVENTED provider terms", "2025-12-03"),
     "worldpop_qat_agesex": ("owner_decision", "INVENTED grid terms", "2025-11-04"),
+    PAY_SOURCE: ("dataset", "INVENTED pay by occupation terms", "2025-12-04"),
+    PAY_OTHER_SOURCE: ("dataset", "INVENTED pay by activity terms", "2025-12-05"),
 }
 
 
@@ -1471,6 +1491,7 @@ def _cards_tables(
                 "pub_night_lights": "ntl_blackmarble",
                 "pub_venue_busyness": "busy_besttime",
                 "pub_pop_agesex_grid": "worldpop_qat_agesex",
+                WAGE_TABLE: PAY_SOURCE,
             }
             rows = [
                 {
@@ -1482,6 +1503,14 @@ def _cards_tables(
                 }
                 for item in rows
             ]
+            # The pay table has two publications; both stand in its chain.
+            rows.extend(
+                [
+                    {**item, "source_id": PAY_OTHER_SOURCE}
+                    for item in rows
+                    if item["table_name"] == WAGE_TABLE
+                ]
+            )
             rows.extend(
                 row(
                     lineage_id="lin_" + name,
@@ -1511,6 +1540,33 @@ def _cards_tables(
                     transform=LINEAGE_TRANSFORM,
                 )
             )
+        elif table.name in {
+            "pub_population_municipality",
+            "pub_population_age",
+            "pub_population_age_sex",
+        }:
+            # Newly read municipality publications need valid invented cells.
+            # Other fixture families keep their existing neutral placeholders.
+            sexes: tuple[str | None, ...] = (
+                ("female", "male")
+                if table.name == "pub_population_age_sex"
+                else (None,)
+            )
+            rows = []
+            for sex in sexes:
+                values = dict(
+                    municipality_code=table.rows[0]["municipality_code"],
+                    period="2024",
+                    indicator="residents",
+                    value=Decimal(13 if sex == "male" else 7),
+                    unit="persons",
+                    source_id=SOURCE_ID,
+                )
+                if table.name != "pub_population_municipality":
+                    values["age_group"] = "0 +"
+                if sex is not None:
+                    values["sex"] = sex
+                rows.append(row(**values))
         elif table.name == "pub_building_permits":
             rows = [
                 row(
@@ -1615,6 +1671,25 @@ def _cards_tables(
                 )
                 for month in range(1, 13)
             ]
+        elif table.name == WAGE_TABLE:
+            # One complete invented year of the occupation table, for the pay card.
+            rows = [
+                row(
+                    table_code="wage_occ",
+                    period="2024",
+                    breakdown_key=f"gender={cell}&occupation={quote(group, safe='')}",
+                    indicator=indicator,
+                    value=Decimal(value),
+                    unit=unit,
+                    source_id=PAY_SOURCE,
+                )
+                for group in PAY_GROUPS
+                for cell, workers, pay in (("Females", 10, 4000), ("Males", 30, 6000))
+                for indicator, value, unit in (
+                    ("paid_workers", workers, "persons"),
+                    ("monthly_average_wage", pay, "QAR"),
+                )
+            ]
         elif table.name == "pub_licence_active":
             rows = [
                 row(
@@ -1626,6 +1701,37 @@ def _cards_tables(
                     source_id=SOURCE_ID,
                 )
                 for activity, count in (("4649501", 11), ("4773032", 7))
+            ]
+        elif table.name == "pub_licence_issued":
+            rows = [
+                row(
+                    municipality_code=MUNICIPALITY_CODE,
+                    activity_code=activity,
+                    period=period,
+                    issued_count=count,
+                    source_id=SOURCE_ID,
+                )
+                for activity, months in (
+                    ("4649501", (("2025-03", 3), ("2025-04", 0), ("2025-05", 5))),
+                    ("4773032", (("2025-05", 2),)),
+                )
+                for period, count in months
+            ]
+        elif table.name == "pub_licence_cancelled":
+            rows = [
+                row(
+                    municipality_code=MUNICIPALITY_CODE,
+                    activity_code=activity,
+                    period=period,
+                    cancelled_count=count,
+                    bulk_month=False,
+                    source_id=SOURCE_ID,
+                )
+                for activity, months in (
+                    ("4649501", (("2025-03", 2), ("2025-04", 4), ("2025-05", 1))),
+                    ("4773032", (("2025-05", 3),)),
+                )
+                for period, count in months
             ]
         elif table.name == "pub_hotel_monthly":
             rows = [

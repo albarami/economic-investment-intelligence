@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react';
+import { useId, type ComponentProps } from 'react';
 import type { PublicLayerKey } from '../api/public-layer';
 import { text, type Language, type StringKey } from '../i18n';
 import { Glyph } from './Identity';
@@ -84,6 +84,8 @@ export function LayerMenu({
   large,
   compact = false,
   primary = false,
+  visibility,
+  onVisibility,
   onChoose,
 }: {
   language: Language;
@@ -91,43 +93,89 @@ export function LayerMenu({
   large: boolean;
   compact?: boolean;
   primary?: boolean;
+  visibility?: 'hidden' | 'shown';
+  onVisibility: (visible: boolean) => void;
   onChoose: (layer: LayerKey) => void;
 }) {
+  const choice = useId();
+  const off = visibility === 'hidden';
   function option(key: LayerKey, hidden: boolean) {
     return (
-      <option key={key} value={key} hidden={hidden}>
+      <option
+        key={key}
+        id={layer === key ? choice : undefined}
+        value={key}
+        hidden={hidden}
+      >
         {text(language, `layers.name.${key}`)}
       </option>
     );
   }
-  const label = (
-    <label className={compact ? undefined : 'layer-chooser'}>
-      {text(language, 'layers.select')}
-      <select
-        value={layer}
-        onChange={(event) => onChoose(event.currentTarget.value as LayerKey)}
-      >
-        {groups.map(({ title, keys }) => (
-          <optgroup key={title} label={text(language, title)}>
-            {keys.map((key) => option(key, false))}
-          </optgroup>
-        ))}
-        {emptyLayers.map((key) => option(key, large))}
-      </select>
-    </label>
+  const controls = (
+    <>
+      <label>
+        {text(language, 'layers.select')}
+        <select
+          value={layer}
+          onChange={(event) => onChoose(event.currentTarget.value as LayerKey)}
+        >
+          {groups.map(({ title, keys }) => (
+            <optgroup key={title} label={text(language, title)}>
+              {keys.map((key) => option(key, false))}
+            </optgroup>
+          ))}
+          {emptyLayers.map((key) => option(key, large))}
+        </select>
+      </label>
+      <div className="layer-visibility">
+        {off && !compact && <span>{text(language, 'atlas.layer.none')}</span>}
+        <button
+          type="button"
+          aria-describedby={choice}
+          onClick={() => onVisibility(off)}
+          onKeyDown={(event) => {
+            if (event.key !== ' ' && event.key !== 'Enter') return;
+            event.preventDefault();
+            if (!event.repeat) event.currentTarget.click();
+          }}
+        >
+          {text(language, off ? 'atlas.layer.show' : 'atlas.layer.hide')}
+        </button>
+        <span className="visually-hidden" role="status">
+          {visibility && text(language, `atlas.layer.${visibility}`)}
+        </span>
+      </div>
+    </>
   );
   const Title = primary ? 'h1' : 'span';
   return compact ? (
-    <details className="layer-chooser" data-layer-menu="">
+    <details
+      className="layer-chooser"
+      data-layer-menu=""
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && event.currentTarget.open) {
+          event.preventDefault();
+          event.currentTarget.open = false;
+          event.currentTarget.querySelector('summary')?.focus();
+        }
+      }}
+    >
       <summary>
         <Title>
           <Glyph name="layers" />
-          {text(language, primary ? `layers.name.${layer}` : 'atlas.layers')}
+          {text(
+            language,
+            off
+              ? 'atlas.layer.none'
+              : primary
+                ? `layers.name.${layer}`
+                : 'atlas.layers',
+          )}
         </Title>
       </summary>
-      {label}
+      {controls}
     </details>
   ) : (
-    label
+    <div className="layer-chooser">{controls}</div>
   );
 }

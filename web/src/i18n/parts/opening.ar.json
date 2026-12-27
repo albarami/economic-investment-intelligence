@@ -1,12 +1,12 @@
 {
   "strings": {
-    "opening.hero": "ما القرار الذي تفكّر فيه",
     "opening.start": "كتابة السؤال أو اسم المكان",
     "opening.examples": "تجربة سؤال",
     "opening.which": "أيّ سؤال تقصد؟",
     "opening.noMatch": "لم أتمكّن من فهم سؤالك.",
     "opening.placeInstead": "البحث عن مكان بهذه الكلمات",
     "opening.unavailable": "الأرقام غير متاحة بعد",
+    "opening.notOffered": "ما لا يقدّمه الدليل",
     "opening.market": "دخول السوق",
     "opening.branch": "افتتاح فرع آخر",
     "opening.shop": "افتتاح أول متجر أو مقهى",
@@ -24,13 +24,13 @@
     "opening.advertising": "الإعلان والجمهور المستهدف"
   },
   "review": {
-    "opening.hero": "pending-native-review",
     "opening.start": "pending-native-review",
     "opening.examples": "pending-native-review",
     "opening.which": "pending-native-review",
     "opening.noMatch": "pending-native-review",
     "opening.placeInstead": "pending-native-review",
     "opening.unavailable": "pending-native-review",
+    "opening.notOffered": "pending-native-review",
     "opening.market": "pending-native-review",
     "opening.branch": "pending-native-review",
     "opening.shop": "pending-native-review",

@@ -189,10 +189,10 @@ describe.each(languages)('map panel in %s', (language) => {
     fireEvent.resize(window);
     expect(place().value).toBe('Invented activity');
     expect(order()).toEqual([
-      'guided-story',
-      'public-story',
       'layer-chooser',
       'status',
+      'guided-story',
+      'public-story',
     ]);
     vi.stubGlobal('innerHeight', 900);
     fireEvent.resize(window);

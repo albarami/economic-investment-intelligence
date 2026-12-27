@@ -9,6 +9,7 @@ import { text, type Language } from '../i18n';
 import { useArea } from '../state/store';
 import {
   leaveArea,
+  usePort,
   selectedAreaRequest,
   submitPlaceArea,
 } from '../state/area-actions';
@@ -20,6 +21,8 @@ import {
 import { CandidateName } from './CandidateName';
 import { ResolvePicker } from './ResolvePicker';
 import type { PlaceCandidate } from '../api/areas';
+import { loadPublicLayer } from '../api/public-layer';
+import { acceptPayload } from '../stage/layers/refuse';
 
 export function PublicStory({
   language,
@@ -109,6 +112,49 @@ export function PublicStory({
   );
 }
 
+/** Resolve names carry no coordinates. Only the exact, verified public point
+ * can move the map before the visitor chooses a size. */
+function useSitePreview(key: string | undefined) {
+  const port = usePort();
+  const [unplaced, setUnplaced] = useState<string>();
+  useEffect(() => {
+    if (!key || !port?.preview) return;
+    const preview = port.preview;
+    const request = loadPublicLayer('landmarks');
+    let restore: (() => void) | undefined;
+    let current = true;
+    void request
+      .then(({ payload, registry, status }) => {
+        if (!current) return;
+        const accepted = status === 'ok' && acceptPayload(payload, registry);
+        const point =
+          accepted &&
+          accepted.ok &&
+          accepted.draw.layers
+            .find((layer) => layer.key === 'landmarks')
+            ?.features.find(
+              (feature) =>
+                feature.feature_id === 'landmarks:' + key &&
+                feature.geometry_kind === 'point',
+            );
+        if (point && point.position) {
+          const [longitude, latitude] = point.position;
+          restore = preview({ longitude, latitude });
+          setUnplaced(undefined);
+        } else setUnplaced(key);
+      })
+      .catch(() => {
+        if (current) setUnplaced(key);
+      });
+    return () => {
+      current = false;
+      request.abort();
+      restore?.();
+    };
+  }, [port, key]);
+  return !key || key === unplaced;
+}
+
 /** Naming the site and choosing its reach are separate decisions. */
 export function SitePicker({
   language,
@@ -142,6 +188,9 @@ export function SitePicker({
       : onNamed
         ? named
         : chosen;
+  const needsReach = useSitePreview(
+    !area.presented && place?.place_kind === 'landmark' ? place.key : undefined,
+  );
   return (
     <>
       {' '}
@@ -181,39 +230,53 @@ export function SitePicker({
           {text(language, 'layers.boundaries.absent')}
         </p>
         {place ? (
-          <div className="named-presets" data-part="named-presets" ref={sizes}>
-            {[...DISTANCE_PRESETS, ...WALK_PRESETS, ...DRIVE_PRESETS].map(
-              (preset) => (
-                <button
-                  type="button"
-                  key={preset.id}
-                  data-place-preset={preset.id}
-                  onClick={() => {
-                    void submitPlaceArea(place.key, preset.id);
-                  }}
-                >
-                  <span>
-                    {text(
-                      language,
-                      preset.mode === 'distance'
-                        ? 'draw.radius'
-                        : preset.mode === 'walk'
-                          ? 'draw.mode.walk'
-                          : 'draw.mode.drive',
-                    )}
-                  </span>
-                  <FactChip
-                    variant="input"
-                    language={language}
-                    kind="preset"
-                    value={preset.value}
-                    unit={preset.unit}
-                    recordId={preset.recordId}
-                  />
-                </button>
-              ),
+          <>
+            {!area.presented && needsReach && (
+              <p role="status">{text(language, 'market.sheet.zoomGap')}</p>
             )}
-          </div>
+            <p data-reach-note="">{text(language, 'market.sheet.reach')}</p>
+            <strong aria-hidden="true">{text(language, 'input.yours')}</strong>
+            <div
+              className="named-presets"
+              role="group"
+              aria-label={text(language, 'input.yours')}
+              data-part="named-presets"
+              ref={sizes}
+            >
+              {[...DISTANCE_PRESETS, ...WALK_PRESETS, ...DRIVE_PRESETS].map(
+                (preset) => (
+                  <button
+                    type="button"
+                    key={preset.id}
+                    data-place-preset={preset.id}
+                    onClick={() => {
+                      void submitPlaceArea(place.key, preset.id);
+                    }}
+                  >
+                    <span>
+                      {text(
+                        language,
+                        preset.mode === 'distance'
+                          ? 'draw.radius'
+                          : preset.mode === 'walk'
+                            ? 'draw.mode.walk'
+                            : 'draw.mode.drive',
+                      )}
+                    </span>
+                    <FactChip
+                      variant="input"
+                      language={language}
+                      kind="preset"
+                      grouped
+                      value={preset.value}
+                      unit={preset.unit}
+                      recordId={preset.recordId}
+                    />
+                  </button>
+                ),
+              )}
+            </div>
+          </>
         ) : null}
       </details>
     </>

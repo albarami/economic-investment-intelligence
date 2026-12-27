@@ -11,6 +11,9 @@ import generated from '../map-questions.generated.json' with { type: 'json' };
 import type { AnswerPart, AnswerPartProps, AnswerRoom } from './contract';
 import { served } from './questions';
 import { marketParts } from './market';
+import { ChangesPart } from './market/Changes';
+import { ResidentsPart } from './market/Residents';
+import { PayPart } from './market/Pay';
 import { DistrictChoices, placeParts } from './places';
 import { SentencePart } from './SentencePart';
 
@@ -41,6 +44,9 @@ export const PARTS: PartTable = {
   ...SENTENCES,
   ...placeParts,
   ...marketParts,
+  licences_issued_cancelled: { room: 'sheet', needs: [], Part: ChangesPart },
+  municipality_ages: { room: 'sheet', needs: [], Part: ResidentsPart },
+  national_pay: { room: 'sheet', needs: [], Part: PayPart },
   ...MAPS,
 };
 

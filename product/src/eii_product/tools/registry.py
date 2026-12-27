@@ -49,8 +49,11 @@ def tool_keys() -> tuple[str, ...]:
         "imports_sheet",
         "licence_table",
         "hotel_sheet",
+        "licence_changes",
+        "pay_sheet",
         "listed_near",
         "district_compare",
+        "residents_sheet",
     )
 
 
@@ -327,6 +330,17 @@ def public_card_descriptors(context: MakeAreaContext) -> tuple[ToolDescriptor, .
             "public_lineage_for_table",
             "sector_facts_sources",
         ),
+        "licence_changes": (
+            "public_release_manifest",
+            "market_reads_licence_issued",
+            "market_reads_licence_cancelled",
+            "market_reads_licence_issued_span",
+            "market_reads_licence_cancelled_span",
+            "market_reads_licences",
+            "market_reads_municipalities",
+            "public_lineage_for_table",
+            "sector_facts_sources",
+        ),
     }
 
     owned.update(
@@ -348,6 +362,26 @@ def public_card_descriptors(context: MakeAreaContext) -> tuple[ToolDescriptor, .
                 "place_reads_census",
                 "layer_district_geometry",
                 "public_release_manifest",
+                "public_lineage_for_table",
+                "sector_facts_sources",
+            ),
+        }
+    )
+
+    owned["residents_sheet"] = (
+        "public_release_manifest",
+        "market_reads_municipalities",
+        "sector_facts_residents_all",
+        "residents_reads_age",
+        "residents_reads_age_sex",
+        "public_lineage_for_table",
+        "sector_facts_sources",
+    )
+    owned.update(
+        {
+            "pay_sheet": (
+                "public_release_manifest",
+                "sector_facts_wages",
                 "public_lineage_for_table",
                 "sector_facts_sources",
             ),

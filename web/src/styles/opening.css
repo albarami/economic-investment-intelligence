@@ -484,8 +484,14 @@
   }
   .public-opening .address-search input {
     grid-column: 1 / -1;
-    padding-inline: 1.1em 4em;
+    --submit-space: calc(clamp(44px, 5dvh, 60px) + 1.25em);
+    padding-inline: 1.1em var(--submit-space);
     border-radius: 1.05em;
+  }
+  .public-opening:dir(ltr) .address-search input:dir(rtl),
+  .public-opening:dir(rtl) .address-search input:dir(ltr) {
+    padding-inline-start: var(--submit-space);
+    padding-inline-end: 1.1em;
   }
   .public-opening .address-search button[type='submit'] {
     z-index: var(--eii-z-overlay);

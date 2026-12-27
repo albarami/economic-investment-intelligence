@@ -229,6 +229,7 @@ def test_stock_first_calculation_requires_cancellations_lineage():
             "Published district residents",
             "عدد سكان الحيّ بحسب التعداد المنشور",
         ),
+        ("place_distance_metres", "Straight distance", "المسافة بخط مستقيم"),
         ("hotel_adr", "Hotel average daily rate", "متوسط السعر اليومي للغرفة الفندقية"),
     ],
 )

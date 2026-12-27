@@ -78,6 +78,8 @@ export type Entry =
         | 'period_incomplete';
     };
 
+type SourceEntry = Extract<Entry, { status: 'OK' }> | { status: 'NO_DATA' };
+
 export function Reference({
   d,
   value,
@@ -87,7 +89,7 @@ export function Reference({
   d: Display;
   value: string;
   kind?: ReferenceKind;
-  row?: Entry;
+  row?: SourceEntry;
 }) {
   const { language, onOpen, registry } = d;
   const binding =
@@ -191,7 +193,7 @@ export function Sources({
   sourceClass,
 }: {
   d: Display;
-  rows: readonly Entry[];
+  rows: readonly SourceEntry[];
   sourceClass?: string;
 }) {
   const entry = rows.find((r) => r.status === 'OK');
