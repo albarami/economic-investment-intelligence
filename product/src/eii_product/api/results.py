@@ -139,7 +139,10 @@ def make_answer(
             raise
         if admit is not None:
             if session is not None:
-                admit(session.key)
+                # Kept only while the session is live: nothing follows its end.
+                request.app.state.sessions.while_live(  # type: ignore[union-attr]
+                    session.key, admit
+                )
                 session.keep(cast(Response, response))
             else:
                 admit()
