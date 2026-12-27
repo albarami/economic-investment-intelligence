@@ -136,13 +136,6 @@
   flex-basis: 100%;
   color: var(--atlas-muted);
 }
-.atlas .active-legend > .buildings-legend {
-  display: block;
-  order: 2;
-  flex-basis: 100%;
-  border-block-start: 1px solid var(--atlas-line);
-  padding-block-start: var(--eii-space-2);
-}
 
 /* A price guide has a separate row for each long unit. */
 .atlas .active-legend [data-part='class-legend']:not([data-group]) li {

@@ -120,7 +120,8 @@ body {
   font: var(--eii-type-caption);
 }
 
-.buildings-legend {
+/* Only a standalone note owns a corner and a scroll area. */
+.stage > .buildings-legend {
   position: absolute;
   inset-inline-end: var(--eii-space-4);
   inset-block-end: var(--eii-space-4);
@@ -129,6 +130,9 @@ body {
   max-inline-size: min(22rem, calc(100% - var(--eii-space-6)));
   max-block-size: 50%;
   overflow-y: auto;
+}
+
+.buildings-legend {
   margin: 0;
   padding: var(--eii-space-2) var(--eii-space-3);
   background: var(--eii-surface-3);
@@ -2247,9 +2251,11 @@ dialog.drawer {
    key, with no layer, corner or height limit of its own (FE-52, FE-143,
    DES-207). Its first sentence follows the head; the others and "More
    evidence" end the key, whose box scrolls. */
+.mark-legend > .buildings-legend,
 .active-legend > .buildings-legend {
   display: contents;
 }
+.mark-legend > .buildings-legend > *,
 .active-legend > .buildings-legend > * {
   inline-size: 100%;
 }
@@ -2260,15 +2266,18 @@ dialog.drawer {
 /* The key leaves the lower map free to draw on. Its head is set closer, the
    direction beside the year, so that title, year, first sentence and first
    class value stay in view. Without a key the note takes the key's corner. */
+.stage[data-small] > .mark-legend,
 .stage[data-small] > .active-legend,
 .mounted-opening .stage[data-small] > .buildings-legend {
   max-block-size: min(calc(100% - var(--eii-space-4)), 15.5rem);
 }
 .stage[data-small] > .active-legend {
-  row-gap: var(--eii-space-1);
+  /* Leave room for a two-line unit above the first full-size target. */
+  gap: var(--eii-thread) var(--eii-space-1);
 }
 .stage[data-small] > .active-legend > [data-legend='direction'] {
-  flex: 1 1 0;
+  /* Wrap to a new row before squeezing the direction beside a short title. */
+  flex: 1 1 4rem;
 }
 /* "More evidence" is a full target in every small window, the wide and low
    one included (FE-73, DES-44). */
