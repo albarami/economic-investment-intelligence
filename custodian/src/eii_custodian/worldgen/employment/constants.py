@@ -57,3 +57,5 @@ WAGE_HEAP_AMOUNT = 1000
 # Python's decimal module, written down as a fixed value so that the context
 # of a caller moves no cent.
 WAGE_LEVEL_PRECISION = 28
+# S4-T05: nested repositories are judged to this depth; a deeper one is refused.
+NESTED_REPOSITORY_LIMIT = 8
