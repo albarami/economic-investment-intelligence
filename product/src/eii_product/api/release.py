@@ -761,6 +761,12 @@ class MountedRelease:
             found = self.answered.get(seat, {}).get(fact_id)
         return found
 
+    def forget_session(self, seat: str) -> None:
+        """An ended session takes its Facts and its chains with it: both lose
+        the key itself. What all visitors were shown stays (decision 0273)."""
+        self.answered.pop(seat, None)
+        self.kept.pop(seat, None)
+
     def opened(self, fact_id: str, seat: str | None) -> dict[str, Any] | None:
         """The chain of a Fact that this seat was answered or this process emitted.
 
@@ -797,7 +803,13 @@ class MountedRelease:
     def register(self, facts: list[tuple[Fact, Binding]]) -> None:
         self.prepare(facts)()
 
-    def layer(self, body: dict[str, Any], *, seat: str | None = None) -> dict[str, Any]:
+    def layer(
+        self,
+        body: dict[str, Any],
+        *,
+        seat: str | None = None,
+        live: Callable[[str, Callable[[str], object]], object] | None = None,
+    ) -> dict[str, Any]:
         from eii_product.api.public_layers import GUIDE_BOUNDS, METRICS
 
         # LayerRead and register make separate reads. Check the credit actually
@@ -899,10 +911,17 @@ class MountedRelease:
                 for f in body["facts"]
             ]
         )
-        for key in estimates:
-            estimate = prepared.pop(key)
-            if seat is not None:
-                self.answered.setdefault(seat, {})[key] = estimate
+        own = {key: prepared.pop(key) for key in estimates}
+
+        def keep(seat: str) -> None:
+            self.answered.setdefault(seat, {}).update(own)
+
+        if seat is not None and own:
+            # `live` makes the write only while the session of the seat is live.
+            if live is None:
+                keep(seat)
+            else:
+                live(seat, keep)
         self.emitted.update(prepared)
         return body
 
