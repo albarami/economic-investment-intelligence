@@ -7,7 +7,7 @@ from dataclasses import replace
 
 import pytest
 from product.tests.market_reads_support import M1, lineage_row, source_row
-from product.tests.pay_reads_support import PayStore
+from product.tests.pay_reads_support import BothStore, PayStore
 from product.tests.residents_reads_support import ResidentsStore
 from product.tests.test_licence_changes import ChangeStore, t1_tables
 from product.tests.test_market_reads import InventedStore, card, mount_for
@@ -46,6 +46,8 @@ ANSWERS = {
     "residents here": (ResidentsStore, "residents_sheet", {"municipality_code": M1}),
     "pay": (PayStore, "pay_sheet", {}),
     "pay of a group": (PayStore, "pay_sheet", {"occupation": "clerks"}),
+    # Its last figure is the mean of the other published table of pay.
+    "pay beside the other table": (BothStore, "pay_sheet", {}),
 }
 # The figures whose cards need an area, a venue or a district to answer.
 ELSEWHERE = {
@@ -102,6 +104,27 @@ def test_a_figure_under_another_registered_table_is_refused(name, source):
     # The chain itself is whole: without a card's binding it can be opened.
     plain = Binding(metricKey="active_count", qualifiers={})
     assert mount.project(moved, plain)["lineage"]["tableName"] == "pub_invented_table"
+
+
+def test_the_last_figure_of_pay_beside_the_other_table_is_the_other_tables():
+    """The cases above move the last figure of an answer: here it is the mean
+    of the other publication, which opens on that publication alone."""
+    store, result = _answer("pay beside the other table")
+    last = result.facts[-1]
+    assert result.bindings[last.fact_id] == {
+        "table_code": "wage_act",
+        "breakdown_key": "all_activities",
+        "period": "2025",
+    }
+    assert result.bindings[result.facts[0].fact_id]["table_code"] == "wage_occ"
+    mount = mount_for(store)
+    mount.prepare_card(result)()
+    opened = mount.opened(last.fact_id, None)
+    assert opened["lineage"]["sourceIds"] == ["wage_act"]
+    assert [s["sourceId"] for s in opened["sources"]] == ["wage_act"]
+    assert mount.opened(result.facts[0].fact_id, None)["lineage"]["sourceIds"] == [
+        "wage_occ"
+    ]
 
 
 def _under_a_file(name):
