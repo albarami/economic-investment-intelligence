@@ -90,6 +90,10 @@ PAY_GROUPS = (
     "Skilled Agricultural and Fishery Workers",
     "Technicians and Associate Professionals",
 )
+# The table of visits has one publication for each kind of venue (visits card).
+VISITS_TABLE = "pub_venue_visits"
+VISITS_MUSEUM_SOURCE = "visits_museum"
+VISITS_HEALTH_SOURCE = "visits_phcc"
 WAGE_COLUMN = "value"
 WAGE_RAW = Decimal("9876543210123456.98765432101234567")
 # Document 04 names access_score_grid on the worldpop_qat_2020 registry row, so
@@ -1092,6 +1096,20 @@ _CARD_CREDITS = {
 }
 
 
+_CARD_CREDITS.update(
+    {
+        VISITS_MUSEUM_SOURCE: (
+            "dataset",
+            "INVENTED museum visitors terms",
+            "2025-12-06",
+        ),
+        VISITS_HEALTH_SOURCE: (
+            "dataset",
+            "INVENTED patient visits terms",
+            "2025-12-07",
+        ),
+    }
+)
 # _distance requires this source id. Its citation is entirely invented.
 _SCAN_CREDITS = {"roads_osm": ("dataset", "INVENTED roads terms", "2024-08-19")}
 _VIEW_CREDITS = {
@@ -1524,6 +1542,21 @@ def _cards_tables(
                     if item["table_name"] == WAGE_TABLE
                 ]
             )
+            # The table of visits has one publication for each kind of venue;
+            # both stand in its chain, the museums' first.
+            rows = [
+                {**item, "source_id": VISITS_MUSEUM_SOURCE}
+                if item["table_name"] == VISITS_TABLE
+                else item
+                for item in rows
+            ]
+            rows.extend(
+                [
+                    {**item, "source_id": VISITS_HEALTH_SOURCE}
+                    for item in rows
+                    if item["table_name"] == VISITS_TABLE
+                ]
+            )
             rows.extend(
                 row(
                     lineage_id="lin_" + name,
@@ -1739,6 +1772,46 @@ def _cards_tables(
                 )
                 for index in range(14)
                 for mode, start, step in TRANSIT_MODES
+            ]
+        elif table.name == VISITS_TABLE:
+            # Invented venues of both kinds, for the visits card: two museums
+            # with the twelve months of one year, two health centres by year.
+            rows = [
+                row(
+                    venue_key=f"venue:invented:{number}",
+                    venue_kind="museum_or_exhibition",
+                    name_en=f"{MARKER}museum-{number}",
+                    name_ar=None,
+                    region=None,
+                    place_id=None,
+                    period=f"2024-{month:02d}",
+                    indicator="visitors",
+                    value=visitors,
+                    unit="visits",
+                    source_id=VISITS_MUSEUM_SOURCE,
+                )
+                for number, visitors in ((1, 300), (2, 120))
+                for month in range(1, 13)
+            ]
+            rows += [
+                row(
+                    venue_key=f"venue:invented:{number}",
+                    venue_kind="health_centre",
+                    name_en=f"{MARKER}centre-{number}",
+                    name_ar=f"{MARKER}centre-{number}",
+                    region=f"{MARKER}region",
+                    place_id=None,
+                    period=year,
+                    indicator="patient_visits",
+                    value=visits,
+                    unit="visits",
+                    source_id=VISITS_HEALTH_SOURCE,
+                )
+                for number, year, visits in (
+                    (11, "2023", 4000),
+                    (11, "2024", 4100),
+                    (12, "2024", 900),
+                )
             ]
         elif table.name == "pub_licence_active":
             rows = [

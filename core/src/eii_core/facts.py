@@ -191,6 +191,7 @@ METRIC_KEYS = frozenset(
         "transit_users",
         "transit_users_year",
         "transit_users_change",
+        "venue_visits_change",
     )
 )
 QUALIFIER_KEYS = frozenset(

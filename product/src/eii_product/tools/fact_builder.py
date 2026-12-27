@@ -166,6 +166,26 @@ LABELS.update(
         ),  # pending-native-review
     }
 )
+# The words of a visit figure, by its metric and by what the publisher counted:
+# the metric of a count is one, and patient visits are not visitors.
+VISIT_LABELS = {
+    ("venue_visits", "patient_visits"): (
+        "Patient visits as published",
+        "زيارات المرضى كما نُشرت",
+    ),  # pending-native-review
+    ("venue_visits", "visitors"): (
+        "Visitors as published",
+        "أعداد الزوار كما نُشرت",
+    ),  # pending-native-review
+    ("venue_visits_change", "patient_visits"): (
+        "Change in patient visits as published",
+        "التغير في زيارات المرضى كما نُشرت",
+    ),  # pending-native-review
+    ("venue_visits_change", "visitors"): (
+        "Change in visitors as published",
+        "التغير في أعداد الزوار كما نُشرت",
+    ),  # pending-native-review
+}
 STORED_UNITS = {
     "persons": "count",
     "establishments": "count",
@@ -198,11 +218,12 @@ def build_published(
     qualifiers: Mapping[str, str],
     caveat_keys: Sequence[str] = (),
     count: int | None = None,
+    labels: tuple[str, str] | None = None,
 ) -> Fact | None:
     """Fixed read: the stored value is never rounded, converted or repaired."""
     if validate_chain(lineage_ref, lineage_rows, source_rows) is not None:
         return None
-    labels = LABELS.get(metric_key)
+    labels = labels or LABELS.get(metric_key)
     if labels is None:
         return None
     try:

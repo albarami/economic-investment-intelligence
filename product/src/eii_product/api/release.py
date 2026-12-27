@@ -227,6 +227,13 @@ CARD_TABLES.update(
         "size_employees_per_establishment": "pub_establishment_size",
     }
 )
+# The visits card: a published count of visits and its change over one year.
+CARD_TABLES.update(
+    {
+        "venue_visits": "pub_venue_visits",
+        "venue_visits_change": "pub_venue_visits",
+    }
+)
 
 
 def card_binding(
@@ -258,6 +265,13 @@ class _TransitBinding(_CardBinding):
     """A figure of monthly transport users rests on the one registered source
     of its table and on the binding that its own identity gives it (DAT-93).
     The source is the constant of the card, set and asked for by the admission."""
+
+    rowSourceId: str
+
+
+class _VisitBinding(_CardBinding):
+    """A visit figure rests on the one publication of its kind of venue, among
+    the two of its table, and on the binding that its own identity gives it."""
 
     rowSourceId: str
 
@@ -619,6 +633,18 @@ class MountedRelease:
                 or not transit_reads.own_binding(
                     fact, binding.metricKey, binding.qualifiers
                 )
+            ):
+                raise ValueError("chain_refused")
+            kept = [binding.rowSourceId]
+        if isinstance(binding, _VisitBinding):
+            # The table of visits has one source for each kind of venue. A
+            # visit figure rests on the source of its own kind, under the
+            # binding of its own identity: asked here again, before the chain
+            # is narrowed, whatever the card has checked.
+            from eii_product.tools.visit_reads import own_visit
+
+            if binding.rowSourceId not in kept or not own_visit(
+                fact, binding.metricKey, binding.qualifiers, binding.rowSourceId
             ):
                 raise ValueError("chain_refused")
             kept = [binding.rowSourceId]
@@ -1142,6 +1168,15 @@ class MountedRelease:
                     (fact, _TransitBinding.model_validate({**fields, **held}))
                 )
             return self.prepare(ridden)
+        if result.tool == "visits_sheet":
+            from eii_product.tools.visit_reads import visit_bindings
+
+            visited: list[tuple[Fact, Binding]] = []
+            for fact, fields in visit_bindings(result):
+                table = card_binding(str(fields["metricKey"]), {}).table
+                visit = _VisitBinding.model_validate({**fields, "table": table})
+                visited.append((fact, visit))
+            return self.prepare(visited)
         metrics = {
             "night_lights": "night_lights_radiance",
             "population_age_sex": "population_grid_people",

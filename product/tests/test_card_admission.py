@@ -16,6 +16,7 @@ from product.tests.test_licence_changes import ChangeStore, t1_tables
 from product.tests.test_market_reads import InventedStore, card, mount_for
 from product.tests.test_tools_http import CardStore
 from product.tests.transit_reads_support import TransitStore
+from product.tests.visit_reads_support import VisitStore, centre, museum
 
 from eii_core.facts import METRIC_KEYS
 from eii_product.api.release import CARD_TABLES, Artefact, Binding, card_binding
@@ -68,6 +69,23 @@ ANSWERS.update(
             SizeStore,
             "business_size_sheet",
             {"table_code": HOTELS, "activity": "561"},
+        ),
+    }
+)
+# The visits card: the venues of one kind, and one venue with its change.
+ANSWERS.update(
+    {
+        "visits": (VisitStore, "visits_sheet", {"kind": "health_centres"}),
+        "visits of a centre": (
+            VisitStore,
+            "visits_sheet",
+            {"kind": "health_centres", "venue_key": centre(2)},
+        ),
+        "visits of museums": (VisitStore, "visits_sheet", {"kind": "museums"}),
+        "visits of a museum": (
+            VisitStore,
+            "visits_sheet",
+            {"kind": "museums", "venue_key": museum(3)},
         ),
     }
 )
