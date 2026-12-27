@@ -365,6 +365,36 @@ class MountedRelease:
                 if name in checked.schemas
             }
             self.plot_index = PlotIndex(checked.folder, plots, digests, areas)
+            # The months of the night lights are read from the store once, here,
+            # and kept: a release does not change. They are the months of the
+            # checked file of that table, or nothing is mounted.
+            self.month_keys: list[str] = []
+            if "pub_night_lights" in checked.schemas:
+                import duckdb
+
+                from eii_product.store.release_shape import _select_distinct
+
+                reader = duckdb.connect()
+                try:
+                    in_file = _select_distinct(
+                        folder / "tables/pub_night_lights.parquet",
+                        tuple(
+                            column
+                            for column in checked.schemas["pub_night_lights"]
+                            if column.name == "period"
+                        ),
+                        reader,
+                    )
+                finally:
+                    reader.close()
+                months = read(self.store, "layer_night_lights_months")
+                self.month_keys = [row["period"] for row in months]
+                # The file gives each month once: the store's are those months
+                # when they are as many and no other month is among them.
+                if len(months) != len(in_file) or set(self.month_keys) != {
+                    row["period"] for row in in_file
+                }:
+                    raise ValueError("mount_unverified")
             self.summary()
         except Exception as error:
             raise ValueError(reason(error, "mount_unverified")) from None
@@ -379,11 +409,6 @@ class MountedRelease:
         expected = sorted(self.manifest, key=lambda r: str(r["table_name"]))
         if rows != expected or not rows:
             raise ValueError("mount_unverified")
-        months = (
-            read(self.store, "layer_night_lights_months")
-            if any(r["table_name"] == "pub_night_lights" for r in rows)
-            else []
-        )
         return Summary(
             release_id=self.store.release_id,
             release_kind=rows[0]["release_kind"],
@@ -395,7 +420,7 @@ class MountedRelease:
             artefacts=list(self.artefacts),
             hour_keys=[],
             day_keys=[],
-            month_keys=[r["period"] for r in months],
+            month_keys=list(self.month_keys),
             basemap_url=self.basemap_url,
         ).model_dump()
 

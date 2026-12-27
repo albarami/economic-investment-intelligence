@@ -2,6 +2,8 @@
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
 from typing import Any, cast
 
 from eii_core.facts import Fact
@@ -9,7 +11,12 @@ from eii_core.manifest import ColumnSpec, by_name
 from eii_product.store.parity import TracingStore
 from eii_product.store.protocol import Param, QueryResult, ReleaseStore
 from eii_product.store.registry import QueryName
-from eii_product.store.release_check import RELEASE_MANIFEST_KEY, digest_rows
+from eii_product.store.release_check import (
+    RELEASE_MANIFEST_KEY,
+    _sort_token,
+    digest_rows,
+    digest_value,
+)
 from eii_product.tools.plot_index import PLOT_READS, TableIndex
 
 UTILITY_TABLE = "pub_zone_utility"
@@ -46,6 +53,9 @@ POINT_TABLES = (
 )
 # The answer to "is this land" of every area tool; no row of it is a credit.
 _LAND_CELLS = "make_area_grid_cells"
+# The types of the values that a store hands over. Two equal values of one of
+# these types are one scalar of a digest; two equal times can be two.
+_PLAIN = frozenset({type(None), int, Decimal, str, date})
 
 
 @dataclass(frozen=True)
@@ -96,12 +106,45 @@ def refuse_other_rows(
             same = (
                 _indexed_rows(read, found, specs, key, (plots or {}).get(table))
                 if indexed
-                else digest_rows(found, specs, key) == digest_rows(expected, specs, key)
+                else _equal_rows(found, expected, specs, key)
+                or digest_rows(found, specs, key) == digest_rows(expected, specs, key)
             )
         except Exception:
             same = False
         if not same:
             raise ValueError("chain_refused")
+
+
+def _equal_rows(
+    found: Sequence[Mapping[str, Any]],
+    expected: Sequence[Mapping[str, Any]],
+    specs: Sequence[ColumnSpec],
+    key: Sequence[str],
+) -> bool:
+    """Whether the rows read are the verified rows themselves: as many, and in
+    the order that a digest gives them each value equal and of the same plain
+    type. A yes needs no digest, because the mounted rows were digested when
+    they were mounted. A no decides nothing, and a failure here is a no: the
+    two digests are then made, as before."""
+    try:
+        columns = {spec.name: spec for spec in specs}
+
+        def order(row: Mapping[str, Any]) -> tuple[tuple[int, str, str], ...]:
+            return tuple(
+                _sort_token(digest_value(row.get(name), columns[name])) for name in key
+            )
+
+        return len(found) == len(expected) and all(
+            type(value) is type(held := right.get(name))
+            and type(value) in _PLAIN
+            and value == held
+            for left, right in zip(
+                sorted(found, key=order), sorted(expected, key=order), strict=True
+            )
+            for name, value in left.items()
+        )
+    except Exception:
+        return False
 
 
 def _indexed_rows(

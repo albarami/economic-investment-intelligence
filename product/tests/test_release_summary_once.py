@@ -72,7 +72,9 @@ def test_summary_reads_once_per_batch(batch, monkeypatch, kind):
     for facts in (result.facts[:1], result.facts):
         counts.clear()
         run_batch(mount, replace(result, facts=facts), kind)
-        assert counts == {"public_release_manifest": 1, "layer_night_lights_months": 1}
+        assert counts == Counter(
+            {"public_release_manifest": 1, "layer_night_lights_months": 0}
+        )
 
 
 @pytest.mark.parametrize("kind", ("register", "prepare_card", "prepare_answer"))
@@ -149,7 +151,9 @@ def test_layer_summary_reads_once_per_batch(batch, monkeypatch):
 
     monkeypatch.setattr(store, "fetch", recorded)
     assert mount.layer(body) == body
-    assert counts == {"public_release_manifest": 1, "layer_night_lights_months": 1}
+    assert counts == Counter(
+        {"public_release_manifest": 1, "layer_night_lights_months": 0}
+    )
 
 
 def test_direct_project_verifies_each_call(batch, monkeypatch):
@@ -168,7 +172,7 @@ def test_direct_project_verifies_each_call(batch, monkeypatch):
     first = mount.project(fact, binding)
     assert mount.project(fact, binding) == first
     assert counts["public_release_manifest"] == 2
-    assert counts["layer_night_lights_months"] == 2
+    assert counts["layer_night_lights_months"] == 0
 
 
 def test_mixed_artefact_batch_reads_summary_once(artefact_mount, monkeypatch):
@@ -190,7 +194,9 @@ def test_mixed_artefact_batch_reads_summary_once(artefact_mount, monkeypatch):
 
     monkeypatch.setattr(mount.store, "fetch", recorded)
     mount.register([regular, artefact])
-    assert counts == {"public_release_manifest": 1, "layer_night_lights_months": 1}
+    assert counts == Counter(
+        {"public_release_manifest": 1, "layer_night_lights_months": 0}
+    )
 
 
 @pytest.mark.parametrize(
