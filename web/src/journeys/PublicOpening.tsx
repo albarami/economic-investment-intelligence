@@ -10,31 +10,26 @@ import { OpeningFeature } from '../stage/layers/OpeningMarks';
 import { findListed, ListedCandidates } from './ListedCandidates';
 import type { Asked } from './answer/contract';
 import { keepOpening, takeOpening, type OpeningPlace } from './answer/turns';
-import { matchQuestion, type MatchValues } from './question-match';
-import {
-  destination,
-  examples,
-  hasDestination,
-  openingWords,
-} from './opening/routes';
+import { destination } from './opening/routes';
 import { Topics } from './opening/Topics';
-import { ResponseChoices, type Reading } from './opening/ResponseChoices';
+import {
+  ReadyQuestions,
+  ResponseChoices,
+  type Reading,
+} from './opening/ResponseChoices';
 import '../styles/opening.css';
 import { Glyph } from '../atlas/Identity';
 import { BusinessPath } from '../atlas/BusinessPath';
-import type { BusinessTopic } from '../atlas/business-path';
 import { LayerBrowser } from '../atlas/LayerBrowser';
 
 type Props = {
   language: Language;
   opening: OpeningView;
-  topic?: BusinessTopic;
   former?: Asked;
   /** True when the answer page took the question. */
   onAsk: (asked: Asked) => boolean;
   onOpen: (id: string) => void;
   onClose: () => void;
-  onTopic?: (topic: BusinessTopic) => void;
   onStart: (layer: PublicLayerKey) => void;
   onGuided: () => void;
   onGazetteer: () => void;
@@ -79,18 +74,19 @@ function returnTo(root: HTMLElement | null, place: OpeningPlace | null): void {
 }
 
 function useDecision(
-  { opening, former, onAsk, onStart, onClose }: Props,
+  { opening, onAsk, onStart, onClose }: Props,
   hideTopics: () => void,
 ) {
   const [reading, setReading] = useState<Reading>();
   const [preview, setPreview] = useState<Asked>();
   const [revision, newSearch] = useState(0);
-  function choose(key: string, values: MatchValues = former?.values ?? {}) {
+  function choose(asked: Asked) {
+    const { key } = asked;
     const end = destination(key);
-    setPreview({ key, values });
+    setPreview(asked);
     const place = openingPlace();
     hideTopics();
-    if (onAsk({ key, values })) return keepOpening(place);
+    if (onAsk(asked)) return keepOpening(place);
     if (end.kind === 'layer') {
       onStart(end.layer);
     } else {
@@ -98,25 +94,10 @@ function useDecision(
       newSearch((revision) => revision + 1);
       setReading(
         end.kind === 'sentence'
-          ? { ...end, values }
-          : { kind: 'sentence', key, values, next: 'electricity_growth' },
+          ? end
+          : { kind: 'sentence', key, next: 'electricity_growth' },
       );
     }
-  }
-
-  function consider(query: string) {
-    const match = matchQuestion(
-      query,
-      former && { keys: [former.key], values: former.values, followed: false },
-    );
-    if (
-      !match.keys.length &&
-      !/[?؟]/u.test(query) &&
-      query.trim().split(/\s+/u).length <= 4
-    )
-      return false;
-    setReading(match);
-    return true;
   }
 
   return {
@@ -125,18 +106,12 @@ function useDecision(
     setPreview,
     revision,
     choose,
-    consider,
     clearReading: () => setReading(undefined),
   };
 }
 
 export function PublicOpening(props: Props) {
   const { language, opening, onGuided } = props;
-  const plans = {
-    electricity_growth: 'opening.factory',
-    hotel_season: 'opening.hotels',
-    land_prices: 'opening.shop',
-  } as const;
   const [topics, setTopics] = useState(false);
   const decision = useDecision(props, () => setTopics(false));
   const { reading, choose } = decision;
@@ -173,7 +148,9 @@ export function PublicOpening(props: Props) {
       }}
     >
       <div className="opening-body" hidden={topics}>
-        {props.card?.((key) => choose(key)) ?? (
+        {props.card?.((key) =>
+          choose({ key, values: props.former?.values ?? {} }),
+        ) ?? (
           <h1>
             {text(language, 'atlas.opening')}{' '}
             <span>{text(language, 'atlas.tail')}</span>
@@ -183,11 +160,11 @@ export function PublicOpening(props: Props) {
           <p className="atlas-intro">{text(language, 'atlas.prompt')}</p>
         )}
         <OpeningSearch {...props} {...decision} />
-        {reading && 'kind' in reading && decision.preview && (
+        {reading && decision.preview && (
           <BusinessPath
             asked={decision.preview}
             language={language}
-            topic={props.topic}
+            topic={decision.preview.topic}
             previewOnly
             onAsk={(next) => {
               if (next.key === 'districts_residents') {
@@ -209,23 +186,12 @@ export function PublicOpening(props: Props) {
         ) : (
           !reading &&
           !props.card && (
-            <nav aria-label={text(language, 'opening.examples')}>
-              {examples.filter(hasDestination).map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  data-question={key}
-                  onClick={() => {
-                    props.onTopic?.(plans[key]);
-                    choose(key);
-                  }}
-                >
-                  <Glyph name={key} />
-                  <span>{openingWords(key, language)}</span>
-                  <Glyph name="arrow" />
-                </button>
-              ))}
-            </nav>
+            <ReadyQuestions
+              language={language}
+              previous={props.former}
+              onAsk={choose}
+              opening
+            />
           )
         )}
         {(!opening.selected || reading) && (
@@ -258,8 +224,7 @@ export function PublicOpening(props: Props) {
           onSite={props.onGazetteer}
           language={language}
           onChoose={(key, topic) => {
-            props.onTopic?.(topic);
-            choose(key);
+            choose({ key, topic, values: props.former?.values ?? {} });
           }}
           onClose={closeTopics}
           onGuided={onGuided}
@@ -277,10 +242,21 @@ function OpeningSearch({
   onFound,
   reading,
   revision,
-  consider,
+  preview,
+  card,
+  former,
   choose,
   clearReading,
-}: Pick<Props, 'language' | 'opening' | 'onGazetteer' | 'onPlace' | 'onFound'> &
+}: Pick<
+  Props,
+  | 'card'
+  | 'former'
+  | 'language'
+  | 'opening'
+  | 'onGazetteer'
+  | 'onPlace'
+  | 'onFound'
+> &
   ReturnType<typeof useDecision>) {
   // Either published name finds its row, on both pages; the text is compared as typed.
   function matches(query: string) {
@@ -296,16 +272,16 @@ function OpeningSearch({
     <AddressSearch
       question={{
         revision,
-        consider,
         clear: clearReading,
-        reply: reading && (
+        reply: reading && preview && (
           <ResponseChoices
             reading={reading}
             language={language}
-            choose={choose}
+            choose={(key) =>
+              choose({ key, values: preview.values, topic: preview.topic })
+            }
           />
         ),
-        offerPlace: !!reading && 'keys' in reading,
       }}
       language={language}
       notices={opening.missing.map((key) => (
@@ -347,9 +323,19 @@ function OpeningSearch({
         ) : null;
       }}
     >
-      <button type="button" onClick={onGazetteer}>
-        {text(language, 'atlas.list')}
-      </button>
+      <>
+        <button type="button" onClick={onGazetteer}>
+          {text(language, 'atlas.list')}
+        </button>
+        {(card || opening.selected) && (
+          <ReadyQuestions
+            language={language}
+            previous={former}
+            onAsk={choose}
+            opening
+          />
+        )}
+      </>
     </AddressSearch>
   );
 }

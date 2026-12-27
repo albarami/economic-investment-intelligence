@@ -55,6 +55,10 @@ const businesses = new Map<string, BusinessTopic>([
 ]);
 
 export function planOf(asked: Asked, topic?: BusinessTopic) {
+  // A value carried into a freshly pressed plan is still on the reading
+  // line. It must not select the former plan. A later correction can.
+  if (asked.topic && asked.values.business === asked.carriedBusiness)
+    return asked.topic;
   return businesses.get(asked.values.business ?? '') ?? topic;
 }
 export function industrialGuide(asked: Asked, topic?: BusinessTopic) {
@@ -86,6 +90,8 @@ export function businessPath(
     ...examples,
   ]);
   candidates.delete(asked.key);
+  // A neutral place card has no hotel plan. Do not add one as a filler.
+  if (!context) candidates.delete('hotel_season');
   if (context === 'opening.factory') candidates.delete('land_prices');
   const next = [...candidates]
     .filter(available)

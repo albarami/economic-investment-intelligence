@@ -1,4 +1,4 @@
-import { FollowUp } from '../atlas/FollowUp';
+import { ReadyQuestions } from '../journeys/opening/ResponseChoices';
 import { GuidePair } from '../atlas/GuidePair';
 import { chooseUse } from '../stage/layers/land-use';
 import { useOpeningLayers } from '../stage/layers/opening';
@@ -6,11 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { PlaceCandidate } from '../api/areas';
 import { useEditionChanged } from '../api/edition';
-import {
-  industrialGuide,
-  planOf,
-  type BusinessTopic,
-} from '../atlas/business-path';
+import { industrialGuide, planOf } from '../atlas/business-path';
 import { LayerMenu, type LayerKey } from '../atlas/LayerMenu';
 import { loadPublicLayer } from '../api/public-layer';
 import {
@@ -184,7 +180,7 @@ export function MountedPublicShell({
   // The scene of an answer stands over the other two while a turn is held.
   // The offline list of places, opened from an answer, is the area scene.
   const { present: held, past } = useTurns();
-  const [topic, setTopic] = useState<BusinessTopic>();
+  const topic = held?.asked.topic;
   const [manual, setManual] = useState<{ id: number; key: LayerKey }>();
   const mapped =
     held && !held.list && !industrialGuide(held.asked, topic)
@@ -345,7 +341,6 @@ export function MountedPublicShell({
     setAskKey((key) => key + 1);
     opening?.select(null);
     setAsked(undefined);
-    setTopic(undefined);
     setManual(undefined);
     setNamed(null);
     resetArea();
@@ -569,8 +564,6 @@ export function MountedPublicShell({
                 language={language}
                 key={askKey}
                 former={asked}
-                topic={topic}
-                onTopic={setTopic}
                 onAsk={(next) => {
                   // A question from a chosen place keeps that place.
                   const areaId = area.choice ? acceptedAreaId() : undefined;
@@ -735,10 +728,10 @@ export function MountedPublicShell({
                   }}
                 />
                 {(!held || held.list || override) && (
-                  <FollowUp
+                  <ReadyQuestions
                     key={held?.id ?? 'site'}
                     language={language}
-                    asked={held?.asked ?? asked}
+                    previous={held?.asked ?? asked}
                     onAsk={ask}
                   />
                 )}

@@ -742,7 +742,8 @@ describe('Back from the first answer', () => {
     });
     fireEvent.submit((field() as HTMLElement).closest('form') as HTMLElement);
     column(container).scrollTop = 80;
-    press(container.querySelector('[data-choice="land_prices"]'));
+    expect(container.querySelector('[data-choice]')).toBeNull();
+    press(container.querySelector('button[data-question=land_prices]'));
     expect(page(container)?.dataset.question).toBe('land_prices');
     press(backButton(container));
     expect(page(container)).toBeNull();
@@ -751,6 +752,12 @@ describe('Back from the first answer', () => {
       'health centres land prices',
     );
     expect(column(container).scrollTop).toBe(80);
+    expect(document.activeElement).toBe(
+      container.querySelector('button[data-question=land_prices]'),
+    );
+    press(container.querySelector('[data-topics]'));
+    press(container.querySelector('[data-topic=land_prices]'));
+    press(backButton(container));
     expect(document.activeElement).toBe(field());
   });
 });
