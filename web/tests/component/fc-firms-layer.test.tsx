@@ -243,7 +243,11 @@ describe('firms by tower layer', () => {
     for (const key of keys) {
       expect(en.strings[key].length).toBeGreaterThan(0);
       expect(ar.strings[key].length).toBeGreaterThan(0);
-      expect(ar.review[key]).toBe('model-review');
+      expect(ar.review[key], key).toBe(
+        key === 'layers.fc.zone' || key === 'layers.fc.district'
+          ? 'pending-native-review'
+          : 'model-review',
+      );
     }
   });
 });

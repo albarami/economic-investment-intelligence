@@ -1,12 +1,12 @@
 {
   "strings": {
-    "opening.hero": "What’s your next",
     "opening.start": "Type a question or a place",
     "opening.examples": "Try a question",
     "opening.which": "Which question do you mean?",
     "opening.noMatch": "I couldn’t match that question.",
     "opening.placeInstead": "Look for a place with these words",
     "opening.unavailable": "Figures not yet available",
+    "opening.notOffered": "What the guide does not do",
     "opening.market": "Entering the market",
     "opening.branch": "Opening another branch",
     "opening.shop": "Opening a first shop or café",

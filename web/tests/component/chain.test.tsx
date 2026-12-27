@@ -728,7 +728,8 @@ describe('shell', () => {
     const partKeys = Object.values(parts).flatMap(({ strings }) =>
       Object.keys(strings),
     );
-    expect(partKeys).toContain('opening.hero');
+    expect(partKeys).toContain('opening.unavailable');
+    expect(partKeys).not.toContain('opening.hero');
     expect(reviewMarks()).toHaveLength(
       Object.keys(en.strings).length + partKeys.length,
     );
@@ -741,7 +742,14 @@ describe('shell', () => {
       reviewMarks().filter((mark) => mark === 'model-review'),
       // Decision 0207 plus the update notice and its button. The credit of
       // the second height source waits for its native review again.
-    ).toHaveLength(237 + 18 + 2 - 1);
+      // The expand button and both district notices await another review.
+    ).toHaveLength(237 + 18 + 2 - 1 - 3);
+    for (const key of [
+      'sheet.expand',
+      'layers.fc.zone',
+      'layers.fc.district',
+    ] as const)
+      expect(ar.review[key]).toBe('pending-native-review');
     expect(ar.review['credits.wsf3d.copyright']).toBe('pending-native-review');
     expect(ar.review['opening.updated']).toBe('model-review');
     expect(ar.review['opening.reload']).toBe('model-review');

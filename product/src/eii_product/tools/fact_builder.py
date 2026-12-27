@@ -17,7 +17,10 @@ LABELS = {
         "Published district residents",
         "عدد سكان الحيّ بحسب التعداد المنشور",
     ),  # pending-native-review
-    "place_distance_metres": ("Straight distance", "المسافة المباشرة"),
+    "place_distance_metres": (
+        "Straight distance",
+        "المسافة بخط مستقيم",
+    ),  # pending-native-review
     "night_lights_radiance": ("Night-time radiance", "الإشعاع الضوئي الليلي"),
     "venue_busyness_index": (
         "BestTime relative busyness",

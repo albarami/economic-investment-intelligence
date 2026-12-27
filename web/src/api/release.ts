@@ -119,8 +119,10 @@ export function sourceRow(value: unknown): SourceRow {
   };
 }
 
-async function get(path: string): Promise<unknown> {
+async function get(path: string, signal?: AbortSignal): Promise<unknown> {
+  signal?.throwIfAborted();
   const response = await editionFetch(path, {
+    ...(signal && { signal }),
     method: 'GET',
     credentials: 'same-origin',
     redirect: 'error',
@@ -354,9 +356,12 @@ export async function loadRegistryInput(
   facts: readonly Fact[],
   groups?: ReadonlyMap<Fact, { key: string; metricKey: string }>,
   read: 'layer' | 'point' = 'layer',
+  signal?: AbortSignal,
 ): Promise<RegistryInput> {
   const point = read === 'point';
-  const { releaseId, tables } = readReleaseSummary(await get('/api/release'));
+  const { releaseId, tables } = readReleaseSummary(
+    await get('/api/release', signal),
+  );
   const names = new Set(tables.map((table) => table.tableName));
   const bindings: FactBinding[] = [];
   const bases = new Map<string, LineageRow>();
@@ -388,7 +393,10 @@ export async function loadRegistryInput(
       if (entry.lineage.lineageId !== fact.lineage_ref)
         throw new Error('chain_refused');
     } else {
-      const result = await get('/api/facts/' + fact.fact_id + '/lineage');
+      const result = await get(
+        '/api/facts/' + fact.fact_id + '/lineage',
+        signal,
+      );
       const { chain, method } = point
         ? readPointChain(result)
         : { chain: closed(result, CHAIN_KEYS) };

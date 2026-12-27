@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, act } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  act,
+  waitFor,
+} from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { readUseChoice, resetUseChoice } from '../../src/stage/layers/land-use';
+import { importsPacket, licencesPacket } from '../support/market';
 import { MountedPublicShell } from '../../src/app/MountedPublicShell';
 
 afterEach(() => {
@@ -98,12 +105,13 @@ it.each([
   },
 );
 
+function type(node: HTMLElement, words: string) {
+  fireEvent.change(node, { target: { value: words } });
+  fireEvent.submit(node.closest('form')!);
+}
+
 it('retains an accepted place across typed offers and restores its period on Back', async () => {
   const get = await atlas();
-  const type = (node: HTMLElement, words: string) => {
-    fireEvent.change(node, { target: { value: words } });
-    fireEvent.submit(node.closest('form')!);
-  };
   type(get('.public-opening input')!, 'health centres in Doha?');
   expect(get('[data-offer-context]')?.textContent?.toLowerCase()).toContain(
     'doha',
@@ -381,3 +389,72 @@ it.each(['en', 'ar'] as const)(
     expect(document.activeElement).toBe(toggle);
   },
 );
+
+for (const language of ['en', 'ar'] as const) {
+  it.each(['topics', 'typed'])(
+    `T1 opens medical licences from %s in ${language}`,
+    async (from) => {
+      const get = await atlas();
+      if (language === 'ar') fireEvent.click(get('[data-control=language]')!);
+      importsPacket().mount();
+      if (from === 'typed') {
+        type(
+          get('.public-opening input')!,
+          language === 'en' ? 'import' : 'من أين تستورد قطر',
+        );
+        fireEvent.click(get('[data-choice=imports_by_origin]')!);
+      } else {
+        fireEvent.click(get('[data-topics]')!);
+        fireEvent.click(
+          get('[data-group="opening.market"] [data-topic=imports_by_origin]')!,
+        );
+      }
+      await waitFor(() => expect(get('.market-next')).not.toBeNull());
+      licencesPacket().mount();
+      fireEvent.click(get('.market-next')!);
+      expect(get('[data-part=answer-page]')?.dataset.question).toBe('licences');
+      expect(get('[data-kind=business]')?.dataset.value).toBe('medical');
+      expect(get('[data-trade]')).toBeNull();
+      expect(get('[data-check]')?.dataset.check).toBe('atlas.check.market');
+      expect(get('[data-next=foreign_projects]')).not.toBeNull();
+      await waitFor(() =>
+        expect(document.querySelectorAll('.market-column table')).toHaveLength(
+          2,
+        ),
+      );
+    },
+  );
+
+  it(`T2 compares populations from a clinic in ${language}`, async () => {
+    const get = await atlas();
+    if (language === 'ar') fireEvent.click(get('[data-control=language]')!);
+    fireEvent.click(get('[data-topics]')!);
+    fireEvent.click(
+      get('[data-group="opening.healthcare"] [data-topic=health_centres]')!,
+    );
+    expect(get('[data-compare=residents]')).not.toBeNull();
+    fireEvent.click(get('[data-compare=residents]')!);
+    expect(get('[data-need=districts] input')).not.toBeNull();
+    expect(get('[data-part=answer-page]')?.dataset.question).toBe(
+      'districts_residents',
+    );
+  });
+}
+
+it.each([
+  'compare districts',
+  'two districts',
+  'مقارنة حيّين',
+  'مقارنة الأحياء',
+])('T2 opens the district picker for %s', async (words) => {
+  const get = await atlas();
+  if (words.startsWith('م')) fireEvent.click(get('[data-control=language]')!);
+  type(get('.public-opening input')!, words);
+  const offered = get('[data-choice=districts_residents]');
+  expect(offered).not.toBeNull();
+  fireEvent.click(offered!);
+  expect(get('[data-need=districts] input')).not.toBeNull();
+  expect(get('[data-part=answer-page]')?.dataset.question).toBe(
+    'districts_residents',
+  );
+});

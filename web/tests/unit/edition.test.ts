@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest';
+import { editionFetch } from '../../src/api/edition';
 import { createSameOriginFetch } from '../../src/api/areas';
 
 const sources = import.meta.glob<string>('../../src/api/**/*.{ts,tsx}', {
@@ -98,3 +99,39 @@ it('T5 keeps the first edition through a switch and accepts a late reply', async
     vi.unstubAllGlobals();
   }
 });
+
+it.each(['closed', 'rejected', 'threw'])(
+  'T7 closes a different edition before refusing it (%s)',
+  async (mode) => {
+    const order: string[] = [];
+    const cancel = vi.fn(() => {
+      if (mode === 'threw') throw new Error('locked');
+      return Promise.resolve().then(async () => {
+        // Give an unawaited refusal a chance to reach the caller first.
+        await Promise.resolve();
+        order.push('closed');
+        if (mode === 'rejected') throw new Error('locked');
+      });
+    });
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce({ headers: { get: () => '0a1b2c3d4e5f6789' } })
+      .mockResolvedValueOnce({
+        headers: { get: () => '98765fedcba43210' },
+        body: { cancel },
+      });
+    vi.stubGlobal('fetch', request);
+    try {
+      await editionFetch('/api', {});
+      await expect(
+        editionFetch('/api', {}).finally(() => order.push('refused')),
+      ).rejects.toThrow(/^edition_changed$/);
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(order).toEqual(
+        mode === 'threw' ? ['refused'] : ['closed', 'refused'],
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  },
+);

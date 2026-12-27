@@ -86,11 +86,12 @@ function useDecision(
   const [preview, setPreview] = useState<Asked>();
   const [revision, newSearch] = useState(0);
   function choose(key: string, values: MatchValues = former?.values ?? {}) {
-    const end = destination(key);
     setPreview({ key, values });
     const place = openingPlace();
     hideTopics();
     if (onAsk({ key, values })) return keepOpening(place);
+    // Page actions such as district comparison have no catalogue fallback.
+    const end = destination(key);
     if (end.kind === 'layer') {
       onStart(end.layer);
     } else {

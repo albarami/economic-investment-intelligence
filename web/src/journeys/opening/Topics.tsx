@@ -1,4 +1,4 @@
-import { questionText } from '../answer/questions';
+import { questionRow, questionText } from '../answer/questions';
 import { useEffect, useId } from 'react';
 import { text, type Language } from '../../i18n';
 import { hasDestination } from './routes';
@@ -11,6 +11,10 @@ type Props = {
   onSite: () => void;
   onGuided: () => void;
 };
+
+function notOffered(key: string) {
+  return questionRow(key)?.state === 'not_offered';
+}
 
 export function Topics({
   language,
@@ -54,7 +58,10 @@ export function Topics({
       </header>
       <div className="topic-list">
         {groups.map(([title, keys]) => {
-          const later = keys.filter((key) => !hasDestination(key));
+          const later = keys.filter(
+            (key) => !hasDestination(key) && !notOffered(key),
+          );
+          const never = keys.filter(notOffered);
           return (
             <section key={title} data-group={title}>
               <h3>{text(language, title)}</h3>
@@ -63,6 +70,12 @@ export function Topics({
                 <>
                   <h4>{text(language, 'opening.unavailable')}</h4>
                   {later.map(action(title))}
+                </>
+              )}
+              {never.length > 0 && (
+                <>
+                  <h4>{text(language, 'opening.notOffered')}</h4>
+                  {never.map(action(title))}
                 </>
               )}
             </section>

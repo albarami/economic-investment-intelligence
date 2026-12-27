@@ -34,6 +34,7 @@ const topics = {
 // A business the visitor names or corrects takes precedence over the topic
 // that opened the conversation. A shared question alone implies no trade.
 const businesses = new Map<string, BusinessTopic>([
+  ['medical', 'opening.market'],
   ['food_shop', 'opening.shop'],
   ['shop', 'opening.shop'],
   ['cafe', 'opening.shop'],

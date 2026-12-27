@@ -270,7 +270,7 @@ it.each(languages)(
     const words =
       language === 'en'
         ? ['District', 'Municipality', 'Zone', 'SYN-West']
-        : ['الحي', 'البلدية', 'المنطقة', 'غرب مبتكر'];
+        : ['الحيّ', 'البلدية', 'المنطقة', 'غرب مبتكر'];
     expect(lines.map((line) => line.textContent)).toEqual([
       words[0] + ' · ' + first.publisher,
       words[1] + ' · ' + second.publisher,

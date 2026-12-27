@@ -427,7 +427,7 @@
       "question_key": "land_prices",
       "read": "layer:land_prices",
       "state": "served",
-      "text_ar": "ما أسعار الأراضي في الدليل حسب الحي؟",
+      "text_ar": "ما أسعار الأراضي في الدليل حسب الحيّ؟",
       "text_en": "What land prices does the guide list by district?",
       "view": "districts",
       "wordings_ar": [
@@ -456,7 +456,7 @@
       "question_key": "sale_prices",
       "read": "layer:property_prices",
       "state": "served",
-      "text_ar": "بكم بيعت المساكن في كل حي حسب السجلات؟",
+      "text_ar": "بكم بيعت المساكن في كل حيّ حسب السجلات؟",
       "text_en": "What prices were recorded for home sales by district?",
       "view": "districts",
       "wordings_ar": [
@@ -614,11 +614,14 @@
         "رخصة نجارة",
         "تحمل رخصة في",
         "يحمل رخصة في",
+        "حاصل على رخصة في",
+        "لديه رخصة في",
         "شركة توظيف تتنافس"
       ],
       "wordings_en": [
         "active licences",
         "hold a licence",
+        "holds a licence",
         "licences are active",
         "many licences",
         "licences in force",
@@ -1186,7 +1189,7 @@
       "question_key": "plots_for_sale",
       "read": "not_held",
       "state": "not_yet",
-      "text_ar": "ما الأراضي المعروضة للبيع في حي أختاره؟",
+      "text_ar": "ما الأراضي المعروضة للبيع في حيّ أختاره؟",
       "text_en": "Which plots are on the market in a district I choose?",
       "view": "asbefore",
       "wordings_ar": ["معروض للبيع", "للبيع"],
@@ -1238,7 +1241,7 @@
       "question_key": "trips_by_origin",
       "read": "trips_by_origin",
       "state": "not_yet",
-      "text_ar": "من أين تبدأ الرحلات اليومية إلى الحي الذي أختاره؟",
+      "text_ar": "من أين تبدأ الرحلات اليومية إلى الحيّ الذي أختاره؟",
       "text_en": "Where do daily trips to a district I choose start?",
       "view": "district",
       "wordings_ar": ["الرحلات اليومية", "بحسب المنشأ"],
@@ -1324,7 +1327,7 @@
       "sentence_en": "There is no list of public tenders on this page yet."
     },
     "trips_by_origin": {
-      "sentence_ar": "لا توجد بعد أرقام للأماكن التي تبدأ منها الرحلات إلى هذا الحي.",
+      "sentence_ar": "لا توجد بعد أرقام للأماكن التي تبدأ منها الرحلات إلى هذا الحيّ.",
       "sentence_en": "There are no figures yet for where trips into this district start."
     },
     "verdict": {
@@ -1685,5 +1688,5 @@
       }
     ]
   },
-  "version": "665b13a70bc9a29f642e294db353858930b6725f2ad415daacb4b38bc69ecd55"
+  "version": "bfb78a6f4e8c04b4470ec931c284d7e11870f9870d668ddbacfeea8b71a1521f"
 }
