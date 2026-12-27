@@ -104,7 +104,7 @@ export function ResolvePicker({
       {resolver}
       {kind === 'place' ? (
         <AddressSearch language={language}>
-          <p>{text(language, 'draw.gazetteerOnly')}</p>
+          <p>{text(language, 'draw.searchScope')}</p>
         </AddressSearch>
       ) : null}
     </div>

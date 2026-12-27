@@ -785,7 +785,7 @@ describe.each(LANGUAGES)('the %s page', (language) => {
     ).not.toBeNull();
   });
 
-  it('T8 a typed question keeps the place too', async () => {
+  it('T6 T8 a ready question after a missed search keeps the place too', async () => {
     const { root, service } = await mountPage({
       language,
       table: INVENTED_TABLE,
@@ -800,10 +800,52 @@ describe.each(LANGUAGES)('the %s page', (language) => {
       fireEvent.submit(field.closest('form')!);
     });
     await flush();
-    await press(root.querySelector('[data-choice="land_prices"]'));
+    expect(root.querySelector('[data-choice]')).toBeNull();
+    expect(field).toHaveProperty(
+      'value',
+      question('land_prices')[`text_${language}`],
+    );
+    expect(document.activeElement).toBe(field);
+    expect(screen.queryByText(t('draw.noMatch'))).not.toBeNull();
+    expect(screen.queryByText(t('atlas.list'))).not.toBeNull();
+    expect(
+      root.querySelector('nav[aria-label="' + t('opening.examples') + '"]'),
+    ).not.toBeNull();
+    await press(card(root)?.querySelector('[data-question=land_prices]'));
     expect(root.querySelector('[data-part="answer-page"]')).not.toBeNull();
     expect(seen.props.land_prices?.asked.areaId).toBe(SPOT_ID);
     expect(service.posted.slice(before)).toStrictEqual([]);
+  });
+
+  it('T8 card after a hotel plan starts outside that plan', async () => {
+    const { root } = await mountPage({ language });
+    await press(root.querySelector('button[data-question=hotel_season]'));
+    expect(root.querySelector('[data-check]')?.getAttribute('data-check')).toBe(
+      'atlas.check.hotels',
+    );
+    await press(root.querySelector('[data-action=answer-back]'));
+    await pressGround(MIDDLE, MIDDLE);
+    const keys = [
+      ...card(root)!.querySelectorAll<HTMLElement>('[data-question]'),
+    ].map((b) => b.dataset.question);
+    expect(keys).toContain('land_prices');
+    for (const key of keys) {
+      await press(card(root)?.querySelector('[data-question=' + key + ']'));
+      expect(getTurns().present?.asked.areaId).toBe(SPOT_ID);
+      expect(root.textContent).not.toContain(t('answer.would.method'));
+      if (key !== 'hotel_season') {
+        expect(
+          root.querySelector('[data-check]')?.getAttribute('data-check'),
+        ).not.toBe('atlas.check.hotels');
+        expect(root.querySelector('[data-next=hotel_season]')).toBeNull();
+      }
+      await press(
+        root.querySelector(
+          '[data-action=back-to-place],[data-action=answer-back]',
+        ),
+      );
+      expect(card(root)?.dataset.phase).toBe('accepted');
+    }
   });
 
   it('T10 Back leaves the first place for the opening, and Escape does the same', async () => {

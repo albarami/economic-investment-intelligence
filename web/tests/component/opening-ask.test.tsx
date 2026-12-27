@@ -26,7 +26,7 @@ function label(key: string, language: Language = 'en', kind = 'question') {
     words['atlas.' + kind + '.' + key] ?? question(key)[`text_${language}`]
   );
 }
-import type { Language } from '../../src/i18n';
+import { text, type Language } from '../../src/i18n';
 
 const examples = ['electricity_growth', 'hotel_season', 'land_prices'];
 const served = list.questions.filter((row) => row.state === 'served');
@@ -124,7 +124,11 @@ it('T2 offers only examples with destinations, each one press away', () => {
     const row = question(key);
     expect(row.state).toBe('served');
     fireEvent.click(button);
-    expect(onAsk).toHaveBeenCalledExactlyOnceWith({ key, values: {} });
+    expect(onAsk).toHaveBeenCalledExactlyOnceWith({
+      key,
+      values: {},
+      topic: expect.any(String),
+    });
     if (row.read.startsWith('tool:')) expect(onStart).not.toHaveBeenCalled();
     else
       expect(onStart).toHaveBeenCalledExactlyOnceWith(
@@ -169,6 +173,7 @@ it.each(['en', 'ar'] as const)(
       expect(onAsk).toHaveBeenCalledExactlyOnceWith({
         key: row.question_key,
         values: {},
+        topic: expect.any(String),
       });
       if (row.read.startsWith('tool:')) expect(onStart).not.toHaveBeenCalled();
       else
@@ -237,38 +242,31 @@ it.each([
   ['health centres land prices', ['health_centres', 'land_prices']],
   [triple, ['health_centres', 'land_prices', 'planned_rail']],
 ] as const)(
-  'T5 waits for a press even on a single match — %s',
-  (typed, keys) => {
+  'T5 keeps matcher cases offline and searches only for a place — %s',
+  async (typed, keys) => {
     const { onAsk, onStart, request, select, container } = mount();
-    const result = matchQuestion(typed);
-    expect(result.keys).toEqual(keys);
-    submit(typed);
+    expect(matchQuestion(typed).keys).toEqual(keys);
+    await act(async () => submit(typed));
     expect(onAsk).not.toHaveBeenCalled();
     expect(onStart).not.toHaveBeenCalled();
     expect(select).not.toHaveBeenCalled();
-    expect(request).not.toHaveBeenCalled();
-    const options = buttons(container, '[data-choice]');
-    expect(options.map((node) => node.textContent)).toEqual(
-      keys.map((key) => label(key)),
-    );
-    expect(
-      screen.queryByText(
-        keys.length === 1
-          ? 'Did you mean this?'
-          : 'Which question do you mean?',
-      ),
-    ).not.toBeNull();
-    expect(screen.queryByRole('button', { name: placeAction })).not.toBeNull();
-    activate(options.at(-1)!);
+    expect(request).toHaveBeenCalledTimes(typed.includes('?') ? 0 : 1);
+    expect(buttons(container, '[data-choice]')).toHaveLength(0);
+    expect(screen.queryByText('Did you mean this?')).toBeNull();
+    expect(screen.queryByText('Which question do you mean?')).toBeNull();
+    expect(screen.queryByText(text('en', 'draw.noMatch'))).not.toBeNull();
+    const { panel } = expand();
     const key = keys.at(-1)!;
+    activate(panel.querySelector('[data-topic="' + key + '"]'));
     expect(onAsk).toHaveBeenCalledExactlyOnceWith({
       key,
-      values: result.values,
+      values: {},
+      topic: expect.any(String),
     });
     expect(onStart).toHaveBeenCalledExactlyOnceWith(
       question(key).read.slice('layer:'.length),
     );
-    expect(request).not.toHaveBeenCalled();
+    expect(request).toHaveBeenCalledTimes(typed.includes('?') ? 0 : 1);
   },
 );
 
@@ -282,10 +280,8 @@ it.each([miss, 'SYN-Orchid?', 'غيمة؟', single])(
     expect(onAsk).not.toHaveBeenCalled();
     expect(select).not.toHaveBeenCalled();
     expect(field).toHaveProperty('value', typed);
-    if (typed !== single) {
-      expect(
-        screen.queryByText('I couldn’t match that question.'),
-      ).not.toBeNull();
+    {
+      expect(screen.queryByText(text('en', 'draw.noMatch'))).not.toBeNull();
       expect(screen.queryByRole('button', { name: topics.en })).not.toBeNull();
     }
     const search = screen.queryByRole('button', { name: placeAction });
@@ -329,7 +325,11 @@ it.each([
     row.next_keys = original;
     nearby.state = state;
   }
-  expect(onAsk).toHaveBeenCalledExactlyOnceWith({ key, values: {} });
+  expect(onAsk).toHaveBeenCalledExactlyOnceWith({
+    key,
+    values: {},
+    topic: expect.any(String),
+  });
   if (!reason) {
     expect(onStart).toHaveBeenCalledExactlyOnceWith('fdi_projects');
     return;
@@ -351,7 +351,11 @@ it.each([
   expect(actions.map((action) => action.textContent)).toEqual([label(next)]);
   onAsk.mockClear();
   activate(actions[0]!);
-  expect(onAsk).toHaveBeenCalledExactlyOnceWith({ key: next, values: {} });
+  expect(onAsk).toHaveBeenCalledExactlyOnceWith({
+    key: next,
+    values: {},
+    topic: expect.any(String),
+  });
   if (question(next).read.startsWith('tool:'))
     expect(onStart).not.toHaveBeenCalled();
   else
@@ -407,7 +411,9 @@ it.each([single, miss])(
     };
     check();
     if (typed === single) {
-      const choice = document.querySelector('[data-choice]');
+      const choice = document.querySelector(
+        'button[data-question=land_prices]',
+      );
       expect(choice).not.toBeNull();
       fireEvent.click(choice!);
       check();
@@ -421,7 +427,7 @@ function shell() {
   return (selector: string) => container.querySelector<HTMLElement>(selector)!;
 }
 
-it('T10 keeps choices through language and theme, closes the top first, then starts over', () => {
+it('T10 keeps the draft through language and theme, closes the top first, then starts over', () => {
   const get = shell();
   submit(triple);
   fireEvent.click(get('[data-control="language"]'));
@@ -434,13 +440,15 @@ it('T10 keeps choices through language and theme, closes the top first, then sta
   fireEvent.keyDown(panel, { key: 'Escape' });
   expect(panel.isConnected).toBe(false);
   expect(document.activeElement).toBe(trigger);
-  expect(buttons(document, '[data-choice]')).toHaveLength(3);
-  fireEvent.keyDown(trigger, { key: 'Escape' });
+  expect(buttons(document, 'button[data-question]')).toHaveLength(3);
+  submit(triple);
   expect(get('[data-choice]')).toBeNull();
+  fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Escape' });
+  expect(get('.place-instead')).toBeNull();
   expect(document.activeElement).toBe(screen.getByRole('searchbox'));
   submit(triple);
   fireEvent.click(get('[data-control="reset"]'));
-  expect(get('[data-choice]')).toBeNull();
+  expect(get('[data-choice],.place-instead')).toBeNull();
   submit(triple);
   expand();
   fireEvent.click(get('[data-control="reset"]'));
@@ -451,8 +459,12 @@ it('T10 keeps choices through language and theme, closes the top first, then sta
 it('T10 keeps a reviewed sentence in both languages until reset', () => {
   const get = shell();
   submit('should we stop?');
-  expect(get('[data-choice]')?.textContent).toBe(question('verdict').text_en);
-  fireEvent.click(get('[data-choice]'));
+  expect(get('[data-choice]')).toBeNull();
+  expand();
+  expect(get('[data-topic=verdict]')?.textContent).toBe(
+    question('verdict').text_en,
+  );
+  fireEvent.click(get('[data-topic=verdict]'));
   fireEvent.click(get('[data-control="language"]'));
   fireEvent.click(get('[data-control="theme-dark"]'));
   expect(get('[data-sentence] p').textContent).toBe(
@@ -480,7 +492,11 @@ it('T11 gives mixed text its own direction on the Arabic page', () => {
   expect(document.documentElement.dir).toBe('rtl');
   expect(input.getAttribute('dir')).toBe('auto');
   expect(input).toHaveProperty('value', 'SYN-Orchid المراكز الصحية؟');
-  expect(get('[data-choice]')?.textContent).toBe(label('health_centres', 'ar'));
+  expect(get('[data-choice]')).toBeNull();
+  expand('ar');
+  expect(get('[data-topic=health_centres]')?.textContent).toBe(
+    label('health_centres', 'ar'),
+  );
 });
 
 it('T2 withholds a configured example that has lost its destination', () => {
@@ -511,9 +527,7 @@ it('T6 holds either question mark even inside a short name', async () => {
         const field = submit(typed);
         expect(request).not.toHaveBeenCalled();
         expect(field).toHaveProperty('value', typed);
-        expect(
-          screen.queryByText('I couldn’t match that question.'),
-        ).not.toBeNull();
+        expect(screen.queryByText(text('en', 'draw.noMatch'))).not.toBeNull();
       }
     }
   }
@@ -546,24 +560,33 @@ it('T10 lets Escape close topics after moving focus to the language control', ()
   expect(document.activeElement).toBe(trigger);
 });
 
-it('T10 follows a confirmed key only until Start over', () => {
+it('T10 a pressed sentence ends on editing, Escape or Start over', () => {
   const get = shell();
   submit('should we stop?');
-  const button = get('[data-choice]');
+  expect(get('[data-choice]')).toBeNull();
+  expand();
+  const button = get('[data-topic=verdict]');
   expect(button?.textContent).toBe(question('verdict').text_en);
   fireEvent.click(button);
+  expect(get('[data-sentence]')).not.toBeNull();
+  fireEvent.keyDown(get('[data-sentence]'), { key: 'Escape' });
+  expect(get('[data-sentence]')).toBeNull();
+  expect(document.activeElement).toBe(screen.getByRole('searchbox'));
+  expand();
+  fireEvent.click(get('[data-topic=verdict]'));
   submit('and now?');
-  expect(get('[data-choice]')?.textContent).toBe(question('verdict').text_en);
+  expect(get('[data-sentence],[data-choice]')).toBeNull();
   fireEvent.click(get('[data-control="reset"]'));
   submit('and now?');
   expect(get('[data-choice]')).toBeNull();
-  expect(screen.queryByText('I couldn’t match that question.')).not.toBeNull();
+  expect(screen.queryByText(text('en', 'draw.noMatch'))).not.toBeNull();
 });
 
 it('T6 withdraws the choice as soon as the field changes and on hand-off', async () => {
   const { request, container } = mount();
   const input = submit(single);
-  expect(buttons(container, '[data-choice]')).toHaveLength(1);
+  expect(buttons(container, '.place-instead')).toHaveLength(1);
+  expect(buttons(container, '[data-choice]')).toHaveLength(0);
   fireEvent.change(input, { target: { value: miss } });
   expect(buttons(container, '[data-choice],.place-instead')).toHaveLength(0);
   expect(request).not.toHaveBeenCalled();
@@ -578,7 +601,9 @@ it('T6 withdraws the choice as soon as the field changes and on hand-off', async
 it('T8 offers only the served follow-up for a confirmed question', () => {
   const { container } = mount();
   submit('should we stop?');
-  const choice = container.querySelector('[data-choice="verdict"]');
+  expect(container.querySelector('[data-choice]')).toBeNull();
+  expand();
+  const choice = container.querySelector('[data-topic=verdict]');
   expect(choice).not.toBeNull();
   fireEvent.click(choice!);
   expect(container.querySelector('[data-sentence] p')?.textContent).toBe(
@@ -626,19 +651,25 @@ it.each([
   ['ar', 'المعدات الطبية'],
   ['ar', 'أجهزة طبية'],
 ] as const)(
-  'offers the importer questions for %s %s without a place request',
+  'keeps the importer matcher offline and looks only for the place %s %s',
   async (language, words) => {
     const { container, request } = mount(language);
     await act(async () => {
       submit(words);
     });
-    expect(
-      buttons(container, '[data-choice]').map(
-        (button) => button.dataset.choice,
-      ),
-    ).toEqual(['imports_by_origin', 'licences', 'health_centres']);
+    expect(buttons(container, '[data-choice]')).toHaveLength(0);
+    expect(matchQuestion(words).keys).toEqual([
+      'imports_by_origin',
+      'licences',
+      'health_centres',
+    ]);
     expect(matchQuestion(words).values.business).toBe('medical');
-    expect(request).not.toHaveBeenCalled();
+    expect(request).toHaveBeenCalledExactlyOnceWith(
+      '/api/tools/resolve',
+      expect.objectContaining({
+        body: JSON.stringify({ text: words, lang: language, kind: 'place' }),
+      }),
+    );
   },
 );
 
@@ -650,7 +681,12 @@ it.each([
   await act(async () => {
     submit(words);
   });
-  // The fixture returns a miss on the list, so address search follows it.
+  expect(request).toHaveBeenCalledTimes(1);
+  const address = screen.queryByRole('button', {
+    name: text(language, 'draw.liveAddress'),
+  });
+  expect(address).not.toBeNull();
+  await act(async () => fireEvent.click(address!));
   expect(request.mock.calls).toEqual([
     [
       '/api/tools/resolve',
@@ -728,3 +764,162 @@ it('does not divert another stored wording to active licences', () => {
       expect(matchQuestion(words).keys, words).not.toContain('licences');
   }
 });
+
+const ordinary = {
+  en: [
+    'Where can I open a shop?',
+    'homes for sale',
+    'How high are rents?',
+    'How many children live here?',
+    'Would a café work here?',
+  ],
+  ar: [
+    'أين أفتح متجرًا؟',
+    'بيع المنازل',
+    'كم تبلغ الإيجارات؟',
+    'كم طفلاً يعيش هنا؟',
+    'هل ينجح مقهى هنا؟',
+  ],
+};
+
+for (const language of ['en', 'ar'] as const) {
+  it.each(['Enter', 'Find'])(
+    'T1 searches only for places with %s in ' + language,
+    async (way) => {
+      const get = shell();
+      if (language === 'ar') fireEvent.click(get('[data-control=language]'));
+      const ready = examples.map((key) => label(key, language, 'example'));
+      fireEvent.click(get('[data-topics]'));
+      const extra = ['health_centres', 'planned_rail'].map(
+        (key) => get('[data-topic="' + key + '"]').textContent!,
+      );
+      fireEvent.keyDown(document, { key: 'Escape' });
+      const field = screen.getByRole('searchbox');
+      for (const value of [...ordinary[language], ...ready, ...extra]) {
+        field.focus();
+        fireEvent.change(field, { target: { value } });
+        await act(async () => {
+          if (way === 'Find')
+            fireEvent.click(get('.public-opening [type=submit]'));
+          else {
+            fireEvent.keyDown(field, { key: 'Enter' });
+            fireEvent.submit(field.closest('form')!);
+          }
+        });
+        expect(
+          get(
+            '[data-choice],[data-sentence],[data-part=answer-page],[data-recover]',
+          ),
+          value,
+        ).toBeNull();
+        for (const key of [
+          'atlas.confirm',
+          'opening.which',
+          'opening.noMatch',
+        ] as const)
+          expect(document.body.textContent, value).not.toContain(
+            text(language, key),
+          );
+        expect(
+          buttons(document, '.public-opening nav button').map(
+            (b) => b.textContent,
+          ),
+        ).toEqual(ready);
+        expect(field).toHaveProperty('value', value);
+        expect(document.activeElement).toBe(field);
+      }
+      fireEvent.click(get('button[data-question=electricity_growth]'));
+      expect(get('[data-part=answer-page]')?.dataset.question).toBe(
+        'electricity_growth',
+      );
+    },
+  );
+}
+
+it.each(['en', 'ar'] as const)(
+  'T4 restores the three ready questions when a part has no next question (%s)',
+  (language) => {
+    const { container } = renderShell(language);
+    fireEvent.click(
+      container.querySelector('button[data-question=land_prices]')!,
+    );
+    expect(page(container)?.querySelector('[data-next]')).toBeNull();
+    expect(
+      buttons(page(container)!, 'button[data-question]').map(
+        (b) => b.dataset.question,
+      ),
+    ).toEqual(examples);
+  },
+);
+
+// jsdom does not supply the default Tab traversal or Enter activation.
+// Dispatch the key first, then only the default action it allowed.
+function keyPress(target: HTMLElement, key: 'Tab' | 'Enter') {
+  expect(document.activeElement).toBe(target);
+  expect(fireEvent.keyDown(target, { key })).toBe(true);
+  if (key === 'Enter') fireEvent.click(target, { detail: 0 });
+  else {
+    const nodes = [
+      ...document.querySelectorAll<HTMLElement>(
+        'input,button,select,a[href],summary,[tabindex]',
+      ),
+    ];
+    const index = nodes.indexOf(target);
+    expect(index).toBeGreaterThanOrEqual(0);
+    const next = [...nodes.slice(index + 1), ...nodes.slice(0, index)].find(
+      (n) =>
+        n.tabIndex >= 0 &&
+        !n.matches(':disabled') &&
+        !n.closest(
+          '[hidden],[inert],dialog:not([open]),details:not([open]) > :not(summary)',
+        ),
+    );
+    expect(next).toBeTruthy();
+    next!.focus();
+  }
+  fireEvent.keyUp(document.activeElement!, { key });
+}
+
+function tabTo(target: HTMLElement) {
+  const visited = new Set<Element>();
+  while (document.activeElement !== target) {
+    const current = document.activeElement as HTMLElement;
+    expect(
+      visited.has(current),
+      'Tab reached the control without looping',
+    ).toBe(false);
+    visited.add(current);
+    keyPress(current, 'Tab');
+  }
+}
+
+it.each(['en', 'ar'] as const)(
+  'T6 tabs from search to a plan and restores both questions on Back (%s)',
+  (language) => {
+    const get = shell();
+    if (language === 'ar') fireEvent.click(get('[data-control=language]'));
+    const field = screen.getByRole('searchbox');
+    field.focus();
+    fireEvent.change(field, { target: { value: triple } });
+    fireEvent.keyDown(field, { key: 'Escape' });
+    const clear = screen.getByRole('searchbox');
+    expect(clear).toHaveProperty('value', '');
+    keyPress(clear, 'Tab');
+    keyPress(get('button[data-question=electricity_growth]'), 'Enter');
+    expect(get('[data-follow]')).toBeNull();
+    const first = get('[data-next]');
+    tabTo(first);
+    const key = first.dataset.next;
+    keyPress(first, 'Enter');
+    expect(get('[data-part=answer-page]').dataset.question).toBe(key);
+    for (const previous of [
+      '[data-next]',
+      'button[data-question=electricity_growth]',
+    ]) {
+      const back = get('[data-action=answer-back]');
+      tabTo(back);
+      keyPress(back, 'Enter');
+      expect(document.activeElement).toBe(get(previous));
+    }
+  },
+);
