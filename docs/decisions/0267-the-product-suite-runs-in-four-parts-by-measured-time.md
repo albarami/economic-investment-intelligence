@@ -10,6 +10,10 @@
 | Purpose | Keep every product test running once under its unchanged limit now that the page of answers on the map adds its tests. |
 | Read first | AGENTS.md rules 12, 36, 37 and 44; decisions 0156 and 0222; document 12 section 2.1 |
 
+## Amendment — decision 0268
+
+[Decision 0268](0268-the-product-suite-runs-in-five-parts-and-each-stays-below-four-fifths.md) makes the four product parts of this record five, rebuilds the table from the same committed seconds and adds a hosted-time guard at four fifths of each suite limit. The table form, generator, whole-module rule, refusals and limit of 600 seconds for each part are unchanged; the fallback is modulo 5. The text below remains historical.
+
 ## Context
 
 The committed table was measured on 24 December. Since then sixteen test files joined `product/tests` that the table does not name, so a hash placed them, not their time. The heaviest of them, `product/tests/test_point_context_http.py`, now takes longer than any other product file.

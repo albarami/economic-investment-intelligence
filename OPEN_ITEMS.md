@@ -10616,3 +10616,19 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - NEEDED BY: the next merge that runs the opening suite.
 - CLOSES: when the repair is on main and the opening suite has passed with it on the hosted machine and on the build machine. A new failure at one of these lines keeps the row open.
 - OWNER: lead 1.
+
+## OI-571 — The parts of the product suite reach their time limit
+
+- ID: OI-571
+- EVIDENCE: five cuts by the limit of 600 seconds, four on the build machine and one on a hosted machine, none with a failed test shown.
+  - Whole test of the head of pull request 531, 27 December: parts one and four were cut while a page check of the same commit ran beside them. Repeated alone with the same seed and limit they passed, 1,927 tests in 486.7 seconds and 1,400 in 564.8 seconds.
+  - Whole test of the head `bc5fbae0de76` of pull request 532, 28 December, seed 2374474426: part one was cut. All its 1,947 tests had passed at 597.81 seconds; the process had not ended before the cut. The repeat on the same head and seed, nothing heavy beside it, passed in 572.9 seconds.
+  - Whole test of the head `8a280c057b11` of pull request 533, 28 December, seed 2693915611: part one was cut at 600.0 seconds. Its one repeat alone passed 1,947 tests in 574.8 seconds.
+  - Hosted run on main `9a1af6827590`, 28 December: part two was cut at 600 seconds. On the head of pull request 533 the same part had passed; its whole job took 704 seconds with its preparation, and 544 on the main before.
+- CAUSE: the parts are full and their table is old. In a quiet run on the build machine they take 76 to 96 per cent of the limit, so other work beside them, or a slower hosted machine, is enough for a cut. The table of decision 0267 names 191 test files; main holds 202, and the eleven new ones are placed by the hash of their path and not by their time. How much each of these adds is not measured.
+- NOT SHOWN: a hang, or a fault of the product. A cut run proves nothing about tests it did not report.
+- RULE UNTIL THE REPAIR: while a product part runs on the build machine, no other heavy work runs beside it. A part that was cut may be repeated; both results stay on record, and a green repeat alone does not close this item.
+- REPAIR: decision 0268 makes five parts of the four and adds a guard on the estimated hosted times. No limit, no test and no name of a required check changes. After its first hosted run the hosted times are written anew, with every test file of the tree.
+- NEEDED BY: the next pull request, since a cut on main holds up every release.
+- CLOSES: when decision 0268 is on main with a table that names every product test file of that tree, and two whole tests in a row end with each product part green at its first try.
+- OWNER: lead 1.

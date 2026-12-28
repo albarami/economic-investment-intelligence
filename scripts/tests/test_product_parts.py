@@ -10,8 +10,10 @@ import sys
 import tempfile
 import unittest
 from collections.abc import Sequence
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
+from io import StringIO
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 import custodian_part_support as manifests
@@ -22,6 +24,7 @@ from pytest import UsageError
 
 sys.path.insert(0, str(support.SCRIPTS))
 
+import ci_aggregate
 import custodian_part_table as generator
 import pytest_custodian_part as plugin
 import run_tests
@@ -30,9 +33,10 @@ PLUGIN = "pytest_custodian_part"
 OPTION = "--product-part"
 FOLDER = "product/tests"
 TABLE = "product_part_table.json"
-PART_NAMES = tuple(f"python-product-{part}" for part in "1234")
-COUNT = 4
-A, B, C, D = (f"{FOLDER}/test_{name}.py::test_one" for name in "abcd")
+PART_NAMES = tuple(f"python-product-{part}" for part in "12345")
+COUNT = 5
+HOSTED = support.SCRIPTS / "product_part_hosted.json"
+A, B, C, D, E = (f"{FOLDER}/test_{name}.py::test_one" for name in "abcde")
 
 
 def oracle(module: str, count: int) -> int:
@@ -48,6 +52,307 @@ def collect(root: Path, *args: str) -> list[str]:
     return manifests.nodeids(
         manifests.collect(root, (FOLDER, *args)), prefix=FOLDER + "/"
     )
+
+
+def hosted_estimates(text: str, times: dict[str, Decimal]) -> dict[str, Decimal]:
+    """Estimate module seconds from the hosted part in which each ran."""
+    try:
+        document = json.loads(text, object_pairs_hook=plugin._unique_pairs("hosted"))
+    except UsageError as exc:
+        raise ValueError("hosted repeated key") from exc
+    except json.JSONDecodeError as exc:
+        raise ValueError("hosted invalid JSON") from exc
+    if not isinstance(document, dict) or set(document) != {
+        "format",
+        "commit",
+        "seconds",
+        "modules",
+    }:
+        raise ValueError("hosted required shape")
+    if type(document["format"]) is not int or document["format"] != 1:
+        raise ValueError("hosted format is not 1")
+    commit = document["commit"]
+    if (
+        not isinstance(commit, str)
+        or len(commit) != 40
+        or any(char not in "0123456789abcdef" for char in commit)
+    ):
+        raise ValueError("hosted commit is not a full hash")
+    seconds, modules = document["seconds"], document["modules"]
+    if not isinstance(seconds, dict) or not isinstance(modules, dict) or not modules:
+        raise ValueError("hosted required shape")
+    if any(type(part) is not int or part < 1 for part in modules.values()):
+        raise ValueError("hosted module part is not a positive integer")
+    parts = set(modules.values())
+    if {str(part) for part in range(1, max(parts) + 1)} - set(seconds):
+        raise ValueError("hosted missing part")
+    if set(seconds) != {str(part) for part in parts}:
+        raise ValueError("hosted part has no modules")
+    totals = {part: Decimal(0) for part in parts}  # committed seconds per old part
+    for module, part in modules.items():
+        if module not in times:
+            raise ValueError(f"hosted module absent from durations: {module}")
+        totals[part] += times[module]
+    if any(total <= 0 for total in totals.values()):
+        raise ValueError("hosted part duration is not positive")
+    measured = {}
+    for part, value in seconds.items():
+        try:
+            number = Decimal(value) if isinstance(value, str) else Decimal("NaN")
+        except InvalidOperation as exc:
+            raise ValueError("hosted time is not a positive decimal") from exc
+        if not number.is_finite() or number <= 0:
+            raise ValueError("hosted time is not a positive decimal")
+        measured[int(part)] = number  # hosted seconds per old part
+    return {
+        module: value * measured[modules[module]] / totals[modules[module]]
+        if module in modules
+        else value
+        for module, value in times.items()
+    }
+
+
+def assert_hosted_budget(modules: dict[str, int], seconds: dict[str, Decimal]) -> None:
+    """Require each product part to stay within four fifths of its suite limit."""
+    limits = {suite.name: suite.timeout for suite in run_tests.SUITES}
+    for part in sorted(set(modules.values())):
+        name = f"python-product-{part}"
+        total = sum(
+            (seconds[module] for module, held in modules.items() if held == part),
+            Decimal(0),
+        )
+        bound = Decimal(limits[name]) * Decimal(4) / Decimal(5)  # seconds
+        if total > bound:
+            raise AssertionError(
+                f"{name}: {total} seconds exceeds four fifths ({bound} seconds)"
+            )
+
+
+class HostedBudget(unittest.TestCase):
+    def setUp(self) -> None:
+        self.times = {"a.py": Decimal(2), "b.py": Decimal(6), "c.py": Decimal(3)}
+        self.document: dict[str, Any] = {
+            "format": 1,
+            "commit": "a" * 40,
+            "seconds": {"1": "12", "2": "9"},
+            "modules": {"a.py": 1, "b.py": 1, "c.py": 2},
+        }
+
+    def estimates(self) -> dict[str, Decimal]:
+        return hosted_estimates(json.dumps(self.document), self.times)
+
+    def committed_estimates(self) -> dict[str, Decimal]:
+        self.assertTrue(HOSTED.is_file(), "product_part_hosted.json is missing")
+        times = json.loads(
+            (support.SCRIPTS / "product_part_durations.json").read_text()
+        )
+        try:
+            return hosted_estimates(
+                HOSTED.read_text(),
+                {module: Decimal(value) for module, value in times["seconds"].items()},
+            )
+        except ValueError as exc:
+            self.fail(str(exc))
+
+    def test_committed_table_stays_below_four_fifths(self) -> None:
+        table = json.loads((support.SCRIPTS / TABLE).read_text())
+        assert_hosted_budget(table["modules"], self.committed_estimates())
+
+    def test_four_part_copy_is_refused_and_names_second_part(self) -> None:
+        estimates = self.committed_estimates()
+        with self.assertRaisesRegex(AssertionError, "python-product-2.*four fifths"):
+            assert_hosted_budget(json.loads(HOSTED.read_text())["modules"], estimates)
+
+    def test_exact_boundary_passes_and_excess_fails_for_each_suite(self) -> None:
+        modules = {
+            suite.name: part
+            for part, suite in enumerate(
+                (suite for suite in run_tests.SUITES if suite.name in PART_NAMES), 1
+            )
+        }
+        seconds = {
+            suite.name: Decimal(suite.timeout) * Decimal(4) / Decimal(5)
+            for suite in run_tests.SUITES
+            if suite.name in PART_NAMES
+        }
+        assert_hosted_budget(modules, seconds)
+        for name in seconds:
+            with (
+                self.subTest(suite=name),
+                self.assertRaisesRegex(AssertionError, name + ".*four fifths"),
+            ):
+                assert_hosted_budget(
+                    modules, {**seconds, name: seconds[name] + Decimal("0.001")}
+                )
+
+    def test_product_limits_are_identical(self) -> None:
+        rows = [suite for suite in run_tests.SUITES if suite.name in PART_NAMES]
+        self.assertEqual(len(rows), COUNT, "product suite limit rows")
+        self.assertEqual(
+            {suite.timeout for suite in rows}, {600}, "product suite limits"
+        )
+        self.assertTrue(all(suite.hosted_timeout is None for suite in rows))
+
+    def test_module_seconds_are_scaled_by_their_original_part(self) -> None:
+        self.assertEqual(
+            self.estimates(),
+            {"a.py": Decimal(3), "b.py": Decimal(9), "c.py": Decimal(9)},
+        )
+
+    def test_unknown_module_uses_its_committed_seconds(self) -> None:
+        self.times["new.py"] = Decimal("7.25")
+        self.assertEqual(self.estimates()["new.py"], Decimal("7.25"))
+
+    def test_repeated_key_is_refused(self) -> None:
+        text = json.dumps(self.document).replace(
+            '"format": 1', '"format": 1, "format": 1'
+        )
+        with self.assertRaisesRegex(ValueError, "hosted repeated key"):
+            hosted_estimates(text, self.times)
+
+    def test_module_in_two_hosted_parts_is_refused(self) -> None:
+        text = json.dumps(self.document).replace('"a.py": 1', '"a.py": 1, "a.py": 2')
+        with self.assertRaisesRegex(ValueError, "hosted repeated key"):
+            hosted_estimates(text, self.times)
+
+    def test_missing_part_is_refused(self) -> None:
+        self.document["seconds"].pop("2")
+        with self.assertRaisesRegex(ValueError, "hosted missing part"):
+            self.estimates()
+
+    def test_non_positive_decimal_time_is_refused(self) -> None:
+        for value in ("0", "-1", "NaN", "Infinity", "no", "", 3, True, None):
+            with self.subTest(value=value):
+                self.document["seconds"]["1"] = value
+                with self.assertRaisesRegex(
+                    ValueError, "hosted time is not a positive decimal"
+                ):
+                    self.estimates()
+
+    def test_module_absent_from_durations_is_refused(self) -> None:
+        self.document["modules"]["unknown.py"] = 1
+        with self.assertRaisesRegex(
+            ValueError, "hosted module absent from durations: unknown.py"
+        ):
+            self.estimates()
+
+    def test_invalid_json_is_refused(self) -> None:
+        with self.assertRaisesRegex(ValueError, "hosted invalid JSON"):
+            hosted_estimates("{", self.times)
+
+    def test_wrong_shape_is_refused(self) -> None:
+        for key in self.document:
+            document = {k: v for k, v in self.document.items() if k != key}
+            with (
+                self.subTest(key=key),
+                self.assertRaisesRegex(ValueError, "hosted required shape"),
+            ):
+                hosted_estimates(json.dumps(document), self.times)
+
+    def test_wrong_container_types_are_refused(self) -> None:
+        documents: tuple[object, ...] = (
+            [],
+            {**self.document, "seconds": []},
+            {**self.document, "modules": []},
+            {**self.document, "modules": {}},
+        )
+        for document in documents:
+            with (
+                self.subTest(document=document),
+                self.assertRaisesRegex(ValueError, "hosted required shape"),
+            ):
+                hosted_estimates(json.dumps(document), self.times)
+
+    def test_zero_duration_total_is_refused(self) -> None:
+        self.times["a.py"] = self.times["b.py"] = Decimal(0)
+        with self.assertRaisesRegex(ValueError, "hosted part duration is not positive"):
+            self.estimates()
+
+    def test_wrong_format_is_refused(self) -> None:
+        self.document["format"] = True
+        with self.assertRaisesRegex(ValueError, "hosted format is not 1"):
+            self.estimates()
+
+    def test_wrong_commit_is_refused(self) -> None:
+        self.document["commit"] = "bad"
+        with self.assertRaisesRegex(ValueError, "hosted commit is not a full hash"):
+            self.estimates()
+
+    def test_invalid_part_is_refused(self) -> None:
+        for part in (0, True, "1"):
+            self.document["modules"]["a.py"] = part
+            with (
+                self.subTest(part=part),
+                self.assertRaisesRegex(
+                    ValueError, "hosted module part is not a positive integer"
+                ),
+            ):
+                self.estimates()
+
+    def test_part_without_modules_is_refused(self) -> None:
+        self.document["seconds"]["3"] = "1"
+        with self.assertRaisesRegex(ValueError, "hosted part has no modules"):
+            self.estimates()
+
+    @given(
+        st.integers(min_value=1, max_value=1000),
+        st.integers(min_value=1, max_value=1000),
+    )
+    def test_scaled_seconds_conserve_the_hosted_part_total(
+        self, first: int, second: int
+    ) -> None:
+        times = {"a.py": Decimal(first), "b.py": Decimal(second)}
+        document = {
+            "format": 1,
+            "commit": "b" * 40,
+            "seconds": {"1": "8"},
+            "modules": {"a.py": 1, "b.py": 1},
+        }
+        estimated = hosted_estimates(json.dumps(document), times)
+        self.assertAlmostEqual(sum(estimated.values()), Decimal(8), places=24)
+
+
+class ProductAggregate(unittest.TestCase):
+    def verdict(
+        self, result: str = "success", *, missing: bool = False
+    ) -> tuple[int, str]:
+        workflow = (support.ROOT / ".github/workflows/ci.yml").read_text()
+        if missing:
+            workflow = workflow.replace("          - python-product-5\n", "")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "ci.yml"
+            path.write_text(workflow)
+            out = StringIO()
+            needs = {job: {"result": "success"} for job in ci_aggregate.NEEDED}
+            needs["suite"]["result"] = result
+            return ci_aggregate.main(
+                [str(path), json.dumps(needs)], out
+            ), out.getvalue()
+
+    def test_missing_fifth_suite_fails_required_check(self) -> None:
+        code, text = self.verdict(missing=True)
+        self.assertEqual(code, 1, text)
+        self.assertIn("FAIL matrix-missing: python-product-5", text)
+
+    def test_failed_matrix_job_fails_required_check(self) -> None:
+        # A failed leg makes the matrix job fail by the platform's rule,
+        # documented at the head of scripts/ci_aggregate.py.
+        code, text = self.verdict("failure")
+        self.assertEqual(code, 1, text)
+        self.assertIn("FAIL shard-result: suite: failure", text)
+
+    def test_cancelled_matrix_job_fails_required_check(self) -> None:
+        code, text = self.verdict("cancelled")
+        self.assertEqual(code, 1, text)
+        self.assertIn("FAIL shard-result: suite: cancelled", text)
+
+    def test_skipped_matrix_job_fails_required_check(self) -> None:
+        code, text = self.verdict("skipped")
+        self.assertEqual(code, 1, text)
+        self.assertIn("FAIL shard-result: suite: skipped", text)
+
+    def test_successful_jobs_pass_required_check(self) -> None:
+        self.assertEqual(self.verdict(), (0, "RESULT: PASSED\n"))
 
 
 class ProductManifest(unittest.TestCase):
@@ -74,7 +379,7 @@ class ProductManifest(unittest.TestCase):
             suite="product",
         )
 
-    def test_product_part_count_is_four(self) -> None:
+    def test_product_part_count_is_five(self) -> None:
         self.assertEqual(plugin.PART_COUNTS["product"], COUNT)
         names = tuple(
             suite.name
@@ -127,12 +432,10 @@ class ProductManifest(unittest.TestCase):
         times = {
             module: Decimal(seconds) for module, seconds in evidence["seconds"].items()
         }
-        self.assertEqual(
-            generator.assign_parts(times, table["parts"]), table["modules"]
-        )
+        self.assertEqual(generator.assign_parts(times, COUNT), table["modules"])
         self.assertEqual(set(times), set(table["modules"]))
 
-    def test_committed_table_states_four_nonempty_parts(self) -> None:
+    def test_committed_table_states_five_nonempty_parts(self) -> None:
         table_path = support.SCRIPTS / TABLE
         self.assertTrue(table_path.is_file(), f"{TABLE} is missing")
         table = json.loads(table_path.read_text(encoding="utf-8"))
@@ -171,45 +474,45 @@ class ProductManifest(unittest.TestCase):
         self.assertLessEqual(max(totals.values()), bound)
 
     def test_each_planted_violation_is_refused_by_its_own_clause(self) -> None:
-        assert_partition([A, B, C, D], [[A], [B], [C], [D]])
+        assert_partition([A, B, C, D, E], [[A], [B], [C], [D], [E]])
         again = A.replace("test_one", "test_two")
-        extra = f"{FOLDER}/test_e.py::test_one"
+        extra = f"{FOLDER}/test_f.py::test_one"
         planted: tuple[tuple[str, list[str], list[list[str]]], ...] = (
-            ("product parts overlap", [A, B, C, D], [[A, B], [B], [C], [D]]),
+            ("product parts overlap", [A, B, C, D, E], [[A, B], [B], [C], [D], [E]]),
             (
                 "product parts do not cover the whole",
-                [A, B, C, D],
-                [[A], [B], [C], [extra]],
-            ),
-            (
-                "product parts do not cover the whole",
-                [A, B, C],
-                [[A], [B], [C], [D]],
-            ),
-            (
-                "product part counts do not add up",
-                [A, B, C, D],
-                [[A, A], [B], [C], [D]],
-            ),
-            (
-                "all four product parts must be nonempty",
-                [A, B, C, D],
-                [[A, B], [], [C], [D]],
-            ),
-            (
-                "all four product parts must be nonempty",
-                [A, B, C],
-                [[A], [B], [C]],
-            ),
-            (
-                "all four product parts must be nonempty",
-                [A, B, C, D],
+                [A, B, C, D, E],
                 [[A], [B], [C], [D], [extra]],
             ),
             (
+                "product parts do not cover the whole",
+                [A, B, C, D],
+                [[A], [B], [C], [D], [E]],
+            ),
+            (
+                "product part counts do not add up",
+                [A, B, C, D, E],
+                [[A, A], [B], [C], [D], [E]],
+            ),
+            (
+                "all five product parts must be nonempty",
+                [A, B, C, D, E],
+                [[A, B], [], [C], [D], [E]],
+            ),
+            (
+                "all five product parts must be nonempty",
+                [A, B, C, D],
+                [[A], [B], [C], [D]],
+            ),
+            (
+                "all five product parts must be nonempty",
+                [A, B, C, D, E],
+                [[A], [B], [C], [D], [E], [extra]],
+            ),
+            (
                 "product module belongs to multiple",
-                [A, again, B, C],
-                [[A], [again], [B], [C]],
+                [A, again, B, C, D],
+                [[A], [again], [B], [C], [D]],
             ),
         )
         for reason, whole, parts in planted:
@@ -233,12 +536,12 @@ class ProductManifest(unittest.TestCase):
         ids = [f"{FOLDER}/test_{name}.py::test_one" for name in "abc"]
         with self.assertRaisesRegex(AssertionError, "nonempty"):
             manifests.assert_partition(
-                ids, (ids, [], [], []), suite="product", count=COUNT
+                ids, (ids, [], [], [], []), suite="product", count=COUNT
             )
 
     @given(
         st.text(),
-        st.sampled_from((("custodian", 7), ("product", 4), ("guards", 3))),
+        st.sampled_from((("custodian", 7), ("product", 5), ("guards", 3))),
     )
     def test_every_path_lands_in_exactly_the_oracle_part(
         self, path: str, suite: tuple[str, int]
@@ -252,7 +555,7 @@ class ProductManifest(unittest.TestCase):
 
     def test_part_counts_are_the_decided_ones(self) -> None:
         self.assertEqual(
-            plugin.PART_COUNTS, {"custodian": 7, "product": 4, "guards": 3}
+            plugin.PART_COUNTS, {"custodian": 7, "product": 5, "guards": 3}
         )
 
 
@@ -264,7 +567,7 @@ class ProductPlugin(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = support.fixture_root(Path(tmp.name))
         shutil.copy2(plugin_path, self.root / "scripts" / plugin_path.name)
-        for name in ("a", "b", "c", "d", "e", "i", "nested/test_nested"):
+        for name in ("a", "b", "c", "d", "e", "g", "i", "k", "nested/test_nested"):
             support.put(
                 self.root,
                 f"{FOLDER}/test_{name}.py",
@@ -295,7 +598,7 @@ class ProductPlugin(unittest.TestCase):
 
     def test_sha256_posix_module_paths_assign_all_cases_together(self) -> None:
         whole = collect(self.root)
-        self.assertEqual(len(whole), 14)
+        self.assertEqual(len(whole), 18)
         parts = [
             collect(self.root, "-p", PLUGIN, OPTION, str(part))
             for part in range(1, COUNT + 1)
@@ -313,7 +616,7 @@ class ProductPlugin(unittest.TestCase):
         (self.root / "empty").mkdir()
         both = (OPTION, "1", "--custodian-part", "1")
         for folder, args, detail in (
-            (FOLDER, (OPTION, "5"), "invalid choice"),
+            (FOLDER, (OPTION, "6"), "invalid choice"),
             (FOLDER, (OPTION, "0"), "invalid choice"),
             (FOLDER, (OPTION, ""), "invalid choice"),
             (FOLDER, (OPTION,), "expected one argument"),
@@ -328,7 +631,7 @@ class ProductPlugin(unittest.TestCase):
     def test_failed_collection_is_refused_and_never_read_as_empty(self) -> None:
         self.assertGreater(len(collect(self.root, "-p", PLUGIN, OPTION, "2")), 0)
         with self.assertRaisesRegex(AssertionError, "collection exit 4"):
-            collect(self.root, "-p", PLUGIN, OPTION, "5")
+            collect(self.root, "-p", PLUGIN, OPTION, "6")
 
     def test_excluded_items_are_deselected_and_never_skipped(self) -> None:
         proc = manifests.collect(self.root, (FOLDER, "-p", PLUGIN, OPTION, "1"))
@@ -436,7 +739,7 @@ class ProductPlugin(unittest.TestCase):
 
     def test_repeated_keys_are_refused(self) -> None:
         self.write_raw_table(
-            '{"format":1,"format":1,"parts":4,"inputs":[],"modules":{}}'
+            '{"format":1,"format":1,"parts":5,"inputs":[],"modules":{}}'
         )
         self.assert_loader_refusal(f"{TABLE} has a repeated key")
 
