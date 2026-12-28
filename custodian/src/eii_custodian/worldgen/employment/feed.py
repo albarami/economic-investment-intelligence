@@ -1,0 +1,185 @@
+"""Write monthly employment as known at each month end, then check and seal."""
+
+from __future__ import annotations
+
+import calendar
+import csv
+import json
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+from eii_custodian.conformance.feed import check_feed
+from eii_custodian.conformance.marker import CONTRACT_MARKERS
+from eii_custodian.conformance.models import FeedDependencies, RegisterMonth
+from eii_custodian.conformance.readers import sha256_file
+from eii_custodian.conformance.report import Report
+from eii_custodian.conformance.schema_check import load_schema
+from eii_custodian.worldgen.employment.constants import (
+    MONTHS_PER_YEAR,
+    STOCK_DATE,
+    STOCK_PERIOD,
+    STOCK_YEAR,
+    WINDOW_MONTHS,
+)
+from eii_custodian.worldgen.employment.inputs import WorldRefusal
+from eii_custodian.worldgen.employment.spells import Spell, SpellWalk
+from eii_custodian.worldgen.register.snapshot import _seal
+
+CONTRACT = "employment.v1"
+TABLE = "employment_spell"
+
+
+@dataclass(frozen=True, repr=False)
+class EmploymentFeedResult:
+    """Conformance and month row counts; text carries no input values."""
+
+    report: Report
+    counts: dict[str, int]
+
+    def __repr__(self) -> str:
+        return "EmploymentFeedResult()"
+
+
+def write_employment_feed(
+    walk: SpellWalk,
+    titles: Mapping[str, str],
+    register_months: Sequence[RegisterMonth],
+    nationality_groups: Sequence[str],
+    scratch: Path,
+    destination: Path,
+    *,
+    seed: str,
+) -> EmploymentFeedResult:
+    """Stage only caller-titled rows; publish only unchanged conformance's pass."""
+    if destination.exists() or scratch.exists():
+        raise WorldRefusal("destination_exists")
+    for spell in walk.spells:
+        if not titles.get(spell.row["occupation_group"], "").strip():
+            raise WorldRefusal("occupation_title_missing")
+    schema = load_schema(CONTRACT, TABLE)
+    scratch.mkdir(parents=True)
+    counts = _write_rows(walk, titles, scratch, list(schema["properties"]))
+    _write_documents(walk, scratch, counts, schema, seed)
+    unread = scratch / "no-number-file"
+    report = check_feed(
+        scratch,
+        CONTRACT,
+        unread,
+        unread,
+        None,
+        FeedDependencies(register_months=tuple(register_months)),
+        nationality_groups,
+    )
+    if report.verdict == "pass":
+        _seal(scratch, destination)
+    return EmploymentFeedResult(report, counts)
+
+
+def _month_start(month: int) -> date:
+    year_offset, month_offset = divmod(month - 1, MONTHS_PER_YEAR)
+    return date(STOCK_YEAR - 1 + year_offset, month_offset + 1, 1)
+
+
+def _row(spell: Spell, titles: Mapping[str, str], month: int) -> dict[str, str]:
+    current = _month_start(month)
+    end = (
+        current.replace(
+            day=calendar.monthrange(current.year, current.month)[1]
+        ).isoformat()
+        if spell.last == month
+        else ""
+    )
+    return {
+        "reference_month": current.strftime("%Y-%m"),
+        "person_id": spell.row["person_id"],
+        "establishment_id": spell.row["establishment_id"],
+        "spell_start": _month_start(spell.first).isoformat(),
+        "spell_end": end,
+        "occupation_text": titles[spell.row["occupation_group"]],
+        "occupation_code": "",
+        "employer_sector": spell.row["employer_sector"],
+        "worksite_basis": spell.row["worksite_basis"],
+        "nationality_group": spell.row["nationality_group"],
+        **CONTRACT_MARKERS[CONTRACT],
+    }
+
+
+def _write_rows(
+    walk: SpellWalk, titles: Mapping[str, str], scratch: Path, columns: list[str]
+) -> dict[str, int]:
+    counts = {}
+    with (scratch / f"{TABLE}.csv").open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, columns, lineterminator="\n")
+        writer.writeheader()
+        for month in range(1, WINDOW_MONTHS + 1):
+            rows = [
+                _row(spell, titles, month)
+                for spell in walk.spells
+                if spell.first <= month <= (spell.last or WINDOW_MONTHS)
+            ]
+            rows.sort(key=lambda row: tuple(row[column] for column in columns))
+            writer.writerows(rows)
+            counts[_month_start(month).strftime("%Y-%m")] = len(rows)
+            del rows
+    return counts
+
+
+def _write_documents(
+    walk: SpellWalk,
+    scratch: Path,
+    counts: dict[str, int],
+    schema: dict[str, Any],
+    seed: str,
+) -> None:
+    period = f"{_month_start(1):%Y-%m}/{STOCK_PERIOD}"
+    markers = CONTRACT_MARKERS[CONTRACT]
+    filename = f"{TABLE}.csv"
+    table = dict(
+        name=TABLE,
+        file=filename,
+        format="csv",
+        row_count=sum(counts.values()),
+        sha256=sha256_file(scratch / filename),
+        **markers,
+    )
+    manifest = dict(
+        contract=CONTRACT,
+        contract_revision="1",
+        reference_period=period,
+        adapter="synthetic",
+        produced_at=f"{STOCK_DATE}T00:00:00Z",
+        seed=seed,
+        tables=[table],
+        **markers,
+    )
+    coverage = dict(
+        contract=CONTRACT,
+        reference_period=period,
+        in_scope="Synthetic private-sector employment spells, recorded month by month.",
+        exclusions=[
+            dict(
+                code=sector,
+                description=f"Employment in the {sector} sector is excluded.",
+                estimated_share=None,
+            )
+            for sector in schema["properties"]["employer_sector"]["enum"]
+            if sector != "private"
+        ],
+        exclusions_none_reason=None,
+        known_gaps=[
+            "Starts before January 2024 are not known; January starts mark the window boundary.",
+            "Ends after December 2025 are not known.",
+            "No occupation code is recorded.",
+            "Gender is not drawn.",
+            f"{walk.companies_without_date} companies have no registration date.",
+        ],
+        months=[dict(month=month, status="complete") for month in counts],
+        **markers,
+    )
+    for name, value in (("feed_manifest.json", manifest), ("coverage.json", coverage)):
+        (scratch / name).write_text(
+            json.dumps(value, sort_keys=True, separators=(",", ":")), encoding="utf-8"
+        )
