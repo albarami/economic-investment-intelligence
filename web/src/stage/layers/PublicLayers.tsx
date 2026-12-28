@@ -944,6 +944,10 @@ export function PublicLayers({
         payload.withheld.some(
           (row) => row?.reason_key === 'no_class_for_use',
         ) && <p>{text(language, 'layers.guide.onlyRanges')}</p>}
+      {payload.layers.some((layer) => layer.key === 'property_prices') &&
+        payload.withheld?.some(
+          (row) => row.reason_key === 'district_outlines_disagree',
+        ) && <p>{text(language, 'pick.district.salesMap')}</p>}
       {sales.series && sales.use && sales.period ? (
         <section data-part="property-sales">
           <SaleButtons

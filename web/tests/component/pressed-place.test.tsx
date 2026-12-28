@@ -519,7 +519,7 @@ describe.each(LANGUAGES)('the %s page', (language) => {
     expect(answers).toHaveLength(1);
     const sent = (
       hereOf(answers[0]!) as unknown as { order: string[] }
-    ).order.filter((key) => key !== 'multiple');
+    ).order.filter((key) => key !== 'multiple' && key !== 'land_price');
     expect(sent[0]).toBe('municipality');
     expect(slotKeys(root)).toStrictEqual(sent);
     for (const key of sent) {
@@ -649,12 +649,57 @@ describe.each(LANGUAGES)('the %s page', (language) => {
     expect(card(root)?.querySelector('[data-gap]')).toBeNull();
   });
 
+  it.each(['different', 'same', 'outside'])(
+    'T10 published ground %s',
+    async (kind) => {
+      const { service } = serviceWith((answer) => {
+        const here = hereOf(answer);
+        const holder = (here.district!.areas as Record<string, unknown>[])[0]!;
+        const other = {
+          key: 'district:INVENTED-elsewhere',
+          name_segments: [{ kind: 'plain', text: 'INVENTED-Elsewhere' }],
+          name_ar: [{ kind: 'plain', text: 'حي مخترع' }],
+        };
+        if (kind !== 'same') {
+          if (here.land_price)
+            Object.assign(here.land_price, other, {
+              keys: [other.key],
+              outlines_disagree: [other],
+            });
+          if (kind === 'outside')
+            Object.assign(here.district!, {
+              state: 'none_here',
+              reason: 'no_district_here',
+              keys: [],
+              fact_ids: [],
+              areas: [],
+            });
+        } else expect(holder.key).toBeTruthy();
+      });
+      const { root } = await mountPage({ language, service });
+      await pressGround(MIDDLE, MIDDLE);
+      const panel = slotOf(root, 'district')!;
+      expect(panel).not.toBeNull();
+      const content = panel.textContent!;
+      const ar = language === 'ar';
+      const own = ar
+        ? 'نُشر هذا السعر لحي حي مخترع.'
+        : 'This price is published for INVENTED-Elsewhere.';
+      const warning = ar
+        ? 'تختلف حدود حي حي مخترع بين خريطتين منشورتين. وتُنشر مبيعاته من دون حدود، فلا يمكن نسبتها إلى هذه النقطة.'
+        : 'Two published outlines of INVENTED-Elsewhere disagree. Its sales are published without an outline and cannot be assigned to this spot.';
+      expect(content.includes(own)).toBe(kind !== 'same');
+      expect(content.includes(warning)).toBe(kind !== 'same');
+      if (kind === 'different')
+        expect(content.indexOf(warning)).toBeLessThan(
+          content.indexOf(t('pick.district.sales')),
+        );
+    },
+  );
+
   it('T6 a price that could not be read is said beside the good one', async () => {
     const { service } = serviceWith((answer) => {
-      const district = hereOf(answer).district as unknown as {
-        areas: { prices: Record<string, unknown> }[];
-      };
-      district.areas[0]!.prices.withheld = [
+      hereOf(answer).land_price!.withheld = [
         { reason_key: 'price_basis_unknown' },
       ];
     });
@@ -673,13 +718,10 @@ describe.each(LANGUAGES)('the %s page', (language) => {
 
   it('T6 no single guide price is said as that, and never as no price', async () => {
     const { service } = serviceWith((answer) => {
-      const district = hereOf(answer).district as unknown as {
-        fact_ids: string[];
-        areas: { prices: Record<string, unknown> }[];
-      };
-      const gone = new Set([answer.ids.price, answer.ids.published]);
-      district.fact_ids = district.fact_ids.filter((id) => !gone.has(id));
-      district.areas[0]!.prices = {
+      const here = hereOf(answer);
+      here.land_price = {
+        ...here.land_price,
+        fact_ids: [],
         state: 'none_here',
         reason: 'no_single_price_here',
         items: [],
@@ -1077,6 +1119,8 @@ const REASONS = [
   'no_district_here',
   'no_municipality_here',
   'rows_empty',
+  'no_price_outline_here',
+  'price_outlines_meet',
   'no_single_price_here',
   'no_recorded_sale_here',
   'no_census_row_here',

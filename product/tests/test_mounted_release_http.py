@@ -165,6 +165,8 @@ def test_land_price_range_load_read_and_unchanged_layer(mounted, loaded):
         "guide_price_high",
         "price_basis",
         "source_id",
+        "geometry",
+        "outline_relation",
     )
     assert len(result.rows) == 13
     assert sum(row[3] is None for row in result.rows) == 1
@@ -1067,3 +1069,41 @@ def test_e3_empty_fact_lineage_refuses_projection(mounted, unasked, monkeypatch)
     _assert_closed_refusal(get(path), "chain_refused")
     get = _get_with_empty_query(unasked, monkeypatch, "sector_facts_lineage")
     _assert_closed_refusal(get("/api/layers/parcels"), "chain_refused")
+
+
+def test_price_ground_stores(loaded, mounted):
+    from eii_product.store.loader import _create_table
+
+    cols = check_release(loaded[0]).schemas["pub_land_price"]
+    ddl = _create_table("invented", "pub_land_price", cols)
+    assert '"geometry" bytea NOT NULL' in ddl
+    assert '"outline_meets_district" boolean NOT NULL' in ddl
+    for name in ("layer_land_prices", "point_here_land_prices"):
+        result = mounted[1].fetch(PACKAGED.lookup(name), {})
+        assert result.columns[-2:] == ("geometry", "outline_relation")
+        assert all(r[-2] and r[-1] == "meets" for r in result.rows)
+
+
+@pytest.mark.parametrize("missing", ["geometry", "outline_meets_district"])
+def test_old_price_ground_refused(tmp_path, missing):
+    from dataclasses import replace
+
+    from eii_product.store.release_check import ReleaseRefusal
+
+    def old(tables):
+        return tuple(
+            replace(
+                t,
+                columns=tuple(c for c in t.columns if c.name != missing),
+                rows=tuple(
+                    {k: v for k, v in row.items() if k != missing} for row in t.rows
+                ),
+            )
+            if t.name == "pub_land_price"
+            else t
+            for t in tables
+        )
+
+    build_fixture(tmp_path, cards=True, change=old)
+    with pytest.raises(ReleaseRefusal, match=r"^release_incomplete$"):
+        check_release(tmp_path)

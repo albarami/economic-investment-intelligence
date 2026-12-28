@@ -4528,6 +4528,30 @@
     "inherited_from": ""
    },
    {
+    "name": "geometry",
+    "logical": "geometry",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "outline_meets_district",
+    "logical": "bool",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
     "name": "as_of",
     "logical": "date",
     "null": "never",

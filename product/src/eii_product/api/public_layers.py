@@ -832,6 +832,14 @@ def property_sales(ctx: LayerRead) -> dict[str, Any]:
     districts = {
         r["district_key"]: r for r in ctx.rows("district", "layer_district_geometry")
     }
+    disputed = {
+        r["district_key"]
+        for r in ctx.rows("pub_land_price", "layer_land_prices")
+        if r["outline_relation"] == "disjoint"
+    }
+    for key in sorted(disputed.intersection(districts)):
+        del districts[key]
+        ctx.withheld.append({"reason_key": "district_outlines_disagree"})
     rows.sort(key=lambda r: (r["property_type"], -int(r["period"]), r["district_key"]))
     features = _sale_features(ctx, districts, table, rows)
     features.extend(residential_unit_sales(ctx, districts))
@@ -1022,8 +1030,7 @@ def _guide_state(
 ) -> dict[str, str]:
     row = rows.get(use)
     if row is None:
-        # The release does not identify why a district has no row.
-        reason_key = "no_price_for_this_use" if rows else "no_price_in_release"
+        reason_key = "no_price_for_this_use"
     else:
         reason_key = "price_withheld"
         if row["guide_price"] is None and row["price_basis"] in ("per_ft2", "per_m2"):
@@ -1033,14 +1040,32 @@ def _guide_state(
     return {"use_category": use, "reason_key": reason_key}
 
 
+def _missing_outline(
+    rows: Mapping[str, dict[str, Any]], uses: Sequence[str]
+) -> dict[str, Any]:
+    """A published range supplies its own outline, even beside a single price."""
+    for use in uses:
+        if use in rows and rows[use]["guide_price"] is None:
+            return rows[use]
+    return next(iter(rows.values()))
+
+
 def land(ctx: LayerRead) -> dict[str, Any]:
     geometry = {
         r["district_key"]: r
         for r in ctx.rows("district", "layer_district_geometry")
         if r["geometry"]
     }
-    priced: dict[str, set[str]] = {key: set() for key in geometry}
-    rows: dict[str, dict[str, dict[str, Any]]] = {key: {} for key in geometry}
+    outlines: dict[str, dict[str, Any]] = {}
+
+    def fields(row: Mapping[str, Any]) -> dict[str, Any]:
+        shape = row["geometry"]
+        if shape not in outlines:
+            outlines[shape] = polygon_fields(shape)
+        return outlines[shape]
+
+    priced: dict[str, set[str]] = {}
+    rows: dict[str, dict[str, dict[str, Any]]] = {}
     ranges: set[str] = set()
     features = []
     for row in ctx.rows("pub_land_price", "layer_land_prices"):
@@ -1048,7 +1073,8 @@ def land(ctx: LayerRead) -> dict[str, Any]:
         district = geometry.get(key)
         if district is None:
             continue
-        rows[key][use] = row
+        rows.setdefault(key, {})[use] = row
+        priced.setdefault(key, set())
         if row["guide_price"] is None:
             ranges.add(use)
         if row["price_basis"] not in ("per_ft2", "per_m2"):
@@ -1082,7 +1108,7 @@ def land(ctx: LayerRead) -> dict[str, Any]:
                 class_group=use,
                 price_basis=row["price_basis"],
                 **companion,
-                **polygon_fields(district["geometry"]),
+                **fields(row),
                 name_segments=segments(district["name_en"], identifier),
             )
         )
@@ -1100,7 +1126,7 @@ def land(ctx: LayerRead) -> dict[str, Any]:
         dict(
             feature_id="district:" + key,
             name_segments=segments(district["name_en"], "district:" + key),
-            **polygon_fields(district["geometry"]),
+            **fields(_missing_outline(rows[key], uses)),
             reason_key="no_single_price_here",
             available_uses=sorted(priced[key]),
             use_states=[
@@ -1110,7 +1136,7 @@ def land(ctx: LayerRead) -> dict[str, Any]:
             ],
         )
         for key, district in geometry.items()
-        if len(priced[key]) != len(uses)
+        if key in rows and len(priced[key]) != len(uses)
     ]
     return ctx.response(features, class_breaks=groups, not_ranked=missing)
 

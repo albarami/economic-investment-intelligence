@@ -64,6 +64,7 @@ it('T5 keeps another order of the service and sorts nothing of its own', () => {
     'municipality',
     'station',
     'nearest',
+    'land_price',
     'district',
     'places',
     'zoning',
@@ -119,7 +120,7 @@ it('T5 reads the figures of the plot, the use, the district and the municipality
     heightRule: 'INVENTED height rule',
   });
   const district = slotOf(read, 'district').areas[0]!;
-  expect(district.prices.items).toMatchObject([
+  expect(slotOf(read, 'district').ground.prices.items).toMatchObject([
     {
       use: 'commercial',
       basis: 'per_ft2',
@@ -271,6 +272,8 @@ it('T6 knows no reason beside the closed list', () => {
   expect([...GAP_REASONS].sort()).toStrictEqual(
     [
       ...new Set(GAPS.map(([, , reason]) => reason)),
+      'no_price_outline_here',
+      'price_outlines_meet',
       'no_single_price_here',
       'no_recorded_sale_here',
       'no_census_row_here',
@@ -343,6 +346,16 @@ const INNER: [string, string, string, string, Row][] = [
 /** One inner part changed; a part that is emptied names its Facts no more. */
 function inner(slot: string, part: string, change: Row) {
   const answer = spotAnswer(AREA);
+  if (part === 'prices') {
+    Object.assign(
+      hereOf(answer).land_price!,
+      change,
+      Array.isArray(change.items) && !change.items.length
+        ? { fact_ids: [] }
+        : {},
+    );
+    return answer;
+  }
   const home = hereOf(answer)[slot]!;
   const area = (home.areas as Row[])[0]!;
   const old = area[part] as Row;
@@ -371,16 +384,19 @@ it.each(INNER)(
       string,
       { gap: unknown }
     >;
-    expect(area[part]!.gap).toStrictEqual({ state, reason });
+    const gap =
+      part === 'prices'
+        ? slotOf(read, 'district').ground.prices.gap
+        : area[part]!.gap;
+    expect(gap).toStrictEqual({ state, reason });
   },
 );
 
 it('T6 keeps a good price beside one that could not be read, and says so', () => {
   const withheld = [{ reason_key: 'price_basis_unknown' }];
   const answer = spotAnswer(AREA);
-  const areas = hereOf(answer).district!.areas as Row[];
-  areas[0]!.prices = { ...(areas[0]!.prices as Row), withheld };
-  const mixed = slotOf(held(answer.body), 'district').areas[0]!.prices;
+  hereOf(answer).land_price!.withheld = withheld;
+  const mixed = slotOf(held(answer.body), 'district').ground.prices;
   expect(mixed.gap).toBeNull();
   expect(mixed.items).toHaveLength(1);
   expect(mixed.withheld).toBe(true);
@@ -388,7 +404,7 @@ it('T6 keeps a good price beside one that could not be read, and says so', () =>
   const alone = held(
     inner('district', 'prices', { ...gap, items: [], withheld }).body,
   );
-  expect(slotOf(alone, 'district').areas[0]!.prices).toStrictEqual({
+  expect(slotOf(alone, 'district').ground.prices).toStrictEqual({
     gap,
     items: [],
     withheld: true,
@@ -403,7 +419,7 @@ it('T6 reads a district without a single guide price as that gap and never as a 
       items: [],
     }).body,
   );
-  const prices = slotOf(read, 'district').areas[0]!.prices;
+  const prices = slotOf(read, 'district').ground.prices;
   expect(prices).toStrictEqual({
     gap: { state: 'none_here', reason: 'no_single_price_here' },
     items: [],
@@ -589,9 +605,7 @@ const CHANGES: [string, (answer: ReturnType<typeof spotAnswer>) => void][] = [
   [
     'a basis of a price outside the two',
     (a) =>
-      ((
-        ((hereOf(a).district!.areas as Row[])[0]!.prices as Row).items as Row[]
-      )[0]!.price_basis = 'per_acre'),
+      ((hereOf(a).land_price!.items as Row[])[0]!.price_basis = 'per_acre'),
   ],
   [
     'a zone that says ok and holds nothing',
@@ -784,3 +798,44 @@ it('an answer of another release than the page is told as changed and read no fu
     (await postPointContext(AREA, served(spotAnswer(AREA).body), RELEASE)).kind,
   ).toBe('held');
 });
+
+it.each(['no_price_outline_here', 'price_outlines_meet'])(
+  'T10 price gap %s',
+  (reason) => {
+    const answer = spotAnswer(AREA);
+    hereOf(answer).land_price = {
+      state: 'none_here',
+      reason,
+      items: [],
+      outlines_disagree: [],
+      keys: [],
+      sources: [],
+      fact_ids: [],
+    };
+    expect(readPointContext(answer.body).kind).toBe('held');
+  },
+);
+it.each(['unknown', 'old', 'reason', 'district'])(
+  'T10 refuses %s price shape',
+  (fault) => {
+    const answer = spotAnswer(AREA);
+    const here = hereOf(answer);
+    if (fault === 'district')
+      here.land_price!.keys = ['district:INVENTED-wrong'];
+    else if (fault === 'old')
+      (here.district!.areas as Row[])[0]!.prices = here.land_price ?? {};
+    else
+      here.land_price = {
+        ...here.land_price,
+        ...(fault === 'unknown'
+          ? { extra: true }
+          : {
+              state: 'none_here',
+              reason: 'no_price',
+              items: [],
+              fact_ids: [],
+            }),
+      };
+    expect(readPointContext(answer.body).kind).toBe('refused');
+  },
+);

@@ -381,12 +381,12 @@ def test_guide_range_cases_preserve_single_classes(service):
     assert layer["class_breaks"] == before["class_breaks"]
     assert layer["features"] == before["features"]
     assert payload.get("withheld") == [{"reason_key": "price_basis_unknown"}] * 2
+    assert all(not z["feature_id"].endswith("-e") for z in layer["not_ranked"])
     for key, available, reasons in (
         ("a", [_COMMERCIAL], ["no_price_for_this_use"]),
         ("b", [_RESIDENTIAL], ["range_published"]),
         ("c", [], ["range_published", "no_price_for_this_use"]),
         ("d", [], ["price_withheld", "no_price_for_this_use"]),
-        ("e", [], ["no_price_in_release", "no_price_in_release"]),
         ("f", [], ["price_withheld", "no_price_for_this_use"]),
     ):
         district = _guide_district(body, key)
@@ -454,7 +454,7 @@ def test_land_missing_uses_once_per_district(service):
     ]
 
 
-def test_land_without_any_use_still_has_an_outline(service):
+def test_land_without_any_use_has_no_outline(service):
     client, _ledger, store, _calls = service
     store.tables["pub_land_price"] = [
         r
@@ -466,7 +466,6 @@ def test_land_without_any_use_still_has_an_outline(service):
         (row["feature_id"], row["available_uses"])
         for row in layer.get("not_ranked", [])
     ] == [
-        ("district:INVENTED-district-b", []),
         *(
             ("district:INVENTED-district-" + k, ["invented_commercial"])
             for k in "cdefghi"
@@ -1264,3 +1263,70 @@ def _assert_range_rollback(store, rows):
     finally:
         assert ctx.withheld == [{"reason_key": "source_missing"}]
         assert len(ctx.facts) == 2  # Only the unchanged single and its companion.
+
+
+@pytest.mark.parametrize("case", ["single", "range", "absent", "sales"])
+def test_price_ground_map(service, case):
+    from shapely.geometry import Polygon, box
+
+    client, _, store, _ = service
+    single = dict(
+        store.tables["pub_land_price"][0],
+        geometry=box(0, 0, 1, 1).wkb,
+        outline_meets_district=True,
+    )
+    ranged = dict(
+        _range_row(store), geometry=box(4, 4, 5, 5).wkb, outline_meets_district=False
+    )
+    store.tables["pub_land_price"] = [single, ranged]
+    if case == "sales":
+        answer = client.get("/api/layers/property_prices").json()
+        assert {"reason_key": "district_outlines_disagree"} in answer["payload"].get(
+            "withheld", []
+        )
+        assert answer["facts"]
+        assert all(
+            not f["geography"]["public_code"].endswith("-b") for f in answer["facts"]
+        )
+        return
+    body = _guide_answer(service, [single, ranged])
+    layer = body["payload"]["layers"][0]
+    if case == "absent":
+        assert [r["feature_id"] for r in layer["not_ranked"]] == [
+            "district:INVENTED-district-b"
+        ]
+    elif case == "range":
+        item = _guide_district(body, "b")
+        assert item["use_states"][0]["reason_key"] == "range_published"
+        assert Polygon(item["ring"]).wkb == ranged["geometry"]
+    else:
+        assert Polygon(layer["features"][0]["ring"]).wkb == single["geometry"]
+
+
+def test_sales_without_price_table(service):
+    client, _, store, _ = service
+    del store.tables["pub_land_price"]
+    store.tables["release_manifest"] = [
+        r
+        for r in store.tables["release_manifest"]
+        if r["table_name"] != "pub_land_price"
+    ]
+    body = client.get("/api/layers/property_prices").json()
+    assert {r["series"] for r in _features(body)} == {
+        "property_sales",
+        "residential_unit_sales",
+    }
+    assert {"reason_key": "district_outlines_disagree"} not in body["payload"].get(
+        "withheld", []
+    )
+
+
+def test_range_has_its_own_ground_beside_a_different_use(service):
+    from shapely.geometry import Polygon, box
+
+    store = service[2]
+    single = store.tables["pub_land_price"][0]
+    homes = dict(single, district_key="INVENTED-district-b", use_category="aaa_home")
+    ranged = dict(_range_row(store), geometry=box(1, 1, 2, 2).wkb)
+    body = _guide_answer(service, [single, homes, ranged])
+    assert Polygon(_guide_district(body, "b")["ring"]).wkb == ranged["geometry"]

@@ -740,6 +740,8 @@ def _one_row(name: str, columns: tuple[ColumnSpec, ...]) -> dict[str, object]:
     if name == "pub_place":
         row["display_context"] = "outside"
     if name == "pub_land_price":
+        row["geometry"] = _square()
+        row["outline_meets_district"] = True
         row["guide_price_low"] = None
         row["guide_price_high"] = None
     if name == "source_registry":
@@ -790,6 +792,12 @@ def _name_like(name: str) -> bool:
     if name in _NAME_EXACT:
         return True
     return name == "name" or name.startswith("name_") or name.endswith("_name")
+
+
+def _square() -> bytes:
+    from shapely.geometry import Polygon
+
+    return Polygon([(0, 0), (3, 0), (3, 3), (0, 3), (0, 0)]).wkb
 
 
 def _point() -> bytes:
@@ -1447,7 +1455,7 @@ def _cards_tables(
 
     cells = [h3.str_to_int(h3.latlng_to_cell(lat, lat, 9)) for lat in (1, 1.5, 2, 2.9)]
     centres = [h3.cell_to_latlng(h3.int_to_str(cell)) for cell in cells]
-    square = Polygon([(0, 0), (3, 0), (3, 3), (0, 3), (0, 0)]).wkb
+    square = _square()
     built = []
     for table in _playbook_tables():
 

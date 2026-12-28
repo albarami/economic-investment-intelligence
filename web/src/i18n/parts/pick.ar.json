@@ -98,7 +98,12 @@
     "pick.compare.note": "يُقرأ المكانان بالنطاق نفسه. تظهر كل قيمة مع سنتها ومصدرها، ولا يُرتَّب شيء.",
     "pick.compare.first": "المكان الأول",
     "pick.compare.second": "المكان الثاني",
-    "pick.compare.absent": "غير متوفر لهذا المكان"
+    "pick.compare.absent": "غير متوفر لهذا المكان",
+    "pick.gap.no_price_outline_here": "لا يمكن عرض سعر أرض منشور لهذه النقطة تحديداً.",
+    "pick.gap.price_outlines_meet": "تلتقي هنا حدود مناطق الأسعار المنشورة، لذلك لا يُعرض سعر.",
+    "pick.district.priceFor": "نُشر هذا السعر لحي {district}.",
+    "pick.district.disagree": "تختلف حدود حي {district} بين خريطتين منشورتين. وتُنشر مبيعاته من دون حدود، فلا يمكن نسبتها إلى هذه النقطة.",
+    "pick.district.salesMap": "لا تُرسم مبيعات الحي إذا اختلفت حدوده بين خريطتين منشورتين."
   },
   "review": {
     "pick.kicker": "pending-native-review",
@@ -199,6 +204,11 @@
     "pick.compare.note": "pending-native-review",
     "pick.compare.first": "pending-native-review",
     "pick.compare.second": "pending-native-review",
-    "pick.compare.absent": "pending-native-review"
+    "pick.compare.absent": "pending-native-review",
+    "pick.gap.no_price_outline_here": "pending-native-review",
+    "pick.gap.price_outlines_meet": "pending-native-review",
+    "pick.district.priceFor": "pending-native-review",
+    "pick.district.disagree": "pending-native-review",
+    "pick.district.salesMap": "pending-native-review"
   }
 }

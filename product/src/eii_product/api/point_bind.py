@@ -25,7 +25,6 @@ _HERE_WHOLE = {
 }
 # Its reads by key: the table and the column that the keys are asked of.
 _HERE_KEYED = {
-    "point_here_land_prices": ("pub_land_price", "district_key"),
     "point_here_sales": ("pub_property_sale", "district_key"),
     "point_here_census_district": ("pub_census_district", "district_key"),
     "point_here_census_zone": ("pub_census_zone", "zone_code"),
@@ -42,6 +41,7 @@ POINT_TABLES = (
     *_LAYERS.values(),
     UTILITY_TABLE,
     *_HERE_WHOLE.values(),
+    "pub_land_price",
     *(table for table, _column in _HERE_KEYED.values()),
 )
 # The answer to "is this land" of every area tool; no row of it is a credit.
@@ -86,7 +86,7 @@ def refuse_other_rows(
         )
         names = read.result.columns
         types = {column.name: column for column in columns.get(table, ())}
-        # A column that a query derives is text; "completeness" is the only one.
+        # The derived completeness and outline relation columns are text.
         specs = [types.get(name) or ColumnSpec(name, "string", True) for name in names]
         entry = by_name(table)
         key = RELEASE_MANIFEST_KEY if entry is None else entry.key
@@ -131,6 +131,8 @@ def _verified(
     name, params = read.name, read.params
     if name == "public_release_manifest":
         return "release_manifest", rows["release_manifest"]
+    if name == "point_here_land_prices":
+        return "pub_land_price", _verified_prices(rows.get("pub_land_price", ()))
     for whole in (_LAYERS, _HERE_WHOLE):
         if name in whole:
             return whole[name], rows.get(whole[name], ())
@@ -152,6 +154,47 @@ def _verified(
             asked = [value] if isinstance(value, str) else value
             return table, [row for row in rows[table] if row[field] in asked]
     raise ValueError("chain_refused")
+
+
+def _verified_prices(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {
+            **row,
+            "outline_relation": "meets"
+            if row["outline_meets_district"]
+            else "disjoint",
+        }
+        for row in rows
+    ]
+
+
+def verify_price(
+    store: ReleaseStore,
+    area_id: str,
+    rows: Mapping[str, Sequence[Mapping[str, Any]]],
+    here: Mapping[str, Any],
+    facts: Sequence[Fact],
+) -> None:
+    """Rebuild the entire slot from the verified files and the requested pin."""
+    from eii_product.tools.areas import parse_area_id
+    from eii_product.tools.plot_index import _stored_text
+    from eii_product.tools.point_here import HereContext, _Spot
+
+    def outlines(records: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+        return [{**r, "geometry": _stored_text(r["geometry"])} for r in records]
+
+    pin = cast(dict[str, Any], parse_area_id(area_id, store.release_id))
+    point = float(pin["latitude"]), float(pin["longitude"])
+    spot = _Spot(HereContext(None, None), store, area_id, point)
+    spot.read.declared = set(rows)
+    prices = _verified_prices(rows.get("pub_land_price", ()))
+    prices.sort(key=lambda r: (r["district_key"], r["use_category"], r["period"]))
+    expected = spot.land_price(outlines(rows.get("district", ())), outlines(prices))
+    sent = {fact.fact_id: fact for fact in facts}
+    if here.get("land_price") != expected or any(
+        sent.get(key) != fact for key, fact in spot.read.facts.items()
+    ):
+        raise ValueError("chain_refused")
 
 
 def _utility(rows: Sequence[Mapping[str, Any]], periods: Any) -> list[dict[str, Any]]:
@@ -231,12 +274,10 @@ def here_metrics(here: Mapping[str, Any] | None) -> dict[str, str]:
         "place_straight_distance",
         *(item["distance_fact_id"] for item in here["places"]["items"]),
     )
+    prices = here["land_price"]["items"]
+    put("guide_price_class", *(i["fact_id"] for i in prices))
+    put("guide_price_published", *(i["published_fact_id"] for i in prices))
     for area in here["district"]["areas"]:
-        put("guide_price_class", *(i["fact_id"] for i in area["prices"]["items"]))
-        put(
-            "guide_price_published",
-            *(i["published_fact_id"] for i in area["prices"]["items"]),
-        )
         put("district_sale", *(i["median_fact_id"] for i in area["sales"]["items"]))
         put(
             "district_sale_count",

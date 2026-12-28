@@ -66,6 +66,8 @@ class CardStore(AreaStore):
                     if isinstance(r.get(k), bytes)
                     else ("complete" if not r["partial_year"] else "partial")
                     if k == "completeness"
+                    else ("meets" if r["outline_meets_district"] else "disjoint")
+                    if k == "outline_relation"
                     else r[k]
                 )
                 for k in names

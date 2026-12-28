@@ -41,6 +41,7 @@ from eii_product.api.point_bind import (
     here_metrics,
     point_metric,
     refuse_other_rows,
+    verify_price,
 )
 from eii_product.api.results import PublicResult, error_response
 from eii_product.api.workers import AnswerWorkers
@@ -945,7 +946,7 @@ class MountedRelease:
         return self.prepare(facts)
 
     def prepare_point(
-        self, result: PublicResult, reads: Sequence[StoreRead]
+        self, result: PublicResult, reads: Sequence[StoreRead], area_id: str
     ) -> Callable[..., None]:
         """Compare every read first, whatever the answer is; then validate the
         point Facts and their credits against whole chains, and keep after
@@ -972,6 +973,8 @@ class MountedRelease:
                 or Source.model_validate(record) != _project_sources([held])[0]
             ):
                 raise ValueError("chain_refused")
+        if here:
+            verify_price(self.store, area_id, self.rows, here, result.facts)
         placed = here_metrics(here or None)
         facts: list[tuple[Fact, Binding]] = []
         for fact in result.facts:

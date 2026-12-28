@@ -318,7 +318,14 @@ def _check_table(
     if schema_bytes is None:
         raise ReleaseRefusal("digest_mismatch")
     _require_hash(_sha256(schema_bytes), str(entry.get("schema_sha256", "")))
-    return _parse_schema(schema_bytes)
+    columns = _parse_schema(schema_bytes)
+    if name == "pub_land_price":
+        required = {("geometry", "geometry"), ("outline_meets_district", "bool")}
+        if not required <= {
+            (c.name, c.logical_type) for c in columns if not c.nullable
+        }:
+            raise ReleaseRefusal("release_incomplete")
+    return columns
 
 
 def _refuse_unlisted(folder: Path, listed: set[str]) -> None:
