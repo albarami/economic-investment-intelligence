@@ -78,6 +78,7 @@ def check_employment(
     _occupation(tally, rows, dependencies)
     _nationality(tally, rows, nationality)
     _occupation_quality(tally, rows)
+    _gender(tally, rows, dependencies)
 
 
 def _sector_and_attributes(tally: Tally, rows: tuple[Row, ...]) -> None:
@@ -249,3 +250,27 @@ def _occupation_quality(tally: Tally, rows: tuple[Row, ...]) -> None:
     )
     if share_exceeds(missing, len(rows), OCCUPATION_NULL_MAXIMUM):
         tally.once("DAT-34", "QUALITY_SHARE_MISMATCH")
+
+
+def _gender(
+    tally: Tally, rows: tuple[Row, ...], dependencies: FeedDependencies
+) -> None:
+    from eii_custodian.conformance.models import validate_declaration
+
+    status = dependencies.gender_status
+    if status not in ("drawn", "not_drawn"):
+        tally.once("DAT-170", "GENDER_COVERAGE_MISMATCH")
+        return
+    declaration = None
+    if status == "drawn":
+        try:
+            declaration = validate_declaration(dependencies.gender_declaration)
+        except ValueError as exc:
+            tally.once("DAT-170", str(exc))
+            return
+    for index, row in enumerate(rows):
+        value = row.get("gender", "")
+        if (value == "") != (status == "not_drawn"):
+            tally.hit("DAT-170", "GENDER_COVERAGE_MISMATCH", "employment_spell", index)
+        elif declaration is not None and value not in declaration.codes:
+            tally.hit("DAT-170", "GENDER_CODE_UNCONFIRMED", "employment_spell", index)

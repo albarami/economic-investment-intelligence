@@ -8,7 +8,13 @@ The manifest field `adapter` selects only the synthetic-feed rule: when its valu
 
 A duplicated person within an employer group and month is refused. `deduped_counts` is the count the contract states after that deduplication: one job per person, group and month, and one resident per person and month.
 
-No worksite column is accepted. A sex, gender or age column is refused (DAT-141).
+No worksite column is accepted. Sex, age and every other spelling or proxy remain refused (DAT-141).
+Decision 0037 and DAT-170 admit exactly nullable `employment_spell.gender`.
+An empty cell is null; this optional column is not required. Populated codes
+require the handed confirmed declaration and the private occupation/activity
+mix. Public and movement splits never supply it. Gender is never a key or a
+person display. Missing calibration yields the known gap
+“Employment gender: not drawn”. Release propagation belongs to S5-T11.
 
 DAT-173 checks `origin` (`synthetic`), `generator_name` (`worldgen`) and
 `generator_version` (`v` and one to four lowercase letters) independently in the bundle root,

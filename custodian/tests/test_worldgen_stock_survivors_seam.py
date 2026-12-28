@@ -259,7 +259,7 @@ def test_write_seam_nested_destination_and_exact_bytes(tmp_path: Path) -> None:
     _write_seam(destination, (), (), sidecar)
     assert (destination / "december_stock.csv").read_bytes() == (
         b"person_id,registration_number,establishment_id,occupation_group,"
-        b"employer_sector,worksite_basis,nationality_group\n"
+        b"employer_sector,worksite_basis,gender,nationality_group\n"
     )
     refuses("destination_exists", _write_seam, destination, (), (), {"tables": {}})
 

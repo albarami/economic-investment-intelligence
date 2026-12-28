@@ -13,6 +13,7 @@ RNG_STREAMS = (
     "dormancy",
     "allocation",
     "nationality",
+    "gender",
 )
 
 

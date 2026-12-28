@@ -145,7 +145,9 @@ def _coverage(
             }
         ],
         "exclusions_none_reason": None,
-        "known_gaps": [],
+        "known_gaps": ["Employment gender: not drawn"]
+        if contract == "employment.v1"
+        else [],
         "months": [{"month": month, "status": "complete"} for month in months],
     }
 
@@ -162,6 +164,7 @@ def employment_row(**overrides: str) -> dict[str, str]:
         "occupation_code": "1111",
         "employer_sector": "private",
         "worksite_basis": "registered_address",
+        "gender": "",
         "nationality_group": GROUPS[0],
     }
     row.update(overrides)

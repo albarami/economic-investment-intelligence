@@ -60,6 +60,7 @@ from eii_custodian.conformance.rules_register import check_register
 from eii_custodian.conformance.rules_residence import check_residence
 from eii_custodian.conformance.rules_wages import check_wages
 from eii_custodian.conformance.schema_check import (
+    gender_structure_reason,
     header_names,
     is_nullable,
     is_numeric,
@@ -93,6 +94,10 @@ def check_feed(
     if contract not in CONTRACT_TABLES:
         return scrub([refuse("DAT-09", "UNKNOWN_CONTRACT")], "feed", ())
     tally = Tally()
+    for name in CONTRACT_TABLES[contract]:
+        reason = gender_structure_reason(load_schema(contract, name))
+        if reason is not None:
+            tally.once("DAT-170", reason)
     manifest = _manifest(bundle, contract, tally)
     if manifest is None:
         return _finish(tally, ())
@@ -100,7 +105,9 @@ def check_feed(
     with ParquetReader() as reader:
         tables, headers = _tables(bundle, contract, manifest, adapter, tally, reader)
     reference_period = str(manifest.get("reference_period", ""))
-    coverage_months = read_coverage(bundle, tally, contract, reference_period, manifest)
+    coverage_months = read_coverage(
+        bundle, tally, contract, reference_period, manifest, supplied.gender_status
+    )
     catalogue = _catalogue(cell_catalogue, tally)
     if supplied.card_numbers is not None:
         if adapter == SYNTHETIC_ADAPTER:
@@ -298,7 +305,10 @@ def _header_ok(
     tally: Tally, header: tuple[str, ...], schema: Mapping[str, Any], suffix: str
 ) -> bool:
     expected = header_names(cast(dict[str, Any], schema))
-    if header == expected:
+    if header == expected or (
+        "gender" in expected
+        and header == tuple(name for name in expected if name != "gender")
+    ):
         return True
     same_names = set(header) == set(expected) and len(header) == len(expected)
     reason = (
@@ -425,7 +435,10 @@ def _columns(
     contract: str, table: str, header: tuple[str, ...], adapter: str, tally: Tally
 ) -> None:
     del adapter
-    names = set(header) | _attribute_tokens(contract, table, header)
+    raw = set(header)
+    if contract == "employment.v1" and table == "employment_spell":
+        raw.discard("gender")
+    names = raw | _attribute_tokens(contract, table, header)
     if names & SEX_GENDER_COLUMNS:
         if names & ATTRIBUTE_SEX:
             tally.once("DAT-141", "SEX_OR_GENDER_COLUMN")

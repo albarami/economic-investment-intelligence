@@ -154,6 +154,7 @@ def test_t2_whole_handwritten_rows(tmp_path):
             "occupation_code": "",
             "employer_sector": "private",
             "worksite_basis": "unknown",
+            "gender": "",
             "nationality_group": spell.row["nationality_group"],
             **MARKERS,
         }
@@ -227,7 +228,7 @@ def test_t4_coverage_gaps_exclusions_and_no_excess(tmp_path):
             "Starts before January 2024 are not known; January starts mark the window boundary.",
             "Ends after December 2025 are not known.",
             "No occupation code is recorded.",
-            "Gender is not drawn.",
+            "Employment gender: not drawn",
             f"{walk.companies_without_date} companies have no registration date.",
         ],
         "months": [

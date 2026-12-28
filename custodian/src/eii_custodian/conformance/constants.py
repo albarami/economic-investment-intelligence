@@ -183,6 +183,7 @@ PERSON_CONTRACTS = frozenset(
 ATTRIBUTE_EXCEPTIONS = frozenset(
     {
         ("employment_spell", "nationality_group"),
+        ("employment_spell", "gender"),
         ("establishment", "establishment_nationality"),
     }
 )
