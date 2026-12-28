@@ -76,7 +76,13 @@ def test_seam_carriage_return_round_trips_byte_for_byte(tmp_path: Path) -> None:
         *fixture(tmp_path), seed="SYN", destination=initial
     )
     rows = [dict(row) for row in result.stock]
-    rows[0]["registration_number"] = "SYN\rpart"
+    changed_establishment = rows[0]["establishment_id"]
+    for row in rows:
+        if row["establishment_id"] == changed_establishment:
+            row["registration_number"] = "SYN\rpart"
+    register_keys = {
+        row["establishment_id"]: row["registration_number"] for row in rows
+    }
     sidecar = json.loads((initial / "december.json").read_bytes())
     sidecar.pop("sha256")
     sidecar["tables"] = {}
@@ -84,7 +90,7 @@ def test_seam_carriage_return_round_trips_byte_for_byte(tmp_path: Path) -> None:
     stock._write_seam(folder, tuple(rows), result.targets, sidecar)
     path = folder / "december_stock.csv"
     assert b'"SYN\rpart"' in path.read_bytes()
-    restored = stock.read_december_stock(folder)
+    restored = stock.read_december_stock(folder, register_keys)
     assert restored.stock[0]["registration_number"] == "SYN\rpart"
 
 
@@ -96,5 +102,5 @@ def test_seam_short_row_refuses_schema_before_sorting(tmp_path: Path) -> None:
     rows = [rows[0], rows[1][:-1], rows[1]]
     rewrite_table(folder, path.name, rows)
     with pytest.raises(WorldRefusal) as caught:
-        stock.read_december_stock(folder)
+        stock.read_december_stock(folder, {})
     assert str(caught.value) == "seam_schema"

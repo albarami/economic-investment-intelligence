@@ -98,14 +98,17 @@ def _footer(path: Path, reader: ParquetReader) -> dict[str, str]:
 
 def _csv_marker(rows: tuple[dict[str, str], ...]) -> dict[str, str]:
     """Only a uniform, well-formed column can speak for a CSV file."""
-    found: dict[str, str] = {}
-    for key in MARKER_KEYS:
-        values = {row[key] for row in rows if key in row}
-        if len(values) == 1 and all(key in row for row in rows):
-            value = next(iter(values))
-            if _formed(key, value):
-                found[key] = value
-    return found
+    first: dict[str, str] = {}
+    mixed: set[str] = set()  # another value, or a row without the column
+    for row in rows:
+        for key in MARKER_KEYS:
+            if key not in row or first.setdefault(key, row[key]) != row[key]:
+                mixed.add(key)
+    return {
+        key: first[key]
+        for key in MARKER_KEYS
+        if key in first and key not in mixed and _formed(key, first[key])
+    }
 
 
 def check_file(

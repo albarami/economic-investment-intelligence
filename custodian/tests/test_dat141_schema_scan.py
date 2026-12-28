@@ -111,6 +111,24 @@ MOVEMENT_INPUTS = {
         "age_chain nationality nationality_groups"
     ),
 }
+CALIBRATION_FOLDER = (
+    "custodian",
+    "src",
+    "eii_custodian",
+    "worldgen",
+    "calibration",
+)
+# The two classes through which the world build takes the aggregate calibration
+# tables of decisions 0022, 0036, 0037 and 0241: the whole nationality-group mix,
+# the whole gender mix or its absence, and the word that says whether gender was
+# drawn. No person stands in them. The file and the fields hold as exactly as those
+# of the movement inputs.
+CALIBRATION_INPUTS = {
+    ((*CALIBRATION_FOLDER, "further.py"), "FurtherInputs"): _names(
+        "nationality gender"
+    ),
+    ((*CALIBRATION_FOLDER, "selection.py"), "Selection"): _names("gender_draw"),
+}
 COLUMN_COLLECTION_NAMES = _names("columns fields schema header names")
 SQL_CONSTRAINTS = _names("primary foreign unique check constraint key index exclude")
 CREATE_TABLE = re.compile(
@@ -168,13 +186,14 @@ def _contexts(tokens: tuple[str, ...]) -> frozenset[str]:
     return frozenset(found)
 
 
-def _movement_fields(schema: Schema, repository: Path) -> frozenset[str]:
-    """The fields of the two movement inputs, each in its exact spelling only."""
+def _input_fields(schema: Schema, repository: Path) -> frozenset[str]:
+    """The fields of the named aggregate inputs, each in its exact spelling only."""
     path = Path(schema.path)
     if not path.is_relative_to(repository):
         return frozenset()
     file = path.relative_to(repository).parts
     admitted = MOVEMENT_INPUTS.get((file, schema.name), frozenset())
+    admitted |= CALIBRATION_INPUTS.get((file, schema.name), frozenset())
     other = [field for field in schema.fields if field not in admitted]
     return admitted.difference(*(_admission_names(field) for field in other))
 
@@ -182,7 +201,7 @@ def _movement_fields(schema: Schema, repository: Path) -> frozenset[str]:
 def _allowed(
     schema: Schema, contexts: frozenset[str], repository: Path
 ) -> frozenset[str]:
-    """Return only the DAT-141, decision-0022 and DAT-169 exceptions."""
+    """Return only the DAT-141, DAT-169 and decision-0022 and -0037 exceptions."""
     tokens = set(schema.context)
     allowed: set[str] = set()
     if "employment" in tokens and (
@@ -203,7 +222,7 @@ def _allowed(
         allowed |= WORLDPOP_ALLOWED
     if _normalised(schema.name) in MOVEMENT_TABLES:
         allowed |= MOVEMENT_ALLOWED
-    allowed |= _movement_fields(schema, repository)
+    allowed |= _input_fields(schema, repository)
     return frozenset(allowed)
 
 
@@ -790,6 +809,93 @@ def test_each_admitted_movement_field_exists_in_its_class() -> None:
         fields = [schema.fields for schema in schemas if schema.name == name]
         assert len(fields) == 1
         assert admitted <= set(fields[0])
+
+
+def _calibration_scan(
+    tmp_path: Path, file: str, text: str, above: tuple[str, ...] = ()
+) -> list[tuple[str, str]]:
+    folder = tmp_path.joinpath(*above, *CALIBRATION_FOLDER)
+    folder.mkdir(parents=True)
+    (folder / file).write_text(text, encoding="utf-8")
+    scan = scan_tree((tmp_path,), repository=tmp_path)
+    return [(item.schema, item.field) for item in scan.violations]
+
+
+CALIBRATION_NAMES = (
+    ("further.py", "FurtherInputs", "nationality"),
+    ("further.py", "FurtherInputs", "gender"),
+    ("selection.py", "Selection", "gender_draw"),
+)
+
+
+@pytest.mark.parametrize("field", ["nationality", "gender", "gender_draw"])
+@pytest.mark.parametrize("name", ["FurtherInputs", "Selection", "OtherInputs"])
+@pytest.mark.parametrize("file", ["further.py", "selection.py", "values.py"])
+def test_each_calibration_name_is_admitted_in_its_own_file_and_class_only(
+    tmp_path: Path, file: str, name: str, field: str
+) -> None:
+    found = _calibration_scan(tmp_path, file, f"class {name}:\n    {field}: str\n")
+    admitted = (file, name, field) in CALIBRATION_NAMES
+    assert found == ([] if admitted else [(name, field)])
+
+
+@pytest.mark.parametrize(("file", "name", "field"), CALIBRATION_NAMES)
+@pytest.mark.parametrize(
+    ("line", "refused"),
+    [
+        ("sex: str", "sex"),
+        ("citizenship: str", "citizenship"),
+        ("nationality_group: str", "nationality_group"),
+        ("age_band: str", "age_band"),
+        ("person_id: str", None),
+        ("company_id: str", None),
+    ],
+)
+def test_a_calibration_input_takes_no_further_field(
+    tmp_path: Path, file: str, name: str, field: str, line: str, refused: str | None
+) -> None:
+    """Another denied field is refused; beside a joining key the named one is too."""
+    text = f"class {name}:\n    {field}: str\n    {line}\n"
+    assert _calibration_scan(tmp_path, file, text) == [(name, refused or field)]
+
+
+@pytest.mark.parametrize(("file", "name", "field"), CALIBRATION_NAMES)
+def test_a_copy_of_the_calibration_folder_is_not_admitted(
+    tmp_path: Path, file: str, name: str, field: str
+) -> None:
+    text = f"class {name}:\n    {field}: str\n"
+    found = _calibration_scan(tmp_path, file, text, above=("product", "src"))
+    assert found == [(name, field)]
+
+
+@pytest.mark.parametrize(("file", "name", "field"), CALIBRATION_NAMES)
+@pytest.mark.parametrize("form", ["{}_", "_{}", "{}_ar", "{}s", "{}_code"])
+def test_another_spelling_of_an_admitted_calibration_field_is_refused(
+    tmp_path: Path, file: str, name: str, field: str, form: str
+) -> None:
+    other = form.format(field)
+    text = f"class {name}:\n    reports: str\n    {other}: str\n"
+    assert _calibration_scan(tmp_path, file, text) == [(name, other)]
+
+
+def test_the_calibration_inputs_hold_whole_tables_and_a_state() -> None:
+    """Each admitted name stands in its class and holds no value of a person."""
+    found = {}
+    for (file, name), admitted in CALIBRATION_INPUTS.items():
+        for node in ast.parse(REPO.joinpath(*file).read_text(encoding="utf-8")).body:
+            if not isinstance(node, ast.ClassDef) or node.name != name:
+                continue
+            for item in node.body:
+                if isinstance(item, ast.AnnAssign) and isinstance(
+                    item.target, ast.Name
+                ):
+                    if item.target.id in admitted:
+                        found[name, item.target.id] = ast.unparse(item.annotation)
+    assert found == {
+        ("FurtherInputs", "nationality"): "FurtherTable",
+        ("FurtherInputs", "gender"): "GenderState",
+        ("Selection", "gender_draw"): "str",
+    }
 
 
 PLANTED_PASSES = (

@@ -53,6 +53,7 @@ ALLOWED_IMPORTS = {
     "facts",
     "public_methods",
     "sector_economics",
+    "eii_core.calc.exact",
 }
 REVIEWED_IMPORTS = {
     "eii_core.calc.apportion": {"Lineage"},

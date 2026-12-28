@@ -397,12 +397,28 @@ def test_stock_validation_exact_refusals(
     valid_stock_row: dict[str, str], field: str, value: str, expected: str
 ) -> None:
     row = {**valid_stock_row, field: value}
-    refuses(expected, validate_stock, (row,))
+    register_keys = {
+        valid_stock_row["establishment_id"]: valid_stock_row["registration_number"]
+    }
+    refuses(expected, validate_stock, (row,), register_keys)
 
 
 def test_stock_schema_duplicate_and_eligibility_refusals(
     valid_stock_row: dict[str, str],
 ) -> None:
-    refuses("stock_schema", validate_stock, ({**valid_stock_row, "SYN": "extra"},))
-    refuses("duplicate_person", validate_stock, (valid_stock_row, valid_stock_row))
-    refuses("ineligible_employer", validate_stock, (valid_stock_row,), set())
+    register_keys = {
+        valid_stock_row["establishment_id"]: valid_stock_row["registration_number"]
+    }
+    refuses(
+        "stock_schema",
+        validate_stock,
+        ({**valid_stock_row, "SYN": "extra"},),
+        register_keys,
+    )
+    refuses(
+        "duplicate_person",
+        validate_stock,
+        (valid_stock_row, valid_stock_row),
+        register_keys,
+    )
+    refuses("ineligible_employer", validate_stock, (valid_stock_row,), {})

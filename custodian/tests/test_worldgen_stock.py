@@ -170,8 +170,11 @@ def test_forbidden_stock_fields(tmp_path, field):
     result = build_december_stock(
         *stock_inputs(tmp_path), seed="SYN-seed", destination=tmp_path / "out"
     )
+    register_keys = {
+        row["establishment_id"]: row["registration_number"] for row in result.stock
+    }
     with pytest.raises(ValueError, match="stock_schema"):
-        validate_stock(({**result.stock[0], field: "SYN-forbidden"},))
+        validate_stock(({**result.stock[0], field: "SYN-forbidden"},), register_keys)
 
 
 @pytest.mark.parametrize(
@@ -187,12 +190,15 @@ def test_closed_stock_values(tmp_path, field, value, reason):
     result = build_december_stock(
         *stock_inputs(tmp_path), seed="SYN-seed", destination=tmp_path / "out"
     )
+    register_keys = {
+        row["establishment_id"]: row["registration_number"] for row in result.stock
+    }
     with pytest.raises(ValueError, match=reason):
-        validate_stock(({**result.stock[0], field: value},))
+        validate_stock(({**result.stock[0], field: value},), register_keys)
     with pytest.raises(ValueError, match="duplicate_person"):
-        validate_stock((result.stock[0], result.stock[0]))
+        validate_stock((result.stock[0], result.stock[0]), register_keys)
     with pytest.raises(ValueError, match="ineligible_employer"):
-        validate_stock((result.stock[0],), set())
+        validate_stock((result.stock[0],), {})
 
 
 def test_company_counts_do_not_target_stock(tmp_path):

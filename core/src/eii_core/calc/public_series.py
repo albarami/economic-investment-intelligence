@@ -14,6 +14,8 @@ from fractions import Fraction
 from statistics import median
 from typing import TYPE_CHECKING, overload
 
+from eii_core.calc.exact import exact_add
+
 if TYPE_CHECKING:
     from .facts import CalculationFact, Measure, NoData
 
@@ -380,6 +382,30 @@ def decomposition(
                 inputs=inputs,
             ),
         }
+
+
+def aggregate_counts(
+    counts: Mapping[str, Decimal],
+    mapping: Mapping[str, str],
+    groups: frozenset[str],
+) -> tuple[dict[str, Decimal], tuple[str, ...]]:
+    """Sum each source into at most one existing group.
+
+    An unmapped source is listed and not added. A source whose target is
+    outside `groups` is unmapped. No source is split and no residual is divided.
+    """
+    totals: dict[str, Decimal] = {}
+    unmapped: list[str] = []
+    for source in sorted(counts):
+        count = counts[source]
+        if type(count) is not Decimal or not count.is_finite() or count < ZERO:
+            raise ValueError("count")
+        target = mapping.get(source)
+        if target is None or target not in groups:
+            unmapped.append(source)
+            continue
+        totals[target] = exact_add(totals.get(target, ZERO), count)
+    return totals, tuple(unmapped)
 
 
 def unit_value(

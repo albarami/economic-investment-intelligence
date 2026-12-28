@@ -54,7 +54,11 @@ where only occupation text was recorded.
 The linkage normalises a registration number and rejects placeholders.
 Membership of that number in the register file (DAT-12) is the duty of the
 checked feed before this package, and it is not done here. The number is not
-copied into either linked table.
+copied into either linked table. Within a snapshot month, linkage refuses a
+repeated canonical number as `REGISTRATION_REPEATED` and a repeated
+establishment as `DUPLICATE_ESTABLISHMENT_MONTH`, even when its rows agree.
+These checks run before tokenisation, and the registration number still reaches
+neither linked table.
 
 LIMIT: a register's own number may be a short run of digits, so it can equal
 a valid day count, cell, occupation code or amount by coincidence. A guard
