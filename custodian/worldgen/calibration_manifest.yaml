@@ -96,3 +96,31 @@ s4_t04:
   status: ANCHORED
   value: 90
   source_ids: ["S23"]
+"sched.summer_start":
+  status: ANCHORED
+  value: "1 June"
+  source_ids: ["S25"]
+"sched.summer_end":
+  status: ANCHORED
+  value: "15 September"
+  source_ids: ["S25"]
+# S4-T07. Visitor season. The five slice S1 values stay unwritten.
+"mob.visitor_month_shape":
+  status: ANCHORED
+  source_ids: ["S37"]
+  rule: >-
+    Each month's share of its year in visits summed over venues after the
+    crosswalk, mean over the complete years. Values are computed at build
+    time from the hashed public cache.
+"mob.visitor_share_by_municipality":
+  status: ANCHORED
+  source_ids: ["S39"]
+  rule: >-
+    The sum of hotels and hotel apartments by municipality in the latest
+    year of the source, as shares.
+"mob.hotel_occupancy":
+  status: ANCHORED
+  source_ids: ["S36"]
+  rule: >-
+    The value arrives as a typed input until a parser of the hotel series
+    exists.

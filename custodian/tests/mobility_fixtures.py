@@ -1,12 +1,17 @@
 """Hand-made aggregate fixtures. Counts are invented. No fetched value is stored."""
 
+import calendar
 import hashlib
 import json
 from decimal import Decimal
+from fractions import Fraction
 from pathlib import Path
+
+from custodian.tests.visitor_fixtures import bound_month_shape
 
 from eii_custodian.mobility.models import (
     AgeCount,
+    BoundSeasons,
     BuildMetadata,
     Calibration,
     CategoryWeight,
@@ -15,6 +20,7 @@ from eii_custodian.mobility.models import (
     FrameCell,
     GenderCount,
     LabourPlacement,
+    MobilityRefusal,
     NationalityCount,
     PresenceRequest,
     ShapeWeight,
@@ -22,11 +28,18 @@ from eii_custodian.mobility.models import (
     TravelCost,
     ZoneStock,
 )
+from eii_custodian.mobility.visitors import (
+    load_scorecard,
+    read_summer_window,
+    scorecard_row,
+    season_factors,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 RULES = ROOT / "src" / "eii_custodian" / "privacy" / "rules.toml"
 GATE = ROOT / "src" / "eii_custodian" / "privacy" / "gate_record.json"
 MANIFEST = ROOT / "worldgen" / "calibration_manifest.yaml"
+SCORECARD = ROOT / "mobility" / "scorecard.yaml"
 EVENTS = ROOT / "mobility" / "events.json"
 CELL_A = 101
 CELL_B = 102
@@ -277,6 +290,43 @@ def nationality(zones: tuple[str, ...]) -> tuple[NationalityCount, ...]:
         rows.append(NationalityCount(zone, "group_alpha", Decimal("60")))
         rows.append(NationalityCount(zone, "group_beta", Decimal("40")))
     return tuple(rows)
+
+
+def bound_seasons(
+    manifest: Path = MANIFEST,
+    *,
+    regular: Fraction = Fraction(1),
+    summer: Fraction = Fraction(1),
+) -> BoundSeasons:
+    """Factors bound to ``manifest``, resolved the way the build resolves them.
+
+    Each invented month share is its month's length times the month's
+    season weight — a month wholly inside the manifest's summer window
+    takes ``summer`` and every other month ``regular``. The default flat
+    weights admit exactly (1, 1, 1).
+    """
+    card = load_scorecard(SCORECARD)
+    year = scorecard_row(card, "F19").year
+    if year is None:
+        raise MobilityRefusal("missing_calibration")
+    window = read_summer_window(manifest)
+    weighted = tuple(
+        Fraction(calendar.monthrange(year, month)[1])
+        * (
+            summer
+            if window[0] <= (month, 1)
+            and (month, calendar.monthrange(year, month)[1]) <= window[1]
+            else regular
+        )
+        for month in range(1, 13)
+    )
+    days = sum(weighted, Fraction(0))
+    if days <= 0:
+        raise MobilityRefusal("missing_calibration")
+    shares = tuple(item / days for item in weighted)
+    return season_factors(
+        bound_month_shape(shares, manifest), manifest, card
+    ).decimal_factors
 
 
 def request_for(

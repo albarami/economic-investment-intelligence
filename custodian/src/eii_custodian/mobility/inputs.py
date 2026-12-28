@@ -253,6 +253,15 @@ def read_simulated_rows(
     return rows
 
 
+def _document_after_guard(path: Path, blocked: frozenset[str]) -> object:
+    """Refuse a manifest that writes a blocked key or an event key."""
+    document = _yaml_document(path)
+    for key, _value in _entries(document):
+        if key in blocked or key.startswith("event."):
+            raise MobilityRefusal("s1_value_written")
+    return document
+
+
 def load_split_rule(path: Path) -> str:
     """Read this task's manifest key. A slice S1 key or an event key is refused."""
     document = _yaml_document(path)
