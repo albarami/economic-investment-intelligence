@@ -980,6 +980,14 @@ rounding each to the nearest hundredth, the smaller is the lower bound and the
 larger the upper bound. It refuses two equal bounds with `guide_price_range_order`
 ([decision 0259](decisions/0259-the-publisher-writes-the-higher-price-first.md)).
 No midpoint, mean or range class is computed.
+Each row carries in `geometry` the outline that the source publishes with the
+price; a released row without a readable outline stops the build.
+`outline_meets_district` is true when that outline shares a point with the
+released district of the same key. A pressed point takes a price only from the
+outlines that hold it; where two different outlines hold the point, no price is
+returned. Where the column is false, the recorded sales of that district, which
+are published without an outline, are assigned to neither ground on the map
+([decision 0286](decisions/0286-a-guide-land-price-stands-on-its-own-outline.md)).
 
 The source entry's `bulletin_coverage` in `assembly/gis_property_singles.json`
 holds counts only, with these closed reasons; they are coverage, never prices.
@@ -3617,7 +3625,9 @@ projections. The property-price reads are `layer_property_prices` over
 `pub_property_sale` by use and year and `layer_property_resi` over
 `pub_property_resi` by unit type and month, with the latter taking the unit
 from `price_basis` and the child source from `source_key`.
-Both use `district` geometry, as do land prices from `pub_land_price`.
+Both use `district` geometry. Land prices from `pub_land_price` use the outline
+of their own row, and a district without a price row is not drawn by that layer
+([decision 0286](decisions/0286-a-guide-land-price-stands-on-its-own-outline.md)).
 Each district row has its own price and deal count facts, with the price
 withheld without a positive whole deal count. Landmarks read only `gazetteer` rows of kind `landmark`.
 The hero reuses `sector_facts_utility` and `sector_facts_utility_national` and
