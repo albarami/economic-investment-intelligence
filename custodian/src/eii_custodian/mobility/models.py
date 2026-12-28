@@ -738,3 +738,24 @@ class VerifiedPublicCache:
             if key == name:
                 return body
         raise MobilityRefusal("cache_identity_mismatch")
+
+
+@dataclass(frozen=True)
+class ArrivalsAnchor:
+    """One source table's categories summed on its own geography and period."""
+
+    source: SourceChain
+    table: str
+    period: str
+    geography: str
+    period_start: str
+    period_end: str
+    categories: tuple[tuple[str, Decimal], ...]
+
+    @property
+    def total(self) -> Decimal:
+        """Public arrivals, a flow; never a person stock or a movement denominator."""
+        total = Decimal(0)
+        for _category, count in self.categories:
+            total = EXACT.add(total, count)
+        return total

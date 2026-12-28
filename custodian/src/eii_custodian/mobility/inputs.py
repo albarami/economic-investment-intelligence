@@ -35,6 +35,7 @@ from eii_custodian.mobility.models import (
     SLOT_MINUTES,
     WORKER_ACTIVITIES,
     AgeCount,
+    ArrivalsAnchor,
     BoundSeasons,
     BuildMetadata,
     BusynessRow,
@@ -1198,3 +1199,81 @@ def require_cache_membership(
     names = {entry.name for entry in entries}
     if any(name not in names for name in required):
         raise MobilityRefusal("cache_identity_mismatch")
+
+
+def admit_arrivals_anchor(chain: SourceChain) -> ArrivalsAnchor:
+    """Admit a single arrivals table, separately from population/stock admission."""
+    from datetime import date
+
+    _chain_types(chain)
+    if chain.source_id not in {"visitors_markets", "invented_visitors_markets"}:
+        raise MobilityRefusal("MISSING_DECLARATIONS")
+    if not all(
+        field.strip()
+        for field in (
+            chain.publisher,
+            chain.dataset,
+            chain.licence,
+            chain.retrieval_date,
+            chain.basis,
+        )
+    ):
+        raise MobilityRefusal("missing_provenance")
+    if hashlib.sha256(chain.payload).hexdigest() != chain.sha256:
+        raise MobilityRefusal("lineage_altered")
+    try:
+        source = chain.payload.decode("utf-8")
+    except UnicodeError:
+        source = ""
+    document = read_json(source, "input_unparsable")
+    required = {
+        "table",
+        "period",
+        "geography",
+        "period_start",
+        "period_end",
+        "unit",
+        "categories",
+    }
+    if not isinstance(document, dict) or set(document) != required:
+        raise MobilityRefusal("MISSING_DECLARATIONS")
+    if document["unit"] != "arrivals":
+        raise MobilityRefusal("MISSING_METHOD")
+    for name in ("table", "period", "geography", "period_start", "period_end"):
+        if not isinstance(document[name], str) or not document[name].strip():
+            raise MobilityRefusal("MISSING_DECLARATIONS")
+    try:
+        if date.fromisoformat(document["period_start"]) > date.fromisoformat(
+            document["period_end"]
+        ):
+            raise ValueError
+        categories = document["categories"]
+        if not isinstance(categories, list) or not categories:
+            raise ValueError
+        rows: list[tuple[str, Decimal]] = []
+        for row in categories:
+            if not isinstance(row, dict) or set(row) != {"category", "count"}:
+                raise ValueError
+            if not isinstance(row["category"], str) or not row["category"].strip():
+                raise ValueError
+            if type(row["count"]) is not str:
+                raise ValueError
+            count = Decimal(row["count"])
+            if not count.is_finite() or number(count) < 0:
+                raise ValueError
+            rows.append((row["category"], count))
+        if len({name for name, _count in rows}) != len(rows):
+            raise ValueError
+    except (ValueError, InvalidOperation):
+        pass
+    else:
+        return ArrivalsAnchor(
+            chain,
+            document["table"],
+            document["period"],
+            document["geography"],
+            document["period_start"],
+            document["period_end"],
+            tuple(rows),
+        )
+    raise MobilityRefusal("MISSING_DECLARATIONS")
