@@ -1,3 +1,7 @@
+from fractions import Fraction
+
+# Decision 0241 item 3: group sums may differ by at most two percent of the whole.
+GROUP_FIT_MAX_TOLERANCE = Fraction(1, 50)
 # SYN-74: version of the independent Part A streams.
 PART_A_VERSION = "december.v1"
 # SYN-12 and SYN-74: December 2025 stock month, used to mark a later issue date.
