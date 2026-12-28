@@ -22,6 +22,7 @@
     "market.active": "Active trade licences",
     "market.stock": "The figures cover licences active in the reference month. They do not show issues or cancellations.",
     "market.hypermarketsOnly": "This count covers the activity of running hypermarkets only. It is not a count of all food shops.",
+    "market.cafeActivities": "Two published activities are shown: serving hot and cold drinks, and cafés serving hot drinks. The first is not a count of cafés.",
     "market.reference": "Reference month",
     "market.allTowns": "All municipalities",
     "market.activeCount": "Active licences:",

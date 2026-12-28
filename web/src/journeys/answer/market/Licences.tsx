@@ -122,6 +122,9 @@ export function LicencesPart(props: AnswerPartProps) {
           {trade === 'food_shops' && (
             <p>{text(language, 'market.hypermarketsOnly')}</p>
           )}
+          {trade === 'cafes' && (
+            <p>{text(language, 'market.cafeActivities')}</p>
+          )}
           {period && (
             <p>
               {text(language, 'market.reference')}{' '}
