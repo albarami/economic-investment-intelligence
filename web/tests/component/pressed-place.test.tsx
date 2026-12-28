@@ -738,6 +738,46 @@ describe.each(LANGUAGES)('the %s page', (language) => {
     expect(row?.querySelector('[data-fact-chip]')).toBeNull();
   });
 
+  it('opens the published range from the price row for the same spot', async () => {
+    const { service } = serviceWith((answer) => {
+      const price = hereOf(answer).land_price!;
+      answer.body.facts = answer.body.facts.filter(
+        (fact) => !(price.fact_ids as string[]).includes(fact.fact_id),
+      );
+      Object.assign(price, {
+        state: 'none_here',
+        reason: 'range_published',
+        fact_ids: [],
+        items: [],
+      });
+    });
+    const { root } = await mountPage({
+      language,
+      service,
+      table: INVENTED_TABLE,
+    });
+    await pressGround(MIDDLE, MIDDLE);
+    expect(card(root)?.dataset.phase).toBe('accepted');
+    const row = slotOf(root, 'district')!.querySelector(
+      '[data-row="district.0.price"]',
+    );
+    expect(
+      row?.querySelector('[data-gap="range_published"]')?.textContent,
+    ).toContain(
+      language === 'en'
+        ? 'The guide publishes a lower and an upper price here.'
+        : 'ينشر الدليل سعرًا أدنى وسعرًا أعلى هنا.',
+    );
+    expect(row?.querySelector('[data-fact-chip]')).toBeNull();
+    expect(row?.textContent).not.toMatch(/\p{Nd}/u);
+    const button = row?.querySelector('button[data-action="place-prices"]');
+    expect(button?.textContent).toBe(t('pick.pricesMap'));
+    await press(button);
+    expect(root.querySelector('[data-part="answer-page"]')).not.toBeNull();
+    expect(seen.props.land_prices?.asked.areaId).toBe(SPOT_ID);
+    expect(getArea().areaId).toBe(SPOT_ID);
+  });
+
   it('T6 an answer with a reason outside the closed list is refused whole', async () => {
     const { service } = serviceWith((answer) => {
       emptyPart(answer, 'plot', 'none_here', 'no_parcel_anywhere');
