@@ -981,7 +981,7 @@ def test_T11_property_weights(first, second, shares):
 
     from eii_custodian.worldgen.employment.gender import draw_gender, prepare_gender
 
-    with TemporaryDirectory(dir=".overnight/tmp") as folder:
+    with TemporaryDirectory() as folder:
         state, declaration = invented_gender(Path(folder))
         weights = [
             str(Fraction(n, first + second)) if shares else str(n)
