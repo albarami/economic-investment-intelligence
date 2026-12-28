@@ -1212,6 +1212,23 @@ async function expectNoRing(page: Page) {
 }
 const CHOSEN_EN = 'This card is for the area you chose.';
 const CHOSEN_AR = 'هذه البطاقة تخص المنطقة التي اخترتها.';
+// Chromium may drop the body of an answer the page has let go before the test
+// reads it. The same address is then read once more and checked in full.
+async function readBody(page: Pick<Page, 'request'>, response: Response) {
+  try {
+    return await response.json();
+  } catch (error) {
+    if (
+      !String(error).includes('No data found for resource') ||
+      response.request().method() !== 'GET'
+    )
+      throw error;
+    const again = await page.request.get(response.url());
+    expect(again.status(), response.url()).toBe(response.status());
+    return again.json();
+  }
+}
+
 function watch(page: Page, origin: string, opening = false) {
   const forbidden: string[] = [];
   const chainIds = new Set<string>();
@@ -1267,12 +1284,12 @@ function watch(page: Page, origin: string, opening = false) {
         url.pathname.startsWith('/api/') &&
         response.headers()['content-type']?.includes('json'))
     ) {
-      const body = await response.json();
+      const body = await readBody(page, response);
       if (opening) checkFacts(body);
       else for (const fact of body.facts ?? []) checkFact(fact);
     }
     if (url.pathname.startsWith('/api/facts/')) {
-      const chain = await response.json();
+      const chain = await readBody(page, response);
       expect(chain.lineage.method).toBeTruthy();
       expect(chain.lineage.methodVersion).toBeTruthy();
       for (const source of chain.sources) {
@@ -1300,6 +1317,32 @@ function watch(page: Page, origin: string, opening = false) {
   }
   return { forbidden, facts, chainIds, routes, fonts, fontEvents, drain };
 }
+
+test('a dropped answer is read again and never skipped', async () => {
+  const lost = new Error('Protocol error: No data found for resource');
+  const answer = (method: string, error: Error) =>
+    ({
+      json: () => Promise.reject(error),
+      request: () => ({ method: () => method }),
+      status: () => 200,
+      url: () => 'http://127.0.0.1/api/facts/INVENTED',
+    }) as unknown as Response;
+  const server = (status: number) =>
+    ({
+      request: {
+        get: async () => ({ status: () => status, json: async () => 'again' }),
+      },
+    }) as unknown as Page;
+  expect(await readBody(server(200), answer('GET', lost))).toBe('again');
+  await expect(readBody(server(404), answer('GET', lost))).rejects.toThrow();
+  await expect(readBody(server(200), answer('POST', lost))).rejects.toThrow(
+    lost.message,
+  );
+  const other = new Error('not JSON');
+  await expect(readBody(server(200), answer('GET', other))).rejects.toThrow(
+    other.message,
+  );
+});
 
 test('opening checks fact and input provenance on other JSON routes', async ({
   page,
