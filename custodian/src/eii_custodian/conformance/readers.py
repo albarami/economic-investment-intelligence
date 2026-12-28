@@ -4,9 +4,16 @@ import csv
 import hashlib
 import importlib
 import io
+import re
+from collections.abc import Generator
+from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Self, cast
+
+type BatchHeader = tuple[tuple[str, ...], tuple[str, ...]]
+type Batch = list[dict[str, str]]
+type BatchStream = Generator[BatchHeader | Batch, None, None]
 
 
 class ReadFailure(Exception):
@@ -48,6 +55,95 @@ def read_csv_table(path: Path) -> tuple[tuple[str, ...], tuple[dict[str, str], .
             raise ReadFailure("ROW_WIDTH")
         records.append({header[index]: raw[index] for index in range(width)})
     return header, tuple(records)
+
+
+def _batch_size(size: int) -> None:
+    if isinstance(size, bool) or not isinstance(size, int) or size <= 0:
+        raise ValueError("size must be a positive integer")
+
+
+def csv_batches(path: Path, size: int) -> BatchStream:
+    """Yield (header, physical types), then nonempty lists of at most size rows.
+
+    CSV physical types are (). Rows already yielded must be dropped if the file
+    eventually fails. After a wrong width, scan to EOF so decoding/CSV failures
+    still win. Text is unchanged: the caller judges it against its schema before
+    sending an admitted instant through instant_text. Close the generator (for
+    example with contextlib.closing) on early exit or a caller exception.
+    """
+    _batch_size(size)
+    return _csv_batches(path, size)
+
+
+def _csv_batches(path: Path, size: int) -> BatchStream:
+    try:
+        with path.open("r", encoding="utf-8-sig", newline="") as stream:
+            raw = csv.reader(stream, strict=True)
+            header = tuple(next(raw, ()))
+            yield header, ()
+            batch: Batch = []
+            wrong_width = False
+            for cells in raw:
+                wrong_width = wrong_width or len(cells) != len(header)
+                if wrong_width:
+                    continue
+                batch.append(dict(zip(header, cells, strict=True)))
+                if len(batch) == size:
+                    yield batch
+                    batch = []
+            if wrong_width:
+                raise ReadFailure("ROW_WIDTH")
+            if batch:
+                yield batch
+    except (UnicodeError, csv.Error) as exc:
+        raise ReadFailure("UNREADABLE") from exc
+    except OSError as exc:
+        raise ReadFailure("MISSING_FILE") from exc
+
+
+_INSTANT = re.compile(
+    r"([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})"
+    r"(?:\.([0-9]{1,6}))?Z"
+)
+
+
+def instant_text(text: str) -> str:
+    """Canonical UTC instant spelling; preserve unadmitted text unchanged.
+
+    Calendar validation never supplies the output: trimming uses only the input
+    text, without a floating-point timestamp or a precision-losing conversion.
+    """
+    matched = _INSTANT.fullmatch(text)
+    if matched is None:
+        return text
+    try:
+        datetime.fromisoformat(text)
+    except ValueError:
+        return text
+    fraction = (matched[2] or "").rstrip("0")
+    return matched[1] + ("." + fraction if fraction else "") + "Z"
+
+
+class _BatchBusy:
+    """Retain the connection while unchanged legacy readers refuse re-entry.
+
+    Their failure handlers call close(). Refusing that too lets the unchanged
+    close method retain ownership until the batch generator restores it.
+    """
+
+    def __init__(self, connection: Any) -> None:
+        self.connection = connection
+        self.refused = False
+
+    def execute(self, *_args: object) -> Any:
+        self.refused = True
+        raise ReadFailure("PARQUET_BUSY")
+
+    def close(self) -> None:
+        if self.refused:
+            self.refused = False
+            raise ReadFailure("PARQUET_BUSY")
+        self.connection.close()
 
 
 def _cell_text(value: object) -> str:
@@ -218,6 +314,83 @@ class ParquetReader:
             raise
         return found
 
+    def batches(self, path: Path, size: int) -> BatchStream:
+        """Yield (header, physical types), then nonempty lists of at most size rows.
+
+        Own this stream with contextlib.closing on early exit/caller exceptions.
+        Closing replaces the pending result on the same connection; a failed
+        engine read closes the connection. While yielding, all other reads on
+        this reader refuse with PARQUET_BUSY. Rows yielded before failure are
+        provisional and must be dropped by the caller.
+        """
+        _batch_size(size)
+        return self._batches(path, size)
+
+    def _batches(self, path: Path, size: int) -> BatchStream:
+        if isinstance(self._connection, _BatchBusy):
+            raise ReadFailure("PARQUET_BUSY")
+        try:
+            duckdb = importlib.import_module("duckdb")
+            engine_error = _duckdb_error(duckdb)
+        except BaseException:
+            self.close()
+            raise
+        connection: Any = None
+        try:
+            connection = self._open(duckdb)
+            connection.execute("SET TimeZone='UTC'")
+            described = connection.execute(
+                "DESCRIBE SELECT * FROM read_parquet(?)", [str(path)]
+            ).fetchall()
+            names = tuple(str(row[0]) for row in described)
+            physical = tuple(str(row[1]) for row in described)
+            selected = ", ".join(
+                _select_text(name, declared, parts=True)
+                for name, declared in zip(names, physical, strict=True)
+            )
+            result = connection.execute(
+                f"SELECT {selected} FROM read_parquet(?)", [str(path)]
+            )
+            self._connection = _BatchBusy(connection)
+            yield names, physical
+            while fetched := result.fetchmany(size):
+                yield [
+                    {
+                        name: instant_text(_cell_text(row[index]))
+                        if declared.upper().replace(" ", "")
+                        in {"TIMESTAMPTZ", "TIMESTAMPWITHTIMEZONE"}
+                        else _cell_text(row[index])
+                        for index, (name, declared) in enumerate(
+                            zip(names, physical, strict=True)
+                        )
+                    }
+                    for row in fetched
+                ]
+        except (OSError, ValueError, TypeError, engine_error) as exc:
+            if isinstance(self._connection, _BatchBusy):
+                self._connection = connection
+            self.close()
+            raise ReadFailure("PARQUET_UNREADABLE") from exc
+        except GeneratorExit:
+            raise
+        except BaseException:
+            if isinstance(self._connection, _BatchBusy):
+                self._connection = connection
+            self.close()
+            raise
+        finally:
+            if isinstance(self._connection, _BatchBusy):
+                self._connection = connection
+                try:
+                    # DuckDB execute replaces (and ends) the previous result.
+                    connection.execute("SELECT 1")
+                except (OSError, ValueError, TypeError, engine_error) as exc:
+                    self.close()
+                    raise ReadFailure("PARQUET_UNREADABLE") from exc
+                except BaseException:
+                    self.close()
+                    raise
+
 
 def read_parquet_table(
     path: Path, reader: ParquetReader | None = None
@@ -229,7 +402,7 @@ def read_parquet_table(
         return own.table(path)
 
 
-def _select_text(name: str, declared: str) -> str:
+def _select_text(name: str, declared: str, parts: bool = False) -> str:
     quoted = _quote(name)
     normal = declared.upper().replace(" ", "")
     if normal.startswith("GEOMETRY"):
@@ -238,9 +411,8 @@ def _select_text(name: str, declared: str) -> str:
             f"ELSE 'WKB:' || hex(CAST({quoted} AS BLOB)) END AS {quoted}"
         )
     if normal in {"TIMESTAMPTZ", "TIMESTAMPWITHTIMEZONE"}:
-        return (
-            f"strftime({quoted} AT TIME ZONE 'UTC', '%Y-%m-%dT%H:%M:%SZ') AS {quoted}"
-        )
+        fraction = ".%f" if parts else ""
+        return f"strftime({quoted} AT TIME ZONE 'UTC', '%Y-%m-%dT%H:%M:%S{fraction}Z') AS {quoted}"
     return f"CAST({quoted} AS VARCHAR) AS {quoted}"
 
 
