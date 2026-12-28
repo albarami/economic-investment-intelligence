@@ -786,7 +786,8 @@ describe('shell', () => {
       // Decision 0207 plus the update notice and its button. The credit of
       // the second height source and the eighteen changed strings listed
       // below wait for native review again.
-    ).toHaveLength(237 + 18 + 2 - 1 - 9 - 9);
+      // Eleven structured address strings passed model review.
+    ).toHaveLength(237 + 18 + 2 - 1 - 9 - 9 + 11);
     for (const key of [
       'chip.open',
       'layers.chain.action',

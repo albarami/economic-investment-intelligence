@@ -10,6 +10,7 @@ import {
 } from '@testing-library/react';
 import { PMTiles, type Header } from 'pmtiles';
 import { afterEach, expect, it, vi } from 'vitest';
+import { addressAnswer, building } from '../fixtures/address';
 import * as areas from '../../src/api/areas';
 import { MountedPublicShell } from '../../src/app/MountedPublicShell';
 import {
@@ -74,17 +75,27 @@ const electricity = {
   ar: 'أخطط لإنشاء مصنع. أين زاد استهلاك الكهرباء؟',
 };
 const query = 'SYN-query';
+const triple = { zone: '07', street: '045', building: '0012' };
+const addressText = '07 045 0012';
 const hit = {
   label: 'SYN-Citrine 714',
   point: { longitude: 51.23467, latitude: 25.87654 },
 };
 const other = {
-  label: 'SYN-Willow',
   point: { longitude: 51.56789, latitude: 25.32109 },
 };
-const results = () => Response.json({ results: [other, hit] });
-const liveLabel = { en: 'Search live addresses', ar: 'بحث مباشر عن عنوان' };
-const path = '/api/address-search';
+const results = () =>
+  Response.json(
+    addressAnswer('ambiguous', [
+      building('other', other.point),
+      building('hit', hit.point),
+    ]),
+  );
+const addressLabel = {
+  en: 'Zone, street and building numbers',
+  ar: 'أرقام المنطقة والشارع والمبنى',
+};
+const path = '/api/address-search/structured';
 const gazetteer = {
   tool: 'resolve',
   status: 'OK',
@@ -269,7 +280,7 @@ function picker() {
   return within(document.querySelector<HTMLElement>('[data-picker="place"]')!);
 }
 
-function openLive(controls: Controls, language: Language = 'en') {
+function searchInput(controls: Controls, language: Language = 'en') {
   const field = controls.queryByRole('searchbox');
   if (field) {
     expect(
@@ -281,14 +292,19 @@ function openLive(controls: Controls, language: Language = 'en') {
     expect(field.getAttribute('autocomplete')).toBe('off');
     return field;
   }
-  const toggle = controls.queryByRole('button', { name: liveLabel[language] });
-  expect(
-    toggle,
-    'the mounted control offers live address search',
-  ).not.toBeNull();
+  return openNumbers(controls, language);
+}
+
+function openNumbers(controls: Controls, language: Language) {
+  const toggle = controls.queryByRole('button', {
+    name: addressLabel[language],
+  });
+  expect(toggle, 'the mounted control offers structured search').not.toBeNull();
   fireEvent.click(toggle!);
-  const input = controls.getByRole('searchbox', { name: liveLabel[language] });
-  expect(input.getAttribute('dir')).toBe('auto');
+  const input = controls.getByRole('textbox', {
+    name: language === 'en' ? 'Zone' : 'المنطقة',
+  });
+  expect(input.getAttribute('dir')).toBe('ltr');
   expect(input.getAttribute('autocomplete')).toBe('off');
   return input;
 }
@@ -300,11 +316,21 @@ function submit(input: HTMLElement, value = query) {
   );
 }
 
-async function pressLive(controls: Controls, language: Language = 'en') {
-  const live = await controls.findByRole('button', {
-    name: liveLabel[language],
-  });
-  await act(async () => fireEvent.click(live));
+function numbers(input: HTMLElement) {
+  fireEvent.paste(input, { clipboardData: { getData: () => addressText } });
+}
+
+async function enterAddress(controls: Controls, language: Language = 'en') {
+  const zone = openNumbers(controls, language);
+  numbers(zone);
+  await act(async () => fireEvent.submit(zone.closest('form')!));
+  return zone;
+}
+
+function choices(controls: Controls) {
+  const options = controls.queryAllByRole('button', { name: addressText });
+  expect(options).toHaveLength(2);
+  return options[1]!;
 }
 
 function browserState() {
@@ -330,20 +356,20 @@ it.each([
     const controls = inPicker ? picker() : bar;
     const before = browserState();
     const writes = vi.spyOn(Storage.prototype, 'setItem');
-    const input = openLive(controls, language);
+    const input = openNumbers(controls, language);
     if (inPicker) {
       expect(document.querySelector('[data-picker="activity"]')).toBeNull();
       fireEvent.click(
         bar.getByRole('button', { name: text(language, 'motion.pause') }),
       );
     }
-    submit(input);
-    if (!inPicker) await pressLive(controls, language);
-    const choice = await controls.findByRole('button', { name: hit.label });
+    numbers(input);
+    await act(async () => fireEvent.submit(input.closest('form')!));
+    const choice = choices(controls);
     expect(
       choice.querySelector('[data-fact-chip="reference"]')?.textContent,
-    ).toBe(hit.label);
-    expect(controls.getByRole('button', { name: other.label })).toBeTruthy();
+    ).toBe(addressText);
+    expect(choice.querySelector('[data-record="fea-hit"]')).not.toBeNull();
     expect(renderer.flyTo).not.toHaveBeenCalled();
     expect(browserState()).toEqual(before);
     fireEvent.click(choice);
@@ -359,20 +385,19 @@ it.each([
         controls.getByRole('button', { name: text(language, 'drawer.close') }),
       );
     else fireEvent.keyDown(input, { key: 'Escape' });
-    expect(controls.queryByText(hit.label)).toBeNull();
+    expect(controls.queryAllByText(addressText)).toHaveLength(0);
     expect(browserState()).toEqual(before);
-    expect(openLive(controls, language)).toHaveProperty('value', '');
-    expect(controls.queryByText(hit.label)).toBeNull();
+    expect(openNumbers(controls, language)).toHaveProperty('value', '');
+    expect(controls.queryAllByText(addressText)).toHaveLength(0);
     expect(browserState()).toEqual(before);
     expect(writes).not.toHaveBeenCalled();
     expect(calls()).toEqual([
-      ...(inPicker ? [] : [listRequest(query, language)]),
       [
         path,
         {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ text: query, lang: language }),
+          body: JSON.stringify(triple),
         },
       ],
     ]);
@@ -383,14 +408,14 @@ it.each(['no_key', 'offline', 'network', 'unknown'])(
   '%s leaves only the gazetteer in the ask bar and picker',
   async (reason) => {
     const { bar, calls } = await mount(reason);
-    expect(bar.queryByRole('button', { name: liveLabel.en })).toBeNull();
-    submit(openLive(bar));
+    expect(bar.queryByRole('button', { name: addressLabel.en })).toBeNull();
+    submit(searchInput(bar));
     const local = await bar.findByRole('button', {
       name: text('en', 'atlas.list'),
     });
     expect(local, 'the ask bar offers the offline place list').not.toBeNull();
     fireEvent.click(local!);
-    expect(screen.queryByRole('button', { name: liveLabel.en })).toBeNull();
+    expect(screen.queryByRole('button', { name: addressLabel.en })).toBeNull();
     expect(screen.queryByRole('searchbox')).toBeNull();
     expect(picker().queryByText(text('en', 'draw.searchScope'))).toBeTruthy();
     const field = picker().getByLabelText(text('en', 'draw.namedPlace'));
@@ -417,8 +442,8 @@ it.each(['no_key', 'offline', 'network', 'unknown'])(
 
 it('keeps the gazetteer when the stage has no camera', async () => {
   const { bar, calls } = await mount(null, 'en', results, null);
-  expect(bar.queryByRole('button', { name: liveLabel.en })).toBeNull();
-  submit(openLive(bar));
+  expect(bar.queryByRole('button', { name: addressLabel.en })).toBeNull();
+  submit(searchInput(bar));
   expect(await bar.findByText(text('en', 'atlas.list'))).not.toBeNull();
   expect(calls()).toEqual([listRequest(query, 'en')]);
 });
@@ -454,29 +479,33 @@ it.each([
       }),
   ],
 ] as const)(
-  'closes %s to the gazetteer without upstream text',
+  'keeps the name field after %s without upstream text',
   async (_, reply) => {
     const { bar, calls } = await mount(null, 'en', reply);
-    const input = openLive(bar);
+    const input = searchInput(bar);
     await act(async () => submit(input));
-    await pressLive(bar);
+    await enterAddress(bar);
     expect(
-      (await bar.findByText(text('en', 'draw.noMatch'))).getAttribute('role'),
+      bar
+        .queryByText(text('en', 'field.failed'))
+        ?.closest('[role="status"]')
+        ?.getAttribute('role'),
     ).toBe('status');
-    expect(bar.getByText(text('en', 'draw.noMatch')).textContent).toBe(
-      text('en', 'draw.noMatch'),
+    expect(bar.queryByText(text('en', 'field.failed'))?.textContent).toBe(
+      text('en', 'field.failed'),
     );
     expect(document.body.textContent).not.toContain('SYN-private');
-    expect(bar.queryByText(hit.label)).toBeNull();
+    expect(bar.queryAllByText(addressText)).toHaveLength(0);
     expect(bar.queryByRole('searchbox')).toBe(input);
     expect(input).toHaveProperty('value', query);
+    await act(async () => submit(input));
     fireEvent.click(
       bar.getByRole('button', { name: text('en', 'atlas.list') }),
     );
     expect(document.activeElement).toBe(
       picker().getByLabelText(text('en', 'draw.namedPlace')),
     );
-    expect(calls().map(([url]) => url)).toEqual([listPath, path]);
+    expect(calls().map(([url]) => url)).toEqual([listPath, path, listPath]);
     expect(renderer.flyTo).not.toHaveBeenCalled();
   },
 );
@@ -488,9 +517,9 @@ it('keeps a picker miss separate from the named-place request', async () => {
     () => new Response('SYN-private', { status: 404 }),
   );
   chooseElectricity('en');
-  submit(openLive(picker()));
-  expect((await picker().findByRole('status')).textContent).toBe(
-    text('en', 'draw.noMatch'),
+  await enterAddress(picker());
+  expect(picker().getByRole('status').textContent).toBe(
+    text('en', 'field.failed'),
   );
   expect(picker().queryByText('SYN-private')).toBeNull();
   expect(picker().queryByRole('searchbox')).toBeNull();
@@ -507,16 +536,20 @@ it('keeps a picker miss separate from the named-place request', async () => {
 it('removes hits when edited and when the containing picker closes', async () => {
   await mount();
   chooseElectricity('en');
-  const input = openLive(picker());
-  submit(input);
-  await picker().findByText(hit.label);
-  fireEvent.change(input, { target: { value: 'SYN-replacement' } });
-  expect(picker().queryByText(hit.label)).toBeNull();
-  submit(input);
-  await picker().findByText(hit.label);
+  const input = await enterAddress(picker());
+  choices(picker());
+  fireEvent.change(input, { target: { value: '09' } });
+  expect(picker().queryAllByText(addressText)).toHaveLength(0);
+  numbers(input);
+  await act(async () => fireEvent.submit(input.closest('form')!));
+  choices(picker());
   const details = input.closest('details')!;
   details.open = false;
-  await waitFor(() => expect(picker().queryByText(hit.label)).toBeNull());
+  fireEvent(details, new Event('toggle'));
+  expect(picker().queryAllByText(addressText)).toHaveLength(0);
+  await waitFor(() =>
+    expect(picker().queryAllByText(addressText)).toHaveLength(0),
+  );
 });
 
 it('drops an outstanding search on close and clears the ask bar on reset', async () => {
@@ -527,39 +560,44 @@ it('drops an outstanding search on close and clears the ask bar on reset', async
   const { bar, calls } = await mount(null, 'en', async () =>
     (await pending).clone(),
   );
-  const input = openLive(bar);
+  const input = searchInput(bar);
   const find = bar.getByRole('button', { name: 'Find' });
   fireEvent.change(input, { target: { value: '   ' } });
   expect(find).toHaveProperty('disabled', true);
   submit(input);
   expect(find).toHaveProperty('disabled', true);
   expect(input).toHaveProperty('readOnly', true);
-  await pressLive(bar);
-  // The place list has no entry, and the address search is on its way.
+  await act(async () => undefined);
+  const zone = await enterAddress(bar);
+  // The list missed and an explicit structured search is on its way.
   await waitFor(() =>
     expect(calls().map(([url]) => url)).toEqual([listPath, path]),
   );
-  expect(find).toHaveProperty('disabled', true);
-  expect(input).toHaveProperty('readOnly', true);
+  expect(
+    zone.closest('form')!.querySelector('button[type=submit]'),
+  ).toHaveProperty('disabled', true);
+  expect(zone).toHaveProperty('readOnly', false);
+  fireEvent.keyDown(zone, { key: 'Escape' });
+  expect(input).toHaveProperty('value', query);
   fireEvent.keyDown(input, { key: 'Escape' });
   expect(bar.getByRole('searchbox')).toHaveProperty('value', '');
-  const next = openLive(bar);
+  const next = searchInput(bar);
   await act(async () => complete(results()));
-  expect(bar.queryByText(hit.label)).toBeNull();
-  submit(next);
-  await pressLive(bar);
-  await bar.findByText(hit.label);
+  expect(bar.queryAllByText(addressText)).toHaveLength(0);
+  await act(async () => submit(next));
+  await enterAddress(bar);
+  choices(bar);
   fireEvent.click(
     screen.getByRole('button', { name: text('en', 'opening.reset') }),
   );
-  expect(screen.queryByText(hit.label)).toBeNull();
+  expect(screen.queryAllByText(addressText)).toHaveLength(0);
   expect(calls().map(([url]) => url)).toEqual([listPath, path, listPath, path]);
 });
 
 // S3-T10: the opening keeps its field after a miss. A miss comes three ways.
 const languages = ['en', 'ar'] as const;
 const ways = [
-  ['no address service', 'offline', results, 0],
+  ['no camera', 'offline', results, 0],
   [
     'an answer with nothing usable',
     null,
@@ -658,13 +696,16 @@ it.each(misses)(
     const logs = (['debug', 'log', 'info', 'warn', 'error'] as const).map(
       (level) => vi.spyOn(console, level),
     );
-    const input = openLive(bar, language);
+    const input = searchInput(bar, language);
     await act(async () => enter(input));
-    if (sent) await pressLive(bar, language);
+    if (!sent)
+      expect(
+        bar.queryByRole('button', { name: addressLabel[language] }),
+      ).toBeNull();
     else
       expect(
-        bar.queryByRole('button', { name: liveLabel[language] }),
-      ).toBeNull();
+        bar.queryByRole('button', { name: addressLabel[language] }),
+      ).not.toBeNull();
     await bar.findByText(text(language, 'draw.noMatch'));
     expect(bar.queryByRole('searchbox'), 'the field stays').toBe(input);
     expect(input).toHaveProperty('value', query);
@@ -675,18 +716,8 @@ it.each(misses)(
       bar.getByRole('button', { name: text(language, 'atlas.list') }),
     );
     expect(document.body.textContent).not.toContain('SYN-private');
-    // One request to the place list, then the address search where it is on.
-    expect(calls()).toEqual([
-      listRequest(query, language),
-      ...Array(sent).fill([
-        path,
-        {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ text: query, lang: language }),
-        },
-      ]),
-    ]);
+    // The place list alone saw the name.
+    expect(calls()).toEqual([listRequest(query, language)]);
     expect(browserState()).toEqual(before);
     expect(writes).not.toHaveBeenCalled();
     expect(
@@ -704,8 +735,14 @@ it.each(
 )(
   'leaves the focus in the opening field when %s meets %s (%s)',
   async (press, _, language, reason, reply, list) => {
-    const { bar } = await mount(reason, language, reply, undefined, list);
-    const input = openLive(bar, language);
+    const { bar, calls } = await mount(
+      reason,
+      language,
+      reply,
+      undefined,
+      list,
+    );
+    const input = searchInput(bar, language);
     const find = input
       .closest('form')!
       .querySelector<HTMLElement>('button[type="submit"]')!;
@@ -717,7 +754,7 @@ it.each(
       else fireEvent.submit(input.closest('form')!);
     });
     expect(document.activeElement).toBe(input);
-    if (reason === null) await pressLive(bar, language);
+    expect(calls()).toEqual([listRequest(query, language)]);
     expect(await bar.findByText(text(language, 'draw.noMatch'))).not.toBeNull();
     expect(document.activeElement).toBe(input);
   },
@@ -727,7 +764,7 @@ it.each(languages)(
   'takes the sentence and the place list away when the text changes, and Escape clears the field (%s)',
   async (language) => {
     const { bar } = await mount('offline', language);
-    const input = openLive(bar, language);
+    const input = searchInput(bar, language);
     const noMatch = text(language, 'draw.noMatch');
     const list = { name: text(language, 'atlas.list') };
     await act(async () => enter(input));
@@ -783,11 +820,12 @@ it.each(languages)(
       </AddressCameraContext.Provider>,
     );
     const bar = within(container);
-    const input = openLive(bar, language);
+    const input = searchInput(bar, language);
     await act(async () => enter(input));
     expect(document.activeElement).toBe(input);
     expect(await bar.findByText(text(language, 'draw.noMatch'))).not.toBeNull();
-    await pressLive(bar, language);
+    await enterAddress(bar, language);
+    expect(bar.queryByText(text(language, 'field.failed'))).not.toBeNull();
     enter(input, 'yN-hArB');
     expect(
       [...container.querySelectorAll('[data-local-hit]')].map(
@@ -805,7 +843,7 @@ it.each(languages)(
         {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ text: query, lang: language }),
+          body: JSON.stringify(triple),
         },
       ],
     ]);
@@ -814,21 +852,21 @@ it.each(languages)(
 );
 
 it.each(languages)(
-  'closes a miss in the top bar of the area page to the gazetteer, without its field (%s)',
+  'keeps the top bar editable with a link to the gazetteer after a miss (%s)',
   async (language) => {
     const { calls } = await mount(null, language, () =>
-      Response.json({ results: [] }),
+      Response.json(addressAnswer('not-found')),
     );
     chooseElectricity(language);
     const top = within(
       document.querySelector<HTMLElement>('[data-part="ask-bar"]')!,
     );
-    const input = openLive(top, language);
+    const input = searchInput(top, language);
     const find = input
       .closest('form')!
       .querySelector<HTMLElement>('button[type="submit"]')!;
-    fireEvent.change(input, { target: { value: query } });
-    // A pointer press leaves the field, and a field that goes gets no focus.
+    numbers(input);
+    // No focus is stolen from the button on a miss.
     find.focus();
     expect(document.activeElement, 'the press leaves the field').toBe(find);
     const refocused = vi.fn();
@@ -837,10 +875,10 @@ it.each(languages)(
       fireEvent.click(find);
     });
     expect(top.getByRole('status').textContent).toBe(
-      text(language, 'draw.noMatch'),
+      text(language, 'field.address.none'),
     );
-    expect(top.queryByRole('searchbox'), 'the field goes').toBeNull();
-    expect(refocused, 'no focus for a field that goes').not.toHaveBeenCalled();
+    expect(input.isConnected).toBe(true);
+    expect(refocused, 'the field does not steal focus').not.toHaveBeenCalled();
     expect(
       top.queryByRole('button', {
         name: text(language, 'atlas.list'),
@@ -915,7 +953,7 @@ it.each(
     (['on', 'off'] as const).map((live) => [language, live] as const),
   ),
 )(
-  'offers the entries of the place list under the opening field and opens the area on a press (%s, live address search %s)',
+  'offers the entries of the place list under the opening field and opens the area on a press (%s, camera %s)',
   async (language, live) => {
     const { bar, calls, holding } = await mount(
       live === 'on' ? null : 'offline',
@@ -929,7 +967,7 @@ it.each(
     const logs = (['debug', 'log', 'info', 'warn', 'error'] as const).map(
       (level) => vi.spyOn(console, level),
     );
-    const input = openLive(bar, language);
+    const input = searchInput(bar, language);
     await act(async () => enter(input, typedName));
     await waitFor(() => expect(entries()).not.toHaveLength(0));
     // Under the field, in the order of the answer, named as the picker names them.
@@ -1036,7 +1074,7 @@ it.each(languages)(
     });
     expect(getArea().presented).toMatchObject({ outline, showLayers: true });
     expect(selectedAreaRequest()).not.toBeNull();
-    const input = openLive(bar, language);
+    const input = searchInput(bar, language);
     await act(async () => enter(input, typedName));
     await waitFor(() => expect(entries()).not.toHaveLength(0));
     expect(getArea().presented, 'finding leaves nothing').not.toBeNull();
@@ -1059,7 +1097,7 @@ it.each(languages)(
   'forgets the place of the list after Reset (%s)',
   async (language) => {
     const { bar } = await mount('offline', language, results, undefined, found);
-    const input = openLive(bar, language);
+    const input = searchInput(bar, language);
     await act(async () => enter(input, typedName));
     await waitFor(() => expect(entries()).not.toHaveLength(0));
     fireEvent.click(entries()[0]!);
@@ -1092,11 +1130,10 @@ it.each(
       undefined,
       list,
     );
-    const input = openLive(bar, language);
+    const input = searchInput(bar, language);
     await act(async () => enter(input));
-    await pressLive(bar, language);
-    const choice = await bar.findByRole('button', { name: hit.label });
-    expect(bar.getByRole('button', { name: other.label })).toBeTruthy();
+    await enterAddress(bar, language);
+    const choice = choices(bar);
     expect(entries()).toEqual([]);
     expect(bar.queryByText(text(language, 'draw.noMatch'))).toBeNull();
     expect(document.body.textContent).not.toContain('SYN-private');
@@ -1112,7 +1149,7 @@ it.each(
         {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ text: query, lang: language }),
+          body: JSON.stringify(triple),
         },
       ],
     ]);
@@ -1180,7 +1217,7 @@ it.each(
         return list(init);
       },
     );
-    const input = openLive(bar, language);
+    const input = searchInput(bar, language);
     enter(input, typedName);
     expect(input).toHaveProperty('readOnly', true);
     expect(calls()).toEqual([listRequest(typedName, language)]);
@@ -1189,7 +1226,7 @@ it.each(
     await act(async () => undefined);
     expect(entries(), 'no entry is drawn').toEqual([]);
     expect(document.querySelector('[data-part="place-selected"]')).toBeNull();
-    expect(screen.queryByText(hit.label)).toBeNull();
+    expect(screen.queryAllByText(addressText)).toHaveLength(0);
     for (const page of languages)
       expect(screen.queryByText(text(page, 'draw.noMatch'))).toBeNull();
     // Nothing more is sent: no address search and no area.
@@ -1242,7 +1279,7 @@ for (const language of languages) {
       );
       const button = top.getByRole('button');
       const name =
-        reason === null ? liveLabel[language] : text(language, 'atlas.list');
+        reason === null ? addressLabel[language] : text(language, 'atlas.list');
       expect.soft(button.textContent, 'bar button text').toBe(name);
       if (reason !== null)
         expect.soft(top.getByText(scope).hidden, 'no extra line').toBe(true);
@@ -1254,7 +1291,7 @@ for (const language of languages) {
         'bar button scope',
       ).toBe(button);
       if (reason === null)
-        expect(openLive(top, language)).toHaveProperty('value', '');
+        expect(searchInput(top, language)).toHaveProperty('value', '');
       expect(calls()).toEqual([]);
     },
   );
@@ -1314,7 +1351,7 @@ for (const language of languages) {
       });
       const input = inPicker
         ? picker().getByLabelText(text(language, 'draw.namedPlace'))
-        : openLive(bar, language);
+        : searchInput(bar, language);
       await act(async () => submit(input, typedName));
       const name = language === 'ar' ? listed.label_ar : listed.label_en;
       const line = language === 'ar' ? 'SYN-Quay' : 'رصيف مبتكر';
@@ -1356,7 +1393,7 @@ for (const language of languages) {
       undefined,
       found,
     );
-    const input = openLive(bar, language);
+    const input = searchInput(bar, language);
     const parts =
       language === 'en'
         ? ['SYN-Pale', 'Violet', 'Stone', 'Grove']
@@ -1391,8 +1428,8 @@ for (const language of languages) {
 it('T10 drops a late address when a topic has replaced the search', async () => {
   const { promise, resolve } = Promise.withResolvers<Response>();
   const { bar, calls } = await mount(null, 'en', () => promise);
-  submit(openLive(bar));
-  await pressLive(bar);
+  await act(async () => submit(searchInput(bar)));
+  await enterAddress(bar);
   await waitFor(() =>
     expect(calls().map(([url]) => url)).toEqual([listPath, path]),
   );
@@ -1400,9 +1437,9 @@ it('T10 drops a late address when a topic has replaced the search', async () => 
   fireEvent.click(document.querySelector('[data-topic="verdict"]')!);
   expect(document.querySelector('[data-sentence]')).not.toBeNull();
   await act(async () => resolve(results()));
-  expect(bar.queryByText(hit.label)).toBeNull();
-  expect(openLive(bar)).toHaveProperty('value', query);
-  expect(openLive(bar)).toHaveProperty('readOnly', false);
+  expect(bar.queryAllByText(addressText)).toHaveLength(0);
+  expect(searchInput(bar)).toHaveProperty('value', query);
+  expect(searchInput(bar)).toHaveProperty('readOnly', false);
 });
 
 it.each([1, 2])(
@@ -1414,7 +1451,7 @@ it.each([1, 2])(
         payload: { ...gazetteer.payload, candidates: offered.slice(0, count) },
       }),
     );
-    await act(async () => enter(openLive(bar), typedName));
+    await act(async () => enter(searchInput(bar), typedName));
     expect(entries()).toHaveLength(count);
     expect(document.querySelector('[data-place-confirm]')?.textContent).toBe(
       count === 1 ? 'Did you mean this?' : 'Which place do you mean?',
@@ -1428,9 +1465,9 @@ it.each(['hit', 'miss', 'failure'] as const)(
   async (response) => {
     const pending = Promise.withResolvers<Response>();
     const { bar, calls } = await mount(null, 'en', () => pending.promise);
-    const input = openLive(bar);
-    submit(input);
-    await pressLive(bar);
+    const input = searchInput(bar);
+    await act(async () => submit(input));
+    await enterAddress(bar);
     await waitFor(() =>
       expect(calls().map(([url]) => url)).toEqual([listPath, path]),
     );
@@ -1443,7 +1480,8 @@ it.each(['hit', 'miss', 'failure'] as const)(
         );
     });
     expect(input).toHaveProperty('value', 'SYN-New');
-    expect(bar.queryByText(hit.label)).toBeNull();
+    expect(bar.queryAllByText(addressText)).toHaveLength(0);
+    expect(bar.queryByText(text('en', 'field.failed'))).toBeNull();
     expect(bar.queryByText(text('en', 'draw.noMatch'))).toBeNull();
     expect(bar.queryByText(text('en', 'atlas.list'))).toBeNull();
   },
@@ -1479,8 +1517,8 @@ for (const language of languages) {
       );
       expect(field).toHaveProperty('value', query);
       expect(document.activeElement).toBe(field);
-      fireEvent.click(bar.getByRole('button', { name: liveLabel[language] }));
-      fireEvent.click(await bar.findByRole('button', { name: hit.label }));
+      await enterAddress(bar, language);
+      fireEvent.click(choices(bar));
       expect(renderer.flyTo).toHaveBeenCalledExactlyOnceWith({
         center: [hit.point.longitude, hit.point.latitude],
         animate: true,
@@ -1488,8 +1526,9 @@ for (const language of languages) {
       const name = language === 'en' ? listed.label_en : listed.label_ar;
       await act(async () => enter(field, name));
       expect(
-        bar.queryByRole('button', { name: liveLabel[language] }),
-      ).toBeNull();
+        bar.queryByRole('button', { name: addressLabel[language] }),
+      ).not.toBeNull();
+      expect(bar.queryAllByText(addressText)).toHaveLength(0);
       fireEvent.click(entries()[0]!);
       expect(
         document.querySelector('[data-part=place-selected]')?.textContent,
@@ -1510,7 +1549,8 @@ for (const language of languages) {
         vi.spyOn(console, level),
       ),
     ];
-    const live = () => bar.queryByRole('button', { name: liveLabel[language] });
+    const addressButton = () =>
+      bar.queryByRole('button', { name: addressLabel[language] });
     const handoff = () =>
       bar.queryByRole('button', {
         name: text(language, 'opening.placeInstead'),
@@ -1537,10 +1577,10 @@ for (const language of languages) {
           listRequest(value, language),
         ]);
         expect(handoff()).toBeNull();
-        expect(live()).not.toBeNull();
+        expect(addressButton()).not.toBeNull();
         check(value);
       }
-      await act(async () => fireEvent.click(live()!));
+      await enterAddress(bar, language);
       expect(transport.mock.calls).toEqual([
         listRequest('SYN one two three', language),
         [
@@ -1548,11 +1588,12 @@ for (const language of languages) {
           {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ text: 'SYN one two three', lang: language }),
+            body: JSON.stringify(triple),
           },
         ],
       ]);
-      expect(live()).toBeNull();
+      expect(addressButton()).toBeNull();
+      input.focus();
       check('SYN one two three');
       for (const value of [
         'SYN?Court',
@@ -1566,12 +1607,12 @@ for (const language of languages) {
         expect(transport.mock.calls, value).toEqual([]);
         await act(async () => vi.advanceTimersByTimeAsync(3000));
         expect(transport.mock.calls, value).toEqual([]);
-        expect(live()).toBeNull();
+        expect(addressButton()).not.toBeNull();
         expect(handoff()).not.toBeNull();
         check(value);
         await act(async () => fireEvent.click(handoff()!));
         expect(transport.mock.calls).toEqual([listRequest(value, language)]);
-        expect(live()).toBeNull();
+        expect(addressButton()).not.toBeNull();
         expect(handoff()).toBeNull();
         check(value);
       }
@@ -1627,7 +1668,7 @@ for (const language of languages) {
 }
 
 it.each(languages)(
-  'T3 a live address needs the current service and has its own status (%s)',
+  'T3 an address needs the current camera and has its own status (%s)',
   async (language) => {
     const camera = { flyTo: vi.fn() };
     const pending = Promise.withResolvers<Response>();
@@ -1644,18 +1685,18 @@ it.each(languages)(
     );
     const view = render(search(true));
     const input = screen.getByRole('searchbox');
-    const live = () =>
-      screen.queryByRole('button', { name: liveLabel[language] });
+    const addressButton = () =>
+      screen.queryByRole('button', { name: addressLabel[language] });
     await act(async () => submit(input));
     expect(transport).not.toHaveBeenCalled();
-    expect(live()).not.toBeNull();
+    expect(addressButton()).not.toBeNull();
     view.rerender(search(false));
-    expect(live()).toBeNull();
+    expect(addressButton()).toBeNull();
     expect(screen.getByText(text(language, 'draw.noMatch'))).toBeTruthy();
     expect(transport).not.toHaveBeenCalled();
     view.rerender(search(true));
     await act(async () => submit(input));
-    fireEvent.click(live()!);
+    await enterAddress(within(view.container), language);
     expect(view.container.querySelector('[data-searching]')?.textContent).toBe(
       text(language, 'atlas.addressSearching'),
     );
@@ -1696,6 +1737,6 @@ it.each(languages)(
     expect(
       screen.queryByText(text(language, 'draw.noMatch'))?.getAttribute('role'),
     ).toBe('status');
-    expect(screen.queryByText(liveLabel[language])).toBeNull();
+    expect(screen.queryByText(addressLabel[language])).not.toBeNull();
   },
 );

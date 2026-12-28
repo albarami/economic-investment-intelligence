@@ -4,11 +4,10 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import {
-  ADDRESS_SEARCH_PATH,
+  STRUCTURED_ADDRESS_PATH,
   assertRelative,
-  postAddressSearch,
+  postStructuredAddress,
 } from '../../src/api/address-search.mjs';
-import { createPlaceSearch } from '../../src/controls/place-search.mjs';
 
 const WEB = path.resolve(import.meta.dirname, '../..');
 
@@ -17,21 +16,23 @@ test('the poster uses the relative path and puts the text in the body only', asy
   const fetchImpl = async (url, options) => {
     seen.push({ url, options });
     return {
-      status: 200,
+      ok: true,
       async json() {
         return { results: [] };
       },
     };
   };
-  await postAddressSearch('SYN-lane', 'en', fetchImpl);
+  await postStructuredAddress('07', '045', '0012', fetchImpl);
   assert.equal(seen.length, 1);
-  assert.equal(seen[0].url, '/api/address-search');
-  assert.equal(seen[0].url, ADDRESS_SEARCH_PATH);
+  assert.equal(seen[0].url, '/api/address-search/structured');
+  assert.equal(seen[0].url, STRUCTURED_ADDRESS_PATH);
   assert.equal(seen[0].url.includes('://'), false);
-  assert.equal(seen[0].url.includes('SYN-lane'), false);
+  assert.equal(seen[0].url.includes('0012'), false);
   assert.equal(seen[0].options.method, 'POST');
-  assert.equal(seen[0].options.body.includes('SYN-lane'), true);
-  assert.equal(seen[0].options.body.includes('"lang":"en"'), true);
+  assert.equal(
+    seen[0].options.body,
+    '{"zone":"07","street":"045","building":"0012"}',
+  );
 });
 
 test('an absolute url and text in the url are refused', () => {
@@ -45,43 +46,17 @@ test('an absolute url and text in the url are refused', () => {
   );
 });
 
-test('the control shows the label and sets the camera target', async () => {
-  const calls = [];
-  const poster = async (text, lang) => {
-    calls.push({ text, lang });
-    return {
-      results: [
-        {
-          label: 'SYN-lane',
-          point: { longitude: 1.5, latitude: 2.5 },
-        },
-      ],
-    };
-  };
-  const search = createPlaceSearch(poster);
-  const shown = await search.search('SYN-lane', 'ar');
-  assert.deepEqual(calls, [{ text: 'SYN-lane', lang: 'ar' }]);
-  assert.equal(shown.state, 'shown');
-  assert.equal(shown.label, 'SYN-lane');
-  assert.deepEqual(shown.camera, { longitude: 1.5, latitude: 2.5 });
-  assert.equal(search.results.length, 1);
+test('a failed request keeps upstream text out of the page', async () => {
+  assert.equal(
+    await postStructuredAddress('07', '045', '0012', async () => ({
+      ok: false,
+      json: () => ({ message: 'SYN-private' }),
+    })),
+    null,
+  );
 });
 
-test('not found returns gazetteer_only and close clears the results', async () => {
-  const search = createPlaceSearch(async () => ({ state: 'gazetteer_only' }));
-  const outcome = await search.search('SYN-lane', 'en');
-  assert.equal(outcome.state, 'gazetteer_only');
-  assert.deepEqual(search.results, []);
-  const shown = createPlaceSearch(async () => ({
-    results: [{ label: 'SYN-lane', point: { longitude: 1.5, latitude: 2.5 } }],
-  }));
-  await shown.search('SYN-lane', 'en');
-  shown.close();
-  assert.deepEqual(shown.results, []);
-  assert.equal(shown.camera, null);
-});
-
-test('a search and close write nothing to browser local storage', async () => {
+test('a structured search write nothing to browser local storage', async () => {
   const writes = [];
   const storage = {
     setItem(key, value) {
@@ -102,13 +77,10 @@ test('a search and close write nothing to browser local storage', async () => {
   globalThis.localStorage = storage;
   globalThis.window = { localStorage: storage };
   try {
-    const search = createPlaceSearch(async () => ({
-      results: [
-        { label: 'SYN-lane', point: { longitude: 1.5, latitude: 2.5 } },
-      ],
+    await postStructuredAddress('07', '045', '0012', async () => ({
+      ok: true,
+      json: () => ({ status: 'not-found', candidates: [] }),
     }));
-    await search.search('SYN-lane', 'en');
-    search.close();
     assert.deepEqual(writes, []);
   } finally {
     globalThis.localStorage = previousStorage;
@@ -118,7 +90,7 @@ test('a search and close write nothing to browser local storage', async () => {
 
 test('the control source does not call fetch and the markers stay', () => {
   const control = fs.readFileSync(
-    path.join(WEB, 'src/controls/place-search.mjs'),
+    path.join(WEB, 'src/controls/AddressSearch.tsx'),
     'utf8',
   );
   assert.equal(/\bfetch\b/.test(control), false);

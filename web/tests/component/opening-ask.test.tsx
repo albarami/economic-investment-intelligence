@@ -701,10 +701,19 @@ it.each([
   });
   expect(request).toHaveBeenCalledTimes(1);
   const address = screen.queryByRole('button', {
-    name: text(language, 'draw.liveAddress'),
+    name:
+      language === 'en'
+        ? 'Zone, street and building numbers'
+        : 'أرقام المنطقة والشارع والمبنى',
   });
   expect(address).not.toBeNull();
   await act(async () => fireEvent.click(address!));
+  expect(request).toHaveBeenCalledTimes(1);
+  const zone = screen.getByRole('textbox', {
+    name: language === 'en' ? 'Zone' : 'المنطقة',
+  });
+  fireEvent.paste(zone, { clipboardData: { getData: () => '07 045 0012' } });
+  await act(async () => fireEvent.submit(zone.closest('form')!));
   expect(request.mock.calls).toEqual([
     [
       '/api/tools/resolve',
@@ -713,9 +722,9 @@ it.each([
       }),
     ],
     [
-      '/api/address-search',
+      '/api/address-search/structured',
       expect.objectContaining({
-        body: JSON.stringify({ text: words, lang: language }),
+        body: JSON.stringify({ zone: '07', street: '045', building: '0012' }),
       }),
     ],
   ]);

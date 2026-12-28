@@ -57,22 +57,22 @@
   gap: var(--eii-space-2);
 }
 
-.public-opening .address-search input,
-.public-opening .address-search label:not(.visually-hidden) {
+.public-opening .name-search input,
+.public-opening .name-search label:not(.visually-hidden) {
   grid-area: 1 / 1;
   font: var(--eii-type-body);
   font-size: max(1rem, var(--row-size));
   line-height: 1.65;
 }
 
-.public-opening .address-search input {
+.public-opening .name-search input {
   inline-size: 100%;
   background: var(--atlas-field);
   border-radius: var(--eii-space-3);
   padding-block: var(--eii-space-2);
 }
 
-.public-opening .address-search label:not(.visually-hidden) {
+.public-opening .name-search label:not(.visually-hidden) {
   align-self: center;
   padding-inline: var(--eii-space-3);
   color: var(--eii-text-2);
@@ -86,7 +86,7 @@
   color: var(--eii-text-2);
 }
 
-.public-opening .address-search button[type='submit'] {
+.public-opening .name-search button[type='submit'] {
   grid-area: 1 / 2;
   background: var(--opening-ink);
   color: var(--opening-paper);
@@ -97,22 +97,89 @@
   font-weight: 600;
 }
 
-.public-opening .address-search button[type='submit']:disabled {
+.public-opening .name-search button[type='submit']:disabled {
   color: var(--atlas-paper);
   cursor: default;
 }
-.public-opening .address-search label:not(.visually-hidden) {
+.public-opening .name-search label:not(.visually-hidden) {
   display: flex;
   gap: 0.7em;
   align-items: center;
 }
-.public-opening .address-search label .atlas-glyph {
+.public-opening .name-search label .atlas-glyph {
   color: var(--atlas-teal);
 }
-.public-opening .address-search button .atlas-glyph {
+.public-opening .name-search button .atlas-glyph {
   inline-size: 1.7em;
   block-size: 1.7em;
 }
+/* The label order follows the page. Each complete digit string stays LTR. */
+.address-search .address-fields,
+.address-response:not(:empty) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--eii-space-2);
+  max-inline-size: 32rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.address-response:empty {
+  position: absolute;
+}
+
+.address-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--eii-space-2);
+}
+
+.address-search .address-numbers label {
+  display: grid;
+  grid-column: auto;
+  gap: var(--eii-space-1);
+  min-inline-size: 0;
+  font: var(--eii-type-label);
+  line-height: 1.65;
+}
+
+.address-numbers input {
+  inline-size: 100%;
+  padding-inline: var(--eii-space-1);
+  font-size: max(1rem, var(--row-size, 1rem));
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.address-numbers [aria-invalid='true'] {
+  border-color: currentColor;
+  border-width: var(--eii-thread);
+}
+
+.address-fields button {
+  justify-self: start;
+}
+
+.address-search
+  :is(
+    .address-toggle,
+    .address-fields input,
+    .address-fields button,
+    .address-response button,
+    .address-response summary
+  ) {
+  min-block-size: max(44px, var(--eii-target-min));
+}
+
+.address-response summary {
+  align-content: center;
+}
+
+.address-response .picker-results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .public-opening .atlas-intro {
   color: var(--atlas-muted);
   font: var(--eii-type-body);
@@ -137,7 +204,7 @@
   gap: var(--eii-space-2);
 }
 
-.public-opening .place-instead,
+.public-opening :is(.place-instead, .address-toggle),
 .public-opening
   :is(nav, .opening-links, .topic-list, .opening-response)
   button {
@@ -172,12 +239,12 @@
   transform: rotate(-45deg);
 }
 
-.public-opening .place-instead {
+.public-opening :is(.place-instead, .address-toggle) {
   grid-column: 1 / -1;
   justify-self: start;
 }
 
-.public-opening .place-instead,
+.public-opening :is(.place-instead, .address-toggle),
 .public-opening
   :is(.opening-links, .topic-list)
   :is([data-action], h4 ~ button) {
@@ -269,7 +336,7 @@
     --space: clamp(10px, 2.1dvh, 32px);
   }
 
-  .public-opening .address-search input {
+  .public-opening .name-search input {
     padding-block: clamp(12px, 1.9dvh, 28px);
     box-shadow: var(--eii-shadow-2);
   }
@@ -344,11 +411,11 @@
     display: inline;
   }
 
-  .public-opening .address-search input {
+  .public-opening .name-search input {
     padding-block: var(--eii-space-1);
   }
 
-  .public-opening .address-search label:not(.visually-hidden) {
+  .public-opening .name-search label:not(.visually-hidden) {
     padding-inline: var(--eii-space-2);
   }
 
@@ -418,8 +485,8 @@
     pointer-events: none;
   }
 
-  .public-opening .address-search input,
-  .public-opening .address-search label:not(.visually-hidden) {
+  .public-opening .name-search input,
+  .public-opening .name-search label:not(.visually-hidden) {
     font: var(--eii-type-label);
   }
 }
@@ -482,25 +549,25 @@
     column-gap: 0;
     align-items: center;
   }
-  .public-opening .address-search input {
+  .public-opening .name-search input {
     grid-column: 1 / -1;
     --submit-space: calc(clamp(44px, 5dvh, 60px) + 1.25em);
     padding-inline: 1.1em var(--submit-space);
     border-radius: 1.05em;
   }
-  .public-opening:dir(ltr) .address-search input:dir(rtl),
-  .public-opening:dir(rtl) .address-search input:dir(ltr) {
+  .public-opening:dir(ltr) .name-search input:dir(rtl),
+  .public-opening:dir(rtl) .name-search input:dir(ltr) {
     padding-inline-start: var(--submit-space);
     padding-inline-end: 1.1em;
   }
-  .public-opening .address-search button[type='submit'] {
+  .public-opening .name-search button[type='submit'] {
     z-index: var(--eii-z-overlay);
     margin-inline-end: 0.6em;
     inline-size: clamp(44px, 5dvh, 60px);
     block-size: clamp(44px, 5dvh, 60px);
     padding: 0;
   }
-  .public-opening .address-search label:not(.visually-hidden) {
+  .public-opening .name-search label:not(.visually-hidden) {
     padding-inline: 1.05em;
   }
   .public-opening:has(.opening-response) h1 {
@@ -551,6 +618,43 @@
   }
 }
 
+@media (max-width: 767px) and (max-height: 400px) and (orientation: landscape) {
+  /* The two ways in share a row in reading order. Close needs less space
+     than the address label. The fields and the answer keep the full width. */
+  .public-opening .address-search:has(.address-toggle) {
+    grid-template-columns: minmax(0, 1fr) fit-content(40%);
+  }
+
+  .public-opening .name-search + .address-toggle {
+    grid-column: auto;
+    text-wrap: balance;
+  }
+
+  /* A name search with results or a message also needs its own row. */
+  .public-opening .name-search:has(> [type='submit'] ~ *),
+  .public-opening .address-search > :not(.name-search, .address-toggle) {
+    grid-column: 1 / -1;
+  }
+
+  .public-opening .address-search .address-fields {
+    row-gap: var(--eii-space-2);
+  }
+
+  /* The paper scrolls over each shadow at that end of the column. */
+  .mounted-opening[data-opening-scene='opening']
+    .brief-column:has(.address-fields) {
+    --cover: linear-gradient(var(--opening-paper), var(--opening-paper));
+    background:
+      var(--cover) top local,
+      var(--cover) bottom local,
+      linear-gradient(var(--atlas-rule), transparent) top,
+      linear-gradient(transparent, var(--atlas-rule)) bottom;
+    background-color: var(--opening-paper);
+    background-repeat: no-repeat;
+    background-size: 100% var(--eii-space-3);
+  }
+}
+
 @media (min-width: 768px) and (max-height: 920px) and (min-height: 501px) {
   .mounted-opening[data-opening-scene='opening'] .brief-column {
     padding-block-start: max(5rem, 11dvh);
@@ -560,10 +664,10 @@
   }
 }
 @media (max-width: 1199px) and (min-width: 768px) and (min-height: 501px) {
-  .public-opening .address-search label .atlas-glyph {
+  .public-opening .name-search label .atlas-glyph {
     display: none;
   }
-  .public-opening .address-search label:not(.visually-hidden) {
+  .public-opening .name-search label:not(.visually-hidden) {
     font-size: var(--row-size);
     padding-inline: 0.45em;
   }
@@ -577,11 +681,11 @@
   .opening-topics :is(h2, h3, h4, button):lang(ar) {
     line-height: 1.65;
   }
-  .public-opening .address-search button[type='submit'] {
+  .public-opening .name-search button[type='submit'] {
     inline-size: 48px;
     padding: 0;
   }
-  .public-opening .address-search label:not(.visually-hidden) {
+  .public-opening .name-search label:not(.visually-hidden) {
     gap: 0.4em;
     font-size: var(--row-size);
   }
