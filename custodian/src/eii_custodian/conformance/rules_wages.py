@@ -7,7 +7,9 @@ from decimal import Decimal
 from eii_custodian.conformance.constants import (
     BASIC_BELOW_FLOOR_MAXIMUM,
     FULL_MONTH_DAYS,
+    TABLE_ORDINALS,
     WAGE_TOTAL_TOLERANCE,
+    Step,
 )
 from eii_custodian.conformance.coverage_check import span_months, span_reversed
 from eii_custodian.conformance.identifiers import normalise
@@ -42,11 +44,14 @@ def check_wages(
 
 
 def _files(tally: Tally, files: tuple[Row, ...], records: tuple[Row, ...]) -> None:
+    tally.at(Step.WAGES_FILE_IDENTITIES, TABLE_ORDINALS["salary_file"])
     identities = [normalise(row.get("file_id", "")) for row in files]
+    tally.at(Step.WAGES_FILE_DUPLICATES, TABLE_ORDINALS["salary_file"])
     if len(identities) != len(set(identities)):
         tally.once("DAT-41", "DUPLICATE_FILE")
     known = set(identities)
     sequences: dict[str, set[object]] = defaultdict(set)
+    tally.at(Step.WAGES_FILE_RECORDS, TABLE_ORDINALS["salary_record"])
     for index, record in enumerate(records):
         file_id = normalise(record.get("file_id", ""))
         if file_id not in known:
@@ -58,10 +63,12 @@ def _files(tally: Tally, files: tuple[Row, ...], records: tuple[Row, ...]) -> No
         sequences[file_id].add(sequence)
     counted: dict[str, int] = defaultdict(int)
     nets: dict[str, Decimal] = defaultdict(Decimal)
+    tally.at(Step.WAGES_FILE_SUMS, TABLE_ORDINALS["salary_record"])
     for record in records:
         counted[normalise(record.get("file_id", ""))] += 1
         if record.get("net_salary", ""):
             nets[normalise(record.get("file_id", ""))] += Decimal(record["net_salary"])
+    tally.at(Step.WAGES_FILE_TOTALS, TABLE_ORDINALS["salary_file"])
     for index, row in enumerate(files):
         file_id = normalise(row.get("file_id", ""))
         stated = (
@@ -76,6 +83,7 @@ def _files(tally: Tally, files: tuple[Row, ...], records: tuple[Row, ...]) -> No
 
 
 def _records(tally: Tally, records: tuple[Row, ...]) -> None:
+    tally.at(Step.WAGES_RECORD_ROWS, TABLE_ORDINALS["salary_record"])
     seen: set[tuple[str, str]] = set()
     full = 0
     below = 0
@@ -99,6 +107,7 @@ def _records(tally: Tally, records: tuple[Row, ...]) -> None:
             full += 1
             if basic_below_floor(basic):
                 below += 1
+    tally.at(Step.WAGES_RECORD_SHARE, TABLE_ORDINALS["salary_record"])
     if full and share_reaches(below, full, BASIC_BELOW_FLOOR_MAXIMUM):
         tally.once("DAT-47", "QUALITY_SHARE_MISMATCH")
 
@@ -106,6 +115,7 @@ def _records(tally: Tally, records: tuple[Row, ...]) -> None:
 def _bands(tally: Tally, files: tuple[Row, ...], records: tuple[Row, ...]) -> None:
     """DAT-44: the wage-band table has no gap and its top band is open."""
     del files, records
+    tally.at(Step.WAGES_BANDS, TABLE_ORDINALS["salary_record"])
     if _band_table_gapped(load_wage_bands()):
         tally.once("DAT-44", "BAND_MISSING")
 
@@ -128,6 +138,7 @@ def _register(
 ) -> None:
     if not files:
         return
+    tally.at(Step.WAGES_REGISTER_CHECK, TABLE_ORDINALS["salary_file"])
     if not dependencies.register_months:
         tally.once("DAT-46", "MISSING_REGISTER_SNAPSHOT")
         return
@@ -152,6 +163,7 @@ def _register(
         }
         for month, snapshot in by_month.items()
     }
+    tally.at(Step.WAGES_REGISTER_ROWS, TABLE_ORDINALS["salary_file"])
     for index, row in enumerate(files):
         salary_month = row.get("salary_month", "")
         employer = normalise(row.get("employer_establishment_id", ""))
@@ -177,6 +189,7 @@ def _window(
     coverage_months: tuple[tuple[str, str], ...],
     dependencies: FeedDependencies,
 ) -> None:
+    tally.at(Step.WAGES_WINDOW, TABLE_ORDINALS["salary_file"])
     incomplete = {month for month, status in coverage_months if status == "incomplete"}
     if not incomplete:
         return
@@ -193,6 +206,7 @@ def _covered(
     coverage_months: tuple[tuple[str, str], ...],
     reference_period: str,
 ) -> None:
+    tally.at(Step.WAGES_COVERED_PERIOD, TABLE_ORDINALS["salary_file"])
     listed = {month for month, _status in coverage_months}
     if span_reversed(reference_period):
         tally.once("DAT-05", "PERIOD_REVERSED")
@@ -200,6 +214,7 @@ def _covered(
         for month in span_months(reference_period):
             if month not in listed:
                 tally.once("DAT-45", "WAGE_PERIOD_UNCOVERED")
+    tally.at(Step.WAGES_COVERED_ROWS, TABLE_ORDINALS["salary_file"])
     for index, row in enumerate(files):
         month = row.get("salary_month", "")
         if month and month not in listed:
@@ -207,6 +222,7 @@ def _covered(
 
 
 def _normalisation(tally: Tally, dependencies: FeedDependencies) -> None:
+    tally.at(Step.WAGES_NORMALISATION, TABLE_ORDINALS["salary_file"])
     if dependencies.normalisation_sif is not None:
         tally.note(
             "DAT-43", "NORMALISATION_SIF_VERSION", dependencies.normalisation_sif

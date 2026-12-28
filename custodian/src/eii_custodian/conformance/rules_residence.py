@@ -2,7 +2,9 @@
 
 from eii_custodian.conformance.constants import (
     RESIDENCE_RESOLVED_MINIMUM,
+    TABLE_ORDINALS,
     UNKNOWN_HOUSING_MAXIMUM,
+    Step,
 )
 from eii_custodian.conformance.identifiers import normalise
 from eii_custodian.conformance.quality import share_below, share_reaches
@@ -17,6 +19,7 @@ def check_residence(
     catalogue: dict[str, tuple[str, str]] | None,
 ) -> None:
     """Run the residence predicates."""
+    tally.at(Step.RESIDENCE_ROWS, TABLE_ORDINALS["residence"])
     seen: set[tuple[str, str]] = set()
     for index, row in enumerate(rows):
         key = (normalise(row.get("person_id", "")), row.get("as_of_date", ""))
@@ -26,10 +29,14 @@ def check_residence(
         _cell(tally, row, index, catalogue)
     if not rows:
         return
+    tally.at(Step.RESIDENCE_RESOLVED, TABLE_ORDINALS["residence"])
     resolved = sum(1 for row in rows if _counts_as_resolved(row, catalogue))
+    tally.at(Step.RESIDENCE_UNKNOWN, TABLE_ORDINALS["residence"])
     unknown = sum(1 for row in rows if row.get("housing_class") == "unknown")
+    tally.at(Step.RESIDENCE_RESOLVED_SHARE, TABLE_ORDINALS["residence"])
     if share_below(resolved, len(rows), RESIDENCE_RESOLVED_MINIMUM):
         tally.once("DAT-54", "QUALITY_SHARE_MISMATCH")
+    tally.at(Step.RESIDENCE_UNKNOWN_SHARE, TABLE_ORDINALS["residence"])
     if share_reaches(unknown, len(rows), UNKNOWN_HOUSING_MAXIMUM):
         tally.once("DAT-54", "QUALITY_SHARE_MISMATCH")
 
@@ -47,7 +54,7 @@ def _cell(
     if cell == "":
         return
     if catalogue is None:
-        tally.once("DAT-51", "MISSING_CELL_CATALOGUE")
+        tally.once("DAT-51", "MISSING_CELL_CATALOGUE", index)
         return
     if cell not in catalogue:
         tally.hit("DAT-51", "CELL_NOT_IN_CATALOGUE", "residence", index)

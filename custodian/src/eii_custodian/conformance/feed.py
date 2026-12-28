@@ -26,7 +26,9 @@ from eii_custodian.conformance.constants import (
     ROW_KEY,
     SEX_GENDER_COLUMNS,
     SYNTHETIC_ADAPTER,
+    TABLE_ORDINALS,
     WAGE_DENY_COLUMNS,
+    Step,
 )
 from eii_custodian.conformance.coverage_check import (
     MONTH,
@@ -94,6 +96,7 @@ def check_feed(
     if contract not in CONTRACT_TABLES:
         return scrub([refuse("DAT-09", "UNKNOWN_CONTRACT")], "feed", ())
     tally = Tally()
+    tally.at(Step.MANIFEST, 0)
     for name in CONTRACT_TABLES[contract]:
         reason = gender_structure_reason(load_schema(contract, name))
         if reason is not None:
@@ -105,10 +108,13 @@ def check_feed(
     with ParquetReader() as reader:
         tables, headers = _tables(bundle, contract, manifest, adapter, tally, reader)
     reference_period = str(manifest.get("reference_period", ""))
+    tally.at(Step.COVERAGE, 0)
     coverage_months = read_coverage(
         bundle, tally, contract, reference_period, manifest, supplied.gender_status
     )
+    tally.at(Step.CATALOGUE, 0)
     catalogue = _catalogue(cell_catalogue, tally)
+    tally.at(Step.REGISTER_NUMBERS, 0)
     if supplied.card_numbers is not None:
         if adapter == SYNTHETIC_ADAPTER:
             main_numbers: frozenset[str] | None = supplied.card_numbers.commerce
@@ -134,6 +140,7 @@ def check_feed(
         tally,
     )
     for name, rows in tables.items():
+        tally.at(Step.MARKERS, TABLE_ORDINALS[name])
         check_rows(tally, contract, name, rows, adapter, manifest)
     _quarantine(tables, tally)
     forbidden = tuple(
@@ -211,6 +218,7 @@ def _tables(
     tally: Tally,
     reader: ParquetReader,
 ) -> tuple[dict[str, tuple[Row, ...]], dict[str, tuple[str, ...]]]:
+    tally.at(Step.FILE_LIST, 0)
     listed = _listed(manifest, tally)
     tables: dict[str, tuple[Row, ...]] = {}
     headers: dict[str, tuple[str, ...]] = {}
@@ -225,6 +233,7 @@ def _tables(
             extra = True
         seen_names.add(item_name)
     for name in expected:
+        tally.at(Step.FILES, TABLE_ORDINALS[name])
         if name not in named:
             tally.once("DAT-09", "MISSING_FILE")
         path, located = _locate(bundle, name, listed, tally)
@@ -253,6 +262,7 @@ def _tables(
         tables[name] = rows
         if located is not None:
             _hash_and_count(tally, path, located, len(rows))
+    tally.at(Step.EXTRA_FILES, 0)
     for entry in bundle.iterdir():
         if entry.name not in allowed:
             extra = True
@@ -356,10 +366,10 @@ def _catalogue(path: Path | None, tally: Tally) -> dict[str, tuple[str, str]] | 
 
     catalogue: dict[str, tuple[str, str]] = {}
     with path.open(newline="", encoding="utf-8") as handle:
-        for row in csv.DictReader(handle):
+        for index, row in enumerate(csv.DictReader(handle)):
             cell = row.get("cell", "")
             if cell in catalogue:
-                tally.once("DAT-51", "CATALOGUE_DUPLICATE_CELL")
+                tally.once("DAT-51", "CATALOGUE_DUPLICATE_CELL", index)
                 continue
             catalogue[cell] = (
                 row.get("resolution", ""),
@@ -383,6 +393,8 @@ def _semantics(
     tally: Tally,
 ) -> None:
     for name, rows in tables.items():
+        ordinal = TABLE_ORDINALS[name]
+        tally.at(Step.SEMANTICS, 2 * ordinal)
         schema = load_schema(contract, name)
         _columns(contract, name, headers.get(name, ()), adapter, tally)
         for index, row in enumerate(rows):
@@ -393,6 +405,7 @@ def _semantics(
                     tally.hit("DAT-05", "NO_REFERENCE_PERIOD", name, index)
             _omission(tally, schema, name, index, row)
             _identifiers(tally, name, index, row, main_numbers, fc_numbers)
+        tally.at(Step.SEMANTICS, 2 * ordinal + 1)
         _grain(tally, name, rows)
     _periods(tally, contract, tables, reference_period)
     if contract == "business_register.v1":
@@ -477,6 +490,7 @@ def _periods(
     reference_period: str,
 ) -> None:
     """A feed holds every month of its period, and no row lies outside it."""
+    tally.at(Step.PERIODS, 0)
     if contract not in PERIOD_MONTH_CONTRACTS:
         return
     if span_reversed(reference_period):
@@ -487,6 +501,7 @@ def _periods(
         return
     present: dict[str, set[str]] = {}
     for name, rows in tables.items():
+        tally.at(Step.PERIODS, TABLE_ORDINALS[name])
         months = present.setdefault(name, set())
         for index, row in enumerate(rows):
             for field in PERIOD_FIELDS[name]:
@@ -506,6 +521,7 @@ def _periods(
                         and parsed[2] != calendar.monthrange(parsed[0], parsed[1])[1]
                     ):
                         tally.hit("DAT-05", "AS_OF_NOT_MONTH_END", name, index)
+    tally.at(Step.PERIODS_END, 0)
     for _name, months in present.items():
         if any(month not in months for month in span):
             tally.once("DAT-05", "PERIOD_MONTH_MISSING")
@@ -582,7 +598,7 @@ def _identifiers(
     row["registration_number"] = registration_key(row.get("registration_number", ""))
     value = row["registration_number"]
     if main_numbers is None or fc_numbers is None:
-        tally.once("DAT-12", "MISSING_REGISTER_FILE")
+        tally.once("DAT-12", "MISSING_REGISTER_FILE", index)
         return
     if normalise(value).startswith("ROW-"):
         if ROW_KEY.fullmatch(value) is None or value not in main_numbers:
@@ -594,7 +610,8 @@ def _identifiers(
 
 
 def _quarantine(tables: dict[str, tuple[Row, ...]], tally: Tally) -> None:
-    for name, rows in tables.items():
+    for ordinal, (name, rows) in enumerate(tables.items()):
+        tally.at(Step.QUARANTINE, TABLE_ORDINALS.get(name, ordinal))
         marked = tally.marked(name)
         if rows and share_exceeds(marked, len(rows), QUARANTINE_LIMIT):
             tally.once("DAT-10", "QUARANTINE_THRESHOLD")

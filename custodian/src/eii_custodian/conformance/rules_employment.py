@@ -10,6 +10,8 @@ from eii_custodian.conformance.constants import (
     INTERNATIONAL_VISITORS,
     OCCUPATION_NULL_MAXIMUM,
     SYNTHETIC_ADAPTER,
+    TABLE_ORDINALS,
+    Step,
 )
 from eii_custodian.conformance.identifiers import normalise
 from eii_custodian.conformance.models import (
@@ -82,6 +84,7 @@ def check_employment(
 
 
 def _sector_and_attributes(tally: Tally, rows: tuple[Row, ...]) -> None:
+    tally.at(Step.EMPLOYMENT_SECTOR, TABLE_ORDINALS["employment_spell"])
     for index, row in enumerate(rows):
         if row.get("employer_sector", "") not in {"", "private"}:
             tally.hit("DAT-33", "EMPLOYER_SECTOR", "employment_spell", index)
@@ -92,7 +95,9 @@ def _dates_and_duplicates(
 ) -> None:
     """DAT-04 deduplicates repeated records; DAT-32 merges overlapping spells."""
     groups = establishment_groups(dependencies)
+    tally.at(Step.EMPLOYMENT_ESTABLISHMENTS, TABLE_ORDINALS["employment_spell"])
     several = _several_establishments(rows)
+    tally.at(Step.EMPLOYMENT_DATES, TABLE_ORDINALS["employment_spell"])
     for index, row in enumerate(rows):
         start = row.get("spell_start", "")
         end = row.get("spell_end", "")
@@ -102,7 +107,7 @@ def _dates_and_duplicates(
         person = normalise(row.get("person_id", ""))
         establishment = normalise(row.get("establishment_id", ""))
         if (month, establishment) not in groups and (person, month) in several:
-            tally.once("DAT-04", "MISSING_REGISTER_SNAPSHOT")
+            tally.once("DAT-04", "MISSING_REGISTER_SNAPSHOT", index)
         _spell_window(tally, row, index)
 
 
@@ -149,6 +154,7 @@ def _register_month(
 ) -> None:
     if not rows:
         return
+    tally.at(Step.EMPLOYMENT_REGISTER_CHECK, TABLE_ORDINALS["employment_spell"])
     if not dependencies.register_months:
         tally.once("DAT-30", "MISSING_REGISTER_SNAPSHOT")
         return
@@ -160,6 +166,7 @@ def _register_month(
         for month, establishments in by_month.items()
     }
     anywhere: set[str] = set().union(*known.values())
+    tally.at(Step.EMPLOYMENT_REGISTER_ROWS, TABLE_ORDINALS["employment_spell"])
     for index, row in enumerate(rows):
         month = row.get("reference_month", "")
         establishment = normalise(row.get("establishment_id", ""))
@@ -186,10 +193,12 @@ def _major_group(target: str) -> str | None:
 def _occupation(
     tally: Tally, rows: tuple[Row, ...], dependencies: FeedDependencies
 ) -> None:
+    tally.at(Step.EMPLOYMENT_OCCUPATION_MAP, TABLE_ORDINALS["employment_spell"])
     mapping = _map_rows(dependencies.occupation_map, "occupation", tally)
     released = dict(dependencies.occupation_release)
     promoting: dict[str, set[str]] = defaultdict(set)
     pending: list[tuple[str, str]] = []
+    tally.at(Step.EMPLOYMENT_OCCUPATION_ROWS, TABLE_ORDINALS["employment_spell"])
     for raw, target, status, reviewed_on in mapping:
         if not raw:
             continue
@@ -198,6 +207,7 @@ def _occupation(
         elif target not in {"", "unmapped", "UNMAPPABLE"}:
             pending.append((raw, target))
     approved: dict[str, str] = {}
+    tally.at(Step.EMPLOYMENT_OCCUPATION_TARGETS, TABLE_ORDINALS["employment_spell"])
     for raw, targets in promoting.items():
         if any(_major_group(target) is None for target in targets):
             tally.once("DAT-31", "INVALID_OCCUPATION_TARGET")
@@ -207,12 +217,14 @@ def _occupation(
         major = _major_group(next(iter(targets)))
         if major is not None:
             approved[raw] = major
+    tally.at(Step.EMPLOYMENT_OCCUPATION_PENDING, TABLE_ORDINALS["employment_spell"])
     for raw, target in pending:
         if raw in approved:
             continue
         major = _major_group(target)
         if major is not None and major == released.get(raw):
             tally.once("DAT-03", "UNREVIEWED_MAPPING")
+    tally.at(Step.EMPLOYMENT_OCCUPATION_RELEASE, TABLE_ORDINALS["employment_spell"])
     for raw_text, group in dependencies.occupation_release:
         expected = approved.get(raw_text)
         if expected is None:
@@ -228,12 +240,15 @@ def _occupation(
 def _nationality(
     tally: Tally, rows: tuple[Row, ...], nationality: NationalityList
 ) -> None:
+    tally.at(Step.EMPLOYMENT_NATIONALITY_VISITORS, TABLE_ORDINALS["employment_spell"])
     if any(row.get("nationality_group") == INTERNATIONAL_VISITORS for row in rows):
         tally.once("DAT-169", "INTERNATIONAL_VISITORS_ON_WORKER")
+    tally.at(Step.EMPLOYMENT_NATIONALITY_LIST, TABLE_ORDINALS["employment_spell"])
     if nationality.refusal is not None:
         tally.once("DAT-169", nationality.refusal)
         return
     allowed = set(nationality.values or ())
+    tally.at(Step.EMPLOYMENT_NATIONALITY_ROWS, TABLE_ORDINALS["employment_spell"])
     for index, row in enumerate(rows):
         value = row.get("nationality_group", "")
         if value and value not in allowed:
@@ -243,11 +258,13 @@ def _nationality(
 def _occupation_quality(tally: Tally, rows: tuple[Row, ...]) -> None:
     if not rows:
         return
+    tally.at(Step.EMPLOYMENT_QUALITY_ROWS, TABLE_ORDINALS["employment_spell"])
     missing = sum(
         1
         for row in rows
         if row.get("occupation_text", "") == "" and row.get("occupation_code", "") == ""
     )
+    tally.at(Step.EMPLOYMENT_QUALITY_END, TABLE_ORDINALS["employment_spell"])
     if share_exceeds(missing, len(rows), OCCUPATION_NULL_MAXIMUM):
         tally.once("DAT-34", "QUALITY_SHARE_MISMATCH")
 
