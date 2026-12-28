@@ -1,0 +1,11 @@
+{
+  "strings": {
+    "range.single": "Single price",
+    "range.equal": "All single prices are equal.",
+    "range.stripes": "Wide stripes show the lower limit, narrow stripes the upper.",
+    "range.below": "Below all single prices",
+    "range.above": "Above all single prices",
+    "range.read": "Select a striped district to see both limits.",
+    "range.outside": "Outside the outlines, no guide price can be shown."
+  }
+}

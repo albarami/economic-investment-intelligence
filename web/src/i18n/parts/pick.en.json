@@ -98,6 +98,11 @@
     "pick.compare.note": "Both places are read at the same reach. Each value stands with its own year and source, and nothing is ranked.",
     "pick.compare.first": "First place",
     "pick.compare.second": "Second place",
-    "pick.compare.absent": "Not held for this place"
+    "pick.compare.absent": "Not held for this place",
+    "pick.gap.no_price_outline_here": "No published land price can be shown for this exact point.",
+    "pick.gap.price_outlines_meet": "Published price areas meet at this point, so no price is shown.",
+    "pick.district.priceFor": "This price is published for {district}.",
+    "pick.district.disagree": "Two published outlines of {district} disagree. Its sales are published without an outline and cannot be assigned to this spot.",
+    "pick.district.salesMap": "Sales of a district are not drawn where two published outlines of it disagree."
   }
 }

@@ -197,9 +197,15 @@ for (const language of ['en', 'ar'] as const) {
     expect(only.closest('[hidden]')).toBeNull();
     const chips = [...only.querySelectorAll('[data-fact-chip="reference"]')];
     const bulletin = source === child;
+    const basis = bulletin ? 'provider_terms' : 'dataset';
+    expect(
+      only
+        .querySelector('[data-component="source_credit"]')
+        ?.getAttribute('data-licence-basis'),
+    ).toBe(basis);
+    expect(only.textContent).not.toContain(basis);
     expect(chips.map((chip) => chip.textContent)).toEqual([
       `INVENTED publisher ${source}`,
-      bulletin ? 'provider_terms' : 'dataset',
       `INVENTED terms ${source}`,
       bulletin
         ? ar

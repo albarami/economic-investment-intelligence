@@ -26,7 +26,7 @@ import {
 import { DrawTools } from '../controls/DrawTools';
 import {
   SourceChainDrawer,
-  type GuideConversion,
+  type PanelDetails,
 } from '../facts/SourceChainDrawer';
 import type { FactRegistry } from '../facts/registry';
 import { direction, text, type Language } from '../i18n';
@@ -61,32 +61,60 @@ function useMedia(query: string): boolean {
   return holds;
 }
 
-function guideConversion(
+// Use the exact fact that opened the drawer, including either end of a
+// guide range. The first district or the first source may belong to another row.
+function panelDetails(
   payload: LayerPayload | null,
   id: string,
-): GuideConversion | undefined {
-  const layer = payload?.layers.find((layer) => layer.key === 'land_prices');
-  const row = layer?.features.find(
-    (f) => f.fact_id === id || f.published_price_fact_id === id,
-  );
-  if (row?.published_price_fact_id && row.price_divisor)
+  layer?: string,
+): PanelDetails {
+  if (layer) {
+    const drawn = payload?.layers.find((item) => item.key === layer);
     return {
-      publishedId: row.published_price_fact_id,
-      divisor: row.price_divisor,
+      primary: drawn?.features.find((f) => f.fact_id === id)?.source_id,
     };
-  for (const zone of layer?.not_ranked ?? []) {
-    for (const state of zone.use_states ?? []) {
-      if (
-        state.reason_key !== 'range_published' ||
-        state.price_basis !== 'per_ft2'
-      )
-        continue;
-      for (const bound of guideLimits(state))
-        if (bound.published && (id === bound.id || id === bound.published))
-          return { publishedId: bound.published, divisor: state.price_divisor };
+  }
+  for (const item of payload?.layers ?? []) {
+    if (item.key !== 'land_prices' && item.key !== 'property_prices') continue;
+    const row = item.features.find(
+      (f) =>
+        f.fact_id === id ||
+        f.published_price_fact_id === id ||
+        f.deal_count_fact_id === id,
+    );
+    if (row)
+      return {
+        district: {
+          name: row.name_segments,
+          arabic: row.name_ar,
+          use: row.class_group,
+          series: row.series,
+        },
+        guide:
+          row.published_price_fact_id && row.price_divisor
+            ? {
+                publishedId: row.published_price_fact_id,
+                divisor: row.price_divisor,
+              }
+            : undefined,
+      };
+    for (const zone of item.not_ranked ?? []) {
+      for (const state of zone.use_states ?? []) {
+        if (state.reason_key !== 'range_published') continue;
+        for (const bound of guideLimits(state)) {
+          if (id !== bound.id && id !== bound.published) continue;
+          return {
+            district: { name: zone.name_segments, use: state.use_category },
+            guide:
+              bound.published && state.price_basis === 'per_ft2'
+                ? { publishedId: bound.published, divisor: state.price_divisor }
+                : undefined,
+          };
+        }
+      }
     }
   }
-  return undefined;
+  return {};
 }
 
 export function AnswerShell({
@@ -157,7 +185,8 @@ export function AnswerShell({
     id: string;
     registry: FactRegistry | null;
     page: FactRegistry | null;
-    guide?: GuideConversion;
+    details: PanelDetails;
+    layer?: string;
     turn: number | null;
   } | null>(null);
   // Discard the previous drawer before commit, without remounting the map.
@@ -226,18 +255,18 @@ export function AnswerShell({
     releaseChanged,
   );
 
-  function open(factId: string, from?: FactRegistry) {
+  function open(factId: string, from?: FactRegistry, layer?: string) {
     setOpener(
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null,
     );
-    const guide = guideConversion(displayed, factId);
     setOpenChain({
       id: factId,
       registry: from ?? registry,
       page: registry,
-      guide,
+      details: panelDetails(displayed, factId, layer),
+      layer,
       turn,
     });
   }
@@ -383,7 +412,8 @@ export function AnswerShell({
         <SourceChainDrawer
           factId={openChain.id}
           registry={openChain.registry}
-          guide={openChain.guide}
+          {...openChain.details}
+          layer={openChain.layer}
           language={language}
           receiptHref={receiptHref}
           outside={beside}

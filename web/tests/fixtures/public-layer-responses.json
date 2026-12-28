@@ -998,7 +998,8 @@
           ],
           "not_ranked": [
             {
-              "feature_id": "district:INVENTED-district-b",
+              "feature_id": "district:INVENTED-district-b:invented_residential",
+              "district_code": "district:INVENTED-district-b",
               "name_segments": [
                 {
                   "kind": "plain",
@@ -1022,7 +1023,8 @@
               ]
             },
             {
-              "feature_id": "district:INVENTED-district-c",
+              "feature_id": "district:INVENTED-district-c:invented_residential",
+              "district_code": "district:INVENTED-district-c",
               "name_segments": [
                 {
                   "kind": "plain",
@@ -1046,7 +1048,8 @@
               ]
             },
             {
-              "feature_id": "district:INVENTED-district-d",
+              "feature_id": "district:INVENTED-district-d:invented_residential",
+              "district_code": "district:INVENTED-district-d",
               "name_segments": [
                 {
                   "kind": "plain",
@@ -1070,7 +1073,8 @@
               ]
             },
             {
-              "feature_id": "district:INVENTED-district-e",
+              "feature_id": "district:INVENTED-district-e:invented_residential",
+              "district_code": "district:INVENTED-district-e",
               "name_segments": [
                 {
                   "kind": "plain",
@@ -1094,7 +1098,8 @@
               ]
             },
             {
-              "feature_id": "district:INVENTED-district-f",
+              "feature_id": "district:INVENTED-district-f:invented_residential",
+              "district_code": "district:INVENTED-district-f",
               "name_segments": [
                 {
                   "kind": "plain",
@@ -1118,7 +1123,8 @@
               ]
             },
             {
-              "feature_id": "district:INVENTED-district-g",
+              "feature_id": "district:INVENTED-district-g:invented_residential",
+              "district_code": "district:INVENTED-district-g",
               "name_segments": [
                 {
                   "kind": "plain",
@@ -1142,7 +1148,8 @@
               ]
             },
             {
-              "feature_id": "district:INVENTED-district-h",
+              "feature_id": "district:INVENTED-district-h:invented_residential",
+              "district_code": "district:INVENTED-district-h",
               "name_segments": [
                 {
                   "kind": "plain",
@@ -1166,7 +1173,8 @@
               ]
             },
             {
-              "feature_id": "district:INVENTED-district-i",
+              "feature_id": "district:INVENTED-district-i:invented_residential",
+              "district_code": "district:INVENTED-district-i",
               "name_segments": [
                 {
                   "kind": "plain",

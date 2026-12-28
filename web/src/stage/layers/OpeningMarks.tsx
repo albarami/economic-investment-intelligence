@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { OpeningSign } from './OpeningCredit';
+import { datasetName } from '../../facts/source-words';
 import { FactChip } from '../../facts/FactChip';
 import { text, direction, type Language } from '../../i18n';
 import type { MapHandle } from '../map-boot';
@@ -113,7 +114,7 @@ export function OpeningFeature({
     point.feature.name_segments,
     point.feature.name_ar,
   );
-  // The map credit and source chain retain each service's exact registered title.
+  // The compact marker names the service. The source view gives its plain title.
   const mapService =
     (point.key === 'rail_plan' && point.source.sourceId === 'gis_rail') ||
     (point.key === 'health_centres' && point.source.sourceId === 'gis_phcc');
@@ -138,7 +139,7 @@ export function OpeningFeature({
         <FactChip
           variant="reference"
           kind="published_text"
-          value={point.source.datasetOrPage}
+          value={datasetName(language, point.source)}
           recordId={point.source.sourceId}
           language={language}
         />

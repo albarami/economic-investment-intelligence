@@ -104,8 +104,9 @@ describe.each(LANGUAGES)('one fact object per number in %s', (language) => {
     );
     const drawer = view.container.querySelector('[role="dialog"]')!;
     expect(drawer.getAttribute('data-fact-id')).toBe(id);
-    expect(drawer.textContent).toContain(resolved.lineage.method);
-    expect(drawer.textContent).toContain(resolved.lineage.methodVersion);
+    expect(resolved.lineage).toMatchObject(input.lineages[0]!);
+    expect(drawer.textContent).not.toContain(resolved.lineage.method);
+    expect(drawer.textContent).not.toContain(resolved.lineage.methodVersion);
   });
 
   it('the observation month opens the source chain of the card fact', () => {
@@ -179,8 +180,10 @@ describe.each(LANGUAGES)('one fact object per number in %s', (language) => {
     expect(new Set(values)).toEqual(new Set([once]));
     expect(once).toContain('3456');
     const evidence = levels[2]!;
-    expect(evidence.textContent).toContain(resolved.lineage.method);
-    expect(evidence.textContent).toContain(resolved.table.tableName);
+    expect(resolved.lineage).toMatchObject(input.lineages[0]!);
+    expect(resolved.table).toEqual(input.tables[0]);
+    expect(evidence.textContent).not.toContain(resolved.lineage.method);
+    expect(evidence.textContent).not.toContain(resolved.table.tableName);
   });
 });
 

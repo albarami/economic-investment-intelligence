@@ -11,13 +11,19 @@ from custodian.tests.test_frame_seventh import seventh_build
 from custodian.tests.test_production_adapters import context
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from shapely import MultiPolygon, box, from_wkb
 
+from eii_custodian.publicdata.assembly import AssemblyError
 from eii_custodian.publicdata.assembly_adapters import Production
 from eii_custodian.publicdata.fetch.build import run_build
 from eii_custodian.publicdata.fetch.registry import load_registry
 from eii_custodian.publicdata.frame import joins
 from eii_custodian.publicdata.frame.build import FrameResult
-from eii_custodian.publicdata.gis.layers import LayerError, land_price_rows
+from eii_custodian.publicdata.gis.layers import (
+    LayerError,
+    geometry_wkb,
+    land_price_rows,
+)
 from eii_custodian.publicdata.review.cache_fixture import write_cached
 
 _USES = (
@@ -58,7 +64,11 @@ def _land_build(tmp_path, land, *features, districts_map=None):
     build = context(tmp_path, (land,))
     build.selected = {land.key: snapshot.stem}
     mapping = _DISTRICTS if districts_map is None else districts_map
-    districts = [{"district_key": key} for _, key in mapping.values() if key]
+    districts = [
+        {"district_key": key, "geometry": box(51, 24, 52, 25)}
+        for _, key in mapping.values()
+        if key
+    ]
     frame = FrameResult({"grid_cell": [], "district": districts}, [], {})
     getattr(frame, "map_districts", {}).update(mapping)
     build.frame_result = frame
@@ -136,6 +146,8 @@ def test_land_price_ranges_and_missing_coverage(tmp_path, land, missing_flats):
     assert rows == [
         {
             "district_key": district,
+            "geometry": geometry_wkb(amber["geometry"], "polygon"),
+            "outline_meets_district": False,
             "period": "2026",
             "use_category": use,
             "guide_price": price,
@@ -182,7 +194,12 @@ def test_licensed_keys_preserve_price_rows(tmp_path, land):
     amber["attributes"].update(ResidentialPriceFlats="320", CommercialPrices="420")
     rows, record, frame = _assemble(tmp_path, land, blue, amber)
     expected = [
-        {**row, "district_key": key}
+        {
+            **row,
+            "district_key": key,
+            "geometry": geometry_wkb(feature["geometry"], "polygon"),
+            "outline_meets_district": False,
+        }
         for feature, key in ((blue, "syn_blue"), (amber, "syn_amber"))
         for row in land_price_rows([feature], land.url, as_of="2026-11-17")
     ]
@@ -328,3 +345,71 @@ def test_unmatched_feature_still_checks_both_numbers(tmp_path, land):
 def test_empty_layer_still_checks_service_year(tmp_path, land):
     with pytest.raises(LayerError, match=r"^service name year$"):
         _assemble(tmp_path, replace(land, url="Invented"))
+
+
+@pytest.mark.parametrize(
+    "offset, extra_part, meets",
+    [
+        (0, False, True),
+        (0.5, False, True),
+        (1, False, True),
+        (3, True, True),
+        (3, False, False),
+    ],
+)
+def test_price_outline(tmp_path, land, offset, extra_part, meets):
+    feature = _feature(71, "SYN Amber")
+    parts = [box(51 + offset, 24, 52 + offset, 25)]
+    if extra_part:
+        parts.append(box(51, 24, 51.5, 24.5))
+    feature["geometry"] = {
+        "spatialReference": {"wkid": 4326},
+        "rings": [list(part.exterior.coords)[::-1] for part in parts],
+    }
+    rows, record, _ = _assemble(tmp_path, land, feature)
+    assert len(rows) == 5
+    for row in rows:
+        assert "geometry" in row
+        assert from_wkb(row["geometry"]).equals(MultiPolygon(parts))
+        assert row.get("outline_meets_district") is meets
+        assert row["guide_price"] == 1
+    _assert_price_sum(rows, record["bulletin_coverage"][land.key], 1)
+
+
+@pytest.mark.parametrize(
+    "fault,reason",
+    [
+        ("missing", "geometry"),
+        ("rings", "geometry"),
+        ("reference", "spatial_reference"),
+        ("district", "assembly_frame_incomplete"),
+    ],
+)
+def test_price_outline_refusal(tmp_path, land, fault, reason):
+    feature = _feature(71, "SYN Amber")
+    if fault == "missing":
+        del feature["geometry"]
+    elif fault == "rings":
+        feature["geometry"]["rings"] = None
+    elif fault == "reference":
+        feature["geometry"]["spatialReference"] = {"wkid": 3857}
+    build = _land_build(tmp_path, land, feature)
+    if fault == "district":
+        del build.needed_frame().tables["district"][0]["geometry"]
+    with pytest.raises(
+        AssemblyError if fault == "district" else LayerError, match=f"^{reason}$"
+    ):
+        build.gis_property_singles()
+
+
+def test_omissions_need_no_outline(tmp_path, land):
+    features = [
+        _feature(79, "SYN Unknown"),
+        _feature(73, "SYN Unlicensed"),
+        _feature(71, "SYN Wrong"),
+    ]
+    for f in features:
+        del f["geometry"]
+    rows, record, _ = _assemble(tmp_path, land, *features)
+    assert not rows
+    _assert_price_sum(rows, record["bulletin_coverage"][land.key], 3)

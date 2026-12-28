@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
+import { createRegistry } from '../../src/facts/registry';
 import { text } from '../../src/i18n';
 import { creditedContextInput } from '../fixtures/public-context';
 import { card, reference } from './context-card';
@@ -33,13 +34,16 @@ it('F08 dates every closed footer credit and keeps the full chain behind evidenc
       );
       for (const id of sourceIds) {
         const source = input.sources.find((row) => row.sourceId === id)!;
-        reference(
-          root.querySelector(`[data-context-source="${id}"]`)!,
-          id,
-          'published_text',
-          source.sha256,
-          language,
+        const chain = createRegistry(input).resolve(
+          input.facts[index]!.fact.fact_id,
         );
+        expect(
+          chain.status === 'ready' &&
+            chain.sources.find((row) => row.sourceId === id)?.sha256,
+        ).toBe(source.sha256);
+        const evidence = root.querySelector(`[data-context-source="${id}"]`)!;
+        reference(evidence, id, 'published_text', source.publisher, language);
+        expect(evidence.textContent).not.toContain(source.sha256);
       }
     }
     const missing = creditedContextInput();

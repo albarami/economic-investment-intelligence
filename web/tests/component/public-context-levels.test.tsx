@@ -18,7 +18,7 @@ import {
 } from '../../src/cards/PublicContextCard';
 import { createRegistry } from '../../src/facts/registry';
 import { formatFactValue } from '../../src/facts/formatters';
-import type { Language } from '../../src/i18n';
+import { text, type Language } from '../../src/i18n';
 import { exposedCounts } from '../fixtures/audience-origin';
 import {
   contextInput,
@@ -129,14 +129,21 @@ for (const language of ['en', 'ar'] as const) {
       ).toEqual(input.lineages[index]!.sourceIds);
       for (const credit of credits) {
         const names = [...credit.querySelectorAll('.chain-label')];
+        const unread =
+          credit
+            .closest('[data-context-source]')
+            ?.getAttribute('data-context-source') === 'fixture_notes';
         expect(names.map((label) => label.textContent)).toEqual(
           language === 'ar'
-            ? ['الناشر', 'أساس الترخيص', 'نص الشروط', 'تاريخ قراءة الشروط']
+            ? [
+                'الناشر',
+                unread ? 'إعادة الاستخدام' : 'نص الشروط',
+                unread ? 'تاريخ الشروط' : 'تاريخ قراءة الشروط',
+              ]
             : [
                 'Publisher',
-                'Licence basis',
-                'Terms as published',
-                'Terms read on',
+                unread ? 'Reuse' : 'Terms as published',
+                unread ? 'Terms date' : 'Terms read on',
               ],
         );
       }
@@ -149,6 +156,18 @@ for (const language of ['en', 'ar'] as const) {
         const input = creditedContextInput();
         const region = creditEvidence(payload, language, input);
         const source = input.sources.find((row) => row.sourceId === id)!;
+        const resolved = createRegistry(input).resolve(payload.factId);
+        expect(resolved).toMatchObject({
+          status: 'ready',
+          sources: expect.arrayContaining([
+            expect.objectContaining({
+              sourceId: id,
+              licenceBasis:
+                id === 'busy_besttime' ? 'provider_terms' : source.licenceBasis,
+            }),
+          ]),
+        });
+        expect(region.textContent).not.toContain(source.licenceBasis);
         const kind =
           source.termsReadOn === 'pending' ? 'published_text' : 'calendar_date';
         const read = formatFactValue(
@@ -159,7 +178,7 @@ for (const language of ['en', 'ar'] as const) {
         );
         if (!read.ok) throw new Error('valid terms fixture required');
         const chips = region.querySelectorAll(
-          `[data-context-source="${id}"] [data-component="source_credit"] [data-fact-chip="reference"][data-record="${id}"]`,
+          `[data-context-source="${id}"] [data-component="source_credit"] :is([data-fact-chip="reference"],[data-credit-word])[data-record="${id}"]`,
         );
         expect(
           [...chips]
@@ -169,11 +188,23 @@ for (const language of ['en', 'ar'] as const) {
         ).toEqual([
           ['published_text', source.publisher],
           [
-            'published_text',
-            id === 'busy_besttime' ? 'provider_terms' : source.licenceBasis,
+            source.termsWords === 'terms to be read'
+              ? 'catalogue'
+              : 'published_text',
+            source.termsWords === 'terms to be read'
+              ? language === 'ar'
+                ? 'لم نقرأ شروط الناشر بعد، لذلك لا نستطيع أن نبيّن ما تسمح به من إعادة استخدام.'
+                : 'We have not read the publisher’s terms, so we cannot say what reuse they allow.'
+              : source.termsWords,
           ],
-          ['published_text', source.termsWords],
-          [kind, read.text],
+          [
+            source.termsReadOn === 'pending' ? 'catalogue' : kind,
+            source.termsReadOn === 'pending'
+              ? language === 'ar'
+                ? 'لم تُقرأ بعد'
+                : 'Not yet read'
+              : read.text,
+          ],
         ]);
       },
     );
@@ -261,17 +292,20 @@ for (const language of ['en', 'ar'] as const) {
         resolved.lineage.methodVersion,
         resolved.table.tableName,
       ]) {
-        expect(region.textContent).toContain(field);
+        expect(region.textContent).not.toContain(field);
       }
+      expect(resolved.lineage).toMatchObject(input.lineages[index]!);
+      expect(resolved.table).toEqual(input.tables[index]);
+      expect(resolved.sources).toEqual(input.sources);
       for (const source of resolved.sources) {
         for (const field of [
           source.publisher,
           source.datasetOrPage,
           source.licenceOrTerms,
-          source.sha256,
         ]) {
           expect(region.textContent).toContain(field);
         }
+        expect(region.textContent).not.toContain(source.sha256);
         const date = formatFactValue(
           source.retrievalDate,
           'calendar_date',
@@ -366,9 +400,7 @@ for (const language of ['en', 'ar'] as const) {
     const missing = region.querySelector(
       `[data-context-source="${id}"] [data-missing="terms_words"]`,
     );
-    expect(missing?.textContent).toBe(
-      language === 'ar' ? 'نص الشروط غير متاح' : 'The terms are missing',
-    );
+    expect(missing?.textContent).toBe(text(language, 'drawer.missing'));
     expect(region.querySelectorAll('[data-missing]')).toHaveLength(1);
     const rows = region.querySelectorAll('[data-context-source]');
     expect(rows).toHaveLength(1);

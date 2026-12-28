@@ -42,3 +42,13 @@ nullable = false
 name = "source_id"
 type = "string"
 nullable = false
+
+[[tables.columns]]
+name = "geometry"
+type = "geometry"
+nullable = false
+
+[[tables.columns]]
+name = "outline_meets_district"
+type = "bool"
+nullable = false

@@ -12,7 +12,7 @@ export const district = (letter: string) =>
 export const boundIds = [factId(0), factId(1), factId(2), factId(3)];
 export const boundSource = 'INVENTED guide limits';
 
-function addRangeFacts(
+export function addRangeFacts(
   input: ReturnType<typeof routeInput>,
   payload: LayerPayload,
   template: Fact,
@@ -118,7 +118,8 @@ export function rangeScene() {
   ) {
     return {
       ...zones[0]!,
-      feature_id: district(letter),
+      feature_id: district(letter) + ':' + shops,
+      district_code: district(letter),
       name_segments: [
         { kind: 'plain' as const, text: 'INVENTED-district-' + letter },
       ],

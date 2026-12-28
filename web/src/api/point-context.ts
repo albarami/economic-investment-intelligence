@@ -57,8 +57,12 @@ const GAPS = {
   },
   nearest: { no_coverage: ['rows_empty'] },
   station: { no_coverage: ['rows_empty'] },
-  prices: {
-    none_here: ['no_single_price_here'],
+  land_price: {
+    none_here: [
+      'no_price_outline_here',
+      'price_outlines_meet',
+      'no_single_price_here',
+    ],
     no_coverage: [NOT_RELEASED, 'row_withheld'],
   },
   sales: { none_here: ['no_recorded_sale_here'], no_coverage: [NOT_RELEASED] },
@@ -114,7 +118,9 @@ export interface ZoningWords {
   heightRule?: string;
   setbackRule?: string;
 }
-export interface DistrictArea extends Named {
+export interface PriceGround {
+  district: Named | null;
+  disagree: Named[];
   prices: Inner & {
     items: {
       use: string;
@@ -125,6 +131,8 @@ export interface DistrictArea extends Named {
     /** A price of this district is held and could not be read. */
     withheld?: boolean;
   };
+}
+export interface DistrictArea extends Named {
   sales: Inner & { items: { type: string; median: Fact; count: Fact }[] };
   residents: Inner & { geography: 'district' | 'zone' | null; items: Fact[] };
 }
@@ -158,7 +166,7 @@ export type Slot = Held &
         counts: { table: string; fact: Fact }[];
         items: Listing[];
       }
-    | { key: 'district'; areas: DistrictArea[] }
+    | { key: 'district'; areas: DistrictArea[]; ground: PriceGround }
     | {
         key: 'nearest' | 'station';
         facts: Fact[];
@@ -231,6 +239,7 @@ const ORDER = [
   'plot',
   'zoning',
   'places',
+  'land_price',
   'district',
   'nearest',
   'station',
@@ -326,12 +335,12 @@ function readHeld(
     return { kind: 'refused' };
   const book = new Facts(facts, release);
   const slots = (order as (typeof ORDER)[number][]).flatMap((key) =>
-    key === 'multiple'
+    key === 'multiple' || key === 'land_price'
       ? []
       : [
           key === 'nearest' || key === 'station'
             ? readNear(key, payload[key], book)
-            : READERS[key](here[key], book),
+            : READERS[key](here[key], book, here.land_price),
         ],
   );
   return {
@@ -446,31 +455,67 @@ function readOne(part: Part, value: unknown, metric: string, book: Facts) {
   return { gap, fact };
 }
 
+function readPrice(value: unknown, book: Facts) {
+  const extra = ['items', 'outlines_disagree'];
+  const has = (k: string) => isRecord(value) && Object.hasOwn(value, k);
+  if (has('withheld')) extra.push('withheld');
+  if (has('key')) {
+    extra.push('key', 'name_segments');
+    if (has('name_ar')) extra.push('name_ar');
+  }
+  const { row, gap, sources } = frame('land_price', value, extra);
+  const district = has('key') ? { key: word(row.key), ...names(row) } : null;
+  const keys = list(row.keys);
+  if (
+    district
+      ? keys.length !== 1 || keys[0] !== district.key
+      : keys.length !== 0 || !gap
+  )
+    refuse();
+  const disagree = list(row.outlines_disagree).map((entry) => {
+    const fields = ['key', 'name_segments'];
+    if (isRecord(entry) && Object.hasOwn(entry, 'name_ar'))
+      fields.push('name_ar');
+    const place = closed(entry, fields);
+    return { key: word(place.key), ...names(place) };
+  });
+  const items = list(row.items).map(
+    (found): PriceGround['prices']['items'][number] => {
+      const item = closed(found, [
+        'use_category',
+        'price_basis',
+        'fact_id',
+        'published_fact_id',
+      ]);
+      const basis = item.price_basis;
+      if (basis !== 'per_ft2' && basis !== 'per_m2') return refuse();
+      return {
+        use: word(item.use_category),
+        basis,
+        fact: book.take(item.fact_id, 'guide_price_class'),
+        published: book.maybe(item.published_fact_id, 'guide_price_published'),
+      };
+    },
+  );
+
+  sealed(
+    row,
+    gap,
+    items.flatMap((item) => [item.fact, item.published]),
+    items.length,
+  );
+  const prices = {
+    gap,
+    items,
+    ...(has('withheld') ? { withheld: withheld(row.withheld) } : {}),
+  };
+  return { ground: { district, disagree, prices }, credits: sources };
+}
+
 function readDistrict(value: unknown, book: Facts): DistrictArea {
-  const keys = ['key', 'name_segments', 'prices', 'sales', 'residents'];
+  const keys = ['key', 'name_segments', 'sales', 'residents'];
   if (isRecord(value) && Object.hasOwn(value, 'name_ar')) keys.push('name_ar');
   const row = closed(value, keys);
-  type Price = DistrictArea['prices']['items'][number];
-  const more =
-    isRecord(row.prices) && Object.hasOwn(row.prices, 'withheld')
-      ? ['withheld']
-      : [];
-  const prices = readInner('prices', row.prices, more, (found): Price => {
-    const item = closed(found, [
-      'use_category',
-      'price_basis',
-      'fact_id',
-      'published_fact_id',
-    ]);
-    const basis = item.price_basis;
-    if (basis !== 'per_ft2' && basis !== 'per_m2') return refuse();
-    return {
-      use: word(item.use_category),
-      basis,
-      fact: book.take(item.fact_id, 'guide_price_class'),
-      published: book.maybe(item.published_fact_id, 'guide_price_published'),
-    };
-  });
   const sales = readInner('sales', row.sales, [], (found) => {
     const item = closed(found, [
       'property_type',
@@ -496,11 +541,6 @@ function readDistrict(value: unknown, book: Facts): DistrictArea {
   return {
     key: word(row.key),
     ...names(row),
-    prices: {
-      gap: prices.gap,
-      items: prices.items,
-      ...(more.length ? { withheld: withheld(prices.row.withheld) } : {}),
-    },
     sales: { gap: sales.gap, items: sales.items },
     residents: {
       gap: residents.gap,
@@ -563,7 +603,10 @@ function readWords(value: unknown): ZoningWords {
 
 type SlotKey = Exclude<Slot['key'], 'nearest' | 'station'>;
 
-const READERS: Record<SlotKey, (value: unknown, book: Facts) => Slot> = {
+const READERS: Record<
+  SlotKey,
+  (value: unknown, book: Facts, land: unknown) => Slot
+> = {
   building(value) {
     const part = frame('building', value, ['caveat_keys', 'places', 'more']);
     const { row, gap, sources } = part;
@@ -662,20 +705,26 @@ const READERS: Record<SlotKey, (value: unknown, book: Facts) => Slot> = {
       items,
     };
   },
-  district(value, book) {
+  district(value, book, land) {
     const { row, gap, sources } = frame('district', value, ['areas']);
+    const { ground, credits } = readPrice(land, book);
     const areas = list(row.areas).map((item) => readDistrict(item, book));
     sealed(
       row,
       gap,
       areas.flatMap((area) => [
-        ...area.prices.items.flatMap((item) => [item.fact, item.published]),
         ...area.sales.items.flatMap((item) => [item.median, item.count]),
         ...area.residents.items,
       ]),
       areas.length,
     );
-    return { key: 'district', gap, sources: [...sources.values()], areas };
+    return {
+      key: 'district',
+      gap,
+      sources: [...new Map([...credits, ...sources]).values()],
+      areas,
+      ground,
+    };
   },
   municipality(value, book) {
     const more = ['caveat_keys', 'areas'];

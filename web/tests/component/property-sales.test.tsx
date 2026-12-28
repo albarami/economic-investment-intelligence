@@ -103,6 +103,21 @@ function plate(language: 'en' | 'ar' = 'en', scene = sales()) {
 }
 
 for (const language of ['en', 'ar'] as const) {
+  it.each([true, false])(`T10 disputed sales ${language} %s`, (disputed) => {
+    const scene = sales();
+    if (disputed)
+      Object.assign(scene.payload, {
+        withheld: [{ reason_key: 'district_outlines_disagree' }],
+      });
+    const { container } = plate(language, scene);
+    expect(
+      container.textContent?.includes(
+        language === 'ar'
+          ? 'لا تُرسم مبيعات الحي إذا اختلفت حدوده بين خريطتين منشورتين.'
+          : 'Sales of a district are not drawn where two published outlines of it disagree.',
+      ),
+    ).toBe(disputed);
+  });
   it(`lists one sale and opens both facts with their own units in ${language}`, () => {
     const { container, listed, open, getByRole } = plate(language);
     expect(listed()).toEqual(['INVENTED-a']);

@@ -1793,14 +1793,12 @@ async function expectLayerChain(
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   await expect(dialog).toHaveAttribute('data-fact-id', id);
-  const reference = '[data-fact-chip="reference"][data-state="ready"]';
-  await expect(dialog.locator(`[data-part="table"] ${reference}`)).toHaveText(
-    table,
-  );
-  await expect(dialog.locator(`[data-part="method"] ${reference}`)).toHaveText([
-    lineage.method,
-    lineage.methodVersion,
-  ]);
+  expect(lineage.method).toMatch(/\S/);
+  expect(lineage.methodVersion).toMatch(/\S/);
+  await expect(dialog.locator('[data-part="table"]')).toHaveCount(0);
+  const method = dialog.locator('[data-part="method"]');
+  await expect(method).toHaveAttribute('data-method', lineage.method);
+  await expect(method.locator('[data-fact-chip="reference"]')).toHaveCount(0);
   const row = dialog.locator('[data-part="source"]');
   await expect(row).toHaveCount(1);
   for (const [key, value] of [

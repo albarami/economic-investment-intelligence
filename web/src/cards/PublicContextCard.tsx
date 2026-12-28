@@ -1,10 +1,20 @@
 /** C36-C38, application-owned text and one isolated display fact per card. */
 import { useId, useRef, useState, type ReactElement } from 'react';
-import { fragmentField } from '../brief/catalogue';
 import { FactChip } from '../facts/FactChip';
 import { WithheldMark } from '../facts/ProvenanceMark';
-import { contextGeography, ContextPeriod } from '../facts/SourceChainDrawer';
-import { Pair, SourceCredit, splitSource } from '../facts/SourceCredit';
+import {
+  contextGeography,
+  ContextDetails,
+  contextWords as words,
+  ContextPeriod,
+  MethodWords,
+} from '../facts/SourceChainDrawer';
+import { datasetName } from '../facts/source-words';
+import {
+  CitationFields,
+  distinctCredits,
+  splitSource,
+} from '../facts/SourceCredit';
 import type { FactRegistry } from '../facts/registry';
 import type { Resolution, SourceMetadata } from '../facts/types';
 import type { Language } from '../i18n';
@@ -42,12 +52,6 @@ export type ContextPayload =
       state: 'no_data';
       reason: 'missing_input' | 'no_forecast';
     };
-
-function words(key: string, language: Language): string {
-  return (
-    fragmentField(key, language === 'ar' ? 'template_ar' : 'template_en') ?? ''
-  );
-}
 
 function dateAccepted(value: unknown): value is string {
   return (
@@ -241,64 +245,18 @@ function ContextEvidence({
   resolved: Extract<Resolution, { status: 'ready' }>;
   language: Language;
 }) {
-  const fields = [
-    ['drawer.release', resolved.table.tableName, resolved.binding.fact.fact_id],
-    ['drawer.method', resolved.lineage.method, resolved.lineage.lineageId],
-  ] as const;
   return (
     <dl className="context-chain">
-      {fields.map(([label, value, recordId]) => (
-        <div key={label}>
-          <dt>{text(language, label)}</dt>
-          <dd>
-            <FactChip
-              variant="reference"
-              kind="published_text"
-              value={value}
-              recordId={recordId}
-              language={language}
-            />
-            {label === 'drawer.method' ? (
-              <FactChip
-                variant="reference"
-                kind="published_text"
-                value={resolved.lineage.methodVersion}
-                recordId={resolved.lineage.lineageId}
-                language={language}
-              />
-            ) : null}
-          </dd>
-        </div>
-      ))}
-      {resolved.sources.map(splitSource).map((source) => (
-        <div key={source.sourceId} data-context-source={source.sourceId}>
-          <dt>{text(language, 'drawer.source')}</dt>
-          <dd>
-            <SourceCredit
-              credit={source.credit}
-              recordId={source.sourceId}
-              language={language}
-            />
-            {(
-              [
-                ['drawer.dataset', source.datasetOrPage, 'published_text'],
-                ['drawer.licence', source.licenceOrTerms, 'published_text'],
-                ['drawer.retrieved', source.retrievalDate, 'calendar_date'],
-                ['drawer.hash', source.sha256, 'published_text'],
-              ] as const
-            ).map(([label, value, kind]) => (
-              <Pair
-                key={label}
-                label={text(language, label)}
-                value={value}
-                kind={kind}
-                recordId={source.sourceId}
-                language={language}
-              />
-            ))}
-          </dd>
-        </div>
-      ))}
+      {distinctCredits(resolved.sources.map(splitSource), language).map(
+        (source) => (
+          <div key={source.sourceId} data-context-source={source.sourceId}>
+            <dt>{text(language, 'drawer.source')}</dt>
+            <dd>
+              <CitationFields source={source} language={language} />
+            </dd>
+          </div>
+        ),
+      )}
     </dl>
   );
 }
@@ -371,7 +329,11 @@ function SourceField({
     <FactChip
       variant="reference"
       kind={field === 'retrievalDate' ? 'calendar_date' : 'published_text'}
-      value={source[field]}
+      value={
+        field === 'datasetOrPage'
+          ? datasetName(language, source)
+          : source[field]
+      }
       recordId={source.sourceId}
       language={language}
     />
@@ -527,67 +489,14 @@ export function PublicContextCard({
                 language={language}
               />
             ) : null}
-            {payload.family === 'venue_busyness' ? (
-              <div className="context-meta">
-                <bdi>{words(`context_${payload.day}`, language)}</bdi>
-                <FactChip
-                  variant="reference"
-                  factId={payload.factId}
-                  onOpen={onOpen}
-                  kind="published_text"
-                  value={payload.hour}
-                  recordId={payload.factId}
-                  language={language}
-                />
-                <span>{words('context_retrieved', language)}</span>
-                <FactChip
-                  variant="reference"
-                  factId={payload.factId}
-                  onOpen={onOpen}
-                  kind="calendar_date"
-                  value={payload.retrievedOn}
-                  recordId={payload.factId}
-                  language={language}
-                />
-                {payload.providerUpdatedOn === null ? (
-                  <span>{words('context_update_not_stated', language)}</span>
-                ) : (
-                  <>
-                    <span>{words('context_updated', language)}</span>
-                    <FactChip
-                      variant="reference"
-                      factId={payload.factId}
-                      onOpen={onOpen}
-                      kind="calendar_date"
-                      value={payload.providerUpdatedOn}
-                      recordId={payload.factId}
-                      language={language}
-                    />
-                  </>
-                )}
-              </div>
-            ) : null}
-            {payload.family === 'population_age_sex' ? (
-              <div className="context-meta">
-                {payload.ageBand === null ? (
-                  <span>{words('context_all_ages', language)}</span>
-                ) : (
-                  <>
-                    <span>{words('context_age_band', language)}</span>
-                    <FactChip
-                      variant="reference"
-                      factId={payload.factId}
-                      onOpen={onOpen}
-                      kind="published_text"
-                      value={payload.ageBand}
-                      recordId={payload.factId}
-                      language={language}
-                    />
-                  </>
-                )}
-                <span>{words(`context_${payload.sex}`, language)}</span>
-              </div>
-            ) : null}
+            {resolved.status === 'ready' && (
+              <ContextDetails
+                resolution={resolved}
+                language={language}
+                factId={payload.factId}
+                onOpen={onOpen}
+              />
+            )}
             <button type="button" onClick={() => onOpen(payload.factId)}>
               {words('context_source', language)}
             </button>
@@ -596,6 +505,7 @@ export function PublicContextCard({
       </ContextLevel>
       {resolved.status === 'ready' ? (
         <div className="context-caption">
+          <MethodWords resolution={resolved} language={language} caption />
           <span>{text(language, 'drawer.source')}</span>
           {firstOfEachPublisher(resolved.sources).map((source) => (
             <SourceField
@@ -647,7 +557,7 @@ export function PublicContextCard({
           {resolved.status === 'refused' ? (
             <div data-context-source={resolved.sourceId}>
               <span data-missing="terms_words">
-                {text(language, 'drawer.link.terms_words')}
+                {text(language, 'drawer.missing')}
               </span>
             </div>
           ) : resolved.status === 'ready' ? (

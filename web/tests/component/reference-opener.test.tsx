@@ -46,6 +46,7 @@ function expectChain(
   id: string,
   index = 0,
   filter = '',
+  layerName?: string,
 ) {
   const chips = container.querySelectorAll<HTMLElement>(
     `${selector} [data-fact-chip="reference"]${filter}`,
@@ -54,13 +55,24 @@ function expectChain(
   const chip = chips[index]!;
   fireEvent.click(chip);
   const drawer = screen.queryByRole('dialog');
-  expect({
-    drawerFactId: drawer?.dataset.factId,
-    readyFactId: drawer?.querySelector<HTMLElement>(
-      '[data-part="chip"] [data-state="ready"]',
-    )?.dataset.factId,
-    nestedButtons: container.querySelectorAll('button button').length,
-  }).toEqual({ drawerFactId: id, readyFactId: id, nestedButtons: 0 });
+  if (layerName) {
+    expect(drawer?.dataset.factId).toBe(id);
+    expect(drawer?.querySelector('[data-part="chip"]')).toBeNull();
+    expect(drawer?.querySelector('[data-part="label"]')?.textContent).toBe(
+      layerName,
+    );
+    expect(
+      drawer?.querySelector('[data-part="source"] [data-state="ready"]'),
+    ).toBeTruthy();
+    expect(container.querySelectorAll('button button')).toHaveLength(0);
+  } else
+    expect({
+      drawerFactId: drawer?.dataset.factId,
+      readyFactId: drawer?.querySelector<HTMLElement>(
+        '[data-part="chip"] [data-state="ready"]',
+      )?.dataset.factId,
+      nestedButtons: container.querySelectorAll('button button').length,
+    }).toEqual({ drawerFactId: id, readyFactId: id, nestedButtons: 0 });
   expect(chip.matches('button[type="button"]')).toBe(true);
   expect(chip.dataset.factId).toBe(id);
 }
@@ -304,6 +316,8 @@ for (const language of ['en', 'ar'] as const) {
         '[data-credit="property_prices"]',
         layerId,
         field === 'retrieval' ? 0 : 1,
+        '',
+        text(language, 'layers.name.property_prices'),
       );
     },
   );

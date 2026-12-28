@@ -82,10 +82,14 @@ for (const language of ['en', 'ar'] as const) {
     );
     expect(
       panel?.querySelector('[data-record="apportion-method"]')?.textContent,
-    ).toBe(drawn?.method_id);
+    ).not.toContain(drawn?.method_id);
+    expect(drawn?.method_id).toBe('area@C18-v1');
     expect(
       panel?.querySelector('[data-record="apportion-geography"]')?.textContent,
-    ).toBe(code);
+    ).not.toContain(code);
+    expect(
+      panel?.querySelector('[data-record="apportion-method"]')?.textContent,
+    ).toContain(language === 'ar' ? 'نقدّر' : 'estimate');
     const unit = language === 'en' ? 'building permits' : 'رخص بناء';
     expect(
       container.querySelector('[data-fact-chip="value"] .chip-unit')

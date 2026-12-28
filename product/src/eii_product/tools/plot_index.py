@@ -27,7 +27,7 @@ from eii_product.store.release_check import digest_rows
 PLOT_READS = {"pub_parcel": "point_here_parcels", "pub_zoning": "point_here_zoning"}
 PLOT_TABLES = tuple(PLOT_READS)
 # The few large outlines that every press asks about, prepared before the first.
-AREA_TABLES = ("municipality", "district", "zone")
+AREA_TABLES = ("municipality", "district", "zone", "pub_land_price")
 ABANDONED = "operation_failed"
 
 

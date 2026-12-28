@@ -95,14 +95,18 @@ function expectProjectChain(chip: HTMLButtonElement, id: string) {
       chip.textContent,
     );
     expect(drawer.querySelector('button[data-fact-chip]')).toBeNull();
-    expect(drawer.querySelector('[data-part="table"]')?.textContent).toContain(
-      'fdi_projects',
-    );
-    const method = drawer.querySelector('[data-part="method"]')?.textContent;
-    expect(method).toContain(line.method);
-    expect(method).toContain(line.methodVersion);
+    const resolved = createRegistry(input).resolve(id);
+    assert(resolved.status === 'ready');
+    expect(resolved.table.tableName).toBe('fdi_projects');
+    expect(resolved.lineage).toEqual(line);
+    for (const word of [line.tableName, line.method, line.methodVersion])
+      expect(drawer.textContent).not.toContain(word);
     for (const sourceId of line.sourceIds) {
       const source = input.sources.find((row) => row.sourceId === sourceId)!;
+      expect(
+        resolved.sources.find((s) => s.sourceId === sourceId)?.sha256,
+      ).toBe(source.sha256);
+      expect(drawer.textContent).not.toContain(source.sha256);
       const date = formatFactValue(source.retrievalDate, 'calendar_date', 'en');
       assert(date.ok);
       const parts = Array.from(
@@ -117,7 +121,6 @@ function expectProjectChain(chip: HTMLButtonElement, id: string) {
           source.datasetOrPage,
           source.licenceOrTerms,
           date.text,
-          source.sha256,
         ]),
       );
     }
@@ -583,7 +586,13 @@ for (const language of ['en', 'ar'] as const) {
           ? 'نقسم السعر المنشور على هذه المساحة ونقرّب الناتج إلى أقرب ريال، وعند التعادل نقرّب إلى الأعلى.'
           : 'We divide the published price by this area and round to the nearest riyal, rounding ties up.',
       );
-      expect(drawer.textContent).toContain('pub_land_price');
+      const ready = createRegistry(cases.guide!.registry).resolve(
+        chip.dataset.factId!,
+      );
+      expect(ready.status === 'ready' && ready.table.tableName).toBe(
+        'pub_land_price',
+      );
+      expect(drawer.textContent).not.toContain('pub_land_price');
       expect(drawer.querySelector('[data-part="source"]')).not.toBeNull();
       expect(numeralsOutsideChips(container)).toEqual([]);
       fireEvent.keyDown(document, { key: 'Escape' });

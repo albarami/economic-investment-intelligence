@@ -118,6 +118,7 @@ ADMIN_FIELDS = frozenset(
         "date_refreshed",
         "date_closed",
         "geometry",
+        "outline_meets_district",
         "feature_key",
         "as_of",
         "as_of_prop_sales",
