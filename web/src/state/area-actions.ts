@@ -651,7 +651,11 @@ export async function choosePlace(
     questions: kept.questions,
   };
   if (!fetchLike) {
-    replaceArea({ ...blank, choice: { ...pending, phase: 'failed' } });
+    replaceArea({
+      ...blank,
+      choice: { ...pending, phase: 'failed' },
+      second: kept.second ?? null,
+    });
     return;
   }
   replaceArea({ ...blank, choice: pending, second: kept.second ?? null });
@@ -659,7 +663,11 @@ export async function choosePlace(
   if (generation !== requestGeneration) return;
   if (made.kind === 'changed') return releaseChanged();
   if (made.kind !== 'made') {
-    replaceArea({ ...blank, choice: { ...pending, phase: made.kind } });
+    replaceArea({
+      ...blank,
+      choice: { ...pending, phase: made.kind },
+      second: getArea().second,
+    });
     return;
   }
   rememberSelection(made.answer, body, generation);
@@ -700,7 +708,11 @@ export async function choosePlace(
   if (place.kind !== 'held') {
     selectedRequest = null;
     answered = null;
-    replaceArea({ ...blank, choice: { ...current, phase: place.kind } });
+    replaceArea({
+      ...blank,
+      choice: { ...current, phase: place.kind },
+      second: getArea().second,
+    });
     return;
   }
   replaceArea({ ...getArea(), choice: { ...current, answer: place.answer } });
@@ -728,7 +740,7 @@ export async function chooseReach(presetId: string): Promise<void> {
 export function retryPlace(): Promise<void> {
   const { choice } = getArea();
   if (!choice) return Promise.resolve();
-  return choosePlace(choice.origin, choice.named, choice.presetId, choice);
+  return chooseReach(choice.presetId);
 }
 
 /** The card remembers the questions that were asked from it. */

@@ -574,7 +574,7 @@ for (const language of ['en', 'ar'] as const) {
       );
       expect(drawer.textContent).toContain(
         ar
-          ? 'مساحة القدم المربعة بالمتر المربع'
+          ? 'مساحة القدم المربع بالمتر المربع'
           : 'Square metres per square foot',
       );
       expect(

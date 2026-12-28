@@ -125,7 +125,26 @@
   color: var(--atlas-muted);
   margin-inline-end: 0.35em;
 }
+.atlas
+  :is(
+    .place-card h1,
+    .opening-feature h2,
+    .mark-name,
+    [data-local-hit],
+    [data-part='place-selected']
+  )
+  :is(.chip[data-kind='published_text'], .chip-num) {
+  display: inline;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+}
 .atlas [data-part='place-selected'] {
+  font-size: 1.3em;
   font-weight: 600;
   margin: 0;
   overflow-wrap: anywhere;

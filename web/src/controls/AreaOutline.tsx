@@ -104,8 +104,10 @@ export function AreaOutline({
     (choice?.phase === 'accepted' ? choice.centre : null) ??
     (presented?.showPin ? area.ownPin : null);
   const other =
-    second?.centre ??
-    (second?.origin.kind === 'pin' ? second.origin.pin : null);
+    second?.phase === 'outside'
+      ? null
+      : (second?.centre ??
+        (second?.origin.kind === 'pin' ? second.origin.pin : null));
   const ring = outlineRing(presented?.outline ?? null);
   const strong = presented?.line === 'strong' ? presented.ownRing : [];
   const accent = presented?.line === 'accent' && ring ? ring : [];

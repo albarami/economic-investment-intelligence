@@ -153,6 +153,25 @@ function columns(element: ParentNode) {
 }
 
 for (const lang of ['en', 'ar'] as const) {
+  it(`T1 the licence button keeps a named trade in ${lang}`, async () => {
+    // Isolate the button. The live sheet accepts medical goods only.
+    const goods = vi
+      .spyOn(choices, 'marketChoice')
+      .mockReturnValue('medical_equipment');
+    try {
+      const values = { business: 'cafe', municipality: 'doha' };
+      const { onAsk } = show(importsPacket(), { ...medical, values }, lang);
+      await settled();
+      fireEvent.click(document.querySelector('.market-next')!);
+      expect(onAsk).toHaveBeenCalledExactlyOnceWith({
+        key: 'licences',
+        values,
+      });
+    } finally {
+      goods.mockRestore();
+    }
+  });
+
   it(`T2 imports in server order with the same scale and the named origin year ${lang}`, async () => {
     const p = importsPacket();
     const { container, change, fetch, onAsk } = show(p, medical, lang);
@@ -228,14 +247,14 @@ for (const lang of ['en', 'ar'] as const) {
       p.entries[0]!.fact_id,
     ]);
     expect(rows[1]!.caption?.textContent).toContain('2024');
-    fireEvent.click(
-      screen.getByRole('button', {
-        name:
-          lang === 'en'
-            ? 'Who trades in this equipment locally?'
-            : 'من يتاجر بهذه المعدات محلياً؟',
-      }),
-    );
+    const trade = screen.queryByRole('button', {
+      name:
+        lang === 'en'
+          ? 'Who trades in this equipment locally?'
+          : 'من يتاجر بهذه المعدات محليًا؟',
+    });
+    expect(trade).not.toBeNull();
+    fireEvent.click(trade!);
     expect(onAsk).toHaveBeenCalledWith({ ...previous, key: 'licences' });
     expect(fetch.mock.calls).toHaveLength(before);
   });
@@ -364,6 +383,8 @@ for (const lang of ['en', 'ar'] as const) {
     const p = hotelsPacket();
     const { container, onAsk, fetch } = show(p, hotel, lang);
     await settled();
+    const scope = screen.getByText(lang === 'en' ? /no forecast/ : /ولا تتنبأ/);
+    expect(scope.nextElementSibling?.className).toBe('market-measures');
     const tables = screen.queryAllByRole('table');
     expect(tables).toHaveLength(4);
     expect(tables[0]?.textContent).toContain(

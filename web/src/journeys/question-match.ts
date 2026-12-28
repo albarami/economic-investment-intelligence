@@ -42,6 +42,15 @@ type Generated = {
 };
 
 const LIST = generated as Generated;
+// District comparison is a page action, separate from the catalogue reads.
+const QUESTIONS: QuestionRow[] = [
+  ...LIST.questions,
+  {
+    question_key: 'districts_residents',
+    wordings_en: ['compare districts', 'two districts'],
+    wordings_ar: ['مقارنة حيّين', 'مقارنة الأحياء'], // pending-native-review
+  },
+];
 const PREFIXES = new Set(['و', 'ف', 'ب', 'ل', 'ك']);
 const CONTINUE = [
   'and',
@@ -158,7 +167,7 @@ function namedKeys(query: string[]): string[] {
   const exact = labels.get(query.join(' '));
   if (exact) return exact.size <= MAX_KEYS ? [...exact].sort() : [];
   const scored: { key: string; score: number }[] = [];
-  for (const row of LIST.questions) {
+  for (const row of QUESTIONS) {
     const score = Math.max(
       wordingScore(query, row.wordings_en),
       wordingScore(query, row.wordings_ar),
@@ -166,8 +175,15 @@ function namedKeys(query: string[]): string[] {
     if (score > 0) scored.push({ key: row.question_key, score });
   }
   if (scored.length === 0) return [];
-  const top = Math.max(...scored.map((item) => item.score));
-  const keys = scored
+  // A licence describes the business in a question about rent or land price.
+  const price = scored.some(
+    ({ key }) => key === 'rents' || key === 'land_prices',
+  );
+  const candidates = price
+    ? scored.filter(({ key }) => key !== 'licences')
+    : scored;
+  const top = Math.max(...candidates.map((item) => item.score));
+  const keys = candidates
     .filter((item) => item.score === top)
     .map((item) => item.key)
     .sort();

@@ -92,23 +92,32 @@ function layerGroups(facts: readonly Fact[], payload: LayerPayload) {
   return groups;
 }
 
-export async function loadPublicLayer(
+export function loadPublicLayer(
   key: PublicLayerKey | 'fc_firms_per_tower',
   selection?: { month_key?: string; area_id?: string },
+) {
+  const controller = new AbortController();
+  const query = new URLSearchParams(selection).toString();
+  const path = '/api/layers/' + key + (query ? '?' + query : '');
+  return Object.assign(readLayer(path, controller.signal), {
+    abort: () => controller.abort(),
+  });
+}
+
+async function readLayer(
+  path: string,
+  signal: AbortSignal,
 ): Promise<{
   payload: LayerPayload;
   registry: FactRegistry;
   input: RegistryInput;
   status: 'ok' | 'NO_DATA';
 }> {
-  const query = new URLSearchParams(selection).toString();
-  const response = await editionFetch(
-    '/api/layers/' + key + (query ? '?' + query : ''),
-    {
-      credentials: 'same-origin',
-      redirect: 'error',
-    },
-  );
+  const response = await editionFetch(path, {
+    credentials: 'same-origin',
+    redirect: 'error',
+    signal,
+  });
   if (!response.ok) throw new Error('layer_refused');
   const body = (await response.json()) as {
     facts: Fact[];
@@ -126,6 +135,8 @@ export async function loadPublicLayer(
   const input = await loadRegistryInput(
     body.facts,
     layerGroups(body.facts, body.payload),
+    'layer',
+    signal,
   );
   const registry = createRegistry(input);
   return { payload: body.payload, registry, input, status: body.status };

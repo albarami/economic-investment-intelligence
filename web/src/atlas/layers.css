@@ -85,6 +85,31 @@
   cursor: pointer;
 }
 
+.opening-app .layer-chooser label,
+.opening-app .layer-visibility {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6em;
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+
+.opening-app .layer-visibility button {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding-inline: 0.4em;
+  margin-inline-start: auto;
+  color: var(--atlas-teal);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  cursor: pointer;
+}
+
+.opening-app .layer-visibility button:focus-visible,
 .atlas-layers .atlas-layer-index button:focus-visible,
 .opening-app .layer-chooser select:focus-visible {
   outline: 2px solid var(--atlas-teal);

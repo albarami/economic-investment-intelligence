@@ -541,7 +541,7 @@
   "web/src/facts/SourceChainDrawer.tsx": {
     "preamble": "sha256:7e98c5d7e1ac82e4956824ab8bdd370f89547386ea58dd8ded86d70f3e3c1048",
     "PanelDetails": "sha256:6d4d42946bc382c7f2046801020c098ee16e8a86dc765d9e37881f7bfe1eaeae",
-    "SourceChainDrawer": "sha256:598f837e3760bc088bc732ebeda3b08411da881886853047db2621bc8b88e146",
+    "SourceChainDrawer": "sha256:5b2ee31b43f7227c2cee506480c874447a321a6735d8d49f648299dbad0baad7",
     "ContextFact": "sha256:0a94aa19b08dc425fcbca85fe78095ea2a716e7c647bf1faca15fc23eb4b950e",
     "ContextPeriod": "sha256:2a2f92815f580b4e7d9459bdd05851e1e491f439d58b681730c82271f0a0a1ec",
     "contextGeography": "sha256:217b360e0767ed4377332365ace7c764a5fedae3138b6ff8943bbe3ec2e1db35",
@@ -561,6 +561,7 @@
     "panelCredits": "sha256:42f06b2031f6210ae89b9c2a4e67ca96ad0b9fab5ad7e361de0d8b27903ac2cf",
     "Publishers": "sha256:fc49146f4d15633b03e7578b24b7138d3d61685043a039451e4460169d3281a9",
     "ReadyChain": "sha256:d54bb65a7e504ffdc0c21f1b94c269f7ba5ef4a18af1ac0797c55c3bdd738fd0",
+    "OtherTable": "sha256:e551f3dc8270378796257965ca46bea4dd423b00c747a7c0e3fc272d2e77768c",
     "sentence": "sha256:fbbde2d7ed8ba263ec9633d296121a11b4d9d6468a66630199c2348f028340e0"
   },
   "web/src/stage/layers/PublicLayers.tsx": {
@@ -657,8 +658,8 @@
   },
   "web/tests/audit/answer.spec.ts": "sha256:0f9b07e9133692bfbcd9fcbd02fe6573fe244a7d0b876cbf9a2cc2cdcce261a0",
   "web/tests/component/audience-origin.test.tsx": "sha256:c9504e82688b707b76e583b2c32b37c683974072569455daa5ba173f6f675034",
-  "web/tests/component/chain.test.tsx": "sha256:3ed861c5d18cc0b9412ba9a04f9e3ffc7b5d4cb50f7ad35f760f3acf3709930e",
-  "web/tests/component/layers.test.tsx": "sha256:c7db5dab17719c62d39ecb6a3bcf112b392e12f6972a4c67136bb82cad2afc49",
+  "web/tests/component/chain.test.tsx": "sha256:d5d6bde00ad0d2809a5cbbd1773c577cec795efe438579ff3e12bfd8ab4bd5ae",
+  "web/tests/component/layers.test.tsx": "sha256:fb9e992b136e5a86669ca5c50781ce03b7ce77709356ce08a2dd05d8a7bfb750",
   "web/tests/fixtures/audience-origin.ts": {
     "preamble": "sha256:9f62260fd6c21edc98053553649402743aa2ac11b69fb830c39855713ae0f87a",
     "Language": "sha256:9c8e675be86e66da508d7500628d1b095b07b30f1ae3d811795ddb970b7bf0b1",

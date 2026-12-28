@@ -51,7 +51,11 @@ import {
 import type { LayerPayload } from './layers/payload';
 import { ClassLegend, GuideUse } from './layers/ClassLegend';
 import { GuideCase } from './layers/GuideCases';
-import { LayerLoadingContext, useLargeMap } from './layers/large-map';
+import {
+  LayerLoadingContext,
+  LayerHiddenContext,
+  useLargeMap,
+} from './layers/large-map';
 import { MarkLegend, MissingKey } from './layers/MarkLegend';
 import { SegmentText } from './layers/Segments';
 import {
@@ -180,8 +184,9 @@ export function Stage({
   // shown only with the sun down. Reset gives the hour back to this rule.
   const [ownFraction, setOwnFraction] = useState<string | null>(null);
   // The opening draws its single HTML mark without a layer overlay.
-  const visiblePayload = quiet ? null : layerPayload;
-  const nightChosen = !!visiblePayload?.layers.some(
+  const chosenPayload = quiet ? null : layerPayload;
+  const visiblePayload = useContext(LayerHiddenContext) ? null : chosenPayload;
+  const nightChosen = !!chosenPayload?.layers.some(
     (layer) => layer.visible && layer.key === 'night_lights',
   );
   const fraction = ownFraction ?? (nightChosen ? '0' : '0.5');
@@ -932,6 +937,11 @@ function ActiveLegend({
         </span>
       )}
       {guide && <MissingKey layer={layer} language={language} />}
+      {layer.key === 'night_lights' && group?.breaks.length ? (
+        <span data-legend="unit">
+          {text(language, 'unit.radiance_nw_cm2_sr')}
+        </span>
+      ) : null}
       {group?.breaks.length ? (
         <ClassLegend
           group={group}
@@ -965,6 +975,9 @@ function ActiveLegend({
       )}
       {firms?.coverage_note_keys.includes('zone_without_district') && (
         <span>{text(language, 'layers.fc.zone')}</span>
+      )}
+      {layer.key === 'zone_electricity_growth' && (
+        <span data-legend="scope">{text(language, 'market.sheet.scope')}</span>
       )}
       <details className="legend-more" key={layer.key}>
         <summary>{text(language, 'atlas.legend.more')}</summary>

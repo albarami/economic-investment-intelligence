@@ -1,4 +1,4 @@
-"""Closed cards for imports, licences and hotel months. Figures stay on facts."""
+"""Closed cards for imports, licences, licence changes and hotel months."""
 
 from collections.abc import Mapping, Sequence
 from decimal import Decimal
@@ -9,13 +9,16 @@ from pydantic import Field
 from eii_core.calc.facts import SourceChain
 from eii_core.calc.market_reads import (
     OCCUPANCY_SCALE,
+    WINDOW_MONTHS,
     add_exact,
     bar_length,
     complete_years,
+    dated_period,
     in_headings,
     million_half_up,
     month_of,
     months_between,
+    months_ending,
     newest_shared_period,
     origin_split,
     year_of,
@@ -40,6 +43,7 @@ MARKET_TABLES = {
     "imports_sheet": ("pub_customs_import",),
     "licence_table": ("pub_licence_active",),
     "hotel_sheet": ("pub_hotel_monthly", "pub_hotels_municipality"),
+    "licence_changes": ("pub_licence_issued", "pub_licence_cancelled"),
 }
 
 
@@ -105,7 +109,9 @@ def _fact(
     lines: Sequence[Mapping[str, object]],
     sources: Sequence[Mapping[str, object]],
     calculated: bool,
+    caveats: tuple[str, ...] = (),
 ) -> Fact | None:
+    keys = (("calculated",) if calculated else ()) + caveats
     return build_published(
         value=value,
         unit=unit,
@@ -117,7 +123,7 @@ def _fact(
         lineage_rows=lines,
         source_rows=sources,
         qualifiers=qualifiers,
-        caveat_keys=("calculated",) if calculated else (),
+        caveat_keys=keys,
     )
 
 
@@ -140,12 +146,17 @@ def run_market(store: ReleaseStore, tool: str, args: Mapping[str, Any]) -> Publi
     if tool == "hotel_sheet":
         if "pub_hotel_monthly" not in held:
             return _missing(tool, store)
+    elif tool == "licence_changes":
+        if needed[0] not in held or needed[1] not in held:
+            return _missing(tool, store)
     elif needed[0] not in held:
         return _missing(tool, store)
     if tool == "imports_sheet":
         return _imports(store, args)
     if tool == "licence_table":
         return _licences(store, args)
+    if tool == "licence_changes":
+        return _licence_changes(store, args, names_held="pub_licence_active" in held)
     return _hotels(store, args, facilities_held="pub_hotels_municipality" in held)
 
 
@@ -394,6 +405,427 @@ def _licences(store: ReleaseStore, args: Mapping[str, Any]) -> PublicResult:
         payload={"trade": trade, "period": period, "entries": entries},
         facts=tuple(facts),
     )
+
+
+def _count(value: object) -> int:
+    if type(value) is int:
+        return value
+    raise ValueError("number_required")
+
+
+def _sum_counts(values: Sequence[int]) -> int:
+    total = Decimal(0)
+    for value in values:
+        total = add_exact(total, Decimal(value))
+    return int(total)
+
+
+def _bulk(value: object) -> bool:
+    return value is True or value == "true"
+
+
+def _names(
+    store: ReleaseStore, activities: Sequence[str], held: bool
+) -> dict[str, str]:
+    if not held:
+        return {}
+    names: dict[str, str] = {}
+    for row in _read(store, "market_reads_licences", activity_codes=list(activities)):
+        names.setdefault(str(row["activity_code"]), str(row["activity_name_ar"]))
+    return names
+
+
+def _window_from(
+    issued_span: Sequence[Mapping[str, Any]],
+    cancelled_span: Sequence[Mapping[str, Any]],
+) -> tuple[str, str, tuple[str, ...]] | None:
+    issued = {
+        str(row["period"]) for row in issued_span if dated_period(str(row["period"]))
+    }
+    cancelled = {
+        str(row["period"]) for row in cancelled_span if dated_period(str(row["period"]))
+    }
+    if not issued or not cancelled:
+        return None
+    last = min(max(issued), max(cancelled))
+    months = months_ending(last, WINDOW_MONTHS)
+    return months[0], last, months
+
+
+def _index(
+    rows: Sequence[Mapping[str, Any]], count_key: str
+) -> dict[tuple[str, str, str], dict[str, Any]]:
+    out: dict[tuple[str, str, str], dict[str, Any]] = {}
+    for row in rows:
+        period = str(row["period"])
+        if not dated_period(period):
+            continue
+        out[(str(row["activity_code"]), str(row["municipality_code"]), period)] = {
+            "count": _count(row[count_key]),
+            "bulk": _bulk(row.get("bulk_month")),
+        }
+    return out
+
+
+def _emit_count(
+    *,
+    store: ReleaseStore,
+    facts: list[Fact],
+    chained: tuple[str, list[dict[str, Any]], list[dict[str, Any]]] | None,
+    value: int,
+    metric_key: str,
+    period: str,
+    municipality: str,
+    activity: str,
+    series: str,
+    calculated: bool,
+    incomplete: bool,
+) -> str | None:
+    if chained is None:
+        return None
+    lineage_ref, lines, sources = chained
+    caveats = ("licence_activity_not_firm",) + (
+        ("openings_incomplete",) if incomplete else ()
+    )
+    fact = _fact(
+        value=value,
+        unit="count",
+        metric_key=metric_key,
+        period=period,
+        geography={"kind": "public", "public_code": "municipality:" + municipality},
+        qualifiers={"activity": activity, "series": series},
+        store=store,
+        lineage_ref=lineage_ref,
+        lines=lines,
+        sources=sources,
+        calculated=calculated,
+        caveats=caveats,
+    )
+    if fact is None:
+        return None
+    facts.append(fact)
+    return fact.fact_id
+
+
+def _licence_changes(
+    store: ReleaseStore, args: Mapping[str, Any], *, names_held: bool
+) -> PublicResult:
+    trade = str(args["trade"])
+    activities = TRADES[trade]
+    municipalities = [
+        row["municipality_code"] for row in _read(store, "market_reads_municipalities")
+    ]
+    chosen = args.get("municipality_code")
+    if chosen is not None:
+        if chosen not in municipalities:
+            raise ArgumentError("INVALID_ARGUMENT")
+        municipalities = [str(chosen)]
+    issued_span = _read(store, "market_reads_licence_issued_span")
+    cancelled_span = _read(store, "market_reads_licence_cancelled_span")
+    issued_rows = _read(
+        store, "market_reads_licence_issued", activity_codes=list(activities)
+    )
+    cancelled_rows = _read(
+        store, "market_reads_licence_cancelled", activity_codes=list(activities)
+    )
+    names = _names(store, activities, names_held)
+    issued_chain = _chain_or_withhold(store, "pub_licence_issued")
+    cancelled_chain = _chain_or_withhold(store, "pub_licence_cancelled")
+    window = _window_from(issued_span, cancelled_span)
+    if window is None:
+        return _missing("licence_changes", store)
+    first, last, months = window
+    covered = {str(row["activity_code"]) for row in issued_span}
+    issued = _index(issued_rows, "issued_count")
+    cancelled = _index(cancelled_rows, "cancelled_count")
+    entries: list[dict[str, object]] = []
+    facts: list[Fact] = []
+    month_jobs: list[tuple[str, str]] = []
+    for activity in activities:
+        published = activity in covered
+        name = names.get(activity, "")
+        for municipality in municipalities:
+            month_jobs.append((activity, municipality))
+            shared = [
+                month
+                for month in months
+                if (activity, municipality, month) in issued
+                and (activity, municipality, month) in cancelled
+            ]
+            cancelled_months = [
+                month
+                for month in months
+                if (activity, municipality, month) in cancelled
+            ]
+            missing = [month for month in months if month not in shared]
+            base = {
+                "activity_code": activity,
+                "name_ar": name,
+                "municipality_code": municipality,
+                "first": first,
+                "last": last,
+            }
+            if not published:
+                entries.append(
+                    {
+                        **base,
+                        "kind": "issued_total",
+                        "months": [],
+                        "missing": list(months),
+                        "basis": "cancelled_only",
+                        "status": "NO_DATA",
+                        "reason_key": "openings_not_published_for_activity",
+                    }
+                )
+                _emit_total(
+                    store,
+                    entries,
+                    facts,
+                    cancelled_chain,
+                    base,
+                    "cancelled_total",
+                    cancelled,
+                    cancelled_months,
+                    [month for month in months if month not in cancelled_months],
+                    "cancelled_only",
+                    "cancelled_total",
+                    "cancelled",
+                    False,
+                )
+                _emit_without_bulk(
+                    store,
+                    entries,
+                    facts,
+                    cancelled_chain,
+                    base,
+                    cancelled,
+                    cancelled_months,
+                    months,
+                    "cancelled_only",
+                )
+                continue
+            if not shared:
+                for kind, basis in (
+                    ("issued_total", "shared"),
+                    ("cancelled_total", "shared"),
+                ):
+                    entries.append(
+                        {
+                            **base,
+                            "kind": kind,
+                            "months": [],
+                            "missing": list(months),
+                            "basis": basis,
+                            "status": "NO_DATA",
+                            "reason_key": "no_shared_month",
+                        }
+                    )
+                continue
+            _emit_total(
+                store,
+                entries,
+                facts,
+                issued_chain,
+                base,
+                "issued_total",
+                issued,
+                shared,
+                missing,
+                "shared",
+                "issued_total",
+                "issued",
+                True,
+            )
+            _emit_total(
+                store,
+                entries,
+                facts,
+                cancelled_chain,
+                base,
+                "cancelled_total",
+                cancelled,
+                shared,
+                missing,
+                "shared",
+                "cancelled_total",
+                "cancelled",
+                False,
+            )
+            _emit_without_bulk(
+                store,
+                entries,
+                facts,
+                cancelled_chain,
+                base,
+                cancelled,
+                shared,
+                months,
+                "shared",
+            )
+    if chosen is not None:
+        for series, kind, table, chain, incomplete in (
+            ("issued", "issued_month", issued, issued_chain, True),
+            ("cancelled", "cancelled_month", cancelled, cancelled_chain, False),
+        ):
+            for activity, municipality in month_jobs:
+                published_vals = [
+                    table[(activity, municipality, month)]["count"]
+                    for month in months
+                    if (activity, municipality, month) in table
+                ]
+                scale = Decimal(max(published_vals) if published_vals else 0)
+                for month in months:
+                    entry: dict[str, object] = {
+                        "kind": kind,
+                        "activity_code": activity,
+                        "municipality_code": municipality,
+                        "period": month,
+                        "series": series,
+                    }
+                    row = table.get((activity, municipality, month))
+                    if row is None:
+                        entries.append(
+                            {
+                                **entry,
+                                "status": "NO_DATA",
+                                "reason_key": "not_published",
+                            }
+                        )
+                        continue
+                    if kind == "cancelled_month":
+                        entry["bulk"] = bool(row["bulk"])
+                    fact_id = _emit_count(
+                        store=store,
+                        facts=facts,
+                        chained=chain,
+                        value=row["count"],
+                        metric_key=(
+                            "issued_count" if series == "issued" else "cancelled_count"
+                        ),
+                        period=month,
+                        municipality=municipality,
+                        activity=activity,
+                        series=series,
+                        calculated=False,
+                        incomplete=incomplete,
+                    )
+                    if fact_id is None:
+                        entries.append(
+                            {
+                                **entry,
+                                "status": "NO_DATA",
+                                "reason_key": "chain_refused",
+                            }
+                        )
+                    else:
+                        entries.append(
+                            {
+                                **entry,
+                                "status": "OK",
+                                "fact_id": fact_id,
+                                "bar": bar_length(Decimal(row["count"]), scale),
+                            }
+                        )
+    return PublicResult(
+        "licence_changes",
+        "OK" if facts else "NO_DATA",
+        store.release_id,
+        payload={
+            "trade": trade,
+            "first": first,
+            "last": last,
+            "entries": entries,
+        },
+        facts=tuple(facts),
+        reason=None if facts else "missing_input",
+    )
+
+
+def _emit_without_bulk(
+    store: ReleaseStore,
+    entries: list[dict[str, object]],
+    facts: list[Fact],
+    chained: tuple[str, list[dict[str, Any]], list[dict[str, Any]]] | None,
+    base: Mapping[str, object],
+    table: dict[tuple[str, str, str], dict[str, Any]],
+    counted: Sequence[str],
+    months: Sequence[str],
+    basis: str,
+) -> None:
+    """Add the total without the flagged months, if any month is flagged."""
+    activity = str(base["activity_code"])
+    municipality = str(base["municipality_code"])
+    bulk = [m for m in counted if table[(activity, municipality, m)]["bulk"]]
+    if not bulk:
+        return
+    kept = [month for month in counted if month not in bulk]
+    _emit_total(
+        store,
+        entries,
+        facts,
+        chained,
+        {**base, "bulk_months": bulk},
+        "cancelled_without_bulk",
+        table,
+        kept,
+        [month for month in months if month not in kept],
+        basis,
+        "cancelled_without_bulk",
+        "cancelled",
+        False,
+    )
+
+
+def _emit_total(
+    store: ReleaseStore,
+    entries: list[dict[str, object]],
+    facts: list[Fact],
+    chained: tuple[str, list[dict[str, Any]], list[dict[str, Any]]] | None,
+    base: Mapping[str, object],
+    kind: str,
+    table: dict[tuple[str, str, str], dict[str, Any]],
+    added: Sequence[str],
+    missing: Sequence[str],
+    basis: str,
+    metric_key: str,
+    series: str,
+    incomplete: bool,
+) -> None:
+    activity = str(base["activity_code"])
+    municipality = str(base["municipality_code"])
+    payload = {
+        **dict(base),
+        "kind": kind,
+        "months": list(added),
+        "missing": list(missing),
+        "basis": basis,
+        "series": series,
+    }
+    if not added:
+        entries.append(
+            {**payload, "status": "NO_DATA", "reason_key": "no_shared_month"}
+        )
+        return
+    total = _sum_counts(
+        [table[(activity, municipality, month)]["count"] for month in added]
+    )
+    fact_id = _emit_count(
+        store=store,
+        facts=facts,
+        chained=chained,
+        value=total,
+        metric_key=metric_key,
+        period=str(base["last"]),
+        municipality=municipality,
+        activity=activity,
+        series=series,
+        calculated=True,
+        incomplete=incomplete,
+    )
+    if fact_id is None:
+        entries.append({**payload, "status": "NO_DATA", "reason_key": "chain_refused"})
+        return
+    entries.append({**payload, "status": "OK", "fact_id": fact_id})
 
 
 def _hotels(

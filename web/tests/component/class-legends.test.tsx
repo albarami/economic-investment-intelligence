@@ -128,7 +128,9 @@ it('keeps both class words when a group has two classes', () => {
       ].map((node) => node.textContent),
     ).toEqual([
       text(language, 'layers.night.class.band_low'),
+      text(language, 'layers.class.upTo'),
       text(language, 'layers.night.class.band_mid_low'),
+      text(language, 'layers.class.upTo'),
     ]);
     expect(container.textContent).not.toContain(
       text(language, 'stage.scale.single'),

@@ -38,15 +38,24 @@ for (const language of ['en', 'ar'] as const) {
         );
       }
 
+      function expandButton(container: HTMLElement) {
+        const button = within(container).queryByRole<HTMLButtonElement>(
+          'button',
+          {
+            name: language === 'ar' ? 'عرض الإجابة' : 'Show the answer',
+          },
+        );
+        expect(button).not.toBeNull();
+        return button!;
+      }
+
       it('keeps focus when hiding the control blurs it before the media event', () => {
         let matches = true;
         const phone = new EventTarget();
         Object.defineProperty(phone, 'matches', { get: () => matches });
         vi.stubGlobal('matchMedia', () => phone);
         const view = mount();
-        const button = within(view.container).getByRole('button', {
-          name: language === 'ar' ? 'توسيع الموجز' : 'Expand Brief',
-        });
+        const button = expandButton(view.container);
         button.focus();
         matches = false;
         button.blur();
@@ -63,9 +72,7 @@ for (const language of ['en', 'ar'] as const) {
         Object.defineProperty(phone, 'matches', { get: () => matches });
         vi.stubGlobal('matchMedia', () => phone);
         const view = mount();
-        const button = within(view.container).getByRole('button', {
-          name: language === 'ar' ? 'توسيع الموجز' : 'Expand Brief',
-        });
+        const button = expandButton(view.container);
         const chip = view.container.querySelector<HTMLElement>(
           '.brief [data-fact-chip]',
         );
@@ -79,9 +86,7 @@ for (const language of ['en', 'ar'] as const) {
 
       it('keeps the answer in a named, controlled sheet in both states', () => {
         const view = mount();
-        const button = within(view.container).getByRole('button', {
-          name: language === 'ar' ? 'توسيع الموجز' : 'Expand Brief',
-        });
+        const button = expandButton(view.container);
         const sheet = view.container.querySelector('.answer-sheet');
         expect(sheet?.contains(view.container.querySelector('.brief'))).toBe(
           true,
@@ -107,9 +112,7 @@ for (const language of ['en', 'ar'] as const) {
 
       it('Escape collapses the sheet and returns focus to its control', () => {
         const view = mount();
-        const button = within(view.container).getByRole('button', {
-          name: language === 'ar' ? 'توسيع الموجز' : 'Expand Brief',
-        });
+        const button = expandButton(view.container);
         fireEvent.click(button);
         const chip = view.container.querySelector<HTMLElement>(
           '.brief [data-fact-chip]',
@@ -126,9 +129,7 @@ for (const language of ['en', 'ar'] as const) {
 
       it('drawer closure restores its chip without collapsing or trapping the sheet', () => {
         const view = mount();
-        const button = within(view.container).getByRole('button', {
-          name: language === 'ar' ? 'توسيع الموجز' : 'Expand Brief',
-        });
+        const button = expandButton(view.container);
         fireEvent.click(button);
         const chip = view.container.querySelector<HTMLElement>(
           '.brief [data-fact-chip]',

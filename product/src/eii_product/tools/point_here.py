@@ -670,12 +670,18 @@ class _Spot:
         newest = newest_period(str(row["period"]) for row in rows)
         items: list[dict[str, Any]] = []
         withheld: list[dict[str, str]] = []
+        ranged = False
         for row in rows:
-            if row["period"] != newest or row["guide_price"] is None:
+            if row["period"] != newest:
                 continue
             basis = row["price_basis"]
             if basis not in ("per_ft2", "per_m2"):
                 withheld.append({"reason_key": "price_basis_unknown"})
+                continue
+            used.add((table, str(row["source_id"])))
+            # Decision 0239: a released null single price requires both bounds.
+            if row["guide_price"] is None:
+                ranged = True
                 continue
             code = "district:" + key
             named = {"use_category": row["use_category"], "price_basis": basis}
@@ -707,7 +713,6 @@ class _Spot:
                 if basis == "per_ft2"
                 else None
             )
-            used.add((table, str(row["source_id"])))
             items.append(
                 {
                     **named,
@@ -719,7 +724,8 @@ class _Spot:
         if not items and withheld:
             return _part(NO_COVERAGE, "row_withheld", items=[], **more)
         if not items:
-            return _part(NONE_HERE, "no_single_price_here", items=[])
+            reason = "range_published" if ranged else "no_single_price_here"
+            return _part(NONE_HERE, reason, items=[])
         return _part(COVERED, None, items=items, **more)
 
     def _sales(self, district: Mapping[str, Any], used: set[Credit]) -> dict[str, Any]:
@@ -787,7 +793,8 @@ class _Spot:
                         own,
                         "census_residents",
                         level,
-                        ("Residents of the census", "سكان التعداد"),
+                        # Arabic pending-native-review
+                        ("Residents of the census", "السكان في التعداد"),
                         used,
                     )
                 )

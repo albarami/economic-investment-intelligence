@@ -427,6 +427,7 @@ def test_h1_district_gives_its_own_prices_sales_and_residents(client):
     (counted,) = residents["items"]
     assert counted["key"] == "district:INVENTED-district-a"
     assert value_of(facts, counted["fact_id"]) == (1234.0, "count", "2020", place)
+    assert facts[counted["fact_id"]]["label_ar"] == "السكان في التعداد"
     assert source_ids(slot) == [SOURCE_ID]
     listed = [
         *(
@@ -1075,6 +1076,28 @@ def test_h7_a_mounted_release_without_the_two_tables_has_no_coverage(tmp_path):
     assert here["district"]["state"] == "covered"
 
 
+def _price_parity(held, *points):
+    """Cover both census routes before comparing each requested card."""
+    app, store, _ledger, _rows = held
+    client = Client(app)
+    mount = app.state.release_mount
+    context = importlib.import_module("eii_product.tools.point_here").HereContext(
+        mount.plot_index, mount.heights
+    )
+    payloads = []
+    pins = [area(client, pin) for pin in dict.fromkeys((SPOT, NEIGHBOUR, *points))]
+    result = point_parity(app, store, pins[0], payloads, context, pins[1:])
+    assert result.coverage.passed
+    assert [row.status for row in result.results] == ["OK"] * len(pins)
+    assert len(payloads) == 2 * len(pins)
+    assert all(payloads.count(payload) == 2 for payload in payloads)
+    answers = [here_of(client, point) for point in points]
+    cards = [json.loads(body)["payload"]["here"] for body in payloads]
+    for here, _facts in answers:
+        assert cards.count(here) == 2
+    return answers
+
+
 def test_h7_a_published_range_is_never_shown_as_one_price(tmp_path):
     """Decision 0239: a range has two bounds and no single price. The press
     answers, names no price for that use and invents none."""
@@ -1094,6 +1117,11 @@ def test_h7_a_published_range_is_never_shown_as_one_price(tmp_path):
                     or row["use_category"] == "invented_commercial"
                     else row
                     for row in table.rows
+                ]
+                + [
+                    {**row, "period": "2023"}
+                    for row in table.rows
+                    if row["district_key"] == "INVENTED-district-b"
                 ],
             )
             if table.name == "pub_land_price"
@@ -1111,7 +1139,7 @@ def test_h7_a_published_range_is_never_shown_as_one_price(tmp_path):
     assert len(ranged["district"]["areas"]) == 1
     assert {k: ranged["land_price"][k] for k in ("state", "reason", "items")} == {
         "state": "none_here",
-        "reason": "no_single_price_here",
+        "reason": "range_published",
         "items": [],
     }
 
@@ -1158,8 +1186,8 @@ def test_h7_a_price_of_an_unknown_basis_is_withheld_and_the_good_one_stays(tmp_p
     assert "INVENTED-basis" not in json.dumps([mixed, alone, list(facts.values())])
 
 
-def test_h7_a_district_without_a_price_row_has_no_single_price_and_no_number(client):
-    here, facts = here_of(client, BARE)
+def test_h7_a_district_without_a_price_row_has_no_single_price_and_no_number(wide):
+    ((here, facts),) = _price_parity(wide, BARE)
     slot = here["district"]
     assert slot["keys"] == ["district:INVENTED-district-c"]
     (held,) = slot["areas"]

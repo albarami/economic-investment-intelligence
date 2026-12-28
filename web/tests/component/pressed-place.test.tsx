@@ -1122,6 +1122,7 @@ const REASONS = [
   'no_price_outline_here',
   'price_outlines_meet',
   'no_single_price_here',
+  'range_published',
   'no_recorded_sale_here',
   'no_census_row_here',
   'no_licence_row_here',
@@ -1156,6 +1157,7 @@ it('T6 nothing here, not covered, still being prepared and not read never share 
         'index_preparing',
         'release_not_mounted',
         'no_single_price_here',
+        'range_published',
       ] as const
     ).map((reason) => text(language, `pick.gap.${reason}`));
     expect(new Set(words).size).toBe(words.length);

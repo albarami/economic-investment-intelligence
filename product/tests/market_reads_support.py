@@ -341,6 +341,69 @@ class InventedStore:
         elif name == "market_reads_municipalities":
             rows = list(self.tables.get("municipality", []))
             rows.sort(key=lambda row: row["municipality_code"])
+        elif name == "market_reads_licence_issued":
+            codes = set(params["activity_codes"])
+            rows = [
+                row
+                for row in self.tables.get("pub_licence_issued", [])
+                if row["activity_code"] in codes
+            ]
+            rows.sort(
+                key=lambda row: (
+                    row["activity_code"],
+                    row["municipality_code"],
+                    row["period"],
+                )
+            )
+        elif name == "market_reads_licence_cancelled":
+            codes = set(params["activity_codes"])
+            rows = [
+                {
+                    **row,
+                    "bulk_month": "true" if row["bulk_month"] else "false",
+                }
+                for row in self.tables.get("pub_licence_cancelled", [])
+                if row["activity_code"] in codes
+            ]
+            rows.sort(
+                key=lambda row: (
+                    row["activity_code"],
+                    row["municipality_code"],
+                    row["period"],
+                )
+            )
+        elif name == "market_reads_licence_issued_span":
+            rows = [
+                {
+                    "municipality_code": str(row["municipality_code"]),
+                    "activity_code": str(row["activity_code"]),
+                    "period": str(row["period"]),
+                }
+                for row in self.tables.get("pub_licence_issued", [])
+            ]
+            rows.sort(
+                key=lambda row: (
+                    row["municipality_code"],
+                    row["activity_code"],
+                    row["period"],
+                )
+            )
+        elif name == "market_reads_licence_cancelled_span":
+            rows = [
+                {
+                    "municipality_code": str(row["municipality_code"]),
+                    "activity_code": str(row["activity_code"]),
+                    "period": str(row["period"]),
+                }
+                for row in self.tables.get("pub_licence_cancelled", [])
+            ]
+            rows.sort(
+                key=lambda row: (
+                    row["municipality_code"],
+                    row["activity_code"],
+                    row["period"],
+                )
+            )
         else:
             raise StoreRefusal("unknown query")
         names = tuple(column.name for column in spec.returns)

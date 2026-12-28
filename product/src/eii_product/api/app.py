@@ -154,6 +154,8 @@ def create_app(
     )
     app.state.release_mount = mount
     if mount is not None:
+        # An ended session takes its Facts and its chains with it (decision 0273).
+        sessions.forget = mount.forget_session
         if web_dir is not None and web_dir.is_dir():
             app.edition = edition(mount.store.release_id, web_dir)
         # The index of the two large tables is made beside the requests, from
@@ -216,7 +218,11 @@ def create_app(
             body = read_layer(
                 store, "construction_pipeline", month, area=result.payload
             )
-            return mount.layer(body, seat=shapes.seat) if mount is not None else body
+            if mount is None:
+                return body
+            # Its estimates are kept only while the session is live.
+            live = app.state.sessions.while_live
+            return mount.layer(body, seat=shapes.seat, live=live)
 
         def packed_layer(key: str) -> bytes:
             return pack_layer(mounted_layer(key, None))

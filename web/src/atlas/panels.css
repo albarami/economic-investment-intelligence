@@ -117,7 +117,24 @@
 }
 
 .atlas .active-legend [data-part='class-legend'] ul {
+  flex-wrap: wrap;
   gap: var(--eii-space-1);
+}
+
+.atlas .active-legend [data-part='class-legend'] {
+  min-inline-size: 0;
+}
+.atlas
+  .active-legend[data-layer='night_lights']
+  [data-part='class-legend']
+  .chip-unit {
+  /* The shared unit is printed once. Each chip retains its full accessible name. */
+  display: none;
+}
+.atlas .active-legend > [data-legend='unit'],
+.atlas .active-legend > [data-legend='scope'] {
+  flex-basis: 100%;
+  color: var(--atlas-muted);
 }
 
 /* A price guide has a separate row for each long unit. */

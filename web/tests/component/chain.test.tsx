@@ -771,7 +771,8 @@ describe('shell', () => {
     const partKeys = Object.values(parts).flatMap(({ strings }) =>
       Object.keys(strings),
     );
-    expect(partKeys).toContain('opening.hero');
+    expect(partKeys).toContain('opening.unavailable');
+    expect(partKeys).not.toContain('opening.hero');
     expect(reviewMarks()).toHaveLength(
       Object.keys(en.strings).length + partKeys.length,
     );
@@ -783,9 +784,9 @@ describe('shell', () => {
     expect(
       reviewMarks().filter((mark) => mark === 'model-review'),
       // Decision 0207 plus the update notice and its button. The credit of
-      // the second height source and the four changed opener and layer
-      // strings below wait for native review again.
-    ).toHaveLength(237 + 18 + 2 - 1 - 5 - 4);
+      // the second height source and the eighteen changed strings listed
+      // below wait for native review again.
+    ).toHaveLength(237 + 18 + 2 - 1 - 9 - 9);
     for (const key of [
       'chip.open',
       'layers.chain.action',
@@ -796,6 +797,15 @@ describe('shell', () => {
       'operational.method',
       'operational.price',
       'layers.apportion.method',
+      'sheet.expand',
+      'draw.noMatch',
+      'draw.gazetteerOnly',
+      'layers.not_ranked.below_ranking_floor',
+      'layers.not_ranked.no_denominator',
+      'layers.not_ranked.missing_input',
+      'layers.not_ranked.name',
+      'layers.fc.zone',
+      'layers.fc.district',
     ] as const)
       expect(ar.review[key]).toBe('pending-native-review');
     expect(ar.review['credits.wsf3d.copyright']).toBe('pending-native-review');

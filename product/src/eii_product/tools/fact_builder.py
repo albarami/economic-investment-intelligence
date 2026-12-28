@@ -17,7 +17,10 @@ LABELS = {
         "Published district residents",
         "عدد سكان الحيّ بحسب التعداد المنشور",
     ),  # pending-native-review
-    "place_distance_metres": ("Straight distance", "المسافة المباشرة"),
+    "place_distance_metres": (
+        "Straight distance",
+        "المسافة بخط مستقيم",
+    ),  # pending-native-review
     "night_lights_radiance": ("Night-time radiance", "الإشعاع الضوئي الليلي"),
     "venue_busyness_index": (
         "BestTime relative busyness",
@@ -99,8 +102,90 @@ LABELS.update(
             "متوسط السعر اليومي للغرفة الفندقية",
         ),  # pending-native-review
         "hotel_revpar": ("Hotel revenue per available room", "إيراد الغرفة المتاحة"),
+        "issued_count": ("Licence issues", "إصدار التراخيص"),
+        "cancelled_count": ("Licence cancellations", "إلغاء التراخيص"),
+        "issued_total": ("Licence issues in the span", "إصدار التراخيص في المدة"),
+        "cancelled_total": (
+            "Licence cancellations in the span",
+            "إلغاء التراخيص في المدة",
+        ),
+        "cancelled_without_bulk": (
+            "Licence cancellations without flagged months",
+            "إلغاء التراخيص دون الأشهر المحددة",
+        ),
     }
 )
+LABELS.update(
+    {
+        "residents_count": ("Published residents", "عدد السكان المنشور"),
+        "residents_share": ("Share of published residents", "حصة السكان المنشورين"),
+    }
+)  # pending-native-review
+LABELS.update(
+    {
+        "pay_monthly_mean": (
+            "Average monthly pay",
+            "متوسط الأجر الشهري",
+        ),  # pending-native-review
+        "pay_paid_workers": ("Paid workers", "العاملون بأجر"),  # pending-native-review
+    }
+)
+LABELS.update(
+    {
+        "size_establishments": ("Establishments", "المنشآت"),  # pending-native-review
+        "size_employees": ("Employees", "الموظفون"),  # pending-native-review
+        "size_establishments_share": (
+            "Share of establishments",
+            "حصة المنشآت",
+        ),  # pending-native-review
+        "size_employees_share": (
+            "Share of employees",
+            "حصة الموظفين",
+        ),  # pending-native-review
+        "size_employees_per_establishment": (
+            "Employees per establishment",
+            "الموظفون لكل منشأة",
+        ),  # pending-native-review
+    }
+)
+LABELS.update(
+    {
+        "transit_users": (
+            "Monthly users as the publisher counts them",
+            "المستخدمون الشهريون كما يحصيهم الناشر",
+        ),  # pending-native-review
+        "transit_users_year": (
+            "Monthly users as the publisher counts them, summed over the year",
+            "المستخدمون الشهريون كما يحصيهم الناشر، مجموع أشهر السنة",
+        ),  # pending-native-review
+        "transit_users_change": (
+            "Change in monthly users as the publisher counts them, "
+            "against the same month one year before",
+            "التغير في المستخدمين الشهريين كما يحصيهم الناشر، "
+            "مقارنة بالشهر نفسه قبل سنة",
+        ),  # pending-native-review
+    }
+)
+# The words of a visit figure, by its metric and by what the publisher counted:
+# the metric of a count is one, and patient visits are not visitors.
+VISIT_LABELS = {
+    ("venue_visits", "patient_visits"): (
+        "Patient visits as published",
+        "زيارات المرضى كما نُشرت",
+    ),  # pending-native-review
+    ("venue_visits", "visitors"): (
+        "Visitors as published",
+        "أعداد الزوار كما نُشرت",
+    ),  # pending-native-review
+    ("venue_visits_change", "patient_visits"): (
+        "Change in patient visits as published",
+        "التغير في زيارات المرضى كما نُشرت",
+    ),  # pending-native-review
+    ("venue_visits_change", "visitors"): (
+        "Change in visitors as published",
+        "التغير في أعداد الزوار كما نُشرت",
+    ),  # pending-native-review
+}
 STORED_UNITS = {
     "persons": "count",
     "establishments": "count",
@@ -133,11 +218,12 @@ def build_published(
     qualifiers: Mapping[str, str],
     caveat_keys: Sequence[str] = (),
     count: int | None = None,
+    labels: tuple[str, str] | None = None,
 ) -> Fact | None:
     """Fixed read: the stored value is never rounded, converted or repaired."""
     if validate_chain(lineage_ref, lineage_rows, source_rows) is not None:
         return None
-    labels = LABELS.get(metric_key)
+    labels = labels or LABELS.get(metric_key)
     if labels is None:
         return None
     try:
