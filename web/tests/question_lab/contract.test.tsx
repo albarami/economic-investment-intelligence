@@ -158,11 +158,10 @@ it('S3-T21 the contract source enumerates the whole catalogue domain', () => {
 
 it('S3-T21 the sanctioned identical bilingual values stay green', () => {
   const entries = catalogueSource();
-  for (const key of [
-    'i18n:drawer.title',
-    'i18n:stage.attribution',
-    'i18n:unit.percent',
-  ]) {
+  const title = entries.find((entry) => entry.key === 'i18n:drawer.title');
+  expect(title?.en).toBe('Source and terms');
+  expect(title?.ar).toBe('المصدر والشروط');
+  for (const key of ['i18n:stage.attribution', 'i18n:unit.percent']) {
     const entry = entries.find((item) => item.key === key);
     expect(entry?.en).toBe(entry?.ar);
   }
@@ -317,7 +316,7 @@ it('S3-T21 an English aria-label on an Arabic chip fails', () => {
   const pair = renderPair(contextPayloads[0]!);
   pair.ar
     .querySelector('[data-fact-chip="value"]')!
-    .setAttribute('aria-label', 'Open the source chain');
+    .setAttribute('aria-label', enJson.strings['chip.open']);
   expect(cardsParity(pair.en, pair.ar, pair.refs)).toContain(
     'english-in-arabic',
   );
@@ -567,7 +566,7 @@ it('S3-T21 a nested isolate claim inside a value chip does not exempt text', () 
 
 it('S3-T21 changing both values of a sanctioned identical entry fails', () => {
   const broken = catalogueSource().map((entry) =>
-    entry.key === 'i18n:drawer.title'
+    entry.key === 'i18n:stage.attribution'
       ? {
           ...entry,
           en: 'INVENTED shared sentence',

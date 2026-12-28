@@ -36,7 +36,6 @@ type Collection = (typeof COLLECTIONS)[number][0];
  * strings; every other i18n entry with en === ar — and any change to a
  * pinned value — is untranslated English-only source text. */
 const IDENTICAL_BILINGUAL = new Map([
-  ['i18n:drawer.title', 'Source chain'],
   ['i18n:stage.attribution', '© OpenStreetMap © Protomaps'],
   ['i18n:unit.percent', '%'],
   // The product's Latin wordmark, drawn lang="en" in both languages (S3-T15).

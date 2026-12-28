@@ -342,7 +342,7 @@ describe('source chain', () => {
     },
   );
   it.each(['en', 'ar'] as const)(
-    'titles the drawer Source chain in both languages (%s)',
+    'titles the drawer in the page language (%s)',
     (language) => {
       const view = render(
         <SourceChainDrawer
@@ -356,9 +356,11 @@ describe('source chain', () => {
       const body = view.container.querySelector('.drawer-body');
       expect(body?.getAttribute('lang')).toBe(language);
       expect(body?.getAttribute('dir')).toBe(language === 'ar' ? 'rtl' : 'ltr');
-      expect(title.textContent).toBe('Source chain');
-      expect(title.getAttribute('lang')).toBe('en');
-      expect(title.getAttribute('dir')).toBe('ltr');
+      expect(title.textContent).toBe(
+        language === 'ar' ? 'المصدر والشروط' : 'Source and terms',
+      );
+      expect(title.getAttribute('lang')).toBe(language);
+      expect(title.getAttribute('dir')).toBe(language === 'ar' ? 'rtl' : 'ltr');
       view.unmount();
     },
   );
@@ -493,8 +495,8 @@ describe.each(['en', 'ar'] as const)('source credit in %s', (language) => {
         expect(chips[1]?.textContent).toBe(
           source.termsWords === 'terms to be read'
             ? language === 'ar'
-              ? 'لم تُراجع الشروط بعد.'
-              : 'Terms have yet to be reviewed.'
+              ? 'لم نقرأ شروط الناشر بعد، لذلك لا نستطيع أن نبيّن ما تسمح به من إعادة استخدام.'
+              : 'We have not read the publisher’s terms, so we cannot say what reuse they allow.'
             : source.termsWords,
         );
         expect(chips[2]?.getAttribute('data-kind')).toBe(
@@ -613,8 +615,8 @@ describe.each(['en', 'ar'] as const)('source credit in %s', (language) => {
     [
       'licenceBasis',
       'licence_basis',
-      'أساس الترخيص غير متاح',
-      'The licence basis is missing',
+      'معلومات الترخيص غير مكتملة.',
+      'Licensing information is incomplete.',
     ],
     [
       'termsWords',
@@ -691,8 +693,8 @@ describe.each(['en', 'ar'] as const)('source credit in %s', (language) => {
     expect(published).not.toContain('pending');
     expect(published).toContain(
       language === 'ar'
-        ? 'لم تُراجع الشروط بعد.'
-        : 'Terms have yet to be reviewed.',
+        ? 'لم نقرأ شروط الناشر بعد، لذلك لا نستطيع أن نبيّن ما تسمح به من إعادة استخدام.'
+        : 'We have not read the publisher’s terms, so we cannot say what reuse they allow.',
     );
     expect(published).toContain(
       language === 'ar' ? 'لم تُقرأ بعد' : 'Not yet read',
@@ -781,9 +783,14 @@ describe('shell', () => {
     expect(
       reviewMarks().filter((mark) => mark === 'model-review'),
       // Decision 0207 plus the update notice and its button. The credit of
-      // the second height source waits for its native review again.
-    ).toHaveLength(237 + 18 + 2 - 1 - 5);
+      // the second height source and the four changed opener and layer
+      // strings below wait for native review again.
+    ).toHaveLength(237 + 18 + 2 - 1 - 5 - 4);
     for (const key of [
+      'chip.open',
+      'layers.chain.action',
+      'layers.fc.method',
+      'layers.name.fdi_projects',
       'drawer.missing',
       'operational.defaultPriceRead',
       'operational.method',

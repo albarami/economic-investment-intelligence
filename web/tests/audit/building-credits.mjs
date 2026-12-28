@@ -327,21 +327,30 @@ async function expectSourceChain(page, legend, lang, wire) {
       original[2],
       original[3],
       title,
-      original[5],
+      {
+        'CC-BY-4.0': 'Creative Commons Attribution 4.0',
+        'ODbL-1.0': 'Open Database License 1.0',
+      }[original[5]] ?? original[5],
       original[6],
     ];
+    if (source.startsWith('bldg_ovt/'))
+      expected.push(
+        '© OpenStreetMap contributors. Available under the Open Database License.',
+      );
     if (original[5] === 'CC-BY-4.0')
       expected.push('creativecommons.org/licenses/by/4.0/');
     if (original[5] === 'owner_decision')
       expected[4] =
-        lang === 'ar' ? 'تُراجع شروط الناشر.' : 'See the publisher’s terms.';
+        lang === 'ar'
+          ? 'يُرجى الرجوع إلى شروط الناشر.'
+          : 'See the publisher’s terms.';
     if (original[3] === 'pending') {
       assert.equal(record.termsWords, original[2]);
       assert.equal(record.termsReadOn, original[3]);
       expected[1] =
         lang === 'ar'
-          ? 'لم تُراجع الشروط بعد.'
-          : 'Terms have yet to be reviewed.';
+          ? 'لم نقرأ شروط الناشر بعد، لذلك لا نستطيع أن نبيّن ما تسمح به من إعادة استخدام.'
+          : 'We have not read the publisher’s terms, so we cannot say what reuse they allow.';
       expected[2] = lang === 'ar' ? 'لم تُقرأ بعد' : 'Not yet read';
     }
     const gap = mount === 'older' && source === 'landmark_heights/SYN-LM-0001';

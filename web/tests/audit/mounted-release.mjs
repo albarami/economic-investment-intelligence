@@ -316,8 +316,8 @@ function creditWords(source, field, lang) {
     return lang === 'ar' ? 'لم تُقرأ بعد' : 'Not yet read';
   if (field === 'termsWords' && source[field] === 'terms to be read')
     return lang === 'ar'
-      ? 'لم تُراجع الشروط بعد.'
-      : 'Terms have yet to be reviewed.';
+      ? 'لم نقرأ شروط الناشر بعد، لذلك لا نستطيع أن نبيّن ما تسمح به من إعادة استخدام.'
+      : 'We have not read the publisher’s terms, so we cannot say what reuse they allow.';
   return source[field];
 }
 
@@ -796,8 +796,14 @@ try {
         const { method, methodVersion, tableName } = chain.lineage;
         for (const part of [method, methodVersion, tableName]) {
           assert.ok(typeof part === 'string' && part.trim());
-          assert.ok(!shown.includes(part));
         }
+        assert.equal(await drawer.locator('[data-part="table"]').count(), 0);
+        assert.equal(
+          await drawer
+            .locator('[data-part="method"] [data-fact-chip="reference"]')
+            .count(),
+          0,
+        );
         assert.equal(
           await drawer
             .locator('[data-part="method"]')

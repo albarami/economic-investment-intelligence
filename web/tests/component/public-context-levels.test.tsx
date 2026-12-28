@@ -129,10 +129,22 @@ for (const language of ['en', 'ar'] as const) {
       ).toEqual(input.lineages[index]!.sourceIds);
       for (const credit of credits) {
         const names = [...credit.querySelectorAll('.chain-label')];
+        const unread =
+          credit
+            .closest('[data-context-source]')
+            ?.getAttribute('data-context-source') === 'fixture_notes';
         expect(names.map((label) => label.textContent)).toEqual(
           language === 'ar'
-            ? ['الناشر', 'نص الشروط', 'تاريخ قراءة الشروط']
-            : ['Publisher', 'Terms as published', 'Terms read on'],
+            ? [
+                'الناشر',
+                unread ? 'إعادة الاستخدام' : 'نص الشروط',
+                unread ? 'تاريخ الشروط' : 'تاريخ قراءة الشروط',
+              ]
+            : [
+                'Publisher',
+                unread ? 'Reuse' : 'Terms as published',
+                unread ? 'Terms date' : 'Terms read on',
+              ],
         );
       }
       noLooseNumerals(region);
@@ -181,8 +193,8 @@ for (const language of ['en', 'ar'] as const) {
               : 'published_text',
             source.termsWords === 'terms to be read'
               ? language === 'ar'
-                ? 'لم تُراجع الشروط بعد.'
-                : 'Terms have yet to be reviewed.'
+                ? 'لم نقرأ شروط الناشر بعد، لذلك لا نستطيع أن نبيّن ما تسمح به من إعادة استخدام.'
+                : 'We have not read the publisher’s terms, so we cannot say what reuse they allow.'
               : source.termsWords,
           ],
           [

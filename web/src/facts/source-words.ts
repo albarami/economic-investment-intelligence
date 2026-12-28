@@ -88,6 +88,7 @@ export function methodOf(
 ): Method | undefined {
   if (layer === 'fdi_projects') return 'pick.method.investment';
   if (layer === 'land_prices') return 'pick.method.guideLayer';
+  if (layer === 'property_prices') return 'pick.method.saleLayer';
   if (layer === 'construction_pipeline') return 'pick.method.permits';
   if (fact.geography.apportioned_from) return allocationMethod(metricKey);
   if (conversion) return 'layers.guide.method';
@@ -112,6 +113,8 @@ const services = new Map<string, readonly [string, StringKey]>([
   ['gis_districts', ['DistrictsAr', 'drawer.districtAreas']],
   ['gis_locator', ['QARS_Custom_Locator', 'drawer.locator']],
   ['gis_imagery_history', ['gis_imagery_history', 'drawer.imagery']],
+  ['gis_landmarks', ['Landmarks', 'layers.name.landmarks']],
+  ['gis_zoning', ['Zoning', 'layers.name.zoning']],
   ['gis_address', ['QARS', 'drawer.address']],
   ['gis_poi_comm', ['POIs_COMM', 'drawer.commercial']],
   ['gis_phcc', ['PHCC_LOCATION_2026', 'drawer.centres']],
@@ -128,14 +131,21 @@ const pages = new Map<string, StringKey>([
   ['bldg_wsf3d', 'drawer.heights'],
 ]);
 
-export function datasetName(
-  language: Language,
-  {
-    sourceId,
-    datasetOrPage: title,
-  }: Pick<SourceMetadata, 'sourceId' | 'datasetOrPage'>,
-) {
-  const [parent] = sourceId.split('/');
+type Publication = Pick<SourceMetadata, 'sourceId' | 'datasetOrPage'>;
+
+export function datasetTitle({ sourceId, datasetOrPage: title }: Publication) {
+  // Only the registered Buildings title has interchangeable file parts.
+  if (sourceId.split('/')[0] === 'bldg_ovt')
+    return title.replace(
+      /^(Overture Buildings, release \d{4}-\d{2}-\d{2}\.\d+)(?:, part \d{5}| \(national building inventory and gazetteer\))$/,
+      '$1',
+    );
+  return title;
+}
+
+export function datasetName(language: Language, source: Publication) {
+  const title = datasetTitle(source);
+  const [parent] = source.sourceId.split('/');
   const service = services.get(parent!);
   if (service && title === service[0]) return text(language, service[1]);
   if (/^https?:\/\//i.test(title))
@@ -166,6 +176,10 @@ export function licenceWord(value: string) {
 }
 
 export function licenceName(language: Language, value: string) {
+  if (value === 'ODbL' || value === 'ODbL-1.0')
+    return 'Open Database License 1.0';
+  if (value === 'CC-BY-4.0') return 'Creative Commons Attribution 4.0';
+  if (value === 'Apache-2.0') return 'Apache License 2.0';
   if (value === 'cc-by-igo') return 'CC BY-IGO';
   const key = licenceWord(value);
   return key ? text(language, key) : value;

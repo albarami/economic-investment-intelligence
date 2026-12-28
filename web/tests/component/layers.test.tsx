@@ -673,6 +673,9 @@ describe('public layer screen', () => {
 
   it('keeps the Arabic model-review marks for layer strings', () => {
     const pendingCompanyKeys = [
+      'layers.chain.action',
+      'layers.fc.method',
+      'layers.name.fdi_projects',
       'layers.apportion.method',
       'layers.name.company_points',
       'layers.company.nationality',
@@ -1064,8 +1067,8 @@ describe.each(['en', 'ar'] as const)('drawn layer credit in %s', (language) => {
         source.publisher,
         source.termsWords === 'terms to be read'
           ? language === 'ar'
-            ? 'لم تُراجع الشروط بعد.'
-            : 'Terms have yet to be reviewed.'
+            ? 'لم نقرأ شروط الناشر بعد، لذلك لا نستطيع أن نبيّن ما تسمح به من إعادة استخدام.'
+            : 'We have not read the publisher’s terms, so we cannot say what reuse they allow.'
           : source.termsWords,
         (language === 'ar'
           ? [

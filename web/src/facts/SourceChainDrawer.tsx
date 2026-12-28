@@ -4,6 +4,10 @@ import { useEffect, useRef, type RefObject } from 'react';
 import { fragmentField } from '../brief/catalogue';
 import { contextFamilies } from '../cards/public-context-contract';
 import { direction, text, type Language, type StringKey } from '../i18n';
+import { guideUseLabel } from '../stage/layers/ClassLegend';
+import type { LayerFeature } from '../stage/layers/payload';
+import { pageName, SegmentText } from '../stage/layers/Segments';
+import { firstOfEachPublisher } from '../stage/layers/SourceLines';
 import { LAYER_ENTRIES } from '../stage/layers/registry';
 import { FactChip, type ReferenceBinding } from './FactChip';
 import { EvidenceMark, WithheldMark } from './ProvenanceMark';
@@ -11,29 +15,37 @@ import type { FactRegistry } from './registry';
 import {
   CitationFields,
   distinctCredits,
+  knownCredit,
   Pair,
   splitSource,
 } from './SourceCredit';
 import { methodOf } from './source-words';
 import type { Fact, Resolution } from './types';
 
-export interface GuideConversion {
-  publishedId: string;
-  divisor: string;
+export interface PanelDetails {
+  guide?: { publishedId: string; divisor: string };
+  primary?: string;
+  district?: {
+    name: LayerFeature['name_segments'];
+    arabic?: LayerFeature['name_ar'];
+    use?: string;
+    series?: LayerFeature['series'];
+  };
 }
 
 export function SourceChainDrawer({
   factId,
   guide,
+  district,
+  primary,
   layer,
   registry,
   language,
   receiptHref,
   outside,
   onClose,
-}: {
+}: PanelDetails & {
   factId: string;
-  guide?: GuideConversion;
   layer?: string;
   registry: FactRegistry;
   language: Language;
@@ -89,7 +101,7 @@ export function SourceChainDrawer({
       data-fact-id={factId}
     >
       <div className="drawer-top">
-        <h2 id="source-chain-title" lang="en" dir="ltr">
+        <h2 id="source-chain-title" lang={language} dir={direction(language)}>
           {text(language, 'drawer.title')}
         </h2>
         <button
@@ -105,6 +117,8 @@ export function SourceChainDrawer({
         <ReadyChain
           factId={factId}
           guide={guide}
+          district={district}
+          primary={primary}
           layer={layer}
           resolution={resolution}
           registry={registry}
@@ -113,7 +127,14 @@ export function SourceChainDrawer({
         />
       ) : (
         <p data-part="missing">
-          {text(language, 'drawer.missing')}
+          {text(
+            language,
+            resolution.status === 'loading'
+              ? 'chip.loading'
+              : resolution.status === 'no_data'
+                ? 'chip.noData'
+                : 'drawer.missing',
+          )}
           {resolution.status === 'refused' ? (
             <span data-missing={resolution.missing} />
           ) : null}
@@ -152,9 +173,8 @@ export function contextGeography(fact: Fact, language: Language) {
 }
 
 type Ready = Extract<Resolution, { status: 'ready' }>;
-type ChainProps = {
+type ChainProps = PanelDetails & {
   factId: string;
-  guide?: GuideConversion;
   resolution: Ready;
   registry: FactRegistry;
   language: Language;
@@ -280,32 +300,43 @@ function scopeOf({ geography }: Fact, language: Language) {
   return null;
 }
 
-function FigureCaption({ fact, language }: { fact: Fact; language: Language }) {
+function FigureCaption({
+  resolution,
+  language,
+  district,
+}: Pick<ChainProps, 'language' | 'district' | 'resolution'>) {
+  const { fact } = resolution.binding;
+  const name = pageName(language, district?.name, district?.arabic);
   const scope = scopeOf(fact, language);
-  const period = fact.period;
-  const kind = /^\d{4}$/.test(period)
-    ? 'calendar_year'
-    : /^\d{4}-\d{2}$/.test(period)
-      ? 'calendar_month'
-      : /^\d{4}-\d{2}-\d{2}$/.test(period)
-        ? 'calendar_date'
-        : null;
+  const use = district?.use;
+  const useLabel =
+    use &&
+    (district?.series
+      ? use === 'residential_unit'
+        ? text(language, 'layers.sales.unit')
+        : use
+      : guideUseLabel(use, language));
   return (
     <div className="context-caption">
-      {kind && (
-        <FactChip
-          variant="reference"
-          kind={kind}
-          value={period}
-          recordId={fact.fact_id}
-          language={language}
-        />
+      <PanelPeriod resolution={resolution} language={language} />
+      {name?.length ? (
+        <SegmentText segments={name} language={language} />
+      ) : (
+        scope && (
+          <FactChip
+            variant="reference"
+            kind="published_text"
+            value={scope}
+            recordId={fact.fact_id}
+            language={language}
+          />
+        )
       )}
-      {scope && (
+      {useLabel && (
         <FactChip
           variant="reference"
           kind="published_text"
-          value={scope}
+          value={useLabel}
           recordId={fact.fact_id}
           language={language}
         />
@@ -314,7 +345,14 @@ function FigureCaption({ fact, language }: { fact: Fact; language: Language }) {
   );
 }
 
-function Figure({ factId, guide, resolution, registry, language }: ChainProps) {
+function Figure({
+  factId,
+  guide,
+  district,
+  resolution,
+  registry,
+  language,
+}: ChainProps) {
   const { fact, metricKey } = resolution.binding;
   const radianceArea =
     metricKey === contextFamilies.night_lights.metric &&
@@ -341,12 +379,20 @@ function Figure({ factId, guide, resolution, registry, language }: ChainProps) {
           onOpen={() => undefined}
           figure
         />
-        {radianceArea && <FigureCaption fact={fact} language={language} />}
+        {radianceArea && (
+          <FigureCaption resolution={resolution} language={language} />
+        )}
       </div>
       {metricKey === 'venue_busyness_index' ? (
         <span>{text(language, 'context.venue')}</span>
       ) : (
-        !radianceArea && <FigureCaption fact={fact} language={language} />
+        !radianceArea && (
+          <FigureCaption
+            resolution={resolution}
+            language={language}
+            district={district}
+          />
+        )
       )}
       <ContextDetails resolution={resolution} language={language} />
       {guide && guide.publishedId !== factId && (
@@ -376,16 +422,16 @@ function Figure({ factId, guide, resolution, registry, language }: ChainProps) {
           {text(language, 'drawer.reliability.low_count')}
         </p>
       )}
-      <p data-part="coverage">
-        {fact.coverage_keys.map((key) => (
-          <span key={key}>{sentence(language, 'coverage', key)}</span>
-        ))}
-      </p>
-      <p data-part="caveat">
-        {fact.caveat_keys.map((key) => (
-          <span key={key}>{sentence(language, 'caveat', key)}</span>
-        ))}
-      </p>
+      {(['coverage', 'caveat'] as const).map((kind) => {
+        const lines = fact[`${kind}_keys`]
+          .map((key) => sentence(language, kind, key))
+          .filter(Boolean);
+        return lines.length ? (
+          <p key={kind} data-part={kind}>
+            {lines.join(' ')}
+          </p>
+        ) : null;
+      })}
     </div>
   );
 }
@@ -412,16 +458,129 @@ function recordLayer({ binding: { metricKey, fact } }: Ready) {
     return layerFor(metricKey);
 }
 
+// C9's zone_momentum accepts exactly this pair of annual readings. Its
+// ranked_ratio carries the later year. Never supply a baseline for another period.
+function electricity({ binding: { metricKey }, lineage }: Ready) {
+  return (
+    lineage.tableName === 'pub_zone_utility' &&
+    (metricKey === 'electricity_growth_class' || metricKey === 'ranked_ratio')
+  );
+}
+
+function PanelPeriod({
+  resolution,
+  language,
+  layer,
+}: Pick<ChainProps, 'resolution' | 'language' | 'layer'>) {
+  // Each project has its own announcement date.
+  if (layer === 'fdi_projects') return null;
+  const { fact } = resolution.binding;
+  const period = fact.period;
+  const kind = /^\d{4}$/.test(period)
+    ? 'calendar_year'
+    : /^\d{4}-\d{2}$/.test(period)
+      ? 'calendar_month'
+      : /^\d{4}-\d{2}-\d{2}$/.test(period)
+        ? 'calendar_date'
+        : /^\d{4}-?Q[1-4]$/.test(period)
+          ? 'published_text'
+          : null;
+  if (!kind) return null;
+  const comparison = electricity(resolution) && period === '2025';
+  return (
+    <span data-part={layer ? 'period' : undefined}>
+      {comparison && (
+        <>
+          <FactChip
+            variant="reference"
+            kind="calendar_year"
+            value="2021"
+            recordId={fact.fact_id}
+            language={language}
+          />
+          {' – '}
+        </>
+      )}
+      <FactChip
+        variant="reference"
+        kind={layer && layer !== 'night_lights' ? 'published_text' : kind}
+        value={period}
+        recordId={fact.fact_id}
+        language={language}
+      />
+    </span>
+  );
+}
+
+function panelCredits({ resolution, language, primary }: ChainProps) {
+  // Both utility queries select electricity only. Keep the complete verified
+  // table lineage, including water, out of this display projection.
+  const powerOnly =
+    electricity(resolution) &&
+    resolution.lineage.sourceIds.includes('util_elec');
+  const sources = resolution.sources.filter(
+    (source) => !(powerOnly && source.sourceId === 'util_water'),
+  );
+  const first = sources.find((source) => source.sourceId === primary);
+  const ordered = first
+    ? [first, ...sources.filter((source) => source !== first)]
+    : sources;
+  return distinctCredits(ordered.map(splitSource), language);
+}
+
+function Publishers({
+  credits,
+  language,
+}: {
+  credits: ReturnType<typeof panelCredits>;
+  language: Language;
+}) {
+  const valid = credits.filter(({ credit }) => knownCredit(credit));
+  const publishers = firstOfEachPublisher(
+    valid.map(({ sourceId, credit }) => ({
+      publisher: credit.publisher,
+      sourceId,
+    })),
+  );
+  return (
+    <div data-part="publishers">
+      <span className="chain-label">{text(language, 'drawer.publishers')}</span>
+      {publishers.map(({ publisher, sourceId }) => (
+        <div key={sourceId}>
+          <FactChip
+            variant="reference"
+            kind="published_text"
+            value={publisher}
+            recordId={sourceId}
+            language={language}
+          />
+          {valid.some(
+            (source) =>
+              source.sourceId === 'gis_landmarks' &&
+              source.credit.publisher === publisher &&
+              source.licenceOrTerms === 'not_stated' &&
+              source.credit.termsWords ===
+                '© جميع الحقوق محفوظة 2024 @ CGIS Qatar',
+          ) && (
+            <strong>
+              {' '}
+              {text(language, 'drawer.noLicence')}{' '}
+              {text(language, 'drawer.reserved')}
+            </strong>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function ReadyChain(props: ChainProps) {
   const { resolution, language, guide, receiptHref } = props;
   const layer = props.layer ?? recordLayer(resolution);
   const { metricKey, fact } = resolution.binding;
   // Both linked guide prices explain how the per-metre price was obtained.
   const conversion = !layer && guide;
-  const credits = distinctCredits(
-    resolution.sources.map(splitSource),
-    language,
-  );
+  const credits = panelCredits(props);
   return (
     <div className="drawer-body" lang={language} dir={direction(language)}>
       {layer ? (
@@ -429,11 +588,21 @@ function ReadyChain(props: ChainProps) {
           <p data-part="label">
             {text(language, `layers.name.${layer}` as StringKey)}
           </p>
+          <PanelPeriod {...props} layer={layer} />
+          {credits.length > 1 && (
+            <Publishers credits={credits} language={language} />
+          )}
         </div>
       ) : (
         <Figure {...props} />
       )}
       <div data-part="method" data-method={resolution.lineage.method}>
+        <MethodWords
+          resolution={resolution}
+          language={language}
+          conversion={!!conversion}
+          layer={layer}
+        />
         {conversion && (
           <div data-part="guide-method">
             <Pair
@@ -444,12 +613,6 @@ function ReadyChain(props: ChainProps) {
             />
           </div>
         )}
-        <MethodWords
-          resolution={resolution}
-          language={language}
-          conversion={!!conversion}
-          layer={layer}
-        />
         {(conversion ||
           layer === 'land_prices' ||
           methodOf(resolution) === 'pick.method.convert') && (
@@ -471,10 +634,11 @@ function ReadyChain(props: ChainProps) {
       <ol data-part="why" className="thread">
         {credits.map((source) => (
           <li key={source.sourceId} data-part="source">
-            <CitationFields source={source} language={language} />
+            <CitationFields source={source} language={language} inPanel />
           </li>
         ))}
       </ol>
+      <span>{text(language, 'drawer.noEndorsement')}</span>
       {receiptHref && (
         <a data-part="receipt" href={receiptHref}>
           {text(language, 'drawer.receipt')}

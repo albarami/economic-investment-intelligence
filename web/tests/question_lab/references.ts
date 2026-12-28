@@ -69,13 +69,19 @@ export function chainReferences(
         'owner_decision',
       ].includes(source.licenceOrTerms)
     )
-      add(source.sourceId, 'published_text', source.licenceOrTerms);
+      add(
+        source.sourceId,
+        'published_text',
+        source.licenceOrTerms === 'CC-BY-4.0'
+          ? 'Creative Commons Attribution 4.0'
+          : source.licenceOrTerms,
+      );
     add(source.sourceId, 'calendar_date', source.retrievalDate);
     if (source.sourceId.split('/')[0] === 'ntl_blackmarble')
       add(
         source.sourceId,
         'published_text',
-        'NASA Black Marble VNP46A3, DOI 10.5067/VIIRS/VNP46A3.002',
+        'NASA Black Marble VNP46A3, DOI 10.5067/VIIRS/VNP46A3.002. NASA is acknowledged as the source.',
       );
     if (source.sourceId.split('/')[0] === 'worldpop_qat_agesex')
       add(

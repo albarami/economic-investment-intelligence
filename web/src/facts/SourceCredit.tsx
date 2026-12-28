@@ -1,5 +1,10 @@
 import { text, type Language, type StringKey } from '../i18n';
-import { datasetName, licenceName, licenceWord } from './source-words';
+import {
+  datasetName,
+  datasetTitle,
+  licenceName,
+  licenceWord,
+} from './source-words';
 import { FactChip, type ReferenceKind } from './FactChip';
 import type { SourceCreditFields, SourceMetadata } from './types';
 
@@ -79,6 +84,10 @@ const FIELDS = {
 
 const keys = Object.keys(FIELDS) as (keyof SourceCreditFields)[];
 
+export function knownCredit(credit: SourceCreditFields) {
+  return Object.keys(credit).every((key) => Object.hasOwn(FIELDS, key));
+}
+
 /** Only the application supplies the language and the chip's record identity. */
 export function SourceCredit({
   credit,
@@ -89,11 +98,14 @@ export function SourceCredit({
   recordId: string;
   language: Language;
 }) {
-  if (Object.keys(credit).some((key) => !Object.hasOwn(FIELDS, key)))
+  if (!knownCredit(credit))
     return (
       <span data-missing="credit">{text(language, 'drawer.link.credit')}</span>
     );
 
+  const unread = credit.termsWords === 'terms to be read';
+  const attempted =
+    unread && credit.termsReadOn && credit.termsReadOn !== 'pending';
   return (
     <span
       className="chain-pair"
@@ -113,13 +125,23 @@ export function SourceCredit({
         const word =
           key === 'termsReadOn' && value === 'pending'
             ? 'drawer.noReadDate'
-            : key === 'termsWords' && value === 'terms to be read'
-              ? 'drawer.unread'
+            : key === 'termsWords' && unread
+              ? attempted
+                ? 'drawer.failedRead'
+                : 'drawer.unread'
               : undefined;
+        const heading =
+          key === 'termsReadOn' && unread
+            ? attempted
+              ? 'drawer.lastAttempt'
+              : 'drawer.termsDate'
+            : key === 'termsWords' && unread
+              ? 'drawer.termsStatus'
+              : label;
         return (
           <Pair
             key={key}
-            label={text(language, label)}
+            label={text(language, heading)}
             value={value}
             word={word}
             kind={
@@ -150,7 +172,7 @@ const notices = new Map([
   ],
   [
     'ntl_blackmarble',
-    'NASA Black Marble VNP46A3, DOI 10.5067/VIIRS/VNP46A3.002',
+    'NASA Black Marble VNP46A3, DOI 10.5067/VIIRS/VNP46A3.002. NASA is acknowledged as the source.',
   ],
   ['worldpop_qat_agesex', 'WorldPop, DOI 10.5258/SOTON/WP00841'],
   [
@@ -164,7 +186,8 @@ const notices = new Map([
 ]);
 
 function noticeFor(id: string) {
-  return notices.get(id.split('/')[0]!);
+  const family = id.split('/')[0]!;
+  return notices.get(family === 'bldg_ovt' ? 'roads_osm' : family);
 }
 
 /** Only combine identical visitor credits. All original rows remain on the chain. */
@@ -175,13 +198,17 @@ export function distinctCredits<T extends Citation>(
 ) {
   const seen = new Set<string>();
   return sources.filter((source) => {
+    // A malformed credit must still reach the refusal in SourceCredit.
+    if (!knownCredit(source.credit)) return true;
     const { publisher, termsWords, termsReadOn } = source.credit;
     const key = JSON.stringify([
       publisher,
       noticeFor(source.sourceId),
       extra?.(source),
+      datasetTitle(source),
       datasetName(language, source),
-      licenceName(language, source.licenceOrTerms),
+      source.credit.licenceBasis,
+      source.licenceOrTerms === 'ODbL' ? 'ODbL-1.0' : source.licenceOrTerms,
       source.retrievalDate,
       termsWords,
       termsReadOn,
@@ -195,7 +222,9 @@ export function distinctCredits<T extends Citation>(
 export function CitationFields({
   source,
   language,
+  inPanel = false,
 }: {
+  inPanel?: boolean;
   source: Citation;
   language: Language;
 }) {
@@ -232,12 +261,12 @@ export function CitationFields({
       )}
       {attribution && (
         <Pair
-          label={text(language, 'drawer.licence')}
+          label={text(language, 'drawer.licenceAddress')}
           value="creativecommons.org/licenses/by/4.0/"
           {...props}
         />
       )}
-      {(attribution || notice || recordId === 'fdi_projects') && (
+      {!inPanel && (attribution || notice || recordId === 'fdi_projects') && (
         <span>{text(language, 'drawer.noEndorsement')}</span>
       )}
     </>

@@ -215,6 +215,9 @@ it.each(boundIds)(
       drawer.querySelector('[data-part="guide-method"]')?.textContent ?? '',
     ).toContain('0.09290304');
     expect(drawer.textContent).toContain(text('en', 'layers.guide.method'));
+    expect(drawer.textContent!.indexOf(text('en', 'pick.method'))).toBeLessThan(
+      drawer.textContent!.indexOf(text('en', 'layers.guide.divisor')),
+    );
     expect(drawer.textContent).toContain(boundSource);
     const original = boundIds[(boundIds.indexOf(id) % 2) + 2];
     expect(

@@ -530,7 +530,7 @@ describe('the withheld state, method and credits remain (positive controls)', ()
       ).not.toBeNull();
     });
 
-    it(`the drawer keeps the producing method and version, the Public credit and the evidence status (${language})`, () => {
+    it(`the drawer hides method codes and keeps the Public credit and evidence status (${language})`, () => {
       for (const provenance of ['public', 'synthetic', 'simulated'] as const) {
         const view = drawer(provenance, language);
         const text = view.container.textContent ?? '';

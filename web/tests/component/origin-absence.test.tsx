@@ -251,7 +251,7 @@ describe('kept method honesty', () => {
       );
       expect(view.container.querySelector('.chip-withheld')).toBeTruthy();
     });
-    it(`keeps evidence status, method, pipeline version and publisher in ${language}`, () => {
+    it(`keeps evidence status and publisher while hiding method and version in ${language}`, () => {
       for (const provenance of CLASSES) {
         const view = drawer(provenance, language);
         expect(
