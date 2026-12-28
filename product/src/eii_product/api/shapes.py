@@ -8,15 +8,19 @@ from starlette.responses import JSONResponse, Response
 
 from eii_core.shapes import PreparedLand, Ring, canonical_ring, ring_is_simple
 from eii_product.api.area_context import ReadOnce
-from eii_product.api.playbooks import refusal
+from eii_product.api.playbooks import in_worker_thread, refusal
 from eii_product.api.results import error_response
 from eii_product.api.session_store import CapReached, SessionStore, ShapeLimit
+from eii_product.api.workers import AnswerWorkers
 from eii_product.store.protocol import ReleaseStore
 from eii_product.store.registry import PACKAGED
 from eii_product.tools.make_area import read_land
 
 BODY_LIMIT = 64 * 1024
 VERTEX_LIMIT = 500
+# Two places of their own: the first land read shares the forty default threads
+# with the stories, the tools and the release, and must still get a worker.
+SHAPES_AT_ONCE = 2
 
 
 def _pairs(items: list[tuple[str, object]]) -> dict[str, object]:
@@ -80,7 +84,8 @@ def build_router(
     sessions: SessionStore,
     land: ReadOnce[PreparedLand],
 ) -> APIRouter:
-    router = APIRouter()
+    limiter = AnswerWorkers(SHAPES_AT_ONCE)
+    router = APIRouter(lifespan=limiter.lifespan)
 
     @router.post("/api/areas/shapes", response_model=None)
     async def register(request: Request) -> Response:
@@ -103,7 +108,11 @@ def build_router(
         try:
             if store is None:
                 return refusal(500, "INTERNAL")
-            inside = land().holds_ring(ring)
+
+            def inside_land() -> bool:
+                return land().holds_ring(ring)
+
+            inside = await in_worker_thread(inside_land, limiter)
         except Exception as error:
             return error_response(error)
         if not inside:

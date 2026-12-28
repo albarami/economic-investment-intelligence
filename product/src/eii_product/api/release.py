@@ -32,7 +32,7 @@ from eii_core.manifest import CatalogueTable, by_name
 from eii_core.reasons import reason
 from eii_product.api.area_context import trusted_seat, trusted_shapes
 from eii_product.api.building_heights import heights_from_release
-from eii_product.api.playbooks import PlaybookRoute, refusal
+from eii_product.api.playbooks import PlaybookRoute, in_worker_thread, refusal
 from eii_product.api.point_bind import (
     POINT_TABLES,
     PointReads,
@@ -43,6 +43,7 @@ from eii_product.api.point_bind import (
     refuse_other_rows,
 )
 from eii_product.api.results import PublicResult, error_response
+from eii_product.api.workers import AnswerWorkers
 from eii_product.assistant.playbooks.models import Bundle
 from eii_product.store.loader import _parquet_rows
 from eii_product.store.protocol import ReleaseStore
@@ -58,6 +59,9 @@ from eii_product.tools.public_context_tools import read
 
 ZONE_TABLE = "zone"
 FACT_ID = re.compile(r"f_[0-9a-f]{32}\Z")
+# Four places of their own: four stories and eight tools already hold twelve of
+# the forty default threads, and every open page asks these two routes.
+RELEASE_AT_ONCE = 4
 # The table and the kind of the rows that each point metric is calculated from.
 POINT_ROWS = {
     "centre_distance": ("pub_health_centre", "centre"),
@@ -1106,7 +1110,8 @@ def source_records(
 
 
 def build_release_router(mount: MountedRelease | None) -> APIRouter:
-    router = APIRouter(route_class=PlaybookRoute)
+    limiter = AnswerWorkers(RELEASE_AT_ONCE)
+    router = APIRouter(route_class=PlaybookRoute, lifespan=limiter.lifespan)
 
     async def invalid(request: Request) -> bool:
         return bool(request.query_params or await request.body())
@@ -1124,7 +1129,11 @@ def build_release_router(mount: MountedRelease | None) -> APIRouter:
         if mount is None:
             return refusal(503, "STORE_UNAVAILABLE")
         try:
-            return response(mount.summary(), Summary)
+
+            def make() -> JSONResponse:
+                return response(mount.summary(), Summary)
+
+            return await in_worker_thread(make, limiter)
         except Exception as error:
             return error_response(error)
 
@@ -1138,10 +1147,14 @@ def build_release_router(mount: MountedRelease | None) -> APIRouter:
             return refusal(503, "STORE_UNAVAILABLE")
         own = trusted_shapes(request, seat).seat
         try:
-            chain = mount.opened(fact_id, own)
-            if chain is None:
-                return refusal(404, "NOT_FOUND")
-            return response(chain, Chain)
+
+            def make() -> JSONResponse:
+                chain = mount.opened(fact_id, own)
+                if chain is None:
+                    return refusal(404, "NOT_FOUND")
+                return response(chain, Chain)
+
+            return await in_worker_thread(make, limiter)
         except Exception as error:
             return error_response(error)
 

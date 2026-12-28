@@ -20,6 +20,8 @@ if TYPE_CHECKING:
 
 # This bootstrap also runs with -S, so no editable-package .pth is evaluated.
 APPLICATION_ROOT = Path(__file__).resolve().parents[2]
+# The event loop needs short turns while a worker holds the interpreter.
+SWITCH_INTERVAL_S = 0.001
 sys.path[:0] = [
     str(APPLICATION_ROOT / name)
     for name in ("runtime/site-packages", "core/src", "product/src", "scripts")
@@ -270,6 +272,7 @@ def main() -> int:
     gc.set_threshold(*gc.get_threshold()[:2], 50)
     import uvicorn
 
+    sys.setswitchinterval(SWITCH_INTERVAL_S)
     try:
         uvicorn.run(app, **server_options(int(sys.argv[sys.argv.index("--port") + 1])))
     finally:
