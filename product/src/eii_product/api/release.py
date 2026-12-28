@@ -216,7 +216,7 @@ CARD_TABLES = {
     "hotel_adr": "pub_hotel_monthly",
     "hotel_revpar": "pub_hotel_monthly",
     "facilities": "pub_hotels_municipality",
-    "place_listing": "pub_place",
+    "place_listing": "pub_place_fsq",
     "district_residents": "pub_census_district",
     "pay_monthly_mean": "pub_wage_table",
     "pay_paid_workers": "pub_wage_table",
