@@ -12,7 +12,7 @@ from custodian.tests.worldgen.sealed_world_helpers import scenario
 from custodian.tests.worldgen.test_sealed_world_scenario import admit, assert_closed
 from hypothesis import given, settings
 from hypothesis import strategies as st
-from shapely.geometry import Polygon, box
+from shapely.geometry import MultiPolygon, Polygon, box
 
 import h3
 from eii_core.shapes import EARTH_RADIUS_M, great_circle_m
@@ -321,3 +321,67 @@ def test_t3_ellipsoidal_north_distance(gap, expected):
         )
     ]
     assert (h3.int_to_str(args[0][5]["cell"]) in excluded_cells(*args)) is expected
+
+
+def test_t10_area_separated_parts():
+    grid, districts, landmarks, buildings = fixture()
+    # Part one covers cell zero; part two covers cell six, far from it.
+    districts[0] = Boundary(
+        "syn-d-0",
+        "",
+        "",
+        "",
+        MultiPolygon([grid[0]["geometry"], grid[6]["geometry"]]),
+    )
+    assert excluded_cells(grid, districts, landmarks, buildings) == cells(
+        grid, [0, 1, 2, 3, 4, 6]
+    )
+
+
+def hole_fixture():
+    grid, districts, landmarks, buildings = fixture()
+    # The outer area covers cells zero through three. The large hole contains
+    # cell zero wholly, and its eastern rim touches cell one's western edge.
+    # Cells two and three remain filled area; cell four is the building.
+    outline = Polygon(
+        box(-0.02, -0.02, 0.32, 0.02).exterior.coords,
+        [box(-0.01, -0.01, 0.1, 0.01).exterior.coords],
+    )
+    districts[0] = Boundary("syn-d-0", "", "", "", outline)
+    # Move the second landmark's old cell-one area onto the filled east side.
+    districts[1] = Boundary("syn-d-1", "", "", "", grid[2]["geometry"])
+    return grid, districts, landmarks, buildings
+
+
+def area_copy(outline):
+    """Identity seam for the hole-filling plant; production helpers stay intact."""
+    return outline
+
+
+def test_t10_cell_wholly_in_hole():
+    grid, districts, landmarks, buildings = hole_fixture()
+    first = districts[0]
+    districts[0] = Boundary(first.key, "", "", "", area_copy(first.geometry))
+    assert excluded_cells(grid, districts, landmarks, buildings) == cells(
+        grid, [1, 2, 3, 4]
+    )
+    assert cells(grid, [0]).isdisjoint(
+        excluded_cells(grid, districts, landmarks, buildings)
+    )
+
+
+def test_t10_cell_only_touches_hole_rim():
+    grid, districts, landmarks, buildings = hole_fixture()
+    # Put cell one inside the hole with just its eastern edge on the hole rim.
+    grid[1]["geometry"] = box(0.098, 0, 0.1, 0.002)
+    assert excluded_cells(grid, districts, landmarks, buildings) == cells(
+        grid, [2, 3, 4]
+    )
+
+
+def test_t10_building_separated_parts():
+    grid, districts, landmarks, buildings = fixture()
+    buildings[0]["geometry"] = MultiPolygon([grid[4]["geometry"], grid[6]["geometry"]])
+    assert excluded_cells(grid, districts, landmarks, buildings) == cells(
+        grid, [0, 1, 2, 3, 4, 6]
+    )

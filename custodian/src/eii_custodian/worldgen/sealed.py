@@ -26,6 +26,7 @@ REFUSALS = frozenset(
         "RECORD_OPENED_EXTRA",
         "RECORD_OPENED_MISSING",
         "RECORD_OPENED_CHANGED",
+        "WORLD_NAME_INVENTORY",
         "SPEC_HISTORY",
         "SPEC_NOT_BEFORE_RUN",
         "SPEC_CHANGED",

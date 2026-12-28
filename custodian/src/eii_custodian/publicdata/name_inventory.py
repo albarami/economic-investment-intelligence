@@ -9,7 +9,7 @@ from .places_fsq.names import NameCheck, check_labels
 from .places_fsq.names import normalise_collision_name as normalise_collision_name
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, repr=False)
 class Contribution:
     source_id: str
     names: tuple[str, ...]
