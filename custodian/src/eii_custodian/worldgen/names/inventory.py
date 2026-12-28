@@ -33,7 +33,12 @@ TABLE_NAME_COLUMNS: Mapping[str, tuple[str, tuple[str, ...]]] = MappingProxyType
         "pub_rail_plan": ("pub_rail_plan", ("name_en", "name_ar")),
         "pub_health_centre": ("pub_health_centre", ("name_en", "name_ar")),
         "pub_poi_comm": ("pub_poi_comm", ("name", "name_ar")),
-        "pub_tender": ("pub_tender", ("buying_entity", "buying_entity_ar")),
+        # A title is not itself a name, but can contain a real place or body.
+        # SYN-20 covers every held name; whole-word containment finds it in text.
+        "pub_tender": (
+            "pub_tender",
+            ("buying_entity", "buying_entity_ar", "title", "title_ar"),
+        ),
         "pub_venue_visits": ("pub_venue_visits", ("name_en", "name_ar")),
         "fdi_projects": ("fdi_projects", ("company", "parent_company_name")),
         "pub_dated_event": ("pub_dated_event", ("title", "location")),
@@ -47,6 +52,17 @@ TABLE_NAME_COLUMNS: Mapping[str, tuple[str, tuple[str, ...]]] = MappingProxyType
 REQUIRED_NAME_SOURCES = frozenset(TABLE_NAME_COLUMNS) | frozenset(
     {"fc_register", "company_web", "pub_venue_busyness"}
 )
+_NAMES_FROM: Mapping[str, Mapping[str, object]] = MappingProxyType(
+    {
+        source: MappingProxyType({"table": table, "columns": columns})
+        for source, (table, columns) in TABLE_NAME_COLUMNS.items()
+    }
+    | {
+        "pub_venue_busyness": MappingProxyType(
+            {"table": "pub_place", "columns": ("name", "name_ar"), "key": "place_id"}
+        )
+    }
+)
 
 
 def _screened[**P, T](function: Callable[P, T]) -> Callable[P, T]:
@@ -56,11 +72,27 @@ def _screened[**P, T](function: Callable[P, T]) -> Callable[P, T]:
     def checked(*args: P.args, **kwargs: P.kwargs) -> T:
         try:
             return function(*args, **kwargs)
-        except Exception:
+        except (ValueError, KeyError, csv.Error):
             pass
         refuse("WORLD_NAME_INVENTORY")
 
     return checked
+
+
+def _rows(rows: Iterable[Mapping[str, object]]) -> Iterable[Mapping[str, object]]:
+    if not isinstance(rows, Iterable) or isinstance(rows, (str, bytes, Mapping)):
+        raise ValueError
+    for row in rows:
+        if not isinstance(row, Mapping):
+            raise ValueError
+        yield row
+
+
+def _place_key(row: Mapping[str, object]) -> str:
+    key = row["place_id"]
+    if type(key) is not str or not key.strip():
+        raise ValueError
+    return key
 
 
 @_screened
@@ -70,12 +102,12 @@ def table_names(
     lineage: Mapping[str, object],
 ) -> Contribution:
     """Collect every supplied row, retaining spelling, whitespace and repeats."""
-    _, columns = TABLE_NAME_COLUMNS[source_id]
-    if not isinstance(lineage, Mapping):
+    if type(source_id) is not str or not isinstance(lineage, Mapping):
         raise ValueError
+    _, columns = TABLE_NAME_COLUMNS[source_id]
     names: list[str] = []
     empty_names = 0  # count of empty/null name slots, not discarded rows
-    for row in rows:
+    for row in _rows(rows):
         for column in columns:
             value = row[column]
             if value is not None and type(value) is not str:
@@ -93,7 +125,54 @@ def table_names(
                 else:
                     names.append(name)
     return Contribution(
-        source_id, tuple(names), {"input": lineage, "empty_names": empty_names}
+        source_id,
+        tuple(names),
+        {
+            "input": lineage,
+            "empty_names": empty_names,
+            "names_from": _NAMES_FROM[source_id],
+        },
+    )
+
+
+@_screened
+def busyness_names(
+    busyness_rows: Iterable[Mapping[str, object]],
+    place_rows: Iterable[Mapping[str, object]],
+    lineage: Mapping[str, object],
+) -> Contribution:
+    """Resolve each venue once, in first-hour order, without filtering names."""
+    if not isinstance(lineage, Mapping):
+        raise ValueError
+    places: dict[str, Mapping[str, object]] = {}
+    for row in _rows(place_rows):
+        key = _place_key(row)
+        if key in places:
+            raise ValueError
+        places[key] = row
+    names: list[str] = []
+    empty_names = 0  # count of empty name slots, once per distinct venue
+    _, columns = TABLE_NAME_COLUMNS["pub_place"]
+    seen: set[str] = set()
+    for row in _rows(busyness_rows):
+        key = _place_key(row)
+        if key in seen:
+            continue
+        place = places[key]
+        result = table_names("pub_place", [place], {})
+        if not result.names or key in result.names:
+            raise ValueError
+        names.extend(result.names)
+        empty_names += len(columns) - len(result.names)
+        seen.add(key)
+    return Contribution(
+        "pub_venue_busyness",
+        tuple(names),
+        {
+            "input": lineage,
+            "empty_names": empty_names,
+            "names_from": _NAMES_FROM["pub_venue_busyness"],
+        },
     )
 
 
@@ -114,6 +193,8 @@ def places_names(built: BuiltPlaces) -> Contribution:
 @_screened
 def register_names(body: bytes, source_id: str, expected_sha256: str) -> Contribution:
     """Verify handed register bytes before decoding; read before stock filters."""
+    if not isinstance(body, bytes) or type(source_id) is not str:
+        raise ValueError
     actual_sha256 = sha256(body)
     if actual_sha256 != expected_sha256:
         raise ValueError
@@ -121,8 +202,12 @@ def register_names(body: bytes, source_id: str, expected_sha256: str) -> Contrib
     if table != "pub_register_company":
         raise ValueError
     reader = csv.reader(io.StringIO(body.decode("utf-8"), newline=""), strict=True)
-    header = next(reader)
-    if len(set(header)) != len(header) or not set(columns) <= set(header):
+    header = next(reader, None)
+    if (
+        header is None
+        or len(set(header)) != len(header)
+        or not set(columns) <= set(header)
+    ):
         raise ValueError
 
     def rows() -> Iterable[Mapping[str, object]]:
@@ -135,24 +220,40 @@ def register_names(body: bytes, source_id: str, expected_sha256: str) -> Contrib
     return Contribution(
         source_id,
         result.names,
-        {"sha256": actual_sha256, "empty_names": result.lineage["empty_names"]},
+        {
+            "sha256": actual_sha256,
+            "empty_names": result.lineage["empty_names"],
+            "names_from": _NAMES_FROM[source_id],
+        },
     )
 
 
 @_screened
 def world_names(contributions: Sequence[Contribution]) -> tuple[Contribution, ...]:
     """Require the closed universe exactly once; preserve finished objects."""
+    if not isinstance(contributions, Sequence):
+        raise ValueError
     by_source: dict[str, Contribution] = {}
     for contribution in contributions:
         if type(contribution) is not Contribution:
             raise ValueError
         source = contribution.source_id
-        if source not in REQUIRED_NAME_SOURCES or source in by_source:
+        if (
+            type(source) is not str
+            or source not in REQUIRED_NAME_SOURCES
+            or source in by_source
+            or not isinstance(contribution.lineage, Mapping)
+        ):
             raise ValueError
         if (
             type(contribution.names) is not tuple
             or any(type(name) is not str for name in contribution.names)
             or not any(name.strip() for name in contribution.names)
+        ):
+            raise ValueError
+        if (
+            source in _NAMES_FROM
+            and contribution.lineage.get("names_from") != _NAMES_FROM[source]
         ):
             raise ValueError
         by_source[source] = contribution
