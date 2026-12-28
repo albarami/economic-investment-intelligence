@@ -178,6 +178,7 @@ def admit_scenario(
             type(frame_cells) is not frozenset
             or not frame_cells
             or type(excluded_cells) is not frozenset
+            or not excluded_cells
             or not excluded_cells <= frame_cells
         ):
             refuse("SCENARIO_SHAPE")

@@ -63,3 +63,16 @@ WAGE_HEAP_AMOUNT = 1000
 WAGE_LEVEL_PRECISION = 28
 # S4-T05: nested repositories are judged to this depth; a deeper one is refused.
 NESTED_REPOSITORY_LIMIT = 8
+# S4-T05 / SYN-37: all four reviewed showcase areas, at either frame resolution.
+OPEN_GROUND_LANDMARKS = tuple(f"landmark:{i}" for i in range(4))
+OPEN_GROUND_RESOLUTIONS = frozenset({8, 9})
+# SYN-37: spherical outline distance in metres; conservative uncertainty cap.
+OPEN_GROUND_DISTANCE_M = 1000
+OPEN_GROUND_ERROR_M = 0.5
+# Floating-point cushion in metres, included in the conservative error cap.
+OPEN_GROUND_ROUNDOFF_M = 0.000001
+# SYN-45: common size, median separation and low-pay share separation.
+OPEN_PAIR_MIN_PEOPLE = 1000
+OPEN_PAIR_MEDIAN_DIVISOR = 4
+OPEN_PAIR_SHARE_DIVISOR = 5
+OPEN_PAIR_AMOUNT_PLACES = 2
