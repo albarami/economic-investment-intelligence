@@ -218,6 +218,19 @@ def test_population_chain_rows_are_the_hand_written_record(tmp_path: Path) -> No
     store(tmp_path, row, body)
     result = build_grids(tmp_path, (row,), {})
     expected = _manifest(digest, len(body))
+    collapsed = {
+        "source_id": "worldpop_qat_agesex",
+        "period": "2025",
+        "columns": ["grid_key", "lon", "lat", "weight"],
+        "rows": [["wa_0_0", "0.000417", "0.999583", "10.4000"]],
+    }
+    content = (json.dumps(collapsed, sort_keys=True) + "\n").encode("ascii")
+    expected["collapsed"] = {
+        "file": "population_weights.json",
+        "sha256": _digest(content),
+        "source_id": "worldpop_qat_agesex",
+        "period": "2025",
+    }
     assert result.tables == {
         "pub_night_lights": [],
         "pub_pop_agesex_grid": [_fact(digest)],

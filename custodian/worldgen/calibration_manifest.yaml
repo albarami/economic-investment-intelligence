@@ -149,3 +149,8 @@ s4_t04:
   value: "0.5"
   range: "0 to 0.8"
   sweep: ["0", "0.5", "0.8"]
+pop.within_zone_weight_agesex:
+  status: ANCHORED
+  value: worldpop_qat_agesex
+  source_ids: [worldpop_qat_agesex]
+  kind: Public
