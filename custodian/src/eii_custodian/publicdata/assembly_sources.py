@@ -1091,6 +1091,8 @@ SOURCE_COMPONENTS: dict[str, frozenset[str]] = {
     ),
     "survey_ext": frozenset(
         (
+            "survey_ext/average-monthly-household-expenditure-and-consumption-by-groups-of-goods-and-services-and-consumption-quintiles",
+            "survey_ext/average-monthly-household-expenditure-and-consumption-by-groups-of-goods-and-services-and-household-size",
             "survey_ext/hotels-and-restaurants-statistics-production-value-by-type-of-revenue-and-main-economic-activity",
             "survey_ext/hotels-and-restaurants-statistics-transformational-revenues-by-revenue-item-and-main-activity",
             "survey_ext/hotels-and-restaurants-statistics-transformational-revenues-by-revenue-item-and-main-activity0",

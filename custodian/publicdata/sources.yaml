@@ -27122,6 +27122,129 @@ sources:
     period_last: '2025'
     period_field: "sit=row;form=year_text;field=year"
     basis_note: "Period rule year_text: every exported year value is four-digit text (S2-T08 part B source review, mismatch 2; custodian/publicdata/review/s2_t08_source_review.yaml)."
+  - key: survey_ext/average-monthly-household-expenditure-and-consumption-by-groups-of-goods-and-services-and-consumption-quintiles
+    refetch:
+      value: none
+      reason: frequency_unconfirmed
+    source_id: survey_ext
+    slug: average-monthly-household-expenditure-and-consumption-by-groups-of-goods-and-services-and-consumption-quintiles
+    kind: portal_dataset
+    title_en: Average Monthly Household Expenditure and Consumption by Groups of Goods and Services and
+      Consumption Quintiles
+    publisher: National Planning Council
+    licence_id: CC-BY-4.0
+    licence_basis: dataset
+    decision_record: ''
+    fetch_host: www.data.gov.qa
+    url: https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/average-monthly-household-expenditure-and-consumption-by-groups-of-goods-and-services-and-consumption-quintiles/exports/json
+    terms_url: https://www.data.gov.qa/pages/terms-of-use
+    terms_words: 'The Open Data License outlines the terms and conditions governing the use, reuse, and
+      sharing of datasets published through the State of Qatar''s Open Data Platform.
+
+      The license is based on the Creative Commons Attribution 4.0 International (CC BY 4.0) license, allowing
+      users to access, download, analyze, modify, and reuse open data for both commercial and non-commercial
+      purposes, provided that proper attribution to the data source is maintained.
+
+      Except as otherwise provided, the contents of this website shall not be reproduced, republished, uploaded,
+      posted, transmitted or otherwise distributed in any way, without the prior written permission of National
+      Planning Council.'
+    terms_read_on: '2026-11-15'
+    landing_url: https://www.data.gov.qa/explore/dataset/average-monthly-household-expenditure-and-consumption-by-groups-of-goods-and-services-and-consumption-quintiles/
+    nightly_live_fetch: true
+    public_splits: []
+    commit_allowed: false
+    release_tables:
+    - pub_survey_ext
+    caveat_keys: []
+    columns:
+    - name: year
+      type: string
+    - name: groups_of_goods_and_services
+      type: string
+    - name: mjmw_t_lsl_wlkhdmt
+      type: string
+    - name: consumption_quintile
+      type: string
+    - name: khms_lsthlk
+      type: string
+    - name: value
+      type: number
+    reconciliation: none
+    skip_reason: ''
+    extension: json
+    licence_url: https://creativecommons.org/licenses/by/4.0/
+    row_count_min: 137
+    row_count_max: 137
+    period_first: '2024'
+    period_last: '2024'
+    period_field: sit=row;form=year_text;field=year
+    basis_note: 'Lead publisher-metadata reading, 2026-12-28; declared, not fetched. Qatar, national household
+      survey, 2024 only. No area apportionment or joins. Labels remain as published; no mapping between
+      the two datasets. Null stays null; zero stays zero; absent pairs produce no row, zero or sum. Publisher
+      description names no unit; do not infer a unit from the household-size dataset. No figure with a unit
+      before lead clearance. 137 of 140 possible pairs; Non-Food from Own Production (Imputed Rent for Owner-Occupied
+      Dwelling) has no row for First, Second and Third Quintiles. Group spelling: Tobacco, Cigarettes, and
+      Alcoholic Beverages.'
+  - key: survey_ext/average-monthly-household-expenditure-and-consumption-by-groups-of-goods-and-services-and-household-size
+    refetch:
+      value: none
+      reason: frequency_unconfirmed
+    source_id: survey_ext
+    slug: average-monthly-household-expenditure-and-consumption-by-groups-of-goods-and-services-and-household-size
+    kind: portal_dataset
+    title_en: Average Monthly Household Expenditure and Consumption by Groups of Goods and Services and
+      Household Size
+    publisher: National Planning Council
+    licence_id: CC-BY-4.0
+    licence_basis: dataset
+    decision_record: ''
+    fetch_host: www.data.gov.qa
+    url: https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/average-monthly-household-expenditure-and-consumption-by-groups-of-goods-and-services-and-household-size/exports/json
+    terms_url: https://www.data.gov.qa/pages/terms-of-use
+    terms_words: 'The Open Data License outlines the terms and conditions governing the use, reuse, and
+      sharing of datasets published through the State of Qatar''s Open Data Platform.
+
+      The license is based on the Creative Commons Attribution 4.0 International (CC BY 4.0) license, allowing
+      users to access, download, analyze, modify, and reuse open data for both commercial and non-commercial
+      purposes, provided that proper attribution to the data source is maintained.
+
+      Except as otherwise provided, the contents of this website shall not be reproduced, republished, uploaded,
+      posted, transmitted or otherwise distributed in any way, without the prior written permission of National
+      Planning Council.'
+    terms_read_on: '2026-11-15'
+    landing_url: https://www.data.gov.qa/explore/dataset/average-monthly-household-expenditure-and-consumption-by-groups-of-goods-and-services-and-household-size/
+    nightly_live_fetch: true
+    public_splits: []
+    commit_allowed: false
+    release_tables:
+    - pub_survey_ext
+    caveat_keys: []
+    columns:
+    - name: year
+      type: string
+    - name: groups_of_goods_and_services
+      type: string
+    - name: mjmw_t_lsl_wlkhdmt
+      type: string
+    - name: household_size
+      type: string
+    - name: hjm_l_sr
+      type: string
+    - name: value
+      type: number
+    reconciliation: none
+    skip_reason: ''
+    extension: json
+    licence_url: https://creativecommons.org/licenses/by/4.0/
+    row_count_min: 140
+    row_count_max: 140
+    period_first: '2024'
+    period_last: '2024'
+    period_field: sit=row;form=year_text;field=year
+    basis_note: 'Lead publisher-metadata reading, 2026-12-28; declared, not fetched. Qatar, national household
+      survey, 2024 only. No area apportionment or joins. Labels remain as published; no mapping between
+      the two datasets. Null stays null; zero stays zero; absent pairs produce no row, zero or sum. Publisher
+      unit: Qatari riyals. Group spelling: Tobacco, Cigarettes & Alcoholic Beverages.'
   - key: survey_ext/hotels-and-restaurants-statistics-production-value-by-type-of-revenue-and-main-economic-activity
     refetch: {value: none, reason: frequency_unconfirmed}
     source_id: survey_ext
