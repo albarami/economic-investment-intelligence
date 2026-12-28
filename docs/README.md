@@ -296,6 +296,7 @@ S3-T28 operation reconciliation: [0072](decisions/0072-loopback-activation-and-r
 | [0285](decisions/0285-a-sum-we-make-says-so-in-the-source-panel.md) | A figure that the page adds from published rows says so in the source panel: one more method key, `licences_added` (amends decision 0238 item 8) | Proposed, 2026-12-28 |
 | [0286](decisions/0286-a-guide-land-price-stands-on-its-own-outline.md) | A guide land price stands on the outline published with it (amends decision 0238, the guide price at a pressed point) | Proposed, 2026-12-28 |
 | [0288](decisions/0288-a-newer-release-may-warm-beside-the-serving-one.md) | A newer release may start, warm and be checked beside the serving one, for its own handover only; one copy serves at any time (amends decision 0283 item 6 for a planned change) | Proposed, 2026-12-28 |
+| [0291](decisions/0291-the-map-the-conversation-and-the-interface-are-one.md) | The map, the conversation and the interface are one: one state, the answer first, eight acceptance requirements I01 to I08 on existing tasks, and a home for each of Q1 to Q23 or its gap named (adds Q20 to Q23 to decision 0266) | Proposed, 2026-12-28 |
 
 | [0061](decisions/0061-public-routes-of-slice-s3.md) | Public routes of slice S3, class method and bounded session shapes | Proposed, 2026-11-19; pass 1 only |
 

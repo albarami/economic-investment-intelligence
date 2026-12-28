@@ -640,6 +640,8 @@ approved CI pixels, S3-T10's prerequisite evidence and human reviews remain wait
 - **S4-T12, public/private calibration comparison.** Additional dependencies: S2-T02, S2-T03, S2-T11. Acceptance: Verify each matched public target and private cross-check under existing predeclared tolerances; preserve source classes versus decision 0036's world bands and report incompatible coverage as a gap. Tests plant private-value leakage, unsupported nationality subdivision, record joins and public-sex anchors; no value of private calibration appears in reports. Original criteria, review and gate remain; status queued in TASKS.md at this amendment.
 
 
+**Map, conversation and interface as one ([decision 0291](decisions/0291-the-map-the-conversation-and-the-interface-are-one.md)).** I01 has its new box in S4-T01. S4-T04, S4-T08 and S4-T18 supply the movement of I03.
+
 **Goal.** Produce a reproducible synthetic labour and residence world attached to the register companies, with monthly periods, and simulated aggregate presence and traffic feeds.
 
 **Visible outcome.** A reviewer can inspect conformance, calibration, fidelity and collision reports and compare two byte-identical builds from one seed. The reviewer can also inspect hourly presence for every dial situation, the summer switch and the three event days, the hourly flows for traffic, and the check of the simulated visitor season against the public museum-visit shape.
@@ -708,6 +710,8 @@ The slice gate includes these tasks and their planted violations; no existing ga
 **Cut first.** No conformance or reproducibility evidence is cut. Spare-seed analysis beyond the sealed world is deferred first.
 
 ## 13. slice S5 — Privacy engine and release
+
+**Map, conversation and interface as one ([decision 0291](decisions/0291-the-map-the-conversation-and-the-interface-are-one.md)).** S5-T09 and S5-T14 supply the released flows and the travel times of I03, and Q15 has its box in S5-T14. No release control changes.
 
 **Goal.** Convert the build-plane world into a reproducible, serveable release that exposes only governed aggregates, among them presence counts and monthly periods, and the register-company list.
 
@@ -807,6 +811,8 @@ planted guards: TASKS.md, S6-T40. It runs before the slice S6 review follow-up a
 - **S6-T27, public trade forecast families.** Additional dependencies: S2-T23, S2-T24, S2-T25, S2-T19. Acceptance: Audit portal customs/trade/certificates and Comtrade/BACI/finished Atlas histories by source, HS revision, frequency, unit and length before C30 admission. Keep separate series, original backtest baselines, conformal coverage and CPU-serving checks; insufficient history refuses. Original criteria, review and gate remain; status queued in TASKS.md at this amendment.
 - **S6-T28, public thin-cell candidates.** Additional dependencies: S2-T23, S2-T24, S2-T11, S2-T19. Acceptance: Evaluate applicable trade and national employee/activity/pay/size cells at source grain against raw rates; record applicability and failure, never fit away protected suppression or alter exact sums. Original criteria, review and gate remain; status queued in TASKS.md at this amendment.
 
+
+**Map, conversation and interface as one ([decision 0291](decisions/0291-the-map-the-conversation-and-the-interface-are-one.md)).** I01 and I02 have new boxes in S6-T04, I03 in S6-T13, and I04 in S6-T37, S6-T38 and S6-T39.
 
 **Goal.** Answer which location fits, for a drawn, radius or travel-time area at any hour of day, with who is there through the day, the traffic, the businesses and the pay of the people who work and live there, and with the best-location ranking and its reverse, without a model call.
 
@@ -930,6 +936,8 @@ value is never turnover or sales and an award never proves a supplier certificat
 - **S7-T22, RCA and product-country evidence.** Additional dependencies: S2-T23, S2-T24, S2-T25. Acceptance: Use Comtrade/BACI, finished Atlas and compatible Gravity covariates; review exact RCA/relatedness formulas, denominators, HS/country mappings and missingness first, then retain decision 0038 inventory 16's baseline/pass tests. Coordinate S7-T19, with no firm/owner edges. L9 product-space context enters this sub-step. Original criteria, review and gate remain; status queued in TASKS.md at this amendment.
 
 
+**Map, conversation and interface as one ([decision 0291](decisions/0291-the-map-the-conversation-and-the-interface-are-one.md)).** I03 has its new box in S7-T28, Q19 in S7-T08, I07 in S7-T13 and the spending of households in S7-T04. The journeys of this slice supply I02, I05 and I07.
+
 **Goal.** Give each of the other six company decisions its own answer, and produce the three services as journey outputs, without forecasting success.
 
 **Visible outcome.** A person can open the market entry pack, the customer finder, the partner and supplier finder, staffing and the labour-market view, where to grow and serving the region, each ending with its own answer and source chains, and can inspect break-even inputs with the optional incentive packages, supplier paths, staffing pay, national pay decomposition, churn, momentum and the second-site comparison, and the user's own catchment-share scenario and revenue range.
@@ -1005,6 +1013,8 @@ Run it before the slice S8 review follow-up and gate, with all existing catalogu
 - **S8-T12, public-source question matrix.** Additional dependencies: S2-T26, S7-T11, S7-T22. Acceptance: Add exports, partners, product concentration, single-origin dependence, change over time, mirror gap, RCA and product-country relatedness, plus held pay, employee, size, census, population, labour, tariff/origin and certificate/vessel classes. Every source/slug gets a permitted fact/refusal or explicit non-question use; freeze oracle-labelled held-out and forbidden-join/grain cases. Original criteria, review and gate remain; status queued in TASKS.md at this amendment.
 - **S8-T13, public-source question matrix.** Additional dependencies: S8-T12. Acceptance: Grade the widened source-specific cells deterministically, recording per-cell coverage and gaps with owning tasks; include mirror confusion, unsupported categories, missing history/denominators and forbidden joins. No training or model judge; preserve held-out separation. Original criteria, review and gate remain; status queued in TASKS.md at this amendment.
 
+
+**Map, conversation and interface as one ([decision 0291](decisions/0291-the-map-the-conversation-and-the-interface-are-one.md)).** This slice owns the integrated assistant, and I04 to I08 come together here. The new boxes stand in S8-T01, S8-T02, S8-T03, S8-T12, S8-T13, S8-T15, S8-T16, S8-T17 and S8-T19. S8-T14 is paused until a later decision of the owner.
 
 **Goal.** Add the four cases as one-click guided stories with their sample files, and governed planning and composition across every module, while keeping facts, calculations, prose and interface code under application control.
 
@@ -1523,3 +1533,25 @@ imagery acquisition is scheduled for 2026-11-27 in the lead's shell once its
 pending different-maker confirmation is in; it has not run. S6-T40's build is
 scheduled for 2026-11-28 on seats S2 and S3 cannot use; status stays queued.
 These are Qatar scheduled starts, not completed runs (decision 0131 item 5).
+
+## Map, conversation and interface as one — decision 0291
+
+[Decision 0291](decisions/0291-the-map-the-conversation-and-the-interface-are-one.md) sets eight acceptance requirements on tasks that exist.
+They are references for acceptance and never tasks. They start nothing, no release waits for them and
+they change no build order. The record holds the full homes, the rules behind them and the table of Q1 to Q23.
+
+| ID | Requirement | Homes with a new box | Owner | What proves it |
+|---|---|---|---|---|
+| I01 | Every kind of value keeps its meaning | S4-T01, S6-T04 | Lead 2 | Nine kinds of value and state come back unchanged and are shown so |
+| I02 | Every Public table of the release contract reaches a question or names its gap | S6-T04, S7-T04 | Lead 2 | No table without a line |
+| I03 | Travel is one journey | S6-T13, S7-T28 | Lead 1 | Another hour changes the map and the answer together |
+| I04 | A press and a question do the same | S6-T37, S6-T38, S6-T39, S8-T16, S8-T19 | Lead 3 | Five standing examples, both ways, both languages |
+| I05 | Evidence is combined only where it fits | S8-T01, S8-T03 | Lead 3 | Planted misfits are refused |
+| I06 | The interface is understood | S8-T15 | Lead 2 | New readers state the answer, its scope and its limit |
+| I07 | Every group of visitors has a whole journey | S7-T13, S8-T12, S8-T13 | Lead 2 | One independent journey for each group on the exact release |
+| I08 | One question back when it matters, and the true reason for a gap | S8-T01, S8-T17 | Lead 3 | Needless questions, guesses and wrong reasons are counted and planted |
+
+Five more boxes close gaps of the table of Q1 to Q23: Q4 in S8-T02, Q10 in S8-T17, Q20 and Q21 in S8-T13,
+and Q23 in S8-T01. Q9 has its box in S6-T40, Q14 in S6-T29, Q15 in S5-T14, Q17 in S3-T35 and Q19 in S7-T08;
+Q9, Q14, Q15 and Q19 wait for a source or an input, and the record names it. The record also gives one home
+to each part of the intelligence and to each wished source; the other new boxes stand in S7-T04, S7-T13, S8-T05, S8-T12 and S8-T13.
