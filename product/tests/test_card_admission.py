@@ -95,7 +95,7 @@ OTHER_CARDS = [name for name in ANSWERS if name != "busyness"]
 ELSEWHERE = {
     "night_lights_radiance": "pub_night_lights",
     "population_grid_people": "pub_pop_agesex_grid",
-    "place_listing": "pub_place",
+    "place_listing": "pub_place_fsq",
     "district_residents": "pub_census_district",
 }
 # The list holds no table for the busyness figure: its one reader names it.

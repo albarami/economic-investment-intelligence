@@ -1081,8 +1081,9 @@ def _price_parity(held, *points):
     app, store, _ledger, _rows = held
     client = Client(app)
     mount = app.state.release_mount
+    layers = importlib.import_module("eii_product.api.public_layers")
     context = importlib.import_module("eii_product.tools.point_here").HereContext(
-        mount.plot_index, mount.heights
+        mount.plot_index, mount.heights, lambda: layers.unproven_place_points(store)
     )
     payloads = []
     pins = [area(client, pin) for pin in dict.fromkeys((SPOT, NEIGHBOUR, *points))]
@@ -1804,7 +1805,7 @@ def _ground(tables):
         ((0.4, 1.55), None, "b", "price_outlines_meet", 0),
         (BARE, None, "c", "no_price_outline_here", 0),
         (EMPTY, None, None, "no_price_outline_here", 0),
-        ((0.4, 2.2), "f", None, "no_single_price_here", 0),
+        ((0.4, 2.2), "f", None, "range_published", 0),
     ],
     ids=[
         "same",
