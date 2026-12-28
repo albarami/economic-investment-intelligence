@@ -95,7 +95,7 @@ function factWriter({
       ? 'lin_pub_place_read_' + hash(metricKey + tool)
       : resident
         ? 'lin_pub_census_district'
-        : 'lin_pub_place';
+        : 'lin_pub_place_fsq';
     const fact = makeFact({
       fact_id,
       lineage_ref,
@@ -118,12 +118,12 @@ function factWriter({
         : [directory];
     const lineage = makeLineage({
       lineageId: lineage_ref,
-      tableName: resident ? 'pub_census_district' : 'pub_place',
+      tableName: resident ? 'pub_census_district' : 'pub_place_fsq',
       sourceIds: sources.map((row) => row.sourceId),
       ...(computed
         ? {
             method: 'eii_product.tools.place_reads.' + tool,
-            methodVersion: 'place-reads-v1',
+            methodVersion: 'place-reads-v2',
           }
         : {}),
     });
@@ -264,7 +264,7 @@ export function sample({
   const period = undated ? 'published' : edition;
   const facts: Fact[] = [];
   const chains = new Map();
-  const tables = ['pub_place', 'pub_census_district', 'district'];
+  const tables = ['pub_place_fsq', 'pub_census_district', 'district'];
   const release = {
     release_id: releaseId,
     release_kind: 'public_only',

@@ -334,7 +334,6 @@ def public_card_descriptors(context: MakeAreaContext) -> tuple[ToolDescriptor, .
             "listed_near": (
                 "place_reads_places",
                 "place_reads_editions",
-                "scan_places_verification",
                 "make_area_grid_cells",
                 "make_area_municipalities",
                 "public_release_manifest",
@@ -344,7 +343,6 @@ def public_card_descriptors(context: MakeAreaContext) -> tuple[ToolDescriptor, .
             "district_compare": (
                 "place_reads_places",
                 "place_reads_editions",
-                "scan_places_verification",
                 "place_reads_census",
                 "layer_district_geometry",
                 "public_release_manifest",

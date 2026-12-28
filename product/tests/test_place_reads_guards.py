@@ -75,7 +75,9 @@ def test_t8_runtime_reference_must_match_its_checked_inputs(service):
 def test_t8_missing_verified_input_row_refuses(service):
     _store, result, _fact, mount = inputs(service)
     mount.rows["fact_lineage"] = [
-        row for row in mount.rows["fact_lineage"] if row["table_name"] != "pub_place"
+        row
+        for row in mount.rows["fact_lineage"]
+        if row["table_name"] != "pub_place_fsq"
     ]
     assert failure(lambda: mount.prepare_card(result)) == (
         "ValueError",
@@ -90,7 +92,9 @@ def test_t8_a_cached_projection_cannot_drop_the_selected_source(service):
     mount.prepare_card(result)()
     binding = mount.emitted[fact.fact_id][1]
     line = next(
-        row for row in mount.rows["fact_lineage"] if row["table_name"] == "pub_place"
+        row
+        for row in mount.rows["fact_lineage"]
+        if row["table_name"] == "pub_place_fsq"
     )
     projection = mount._table_projection(line["lineage_id"], mount.summary())
     dropped = _TableProjection(projection.lineage, [])

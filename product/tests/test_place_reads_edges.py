@@ -3,14 +3,14 @@
 from decimal import Decimal
 
 import pytest
-from product.tests.test_place_reads import cafe, district_tables
+from product.tests.test_place_reads import cafe, district_tables, listed
 from product.tests.test_tools_http import service as service
 from product.tests.test_tools_http import shape_area
 
 from eii_product.tools.public_context_tools import run_card
 
 
-@pytest.mark.parametrize("table", ["district", "pub_census_district", "pub_place"])
+@pytest.mark.parametrize("table", ["district", "pub_census_district", "pub_place_fsq"])
 def test_district_missing_tables_have_no_invented_number(service, table):
     client, _ledger, store, _calls = service
     keys = district_tables(store)
@@ -34,7 +34,7 @@ def test_district_missing_tables_have_no_invented_number(service, table):
             }
 
 
-@pytest.mark.parametrize("table", ["district", "pub_census_district", "pub_place"])
+@pytest.mark.parametrize("table", ["district", "pub_census_district", "pub_place_fsq"])
 def test_present_table_with_cut_chain_refuses(service, table):
     client, _ledger, store, _calls = service
     keys = district_tables(store)
@@ -78,16 +78,16 @@ def test_census_cells_refuse_their_own_invalid_field(service, field, changed, re
 
 def test_directory_editions_cannot_be_silently_mixed(service):
     client, _ledger, store, _calls = service
-    first = cafe(store)
-    store.tables["pub_place"] = [
+    area = shape_area(client)
+    first = listed(store)
+    store.tables["pub_place_fsq"] = [
         first,
         {
             **first,
-            "place_id": "INVENTED-other",
-            "source_release": "INVENTED-other-edition",
+            "fsq_place_id": "INVENTED-other",
+            "source_release": "2026-03-18",
         },
     ]
-    area = shape_area(client)
     response = client.post(
         "/api/tools/listed_near", json={"area_id": area, "kind": "cafes"}
     )
@@ -127,7 +127,7 @@ def test_strict_schema_never_coerces(service, tool, args):
 def test_shared_border_owner_does_not_depend_on_selected_columns(service):
     client, _ledger, store, _calls = service
     keys = district_tables(store)
-    store.tables["pub_place"] = [cafe(store)]
+    store.tables["pub_place_fsq"] = [listed(store)]
     response = client.post(
         "/api/tools/district_compare", json={"districts": [keys[1]], "kind": "cafes"}
     )
@@ -155,7 +155,7 @@ def test_shared_border_owner_does_not_depend_on_selected_columns(service):
 )
 def test_t2_published_name_withheld_by_layer_is_not_counted(service, name):
     client, _ledger, store, _calls = service
-    store.tables["pub_place"] = [cafe(store, name=name)]
+    store.tables["pub_place_fsq"] = [listed(store, name=name)]
     area = shape_area(client)
     response = client.post(
         "/api/tools/listed_near", json={"area_id": area, "kind": "cafes"}
@@ -178,7 +178,7 @@ def test_district_row_must_name_a_source_in_its_chain(service):
     assert response.json()["error"]["message_key"] == "source_missing"
 
 
-def test_cut_governing_verification_chain_refuses(service):
+def test_cut_first_directory_verification_cannot_affect_the_count(service):
     client, _ledger, store, _calls = service
     store.tables["pub_place"] = [cafe(store, display_context="showcase")]
     store.tables["pub_place_verification"] = [
@@ -193,8 +193,8 @@ def test_cut_governing_verification_chain_refuses(service):
     response = client.post(
         "/api/tools/listed_near", json={"area_id": area, "kind": "cafes"}
     )
-    assert response.status_code == 500, response.text
-    assert response.json()["error"]["message_key"] == "missing_input"
+    assert response.status_code == 200, response.text
+    assert response.json()["facts"][0]["value"] == 0
 
 
 @pytest.mark.parametrize(
@@ -240,7 +240,7 @@ def test_unselected_border_source_must_be_bound_before_it_can_own_a_place(
 ):
     client, _ledger, store, _calls = service
     keys = district_tables(store)
-    store.tables["pub_place"] = [cafe(store)]
+    store.tables["pub_place_fsq"] = [listed(store)]
     store.tables["district"][0] = {
         **store.tables["district"][0],
         "source_id": source_id,
