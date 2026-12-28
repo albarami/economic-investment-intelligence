@@ -11,6 +11,7 @@ import {
 } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { matchQuestion } from '../../src/journeys/question-match';
+import * as choices from '../../src/journeys/answer/market/choices';
 import { AnswerPage } from '../../src/journeys/answer/AnswerPage';
 import { ReadingLine } from '../../src/journeys/answer/ReadingLine';
 import { ask, getTurns, startOver } from '../../src/journeys/answer/turns';
