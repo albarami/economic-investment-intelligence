@@ -274,6 +274,9 @@ def test_no_refusal_preserves_base_response(service, key, expected):
     assert response.status_code == 200, response.text
     body = response.json()
     if key == "land_prices":
+        from product.tests.test_public_layers_http import check_extra_guide_use
+
+        check_extra_guide_use(body)
         # Check the additions before comparing every pre-range field to main.
         payload = body["payload"]
         assert payload.pop("withheld", []) == [{"reason_key": "no_class_for_use"}]

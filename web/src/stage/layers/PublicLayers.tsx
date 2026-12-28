@@ -43,6 +43,7 @@ import {
   chooseUse,
   forUse,
   landGroupKeys,
+  hasGuideRanges,
   useLandUse,
 } from './land-use';
 import { periodBinding } from './legend-period';
@@ -321,11 +322,13 @@ export function GuidePrices({
 }
 
 export function PublicLayers({
+  mapHasGuideKey = false,
   payload,
   language,
   registry,
   onOpenChain,
 }: {
+  mapHasGuideKey?: boolean;
   payload: LayerPayload;
   language: Language;
   registry: FactRegistry;
@@ -894,7 +897,13 @@ export function PublicLayers({
           />
         );
       })}
-      {answer}
+      {guide ? (
+        <div aria-live="polite" aria-atomic="true">
+          {answer}
+        </div>
+      ) : (
+        answer
+      )}
       <LineSamples samples={drawnSamples(draw)} language={language} />
       <p data-part="boundaries">{text(language, 'layers.boundaries.absent')}</p>
       {draw.listingsNote ? (
@@ -940,11 +949,13 @@ export function PublicLayers({
           ))}
         </div>
       ) : null}
-      {groups.length > 0 &&
-        Array.isArray(payload.withheld) &&
-        payload.withheld.some(
-          (row) => row?.reason_key === 'no_class_for_use',
-        ) && <p>{text(language, 'layers.guide.onlyRanges')}</p>}
+      {((!mapHasGuideKey && landGroup?.breaks.length === 0) ||
+        (groups.length > 0 &&
+          !guide?.classBreaks.some((group) => !group.breaks.length) &&
+          Array.isArray(payload.withheld) &&
+          payload.withheld.some(
+            (row) => row?.reason_key === 'no_class_for_use',
+          ))) && <p>{text(language, 'layers.guide.onlyRanges')}</p>}
       {payload.layers.some((layer) => layer.key === 'property_prices') &&
         payload.withheld?.some(
           (row) => row.reason_key === 'district_outlines_disagree',
@@ -989,11 +1000,12 @@ export function PublicLayers({
           />
         </section>
       ) : null}
-      {landGroup ? (
+      {!mapHasGuideKey && landGroup ? (
         <section data-part="land-price-legend" data-group={active ?? undefined}>
           <p data-legend="guide">{text(language, 'layers.guide.name')}</p>
           <ClassLegend
             group={landGroup}
+            hasRanges={shown.some(hasGuideRanges)}
             language={language}
             registry={registry}
             onOpenChain={onOpenChain}
@@ -1208,7 +1220,8 @@ function visibleChain(layer: DrawnLayer) {
   let { lineages, sources } = layer;
   if (
     (layer.key === 'land_prices' || layer.key === 'property_prices') &&
-    layer.features.length
+    (layer.features.length ||
+      (layer.key === 'land_prices' && layer.notRanked.length))
   ) {
     const facts = new Set(
       layer.features.map((f) => f.fact_id ?? layer.sourceChainFactId),

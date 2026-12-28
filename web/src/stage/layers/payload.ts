@@ -145,7 +145,12 @@ export const NOT_RANKED_REASONS = [
   'no_denominator',
   'missing_input',
 ] as const;
+export type GuidePosition = FcLegendClass | 'below' | 'above' | 'unscaled';
+
 export type GuideRange = {
+  /** Older guides supplied neither position. New guides supply both. */
+  low_position?: GuidePosition;
+  high_position?: GuidePosition;
   use_category: string;
   reason_key: 'range_published';
   low_fact_id: string;

@@ -12,6 +12,8 @@ import pickAr from './parts/pick.ar.json' with { type: 'json' };
 import pickEn from './parts/pick.en.json' with { type: 'json' };
 import placesAr from './parts/places.ar.json' with { type: 'json' };
 import placesEn from './parts/places.en.json' with { type: 'json' };
+import rangeAr from './parts/range.ar.json' with { type: 'json' };
+import rangeEn from './parts/range.en.json' with { type: 'json' };
 
 export type Language = 'en' | 'ar';
 
@@ -25,6 +27,7 @@ const ENGLISH = {
   ...openingEn.strings,
   ...pickEn.strings,
   ...placesEn.strings,
+  ...rangeEn.strings,
 };
 
 export type StringKey = keyof typeof ENGLISH;
@@ -41,6 +44,7 @@ const TABLES: Readonly<
     ...openingAr.strings,
     ...pickAr.strings,
     ...placesAr.strings,
+    ...rangeAr.strings,
   },
 };
 
@@ -104,5 +108,6 @@ export function reviewMarks(): readonly string[] {
     ...openingAr.review,
     ...pickAr.review,
     ...placesAr.review,
+    ...rangeAr.review,
   });
 }

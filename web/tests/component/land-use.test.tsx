@@ -254,7 +254,8 @@ for (const language of ['en', 'ar'] as const) {
       const name = label(use);
       fireEvent.click(root.querySelector(`[data-use="${use[0]}"]`)!);
       const scales = root.querySelectorAll('[data-part="class-legend"]');
-      expect(scales).toHaveLength(2);
+      expect(scales).toHaveLength(1);
+      expect(view.plate()!.contains(scales[0]!)).toBe(true);
       for (const scale of scales) expect(scale.textContent).toContain(name);
       expect(view.plate()!.querySelector('table')!.textContent).toContain(name);
       fireEvent.click(root.querySelector('button[data-feature]')!);
@@ -499,7 +500,8 @@ for (const language of ['en', 'ar'] as const) {
     const scales = view.container.querySelectorAll(
       '[data-part="class-legend"]',
     );
-    expect(scales).toHaveLength(2);
+    expect(scales).toHaveLength(1);
+    expect(view.plate()!.contains(scales[0]!)).toBe(true);
     for (const scale of scales) {
       const labels = scale.querySelectorAll('.chip-figure');
       expect([...labels].map((c) => c.textContent)).toEqual(

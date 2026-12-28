@@ -385,7 +385,7 @@ interface GuideDistrict {
 
 function invalidGuideStates(
   zone: NotRankedZone,
-  uses: readonly string[],
+  groups: readonly ClassBreakGroup[],
   ids: Set<string>,
   districts: Map<string, GuideDistrict>,
 ): boolean {
@@ -408,9 +408,11 @@ function invalidGuideStates(
   districts.set(code, district);
   let previous = -1;
   for (const state of states) {
-    if (!validGuideState(state)) return true;
-    const index = uses.indexOf(state.use_category);
+    const index = groups.findIndex(
+      (group) => group.group_key === state?.use_category,
+    );
     if (index <= previous || district.seen.has(state.use_category)) return true;
+    if (!validGuideState(state, groups[index]!.breaks)) return true;
     if ((state.reason_key === 'no_price_in_release') !== district.absent)
       return true;
     district.seen.add(state.use_category);
@@ -468,7 +470,7 @@ function notRankedProblem(
       (land
         ? zone.reason_key !== 'no_single_price_here' ||
           invalidGuideUses(zone.available_uses, uses) ||
-          invalidGuideStates(zone, [...uses], ids, districts)
+          invalidGuideStates(zone, layer.class_breaks ?? [], ids, districts)
         : !NOT_RANKED_REASONS.some((r) => r === zone.reason_key)) ||
       !Array.isArray(zone.name_segments) ||
       zone.name_segments.length === 0 ||
@@ -520,6 +522,23 @@ function notRankedProblem(
   return null;
 }
 
+/** An empty group names a selectable use. It must have a pair on its own outline. */
+function hasPublishedRange(layer: LayerRequest, use: string | null) {
+  return (
+    layer.key === 'land_prices' &&
+    Array.isArray(layer.not_ranked) &&
+    layer.not_ranked.some(
+      (zone: NotRankedZone) =>
+        Array.isArray(zone?.use_states) &&
+        zone.use_states.some(
+          (state) =>
+            state?.use_category === use &&
+            state?.reason_key === 'range_published',
+        ),
+    )
+  );
+}
+
 function classBreakProblem(
   layer: LayerRequest,
   registry?: FactRegistry,
@@ -527,7 +546,10 @@ function classBreakProblem(
   const classed = CLASSED_LAYER_KEYS.some((k) => k === layer.key);
   if (!classed)
     return layer.class_breaks === undefined ? null : 'class_break_invalid';
-  if (layer.features.length === 0)
+  if (
+    layer.features.length === 0 &&
+    !(layer.key === 'land_prices' && layer.class_breaks !== undefined)
+  )
     return layer.class_breaks === undefined ? null : 'class_break_invalid';
   if (!Array.isArray(layer.class_breaks) || layer.class_breaks.length === 0)
     return 'class_break_missing';
@@ -548,7 +570,7 @@ function classBreakProblem(
         : group.group_key !== null) ||
       groups.has(group.group_key) ||
       !Array.isArray(group.breaks) ||
-      group.breaks.length === 0
+      (group.breaks.length === 0 && !hasPublishedRange(layer, group.group_key))
     )
       return 'class_break_invalid';
     groups.add(group.group_key);

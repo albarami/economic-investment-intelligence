@@ -13,7 +13,11 @@ from pydantic import ValidationError
 
 from eii_core.calc.facts import CalculationFact, NoData, SourceChain
 from eii_core.calc.firms_per_tower import CLASS_KEYS
-from eii_core.calc.layer_classes import equal_count_classes, positive_count
+from eii_core.calc.layer_classes import (
+    LayerClasses,
+    equal_count_classes,
+    positive_count,
+)
 from eii_core.calc.public_methods import (
     SQUARE_METRES_PER_SQUARE_FOOT,
     AnnualEnergy,
@@ -721,7 +725,10 @@ class LayerRead:
 
 
 def class_group(
-    features: list[dict[str, Any]], facts: Mapping[str, Fact], group: str | None
+    features: list[dict[str, Any]],
+    facts: Mapping[str, Fact],
+    group: str | None,
+    scales: dict[str, LayerClasses] | None = None,
 ) -> dict[str, Any]:
     # Compare published amounts, never the rounded labels on the boundaries.
     pairs = []
@@ -732,6 +739,8 @@ def class_group(
             value = metre_price_class_key(value)
         pairs.append((feature["feature_id"], value))
     classes = equal_count_classes(pairs)
+    if scales is not None and group is not None:
+        scales[group] = classes
     by = {f["feature_id"]: f for f in features}
     for f in features:
         f["class_id"] = classes.classes[f["feature_id"]]
@@ -1026,18 +1035,21 @@ def guide_range(ctx: LayerRead, row: Mapping[str, Any]) -> dict[str, str] | None
 
 
 def _guide_state(
-    ctx: LayerRead, rows: Mapping[str, dict[str, Any]], use: str
+    ctx: LayerRead, row: Mapping[str, Any], scale: LayerClasses | None
 ) -> dict[str, str]:
-    row = rows.get(use)
-    if row is None:
-        reason_key = "no_price_for_this_use"
-    else:
-        reason_key = "price_withheld"
-        if row["guide_price"] is None and row["price_basis"] in ("per_ft2", "per_m2"):
-            bounds = guide_range(ctx, row)
-            if bounds:
-                return {"use_category": use, "reason_key": "range_published", **bounds}
-    return {"use_category": use, "reason_key": reason_key}
+    use = row["use_category"]
+    if row["guide_price"] is None and row["price_basis"] in ("per_ft2", "per_m2"):
+        bounds = guide_range(ctx, row)
+        if bounds:
+            for end in ("low", "high"):
+                value = row["guide_price_" + end]
+                if row["price_basis"] == "per_m2":
+                    value = metre_price_class_key(value)
+                bounds[end + "_position"] = (
+                    scale.position(value) if scale else "unscaled"
+                )
+            return {"use_category": use, "reason_key": "range_published", **bounds}
+    return {"use_category": use, "reason_key": "price_withheld"}
 
 
 def _missing_outline(
@@ -1048,6 +1060,42 @@ def _missing_outline(
         if use in rows and rows[use]["guide_price"] is None:
             return rows[use]
     return next(iter(rows.values()))
+
+
+def _guide_groups(
+    ctx: LayerRead,
+    features: list[dict[str, Any]],
+    rows: Mapping[str, dict[str, dict[str, Any]]],
+    priced: Mapping[str, set[str]],
+) -> tuple[list[str], list[dict[str, Any]], dict[tuple[str, str], dict[str, str]]]:
+    """Keep the exact scales of the single prices to locate each verified limit."""
+    uses = sorted({f["class_group"] for f in features})
+    scales: dict[str, LayerClasses] = {}
+    groups = [
+        class_group(
+            [f for f in features if f["class_group"] == use], ctx.facts, use, scales
+        )
+        for use in uses
+    ]
+    states = {
+        (key, use): _guide_state(ctx, row, scales.get(use))
+        for key, district_rows in rows.items()
+        for use, row in district_rows.items()
+        if use not in priced[key]
+    }
+    # Append verified range-only uses so existing groups and outline IDs stay stable.
+    unscaled = sorted(
+        {
+            use
+            for (_, use), state in states.items()
+            if use not in scales and state["reason_key"] == "range_published"
+        }
+    )
+    if unscaled:
+        ctx.withheld.append({"reason_key": "no_class_for_use"})
+    uses.extend(unscaled)
+    groups.extend({"group_key": use, "breaks": []} for use in unscaled)
+    return uses, groups, states
 
 
 def land(ctx: LayerRead) -> dict[str, Any]:
@@ -1066,7 +1114,6 @@ def land(ctx: LayerRead) -> dict[str, Any]:
 
     priced: dict[str, set[str]] = {}
     rows: dict[str, dict[str, dict[str, Any]]] = {}
-    ranges: set[str] = set()
     features = []
     for row in ctx.rows("pub_land_price", "layer_land_prices"):
         key, use = row["district_key"], row["use_category"]
@@ -1075,8 +1122,6 @@ def land(ctx: LayerRead) -> dict[str, Any]:
             continue
         rows.setdefault(key, {})[use] = row
         priced.setdefault(key, set())
-        if row["guide_price"] is None:
-            ranges.add(use)
         if row["price_basis"] not in ("per_ft2", "per_m2"):
             ctx.withheld.append({"reason_key": "price_basis_unknown"})
             continue
@@ -1113,15 +1158,9 @@ def land(ctx: LayerRead) -> dict[str, Any]:
             )
         )
         priced[key].add(use)
-    uses = sorted({f["class_group"] for f in features})
-    if ranges.difference(uses):
-        ctx.withheld.append({"reason_key": "no_class_for_use"})
-    if not features:
+    uses, groups, states = _guide_groups(ctx, features, rows, priced)
+    if not uses:
         return ctx.response(features)
-    groups = [
-        class_group([f for f in features if f["class_group"] == use], ctx.facts, use)
-        for use in uses
-    ]
     missing = []
     for key, district in geometry.items():
         if key not in rows or len(priced[key]) == len(uses):
@@ -1142,10 +1181,22 @@ def land(ctx: LayerRead) -> dict[str, Any]:
                     **fields(rows[key].get(group[0], fallback)),
                     reason_key="no_single_price_here",
                     available_uses=sorted(priced[key]),
-                    use_states=[_guide_state(ctx, rows[key], use) for use in group],
+                    use_states=[
+                        states.get(
+                            (key, use),
+                            {
+                                "use_category": use,
+                                "reason_key": "no_price_for_this_use",
+                            },
+                        )
+                        for use in group
+                    ],
                 )
             )
-    return ctx.response(features, class_breaks=groups, not_ranked=missing)
+    answer = ctx.response(features, class_breaks=groups, not_ranked=missing)
+    # A verified pair is drawable even when the entire guide lacks single prices.
+    answer["status"] = "ok"
+    return answer
 
 
 # S3-T12 / decision 0047: recorded accidents on the source's own zones. The

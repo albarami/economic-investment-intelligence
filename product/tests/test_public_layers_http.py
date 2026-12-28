@@ -78,6 +78,43 @@ def test_unknown_unserved_and_month_no_data(service):
     )
 
 
+def check_extra_guide_use(body):
+    """Check the fixture's new range and gaps before comparing the old view verbatim."""
+    layer = body["payload"]["layers"][0]
+    use = "invented_range"
+    assert layer["class_breaks"].pop() == {"group_key": use, "breaks": []}
+    zones = layer["not_ranked"]
+    assert len(zones) == 10
+    singles = {
+        f["feature_id"].rsplit(":", 1)[1]: f
+        for f in layer["features"]
+        if f["class_group"] == "invented_commercial"
+    }
+    remaining = []
+    for letter, zone in zip("abcdefghij", zones, strict=True):
+        code = "district:INVENTED-district-" + letter
+        assert zone["district_code"] == code
+        assert zone["ring"] == singles[letter]["ring"]
+        state = zone["use_states"].pop()
+        if letter == "a":
+            assert state["reason_key"] == "range_published"
+            assert state["use_category"] == use
+            assert state["low_position"] == state["high_position"] == "unscaled"
+            new = [state[slot] for slot in _RANGE_SLOTS]
+            assert len(set(new)) == 4
+            facts = _facts_by_id(body)
+            assert [facts[key]["value"] for key in new] == [3229, 4306, 300, 400]
+            body["facts"] = [f for f in body["facts"] if f["fact_id"] not in new]
+        else:
+            assert state == {"use_category": use, "reason_key": "no_price_for_this_use"}
+        if zone["use_states"]:
+            remaining.append(zone)
+        else:
+            assert zone["feature_id"] == code + ":" + use
+            assert zone["available_uses"] == [_COMMERCIAL, _RESIDENTIAL]
+    layer["not_ranked"] = remaining
+
+
 def test_hero_and_land_integration_fixtures(service):
     client, *_ = service
     for key, fixture in [
@@ -88,6 +125,8 @@ def test_hero_and_land_integration_fixtures(service):
         expected = json.loads(
             Path("web/tests/fixtures/" + fixture + ".json").read_text()
         )
+        if key == "land_prices":
+            check_extra_guide_use(body)
         assert body == expected
     hero = client.get("/api/layers/zone_electricity_growth").json()["payload"][
         "layers"
@@ -106,6 +145,7 @@ def test_hero_and_land_integration_fixtures(service):
     assert [g["group_key"] for g in land["class_breaks"]] == [
         "invented_commercial",
         "invented_residential",
+        "invented_range",
     ]
     by = {f["feature_id"]: f for f in land["features"]}
     commercial = [f for f in by.values() if f["class_group"] == "invented_commercial"]
@@ -272,6 +312,47 @@ def _range_row(store, key="b", basis="per_ft2", low="300.00", high="400.00"):
     }
 
 
+@pytest.mark.parametrize(
+    "low,high,expected",
+    [
+        ("10", "30", ("band_low", "band_mid")),
+        ("21", "29", ("band_mid", "band_mid")),
+        ("20", "20.01", ("band_mid_low", "band_mid")),
+        ("50", "51", ("band_high", "above")),
+        ("1", "9", ("below", "below")),
+        ("55", "65", ("above", "above")),
+    ],
+)
+def test_bound_positions_use_only_the_single_scale(service, low, high, expected):
+    store = service[2]
+    singles = [
+        dict(row, guide_price=Decimal(price))
+        for row, price in zip(
+            store.tables["pub_land_price"][:5], range(10, 60, 10), strict=True
+        )
+    ]
+    store.tables["pub_land_price"] = singles
+    original = land(LayerRead(store, "land_prices"))["payload"]["layers"][0]
+    row = _range_row(store, "h", low=low, high=high)
+    body = _guide_answer(service, [*singles, row])
+    layer = body["payload"]["layers"][0]
+    assert layer["class_breaks"] == original["class_breaks"]
+    assert layer["features"] == original["features"]
+    (state,) = _guide_district(body, "h")["use_states"]
+    assert (state.get("low_position"), state.get("high_position")) == expected
+    assert len(body["facts"]) == 14
+    assert "class_id" not in state
+
+
+def test_bound_positions_compare_exact_like_units(service):
+    store = service[2]
+    single = dict(store.tables["pub_land_price"][0], guide_price=Decimal("100"))
+    bounds = _range_row(store, "b", "per_m2", "1076.20", "1076.50")
+    body = _guide_answer(service, [single, bounds])
+    (state,) = _guide_district(body, "b")["use_states"]
+    assert (state.get("low_position"), state.get("high_position")) == ("below", "above")
+
+
 def _guide_answer(service, rows):
     client, _, store, _ = service
     store.tables["pub_land_price"] = rows
@@ -309,7 +390,15 @@ def test_guide_range_bound_facts(service, basis, low, high, shown):
     assert state["price_basis"] == basis
     slots = list(_RANGE_SLOTS)[: len(shown)]
     extra = {"price_divisor"} if basis == "per_ft2" else set()
-    assert set(state) == {"use_category", "reason_key", "price_basis", *slots, *extra}
+    assert set(state) == {
+        "use_category",
+        "reason_key",
+        "price_basis",
+        *slots,
+        *extra,
+        "low_position",
+        "high_position",
+    }
     if extra:
         assert state["price_divisor"] == "0.09290304"
     assert len({state[s] for s in slots}) == len(shown)
@@ -412,15 +501,33 @@ def test_guide_range_only_use_is_reported_once(service, with_class):
         rows.append(dict(store.tables["pub_land_price"][0], use_category=_RESIDENTIAL))
     body = _guide_answer(service, rows)
     assert body["payload"].get("withheld") == [{"reason_key": "no_class_for_use"}]
-    assert _COMMERCIAL not in json.dumps(body)
-    assert len(body["facts"]) == (2 if with_class else 0)
-    assert body["status"] == ("ok" if with_class else "NO_DATA")
+    layer = body["payload"]["layers"][0]
+    assert layer.get("class_breaks", [])[-1:] == [
+        {"group_key": _COMMERCIAL, "breaks": []}
+    ]
+    assert all(f["class_group"] != _COMMERCIAL for f in layer["features"])
+    assert len(body["facts"]) == (10 if with_class else 8)
+    assert body["status"] == "ok"
+    for key in "bc":
+        state = _guide_district(body, key)["use_states"][-1]
+        assert state["reason_key"] == "range_published"
+        assert state["low_position"] == state["high_position"] == "unscaled"
+
+
+def test_unverified_pair_alone_does_not_offer_a_use_or_a_scale(service):
+    store = service[2]
+    body = _guide_answer(service, [_range_row(store, basis="per_unit")])
+    assert body["payload"].get("withheld") == [{"reason_key": "price_basis_unknown"}]
+    assert body["status"] == "NO_DATA"
+    assert body["facts"] == []
+    assert "class_breaks" not in body["payload"]["layers"][0]
 
 
 def test_land_missing_uses_once_per_district(service):
     client, *_ = service
     body = client.get("/api/layers/land_prices").json()
     layer = body["payload"]["layers"][0]
+    check_extra_guide_use(body)
     missing = layer.pop("not_ranked", [])
     assert body["payload"].pop("withheld", []) == [{"reason_key": "no_class_for_use"}]
     # Rebuild the old single-slot view from the actual published facts. Keep
@@ -465,9 +572,13 @@ def test_land_without_any_use_has_no_outline(service):
         if r["district_key"] != "INVENTED-district-b"
     ]
     layer = client.get("/api/layers/land_prices").json()["payload"]["layers"][0]
+    assert [row["district_code"] for row in layer["not_ranked"]] == [
+        "district:INVENTED-district-" + key for key in "acdefghij"
+    ]
     assert [
         (row.get("district_code"), row["available_uses"])
         for row in layer.get("not_ranked", [])
+        if _RESIDENTIAL not in row["available_uses"]
     ] == [
         *(
             ("district:INVENTED-district-" + k, ["invented_commercial"])

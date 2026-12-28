@@ -1,6 +1,22 @@
 /** One selected category, shared by the map and plate. No numeric facts. */
 import { useSyncExternalStore } from 'react';
 import type { DrawnLayer } from './refuse';
+import type { NotRankedZone } from './payload';
+
+export function guideState(layer: DrawnLayer, zone: NotRankedZone) {
+  return zone.use_states?.find(
+    (s) => s.use_category === layer.classBreaks[0]?.group_key,
+  );
+}
+
+export function hasGuideRanges(layer: DrawnLayer) {
+  return (
+    layer.key === 'land_prices' &&
+    layer.notRanked.some(
+      (zone) => guideState(layer, zone)?.reason_key === 'range_published',
+    )
+  );
+}
 
 export type UseChoice = { kind: 'initial' } | { kind: 'chosen'; key: string };
 let choice: UseChoice = { kind: 'initial' };

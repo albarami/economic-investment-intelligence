@@ -182,6 +182,10 @@ def test_land_price_range_load_read_and_unchanged_layer(mounted, loaded):
     assert all(row[4:6] == (None, None) for row in result.rows if row[3] is not None)
     answer = client.get("/api/layers/land_prices").json()
     assert answer["status"] == "ok"
+    from product.tests.test_public_layers_http import check_extra_guide_use
+
+    assert len(answer["facts"]) == 28
+    check_extra_guide_use(answer)
     assert len(answer["facts"]) == 24
     features = answer["payload"]["layers"][0]["features"]
     assert len(features) == 12

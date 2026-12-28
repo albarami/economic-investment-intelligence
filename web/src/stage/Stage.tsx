@@ -64,6 +64,7 @@ import {
   activeUse,
   forUse,
   landGroupKeys,
+  hasGuideRanges,
   subscribeUseChoice,
   useLandUse,
 } from './layers/land-use';
@@ -312,10 +313,20 @@ export function Stage({
       ) : null}
     </div>
   );
+  const mountedArea = compactControls && !quiet;
+  const legend =
+    mountedArea &&
+    phase === 'ready' &&
+    result.mounted &&
+    result.mounted.payload === visiblePayload &&
+    result.mounted.registry === registry
+      ? result.mounted
+      : null;
   const evidence = (
     <LayerChrome
       language={language}
       collapsible={compactControls}
+      mapHasGuideKey={legend?.draw.visibleHero === 'land_prices'}
       payload={visiblePayload}
       registry={registry}
       onOpenChain={onOpenChain}
@@ -484,7 +495,6 @@ export function Stage({
   });
   const sunUp = useSunUp(buildings ? result.handle : undefined, clock);
   // One answer on the small window, for the place of the heights note.
-  const mountedArea = compactControls && !quiet;
   const small = useSmallArea(
     mountedArea,
     mode,
@@ -738,13 +748,9 @@ export function Stage({
         subject={phase === 'ready' ? subject : null}
       />
       {!compactControls && evidence}
-      {mountedArea &&
-      phase === 'ready' &&
-      result.mounted &&
-      result.mounted.payload === visiblePayload &&
-      result.mounted.registry === registry ? (
+      {legend ? (
         <ActiveLegend
-          mounted={result.mounted}
+          mounted={legend}
           language={language}
           clock={clock}
           onOpen={onOpenChain ?? (() => undefined)}
@@ -854,7 +860,9 @@ function ActiveLegend({
   const layers = forUse(draw.layers, choice);
   const layer = layers.find((row) => row.key === draw.visibleHero);
   if (draw.night && !night) return note;
-  if (!layer || !hasFill(layer)) {
+  const guide = layer?.key === 'land_prices';
+  const ranges = !!layer && hasGuideRanges(layer);
+  if (!layer || (!ranges && !hasFill(layer))) {
     const active = layer ?? layers[0];
     return active && (large || active.notRanked.length) ? (
       <MarkLegend
@@ -907,9 +915,19 @@ function ActiveLegend({
           )}
         />
       )}
-      <span data-legend="direction">
-        {text(language, sense ? `direction.${sense}` : 'stage.scale.order')}
-      </span>
+      {ranges && !group?.breaks.length ? (
+        <span data-legend="direction">
+          {group?.group_key && (
+            <GuideUse name={group.group_key} language={language} />
+          )}{' '}
+          {text(language, 'layers.guide.onlyRanges')}
+        </span>
+      ) : (
+        <span data-legend="direction">
+          {text(language, sense ? `direction.${sense}` : 'stage.scale.order')}
+        </span>
+      )}
+      {guide && <MissingKey layer={layer} language={language} />}
       {group?.breaks.length ? (
         <ClassLegend
           group={group}
@@ -917,6 +935,7 @@ function ActiveLegend({
           registry={registry}
           onOpenChain={onOpen}
           sayOneValue={!firms}
+          hasRanges={ranges}
         />
       ) : (
         district?.fact_id && (
@@ -935,7 +954,7 @@ function ActiveLegend({
           {text(language, 'layers.night.blank')}
         </span>
       )}
-      <MissingKey layer={layer} language={language} />
+      {!guide && <MissingKey layer={layer} language={language} />}
       {firms && <span>{text(language, 'layers.fc.district')}</span>}
       {firms?.no_data === true && (
         <span>{text(language, 'layers.fc.nodata')}</span>
@@ -945,6 +964,7 @@ function ActiveLegend({
       )}
       <details className="legend-more" key={layer.key}>
         <summary>{text(language, 'atlas.legend.more')}</summary>
+        {guide && <p>{text(language, 'range.outside')}</p>}
         <button type="button" onClick={() => onOpen(layer.sourceChainFactId)}>
           {text(language, 'layers.fc.method')}
         </button>
@@ -1066,6 +1086,7 @@ function LayerTable({
 }
 
 function LayerChrome({
+  mapHasGuideKey,
   collapsible,
   language,
   payload,
@@ -1074,6 +1095,7 @@ function LayerChrome({
 }: {
   language: Language;
   collapsible?: boolean;
+  mapHasGuideKey: boolean;
   payload: LayerPayload | null;
   registry: FactRegistry | null;
   onOpenChain?: (factId: string) => void;
@@ -1090,6 +1112,7 @@ function LayerChrome({
   }
   const content = (
     <PublicLayers
+      mapHasGuideKey={mapHasGuideKey}
       payload={payload}
       language={language}
       registry={registry}

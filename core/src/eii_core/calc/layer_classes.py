@@ -27,6 +27,15 @@ class LayerClasses:
     breaks: tuple[ClassBreak, ...]
     classes: Mapping[str, str]
 
+    def position(self, value: Decimal | int) -> str:
+        """Locate a limit on this unchanged scale, whose upper edges are inclusive."""
+        if value < self.breaks[0].low:
+            return "below"
+        for band in self.breaks:
+            if value <= band.high:
+                return band.class_key
+        return "above"
+
 
 def positive_count(value: object) -> TypeGuard[int]:
     """Accept only a positive integer count, excluding booleans."""
