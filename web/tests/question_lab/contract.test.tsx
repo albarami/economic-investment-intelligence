@@ -10,6 +10,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, afterEach, expect, it } from 'vitest';
 import { PublicContextCard } from '../../src/cards/PublicContextCard';
+import { createRegistry } from '../../src/facts/registry';
 import { formatFactValue } from '../../src/facts/formatters';
 import { catalogue, fragmentField } from '../../src/brief/catalogue';
 import enJson from '../../src/i18n/en.json';
@@ -1898,6 +1899,41 @@ const FIXTURE_SOURCE = {
   sha256: 'ab'.repeat(32),
 };
 
+it('binds the fixture notice and keeps pending states in the catalogue in both languages', () => {
+  const input = contextInput();
+  const source = { ...input.sources[0]!, ...FIXTURE_SOURCE };
+  input.sources = [source];
+  input.lineages[0]!.sourceIds = [source.sourceId];
+  const payload = contextPayloads[0]!;
+  const registry = createRegistry(input);
+  const { refs, factId } = nightRefs();
+  const expected = nightLightsReferences(
+    { ...refs, chain: { ...refs.chain, sources: [source] } },
+    factId,
+    true,
+  );
+  const cards = (['en', 'ar'] as const).map((language) => {
+    const { container } = render(
+      <PublicContextCard
+        payload={payload}
+        registry={registry}
+        language={language}
+        onOpen={() => undefined}
+      />,
+    );
+    fireEvent.click(
+      container.querySelector('[data-context-level="evidence"] > button')!,
+    );
+    expect(container.textContent).toContain('10.5067/VIIRS/VNP46A3.002');
+    expect(container.textContent).not.toContain(source.termsWords);
+    expect(container.textContent).not.toContain(source.termsReadOn);
+    expect(container.textContent).not.toContain(source.sha256);
+    expect(container.textContent).not.toContain(source.licenceBasis);
+    return container;
+  });
+  expect(cardsParity(cards[0]!, cards[1]!, expected)).toEqual([]);
+});
+
 it(
   'S3-B12 r7: the reader reads the fixture release through the checked server reader',
   { timeout: 240_000 },
@@ -2280,6 +2316,24 @@ it('S3-B12 r7: the composed records bind every chip of an open card and of its a
   expect(contextPayloads[0]!.family).toBe('night_lights');
   const { refs, factId } = nightRefs();
   const open = renderPair(contextPayloads[0]!);
+  const { tableName, method, methodVersion, sources } = refs.chain;
+  expect([tableName, method, methodVersion]).toEqual([
+    'pub_night_lights',
+    'sample_method',
+    'v1',
+  ]);
+  expect(sources[0]!.licenceBasis).toBe('dataset');
+  expect(sources[0]!.sha256).toBe(contextInput().sources[0]!.sha256);
+  for (const side of [open.en, open.ar]) {
+    for (const internal of [
+      tableName,
+      method,
+      methodVersion,
+      sources[0]!.licenceBasis,
+      sources[0]!.sha256,
+    ])
+      expect(side.textContent).not.toContain(internal);
+  }
   expect(
     cardsParity(open.en, open.ar, nightLightsReferences(refs, factId, true)),
   ).toEqual([]);

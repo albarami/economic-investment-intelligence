@@ -155,7 +155,7 @@ export function Stage({
   inert?: boolean;
   layerPayload?: LayerPayload | null;
   registry?: FactRegistry | null;
-  onOpenChain?: (factId: string, from?: FactRegistry) => void;
+  onOpenChain?: (factId: string, from?: FactRegistry, layer?: string) => void;
   overlayFactory?: (
     payload: LayerPayload,
     registry: FactRegistry | null,
@@ -330,6 +330,7 @@ export function Stage({
       payload={visiblePayload}
       registry={registry}
       onOpenChain={onOpenChain}
+      onOpenLayer={(id, layer) => onOpenChain?.(id, undefined, layer)}
     />
   );
   const controls = opening ? (
@@ -754,6 +755,7 @@ export function Stage({
           language={language}
           clock={clock}
           onOpen={onOpenChain ?? (() => undefined)}
+          onOpenLayer={(id, layer) => onOpenChain?.(id, undefined, layer)}
           note={small ? note : null}
         />
       ) : (
@@ -846,8 +848,10 @@ function ActiveLegend({
   clock,
   language,
   onOpen,
+  onOpenLayer,
   note,
 }: LegendActions & {
+  onOpenLayer: (id: string, layer: string) => void;
   mounted: MountedLayer;
   clock: number | null;
   /** On a small window the heights note is the key's last part (FE-143). */
@@ -965,7 +969,10 @@ function ActiveLegend({
       <details className="legend-more" key={layer.key}>
         <summary>{text(language, 'atlas.legend.more')}</summary>
         {guide && <p>{text(language, 'range.outside')}</p>}
-        <button type="button" onClick={() => onOpen(layer.sourceChainFactId)}>
+        <button
+          type="button"
+          onClick={() => onOpenLayer(layer.sourceChainFactId, layer.key)}
+        >
           {text(language, 'layers.fc.method')}
         </button>
         <LayerTable
@@ -1092,7 +1099,9 @@ function LayerChrome({
   payload,
   registry,
   onOpenChain,
+  onOpenLayer,
 }: {
+  onOpenLayer: (id: string, layer: string) => void;
   language: Language;
   collapsible?: boolean;
   mapHasGuideKey: boolean;
@@ -1117,6 +1126,7 @@ function LayerChrome({
       language={language}
       registry={registry}
       onOpenChain={onOpenChain ?? (() => undefined)}
+      onOpenLayer={onOpenLayer}
     />
   );
   return collapsible ? (

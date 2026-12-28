@@ -158,6 +158,7 @@ export function AnswerShell({
     registry: FactRegistry | null;
     page: FactRegistry | null;
     guide?: GuideConversion;
+    layer?: string;
     turn: number | null;
   } | null>(null);
   // Discard the previous drawer before commit, without remounting the map.
@@ -226,7 +227,7 @@ export function AnswerShell({
     releaseChanged,
   );
 
-  function open(factId: string, from?: FactRegistry) {
+  function open(factId: string, from?: FactRegistry, layer?: string) {
     setOpener(
       document.activeElement instanceof HTMLElement
         ? document.activeElement
@@ -238,6 +239,7 @@ export function AnswerShell({
       registry: from ?? registry,
       page: registry,
       guide,
+      layer,
       turn,
     });
   }
@@ -384,6 +386,7 @@ export function AnswerShell({
           factId={openChain.id}
           registry={openChain.registry}
           guide={openChain.guide}
+          layer={openChain.layer}
           language={language}
           receiptHref={receiptHref}
           outside={beside}

@@ -673,6 +673,7 @@ describe('public layer screen', () => {
 
   it('keeps the Arabic model-review marks for layer strings', () => {
     const pendingCompanyKeys = [
+      'layers.apportion.method',
       'layers.name.company_points',
       'layers.company.nationality',
       'layers.company.name_ar',
@@ -1039,14 +1040,44 @@ describe.each(['en', 'ar'] as const)('drawn layer credit in %s', (language) => {
     for (const [i, source] of sources.entries()) {
       const row = credits[i]!;
       expect(row.closest('[hidden]')).toBeNull();
-      const chips = [...row.querySelectorAll('[data-fact-chip="reference"]')];
+      const chips = [
+        ...row.querySelectorAll(
+          '[data-fact-chip="reference"], [data-credit-word]',
+        ),
+      ];
+      expect(
+        [...row.querySelectorAll('[data-credit-word]')].map((el) =>
+          el.getAttribute('data-credit-word'),
+        ),
+      ).toEqual(
+        source.termsReadOn === 'pending'
+          ? ['drawer.unread', 'drawer.noReadDate']
+          : [],
+      );
+      const resolved = registry.resolve(i === 2 ? factId(1) : CHAIN_ID);
+      expect(resolved).toMatchObject({
+        status: 'ready',
+        sources: expect.arrayContaining([source]),
+      });
+      expect(row.textContent).not.toContain(source.licenceBasis);
       expect(chips.map((chip) => chip.textContent)).toEqual([
         source.publisher,
-        source.licenceBasis,
-        source.termsWords,
+        source.termsWords === 'terms to be read'
+          ? language === 'ar'
+            ? 'لم تُراجع الشروط بعد.'
+            : 'Terms have yet to be reviewed.'
+          : source.termsWords,
         (language === 'ar'
-          ? ['12 يناير 2024', '6 فبراير 2024', 'pending']
-          : ['January 12, 2024', 'February 6, 2024', 'pending'])[i],
+          ? [
+              '12 يناير 2024',
+              '6 فبراير 2024',
+              language === 'ar' ? 'لم تُقرأ بعد' : 'Not yet read',
+            ]
+          : [
+              'January 12, 2024',
+              'February 6, 2024',
+              language === 'ar' ? 'لم تُقرأ بعد' : 'Not yet read',
+            ])[i],
       ]);
       for (const chip of chips)
         expect(chip.getAttribute('data-record')).toBe(source.sourceId);

@@ -55,18 +55,27 @@ async function openCredit(root, sourceId, lang) {
     termsWords: expected.termsWords,
     termsReadOn:
       expected.termsReadOn.en === 'pending'
-        ? 'pending'
+        ? lang === 'ar'
+          ? 'لم تُقرأ بعد'
+          : 'Not yet read'
         : expected.termsReadOn[lang],
   };
-  const chips = opened.locator('[data-fact-chip="reference"]');
-  assert.equal(await chips.count(), 4, `${sourceId}.fields`);
+  const chips = opened.locator(
+    '[data-fact-chip="reference"], [data-credit-word]',
+  );
+  assert.equal(await chips.count(), 3, `${sourceId}.fields`);
   const values = [];
-  for (let index = 0; index < 4; index += 1)
+  for (let index = 0; index < 3; index += 1)
     values.push(await chips.nth(index).textContent());
   assert.equal(values[0], fields.publisher, `${sourceId}.publisher.detail`);
-  assert.equal(values[1], fields.licenceBasis, `${sourceId}.licenceBasis`);
-  assert.equal(values[2], fields.termsWords, `${sourceId}.termsWords`);
-  assert.equal(values[3], fields.termsReadOn, `${sourceId}.termsReadOn`);
+  assert.ok(!values.includes(fields.licenceBasis));
+  assert.equal(
+    await opened.getAttribute('data-licence-basis'),
+    fields.licenceBasis,
+    `${sourceId}.licenceBasis`,
+  );
+  assert.equal(values[1], fields.termsWords, `${sourceId}.termsWords`);
+  assert.equal(values[2], fields.termsReadOn, `${sourceId}.termsReadOn`);
 }
 
 const browser = await chromium.launch({ headless: true });

@@ -12,13 +12,20 @@ import {
 
 import { loadPublicLayer } from '../../api/public-layer';
 import { FactChip } from '../../facts/FactChip';
-import { Pair, SourceCredit, splitSource } from '../../facts/SourceCredit';
+import { allocationMethod, datasetName } from '../../facts/source-words';
+import {
+  CitationFields,
+  distinctCredits,
+  Pair,
+  SourceCredit,
+  splitSource,
+} from '../../facts/SourceCredit';
 import type { FactRegistry } from '../../facts/registry';
 import { EvidenceMark, WithheldMark } from '../../facts/ProvenanceMark';
 import { direction, text, type Language, type StringKey } from '../../i18n';
 import { CompanyCard } from '../../views/CompanyCard';
 import { unimplementedReason } from './checks';
-import { ClassLegend, GuideUse } from './ClassLegend';
+import { ClassLegend, GuideUse, guideUseLabel } from './ClassLegend';
 import { GuideCase, guideAlternatives, guideState } from './GuideCases';
 import { SourceLines } from './SourceLines';
 import { useLargeMap } from './large-map';
@@ -327,14 +334,18 @@ export function PublicLayers({
   language,
   registry,
   onOpenChain,
+  onOpenLayer,
 }: {
   mapHasGuideKey?: boolean;
+  onOpenLayer?: (id: string, layer: string) => void;
   payload: LayerPayload;
   language: Language;
   registry: FactRegistry;
   onOpenChain: (factId: string) => void;
 }) {
   const accepted = acceptPayload(payload, registry);
+  const openLayer = (id: string, key: string) =>
+    onOpenLayer ? onOpenLayer(id, key) : onOpenChain(id);
   const useChoice = useLandUse();
   const saleChoice = useSaleChoice();
   const [choice, setChoice] = useState({
@@ -388,51 +399,17 @@ export function PublicLayers({
     payload.sources.find((source) => source.sourceId === outline.source_id);
   const boundaryChain =
     boundary && outline && permits?.boundary_method ? (
-      <details data-part="permit-boundary">
+      <details
+        data-part="permit-boundary"
+        data-method={permits.boundary_method}
+        data-hash={outline.sha256}
+      >
         <summary>
           {text(language, 'layers.apportion.geography')} ·{' '}
           {text(language, 'drawer.source')}
         </summary>
-        <Pair
-          label={text(language, 'drawer.table')}
-          value="municipality"
-          recordId={boundary.sourceId}
-          language={language}
-        />
-        <Pair
-          label={text(language, 'drawer.method')}
-          value={permits.boundary_method}
-          recordId={boundary.sourceId}
-          language={language}
-        />
-        <SourceCredit
-          credit={splitAttribution(boundary).credit}
-          recordId={boundary.sourceId}
-          language={language}
-        />
-        <Pair
-          label={text(language, 'drawer.dataset')}
-          value={boundary.datasetOrPage}
-          recordId={boundary.sourceId}
-          language={language}
-        />
-        <Pair
-          label={text(language, 'drawer.licence')}
-          value={boundary.licenceOrTerms}
-          recordId={boundary.sourceId}
-          language={language}
-        />
-        <Pair
-          label={text(language, 'drawer.retrieved')}
-          kind="calendar_date"
-          value={boundary.retrievalDate}
-          recordId={boundary.sourceId}
-          language={language}
-        />
-        <Pair
-          label={text(language, 'drawer.hash')}
-          value={outline.sha256}
-          recordId={boundary.sourceId}
+        <CitationFields
+          source={splitAttribution(boundary)}
           language={language}
         />
       </details>
@@ -448,7 +425,7 @@ export function PublicLayers({
   const active = activeUse(groups, useChoice);
   const sales = saleView(forUse(draw.layers, active), saleChoice);
   const shown = sales.layers;
-  const chains = shown.map(visibleChain);
+  const chains = shown.map((layer) => visibleChain(layer, language));
   const landGroup = shown.find((layer) => layer.key === 'land_prices')
     ?.classBreaks[0];
   const rows = shown.flatMap((layer) =>
@@ -812,6 +789,7 @@ export function PublicLayers({
       {selectedFeature.feature.apportioned_from ? (
         <p
           data-part="apportion"
+          data-method={selectedFeature.feature.method_id}
           data-geography={selectedFeature.feature.geography_code}
         >
           <EvidenceMark status="inferred" language={language} />
@@ -822,7 +800,10 @@ export function PublicLayers({
             onOpen={onOpenChain}
             language={language}
             kind="published_text"
-            value={selectedFeature.feature.method_id ?? ''}
+            value={text(
+              language,
+              allocationMethod(selectedFeature.feature.metric_key),
+            )}
             recordId="apportion-method"
           />
           <span>{text(language, 'layers.apportion.geography')}</span>
@@ -832,7 +813,10 @@ export function PublicLayers({
             onOpen={onOpenChain}
             language={language}
             kind="published_text"
-            value={selectedFeature.feature.geography_code ?? ''}
+            value={text(
+              language,
+              permits ? 'drawer.municipalAreas' : 'drawer.districtAreas',
+            )}
             recordId="apportion-geography"
           />
         </p>
@@ -852,6 +836,7 @@ export function PublicLayers({
         <p>{text(language, 'layers.sales.scope')}</p>
       )}
       {chains.map((layer) => {
+        const openCredit = (id: string) => openLayer(id, layer.key);
         const line = (source: AttributionSource) => (
           <p
             key={`${layer.key}:${source.sourceId}`}
@@ -860,7 +845,18 @@ export function PublicLayers({
             data-retrieved={source.retrievalDate}
             className="chain-pair"
           >
-            <SegmentText segments={source.attribution} language={language} />
+            {segmentWords(source.attribution) === source.datasetOrPage &&
+            datasetName(language, source) !== source.datasetOrPage ? (
+              <FactChip
+                variant="reference"
+                kind="published_text"
+                language={language}
+                value={datasetName(language, source)}
+                recordId={source.sourceId}
+              />
+            ) : (
+              <SegmentText segments={source.attribution} language={language} />
+            )}
             <span data-credit-field="source-publisher">
               <SegmentText segments={source.publisher} language={language} />
             </span>
@@ -868,7 +864,7 @@ export function PublicLayers({
               variant="reference"
               language={language}
               factId={layer.factBySource.get(source.sourceId)!}
-              onOpen={onOpenChain}
+              onOpen={openCredit}
               kind="calendar_date"
               value={source.retrievalDate}
               recordId={source.sourceId}
@@ -877,7 +873,7 @@ export function PublicLayers({
               <FactChip
                 variant="reference"
                 factId={layer.factBySource.get(source.sourceId)!}
-                onOpen={onOpenChain}
+                onOpen={openCredit}
                 language={language}
                 kind={source.sourceRelease.referenceKind}
                 value={source.sourceRelease.value}
@@ -890,9 +886,17 @@ export function PublicLayers({
           <SourceLines
             key={layer.key}
             language={language}
-            lines={layer.sources.map((source) => ({
-              publisher: splitAttribution(source).credit.publisher,
-              content: line(source),
+            lines={distinctCredits(
+              layer.sources.map((row) => ({ ...splitAttribution(row), row })),
+              language,
+              (source) => [
+                layer.factBySource.get(source.sourceId),
+                segmentWords(source.attribution),
+                source.sourceRelease?.value,
+              ],
+            ).map((source) => ({
+              publisher: source.credit.publisher,
+              content: line(source.row),
             }))}
           />
         );
@@ -1144,7 +1148,7 @@ export function PublicLayers({
           key={chain.key}
           chain={chain}
           language={language}
-          onOpenChain={onOpenChain}
+          onOpenChain={(id) => openLayer(id, chain.key)}
         />
       ))}
       {payload.split_chip && draw.splitCategories ? (
@@ -1216,7 +1220,7 @@ export function SaleButtons<T extends string>({
   );
 }
 
-function visibleChain(layer: DrawnLayer) {
+function visibleChain(layer: DrawnLayer, language: Language) {
   let { lineages, sources } = layer;
   if (
     (layer.key === 'land_prices' || layer.key === 'property_prices') &&
@@ -1263,8 +1267,43 @@ function visibleChain(layer: DrawnLayer) {
     guideUse,
     sources,
     factBySource,
-    links: [...links.values()],
+    links: choices(layer, [...links.values()], sources, language),
   };
+}
+
+/** A distinct name, or the publication(s) behind an unnamed entry. */
+function choices(
+  layer: DrawnLayer,
+  links: DrawnLayer['lineages'],
+  sources: AttributionSource[],
+  language: Language,
+) {
+  const byId = new Map(
+    sources.map((source) => [source.sourceId, datasetName(language, source)]),
+  );
+  const names = new Map<string, string>();
+  if (links.length > 1)
+    for (const feature of layer.features) {
+      const original = publishedOriginal(layer.key, feature);
+      if (original && feature.fact_id)
+        names.set(
+          feature.fact_id,
+          segmentWords(
+            pageName(language, original, feature.name_ar) ?? original,
+          ),
+        );
+    }
+  const unique = new Set<string>();
+  return links.flatMap((link) => {
+    const title = link.lineage.sourceIds
+      .map((id) => byId.get(id))
+      .reverse()
+      .join(' · ');
+    const label = names.get(link.factId) ?? title;
+    if (unique.has(label)) return [];
+    unique.add(label);
+    return [{ ...link, label }];
+  });
 }
 
 export function splitAttribution({
@@ -1337,30 +1376,30 @@ function LayerChain({
       </button>
       <div id={id} hidden={multiple && !open}>
         {chain.guideUse && (
-          <Pair
-            label={text(language, 'layers.guide.use')}
-            value={chain.guideUse}
-            recordId={chain.guideUse}
-            language={language}
-          />
+          <span data-guide-use={chain.guideUse}>
+            {guideUseLabel(chain.guideUse, language) ??
+              text(language, 'layers.guide.use')}
+          </span>
         )}
         <ol className="thread">
-          {chain.sources.map(splitAttribution).map((source) => (
-            <li key={source.sourceId} data-part="source">
-              <SourceCredit
-                credit={source.credit}
-                recordId={source.sourceId}
-                language={language}
-              />
-              <Pair
-                label={text(language, 'drawer.retrieved')}
-                value={source.retrievalDate}
-                kind="calendar_date"
-                recordId={source.sourceId}
-                language={language}
-              />
-            </li>
-          ))}
+          {distinctCredits(chain.sources.map(splitAttribution), language).map(
+            (source) => (
+              <li key={source.sourceId} data-part="source">
+                <SourceCredit
+                  credit={source.credit}
+                  recordId={source.sourceId}
+                  language={language}
+                />
+                <Pair
+                  label={text(language, 'drawer.retrieved')}
+                  value={source.retrievalDate}
+                  kind="calendar_date"
+                  recordId={source.sourceId}
+                  language={language}
+                />
+              </li>
+            ),
+          )}
         </ol>
         {open && last > 0 && (
           <div className="comparison-controls" role="group" aria-label={name}>
@@ -1381,7 +1420,7 @@ function LayerChain({
           </div>
         )}
         {links &&
-          links.map(({ factId, lineage }) => (
+          links.map(({ factId, lineage, label }) => (
             <button
               key={factId}
               type="button"
@@ -1389,12 +1428,11 @@ function LayerChain({
               className="drawer-close"
               onClick={() => onOpenChain(factId)}
             >
-              {text(language, 'layers.chain.action')}{' '}
               <FactChip
                 variant="reference"
                 kind="published_text"
                 language={language}
-                value={lineage.tableName}
+                value={label}
                 recordId={lineage.lineageId}
               />
             </button>

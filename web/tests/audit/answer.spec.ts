@@ -338,11 +338,20 @@ test('the drawer is at the inline end and within the tablet', async ({
   }
 });
 
-test('an Arabic drawer isolates a bracketed version', async ({ page }) => {
+test('an Arabic drawer keeps a bracketed version off screen and isolates the credit', async ({
+  page,
+}) => {
   await page.goto('/tests/visual/index.html?lang=ar&theme=dark&marked=1');
   await page.locator('.brief [data-fact-chip]').click();
-  const value = page.locator('.drawer [data-part="method"] .chain-value');
-  await expect(value).toHaveText(/\(v2\)$/);
+  const drawer = page.getByRole('dialog');
+  await expect(drawer.locator('[data-part="method"]')).toHaveAttribute(
+    'data-method',
+    'sample_method (v2)',
+  );
+  await expect(drawer).not.toContainText(/sample_method|\(v2\)/);
+  await expect(
+    drawer.locator('[data-part="source"] bdi.chain-value').first(),
+  ).toHaveText('Sample Publisher');
 });
 
 function onInlineEnd(

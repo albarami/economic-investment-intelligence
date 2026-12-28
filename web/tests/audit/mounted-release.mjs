@@ -33,7 +33,7 @@ const childCredits = JSON.parse(process.env.EII_TEST_CHILD_CREDITS);
 const childViews = Object.keys(childIds);
 const views = childViews.length ? childViews : ['parcels', 'night_lights'];
 const creditChip =
-  '[data-component="source_credit"] [data-fact-chip="reference"]';
+  '[data-component="source_credit"] :is([data-fact-chip="reference"],[data-credit-word])';
 const fields = ['publisher', 'licenceBasis', 'termsWords', 'termsReadOn'];
 const dates = {
   '2026-04-05': { en: 'April 5, 2026', ar: '5 أبريل 2026' },
@@ -310,15 +310,38 @@ async function checkGuidePrices(page, lang, theme, body) {
   }
 }
 
+const shownFields = fields.filter((field) => field !== 'licenceBasis');
+function creditWords(source, field, lang) {
+  if (field === 'termsReadOn' && source[field] === 'pending')
+    return lang === 'ar' ? 'لم تُقرأ بعد' : 'Not yet read';
+  if (field === 'termsWords' && source[field] === 'terms to be read')
+    return lang === 'ar'
+      ? 'لم تُراجع الشروط بعد.'
+      : 'Terms have yet to be reviewed.';
+  return source[field];
+}
+
+async function expectBasis(credit, source) {
+  assert.ok(source.licenceBasis);
+  assert.equal(
+    await credit.getAttribute('data-licence-basis'),
+    source.licenceBasis,
+  );
+  assert.ok(!(await credit.textContent()).includes(source.licenceBasis));
+}
+
 async function expectCreditFields(row, lang, source) {
   const { sourceId } = source;
-  let checked = 0;
+  await expectBasis(row.locator('[data-component="source_credit"]'), source);
+  let checked = 1;
   const chips = row.locator(creditChip);
-  for (const [index, field] of fields.entries()) {
+  for (const [index, field] of shownFields.entries()) {
     const chip = chips.nth(index);
     const name = `${sourceId}.${field}`;
     const dated = field === 'termsReadOn' && source[field] !== 'pending';
-    const expected = dated ? creditDates[source[field]][lang] : source[field];
+    const expected = dated
+      ? creditDates[source[field]][lang]
+      : creditWords(source, field, lang);
     assert.ok(await chip.isVisible(), name);
     assert.equal(await chip.getAttribute('data-record'), sourceId, name);
     expectCreditText(
@@ -329,7 +352,11 @@ async function expectCreditFields(row, lang, source) {
     );
     assert.equal(
       await chip.getAttribute('data-kind'),
-      dated ? 'calendar_date' : 'published_text',
+      dated
+        ? 'calendar_date'
+        : source[field] !== expected
+          ? 'catalogue'
+          : 'published_text',
       name,
     );
     checked++;
@@ -358,7 +385,7 @@ async function expectLayerCredits(button, key, lang, theme) {
   for (const [index, sourceId] of ids.entries()) {
     const row = rows.nth(index);
     assert.ok(await row.isVisible(), sourceId);
-    assert.equal(await row.locator(creditChip).count(), fields.length);
+    assert.equal(await row.locator(creditChip).count(), shownFields.length);
     checked += await expectCreditFields(row, lang, {
       sourceId,
       ...childCredits[sourceId],
@@ -440,7 +467,7 @@ async function drawerRows(drawer, ids) {
   for (const row of await rows.all()) {
     assert.ok(await row.isVisible());
     const chips = row.locator(creditChip);
-    assert.equal(await chips.count(), fields.length);
+    assert.equal(await chips.count(), shownFields.length);
     byId.set(await chips.first().getAttribute('data-record'), row);
   }
   assert.deepEqual([...byId.keys()].sort(), ids);
@@ -454,7 +481,7 @@ async function expectPermitCredits(container, lang, place) {
   if (place === 'outline') {
     assert.equal(
       await container.locator(creditChip).count(),
-      fields.length,
+      shownFields.length,
       'permit-boundary credit',
     );
     await check(container, outline);
@@ -576,11 +603,19 @@ async function expectFullCredits({ card, credits, sources }, lang, basis) {
     const { sourceId } = source;
     const credit = credits.nth(index);
     const visibleCreditFields = await credit
-      .locator('[data-fact-chip="reference"]:visible')
+      .locator(':is([data-fact-chip="reference"],[data-credit-word]):visible')
       .all();
-    assert.equal(visibleCreditFields.length, 4, `${sourceId}.fullCredit`);
-    assert.equal(await credit.locator('[data-fact-chip]').count(), 4);
-    for (const [position, field] of fields.entries()) {
+    assert.equal(
+      visibleCreditFields.length,
+      shownFields.length,
+      `${sourceId}.fullCredit`,
+    );
+    await expectBasis(credit, source);
+    assert.equal(
+      await credit.locator('[data-fact-chip], [data-credit-word]').count(),
+      shownFields.length,
+    );
+    for (const [position, field] of shownFields.entries()) {
       const chip = visibleCreditFields[position];
       const name = `${sourceId}.${field}`;
       const dated = field === 'termsReadOn' && source[field] !== 'pending';
@@ -589,11 +624,15 @@ async function expectFullCredits({ card, credits, sources }, lang, basis) {
             lang === 'ar' ? 'ar-QA-u-nu-latn' : 'en-QA',
             { dateStyle: 'long', timeZone: 'UTC' },
           )
-        : source[field];
+        : creditWords(source, field, lang);
       assert.equal(await chip.getAttribute('data-record'), sourceId, name);
       assert.equal(
         await chip.getAttribute('data-kind'),
-        dated ? 'calendar_date' : 'published_text',
+        dated
+          ? 'calendar_date'
+          : source[field] !== expected
+            ? 'catalogue'
+            : 'published_text',
         name,
       );
       expectCreditText(await chip.textContent(), expected, sourceId, field);
@@ -753,7 +792,26 @@ try {
         assert.ok(emitted.has(factId));
         const chain = chains.get(factId);
         assert.ok(chain);
-        assert.ok((await drawer.textContent()).includes(chain.lineage.method));
+        const shown = await drawer.textContent();
+        const { method, methodVersion, tableName } = chain.lineage;
+        for (const part of [method, methodVersion, tableName]) {
+          assert.ok(typeof part === 'string' && part.trim());
+          assert.ok(!shown.includes(part));
+        }
+        assert.equal(
+          await drawer
+            .locator('[data-part="method"]')
+            .getAttribute('data-method'),
+          method,
+        );
+        assert.ok(
+          (await drawer.locator('[data-part="label"]').innerText()).trim(),
+        );
+        assert.ok(
+          (
+            await drawer.locator('[data-part="method-words"]').innerText()
+          ).trim(),
+        );
         const first = chain.sources[0];
         const publisher = drawer.locator(
           `${creditChip}[data-record="${first.sourceId}"]`,
@@ -763,9 +821,10 @@ try {
           first.publisher,
           `${first.sourceId}.publisher`,
         );
-        assert.ok(
-          (await drawer.textContent()).includes(chain.sources[0].sha256),
-        );
+        for (const source of chain.sources) {
+          assert.match(source.sha256, /^[a-f0-9]{64}$/);
+          assert.ok(!shown.includes(source.sha256));
+        }
         const outside = await drawer.evaluate((root) => {
           const clone = root.cloneNode(true);
           clone

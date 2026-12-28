@@ -24,6 +24,11 @@ const GUIDE_USES = new Map<string, StringKey>([
   ['CommercialPrices', 'layers.guide.commercial'],
 ]);
 
+export function guideUseLabel(name: string, language: Language) {
+  const key = GUIDE_USES.get(name);
+  return key && text(language, key);
+}
+
 export function GuideUse({
   name,
   language,
@@ -31,17 +36,16 @@ export function GuideUse({
   name: string;
   language: Language;
 }) {
-  const key = GUIDE_USES.get(name);
-  return key ? (
-    text(language, key)
-  ) : (
-    <FactChip
-      variant="reference"
-      kind="published_text"
-      value={name}
-      recordId={name}
-      language={language}
-    />
+  return (
+    guideUseLabel(name, language) ?? (
+      <FactChip
+        variant="reference"
+        kind="published_text"
+        value={name}
+        recordId={name}
+        language={language}
+      />
+    )
   );
 }
 

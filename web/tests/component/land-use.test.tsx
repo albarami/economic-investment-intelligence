@@ -260,9 +260,21 @@ for (const language of ['en', 'ar'] as const) {
       expect(view.plate()!.querySelector('table')!.textContent).toContain(name);
       fireEvent.click(root.querySelector('button[data-feature]')!);
       expect(root.querySelector(pricedPanel)?.textContent).toContain(name);
+      const source = root.querySelector('[data-part="layer-chain"]')!;
       expect(
-        root.querySelector('[data-part="layer-chain"]')?.textContent,
-      ).toContain(use[0]);
+        layer.class_breaks!.some((group) => group.group_key === use[0]),
+      ).toBe(true);
+      expect(
+        source
+          .querySelector('[data-guide-use]')
+          ?.getAttribute('data-guide-use'),
+      ).toBe(use[0]);
+      if (name !== use[0]) expect(source.textContent).toContain(name);
+      else
+        expect(source.textContent).toContain(
+          text(language, 'layers.guide.use'),
+        );
+      expect(source.textContent).not.toContain(use[0]);
       expect(numeralsOutsideChips(view.plate()!)).toEqual([]);
     }
   });

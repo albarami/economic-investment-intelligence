@@ -52,22 +52,43 @@ export function chainReferences(
     add(source.sourceId, 'calendar_date', source.retrievalDate);
   }
   if (!evidenceOpen) return refs;
-  add(chain.factId, 'published_text', chain.tableName);
-  add(chain.lineageId, 'published_text', chain.method);
-  add(chain.lineageId, 'published_text', chain.methodVersion);
+  // The checked release still supplies every chain field. Only published
+  // values have chips. Unread terms and dates are catalogue sentences.
   for (const source of chain.sources) {
     add(source.sourceId, 'published_text', source.publisher);
-    add(source.sourceId, 'published_text', source.licenceBasis);
-    add(source.sourceId, 'published_text', source.termsWords);
-    add(
-      source.sourceId,
-      source.termsReadOn === 'pending' ? 'published_text' : 'calendar_date',
-      source.termsReadOn,
-    );
+    if (source.termsWords !== 'terms to be read')
+      add(source.sourceId, 'published_text', source.termsWords);
+    if (source.termsReadOn !== 'pending')
+      add(source.sourceId, 'calendar_date', source.termsReadOn);
     add(source.sourceId, 'published_text', source.datasetOrPage);
-    add(source.sourceId, 'published_text', source.licenceOrTerms);
+    if (
+      ![
+        'NASA-guidance',
+        'not_stated',
+        'publisher-terms',
+        'owner_decision',
+      ].includes(source.licenceOrTerms)
+    )
+      add(source.sourceId, 'published_text', source.licenceOrTerms);
     add(source.sourceId, 'calendar_date', source.retrievalDate);
-    add(source.sourceId, 'published_text', source.sha256);
+    if (source.sourceId.split('/')[0] === 'ntl_blackmarble')
+      add(
+        source.sourceId,
+        'published_text',
+        'NASA Black Marble VNP46A3, DOI 10.5067/VIIRS/VNP46A3.002',
+      );
+    if (source.sourceId.split('/')[0] === 'worldpop_qat_agesex')
+      add(
+        source.sourceId,
+        'published_text',
+        'WorldPop, DOI 10.5258/SOTON/WP00841',
+      );
+    if (source.licenceOrTerms === 'CC-BY-4.0')
+      add(
+        source.sourceId,
+        'published_text',
+        'creativecommons.org/licenses/by/4.0/',
+      );
   }
   return refs;
 }

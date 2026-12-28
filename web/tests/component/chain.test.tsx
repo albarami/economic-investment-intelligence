@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useState } from 'react';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, describe, expect, it, vi } from 'vitest';
 
 afterEach(() => {
   cleanup();
@@ -381,16 +381,26 @@ describe('source chain', () => {
       'label',
       'chip',
       'status',
-      'why',
-      'fact',
-      'table',
-      'method',
-      'source',
       'coverage',
       'caveat',
-      'reliability',
+      'method',
+      'why',
+      'source',
       'receipt',
     ]);
+    const ready = registry.resolve(factId(0));
+    expect(ready.status).toBe('ready');
+    if (ready.status !== 'ready') throw Error('expected complete chain');
+    expect(ready.binding.fact.reliability).toBe('standard');
+    expect(ready.binding.fact.fact_id).toBe(factId(0));
+    expect(ready.table.tableName).toBe('sample_counts');
+    expect(ready.lineage.method).toBe('sample_method');
+    for (const value of [
+      factId(0),
+      ready.table.tableName,
+      ready.lineage.method,
+    ])
+      expect(open.container.textContent).not.toContain(value);
     expect(within(open.container).getByRole('link').getAttribute('href')).toBe(
       '/privacy-receipt',
     );
@@ -469,17 +479,30 @@ describe.each(['en', 'ar'] as const)('source credit in %s', (language) => {
       const row = rows[index]!;
       expect(row.textContent).toContain(source.publisher);
       const credit = row.querySelector('[data-component="source_credit"]')!;
-      const chips = credit.querySelectorAll('[data-fact-chip="reference"]');
-      expect(chips[1]?.textContent).toBe(source.licenceBasis);
+      const chips = credit.querySelectorAll(
+        '[data-fact-chip="reference"], [data-credit-word]',
+      );
+      const chain = heights.read.registry.resolve(body.facts[0]!.fact.fact_id);
+      assert(chain.status === 'ready');
+      expect(chain.sources[index]).toMatchObject({
+        licenceBasis: source.licenceBasis,
+      });
+      expect(credit.textContent).not.toContain(source.licenceBasis);
       if (source.sourceId !== 'landmark_heights/SYN-LM-0001') {
         expect(credit.querySelector('[data-missing]')).toBeNull();
-        expect(chips[2]?.textContent).toBe(source.termsWords);
-        expect(chips[3]?.getAttribute('data-kind')).toBe(
-          source.termsReadOn === 'pending' ? 'published_text' : 'calendar_date',
+        expect(chips[1]?.textContent).toBe(
+          source.termsWords === 'terms to be read'
+            ? language === 'ar'
+              ? 'لم تُراجع الشروط بعد.'
+              : 'Terms have yet to be reviewed.'
+            : source.termsWords,
+        );
+        expect(chips[2]?.getAttribute('data-kind')).toBe(
+          source.termsReadOn === 'pending' ? 'catalogue' : 'calendar_date',
         );
         continue;
       }
-      expect(chips).toHaveLength(2);
+      expect(chips).toHaveLength(1);
       expect(credit.querySelectorAll('[data-missing]')).toHaveLength(2);
       expect(
         credit.querySelector('[data-missing="terms_words"]')?.textContent,
@@ -540,9 +563,13 @@ describe.each(['en', 'ar'] as const)('source credit in %s', (language) => {
     expect(rows).toHaveLength(2);
     for (const [index, source] of input.sources.entries()) {
       const row = rows[index]!;
+      const chain = registryFrom(input).resolve(factId(0));
+      assert(chain.status === 'ready');
+      expect(chain.sources[index]).toEqual(source);
+      expect(row.textContent).not.toContain(source.licenceBasis);
       for (const [label, value] of [
         [arabic ? 'الناشر' : 'Publisher', source.publisher],
-        [arabic ? 'أساس الترخيص' : 'Licence basis', source.licenceBasis],
+
         [arabic ? 'نص الشروط' : 'Terms as published', source.termsWords],
       ] as const) {
         const pair = [...row.querySelectorAll('.chain-pair')].find(
@@ -643,7 +670,7 @@ describe.each(['en', 'ar'] as const)('source credit in %s', (language) => {
     expect(root.textContent).not.toContain('INVENTED');
   });
 
-  it('P8 preserves both unread literals as published text', () => {
+  it('P8 preserves both unread literals in the chain and explains them', () => {
     const input = twoSourceInput();
     const second = input.sources[1]!;
     second.termsWords = 'terms to be read';
@@ -651,11 +678,25 @@ describe.each(['en', 'ar'] as const)('source credit in %s', (language) => {
     const row = drawer(input).querySelectorAll('[data-part="source"]')[1]!;
     const published = [
       ...row.querySelectorAll(
-        '[data-kind="published_text"][data-record="src_beta"]',
+        ':is([data-kind="published_text"],[data-credit-word])[data-record="src_beta"]',
       ),
     ].map((chip) => chip.textContent);
-    expect(published).toContain('terms to be read');
-    expect(published).toContain('pending');
+    const chain = registryFrom(input).resolve(factId(0));
+    assert(chain.status === 'ready');
+    expect(chain.sources[1]).toMatchObject({
+      termsWords: 'terms to be read',
+      termsReadOn: 'pending',
+    });
+    expect(published).not.toContain('terms to be read');
+    expect(published).not.toContain('pending');
+    expect(published).toContain(
+      language === 'ar'
+        ? 'لم تُراجع الشروط بعد.'
+        : 'Terms have yet to be reviewed.',
+    );
+    expect(published).toContain(
+      language === 'ar' ? 'لم تُقرأ بعد' : 'Not yet read',
+    );
     expect(row.querySelectorAll('[data-kind="calendar_date"]')).toHaveLength(1);
   });
 });
@@ -741,7 +782,15 @@ describe('shell', () => {
       reviewMarks().filter((mark) => mark === 'model-review'),
       // Decision 0207 plus the update notice and its button. The credit of
       // the second height source waits for its native review again.
-    ).toHaveLength(237 + 18 + 2 - 1);
+    ).toHaveLength(237 + 18 + 2 - 1 - 5);
+    for (const key of [
+      'drawer.missing',
+      'operational.defaultPriceRead',
+      'operational.method',
+      'operational.price',
+      'layers.apportion.method',
+    ] as const)
+      expect(ar.review[key]).toBe('pending-native-review');
     expect(ar.review['credits.wsf3d.copyright']).toBe('pending-native-review');
     expect(ar.review['opening.updated']).toBe('model-review');
     expect(ar.review['opening.reload']).toBe('model-review');
@@ -1124,7 +1173,12 @@ describe('N6 missing links, colour and range bounds', () => {
             onClose={() => undefined}
           />,
         );
-        const sentence = catalogueText(language, `drawer.link.${link}`);
+        const sentence = catalogueText(language, 'drawer.missing');
+        expect(
+          view.container
+            .querySelector('[data-missing]')
+            ?.getAttribute('data-missing'),
+        ).toBe(link);
         expect(view.container.textContent).toContain(sentence);
         expect(DIGIT.test(view.container.textContent ?? '')).toBe(false);
         view.unmount();

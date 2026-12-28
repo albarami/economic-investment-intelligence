@@ -98,7 +98,8 @@ it.each(languages)(
     );
     details.open = true;
     expect(details.textContent).toContain('INVENTED gazetteer terms');
-    expect(details.textContent).toContain('portal_terms');
+    expect(gazetteer.licenceBasis).toBe('portal_terms');
+    expect(details.textContent).not.toContain('portal_terms');
     expect(container.querySelector('[data-candidate]')).not.toBeNull();
   },
 );

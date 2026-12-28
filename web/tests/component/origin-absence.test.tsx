@@ -244,8 +244,11 @@ describe('kept method honesty', () => {
         view.container.querySelector('[data-part="coverage"]')?.textContent,
       ).toBe(text(language, 'coverage.rows_kept'));
       expect(
-        view.container.querySelector('[data-part="reliability"]')?.textContent,
-      ).toBe(text(language, 'drawer.reliability.standard'));
+        registryFrom(inputFor('suppressed')).resolve(factId(0)),
+      ).toMatchObject({ binding: { fact: { reliability: 'standard' } } });
+      expect(view.container.textContent).not.toContain(
+        text(language, 'drawer.reliability.standard'),
+      );
       expect(view.container.querySelector('.chip-withheld')).toBeTruthy();
     });
     it(`keeps evidence status, method, pipeline version and publisher in ${language}`, () => {
@@ -263,11 +266,13 @@ describe('kept method honesty', () => {
           Boolean(view.container.querySelector('[data-mark="withheld"]')),
         ).toBe(provenance === 'suppressed');
         expect(
-          view.container.querySelector('[data-part="method"]')?.textContent,
-        ).toContain('area method');
-        expect(
-          view.container.querySelector('[data-part="method"]')?.textContent,
-        ).toContain('v1');
+          registryFrom(inputFor(provenance)).resolve(factId(0)),
+        ).toMatchObject({
+          status: 'ready',
+          lineage: { method: 'area method', methodVersion: 'v1' },
+        });
+        expect(view.container.textContent).not.toContain('area method');
+        expect(view.container.textContent).not.toContain('v1');
         expect(
           view.container.querySelector('[data-part="source"]')?.textContent,
         ).toContain('Cedar pipeline');

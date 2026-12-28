@@ -260,12 +260,21 @@ it.each(languages)(
     expect(
       details.querySelectorAll('[data-component="source_credit"]'),
     ).toHaveLength(1);
-    const chips = details.querySelectorAll('[data-fact-chip="reference"]');
+    expect(source.licenceBasis).toBe('owner_decision');
+    expect(details.textContent).not.toContain(source.licenceBasis);
+    expect(details.textContent).not.toContain(source.termsReadOn);
+    expect(
+      details
+        .querySelector('[data-credit-word]')
+        ?.getAttribute('data-credit-word'),
+    ).toBe('drawer.noReadDate');
+    const chips = details.querySelectorAll(
+      '[data-fact-chip="reference"],[data-credit-word]',
+    );
     expect([...chips].map((chip) => chip.textContent)).toEqual([
       source.publisher,
-      source.licenceBasis,
       source.termsWords,
-      source.termsReadOn,
+      language === 'ar' ? 'لم تُقرأ بعد' : 'Not yet read',
     ]);
     fireEvent.click(results.querySelector('[data-candidate="INVENTED-both"]')!);
     expect(view.onSelect).toHaveBeenCalledExactlyOnceWith(

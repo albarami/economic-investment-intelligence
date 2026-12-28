@@ -29,9 +29,15 @@ function layer(count: number) {
   const payload = basePayload({ sources: sources.map(layerSourceRow) });
   const places = payload.layers[0]!;
   places.source_chain_fact_id = ids[0]!;
-  places.features = ids.map((id) => ({
+  places.features = ids.map((id, index) => ({
     ...places.features[0]!,
     feature_id: `sample_${id}`,
+    name_segments: [
+      {
+        kind: 'plain',
+        text: `Sample place ${String.fromCodePoint(0x4e00 + index)}`,
+      },
+    ],
     fact_id: id,
   }));
   const registry = layerRegistry(
@@ -130,6 +136,9 @@ describe.each(['en', 'ar'] as const)('layer chain in %s', (language) => {
       if (opened.length) fireEvent.click(next()!);
       const buttons = links();
       expect(buttons).toHaveLength(size);
+      expect(new Set(buttons.map((button) => button.textContent)).size).toBe(
+        size,
+      );
       expect(buttons.every((button) => !button.closest('[hidden]'))).toBe(true);
       expect(numeralsOutsideChips(chain)).toEqual([]);
       for (const button of buttons) fireEvent.click(button);

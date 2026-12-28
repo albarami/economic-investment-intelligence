@@ -6,6 +6,7 @@
  */
 import type { ReactElement } from 'react';
 import type { Gap, Listing, Slot, PriceGround } from '../../api/point-context';
+import { datasetName } from '../../facts/source-words';
 import { FactChip, type ReferenceKind } from '../../facts/FactChip';
 import type { FactRegistry } from '../../facts/registry';
 import type { Fact, SourceRow } from '../../facts/types';
@@ -504,7 +505,7 @@ function Directory({ fact, show }: { fact: Fact; show: Show }) {
   const source = chain.status === 'ready' ? chain.sources[0] : undefined;
   return source ? (
     <Words
-      value={source.datasetOrPage}
+      value={datasetName(show.language, source)}
       id={source.sourceId}
       language={show.language}
     />
@@ -582,7 +583,7 @@ export function Credit({
       />
       {' · '}
       <Words
-        value={source.datasetOrPage}
+        value={datasetName(language, source)}
         id={source.sourceId}
         language={language}
       />

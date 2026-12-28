@@ -10,7 +10,7 @@ const words = {
     old: 'January 2016',
     missing: 'No data for this request.',
     mark: 'Inferred',
-    method: 'Apportioned by the recorded method',
+    method: 'How we estimated the figure',
     geography: 'Source geography',
     crossing:
       'The area crosses municipal boundaries. No estimate is available.',
@@ -23,7 +23,7 @@ const words = {
     old: 'يناير 2016',
     missing: 'لا توجد بيانات لهذا الطلب.',
     mark: 'مستنتج',
-    method: 'موزعة بالمنهج المسجل',
+    method: 'كيف قدّرنا الرقم',
     geography: 'جغرافيا المصدر',
     crossing: 'تتجاوز المنطقة حدود البلدية. لا يتوفر تقدير.',
   },
@@ -127,12 +127,14 @@ export async function checkPermits(page, lang, theme, expectCredits) {
   await boundary.locator('summary').click();
   await expectCredits(boundary, lang, 'outline');
   const credit = await boundary.innerText();
-  for (const bit of [
-    'Invented cartographer',
-    'invented.module.hold@v1',
-    'Invented municipal outlines',
-    'cd'.repeat(32),
-  ])
+  for (const [field, value] of [
+    ['data-method', 'invented.module.hold@v1'],
+    ['data-hash', 'cd'.repeat(32)],
+  ]) {
+    assert.equal(await boundary.getAttribute(field), value);
+    assert.ok(!credit.includes(value), field);
+  }
+  for (const bit of ['Invented cartographer', 'Invented municipal outlines'])
     assert.ok(credit.includes(bit), credit);
   await clean(page);
   await boundary.locator('summary').click();
@@ -170,14 +172,20 @@ export async function checkPermits(page, lang, theme, expectCredits) {
     expected.mark,
   );
   const estimate = await panel.innerText();
+  for (const [field, value] of [
+    ['data-method', 'area@C18-v1'],
+    ['data-geography', 'municipality:west'],
+  ]) {
+    assert.equal(await detail.getAttribute(field), value);
+    assert.ok(!estimate.includes(value), field);
+  }
   for (const item of [
     '30',
     expected.type,
     expected.month,
     expected.method,
     expected.geography,
-    'area@C18-v1',
-    'municipality:west',
+    lang === 'ar' ? 'حدود البلديات' : 'Municipal boundaries',
   ])
     assert.ok(estimate.includes(item), estimate);
   await chain(page, panel, true, lang, expectCredits);

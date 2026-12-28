@@ -424,6 +424,54 @@ dialog.drawer {
   color: var(--eii-text);
 }
 
+.drawer-body,
+.context-chain,
+[data-part='layer-chain'],
+[data-part='permit-boundary'],
+.operational-meter {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.drawer-body [data-part='label'] {
+  font: var(--eii-type-title);
+  margin-block: var(--eii-space-3) 0;
+}
+
+.drawer-block > p,
+.drawer-body [data-part='method-words'] {
+  margin-block: 0;
+}
+
+.drawer-body [data-part='method-words'] .chain-label {
+  display: block;
+  margin-block-end: var(--eii-space-2);
+}
+
+.drawer-body .chip,
+.drawer-body .chip-num,
+.drawer-body .chain-value,
+.context-chain .chip,
+.context-chain .chip-num,
+.context-chain .chain-value,
+[data-part='layer-chain'] .chip,
+[data-part='layer-chain'] .chip-num,
+[data-part='layer-chain'] .chain-value,
+[data-part='layer-chain'] button,
+[data-part='permit-boundary'] .chip,
+[data-part='permit-boundary'] .chip-num,
+[data-part='permit-boundary'] .chain-value {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.drawer-body,
+.context-chain {
+  line-height: 1.65;
+}
+
 .drawer-body {
   display: flex;
   flex-direction: column;

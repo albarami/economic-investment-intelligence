@@ -1,38 +1,21 @@
-/**
- * One fact's source chain. The receipt address is injected.
- * Dates, codes and hashes render through the reference chip.
- */
+/** The registry verifies the entire chain before any citation or figure is drawn. */
 import { useEffect, useRef, type RefObject } from 'react';
 
+import { fragmentField } from '../brief/catalogue';
 import { contextFamilies } from '../cards/public-context-contract';
 import { direction, text, type Language, type StringKey } from '../i18n';
+import { LAYER_ENTRIES } from '../stage/layers/registry';
 import { FactChip, type ReferenceBinding } from './FactChip';
 import { EvidenceMark, WithheldMark } from './ProvenanceMark';
 import type { FactRegistry } from './registry';
-import { Pair, SourceCredit, splitSource } from './SourceCredit';
-import type { Fact, MissingLink, Reliability, Resolution } from './types';
-
-const MISSING_KEY: Record<MissingLink, StringKey> = {
-  fact: 'drawer.link.fact',
-  release: 'drawer.link.release',
-  table: 'drawer.link.table',
-  lineage: 'drawer.link.lineage',
-  method: 'drawer.link.method',
-  method_version: 'drawer.link.method_version',
-  source: 'drawer.link.source',
-  publisher: 'drawer.link.publisher',
-  licence_basis: 'drawer.link.licence_basis',
-  terms_words: 'drawer.link.terms_words',
-  terms_read_on: 'drawer.link.terms_read_on',
-  dataset_or_page: 'drawer.link.dataset_or_page',
-  licence_or_terms: 'drawer.link.licence_or_terms',
-  retrieval_date: 'drawer.link.retrieval_date',
-  hash: 'drawer.link.hash',
-  release_identity: 'drawer.link.release_identity',
-  input_class_source: 'drawer.link.input_class_source',
-  source_kind: 'drawer.link.source_kind',
-  companion: 'drawer.link.companion',
-};
+import {
+  CitationFields,
+  distinctCredits,
+  Pair,
+  splitSource,
+} from './SourceCredit';
+import { methodOf } from './source-words';
+import type { Fact, Resolution } from './types';
 
 export interface GuideConversion {
   publishedId: string;
@@ -42,6 +25,7 @@ export interface GuideConversion {
 export function SourceChainDrawer({
   factId,
   guide,
+  layer,
   registry,
   language,
   receiptHref,
@@ -50,6 +34,7 @@ export function SourceChainDrawer({
 }: {
   factId: string;
   guide?: GuideConversion;
+  layer?: string;
   registry: FactRegistry;
   language: Language;
   receiptHref?: string;
@@ -120,6 +105,7 @@ export function SourceChainDrawer({
         <ReadyChain
           factId={factId}
           guide={guide}
+          layer={layer}
           resolution={resolution}
           registry={registry}
           language={language}
@@ -127,9 +113,7 @@ export function SourceChainDrawer({
         />
       ) : (
         <p data-part="missing">
-          {resolution.status === 'refused'
-            ? text(language, MISSING_KEY[resolution.missing])
-            : text(language, 'drawer.missing')}
+          {text(language, 'drawer.missing')}
           {resolution.status === 'refused' ? (
             <span data-missing={resolution.missing} />
           ) : null}
@@ -167,200 +151,337 @@ export function contextGeography(fact: Fact, language: Language) {
   );
 }
 
-function ReadyChain({
-  factId,
-  guide,
-  resolution,
-  registry,
-  language,
-  receiptHref,
-}: {
+type Ready = Extract<Resolution, { status: 'ready' }>;
+type ChainProps = {
   factId: string;
   guide?: GuideConversion;
-  resolution: Extract<Resolution, { status: 'ready' }>;
+  resolution: Ready;
   registry: FactRegistry;
   language: Language;
+  layer?: string;
   receiptHref?: string;
+};
+
+export function MethodWords({
+  resolution,
+  language,
+  conversion = false,
+  caption = false,
+  layer,
+}: {
+  resolution: Ready;
+  language: Language;
+  conversion?: boolean;
+  caption?: boolean;
+  layer?: string;
 }) {
-  const fact = resolution.binding.fact;
+  const key = methodOf(resolution, conversion, layer);
+  return key ? (
+    <p data-part="method-words">
+      {!layer && !caption && (
+        <span className="chain-label">{text(language, 'pick.method')} </span>
+      )}
+      {text(language, key)}
+    </p>
+  ) : null;
+}
+
+export function contextWords(key: string, language: Language): string {
+  return (
+    fragmentField(key, language === 'ar' ? 'template_ar' : 'template_en') ?? ''
+  );
+}
+
+export function ContextDetails({
+  resolution,
+  language,
+  ...reference
+}: { resolution: Ready; language: Language } & ReferenceBinding) {
+  const {
+    binding: { metricKey, qualifiers, fact },
+    lineage,
+  } = resolution;
+  return (
+    <>
+      {' '}
+      {metricKey === 'venue_busyness_index' &&
+      qualifiers?.hour &&
+      qualifiers.day_of_week ? (
+        <div className="context-meta">
+          <bdi>
+            {contextWords(`context_${qualifiers?.day_of_week}`, language)}
+          </bdi>
+          <FactChip
+            variant="reference"
+            {...reference}
+            kind="published_text"
+            value={qualifiers.hour}
+            recordId={fact.fact_id}
+            language={language}
+          />
+          <span>{contextWords('context_retrieved', language)}</span>
+          <FactChip
+            variant="reference"
+            {...reference}
+            kind="calendar_date"
+            value={fact.period}
+            recordId={fact.fact_id}
+            language={language}
+          />
+          {!lineage.providerUpdatedOn ? (
+            <span>{contextWords('context_update_not_stated', language)}</span>
+          ) : (
+            <>
+              <span>{contextWords('context_updated', language)}</span>
+              <FactChip
+                variant="reference"
+                {...reference}
+                kind="calendar_date"
+                value={lineage.providerUpdatedOn}
+                recordId={fact.fact_id}
+                language={language}
+              />
+            </>
+          )}
+        </div>
+      ) : null}
+      {metricKey === 'population_grid_people' && qualifiers?.sex ? (
+        <div className="context-meta">
+          {!qualifiers?.age_band || qualifiers.age_band === 'all' ? (
+            <span>{contextWords('context_all_ages', language)}</span>
+          ) : (
+            <>
+              <span>{contextWords('context_age_band', language)}</span>
+              <FactChip
+                variant="reference"
+                {...reference}
+                kind="published_text"
+                value={qualifiers.age_band}
+                recordId={fact.fact_id}
+                language={language}
+              />
+            </>
+          )}
+          <span>{contextWords(`context_${qualifiers?.sex}`, language)}</span>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function scopeOf({ geography }: Fact, language: Language) {
+  if (geography.kind === 'area_shape') return text(language, 'context.area');
+  if (geography.kind === 'national') return text(language, 'drawer.national');
+  const code = geography.public_code;
+  if (code?.startsWith('district:')) return text(language, 'drawer.district');
+  if (code?.startsWith('municipality:'))
+    return text(language, 'drawer.municipality');
+  if (code?.startsWith('zone:')) return text(language, 'drawer.zone');
+  return null;
+}
+
+function FigureCaption({ fact, language }: { fact: Fact; language: Language }) {
+  const scope = scopeOf(fact, language);
+  const period = fact.period;
+  const kind = /^\d{4}$/.test(period)
+    ? 'calendar_year'
+    : /^\d{4}-\d{2}$/.test(period)
+      ? 'calendar_month'
+      : /^\d{4}-\d{2}-\d{2}$/.test(period)
+        ? 'calendar_date'
+        : null;
+  return (
+    <div className="context-caption">
+      {kind && (
+        <FactChip
+          variant="reference"
+          kind={kind}
+          value={period}
+          recordId={fact.fact_id}
+          language={language}
+        />
+      )}
+      {scope && (
+        <FactChip
+          variant="reference"
+          kind="published_text"
+          value={scope}
+          recordId={fact.fact_id}
+          language={language}
+        />
+      )}
+    </div>
+  );
+}
+
+function Figure({ factId, guide, resolution, registry, language }: ChainProps) {
+  const { fact, metricKey } = resolution.binding;
   const radianceArea =
-    resolution.binding.metricKey === contextFamilies.night_lights.metric &&
+    metricKey === contextFamilies.night_lights.metric &&
     fact.geography.kind === 'area_shape';
+  const title = layerTitle(metricKey, language);
   const label =
     guide?.publishedId === factId
       ? text(language, 'layers.guide.published')
-      : language === 'ar'
-        ? fact.label_ar
-        : fact.label_en;
+      : title && fact.label_en === 'Published layer value'
+        ? title
+        : language === 'ar'
+          ? fact.label_ar
+          : fact.label_en;
   return (
-    <div className="drawer-body" lang={language} dir={direction(language)}>
-      <div className="drawer-block">
-        <p data-part="label">{label}</p>
-        <div data-part="chip">
+    <div className="drawer-block">
+      <p data-part="label">{label}</p>
+      <div data-part="chip">
+        <FactChip
+          variant="value"
+          size="large"
+          factId={factId}
+          registry={registry}
+          language={language}
+          onOpen={() => undefined}
+          figure
+        />
+        {radianceArea && <FigureCaption fact={fact} language={language} />}
+      </div>
+      {metricKey === 'venue_busyness_index' ? (
+        <span>{text(language, 'context.venue')}</span>
+      ) : (
+        !radianceArea && <FigureCaption fact={fact} language={language} />
+      )}
+      <ContextDetails resolution={resolution} language={language} />
+      {guide && guide.publishedId !== factId && (
+        <div className="guide-original">
+          <span>{text(language, 'layers.guide.published')}</span>
           <FactChip
             variant="value"
-            size="large"
-            factId={factId}
+            size="standard"
+            factId={guide.publishedId}
             registry={registry}
             language={language}
             onOpen={() => undefined}
             figure
           />
-          {radianceArea ? (
-            <div className="context-caption">
-              <ContextPeriod
-                kind="calendar_month"
-                fact={fact}
-                language={language}
-              />
-              <FactChip
-                variant="reference"
-                kind="published_text"
-                value={contextGeography(fact, language)}
-                recordId={fact.fact_id}
-                language={language}
-              />
-            </div>
-          ) : null}
         </div>
-        {guide && guide.publishedId !== factId && (
-          <div className="guide-original">
-            <span>{text(language, 'layers.guide.published')}</span>
-            <FactChip
-              variant="value"
-              size="standard"
-              factId={guide.publishedId}
-              registry={registry}
-              language={language}
-              onOpen={() => undefined}
-              figure
-            />
-          </div>
-        )}
-        {resolution.display === 'withheld' ? (
-          <p data-part="withheld">
-            <WithheldMark language={language} />
-          </p>
-        ) : null}
-        <p data-part="status">
-          <EvidenceMark status={fact.evidence_status} language={language} />
+      )}
+      {resolution.display === 'withheld' ? (
+        <p data-part="withheld">
+          <WithheldMark language={language} />
         </p>
-      </div>
-      <ol data-part="why" className="thread">
-        <li data-part="fact">{text(language, 'drawer.fact')}</li>
-        <li data-part="table">
-          <span className="chain-label">
-            {text(language, 'drawer.release')}
-          </span>
-          <FactChip
-            variant="reference"
-            language={language}
-            kind="published_text"
-            value={resolution.table.tableName}
-            recordId={resolution.table.tableName}
-          />
-        </li>
-        <li data-part="method">
-          {resolution.lineage.methodKey && (
-            <p data-part="method-words">
-              <span className="chain-label">
-                {text(language, 'pick.method')}
-              </span>{' '}
-              {text(language, `pick.method.${resolution.lineage.methodKey}`)}
-            </p>
-          )}
-          <Pair
-            label={text(language, 'drawer.method')}
-            value={resolution.lineage.method}
-            recordId={resolution.lineage.lineageId}
-            language={language}
-          />
-          <FactChip
-            variant="reference"
-            language={language}
-            kind="published_text"
-            value={resolution.lineage.methodVersion}
-            recordId={resolution.lineage.methodVersion}
-          />
-          {guide && (
-            <div data-part="guide-method">
-              <Pair
-                label={text(language, 'layers.guide.divisor')}
-                value={guide.divisor}
-                recordId={resolution.lineage.lineageId}
-                language={language}
-              />
-              <p>{text(language, 'layers.guide.method')}</p>
-            </div>
-          )}
-        </li>
-        {resolution.sources.map(splitSource).map((source) => (
-          <li key={source.sourceId} data-part="source">
-            <SourceCredit
-              credit={source.credit}
-              recordId={source.sourceId}
-              language={language}
-            />
-            <Pair
-              label={text(language, 'drawer.dataset')}
-              value={source.datasetOrPage}
-              recordId={source.sourceId}
-              language={language}
-            />
-            <Pair
-              label={text(language, 'drawer.licence')}
-              value={source.licenceOrTerms}
-              recordId={source.sourceId}
-              language={language}
-            />
-            <Pair
-              label={text(language, 'drawer.retrieved')}
-              language={language}
-              kind="calendar_date"
-              value={source.retrievalDate}
-              recordId={source.sourceId}
-            />
-            <Pair
-              label={text(language, 'drawer.hash')}
-              language={language}
-              value={source.sha256}
-              recordId={source.sourceId}
-            />
-          </li>
-        ))}
-      </ol>
-      <div className="drawer-block">
-        <p data-part="coverage">
-          {fact.coverage_keys.map((key) => (
-            <span key={key}>{sentence(language, 'coverage', key)}</span>
-          ))}
-        </p>
-        <p data-part="caveat">
-          {fact.caveat_keys.map((key) => (
-            <span key={key}>{sentence(language, 'caveat', key)}</span>
-          ))}
-        </p>
+      ) : null}
+      <p data-part="status">
+        <EvidenceMark status={fact.evidence_status} language={language} />
+      </p>
+      {fact.reliability === 'low_count' && (
         <p data-part="reliability">
-          {text(language, reliabilityKey(fact.reliability))}
+          {text(language, 'drawer.reliability.low_count')}
         </p>
-        {receiptHref ? (
-          <a data-part="receipt" href={receiptHref}>
-            {text(language, 'drawer.receipt')}
-          </a>
-        ) : null}
-      </div>
+      )}
+      <p data-part="coverage">
+        {fact.coverage_keys.map((key) => (
+          <span key={key}>{sentence(language, 'coverage', key)}</span>
+        ))}
+      </p>
+      <p data-part="caveat">
+        {fact.caveat_keys.map((key) => (
+          <span key={key}>{sentence(language, 'caveat', key)}</span>
+        ))}
+      </p>
     </div>
   );
 }
 
-const RELIABILITY_KEY: Record<Reliability, StringKey> = {
-  standard: 'drawer.reliability.standard',
-  low_count: 'drawer.reliability.low_count',
-  not_applicable: 'drawer.reliability.not_applicable',
-};
+function layerFor(metric: string) {
+  return LAYER_ENTRIES.find((item) => item.metricKeys.includes(metric))?.key;
+}
 
-function reliabilityKey(value: Reliability): StringKey {
-  return RELIABILITY_KEY[value];
+function layerTitle(metric: string, language: Language) {
+  const layer = layerFor(metric);
+  return layer && text(language, `layers.name.${layer}` as StringKey);
+}
+
+// Ordinary map records can carry an identifier or retrieval date solely to
+// attach the source. They never stand for the measure of a selected feature.
+function recordLayer({ binding: { metricKey, fact } }: Ready) {
+  const code = fact.geography.public_code;
+  if (!code?.startsWith('place:') && !code?.startsWith('feature:')) return;
+  if (
+    (fact.unit === 'calendar_date' && !metricKey.startsWith('fdi_')) ||
+    (fact.unit === 'published_text' &&
+      code.slice(code.indexOf(':') + 1) === fact.value)
+  )
+    return layerFor(metricKey);
+}
+
+function ReadyChain(props: ChainProps) {
+  const { resolution, language, guide, receiptHref } = props;
+  const layer = props.layer ?? recordLayer(resolution);
+  const { metricKey, fact } = resolution.binding;
+  // Both linked guide prices explain how the per-metre price was obtained.
+  const conversion = !layer && guide;
+  const credits = distinctCredits(
+    resolution.sources.map(splitSource),
+    language,
+  );
+  return (
+    <div className="drawer-body" lang={language} dir={direction(language)}>
+      {layer ? (
+        <div className="drawer-block">
+          <p data-part="label">
+            {text(language, `layers.name.${layer}` as StringKey)}
+          </p>
+        </div>
+      ) : (
+        <Figure {...props} />
+      )}
+      <div data-part="method" data-method={resolution.lineage.method}>
+        {conversion && (
+          <div data-part="guide-method">
+            <Pair
+              label={text(language, 'layers.guide.divisor')}
+              value={conversion.divisor}
+              recordId={fact.fact_id}
+              language={language}
+            />
+          </div>
+        )}
+        <MethodWords
+          resolution={resolution}
+          language={language}
+          conversion={!!conversion}
+          layer={layer}
+        />
+        {(conversion ||
+          layer === 'land_prices' ||
+          methodOf(resolution) === 'pick.method.convert') && (
+          <p>{text(language, 'pick.method.guide')}</p>
+        )}
+        {metricKey === 'place_listing' && (
+          <p>{text(language, 'layers.listings.incomplete')}</p>
+        )}
+        {metricKey === 'station_distance' && (
+          <p>{text(language, 'pick.method.rail')}</p>
+        )}
+        {(layer === 'fdi_projects' || metricKey.startsWith('fdi_')) && (
+          <p>
+            {text(language, 'layers.fdi.caveat.estimates')} ·{' '}
+            {text(language, 'layers.fdi.caveat.coverage')}
+          </p>
+        )}
+      </div>
+      <ol data-part="why" className="thread">
+        {credits.map((source) => (
+          <li key={source.sourceId} data-part="source">
+            <CitationFields source={source} language={language} />
+          </li>
+        ))}
+      </ol>
+      {receiptHref && (
+        <a data-part="receipt" href={receiptHref}>
+          {text(language, 'drawer.receipt')}
+        </a>
+      )}
+    </div>
+  );
 }
 
 function sentence(
