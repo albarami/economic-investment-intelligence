@@ -3,10 +3,22 @@ import { ask, getTurns } from '../../src/journeys/answer/turns';
 import { text } from '../../src/i18n';
 import list from '../../src/journeys/map-questions.generated.json';
 import { hasAnswer, PARTS } from '../../src/journeys/answer/parts';
-import { cleanup, fireEvent, render, act } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  act,
+  waitFor,
+} from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { readUseChoice, resetUseChoice } from '../../src/stage/layers/land-use';
 import { importsPacket, licencesPacket } from '../support/market';
+import {
+  feed,
+  keys as districts,
+  sample,
+  search,
+} from '../support/place-reads';
 import { MountedPublicShell } from '../../src/app/MountedPublicShell';
 
 afterEach(() => {
@@ -396,6 +408,105 @@ it.each(['en', 'ar'] as const)(
 const plans = ['electricity_growth', 'hotel_season', 'land_prices'];
 const absentField = '[data-follow], [data-part=answer-field], .atlas-follow';
 for (const language of ['en', 'ar'] as const) {
+  it(
+    'keeps the trade from imports through to licences in ' + language,
+    async () => {
+      history.replaceState(null, '', '/?lang=' + language);
+      const get = await atlas();
+      const imports = importsPacket().mount();
+      fireEvent.click(get('[data-topics]')!);
+      fireEvent.click(
+        get('[data-group="opening.market"] [data-topic="imports_by_origin"]')!,
+      );
+      expect(get('[data-part=answer-page]')?.dataset.question).toBe(
+        'imports_by_origin',
+      );
+      await waitFor(() =>
+        expect(get('.market-next')?.textContent).toBe(
+          text(language, 'market.who'),
+        ),
+      );
+      const licences = licencesPacket().mount();
+      fireEvent.click(get('.market-next')!);
+      expect(get('[data-part=answer-page]')?.dataset.question).toBe('licences');
+      expect(get('[data-kind=business]')?.dataset.value).toBe('medical');
+      expect(get('[data-trade]')).toBeNull();
+      expect(get('[data-check]')?.dataset.check).toBe('atlas.check.market');
+      expect(get('[data-next=foreign_projects]')).not.toBeNull();
+      await waitFor(() =>
+        expect(document.querySelectorAll('.market-column table')).toHaveLength(
+          2,
+        ),
+      );
+      const request = (mock: typeof imports, tool: string) =>
+        mock.mock.calls
+          .filter(([url]) => url === '/api/tools/' + tool)
+          .map(([, init]) => JSON.parse(String(init.body)));
+      expect(request(imports, 'imports_sheet')).toEqual([
+        { goods: 'medical_equipment' },
+      ]);
+      expect(request(licences, 'licence_table')).toEqual([
+        { trade: 'medical_equipment' },
+      ]);
+    },
+  );
+
+  it(
+    'compares residents of two districts for a chosen clinic in ' + language,
+    async () => {
+      history.replaceState(null, '', '/?lang=' + language);
+      const get = await atlas();
+      const click = (selector: string) => fireEvent.click(get(selector)!);
+      click('button[data-question=hotel_season]');
+      click('[data-next=places_nearby]');
+      click('[data-kind=business] [data-action=change]');
+      click('[data-choice=clinic]');
+      click('[data-next=health_centres]');
+      expect(get('[data-kind=business]')?.dataset.value).toBe('clinic');
+      expect(get('[data-compare=residents]')?.textContent).toBe(
+        text(language, 'atlas.compare.residents'),
+      );
+      click('[data-compare=residents]');
+      expect(get('[data-part=answer-page]')?.dataset.question).toBe(
+        'districts_residents',
+      );
+      expect(get('[data-need=districts] input')).not.toBeNull();
+      const pair = districts.slice(0, 2);
+      for (const [index, key] of pair.entries()) {
+        if (index) click('.places-columns + .places-actions button');
+        feed(
+          sample({ districts: pair.slice(0, index + 1), kind: null }),
+          search(key),
+        );
+        fireEvent.change(get('.places-search input')!, {
+          target: { value: key },
+        });
+        await act(async () => {
+          fireEvent.submit(get('.places-search')!);
+        });
+        click('[data-candidate="district:' + key + '"]');
+        await waitFor(() =>
+          expect(
+            get('[data-district="' + key + '"] [data-residents]'),
+          ).not.toBeNull(),
+        );
+      }
+      const shown = document.querySelectorAll<HTMLElement>(
+        '.places-columns [data-district]',
+      );
+      expect(
+        Array.from(shown, (column) => [
+          column.dataset.district,
+          column.querySelector('[data-residents] .chip-num')?.textContent,
+        ]),
+      ).toEqual([
+        [pair[0], '100'],
+        [pair[1], '300'],
+      ]);
+      expect(get('[data-kind=business]')?.dataset.value).toBe('clinic');
+    },
+  );
+
   it(
     'T4 has a ready action without a typed field on every answer page ' +
       language,

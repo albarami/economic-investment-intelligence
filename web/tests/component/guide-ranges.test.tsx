@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { GuidePair } from '../../src/atlas/GuidePair';
+import { createRegistry } from '../../src/facts/registry';
 import { AnswerShell } from '../../src/shell/AnswerShell';
 import { acceptPayload } from '../../src/stage/layers/refuse';
+import { fakeMap, serve } from '../fixtures/building-stage';
 import { guideMap, splitDistrict } from '../fixtures/guide-districts';
+import { middleOf } from '../fixtures/middle-of-map';
 import {
   chooseUse,
   forUse,
@@ -297,6 +300,100 @@ for (const language of ['en', 'ar'] as const) {
     await view.change({ layerPayload, registry });
     return view;
   }
+  function checkRangeSource(
+    panel: Element,
+    input: ReturnType<typeof splitDistrict>['input'],
+  ) {
+    expect(panel.querySelector('[data-part="label"]')?.textContent).toBe(
+      arabic ? 'الحدّ الأدنى للسعر الاسترشادي' : 'Lower guide price',
+    );
+    expect(panel.querySelector('[data-part="chip"]')?.textContent).toContain(
+      '3,229',
+    );
+    const caption = panel.querySelector('.context-caption')!;
+    expect(caption.textContent).toContain('INVENTED-district-b');
+    expect(caption.textContent).toContain(
+      arabic ? 'محلات ومكاتب' : 'Shops and offices',
+    );
+    expect(
+      caption.querySelector('[data-kind="calendar_year"]')?.textContent,
+    ).toBe('2025');
+    expect(panel.querySelector('[data-part="source"]')?.textContent).toContain(
+      boundSource,
+    );
+    expect(panel.textContent).toContain(text(language, 'layers.guide.method'));
+    for (const hidden of [
+      ...input.lineages.flatMap((row) => [row.tableName, row.methodVersion]),
+      ...input.sources.map((row) => row.sha256),
+    ])
+      expect(panel.textContent).not.toContain(hidden);
+    expect(numeralsOutsideChips(panel)).toEqual([]);
+  }
+  it('follows the striped range to its own source in ' + language, async () => {
+    serve(null);
+    const { handle } = fakeMap();
+    const { target } = middleOf(4, 1);
+    const { first, input, layerPayload } = splitDistrict();
+    const limit = input.facts.find(({ fact }) => fact.fact_id === boundIds[0])!;
+    limit.fact.label_en = 'Lower guide price';
+    limit.fact.label_ar = 'الحدّ الأدنى للسعر الاسترشادي';
+    const registry = createRegistry(input);
+    chooseUse('ResidentialPriceFlats');
+    const { container } = render(
+      <AnswerShell
+        language={language}
+        theme="light"
+        extractUrl="/SYN-map.pmtiles"
+        mapStarter={() => handle}
+        renderBrief={() => <></>}
+        registry={registry}
+        sourceLayers={layerPayload}
+      />,
+    );
+    await act(async () => vi.dynamicImportSettled());
+    const overlay = vi.mocked(handle.mountOverlay).mock.lastCall?.[0];
+    expect(overlay).toBeDefined();
+    onTestFinished(() => overlay!.onRemove(target));
+    const card = () =>
+      container.querySelector('[data-part="not-ranked-panel"]')!;
+    fireEvent.click(
+      container.querySelector('[data-not-ranked="' + first.feature_id + '"]')!,
+    );
+    expect(card().textContent).toContain(messages[language][1]);
+    expect(card().querySelector('.chip-figure')).toBeNull();
+    fireEvent.click(card().querySelector('[data-use="CommercialPrices"]')!);
+    const parts = overlay!.getPayloadLayers!();
+    const part = (id: string) =>
+      parts.find((p) => p.id === 'land_prices:' + id);
+    expect(part('GeoJsonLayer')?.props.data).toMatchObject({
+      features: [{ properties: { featureId: 'land:CommercialPrices:a' } }],
+    });
+    for (const id of ['range-low', 'range-high', 'not_ranked'])
+      expect(part(id)?.props.data, id).toMatchObject({
+        features: [
+          {
+            properties: { featureId: first.feature_id },
+            geometry: { coordinates: [first.ring] },
+          },
+        ],
+      });
+    for (const id of ['GeoJsonLayer', 'range-low', 'range-high'])
+      expect(part(id)?.props.filled, id).toBe(true);
+    expect(part('range-high')?.props.extensions).toHaveLength(1);
+    expect(part('not_ranked')?.props.filled).toBe(false);
+    const key = container.querySelector('.active-legend')!;
+    expect(key.textContent).toContain(arabic ? 'سعر واحد' : 'Single price');
+    expect(
+      key.querySelector('[data-case="range_published"]')?.textContent,
+    ).toBe(keyNames[language][0]);
+    expect(card().getAttribute('data-zone')).toBe(first.feature_id);
+    checkPair(card());
+    expect(card().querySelectorAll('.chip-figure')).toHaveLength(4);
+    fireEvent.click(
+      card().querySelector('[data-fact-id="' + boundIds[0] + '"]')!,
+    );
+    checkRangeSource(container.querySelector('[role="dialog"]')!, input);
+  });
   it.each(['b', 'e', 'k', 'd'])(
     'T9 ' + language + ' answers for district %s',
     async (letter) => {
