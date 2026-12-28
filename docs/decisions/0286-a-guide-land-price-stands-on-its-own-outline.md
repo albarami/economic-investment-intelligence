@@ -18,7 +18,7 @@ The national GIS centre publishes its guide land prices of 2026 with an outline 
 
 1. `pub_land_price` carries the outline that its source publishes with the price. A price without a readable outline stops the build. No other outline ever stands in for it.
 2. A pressed point gets the price whose own outline holds it. The answer names the price's district. Where two different outlines hold the point, no price is shown and the page says that they meet there. Where none holds it, the page says that no published price can be shown for this point; it does not say that none exists.
-3. The map draws each price and each range on its own outline. A district without a price row is neither drawn nor named as without a price, because another district's price can lie on its ground.
+3. The map draws each price and each range on its own outline. A district without a price row is neither drawn nor named as without a price, because another district's price can lie on its ground. Where the uses of one district stand on several outlines, each outline is drawn for its own uses only.
 4. The build records for each row whether its outline has any point in common with the released outline of the same district. No district is named in the code.
 5. The recorded sales are published by district name, without an outline. Where item 4 finds no common point, the sales stay under the name of their district, one sentence says that they cannot be assigned to the spot, on both grounds, and the sales layer does not colour that district. The sales of another district never take their place.
 6. A release of the earlier form, without these columns, is refused by a program that needs them.

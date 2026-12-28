@@ -3628,6 +3628,13 @@ from `price_basis` and the child source from `source_key`.
 Both use `district` geometry. Land prices from `pub_land_price` use the outline
 of their own row, and a district without a price row is not drawn by that layer
 ([decision 0286](decisions/0286-a-guide-land-price-stands-on-its-own-outline.md)).
+In its `not_ranked` list a district has one entry for each outline on which a use
+stands without a single price. `district_code` names the district, and is the
+geography of the facts of a range; `feature_id` adds the first use of the entry
+and is the outline that is chosen. The `use_states` of the entries of one
+district name each use without a single price once, and together with
+`available_uses` they name every use of the answer. A use without a row stands
+in the entry of the first range, else in that of the first row.
 Each district row has its own price and deal count facts, with the price
 withheld without a positive whole deal count. Landmarks read only `gazetteer` rows of kind `landmark`.
 The hero reuses `sector_facts_utility` and `sector_facts_utility_national` and
