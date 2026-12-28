@@ -1177,14 +1177,14 @@ display context is null does not break the snapshot: the layer withholds it with
 `display_context_unproven`, and the area leaves it out as the map does
 ([decision 0223](decisions/0223-an-area-leaves-out-the-places-that-the-map-withholds.md)). One listed place without
 a category is withheld and left out in the same way
-([decision 0233](decisions/0233-one-listed-place-without-a-category-is-left-out.md)). A count of a
-directory is unknown when a row that belongs to it is withheld in this way: the
-card of a spot then gives no count, no Fact, no bar and no credit of that
-directory, never a zero, and `scan_places` names no such place. `listed_near`
-and `district_compare` read `pub_place` alone. While any row of that directory is
-unreviewed, of any kind and in any place, they give nothing of it in the same
-way, also for an area or a district where it holds no row: another directory of
-the release can list places there. The browser's Part-C refusal state is described below; Part B adds no display prose.
+([decision 0233](decisions/0233-one-listed-place-without-a-category-is-left-out.md)). While any row of
+`pub_place` is unreviewed, of any kind and in any place, its counts are unknown
+everywhere: the card of a spot, `listed_near` and `district_compare` then give no
+count, no Fact, no bar and no credit of that directory, never a zero, also for an
+area or a district where it holds no row, because another directory of the
+release can list places there. The count of the other directory is unknown only
+where its own place that is left out would belong to it, and the card of a spot
+keeps it everywhere else. `scan_places` names no unreviewed place. The browser's Part-C refusal state is described below; Part B adds no display prose.
 
 ## 13. Performance budgets
 

@@ -165,13 +165,19 @@ class HereContext:
         return part, list(spot.read.facts.values())
 
     def unknown(self, outline: Mapping[str, object]) -> set[str]:
-        """The directories whose count is unknown at this spot: a row of theirs
-        with an unproven display context lies inside the reach, so the number
-        of the rows that the map shows would be too low."""
+        """The directories whose count is unknown at this spot. ``pub_place``
+        while any row of it, in any place, is unreviewed: also 0 would hide
+        what was not looked at. Another directory where a row of its own that
+        is left out lies inside the reach: the number would be too low."""
         if self.unproven is None:
             return set(PLACE_TABLES)
-        held = _point_feature_ids(self.unproven(), outline) or {}
-        return {table for table, inside in held.items() if inside}
+        unproven = self.unproven()
+        held = _point_feature_ids(unproven, outline) or {}
+        return {
+            table
+            for table, points in unproven.items()
+            if held.get(table) or (points and table == "pub_place")
+        }
 
 
 @lru_cache(maxsize=2)

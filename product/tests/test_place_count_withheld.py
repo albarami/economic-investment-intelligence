@@ -2,12 +2,10 @@
 
 A count of a directory is unknown when a row that belongs to it is withheld
 because its display context is unproven: then no count, no fact, no bar and no
-credit of that directory is served, also when other rows are proven. The card
-of a spot asks this of the rows in its reach and names each directory. The two
-reads of one directory, the list of a spot and the comparison of districts, ask
-it of the whole directory: 0 where it holds no row would hide what another
-directory lists there. Every place, district, source, row and figure here is
-invented.
+credit of that directory is served, also when other rows are proven. The first
+directory is asked whole: while one row of it is unreviewed, 0 where it holds no
+row would hide what another directory lists there. The second is asked for the
+rows in reach. Every place, district, source, row and figure here is invented.
 """
 
 from decimal import Decimal
@@ -258,6 +256,14 @@ TRUE_ZERO = {
     "credits": [DIRECTORY, SECOND],
     "chains": ["lin_pub_place", "lin_pub_place_fsq"],
 }
+# The first directory is not reviewed whole, so it says nothing here either.
+SECOND_ZERO = {
+    "gap": ("no_coverage", "places_snapshot_absent"),
+    "counts": [("pub_place_fsq", 0)],
+    "items": [],
+    "credits": [SECOND],
+    "chains": ["lin_pub_place_fsq"],
+}
 CARD = {
     # Every row beside the spot is withheld: the first directory is left out
     # whole, and the count of the second stays beside the gap.
@@ -286,9 +292,9 @@ CARD = {
         "credits": [DIRECTORY, SECOND],
         "chains": ["lin_pub_place", "lin_pub_place_fsq"],
     },
-    # No withheld row lies in this reach: the 0 of each directory is true.
-    ("all_null", FAR): TRUE_ZERO,
-    ("some_null", FAR): TRUE_ZERO,
+    # No row lies in this reach. Only a directory that is reviewed whole says 0.
+    ("all_null", FAR): SECOND_ZERO,
+    ("some_null", FAR): SECOND_ZERO,
     ("none_null", FAR): TRUE_ZERO,
 }
 
@@ -460,6 +466,7 @@ def test_t4_no_list_says_zero_where_only_the_other_directory_lists(release, kind
     served = release(second_only)
     slot, facts = here_of(served, NEAR)
     counts = {c["table"]: c["fact_id"] for c in slot["places"]["counts"]}
+    assert set(counts) == {"pub_place_fsq"}
     assert facts[counts["pub_place_fsq"]]["value"] == 1
     body = near(served, NEAR, kind)
     assert body["status"] == "NO_DATA" and body["facts"] == []
@@ -560,14 +567,14 @@ def test_t7_a_served_count_is_the_shown_rows_or_there_is_none(tmp_path_factory, 
     places = slot["places"]
     counts = {c["table"]: facts[c["fact_id"]]["value"] for c in places["counts"]}
     listed = sum(item["table"] == "pub_place" for item in places["items"])
-    expected = judged(reach)
+    whole = judged(rows)
+    expected = None if whole is None else judged(reach)
     assert counts.get("pub_place") == expected
     assert (DIRECTORY in source_ids(places)) == (expected is not None)
     assert listed == (expected or 0)
     assert counts["pub_place_fsq"] == 0 and SECOND in source_ids(places)
     page_takes_places(places, facts)
     first, *members = body["payload"]["entries"]
-    whole = judged(rows)
     expected = judged([row for row in reach if row[2] == "cafe"])
     if whole is None:
         absent_answer(body)
@@ -609,3 +616,6 @@ def test_t1_the_second_directory_is_left_out_over_its_own_withheld_row(
     }
     assert seen(slot["places"], facts) == (whole if categories else first)
     page_takes_places(slot["places"], facts)
+    # Its own row lies beside NEAR alone: elsewhere its 0 stays (decision 0233).
+    slot, facts = here_of(release(change), FAR)
+    assert seen(slot["places"], facts) == TRUE_ZERO
