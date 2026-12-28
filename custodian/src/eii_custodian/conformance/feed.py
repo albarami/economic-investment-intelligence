@@ -315,10 +315,7 @@ def _header_ok(
     tally: Tally, header: tuple[str, ...], schema: Mapping[str, Any], suffix: str
 ) -> bool:
     expected = header_names(cast(dict[str, Any], schema))
-    if header == expected or (
-        "gender" in expected
-        and header == tuple(name for name in expected if name != "gender")
-    ):
+    if header == expected:
         return True
     same_names = set(header) == set(expected) and len(header) == len(expected)
     reason = (

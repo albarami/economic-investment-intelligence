@@ -148,7 +148,8 @@ def checked(
 
 
 @pytest.mark.parametrize("status", ["drawn", "not_drawn"])
-def test_T8_missing_column_is_empty(tmp_path, status):
+def test_T8_missing_column_is_refused(tmp_path, status):
+    """The field stands in every employment file, empty without a draw (0037)."""
     _state, declaration = invented_gender(tmp_path / "input")
     report = checked(
         tmp_path,
@@ -158,10 +159,9 @@ def test_T8_missing_column_is_empty(tmp_path, status):
         declaration=declaration,
         omit_column=True,
     )
-    assert any(
-        entry.reason == "GENDER_COVERAGE_MISMATCH" for entry in report.entries
-    ) == (status == "drawn")
-    assert not any(entry.reason.startswith("HEADER_") for entry in report.entries)
+    assert ("DAT-08", "HEADER_MISSING") in {
+        (entry.rule_id, entry.reason) for entry in report.entries
+    }
 
 
 @pytest.mark.parametrize("empty", [False, True])
