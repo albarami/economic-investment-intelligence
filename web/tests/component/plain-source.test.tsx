@@ -1120,8 +1120,16 @@ describe.each(['en', 'ar'] as const)('source language %s', (language) => {
     ],
     [
       'residents_count',
-      ['published count for each municipality', 'add those counts'],
-      ['المنشور لكل بلدية', 'نجمع هذه الأعداد'],
+      [
+        'each municipality’s count as published',
+        'for Qatar we add those counts',
+        'overall or by age group',
+      ],
+      [
+        'عدد سكان كل بلدية كما نُشر',
+        'على مستوى قطر نجمع هذه الأعداد',
+        'لكل الأعمار أو لفئة عمرية محددة',
+      ],
     ],
     [
       'residents_share',
@@ -1146,6 +1154,21 @@ describe.each(['en', 'ar'] as const)('source language %s', (language) => {
       expect(method ?? '', metric).toContain(word);
     expect(method).not.toContain(
       text(language, 'pick.method.published_figure'),
+    );
+  });
+  it('distinguishes one municipality from Qatar for residents', () => {
+    const input = figure('residents_count');
+    const fact = input.facts[0]!.fact;
+    fact.geography = { kind: 'public', public_code: 'municipality:sample' };
+    fact.period = '2024';
+    fact.caveat_keys = ['whole_municipality'];
+    const { root } = openFigure(language, input, null);
+    const method = root.querySelector('[data-part="method-words"]');
+    expect(method?.textContent).toContain(
+      ar ? 'عدد سكان كل بلدية كما نُشر' : 'municipality’s count as published',
+    );
+    expect(method?.textContent).toContain(
+      ar ? 'على مستوى قطر نجمع هذه الأعداد' : 'for Qatar we add those counts',
     );
   });
   it('T5 identifies sums, counts, distances, estimates and comparisons', () => {

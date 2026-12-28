@@ -89,7 +89,7 @@
     "pick.method.cancelledMonth": "The source gives the number of licences cancelled for this activity in this municipality that month.",
     "pick.method.cancelledTotal": "We add cancellations for months that also report licences issued, or for all reported months in the period if the source lists only cancellations for this activity.",
     "pick.method.withoutBulk": "We recalculate the cancellation total without months when cancellations were unusually high across Qatar.",
-    "pick.method.residentsCount": "We use the published count for each municipality and add those counts for Qatar as a whole.",
+    "pick.method.residentsCount": "We show each municipality’s count as published, and for Qatar we add those counts, overall or by age group.",
     "pick.method.residentsShare": "We divide the count for this age group by the total for all ages in the same table and express the result as a percentage.",
     "pick.method.monthlyMean": "We divide the group’s total monthly pay by the number of paid workers to find the average, which can differ from an individual’s pay.",
     "pick.method.paidWorkers": "We add the published counts of paid workers included in this average.",
