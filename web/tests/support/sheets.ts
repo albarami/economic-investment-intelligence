@@ -1,5 +1,26 @@
 /** Invented wire variants of the licence, population and pay tool fixtures. */
+import { formatFactValue } from '../../src/facts/formatters';
+import type { Language } from '../../src/i18n';
 import { packet, release } from './market';
+
+/** The caption beside a figure in its source panel shows this one period. */
+export function captionShows(
+  root: ParentNode,
+  fact: { fact_id: string; period: string },
+  language: Language,
+) {
+  const kind = fact.period.length === 4 ? 'calendar_year' : 'calendar_month';
+  const wanted = formatFactValue(fact.period, kind, language, 'reference');
+  const shown = [
+    ...root.querySelectorAll(`.context-caption [data-kind="${kind}"]`),
+  ].filter((chip) => chip.getAttribute('data-record') === fact.fact_id);
+  return (
+    wanted.ok &&
+    shown.length === 1 &&
+    shown[0]!.getAttribute('data-state') === 'ready' &&
+    shown[0]!.textContent === wanted.text
+  );
+}
 
 type Fields = Record<string, unknown>;
 export function sheet(tool: string, heading: Fields) {

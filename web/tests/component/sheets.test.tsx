@@ -9,6 +9,7 @@ import type { Asked } from '../../src/journeys/answer/contract';
 import { ask, startOver, useTurns } from '../../src/journeys/answer/turns';
 import {
   ages,
+  captionShows,
   changes,
   first,
   issued,
@@ -158,11 +159,7 @@ for (const language of langs) {
             onClose={vi.fn()}
           />,
         );
-        expect(
-          drawer.container.querySelector(
-            '[data-part="chip"] [data-record="' + f.period + '"]',
-          ),
-        ).toBeTruthy();
+        expect(captionShows(drawer.container, f, language)).toBe(true);
         drawer.unmount();
         expect(registry.resolve(id)).toMatchObject({
           status: 'ready',
@@ -269,8 +266,12 @@ for (const language of langs) {
           ?.textContent,
       ).toContain('Sample wage_act');
       expect(
-        view.container.querySelector('[data-other-table] [data-record="2025"]'),
-      ).toBeTruthy();
+        captionShows(
+          view.container.querySelector('[data-other-table]')!,
+          { fact_id: other.fact_id, period: '2025' },
+          language,
+        ),
+      ).toBe(true);
       view.rerender(
         <SourceChainDrawer
           factId={p.facts[1]!.fact_id}

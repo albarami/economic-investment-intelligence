@@ -14,7 +14,7 @@ import type { AnswerPartProps } from '../../src/journeys/answer/contract';
 import { PayPart } from '../../src/journeys/answer/market/Pay';
 import answers from '../fixtures/sheet-answers.json';
 import { medicine, packet } from '../support/market';
-import { pay, salaries } from '../support/sheets';
+import { captionShows, pay, salaries } from '../support/sheets';
 
 afterEach(() => {
   cleanup();
@@ -194,12 +194,16 @@ it.each([
         text(language, 'market.sheet.other'),
       );
       expect(part?.textContent).not.toContain('all_activities');
-      expect(
-        part?.querySelector('[data-record="' + row.period + '"]'),
-      ).not.toBeNull();
       const value = part?.querySelector('[data-fact-chip="value"]');
       if (row.status === 'OK') {
         const chain = chains.find((c) => c.fact_id === row.fact_id)!;
+        expect(
+          captionShows(
+            part!,
+            { fact_id: chain.fact_id, period: row.period },
+            language,
+          ),
+        ).toBe(true);
         expect(value?.getAttribute('data-fact-id')).toBe(row.fact_id);
         expect(chain.lineage.sourceIds).toEqual(['wage_act']);
         expect(
@@ -207,6 +211,9 @@ it.each([
         ).toContain(chain.sources[0]!.datasetOrPage);
       } else {
         expect(value).toBeNull();
+        expect(
+          part?.querySelector('[data-record="' + row.period + '"]'),
+        ).not.toBeNull();
         expect(row.reason_key).toBe('not_published');
         expect(part?.textContent).toContain(
           text(language, 'market.sheet.not_published'),
