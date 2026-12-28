@@ -11,6 +11,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 
 import type { Locator, Page, Route } from '@playwright/test';
 import fixture from '../fixtures/building-heights.json' with { type: 'json' };
+import { addressAnswer, building } from '../fixtures/address';
 import { text } from '../../src/i18n';
 import react from '@vitejs/plugin-react';
 import { build } from 'vite';
@@ -674,6 +675,43 @@ for (const [width, height] of SIZES)
         await page.keyboard.press('Escape');
         await expect(field).toHaveValue('');
         await expect(field).toBeFocused();
+        const address = page.locator('.public-opening .address-toggle');
+        await page.keyboard.press('Tab');
+        await expect(address).toBeFocused();
+        await page.keyboard.press('Enter');
+        const numbers = page.locator('.public-opening .address-numbers input');
+        await expect(numbers).toHaveCount(3);
+        const row = await numbers.evaluateAll((inputs) =>
+          inputs.map((input) => {
+            const { x, y, width, height } = input.getBoundingClientRect();
+            return { x, y, width, height };
+          }),
+        );
+        for (const [index, box] of row.entries()) {
+          expect(box.width).toBeGreaterThanOrEqual(44);
+          expect(box.height).toBeGreaterThanOrEqual(44);
+          expect(box.y).toBe(row[0]!.y);
+          if (index) expect(box.x > row[index - 1]!.x).toBe(lang === 'en');
+          if (index) await page.keyboard.press('Tab');
+          await expect(numbers.nth(index)).toBeFocused();
+          await page.keyboard.type(['07', '045', '0012'][index]!);
+        }
+        const target = building('only', { longitude: 51.45, latitude: 25.25 });
+        await page.route(
+          `${mounted.origin}/api/address-search/structured`,
+          (route) => route.fulfill({ json: addressAnswer('found', [target]) }),
+        );
+        await page.keyboard.press('Enter');
+        const result = page.locator('.public-opening [data-option="address"]');
+        await expect(result).toHaveText('07 045 0012');
+        await page.keyboard.press('Tab');
+        await expect(page.locator('.address-fields button')).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(result).toBeFocused();
+        await page.keyboard.press('Enter');
+        await page.keyboard.press('Escape');
+        await expect(address).toBeFocused();
+        await expect(result).toHaveCount(0);
         await page.locator('[data-question="electricity_growth"]').click();
         const answerTitle = page.locator(
           '[data-question="electricity_growth"] [data-part="answer-title"]',
@@ -688,14 +726,16 @@ for (const [width, height] of SIZES)
         );
         await checkControl(toggle);
         await toggle.click();
-        const input = page.locator(
-          '.topbar .address-search input[type="search"]',
-        );
+        const input = page
+          .locator('.topbar .address-search input[inputmode="numeric"]')
+          .first();
         await expect(input).toBeVisible();
         await expect(input).toBeInViewport({ ratio: 1 });
         await expect(input).toBeFocused();
         await page.keyboard.type('INVENTED-Street');
-        await expect(input).toHaveValue('INVENTED-Street');
+        await expect(input).toHaveValue('');
+        await page.keyboard.type('07');
+        await expect(input).toHaveValue('07');
         await page.keyboard.press('Escape');
         await expect(page.locator('.topbar .address-search form')).toBeHidden();
         await expect(toggle).toHaveAttribute('aria-expanded', 'false');

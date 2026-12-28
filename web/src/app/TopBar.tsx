@@ -86,7 +86,10 @@ export function TopBar({
           <div className="display-options">
             {!opening && (
               <div data-part="ask-bar" inert={held}>
-                <AddressSearch key={askKey} language={language}>
+                <AddressSearch
+                  key={`${askKey}:${displayOpen}`}
+                  language={language}
+                >
                   <button
                     type="button"
                     aria-describedby={scopeId}
