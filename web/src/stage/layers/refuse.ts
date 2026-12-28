@@ -90,6 +90,8 @@ export interface DrawnLayer {
   hexes: DrawnHex[];
   features: LayerFeature[];
   notRanked: readonly NotRankedZone[];
+  /** A filtered guide keeps the original entries for district-wide alternatives. */
+  guideOutlines?: readonly NotRankedZone[];
   classBreaks: readonly ClassBreakGroup[];
 }
 
@@ -375,20 +377,44 @@ function invalidGuideUses(
   );
 }
 
+interface GuideDistrict {
+  available: readonly string[];
+  seen: Set<string>;
+  absent: boolean;
+}
+
 function invalidGuideStates(
   zone: NotRankedZone,
   uses: readonly string[],
   ids: Set<string>,
+  districts: Map<string, GuideDistrict>,
 ): boolean {
+  const code = zone.district_code;
   const states = zone.use_states;
-  if (!Array.isArray(states)) return true;
-  const missing = uses.filter((use) => !zone.available_uses!.includes(use));
-  if (states.length !== missing.length) return true;
-  let absent = false;
-  for (const [i, state] of states.entries()) {
-    if (!validGuideState(state) || state.use_category !== missing[i])
+  const available = zone.available_uses!;
+  if (typeof code !== 'string' || !/^district:\S/.test(code)) return true;
+  if (!Array.isArray(states) || !states.length) return true;
+  const district = districts.get(code) ?? {
+    available,
+    seen: new Set(available),
+    absent:
+      !available.length && states[0]?.reason_key === 'no_price_in_release',
+  };
+  if (
+    available.length !== district.available.length ||
+    available.some((use, i) => use !== district.available[i])
+  )
+    return true;
+  districts.set(code, district);
+  let previous = -1;
+  for (const state of states) {
+    if (!validGuideState(state)) return true;
+    const index = uses.indexOf(state.use_category);
+    if (index <= previous || district.seen.has(state.use_category)) return true;
+    if ((state.reason_key === 'no_price_in_release') !== district.absent)
       return true;
-    if (state.reason_key === 'no_price_in_release') absent = true;
+    district.seen.add(state.use_category);
+    previous = index;
     if (state.reason_key === 'range_published') {
       for (const { id } of guideSlots(state)) {
         if (typeof id !== 'string' || !id.trim() || ids.has(id)) return true;
@@ -396,11 +422,7 @@ function invalidGuideStates(
       }
     }
   }
-  return (
-    absent &&
-    (zone.available_uses!.length > 0 ||
-      states.some((s) => s.reason_key !== 'no_price_in_release'))
-  );
+  return zone.feature_id !== code + ':' + states[0]?.use_category;
 }
 
 function notRankedProblem(
@@ -408,8 +430,11 @@ function notRankedProblem(
   registry?: FactRegistry,
 ): RefusalCode | null {
   if ('use_states' in layer) return 'not_ranked_invalid';
-  if (layer.not_ranked === undefined) return null;
   const land = layer.key === 'land_prices';
+  if (!land && layer.not_ranked === undefined) return null;
+  const seen = new Set(layer.features.map((f) => f.feature_id));
+  if (land && seen.size !== layer.features.length) return 'not_ranked_invalid';
+  if (layer.not_ranked === undefined) return null;
   if (
     (!land &&
       layer.key !== 'zone_electricity_growth' &&
@@ -417,11 +442,11 @@ function notRankedProblem(
     !Array.isArray(layer.not_ranked)
   )
     return 'not_ranked_invalid';
-  const seen = new Set(layer.features.map((f) => f.feature_id));
   const uses = new Set(
     land ? layer.class_breaks?.map((g) => g.group_key!) : [],
   );
   const ids = new Set<string>();
+  const districts = new Map<string, GuideDistrict>();
   if (land)
     for (const feature of layer.features) {
       if (feature.fact_id) ids.add(feature.fact_id);
@@ -432,7 +457,7 @@ function notRankedProblem(
     if (
       !zone ||
       Object.keys(zone).sort().join(',') !==
-        (land ? 'available_uses,' : '') +
+        (land ? 'available_uses,district_code,' : '') +
           (zone.geometry === undefined
             ? 'feature_id,name_segments,reason_key,ring'
             : 'feature_id,geometry,name_segments,reason_key') +
@@ -443,7 +468,7 @@ function notRankedProblem(
       (land
         ? zone.reason_key !== 'no_single_price_here' ||
           invalidGuideUses(zone.available_uses, uses) ||
-          invalidGuideStates(zone, [...uses], ids)
+          invalidGuideStates(zone, [...uses], ids, districts)
         : !NOT_RANKED_REASONS.some((r) => r === zone.reason_key)) ||
       !Array.isArray(zone.name_segments) ||
       zone.name_segments.length === 0 ||
@@ -477,13 +502,15 @@ function notRankedProblem(
       return 'not_ranked_invalid';
     seen.add(zone.feature_id);
   }
+  for (const district of districts.values())
+    if (district.seen.size !== uses.size) return 'not_ranked_invalid';
   if (land)
     for (const zone of layer.not_ranked) {
       for (const state of zone.use_states!) {
         if (state.reason_key !== 'range_published') continue;
         const problem = rangeProblem(
           state,
-          zone.feature_id,
+          zone.district_code!,
           layer.source_chain_fact_id,
           registry,
         );

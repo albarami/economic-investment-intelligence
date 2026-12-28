@@ -200,7 +200,10 @@ def test_land_price_range_load_read_and_unchanged_layer(mounted, loaded):
     assert "invented_range" not in json.dumps(answer)
 
 
-def test_mounted_range_opens_each_bound(unasked, monkeypatch):
+@pytest.mark.parametrize("extra_use", [False, True])
+def test_mounted_range_opens_each_bound(unasked, monkeypatch, extra_use):
+    from shapely.geometry import Polygon, box
+
     client, store, _ = unasked
     fetch = store.fetch
 
@@ -208,21 +211,40 @@ def test_mounted_range_opens_each_bound(unasked, monkeypatch):
         result = fetch(query, params)
         if query.name != "layer_land_prices":
             return result
-        return QueryResult(
-            result.columns,
-            tuple(
-                ("INVENTED-district-b", row[1], "invented_residential", *row[3:])
-                if row[2] == "invented_range"
-                else row
-                for row in result.rows
-            ),
-        )
+        rows = [
+            ("INVENTED-district-b", row[1], "invented_residential", *row[3:])
+            if row[2] == "invented_range"
+            else row
+            for row in result.rows
+        ]
+        if extra_use:
+            for i, row in enumerate(rows):
+                if row[0] == "INVENTED-district-b" and row[3] is None:
+                    rows[i] = (*row[:-2], box(5, 5, 6, 6).wkb_hex, row[-1])
+            single = next(row for row in rows if row[0] == "INVENTED-district-a")
+            rows.append((*single[:2], "invented_studio", *single[3:]))
+        return QueryResult(result.columns, tuple(rows))
 
     monkeypatch.setattr(store, "fetch", range_for_residential)
     body = client.get("/api/layers/land_prices").json()
-    district = body["payload"]["layers"][0]["not_ranked"][0]
+    layer = body["payload"]["layers"][0]
+    district = layer["not_ranked"][0]
     assert district.get("use_states")
-    (state,) = district["use_states"]
+    if extra_use:
+        code = "district:INVENTED-district-b"
+        assert district["feature_id"] == code + ":invented_residential"
+        assert district["district_code"] == code
+        assert district["available_uses"] == ["invented_commercial"]
+        assert len(layer["not_ranked"]) == 9
+        assert len(layer["features"]) == 13
+        assert Polygon(district["ring"]).equals(box(5, 5, 6, 6))
+        state, missing = district["use_states"]
+        assert missing == {
+            "use_category": "invented_studio",
+            "reason_key": "no_price_for_this_use",
+        }
+    else:
+        (state,) = district["use_states"]
     for slot, metric in (
         ("low_fact_id", "guide_price_low"),
         ("high_fact_id", "guide_price_high"),

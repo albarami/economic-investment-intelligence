@@ -76,13 +76,17 @@ export function GuideKey({
     ));
 }
 
-export function guideAlternatives(zone: NotRankedZone) {
-  return [
-    ...(zone.available_uses ?? []),
-    ...(zone.use_states ?? []).flatMap((state) =>
-      state.reason_key === 'range_published' ? [state.use_category] : [],
-    ),
-  ];
+export function guideAlternatives(layer: DrawnLayer, zone: NotRankedZone) {
+  const choices: { key: string; outline?: string }[] = (
+    zone.available_uses ?? []
+  ).map((key) => ({ key }));
+  for (const entry of layer.guideOutlines ?? layer.notRanked) {
+    if (entry.district_code !== zone.district_code) continue;
+    for (const state of entry.use_states!)
+      if (state.reason_key === 'range_published')
+        choices.push({ key: state.use_category, outline: entry.feature_id });
+  }
+  return choices;
 }
 
 interface GuideProps {
@@ -145,7 +149,10 @@ export function GuideCase({
   if (!state) return null;
   const anchor = registry.resolve(layer.sourceChainFactId);
   const reason = state.reason_key;
-  const alternatives = guideAlternatives(zone);
+  const alternatives =
+    table && reason === 'no_price_for_this_use'
+      ? guideAlternatives(layer, zone)
+      : [];
   return (
     <div className="guide-case" data-case={reason}>
       <div className="guide-heading">
@@ -177,7 +184,7 @@ export function GuideCase({
           <div>
             {text(language, 'layers.guide.available')}
             <ul>
-              {alternatives.map((key) => (
+              {alternatives.map(({ key }) => (
                 <li key={key}>
                   <GuideUse name={key} language={language} />
                 </li>

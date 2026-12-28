@@ -683,13 +683,13 @@ describe.each(LANGUAGES)('the %s page', (language) => {
       const content = panel.textContent!;
       const ar = language === 'ar';
       const own = ar
-        ? 'نُشر هذا السعر لحي حي مخترع.'
+        ? 'نُشر هذا السعر لـحي مخترع.'
         : 'This price is published for INVENTED-Elsewhere.';
       const warning = ar
-        ? 'تختلف حدود حي حي مخترع بين خريطتين منشورتين. وتُنشر مبيعاته من دون حدود، فلا يمكن نسبتها إلى هذه النقطة.'
+        ? 'تختلف حدود حي مخترع بين خريطتين منشورتين. وتُنشر مبيعات الحي من دون حدود، فلا يمكن نسبتها إلى هذه النقطة.'
         : 'Two published outlines of INVENTED-Elsewhere disagree. Its sales are published without an outline and cannot be assigned to this spot.';
-      expect(content.includes(own)).toBe(kind !== 'same');
-      expect(content.includes(warning)).toBe(kind !== 'same');
+      expect.soft(content.includes(own), own).toBe(kind !== 'same');
+      expect.soft(content.includes(warning), warning).toBe(kind !== 'same');
       if (kind === 'different')
         expect(content.indexOf(warning)).toBeLessThan(
           content.indexOf(t('pick.district.sales')),

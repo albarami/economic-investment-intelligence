@@ -121,7 +121,8 @@ it('keeps numeric values and facts outside the selected-use store', () => {
 });
 
 const gap = {
-  feature_id: 'district:INVENTED-district-b',
+  district_code: 'district:INVENTED-district-b',
+  feature_id: 'district:INVENTED-district-b:invented_residential',
   name_segments: [{ kind: 'plain', text: 'INVENTED-district-b' }],
   reason_key: 'no_single_price_here',
   available_uses: ['invented_commercial'],
@@ -147,6 +148,7 @@ it('accepts a guide gap, including a district without any use', () => {
   expect(
     withGaps({
       ...gap,
+      feature_id: gap.district_code + ':invented_commercial',
       available_uses: [],
       use_states: ['invented_commercial', 'invented_residential'].map(
         (use_category) => ({ use_category, reason_key: 'no_price_in_release' }),

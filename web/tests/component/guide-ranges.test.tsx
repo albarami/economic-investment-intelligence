@@ -1,8 +1,15 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { GuidePair } from '../../src/atlas/GuidePair';
 import { AnswerShell } from '../../src/shell/AnswerShell';
-import { chooseUse, resetUseChoice } from '../../src/stage/layers/land-use';
+import { acceptPayload } from '../../src/stage/layers/refuse';
+import { guideMap, splitDistrict } from '../fixtures/guide-districts';
+import {
+  chooseUse,
+  forUse,
+  resetUseChoice,
+} from '../../src/stage/layers/land-use';
 import { PublicLayers } from '../../src/stage/layers/PublicLayers';
 import { releaseAreaClient, resetArea } from '../../src/state/area-actions';
 import {
@@ -16,6 +23,142 @@ import {
 import { numeralsOutsideChips } from '../fixtures/numerals';
 import { mountedStage } from '../unit/drawn-stage';
 import { text } from '../../src/i18n';
+
+function outlineId(letter: string) {
+  return district(letter) + ':' + (['k', 'l'].includes(letter) ? shops : homes);
+}
+
+it('T5 forUse keeps just the matching outline and bounds', () => {
+  const { layerPayload, registry, first, second } = splitDistrict();
+  const layer = layerPayload.layers[0]!;
+  const notRanked = layer.not_ranked!;
+  delete layer.not_ranked;
+  const result = acceptPayload(layerPayload, registry);
+  expect(result.ok).toBe(true);
+  if (!result.ok) return;
+  const all = { ...result.draw.layers[0]!, notRanked };
+  for (const entry of [first, second]) {
+    const selected = forUse([all], entry.use_states[0]!.use_category)[0]!;
+    expect(selected.notRanked).toEqual([entry]);
+  }
+});
+
+it.each(['en', 'ar'] as const)(
+  'T5 switches outline, key, list and comparison in %s',
+  async (language) => {
+    const scene = splitDistrict();
+    const view = await guideMap(language, scene);
+    const pair = render(
+      <GuidePair
+        payload={scene.layerPayload}
+        language={language}
+        registry={scene.registry}
+        onOpen={vi.fn()}
+      />,
+    ).container;
+    const click = (root: Element, selector: string) => {
+      const button = root.querySelector(selector);
+      expect(button, selector).not.toBeNull();
+      fireEvent.click(button!);
+    };
+    for (const entry of [scene.first, scene.second]) {
+      const state = entry.use_states[0]!;
+      const use = state.use_category;
+      click(pair, '[data-guide-use="' + use + '"]');
+      const outline = view.clock
+        .getPayloadLayers()
+        .find((part) => part.id === 'land_prices:not_ranked');
+      expect(outline?.props.data).toMatchObject({
+        features: [
+          {
+            properties: { featureId: entry.feature_id },
+            geometry: { coordinates: [entry.ring] },
+          },
+        ],
+      });
+      expect(view.container.querySelectorAll('[data-not-ranked]')).toHaveLength(
+        1,
+      );
+      expect(
+        view.container
+          .querySelector('[data-not-ranked]')
+          ?.getAttribute('data-not-ranked'),
+      ).toBe(entry.feature_id);
+      const plate = view.plate()!;
+      expect(
+        [...plate.querySelectorAll('[data-excluded]')].map(
+          (node) => node.textContent,
+        ),
+      ).toEqual([keyNames[language][0]]);
+      if (!plate.querySelector('table'))
+        click(plate, '[data-action="show-as-table"]');
+      const table = plate.querySelector('table')!;
+      expect(table.querySelectorAll('tr')).toHaveLength(2);
+      const first = pair.querySelector('[data-guide-slot="first"]')!;
+      const second = pair.querySelector('[data-guide-slot="second"]')!;
+      expect(first.querySelectorAll('[data-district-id]')).toHaveLength(2);
+      click(first, '[data-district-id="land:' + use + ':a"]');
+      click(second, '[data-district-id="' + entry.feature_id + '"]');
+      for (const root of [table, second]) {
+        expect(root.querySelectorAll('.guide-range')).toHaveLength(1);
+        expect(
+          [...root.querySelectorAll('.guide-range [data-fact-id]')].map(
+            (node) => node.getAttribute('data-fact-id'),
+          ),
+        ).toEqual(
+          entry === scene.first
+            ? [boundIds[0], boundIds[2], boundIds[1], boundIds[3]]
+            : [scene.metre.low_fact_id, scene.metre.high_fact_id],
+        );
+      }
+    }
+  },
+);
+
+it.each(['ResidentialCityCenter', 'ResidentialPrices'])(
+  'T6 follows the other outline for %s',
+  async (use) => {
+    const scene = splitDistrict();
+    chooseUse('ResidentialPriceFlats');
+    const { container, press } = await guideMap('en', scene);
+    press();
+    const panel = () =>
+      container.querySelector('[data-part="not-ranked-panel"]');
+    expect(panel()?.getAttribute('data-zone')).toBe(scene.first.feature_id);
+    expect(
+      [...panel()!.querySelectorAll('button[data-use]')].map((node) =>
+        node.getAttribute('data-use'),
+      ),
+    ).toEqual([
+      ...scene.first.available_uses!,
+      'CommercialPrices',
+      'ResidentialCityCenter',
+    ]);
+    const plate = container.querySelector('[data-action="show-as-table"]')!;
+    fireEvent.click(plate);
+    expect(
+      container.querySelector('table .guide-case ul')?.textContent,
+    ).toContain('Homes in the city centre');
+    fireEvent.click(panel()!.querySelector('[data-use="' + use + '"]')!);
+    if (use === 'ResidentialCityCenter') {
+      expect(panel()?.getAttribute('data-zone')).toBe(scene.second.feature_id);
+      expect(
+        panel()
+          ?.querySelector('.guide-range [data-fact-id]')
+          ?.getAttribute('data-fact-id'),
+      ).toBe(scene.metre.low_fact_id);
+    } else {
+      const price = scene.layerPayload.layers[0]!.features.find(
+        (row) => row.feature_id === 'land:ResidentialPrices:b',
+      )!;
+      expect(
+        container
+          .querySelector('[data-part="feature-panel"] [data-fact-chip="value"]')
+          ?.getAttribute('data-fact-id'),
+      ).toBe(price.fact_id);
+    }
+  },
+);
 
 afterEach(() => {
   cleanup();
@@ -156,7 +299,7 @@ for (const language of ['en', 'ar'] as const) {
     async (letter) => {
       const view = await show();
       const button = view.container.querySelector(
-        '[data-not-ranked="' + district(letter) + '"]',
+        '[data-not-ranked="' + outlineId(letter) + '"]',
       );
       expect(button).not.toBeNull();
       fireEvent.click(button!);
@@ -200,12 +343,12 @@ for (const language of ['en', 'ar'] as const) {
         fireEvent.click(el!);
       };
       click('[data-use="' + shops + '"]');
-      click('[data-not-ranked="' + district('l') + '"]');
+      click('[data-not-ranked="' + outlineId('l') + '"]');
       click('[data-part="not-ranked-panel"] [data-use="' + homes + '"]');
       const panel = view.container.querySelector(
         '[data-part="not-ranked-panel"]',
       );
-      expect(panel?.getAttribute('data-zone')).toBe(district('l'));
+      expect(panel?.getAttribute('data-zone')).toBe(outlineId('l'));
       expect(panel?.textContent).toContain(messages[language][0]);
     },
   );

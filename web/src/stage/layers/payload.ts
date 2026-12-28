@@ -200,7 +200,8 @@ export interface NotRankedZone {
   geometry?: Extract<SourceGeometry, { type: 'Polygon' | 'MultiPolygon' }>;
   ring?: readonly (readonly [number, number])[];
   reason_key: (typeof NOT_RANKED_REASONS)[number] | 'no_single_price_here';
-  /** Only for a district missing at least one guide price. */
+  /** Land only. The district owns the facts, feature_id selects one outline. */
+  district_code?: string;
   available_uses?: readonly string[];
   use_states?: readonly GuideState[];
   name_segments: readonly TextSegment[];

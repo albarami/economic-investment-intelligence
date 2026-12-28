@@ -234,14 +234,13 @@ function GuideChoices({
 }) {
   const open = useContext(OpenSales);
   const anchor = registry.resolve(layer.sourceChainFactId);
-  const district = entry.feature_id;
+  const district = entry.district_code!;
   if (anchor.status !== 'ready') return null;
   const issue = anchor.binding.fact;
   const choices =
     reason === 'no_price_for_this_use'
-      ? guideAlternatives(entry).flatMap((key) => {
-          if (!entry.available_uses?.includes(key))
-            return [{ key, id: district }];
+      ? guideAlternatives(layer, entry).flatMap(({ key, outline }) => {
+          if (outline) return [{ key, id: outline }];
           const price = layer.features.find((row) => {
             if (row.class_group !== key) return false;
             const fact = districtFact(registry, row.fact_id, district);
@@ -441,6 +440,8 @@ export function PublicLayers({
     own?: LayerFeature['name_ar'],
   ) => pageName(language, original, own ?? permits?.boundaries?.[id]?.name_ar);
   const groups = landGroupKeys(draw.layers);
+  // Resolve alternatives against the full district before filtering the map.
+  const guide = draw.layers.find((layer) => layer.key === 'land_prices');
   const active = activeUse(groups, useChoice);
   const sales = saleView(forUse(draw.layers, active), saleChoice);
   const shown = sales.layers;
@@ -600,7 +601,7 @@ export function PublicLayers({
                   .reason_key
               }
               entry={selectedNotRanked.entry}
-              layer={draw.layers.find((layer) => layer.key === 'land_prices')!}
+              layer={guide!}
               language={language}
               registry={registry}
               select={setSelected}

@@ -408,7 +408,8 @@ it.each(['Enter', ' '])(
       east,
       ...Array.from({ length: 100 }, (_, i) => ({
         ...east,
-        feature_id: 'district:INVENTED-other-' + i,
+        district_code: 'district:INVENTED-other-' + i,
+        feature_id: 'district:INVENTED-other-' + i + ':CommercialPrices',
         available_uses: [],
         use_states: guideGaps([]),
         ring: layer.features[0]!.ring,

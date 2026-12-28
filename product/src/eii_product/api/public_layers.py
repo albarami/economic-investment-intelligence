@@ -1043,7 +1043,7 @@ def _guide_state(
 def _missing_outline(
     rows: Mapping[str, dict[str, Any]], uses: Sequence[str]
 ) -> dict[str, Any]:
-    """A published range supplies its own outline, even beside a single price."""
+    """Place uses without a row once, preferring the first range in use order."""
     for use in uses:
         if use in rows and rows[use]["guide_price"] is None:
             return rows[use]
@@ -1122,22 +1122,29 @@ def land(ctx: LayerRead) -> dict[str, Any]:
         class_group([f for f in features if f["class_group"] == use], ctx.facts, use)
         for use in uses
     ]
-    missing = [
-        dict(
-            feature_id="district:" + key,
-            name_segments=segments(district["name_en"], "district:" + key),
-            **fields(_missing_outline(rows[key], uses)),
-            reason_key="no_single_price_here",
-            available_uses=sorted(priced[key]),
-            use_states=[
-                _guide_state(ctx, rows[key], use)
-                for use in uses
-                if use not in priced[key]
-            ],
-        )
-        for key, district in geometry.items()
-        if key in rows and len(priced[key]) != len(uses)
-    ]
+    missing = []
+    for key, district in geometry.items():
+        if key not in rows or len(priced[key]) == len(uses):
+            continue
+        code = "district:" + key
+        fallback = _missing_outline(rows[key], uses)
+        by_outline: dict[str, list[str]] = {}
+        for use in uses:
+            if use not in priced[key]:
+                row = rows[key].get(use, fallback)
+                by_outline.setdefault(row["geometry"], []).append(use)
+        for group in by_outline.values():
+            missing.append(
+                dict(
+                    feature_id=code + ":" + group[0],
+                    district_code=code,
+                    name_segments=segments(district["name_en"], code),
+                    **fields(rows[key].get(group[0], fallback)),
+                    reason_key="no_single_price_here",
+                    available_uses=sorted(priced[key]),
+                    use_states=[_guide_state(ctx, rows[key], use) for use in group],
+                )
+            )
     return ctx.response(features, class_breaks=groups, not_ranked=missing)
 
 

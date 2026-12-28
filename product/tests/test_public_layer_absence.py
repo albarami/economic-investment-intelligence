@@ -278,6 +278,9 @@ def test_no_refusal_preserves_base_response(service, key, expected):
         payload = body["payload"]
         assert payload.pop("withheld", []) == [{"reason_key": "no_class_for_use"}]
         for zone in payload["layers"][0]["not_ranked"]:
+            code = zone.pop("district_code", None)
+            assert code and zone["feature_id"] == code + ":invented_residential"
+            zone["feature_id"] = code
             assert zone.pop("use_states", []) == [
                 {
                     "use_category": "invented_residential",

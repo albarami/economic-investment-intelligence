@@ -209,7 +209,7 @@ async function checkGuideLines(lang, ...groups) {
   }
 }
 
-async function checkGuidePrices(page, lang, theme) {
+async function checkGuidePrices(page, lang, theme, body) {
   const inspector = page.locator('.layer-inspector');
   await inspector
     .locator('[data-feature="land:invented_commercial:a"]')
@@ -246,11 +246,27 @@ async function checkGuidePrices(page, lang, theme) {
     path: `${process.env.EII_TEST_SHOTS}/guide-${width}x${height}-${lang}-${theme}.png`,
   });
   await inspector.locator('[data-use="invented_residential"]').first().click();
-  for (const letter of ['b', 'k']) {
+  // K has no published row. Decision 0286 keeps it off both the layer and map.
+  const layer = body.payload.layers.find((row) => row.key === 'land_prices');
+  const absent = 'district:INVENTED-district-k';
+  assert.ok(layer.not_ranked.every((row) => row.district_code !== absent));
+  assert.equal(
+    await inspector.locator('[data-not-ranked^="' + absent + '"]').count(),
+    0,
+  );
+  for (const letter of ['b', 'c']) {
     const district = 'district:INVENTED-district-' + letter;
-    await inspector.locator('[data-not-ranked="' + district + '"]').click();
+    const entries = layer.not_ranked.filter(
+      (row) =>
+        row.district_code === district &&
+        row.use_states.some((s) => s.use_category === 'invented_residential'),
+    );
+    assert.equal(entries.length, 1);
+    const id = entries[0].feature_id;
+    assert.equal(id, district + ':invented_residential');
+    await inspector.locator('[data-not-ranked="' + id + '"]').click();
     const gap = inspector.locator(
-      '[data-part="not-ranked-panel"][data-zone="' + district + '"]',
+      '[data-part="not-ranked-panel"][data-zone="' + id + '"]',
     );
     await gap.waitFor();
     await gap.scrollIntoViewIfNeeded();
@@ -268,8 +284,16 @@ async function checkGuidePrices(page, lang, theme) {
       );
       assert.ok(low < high);
     } else {
+      const message = await gap.innerText();
       assert.ok(
-        (await gap.innerText()).includes(
+        message.includes(
+          lang === 'ar'
+            ? 'يتوفّر على الخريطة سعر استرشادي لهذا الحيّ لاستخدام آخر، ولا يتوفّر سعر للاستخدام المختار.'
+            : 'The map has a guide price for another use in this district. It has none for the selected use.',
+        ),
+      );
+      assert.ok(
+        !message.includes(
           lang === 'ar'
             ? 'لا يتوفّر على الخريطة سعر استرشادي لهذا الحيّ لأيّ استخدام في هذه النسخة.'
             : 'For this edition, the map has no guide price for this district under any use.',
@@ -808,7 +832,12 @@ try {
             checked += await expectLayerCredits(button, key, lang, theme);
           }
           if (guideView && key === 'land_prices')
-            await checkGuidePrices(page, lang, theme);
+            await checkGuidePrices(
+              page,
+              lang,
+              theme,
+              selection.layers.get(key),
+            );
           console.log(`${lang} ${theme} ${key} OK`);
         }
         function noEgress() {

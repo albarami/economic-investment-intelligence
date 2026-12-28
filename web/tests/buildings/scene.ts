@@ -163,7 +163,14 @@ function zoneLayers(): Layer[] {
     guide.classBreaks = [];
     guide.notRanked = [
       {
-        feature_id: gap.id,
+        feature_id: 'district:' + gap.id + ':CommercialPrices',
+        district_code: 'district:' + gap.id,
+        use_states: [
+          {
+            use_category: 'CommercialPrices',
+            reason_key: 'no_price_in_release',
+          },
+        ],
         reason_key: 'no_single_price_here',
         ring: gap.ring,
         name_segments: [{ kind: 'plain', text: 'INVENTED' }],

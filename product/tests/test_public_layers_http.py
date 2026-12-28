@@ -281,11 +281,13 @@ def _guide_answer(service, rows):
 
 
 def _guide_district(body, key):
-    return next(
+    matches = [
         z
         for z in body["payload"]["layers"][0]["not_ranked"]
-        if z["feature_id"] == "district:INVENTED-district-" + key
-    )
+        if z.get("district_code") == "district:INVENTED-district-" + key
+    ]
+    assert len(matches) == 1
+    return matches[0]
 
 
 @pytest.mark.parametrize(
@@ -323,7 +325,7 @@ def test_guide_range_bound_facts(service, basis, low, high, shown):
         )
         assert fact["geography"] == {
             "kind": "public",
-            "public_code": district["feature_id"],
+            "public_code": district["district_code"],
         }
         assert fact["period"] == "2025"
         assert fact["release_id"] == store.release_id
@@ -381,7 +383,7 @@ def test_guide_range_cases_preserve_single_classes(service):
     assert layer["class_breaks"] == before["class_breaks"]
     assert layer["features"] == before["features"]
     assert payload.get("withheld") == [{"reason_key": "price_basis_unknown"}] * 2
-    assert all(not z["feature_id"].endswith("-e") for z in layer["not_ranked"])
+    assert all(not z["district_code"].endswith("-e") for z in layer["not_ranked"])
     for key, available, reasons in (
         ("a", [_COMMERCIAL], ["no_price_for_this_use"]),
         ("b", [_RESIDENTIAL], ["range_published"]),
@@ -438,7 +440,8 @@ def test_land_missing_uses_once_per_district(service):
     )
     assert missing == [
         {
-            "feature_id": "district:INVENTED-district-" + key,
+            "feature_id": "district:INVENTED-district-" + key + ":" + _RESIDENTIAL,
+            "district_code": "district:INVENTED-district-" + key,
             "name_segments": [{"kind": "plain", "text": "INVENTED-district-" + key}],
             "ring": feature["ring"],
             "reason_key": "no_single_price_here",
@@ -463,7 +466,7 @@ def test_land_without_any_use_has_no_outline(service):
     ]
     layer = client.get("/api/layers/land_prices").json()["payload"]["layers"][0]
     assert [
-        (row["feature_id"], row["available_uses"])
+        (row.get("district_code"), row["available_uses"])
         for row in layer.get("not_ranked", [])
     ] == [
         *(
@@ -481,7 +484,7 @@ def test_land_missing_geometry_is_left_out(service):
     layer = response.json()["payload"]["layers"][0]
     assert all(not row["feature_id"].endswith(":c") for row in layer["features"])
     assert all(
-        row["feature_id"] != "district:INVENTED-district-c"
+        row["district_code"] != "district:INVENTED-district-c"
         for row in layer["not_ranked"]
     )
 
@@ -1292,7 +1295,7 @@ def test_price_ground_map(service, case):
     body = _guide_answer(service, [single, ranged])
     layer = body["payload"]["layers"][0]
     if case == "absent":
-        assert [r["feature_id"] for r in layer["not_ranked"]] == [
+        assert [r.get("district_code") for r in layer["not_ranked"]] == [
             "district:INVENTED-district-b"
         ]
     elif case == "range":
@@ -1330,3 +1333,100 @@ def test_range_has_its_own_ground_beside_a_different_use(service):
     ranged = dict(_range_row(store), geometry=box(1, 1, 2, 2).wkb)
     body = _guide_answer(service, [single, homes, ranged])
     assert Polygon(_guide_district(body, "b")["ring"]).wkb == ranged["geometry"]
+
+
+def _guide_outlines(service, *, shared=False, absent=False):
+    from shapely.geometry import box
+
+    store = service[2]
+    single = store.tables["pub_land_price"][0]
+    first = dict(_range_row(store, basis="per_m2"), geometry=box(1, 1, 2, 2).wkb)
+    second = dict(
+        _range_row(store, basis="per_m2", low="500.00", high="600.00"),
+        use_category=_RESIDENTIAL,
+        geometry=first["geometry"] if shared else box(4, 4, 5, 5).wkb,
+    )
+    singles = [single, dict(single, use_category=_RESIDENTIAL)]
+    if absent:
+        singles.append(dict(single, use_category="invented_other"))
+    # Encounter the residential row first to distinguish row order from use order.
+    return _guide_answer(service, [*singles, second, first]), (first, second)
+
+
+def test_two_ranges_on_disjoint_outlines(service):
+    from shapely.geometry import Polygon
+
+    body, rows = _guide_outlines(service)
+    entries = body["payload"]["layers"][0]["not_ranked"]
+    assert len(entries) == 2
+    facts = _facts_by_id(body)
+    for entry, row in zip(entries, rows, strict=True):
+        assert Polygon(entry["ring"]).wkb == row["geometry"]
+        code = "district:" + row["district_key"]
+        use = row["use_category"]
+        assert entry["district_code"] == code
+        assert entry["feature_id"] == code + ":" + use
+        assert entry["available_uses"] == []
+        (state,) = entry["use_states"]
+        assert state["use_category"] == use
+        assert state["reason_key"] == "range_published"
+        for slot in ("low_fact_id", "high_fact_id"):
+            fact = facts[state[slot]]
+            metric = _RANGE_SLOTS[slot]
+            assert fact["value"] == row[metric]
+            assert fact["geography"]["public_code"] == code
+            assert fact["lineage_ref"] == "lin_pub_land_price"
+            assert fact["fact_id"] == fact_id(
+                release_id=service[2].release_id,
+                metric_key=metric,
+                geography=fact["geography"],
+                period=row["period"],
+                qualifiers={"use_category": use, "price_basis": row["price_basis"]},
+            )
+
+
+def test_shared_range_outline(service):
+    body, _ = _guide_outlines(service, shared=True)
+    (entry,) = body["payload"]["layers"][0]["not_ranked"]
+    assert [s["use_category"] for s in entry["use_states"]] == [
+        _COMMERCIAL,
+        _RESIDENTIAL,
+    ]
+    assert entry["feature_id"] == "district:INVENTED-district-b:" + _COMMERCIAL
+
+
+def test_missing_use_once_on_first_range(service):
+    from shapely.geometry import Polygon
+
+    body, rows = _guide_outlines(service, absent=True)
+    entries = body["payload"]["layers"][0]["not_ranked"]
+    assert [[s["use_category"] for s in e["use_states"]] for e in entries] == [
+        [_COMMERCIAL, "invented_other"],
+        [_RESIDENTIAL],
+    ]
+    assert entries[0]["use_states"][1]["reason_key"] == "no_price_for_this_use"
+    assert Polygon(entries[0]["ring"]).wkb == rows[0]["geometry"]
+
+
+def test_withheld_use_keeps_its_own_outline(service):
+    from shapely.geometry import Polygon, box
+
+    store = service[2]
+    single = store.tables["pub_land_price"][0]
+    ranged = dict(_range_row(store), geometry=box(1, 1, 2, 2).wkb)
+    withheld = dict(
+        single,
+        district_key=ranged["district_key"],
+        use_category=_RESIDENTIAL,
+        price_basis="unknown",
+        geometry=box(4, 4, 5, 5).wkb,
+    )
+    body = _guide_answer(
+        service, [single, dict(single, use_category=_RESIDENTIAL), ranged, withheld]
+    )
+    entries = body["payload"]["layers"][0]["not_ranked"]
+    assert len(entries) == 2
+    assert Polygon(entries[1]["ring"]).wkb == withheld["geometry"]
+    assert entries[1]["use_states"] == [
+        {"use_category": _RESIDENTIAL, "reason_key": "price_withheld"}
+    ]
