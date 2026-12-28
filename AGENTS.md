@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft v0.3, amended by decisions 0016, 0017 and 0019 on 2026-11-12, and by decisions 0022 and 0023 on 2026-11-13; amended by decision 0032 on 2026-11-15; amended by decisions 0035, 0036, 0037 and 0039 on 2026-11-15; amended by decision 0040 on 2026-11-15; amended by decision 0054 on 2026-11-18; amended by decision 0029 on 2026-11-19; amended by decision 0074 on 2026-11-20; amended by decision 0102 on 2026-11-23; amended by decision 0110 on 2026-11-24; amended by decision 0147 on 2026-12-01; amended by decision 0157 on 2026-12-04; amended by decision 0188 on 2026-12-18; amended by decision 0189 on 2026-12-18; amended by decisions 0204 and 0205 on 2026-12-23; amended by decision 0241 on 2026-12-25; amended by decision 0257 on 2026-12-25; amended by decision 0261 on 2026-12-26 |
+| Status | Draft v0.3, amended by decisions 0016, 0017 and 0019 on 2026-11-12, and by decisions 0022 and 0023 on 2026-11-13; amended by decision 0032 on 2026-11-15; amended by decisions 0035, 0036, 0037 and 0039 on 2026-11-15; amended by decision 0040 on 2026-11-15; amended by decision 0054 on 2026-11-18; amended by decision 0029 on 2026-11-19; amended by decision 0074 on 2026-11-20; amended by decision 0102 on 2026-11-23; amended by decision 0110 on 2026-11-24; amended by decision 0147 on 2026-12-01; amended by decision 0157 on 2026-12-04; amended by decision 0188 on 2026-12-18; amended by decision 0189 on 2026-12-18; amended by decisions 0204 and 0205 on 2026-12-23; amended by decision 0241 on 2026-12-25; amended by decision 0257 on 2026-12-25; amended by decision 0261 on 2026-12-26; amended by decisions 0279 and 0280 on 2026-12-27 |
 | Date | 2026-11-13 |
 | Owner | albarami |
 | Purpose | Give every coding agent the binding safety, accuracy, workflow and evidence rules. |
@@ -48,7 +48,7 @@
 27. Default `EII_DECISION_PROVIDER` to `none`. Every gate, the guided story, `./eii up`, preflight and freeze must work with provider `none` and no network.
 28. A gateway answer is decision evidence only: never a fact, number, privacy decision, gate, refusal, tool argument, recommendation, Arabic approval or authority.
 29. Never send visitor-typed text, real custodian data, real identifiers, credentials, real company questions or text from another project.
-30. Use only the five closed classes: `spine_match`, `router_miss_finder`, `brief_second_reader`, `question_route` (shadow, team questions only) and `string_parity` (experiment first).
+30. Use only the nine closed classes: `spine_match`, `router_miss_finder`, `brief_second_reader`, `question_route` (shadow, team questions only), `string_parity` (experiment first), under [decision 0279](docs/decisions/0279-three-more-classes-measured-offline-only.md), `plan_fit`, `missing_part` and `answer_second_read` (experiment first, team questions only, measured offline and never used in service) and, under [decision 0280](docs/decisions/0280-a-model-leads-invented-conversations-offline-only.md), `conversation_plan` (experiment first, invented conversations in the evaluation harness only, refused by the gateway for every provider and never used in service).
 31. Gateway results may only order human review, flag a report, or become a deterministic rule/test after human confirmation. `brief_second_reader` is advisory and raise-only.
 32. Store offline decision records under `evals/typed_decisions/runs/`. There is no `app.decision_record` table and no run-time gateway call in version 1.
 
