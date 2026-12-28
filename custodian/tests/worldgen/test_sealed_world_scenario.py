@@ -335,7 +335,7 @@ def test_repeated_label_refuses() -> None:
     plants = document["plants"]
     assert isinstance(plants, list)
     copy = dict(plants[-1])
-    copy["marker"] = "SYN-MARKER-B"
+    copy["marker"] = "CANARY-012345678B"
     plants.append(copy)
     with pytest.raises(SealedWorldError, match=r"^SCENARIO_SHAPE$") as caught:
         admit(document)
@@ -360,7 +360,7 @@ def test_digit_run_in_label_or_marker_refuses(width: int, field: str) -> None:
     document = scenario()
     plants = document["plants"]
     assert isinstance(plants, list)
-    prefix = "SYN-CANARY-" if field == "label" else "SYN-MARKER-"
+    prefix = "SYN-CANARY-" if field == "label" else "CANARY-"
     plants[-1][field] = prefix + "1" * width
     with pytest.raises(SealedWorldError, match=r"^SCENARIO_SHAPE$") as caught:
         admit(document)

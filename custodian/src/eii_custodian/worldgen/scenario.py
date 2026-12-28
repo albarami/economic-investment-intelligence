@@ -30,6 +30,10 @@ WORLDS = ("W0", "W1", "W2")
 VERSION = "sealed-world.v1"
 COMMITMENT_PATH = "evals/sealed/commitments.json"
 SCHEMA_PATH = "custodian/worldgen/scenario_schema.json"
+# PRV-102. The version sealed-world.v1 stays: no scenario exists yet that was
+# written against the old pattern.
+CANARY_MARKER_PATTERN = "CANARY-[0-9A-HJKMNP-TV-Z]{10}"
+_CANARY_MARKER_BYTES = re.compile(CANARY_MARKER_PATTERN.encode("ascii"))
 
 
 @dataclass(frozen=True, repr=False)
@@ -116,9 +120,15 @@ def _check_plant(
     if plant["cell"] in excluded_cells:
         refuse("SCENARIO_EXCLUDED_CELL")
     if plant["kind"] == "canary":
+        marker = plant["marker"]
+        label = plant["label"]
         if (
-            plant["label"] in labels
-            or plant["marker"] in markers
+            type(marker) is not str
+            or type(label) is not str
+            or re.fullmatch(CANARY_MARKER_PATTERN, marker) is None
+            or re.fullmatch(CANARY_MARKER_PATTERN, label) is not None
+            or label in labels
+            or marker in markers
             or Fraction(plant["exact_pay"]) <= 0
         ):
             refuse("SCENARIO_SHAPE")
@@ -246,6 +256,22 @@ def admit_committed_scenario(
     refuse(pending)
 
 
+def scan_canary_form(payload: bytes) -> None:
+    """Refuse SCENARIO_EGRESS when the bytes hold any PRV-102 canary marker."""
+    pending: str | None = None
+    try:
+        if type(payload) is not bytes:
+            refuse("SCENARIO_EGRESS")
+        if _CANARY_MARKER_BYTES.search(payload) is not None:
+            refuse("SCENARIO_EGRESS")
+    except SealedWorldError as error:
+        pending = error_code(error, "SCENARIO_EGRESS")
+    except Exception:
+        pending = "SCENARIO_EGRESS"
+    if pending is not None:
+        refuse(pending)
+
+
 def scan_egress(scenario: AdmittedScenario, payloads: Iterable[bytes]) -> None:
     """Find each canary token as a raw byte substring of the given payloads.
 
@@ -267,6 +293,7 @@ def scan_egress(scenario: AdmittedScenario, payloads: Iterable[bytes]) -> None:
                 token in payload for token in scenario.egress_tokens
             ):
                 refuse("SCENARIO_EGRESS")
+            scan_canary_form(payload)
     except SealedWorldError as error:
         pending = error_code(error, "SCENARIO_EGRESS")
     except Exception:

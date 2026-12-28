@@ -15,7 +15,7 @@ COMMITMENT_PATH = "evals/sealed/commitments.json"
 FRAME_CELLS = frozenset({"syn-cell-a", "syn-cell-b", "syn-cell-c", "syn-cell-d"})
 EXCLUDED_CELLS = frozenset({"syn-cell-b"})
 CANARY_LABEL = "SYN-CANARY-A"
-CANARY_MARKER = "SYN-MARKER-A"
+CANARY_MARKER = "CANARY-012345678A"
 CANARY_PAY = "9876.54"
 SEED_W0 = "SYN-SEED-A"
 
