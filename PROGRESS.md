@@ -77194,3 +77194,23 @@ Later lines on the fourth train of slice four, 2026-12-26 (each corrects or adds
 | Not run before this entry | pytest, linter, formatter, type check, the whole test and the hosted checks on this commit. |
 | Skills used | systematic-debugging, sharp-edges, sanad-provenance, test-driven-development, verification-before-completion. |
 | Not claimed | No box and no gate. |
+
+## S4-T03, the pay line: the pay of a job, the parts of a month and the December pay reference (2026-12-26)
+
+| Field | Value |
+|---|---|
+| Joined | Five commits, laid behind the fifth train of slice four by lead 1. Each keeps its message and its patch: `git patch-id` gives the same value for each approved commit and its joined form, and no line met another. |
+| Personas | Builders: senior engineers for invented wage data and exact arithmetic. For the repair: an engineer who follows a changed signature to its last caller. Reader: a strict reviewer who refuses an amount that no rule gives and a record that can reach a second company. |
+| The pay of a job, the parts of a month and one checked wage month | `3334e819`, `69e67b25`, approved as `8866a336`. The three month modules are by xAI (Grok); two smaller modules under them are the approved ones of November. Lane 2 (Claude) carried them with one changed import. Every amount and every rate is handed in; the text of an amount is rounded once, half to even, to the cent. |
+| The December pay reference (decision 0051 items 1 to 8) | `8ffbe094`, `01201cae`, approved as `0bc4dc63`. Built by OpenAI (GPT-6 Astra) in November; lane 2 carried it and brought it to the readers that take handed bytes. The manifest of the calibration gains `wage.minimum` and `pop.coverage_exclusions`. |
+| The register's pairs come from the caller | `f312cc37`. Builder: S3L2-PAYKEYS.b1, Anthropic (Claude Fable 5.2). The reader of the December stock asks for the pairs of company and establishment of the register's month; the pay reference takes them as an input without a default and hands them on as they are. A row with another company's number ends with the code of the stock reader. |
+| Readers | S4L2-PAYCARRYRD.rv1, S4L2-PAYREFRD.rv1 and S3L2-PAYKEYSRD.rv1, each by Moonshot AI (Kimi K3.1 Pro), each APPROVED without a finding. The last one read `f312cc37df88`, the joined form itself. |
+| Plants of the repair | Seven, each red at an assertion of the named test, each file restored byte for byte (list of the build). A rightful build writes the same three files, byte for byte, before and after the repair. |
+| Checks on the joined head, before this entry | Lead 1, on `f312cc37df88`: 2,249 focused tests passed in 472 seconds, exit 0; documents, tree, linter, formatter and type check exit 0. Lane 2, on the same commit: the two pin modules equal. After the move to main the two pin modules are equal again. |
+| Laid on main | On 2026-12-28 lane 2 laid the five commits on main `11e07597f70d` as `89b0b128475e`, `63df81f8e75a`, `2b25c926cc7c`, `3f048f29f2a2` and `39c87656d740`: no conflict, the same `git patch-id` for each, and each of the 21 files holds the same bytes as at `f312cc37df88`. |
+| Not run before this entry | The whole test and the hosted checks on the joined head; the pull request records them. |
+| Boxes of decision 0051 that stay open | The first: the reader finds each clause in the code and names no test that shows a source quantile below the minimum wage kept as a conflict. The second: every refusal code of the pay line is named by a test, and eleven of them only as the label of a planted case, without an own assertion of the code. The third belongs to S4-T12. |
+| Comments that stay open | Two descriptions of functions in `reference.py` do not name the new input. A stock record without its format digest ends as `PAY_INPUT` and not as `PAY_DECLARED_FORMAT`. One sentence of the pay readme on the CSV files is loose. The new wage tests are placed in a part by the general rule until the table of the parts is written again. Decision 0242 stays proposed until its source evidence is complete. |
+| Correction to two entries of the fifth train above | Their rows "Checks on the joined head" give 1,758 and 1,981 passed tests and do not say whose run it was: both are runs of lead 1. |
+| Skills used for this entry | project-orientation, task-standards, sanad-provenance, verification-before-completion, muhasabah-gate, github-flow. |
+| Not claimed | No box and no gate. No real pay table was looked for, opened or described; every person, company and amount of the tests is invented. No wage feed is written yet and `./eii build-world` still exits 1. |
