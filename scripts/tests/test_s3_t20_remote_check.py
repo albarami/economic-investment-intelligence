@@ -14,8 +14,10 @@ import http.client
 import io
 import itertools
 import json
+import os
 import re
 import ssl
+import subprocess
 import sys
 import time
 import unittest
@@ -23,6 +25,7 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
+import own_process as own
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from s3_t20_support import REMOTE, EntryCase, LiveState, Upstream, dead_port, reply
@@ -1422,3 +1425,52 @@ class Records(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BoundedOwnership(unittest.TestCase):
+    def test_T5_group_is_ended_before_the_child_is_collected(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as folder:
+            pid_file = Path(folder) / "descendant"
+            code = (
+                f"import sys; sys.path.insert(0,{str(Path(own.__file__).parent)!r}); "
+                "from own_process import read_start; "
+                "import pathlib,subprocess; "
+                "p=subprocess.Popen([sys.executable,'-I','-c','import signal; signal.pause()'], "
+                "stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); "
+                f"pathlib.Path({str(pid_file)!r}).write_text(f'{{p.pid}} {{read_start(p.pid)}}'); "
+                "raise SystemExit(3)"
+            )
+            events: list[str] = []
+            real_popen, real_killpg = subprocess.Popen, os.killpg
+
+            def started(*args: Any, **kwargs: Any) -> subprocess.Popen[Any]:
+                child = real_popen(*args, **kwargs)
+                wait = child.wait
+
+                def collected(*args: Any, **kwargs: Any) -> int:
+                    events.append("collect")
+                    return wait(*args, **kwargs)
+
+                child.wait = collected  # type: ignore[method-assign]
+                return child
+
+            def ended(pid: int, sig: int) -> None:
+                events.append("group")
+                real_killpg(pid, sig)
+
+            with (
+                patch.object(subprocess, "Popen", started),
+                patch.object(os, "killpg", ended),
+            ):
+                result = REAL_LAUNCH(
+                    [sys.executable, "-I", "-c", code], Path(folder), {}, 3
+                )
+            self.assertEqual(result, 3)
+            record = own.remember(pid_file)
+            deadline = time.monotonic() + 2
+            while own.alive(record) and time.monotonic() < deadline:
+                time.sleep(0.01)
+            self.assertFalse(own.alive(record), "the descendant survived")
+            self.assertLess(events.index("group"), events.index("collect"), events)

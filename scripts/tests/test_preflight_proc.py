@@ -13,6 +13,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import own_process as own
 import preflight_stubs as stubs
 
 import preflight_proc as proc
@@ -92,17 +93,15 @@ class ChildRunner(unittest.TestCase):
             elapsed = time.monotonic() - start
             self.assertTrue(result.timed_out)
             self.assertLess(elapsed, 2.0)
-            pid = int(pid_file.read_text(encoding="utf-8"))
+            record = own.remember(pid_file)
+            self.assertIsNotNone(record.start, "grandchild identity missing")
             deadline = time.monotonic() + 2.0
             while time.monotonic() < deadline:
-                try:
-                    os.kill(pid, 0)
-                    time.sleep(0.05)
-                except ProcessLookupError:
+                if not own.alive(record):
                     break
+                time.sleep(0.05)
             else:
-                os.kill(pid, 9)
-                self.fail("grandchild still alive after limit kill")
+                own.end_leaks([record], "grandchild still alive after limit kill")
 
     def test_status_and_streams_are_exact(self) -> None:
         """P05: stdout, stderr and status pass through."""

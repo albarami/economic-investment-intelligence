@@ -87,7 +87,9 @@ def write_stub(
                 [sys.executable, "-c", "import time; time.sleep(60)"],
             )
             if PID_FILE:
-                Path(PID_FILE).write_text(str(proc.pid), encoding="utf-8")
+                sys.path.insert(0, {str(Path(__file__).resolve().parent)!r})
+                from own_process import read_start
+                Path(PID_FILE).write_text(f"{{proc.pid}} {{read_start(proc.pid)}}", encoding="utf-8")
         sys.stdout.write(STDOUT)
         sys.stderr.write(STDERR)
         sys.stdout.flush()

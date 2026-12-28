@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import contextlib
 import json
 import os
 import signal
@@ -20,6 +19,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import own_process as own
 import sandbox_support as support
 
 import sandbox_check
@@ -475,8 +475,7 @@ class MountRules(unittest.TestCase):
             # Only after the assertion: a survivor of a failed run is ended here
             # so that it does not sleep on; the test has already judged it.
             for pid in support.marker_processes(marker):
-                with contextlib.suppress(ProcessLookupError):
-                    os.kill(pid, signal.SIGKILL)
+                own.end_marked(pid, marker)
 
         self.addCleanup(end_survivors)
         return driver
