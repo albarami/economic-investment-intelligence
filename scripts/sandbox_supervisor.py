@@ -76,6 +76,18 @@ def refuse(reason: str) -> NoReturn:
     os._exit(REFUSED)
 
 
+def _decimal(text: str) -> int:
+    """Read at most ten ASCII decimal digits without a redundant leading zero."""
+    if not (
+        1 <= len(text) <= 10
+        and text.isascii()
+        and text.isdecimal()
+        and (len(text) == 1 or text[0] != "0")
+    ):
+        raise ValueError("a process id or descriptor is not in canonical decimal form")
+    return int(text)
+
+
 def parse(argv: Sequence[str]) -> tuple[int, int, tuple[int, ...], list[str]]:
     """Read ``LAUNCHER_PID CONTROL_FD FDS -- PROGRAM [ARG ...]``.
 
@@ -84,10 +96,12 @@ def parse(argv: Sequence[str]) -> tuple[int, int, tuple[int, ...], list[str]]:
     """
     if len(argv) < 5 or argv[3] != "--" or not argv[4].startswith("/"):
         raise ValueError("usage: LAUNCHER_PID CONTROL_FD FDS -- /PROGRAM [ARG ...]")
-    launcher, control = int(argv[0]), int(argv[1])
-    fds = tuple(int(item) for item in argv[2].split(",")) if argv[2] else ()
+    launcher, control = _decimal(argv[0]), _decimal(argv[1])
+    fds = tuple(_decimal(item) for item in argv[2].split(",")) if argv[2] else ()
     if launcher <= 1 or control < 3 or any(fd < 3 or fd == control for fd in fds):
         raise ValueError("a process id or descriptor is out of range")
+    if len(set(fds)) != len(fds):
+        raise ValueError("a descriptor is repeated")
     return launcher, control, fds, list(argv[4:])
 
 
