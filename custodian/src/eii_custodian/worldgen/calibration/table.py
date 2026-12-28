@@ -19,6 +19,7 @@ from eii_custodian.worldgen.calibration.values import (
     DeclaredFormat,
     WorkforceCell,
 )
+from eii_custodian.worldgen.calibration.values import rounded_median as rounded_median
 from eii_custodian.worldgen.employment.constants import (
     AMOUNT_FRACTION_DIGITS,
     AMOUNT_INTEGER_DIGITS,
