@@ -40,6 +40,9 @@ type Ring = tuple[Point, ...]
 type Polygon = tuple[Ring, ...]
 type _Edge = tuple[Point, Point]
 type _Box = tuple[Fraction, Fraction, Fraction, Fraction]
+# Start latitude, start longitude, end latitude, end longitude: whole numbers,
+# each the corner times the common denominator of its ring.
+type _WholeEdge = tuple[int, int, int, int]
 
 GEOMETRY_REFUSED = "geometry text refused"
 SIX_PLACES = Decimal("0.000001")
@@ -48,6 +51,10 @@ EARTH_RADIUS_M = 6371008.8
 
 _LAT = 0
 _LON = 1
+
+_OUTSIDE = 0
+_INSIDE = 1
+_ON_EDGE = 2
 
 
 class GeometryTextError(ValueError):
@@ -233,31 +240,31 @@ class _PreparedRing:
     and one place meets exactly the edges that cover it. An edge that does not
     reach the latitude of a point can neither hold it nor cross its ray.
 
-    The search compares whole numbers: the corners times one common denominator.
+    The search and the decision compare whole numbers: the corners times one
+    common denominator, and the point times it and its own denominators. Each
+    product is exact, so each sign is the sign of the fractions.
     """
 
     def __init__(self, ring: Sequence[Point]) -> None:
         self._closed = _closed(_as_ring(ring))
-        edges = tuple(itertools.pairwise(self._closed))
-        # The plain form finds every point on an edge of no length.
-        self.plain = any(
-            start[_LAT] == end[_LAT] and start[_LON] == end[_LON]
-            for start, end in edges
-        )
         self._scale = math.lcm(*(part.denominator for part in _parts(self._closed)))
         longitudes = [self._whole(corner[_LON])[0] for corner in self._closed]
         self._west = min(longitudes, default=0)
         self._east = max(longitudes, default=0)
         latitudes = [self._whole(corner[_LAT])[0] for corner in self._closed]
+        corners = itertools.pairwise(zip(latitudes, longitudes, strict=True))
+        edges = [(*start, *end) for start, end in corners]
+        # The plain form finds every point on an edge of no length.
+        self.plain = any(edge[:2] == edge[2:] for edge in edges)
         self._latitudes = sorted(set(latitudes))
         self._places = 2 * len(self._latitudes)
-        self._covering: dict[int, list[_Edge]] = {}
+        self._covering: dict[int, list[_WholeEdge]] = {}
         rank = {latitude: index for index, latitude in enumerate(self._latitudes)}
         ranks = itertools.pairwise(rank[latitude] for latitude in latitudes)
         for edge, reached in zip(edges, ranks, strict=True):
             self._cover(edge, 2 * min(reached), 2 * max(reached) + 1)
 
-    def _cover(self, edge: _Edge, first: int, end: int) -> None:
+    def _cover(self, edge: _WholeEdge, first: int, end: int) -> None:
         """Keep the edge at the largest halves that make up its run of places."""
         low, high = first + self._places, end + self._places
         while low < high:
@@ -269,9 +276,9 @@ class _PreparedRing:
                 self._covering.setdefault(high, []).append(edge)
             low, high = low // 2, high // 2
 
-    def _covered(self, place: int) -> Sequence[_Edge]:
+    def _covered(self, place: int) -> Sequence[_WholeEdge]:
         """Every edge that covers the place, each once."""
-        found: list[_Edge] = []
+        found: list[_WholeEdge] = []
         half = place + self._places
         while half:
             found.extend(self._covering.get(half, ()))
@@ -282,37 +289,76 @@ class _PreparedRing:
         """The answer of ``point_in_ring``."""
         if self.plain:
             return point_in_ring(point, self._closed)
-        edges = self._reached(point)
-        return _on_any(point, edges) or _crossed_oddly(point, edges)
+        return self._side(point) != _OUTSIDE
 
     def strictly_holds(self, point: Point) -> bool:
         """The answer of ``_strictly_inside``."""
         if self.plain:
             return _strictly_inside(point, self._closed)
-        edges = self._reached(point)
-        return not _on_any(point, edges) and _crossed_oddly(point, edges)
+        return self._side(point) == _INSIDE
 
     def on_edge(self, point: Point) -> bool:
         """The answer of ``_on_boundary``."""
         if self.plain:
             return _on_boundary(point, self._closed)
-        return _on_any(point, self._reached(point))
+        return self._side(point) == _ON_EDGE
 
     def _whole(self, part: Fraction) -> tuple[int, int]:
         """The scaled number rounded down, and what is left: zero when exact."""
         return divmod(part.numerator * self._scale, part.denominator)
 
-    def _reached(self, point: Point) -> Sequence[_Edge]:
+    def _side(self, point: Point) -> int:
+        """On an edge, inside by the ray towards the east, or outside.
+
+        The answers of ``_on_segment`` and ``_ray_inside`` for each edge at the
+        latitude of the point. A whole corner lies beyond the point exactly when
+        it lies beyond the point rounded down, or up from the other side. An
+        edge wholly west of the point neither holds it nor meets its ray; one
+        wholly east meets the ray when it reaches over the latitude. Only an
+        edge over the longitude of the point needs the product, and its sign is
+        both the side of the point and the side of the crossing.
+        """
+        rise, run = point[_LAT].denominator, point[_LON].denominator
+        north = point[_LAT].numerator * self._scale
+        east = point[_LON].numerator * self._scale
+        below, left = divmod(north, rise)
+        west, east_left = divmod(east, run)
+        above, beyond = below + (left > 0), west + (east_left > 0)
+        inside = False
+        for start_lat, start_lon, end_lat, end_lon in self._reached(
+            below, left, west, east_left
+        ):
+            if start_lon < beyond and end_lon < beyond:
+                continue
+            crosses = (start_lat > below) != (end_lat > below)
+            if start_lon > west and end_lon > west:
+                inside ^= crosses
+                continue
+            cross = (end_lon - start_lon) * (north - start_lat * rise) * run - (
+                end_lat - start_lat
+            ) * (east - start_lon * run) * rise
+            if cross == 0 and (
+                (start_lat <= below and end_lat >= above)
+                or (end_lat <= below and start_lat >= above)
+            ):
+                return _ON_EDGE
+            if crosses and (cross > 0) == (end_lat > start_lat):
+                inside = not inside
+        return _INSIDE if inside else _OUTSIDE
+
+    def _reached(
+        self, below: int, left: int, west: int, east_left: int
+    ) -> Sequence[_WholeEdge]:
         """The edges at the latitude of the point; none outside the ring's box.
 
-        A whole corner is at or above the number exactly when it is at or above
-        the number rounded up, so nothing is lost by the whole numbers.
+        The point is given as its scaled latitude and longitude rounded down,
+        each with what is left. A whole corner is at or above the number exactly
+        when it is at or above the number rounded up, so nothing is lost by the
+        whole numbers.
         """
-        below, left = self._whole(point[_LAT])
         index = bisect_left(self._latitudes, below + (left > 0))
         if index == len(self._latitudes):
             return ()
-        west, east_left = self._whole(point[_LON])
         if west < self._west or west + (east_left > 0) > self._east:
             return ()
         if left == 0 and self._latitudes[index] == below:
@@ -603,15 +649,6 @@ def _on_boundary(point: Point, closed: Sequence[Point]) -> bool:
     return any(
         _on_segment(point, start, end) for start, end in itertools.pairwise(closed)
     )
-
-
-def _on_any(point: Point, edges: Sequence[_Edge]) -> bool:
-    return any(_on_segment(point, start, end) for start, end in edges)
-
-
-def _crossed_oddly(point: Point, edges: Sequence[_Edge]) -> bool:
-    """``_ray_inside`` over single edges: each crossing changes the side."""
-    return sum(_ray_inside(point, edge) for edge in edges) % 2 == 1
 
 
 def _ray_inside(point: Point, closed: Sequence[Point]) -> bool:
