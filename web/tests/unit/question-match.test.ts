@@ -42,6 +42,43 @@ const ISSUED = 'licences_issued_cancelled';
 const NEARBY = 'places_nearby';
 
 describe('question matcher', () => {
+  it('T1 names residential property and retains all former sales questions', async () => {
+    const { matchQuestion } = await matcher();
+    const list =
+      await import('../../src/journeys/map-questions.generated.json');
+    const row = list.questions.find(
+      (entry) => entry.question_key === 'sale_prices',
+    )!;
+    expect
+      .soft(row.text_en)
+      .toBe(
+        'What prices were recorded for residential property sales by district?',
+      );
+    expect
+      .soft(row.text_ar)
+      .toBe('بكم بيعت العقارات السكنية في كل حي حسب السجلات؟');
+    expect(row.read).toBe('layer:property_prices');
+    expect(row.next_keys).toEqual(['land_prices', 'building_permits']);
+    for (const wording of [
+      row.text_en,
+      row.text_ar,
+      'What prices were recorded for home sales by district?',
+      'بكم بيعت المساكن في كل حي حسب السجلات؟',
+      'recorded for home sales',
+      'sale price',
+      'sale prices',
+      'price per square',
+      'villas',
+      'بيعت المساكن',
+      'سعر البيع',
+      'أسعار البيع',
+      'السعر الوسيط',
+      'للفلل',
+    ]) {
+      expect(matchQuestion(wording).keys, wording).toEqual(['sale_prices']);
+    }
+  });
+
   it('matches the displayed topic labels in both languages', async () => {
     const { matchQuestion } = await matcher();
     const listPath = resolve('src/journeys/map-questions.generated.json');

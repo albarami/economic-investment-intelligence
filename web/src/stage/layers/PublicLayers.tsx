@@ -844,6 +844,9 @@ export function PublicLayers({
   );
   return (
     <LayerPlate language={language} labels={draw.labelsDrawn}>
+      {sales.series === 'property_sales' && (
+        <p>{text(language, 'layers.sales.scope')}</p>
+      )}
       {chains.map((layer) => {
         const line = (source: AttributionSource) => (
           <p

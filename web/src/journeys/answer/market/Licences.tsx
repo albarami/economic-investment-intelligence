@@ -119,6 +119,12 @@ export function LicencesPart(props: AnswerPartProps) {
         <div className="market-column">
           <p className="market-kicker">{text(language, 'market.active')}</p>
           <p>{text(language, 'market.stock')}</p>
+          {trade === 'food_shops' && (
+            <p>{text(language, 'market.hypermarketsOnly')}</p>
+          )}
+          {trade === 'cafes' && (
+            <p>{text(language, 'market.cafeActivities')}</p>
+          )}
           {period && (
             <p>
               {text(language, 'market.reference')}{' '}

@@ -32,6 +32,17 @@ function kindWord(language: Language, kind: Kind): string {
   return text(language, `answer.kind.${kind}` as StringKey);
 }
 
+function lineWord(
+  question: string,
+  kind: ValueKind,
+  value: string,
+  language: Language,
+) {
+  return question === 'licences' && kind === 'business' && value === 'food_shop'
+    ? text(language, 'atlas.trade.food_shop')
+    : valueWord(kind, value, language);
+}
+
 function drop<K extends keyof Asked>(asked: Asked, member: K): Asked {
   const next = { ...asked };
   delete next[member];
@@ -43,7 +54,8 @@ function lineParts(asked: Asked, language: Language): LinePart[] {
   const parts: LinePart[] = [];
   for (const kind of VALUE_KINDS) {
     const value = asked.values[kind];
-    const word = value === undefined ? null : valueWord(kind, value, language);
+    const word =
+      value === undefined ? null : lineWord(asked.key, kind, value, language);
     if (value === undefined || word === null) continue;
     const values = { ...asked.values };
     delete values[kind];
@@ -167,7 +179,12 @@ export function ReadingLine({
                       }}
                     >
                       <bdi>
-                        {valueWord(part.kind as ValueKind, value, language)}
+                        {lineWord(
+                          asked.key,
+                          part.kind as ValueKind,
+                          value,
+                          language,
+                        )}
                       </bdi>
                     </button>
                   </li>

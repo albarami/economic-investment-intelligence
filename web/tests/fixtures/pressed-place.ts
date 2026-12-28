@@ -119,6 +119,7 @@ const METHOD_OF_METRIC: Record<string, string> = {
   centres_in_radius: 'centres_in_radius',
   places_in_reach: 'places_in_reach',
   ranked_ratio: 'zone_electricity',
+  municipality_licences_active: 'licences_added',
 };
 
 export function pointFactId(index: number): string {

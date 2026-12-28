@@ -920,16 +920,18 @@ questions:
   next_keys:
   - land_prices
   - building_permits
-  text_en: What prices were recorded for home sales by district?
-  text_ar: بكم بيعت المساكن في كل حي حسب السجلات؟
+  text_en: What prices were recorded for residential property sales by district?
+  text_ar: بكم بيعت العقارات السكنية في كل حي حسب السجلات؟  # pending-native-review
   wordings_en:
   - recorded for home sales
+  - residential property sales
   - sale price
   - sale prices
   - price per square
   - villas
   wordings_ar:
   - بيعت المساكن
+  - بيعت العقارات السكنية  # pending-native-review
   - سعر البيع
   - أسعار البيع
   - السعر الوسيط

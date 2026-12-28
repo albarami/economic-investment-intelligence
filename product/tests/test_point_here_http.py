@@ -71,6 +71,7 @@ LISTED_LIMIT = 50
 LAND = "/api/layers/land_prices"
 METHOD_KEYS = {
     "published_figure",
+    "licences_added",
     "straight_line_distance",
     "places_in_reach",
     "centres_in_radius",
@@ -490,8 +491,8 @@ def test_h1_municipality_gives_the_whole_municipality(client):
     place = public("municipality:" + MUNI)
     licences = facts[held["licences"]["fact_id"]]
     assert (licences["label_en"], licences["label_ar"]) == (
-        "Active licences, all activities",
-        "الرخص السارية، كل الأنشطة",
+        "Active licences added over all activities",
+        "مجموع الرخص السارية لكل الأنشطة",
     )
     assert value_of(facts, held["licences"]["fact_id"]) == (
         42,
@@ -1315,7 +1316,12 @@ def test_h8_every_source_of_the_part_opens_for_its_seat_alone(wide):
         assert all(s["datasetOrPage"] and s["retrievalDate"] for s in chain["sources"])
         assert chain["lineage"]["method"] and chain["lineage"]["methodVersion"]
         assert "method_key" in chain and chain["method_key"] in METHOD_KEYS
-        metrics.add(chain["binding"]["metricKey"])
+        metric = chain["binding"]["metricKey"]
+        if metric == "municipality_licences_active":
+            assert chain["method_key"] == "licences_added"
+        elif metric == "parcel_area":
+            assert chain["method_key"] == "published_figure"
+        metrics.add(metric)
         strangers = [Client(app), *([other] if identifier in kept_from_it else [])]
         for stranger in strangers:
             response = stranger.get(path)

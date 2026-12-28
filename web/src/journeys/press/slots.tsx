@@ -484,6 +484,10 @@ function notesOf(slot: Slot): StringKey[] {
         'pick.places.note',
         ...(slot.items.length ? (['pick.places.nearest'] as const) : []),
       ];
+    case 'district':
+      return slot.areas.some((area) => area.sales.items.length)
+        ? ['layers.sales.scope']
+        : [];
     case 'station':
       return slot.gap ? [] : ['pick.station.planned'];
     default:

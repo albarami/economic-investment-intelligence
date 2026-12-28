@@ -1,7 +1,7 @@
 /**
  * T13 (S3-T31, S3-T32): the source chain of a figure of the pressed spot. A
  * chain of this read may carry a sixth key, `method_key`, of a closed list of
- * five, and the longer binding of a distance to a centre or a station. Each
+ * six, and the longer binding of a distance to a centre or a station. Each
  * refusal changes one field of a chain that passes. A chain of a layer is
  * read as before. Every key, figure and name is invented.
  */
@@ -26,6 +26,7 @@ type Outcome =
 const AREA = areaIdOf(SPOT, { mode: 'distance', cutoff: 500 });
 const METHODS = [
   'published_figure',
+  'licences_added',
   'straight_line_distance',
   'places_in_reach',
   'centres_in_radius',
@@ -33,6 +34,11 @@ const METHODS = [
 ] as const;
 /** One metric of the service for each method, with the table of its rows. */
 const METRIC_OF = {
+  licences_added: [
+    'pub_licence_active',
+    'municipality_licences_active',
+    'count',
+  ],
   published_figure: ['pub_parcel', 'parcel_area', 'square_metre'],
   straight_line_distance: ['pub_place', 'place_straight_distance', 'metres'],
   places_in_reach: ['pub_place', 'places_in_reach', 'count'],
@@ -99,7 +105,7 @@ function centre() {
 }
 
 describe('T13 the chain of a figure of the pressed spot', () => {
-  it('names the closed list of five method keys', () => {
+  it('names the closed list of six method keys', () => {
     expect(POINT_METHOD_KEYS).toEqual(METHODS);
   });
 
@@ -155,7 +161,7 @@ describe('T13 the chain of a figure of the pressed spot', () => {
   });
 
   const refusals: [string, (c: ReturnType<typeof centre>) => void][] = [
-    ['a sixth method key', (c) => (c.chain.method_key = 'not_a_method')],
+    ['a seventh method key', (c) => (c.chain.method_key = 'not_a_method')],
     ['a method key that is no text', (c) => (c.chain.method_key = null)],
     ['a foreign key of the chain', (c) => (c.chain.extra = 'INVENTED')],
     ['a foreign key of the binding', (c) => (c.binding.extra = 'INVENTED')],
@@ -230,7 +236,12 @@ describe('T13 the chain of a figure of the pressed spot', () => {
 
   // A figure on the short binding has no row to refuse it: only the closed
   // list of the method keys stands between a foreign key and the drawer.
-  it.each(['published_figure', 'places_in_reach', 'zone_electricity'] as const)(
+  it.each([
+    'published_figure',
+    'licences_added',
+    'places_in_reach',
+    'zone_electricity',
+  ] as const)(
     'refuses a method key outside the closed list on a figure read as %s',
     async (method) => {
       expect(await readPoint(one(method).book)).toMatchObject({ ok: true });
