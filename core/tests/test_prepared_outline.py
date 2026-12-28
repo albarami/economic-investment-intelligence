@@ -296,27 +296,20 @@ def test_an_item_meets_only_the_edges_at_its_latitude(
 
     A level line meets a convex ring in two points at most, or along one edge.
     Each point lies on two edges at most, so four edges stand at the latitude of
-    an item. Each is asked once for the edge and once for the ray: eight tests.
+    an item. Each is handed to the whole-number decision once: four tests.
     """
-    bound = 8 * ITEMS
+    bound = 4 * ITEMS
     tests = 0
-    on_segment, ray_inside = shapes._on_segment, shapes._ray_inside
+    reached = shapes._PreparedRing._reached
 
-    def count(edges: int) -> None:
+    def counted(ring: Any, *asked: int) -> Sequence[Any]:
         nonlocal tests
-        tests += edges
+        edges = reached(ring, *asked)
+        tests += len(edges)
         assert tests <= bound, "more edge tests than the edges at the latitude"
+        return edges
 
-    def counted_segment(point: Point, start: Point, end: Point) -> bool:
-        count(1)
-        return on_segment(point, start, end)
-
-    def counted_ray(point: Point, closed: Sequence[Point]) -> bool:
-        count(len(closed) - 1)
-        return ray_inside(point, closed)
-
-    monkeypatch.setattr(shapes, "_on_segment", counted_segment)
-    monkeypatch.setattr(shapes, "_ray_inside", counted_ray)
+    monkeypatch.setattr(shapes._PreparedRing, "_reached", counted)
     frame = tuple(
         (h3.str_to_int(cell), 9) for cell in sorted(h3.grid_disk(_MIDDLE, 41))[:ITEMS]
     )

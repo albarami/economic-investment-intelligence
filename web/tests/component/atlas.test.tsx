@@ -1,4 +1,8 @@
 // @vitest-environment jsdom
+import { ask, getTurns } from '../../src/journeys/answer/turns';
+import { text } from '../../src/i18n';
+import list from '../../src/journeys/map-questions.generated.json';
+import { hasAnswer, PARTS } from '../../src/journeys/answer/parts';
 import { cleanup, fireEvent, render, act } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { readUseChoice, resetUseChoice } from '../../src/stage/layers/land-use';
@@ -62,10 +66,10 @@ it('keeps a missed question editable and offers working starts with no guessed m
   fireEvent.submit(input.closest('form')!);
   expect(get('[data-choice]')).toBeNull();
   expect(get('input')).toHaveProperty('value', 'SYN-Orchid?');
-  expect(get('[data-recover="land_prices"]')?.textContent).toBe(
+  expect(get('button[data-question="land_prices"]')?.textContent).toBe(
     'I need a site for my shop. What are land prices by district?',
   );
-  fireEvent.click(get('[data-recover="land_prices"]')!);
+  fireEvent.click(get('button[data-question="land_prices"]')!);
   expect(readUseChoice()).toEqual({ kind: 'chosen', key: 'CommercialPrices' });
   expect(get('[data-scene="area"]')).not.toBeNull();
 });
@@ -98,25 +102,27 @@ it.each([
   },
 );
 
-it('retains an accepted place across typed offers and restores its period on Back', async () => {
+it('retains an accepted place across pressed questions and restores its period on Back', async () => {
   const get = await atlas();
-  const type = (node: HTMLElement, words: string) => {
-    fireEvent.change(node, { target: { value: words } });
-    fireEvent.submit(node.closest('form')!);
-  };
-  type(get('.public-opening input')!, 'health centres in Doha?');
-  expect(get('[data-offer-context]')?.textContent?.toLowerCase()).toContain(
-    'doha',
-  );
-  expect(get('[data-choice="health_centres"]')).not.toBeNull();
-  fireEvent.click(get('[data-choice="health_centres"]')!);
+  // Closed values that used to come from typed offers are supplied at the turn boundary.
+  fireEvent.click(get('[data-topics]')!);
+  fireEvent.click(get('[data-topic=health_centres]')!);
+  act(() => ask({ key: 'health_centres', values: { municipality: 'doha' } }));
+  expect(get('[data-follow]')).toBeNull();
   const place = get('[data-kind="municipality"]')?.dataset.value;
   expect(place).toBe('doha');
-  type(get('[data-follow] input')!, 'planned rail in the evening?');
   expect(get('[data-part="answer-page"]')?.dataset.question).toBe(
     'health_centres',
   );
-  fireEvent.click(get('[data-follow] [data-choice="planned_rail"]')!);
+  act(() =>
+    ask({
+      key: 'health_centres',
+      values: { municipality: 'doha', when: 'evening' },
+    }),
+  );
+  expect(get('[data-next=planned_rail]')).not.toBeNull();
+  fireEvent.click(get('[data-next=planned_rail]')!);
+  expect(get('[data-part=answer-page]')?.dataset.question).toBe('planned_rail');
   expect(get('[data-kind="municipality"]')?.dataset.value).toBe(place);
   expect(get('[data-kind="when"]')?.dataset.value).toBe('evening');
   fireEvent.click(get('[data-kind="municipality"] [data-action="remove"]')!);
@@ -124,6 +130,11 @@ it('retains an accepted place across typed offers and restores its period on Bac
   expect(get('[data-kind="when"]')?.dataset.value).toBe('evening');
   fireEvent.click(get('[data-action="answer-back"]')!);
   expect(get('[data-kind="municipality"]')?.dataset.value).toBe(place);
+  expect(get('[data-kind="when"]')?.dataset.value).toBe('evening');
+  fireEvent.click(get('[data-action="answer-back"]')!);
+  expect(get('[data-part=answer-page]')?.dataset.question).toBe(
+    'health_centres',
+  );
   expect(get('[data-kind="when"]')?.dataset.value).toBe('evening');
   fireEvent.click(get('[data-action="answer-back"]')!);
   expect(get('[data-kind="when"]')).toBeNull();
@@ -182,7 +193,7 @@ it('does not display a residential or commercial price as industrial land', asyn
   expect(get('[data-next="foreign_projects"]')).not.toBeNull();
 });
 
-it('starts a confirmed question from the site tools, remembers its chosen place through the list and Back', async () => {
+it('starts a ready question from the site tools, remembers its chosen place through the list and Back', async () => {
   const listed = await import('../../src/journeys/ListedCandidates');
   const lookup = vi
     .spyOn(listed, 'findListed')
@@ -219,13 +230,10 @@ it('starts a confirmed question from the site tools, remembers its chosen place 
     expect(get('[data-part=place-selected]')?.textContent).toContain(
       'INVENTED-Court',
     );
-    expect(get('[data-follow] input')).not.toBeNull();
-    fireEvent.change(get('[data-follow] input')!, {
-      target: { value: 'planned rail?' },
-    });
-    fireEvent.submit(get('[data-follow] form')!);
+    expect(get('[data-follow] input')).toBeNull();
     expect(get('[data-part=answer-page]')).toBeNull();
-    fireEvent.click(get('[data-choice=planned_rail]')!);
+    fireEvent.click(get('button[data-question=hotel_season]')!);
+    fireEvent.click(get('[data-next=planned_rail]')!);
     expect(get('[data-part=answer-page]')?.dataset.question).toBe(
       'planned_rail',
     );
@@ -265,13 +273,15 @@ it('asks for a licence trade before requesting figures and keeps the chosen one 
 it('keeps a confirmed food shop question and offers a place and district comparison on the same turn', async () => {
   const transport = unavailable();
   const get = await atlas(transport);
-  fireEvent.change(get('.public-opening input')!, {
-    target: { value: 'Which grocery shops are near West Bay?' },
-  });
-  fireEvent.submit(get('.public-opening form')!);
-  expect(get('[data-choice=places_nearby]')).not.toBeNull();
-  expect(get('[data-offer-context=place]')?.textContent).toBe('West Bay');
-  fireEvent.click(get('[data-choice=places_nearby]')!);
+  fireEvent.click(get('[data-topics]')!);
+  fireEvent.click(get('[data-topic=places_nearby]')!);
+  expect(get('[data-follow]')).toBeNull();
+  act(() =>
+    ask({
+      key: 'places_nearby',
+      values: { business: 'food_shop', place: 'west_bay' },
+    }),
+  );
   expect(get('[data-kind=business]')?.dataset.value).toBe('food_shop');
   expect(get('[data-need=area] [data-picker=place] input')).not.toBeNull();
   expect(get('[data-need=area] [data-picker=place] input')).toHaveProperty(
@@ -379,5 +389,200 @@ it.each(['en', 'ar'] as const)(
     fireEvent.keyDown(get('[data-control=motion]')!, { key: 'Escape' });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(toggle);
+  },
+);
+
+const plans = ['electricity_growth', 'hotel_season', 'land_prices'];
+const absentField = '[data-follow], [data-part=answer-field], .atlas-follow';
+for (const language of ['en', 'ar'] as const) {
+  it(
+    'T4 has a ready action without a typed field on every answer page ' +
+      language,
+    async () => {
+      history.replaceState(null, '', '/?lang=' + language);
+      const get = await atlas();
+      const keys = list.questions
+        .map((q) => q.question_key)
+        .filter((key) => hasAnswer(PARTS, key));
+      expect(keys).toEqual(expect.arrayContaining(plans));
+      for (const key of [...keys, 'districts_residents', 'districts_listed']) {
+        act(() => ask({ key, values: {} }));
+        const page = get('[data-part=answer-page]');
+        expect(page?.dataset.question).toBe(key);
+        expect(get(absentField), key).toBeNull();
+        expect(
+          get('input[aria-label="' + text(language, 'atlas.follow') + '"]'),
+        ).toBeNull();
+        expect(
+          page?.querySelector(
+            'button[data-next]:enabled, button[data-question]:enabled',
+          ),
+          key,
+        ).toBeTruthy();
+      }
+    },
+  );
+
+  it(
+    'T4 replaces the field on a layer over an answer and keeps the closed values ' +
+      language,
+    async () => {
+      history.replaceState(null, '', '/?lang=' + language);
+      const get = await atlas();
+      const values = { business: 'cafe', when: 'evening' };
+      act(() => ask({ key: 'planned_rail', values, period: 'SYN-period' }));
+      fireEvent.change(get('.layer-chooser select')!, {
+        target: { value: 'health_centres' },
+      });
+      expect(get('[data-part=answer-page]')).toBeNull();
+      expect(get(absentField)).toBeNull();
+      fireEvent.click(get('button[data-question=land_prices]')!);
+      expect(getTurns().present?.asked).toMatchObject({
+        key: 'land_prices',
+        values,
+        period: 'SYN-period',
+      });
+    },
+  );
+}
+
+// Every question is pressed; the list is walked in eight parts, so that no one
+// case comes near the time limit of a test on a slower machine.
+const SLICES = 8;
+const slices = Array.from({ length: SLICES }, (_, part) =>
+  list.questions.filter((_row, index) => index % SLICES === part),
+);
+it('T8 walks every question once and both withheld subjects among them', () => {
+  expect(
+    slices
+      .flat()
+      .map((row) => row.question_key)
+      .sort(),
+  ).toEqual(list.questions.map((row) => row.question_key).sort());
+  const later = list.questions
+    .filter((row) => row.state !== 'served')
+    .map((row) => row.question_key);
+  expect(later).toEqual(
+    expect.arrayContaining(['rents', 'household_purchases']),
+  );
+});
+for (const language of ['en', 'ar'] as const) {
+  it.each(slices.map((rows, part) => ({ part, rows })))(
+    'T8 keeps absences beside the opening and all pressed next questions served ' +
+      language +
+      ' part $part',
+    async ({ rows }) => {
+      expect(rows.length).toBeGreaterThan(0);
+      history.replaceState(null, '', '/?lang=' + language);
+      const get = await atlas();
+      const noClaim = () =>
+        expect(document.body.textContent).not.toContain(
+          text(language, 'answer.would.method'),
+        );
+      for (const { question_key: key, state } of rows) {
+        fireEvent.click(get('[data-topics]')!);
+        const button = get('[data-topic="' + key + '"]');
+        expect(button, key).not.toBeNull();
+        fireEvent.click(button!);
+        noClaim();
+        if (state !== 'served') {
+          expect(get('[data-part=answer-page]'), key).toBeNull();
+          expect(get('[data-sentence] p')?.textContent, key).toBeTruthy();
+          const next = get('[data-sentence] [data-choice]');
+          expect(hasAnswer(PARTS, next!.dataset.choice!), key).toBe(true);
+          fireEvent.click(next!);
+          noClaim();
+        }
+        expect(get('[data-part=answer-page]'), key).not.toBeNull();
+        for (const next of [
+          ...document.querySelectorAll<HTMLElement>('[data-next]'),
+        ].map((n) => n.dataset.next!)) {
+          expect(hasAnswer(PARTS, next), key).toBe(true);
+          fireEvent.click(get('[data-next="' + next + '"]')!);
+          expect(get('[data-part=answer-page]')?.dataset.question).toBe(next);
+          noClaim();
+          fireEvent.click(get('[data-action=answer-back]')!);
+        }
+        fireEvent.click(get('[data-action=answer-back]')!);
+      }
+    },
+  );
+
+  it(
+    'T8 names the page list in the place picker without the untrue sentence ' +
+      language,
+    async () => {
+      history.replaceState(null, '', '/?lang=' + language);
+      const get = await atlas();
+      fireEvent.click(get('[data-topics]')!);
+      fireEvent.click(get('[data-atlas-site]')!);
+      expect(get('[data-picker=place]')?.textContent).toContain(
+        text(language, 'draw.searchScope'),
+      );
+      expect(get('[data-picker=place]')?.textContent).not.toContain(
+        text(language, 'draw.gazetteerOnly'),
+      );
+    },
+  );
+
+  it(
+    'T8 starts a different plan from the opening and from a layer, Back restores hotel questions ' +
+      language,
+    async () => {
+      history.replaceState(null, '', '/?lang=' + language);
+      const get = await atlas();
+      const click = (selector: string) => fireEvent.click(get(selector)!);
+      const factory = () => {
+        expect(get('[data-check]')?.dataset.check).toBe('atlas.check.factory');
+        expect(get('[data-next=hotel_season]')).toBeNull();
+        expect(get('[data-next=places_nearby]')).toBeNull();
+        expect(get('[data-next=building_permits]')).not.toBeNull();
+      };
+      click('button[data-question=hotel_season]');
+      click('[data-action=answer-back]');
+      click('button[data-question=electricity_growth]');
+      factory();
+      click('[data-action=answer-back]');
+      click('button[data-question=hotel_season]');
+      click('[data-next=planned_rail]');
+      expect(get('[data-check]')?.dataset.check).toBe('atlas.check.hotels');
+      fireEvent.change(get('.layer-chooser select')!, {
+        target: { value: 'health_centres' },
+      });
+      expect(get('button[data-question=electricity_growth]')).not.toBeNull();
+      click('button[data-question=electricity_growth]');
+      factory();
+      click('[data-action=answer-back]');
+      expect(get('[data-check]')?.dataset.check).toBe('atlas.check.hotels');
+      expect(get('[data-next=hotel_season]')).not.toBeNull();
+    },
+  );
+}
+
+it.each(['en', 'ar'] as const)(
+  'T8 a new plan keeps a named business from the list without inheriting its check (%s)',
+  async (language) => {
+    history.replaceState(null, '', '/?lang=' + language);
+    const get = await atlas();
+    fireEvent.click(get('button[data-question=hotel_season]')!);
+    fireEvent.click(get('[data-next=places_nearby]')!);
+    expect(get('[data-kind=business]')?.dataset.value).toBe('hotel');
+    fireEvent.click(get('[data-control=gazetteer]')!);
+    const factory = get('button[data-question=electricity_growth]');
+    expect(factory).not.toBeNull();
+    fireEvent.click(factory!);
+    expect(get('[data-kind=business]')?.dataset.value).toBe('hotel');
+    expect(get('[data-check]')?.dataset.check).toBe('atlas.check.factory');
+    expect(get('[data-next=hotel_season]')).toBeNull();
+    fireEvent.click(get('[data-next=building_permits]')!);
+    expect(get('[data-check]')?.dataset.check).toBe('atlas.check.factory');
+    fireEvent.click(get('[data-kind=business] [data-action=change]')!);
+    fireEvent.click(get('[data-kind=business] [data-choice=cafe]')!);
+    expect(get('[data-check]')?.dataset.check).toBe('atlas.check.shop');
+    // Selecting the original value again is a correction in its own right.
+    fireEvent.click(get('[data-kind=business] [data-action=change]')!);
+    fireEvent.click(get('[data-kind=business] [data-choice=hotel]')!);
+    expect(get('[data-check]')?.dataset.check).toBe('atlas.check.hotels');
+    expect(get('[data-next=hotel_season]')).not.toBeNull();
   },
 );

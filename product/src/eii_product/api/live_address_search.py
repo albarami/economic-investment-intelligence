@@ -16,6 +16,8 @@ from datetime import UTC, datetime
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
+from eii_product.api.playbooks import in_worker_thread
+from eii_product.api.workers import AnswerWorkers
 from eii_product.imagery_provider.address import (
     MAX_LOCATIONS,
     AddressHit,
@@ -41,6 +43,9 @@ _LOG_FIELDS = (
 Transport = Callable[[str, str, str], tuple[AddressHit, ...]]
 Opener = Callable[..., object]
 TransportFactory = Callable[[Opener], Transport]
+# Four places of their own: four stories, eight tools, four release and two
+# shapes already hold eighteen of the forty default threads.
+ADDRESS_AT_ONCE = 4
 
 
 def offline_unset() -> bool:
@@ -55,7 +60,8 @@ def build_router(
     opener: Opener,
 ) -> APIRouter:
     """Routes for the address search. Nothing is stored."""
-    router = APIRouter()
+    limiter = AnswerWorkers(ADDRESS_AT_ONCE)
+    router = APIRouter(lifespan=limiter.lifespan)
 
     @router.post("/api/address-search")
     async def address_search(request: Request) -> JSONResponse:
@@ -68,15 +74,19 @@ def build_router(
         offline = offline_reader()
         if type(key) is not str or key == "" or offline is not False:
             return _not_found(started)
-        transport = transport_factory(opener)
-        try:
-            hits = transport(text, lang, key)
-        except Exception:
-            return _not_found(started)
-        kept = hits[:MAX_LOCATIONS]
-        if not kept:
-            return _not_found(started)
-        return _ok(started, kept)
+
+        def answer() -> JSONResponse:
+            transport = transport_factory(opener)
+            try:
+                hits = transport(text, lang, key)
+            except Exception:
+                return _not_found(started)
+            kept = hits[:MAX_LOCATIONS]
+            if not kept:
+                return _not_found(started)
+            return _ok(started, kept)
+
+        return await in_worker_thread(answer, limiter)
 
     return router
 

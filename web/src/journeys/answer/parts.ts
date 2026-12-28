@@ -4,7 +4,7 @@
  * of the list.
  */
 import { layers } from '../../atlas/bindings';
-import { LayerAnswer } from '../../atlas/FollowUp';
+import { LayerAnswer } from '../../atlas/LayerAnswer';
 import type { ComponentType } from 'react';
 
 import generated from '../map-questions.generated.json' with { type: 'json' };

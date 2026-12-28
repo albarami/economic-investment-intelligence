@@ -255,22 +255,7 @@ function search(root: ParentNode, query: string) {
   const field = screen.getByRole('searchbox');
   fireEvent.change(field, { target: { value: query } });
   fireEvent.submit(field.closest('form')!);
-  // The invented English names include verbatim question phrases after
-  // punctuation folding. Confirm the place reading before choosing the hit.
-  if (query === 'INVENTED-health_centres' || query === 'INVENTED-rail_plan') {
-    const key =
-      query === 'INVENTED-health_centres' ? 'health_centres' : 'planned_rail';
-    expect(root.querySelector(`[data-choice="${key}"]`)).not.toBeNull();
-    expect(root.querySelector('[data-local-hit]')).toBeNull();
-    fireEvent.click(
-      screen.getByRole('button', {
-        name:
-          document.documentElement.lang === 'ar'
-            ? 'البحث عن مكان بهذه الكلمات'
-            : 'Look for a place with these words',
-      }),
-    );
-  }
+  expect(root.querySelector('[data-choice]')).toBeNull();
   return [...root.querySelectorAll<HTMLElement>('[data-local-hit]')];
 }
 
@@ -682,3 +667,30 @@ it('T6 includes an empty opening response in the release check', async () => {
   ).not.toBeNull();
   expect(root.querySelector('[data-missing-layer], [data-mark]')).toBeNull();
 });
+
+it.each(['en', 'ar'] as const)(
+  'T2 T3 opens a published local name before any request and keeps plans on a later miss (%s)',
+  async (language) => {
+    history.replaceState(null, '', '/?lang=' + language);
+    const root = await mount();
+    const request = vi.fn(async () => new Response(null, { status: 404 }));
+    vi.stubGlobal('fetch', request);
+    const field = screen.getByRole('searchbox');
+    const name =
+      language === 'en' ? 'INVENTED-health_centres' : arabic.health_centres;
+    fireEvent.change(field, { target: { value: name } });
+    fireEvent.submit(field.closest('form')!);
+    expect(request).not.toHaveBeenCalled();
+    const hit = root.querySelector('[data-local-hit]');
+    expect(hit).not.toBeNull();
+    fireEvent.click(hit!);
+    onePlace(root, 'health_centres', language);
+    expect(request).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: 'SYN?NoName' } });
+    fireEvent.submit(field.closest('form')!);
+    expect(screen.queryByText(text(language, 'draw.noMatch'))).not.toBeNull();
+    expect(root.querySelectorAll('button[data-question]')).toHaveLength(3);
+    expect(document.activeElement).toBe(field);
+    expect(request).not.toHaveBeenCalled();
+  },
+);

@@ -432,3 +432,80 @@ def test_other_place_keeps_its_answer(places):
             "source_id": base["source_id"],
         }
     ]
+
+
+@pytest.mark.parametrize("lang", ["en", "ar"])
+def test_t8_published_outer_space_and_shown_name(service, lang):
+    client, store, _, _ = service
+    base = store.tables["gazetteer"][0]
+    store.tables["gazetteer"] = [
+        {
+            **base,
+            "place_key": "landmark:2",
+            "name_en": "Musheireb ",
+            "name_ar": "اسم مخترع ",
+            "aliases": None,
+        },
+        {
+            **base,
+            "place_key": "landmark:INVENTED-space",
+            "name_en": "\tINVENTED Outer\u2003",
+            "name_ar": "\u2003معلم مخترع\t",
+            "aliases": None,
+        },
+    ]
+    for text in ("Musheireb", "musheireb", " \tMusheireb\u2003", "اسم مخترع"):
+        body = client.post("/api/tools/resolve", json=request(text, lang)).json()
+        assert body["status"] == "OK"
+        assert [c["key"] for c in body["payload"]["candidates"]] == ["landmark:2"]
+        candidate = body["payload"]["candidates"][0]
+        assert candidate["label_en"] == "Musheireb "
+        assert candidate["label_ar"] == "اسم مخترع "
+    for text in ("INVENTED Outer", "معلم مخترع"):
+        body = client.post("/api/tools/resolve", json=request(text, lang)).json()
+        assert body["status"] == "OK"
+        assert [c["key"] for c in body["payload"]["candidates"]] == [
+            "landmark:INVENTED-space"
+        ]
+        assert body["payload"]["candidates"][0]["label_en"] == "\tINVENTED Outer\u2003"
+    for text in ("INVENTED  Outer", " ", "\t\u2003"):
+        body = client.post("/api/tools/resolve", json=request(text, lang)).json()
+        assert body["status"] == "NO_DATA"
+
+
+def test_t8_all_python_outer_whitespace_preserves_internal_spaces():
+    from eii_product.tools.resolve import _best, _names_of, _same_name
+
+    whitespace = (chr(n) for n in range(0x110000) if chr(n).isspace())
+    for space in whitespace:
+        assert (
+            _best(space + "INVENTED Name" + space, ("INVENTED Name" + space,))
+            == "exact"
+        )
+        assert (
+            _best("invented name", (space + "INVENTED Name" + space,)) == "normalised"
+        )
+        assert _best(space, (space, "")) is None
+        assert _best(space, ("ـ",)) is None
+        assert _best("ـ", (space,)) is None
+        assert _best("INVENTED  Name", ("INVENTED Name" + space,)) is None
+        names = _names_of({"label_en": space + "INVENTED Name" + space, "label_ar": ""})
+        assert names == ("invented name", "")
+        assert _same_name((space + "invented name", ""), ("invented name" + space, ""))
+
+
+@pytest.mark.parametrize("lang", ["en", "ar"])
+def test_t8_replaced_published_name_keeps_its_outer_space(namesakes, lang):
+    client, store = namesakes
+    published = next(
+        row
+        for row in store.tables["gazetteer"]
+        if row["place_key"] == "lm-8ca0-c7ea-cb8a-759e"
+    )
+    published["name_en"] = "Musheireb "
+    for text in ("Musheireb", "musheireb", "\u00a0Musheireb\t"):
+        body = client.post("/api/tools/resolve", json=request(text, lang)).json()
+        assert body["status"] == "OK"
+        assert [row["key"] for row in body["payload"]["candidates"]] == ["landmark:2"]
+        assert body["payload"]["candidates"][0]["label_en"] == "Msheireb"
+    assert published["name_en"] == "Musheireb "

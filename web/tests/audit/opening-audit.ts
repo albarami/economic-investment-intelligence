@@ -61,7 +61,7 @@ const OPENING_SPEC: AuditSpec = {
   // The question moves from its button to the answer heading. The rest
   // of the answer is a scrolling document and shares the question key.
   critical:
-    '[data-scene="opening"] h1,[data-action="guided-story"],button[data-question="electricity_growth"],[data-question="electricity_growth"] [data-part="answer-title"]',
+    '[data-scene="opening"] h1,[data-action="guided-story"],[data-scene="opening"] button[data-question="electricity_growth"],[data-question="electricity_growth"] [data-part="answer-title"]',
   clipped:
     '.public-opening h1,.public-story h1,.resolve-picker label,.public-context-card p',
   contrast:

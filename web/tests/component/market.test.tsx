@@ -10,7 +10,9 @@ import {
   within,
 } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { matchQuestion } from '../../src/journeys/question-match';
 import { AnswerPage } from '../../src/journeys/answer/AnswerPage';
+import { ReadingLine } from '../../src/journeys/answer/ReadingLine';
 import { ask, getTurns, startOver } from '../../src/journeys/answer/turns';
 import { SourceChainDrawer } from '../../src/facts/SourceChainDrawer';
 import { pick, seeded } from '../support/answer-page';
@@ -403,6 +405,11 @@ for (const lang of ['en', 'ar'] as const) {
     expect(tables[3]?.textContent).toContain(
       lang === 'en' ? 'Hotels' : 'الفنادق',
     );
+    expect(tables[2]?.textContent).toContain(
+      lang === 'en'
+        ? 'Hotel apartment establishments:'
+        : 'عدد منشآت الشقق الفندقية:',
+    );
     expect(tables[2]?.querySelector('.chip-num')?.textContent).toBe('4');
     expect(tables[3]?.querySelector('.chip-num')?.textContent).toBe('12');
     const facilities = container.querySelector(
@@ -747,7 +754,7 @@ it('T10 count buttons use the stated unit and never announce people', async () =
   try {
     for (const [p, asked, word] of [
       [licencesPacket(), active, 'Active licences'],
-      [hotelsPacket(), hotel, 'Hotel apartments'],
+      [hotelsPacket(), hotel, 'Hotel apartment establishments:'],
     ] as const) {
       const v = show(p, asked);
       await settled();
@@ -780,3 +787,264 @@ it('T10 count buttons use the stated unit and never announce people', async () =
     style.remove();
   }
 });
+
+for (const language of ['en', 'ar'] as const) {
+  const en = language === 'en';
+  const label = en ? 'Hypermarkets' : 'متاجر الهايبرماركت';
+  const scope = en
+    ? 'This count covers the activity of running hypermarkets only. It is not a count of all food shops.'
+    : 'يشمل هذا العدد نشاط إدارة وتشغيل متاجر الهايبرماركت فقط، ولا يمثل عدد جميع متاجر الأغذية.';
+  const cafeScope = en
+    ? 'Two published activities are shown: serving hot and cold drinks, and cafés serving hot drinks. The first is not a count of cafés.'
+    : 'يظهر هنا نشاطان منشوران: تقديم المشروبات الساخنة والباردة، والمقاهي التي تقدّم المشروبات الساخنة. والأول ليس عددًا للمقاهي.';
+  const { Part } = table.licences!;
+
+  function expectCafeScope(container: HTMLElement) {
+    const notes = within(container).queryAllByText(cafeScope);
+    expect(notes).toHaveLength(1);
+    expect(notes[0]!.matches('.market-column > p')).toBe(true);
+    const first = container.querySelector('[data-fact-chip], .market-gap');
+    expect(first).not.toBeNull();
+    expect(notes[0]!.compareDocumentPosition(first!)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    const titles = [...container.querySelectorAll('h3 bdi')];
+    expect(titles.map((title) => title.textContent)).toEqual([
+      'تقديم المشروبات الساخنة و الباردة',
+      'مقهى (تقديم المشروبات الساخنة)',
+    ]);
+  }
+
+  for (const town of [undefined, '1']) {
+    const municipality = town ? 'doha' : undefined;
+    it.each(['button', 'typed'])(
+      `Cafés T1 explains both activities once via %s for ${municipality ?? 'all'} in ${language}`,
+      async (route) => {
+        const p = licencesPacket(town, undefined, 'cafes');
+        const key = 'licences';
+        const cafe = en ? 'Cafés' : 'المقاهي';
+        const view = show(p, { key, values: { municipality } }, language);
+        if (route === 'button') {
+          fireEvent.click(screen.getByRole('button', { name: cafe }));
+          expect(view.onAsk).toHaveBeenCalledWith({
+            key,
+            values: { municipality, business: 'cafe' },
+          });
+          view.change(view.onAsk.mock.calls[0]![0]);
+        } else {
+          const place = en ? 'in Doha' : 'في الدوحة';
+          const match = matchQuestion(town ? `${cafe} ${place}` : cafe);
+          expect(match.keys).toContain(key);
+          view.change({ key, values: match.values });
+        }
+        await settled();
+        const body = view.fetch.mock.calls[0]![1].body as string;
+        expect(JSON.parse(body)).toEqual({
+          trade: 'cafes',
+          municipality_code: town,
+        });
+        expect(ids(view.container)).toEqual(p.facts.map((f) => f.fact_id));
+        expect(view.container.textContent).toContain(
+          'Sample pub_licence_active',
+        );
+        expectCafeScope(view.container);
+      },
+    );
+  }
+
+  it.each([
+    [0, 'not_published'],
+    [1, 'not_published'],
+    [0, 'chain_refused'],
+    [1, 'chain_refused'],
+  ] as const)(
+    `Cafés T2 keeps the explanation with activity %i missing (%s) in ${language}`,
+    async (missing, reason) => {
+      const p = licencesPacket('1', undefined, 'cafes');
+      withhold(p, missing);
+      p.entries[missing]!.reason_key = reason;
+      const values = { business: 'cafe', municipality: 'doha' };
+      const { container } = show(p, { key: 'licences', values }, language);
+      await settled();
+      const tables = screen.getAllByRole('table');
+      expect(tables).toHaveLength(2);
+      const gap = tables[missing]!.querySelector('.market-gap');
+      const unpublished = en
+        ? 'Not published for this municipality'
+        : 'لم يُنشر عدد لهذه البلدية';
+      const refused = en
+        ? 'Source could not be verified'
+        : 'تعذّر التحقق من المصدر';
+      expect(gap?.textContent).toBe(
+        reason === 'not_published' ? unpublished : refused,
+      );
+      expect(ids(tables[1 - missing]!)).toEqual([p.facts[0]!.fact_id]);
+      expectCafeScope(container);
+    },
+  );
+
+  it.each(['restaurant', 'medical', 'food_shop', 'shop'])(
+    `Cafés T3 keeps the correct explanation for %s in ${language}`,
+    async (business) => {
+      const trade = routes.licences![business];
+      const p = licencesPacket('1', undefined, trade);
+      const values = { business, municipality: 'doha' };
+      const { container } = show(p, { key: 'licences', values }, language);
+      await settled();
+      expect(ids(container)).toEqual(p.facts.map((f) => f.fact_id));
+      if (trade === 'food_shops')
+        expect(container.textContent).toContain(scope);
+      expect(container.textContent).not.toContain(cafeScope);
+    },
+  );
+
+  it(`Hypermarkets T1 names the four licence trades in ${language}`, () => {
+    const actions = props({ key: 'licences', values: {} }, language);
+    render(<Part {...actions} />);
+    const buttons = screen.getAllByRole('button');
+    expect(buttons.map((button) => button.textContent)).toEqual(
+      en
+        ? ['Cafés', 'Restaurants', label, 'Medical equipment']
+        : ['المقاهي', 'المطاعم', label, 'المعدات الطبية'],
+    );
+    fireEvent.click(screen.getByRole('button', { name: label }));
+    expect(actions.onAsk).toHaveBeenCalledWith({
+      key: 'licences',
+      values: { business: 'food_shop' },
+    });
+  });
+
+  it.each([undefined, 'hotel'])(
+    `Hypermarkets T2 explains licence coverage for %s in ${language}`,
+    (business) => {
+      const asked = { key: 'licences', values: { business } };
+      const { container } = render(<Part {...props(asked, language)} />);
+      expect(
+        container.querySelector('fieldset p, .answer-lead')?.textContent,
+      ).toBe(
+        en
+          ? 'The active licence count covers cafés, restaurants, hypermarkets and medical equipment in the listed municipalities. Change the activity or municipality to see a covered group.'
+          : 'تشمل أعداد الرخص السارية المقاهي والمطاعم ومتاجر الهايبرماركت والمعدات الطبية في البلديات المدرجة. يمكن تغيير النشاط أو البلدية لعرض فئة مشمولة.',
+      );
+    },
+  );
+
+  for (const business of ['food_shop', 'shop']) {
+    it.each([
+      [undefined, undefined],
+      ['1', 'doha'],
+      ['5', 'daayen'],
+    ] as const)(
+      `Hypermarkets T3 scopes ${business} before figures or gaps for %s in ${language}`,
+      async (town, municipality) => {
+        const p = licencesPacket(town, undefined, 'food_shops');
+        if (town === '5') {
+          p.body.status = 'NO_DATA';
+          p.payload.period = '';
+        }
+        const asked = { key: 'licences', values: { business, municipality } };
+        const { container, fetch } = show(p, asked, language);
+        await settled();
+        expect(JSON.parse(fetch.mock.calls[0]![1].body as string)).toEqual({
+          trade: 'food_shops',
+          municipality_code: town,
+        });
+        expect(ids(container)).toEqual(p.facts.map((fact) => fact.fact_id));
+        const first = container.querySelector('[data-fact-chip], .market-gap');
+        expect(first).not.toBeNull();
+        if (town === '5')
+          expect(first?.classList.contains('market-gap')).toBe(true);
+        const notes = screen.queryAllByText(scope, { selector: 'p' });
+        expect(notes).toHaveLength(1);
+        expect(notes[0]!.compareDocumentPosition(first!)).toBe(
+          Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+      },
+    );
+
+    it(`Hypermarkets T5 no broader label on the ${business} answer in ${language}`, async () => {
+      licencesPacket(undefined, undefined, 'food_shops').mount();
+      ask({ key: 'licences', values: { business } });
+      try {
+        const { container } = render(
+          <AnswerPage
+            turn={getTurns().present!}
+            language={language}
+            onOpen={vi.fn()}
+          />,
+        );
+        await settled();
+        expect(container.querySelector('.market-count')).not.toBeNull();
+        fireEvent.click(container.querySelector('[data-action="change"]')!);
+        const labels = [
+          ...container.querySelectorAll('[aria-label], [title]'),
+        ].flatMap((node) => [
+          node.getAttribute('aria-label'),
+          node.getAttribute('title'),
+        ]);
+        const words = [container.textContent?.replace(scope, ''), ...labels];
+        expect(words.join(' ')).not.toMatch(
+          /food shop|grocery|متاجر الأغذية|بقالة/iu,
+        );
+      } finally {
+        startOver();
+      }
+    });
+  }
+
+  it(`Hypermarkets T3 keeps the other trades separate in ${language}`, async () => {
+    for (const business of ['cafe', 'restaurant', 'medical']) {
+      const p = licencesPacket('1', undefined, routes.licences![business]);
+      const values = { business, municipality: 'doha' };
+      const view = show(p, { key: 'licences', values }, language);
+      await settled();
+      expect(ids(view.container)).toEqual(p.facts.map((fact) => fact.fact_id));
+      expect(view.container.textContent, business).not.toContain(scope);
+      view.unmount();
+    }
+  });
+
+  it.each([
+    ['licences', label],
+    ['places_nearby', en ? 'grocery' : 'بقالة'],
+  ])(
+    `Hypermarkets T4 reads and offers the right trade for %s in ${language}`,
+    (key, word) => {
+      const onChange = vi.fn();
+      const line = (business: string) => (
+        <ReadingLine
+          asked={{ key, values: { business } }}
+          language={language}
+          onChange={onChange}
+        />
+      );
+      const { container, rerender } = render(line('food_shop'));
+      const name = en ? `Business: ${word}` : `النشاط: ${word}`;
+      const change = container.querySelector('[data-action="change"]');
+      expect(change?.textContent).toBe(word);
+      expect(
+        screen.getByRole('button', {
+          name: `${en ? 'Change' : 'تغيير'} · ${name}`,
+        }),
+      ).toBe(change);
+      expect(
+        screen.getByRole('button', {
+          name: `${en ? 'Remove' : 'حذف'} · ${name}`,
+        }),
+      ).toBe(container.querySelector('[data-action="remove"]'));
+      rerender(line('shop'));
+      const shop = screen.getByRole('button', {
+        name: en ? 'Change · Business: shop' : 'تغيير · النشاط: متجر',
+      });
+      expect(shop.textContent).toBe(en ? 'shop' : 'متجر');
+      fireEvent.click(shop);
+      const choice = screen.getByRole('button', { name: word });
+      expect(choice.textContent).toBe(word);
+      fireEvent.click(choice);
+      expect(onChange).toHaveBeenCalledWith(
+        { key, values: { business: 'food_shop' } },
+        'change:business',
+      );
+    },
+  );
+}

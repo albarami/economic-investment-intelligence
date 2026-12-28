@@ -722,6 +722,7 @@ describe('public layer screen', () => {
       'layers.company.employees_absent',
       'layers.sales.series',
       'layers.sales.property',
+      'layers.sales.scope',
       'layers.sales.residential',
       'layers.sales.type',
       'layers.sales.unit',

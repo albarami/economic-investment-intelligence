@@ -7,6 +7,7 @@ import type { ComponentType } from 'react';
 import type { FactRegistry } from '../../facts/registry';
 import type { Language } from '../../i18n';
 import type { AttributionSource } from '../../stage/layers/payload';
+import type { BusinessTopic } from '../../atlas/business-path';
 import type { MatchValues } from '../question-match';
 
 /**
@@ -16,6 +17,10 @@ import type { MatchValues } from '../question-match';
 export type Asked = {
   /** `question_key` of the closed list. */
   key: string;
+  /** The plan that opened this turn. Back restores it with the question. */
+  topic?: BusinessTopic;
+  /** A retained choice, distinct from a correction inside this plan. */
+  carriedBusiness?: MatchValues['business'];
   /** The closed values that the words named (decision 0261 item 4). */
   values: MatchValues;
   /** Keys of published districts, in the order that the visitor chose. */

@@ -1,12 +1,16 @@
 /**
  * The frame that holds an answer: the line of the reading, the answer of the
- * part, the next questions and a place for the field. It computes nothing; a
+ * part, the next questions or the opening plans. It computes nothing; a
  * figure belongs to the part and opens its source through `onOpen`.
  */
 import { SitePicker } from '../PublicStory';
 import { BusinessPath } from '../../atlas/BusinessPath';
-import { industrialGuide, type BusinessTopic } from '../../atlas/business-path';
-import { FollowUp } from '../../atlas/FollowUp';
+import {
+  businessPath,
+  industrialGuide,
+  type BusinessTopic,
+} from '../../atlas/business-path';
+import { ReadyQuestions } from '../opening/ResponseChoices';
 import { useLayoutEffect, useRef, type ReactElement } from 'react';
 
 import '../../styles/answer-page.css';
@@ -89,7 +93,6 @@ export function AnswerPage({
   topic,
   backToPlace,
   evidence,
-  field = null,
 }: {
   turn: Turn;
   topic?: BusinessTopic;
@@ -98,10 +101,9 @@ export function AnswerPage({
   onOpen: (factId: string, registry: FactRegistry) => void;
   /** Stand-in for a test. Production leaves this unset. */
   table?: PartTable;
-  /** The field of the opening, for another question. */
+  /** Back leads to the place card on the first mapped answer. */
   backToPlace?: boolean;
   evidence?: ReactElement | null;
-  field?: ReactElement | null;
 }) {
   const root = useTurnPlace(turn);
   const { asked, id } = turn;
@@ -109,10 +111,20 @@ export function AnswerPage({
   const need = missing(part, asked);
   const room = roomOf(table, asked.key, turn.mapForward);
   const live = () => getTurns().present?.id === id;
+  function change(next: Asked, focus?: string | null) {
+    if (
+      asked.carriedBusiness &&
+      next.values.business !== asked.values.business
+    ) {
+      next = { ...next };
+      delete next.carriedBusiness;
+    }
+    askFrom(id, next, focus ?? undefined);
+  }
   const props: AnswerPartProps = {
     asked,
     language,
-    onAsk: (next) => askFrom(id, next),
+    onAsk: change,
     onOpen: (factId, registry) => {
       if (live()) onOpen(factId, registry);
     },
@@ -120,6 +132,7 @@ export function AnswerPage({
     picked: turn.picked,
     presses: turn.presses,
   };
+  const available = (key: string) => served(key) && partOf(table, key) !== null;
   const Choices = DISTRICT_CHOICES;
   const failed = (
     <p data-part="answer-failed" role="alert">
@@ -161,11 +174,7 @@ export function AnswerPage({
           </button>
         )}
       </div>
-      <ReadingLine
-        asked={asked}
-        language={language}
-        onChange={(changed, focus) => askFrom(id, changed, focus ?? undefined)}
-      />
+      <ReadingLine asked={asked} language={language} onChange={change} />
       <div className="answer-body" data-part="answer-body">
         <h2 data-part="answer-title" tabIndex={-1}>
           {questionText(asked.key, language) ?? text(language, 'answer.page')}
@@ -230,14 +239,14 @@ export function AnswerPage({
           </AnswerBoundary>
         )}
       </div>
-      <BusinessPath
-        {...props}
-        topic={topic}
-        available={(key) => served(key) && partOf(table, key) !== null}
-      />
-      <div data-part="answer-field">
-        {field ?? <FollowUp key={id} {...props} />}
-      </div>
+      <BusinessPath {...props} topic={topic} available={available} />
+      {businessPath(asked, topic, available).next.length === 0 && (
+        <ReadyQuestions
+          language={language}
+          previous={asked}
+          onAsk={props.onAsk}
+        />
+      )}
     </section>
   );
 }

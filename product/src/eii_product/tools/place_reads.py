@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Callable, Mapping
+import json
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal
+from importlib.resources import files
 from typing import TYPE_CHECKING, Any, Literal, cast
 
 from pydantic import BaseModel, Field, field_validator
@@ -45,7 +47,13 @@ KINDS: dict[Kind, tuple[str, ...]] = {
     "gyms": ("gym",),
 }
 CAVEATS = ("open_listings_incomplete",)
-METHOD_VERSION = "place-reads-v1"
+METHOD_VERSION = "place-reads-v2"
+DIRECTORY = "pub_place_fsq"
+_CATEGORIES: dict[str, str] = dict(
+    json.loads(
+        files("eii_product.tools").joinpath("place_categories.json").read_bytes()
+    )["categories"]
+)
 
 
 class ListedNearInput(BaseModel, strict=True, extra="forbid"):
@@ -117,42 +125,60 @@ def _inputs(ctx: LayerRead, *tables: str) -> tuple[tuple[str, str], ...]:
     return tuple(dict.fromkeys(result))
 
 
-def _edition(ctx: LayerRead) -> str | None:
-    from eii_product.tools.public_context_tools import read
+def _candidates(ctx: LayerRead, kind: Kind) -> tuple[str | None, list[dict[str, Any]]]:
+    """Bind whole source strings to the portable list query, once per kind.
 
-    rows = read(ctx.store, "place_reads_editions")
-    if len(rows) > 1:
+    Resolve each distinct string in source order. Always bring uncategorised
+    rows into reach too, so count_unknown judges them before membership.
+    """
+    _require(ctx, DIRECTORY)
+    rows = ctx.rows(DIRECTORY, "place_reads_editions")
+    editions = {row["source_release"] for row in rows}
+    if len(editions) > 1:
         raise ValueError("period_ambiguous")
-    return rows[0]["source_release"] if rows else None
+    words: dict[str, str] = {}
+    for row in rows:
+        ids = row["category_ids"]
+        for identifier in ids.split(";"):
+            word = _CATEGORIES.get(identifier, "")
+            if word in KINDS[kind]:
+                words[ids] = word
+                break
+
+    places = ctx.rows(DIRECTORY, "place_reads_places", category_ids=["", *words])
+    for place in places:
+        place["category"] = words.get(place["category_ids"])
+        place["place_id"] = place["fsq_place_id"]
+    return next(iter(editions), None), places
 
 
 def _shown(
-    ctx: LayerRead,
-    kind: Kind,
-    select: Callable[[list[dict[str, Any]]], list[dict[str, Any]]],
+    ctx: LayerRead, rows: list[dict[str, Any]]
 ) -> tuple[list[dict[str, Any]], tuple[tuple[str, str], ...]]:
-    from eii_product.api.public_layers import _showcase_checks, ordinary_fact
+    from eii_product.api.public_layers import ordinary_fact
 
-    rows = ctx.rows("pub_place", "place_reads_places", category=list(KINDS[kind]))
-    rows = select(rows)
-    checks = _showcase_checks(ctx, [("pub_place", row) for row in rows])
     shown = []
     for row in rows:
-        fact = ordinary_fact(
-            ctx, "pub_place", row, row["place_id"], checks.get(row["place_id"])
-        )
+        if row["category"] is None:
+            continue
+        fact = ordinary_fact(ctx, DIRECTORY, row, row["fsq_place_id"])
         if fact is not None:
             shown.append({**row, "_listing_fact": fact})
-    tables = (
-        ("pub_place", "pub_place_verification")
-        if any(checks.values())
-        else ("pub_place",)
-    )
-    return shown, _inputs(ctx, *tables)
+    return shown, _inputs(ctx, DIRECTORY)
 
 
 def _missing() -> dict[str, Any]:
     return {"status": "NO_DATA", "reason_key": "missing_input"}
+
+
+def _no_count(
+    ctx: LayerRead, payload: dict[str, Any], bindings: dict[str, ReadBinding]
+) -> PlaceResult:
+    """The list of a directory that gives no count: its table is not released,
+    or a row of the count is withheld as unproven. It has no member, no
+    edition, no source and no fact."""
+    payload["entries"] = [{"entry": "count", **_missing()}]
+    return _finish(ctx, "listed_near", payload, bindings)
 
 
 def _calculated(
@@ -176,7 +202,7 @@ def _calculated(
         f"eii_product.tools.place_reads.{tool}@{METHOD_VERSION}",
     )
     base = ctx.fact(
-        "pub_place",
+        DIRECTORY,
         metric,
         amount,
         unit,
@@ -279,7 +305,7 @@ def listed_near(
     outline: CircleOutline | PolygonOutline,
     centre: tuple[float, float] | None,
 ) -> PlaceResult:
-    from eii_product.api.public_layers import LayerRead
+    from eii_product.api.public_layers import LayerRead, count_unknown
 
     ctx = LayerRead(store, "public_places")
     kind = args["kind"]
@@ -289,16 +315,15 @@ def listed_near(
         "edition": None,
     }
     bindings: dict[str, ReadBinding] = {}
-    if "pub_place" not in ctx.declared:
-        payload["entries"] = [{"entry": "count", **_missing()}]
-        return _finish(ctx, "listed_near", payload, bindings)
-    _require(ctx, "pub_place")
-    edition = payload["edition"] = _edition(ctx)
-    rows, inputs = _shown(
-        ctx,
-        kind,
-        lambda rows: [row for row in rows if covers(outline, row["lat"], row["lon"])],
-    )
+    if DIRECTORY not in ctx.declared:
+        return _no_count(ctx, payload, bindings)
+    edition, candidates = _candidates(ctx, kind)
+    inside = [row for row in candidates if covers(outline, row["lat"], row["lon"])]
+    # A withheld row in the outline: the number of the others would be too low.
+    if count_unknown(DIRECTORY, inside):
+        return _no_count(ctx, payload, bindings)
+    payload["edition"] = edition
+    rows, inputs = _shown(ctx, inside)
     # Facts of source rows outside the accepted outline never travel in the card.
     ctx.facts.clear()
     code = "feature:listed-" + hashlib.sha256(args["area_id"].encode()).hexdigest()
@@ -378,7 +403,7 @@ def _bars(ctx: LayerRead, entries: list[dict[str, Any]]) -> None:
 
 
 def district_compare(store: ReleaseStore, args: Mapping[str, Any]) -> PlaceResult:
-    from eii_product.api.public_layers import LayerRead
+    from eii_product.api.public_layers import LayerRead, count_unknown
     from eii_product.tools.public_context_tools import read
 
     ctx = LayerRead(store, "public_places")
@@ -404,20 +429,19 @@ def district_compare(store: ReleaseStore, args: Mapping[str, Any]) -> PlaceResul
     groups = None
     edition = None
     inputs: tuple[tuple[str, str], ...] = ()
-    if kind is not None and "pub_place" in ctx.declared:
-        _require(ctx, "pub_place")
-        edition = _edition(ctx)
-        shown, source_inputs = _shown(
-            ctx,
-            kind,
-            lambda rows: _selected_districts(rows, districts, args["districts"]),
-        )
-        groups = {
-            key: [row for row in shown if row["_district_key"] == key]
-            for key in args["districts"]
-        }
-        ctx.facts.clear()
-        inputs = (*source_inputs, *_inputs(ctx, "district"))
+    if kind is not None and DIRECTORY in ctx.declared:
+        edition, candidates = _candidates(ctx, kind)
+        asked = _selected_districts(candidates, districts, args["districts"])
+        # A withheld row in any asked district leaves every district without a
+        # count: the page refuses a mixed answer, and bars of a part mislead.
+        if not count_unknown(DIRECTORY, asked):
+            shown, source_inputs = _shown(ctx, asked)
+            groups = {
+                key: [row for row in shown if row["_district_key"] == key]
+                for key in args["districts"]
+            }
+            ctx.facts.clear()
+            inputs = (*source_inputs, *_inputs(ctx, "district"))
     entries = []
     for key in args["districts"]:
         row = by_key[key]

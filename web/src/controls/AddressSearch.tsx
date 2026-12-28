@@ -25,14 +25,12 @@ type AddressHit = { label: string; point: MapLngLat };
 type SearchProps = {
   language: Language;
   children: ReactElement;
-  /** Only the opening may intercept a submission before any place lookup. */
+  /** A pressed question may leave its reviewed sentence beside the search. */
   question?: {
     /** A chosen question retires pending results even if the field stays. */
     revision: number;
-    consider: (query: string) => boolean;
     clear: () => void;
     reply?: ReactElement;
-    offerPlace: boolean;
   };
   local?: (query: string, clear: () => void) => ReactElement | null;
   /** Coverage of the local lists for the submitted text, including a hit. */
@@ -159,22 +157,32 @@ function AddressForm({
   const live = useState('');
   const [query, setQuery] = draft ?? live;
   const [outcome, setOutcome] = useState<
-    'idle' | 'loading' | 'gazetteer_only' | AddressHit[] | ReactElement
+    | 'idle'
+    | 'searchingList'
+    | 'searchingAddress'
+    | 'offerPlace'
+    | 'offerAddress'
+    | 'gazetteer_only'
+    | AddressHit[]
+    | ReactElement
   >('idle');
 
   /** The opening keeps its field after a miss, and the next try starts there. */
-  function miss() {
-    setOutcome('gazetteer_only');
+  function miss(
+    result: 'offerPlace' | 'offerAddress' | 'gazetteer_only' = 'gazetteer_only',
+  ) {
+    setOutcome(result);
     if (local) field.current?.focus();
   }
 
-  async function find(explicitPlace = false) {
-    if (!explicitPlace && question?.consider(query)) {
-      setOutcome('idle');
-      return;
-    }
+  const busy = outcome === 'searchingList' || outcome === 'searchingAddress';
+  const offerPlace =
+    /[?؟]/u.test(query) || query.trim().split(/\s+/u).length > 4;
+
+  function find() {
+    if (!local) return searchAddress();
     question?.clear();
-    const matches = local?.(query, () => {
+    const matches = local(query, () => {
       setQuery('');
       setOutcome('idle');
     });
@@ -182,23 +190,23 @@ function AddressForm({
       setOutcome(matches);
       return;
     }
-    if (listed) {
-      const token = (asked.current += 1);
-      setOutcome('loading');
-      const places = await listed(query);
-      // A late answer draws nothing, and nothing more is sent for its text.
-      if (token !== asked.current) return;
-      if (places) {
-        setOutcome(places);
-        return;
-      }
-    }
-    // An explicit hand-off of a question authorises only the page's place list.
-    if (explicitPlace || !camera) {
-      miss();
-      return;
-    }
-    setOutcome('loading');
+    if (offerPlace) return miss('offerPlace');
+    return searchList();
+  }
+
+  async function searchList() {
+    if (!listed) return miss();
+    const token = ++asked.current;
+    setOutcome('searchingList');
+    const places = await listed(query);
+    if (token !== asked.current) return;
+    if (places) setOutcome(places);
+    // An explicit hand-off authorises the list alone.
+    else miss(offerPlace ? 'gazetteer_only' : 'offerAddress');
+  }
+
+  async function searchAddress() {
+    setOutcome('searchingAddress');
     const token = ++asked.current;
     const search = createPlaceSearch(postAddressSearch);
     try {
@@ -227,7 +235,7 @@ function AddressForm({
         htmlFor={id}
       >
         {local && <Glyph name="search" />}
-        {text(language, local ? 'opening.start' : 'draw.liveAddress')}
+        {text(language, local ? 'opening.search' : 'draw.liveAddress')}
       </label>
       {scopeId && (
         <span id={scopeId} className="search-hint" data-filled={!!query}>
@@ -245,7 +253,7 @@ function AddressForm({
         spellCheck={false}
         maxLength={200}
         value={query}
-        readOnly={outcome === 'loading'}
+        readOnly={busy}
         onChange={(event) => {
           asked.current += 1;
           question?.clear();
@@ -253,7 +261,7 @@ function AddressForm({
           setOutcome('idle');
         }}
       />
-      <button type="submit" disabled={!query.trim() || outcome === 'loading'}>
+      <button type="submit" disabled={!query.trim() || busy}>
         {local ? (
           <>
             <span className="visually-hidden">
@@ -265,19 +273,33 @@ function AddressForm({
           text(language, 'draw.find')
         )}
       </button>
-      {outcome === 'loading' && (
+      {busy && (
         <p data-searching="" aria-live="polite">
-          {text(language, local ? 'atlas.searching' : 'atlas.addressSearching')}
+          {text(
+            language,
+            outcome === 'searchingList'
+              ? 'atlas.searching'
+              : 'atlas.addressSearching',
+          )}
         </p>
       )}
       {question?.reply}
-      {question?.offerPlace && (
+      {outcome === 'offerPlace' && (
         <button
           type="button"
           className="place-instead"
-          onClick={() => void find(true)}
+          onClick={() => void searchList()}
         >
           {text(language, 'opening.placeInstead')}
+        </button>
+      )}
+      {camera && outcome === 'offerAddress' && (
+        <button
+          type="button"
+          className="place-instead"
+          onClick={() => void searchAddress()}
+        >
+          {text(language, 'draw.liveAddress')}
         </button>
       )}
       {typeof outcome !== 'string' && !Array.isArray(outcome) ? outcome : null}
@@ -302,7 +324,10 @@ function AddressForm({
       ) : null}
     </form>
   );
-  const missed = outcome === 'gazetteer_only';
+  const missed =
+    outcome === 'gazetteer_only' ||
+    outcome === 'offerPlace' ||
+    outcome === 'offerAddress';
   return (
     <>
       {missed && !local ? null : form}

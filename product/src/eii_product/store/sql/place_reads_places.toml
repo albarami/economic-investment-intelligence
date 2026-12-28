@@ -1,10 +1,10 @@
 [[tables]]
-name = "pub_place"
+name = "pub_place_fsq"
 anchor = "7.3 Columns"
-key = ["place_id"]
+key = ["fsq_place_id"]
 
 [[tables.columns]]
-name = "place_id"
+name = "fsq_place_id"
 type = "string"
 nullable = false
 
@@ -19,7 +19,7 @@ type = "string"
 nullable = true
 
 [[tables.columns]]
-name = "category"
+name = "category_ids"
 type = "string"
 nullable = false
 
@@ -32,41 +32,6 @@ nullable = false
 name = "lat"
 type = "decimal(9,6)"
 nullable = false
-
-[[tables.columns]]
-name = "cell"
-type = "cell"
-nullable = false
-
-[[tables.columns]]
-name = "source_release"
-type = "string"
-nullable = false
-
-[[tables.columns]]
-name = "source_provider"
-type = "string"
-nullable = false
-
-[[tables.columns]]
-name = "licence"
-type = "string"
-nullable = false
-
-[[tables.columns]]
-name = "confidence"
-type = "decimal(5,4)"
-nullable = false
-
-[[tables.columns]]
-name = "merged_ids"
-type = "string"
-nullable = true
-
-[[tables.columns]]
-name = "display_context"
-type = "string"
-nullable = true
 
 [[tables.columns]]
 name = "source_id"

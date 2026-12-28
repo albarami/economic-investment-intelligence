@@ -71,6 +71,7 @@ LISTED_LIMIT = 50
 LAND = "/api/layers/land_prices"
 METHOD_KEYS = {
     "published_figure",
+    "licences_added",
     "straight_line_distance",
     "places_in_reach",
     "centres_in_radius",
@@ -88,6 +89,9 @@ EMPTY = (2.25, 2.25)
 FRINGE = (2.75, 0.75)
 # Inside the box of the building's outline and outside the outline itself.
 NOTCH = (0.5162, 0.1415)
+# Beside the building: its reach holds the place outside the outline and the
+# twins, and neither the place inside the outline nor the withheld one.
+CLEAR = (0.52, 0.141)
 # Inside both zoning polygons, and inside the one that is withheld alone.
 TWO_ZONINGS, WITHHELD_ONLY = (0.15, 0.47), (0.15, 0.65)
 ZONING_W = "fea-cccc" + "7" * 8 + "cccc"
@@ -146,7 +150,8 @@ PLACES = [
     _place("INVENTED-shop-inside", "0.5152", "0.1415"),
     _place("INVENTED-shop-outside", "0.5160", "0.141009"),
     _place("INVENTED-shop-twin", "0.5170", "0.1402"),
-    _place("INVENTED-shop-withheld", "0.5153", "0.1405", context=None),
+    # Reviewed and left out: the map does not show it, and the counts stand.
+    _place("INVENTED-shop-withheld", "0.5153", "0.1405", context="absorbed"),
     *MARKET_ROWS,
 ]
 
@@ -307,6 +312,24 @@ def made(app):
 def wide(tmp_path_factory):
     with world(tmp_path_factory.mktemp("point-here")) as held:
         yield held
+
+
+def unreviewed_shop(tables):
+    """The same release, in which one row of the first directory is unreviewed."""
+    return tuple(
+        _rows(
+            table,
+            (
+                {**row, "display_context": None}
+                if row["place_id"] == "INVENTED-shop-withheld"
+                else row
+                for row in table.rows
+            ),
+        )
+        if table.name == "pub_place"
+        else table
+        for table in widen(tables)
+    )
 
 
 @pytest.fixture
@@ -487,8 +510,8 @@ def test_h1_municipality_gives_the_whole_municipality(client):
     place = public("municipality:" + MUNI)
     licences = facts[held["licences"]["fact_id"]]
     assert (licences["label_en"], licences["label_ar"]) == (
-        "Active licences, all activities",
-        "الرخص السارية، كل الأنشطة",
+        "Active licences added over all activities",
+        "مجموع الرخص السارية لكل الأنشطة",
     )
     assert value_of(facts, held["licences"]["fact_id"]) == (
         42,
@@ -642,6 +665,9 @@ def test_h3_building_lists_the_places_inside_its_outline(client):
         "source_id",
     }
     assert not any(c.isdigit() for c in json.dumps(slot["places"]))
+    assert source_ids(slot) == [SOURCE_ID]
+    # The place outside the outline is listed in the reach, and the one that the
+    # map leaves out is listed neither there nor in the building.
     listed = [item["key"] for item in here["places"]["items"]]
     assert "public_places:INVENTED-shop-outside" in listed
     assert "public_places:INVENTED-shop-withheld" not in listed
@@ -660,8 +686,43 @@ def test_h3_a_point_in_the_box_of_an_outline_and_outside_it_has_no_building(clie
 # --- H4: two tables, the limit and the order -------------------------------------
 
 
+def test_h4_an_unreviewed_row_leaves_its_directory_out_everywhere(tmp_path):
+    """One row of the first directory, beside SPOT, is unreviewed. So that
+    directory gives nothing, there and where it holds no row: no count, no item,
+    no distance and no credit. The other directory is as before, and the
+    building keeps the row that the map shows, with its own credit."""
+    with world(tmp_path, change=unreviewed_shop) as held:
+        served = Client(held[0])
+        here, facts = here_of(served, SPOT)
+        empty, none = here_of(served, EMPTY)
+    building = here["building"]
+    assert [place["key"] for place in building["places"]] == [
+        "public_places:INVENTED-shop-inside"
+    ]
+    assert source_ids(building) == [SOURCE_ID]
+    slot = empty["places"]
+    assert (slot["state"], slot["reason"]) == ("no_coverage", "places_snapshot_absent")
+    assert [
+        (count["table"], none[count["fact_id"]]["value"]) for count in slot["counts"]
+    ] == [("pub_place_fsq", 0)]
+    assert slot["items"] == [] and source_ids(slot) == [ZONE_SOURCE]
+    slot = here["places"]
+    assert (slot["state"], slot["reason"]) == ("covered", None)
+    assert [
+        (item["key"], item["table"], item["source_id"]) for item in slot["items"]
+    ] == [("public_places:INVENTED-fsq-twin", "pub_place_fsq", ZONE_SOURCE)]
+    assert [
+        (count["table"], facts[count["fact_id"]]["value"]) for count in slot["counts"]
+    ] == [("pub_place_fsq", 1)]
+    assert slot["fact_ids"] == [
+        slot["counts"][0]["fact_id"],
+        slot["items"][0]["distance_fact_id"],
+    ]
+    assert source_ids(slot) == [ZONE_SOURCE]
+
+
 def test_h4_the_same_shop_in_both_tables_has_two_sources_and_two_counts(client):
-    here, facts = here_of(client, SPOT)
+    here, facts = here_of(client, CLEAR)
     slot = here["places"]
     assert (slot["state"], slot["reason"]) == ("covered", None)
     assert slot["caveat_keys"] == ["open_listings_incomplete"]
@@ -676,7 +737,7 @@ def test_h4_the_same_shop_in_both_tables_has_two_sources_and_two_counts(client):
     ]
     assert [
         (count["table"], facts[count["fact_id"]]["value"]) for count in slot["counts"]
-    ] == [("pub_place", 3), ("pub_place_fsq", 1)]
+    ] == [("pub_place", 2), ("pub_place_fsq", 1)]
     assert sorted(source_ids(slot)) == [SOURCE_ID, ZONE_SOURCE]
     for count in slot["counts"]:
         assert facts[count["fact_id"]]["unit"] == "count"
@@ -1124,7 +1185,10 @@ def test_h8_both_stores_give_equal_bytes_and_the_queries_are_owned(client, wide)
     assert point_here.HERE_QUERY_NAMES == HERE_QUERIES
     assert not set(HERE_QUERIES) & set(QUERY_NAMES)
     mount = app.state.release_mount
-    here = point_here.HereContext(mount.plot_index, mount.heights)
+    layers = importlib.import_module("eii_product.api.public_layers")
+    here = point_here.HereContext(
+        mount.plot_index, mount.heights, lambda: layers.unproven_place_points(store)
+    )
     good, other = area(client, SPOT), area(client, NEIGHBOUR)
     payloads = []
     result = point_parity(app, store, good, payloads, here, (other,))
@@ -1280,7 +1344,12 @@ def test_h8_every_source_of_the_part_opens_for_its_seat_alone(wide):
         assert all(s["datasetOrPage"] and s["retrievalDate"] for s in chain["sources"])
         assert chain["lineage"]["method"] and chain["lineage"]["methodVersion"]
         assert "method_key" in chain and chain["method_key"] in METHOD_KEYS
-        metrics.add(chain["binding"]["metricKey"])
+        metric = chain["binding"]["metricKey"]
+        if metric == "municipality_licences_active":
+            assert chain["method_key"] == "licences_added"
+        elif metric == "parcel_area":
+            assert chain["method_key"] == "published_figure"
+        metrics.add(metric)
         strangers = [Client(app), *([other] if identifier in kept_from_it else [])]
         for stranger in strangers:
             response = stranger.get(path)
@@ -1520,6 +1589,38 @@ def test_h4_without_the_snapshot_of_the_map_the_places_have_no_coverage(client, 
     assert slot["items"] == [] and slot["counts"] == [] and slot["fact_ids"] == []
     held = point_context(store, good, bare, here=here).payload["here"]["building"]
     assert held["state"] == "covered" and held["places"] == []
+
+
+def test_h4_without_the_unproven_positions_no_directory_gives_a_count(client, wide):
+    """A count is known only where the unproven rows are known. A part
+    that is not told where those rows lie gives no count, never a number of
+    the shown rows; the building keeps the row that the map shows."""
+    point_here = importlib.import_module("eii_product.tools.point_here")
+    app, store, _ledger, _rows = wide
+    clear = area(client, CLEAR)
+    context = app.state.area_contexts.for_session(app.state.sessions.shapes(None))
+    mount = app.state.release_mount
+    untold = point_here.HereContext(mount.plot_index, mount.heights)
+    slot = point_context(store, clear, context, here=untold).payload["here"]["places"]
+    assert (slot["state"], slot["reason"]) == ("no_coverage", "places_snapshot_absent")
+    assert slot["items"] == [] and slot["counts"] == [] and slot["fact_ids"] == []
+    assert slot["sources"] == []
+    good = area(client, SPOT)
+    held = point_context(store, good, context, here=untold).payload["here"]["building"]
+    assert [place["key"] for place in held["places"]] == [
+        "public_places:INVENTED-shop-inside"
+    ]
+    # Told that this release has none of them, it counts.
+    layers = importlib.import_module("eii_product.api.public_layers")
+    told = point_here.HereContext(
+        mount.plot_index, mount.heights, lambda: layers.unproven_place_points(store)
+    )
+    slot = point_context(store, clear, context, here=told).payload["here"]["places"]
+    assert (slot["state"], slot["reason"]) == ("covered", None)
+    assert [count["table"] for count in slot["counts"]] == [
+        "pub_place",
+        "pub_place_fsq",
+    ]
 
 
 def test_h4_an_identifier_that_both_tables_answer_refuses_the_answer(

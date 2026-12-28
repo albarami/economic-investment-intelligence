@@ -302,6 +302,91 @@ describe.each(LANGUAGES)('the %s page', (language) => {
     },
   );
 
+  it('T3 sales scope appears once before both sales rows', async () => {
+    const { service } = serviceWith((answer) => {
+      const district = hereOf(answer).district as unknown as {
+        areas: { sales: { items: Record<string, string>[] } }[];
+        fact_ids: string[];
+      };
+      const median = answer.book.add(
+        'pub_property_sale',
+        'district_sale',
+        350,
+        'qar',
+        '2024',
+      );
+      const count = answer.book.add(
+        'pub_property_sale',
+        'district_sale_count',
+        17,
+        'count',
+        '2024',
+      );
+      district.fact_ids.push(median, count);
+      district.areas[0]!.sales.items.push({
+        property_type: 'INVENTED-use',
+        median_fact_id: median,
+        count_fact_id: count,
+      });
+    });
+    const { root } = await mountPage({ language, service });
+    await pressGround(MIDDLE, MIDDLE);
+    const area = slotOf(root, 'district')!;
+    const rows = area.querySelectorAll('[data-row^="district.0.sale."]');
+    expect(rows).toHaveLength(2);
+    const wording =
+      language === 'en'
+        ? 'Sales of empty land are counted here together with sales of buildings.'
+        : 'تُحتسب هنا مبيعات الأراضي الفضاء مع مبيعات المباني.';
+    expect(area.textContent!.split(wording)).toHaveLength(2);
+    const first = rows[0]!.querySelector('[data-fact-chip="value"]')!;
+    expect(screen.getByText(wording).compareDocumentPosition(first)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it('T3 sales scope is absent when the district has no sales', async () => {
+    const { service } = serviceWith((answer) => {
+      const district = hereOf(answer).district!;
+      const areas = district.areas as { sales: unknown }[];
+      areas[0]!.sales = {
+        state: 'none_here',
+        reason: 'no_recorded_sale_here',
+        items: [],
+      };
+      district.fact_ids = (district.fact_ids as string[]).filter(
+        (id) => id !== answer.ids.median && id !== answer.ids.deals,
+      );
+    });
+    const { root } = await mountPage({ language, service });
+    await pressGround(MIDDLE, MIDDLE);
+    const area = slotOf(root, 'district')!;
+    expect(area.textContent).toContain(t('pick.gap.no_recorded_sale_here'));
+    expect(area.textContent).not.toContain(
+      language === 'en'
+        ? 'Sales of empty land are counted here together with sales of buildings.'
+        : 'تُحتسب هنا مبيعات الأراضي الفضاء مع مبيعات المباني.',
+    );
+  });
+
+  it('T5 licence source explains the sum', async () => {
+    const { root } = await mountPage({ language });
+    await pressGround(MIDDLE, MIDDLE);
+    await press(
+      slotOf(root, 'municipality')?.querySelector(
+        '[data-row="municipality.0.licences.held"] [data-fact-chip="value"]',
+      ),
+    );
+    const method = root.querySelector(
+      '[role="dialog"] [data-part="method-words"]',
+    );
+    expect(method?.textContent).toContain(
+      language === 'en'
+        ? 'We add the active licences of all activities in this municipality. One certificate can count more than once if it names several activities.'
+        : 'نجمع الرخص السارية لكل الأنشطة في هذه البلدية. وقد تُحسب الشهادة الواحدة أكثر من مرة إذا شملت عدة أنشطة.',
+    );
+  });
+
   it('the licence heading counts all activities and uses the licence unit', async () => {
     const { root } = await mountPage({ language });
     await pressGround(MIDDLE, MIDDLE);
@@ -310,8 +395,8 @@ describe.each(LANGUAGES)('the %s page', (language) => {
     );
     expect(row?.textContent).toContain(
       language === 'en'
-        ? 'Active licences, all activities'
-        : 'الرخص السارية، كل الأنشطة',
+        ? 'Active licences added over all activities'
+        : 'مجموع الرخص السارية لكل الأنشطة',
     );
     expect(t('pick.unit.licences')).toBe(
       language === 'en' ? 'licences' : 'رخص',
@@ -785,7 +870,7 @@ describe.each(LANGUAGES)('the %s page', (language) => {
     ).not.toBeNull();
   });
 
-  it('T8 a typed question keeps the place too', async () => {
+  it('T6 T8 a ready question after a missed search keeps the place too', async () => {
     const { root, service } = await mountPage({
       language,
       table: INVENTED_TABLE,
@@ -800,10 +885,52 @@ describe.each(LANGUAGES)('the %s page', (language) => {
       fireEvent.submit(field.closest('form')!);
     });
     await flush();
-    await press(root.querySelector('[data-choice="land_prices"]'));
+    expect(root.querySelector('[data-choice]')).toBeNull();
+    expect(field).toHaveProperty(
+      'value',
+      question('land_prices')[`text_${language}`],
+    );
+    expect(document.activeElement).toBe(field);
+    expect(screen.queryByText(t('draw.noMatch'))).not.toBeNull();
+    expect(screen.queryByText(t('atlas.list'))).not.toBeNull();
+    expect(
+      root.querySelector('nav[aria-label="' + t('opening.examples') + '"]'),
+    ).not.toBeNull();
+    await press(card(root)?.querySelector('[data-question=land_prices]'));
     expect(root.querySelector('[data-part="answer-page"]')).not.toBeNull();
     expect(seen.props.land_prices?.asked.areaId).toBe(SPOT_ID);
     expect(service.posted.slice(before)).toStrictEqual([]);
+  });
+
+  it('T8 card after a hotel plan starts outside that plan', async () => {
+    const { root } = await mountPage({ language });
+    await press(root.querySelector('button[data-question=hotel_season]'));
+    expect(root.querySelector('[data-check]')?.getAttribute('data-check')).toBe(
+      'atlas.check.hotels',
+    );
+    await press(root.querySelector('[data-action=answer-back]'));
+    await pressGround(MIDDLE, MIDDLE);
+    const keys = [
+      ...card(root)!.querySelectorAll<HTMLElement>('[data-question]'),
+    ].map((b) => b.dataset.question);
+    expect(keys).toContain('land_prices');
+    for (const key of keys) {
+      await press(card(root)?.querySelector('[data-question=' + key + ']'));
+      expect(getTurns().present?.asked.areaId).toBe(SPOT_ID);
+      expect(root.textContent).not.toContain(t('answer.would.method'));
+      if (key !== 'hotel_season') {
+        expect(
+          root.querySelector('[data-check]')?.getAttribute('data-check'),
+        ).not.toBe('atlas.check.hotels');
+        expect(root.querySelector('[data-next=hotel_season]')).toBeNull();
+      }
+      await press(
+        root.querySelector(
+          '[data-action=back-to-place],[data-action=answer-back]',
+        ),
+      );
+      expect(card(root)?.dataset.phase).toBe('accepted');
+    }
   });
 
   it('T10 Back leaves the first place for the opening, and Escape does the same', async () => {

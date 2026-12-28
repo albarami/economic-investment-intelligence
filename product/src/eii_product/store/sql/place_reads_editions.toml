@@ -1,10 +1,15 @@
 [[tables]]
-name = "pub_place"
+name = "pub_place_fsq"
 anchor = "7.3 Columns"
-key = ["place_id"]
+key = ["fsq_place_id"]
 
 [[tables.columns]]
-name = "place_id"
+name = "fsq_place_id"
+type = "string"
+nullable = false
+
+[[tables.columns]]
+name = "category_ids"
 type = "string"
 nullable = false
 

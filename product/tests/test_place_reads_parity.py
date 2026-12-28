@@ -9,7 +9,14 @@ from dataclasses import replace
 
 import pytest
 from product.tests.test_mounted_release_http import load_cards
-from product.tests.test_place_reads import cafe, district_tables
+from product.tests.test_place_reads import (
+    CAFE,
+    COFFEE,
+    FOOD,
+    cafe,
+    district_tables,
+    listed,
+)
 from product.tests.test_tools_http import CardStore
 from product.tests.test_tools_http import service as service
 from public_release_fixture import (
@@ -106,6 +113,11 @@ def test_t10_adapter_parity_compares_the_whole_answer(service, tmp_path, tool):
     _client, _ledger, memory, _calls = service
     keys = district_tables(memory)
     memory.tables["pub_place"] = [cafe(memory)]
+    memory.tables["pub_place_fsq"] = [
+        listed(memory, "INVENTED-pair", category_ids=FOOD + ";" + COFFEE),
+        listed(memory, "INVENTED-single"),
+        listed(memory, "INVENTED-other", category_ids=FOOD),
+    ]
     tables = tuple(
         replace(table, rows=tuple(memory.tables[table.name]))
         for table in _cards_tables()
@@ -150,7 +162,25 @@ def test_t10_adapter_parity_compares_the_whole_answer(service, tmp_path, tool):
             )
             result = run_card(store, tool, args, context)
             assert result.status == "OK" and result.facts
+            assert {
+                fact.geography["public_code"]
+                for fact in result.facts
+                if fact.unit == "calendar_date"
+            } == {"place:INVENTED-pair", "place:INVENTED-single"}
             results.append(result)
+        from eii_product.tools.public_context_tools import read
+
+        for wanted, expected in (
+            ([], []),
+            ([CAFE], ["INVENTED-single"]),
+            ([CAFE, FOOD + ";" + COFFEE], ["INVENTED-pair", "INVENTED-single"]),
+        ):
+            found = [
+                read(store, "place_reads_places", category_ids=wanted)
+                for store in (embedded, postgres)
+            ]
+            assert found[0] == found[1]
+            assert [r["fsq_place_id"] for r in found[0]] == expected
         assert envelope(results[0]) == envelope(results[1])
         assert {"place_reads_places", "place_reads_editions"} <= set(driver.calls)
         if tool == "district_compare":

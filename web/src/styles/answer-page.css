@@ -45,14 +45,6 @@
   align-items: center;
   gap: var(--eii-space-2);
 }
-.answer-bar [data-part='answer-field'] {
-  flex: 1;
-  min-inline-size: 0;
-}
-.answer-bar [data-part='answer-field']:empty {
-  display: none;
-}
-
 .answer-page button {
   min-block-size: var(--eii-target-min);
   min-inline-size: var(--eii-target-min);

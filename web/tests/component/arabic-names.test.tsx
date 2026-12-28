@@ -17,6 +17,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MountedPublicShell } from '../../src/app/MountedPublicShell';
 import { createRegistry, type RegistryInput } from '../../src/facts/registry';
 import { text, type Language } from '../../src/i18n';
+import { fold } from '../../src/journeys/fold';
 import type {
   LayerFeature,
   LayerPayload,
@@ -499,6 +500,17 @@ describe('the opening of the English page', () => {
   });
 });
 
+const spellings = [
+  ...['أ', 'إ', 'آ', 'ٱ'].map((alef) => [alef + 'زفم', 'ازفم']),
+  ['زفمة', 'زفمه'],
+  ['زفمى', 'زفمي'],
+  ['زَفْم', 'زفم'],
+  ['زفـم', 'زفم'],
+].flatMap(([a, b]) => [
+  [a, b],
+  [b, a],
+]);
+
 describe('the search of the opening', () => {
   for (const language of LANGUAGES) {
     // The hit shows the name its page shows; the Arabic name is found on both.
@@ -508,6 +520,31 @@ describe('the search of the opening', () => {
         : { name: NAMES[key].english, mark: ENGLISH };
 
     for (const key of KEYS) {
+      it.each(spellings)(
+        `T1 finds the published ${key} name %s by %s on the ${language} page`,
+        async (published, typed) => {
+          const root = await open(language, (features, layer) => {
+            if (layer === key) features[0]!.name_ar = [plain(published)];
+          });
+          sent.mockClear();
+          const hits = find(root, typed);
+          expect(hits.map((hit) => hit.textContent)).toEqual([
+            language === 'ar' ? published : NAMES[key].english,
+          ]);
+          expect(sent).not.toHaveBeenCalled();
+        },
+      );
+
+      it(`T3 keeps mixed-case parts of the original ${key} name on the ${language} page`, async () => {
+        const root = await open(language);
+        const part = NAMES[key].english.slice(3, -1);
+        for (const typed of [part.toUpperCase(), part.toLowerCase()]) {
+          expect(find(root, typed).map((hit) => hit.textContent)).toEqual([
+            shown(key).name,
+          ]);
+        }
+      });
+
       it(`finds a ${key} row by its Arabic name on the ${language} page`, async () => {
         const root = await open(language);
         const hits = find(root, ` ${NAMES[key].arabic} `);
@@ -539,9 +576,62 @@ describe('the search of the opening', () => {
       });
     }
 
+    it(`T1 folds an original name without an Arabic alternative on the ${language} page`, async () => {
+      const original = 'INVENTED-Zeßli';
+      const root = await open(language, (features, key) => {
+        if (key === 'rail_plan') features[1]!.name_segments = [plain(original)];
+      });
+      const hits = find(root, 'ZESSLI');
+      expect(hits.map((hit) => hit.textContent)).toEqual([original]);
+    });
+
+    it.each([
+      ['T2 vowel marks', 'َُِ'],
+      ['T2 long stroke', 'ـ'],
+      ['T2 spaced marks', 'َ ـ'],
+      ['T4 added letter', NAMES.health_centres.arabic.replace('ت', 'زت')],
+      ['T4 missing letter', NAMES.health_centres.arabic.replace('ت', '')],
+    ])(
+      `%s goes unchanged to the list once on the ${language} page`,
+      async (_, typed) => {
+        const root = await open(language);
+        sent.mockClear();
+        await act(async () => {
+          find(root, typed);
+        });
+        expect(root.querySelectorAll('[data-local-hit]')).toHaveLength(0);
+        const path = '/api/tools/resolve';
+        expect(sent.mock.calls.filter(([url]) => url === path)).toEqual([
+          [
+            path,
+            expect.objectContaining({
+              body: JSON.stringify({
+                text: typed,
+                lang: language,
+                kind: 'place',
+              }),
+            }),
+          ],
+        ]);
+      },
+    );
+
+    it(`T5 keeps both points in order when their names fold alike on the ${language} page`, async () => {
+      const names = { health_centres: 'أزفمة', rail_plan: 'ازفمه' };
+      const root = await open(language, (features, key) => {
+        features[0]!.name_ar = [plain(names[key])];
+      });
+      const hits = find(root, names.rail_plan);
+      expect(hits.map((hit) => hit.textContent)).toEqual(
+        KEYS.map((key) =>
+          language === 'ar' ? names[key] : NAMES[key].english,
+        ),
+      );
+    });
+
     it(`finds every row whose Arabic name holds the typed part on the ${language} page`, async () => {
       const root = await open(language);
-      // The word is part of both Arabic names; the text is compared as typed.
+      // The word is part of both Arabic names.
       expect(find(root, 'مخترع').map((hit) => hit.textContent)).toEqual(
         KEYS.map((key) => shown(key).name),
       );
@@ -573,6 +663,29 @@ describe('the search of the opening', () => {
       expect(written).not.toContain(encodeURIComponent(typed));
       expect(location.href).not.toContain(encodeURIComponent(typed));
     });
+  }
+});
+
+// Include parts that end just before a combining mark in the published name.
+const invented = ['Z', 'إ'].flatMap((start) =>
+  ['e\u0301', 'و\u0654', 'ـَ', 'ىة'].map((part) => start + part + 'Q'),
+);
+
+it.each(invented)('T6 keeps every old substring hit of %s', async (name) => {
+  const root = await open('en', (features, key) => {
+    if (key === 'health_centres') features[0]!.name_segments = [plain(name)];
+  });
+  for (let start = 0; start < name.length; start++) {
+    for (let end = start + 1; end <= name.length; end++) {
+      const query = name.slice(start, end).toLowerCase();
+      if (!fold(query)) continue;
+      const oldHit = name.toLowerCase().includes(query.trim().toLowerCase());
+      expect(oldHit).toBe(true);
+      expect(
+        find(root, query).map((hit) => hit.textContent),
+        query,
+      ).toContain(name);
+    }
   }
 });
 

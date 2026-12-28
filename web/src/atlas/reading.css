@@ -107,53 +107,6 @@
   background: transparent;
   padding-inline: 0 0.3em;
 }
-.atlas-follow form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
-  align-items: center;
-  border: 1px solid var(--atlas-line);
-  border-radius: 1.1em;
-  padding: 0.35em;
-  background: var(--atlas-field);
-  box-shadow: var(--eii-shadow-1);
-}
-.atlas-follow form input {
-  min-inline-size: 0;
-  min-block-size: 44px;
-  font: inherit;
-  font-size: max(16px, 1em);
-  line-height: 1.6;
-  background: none;
-  color: var(--atlas-ink);
-  border: none;
-  padding-inline: 0.7em;
-}
-.atlas-follow input::placeholder {
-  color: var(--atlas-muted);
-  opacity: 1;
-}
-.atlas .atlas-follow button[type='submit'] {
-  background: var(--atlas-gold);
-  color: var(--atlas-paper);
-  border-radius: 0.85em;
-  padding: 0;
-  border: none;
-  display: grid;
-  place-items: center;
-}
-.atlas .atlas-follow .opening-response {
-  padding: 0.75em;
-  gap: 0.45em;
-}
-.atlas .atlas-follow .opening-response p {
-  margin: 0;
-}
-.atlas .atlas-follow .opening-response button {
-  font: inherit;
-  text-align: start;
-  color: var(--atlas-teal);
-}
 .atlas .opening-response:focus-visible {
   outline-offset: 4px;
 }

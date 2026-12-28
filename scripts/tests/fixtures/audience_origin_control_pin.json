@@ -575,7 +575,7 @@
     "NightLegend": "sha256:c52043bc2012d9a4c4253b771e8b762c06bd0a92e792ba78c0d86e3b06819746",
     "OpenSales": "sha256:39b89ead53a36b1a5e05ee15495ca57b2a6f6ef436418f33d6b72758560a36cb",
     "PlateChild": "sha256:1815d88fcce36b7c3970e7dffde73dc54f86ae0a02a759ed1484c88e5ae230cb",
-    "PublicLayers": "sha256:2d32688dfc57e6ebdd3a2b86f4daa0c23a86f456a89d78589720fc013019b5b4",
+    "PublicLayers": "sha256:d39691dfc5aa9cf3d437f96d382575e843db2da28ae8141e7542e2bcfc496e19",
     "RegisterCompanyCard": "sha256:bcebe29a6882e12779f4026d7eff62f47f4c23d1c828160949c3f654f0342db6",
     "RowName": "sha256:5a0db92368c5a0ed63adfdedbbfa858d9eea9e2435b91cca609de835b8f8523f",
     "SaleButtons": "sha256:529ccecb350c1d7d4b919ce624697c5e95a167bf8680fb6e9dd49bab1f3dc9ca",
@@ -738,7 +738,7 @@
   "web/tests/audit/answer.spec.ts": "sha256:05850be95b541e68d7e7eb36e4e4a4430069109727c3de8f9a57b96699b20bc9",
   "web/tests/component/audience-origin.test.tsx": "sha256:11eb253a0b4e0baf4b80c30b9d186c8ef56c320191acc5a1f40925f6ef1f77d5",
   "web/tests/component/chain.test.tsx": "sha256:55491737af2387e1fc946a9561bab404b6c1127479f5fc7982c207de9b1f83c6",
-  "web/tests/component/layers.test.tsx": "sha256:5f6950ee57a3870cf7f14444db5f5d1dcd78d861f45178ae16b74ce90c36a858",
+  "web/tests/component/layers.test.tsx": "sha256:006d2613de895dd9bba5cd30b9b88629691f36b33001da9afd8655caa2f61eeb",
   "web/tests/fixtures/audience-origin.ts": {
     "ACCESSIBLE_ATTRIBUTES": "sha256:2ff09ad53f021779f17f99bf201bd2ba712a22a293b1d6211025118970d5a1f6",
     "DIGIT_SETS": "sha256:623fd0496de2551620d2bf79b4e700a7c9aa81d857766978feb1411e94f99143",

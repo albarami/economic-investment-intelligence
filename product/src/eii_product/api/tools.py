@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import ValidationError
 from starlette.responses import JSONResponse
 
-from eii_product.api.area_context import AreaContextFactory
+from eii_product.api.area_context import AreaContextFactory, ReadOnce
 from eii_product.api.playbooks import (
     TOOLS_AT_ONCE,
     PlaybookRoute,
@@ -19,6 +19,7 @@ from eii_product.api.playbooks import (
     refusal,
 )
 from eii_product.api.point_bind import PointReads
+from eii_product.api.public_layers import unproven_place_points
 from eii_product.api.release import MountedRelease, source_records
 from eii_product.api.results import PublicResult, error_response, make_answer
 from eii_product.api.session_store import SessionStore
@@ -145,6 +146,8 @@ def build_tools_router(
     router = APIRouter(route_class=PlaybookRoute, lifespan=limiter.lifespan)
     dependency = Depends(contexts.dependency)
     resolve_context = ResolveContext(PACKAGED)
+    # Read once for the life of the process, beside the snapshot of the map.
+    unproven = ReadOnce(lambda: unproven_place_points(store))
 
     @router.post("/api/tools/{tool}")
     async def call(
@@ -208,6 +211,7 @@ def build_tools_router(
                     here=HereContext(
                         None if mount is None else mount.plot_index,
                         None if mount is None else mount.heights,
+                        unproven,
                     ),
                 )
                 if tool == POINT_KEY

@@ -956,7 +956,7 @@ Every answer follows the five stages of the master design (section 17.4): First 
 | ID | Requirement |
 |---|---|
 | BE-65 | Every `evidence` event of the playbook bundle is sent before the first `narrative` event, and every fact id in a structured brief item's `slots` has been sent in an earlier `evidence` event. Components appear only after their typed catalogue schemas validate. The whole structured brief is buffered until the accounting gate has passed on the complete brief (BE-107); evidence events are not held back by it. |
-| BE-66 | Reconnecting with `Last-Event-ID` replays every later event of the same answer exactly once and in order. |
+| BE-66 | Reconnecting with `Last-Event-ID` replays every later event of the same answer exactly once and in order, while the process keeps the answer ([decision 0272](decisions/0272-the-server-keeps-a-limited-number-of-finished-answers.md)). |
 | BE-67 | Every request body model forbids unknown fields; playbook, tool, layer, situation, cutoff, hour, day, month, case and sample-file key values are closed enumerations. The one-time seat-selection handler accepts only the two pinned company seat keys ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 15) and no later route accepts a seat field. |
 | BE-68 | Changed by [decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 15, which removed the oversight routes with the oversight seat: no route serves the question log, a request to a retired oversight path receives 404 `NOT_FOUND` from every seat, and an unknown seat receives 404. |
 | BE-69 | Every tool call on any route writes one ledger entry, whether it came from the model, a playbook or a direct call. |
@@ -1177,7 +1177,29 @@ display context is null does not break the snapshot: the layer withholds it with
 `display_context_unproven`, and the area leaves it out as the map does
 ([decision 0223](decisions/0223-an-area-leaves-out-the-places-that-the-map-withholds.md)). One listed place without
 a category is withheld and left out in the same way
-([decision 0233](decisions/0233-one-listed-place-without-a-category-is-left-out.md)). The browser's Part-C refusal state is described below; Part B adds no display prose.
+([decision 0233](decisions/0233-one-listed-place-without-a-category-is-left-out.md)). While any row of
+`pub_place` is unreviewed, of any kind and in any place, its count on the card of
+a spot is unknown everywhere: the card then gives no count, no Fact and no credit
+of that directory, never a zero, also where it holds no row, because another
+directory of the release can list places there. The count of the other directory
+is unknown only where its own place that is left out would belong to it, and the
+card of a spot keeps it everywhere else. `scan_places` names no unreviewed place.
+
+`listed_near` and the listing measure of `district_compare` read only
+`pub_place_fsq`. The method `place-reads-v2` uses the reviewed mapping
+`fsq-map-1` (document 03, section 7.3). The edition query groups the original
+category strings by release date and refuses mixed editions. The places query
+selects the matching strings and always includes rows without categories for
+the reach check. An unproven row inside the outline or in any requested
+district withholds all requested listing counts for every kind: no count, no
+Fact, no bar and no credit, never a zero. Otherwise each
+matching place shown by the map counts once. Refused published text alone
+leaves a known count. The directory supplies the edition and credits, and
+district counts also cite the boundaries. Listing facts keep the map's
+published lineage. Missing directory coverage and a true zero remain distinct.
+The caveat `open_listings_incomplete` applies to both answers.
+
+The browser's Part-C refusal state is described below; Part B adds no display prose.
 
 ## 13. Performance budgets
 

@@ -1,29 +1,73 @@
-import { examples, hasDestination, openingWords } from './routes';
 import {
-  VALUE_KINDS,
-  valueWord,
-  questionText,
-  sentenceText,
-} from '../answer/questions';
+  examples,
+  hasDestination,
+  openingWords,
+  type destination,
+} from './routes';
+import { questionText, sentenceText } from '../answer/questions';
+import type { Asked } from '../answer/contract';
+import { Glyph } from '../../atlas/Identity';
 import { useLayoutEffect, useRef } from 'react';
 import { shortfalls } from '../../atlas/shortfalls';
 import { text, type Language } from '../../i18n';
-import type { MatchResult, MatchValues } from '../question-match';
-import { type destination } from './routes';
 
-type Sentence = Omit<
+export type Reading = Omit<
   Extract<ReturnType<typeof destination>, { kind: 'sentence' }>,
   'words'
 >;
-export type Reading = MatchResult | (Sentence & { values: MatchValues });
 
-// A recovery button explicitly names a trade. Keep the place and period,
-// even when this replaces the trade of an earlier answer.
-const trades = {
-  electricity_growth: 'factory',
-  hotel_season: 'hotel',
-  land_prices: 'shop',
+const plans = {
+  electricity_growth: 'opening.factory',
+  hotel_season: 'opening.hotels',
+  land_prices: 'opening.shop',
 } as const;
+
+/** A plan starts its own path while keeping the place and closed choices. */
+export function ReadyQuestions({
+  language,
+  previous,
+  onAsk,
+  opening = false,
+}: {
+  language: Language;
+  previous?: Asked;
+  onAsk: (asked: Asked) => void;
+  opening?: boolean;
+}) {
+  const buttons = examples.filter(hasDestination).map((key) => (
+    <button
+      type="button"
+      key={key}
+      data-question={key}
+      data-focus-key={`example:${key}`}
+      onClick={() => {
+        const next = {
+          ...previous,
+          key,
+          values: previous?.values ?? {},
+          topic: plans[key],
+          carriedBusiness: previous?.values.business,
+        };
+        delete next.subject;
+        onAsk(next);
+      }}
+    >
+      {opening && <Glyph name={key} />}
+      <span>{openingWords(key, language)}</span>
+      {opening && <Glyph name="arrow" />}
+    </button>
+  ));
+  const title = text(language, 'opening.examples');
+  const questions = <nav aria-label={title}>{buttons}</nav>;
+  return opening ? (
+    questions
+  ) : (
+    <div className="atlas-business">
+      <h3>{title}</h3>
+      {questions}
+    </div>
+  );
+}
 
 export function ResponseChoices({
   reading,
@@ -32,79 +76,30 @@ export function ResponseChoices({
 }: {
   reading: Reading;
   language: Language;
-  choose: (key: string, values: MatchValues) => void;
+  choose: (key: string) => void;
 }) {
   const response = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     response.current?.focus();
   }, [reading]);
 
-  function option(key: string) {
-    return (
+  const detail = shortfalls.get(reading.key)?.detail;
+  return (
+    <div
+      ref={response}
+      tabIndex={-1}
+      data-sentence=""
+      className="opening-response"
+    >
+      <p role="status">{sentenceText(reading.key, language)}</p>
+      {detail && <p data-coverage="">{text(language, detail)}</p>}
       <button
         type="button"
-        key={key}
-        data-choice={key}
-        onClick={() => choose(key, reading.values)}
+        data-choice={reading.next}
+        onClick={() => choose(reading.next)}
       >
-        {questionText(key, language)}
+        {questionText(reading.next, language)}
       </button>
-    );
-  }
-
-  if ('kind' in reading) {
-    const detail = shortfalls.get(reading.key)?.detail;
-    return (
-      <div
-        ref={response}
-        tabIndex={-1}
-        data-sentence=""
-        className="opening-response"
-      >
-        <p role="status">{sentenceText(reading.key, language)}</p>
-        {detail && <p data-coverage="">{text(language, detail)}</p>}
-        {option(reading.next)}
-      </div>
-    );
-  }
-  return (
-    <div ref={response} tabIndex={-1} className="opening-response">
-      <p role="status">
-        {text(
-          language,
-          reading.keys.length === 1
-            ? 'atlas.confirm'
-            : reading.keys.length
-              ? 'opening.which'
-              : 'opening.noMatch',
-        )}
-      </p>
-      {reading.keys.length > 0 &&
-        VALUE_KINDS.map((kind) => {
-          const value = reading.values[kind];
-          const word = value && valueWord(kind, value, language);
-          return (
-            word && (
-              <bdi data-offer-context={kind} key={kind}>
-                {word}
-              </bdi>
-            )
-          );
-        })}
-      {reading.keys.map(option)}
-      {!reading.keys.length &&
-        examples.filter(hasDestination).map((key) => (
-          <button
-            type="button"
-            key={key}
-            data-recover={key}
-            onClick={() =>
-              choose(key, { ...reading.values, business: trades[key] })
-            }
-          >
-            {openingWords(key, language)}
-          </button>
-        ))}
     </div>
   );
 }

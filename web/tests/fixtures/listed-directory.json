@@ -1,0 +1,1006 @@
+{
+  "shown": {
+    "area": "ma1/31cbbfb1d6bf4e2f/distance/500/none/25.250000/51.250000",
+    "release": {
+      "release_id": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+      "release_kind": "public_only",
+      "rules_version_id": "invented-rules",
+      "tables": [
+        {
+          "releaseId": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+          "tableName": "district"
+        },
+        {
+          "releaseId": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+          "tableName": "pub_census_district"
+        },
+        {
+          "releaseId": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+          "tableName": "pub_place"
+        },
+        {
+          "releaseId": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+          "tableName": "pub_place_fsq"
+        }
+      ],
+      "artefacts": [],
+      "hour_keys": [],
+      "day_keys": [],
+      "month_keys": ["2026-02", "2026-03"],
+      "basemap_url": null
+    },
+    "listed_near": {
+      "body": {
+        "tool": "listed_near",
+        "call_id": "7440f854-389a-4a6f-82d5-5ae80c85af80",
+        "release_id": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+        "engine": "embedded",
+        "status": "OK",
+        "blocks": [],
+        "facts": [
+          {
+            "fact_id": "f_3f478acd33a264176b14dd81aa149c3c",
+            "value": 2,
+            "unit": "count",
+            "period": "2026-03-21",
+            "geography": {
+              "kind": "public",
+              "public_code": "feature:listed-4e0c8466c608a6a6210a2d0ad3262b283d1e296dba0cedf996105252f306863e"
+            },
+            "provenance": "public",
+            "input_classes": ["public"],
+            "evidence_status": "observed",
+            "reliability": "not_applicable",
+            "coverage_keys": [],
+            "caveat_keys": ["open_listings_incomplete"],
+            "label_en": "Directory listings",
+            "label_ar": "إدخالات الدليل",
+            "lineage_ref": "lin_pub_place_read_ff0f3d0481deb7d116172e494cb806218689a4e7f14c23e273c4ef040cdf963b",
+            "release_id": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5"
+          },
+          {
+            "fact_id": "f_fc74a35b1023b3e8deb972b345e596d3",
+            "value": "2026-02-03",
+            "unit": "calendar_date",
+            "period": "published",
+            "geography": {
+              "kind": "public",
+              "public_code": "place:INVENTED-plain"
+            },
+            "provenance": "public",
+            "input_classes": ["public"],
+            "evidence_status": "observed",
+            "reliability": "not_applicable",
+            "coverage_keys": [],
+            "caveat_keys": [],
+            "label_en": "Published layer value",
+            "label_ar": "قيمة الطبقة المنشورة",
+            "lineage_ref": "lin_pub_place_fsq",
+            "release_id": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5"
+          },
+          {
+            "fact_id": "f_f7d861d0e61396bab78d9964fec0761c",
+            "value": 0,
+            "unit": "metres",
+            "period": "2026-03-21",
+            "geography": {
+              "kind": "public",
+              "public_code": "place:INVENTED-plain"
+            },
+            "provenance": "public",
+            "input_classes": ["public"],
+            "evidence_status": "inferred",
+            "reliability": "not_applicable",
+            "coverage_keys": [],
+            "caveat_keys": ["open_listings_incomplete"],
+            "label_en": "Straight distance",
+            "label_ar": "المسافة بخط مستقيم",
+            "lineage_ref": "lin_pub_place_read_451e730122a1ad249b080e4aa17df316ae81b670af1131a6917cd96df1ab71f1",
+            "release_id": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5"
+          },
+          {
+            "fact_id": "f_a07e3b330805900ea06299bc5c34eae6",
+            "value": "INVENTED Cafe 7",
+            "unit": "published_text",
+            "period": "published",
+            "geography": {
+              "kind": "public",
+              "public_code": "place:cafebeefdeadbeefabcdfeda"
+            },
+            "provenance": "public",
+            "input_classes": ["public"],
+            "evidence_status": "observed",
+            "reliability": "not_applicable",
+            "coverage_keys": [],
+            "caveat_keys": [],
+            "label_en": "Published layer value",
+            "label_ar": "قيمة الطبقة المنشورة",
+            "lineage_ref": "lin_pub_place_fsq",
+            "release_id": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5"
+          },
+          {
+            "fact_id": "f_09051f103712fdd1d91fd201a523948d",
+            "value": 0,
+            "unit": "metres",
+            "period": "2026-03-21",
+            "geography": {
+              "kind": "public",
+              "public_code": "place:cafebeefdeadbeefabcdfeda"
+            },
+            "provenance": "public",
+            "input_classes": ["public"],
+            "evidence_status": "inferred",
+            "reliability": "not_applicable",
+            "coverage_keys": [],
+            "caveat_keys": ["open_listings_incomplete"],
+            "label_en": "Straight distance",
+            "label_ar": "المسافة بخط مستقيم",
+            "lineage_ref": "lin_pub_place_read_451e730122a1ad249b080e4aa17df316ae81b670af1131a6917cd96df1ab71f1",
+            "release_id": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5"
+          }
+        ],
+        "payload": {
+          "kind": "cafes",
+          "categories": ["cafe", "coffee_shop"],
+          "edition": "2026-03-21",
+          "entries": [
+            {
+              "entry": "count",
+              "status": "OK",
+              "fact_id": "f_3f478acd33a264176b14dd81aa149c3c"
+            },
+            {
+              "entry": "place",
+              "id": "INVENTED-plain",
+              "name_segments": [
+                {
+                  "kind": "plain",
+                  "text": "INVENTED Plain"
+                }
+              ],
+              "name_ar": null,
+              "category": "cafe",
+              "position": [51.25, 25.25],
+              "status": "OK",
+              "fact_id": "f_f7d861d0e61396bab78d9964fec0761c"
+            },
+            {
+              "entry": "place",
+              "id": "cafebeefdeadbeefabcdfeda",
+              "name_segments": [
+                {
+                  "kind": "reference",
+                  "referenceKind": "published_text",
+                  "value": "INVENTED Cafe 7",
+                  "recordId": "cafebeefdeadbeefabcdfeda"
+                }
+              ],
+              "name_ar": null,
+              "category": "coffee_shop",
+              "position": [51.25, 25.25],
+              "status": "OK",
+              "fact_id": "f_09051f103712fdd1d91fd201a523948d"
+            }
+          ],
+          "sources": [
+            {
+              "sourceId": "src-invented-zones",
+              "attribution": [
+                {
+                  "kind": "plain",
+                  "text": "INVENTED zone dataset"
+                }
+              ],
+              "publisher": [
+                {
+                  "kind": "plain",
+                  "text": "INVENTED zone publisher"
+                }
+              ],
+              "datasetOrPage": "INVENTED zone dataset",
+              "licenceOrTerms": "INVENTED-licence",
+              "licenceBasis": "portal_terms",
+              "termsWords": "INVENTED zone terms",
+              "termsReadOn": "2026-01-20",
+              "retrievalDate": "2026-02-03"
+            }
+          ]
+        },
+        "caveat_keys": ["open_listings_incomplete"]
+      },
+      "chains": {
+        "f_3f478acd33a264176b14dd81aa149c3c": {
+          "fact_id": "f_3f478acd33a264176b14dd81aa149c3c",
+          "release_id": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+          "lineage": {
+            "lineageId": "lin_pub_place_read_ff0f3d0481deb7d116172e494cb806218689a4e7f14c23e273c4ef040cdf963b",
+            "releaseId": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+            "tableName": "pub_place_fsq",
+            "method": "eii_product.tools.place_reads.listed_near",
+            "methodVersion": "place-reads-v2",
+            "sourceIds": ["src-invented-zones"],
+            "inputClasses": ["public"]
+          },
+          "sources": [
+            {
+              "sourceId": "src-invented-zones",
+              "kind": "public_dataset",
+              "inputClass": "public",
+              "publisher": "INVENTED zone publisher",
+              "datasetOrPage": "INVENTED zone dataset",
+              "licenceOrTerms": "INVENTED-licence",
+              "licenceBasis": "portal_terms",
+              "termsWords": "INVENTED zone terms",
+              "termsReadOn": "2026-01-20",
+              "retrievalDate": "2026-02-03",
+              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+            }
+          ],
+          "binding": {
+            "metricKey": "listed_place_count",
+            "presentation": "ordinary",
+            "qualifiers": {
+              "category": "cafes"
+            }
+          }
+        },
+        "f_fc74a35b1023b3e8deb972b345e596d3": {
+          "fact_id": "f_fc74a35b1023b3e8deb972b345e596d3",
+          "release_id": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+          "lineage": {
+            "lineageId": "lin_pub_place_fsq",
+            "releaseId": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+            "tableName": "pub_place_fsq",
+            "method": "invented.module.hold",
+            "methodVersion": "v1",
+            "sourceIds": ["src-invented-zones"],
+            "inputClasses": ["public"]
+          },
+          "sources": [
+            {
+              "sourceId": "src-invented-zones",
+              "kind": "public_dataset",
+              "inputClass": "public",
+              "publisher": "INVENTED zone publisher",
+              "datasetOrPage": "INVENTED zone dataset",
+              "licenceOrTerms": "INVENTED-licence",
+              "licenceBasis": "portal_terms",
+              "termsWords": "INVENTED zone terms",
+              "termsReadOn": "2026-01-20",
+              "retrievalDate": "2026-02-03",
+              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+            }
+          ],
+          "binding": {
+            "metricKey": "place_listing",
+            "presentation": "ordinary",
+            "qualifiers": {}
+          }
+        },
+        "f_f7d861d0e61396bab78d9964fec0761c": {
+          "fact_id": "f_f7d861d0e61396bab78d9964fec0761c",
+          "release_id": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+          "lineage": {
+            "lineageId": "lin_pub_place_read_451e730122a1ad249b080e4aa17df316ae81b670af1131a6917cd96df1ab71f1",
+            "releaseId": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+            "tableName": "pub_place_fsq",
+            "method": "eii_product.tools.place_reads.listed_near",
+            "methodVersion": "place-reads-v2",
+            "sourceIds": ["src-invented-zones"],
+            "inputClasses": ["public"]
+          },
+          "sources": [
+            {
+              "sourceId": "src-invented-zones",
+              "kind": "public_dataset",
+              "inputClass": "public",
+              "publisher": "INVENTED zone publisher",
+              "datasetOrPage": "INVENTED zone dataset",
+              "licenceOrTerms": "INVENTED-licence",
+              "licenceBasis": "portal_terms",
+              "termsWords": "INVENTED zone terms",
+              "termsReadOn": "2026-01-20",
+              "retrievalDate": "2026-02-03",
+              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+            }
+          ],
+          "binding": {
+            "metricKey": "place_distance_metres",
+            "presentation": "ordinary",
+            "qualifiers": {
+              "category": "cafes",
+              "origin": "4e0c8466c608a6a6210a2d0ad3262b283d1e296dba0cedf996105252f306863e"
+            }
+          }
+        },
+        "f_a07e3b330805900ea06299bc5c34eae6": {
+          "fact_id": "f_a07e3b330805900ea06299bc5c34eae6",
+          "release_id": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+          "lineage": {
+            "lineageId": "lin_pub_place_fsq",
+            "releaseId": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+            "tableName": "pub_place_fsq",
+            "method": "invented.module.hold",
+            "methodVersion": "v1",
+            "sourceIds": ["src-invented-zones"],
+            "inputClasses": ["public"]
+          },
+          "sources": [
+            {
+              "sourceId": "src-invented-zones",
+              "kind": "public_dataset",
+              "inputClass": "public",
+              "publisher": "INVENTED zone publisher",
+              "datasetOrPage": "INVENTED zone dataset",
+              "licenceOrTerms": "INVENTED-licence",
+              "licenceBasis": "portal_terms",
+              "termsWords": "INVENTED zone terms",
+              "termsReadOn": "2026-01-20",
+              "retrievalDate": "2026-02-03",
+              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+            }
+          ],
+          "binding": {
+            "metricKey": "place_listing",
+            "presentation": "ordinary",
+            "qualifiers": {}
+          }
+        },
+        "f_09051f103712fdd1d91fd201a523948d": {
+          "fact_id": "f_09051f103712fdd1d91fd201a523948d",
+          "release_id": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+          "lineage": {
+            "lineageId": "lin_pub_place_read_451e730122a1ad249b080e4aa17df316ae81b670af1131a6917cd96df1ab71f1",
+            "releaseId": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+            "tableName": "pub_place_fsq",
+            "method": "eii_product.tools.place_reads.listed_near",
+            "methodVersion": "place-reads-v2",
+            "sourceIds": ["src-invented-zones"],
+            "inputClasses": ["public"]
+          },
+          "sources": [
+            {
+              "sourceId": "src-invented-zones",
+              "kind": "public_dataset",
+              "inputClass": "public",
+              "publisher": "INVENTED zone publisher",
+              "datasetOrPage": "INVENTED zone dataset",
+              "licenceOrTerms": "INVENTED-licence",
+              "licenceBasis": "portal_terms",
+              "termsWords": "INVENTED zone terms",
+              "termsReadOn": "2026-01-20",
+              "retrievalDate": "2026-02-03",
+              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+            }
+          ],
+          "binding": {
+            "metricKey": "place_distance_metres",
+            "presentation": "ordinary",
+            "qualifiers": {
+              "category": "cafes",
+              "origin": "4e0c8466c608a6a6210a2d0ad3262b283d1e296dba0cedf996105252f306863e"
+            }
+          }
+        }
+      }
+    },
+    "district_compare": {
+      "body": {
+        "tool": "district_compare",
+        "call_id": "cfcc3a7e-5cf7-4860-9579-80c14c7f23e9",
+        "release_id": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+        "engine": "embedded",
+        "status": "OK",
+        "blocks": [],
+        "facts": [
+          {
+            "fact_id": "f_db30838a885bdbd2bf7743fc6a3824e1",
+            "value": 2,
+            "unit": "count",
+            "period": "2026-03-21",
+            "geography": {
+              "kind": "public",
+              "public_code": "district:INVENTED-district-a"
+            },
+            "provenance": "public",
+            "input_classes": ["public"],
+            "evidence_status": "observed",
+            "reliability": "not_applicable",
+            "coverage_keys": [],
+            "caveat_keys": ["open_listings_incomplete"],
+            "label_en": "Directory listings",
+            "label_ar": "إدخالات الدليل",
+            "lineage_ref": "lin_pub_place_read_797170fd604cd3b51b1bc21323fc0a869246709a78589df25da2e3e6d3d8d4c6",
+            "release_id": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5"
+          },
+          {
+            "fact_id": "f_fc74a35b1023b3e8deb972b345e596d3",
+            "value": "2026-02-03",
+            "unit": "calendar_date",
+            "period": "published",
+            "geography": {
+              "kind": "public",
+              "public_code": "place:INVENTED-plain"
+            },
+            "provenance": "public",
+            "input_classes": ["public"],
+            "evidence_status": "observed",
+            "reliability": "not_applicable",
+            "coverage_keys": [],
+            "caveat_keys": [],
+            "label_en": "Published layer value",
+            "label_ar": "قيمة الطبقة المنشورة",
+            "lineage_ref": "lin_pub_place_fsq",
+            "release_id": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5"
+          },
+          {
+            "fact_id": "f_a07e3b330805900ea06299bc5c34eae6",
+            "value": "INVENTED Cafe 7",
+            "unit": "published_text",
+            "period": "published",
+            "geography": {
+              "kind": "public",
+              "public_code": "place:cafebeefdeadbeefabcdfeda"
+            },
+            "provenance": "public",
+            "input_classes": ["public"],
+            "evidence_status": "observed",
+            "reliability": "not_applicable",
+            "coverage_keys": [],
+            "caveat_keys": [],
+            "label_en": "Published layer value",
+            "label_ar": "قيمة الطبقة المنشورة",
+            "lineage_ref": "lin_pub_place_fsq",
+            "release_id": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5"
+          },
+          {
+            "fact_id": "f_4a3c80064e86d9e1ae187d2ad4f930c0",
+            "value": 0,
+            "unit": "count",
+            "period": "2026-03-21",
+            "geography": {
+              "kind": "public",
+              "public_code": "district:INVENTED-district-b"
+            },
+            "provenance": "public",
+            "input_classes": ["public"],
+            "evidence_status": "observed",
+            "reliability": "not_applicable",
+            "coverage_keys": [],
+            "caveat_keys": ["open_listings_incomplete"],
+            "label_en": "Directory listings",
+            "label_ar": "إدخالات الدليل",
+            "lineage_ref": "lin_pub_place_read_797170fd604cd3b51b1bc21323fc0a869246709a78589df25da2e3e6d3d8d4c6",
+            "release_id": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5"
+          }
+        ],
+        "payload": {
+          "entries": [
+            {
+              "entry": "district",
+              "district_key": "INVENTED-district-a",
+              "name_en": "INVENTED-district-a",
+              "name_ar": "INVENTED-district-a",
+              "residents": {
+                "status": "NO_DATA",
+                "reason_key": "missing_input"
+              },
+              "listed": {
+                "status": "OK",
+                "fact_id": "f_db30838a885bdbd2bf7743fc6a3824e1",
+                "bar": 1000
+              },
+              "members": [
+                {
+                  "entry": "place",
+                  "id": "INVENTED-plain",
+                  "name_segments": [
+                    {
+                      "kind": "plain",
+                      "text": "INVENTED Plain"
+                    }
+                  ],
+                  "name_ar": null,
+                  "category": "cafe",
+                  "position": [51.25, 25.25],
+                  "status": "OK"
+                },
+                {
+                  "entry": "place",
+                  "id": "cafebeefdeadbeefabcdfeda",
+                  "name_segments": [
+                    {
+                      "kind": "reference",
+                      "referenceKind": "published_text",
+                      "value": "INVENTED Cafe 7",
+                      "recordId": "cafebeefdeadbeefabcdfeda"
+                    }
+                  ],
+                  "name_ar": null,
+                  "category": "coffee_shop",
+                  "position": [51.25, 25.25],
+                  "status": "OK"
+                }
+              ]
+            },
+            {
+              "entry": "district",
+              "district_key": "INVENTED-district-b",
+              "name_en": "INVENTED-district-b",
+              "name_ar": "INVENTED-district-b",
+              "residents": {
+                "status": "NO_DATA",
+                "reason_key": "missing_input"
+              },
+              "listed": {
+                "status": "OK",
+                "fact_id": "f_4a3c80064e86d9e1ae187d2ad4f930c0",
+                "bar": 0
+              },
+              "members": []
+            }
+          ],
+          "sources": [
+            {
+              "sourceId": "src-invented",
+              "attribution": [
+                {
+                  "kind": "plain",
+                  "text": "INVENTED-dataset"
+                }
+              ],
+              "publisher": [
+                {
+                  "kind": "plain",
+                  "text": "INVENTED-publisher"
+                }
+              ],
+              "datasetOrPage": "INVENTED-dataset",
+              "licenceOrTerms": "INVENTED-licence",
+              "licenceBasis": "dataset",
+              "termsWords": "INVENTED terms of this receipt",
+              "termsReadOn": "2026-04-05",
+              "retrievalDate": "2026-01-02"
+            },
+            {
+              "sourceId": "src-invented-zones",
+              "attribution": [
+                {
+                  "kind": "plain",
+                  "text": "INVENTED zone dataset"
+                }
+              ],
+              "publisher": [
+                {
+                  "kind": "plain",
+                  "text": "INVENTED zone publisher"
+                }
+              ],
+              "datasetOrPage": "INVENTED zone dataset",
+              "licenceOrTerms": "INVENTED-licence",
+              "licenceBasis": "portal_terms",
+              "termsWords": "INVENTED zone terms",
+              "termsReadOn": "2026-01-20",
+              "retrievalDate": "2026-02-03"
+            }
+          ]
+        },
+        "caveat_keys": ["open_listings_incomplete"]
+      },
+      "chains": {
+        "f_db30838a885bdbd2bf7743fc6a3824e1": {
+          "fact_id": "f_db30838a885bdbd2bf7743fc6a3824e1",
+          "release_id": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+          "lineage": {
+            "lineageId": "lin_pub_place_read_797170fd604cd3b51b1bc21323fc0a869246709a78589df25da2e3e6d3d8d4c6",
+            "releaseId": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+            "tableName": "pub_place_fsq",
+            "method": "eii_product.tools.place_reads.district_compare",
+            "methodVersion": "place-reads-v2",
+            "sourceIds": ["src-invented-zones", "src-invented"],
+            "inputClasses": ["public"]
+          },
+          "sources": [
+            {
+              "sourceId": "src-invented-zones",
+              "kind": "public_dataset",
+              "inputClass": "public",
+              "publisher": "INVENTED zone publisher",
+              "datasetOrPage": "INVENTED zone dataset",
+              "licenceOrTerms": "INVENTED-licence",
+              "licenceBasis": "portal_terms",
+              "termsWords": "INVENTED zone terms",
+              "termsReadOn": "2026-01-20",
+              "retrievalDate": "2026-02-03",
+              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+            },
+            {
+              "sourceId": "src-invented",
+              "kind": "public_dataset",
+              "inputClass": "public",
+              "publisher": "INVENTED-publisher",
+              "datasetOrPage": "INVENTED-dataset",
+              "licenceOrTerms": "INVENTED-licence",
+              "licenceBasis": "dataset",
+              "termsWords": "INVENTED terms of this receipt",
+              "termsReadOn": "2026-04-05",
+              "retrievalDate": "2026-01-02",
+              "sha256": "abababababababababababababababababababababababababababababababab"
+            }
+          ],
+          "binding": {
+            "metricKey": "listed_place_count",
+            "presentation": "ordinary",
+            "qualifiers": {
+              "category": "cafes"
+            }
+          }
+        },
+        "f_fc74a35b1023b3e8deb972b345e596d3": {
+          "fact_id": "f_fc74a35b1023b3e8deb972b345e596d3",
+          "release_id": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+          "lineage": {
+            "lineageId": "lin_pub_place_fsq",
+            "releaseId": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+            "tableName": "pub_place_fsq",
+            "method": "invented.module.hold",
+            "methodVersion": "v1",
+            "sourceIds": ["src-invented-zones"],
+            "inputClasses": ["public"]
+          },
+          "sources": [
+            {
+              "sourceId": "src-invented-zones",
+              "kind": "public_dataset",
+              "inputClass": "public",
+              "publisher": "INVENTED zone publisher",
+              "datasetOrPage": "INVENTED zone dataset",
+              "licenceOrTerms": "INVENTED-licence",
+              "licenceBasis": "portal_terms",
+              "termsWords": "INVENTED zone terms",
+              "termsReadOn": "2026-01-20",
+              "retrievalDate": "2026-02-03",
+              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+            }
+          ],
+          "binding": {
+            "metricKey": "place_listing",
+            "presentation": "ordinary",
+            "qualifiers": {}
+          }
+        },
+        "f_a07e3b330805900ea06299bc5c34eae6": {
+          "fact_id": "f_a07e3b330805900ea06299bc5c34eae6",
+          "release_id": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+          "lineage": {
+            "lineageId": "lin_pub_place_fsq",
+            "releaseId": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+            "tableName": "pub_place_fsq",
+            "method": "invented.module.hold",
+            "methodVersion": "v1",
+            "sourceIds": ["src-invented-zones"],
+            "inputClasses": ["public"]
+          },
+          "sources": [
+            {
+              "sourceId": "src-invented-zones",
+              "kind": "public_dataset",
+              "inputClass": "public",
+              "publisher": "INVENTED zone publisher",
+              "datasetOrPage": "INVENTED zone dataset",
+              "licenceOrTerms": "INVENTED-licence",
+              "licenceBasis": "portal_terms",
+              "termsWords": "INVENTED zone terms",
+              "termsReadOn": "2026-01-20",
+              "retrievalDate": "2026-02-03",
+              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+            }
+          ],
+          "binding": {
+            "metricKey": "place_listing",
+            "presentation": "ordinary",
+            "qualifiers": {}
+          }
+        },
+        "f_4a3c80064e86d9e1ae187d2ad4f930c0": {
+          "fact_id": "f_4a3c80064e86d9e1ae187d2ad4f930c0",
+          "release_id": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+          "lineage": {
+            "lineageId": "lin_pub_place_read_797170fd604cd3b51b1bc21323fc0a869246709a78589df25da2e3e6d3d8d4c6",
+            "releaseId": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+            "tableName": "pub_place_fsq",
+            "method": "eii_product.tools.place_reads.district_compare",
+            "methodVersion": "place-reads-v2",
+            "sourceIds": ["src-invented-zones", "src-invented"],
+            "inputClasses": ["public"]
+          },
+          "sources": [
+            {
+              "sourceId": "src-invented-zones",
+              "kind": "public_dataset",
+              "inputClass": "public",
+              "publisher": "INVENTED zone publisher",
+              "datasetOrPage": "INVENTED zone dataset",
+              "licenceOrTerms": "INVENTED-licence",
+              "licenceBasis": "portal_terms",
+              "termsWords": "INVENTED zone terms",
+              "termsReadOn": "2026-01-20",
+              "retrievalDate": "2026-02-03",
+              "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+            },
+            {
+              "sourceId": "src-invented",
+              "kind": "public_dataset",
+              "inputClass": "public",
+              "publisher": "INVENTED-publisher",
+              "datasetOrPage": "INVENTED-dataset",
+              "licenceOrTerms": "INVENTED-licence",
+              "licenceBasis": "dataset",
+              "termsWords": "INVENTED terms of this receipt",
+              "termsReadOn": "2026-04-05",
+              "retrievalDate": "2026-01-02",
+              "sha256": "abababababababababababababababababababababababababababababababab"
+            }
+          ],
+          "binding": {
+            "metricKey": "listed_place_count",
+            "presentation": "ordinary",
+            "qualifiers": {
+              "category": "cafes"
+            }
+          }
+        }
+      }
+    }
+  },
+  "withheld": {
+    "area": "ma1/31cbbfb1d6bf4e2f/distance/500/none/25.250000/51.250000",
+    "release": {
+      "release_id": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+      "release_kind": "public_only",
+      "rules_version_id": "invented-rules",
+      "tables": [
+        {
+          "releaseId": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+          "tableName": "district"
+        },
+        {
+          "releaseId": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+          "tableName": "pub_census_district"
+        },
+        {
+          "releaseId": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+          "tableName": "pub_place"
+        },
+        {
+          "releaseId": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+          "tableName": "pub_place_fsq"
+        }
+      ],
+      "artefacts": [],
+      "hour_keys": [],
+      "day_keys": [],
+      "month_keys": ["2026-02", "2026-03"],
+      "basemap_url": null
+    },
+    "listed_near": {
+      "body": {
+        "tool": "listed_near",
+        "call_id": "3f7f4c82-0860-4684-8c18-abb5b879495c",
+        "release_id": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+        "engine": "embedded",
+        "status": "NO_DATA",
+        "blocks": [],
+        "facts": [],
+        "payload": {
+          "kind": "cafes",
+          "categories": ["cafe", "coffee_shop"],
+          "edition": null,
+          "entries": [
+            {
+              "entry": "count",
+              "status": "NO_DATA",
+              "reason_key": "missing_input"
+            }
+          ],
+          "sources": []
+        },
+        "caveat_keys": ["open_listings_incomplete", "missing_input"]
+      },
+      "chains": {}
+    },
+    "district_compare": {
+      "body": {
+        "tool": "district_compare",
+        "call_id": "957381fb-2e68-4d9c-b9a1-ac869de04774",
+        "release_id": "31cbbfb1d6bf4e2fc19d580eba147f8a821c016c67e6b873b13922b5f6104bf5",
+        "engine": "embedded",
+        "status": "NO_DATA",
+        "blocks": [],
+        "facts": [],
+        "payload": {
+          "entries": [
+            {
+              "entry": "district",
+              "district_key": "INVENTED-district-a",
+              "name_en": "INVENTED-district-a",
+              "name_ar": "INVENTED-district-a",
+              "residents": {
+                "status": "NO_DATA",
+                "reason_key": "missing_input"
+              },
+              "listed": {
+                "status": "NO_DATA",
+                "reason_key": "missing_input"
+              },
+              "members": []
+            },
+            {
+              "entry": "district",
+              "district_key": "INVENTED-district-b",
+              "name_en": "INVENTED-district-b",
+              "name_ar": "INVENTED-district-b",
+              "residents": {
+                "status": "NO_DATA",
+                "reason_key": "missing_input"
+              },
+              "listed": {
+                "status": "NO_DATA",
+                "reason_key": "missing_input"
+              },
+              "members": []
+            }
+          ],
+          "sources": [
+            {
+              "sourceId": "src-invented",
+              "attribution": [
+                {
+                  "kind": "plain",
+                  "text": "INVENTED-dataset"
+                }
+              ],
+              "publisher": [
+                {
+                  "kind": "plain",
+                  "text": "INVENTED-publisher"
+                }
+              ],
+              "datasetOrPage": "INVENTED-dataset",
+              "licenceOrTerms": "INVENTED-licence",
+              "licenceBasis": "dataset",
+              "termsWords": "INVENTED terms of this receipt",
+              "termsReadOn": "2026-04-05",
+              "retrievalDate": "2026-01-02"
+            }
+          ]
+        },
+        "caveat_keys": ["open_listings_incomplete", "missing_input"]
+      },
+      "chains": {}
+    }
+  },
+  "absent": {
+    "area": "ma1/5feaaaac959da77d/distance/500/none/25.250000/51.250000",
+    "release": {
+      "release_id": "5feaaaac959da77d583bfd723437c641f350b6f55f1b687096e782eb9ebfeb6b",
+      "release_kind": "public_only",
+      "rules_version_id": "invented-rules",
+      "tables": [
+        {
+          "releaseId": "5feaaaac959da77d583bfd723437c641f350b6f55f1b687096e782eb9ebfeb6b",
+          "tableName": "district"
+        },
+        {
+          "releaseId": "5feaaaac959da77d583bfd723437c641f350b6f55f1b687096e782eb9ebfeb6b",
+          "tableName": "pub_census_district"
+        },
+        {
+          "releaseId": "5feaaaac959da77d583bfd723437c641f350b6f55f1b687096e782eb9ebfeb6b",
+          "tableName": "pub_place"
+        }
+      ],
+      "artefacts": [],
+      "hour_keys": [],
+      "day_keys": [],
+      "month_keys": ["2026-02", "2026-03"],
+      "basemap_url": null
+    },
+    "listed_near": {
+      "body": {
+        "tool": "listed_near",
+        "call_id": "c8734f15-0680-4899-abd0-6f144240aaea",
+        "release_id": "5feaaaac959da77d583bfd723437c641f350b6f55f1b687096e782eb9ebfeb6b",
+        "engine": "embedded",
+        "status": "NO_DATA",
+        "blocks": [],
+        "facts": [],
+        "payload": {
+          "kind": "cafes",
+          "categories": ["cafe", "coffee_shop"],
+          "edition": null,
+          "entries": [
+            {
+              "entry": "count",
+              "status": "NO_DATA",
+              "reason_key": "missing_input"
+            }
+          ],
+          "sources": []
+        },
+        "caveat_keys": ["open_listings_incomplete", "missing_input"]
+      },
+      "chains": {}
+    },
+    "district_compare": {
+      "body": {
+        "tool": "district_compare",
+        "call_id": "5da2a690-f149-4976-879d-8e683d240bd8",
+        "release_id": "5feaaaac959da77d583bfd723437c641f350b6f55f1b687096e782eb9ebfeb6b",
+        "engine": "embedded",
+        "status": "NO_DATA",
+        "blocks": [],
+        "facts": [],
+        "payload": {
+          "entries": [
+            {
+              "entry": "district",
+              "district_key": "INVENTED-district-a",
+              "name_en": "INVENTED-district-a",
+              "name_ar": "INVENTED-district-a",
+              "residents": {
+                "status": "NO_DATA",
+                "reason_key": "missing_input"
+              },
+              "listed": {
+                "status": "NO_DATA",
+                "reason_key": "missing_input"
+              },
+              "members": []
+            },
+            {
+              "entry": "district",
+              "district_key": "INVENTED-district-b",
+              "name_en": "INVENTED-district-b",
+              "name_ar": "INVENTED-district-b",
+              "residents": {
+                "status": "NO_DATA",
+                "reason_key": "missing_input"
+              },
+              "listed": {
+                "status": "NO_DATA",
+                "reason_key": "missing_input"
+              },
+              "members": []
+            }
+          ],
+          "sources": [
+            {
+              "sourceId": "src-invented",
+              "attribution": [
+                {
+                  "kind": "plain",
+                  "text": "INVENTED-dataset"
+                }
+              ],
+              "publisher": [
+                {
+                  "kind": "plain",
+                  "text": "INVENTED-publisher"
+                }
+              ],
+              "datasetOrPage": "INVENTED-dataset",
+              "licenceOrTerms": "INVENTED-licence",
+              "licenceBasis": "dataset",
+              "termsWords": "INVENTED terms of this receipt",
+              "termsReadOn": "2026-04-05",
+              "retrievalDate": "2026-01-02"
+            }
+          ]
+        },
+        "caveat_keys": ["open_listings_incomplete", "missing_input"]
+      },
+      "chains": {}
+    }
+  }
+}

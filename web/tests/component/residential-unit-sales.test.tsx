@@ -155,6 +155,32 @@ for (const language of ['en', 'ar'] as const) {
   const type = ar ? 'وحدة سكنية' : 'Residential unit';
   const group = ar ? 'سلسلة المبيعات' : 'Sales series';
 
+  it(`T2 shows the scope before property figures only in ${language}`, () => {
+    const scene = twoSeries();
+    scene.features[1]!.class_group = 'residential';
+    const view = mount(language, scene);
+    const scope = ar
+      ? 'تُحتسب هنا مبيعات الأراضي الفضاء مع مبيعات المباني.'
+      : 'Sales of empty land are counted here together with sales of buildings.';
+    const beforeFigures = () => {
+      const first = view.container.querySelector('[data-fact-chip]')!;
+      expect(view.queryByText(scope)).not.toBeNull();
+      expect(view.getByText(scope).compareDocumentPosition(first)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    };
+    beforeFigures();
+    fireEvent.click(view.getByRole('button', { name: 'INVENTED-use' }));
+    beforeFigures();
+    fireEvent.click(view.getByRole('button', { name: 'INVENTED district' }));
+    expect(view.panel()).not.toBeNull();
+    beforeFigures();
+    fireEvent.click(view.getByRole('button', { name: residential }));
+    expect(view.queryByText(scope)).toBeNull();
+    fireEvent.click(view.getByRole('button', { name: property }));
+    beforeFigures();
+  });
+
   function expectSaleChain(
     view: ReturnType<typeof mount>,
     source: string,
