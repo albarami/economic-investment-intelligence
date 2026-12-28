@@ -5,7 +5,7 @@ const words = {
   en: {
     layer: 'Building permits',
     west: 'Invented West',
-    type: 'New building permits',
+    type: 'Permits for new buildings',
     month: 'December 2023',
     old: 'January 2016',
     missing: 'No data for this request.',
@@ -18,14 +18,14 @@ const words = {
   ar: {
     layer: 'رخص البناء',
     west: 'الغرب الافتراضي',
-    type: 'رخص بناء جديدة',
+    type: 'رخص المباني الجديدة',
     month: 'ديسمبر 2023',
     old: 'يناير 2016',
     missing: 'لا توجد بيانات لهذا الطلب.',
     mark: 'مستنتج',
     method: 'كيف قدّرنا الرقم',
     geography: 'جغرافيا المصدر',
-    crossing: 'تتجاوز المنطقة حدود البلدية. لا يتوفر تقدير.',
+    crossing: 'تمتدّ المنطقة عبر أكثر من بلدية. لا يتوفر تقدير.',
   },
 };
 

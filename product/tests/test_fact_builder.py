@@ -231,6 +231,19 @@ def test_stock_first_calculation_requires_cancellations_lineage():
         ),
         ("place_distance_metres", "Straight distance", "المسافة بخط مستقيم"),
         ("hotel_adr", "Hotel average daily rate", "متوسط السعر اليومي للغرفة الفندقية"),
+        ("issued_count", "Licence issues", "إصدار الرخص"),
+        ("cancelled_count", "Licence cancellations", "إلغاء الرخص"),
+        ("issued_total", "Licence issues in the span", "إصدار الرخص في المدة"),
+        (
+            "cancelled_total",
+            "Licence cancellations in the span",
+            "إلغاء الرخص في المدة",
+        ),
+        (
+            "cancelled_without_bulk",
+            "Licence cancellations without flagged months",
+            "إلغاء الرخص دون الأشهر المحددة",
+        ),
     ],
 )
 def test_source_labels_name_the_geography_and_unit(key, english, arabic):

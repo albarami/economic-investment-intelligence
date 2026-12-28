@@ -578,9 +578,9 @@ describe('footprint credits (PUB-110, decision 0077)', () => {
 
   it('says building footprints and source attribution in Arabic, each Latin notice in its own chip (rv2 F9)', () => {
     // The register of the neighbouring refusals: «بيانات الإسناد إلى المصدر».
-    expect(words('ar', 'credits.footprints.lead')).toBe('بصمات المباني: ');
+    expect(words('ar', 'credits.footprints.lead')).toBe('حدود المباني: ');
     expect(words('ar', 'credits.footprints.refused')).toBe(
-      'لا تُرسم المباني: بيانات الإسناد إلى مصدر بصماتها غير متوفرة.',
+      'لا تُرسم المباني لأن بيانات الإسناد إلى مصادر حدودها غير مكتملة.',
     );
     expect(words('ar', 'credits.heights.refused')).toContain(
       'بيانات الإسناد إلى',
@@ -590,7 +590,7 @@ describe('footprint credits (PUB-110, decision 0077)', () => {
     if (credits.kind !== 'credits') return;
     for (const line of credits.lines) {
       const [lead, notice, ...rest] = line.segments;
-      expect(lead).toEqual({ kind: 'plain', text: 'بصمات المباني: ' });
+      expect(lead).toEqual({ kind: 'plain', text: 'حدود المباني: ' });
       expect(notice?.kind).toBe('reference');
       expect(rest).toEqual([]);
     }

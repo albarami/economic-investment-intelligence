@@ -1382,7 +1382,7 @@ async function creditControls(page: Page, strip: Locator, lang: 'en' | 'ar') {
   const licence =
     lang === 'en'
       ? 'Map data: Open Database License (ODbL)'
-      : 'بيانات الخريطة: رخصة قاعدة البيانات المفتوحة (ODbL)';
+      : 'بيانات الخريطة: ترخيص قاعدة البيانات المفتوحة (ODbL)';
   await centreHit(base.getByText(licence, { exact: true }));
   const trigger = strip.getByRole('button', {
     name: text(lang, 'mapModes.credits'),

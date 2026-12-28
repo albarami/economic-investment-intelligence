@@ -784,10 +784,11 @@ describe('shell', () => {
     expect(
       reviewMarks().filter((mark) => mark === 'model-review'),
       // Decision 0207 plus the update notice and its button. The credit of
-      // the second height source and the eighteen changed strings listed
-      // below wait for native review again.
+      // the second height source and the changed strings listed below
+      // wait for native review again.
       // Eleven structured address strings passed model review.
-    ).toHaveLength(237 + 18 + 2 - 1 - 9 - 9 + 11);
+      // Four image and button labels changed to upper and lower.
+    ).toHaveLength(237 + 18 + 2 - 1 - 9 - 9 + 11 - 4);
     for (const key of [
       'chip.open',
       'layers.chain.action',
@@ -807,6 +808,10 @@ describe('shell', () => {
       'layers.not_ranked.name',
       'layers.fc.zone',
       'layers.fc.district',
+      'comparison.history.before',
+      'comparison.history.after',
+      'comparison.history.showBefore',
+      'comparison.history.showAfter',
     ] as const)
       expect(ar.review[key]).toBe('pending-native-review');
     expect(ar.review['credits.wsf3d.copyright']).toBe('pending-native-review');

@@ -299,7 +299,7 @@ for (const language of ['en', 'ar'] as const) {
       );
       if (unit === 'qar') expect(price.textContent).not.toMatch(/metre|متر/);
       expect(count.textContent).toContain(String(deals));
-      expect(count.textContent).toContain(ar ? 'صفقات' : 'deals');
+      expect(count.textContent).toContain(ar ? 'صفقة' : 'deals');
       fireEvent.click(price);
       fireEvent.click(count);
       expect(view.open.mock.calls.slice(-2)).toEqual([

@@ -144,7 +144,7 @@ for (const language of ['en', 'ar'] as const) {
     const count = panel.querySelector(`[data-fact-id="${factId(4)}"]`);
     expect(count).not.toBeNull();
     expect(count?.textContent).toContain('5');
-    expect(count?.textContent).toContain(ar ? 'صفقات' : 'deals');
+    expect(count?.textContent).toContain(ar ? 'صفقة' : 'deals');
     expect(panel.textContent).not.toContain(ar ? 'أشخاص' : 'people');
     fireEvent.click(price);
     fireEvent.click(count!);

@@ -7806,7 +7806,7 @@
             "openings_incomplete"
           ],
           "label_en": "Licence issues in the span",
-          "label_ar": "إصدار التراخيص في المدة",
+          "label_ar": "إصدار الرخص في المدة",
           "lineage_ref": "lin_pub_licence_issued",
           "release_id": "000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b"
         },
@@ -7826,7 +7826,7 @@
           "coverage_keys": [],
           "caveat_keys": ["calculated", "licence_activity_not_firm"],
           "label_en": "Licence cancellations in the span",
-          "label_ar": "إلغاء التراخيص في المدة",
+          "label_ar": "إلغاء الرخص في المدة",
           "lineage_ref": "lin_pub_licence_cancelled",
           "release_id": "000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b"
         },
@@ -7846,7 +7846,7 @@
           "coverage_keys": [],
           "caveat_keys": ["calculated", "licence_activity_not_firm"],
           "label_en": "Licence cancellations without flagged months",
-          "label_ar": "إلغاء التراخيص دون الأشهر المحددة",
+          "label_ar": "إلغاء الرخص دون الأشهر المحددة",
           "lineage_ref": "lin_pub_licence_cancelled",
           "release_id": "000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b"
         },
@@ -7870,7 +7870,7 @@
             "openings_incomplete"
           ],
           "label_en": "Licence issues in the span",
-          "label_ar": "إصدار التراخيص في المدة",
+          "label_ar": "إصدار الرخص في المدة",
           "lineage_ref": "lin_pub_licence_issued",
           "release_id": "000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b"
         },
@@ -7890,7 +7890,7 @@
           "coverage_keys": [],
           "caveat_keys": ["calculated", "licence_activity_not_firm"],
           "label_en": "Licence cancellations in the span",
-          "label_ar": "إلغاء التراخيص في المدة",
+          "label_ar": "إلغاء الرخص في المدة",
           "lineage_ref": "lin_pub_licence_cancelled",
           "release_id": "000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b"
         }
@@ -8606,7 +8606,7 @@
             "openings_incomplete"
           ],
           "label_en": "Licence issues in the span",
-          "label_ar": "إصدار التراخيص في المدة",
+          "label_ar": "إصدار الرخص في المدة",
           "lineage_ref": "lin_pub_licence_issued",
           "release_id": "000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b"
         },
@@ -8626,7 +8626,7 @@
           "coverage_keys": [],
           "caveat_keys": ["calculated", "licence_activity_not_firm"],
           "label_en": "Licence cancellations in the span",
-          "label_ar": "إلغاء التراخيص في المدة",
+          "label_ar": "إلغاء الرخص في المدة",
           "lineage_ref": "lin_pub_licence_cancelled",
           "release_id": "000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b"
         },
@@ -8646,7 +8646,7 @@
           "coverage_keys": [],
           "caveat_keys": ["calculated", "licence_activity_not_firm"],
           "label_en": "Licence cancellations without flagged months",
-          "label_ar": "إلغاء التراخيص دون الأشهر المحددة",
+          "label_ar": "إلغاء الرخص دون الأشهر المحددة",
           "lineage_ref": "lin_pub_licence_cancelled",
           "release_id": "000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b"
         },
@@ -8670,7 +8670,7 @@
             "openings_incomplete"
           ],
           "label_en": "Licence issues in the span",
-          "label_ar": "إصدار التراخيص في المدة",
+          "label_ar": "إصدار الرخص في المدة",
           "lineage_ref": "lin_pub_licence_issued",
           "release_id": "000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b"
         },
@@ -8690,7 +8690,7 @@
           "coverage_keys": [],
           "caveat_keys": ["calculated", "licence_activity_not_firm"],
           "label_en": "Licence cancellations in the span",
-          "label_ar": "إلغاء التراخيص في المدة",
+          "label_ar": "إلغاء الرخص في المدة",
           "lineage_ref": "lin_pub_licence_cancelled",
           "release_id": "000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b"
         },
@@ -8710,7 +8710,7 @@
           "coverage_keys": [],
           "caveat_keys": ["licence_activity_not_firm", "openings_incomplete"],
           "label_en": "Licence issues",
-          "label_ar": "إصدار التراخيص",
+          "label_ar": "إصدار الرخص",
           "lineage_ref": "lin_pub_licence_issued",
           "release_id": "000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b"
         },
@@ -8730,7 +8730,7 @@
           "coverage_keys": [],
           "caveat_keys": ["licence_activity_not_firm", "openings_incomplete"],
           "label_en": "Licence issues",
-          "label_ar": "إصدار التراخيص",
+          "label_ar": "إصدار الرخص",
           "lineage_ref": "lin_pub_licence_issued",
           "release_id": "000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b"
         },
@@ -8750,7 +8750,7 @@
           "coverage_keys": [],
           "caveat_keys": ["licence_activity_not_firm", "openings_incomplete"],
           "label_en": "Licence issues",
-          "label_ar": "إصدار التراخيص",
+          "label_ar": "إصدار الرخص",
           "lineage_ref": "lin_pub_licence_issued",
           "release_id": "000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b"
         },
@@ -8770,7 +8770,7 @@
           "coverage_keys": [],
           "caveat_keys": ["licence_activity_not_firm", "openings_incomplete"],
           "label_en": "Licence issues",
-          "label_ar": "إصدار التراخيص",
+          "label_ar": "إصدار الرخص",
           "lineage_ref": "lin_pub_licence_issued",
           "release_id": "000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b"
         },
@@ -8790,7 +8790,7 @@
           "coverage_keys": [],
           "caveat_keys": ["licence_activity_not_firm"],
           "label_en": "Licence cancellations",
-          "label_ar": "إلغاء التراخيص",
+          "label_ar": "إلغاء الرخص",
           "lineage_ref": "lin_pub_licence_cancelled",
           "release_id": "000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b"
         },
@@ -8810,7 +8810,7 @@
           "coverage_keys": [],
           "caveat_keys": ["licence_activity_not_firm"],
           "label_en": "Licence cancellations",
-          "label_ar": "إلغاء التراخيص",
+          "label_ar": "إلغاء الرخص",
           "lineage_ref": "lin_pub_licence_cancelled",
           "release_id": "000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b"
         },
@@ -8830,7 +8830,7 @@
           "coverage_keys": [],
           "caveat_keys": ["licence_activity_not_firm"],
           "label_en": "Licence cancellations",
-          "label_ar": "إلغاء التراخيص",
+          "label_ar": "إلغاء الرخص",
           "lineage_ref": "lin_pub_licence_cancelled",
           "release_id": "000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b"
         },
@@ -8850,7 +8850,7 @@
           "coverage_keys": [],
           "caveat_keys": ["licence_activity_not_firm"],
           "label_en": "Licence cancellations",
-          "label_ar": "إلغاء التراخيص",
+          "label_ar": "إلغاء الرخص",
           "lineage_ref": "lin_pub_licence_cancelled",
           "release_id": "000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b000b"
         }

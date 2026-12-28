@@ -701,6 +701,7 @@ describe('public layer screen', () => {
       'layers.company.lon',
       'layers.company.lat',
       'layers.company.registration_number',
+      'layers.company.registerRowId',
       'layers.company.tax_registered',
       'layers.company.tax_registration_number',
       'layers.company.tax_classification_year',

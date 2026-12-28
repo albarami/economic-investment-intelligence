@@ -620,7 +620,7 @@ for (const language of ['en', 'ar'] as const) {
       const chips = panel.querySelectorAll('button[data-fact-chip="value"]');
       expect([...chips].map((c) => c.textContent)).toEqual([
         price,
-        deals + (ar ? 'صفقات' : 'deals'),
+        deals + (ar ? 'صفقة' : 'deals'),
       ]);
       expect(panel.textContent).toContain(
         ar ? 'وسيط سعر البيع' : 'Median sale price',
