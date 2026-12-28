@@ -130,13 +130,16 @@ CALIBRATION_INPUTS: InputFields = {
     ),
     ((*CALIBRATION_FOLDER, "selection.py"), "Selection"): _names("gender_draw"),
 }
-# The three requests that hand a feed file to the ordinary checks. Their one field
+# The four requests that hand a feed file to the ordinary checks. Their one field
 # holds the closed list of permitted nationality-group words that the feed check
 # compares against: no person, no row and no count stands in it. Each entry is one
 # class of one file with this one field, spelled so.
 WORLDGEN_FOLDER = ("custodian", "src", "eii_custodian", "worldgen")
 SWAP_INPUTS: InputFields = {
     ((*MOVEMENT_FOLDER, "swap.py"), "SwapRequest"): _names("nationality_groups"),
+    ((*WORLDGEN_FOLDER, "adapters", "employment_swap.py"), "EmploymentSwapRequest"): (
+        _names("nationality_groups")
+    ),
     ((*WORLDGEN_FOLDER, "adapters", "residence_swap.py"), "SwapRequest"): _names(
         "nationality_groups"
     ),
@@ -982,7 +985,7 @@ def _swap_scan(
     return [(item.schema, item.field) for item in scan.violations]
 
 
-def test_the_swap_inputs_are_three_word_lists_and_nothing_else() -> None:
+def test_the_swap_inputs_are_four_word_lists_and_nothing_else() -> None:
     """Each entry is one class with one field, and its type is a list of words."""
     found = {}
     for (file, name), admitted in SWAP_INPUTS.items():
@@ -999,6 +1002,11 @@ def test_the_swap_inputs_are_three_word_lists_and_nothing_else() -> None:
     assert found == {
         ("mobility/swap.py", "SwapRequest", SWAP_FIELD): "tuple[str, ...]",
         (
+            "worldgen/adapters/employment_swap.py",
+            "EmploymentSwapRequest",
+            SWAP_FIELD,
+        ): "NationalityList",
+        (
             "worldgen/adapters/residence_swap.py",
             "SwapRequest",
             SWAP_FIELD,
@@ -1009,7 +1017,7 @@ def test_the_swap_inputs_are_three_word_lists_and_nothing_else() -> None:
             SWAP_FIELD,
         ): "NationalityList",
     }
-    assert sum(len(admitted) for admitted in SWAP_INPUTS.values()) == 3
+    assert sum(len(admitted) for admitted in SWAP_INPUTS.values()) == 4
 
 
 @pytest.mark.parametrize(("file", "name"), SWAP_FILES)

@@ -10,6 +10,7 @@ import pytest
 from linkage_fixtures import E_A, P_STAYER, salary_file, salary_record
 from wage_swap_fixture import SEED, base_request, baseline, change_row, read_rows
 
+from eii_custodian.conformance.feed_hash import feed_sha256
 from eii_custodian.conformance.quality import band_month_total
 from eii_custodian.conformance.schema_check import header_names, load_schema
 from eii_custodian.worldgen.adapters.residence_swap import compare_generated_and_swap
@@ -89,6 +90,11 @@ def test_wage_contract_and_marker(tmp_path: Path) -> None:
         "method": "wage_swap",
         "method_version": "1",
         "fixture_name": "invented_wage_swap",
+        "feed_sha256": feed_sha256(result.bundle, "wages.v1"),
+        "declarations": {
+            name: hashlib.sha256((result.bundle / name).read_bytes()).hexdigest()
+            for name in ("coverage.json", "feed_manifest.json")
+        },
         "tables": {
             table: hashlib.sha256(
                 (result.bundle / f"{table}.csv").read_bytes()

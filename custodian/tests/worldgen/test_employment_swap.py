@@ -39,6 +39,7 @@ import eii_custodian.conformance as conformance_package
 import eii_custodian.linkage as linkage_package
 from eii_custodian.conformance.constants import SYNTHETIC_ADAPTER
 from eii_custodian.conformance.coverage_check import GENDER_GAP
+from eii_custodian.conformance.feed_hash import feed_sha256
 from eii_custodian.conformance.marker import CONTRACT_MARKERS
 from eii_custodian.conformance.schema_check import header_names, load_schema
 from eii_custodian.worldgen.adapters import employment_swap
@@ -292,15 +293,20 @@ def recorded(monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
 def test_adapter_uses_the_shared_stage_objects_themselves() -> None:
     from eii_custodian.conformance import check_feed as exported
     from eii_custodian.conformance.feed import check_feed
-    from eii_custodian.conformance.feed_hash import feed_sha256
     from eii_custodian.linkage.link import link
-    from eii_custodian.worldgen.adapters import residence_swap, wage_swap
+    from eii_custodian.worldgen.adapters import (
+        feed_binding,
+        residence_swap,
+        wage_swap,
+    )
 
     assert employment_swap.check_feed is check_feed
     assert employment_swap.check_feed is exported
     assert employment_swap.link is link
     assert employment_swap.GENDER_GAP is GENDER_GAP
-    assert employment_swap.feed_sha256 is feed_sha256
+    assert feed_binding.feed_sha256 is feed_sha256
+    for adapter in (employment_swap, residence_swap, wage_swap):
+        assert adapter.feed_binding is feed_binding.feed_binding
     assert wage_swap.check_feed is check_feed
     assert wage_swap.link is link
     assert employment_swap.SwapRefusal is residence_swap.SwapRefusal
@@ -386,6 +392,7 @@ def test_the_bundle_carries_no_origin_marker(tmp_path: Path) -> None:
     assert manifest["reference_period"] == request.reference_period
     beside = json.loads(result.adapter_manifest.read_text())
     assert sorted(beside) == [
+        "declarations",
         "feed_sha256",
         "fixture_name",
         "generator_name",
@@ -397,9 +404,7 @@ def test_the_bundle_carries_no_origin_marker(tmp_path: Path) -> None:
         "seed",
         "tables",
     ]
-    assert beside["feed_sha256"] == employment_swap.feed_sha256(
-        result.bundle, "employment.v1"
-    )
+    assert beside["feed_sha256"] == feed_sha256(result.bundle, "employment.v1")
     assert beside["origin"] == "synthetic"
     assert beside["provenance"] == "Synthetic"
     assert beside["tables"] == {"employment_spell": manifest["tables"][0]["sha256"]}

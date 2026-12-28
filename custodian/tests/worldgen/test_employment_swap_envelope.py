@@ -42,6 +42,7 @@ from eii_custodian.worldgen.adapters.residence_swap import SwapRefusal
 
 HEADER = header_names(load_schema("employment.v1", "employment_spell"))
 ADAPTER_MANIFEST_KEYS = (
+    "declarations",
     "feed_sha256",
     "fixture_name",
     "generator_name",

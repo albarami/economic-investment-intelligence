@@ -30,13 +30,13 @@ from eii_custodian.conformance.constants import (
 )
 from eii_custodian.conformance.coverage_check import span_months
 from eii_custodian.conformance.feed import check_feed
-from eii_custodian.conformance.feed_hash import feed_sha256
 from eii_custodian.conformance.identifiers import DIGIT_RUN, classify
 from eii_custodian.conformance.marker import CONTRACT_MARKERS
 from eii_custodian.conformance.models import NationalityList, RegisterMonth
 from eii_custodian.conformance.schema_check import header_names, load_schema
 from eii_custodian.linkage.link import link
 from eii_custodian.linkage.link_report import LinkageReport
+from eii_custodian.worldgen.adapters.feed_binding import feed_binding
 from eii_custodian.worldgen.employment.constants import (
     BARE_EIGHT_LENGTH,
     BARE_ELEVEN_LENGTH,
@@ -407,7 +407,7 @@ def _write_adapter_manifest(request: SwapRequest, bundle: Path) -> Path:
         "seed": request.seed,
         "origin": request.marker.origin,
         "provenance": request.lineage.provenance,
-        "feed_sha256": feed_sha256(bundle, CONTRACT),
+        **feed_binding(bundle, CONTRACT),
         "fixture_name": request.lineage.fixture_name,
         "generator_name": request.marker.generator_name,
         "generator_version": request.marker.generator_version,
