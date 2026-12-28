@@ -36,7 +36,6 @@ CLOSED_CODES = (
     "declared_format_unit",
     "digest",
 )
-CHECK_COMMANDS = frozenset({"check", "check-extensions", "check-enforcement"})
 NAME_PATTERN = re.compile(r"^[A-Za-z0-9._-]+\.csv$")
 DIGEST_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 ROLE_PLACES = dict(tables.WORLD_MOUNT_ROLES)
@@ -269,14 +268,21 @@ def _read_channel(descriptor: int) -> bytes:
         if total > ANSWER_LIMIT:
             raise WorldAnswerError
         chunks.append(piece)
-        if total > ANSWER_LIMIT:
-            raise WorldAnswerError
     if not chunks:
         raise WorldAnswerError
     payload = b"".join(chunks)
     if payload.count(b"{") > 1 or payload.count(b"passed") > 1:
         raise WorldAnswerError
     return payload
+
+
+def _write_channel(descriptor: int, payload: bytes) -> None:
+    offset = 0
+    while offset < len(payload):
+        written = os.write(descriptor, payload[offset:])
+        if written <= 0:
+            raise OSError("channel write")
+        offset += written
 
 
 def _parse_step_one(payload: bytes) -> tuple[str, list[tuple[str, str]]]:
@@ -480,11 +486,13 @@ def run_world_steps(
         in_r, in_w = os.pipe()
         out_r, out_w = os.pipe()
         try:
-            os.write(in_w, digest.encode("ascii"))
+            _write_channel(in_w, digest.encode("ascii"))
             os.close(in_w)
             in_w = -1
             _bind_channel(in_r, tables.WORLD_CHANNEL_IN)
+            in_r = -1
             _bind_channel(out_w, tables.WORLD_CHANNEL_OUT)
+            out_w = -1
             ended = launch.run_in_sandbox(
                 "build-world",
                 layout,
@@ -501,7 +509,9 @@ def run_world_steps(
             answer = _parse_step_two(_read_channel(out_r))
         finally:
             _close_quietly(out_r)
+            _close_quietly(in_r)
             _close_quietly(in_w)
+            _close_quietly(out_w)
             _close_quietly(tables.WORLD_CHANNEL_IN)
             _close_quietly(tables.WORLD_CHANNEL_OUT)
         if answer == "passed" and ended.returncode != 0:
