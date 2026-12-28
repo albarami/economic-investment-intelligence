@@ -25,7 +25,7 @@ FOLDER = ROOT / "custodian/worldgen/calibration"
 SOURCE = FOLDER / "worker_groups_source.csv"
 WORDS = FOLDER / "worker_groups.csv"
 PAGE = FOLDER / "WORKER_GROUPS.md"
-SOURCE_SHA256 = "cf53018687319736884bc4cf1b8f01ae526d8cc7018cb9623e96ed212cd21217"
+SOURCE_SHA256 = "356bdb8a2d981341cec4624bed58c4c7d63a58be8642a83c6fc627e365fa62a6"
 SOURCE_COLUMNS = ("m49", "item", "labelEn", "labelAr", "peopleEn")
 DATE = "2018-06-01"  # Invented test review, never a committed review.
 LONG_WORD = "A word for people that is much too long for the category code"
@@ -65,6 +65,7 @@ def test_T1_exact_bytes_and_source_chain() -> None:
     assert digest in PAGE.read_text(encoding="utf-8")
     assert "483c6c56264f7d89" in PAGE.read_text(encoding="utf-8")
     assert "04a710d756d23f91" in PAGE.read_text(encoding="utf-8")
+    assert "a8b9e6dc3dea06d5" in PAGE.read_text(encoding="utf-8")
 
 
 def test_T2_every_source_row_accounted_for() -> None:
@@ -86,6 +87,16 @@ def test_T2_every_source_row_accounted_for() -> None:
     page = PAGE.read_text(encoding="utf-8")
     for word in omitted:
         assert word in page
+
+
+def test_T2_no_kingdom_over_other_rows() -> None:
+    source = {row["m49"]: row["item"] for row in csv_rows(SOURCE.read_bytes())}
+    assert source["208"].endswith("/Q35")
+    assert source["528"].endswith("/Q55")
+    left_out = PAGE.read_text(encoding="utf-8").split("## The rows left out")[1]
+    codes = [line[2:5] for line in left_out.splitlines() if line[2:5].isdigit()]
+    assert len(codes) == 40
+    assert {code for code in codes if code in source} == {"208", "528"}
 
 
 def test_T3_review_is_explicit() -> None:
