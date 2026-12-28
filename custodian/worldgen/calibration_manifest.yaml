@@ -124,14 +124,194 @@ s4_t04:
   rule: >-
     The value arrives as a typed input until a parser of the hotel series
     exists.
+# S4-T07. Named movement settings from document 05 section 3.1.
+"mob.weekly_hours_by_activity":
+  status: ANCHORED
+  source_ids: ["S14"]
+  rule: >-
+    2023 average actual weekly hours by activity (for example construction 50,
+    accommodation and food 50, public administration 38); combined across the
+    source's sex categories before any generator reads it, a total over the source's
+    categories; the value is computed at build time from hashed public files.
+"mob.trip_rate.office_worker":
+  status: ASSUMED
+  value: "1.5"
+  range: ["1.0", "2.5"]
+  sweep: ["1.0", "1.5", "2.5"]
+"mob.trip_rate.shift_worker":
+  status: ASSUMED
+  value: "1.2"
+  range: ["0.8", "2.0"]
+  sweep: ["0.8", "1.2", "2.0"]
+"mob.trip_rate.outdoor_worker":
+  status: ASSUMED
+  value: "1.0"
+  range: ["0.5", "1.5"]
+  sweep: ["0.5", "1.0", "1.5"]
+"mob.trip_rate.resident_not_working":
+  status: ASSUMED
+  value: "2.2"
+  range: ["1.5", "3.5"]
+  sweep: ["1.5", "2.2", "3.5"]
+"mob.trip_rate.student":
+  status: ASSUMED
+  value: "1.6"
+  range: ["1.0", "2.5"]
+  sweep: ["1.0", "1.6", "2.5"]
+"mob.trip_rate.visitor":
+  status: ASSUMED
+  value: "2.8"
+  range: ["2.0", "3.5"]
+  sweep: ["2.0", "2.8", "3.5"]
+"mob.trip_rate_friday_factor":
+  status: ASSUMED
+  value: "1.2"
+  range: ["0.9", "1.6"]
+  sweep: ["0.9", "1.2", "1.6"]
+"mob.trip_rate_saturday_factor":
+  status: ASSUMED
+  value: "1.1"
+  range: ["0.8", "1.5"]
+  sweep: ["0.8", "1.1", "1.5"]
+"mob.category_attraction.restaurant":
+  status: ASSUMED
+  value: "6"
+  range: ["0", "10"]
+  sweep: ["0", "6", "10"]
+"mob.category_attraction.cafe":
+  status: ASSUMED
+  value: "5"
+  range: ["0", "10"]
+  sweep: ["0", "5", "10"]
+"mob.category_attraction.grocery":
+  status: ASSUMED
+  value: "4"
+  range: ["0", "10"]
+  sweep: ["0", "4", "10"]
+"mob.category_attraction.retail":
+  status: ASSUMED
+  value: "5"
+  range: ["0", "10"]
+  sweep: ["0", "5", "10"]
+"mob.category_attraction.mall":
+  status: ASSUMED
+  value: "8"
+  range: ["0", "10"]
+  sweep: ["0", "8", "10"]
+"mob.category_attraction.mosque":
+  status: ASSUMED
+  value: "7"
+  range: ["0", "10"]
+  sweep: ["0", "7", "10"]
+"mob.category_attraction.park":
+  status: ASSUMED
+  value: "4"
+  range: ["0", "10"]
+  sweep: ["0", "4", "10"]
+"mob.category_attraction.culture":
+  status: ASSUMED
+  value: "5"
+  range: ["0", "10"]
+  sweep: ["0", "5", "10"]
+"mob.category_attraction.entertainment":
+  status: ASSUMED
+  value: "6"
+  range: ["0", "10"]
+  sweep: ["0", "6", "10"]
+"mob.category_attraction.other":
+  status: ASSUMED
+  value: "1"
+  range: ["0", "10"]
+  sweep: ["0", "1", "10"]
+"mob.work_decay_beta":
+  status: ASSUMED
+  value: "0.08"
+  range: ["0.04", "0.15"]
+  sweep: ["0.04", "0.08", "0.15"]
+"mob.discretionary_decay_beta":
+  status: ASSUMED
+  value: "0.12"
+  range: ["0.06", "0.25"]
+  sweep: ["0.06", "0.12", "0.25"]
+"mob.pt_share":
+  status: ASSUMED
+  value: "0.05"
+  range: ["0.02", "0.1"]
+  sweep: ["0.02", "0.05", "0.1"]
+"mob.summer_discretionary_proxy":
+  status: ANCHORED
+  source_ids: ["S15"]
+  rule: >-
+    2025 mean of July and August metro riders divided by the 2025 monthly mean; an
+    ANCHORED proxy for discretionary-trip seasonality, not a visitor count or
+    visitor-share estimate; it scales the discretionary trips each person makes in
+    summer, while the number of visitors follows `mob.visitor_month_shape`; the
+    value is computed at build time from hashed public files.
+"mob.summer_resident_absence":
+  status: ASSUMED
+  value: "0.1"
+  range: ["0", "0.25"]
+  sweep: ["0", "0.1", "0.25"]
+"mob.ramadan_evening_factor":
+  status: ASSUMED
+  value: "1.3"
+  range: ["1.0", "1.8"]
+  sweep: ["1.0", "1.3", "1.8"]
 "mob.hourly_shape_by_category":
   status: ANCHORED
   source_ids: ["S41"]
   rule: >-
-    each kept venue-day of the public busyness receipt (source busy_besttime) is divided by its own
-    daily sum, venue shapes are the mean over kept days of a day type, and
-    venue shapes are averaged with equal weight per category group and day
-    type; groups below the minimum keep the flat shape
+    for each category group of `mob.category_attraction` and each of the day types
+    `weekday`, `friday` and `saturday`, the 24-hour shape of relative busyness: each
+    venue's index is divided by that venue's own mean over the 24 hours, and the
+    quotients are averaged with equal weight over the named venues of the group
+    (SYN-86); a shape over the hours of a day, never a level and never the shape of
+    one venue; the value is computed at build time from hashed public files.
+"mob.split_anchor.population_age_sex":
+  status: ANCHORED
+  source_ids: ["S1"]
+  rule: >-
+    municipality by age group and sex, summed over the source's own categories
+    within each cell the generator writes; anchors the movement generator's age and
+    gender shares; the value is computed at build time from hashed public files.
+"mob.split_anchor.visitor_arrivals":
+  status: ANCHORED
+  source_ids: ["S37"]
+  rule: >-
+    visitor arrivals, summed over the source's own categories; anchors the share of
+    `international_visitors` in each movement cell; the value is computed at build
+    time from hashed public files.
+"mob.split_shift_share":
+  status: ASSUMED
+  value: "0.2"
+  range: ["0", "0.4"]
+  sweep: ["0", "0.2", "0.4"]
+"mob.panel_penetration":
+  status: ASSUMED
+  value: "0.1"
+  range: ["0.05", "0.2"]
+  sweep: ["0.05", "0.1", "0.2"]
+"mob.expansion_cap":
+  status: ANCHORED
+  source_ids: ["S17"]
+  value: "50"
+  rule: >-
+    home zones with a larger expansion factor are dropped.
+"sched.block_early_start":
+  status: ASSUMED
+  value: "04:00"
+  range: "03:30 to 05:00"
+  sweep: ["03:30", "04:00", "05:00"]
+"sched.block_lunch_start":
+  status: ASSUMED
+  value: "12:00"
+  pinned_to: weekday_lunch
+  rule: Pinned to the release contract's weekday_lunch hour window.
+# S4-T09. How the code forms "mob.hourly_shape_by_category" above: each kept
+# venue-day of the public busyness receipt (source busy_besttime) is divided by
+# its own daily sum, a venue's shape is the mean over its kept days of a day type,
+# and the venues of a group count equally; a group below the minimum keeps the
+# flat shape. A shape divided by its mean is this one times the 24 hours.
 "weather.hourly_profile_by_season":
   status: ANCHORED
   source_ids: ["S43"]
