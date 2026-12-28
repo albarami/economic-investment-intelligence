@@ -21,6 +21,7 @@
     "market.noYear": "No complete year is available.",
     "market.active": "Active trade licences",
     "market.stock": "The figures cover licences active in the reference month. They do not show issues or cancellations.",
+    "market.hypermarketsOnly": "This count covers the activity of running hypermarkets only. It is not a count of all food shops.",
     "market.reference": "Reference month",
     "market.allTowns": "All municipalities",
     "market.activeCount": "Active licences:",
