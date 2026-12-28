@@ -530,7 +530,12 @@ def _with_point_zones(table: TableWrite) -> TableWrite:
     from shapely.geometry import shape
 
     rows = table.rows
-    if table.name == "pub_health_centre":
+    if table.name == "pub_land_price":
+        rows = tuple(
+            {**row, "geometry": _land_price_outline(str(row["district_key"]))}
+            for row in rows
+        )
+    elif table.name == "pub_health_centre":
         rows = _point_health_rows(rows[0])
     elif table.name == "pub_rail_plan":
         rows = _point_rail_rows(rows[0])
@@ -798,6 +803,32 @@ def _square() -> bytes:
     from shapely.geometry import Polygon
 
     return Polygon([(0, 0), (3, 0), (3, 3), (0, 3), (0, 0)]).wkb
+
+
+# The point tests press RING and NORTH near (0.52, 0.14) on the point-zones
+# release. District a keeps the shared square there; every other district's
+# price outline sits in the far corner so that place holds one price outline.
+_LAND_PRICE_DISTRICTS = "abcdefghij"
+_PRESS_PRICE_DISTRICT = "a"
+_AWAY_PRICE_ORIGIN = 2.2
+_AWAY_PRICE_STEP = 0.05
+
+
+def _land_price_outline(district_key: str) -> bytes:
+    """The published price outline of one invented district."""
+    from shapely.geometry import box
+
+    key = district_key[-1]
+    if key == _PRESS_PRICE_DISTRICT:
+        return _square()
+    index = _LAND_PRICE_DISTRICTS.index(key)
+    x0 = _AWAY_PRICE_ORIGIN + (index * _AWAY_PRICE_STEP)
+    return box(
+        x0,
+        _AWAY_PRICE_ORIGIN,
+        x0 + _AWAY_PRICE_STEP,
+        _AWAY_PRICE_ORIGIN + _AWAY_PRICE_STEP,
+    ).wkb
 
 
 def _point() -> bytes:
