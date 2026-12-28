@@ -148,6 +148,15 @@ def _event_calendar(
     return raw
 
 
+def _row_period(payload: Mapping[str, object]) -> tuple[object, object]:
+    """Return the two stored period labels, or refuse a half pair."""
+    first = payload.get("period_first")
+    last = payload.get("period_last")
+    if (first is None) != (last is None):
+        raise PageError("event_period_pair")
+    return first, last
+
+
 def dated_event_rows(
     cache: Path, entry: Entry, *, expected: tuple[str, str] | None
 ) -> tuple[dict[str, object], ...]:
@@ -196,6 +205,7 @@ def dated_event_rows(
         raise PageError("receipt_missing")
     if parsed.sidecar.get("period_last") != payload.get("period_last"):
         raise PageError("receipt_missing")
+    period_first, period_last = _row_period(payload)
     for row in payload["rows"]:
         _check_event_dates(row)
     declaration = page_records.load_declaration(entry.key)
@@ -232,7 +242,8 @@ def dated_event_rows(
                 "page_sha256": calendar.sha256,
                 "as_of": payload["as_of"],
                 "retrieved_utc": payload["retrieved_utc"],
-                "source_period": [payload["period_first"], payload["period_last"]],
+                "source_period_first": period_first,
+                "source_period_last": period_last,
             }
         )
     return tuple(rows)

@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from custodian.tests import test_s4_t08_dated_events as carried
+from custodian.tests.repository_root import repository_root
 from custodian.tests.test_production_adapters import context
+from hypothesis import given
+from hypothesis import strategies as st
+from public_assembly_fixture import dump, inputs
 
 from eii_custodian.publicdata.assembly import AssemblyError
 from eii_custodian.publicdata.assembly_io import read_object
@@ -260,3 +266,214 @@ def test_T1_decoder_translation(tmp_path, monkeypatch):
     monkeypatch.setattr(page_schema, "json_body", malformed)
     with carried._refusal(carried.PageError, "schema_missing"):
         dated_events.dated_event_rows(tmp_path, entry, expected=expected)
+
+
+ROOT = repository_root(Path(__file__))
+DOCUMENT = ROOT / "docs" / "03_DATA_CONTRACTS.md"
+STAMP_BODY = (
+    "[0-9]{4}-[0-9]{2}-[0-9]{2}"
+    "(T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z)?([+-][0-9]{2}:[0-9]{2})?)?"
+)
+STAMP_PATTERN = "^" + STAMP_BODY + "$"
+PERIOD_PAIR = "event_period_pair"
+
+
+def _event_columns() -> dict[str, dict]:
+    from eii_custodian.conformance.release_parse import parse_release_contract
+
+    reading = parse_release_contract(DOCUMENT.read_text(encoding="utf-8"))
+    return {column["name"]: column for column in reading[TABLE]["columns"]}
+
+
+def _stamp_forms() -> tuple[str, ...]:
+    return (
+        "2040-06-02",
+        "2040-06-01T16:00:00",
+        "2040-06-01T16:00:00+03:00",
+        "2040-06-01T16:00:00Z",
+        "2040-06-01T16:00:00.5",
+        "2040-06-01T16:00:00.5Z",
+        "2040-06-01T16:00:00.5+03:00",
+    )
+
+
+def test_b3_t1_contract_period_columns_and_stamp_pattern():
+    columns = _event_columns()
+    assert "source_period" not in columns
+    for name in ("source_period_first", "source_period_last"):
+        assert name in columns
+        assert columns[name]["logical"] == "string"
+    assert columns["start"]["pattern"] == STAMP_PATTERN
+    assert columns["end"]["pattern"] == STAMP_PATTERN
+
+
+@pytest.mark.parametrize("stamp", _stamp_forms())
+def test_b3_t2_pattern_admits_published_stamp(stamp):
+    pattern = _event_columns()["start"]["pattern"]
+    assert re.fullmatch(pattern, stamp) is not None
+
+
+@pytest.mark.parametrize(
+    "stamp",
+    ["2040-W23-5", "2040-06-01 ", "2040-06", ""],
+    ids=["week-date", "day-blank", "month-alone", "empty"],
+)
+def test_b3_t2_pattern_refuses_unpublished_stamp(stamp):
+    pattern = _event_columns()["start"]["pattern"]
+    assert re.fullmatch(pattern, stamp) is None
+
+
+@given(
+    stamp=st.sampled_from(_stamp_forms()),
+)
+def test_b3_t2_pattern_admits_event_stamp_forms(stamp):
+    from eii_custodian.publicdata.dated_events import _EVENT_STAMP
+
+    assert _EVENT_STAMP.fullmatch(stamp) is not None
+    pattern = _event_columns()["start"]["pattern"]
+    assert re.fullmatch(pattern, stamp) is not None
+
+
+def _prepare_complete_row(cache: Path, monkeypatch, key: str) -> tuple[dict, dict]:
+    from eii_custodian.conformance.release_parse import parse_release_contract
+    from eii_custodian.release import producer
+
+    _, _, v, q = carried._ready(cache, monkeypatch)
+    if key == V_KEY:
+        entry, held = v, carried._entry(Q_KEY, active=False)
+        entries = (entry, held)
+    else:
+        entry, held = q, carried._entry(V_KEY, active=False)
+        entries = (held, entry)
+    build = carried._emit(cache, entries)
+    row = next(item for item in build.tables[TABLE] if item["source_key"] == key)
+    declaration = parse_release_contract(DOCUMENT.read_text(encoding="utf-8"))[TABLE]
+    snap = carried.selected_page(cache, entry)
+    spec = inputs(cache)
+    spec["sources"] = {
+        key: dict(
+            format="sidecar",
+            receipt=dict(
+                path=snap.receipt_path.relative_to(cache).as_posix(),
+                sha256=hashlib.sha256(snap.receipt_path.read_bytes()).hexdigest(),
+            ),
+            body=dict(
+                path=snap.path.relative_to(cache).as_posix(),
+                sha256=snap.sha256,
+            ),
+        )
+    }
+    spec["tables"] = [
+        dict(
+            name=TABLE,
+            phase="reviewed_selections",
+            columns=[
+                dict(
+                    name=column["name"],
+                    logical_type=column["logical"],
+                    nullable=column["null"] != "never",
+                )
+                for column in declaration["columns"]
+                if column["name"] != "source_id"
+            ],
+            source_keys=[key],
+        )
+    ]
+    dump(cache / producer.SPEC, spec)
+    monkeypatch.setattr(producer, "PHASES", ("reviewed_selections",))
+    document = producer.prepare(cache)
+    prepared = next(
+        table["rows"][0] for table in document["tables"] if table["name"] == TABLE
+    )
+    return row, prepared
+
+
+@pytest.mark.parametrize("key", [V_KEY, Q_KEY], ids=["timestamp", "day"])
+def test_b3_t3_complete_row_passes_prepare(tmp_path, monkeypatch, key):
+    row, prepared = _prepare_complete_row(tmp_path, monkeypatch, key)
+    for name, value in row.items():
+        assert prepared[name] == value
+
+
+def _rewrite_period(cache, entry, *, first=..., last=...):
+    parsed = carried.selected_page(cache, entry)
+    payload = json.loads(parsed.body)
+    side_first = parsed.sidecar.get("period_first")
+    side_last = parsed.sidecar.get("period_last")
+    if first is not ...:
+        payload["period_first"] = first
+        side_first = first
+    if last is not ...:
+        payload["period_last"] = last
+        side_last = last
+    body = json.dumps(payload, sort_keys=True).encode()
+    side = dict(
+        parsed.sidecar,
+        sha256=carried.sha256_hex(body),
+        bytes=len(body),
+        inputs=payload["inputs"],
+        period_first=side_first,
+        period_last=side_last,
+    )
+    published = carried.publish_snapshot(cache / entry.key, "json", body, side)
+    pins = json.loads((cache / "snapshot_pins.json").read_text(encoding="utf-8"))
+    pins[entry.key] = published.sha256
+    carried._pin(cache, pins)
+
+
+@pytest.mark.parametrize(
+    ("fault", "reason"),
+    [
+        ("first-missing", PERIOD_PAIR),
+        ("last-missing", PERIOD_PAIR),
+        ("receipt-label", "receipt_missing"),
+    ],
+)
+def test_b3_t4_half_pair_or_wrong_label_refuses(tmp_path, monkeypatch, fault, reason):
+    dated, _, v_entry, _ = carried._ready(tmp_path, monkeypatch)
+    parsed = carried.selected_page(tmp_path, v_entry)
+    payload = json.loads(parsed.body)
+    title = payload["rows"][0]["title"]
+    first = payload["period_first"]
+    last = payload["period_last"]
+    if fault == "first-missing":
+        _rewrite_period(tmp_path, v_entry, first=None)
+    elif fault == "last-missing":
+        _rewrite_period(tmp_path, v_entry, last=None)
+    else:
+        carried._rewrite_selected_side(
+            tmp_path, v_entry, lambda side: side.update(period_first="2040-01-01")
+        )
+    with pytest.raises(carried.PageError, match=rf"^{reason}$") as caught:
+        dated(tmp_path, v_entry, expected=carried._pair(tmp_path, v_entry))
+    text = str(caught.value)
+    assert text == reason
+    assert first not in text
+    assert last not in text
+    assert title not in text
+    assert "2040-01-01" not in text
+
+
+def test_b3_t5_period_labels_keep_their_order(tmp_path, monkeypatch):
+    dated, _, v_entry, _ = carried._ready(tmp_path, monkeypatch)
+    parsed = carried.selected_page(tmp_path, v_entry)
+    payload = json.loads(parsed.body)
+    first, last = payload["period_first"], payload["period_last"]
+    assert first != last
+    row = dated(tmp_path, v_entry, expected=carried._pair(tmp_path, v_entry))[0]
+    assert "source_period" not in row
+    assert row["source_period_first"] == first
+    assert row["source_period_last"] == last
+
+
+def test_b3_t6_impossible_day_still_refused(tmp_path, monkeypatch):
+    dated, _, _, q_entry = carried._ready(tmp_path, monkeypatch)
+    carried._rewrite(
+        tmp_path,
+        q_entry,
+        lambda payload: payload["rows"][0].update(start="2040-02-30"),
+    )
+    with carried._refusal(carried.PageError, "event_start_invalid"):
+        dated(tmp_path, q_entry, expected=carried._pair(tmp_path, q_entry))
+    pattern = _event_columns()["start"]["pattern"]
+    assert re.fullmatch(pattern, "2040-02-30") is not None

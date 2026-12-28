@@ -233,6 +233,8 @@ TEXT_FIELDS = frozenset(
         "source_flags",
         "receipt_sha256",
         "source_period",
+        "source_period_first",
+        "source_period_last",
         "source_row_key",
         "publisher",
         "licence_id",

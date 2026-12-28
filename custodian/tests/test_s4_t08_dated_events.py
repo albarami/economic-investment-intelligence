@@ -49,7 +49,8 @@ COLUMNS = (
     "page_sha256",
     "as_of",
     "retrieved_utc",
-    "source_period",
+    "source_period_first",
+    "source_period_last",
 )
 MAX_BYTES = 65536
 
@@ -265,7 +266,8 @@ def _expected_row(
         "page_sha256": page,
         "as_of": stamp[:10],
         "retrieved_utc": stamp,
-        "source_period": [start, end],
+        "source_period_first": start,
+        "source_period_last": end,
     }
 
 
