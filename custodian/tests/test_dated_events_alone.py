@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import functools
 import hashlib
+import itertools
 import json
 import re
+import tempfile
 from dataclasses import replace
 from pathlib import Path
 
@@ -12,7 +15,7 @@ import pytest
 from custodian.tests import test_s4_t08_dated_events as carried
 from custodian.tests.repository_root import repository_root
 from custodian.tests.test_production_adapters import context
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 from public_assembly_fixture import dump, inputs
 
@@ -55,7 +58,23 @@ def test_T2_calendar_states(tmp_path, monkeypatch, keys):
         )
 
 
+MALFORMED = "SYN-no-hash"
+REFUSED = ("SnapshotError", "snapshot_selection_invalid")
+OTHER_KEY = "SYN-other"
+ACCIDENT = "accident"
+ACCIDENT_PHASE = "accident_zones"
+
+
+def _answer(call):
+    """What ``call`` answers, or the kind and the whole text of its refusal."""
+    try:
+        return call()
+    except ValueError as refusal:
+        return type(refusal).__name__, str(refusal)
+
+
 def _single(cache, monkeypatch, held_state):
+    """Build the first calendar alone; the record, its bytes and the choices."""
     declarations = {
         V_KEY: carried._active_decl(V_KEY),
         Q_KEY: carried._active_decl(Q_KEY),
@@ -76,6 +95,10 @@ def _single(cache, monkeypatch, held_state):
         folder.mkdir()
         (folder / "SYN-broken.meta.json").write_text("broken")
         pins[Q_KEY] = "b" * 64
+    elif held_state == "copy-missing":
+        pins[Q_KEY] = "b" * 64
+    elif held_state == "malformed":
+        pins[Q_KEY] = MALFORMED
     carried._pin(cache, pins)
     reads = []
 
@@ -95,28 +118,245 @@ def _single(cache, monkeypatch, held_state):
             return _original(path, *args, **kwargs)
 
         monkeypatch.setattr(Path, name, guarded)
-    carried._emit(cache, (v, carried._entry(Q_KEY, active=False)))
+    build = carried._emit(cache, (v, carried._entry(Q_KEY, active=False)))
     assert reads and set(reads) == {V_KEY}
+    # What the calendars give names the active one alone.
+    assert {row["source_key"] for row in build.tables[TABLE]} == {V_KEY}
+    assert build.table_sources[TABLE] == {V_KEY}
+    assert set(build.selection_reads) == {V_KEY}
     phase = read_object(cache, "assembly/reviewed_selections.json")
     assert phase["table_sources"][TABLE] == [V_KEY]
     assert set(phase["source_chain"]) == {V_KEY}
     assert phase["dated_event_sources"] == [V_KEY]
-    # The input selection inventory may contain an unused held pin. Compare
-    # every output field; only that independent input inventory is omitted.
-    phase.pop("selected")
-    return json.dumps(phase, sort_keys=True).encode()
+    stored = (cache / "assembly" / "reviewed_selections.json").read_bytes()
+    return phase, stored, pins
 
 
-@pytest.mark.parametrize("state", ["missing", "broken", "good"])
+@pytest.mark.parametrize("state", ["missing", "good", "copy-missing", "broken"])
 def test_T3_held_calendar_is_unread(tmp_path, monkeypatch, state):
     first, second = tmp_path / "first", tmp_path / "second"
     first.mkdir()
     second.mkdir()
     with monkeypatch.context() as patch:
-        expected = _single(first, patch, "missing")
+        expected, alone, _ = _single(first, patch, "missing")
     with monkeypatch.context() as patch:
-        actual = _single(second, patch, state)
-    assert actual == expected
+        actual, stored, pins = _single(second, patch, state)
+    # The whole record is compared. ``selected`` tells what the choice file
+    # holds: beside a held choice it has exactly one key more, the held one
+    # with its value, and nothing else in the record names that calendar.
+    told = dict(actual["selected"])
+    assert told.pop(Q_KEY, None) == pins.get(Q_KEY)
+    assert dict(actual, selected=told) == expected
+    assert alone.count(Q_KEY.encode()) == 0
+    assert stored.count(Q_KEY.encode()) == (1 if Q_KEY in pins else 0)
+
+
+def _build_beside_no_hash(cache, monkeypatch):
+    """The build beside a held choice that is no hash, and whether it recorded."""
+    with monkeypatch.context() as patch:
+        answer = _answer(lambda: _single(cache, patch, "malformed"))
+    return answer, (cache / "assembly").exists()
+
+
+def test_T3_held_choice_that_is_no_hash_refuses_the_build(tmp_path, monkeypatch):
+    # Refused before a row is written: this build left no record behind.
+    assert _build_beside_no_hash(tmp_path, monkeypatch) == (REFUSED, False)
+
+
+def test_T3_planted_reader_that_leaves_a_bad_choice_out(tmp_path, monkeypatch):
+    """Plant, in memory only: the case above is red when such a choice is dropped."""
+    from eii_custodian.publicdata import assembly_adapters
+    from eii_custodian.publicdata.fetch import page_records
+
+    def lenient(cache):
+        text = (cache / "snapshot_pins.json").read_text(encoding="utf-8")
+        return {k: v for k, v in json.loads(text).items() if v != MALFORMED}
+
+    monkeypatch.setattr(assembly_adapters, "reviewed_selections", lenient)
+    monkeypatch.setattr(page_records, "reviewed_selections", lenient)
+    answer, recorded = _build_beside_no_hash(tmp_path, monkeypatch)
+    assert answer != REFUSED and recorded
+    assert answer[2] == {V_KEY: answer[0]["selected"][V_KEY], Q_KEY: MALFORMED}
+
+
+def _choices(fault=None, value=MALFORMED):
+    """A good choice file with an accident copy; ``fault`` changes one value."""
+    chosen = {
+        V_KEY: "a" * 64,
+        Q_KEY: "b" * 64,
+        OTHER_KEY: "c" * 64,
+        ACCIDENT: "d" * 64,
+    }
+    if fault is not None:
+        chosen[fault] = value
+    return json.dumps(chosen)
+
+
+REFUSED_FILES = {
+    "held-calendar": _choices(Q_KEY),
+    "active-calendar": _choices(V_KEY),
+    "other-source": _choices(OTHER_KEY),
+    "accident-key": _choices(ACCIDENT),
+    "value-no-text": _choices(Q_KEY, 7),
+    "upper-case-hash": _choices(Q_KEY, "B" * 64),
+    "file-no-object": json.dumps([_choices()]),
+    "file-no-json": "{",
+}
+
+
+def _phases(cache):
+    from eii_custodian.release import producer
+
+    return producer._effective_phases(cache, producer.PHASES)
+
+
+def _record(cache):
+    from eii_custodian.release import producer
+
+    return producer._phase(cache, ACCIDENT_PHASE, {}, {})
+
+
+def _folder_record(cache):
+    (cache / "assembly").mkdir()
+    return _record(cache)
+
+
+def _stored_record(cache):
+    dump(cache / "assembly" / (ACCIDENT_PHASE + ".json"), {"tables": {}})
+    return _record(cache)
+
+
+def _draft(cache):
+    from eii_custodian.release import spec_draft
+
+    return spec_draft.draft(cache, {})
+
+
+def _consumers(cache):
+    from eii_custodian.publicdata import accident_phase
+
+    return accident_phase._check_consumers(context(cache), (ACCIDENT_PHASE,))
+
+
+def _all_phases():
+    from eii_custodian.release import producer
+
+    return tuple(producer.PHASES)
+
+
+# Each caller of the choice, with its answer today: beside a chosen accident
+# copy, and without one (a good file without that key, or no file at all).
+CALLERS = {
+    "phases": (
+        _phases,
+        lambda: (*_all_phases(), ACCIDENT_PHASE),
+        _all_phases,
+    ),
+    "record-no-folder": (
+        _record,
+        lambda: ("ValueError", "phase_output_missing"),
+        lambda: None,
+    ),
+    "record-absent": (
+        _folder_record,
+        lambda: ("ValueError", "phase_output_missing"),
+        lambda: None,
+    ),
+    "record-stored": (
+        _stored_record,
+        lambda: ("ValueError", "phase_table_missing"),
+        lambda: {"tables": {}},
+    ),
+    "draft": (
+        _draft,
+        lambda: ("ValueError", "phase_output_missing"),
+        lambda: ("ValueError", "producer_chain_incomplete"),
+    ),
+    "accident-phase": (
+        _consumers,
+        lambda: None,
+        lambda: ("AssemblyError", "phase_release_missing"),
+    ),
+}
+
+
+@pytest.mark.parametrize("caller", CALLERS)
+@pytest.mark.parametrize("fault", REFUSED_FILES)
+def test_b8_t1_refused_choice_file_ends_each_caller(tmp_path, caller, fault):
+    call, _, _ = CALLERS[caller]
+    (tmp_path / "snapshot_pins.json").write_text(REFUSED_FILES[fault], "utf-8")
+    # Never the answer of "no accident copy", and no text of the file.
+    assert _answer(lambda: call(tmp_path)) == REFUSED
+
+
+@pytest.mark.parametrize("caller", CALLERS)
+@pytest.mark.parametrize("state", ["accident-copy", "no-accident-copy", "no-file"])
+def test_b8_t1_good_and_missing_choice_file_answer_as_before(tmp_path, caller, state):
+    call, chosen, unchosen = CALLERS[caller]
+    if state == "accident-copy":
+        (tmp_path / "snapshot_pins.json").write_text(_choices(), "utf-8")
+    elif state == "no-accident-copy":
+        good = json.loads(_choices())
+        del good[ACCIDENT]
+        carried._pin(tmp_path, good)
+    expected = chosen() if state == "accident-copy" else unchosen()
+    assert _answer(lambda: call(tmp_path)) == expected
+
+
+_NO_HASH = st.one_of(
+    st.text(max_size=70).filter(lambda text: not re.fullmatch("[a-f0-9]{64}", text)),
+    st.integers(),
+    st.none(),
+    st.booleans(),
+    st.lists(st.just("a" * 64), max_size=1),
+)
+
+
+@settings(deadline=None)
+@given(
+    choices=st.dictionaries(
+        st.sampled_from([V_KEY, Q_KEY, OTHER_KEY, ACCIDENT]),
+        st.one_of(st.text("0123456789abcdef", min_size=64, max_size=64), _NO_HASH),
+    )
+)
+def test_b8_t1_any_choice_file_is_told_or_refused(choices):
+    """Generated choice files: one value that is no hash refuses, wherever it is."""
+    good = all(
+        isinstance(value, str) and re.fullmatch("[a-f0-9]{64}", value)
+        for value in choices.values()
+    )
+    if not good:
+        expected = REFUSED
+    elif ACCIDENT in choices:
+        expected = (*_all_phases(), ACCIDENT_PHASE)
+    else:
+        expected = _all_phases()
+    with tempfile.TemporaryDirectory(prefix="SYN-choices-") as folder:
+        carried._pin(Path(folder), choices)
+        assert _answer(lambda: _phases(Path(folder))) == expected
+
+
+def test_b8_t1_every_caller_passes_the_refusal_on_closed(tmp_path):
+    from eii_core.reasons import reason
+    from eii_custodian.publicdata.assembly_refusals import closed_reason
+
+    (tmp_path / "snapshot_pins.json").write_text(_choices(Q_KEY), "utf-8")
+    caught = []
+    try:
+        _phases(tmp_path)
+    except ValueError as refusal:
+        caught.append(refusal)
+    code = REFUSED[1]
+    assert [(type(item).__name__, item.args) for item in caught] == [
+        (REFUSED[0], (code,))
+    ]
+    (refusal,) = caught
+    assert refusal.__cause__ is None and refusal.__suppress_context__
+    # The draft command and the release command both project with ``reason``.
+    assert reason(refusal, "producer_schema_refused") == code
+    assert reason(refusal) == code
+    # The assembly, which runs the accident phase, logs by its closed policy.
+    assert closed_reason(ACCIDENT_PHASE, refusal) == code
 
 
 @pytest.mark.parametrize(
@@ -272,7 +512,7 @@ ROOT = repository_root(Path(__file__))
 DOCUMENT = ROOT / "docs" / "03_DATA_CONTRACTS.md"
 STAMP_BODY = (
     "[0-9]{4}-[0-9]{2}-[0-9]{2}"
-    "(T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z)?([+-][0-9]{2}:[0-9]{2})?)?"
+    "(T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z(?![+-]))?([+-][0-9]{2}:[0-9]{2})?)?"
 )
 STAMP_PATTERN = "^" + STAMP_BODY + "$"
 PERIOD_PAIR = "event_period_pair"
@@ -313,14 +553,103 @@ def test_b3_t2_pattern_admits_published_stamp(stamp):
     assert re.fullmatch(pattern, stamp) is not None
 
 
+ZULU_THEN_OFFSET = "2040-06-01T16:00:00Z+03:00"
+OFFSET_THEN_ZULU = "2040-06-01T16:00:00+03:00Z"
+
+
 @pytest.mark.parametrize(
     "stamp",
-    ["2040-W23-5", "2040-06-01 ", "2040-06", ""],
-    ids=["week-date", "day-blank", "month-alone", "empty"],
+    ["2040-W23-5", "2040-06-01 ", "2040-06", "", ZULU_THEN_OFFSET, OFFSET_THEN_ZULU],
+    ids=[
+        "week-date",
+        "day-blank",
+        "month-alone",
+        "empty",
+        "zulu-then-offset",
+        "offset-then-zulu",
+    ],
 )
 def test_b3_t2_pattern_refuses_unpublished_stamp(stamp):
     pattern = _event_columns()["start"]["pattern"]
     assert re.fullmatch(pattern, stamp) is None
+
+
+@functools.cache
+def _stamp_patterns() -> tuple[str, ...]:
+    """The pattern of start and of end, as document 03 states it and as stored."""
+    from eii_custodian.conformance.release_tables import REGISTRY
+
+    document = _event_columns()
+    stored = {column.name: column.pattern for column in REGISTRY[TABLE].columns}
+    return tuple(
+        pattern
+        for name in ("start", "end")
+        for pattern in (document[name]["pattern"], stored[name])
+    )
+
+
+def _stamp_answers(stamp: str) -> list[bool]:
+    """Document and registry, start and end, then the strict check of the code."""
+    from eii_custodian.publicdata.dated_events import _EVENT_STAMP
+
+    answers = [
+        re.fullmatch(pattern, stamp) is not None for pattern in _stamp_patterns()
+    ]
+    return [*answers, _EVENT_STAMP.fullmatch(stamp) is not None]
+
+
+@pytest.mark.parametrize(
+    ("stamp", "admitted"),
+    [
+        *((stamp, True) for stamp in _stamp_forms()),
+        ("2040-W23-5", False),
+        ("2040-06-01 ", False),
+        ("2040-06", False),
+        ("", False),
+        ("2040-06-01T16:00:00,5", False),
+        (ZULU_THEN_OFFSET, False),
+        (OFFSET_THEN_ZULU, False),
+    ],
+    ids=[
+        "day",
+        "naive",
+        "offset",
+        "zulu",
+        "fraction",
+        "fraction-zulu",
+        "fraction-offset",
+        "week-date",
+        "day-blank",
+        "month-alone",
+        "empty",
+        "comma-fraction",
+        "zulu-then-offset",
+        "offset-then-zulu",
+    ],
+)
+def test_b5_t5_contract_and_strict_check_give_one_answer(stamp, admitted):
+    assert _stamp_answers(stamp) == [admitted] * 5
+
+
+def test_b5_t5_generated_stamps_get_one_answer():
+    days = ("2040-06-01", "2040-02-30", "2040-6-1", "")
+    clocks = ("", "T16:00:00", "T16:00", "t16:00:00", " 16:00:00")
+    fractions = ("", ".5", ".123456789", ".", ",5")
+    zones = ("", "Z", "z", "+03:00", "-11:30", "+0300", "+3:00", " ")
+    texts = {
+        day + clock + fraction + first + second
+        for day, clock, fraction, first, second in itertools.product(
+            days, clocks, fractions, zones, zones
+        )
+    }
+    split = {
+        stamp: answers
+        for stamp in sorted(texts)
+        if len(set(answers := _stamp_answers(stamp))) != 1
+    }
+    assert split == {}
+    assert len(texts) == 5700
+    assert sum(_stamp_answers(stamp)[-1] for stamp in texts) == 26
 
 
 @given(
@@ -477,3 +806,88 @@ def test_b3_t6_impossible_day_still_refused(tmp_path, monkeypatch):
         dated(tmp_path, q_entry, expected=carried._pair(tmp_path, q_entry))
     pattern = _event_columns()["start"]["pattern"]
     assert re.fullmatch(pattern, "2040-02-30") is not None
+
+
+def _release(cache, monkeypatch, choices):
+    """Prepare the complete release of one calendar again under ``choices``."""
+    from eii_custodian.release import producer
+
+    _prepare_complete_row(cache, monkeypatch, V_KEY)
+    (cache / "assembly" / "release_candidate.json").unlink()
+    good = json.loads((cache / "snapshot_pins.json").read_text(encoding="utf-8"))
+    assert set(good) == {V_KEY, Q_KEY}
+    pins = cache / "snapshot_pins.json"
+    if choices is None:
+        pins.unlink()
+    else:
+        carried._pin(cache, good | choices)
+    return _answer(lambda: producer.prepare(cache) and "prepared")
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        {Q_KEY: MALFORMED},
+        {V_KEY: MALFORMED},
+        {OTHER_KEY: MALFORMED},
+        {ACCIDENT: MALFORMED},
+    ],
+    ids=["held-calendar", "active-calendar", "other-source", "accident-key"],
+)
+def test_b8_t1_release_refuses_a_refused_choice_file(tmp_path, monkeypatch, fault):
+    assert _release(tmp_path, monkeypatch, fault) == REFUSED
+    assert not (tmp_path / "assembly" / "release_candidate.json").exists()
+
+
+@pytest.mark.parametrize(
+    ("choices", "expected"),
+    [
+        ({}, "prepared"),
+        ({OTHER_KEY: "c" * 64}, "prepared"),
+        (None, "prepared"),
+        ({ACCIDENT: "d" * 64}, ("ValueError", "phase_owner_missing")),
+    ],
+    ids=["good-file", "good-other-source", "no-file", "accident-copy"],
+)
+def test_b8_t1_release_answers_as_before(tmp_path, monkeypatch, choices, expected):
+    assert _release(tmp_path, monkeypatch, choices) == expected
+
+
+def test_b8_t4_dated_events_pass_the_draft_and_the_release(tmp_path, monkeypatch):
+    """The good way of the table: its record has the method and the writer."""
+    from custodian.tests.test_release_spec_draft import promote
+
+    from eii_custodian.release import producer, spec_draft
+
+    _, _, v, _ = carried._ready(tmp_path, monkeypatch)
+    build = carried._emit(tmp_path, (v, carried._entry(Q_KEY, active=False)))
+    record = read_object(tmp_path, "assembly/reviewed_selections.json")
+    assert record["dated_event_method"] == "dated_event_rows@v1"
+    assert record["dated_event_writer"] == "page_acquire.fetch@v2"
+    snap = carried.selected_page(tmp_path, v)
+    inputs(tmp_path)
+    (tmp_path / producer.SPEC).unlink()
+    for module in (producer, spec_draft):
+        monkeypatch.setattr(module, "PHASES", ("reviewed_selections",))
+    listing = {
+        V_KEY: dict(
+            format="sidecar",
+            receipt=snap.receipt_path.relative_to(tmp_path).as_posix(),
+            body=snap.path.relative_to(tmp_path).as_posix(),
+        )
+    }
+    drafted = spec_draft.draft(tmp_path, listing)
+    assert [
+        (table["name"], table["phase"], table["source_keys"])
+        for table in drafted["tables"]
+    ] == [(TABLE, "reviewed_selections", [V_KEY])]
+    candidate = {table["name"]: table["rows"] for table in promote(tmp_path)["tables"]}
+    # The release adds the source of each row; every other value is the build's.
+    assert candidate[TABLE] == [
+        dict(row, source_id=V_KEY) for row in build.tables[TABLE]
+    ]
+    assert [
+        (row["source_id"], row["transform"])
+        for row in candidate["fact_lineage"]
+        if row["table_name"] == TABLE
+    ] == [(V_KEY, "eii_custodian.publicdata.dated_events.dated_event_rows@v1")]

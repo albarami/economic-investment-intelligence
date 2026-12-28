@@ -518,7 +518,8 @@ def _accident_selected(cache: Path) -> bool:
     try:
         return reviewed_selections(cache).get("accident") is not None
     except SnapshotError:
-        return False
+        # A refused choice file is never "no accident copy": every caller ends.
+        raise SnapshotError("snapshot_selection_invalid") from None
 
 
 def _effective_phases(cache: Path, phases: tuple[str, ...]) -> tuple[str, ...]:
