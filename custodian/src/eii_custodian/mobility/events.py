@@ -12,7 +12,7 @@ from eii_custodian.mobility.door import (
     typed_rows,
     whole,
 )
-from eii_custodian.mobility.inputs import CheckedInputs, GroupFlow
+from eii_custodian.mobility.inputs import CheckedInputs, GroupFlow, group_count
 from eii_custodian.mobility.models import (
     ACTIVITY_SEGMENTS,
     EXACT,
@@ -134,7 +134,7 @@ def _move_day(
             counts = stocks.setdefault(
                 flow.home_zone, dict.fromkeys(activities, Fraction(0))
             )
-            counts[flow.activity] += Fraction(flow.count)
+            counts[flow.activity] += Fraction(group_count(inputs, flow, "regular"))
     by_zone = {zone: sum(counts.values()) for zone, counts in stocks.items()}
     if Fraction(numbers.attendance) > sum(by_zone.values()):
         raise MobilityRefusal("impossible_margin")

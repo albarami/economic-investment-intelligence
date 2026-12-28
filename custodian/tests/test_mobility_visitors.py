@@ -6,14 +6,24 @@ import ast
 import calendar
 import hashlib
 import json
+import math
 from dataclasses import fields, replace
 from decimal import Decimal, localcontext
 from fractions import Fraction
 from pathlib import Path
+from typing import cast
 
 import pytest
 import yaml
-from custodian.tests.mobility_fixtures import MANIFEST, bound_seasons, one_zone_request
+from custodian.tests.mobility_fixtures import (
+    CELL_A,
+    CELL_B,
+    MANIFEST,
+    ZONE_A,
+    bound_seasons,
+    one_zone_request,
+    two_zone_request,
+)
 from custodian.tests.repository_root import repository_root
 from custodian.tests.visitor_fixtures import (
     HEALTH_SOURCE,
@@ -42,11 +52,16 @@ from eii_custodian.mobility.cube import (
     CubeResult,
     build_presence,
 )
-from eii_custodian.mobility.inputs import load_schedule, load_split_rule
+from eii_custodian.mobility.inputs import admit_inputs, load_schedule, load_split_rule
 from eii_custodian.mobility.models import (
+    EMPTY_SEASONS,
     S1_UNWRITTEN,
+    BoundSeasons,
+    EventNumbers,
     FrameCell,
     MobilityRefusal,
+    PresenceRequest,
+    SeasonFactor,
     SourceChain,
 )
 from eii_custodian.mobility.visitors import (
@@ -176,11 +191,12 @@ def test_month_shares_enter_the_manifest_as_the_visitor_season(
     schedule = load_schedule(manifest)
     assert schedule.morning_start == 450
     assert schedule.friday_closure_minutes == 80
-    assert {item.season: item.factor for item in factors.decimal_factors} == {
+    expected = {
         "regular": fraction_to_decimal(factors.regular),
         "summer": fraction_to_decimal(factors.summer),
         "ramadan": fraction_to_decimal(factors.regular),
     }
+    assert {item.season: item.factor for item in factors.decimal_factors} == expected
     # The wrapper carries the complete resolved calibration:
     # all twelve resolved shares, the (source, manifest, share) digest triple,
     # the source payload the resolution read and the calendar year the
@@ -191,6 +207,17 @@ def test_month_shares_enter_the_manifest_as_the_visitor_season(
     assert bound.payload == shape.payload
     assert bound.year == _f19_year()
     source, manifest_sha, checksum = bound.digests
+    request = replace(
+        one_zone_request(tmp_path / "build"),
+        manifest_path=manifest,
+        visitor_seasons=factors.decimal_factors,
+    )
+    inputs = admit_inputs(request)
+    _check_damaged_bindings(request)
+    assert inputs.split_rule == "invented split rule for a test"
+    assert inputs.schedule.morning_start == 450
+    assert inputs.schedule.friday_closure_minutes == 80
+    assert inputs.visitor_seasons == expected
     # The three digest members are checked when the shape itself
     # enters factor resolution: each damaged MonthShape changes one member
     # and keeps the resolved shares and payload.
@@ -205,6 +232,11 @@ def test_month_shares_enter_the_manifest_as_the_visitor_season(
     ):
         with pytest.raises(MobilityRefusal, match="source_hash"):
             season_factors(damaged_shape, manifest, load_scorecard(SCORECARD))
+    result = build_presence(request)
+    flat = build_presence(one_zone_request(tmp_path / "flat"))
+    assert _visitor_people(result, "weekday", "summer", 0) == _visitor_people(
+        flat, "weekday", "summer", 0
+    ) * fraction_to_decimal(factors.summer)
     # A substituted manifest, or factors detached from this one, refuse.
     substituted = tmp_path / "substituted.yaml"
     substituted.write_text(
@@ -220,6 +252,80 @@ def test_month_shares_enter_the_manifest_as_the_visitor_season(
         season_factors(detached, manifest, load_scorecard(SCORECARD))
     with pytest.raises(MobilityRefusal, match="source_hash"):
         season_factors(shape.shares, manifest, load_scorecard(SCORECARD))
+    _check_detached_seasons(request, substituted, tmp_path / "removed.yaml")
+
+
+def _check_damaged_bindings(request: PresenceRequest) -> None:
+    """Change only one part of each binding so the intended check is reached."""
+    bound = request.visitor_seasons
+    source, manifest_sha, checksum = bound.digests
+    for damaged, reason in (
+        (_rebound(bound, shares=()), "shape_not_partition"),
+        (_rebound(bound, digests=(source, manifest_sha)), "source_hash"),
+        (_rebound(bound, digests=("", manifest_sha, checksum)), "source_hash"),
+        (
+            _rebound(bound, digests=("0" * 64, manifest_sha, checksum)),
+            "source_hash",
+        ),
+        (
+            _rebound(bound, digests=(source, "0" * 64, checksum)),
+            "source_hash",
+        ),
+        (_rebound(bound, digests=(source, manifest_sha, "")), "source_hash"),
+        (
+            _rebound(bound, digests=(source, manifest_sha, "0" * 64)),
+            "source_hash",
+        ),
+        (_rebound(bound, payload=b""), "source_hash"),
+        (_rebound(bound, year=None), "missing_calibration"),
+        (
+            _rebound(
+                bound,
+                rows=tuple(
+                    SeasonFactor(item.season, item.factor * Decimal(2))
+                    for item in bound
+                ),
+            ),
+            "source_hash",
+        ),
+    ):
+        with pytest.raises(MobilityRefusal, match=reason):
+            build_presence(replace(request, visitor_seasons=damaged))
+
+
+def _check_detached_seasons(
+    request: PresenceRequest, substituted: Path, removed: Path
+) -> None:
+    """A season cannot travel to a substituted manifest or shed its binding."""
+    manifest = request.manifest_path
+    bound = request.visitor_seasons
+    with pytest.raises(MobilityRefusal, match="source_hash"):
+        build_presence(replace(request, manifest_path=substituted))
+    document = yaml.safe_load(manifest.read_text(encoding="utf-8"))
+    del document["mob.visitor_month_shape"]
+    removed.write_text(yaml.safe_dump(document), encoding="utf-8")
+    with pytest.raises(MobilityRefusal, match="source_hash"):
+        build_presence(replace(request, manifest_path=removed))
+    # Factors resolved against the substituted manifest are detached from the
+    # admitted one and refuse at the same boundary.
+    detached_factors = season_factors(
+        bound_month_shape(bound.shares, substituted),
+        substituted,
+        load_scorecard(SCORECARD),
+    )
+    with pytest.raises(MobilityRefusal, match="source_hash"):
+        build_presence(
+            replace(request, visitor_seasons=detached_factors.decimal_factors)
+        )
+    # Plain tuples carry no binding, including a tuple of the original rows.
+    with pytest.raises(MobilityRefusal, match="source_hash"):
+        build_presence(
+            replace(request, visitor_seasons=tuple(detached_factors.decimal_factors))
+        )
+    with pytest.raises(MobilityRefusal, match="source_hash"):
+        build_presence(replace(request, visitor_seasons=tuple(bound)))
+    with pytest.raises(MobilityRefusal, match="source_hash"):
+        build_presence(replace(request, visitor_seasons=()))
 
 
 def test_distinct_source_payloads_keep_their_source_identity(
@@ -482,6 +588,217 @@ def test_factor_one_keeps_the_one_zone_cube(tmp_path: Path) -> None:
     }
     assert _visitor_people(result, "weekday", "regular", 0) == Decimal(250)
     assert _visitor_people(result, "weekday", "summer", 0) == Decimal(250)
+
+
+def test_summer_factor_scales_visitors_only(tmp_path: Path) -> None:
+    """A summer factor of 2 doubles summer visitors. Residents and workers stay put."""
+    base = one_zone_request(tmp_path)
+    low = build_presence(base)
+    # The weights 13892:52947 resolve the summer factor to exactly two.
+    high = build_presence(
+        replace(
+            base,
+            visitor_seasons=bound_seasons(
+                regular=Fraction(13892), summer=Fraction(52947)
+            ),
+        )
+    )
+    assert _visitor_people(high, "weekday", "summer", 0) == Decimal(500)
+    assert _visitor_people(low, "weekday", "summer", 0) == Decimal(250)
+    assert _activity_rows(high, "resident_not_working") == _activity_rows(
+        low, "resident_not_working"
+    )
+    assert _activity_rows(high, "office_worker") == _activity_rows(low, "office_worker")
+    assert _segment_rows(high, "resident") == _segment_rows(low, "resident")
+    assert _segment_rows(high, "worker") == _segment_rows(low, "worker")
+
+
+def test_an_event_day_moves_the_regular_scaled_visitors(tmp_path: Path) -> None:
+    """Event days use the regular factor. The moved visitors are that scaled stock."""
+    request = two_zone_request(tmp_path)
+    events = dict(request.events)
+    events["national_day"] = EventNumbers(
+        attendance=Decimal("100"),
+        start_slot=10,
+        end_slot=14,
+        arrival_slots=0,
+        departure_slots=0,
+    )
+    # The weights 92:19 resolve the regular factor to exactly five quarters.
+    scaled_request = replace(
+        request,
+        events=events,
+        visitor_seasons=bound_seasons(regular=Fraction(92), summer=Fraction(19)),
+    )
+    scaled = build_presence(scaled_request)
+    found = _cell_people(scaled, "national_day", "regular", 12, "visitor", CELL_A)
+    assert found == _remaining(scaled_request)
+    assert found != _remaining_unscaled(scaled_request)
+
+
+def test_cube_visitor_months_use_the_tolerance_written_beforehand(
+    tmp_path: Path,
+) -> None:
+    """F19 reads half-hour visitor people, then the scorecard tolerance written first."""
+    public = (Fraction(1, 12),) * 12
+    expected = simulated_month_shape(
+        {"regular": Fraction(250), "summer": Fraction(500), "ramadan": Fraction(250)},
+        MANIFEST,
+        load_scorecard(SCORECARD),
+    )
+    gap = seasonal_gap(public, expected.shares, Fraction(1)).gap
+    assert gap > 0
+    card_path = tmp_path / "scorecard.yaml"
+    write_scorecard(card_path, f19=str(gap), x1="1/5")
+    # The weights 92:199 resolve to a summer factor of exactly twice the
+    # regular factor, so the simulated month shape keeps the flat
+    # (1, 2, 1)-proportional daily levels the expected gap is computed from.
+    request = replace(
+        one_zone_request(tmp_path),
+        visitor_seasons=bound_seasons(regular=Fraction(92), summer=Fraction(199)),
+    )
+    result = build_presence(request)
+    daily = {
+        "regular": Fraction(_visitor_people(result, "weekday", "regular", 0)),
+        "summer": Fraction(_visitor_people(result, "weekday", "summer", 0)),
+        "ramadan": Fraction(_visitor_people(result, "weekday", "ramadan", 0)),
+    }
+    simulated = simulated_month_shape(daily, MANIFEST, load_scorecard(SCORECARD))
+    tolerance = require_tolerance(load_scorecard(card_path), "F19")
+    assert seasonal_gap(public, simulated.shares, tolerance).passed is True
+    tight = tmp_path / "tight.yaml"
+    write_scorecard(tight, f19=str(gap - Fraction(1, 1200)), x1="1/5")
+    smaller = require_tolerance(load_scorecard(tight), "F19")
+    assert seasonal_gap(public, simulated.shares, smaller).passed is False
+
+
+def test_admission_refuses_empty_repeated_unknown_and_negative_factors(
+    tmp_path: Path,
+) -> None:
+    """The four season plants: empty, repeated, unknown, negative."""
+    request = one_zone_request(tmp_path)
+    with pytest.raises(MobilityRefusal) as empty:
+        admit_inputs(replace(request, visitor_seasons=()))
+    assert empty.value.reason == "source_hash"
+    with pytest.raises(MobilityRefusal) as repeated:
+        admit_inputs(
+            replace(
+                request,
+                visitor_seasons=_rebound(
+                    request.visitor_seasons,
+                    rows=(
+                        SeasonFactor("regular", Decimal(1)),
+                        SeasonFactor("regular", Decimal(1)),
+                        SeasonFactor("summer", Decimal(1)),
+                    ),
+                ),
+            )
+        )
+    assert repeated.value.reason == "missing_calibration"
+    with pytest.raises(MobilityRefusal) as unknown:
+        admit_inputs(
+            replace(
+                request,
+                visitor_seasons=_rebound(
+                    request.visitor_seasons,
+                    rows=(
+                        SeasonFactor("regular", Decimal(1)),
+                        SeasonFactor("summer", Decimal(1)),
+                        SeasonFactor("autumn", Decimal(1)),
+                    ),
+                ),
+            )
+        )
+    assert unknown.value.reason == "unknown_enum"
+    with pytest.raises(MobilityRefusal) as negative:
+        admit_inputs(
+            replace(
+                request,
+                visitor_seasons=_rebound(
+                    request.visitor_seasons,
+                    rows=(
+                        SeasonFactor("regular", Decimal(1)),
+                        SeasonFactor("summer", Decimal(1)),
+                        SeasonFactor("ramadan", Decimal(-1)),
+                    ),
+                ),
+            )
+        )
+    assert negative.value.reason == "invalid_factor"
+
+
+@pytest.mark.parametrize("case", ["duplicate", "missing"])
+def test_one_season_row_change_reaches_its_own_guard(tmp_path: Path, case: str) -> None:
+    """One row change of a valid binding: a repeated season, or one season missing.
+
+    Shares, the three digests, the year and the payload stay as resolved, so the
+    refusal comes from the duplicate guard or the complete-set guard alone.
+    """
+    request = one_zone_request(tmp_path)
+    bound = request.visitor_seasons
+    admit_inputs(request)
+    rows = (*bound, bound[0]) if case == "duplicate" else tuple(bound)[:-1]
+    damaged = _rebound(bound, rows=rows)
+    assert (damaged.shares, damaged.digests, damaged.year, damaged.payload) == (
+        bound.shares,
+        bound.digests,
+        bound.year,
+        bound.payload,
+    )
+    with pytest.raises(MobilityRefusal) as refused:
+        admit_inputs(replace(request, visitor_seasons=damaged))
+    assert refused.value.reason == "missing_calibration"
+
+
+@pytest.mark.parametrize(
+    ("member", "reason"),
+    [
+        ("wrapper", "source_hash"),
+        ("row", "person_row"),
+        ("extra_digest", "source_hash"),
+        ("digests", "source_hash"),
+        ("shares", "shape_not_partition"),
+        ("payload", "source_hash"),
+        ("year", "missing_calibration"),
+        ("flag", "missing_calibration"),
+        ("season", "unknown_enum"),
+    ],
+)
+def test_malformed_season_members_refuse(
+    tmp_path: Path, member: str, reason: str
+) -> None:
+    class OtherBinding(BoundSeasons):
+        pass
+
+    class OtherRow(SeasonFactor):
+        pass
+
+    request = one_zone_request(tmp_path)
+    bound = request.visitor_seasons
+    damaged = {
+        "wrapper": OtherBinding(
+            bound, bound.shares, bound.digests, bound.year, bound.payload
+        ),
+        "row": _rebound(bound, rows=(OtherRow("regular", Decimal(1)), *bound[1:])),
+        "extra_digest": _rebound(bound, digests=(*bound.digests, "extra")),
+        "flag": _rebound(bound, year=True),
+        "digests": _rebound(bound, digests=list(bound.digests)),
+        "shares": _rebound(bound, shares=list(bound.shares)),
+        "payload": _rebound(bound, payload=bytearray(bound.payload)),
+        "year": _rebound(bound, year=0),
+        "season": _rebound(bound, rows=(replace(bound[0], season=[]), *bound[1:])),
+    }
+    with pytest.raises(MobilityRefusal, match=f"^{reason}$"):
+        admit_inputs(replace(request, visitor_seasons=damaged[member]))
+
+
+def test_omitting_the_visitor_season_refuses(tmp_path: Path) -> None:
+    values = vars(one_zone_request(tmp_path)).copy()
+    values.pop("visitor_seasons", None)
+    request = PresenceRequest(**values)
+    with pytest.raises(MobilityRefusal, match=r"^source_hash$"):
+        admit_inputs(request)
+    assert request.visitor_seasons is EMPTY_SEASONS
 
 
 def test_hotel_supply_sets_the_level_and_the_share(tmp_path: Path) -> None:
@@ -1530,6 +1847,21 @@ def test_planted_empty_projection_refuses() -> None:
     assert caught.value.reason == "missing_calibration"
 
 
+def test_planted_non_season_factor_item_refuses(tmp_path: Path) -> None:
+    """An item that is not a season factor refuses."""
+    request = one_zone_request(tmp_path)
+    with pytest.raises(MobilityRefusal) as caught:
+        admit_inputs(
+            replace(
+                request,
+                visitor_seasons=_rebound(
+                    request.visitor_seasons, rows=("not-a-factor",)
+                ),
+            )
+        )
+    assert caught.value.reason == "person_row"
+
+
 def test_planted_missing_appended_key_refuses(tmp_path: Path) -> None:
     """A manifest that drops one appended visitor key refuses."""
     path = tmp_path / "manifest.yaml"
@@ -1741,6 +2073,26 @@ def test_fix_report_target_is_the_scorecard_target() -> None:
     assert any(
         source == "" and "fidelity report" in section for source, section in anchors
     )
+
+
+def test_fix_season_factor_must_be_a_finite_decimal(tmp_path: Path) -> None:
+    """A factor that is not a finite decimal refuses."""
+    request = one_zone_request(tmp_path)
+    samples = (1.5, True, Decimal("Infinity"), Decimal("NaN"), 2)
+    for sample in samples:
+        seasons = (
+            SeasonFactor("regular", sample),
+            SeasonFactor("summer", Decimal(1)),
+            SeasonFactor("ramadan", Decimal(1)),
+        )
+        with pytest.raises(MobilityRefusal) as caught:
+            admit_inputs(
+                replace(
+                    request,
+                    visitor_seasons=_rebound(request.visitor_seasons, rows=seasons),
+                )
+            )
+        assert caught.value.reason == "invalid_factor"
 
 
 def test_fix_negative_monthly_counts_refuse(tmp_path: Path) -> None:
@@ -2151,6 +2503,28 @@ def _year_card(year: int | None) -> Scorecard:
     )
 
 
+_UNSET = object()
+
+
+def _rebound(
+    bound: BoundSeasons,
+    *,
+    rows: tuple[object, ...] | None = None,
+    shares: tuple[Fraction, ...] | None = None,
+    digests: tuple[str, ...] | None = None,
+    year: int | object | None = _UNSET,
+    payload: bytes | None = None,
+) -> BoundSeasons:
+    """The explicit corruption path: one member of a resolved binding changed."""
+    return BoundSeasons(
+        cast("tuple[SeasonFactor, ...]", bound if rows is None else rows),
+        bound.shares if shares is None else shares,
+        bound.digests if digests is None else digests,
+        cast("int | None", bound.year if year is _UNSET else year),
+        bound.payload if payload is None else payload,
+    )
+
+
 def _visitor_people(result: CubeResult, day: str, season: str, slot: int) -> Decimal:
     return sum(
         (
@@ -2163,6 +2537,79 @@ def _visitor_people(result: CubeResult, day: str, season: str, slot: int) -> Dec
         ),
         Decimal(0),
     )
+
+
+def _cell_people(
+    result: CubeResult, day: str, season: str, slot: int, activity: str, cell: int
+) -> Decimal:
+    return sum(
+        (
+            row.people
+            for row in result.half_hours
+            if row.activity == activity
+            and row.day_type == day
+            and row.season == season
+            and row.slot == slot
+            and row.cell == cell
+        ),
+        Decimal(0),
+    )
+
+
+def _activity_rows(result: CubeResult, activity: str) -> tuple[object, ...]:
+    return tuple(
+        row
+        for row in result.half_hours
+        if row.activity == activity and row.day_type == "weekday"
+    )
+
+
+def _segment_rows(result: CubeResult, segment: str) -> tuple[object, ...]:
+    return tuple(row for row in result.presence if row.segment == segment)
+
+
+def _remaining(request: PresenceRequest) -> Decimal:
+    """At slot 12 visitors are at home before the event, which is in B.
+
+    A is first by zone and visitors last by activity. A gets the floor
+    of its share in whole steps. Visitors get what remains after both
+    resident groups have taken the floor of their shares.
+    """
+    regular = next(
+        row.factor for row in request.visitor_seasons if row.season == "regular"
+    )
+    beta = request.calibration.discretionary_beta
+    numbers = request.events["national_day"]
+    minutes = {
+        (cost.origin_zone, cost.destination_zone): cost.minutes
+        for cost in request.costs
+    }
+    zone_of = {cell.cell: cell.zone for cell in request.frame}
+    event_zone = zone_of[CELL_B]
+    visitors = {row.zone: row.visitors * regular for row in request.stocks}
+    audience = {
+        row.zone: row.family_not_working + row.family_student + visitors[row.zone]
+        for row in request.stocks
+    }
+    weights = {
+        zone: Fraction(people) * Fraction((-beta * minutes[(zone, event_zone)]).exp())
+        for zone, people in audience.items()
+    }
+    steps = 10**12
+    draw = math.floor(
+        Fraction(numbers.attendance) * steps * weights[ZONE_A] / sum(weights.values())
+    )
+    origin = next(row for row in request.stocks if row.zone == ZONE_A)
+    residents = sum(
+        math.floor(draw * Fraction(count) / Fraction(audience[ZONE_A]))
+        for count in (origin.family_not_working, origin.family_student)
+    )
+    return visitors[ZONE_A] - Decimal(draw - residents) / steps
+
+
+def _remaining_unscaled(request: PresenceRequest) -> Decimal:
+    """The same count when the regular visitor season factor does not scale."""
+    return _remaining(replace(request, visitor_seasons=bound_seasons()))
 
 
 def _mean_factors(

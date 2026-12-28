@@ -3,16 +3,19 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from decimal import Decimal
+from decimal import Context, Decimal, getcontext
 
 from eii_custodian.mobility.events import relocate
 from eii_custodian.mobility.inputs import (
     CheckedInputs,
     GroupFlow,
     admit_inputs,
+    cell_shares,
+    group_count,
 )
 from eii_custodian.mobility.models import (
     ACTIVITY_SEGMENTS,
+    EXACT,
     EXEMPT_CATEGORIES,
     GRAVITY_TOLERANCE,
     HALF_HOURS,
@@ -372,9 +375,7 @@ def _half_hours(
     for day, season in inputs.profiles:
         schedule_day = inputs.schedule_day(day)
         for flow in flows:
-            count = flow.count
-            if flow.family and season == "summer":
-                count = count * (1 - inputs.calibration.summer_resident_absence)
+            count = group_count(inputs, flow, season)
             for slot in range(HALF_HOURS):
                 state = schedule_state(
                     flow.activity, schedule_day, season, slot, inputs.schedule
@@ -398,6 +399,17 @@ def _half_hours(
             for slot in range(HALF_HOURS):
                 computed.add((day, season, slot, activity))
     return presence, trips, computed
+
+
+def _placement_context(inputs: CheckedInputs, flow: GroupFlow, season: str) -> Context:
+    """Keep the full scaled stock through the final cell's remainder.
+
+    Ratios use the usual precision. Only a scaled visitor flow needs wider
+    sums and differences, so a unit factor preserves the original placement.
+    """
+    if flow.activity == "visitor" and inputs.visitor_seasons[season] != 1:
+        return EXACT
+    return getcontext()
 
 
 def _place(
@@ -442,8 +454,9 @@ def _place(
         fraction = discretionary_fraction(
             flow.activity, schedule_day, season, inputs, apply_national=apply_national
         )
-        leaving = count * fraction
-        staying = count - leaving
+        context = _placement_context(inputs, flow, season)
+        leaving = context.multiply(count, fraction)
+        staying = context.subtract(count, leaving)
         _spread_add(
             inputs,
             presence,
@@ -476,8 +489,10 @@ def _spread_add(
     kind: str,
     zone: str,
 ) -> None:
-    for cell, share in inputs.spread(zone, kind, count):
-        _add(presence, day, season, slot, flow.activity, cell, flow.home_zone, share)
+    context = _placement_context(inputs, flow, season)
+    for cell, share in inputs.spread(zone, kind, count, context=context):
+        key = (day, season, slot, flow.activity, cell, flow.home_zone)
+        _add(presence, key, share, context)
 
 
 def _send_discretionary(
@@ -501,15 +516,11 @@ def _send_discretionary(
             inputs, presence, flow, count, day, season, slot, kind, flow.home_zone
         )
         return
+    context = _placement_context(inputs, flow, season)
     items = tuple(sorted(weights.items()))
-    placed = Decimal(0)
-    for index, (cell, weight) in enumerate(items):
-        if index == len(items) - 1:
-            share = count - placed
-        else:
-            share = count * weight / total
-            placed += share
-        _add(presence, day, season, slot, flow.activity, cell, flow.home_zone, share)
+    for cell, share in cell_shares(items, total, count, context):
+        key = (day, season, slot, flow.activity, cell, flow.home_zone)
+        _add(presence, key, share, context)
         zone = inputs.zone_of(cell)
         trips.append(
             TripStart(
@@ -551,18 +562,11 @@ def _attractions(
 
 
 def _add(
-    presence: dict[SlotKey, Decimal],
-    day: str,
-    season: str,
-    slot: int,
-    activity: str,
-    cell: int,
-    home_zone: str,
-    count: Decimal,
+    presence: dict[SlotKey, Decimal], key: SlotKey, count: Decimal, context: Context
 ) -> None:
     if count == 0:
         return
-    presence[(day, season, slot, activity, cell, home_zone)] += count
+    presence[key] = context.add(presence[key], count)
 
 
 class CubeResult:

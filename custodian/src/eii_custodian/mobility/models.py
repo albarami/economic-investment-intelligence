@@ -503,3 +503,4 @@ class PresenceRequest:
     plants: tuple[PlantedRecord, ...] = ()
     protected_total: Decimal | None = None
     schedule_parts: tuple[Decimal, ...] | None = None
+    visitor_seasons: BoundSeasons = EMPTY_SEASONS

@@ -5,7 +5,7 @@ import re
 from collections import defaultdict
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, fields
-from decimal import Decimal, InvalidOperation
+from decimal import Context, Decimal, InvalidOperation, getcontext
 from pathlib import Path
 
 from eii_custodian.conformance.constants import AGE_BANDS as CONTRACT_AGE_BANDS
@@ -30,9 +30,11 @@ from eii_custodian.mobility.models import (
     HOURS,
     ORDINARY_DAYS,
     S1_UNWRITTEN,
+    SEASONS,
     SLOT_MINUTES,
     WORKER_ACTIVITIES,
     AgeCount,
+    BoundSeasons,
     BuildMetadata,
     Calibration,
     CategoryWeight,
@@ -46,6 +48,7 @@ from eii_custodian.mobility.models import (
     PlantedRecord,
     PresenceRequest,
     Schedule,
+    SeasonFactor,
     ShapeWeight,
     SourceChain,
     TravelCost,
@@ -145,6 +148,7 @@ class CheckedInputs:
     split_rule: str
     plant_cells: frozenset[int]
     schedule: Schedule
+    visitor_seasons: dict[str, Decimal]
     cell_weights: tuple[CellWeight, ...] = ()
     _frame: tuple[FrameCell, ...] = ()
 
@@ -153,7 +157,7 @@ class CheckedInputs:
         return self.event_base.get(day, day)
 
     def spread(
-        self, zone: str, kind: str, count: Decimal
+        self, zone: str, kind: str, count: Decimal, *, context: Context | None = None
     ) -> tuple[tuple[int, Decimal], ...]:
         """Spread one zone's people of one kind over its cells. The parts sum to ``count``."""
         if count == 0:
@@ -168,17 +172,9 @@ class CheckedInputs:
         )
         if not matched:
             raise MobilityRefusal("missing_cell_weight")
-        weight_sum = sum((row.weight for row in matched), Decimal(0))
-        placed = Decimal(0)
-        shares: list[tuple[int, Decimal]] = []
-        for index, row in enumerate(matched):
-            if index == len(matched) - 1:
-                share = count - placed
-            else:
-                share = count * row.weight / weight_sum
-                placed += share
-            shares.append((row.cell, share))
-        return tuple(shares)
+        items = tuple((row.cell, row.weight) for row in matched)
+        total = sum((row.weight for row in matched), Decimal(0))
+        return tuple(cell_shares(items, total, count, context or getcontext()))
 
     def frame_cells(self) -> frozenset[int]:
         """Every cell of the admitted frame."""
@@ -218,6 +214,42 @@ class CheckedInputs:
         if len(codes) != 1:
             raise MobilityRefusal("anchor_municipality_missing")
         return next(iter(codes))
+
+
+def cell_shares(
+    items: tuple[tuple[int, Decimal], ...],
+    total: Decimal,
+    count: Decimal,
+    context: Context,
+) -> Iterator[tuple[int, Decimal]]:
+    """Spread people over ordered cells, keeping the final remainder.
+
+    A scaled visitor count can have more digits than a rounded ratio.
+    Only give its remainder to a cell with weight, and never allocate
+    more than the stock left by the preceding cells.
+    """
+    if context is EXACT:
+        items = tuple(item for item in items if item[1] > 0)
+    placed = Decimal(0)
+    for index, (cell, weight) in enumerate(items):
+        if index == len(items) - 1:
+            share = context.subtract(count, placed)
+        else:
+            share = count * weight / total
+            if context is EXACT:
+                share = min(share, context.subtract(count, placed))
+            placed = context.add(placed, share)
+        yield cell, share
+
+
+def group_count(inputs: CheckedInputs, flow: GroupFlow, season: str) -> Decimal:
+    """People in one profile. Family flows take the summer resident absence."""
+    count = flow.count
+    if flow.activity == "visitor":
+        count = EXACT.multiply(count, inputs.visitor_seasons[season])
+    elif flow.family and season == "summer":
+        count = count * (1 - inputs.calibration.summer_resident_absence)
+    return count
 
 
 def admit_gate(rules_path: Path, record: Mapping[str, object]) -> CheckedGate:
@@ -272,6 +304,69 @@ def load_split_rule(path: Path) -> str:
     if not isinstance(value, str) or value.strip() == "":
         raise MobilityRefusal("missing_calibration")
     return value
+
+
+def _visitor_seasons(
+    factors: tuple[SeasonFactor, ...], manifest: Path
+) -> dict[str, Decimal]:
+    """Exactly regular, summer and ramadan, each once, each factor non-negative.
+
+    Bind the payload, admitted manifest and month shares to their digests.
+    Recompute the factors for the carried year and the manifest's window.
+    """
+    from eii_custodian.mobility.visitors import (
+        _factor_pair,
+        _file_sha,
+        _partition,
+        fraction_to_decimal,
+        read_summer_window,
+        share_digest,
+    )
+
+    if (
+        type(factors) is not BoundSeasons
+        or type(factors.digests) is not tuple
+        or len(factors.digests) != 3
+        or factors.digests[1] != _file_sha(manifest)
+    ):
+        raise MobilityRefusal("source_hash")
+    found: dict[str, Decimal] = {}
+    for item in factors:
+        if type(item) is not SeasonFactor:
+            raise MobilityRefusal("person_row")
+        if type(item.season) is not str or item.season not in SEASONS:
+            raise MobilityRefusal("unknown_enum")
+        if item.season in found:
+            raise MobilityRefusal("missing_calibration")
+        if type(item.factor) is not Decimal or not item.factor.is_finite():
+            raise MobilityRefusal("invalid_factor")
+        if item.factor < 0:
+            raise MobilityRefusal("invalid_factor")
+        found[item.season] = item.factor
+    if found.keys() != set(SEASONS):
+        raise MobilityRefusal("missing_calibration")
+    shares = _partition(factors.shares if type(factors.shares) is tuple else ())
+    if (
+        type(factors.payload) is not bytes
+        or factors.digests[0] != hashlib.sha256(factors.payload).hexdigest()
+    ):
+        raise MobilityRefusal("source_hash")
+    if factors.digests[2] != share_digest(shares):
+        raise MobilityRefusal("source_hash")
+    if type(factors.year) is not int:
+        raise MobilityRefusal("missing_calibration")
+    regular, summer = _factor_pair(shares, read_summer_window(manifest), factors.year)
+    expected = {
+        season: fraction_to_decimal(value)
+        for season, value in (
+            ("regular", regular),
+            ("summer", summer),
+            ("ramadan", regular),
+        )
+    }
+    if found != expected:
+        raise MobilityRefusal("source_hash")
+    return found
 
 
 def load_schedule(path: Path) -> Schedule:
@@ -482,6 +577,9 @@ def admit_inputs(request: object) -> CheckedInputs:
         split_rule=split_rule,
         plant_cells=request.plant_cells,
         schedule=schedule,
+        visitor_seasons=_visitor_seasons(
+            request.visitor_seasons, request.manifest_path
+        ),
         cell_weights=request.cell_weights,
         _frame=request.frame,
     )
