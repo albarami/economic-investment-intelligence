@@ -603,6 +603,30 @@
       "note": "Structure declaration only; no live fetch by this builder. "
     },
     {
+      "key": "survey_ext/average-monthly-household-expenditure-and-consumption-by-groups-of-goods-and-services-and-consumption-quintiles",
+      "outcome": "registered_not_fetched",
+      "review_ref": "S3L2-HOUSESPEND.b1; lead publisher-metadata reading 2026-12-28",
+      "terms_words": "The Open Data License outlines the terms and conditions governing the use, reuse, and sharing of datasets published through the State of Qatar's Open Data Platform.\nThe license is based on the Creative Commons Attribution 4.0 International (CC BY 4.0) license, allowing users to access, download, analyze, modify, and reuse open data for both commercial and non-commercial purposes, provided that proper attribution to the data source is maintained.\nExcept as otherwise provided, the contents of this website shall not be reproduced, republished, uploaded, posted, transmitted or otherwise distributed in any way, without the prior written permission of National Planning Council.",
+      "terms_read_on": "2026-11-15",
+      "licence_basis": "dataset",
+      "skip_reason": "",
+      "retrieved_utc": null,
+      "sha256": null,
+      "note": "Declaration only; no fetch or new terms reading. Consumption-quintile unit remains uncleared."
+    },
+    {
+      "key": "survey_ext/average-monthly-household-expenditure-and-consumption-by-groups-of-goods-and-services-and-household-size",
+      "outcome": "registered_not_fetched",
+      "review_ref": "S3L2-HOUSESPEND.b1; lead publisher-metadata reading 2026-12-28",
+      "terms_words": "The Open Data License outlines the terms and conditions governing the use, reuse, and sharing of datasets published through the State of Qatar's Open Data Platform.\nThe license is based on the Creative Commons Attribution 4.0 International (CC BY 4.0) license, allowing users to access, download, analyze, modify, and reuse open data for both commercial and non-commercial purposes, provided that proper attribution to the data source is maintained.\nExcept as otherwise provided, the contents of this website shall not be reproduced, republished, uploaded, posted, transmitted or otherwise distributed in any way, without the prior written permission of National Planning Council.",
+      "terms_read_on": "2026-11-15",
+      "licence_basis": "dataset",
+      "skip_reason": "",
+      "retrieved_utc": null,
+      "sha256": null,
+      "note": "Declaration only; no fetch or new terms reading."
+    },
+    {
       "key": "survey_ext/hotels-and-restaurants-statistics-production-value-by-type-of-revenue-and-main-economic-activity",
       "outcome": "registered_not_fetched",
       "review_ref": "S2-T19 B2; LR-G1 to LR-G14, LR-P1 to LR-P13, LR-T4 to LR-T16; LA-2",

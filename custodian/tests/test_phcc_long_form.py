@@ -234,6 +234,11 @@ def test_n1_exact_registry_shape_and_unchanged_other_rows() -> None:
     assert (entry.row_count_min, entry.row_count_max) == (175, 175)
     path = "custodian/publicdata/sources.yaml"
     current = _raw_rows(path)
+    from custodian.tests.test_household_spending_sources import (
+        remove_household_additions,
+    )
+
+    current = remove_household_additions(current)
     restore_grid_cell_declaration(current)
     old = deepcopy(current)
     restore_weekly_property_counts_2026_12_18(current)
