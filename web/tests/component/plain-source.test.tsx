@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
 import { cleanup, fireEvent, render } from '@testing-library/react';
+import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PublicContextCard } from '../../src/cards/PublicContextCard';
 import { contextFamilies } from '../../src/cards/public-context-contract';
@@ -303,12 +305,70 @@ const ranges = guideSlots({
   published_high_fact_id: 'last',
   price_divisor: 'sample',
 });
-const metrics = new Set([
+// Read each claim at its binding, including the indexed licence counts and
+// the prefix applied to each hotel indicator. T4 also reports unknown forms.
+function cardMetrics(file: string) {
+  const source = ts.createSourceFile(
+    file,
+    readFileSync(file, 'utf8'),
+    ts.ScriptTarget.Latest,
+  );
+  function names(value: ts.Node): string[] {
+    if (ts.isStringLiteralLike(value)) return [value.text];
+    if (ts.isElementAccessExpression(value)) {
+      const key = value.expression.getText(source);
+      const map = source.statements
+        .filter(ts.isVariableStatement)
+        .flatMap((s) => s.declarationList.declarations)
+        .find((d) => d.name.getText(source) === key)?.initializer;
+      if (map && ts.isObjectLiteralExpression(map))
+        return map.properties.flatMap((p) =>
+          names(ts.isPropertyAssignment(p) ? p.initializer : p),
+        );
+    }
+    if (
+      ts.isBinaryExpression(value) &&
+      value.operatorToken.kind === ts.SyntaxKind.PlusToken &&
+      ts.isStringLiteral(value.left) &&
+      value.right.getText(source) === 'indicator'
+    ) {
+      const prefix = value.left.text;
+      const type = source.statements
+        .filter(ts.isTypeAliasDeclaration)
+        .find((d) => d.name.text === 'Indicator')?.type;
+      if (type && ts.isUnionTypeNode(type))
+        return type.types
+          .flatMap((t) => names(ts.isLiteralTypeNode(t) ? t.literal : t))
+          .map((key) => prefix + key);
+    }
+    return expect.fail(
+      file + ' unknown metric binding ' + value.getText(source),
+    );
+  }
+  const keys: string[] = [];
+  function visit(node: ts.Node) {
+    if (
+      (ts.isPropertyAssignment(node) ||
+        ts.isShorthandPropertyAssignment(node)) &&
+      (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) &&
+      node.name.text === 'metric'
+    )
+      keys.push(
+        ...names(ts.isPropertyAssignment(node) ? node.initializer : node),
+      );
+    ts.forEachChild(node, visit);
+  }
+  visit(source);
+  expect(keys, file).not.toHaveLength(0);
+  return keys;
+}
+
+const metrics = [
   ...LAYER_ENTRIES.flatMap((row) => row.metricKeys),
   ...Object.values(contextFamilies).map((row) => row.metric),
   ...FALLBACK_SLOTS.map(([, metric]) => metric),
   ...ranges.map((row) => row.metric),
-]);
+];
 
 describe.each(['en', 'ar'] as const)('source language %s', (language) => {
   const ar = language === 'ar';
@@ -1004,13 +1064,89 @@ describe.each(['en', 'ar'] as const)('source language %s', (language) => {
     );
   });
   it('T4 accounts for the closed metric lists', () => {
-    for (const metric of metrics) {
+    const all = new Set([
+      ...metrics,
+      ...cardMetrics('src/api/market-reads.ts'),
+      ...cardMetrics('src/api/sheets.ts'),
+    ]);
+    for (const metric of all) {
       const panel = drawer(language, figure(metric));
-      expect(
-        panel.querySelector('[data-part="method-words"]')?.textContent,
-        metric,
-      ).toBeTruthy();
+      expect
+        .soft(
+          panel.querySelector('[data-part="method-words"]')?.textContent,
+          metric,
+        )
+        .toBeTruthy();
     }
+  });
+  it.each([
+    [
+      'issued_count',
+      ['source gives', 'licences issued'],
+      ['ينشر المصدر', 'الرخص الصادرة'],
+    ],
+    [
+      'issued_total',
+      ['add up', 'both issued and cancelled'],
+      ['نجمع', 'الصادرة وعدد الرخص الملغاة معًا'],
+    ],
+    [
+      'cancelled_count',
+      ['source gives', 'licences cancelled'],
+      ['ينشر المصدر', 'الرخص الملغاة'],
+    ],
+    [
+      'cancelled_total',
+      [
+        'add cancellations',
+        'also report licences issued',
+        'only cancellations for this activity',
+      ],
+      ['نجمع', 'الصادرة والملغاة معًا', 'غابت بيانات الإصدار لهذا النشاط'],
+    ],
+    [
+      'cancelled_without_bulk',
+      [
+        'recalculate the cancellation total',
+        'without months',
+        'unusually high across Qatar',
+      ],
+      [
+        'نعيد حساب مجموع الإلغاءات',
+        'استبعاد الأشهر',
+        'على مستوى قطر',
+        'غير معتاد',
+      ],
+    ],
+    [
+      'residents_count',
+      ['published count for each municipality', 'add those counts'],
+      ['المنشور لكل بلدية', 'نجمع هذه الأعداد'],
+    ],
+    [
+      'residents_share',
+      ['divide', 'all ages in the same table'],
+      ['نقسم', 'كل الأعمار في الجدول نفسه'],
+    ],
+    [
+      'pay_monthly_mean',
+      ['total monthly pay', 'number of paid workers', 'individual’s pay'],
+      ['مجموع الأجور الشهرية', 'عدد العاملين بأجر', 'أجر الفرد'],
+    ],
+    [
+      'pay_paid_workers',
+      ['add the published counts', 'paid workers included'],
+      ['نجمع الأعداد المنشورة', 'للعاملين بأجر'],
+    ],
+  ] as const)('explains %s in its source panel', (metric, enWords, arWords) => {
+    const method = drawer(language, figure(metric)).querySelector(
+      '[data-part="method-words"]',
+    )?.textContent;
+    for (const word of ar ? arWords : enWords)
+      expect(method ?? '', metric).toContain(word);
+    expect(method).not.toContain(
+      text(language, 'pick.method.published_figure'),
+    );
   });
   it('T5 identifies sums, counts, distances, estimates and comparisons', () => {
     const zone = figure('ranked_ratio');
