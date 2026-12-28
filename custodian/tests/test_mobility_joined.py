@@ -63,7 +63,22 @@ def _fingerprints(request, directory):
     assert (
         build.situations and build.withheld_presence_rows and build.withheld_flow_rows
     )
-    files = {name: sha(data) for name, data in tree_bytes(bundle).items()}
+    payloads = tree_bytes(bundle)
+    coverage = payloads["coverage.json"]
+    added_gaps = [
+        "For national_day, no dated event was chosen.",
+        "For match_day, no dated event was chosen.",
+        "The calendar is not claimed to hold every event.",
+    ]
+    assert json.loads(coverage)["known_gaps"][-len(added_gaps) :] == added_gaps
+    added_bytes = ("," + ",".join(json.dumps(gap) for gap in added_gaps)).encode()
+    assert coverage.count(added_bytes) == 1
+    # Keep the original byte pins: remove only the separately checked addition.
+    payloads["coverage.json"] = coverage.replace(added_bytes, b"", 1)
+    files = {name: sha(data) for name, data in payloads.items()}
+    assert build.dated_events is request.dated_events
+    assert not build.dated_events
+    del build.dated_events  # The old cube pin predates this context-only field.
     return files, result_digest(build)
 
 

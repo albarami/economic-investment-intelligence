@@ -545,7 +545,8 @@ def _kind_bucket() -> dict[str, Decimal]:
 
 
 def _known_gaps(build: CubeResult) -> list[str]:
-    """Declared gaps, the trip-generation gap, and one sentence per withheld fact."""
+    """Declared gaps, withheld facts and the limits of dated calendar context."""
+    selected = {item.selection.day_type: item for item in build.dated_events}
     return [
         *DECLARED_GAPS,
         f"The active parameter set is {build.parameter_set}.",
@@ -553,6 +554,15 @@ def _known_gaps(build: CubeResult) -> list[str]:
         f"Withheld presence rows: {build.withheld_presence_rows}.",
         f"Withheld flow rows: {build.withheld_flow_rows}.",
         f"Dropped zones: {len(build.dropped_zones)}.",
+        *[
+            (
+                f"For {day}, one dated event of the calendar events_visit_qatar, as of {selected[day].as_of}, was chosen."
+                if day in selected
+                else f"For {day}, no dated event was chosen."
+            )
+            for day in ("national_day", "match_day")
+        ],
+        "The calendar is not claimed to hold every event.",
     ]
 
 

@@ -11,6 +11,7 @@ from typing import cast
 
 from eii_custodian.conformance.constants import AGE_BANDS as CONTRACT_AGE_BANDS
 from eii_custodian.conformance.nationality import resolve_nationality_groups
+from eii_custodian.mobility.dated import EMPTY_EVENTS, BoundEvents, check_bound_events
 from eii_custodian.mobility.door import (
     file_path,
     number,
@@ -157,6 +158,7 @@ class CheckedInputs:
     plant_cells: frozenset[int]
     schedule: Schedule
     visitor_seasons: dict[str, Decimal]
+    dated_events: BoundEvents = EMPTY_EVENTS
     cell_weights: tuple[CellWeight, ...] = ()
     _frame: tuple[FrameCell, ...] = ()
 
@@ -588,6 +590,7 @@ def admit_inputs(request: object) -> CheckedInputs:
         visitor_seasons=_visitor_seasons(
             request.visitor_seasons, request.manifest_path
         ),
+        dated_events=check_bound_events(request.dated_events),
         cell_weights=request.cell_weights,
         _frame=request.frame,
     )

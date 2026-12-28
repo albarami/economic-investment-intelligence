@@ -588,6 +588,9 @@ class CubeResult:
         self.split_rule = ""
         self.half_hours: tuple[HalfHourPresence, ...] = ()
         self.dropped_zones: tuple[str, ...] = ()
+        from eii_custodian.mobility.dated import EMPTY_EVENTS
+
+        self.dated_events = EMPTY_EVENTS
 
 
 def _project(

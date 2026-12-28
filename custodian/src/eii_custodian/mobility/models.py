@@ -8,6 +8,8 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Self
 
+from eii_custodian.mobility.dated import EMPTY_EVENTS, BoundEvents
+
 # Decision 0026 item 11. One constant for both sets. The suite keeps its own floor of 20.
 ACTIVE_MINIMUM = {"A": 20, "B": 30}
 
@@ -506,6 +508,7 @@ class PresenceRequest:
     protected_total: Decimal | None = None
     schedule_parts: tuple[Decimal, ...] | None = None
     visitor_seasons: BoundSeasons = EMPTY_SEASONS
+    dated_events: BoundEvents = EMPTY_EVENTS
 
 
 PresenceKey = tuple[int, str, bool, int]
