@@ -60,6 +60,13 @@ REQUIRED = {
         "test_extension_files_are_the_checked_objects",
     ),
 }
+# Marked test functions outside ``scripts/tests``, by the full dotted path of
+# their module; test_sandbox_prove.py compares it with every tracked test file.
+REQUIRED_ELSEWHERE = {
+    "custodian.tests.test_mobility_cache_admission": (
+        "test_cached_weather_uses_allowed_read_only_sandbox",
+    ),
+}
 PASSED, FAILED, SKIPPED = "passed", "failed", "skipped"
 Case = tuple[str, str, str]
 
@@ -70,6 +77,8 @@ def required_cases() -> frozenset[tuple[str, str]]:
         (MODULE_PREFIX + owner, name)
         for owner, names in REQUIRED.items()
         for name in names
+    ) | frozenset(
+        (owner, name) for owner, names in REQUIRED_ELSEWHERE.items() for name in names
     )
 
 
