@@ -12,3 +12,8 @@ nullable = false
 name = "source_release"
 type = "string"
 nullable = false
+
+[[tables.columns]]
+name = "display_context"
+type = "string"
+nullable = true

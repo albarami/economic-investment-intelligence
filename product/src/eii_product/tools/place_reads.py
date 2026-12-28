@@ -117,13 +117,19 @@ def _inputs(ctx: LayerRead, *tables: str) -> tuple[tuple[str, str], ...]:
     return tuple(dict.fromkeys(result))
 
 
-def _edition(ctx: LayerRead) -> str | None:
+def _directory(ctx: LayerRead) -> tuple[str | None, bool]:
+    """The one edition of the whole directory, and whether a row of it, of any
+    kind and in any place, is still unreviewed: then it gives no count at all.
+    Where it holds no row it cannot say 0 either, because what it lacks was
+    not looked at."""
+    from eii_product.api.public_layers import count_unknown
     from eii_product.tools.public_context_tools import read
 
     rows = read(ctx.store, "place_reads_editions")
-    if len(rows) > 1:
+    editions = {row["source_release"] for row in rows}
+    if len(editions) > 1:
         raise ValueError("period_ambiguous")
-    return rows[0]["source_release"] if rows else None
+    return next(iter(editions), None), count_unknown("pub_place", rows)
 
 
 def _asked(ctx: LayerRead, kind: Kind) -> list[dict[str, Any]]:
@@ -160,8 +166,8 @@ def _no_count(
     ctx: LayerRead, payload: dict[str, Any], bindings: dict[str, ReadBinding]
 ) -> PlaceResult:
     """The list of a directory that gives no count: its table is not released,
-    or a row of the count is withheld as unproven. It has no member, no
-    edition, no source and no fact."""
+    or a row of it is unreviewed. It has no member, no edition, no source and
+    no fact."""
     payload["entries"] = [{"entry": "count", **_missing()}]
     return _finish(ctx, "listed_near", payload, bindings)
 
@@ -290,7 +296,7 @@ def listed_near(
     outline: CircleOutline | PolygonOutline,
     centre: tuple[float, float] | None,
 ) -> PlaceResult:
-    from eii_product.api.public_layers import LayerRead, count_unknown
+    from eii_product.api.public_layers import LayerRead
 
     ctx = LayerRead(store, "public_places")
     kind = args["kind"]
@@ -303,13 +309,12 @@ def listed_near(
     if "pub_place" not in ctx.declared:
         return _no_count(ctx, payload, bindings)
     _require(ctx, "pub_place")
-    edition = _edition(ctx)
+    edition, unreviewed = _directory(ctx)
+    if unreviewed:
+        return _no_count(ctx, payload, bindings)
     inside = [
         row for row in _asked(ctx, kind) if covers(outline, row["lat"], row["lon"])
     ]
-    # A withheld row in the outline: the number of the others would be too low.
-    if count_unknown("pub_place", inside):
-        return _no_count(ctx, payload, bindings)
     payload["edition"] = edition
     rows, inputs = _shown(ctx, inside)
     # Facts of source rows outside the accepted outline never travel in the card.
@@ -391,7 +396,7 @@ def _bars(ctx: LayerRead, entries: list[dict[str, Any]]) -> None:
 
 
 def district_compare(store: ReleaseStore, args: Mapping[str, Any]) -> PlaceResult:
-    from eii_product.api.public_layers import LayerRead, count_unknown
+    from eii_product.api.public_layers import LayerRead
     from eii_product.tools.public_context_tools import read
 
     ctx = LayerRead(store, "public_places")
@@ -419,11 +424,9 @@ def district_compare(store: ReleaseStore, args: Mapping[str, Any]) -> PlaceResul
     inputs: tuple[tuple[str, str], ...] = ()
     if kind is not None and "pub_place" in ctx.declared:
         _require(ctx, "pub_place")
-        edition = _edition(ctx)
-        asked = _selected_districts(_asked(ctx, kind), districts, args["districts"])
-        # A withheld row in any asked district leaves every district without a
-        # count: the page refuses a mixed answer, and bars of a part mislead.
-        if not count_unknown("pub_place", asked):
+        edition, unreviewed = _directory(ctx)
+        if not unreviewed:
+            asked = _selected_districts(_asked(ctx, kind), districts, args["districts"])
             shown, source_inputs = _shown(ctx, asked)
             groups = {
                 key: [row for row in shown if row["_district_key"] == key]

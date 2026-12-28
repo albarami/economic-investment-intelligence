@@ -2,9 +2,12 @@
 
 A count of a directory is unknown when a row that belongs to it is withheld
 because its display context is unproven: then no count, no fact, no bar and no
-credit of that directory is served, also when other rows are proven. A true 0
-stays where no withheld row lies. Every place, district, source, row and figure
-here is invented.
+credit of that directory is served, also when other rows are proven. The card
+of a spot asks this of the rows in its reach and names each directory. The two
+reads of one directory, the list of a spot and the comparison of districts, ask
+it of the whole directory: 0 where it holds no row would hide what another
+directory lists there. Every place, district, source, row and figure here is
+invented.
 """
 
 from decimal import Decimal
@@ -18,6 +21,7 @@ from product.tests.test_place_reads import cafe, district_tables, value
 from product.tests.test_point_context_http import area, in_memory
 from product.tests.test_point_here_http import _metres, here_of, source_ids
 
+from eii_product.tools.place_reads import KINDS
 from eii_product.tools.scan_places import scan_places
 
 # Latitude and longitude: the spot whose reach holds rows, and the one whose
@@ -328,14 +332,15 @@ NEAR_COUNT = {
     ("all_null", NEAR): None,
     ("some_null", NEAR): None,
     ("none_null", NEAR): list(SHOPS),
-    ("all_null", FAR): [],
-    ("some_null", FAR): [],
+    # No row lies in this reach, and the directory is not reviewed whole: no 0.
+    ("all_null", FAR): None,
+    ("some_null", FAR): None,
     ("none_null", FAR): [],
 }
 
 
 @pytest.mark.parametrize("name,point", NEAR_COUNT)
-def test_t2_listed_near_gives_no_count_over_a_withheld_row(release, name, point):
+def test_t2_listed_near_gives_no_count_of_an_unreviewed_directory(release, name, point):
     body = near(release(directories(name)), point)
     members = NEAR_COUNT[name, point]
     if members is None:
@@ -363,10 +368,14 @@ EAST = {"a": "0.5", "b": "1.5", "c": "5.5", "d": "7.5"}
 COMPARE = {
     "none_withheld": ({}, True),
     "one_withheld_in_one_of_three": ({"b": {"display_context": None}}, False),
-    "withheld_in_a_district_not_asked": ({"d": {"display_context": None}}, True),
+    "withheld_in_a_district_not_asked": ({"d": {"display_context": None}}, False),
     "withheld_of_another_kind": (
         {"b-other": {"display_context": None, "category": "restaurant"}},
-        True,
+        False,
+    ),
+    "withheld_of_no_asked_kind": (
+        {"d-other": {"display_context": None, "category": "INVENTED-museum"}},
+        False,
     ),
 }
 
@@ -426,6 +435,54 @@ def test_t3_a_comparison_has_every_count_or_none(release, name):
 @pytest.mark.parametrize("name", COMPARE)
 def test_t6_the_page_takes_the_comparison(release, name):
     page_takes_district_compare(*compared(release, name))
+
+
+# --- T4: empty in the first directory, held in the second (L-7327) ---------------
+
+
+def second_only(tables):
+    """The one row of the first directory is unreviewed, far away and of a kind
+    that nobody asks. The second lists a place beside NEAR."""
+    seed, other = tables["pub_place"][0], tables["pub_place_fsq"][0]
+    tables["pub_place"] = [
+        shop(seed, SHOPS[0], (1, 7.5), None, category="INVENTED-museum")
+    ]
+    lat, lon = north_of(NEAR, 1)
+    tables["pub_place_fsq"] = [
+        {**other, "fsq_place_id": OTHER, "name": OTHER, "lat": lat, "lon": lon}
+    ]
+    own_source(tables, "pub_place", DIRECTORY)
+    own_source(tables, "pub_place_fsq", SECOND)
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_t4_no_list_says_zero_where_only_the_other_directory_lists(release, kind):
+    served = release(second_only)
+    slot, facts = here_of(served, NEAR)
+    counts = {c["table"]: c["fact_id"] for c in slot["places"]["counts"]}
+    assert facts[counts["pub_place_fsq"]]["value"] == 1
+    body = near(served, NEAR, kind)
+    assert body["status"] == "NO_DATA" and body["facts"] == []
+    assert body["payload"]["entries"] == [NO_COUNT]
+    page_takes_listed_near(body)
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_t4_no_district_says_zero_where_only_the_other_directory_lists(release, kind):
+    keys = []
+
+    def change(tables):
+        keys[:] = district_tables(SimpleNamespace(tables=tables))
+        second_only(tables)
+
+    served = release(change)
+    body = call(served, "district_compare", districts=keys[:3], kind=kind)
+    entries = body["payload"]["entries"]
+    assert [entry["listed"] for entry in entries] == [MISSING] * 3
+    assert {fact["fact_id"] for fact in body["facts"]} == {
+        entries[i]["residents"]["fact_id"] for i in (0, 1)
+    }
+    page_takes_district_compare(body, keys[:3])
 
 
 # --- T5: the scan of places ------------------------------------------------------
@@ -510,8 +567,9 @@ def test_t7_a_served_count_is_the_shown_rows_or_there_is_none(tmp_path_factory, 
     assert counts["pub_place_fsq"] == 0 and SECOND in source_ids(places)
     page_takes_places(places, facts)
     first, *members = body["payload"]["entries"]
+    whole = judged(rows)
     expected = judged([row for row in reach if row[2] == "cafe"])
-    if expected is None:
+    if whole is None:
         absent_answer(body)
     else:
         assert first["status"] == "OK"
