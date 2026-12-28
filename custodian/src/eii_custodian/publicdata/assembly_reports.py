@@ -232,6 +232,9 @@ TEXT_FIELDS = frozenset(
         "publisher_status",
         "source_flags",
         "receipt_sha256",
+        "source_period",
+        "source_period_first",
+        "source_period_last",
         "source_row_key",
         "publisher",
         "licence_id",
@@ -329,6 +332,7 @@ ADMIN_FIELDS = ADMIN_FIELDS | frozenset(
         "cancel_date",
         "check_date",
         "closing_date",
+        "end",
         "end_date",
         "licence_expiry_date",
         "licence_issue_date",
@@ -341,6 +345,7 @@ ADMIN_FIELDS = ADMIN_FIELDS | frozenset(
         "row_index",
         "sequence",
         "showcase_verified",
+        "start",
         "start_date",
         "survey_date",
         "tax_registered",
@@ -584,6 +589,19 @@ def observed_periods(build: Production) -> dict[str, tuple[str | None, str | Non
                 else None,
                 str(batch.summary["date_last"]) if batch.summary["date_last"] else None,
             )
+    if "pub_dated_event" in build.tables:
+        from .dated_events import EVENT_ORDER
+        from .fetch.page_schema import period
+
+        for key in EVENT_ORDER:
+            if key not in build.table_sources["pub_dated_event"]:
+                continue
+            rows = [
+                row
+                for row in build.tables["pub_dated_event"]
+                if row.get("source_key") == key
+            ]
+            periods[key] = period(rows, ["start", "end"])
     return periods
 
 
@@ -763,6 +781,9 @@ def gather_audit(build: Production) -> dict[str, Any]:
         if _needs_phase(build)
         else None
     )
+    from .dated_events import emit_table
+
+    emit_table(build)
     from . import completeness as c
     from .confirm_s2_t13 import load_confirmation
     from .fetch.forecast_series import load_forecast_series
@@ -1317,6 +1338,7 @@ def draw_tables(build: Production) -> dict[str, Callable[[], Sequence[Figure]]]:
                     field in ADMIN_FIELDS
                     or field in TEXT_FIELDS
                     or (table == "pub_investqa_record" and field == "heading")
+                    or (table == "pub_dated_event" and field == "location")
                     or (
                         table == "pub_accident_zone"
                         and field in {"source_zone", "coverage_key"}

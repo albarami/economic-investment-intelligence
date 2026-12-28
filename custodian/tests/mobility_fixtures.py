@@ -1,12 +1,17 @@
 """Hand-made aggregate fixtures. Counts are invented. No fetched value is stored."""
 
+import calendar
 import hashlib
 import json
 from decimal import Decimal
+from fractions import Fraction
 from pathlib import Path
+
+from custodian.tests.visitor_fixtures import bound_month_shape
 
 from eii_custodian.mobility.models import (
     AgeCount,
+    BoundSeasons,
     BuildMetadata,
     Calibration,
     CategoryWeight,
@@ -15,6 +20,7 @@ from eii_custodian.mobility.models import (
     FrameCell,
     GenderCount,
     LabourPlacement,
+    MobilityRefusal,
     NationalityCount,
     PresenceRequest,
     ShapeWeight,
@@ -22,18 +28,42 @@ from eii_custodian.mobility.models import (
     TravelCost,
     ZoneStock,
 )
+from eii_custodian.mobility.visitors import (
+    load_scorecard,
+    read_summer_window,
+    scorecard_row,
+    season_factors,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 RULES = ROOT / "src" / "eii_custodian" / "privacy" / "rules.toml"
 GATE = ROOT / "src" / "eii_custodian" / "privacy" / "gate_record.json"
 MANIFEST = ROOT / "worldgen" / "calibration_manifest.yaml"
+SCORECARD = ROOT / "mobility" / "scorecard.yaml"
 EVENTS = ROOT / "mobility" / "events.json"
 CELL_A = 101
 CELL_B = 102
+CELL_C = 103
 FLOW_A = 71
 FLOW_B = 72
+FLOW_C = 73
 ZONE_A = "zone-alpha"
 ZONE_B = "zone-beta"
+ZONE_C = "zone-gamma"
+PAIR_CELLS = ((CELL_A, FLOW_A), (CELL_B, FLOW_B))
+SHARP_CELLS = (*PAIR_CELLS, (CELL_C, FLOW_C))
+SHARP_EVENT_CELLS = {
+    "national_day": [CELL_C, CELL_A],
+    "match_day": [CELL_B, CELL_C, CELL_A],
+    "ramadan_day": [CELL_B],
+}
+SHARP_ATTRACTION = (
+    (CELL_B, "retail", "6.000000000000000000000000004"),
+    (CELL_A, "retail", "6"),
+    (CELL_B, "mosque", "5.000000000000000000000000004"),
+    (CELL_C, "mosque", "7"),
+    (CELL_B, "cafe", "1.000000000000000000000000006"),
+)
 GROUPS = ("group_alpha", "group_beta")
 MUNICIPALITY = "muni-north"
 ANCHOR_SOURCE = "invented_pop_muni_age_sex"
@@ -262,6 +292,43 @@ def nationality(zones: tuple[str, ...]) -> tuple[NationalityCount, ...]:
     return tuple(rows)
 
 
+def bound_seasons(
+    manifest: Path = MANIFEST,
+    *,
+    regular: Fraction = Fraction(1),
+    summer: Fraction = Fraction(1),
+) -> BoundSeasons:
+    """Factors bound to ``manifest``, resolved the way the build resolves them.
+
+    Each invented month share is its month's length times the month's
+    season weight — a month wholly inside the manifest's summer window
+    takes ``summer`` and every other month ``regular``. The default flat
+    weights admit exactly (1, 1, 1).
+    """
+    card = load_scorecard(SCORECARD)
+    year = scorecard_row(card, "F19").year
+    if year is None:
+        raise MobilityRefusal("missing_calibration")
+    window = read_summer_window(manifest)
+    weighted = tuple(
+        Fraction(calendar.monthrange(year, month)[1])
+        * (
+            summer
+            if window[0] <= (month, 1)
+            and (month, calendar.monthrange(year, month)[1]) <= window[1]
+            else regular
+        )
+        for month in range(1, 13)
+    )
+    days = sum(weighted, Fraction(0))
+    if days <= 0:
+        raise MobilityRefusal("missing_calibration")
+    shares = tuple(item / days for item in weighted)
+    return season_factors(
+        bound_month_shape(shares, manifest), manifest, card
+    ).decimal_factors
+
+
 def request_for(
     stocks: tuple[ZoneStock, ...],
     frame: tuple[FrameCell, ...],
@@ -349,3 +416,88 @@ def two_zone_request(directory: Path) -> PresenceRequest:
         events_path=path,
         labour=(LabourPlacement(ZONE_A, ZONE_B, "outdoor_worker", Decimal("4000")),),
     )
+
+
+def sharp_labour() -> tuple[LabourPlacement, ...]:
+    """Five placements, four of one home zone, listed against the fixed order.
+
+    Three share a home zone and an activity, and two share a pair of zones.
+    """
+    return (
+        LabourPlacement(
+            ZONE_B, ZONE_A, "outdoor_worker", Decimal("300.0000000000000000000000007")
+        ),
+        LabourPlacement(
+            ZONE_A, ZONE_C, "shift_worker", Decimal("600.0000000000000000000000002")
+        ),
+        LabourPlacement(
+            ZONE_A, ZONE_B, "shift_worker", Decimal("500.0000000000000000000000026")
+        ),
+        LabourPlacement(
+            ZONE_A, ZONE_B, "outdoor_worker", Decimal("1900.000000000000000000000003")
+        ),
+        LabourPlacement(
+            ZONE_A, ZONE_A, "shift_worker", Decimal("100.0000000000000000000000006")
+        ),
+    )
+
+
+def sharp_request(directory: Path) -> PresenceRequest:
+    """Three zones whose sums have an order. Every number is invented.
+
+    The counts and weights are unequal decimals of many digits, so the same
+    numbers added in another order give another last digit. The residents of
+    the first zone stand at the edge of their panel draw: one order of its
+    placements draws one device more than another. The placements, the
+    categories of the second cell and the event cells are listed against the
+    fixed order of the build.
+    """
+    path = directory / "events.json"
+    write_events(path, SHARP_EVENT_CELLS)
+    zones = (ZONE_A, ZONE_B, ZONE_C)
+    return request_for(
+        (
+            stock(ZONE_A, "4000", "2001.73934", "2000", "4000", "4000"),
+            stock(ZONE_B, "4000", "2000", "2000", "4000", "4000"),
+            stock(ZONE_C, "4000", "2000", "2000", "4000", "4000"),
+        ),
+        tuple(
+            frame_cell(cell, flow, zone)
+            for (cell, flow), zone in zip(SHARP_CELLS, zones, strict=True)
+        ),
+        zones,
+        SHARP_ATTRACTION,
+        events_path=path,
+        labour=sharp_labour(),
+    )
+
+
+def feed_support(
+    directory: Path, cells: tuple[tuple[int, int], ...] = PAIR_CELLS
+) -> tuple[Path, Path, Path]:
+    """Invented cell catalogue and empty register files for a feed check."""
+    import csv
+
+    catalogue = directory / "cells.csv"
+    with catalogue.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(
+            handle, fieldnames=["cell", "resolution", "in_greater_doha"]
+        )
+        writer.writeheader()
+        for cell, flow in cells:
+            writer.writerow(
+                {"cell": str(cell), "resolution": "9", "in_greater_doha": "true"}
+            )
+            writer.writerow(
+                {"cell": str(flow), "resolution": "7", "in_greater_doha": "false"}
+            )
+    main = directory / "main.csv"
+    centre = directory / "centre.csv"
+    for path in (main, centre):
+        path.write_text("registration_number\n", encoding="utf-8")
+    return catalogue, main, centre
+
+
+def sharp_support(directory: Path) -> tuple[Path, Path, Path]:
+    """The feed support of the sharp world: its third cell stands in the catalogue."""
+    return feed_support(directory, SHARP_CELLS)

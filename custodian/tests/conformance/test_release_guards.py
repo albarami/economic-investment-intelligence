@@ -7,7 +7,7 @@ from pathlib import Path
 
 import duckdb
 from builders import write_release
-from release_builders import finish_manifest
+from release_builders import finish_manifest, table_markers
 
 from eii_custodian.conformance.models import ReleaseDependencies
 from eii_custodian.conformance.release import check_release
@@ -327,15 +327,23 @@ def test_a_split_nationality_outside_the_list_is_refused(tmp_path: Path) -> None
 def test_a_nested_wage_bill_is_refused(tmp_path: Path) -> None:
     release = write_release(tmp_path / "nested", "protected", {"worker_pay": []})
     path = release / "tables" / "worker_pay.parquet"
-    duckdb.connect().sql(
-        """
-        SELECT 'unit-alpha' AS unit_id, '2026-01' AS period, 'net' AS measure,
-          'ALL' AS band_from, 'ALL' AS band_to, 4::BIGINT AS earner_count,
-          [{'worker': 'worker-alpha', 'net': 3000}] AS wage_bill,
-          CAST(NULL AS BIGINT) AS deployed_elsewhere_count,
-          CAST(NULL AS BIGINT) AS irregular_count
-        """
-    ).write_parquet(str(path))
+    marks = table_markers("worker_pay")
+    target = str(path).replace("'", "''")
+    duckdb.connect().execute(
+        "COPY (SELECT 'unit-alpha' AS unit_id, '2026-01' AS period, 'net' AS measure, "
+        "'ALL' AS band_from, 'ALL' AS band_to, 4::BIGINT AS earner_count, "
+        "[{'worker': 'worker-alpha', 'net': 3000}] AS wage_bill, "
+        "CAST(NULL AS BIGINT) AS deployed_elsewhere_count, "
+        "CAST(NULL AS BIGINT) AS irregular_count, "
+        f"'{marks['origin']}' AS origin, "
+        f"'{marks['generator_name']}' AS generator_name, "
+        f"'{marks['generator_version']}' AS generator_version) TO '{target}' "
+        "(FORMAT parquet, KV_METADATA {"
+        f"origin: '{marks['origin']}', "
+        f"generator_name: '{marks['generator_name']}', "
+        f"generator_version: '{marks['generator_version']}'"
+        "})"
+    )
     document = json.loads((release / "manifest.json").read_text(encoding="utf-8"))
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     for item in document["tables"]:

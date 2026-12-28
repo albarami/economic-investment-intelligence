@@ -34,6 +34,23 @@
   value: "0.30"
   range: ["0.10", "0.50"]
   sweep: ["0.10", "0.30", "0.50"]
+# S4-T03 Part A2. The December pay reference (decision 0051 items 1 to 8).
+"pop.coverage_exclusions":
+  status: ANCHORED
+  value: reviewed_injected_policy
+  rule: >-
+    government entities, oil and oil-derivatives sector, armed forces and
+    police, financial-centre employees, casual, domestic, employer's family,
+    agriculture and shepherding
+  source_ids: [S8]
+"wage.minimum":
+  status: ANCHORED
+  value: "1000"
+  unit: QAR/month
+  rule: >-
+    basic QAR 1,000 a month; the housing and food amounts have keys of their
+    own (proposed decision 0242 item 1)
+  source_ids: [S10]
 # S4-T04. Values that section 3.1 marks "fixed at slice S1" are not written.
 # Sibling tasks own visitor level, pooled shape, weather and population weights.
 s4_t04:
@@ -79,3 +96,31 @@ s4_t04:
   status: ANCHORED
   value: 90
   source_ids: ["S23"]
+"sched.summer_start":
+  status: ANCHORED
+  value: "1 June"
+  source_ids: ["S25"]
+"sched.summer_end":
+  status: ANCHORED
+  value: "15 September"
+  source_ids: ["S25"]
+# S4-T07. Visitor season. The five slice S1 values stay unwritten.
+"mob.visitor_month_shape":
+  status: ANCHORED
+  source_ids: ["S37"]
+  rule: >-
+    Each month's share of its year in visits summed over venues after the
+    crosswalk, mean over the complete years. Values are computed at build
+    time from the hashed public cache.
+"mob.visitor_share_by_municipality":
+  status: ANCHORED
+  source_ids: ["S39"]
+  rule: >-
+    The sum of hotels and hotel apartments by municipality in the latest
+    year of the source, as shares.
+"mob.hotel_occupancy":
+  status: ANCHORED
+  source_ids: ["S36"]
+  rule: >-
+    The value arrives as a typed input until a parser of the hotel series
+    exists.

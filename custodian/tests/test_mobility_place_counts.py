@@ -1,0 +1,324 @@
+"""Invented places only: exact area counts and a value-free refusal boundary."""
+
+import csv
+import json
+from collections.abc import Callable
+from dataclasses import FrozenInstanceError, fields, replace
+from pathlib import Path
+from typing import Any, cast
+
+import pytest
+from custodian.tests.mobility_fixtures import frame_cell
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
+from eii_custodian.mobility.models import MobilityRefusal
+from eii_custodian.mobility.place_counts import (
+    PlaceCount,
+    PlaceRow,
+    count_places,
+    read_places,
+)
+
+KEY = "SYN-PLACE-SECRET-ALPHA"
+NAME = "SYN Secret Sleeping Place"
+CATEGORY = "SYN-secret-category"
+LODGING = "SYN-lodging"
+SHOP = "SYN-shop"
+REVIEWED = frozenset({LODGING, SHOP})
+LODGING_SET = frozenset({LODGING})
+FRAME = (
+    frame_cell(101, 71, "zone-alpha"),
+    frame_cell(102, 72, "zone-beta"),
+    frame_cell(103, 73, "zone-beta"),
+)
+PLACES = (
+    PlaceRow("SYN-PLACE-ALPHA", LODGING, 101),
+    PlaceRow("SYN-PLACE-BETA", SHOP, 101),
+    PlaceRow("SYN-PLACE-GAMMA", SHOP, 102),
+)
+
+
+def test_t1_counts_three_cells_and_two_zones() -> None:
+    result = count_places(PLACES, FRAME, REVIEWED, LODGING_SET)
+    assert tuple((row.zone, row.cell, row.kind, row.count) for row in result) == (
+        ("zone-alpha", 101, "all", 2),
+        ("zone-alpha", 101, "lodging", 1),
+        ("zone-beta", 102, "all", 1),
+    )
+    assert all(type(row.count) is int for row in result)
+
+
+@settings(deadline=None)
+@given(
+    st.lists(st.tuples(st.sampled_from((101, 102, 103)), st.booleans())),
+    st.data(),
+)
+def test_t2_conservation_lodging_bound_and_permutation(
+    entries: list[tuple[int, bool]], data: st.DataObject
+) -> None:
+    places = tuple(
+        PlaceRow(f"SYN-PLACE-{index}", LODGING if lodging else SHOP, cell)
+        for index, (cell, lodging) in enumerate(entries)
+    )
+    result = count_places(places, FRAME, REVIEWED, LODGING_SET)
+    all_counts = {row.cell: row.count for row in result if row.kind == "all"}
+    assert sum(all_counts.values()) == len(places)
+    assert {row.cell for row in result} == {cell for cell, _ in entries}
+    for row in result:
+        assert type(row.count) is int and row.count > 0
+        if row.kind == "lodging":
+            assert row.count <= all_counts[row.cell]
+    shuffled = data.draw(st.permutations(places))
+    assert count_places(tuple(shuffled), FRAME[::-1], REVIEWED, LODGING_SET) == result
+
+
+READER_CASES = {
+    "missing_place_id": "input_shape",
+    "missing_category": "input_shape",
+    "missing_cell": "input_shape",
+    "key_number": "input_shape",
+    "key_blank": "input_shape",
+    "category_number": "input_shape",
+    "category_padded": "input_shape",
+    "cell_true": "input_shape",
+    "cell_float": "input_shape",
+    "cell_text": "input_shape",
+    "cell_null": "input_shape",
+    "cell_negative": "negative_count",
+    "cell_overflow": "input_shape",
+    "duplicate_place": "repeated_row",
+    "broken": "input_shape",
+    "broken_after_valid": "input_shape",
+    "duplicate_member": "input_shape",
+    "deep_json": "input_shape",
+    "huge_number": "input_shape",
+    "non_object": "input_shape",
+    "empty": "input_shape",
+    "blank_line": "input_shape",
+    "missing_file": "input_unreadable",
+    "directory": "input_unreadable",
+    "not_utf8": "input_unreadable",
+    "path_text": "input_shape",
+}
+
+
+def _reader_case(path: Path, case: str) -> Callable[[], object]:
+    row: dict[str, object] = {
+        "place_id": KEY,
+        "category": CATEGORY,
+        "cell": 101,
+        "name": NAME,
+        "lon": 1.25,
+        "lat": 2.5,
+    }
+    if case.startswith("missing_") and case != "missing_file":
+        del row[case.removeprefix("missing_")]
+    changes: dict[str, tuple[str, object]] = {
+        "key_number": ("place_id", 7),
+        "key_blank": ("place_id", ""),
+        "category_number": ("category", 7),
+        "category_padded": ("category", f" {CATEGORY}"),
+        "cell_true": ("cell", True),
+        "cell_float": ("cell", 101.0),
+        "cell_text": ("cell", "101"),
+        "cell_null": ("cell", None),
+        "cell_negative": ("cell", -1),
+        "cell_overflow": ("cell", 2**63),
+    }
+    if case in changes:
+        field, value = changes[case]
+        row[field] = value
+    source = json.dumps(row) + "\n"
+    sources = {
+        "duplicate_place": source * 2,
+        "broken": f'{{"name": "{NAME}",',
+        "broken_after_valid": source + "{",
+        "duplicate_member": source.replace("{", '{"cell": 102,', 1),
+        "deep_json": "[" * 2000,
+        "huge_number": '{"cell": ' + "9" * 5000 + "}",
+        "non_object": source + "[]\n",
+        "empty": "",
+        "blank_line": source + "\n",
+    }
+    if case == "missing_file":
+        pass
+    elif case == "directory":
+        path.mkdir()
+    elif case == "not_utf8":
+        path.write_bytes(b"\xff")
+    else:
+        path.write_text(sources.get(case, source), encoding="utf-8")
+    argument: Any = str(path) if case == "path_text" else path
+    return lambda: read_places(argument)
+
+
+COUNT_CASES = {
+    "outside_cell": "outside_frame",
+    "unknown_category": "unknown_enum",
+    "empty_lodging": "unknown_enum",
+    "unreviewed_lodging": "unknown_enum",
+    "duplicate_frame": "outside_frame",
+    "duplicate_place": "repeated_row",
+    "cell_true": "input_shape",
+    "frame_true": "input_shape",
+    "places_list": "input_shape",
+    "frame_list": "input_shape",
+    "wrong_row": "person_row",
+    "reviewed_list": "input_shape",
+    "lodging_list": "input_shape",
+    "reviewed_mutable": "input_shape",
+    "lodging_mutable": "input_shape",
+    "reviewed_number": "input_shape",
+    "lodging_number": "input_shape",
+}
+
+
+def _count_case(case: str) -> Callable[[], object]:
+    places = (PlaceRow(KEY, LODGING, 101),)
+    args: dict[str, Any] = {
+        "places": places,
+        "frame": FRAME,
+        "reviewed_categories": REVIEWED,
+        "lodging_categories": LODGING_SET,
+    }
+    changes: dict[str, dict[str, Any]] = {
+        "outside_cell": {"places": (replace(places[0], cell=104),)},
+        "unknown_category": {"places": (replace(places[0], category=CATEGORY),)},
+        "empty_lodging": {"lodging_categories": frozenset()},
+        "unreviewed_lodging": {"lodging_categories": frozenset({CATEGORY})},
+        "duplicate_frame": {"frame": (*FRAME, FRAME[0])},
+        "duplicate_place": {"places": places * 2},
+        "cell_true": {
+            "places": (replace(places[0], cell=True),),
+            "frame": (frame_cell(1, 71, "zone-alpha"),),
+        },
+        "frame_true": {"frame": (replace(FRAME[0], cell=True), *FRAME[1:])},
+        "places_list": {"places": list(places)},
+        "frame_list": {"frame": list(FRAME)},
+        "wrong_row": {"places": ({"place_id": KEY, "name": NAME},)},
+        "reviewed_list": {"reviewed_categories": list(REVIEWED)},
+        "lodging_list": {"lodging_categories": list(LODGING_SET)},
+        "reviewed_mutable": {"reviewed_categories": set(REVIEWED)},
+        "lodging_mutable": {"lodging_categories": set(LODGING_SET)},
+        "reviewed_number": {"reviewed_categories": frozenset({LODGING, 7})},
+        "lodging_number": {"lodging_categories": frozenset({7})},
+    }
+    args.update(changes[case])
+    return lambda: count_places(**args)
+
+
+@pytest.mark.parametrize("case,code", READER_CASES.items())
+def test_t3_reader_refusals(tmp_path: Path, case: str, code: str) -> None:
+    action = _reader_case(tmp_path / "SYN-private-table.jsonl", case)
+    with pytest.raises(MobilityRefusal) as caught:
+        action()
+    assert str(caught.value) == code
+
+
+@pytest.mark.parametrize("case,code", COUNT_CASES.items())
+def test_t3_count_refusals(case: str, code: str) -> None:
+    with pytest.raises(MobilityRefusal) as caught:
+        _count_case(case)()
+    assert str(caught.value) == code
+
+
+@pytest.mark.parametrize(
+    "stage,case",
+    [("read", c) for c in READER_CASES] + [("count", c) for c in COUNT_CASES],
+)
+def test_t4_no_refusal_leaks(tmp_path: Path, stage: str, case: str) -> None:
+    path = tmp_path / "SYN-private-table.jsonl"
+    action = _reader_case(path, case) if stage == "read" else _count_case(case)
+    with pytest.raises(MobilityRefusal) as caught:
+        action()
+    error = caught.value
+    exposed = repr((str(error), error.args, error.__cause__, error.__context__))
+    for planted in (KEY, NAME, CATEGORY, LODGING, SHOP, str(path), "1.25", "2.5"):
+        assert planted not in exposed
+    assert error.__cause__ is None
+    assert error.__context__ is None
+
+
+def test_t4_row_fields_are_exact_and_frozen(tmp_path: Path) -> None:
+    path = tmp_path / "SYN-table.jsonl"
+    path.write_text(json.dumps({"place_id": KEY, "category": LODGING, "cell": 101}))
+    places = read_places(path)
+    counts = count_places(places, FRAME, REVIEWED, LODGING_SET)
+    assert tuple(field.name for field in fields(PlaceRow)) == (
+        "place_id",
+        "category",
+        "cell",
+    )
+    assert tuple(field.name for field in fields(PlaceCount)) == (
+        "zone",
+        "cell",
+        "kind",
+        "count",
+    )
+    assert set(vars(places[0])) == {"place_id", "category", "cell"}
+    assert set(vars(counts[0])) == {"zone", "cell", "kind", "count"}
+    with pytest.raises(FrozenInstanceError):
+        cast("Any", places[0]).cell = 102
+    with pytest.raises(FrozenInstanceError):
+        cast("Any", counts[0]).count = 2
+
+
+def test_t5_complete_pub_place_projects_only_three_fields(tmp_path: Path) -> None:
+    row = {
+        "place_id": KEY,
+        "name": NAME,
+        "name_ar": "SYN اسم مخترع",
+        "category": LODGING,
+        "lon": 1.25,
+        "lat": 2.5,
+        "cell": 101,
+        "source_release": "SYN-release",
+        "source_provider": "SYN-provider",
+        "licence": "SYN-fixture",
+        "confidence": 0.5,
+        "merged_ids": "SYN-merged-alpha;SYN-merged-beta",
+        "display_context": None,
+    }
+    path = tmp_path / "SYN-pub_place.jsonl"
+    path.write_text(json.dumps(row), encoding="utf-8")
+    result = read_places(path)
+    assert result == (PlaceRow(KEY, LODGING, 101),)
+    assert vars(result[0]) == {
+        key: row[key] for key in ("place_id", "category", "cell")
+    }
+    assert NAME not in repr(result)
+
+
+def test_t6_all_reviewed_categories_admitted_unchanged(tmp_path: Path) -> None:
+    review = (
+        Path(__file__).resolve().parents[1]
+        / "publicdata/review/places_ovt_categories.csv"
+    )
+    with review.open(encoding="utf-8", newline="") as stream:
+        reviewed = frozenset(row["basic_category"] for row in csv.DictReader(stream))
+    path = tmp_path / "SYN-every-category.jsonl"
+    path.write_text(
+        "\n".join(
+            json.dumps(
+                {"place_id": f"SYN-PLACE-{i}", "category": category, "cell": 101}
+            )
+            for i, category in enumerate(sorted(reviewed))
+        ),
+        encoding="utf-8",
+    )
+    places = read_places(path)
+    # All categories here is a test input, never a lodging policy for the caller.
+    counts = count_places(places, FRAME, reviewed, reviewed)
+    assert counts == (
+        PlaceCount("zone-alpha", 101, "all", len(reviewed)),
+        PlaceCount("zone-alpha", 101, "lodging", len(reviewed)),
+    )
+    with pytest.raises(MobilityRefusal) as caught:
+        count_places(
+            places,
+            FRAME,
+            reviewed - {places[0].category},
+            frozenset({places[-1].category}),
+        )
+    assert str(caught.value) == "unknown_enum"

@@ -31,3 +31,16 @@ unsettled.
 The committed words table holds its header alone. A real build therefore
 refuses at the first word until a reviewed table is there. That table
 holds public vocabulary only, prepared without sight of a register file.
+
+The label door in `labels.py` refuses the committed parameter file with
+`missing_calibration` until `name.min_edit_distance` is ruled and recorded.
+No caller uses the door yet; the first full world build calls it in S4-T05.
+
+Before its first full build the world build asks
+`worldgen/start_conditions.py` for a closed list: decisions 0030 and 0033
+accepted and decision 0245 in force, the reviewed map of activity texts
+with valid codes, at least one reviewed row of words for the nationality
+and for each of the two statuses, and a whole kept copy of every source
+that the build names. The first full build calls this check in S4-T05
+before anything else, and it is refused with the name of the first
+condition that is missing.

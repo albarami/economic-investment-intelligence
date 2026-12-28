@@ -169,8 +169,8 @@ class ParquetReader:
             self.close()
             raise
 
-    def kv(self, path: Path) -> dict[str, str]:
-        """Key-value metadata of one Parquet file. An unreadable footer yields nothing."""
+    def kv(self, path: Path, *, keys_only: bool = False) -> dict[str, str]:
+        """Decode values strictly, or retain only key presence with empty values."""
         try:
             duckdb = importlib.import_module("duckdb")
             engine_error = _duckdb_error(duckdb)
@@ -198,8 +198,15 @@ class ParquetReader:
         try:
             found: dict[str, str] = {}
             for key, value in rows:
-                text_key = key.decode("utf-8") if isinstance(key, bytes) else str(key)
-                if isinstance(value, bytes):
+                errors = "replace" if keys_only else "strict"
+                text_key = (
+                    key.decode("utf-8", errors=errors)
+                    if isinstance(key, bytes)
+                    else str(key)
+                )
+                if keys_only:
+                    text_value = ""
+                elif isinstance(value, bytes):
                     text_value = value.decode("utf-8")
                 else:
                     text_value = str(value)
@@ -237,12 +244,14 @@ def _select_text(name: str, declared: str) -> str:
     return f"CAST({quoted} AS VARCHAR) AS {quoted}"
 
 
-def parquet_kv(path: Path, reader: ParquetReader | None = None) -> dict[str, str]:
-    """Key-value metadata of one Parquet file. An unreadable footer yields nothing."""
+def parquet_kv(
+    path: Path, reader: ParquetReader | None = None, *, keys_only: bool = False
+) -> dict[str, str]:
+    """Footer metadata; keys_only serves an already-refused undecodable footer."""
     if reader is not None:
-        return reader.kv(path)
+        return reader.kv(path, keys_only=True) if keys_only else reader.kv(path)
     with ParquetReader() as own:
-        return own.kv(path)
+        return own.kv(path, keys_only=True) if keys_only else own.kv(path)
 
 
 def read_table(

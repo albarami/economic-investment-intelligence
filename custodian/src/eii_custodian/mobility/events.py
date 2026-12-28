@@ -123,7 +123,8 @@ def _move_day(
     flows: tuple[GroupFlow, ...],
 ) -> None:
     numbers = inputs.event_numbers[day]
-    cells = inputs.event_cells[day]
+    # Sorted, so the cell that takes the remainder is not the last one listed.
+    cells = tuple(sorted(inputs.event_cells[day]))
     if not cells:
         raise MobilityRefusal("missing_calibration")
     activities = sorted(VISITOR_ACTIVITIES)

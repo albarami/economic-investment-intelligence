@@ -326,6 +326,186 @@ def _assert_unsupported(result) -> None:
         )
 
 
+@pytest.mark.parametrize(
+    "category",
+    (
+        "sentinel_total",
+        "sentinel_subtotal",
+        "sentinel_unknown",
+        "sentinel_rest",
+        "other",
+        "international_visitors",
+        "invented_alpha",
+    ),
+)
+def test_T3_unconfirmed_group_category(category: str) -> None:
+    from custodian.tests.test_calibration_groups import confirm, group_case, refusal
+
+    case = group_case((("A", "sentinel_alpha", "40"), ("A", category, "60")))
+    refusal(lambda: confirm(case), "unmapped_category")
+
+
+@pytest.mark.parametrize("side", (0, 1))
+def test_T3_overlap_is_symmetric(side: int) -> None:
+    from custodian.tests.test_calibration_groups import (
+        confirm,
+        group_case,
+        refusal,
+        word_rows,
+        words_bytes,
+    )
+
+    rows = word_rows()
+    rows[side]["overlaps"] = rows[1 - side]["code"]
+    case = group_case(words=words_bytes(rows))
+    refusal(lambda: confirm(case), "unmapped_category")
+
+
+def test_T3_missing_marked_group() -> None:
+    from custodian.tests.test_calibration_groups import confirm, group_case, refusal
+
+    case = group_case((("A", "sentinel_beta", "100"),))
+    refusal(lambda: confirm(case), "unmapped_category")
+
+
+def test_T3_exact_code_boundary() -> None:
+    from dataclasses import replace
+
+    from custodian.tests.test_calibration_groups import confirm, group_case, refusal
+    from custodian.tests.worldgen.further_support import table_bytes
+
+    case = group_case((("A", "sentinel_alpha", "100"),))
+    # Independently defend this handed-value boundary as well as the reader's
+    # codes rule. Keep the digest correct while planting a case-only likeness.
+    data = table_bytes(("act", "grp", "n"), (("A", "SENTINEL_ALPHA", "100"),))
+    digest = hashlib.sha256(data).hexdigest()
+    raw = json.loads(case.declaration)
+    raw["further_tables"][0]["sha256"] = digest
+    declaration = json.dumps(raw).encode()
+    mix = replace(
+        case.mix,
+        rows=({"act": "A", "grp": "SENTINEL_ALPHA", "n": "100"},),
+        sha256=digest,
+    )
+    first = replace(case.first, declared_format=read_declaration(declaration))
+    refusal(
+        lambda: confirm(case, mix=mix, first_table=first, declaration=declaration),
+        "unmapped_category",
+    )
+
+
+@pytest.mark.parametrize(
+    "fault",
+    (
+        "two_marked",
+        "no_marked",
+        "rest_marked",
+        "rest_overlap_from",
+        "rest_overlap_to",
+        "two_rests",
+    ),
+)
+def test_group_word_list_decision_cases(fault: str) -> None:
+    from custodian.tests.test_calibration_groups import broken_words, refusal
+
+    from eii_custodian.worldgen.calibration.groups import read_group_words
+
+    refusal(lambda: read_group_words(broken_words(fault)), "unmapped_category")
+
+
+@pytest.mark.parametrize(
+    "whole,count",
+    ((100, 97), (100, 103), (50, 48), (50, 52), (1, 0), (1, 2), (100, 104)),
+)
+def test_T6_outside_limit(whole: int, count: int) -> None:
+    from custodian.tests.test_calibration_groups import confirm, group_case, refusal
+
+    case = group_case(
+        (("A", "sentinel_alpha", str(count)),),
+        workforce=(("1", "A", "s01_09", str(whole), "7"),),
+    )
+    refusal(lambda: confirm(case), "FIT_OUT_OF_TOLERANCE")
+
+
+@pytest.mark.parametrize("whole,count", ((100, 98), (100, 102), (50, 49), (50, 51)))
+def test_T6_exact_limit_passes(whole: int, count: int) -> None:
+    from custodian.tests.test_calibration_groups import confirm, group_case
+
+    case = group_case(
+        (("A", "sentinel_alpha", str(count)),),
+        workforce=(("1", "A", "s01_09", str(whole), "7"),),
+    )
+    assert confirm(case).activities == ("A",)
+
+
+@pytest.mark.parametrize("count", ("104", "2"))
+def test_T6_missing_small_cells_and_pool_widen_nothing(count: str) -> None:
+    from custodian.tests.test_calibration_groups import confirm, group_case, refusal
+
+    workforce = (("1", "A", "s50_plus", "100", "7"), ("2", "*", "*", "2", "7"))
+    activity = "A" if count == "104" else "B"
+    case = group_case(((activity, "sentinel_alpha", count),), workforce=workforce)
+    refusal(lambda: confirm(case), "FIT_OUT_OF_TOLERANCE")
+
+
+def test_T6_missing_activity_in_mix_is_for_later_shares() -> None:
+    from custodian.tests.test_calibration_groups import confirm, group_case
+
+    case = group_case(
+        workforce=(("1", "A", "s01_09", "100", "7"), ("1", "B", "s01_09", "50", "7"))
+    )
+    assert confirm(case).activities == ("A",)
+
+
+@pytest.mark.parametrize("whole", (50, 100))
+@pytest.mark.parametrize("slipped", ("sentinel_total", "sentinel_subtotal"))
+@pytest.mark.parametrize("missing_small", (False, True))
+def test_T6_known_total_or_subtotal_found_only_by_sum(
+    whole: int, slipped: str, missing_small: bool
+) -> None:
+    from custodian.tests.test_calibration_groups import (
+        confirm,
+        group_case,
+        refusal,
+        word_rows,
+        words_bytes,
+    )
+
+    words = word_rows()
+    words.append(
+        dict(
+            words[1],
+            code=slipped,
+            name_en="Fictional Additional",
+            name_ar="اسم تجريبي إضافي",
+        )
+    )
+    band = "s50_plus" if missing_small else "s01_09"
+    case = group_case(
+        (("A", "sentinel_alpha", str(whole)), ("A", slipped, str(whole // 50 + 1))),
+        workforce=(("1", "A", band, str(whole), "7"),),
+        words=words_bytes(words),
+    )
+    refusal(lambda: confirm(case), "FIT_OUT_OF_TOLERANCE")
+
+
+@pytest.mark.parametrize("kind", ("category", "size"))
+def test_group_shape_decision_cases(kind: str) -> None:
+    from custodian.tests.test_calibration_groups import (
+        COLUMNS,
+        confirm,
+        group_case,
+        refusal,
+    )
+
+    extra = "sentinel_beta" if kind == "category" else "whole"
+    case = group_case(
+        (("A", "sentinel_alpha", "100", extra),),
+        columns=(*COLUMNS, ("extra", kind)),
+    )
+    refusal(lambda: confirm(case), "unmapped_category")
+
+
 def test_worker_weighted_public_mean_leads_when_pay_is_released(tmp_path: Path) -> None:
     further = _further(tmp_path, period="2018", population="invented_paid")
     offer = _offer(

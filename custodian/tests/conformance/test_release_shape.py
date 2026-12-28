@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 from builders import write_parquet, write_release
-from release_builders import finish_manifest, rule_value
+from release_builders import finish_manifest, rule_value, table_markers
 
 from eii_custodian.conformance.constants import PARAMETER_SET_RULES, SHARED_RULES
 from eii_custodian.conformance.models import ReleaseDependencies
@@ -136,7 +136,7 @@ def test_an_all_text_presence_file_is_refused(tmp_path: Path) -> None:
     )
     columns = tuple(rows[0])
     path = release / "tables" / "presence_count.parquet"
-    write_parquet(path, columns, rows)
+    write_parquet(path, columns, rows, metadata=table_markers("presence_count"))
     document = json.loads((release / "manifest.json").read_text(encoding="utf-8"))
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     for item in document["tables"]:

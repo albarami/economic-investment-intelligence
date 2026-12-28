@@ -4,6 +4,7 @@ import json
 import re
 from pathlib import Path
 
+from eii_custodian.conformance.marker import CONTRACT_MARKERS
 from eii_custodian.conformance.models import ReleaseDependencies
 from eii_custodian.conformance.release_bind import (
     manifest_grain,
@@ -31,6 +32,23 @@ POINT = "WKB:010100000000000000000000000000000000000000"
 _DECIMAL = re.compile(r"^-?[0-9]+(\.[0-9]+)?$")
 _DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 _HEX = re.compile(r"^[0-9a-fA-F]+$")
+
+
+def table_markers(name: str) -> dict[str, str]:
+    """The existing generators' markers, only for generated release tables."""
+    if name in PROTECTED:
+        return CONTRACT_MARKERS["employment.v1"]
+    if name in SIMULATED:
+        return CONTRACT_MARKERS["mobility.v1"]
+    return {}
+
+
+def root_markers(kind: str, names: dict[str, list[dict[str, str]]]) -> dict[str, str]:
+    """An invented protected release takes the whole least-real marker."""
+    if kind != "protected":
+        return {}
+    contract = "mobility.v1" if SIMULATED.intersection(names) else "employment.v1"
+    return CONTRACT_MARKERS[contract]
 
 
 def column_types(
@@ -81,6 +99,7 @@ def table_item(name: str, relative: str, digest: str, count: int) -> dict[str, o
             "grain": "unknown",
         }
     return {
+        **table_markers(name),
         "name": name,
         "file": relative,
         "provenance_class": table.release_class,
@@ -154,7 +173,13 @@ def attach_chains(
     tables: dict[str, list[dict[str, str]]],
 ) -> dict[str, list[dict[str, str]]]:
     """Give every listed table a lineage row and every named source a registry row."""
-    filled = dict(tables)
+    filled = {
+        name: [
+            {**(table_markers(name) if name in PROTECTED else {}), **row}
+            for row in rows
+        ]
+        for name, rows in tables.items()
+    }
     registry = list(filled.get("source_registry", []))
     known = {row.get("source_id", "") for row in registry}
     needed = {CHAIN_SOURCE}

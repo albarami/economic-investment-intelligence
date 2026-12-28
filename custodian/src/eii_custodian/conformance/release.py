@@ -24,6 +24,7 @@ from eii_custodian.conformance.constants import (
 )
 from eii_custodian.conformance.identifiers import normalise
 from eii_custodian.conformance.locate import PathRefusal, resolve_inside, under_vault
+from eii_custodian.conformance.marker import MARKER_KEYS, check_level
 from eii_custodian.conformance.models import NationalityList, ReleaseDependencies
 from eii_custodian.conformance.nationality import resolve_nationality_groups
 from eii_custodian.conformance.readers import (
@@ -96,6 +97,7 @@ def check_release(
         tables, headers, physical, metadata = _load_tables(
             release, manifest, tally, reader
         )
+    _markers(manifest, tables, headers, metadata, tally)
     duplicate_names(declared, tally)
     inventory(kind, declared, supplied, tally)
     units(tables, tally)
@@ -147,6 +149,71 @@ def check_release(
     return scrub(tally.entries(), "validator_specimen", ())
 
 
+def _marker_level(
+    contract: str, document: Json, parent: Json | None, tally: Tally
+) -> None:
+    """Validate this level in its own right before comparing it with its parent."""
+    check_level(
+        tally,
+        contract,
+        document,
+        parent,
+        "DAT-174",
+        "MARKER_MISSING",
+        marker_rule="DAT-174",
+        independent=True,
+    )
+
+
+def _markers(
+    manifest: Json,
+    tables: dict[str, tuple[Row, ...]],
+    headers: dict[str, tuple[str, ...]],
+    metadata: dict[str, dict[str, str]],
+    tally: Tally,
+) -> None:
+    """Each release level states its own marker; no value is filled from a parent."""
+    raw = manifest.get("tables")
+    entries = (
+        [item for item in raw if isinstance(item, dict)]
+        if isinstance(raw, list)
+        else []
+    )
+    public_only = manifest.get("release_kind") == "public_only"
+    generators: dict[str, Json] = {}
+    for item in entries:
+        name = str(item.get("name", ""))
+        contract = (
+            "business_register.v1"
+            if public_only
+            else "employment.v1"
+            if name in PROTECTED
+            else "mobility.v1"
+            if name in SIMULATED
+            else "business_register.v1"
+        )
+        reference = None
+        if contract != "business_register.v1":
+            reference = generators.setdefault(contract, item)
+        _marker_level(contract, item, reference, tally)
+        _marker_level(contract, metadata.get(name, {}), item, tally)
+        if contract == "business_register.v1":
+            _marker_level(contract, dict.fromkeys(headers.get(name, ())), None, tally)
+        elif name in PROTECTED:
+            if any(key not in headers.get(name, ()) for key in MARKER_KEYS):
+                tally.once("DAT-174", "MARKER_MISSING")
+            for row in tables.get(name, ()):
+                _marker_level(contract, row, item, tally)
+    root_contract = (
+        "business_register.v1"
+        if public_only
+        else "mobility.v1"
+        if any(str(item.get("name")) in SIMULATED for item in entries)
+        else "employment.v1"
+    )
+    _marker_level(root_contract, manifest, generators.get(root_contract), tally)
+
+
 def _wkb_rejected(path: Path, exc: ReadFailure, reader: ParquetReader) -> bool:
     """DuckDB refuses a GeoParquet value whose well-known binary does not parse."""
     if "geo" not in parquet_kv(path, reader):
@@ -154,6 +221,17 @@ def _wkb_rejected(path: Path, exc: ReadFailure, reader: ParquetReader) -> bool:
     cause = exc.__cause__
     text = str(cause) if cause is not None else ""
     return "WKB" in text or "binary data" in text
+
+
+def _release_metadata(
+    path: Path, reader: ParquetReader, tally: Tally
+) -> dict[str, str]:
+    """Refuse undecodable metadata, retaining its own key presence for Public checks."""
+    try:
+        return parquet_kv(path, reader)
+    except UnicodeError:
+        tally.once("DAT-82", "PARQUET_UNREADABLE")
+        return parquet_kv(path, reader, keys_only=True)
 
 
 def _declared_names(manifest: Json) -> tuple[str, ...]:
@@ -258,7 +336,7 @@ def _load_tables(
             tables[name] = rows
             headers[name] = header
             physicals[name] = physical
-            metadata[name] = parquet_kv(path, reader)
+            metadata[name] = _release_metadata(path, reader, tally)
         expected_hash = item.get("sha256")
         if not isinstance(expected_hash, str):
             tally.once("DAT-82", "MANIFEST_INVALID")

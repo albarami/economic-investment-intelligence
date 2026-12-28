@@ -4,11 +4,13 @@ The protected specimen has a published row and a withheld or carried-forward row
 in every Protected or Simulated table whose columns can say so.
 """
 
+import re
 from pathlib import Path
 
 from builders import write_release
 from release_builders import POINT
 
+from eii_custodian.conformance.marker import CONTRACT_MARKERS, MARKER_KEYS
 from eii_custodian.conformance.models import ReleaseDependencies
 from eii_custodian.conformance.release import check_release
 from eii_custodian.conformance.release_tables import REGISTRY, ReleaseColumn
@@ -16,6 +18,50 @@ from eii_custodian.conformance.release_tables import REGISTRY, ReleaseColumn
 COMPANY_A = "REG-ALPHA-SPECIMEN"
 COMPANY_B = "REG-BETA-SPECIMEN"
 NODE = "activity_class:alpha"
+_WORLD = CONTRACT_MARKERS["employment.v1"]
+# Stand-in values already used by this folder. The first match of a column's
+# own pattern wins, so a new patterned column fails T1 by name until it fits.
+_PATTERN_SAMPLES = (
+    _WORLD["generator_version"],
+    "rl:0000001",
+    "2026-01/2026-02",
+    "2026-01",
+    "2026-Q1",
+    "2026-01-15",
+    "2020",
+    "2026",
+    "vb1",
+    "venue:alpha:1",
+    "wp_00001_00002",
+    "fdi_" + "ab" * 8,
+    "activity_class:alpha",
+    "lin_alpha",
+    "module.function@1",
+    "ab" * 32,
+    "ALP",
+    "ALPHAA",
+    "alpha",
+    "aa",
+)
+
+
+def _typed_blank(column: ReleaseColumn) -> str:
+    if column.logical in {"int", "cnt", "cell"}:
+        return "1"
+    if column.logical.startswith("decimal"):
+        return "0.500" if column.low == "0+" else "1"
+    if column.logical == "date":
+        return "2026-01-15"
+    return "alpha"
+
+
+def _fit_pattern(column: ReleaseColumn, value: str) -> str:
+    if not column.pattern or re.fullmatch(column.pattern, value) is not None:
+        return value
+    for sample in _PATTERN_SAMPLES:
+        if re.fullmatch(column.pattern, sample) is not None:
+            return sample
+    return value
 
 
 def _blank(column: ReleaseColumn) -> str:
@@ -29,13 +75,9 @@ def _blank(column: ReleaseColumn) -> str:
         return column.closed[0]
     if column.null != "never":
         return ""
-    if column.logical in {"int", "cnt", "cell"}:
-        return "1"
-    if column.logical.startswith("decimal"):
-        return "0.500" if column.low == "0+" else "1"
-    if column.logical == "date":
-        return "2026-01-15"
-    return "alpha"
+    if column.name in MARKER_KEYS:
+        return _WORLD[column.name]
+    return _fit_pattern(column, _typed_blank(column))
 
 
 def _row(name: str, **overrides: str) -> dict[str, str]:

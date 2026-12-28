@@ -22,6 +22,15 @@ def delay_factor(
     return 1 + parameters.alpha * (volume / capacity) ** parameters.beta
 
 
+def link_speed(volume: Fraction, road_class: str, parameters: Parameters) -> Fraction:
+    """Whole km/h, half-up and floored, from hourly vehicle trips (MTH-89)."""
+    factor = delay_factor(volume, parameters.capacities[road_class], parameters)
+    return max(
+        parameters.speed_floor_kph,
+        Fraction(whole_speed(parameters.speeds[road_class] / factor)),
+    )
+
+
 def volume_band(ratio: Fraction, parameters: Parameters) -> str:
     return f"vb{1 + sum(ratio >= edge for edge in parameters.edges)}"
 

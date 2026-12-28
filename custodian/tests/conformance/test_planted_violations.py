@@ -22,7 +22,7 @@ from builders import (
     write_release,
 )
 from feed_builders import occupation_map
-from release_builders import column_types, finish_manifest
+from release_builders import column_types, finish_manifest, table_markers
 from test_contract_plants import _check_employment, _employment_dependencies, _reasons
 from test_fifth_specimen import COMPANY_A, COMPANY_B, _protected_tables, _row
 
@@ -388,7 +388,13 @@ def _add_column(release: Path, name: str, column: str, *, declared: bool) -> Non
     header, rows, _physical = read_parquet_table(path)
     columns = (*header, column)
     filled = [dict(row, **{column: "stand in note"}) for row in rows]
-    write_parquet(path, columns, filled, column_types(name, columns, filled))
+    write_parquet(
+        path,
+        columns,
+        filled,
+        column_types(name, columns, filled),
+        metadata=table_markers(name),
+    )
     payload = path.read_bytes()
     header_now, _rows, physical = read_parquet_table(path)
     digest = file_schema_sha256(name, header_now, physical)

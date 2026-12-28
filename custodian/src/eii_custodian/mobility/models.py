@@ -4,7 +4,9 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Context, Decimal
 from enum import Enum
+from fractions import Fraction
 from pathlib import Path
+from typing import Self
 
 # Decision 0026 item 11. One constant for both sets. The suite keeps its own floor of 20.
 ACTIVE_MINIMUM = {"A": 20, "B": 30}
@@ -275,6 +277,48 @@ class ShapeWeight:
 
 
 @dataclass(frozen=True)
+class SeasonFactor:
+    """One cube-season multiplier applied to visitor counts only."""
+
+    season: str
+    factor: Decimal
+
+
+class BoundSeasons(tuple[SeasonFactor, ...]):
+    """Season factors still bound to the calibration they were resolved from.
+
+    A plain tuple of ``SeasonFactor`` rows is an unbound invented input; this
+    subclass carries the twelve month shares, the ``(source, manifest, share)``
+    digest triple, the source payload the resolution read and the calendar
+    year of the ``season_factors`` resolution so build admission can re-check
+    the whole resolved calibration before the factors are used.
+    """
+
+    shares: tuple[Fraction, ...]
+    digests: tuple[str, ...]
+    year: int | None
+    payload: bytes
+
+    def __new__(
+        cls,
+        factors: Sequence[SeasonFactor],
+        shares: tuple[Fraction, ...],
+        digests: tuple[str, ...],
+        year: int | None = None,
+        payload: bytes = b"",
+    ) -> Self:
+        instance = super().__new__(cls, tuple(factors))
+        instance.shares = shares
+        instance.digests = digests
+        instance.year = year
+        instance.payload = payload
+        return instance
+
+
+EMPTY_SEASONS = BoundSeasons((), (), ())
+
+
+@dataclass(frozen=True)
 class SourceChain:
     """Provenance for one admitted aggregate. Fixtures are visibly invented."""
 
@@ -422,6 +466,17 @@ class SituationValue:
     summer: bool
     segment: str
     value: Decimal
+
+
+@dataclass(frozen=True)
+class CalibrationFit:
+    """One F21 outcome. The gap is in percentage points of shares."""
+
+    category: str
+    day_type: str
+    gap: Fraction
+    tolerance: Fraction
+    passed: bool
 
 
 @dataclass(frozen=True)

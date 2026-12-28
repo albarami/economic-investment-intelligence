@@ -1,0 +1,300 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "coverage",
+    "reference",
+    "metadata"
+  ],
+  "properties": {
+    "coverage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "person_id",
+          "establishment_id",
+          "coverage_class",
+          "origin",
+          "generator_name",
+          "generator_version"
+        ],
+        "properties": {
+          "person_id": {
+            "type": "string"
+          },
+          "establishment_id": {
+            "type": "string"
+          },
+          "coverage_class": {
+            "type": "string",
+            "enum": [
+              "covered_private",
+              "not_measured"
+            ]
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "synthetic"
+            ]
+          },
+          "generator_name": {
+            "type": "string",
+            "enum": [
+              "worldgen.wages"
+            ]
+          },
+          "generator_version": {
+            "type": "string",
+            "enum": [
+              "a2.v1"
+            ]
+          }
+        }
+      }
+    },
+    "reference": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "person_id",
+          "establishment_id",
+          "reference_month",
+          "reference_net_qar",
+          "reference_basic_qar",
+          "origin",
+          "generator_name",
+          "generator_version"
+        ],
+        "properties": {
+          "person_id": {
+            "type": "string"
+          },
+          "establishment_id": {
+            "type": "string"
+          },
+          "reference_month": {
+            "type": "string"
+          },
+          "reference_net_qar": {
+            "type": "string"
+          },
+          "reference_basic_qar": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "synthetic"
+            ]
+          },
+          "generator_name": {
+            "type": "string",
+            "enum": [
+              "worldgen.wages"
+            ]
+          },
+          "generator_version": {
+            "type": "string",
+            "enum": [
+              "a2.v1"
+            ]
+          }
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "origin",
+        "generator_name",
+        "generator_version",
+        "reference_month",
+        "input_hashes",
+        "streams",
+        "output_hashes",
+        "checks"
+      ],
+      "properties": {
+        "version": {
+          "type": "string",
+          "enum": [
+            "a2.v1"
+          ]
+        },
+        "origin": {
+          "type": "string",
+          "enum": [
+            "synthetic"
+          ]
+        },
+        "generator_name": {
+          "type": "string",
+          "enum": [
+            "worldgen.wages"
+          ]
+        },
+        "generator_version": {
+          "type": "string",
+          "enum": [
+            "a2.v1"
+          ]
+        },
+        "reference_month": {
+          "type": "string"
+        },
+        "input_hashes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "stock",
+            "targets",
+            "stock_metadata",
+            "declared_format",
+            "pay_format",
+            "employers",
+            "policy",
+            "calibration",
+            "manifest",
+            "public_receipts",
+            "fit_spec",
+            "mean_admissions",
+            "pay_map"
+          ],
+          "properties": {
+            "stock": {
+              "type": "string",
+              "pattern": "[a-f0-9]{64}"
+            },
+            "targets": {
+              "type": "string",
+              "pattern": "[a-f0-9]{64}"
+            },
+            "stock_metadata": {
+              "type": "string",
+              "pattern": "[a-f0-9]{64}"
+            },
+            "declared_format": {
+              "type": "string",
+              "pattern": "[a-f0-9]{64}"
+            },
+            "pay_format": {
+              "type": "string",
+              "pattern": "[a-f0-9]{64}"
+            },
+            "employers": {
+              "type": "string",
+              "pattern": "[a-f0-9]{64}"
+            },
+            "policy": {
+              "type": "string",
+              "pattern": "[a-f0-9]{64}"
+            },
+            "calibration": {
+              "type": "string",
+              "pattern": "[a-f0-9]{64}"
+            },
+            "manifest": {
+              "type": "string",
+              "pattern": "[a-f0-9]{64}"
+            },
+            "public_receipts": {
+              "type": "string",
+              "pattern": "[a-f0-9]{64}"
+            },
+            "fit_spec": {
+              "type": "string",
+              "pattern": "[a-f0-9]{64}"
+            },
+            "mean_admissions": {
+              "type": "string",
+              "pattern": "[a-f0-9]{64}"
+            },
+            "pay_map": {
+              "type": "string",
+              "pattern": "[a-f0-9]{64}"
+            }
+          }
+        },
+        "streams": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rank",
+            "tie"
+          ],
+          "properties": {
+            "rank": {
+              "type": "string",
+              "enum": [
+                "wages.a2.v1.rank"
+              ]
+            },
+            "tie": {
+              "type": "string",
+              "enum": [
+                "wages.a2.v1.tie"
+              ]
+            }
+          }
+        },
+        "output_hashes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "coverage",
+            "reference"
+          ],
+          "properties": {
+            "coverage": {
+              "type": "string",
+              "pattern": "[a-f0-9]{64}"
+            },
+            "reference": {
+              "type": "string",
+              "pattern": "[a-f0-9]{64}"
+            }
+          }
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "check_id",
+              "tolerance_ref",
+              "passed"
+            ],
+            "properties": {
+              "check_id": {
+                "type": "string",
+                "enum": [
+                  "PAY_EXACT_MEDIANS",
+                  "PAY_SPREAD_PENDING",
+                  "PAY_MEAN_PENDING"
+                ]
+              },
+              "tolerance_ref": {
+                "type": "string",
+                "enum": [
+                  "exact",
+                  "pending S4-T12"
+                ]
+              },
+              "passed": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

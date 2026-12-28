@@ -1,0 +1,20 @@
+{
+  "provenance": "synthetic",
+  "note": "This pair is invented and open and is no part of a sealed scenario.",
+  "areas": [
+    {
+      "area": "A",
+      "monthly_pay": [
+        {"amount": "500.00", "people": 600},
+        {"amount": "1750.00", "people": 400}
+      ]
+    },
+    {
+      "area": "B",
+      "monthly_pay": [
+        {"amount": "100.00", "people": 400},
+        {"amount": "1600.00", "people": 600}
+      ]
+    }
+  ]
+}

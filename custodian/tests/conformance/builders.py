@@ -310,7 +310,9 @@ def write_release(
         column_types,
         contracts,
         finish_manifest,
+        root_markers,
         table_item,
+        table_markers,
     )
 
     window = window_period or "2026-01/2026-01"
@@ -346,6 +348,7 @@ def write_release(
                     rows,
                     column_types(name, columns, rows),
                     connection=writer,
+                    metadata=table_markers(name),
                 )
                 payload = path.read_bytes()
                 item = table_item(
@@ -356,6 +359,7 @@ def write_release(
     finally:
         writer.close()
     manifest: dict[str, object] = {
+        **root_markers(kind, filled),
         "release_kind": kind,
         "release_id": "ab" * 32,
         "release_contract_version": "release.v1",
