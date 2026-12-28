@@ -526,7 +526,7 @@
     "main": "sha256:bc39b8d217d38992cab90fff2115f678c2250853be77d1ad219fe1afec79e842",
     "invoked": "sha256:488b4ba8a813b5b34ec26620cd2b74628d061200e537b53d91d0df2c8bce5299"
   },
-  "web/scripts/tests/check-answer.node-test.mjs": "sha256:47cbca3480c33d94f87fe2679f377e02d45b76441a782d42671cc85c4713925e",
+  "web/scripts/tests/check-answer.node-test.mjs": "sha256:58f6d614831903170b8c94cdcdce70342dd032a7028570a42de513748be89f68",
   "web/src/facts/ProvenanceMark.tsx": {
     "preamble": "sha256:7acb75546171f643631a8ccaf81548da6005ab53a7eba677480e0a087c047fb7",
     "WITHHELD_SHAPE": "sha256:4110d69a8cbc311754bbae649a98eb76aeab0633164fa9898545f1824ad81100",
