@@ -162,6 +162,13 @@ it.each(cases)(
         document.getElementById(missing.getAttribute('aria-describedby')!)
           ?.textContent,
       ).toBe(text(lang, 'field.hint.address'));
+      const hint = screen.getByRole('alert').textContent;
+      expect(hint).not.toMatch(/space|مسافة/iu);
+      expect(hint).toBe(
+        lang === 'en'
+          ? 'Fill in all three numbers: zone, street and building.'
+          : 'أدخل الأرقام الثلاثة كلها: رقم المنطقة ورقم الشارع ورقم المبنى.',
+      );
     }
     fill(inputs, lang === 'ar' ? ['٠٧', '٠٤٥', '٠٠١٢'] : Object.values(triple));
     await act(async () => submit(inputs[0]!));

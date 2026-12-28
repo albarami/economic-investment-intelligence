@@ -270,7 +270,7 @@
     "draw.zone": "Zone",
     "draw.district": "District",
     "field.label.address": "Zone, street and building numbers",
-    "field.hint.address": "Type the zone, street and building numbers, with a space between them.",
+    "field.hint.address": "Fill in all three numbers: zone, street and building.",
     "field.failed": "The search could not be completed.",
     "field.address.none": "No building has this address.",
     "field.address.unavailable": "Address data is not available.",
