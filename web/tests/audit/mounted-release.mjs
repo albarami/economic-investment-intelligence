@@ -404,12 +404,14 @@ async function expectLayerCredits(button, key, lang, theme) {
   return checked;
 }
 
-async function expectVisibleCredits(drawer, lang, key, chain) {
+async function expectVisibleCredits(drawer, lang, key, chain, own) {
   assert.equal(await drawer.getAttribute('data-fact-id'), chain.fact_id);
   const ids = chain.sources.map((source) => source.sourceId).sort();
   assert.deepEqual(ids, [...chain.lineage.sourceIds].sort());
   if (key === 'parcels' && !childIds[key]) {
     assert.deepEqual(ids, ['gis_address', 'src-invented']);
+    // Without this the order below could pass on sorted ids alone.
+    assert.equal(own, 'src-invented');
     for (const field of fields)
       assert.notEqual(chain.sources[0][field], chain.sources[1][field], field);
     assert.deepEqual(
@@ -423,11 +425,15 @@ async function expectVisibleCredits(drawer, lang, key, chain) {
   }
 
   const byId = await drawerRows(drawer, ids);
-  assert.deepEqual([...byId.keys()], ids);
+  // The opened row's own source stands first, the others keep wire order.
+  const shown = ids.includes(own)
+    ? [own, ...ids.filter((id) => id !== own)]
+    : ids;
+  assert.deepEqual([...byId.keys()], shown);
   if (childIds[key]) {
     // The two wire lists can agree on the wrong parent. Check the drawer
     // against the fixture's literal ids and each child's own registry row.
-    assert.deepEqual([...byId.keys()], childIds[key]);
+    assert.deepEqual([...byId.keys()].sort(), childIds[key]);
     for (const source of chain.sources) {
       const credit = childCredits[source.sourceId];
       for (const field of fields)
@@ -874,7 +880,11 @@ try {
               chain.lineage.tableName,
               expectedSale(singleSourceId(key)).table,
             );
-          checked += await expectVisibleCredits(drawer, lang, key, chain);
+          const own = selection.layers
+            .get(key)
+            .payload.layers.find((row) => row.key === key)
+            .features.find((row) => row.fact_id === chain.fact_id)?.source_id;
+          checked += await expectVisibleCredits(drawer, lang, key, chain, own);
           await page.keyboard.press('Escape');
           await drawer.waitFor({ state: 'hidden' });
           assert.ok(
