@@ -504,3 +504,38 @@ class PresenceRequest:
     protected_total: Decimal | None = None
     schedule_parts: tuple[Decimal, ...] | None = None
     visitor_seasons: BoundSeasons = EMPTY_SEASONS
+
+
+PresenceKey = tuple[int, str, bool, int]
+FlowKey = tuple[int, int, str, bool, int]
+ComputationKey = tuple[str, str, int, str]
+EventKey = tuple[str, str, int]
+PeopleParts = Mapping[str, Mapping[str, Decimal]]
+
+
+@dataclass(frozen=True)
+class AggregateSplits:
+    """Admitted hourly source splits, already expanded; never drawn again."""
+
+    presence: tuple[SplitCount, ...]
+    flows: tuple[SplitCount, ...]
+
+
+@dataclass(frozen=True)
+class HourlyAggregates:
+    """C1 producer/finalizer seam; count rows already carry panel and expanded counts.
+
+    Presence expanded counts are persons; flow expanded counts are person-trips.
+    Contribution maps retain pre-panel persons/person-trips inside the custodian.
+    """
+
+    presence: tuple[PresenceCount, ...]
+    flows: tuple[FlowCount, ...]
+    home_people: Mapping[PresenceKey, PeopleParts]
+    flow_people: Mapping[FlowKey, PeopleParts]
+    computed: frozenset[ComputationKey]
+    event_grid: Mapping[EventKey, Decimal]
+    half_hours: tuple[HalfHourPresence, ...]
+    dropped_zones: tuple[str, ...]
+    withheld_flow_rows: int
+    aggregate_splits: AggregateSplits | None = None
