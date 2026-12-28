@@ -582,7 +582,7 @@ def _identifiers(
 
 def _quarantine(tables: dict[str, tuple[Row, ...]], tally: Tally) -> None:
     for name, rows in tables.items():
-        marked = sum(1 for table, _index in tally.quarantine if table == name)
+        marked = tally.marked(name)
         if rows and share_exceeds(marked, len(rows), QUARANTINE_LIMIT):
             tally.once("DAT-10", "QUARANTINE_THRESHOLD")
 
