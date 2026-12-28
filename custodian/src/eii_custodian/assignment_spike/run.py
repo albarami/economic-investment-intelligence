@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from .assign import free_times, volumes
-from .delay import delay_factor, rounded_ratio, volume_band, whole_speed
+from .delay import link_speed, rounded_ratio, volume_band
 from .inputs import Roads, parse_flows, parse_roads
 from .params import parse_parameters
 from .paths import shortest
@@ -81,13 +81,7 @@ def calculate(flows_path: Path, roads_path: Path, parameters_path: Path) -> Resu
         volumes(roads, flows, parameters).items()
     ):
         link = links[link_id]
-        factor = delay_factor(
-            volume, parameters.capacities[link.road_class], parameters
-        )
-        speed = max(
-            parameters.speed_floor_kph,
-            Fraction(whole_speed(parameters.speeds[link.road_class] / factor)),
-        )
+        speed = link_speed(volume, link.road_class, parameters)
         ratio = rounded_ratio(speed / parameters.speeds[link.road_class])
         calculations.append(
             Calculation(
