@@ -77214,3 +77214,24 @@ Later lines on the fourth train of slice four, 2026-12-26 (each corrects or adds
 | Correction to two entries of the fifth train above | Their rows "Checks on the joined head" give 1,758 and 1,981 passed tests and do not say whose run it was: both are runs of lead 1. |
 | Skills used for this entry | project-orientation, task-standards, sanad-provenance, verification-before-completion, muhasabah-gate, github-flow. |
 | Not claimed | No box and no gate. No real pay table was looked for, opened or described; every person, company and amount of the tests is invented. No wage feed is written yet and `./eii build-world` still exits 1. |
+
+## S4-T05, the sealed scenario and one form of the canary marker (2026-12-28)
+
+| Field | Value |
+|---|---|
+| Joined | Four commits, laid behind the pay line above on 2026-12-28 by lane 2 (Claude). Approved forms `ea9a4c240084`, `d00b749bf3f5`, `c08427d89b19`, `85589fcd6fd1`; here `ce936245b656`, `d71b92d3f7e2`, `7cf4354b3106`, `58fca2abd7c4`. |
+| The one place where two sides met | `custodian/src/eii_custodian/worldgen/employment/constants.py`: the pay line and the third commit both add lines at the end of the file. Both blocks stand, the pay line's first, and no line of either is changed. The other eight files hold the same bytes as at `85589fcd6fd1`. |
+| Personas | Builders: a senior engineer for reproducible invented worlds who trusts no setting of the machine. Reader: a strict reviewer who refuses a scenario that is read without its committed hash and a check that a repository setting can turn. |
+| The sealed scenario | `worldgen/scenario.py`, `worldgen/history.py`, `worldgen/sealed.py` and `custodian/worldgen/scenario_schema.json`. A scenario is admitted only at its committed hash and after the specifications that precede it in the history; the commit is compared with the disk, and the past is proved, by code of the module and not by `git status`. Every refusal is one closed code without a name, a label or a value. Builds: S4L2-SEALEDA.b1 by xAI (Grok 4.7), b2 by OpenAI (GPT-6.1 Sol), b3 by Anthropic (Claude Fable 5.2). |
+| One form of the canary marker | The reader, the schema and the scan of the scenario take the form of PRV-102 in document 06 from one constant, `CANARY_MARKER_PATTERN`; the earlier form `SYN-MARKER-` is refused. `scan_canary_form` finds a marker of any world in the bytes that leave. Build: S4L2-CANARYFORM.b2 by xAI (Grok 4.7). |
+| Readers | S3L2-SEALEDARD.rv1 and rv2 REJECTED the first two commits with four and two blocking findings; rv4 APPROVED `c08427d89b19` with both blockers of rv2 closed. S3L2-CANARYFORMRD.rv3 APPROVED `85589fcd6fd1`. Each by Moonshot AI (Kimi K3.1 Pro), no finding in the last two. |
+| Tests of the builders, on the approved commits | At `c08427d89b19`: 304 passed in the two files of the sealed scenario, 190 in the other files of the invented world, 19 in the guards of literals and seam, 382 in the two pin modules, each exit 0. The canary file: 16 failed and 23 passed on the unchanged code, 39 passed after the change. Lead 1 ran the history file again on 2026-12-27: 110 passed. |
+| Plants | b1: N1 to N10. b3: X1 to X12. Canary: N1 to N6. Each red at its named test and restored byte for byte, by the lists of the builds. |
+| Correction to the return of S4L2-SEALEDA.b3 | It says that plant X11 made 16 tests fail; its own log shows 18. |
+| Checks on this join, before this entry | Lane 2: the two pin modules equal, `check_docs.py` and `check_tree.py` OK. |
+| Not run before this entry | Every test suite, the linter, the formatter, the type check, the whole test and the hosted checks on the joined head; the pull request records them. |
+| Boxes that stay open | All of S4-T05. The box on the canary marker asks that every scan reads the one form: the scan of the scenario does; the scans of a release and of a payload (PRV-103) are later work and were not looked at here. The box on the scenario hash: the reader demands a committed hash, and no sealed scenario is committed yet. |
+| Limits stated in the module | An untracked file is not judged, and a file that changes while it is read is not seen. |
+| Comments that stay open | A direct case for an index with an unmerged entry; three direct cases for a marker, a label and a payload of the wrong type; one shared helper in place of repeated test code, in two places. The new test files are placed in a part by the general rule until the table of the parts is written again. |
+| Skills used for this entry | project-orientation, task-standards, sanad-provenance, verification-before-completion, muhasabah-gate, github-flow. |
+| Not claimed | No box and no gate. No scenario was sealed, no world was built and `./eii build-world` still exits 1. Every scenario, label and marker of the tests is invented. |
