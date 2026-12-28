@@ -270,7 +270,7 @@
     "draw.zone": "المنطقة",
     "draw.district": "الحي",
     "field.label.address": "أرقام المنطقة والشارع والمبنى",
-    "field.hint.address": "أدخل الأرقام الثلاثة كلها: رقم المنطقة ورقم الشارع ورقم المبنى.",
+    "field.hint.address": "أدخل رقم المنطقة ورقم الشارع ورقم المبنى.",
     "field.failed": "تعذّر إتمام البحث.",
     "field.address.none": "لا يوجد مبنى بهذا العنوان.",
     "field.address.unavailable": "بيانات العناوين غير متوفرة.",

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { resolve } from 'node:path';
 import {
   act,
   cleanup,
@@ -8,6 +9,7 @@ import {
   within,
 } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { lexiconScanner } from '../../scripts/check-answer.mjs';
 import {
   AddressCameraContext,
   AddressSearch,
@@ -166,8 +168,8 @@ it.each(cases)(
       expect(hint).not.toMatch(/space|مسافة/iu);
       expect(hint).toBe(
         lang === 'en'
-          ? 'Fill in all three numbers: zone, street and building.'
-          : 'أدخل الأرقام الثلاثة كلها: رقم المنطقة ورقم الشارع ورقم المبنى.',
+          ? 'Fill in every number: zone, street and building.'
+          : 'أدخل رقم المنطقة ورقم الشارع ورقم المبنى.',
       );
     }
     fill(inputs, lang === 'ar' ? ['٠٧', '٠٤٥', '٠٠١٢'] : Object.values(triple));
@@ -241,6 +243,13 @@ it('T2 generates digit strings of every admitted length in all three scripts', a
       transport.mockClear();
     }
   }
+});
+
+it.each(languages)('T3 address hint has no number words (%s)', (lang) => {
+  const scanner = lexiconScanner(resolve('..'));
+  const key = 'field.hint.address';
+  expect(scanner.problems).toEqual([]);
+  expect(scanner.hits(key, text(lang, key))).toEqual([]);
 });
 
 it.each(cases)(
