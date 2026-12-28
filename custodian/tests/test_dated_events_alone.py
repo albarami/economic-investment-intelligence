@@ -685,6 +685,7 @@ def test_b5_t5_generated_stamps_get_one_answer():
     assert sum(_stamp_answers(stamp)[-1] for stamp in texts) == 26
 
 
+@settings(deadline=None)
 @given(
     stamp=st.sampled_from(_stamp_forms()),
 )

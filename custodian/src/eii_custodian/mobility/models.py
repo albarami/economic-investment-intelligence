@@ -6,6 +6,7 @@ from decimal import Context, Decimal
 from enum import Enum
 from fractions import Fraction
 from pathlib import Path
+from typing import Self
 
 # Decision 0026 item 11. One constant for both sets. The suite keeps its own floor of 20.
 ACTIVE_MINIMUM = {"A": 20, "B": 30}
@@ -305,7 +306,7 @@ class BoundSeasons(tuple[SeasonFactor, ...]):
         digests: tuple[str, ...],
         year: int | None = None,
         payload: bytes = b"",
-    ) -> "BoundSeasons":
+    ) -> Self:
         instance = super().__new__(cls, tuple(factors))
         instance.shares = shares
         instance.digests = digests

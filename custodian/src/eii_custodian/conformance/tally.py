@@ -1,5 +1,7 @@
 """Accumulate one count per refusing reason, and one quarantine mark per row."""
 
+from typing import Self
+
 from eii_custodian.conformance.report import Entry, refuse
 
 Place = tuple[int, int, int, int]
@@ -23,15 +25,15 @@ class Tally:
         """Set the step and contract-table ordinal for subsequent sayings."""
         self._place = (step, table)
 
-    def draft(self) -> "Tally":
+    def draft(self) -> Self:
         """Start an isolated draft at this place, sharing only the saying clock."""
-        draft = Tally()
+        draft = type(self)()
         draft._parent = self
         draft._place = self._place
         draft._clock = self._clock
         return draft
 
-    def take(self, draft: "Tally") -> None:
+    def take(self, draft: Self) -> None:
         """Merge one of this tally's drafts exactly once."""
         if draft._parent is not self or draft._taken:
             raise ValueError("the tally draft cannot be taken")
@@ -43,7 +45,7 @@ class Tally:
         self._take_marks(draft)
         draft._taken = True
 
-    def _take_marks(self, draft: "Tally") -> None:
+    def _take_marks(self, draft: Self) -> None:
         for table, incoming in draft._marks.items():
             if table not in self._marks:
                 self._marks[table] = incoming.copy()
