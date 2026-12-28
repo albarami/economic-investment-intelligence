@@ -13,7 +13,7 @@ from typing import Any, Self, cast
 
 type BatchHeader = tuple[tuple[str, ...], tuple[str, ...]]
 type Batch = list[dict[str, str]]
-type BatchStream = Generator[BatchHeader | Batch, None, None]
+type BatchStream = Generator[BatchHeader | Batch]
 
 
 class ReadFailure(Exception):

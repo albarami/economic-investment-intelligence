@@ -18,7 +18,7 @@ from custodian.tests.mobility_fixtures import (
     frame_cell,
     two_zone_request,
 )
-from hypothesis import example, given
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.mobility.cube import (
@@ -129,9 +129,9 @@ def test_an_admitted_season_conserves_the_scaled_visitors_by_origin(
     _same(_totals(relocate(scaled, placed, flows)), expected)
 
 
-# The drawn cases start from inputs that are admitted already. Reading the files
-# again for each draw took most of the 200 ms that a draw may take, and a busy
-# machine made the case red for its time alone.
+# The drawn cases start from inputs that are admitted already: reading the files
+# again for each draw is slow and asks nothing more. They stand beside files, so
+# no draw has a limit of time.
 
 
 def test_each_half_hour_conserves_the_scaled_visitors_by_origin(tmp_path: Path) -> None:
@@ -144,6 +144,7 @@ def test_each_half_hour_conserves_the_scaled_visitors_by_origin(tmp_path: Path) 
     baseline = _totals(control)
 
     # One draw holds every fourth profile; the four parts together are all of them.
+    @settings(deadline=None)
     @given(
         first=st.integers(0, 5000),
         second=st.integers(0, 5000),
@@ -186,6 +187,7 @@ def test_an_event_day_conserves_the_scaled_visitors_by_origin(tmp_path: Path) ->
     ordinary, _, _ = _half_hours(flat, _group_flows(flat))
     baseline = _totals(_nonvisitors(ordinary))
 
+    @settings(deadline=None)
     @given(first=st.integers(0, 5000), second=st.integers(0, 5000), bound=_seasons())
     def check(first: int, second: int, bound: BoundSeasons) -> None:
         stocks = _visitors(base, first, second)

@@ -52,8 +52,8 @@ def _assert_hashes(left, right, output, files):
 
 
 # Keep the repeat check independent of the four mutation cases, with the same
-# total number of drawn trees and the standard per-example deadline.
-@settings(max_examples=400)
+# total number of drawn trees. Both work with files, so no draw has a limit of time.
+@settings(max_examples=400, deadline=None)
 @example(FIVE_FILES)
 @given(FILES)
 def test_unchanged_lists(files):
@@ -73,6 +73,7 @@ def _edits(draw):
 
 
 @pytest.mark.parametrize("change", ["byte", "name", "folder", "length"])
+@settings(deadline=None)
 @example((FIVE_FILES, "one/x", 0, 1))
 @given(_edits())
 def test_one_change(change, edit):
