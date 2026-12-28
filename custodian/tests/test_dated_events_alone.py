@@ -418,9 +418,17 @@ def test_T5_bad_dates_are_screened(tmp_path, monkeypatch, fault, reason):
     assert TABLE not in build.tables
 
 
+# The recorded answer of the release list names every table once; it reads none.
+RECORDED_ANSWER = Path("product/tests/release_answer_bytes.py")
+RECORDED_ENTRY = b'"tableName":"' + TABLE.encode() + b'"'
+
+
 def _assert_no_event_reader(paths):
     for path in paths:
-        if TABLE.encode() in path.read_bytes():
+        content = path.read_bytes()
+        if path == RECORDED_ANSWER and content.count(RECORDED_ENTRY) == 1:
+            content = content.replace(RECORDED_ENTRY, b"")
+        if TABLE.encode() in content:
             raise AssertionError("dated_event_visitor_reader")
 
 
@@ -440,6 +448,31 @@ def test_T6_planted_visitor_reader(tmp_path):
     reader.write_text('TABLE = "pub_dated_event"\n')
     with pytest.raises(AssertionError, match=r"^dated_event_visitor_reader$"):
         _assert_no_event_reader((reader,))
+
+
+@pytest.mark.parametrize(
+    ("name", "text"),
+    [
+        ("release_answer_bytes.py", 'TABLE = "pub_dated_event"'),
+        (
+            "release_answer_bytes.py",
+            '"tableName":"pub_dated_event" "tableName":"pub_dated_event"',
+        ),
+        (
+            "release_answer_bytes.py",
+            '"tableName":"pub_dated_event" READ = "pub_dated_event"',
+        ),
+        ("SYN-other.py", '"tableName":"pub_dated_event"'),
+    ],
+    ids=("a-reader", "two-entries", "entry-and-reader", "another-file"),
+)
+def test_T6_the_recorded_answer_hides_no_reader(tmp_path, monkeypatch, name, text):
+    planted = Path("product/tests") / name
+    (tmp_path / planted).parent.mkdir(parents=True)
+    (tmp_path / planted).write_text(text)
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(AssertionError, match=r"^dated_event_visitor_reader$"):
+        _assert_no_event_reader((planted,))
 
 
 BASE_CALENDAR_BYTES = {
