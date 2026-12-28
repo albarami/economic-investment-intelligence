@@ -507,7 +507,7 @@ for (const [width, height] of SIZES)
           ),
         ).not.toBe('none');
         mkdirSync(EVIDENCE, { recursive: true });
-        const checkControl = async (control: typeof language) => {
+        const checkControl = async (control: Locator, minimum = 24) => {
           await expect(control).toBeVisible();
           await expect(control).toBeEnabled();
           await expect(control).toBeInViewport({ ratio: 1 });
@@ -520,8 +520,8 @@ for (const [width, height] of SIZES)
             return { width, height, reachable: node.contains(hit) };
           });
           expect(box.reachable, control.toString()).toBe(true);
-          expect(box.width).toBeGreaterThanOrEqual(24);
-          expect(box.height).toBeGreaterThanOrEqual(24);
+          expect(box.width).toBeGreaterThanOrEqual(minimum);
+          expect(box.height).toBeGreaterThanOrEqual(minimum);
         };
         await checkControl(
           page.locator('.public-opening input[type="search"]'),
@@ -668,6 +668,55 @@ for (const [width, height] of SIZES)
         await checkControl(field);
         if (width === 390 || width === 1440) await tabOpening(page, lang);
         await checkControl(language);
+        const address = page.locator('.public-opening .address-toggle');
+        const numbers = page.locator('.public-opening .address-numbers input');
+        const result = page.locator('.public-opening [data-option="address"]');
+        const target = building('only', { longitude: 51.45, latitude: 25.25 });
+        await page.route(
+          `${mounted.origin}/api/address-search/structured`,
+          (route) => route.fulfill({ json: addressAnswer('found', [target]) }),
+        );
+        if (width === 640 && height === 360) {
+          await test.step('landscape address by touch', async () => {
+            expect(await address.isVisible(), 'address entry').toBe(true);
+            await checkControl(address, 44);
+            expect(await openingProblems(page), 'before tap').toEqual([]);
+            const credit = page.locator('.stage-credits');
+            const checkCredit = async () => {
+              const bottom = await credit.evaluate(
+                (node) => node.getBoundingClientRect().bottom,
+              );
+              expect(bottom, 'open credit').toBeLessThanOrEqual(height);
+              await expect(credit).toBeInViewport({ ratio: 1 });
+            };
+
+            await address.tap();
+            await expect(address).toHaveAttribute('aria-expanded', 'true');
+            await checkControl(address, 44);
+            for (const [index, value] of ['07', '045', '0012'].entries()) {
+              const input = numbers.nth(index);
+              if (index) await input.tap();
+              await expect(input).toBeFocused();
+              await checkControl(input, 44);
+              await page.keyboard.type(value);
+              await checkCredit();
+            }
+            const submit = page.locator('.address-fields button');
+            await checkControl(submit, 44);
+            await submit.tap();
+            await expect(result).toHaveText('07 045 0012');
+            await checkCredit();
+            await result.scrollIntoViewIfNeeded();
+            await checkControl(result, 44);
+            await checkCredit();
+            await address.scrollIntoViewIfNeeded();
+            await checkControl(address, 44);
+            await address.tap();
+            await expect(address).toHaveAttribute('aria-expanded', 'false');
+            await expect(result).toHaveCount(0);
+            expect(await openingProblems(page), 'after close').toEqual([]);
+          });
+        }
         expect(await openingProblems(page)).toEqual([]);
         await field.click();
         await page.keyboard.type('INVENTED-Street');
@@ -675,11 +724,9 @@ for (const [width, height] of SIZES)
         await page.keyboard.press('Escape');
         await expect(field).toHaveValue('');
         await expect(field).toBeFocused();
-        const address = page.locator('.public-opening .address-toggle');
         await page.keyboard.press('Tab');
         await expect(address).toBeFocused();
         await page.keyboard.press('Enter');
-        const numbers = page.locator('.public-opening .address-numbers input');
         await expect(numbers).toHaveCount(3);
         const row = await numbers.evaluateAll((inputs) =>
           inputs.map((input) => {
@@ -696,13 +743,7 @@ for (const [width, height] of SIZES)
           await expect(numbers.nth(index)).toBeFocused();
           await page.keyboard.type(['07', '045', '0012'][index]!);
         }
-        const target = building('only', { longitude: 51.45, latitude: 25.25 });
-        await page.route(
-          `${mounted.origin}/api/address-search/structured`,
-          (route) => route.fulfill({ json: addressAnswer('found', [target]) }),
-        );
         await page.keyboard.press('Enter');
-        const result = page.locator('.public-opening [data-option="address"]');
         await expect(result).toHaveText('07 045 0012');
         await page.keyboard.press('Tab');
         await expect(page.locator('.address-fields button')).toBeFocused();

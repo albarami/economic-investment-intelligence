@@ -612,6 +612,43 @@
   }
 }
 
+@media (max-width: 767px) and (max-height: 400px) and (orientation: landscape) {
+  /* The two ways in share a row in reading order. Close needs less space
+     than the address label. The fields and the answer keep the full width. */
+  .public-opening .address-search:has(.address-toggle) {
+    grid-template-columns: minmax(0, 1fr) fit-content(40%);
+  }
+
+  .public-opening .name-search + .address-toggle {
+    grid-column: auto;
+    text-wrap: balance;
+  }
+
+  /* A name search with results or a message also needs its own row. */
+  .public-opening .name-search:has(> [type='submit'] ~ *),
+  .public-opening .address-search > :not(.name-search, .address-toggle) {
+    grid-column: 1 / -1;
+  }
+
+  .public-opening .address-search .address-fields {
+    row-gap: var(--eii-space-2);
+  }
+
+  /* The paper scrolls over each shadow at that end of the column. */
+  .mounted-opening[data-opening-scene='opening']
+    .brief-column:has(.address-fields) {
+    --cover: linear-gradient(var(--opening-paper), var(--opening-paper));
+    background:
+      var(--cover) top local,
+      var(--cover) bottom local,
+      linear-gradient(var(--atlas-rule), transparent) top,
+      linear-gradient(transparent, var(--atlas-rule)) bottom;
+    background-color: var(--opening-paper);
+    background-repeat: no-repeat;
+    background-size: 100% var(--eii-space-3);
+  }
+}
+
 @media (min-width: 768px) and (max-height: 920px) and (min-height: 501px) {
   .mounted-opening[data-opening-scene='opening'] .brief-column {
     padding-block-start: max(5rem, 11dvh);
