@@ -34,6 +34,8 @@ from eii_custodian.mobility.models import (
     BoundSeasons,
     EventNumbers,
     MobilityRefusal,
+    PresenceRequest,
+    ZoneStock,
 )
 
 
@@ -62,10 +64,78 @@ def _seasons(draw: st.DrawFn) -> BoundSeasons:
     return bound_seasons(regular=weight)
 
 
-def test_each_half_hour_conserves_the_scaled_visitors_by_origin(tmp_path: Path) -> None:
+def _base(tmp_path: Path) -> PresenceRequest:
     request = two_zone_request(tmp_path)
     frame = (*request.frame, frame_cell(CELL_C, FLOW_A, ZONE_A))
-    base = replace(request, frame=frame, cell_weights=cell_weights(frame))
+    return replace(request, frame=frame, cell_weights=cell_weights(frame))
+
+
+def _visitors(base: PresenceRequest, first: int, second: int) -> tuple[ZoneStock, ...]:
+    return (
+        replace(base.stocks[0], visitors=Decimal(first)),
+        replace(base.stocks[1], visitors=Decimal(second)),
+    )
+
+
+def _expected(
+    baseline: dict[tuple[str, str, int, str, str], Fraction],
+    profiles: tuple[tuple[str, str], ...],
+    stocks: tuple[ZoneStock, ...],
+    bound: BoundSeasons,
+) -> dict[tuple[str, str, int, str, str], Fraction]:
+    """The control, with each origin's visitors times the factor of the season."""
+    expected = {
+        key: people for key, people in baseline.items() if (key[0], key[1]) in profiles
+    }
+    factors = {row.season: Fraction(row.factor) for row in bound}
+    for day, season in profiles:
+        for stock in stocks:
+            count = Fraction(stock.visitors) * factors[season]
+            if count:
+                for slot in range(HALF_HOURS):
+                    expected[day, season, slot, "visitor", stock.zone] = count
+    return expected
+
+
+def _same(
+    totals: dict[tuple[str, str, int, str, str], Fraction],
+    expected: dict[tuple[str, str, int, str, str], Fraction],
+) -> None:
+    assert totals.keys() == expected.keys()
+    for key, people in expected.items():
+        assert totals[key] == people, key
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "regular", "summer"),
+    [(4000, 2701, 1, 2), (0, 17, 3, 1), (56, 490, 1, 56)],
+)
+def test_an_admitted_season_conserves_the_scaled_visitors_by_origin(
+    tmp_path: Path, first: int, second: int, regular: int, summer: int
+) -> None:
+    """The whole way, from the request with its files to the moved event days."""
+    base = _base(tmp_path)
+    flat = admit_inputs(base)
+    ordinary, _, _ = _half_hours(flat, _group_flows(flat))
+    control = _nonvisitors(ordinary)
+    bound = bound_seasons(regular=Fraction(regular), summer=Fraction(summer))
+    stocks = _visitors(base, first, second)
+    scaled = admit_inputs(replace(base, stocks=stocks, visitor_seasons=bound))
+    flows = _group_flows(scaled)
+    placed, _, _ = _half_hours(scaled, flows)
+    assert _nonvisitors(placed) == control
+    expected = _expected(_totals(control), flat.profiles, stocks, bound)
+    _same(_totals(placed), expected)
+    _same(_totals(relocate(scaled, placed, flows)), expected)
+
+
+# The drawn cases start from inputs that are admitted already. Reading the files
+# again for each draw took most of the 200 ms that a draw may take, and a busy
+# machine made the case red for its time alone.
+
+
+def test_each_half_hour_conserves_the_scaled_visitors_by_origin(tmp_path: Path) -> None:
+    base = _base(tmp_path)
     flat = admit_inputs(base)
     # Only visitor numbers vary. Keep the entire unscaled nonvisitor
     # placement as the control for every draw.
@@ -73,33 +143,60 @@ def test_each_half_hour_conserves_the_scaled_visitors_by_origin(tmp_path: Path) 
     control = _nonvisitors(ordinary)
     baseline = _totals(control)
 
-    @given(first=st.integers(0, 5000), second=st.integers(0, 5000), bound=_seasons())
-    @example(first=4000, second=2701, bound=bound_seasons(summer=Fraction(2)))
-    @example(first=0, second=17, bound=bound_seasons(regular=Fraction(3)))
-    @example(first=56, second=490, bound=bound_seasons(summer=Fraction(56)))
-    def check(first: int, second: int, bound: BoundSeasons) -> None:
-        stocks = (
-            replace(base.stocks[0], visitors=Decimal(first)),
-            replace(base.stocks[1], visitors=Decimal(second)),
+    # One draw holds every fourth profile; the four parts together are all of them.
+    @given(
+        first=st.integers(0, 5000),
+        second=st.integers(0, 5000),
+        bound=_seasons(),
+        part=st.integers(0, 3),
+    )
+    @example(first=4000, second=2701, bound=bound_seasons(summer=Fraction(2)), part=0)
+    @example(first=4000, second=2701, bound=bound_seasons(summer=Fraction(2)), part=1)
+    @example(first=4000, second=2701, bound=bound_seasons(summer=Fraction(2)), part=2)
+    @example(first=4000, second=2701, bound=bound_seasons(summer=Fraction(2)), part=3)
+    def check(first: int, second: int, bound: BoundSeasons, part: int) -> None:
+        profiles = flat.profiles[part::4]
+        stocks = _visitors(base, first, second)
+        factors = {row.season: row.factor for row in bound}
+        scaled = replace(
+            flat, stocks=stocks, visitor_seasons=factors, profiles=profiles
         )
-        scaled = admit_inputs(replace(base, stocks=stocks, visitor_seasons=bound))
-        flows = _group_flows(scaled)
-        placed, _, _ = _half_hours(scaled, flows)
+        placed, _, _ = _half_hours(scaled, _group_flows(scaled))
         # Event attendance can redistribute residents among cells. Before
         # that move every resident and worker must still be in the same cell.
-        assert _nonvisitors(placed) == control
-        expected = baseline.copy()
-        factors = {row.season: Fraction(row.factor) for row in bound}
-        for day, season in flat.profiles:
-            for stock in stocks:
-                count = Fraction(stock.visitors) * factors[season]
-                if count:
-                    for slot in range(HALF_HOURS):
-                        expected[day, season, slot, "visitor", stock.zone] = count
-        for totals in (_totals(placed), _totals(relocate(scaled, placed, flows))):
-            assert totals.keys() == expected.keys()
-            for key, people in expected.items():
-                assert totals[key] == people, key
+        assert _nonvisitors(placed) == {
+            key: people
+            for key, people in control.items()
+            if (key[0], key[1]) in profiles
+        }
+        _same(_totals(placed), _expected(baseline, profiles, stocks, bound))
+
+    check()
+
+
+def test_an_event_day_conserves_the_scaled_visitors_by_origin(tmp_path: Path) -> None:
+    """Only the two event days move people, so the drawn cases hold these alone."""
+    base = _base(tmp_path)
+    admitted = admit_inputs(base)
+    events = tuple(
+        item for item in admitted.profiles if item[0] in {"national_day", "match_day"}
+    )
+    assert len(events) == 2
+    flat = replace(admitted, profiles=events)
+    ordinary, _, _ = _half_hours(flat, _group_flows(flat))
+    baseline = _totals(_nonvisitors(ordinary))
+
+    @given(first=st.integers(0, 5000), second=st.integers(0, 5000), bound=_seasons())
+    def check(first: int, second: int, bound: BoundSeasons) -> None:
+        stocks = _visitors(base, first, second)
+        factors = {row.season: row.factor for row in bound}
+        scaled = replace(flat, stocks=stocks, visitor_seasons=factors)
+        flows = _group_flows(scaled)
+        placed, _, _ = _half_hours(scaled, flows)
+        _same(
+            _totals(relocate(scaled, placed, flows)),
+            _expected(baseline, events, stocks, bound),
+        )
 
     check()
 
