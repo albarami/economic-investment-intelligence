@@ -192,6 +192,97 @@ def method_key_of(metric: str) -> str:
     return key
 
 
+class _CardBinding(Binding):
+    """The table that a card read for one figure, private to its projection."""
+
+    table: str
+
+
+# The one table behind each figure of a card. The three publications on residents
+# share their metric keys, so their card names the table beside every figure. The
+# busyness table has one reader, and that reader alone names it, in its answer.
+CARD_TABLES = {
+    "night_lights_radiance": "pub_night_lights",
+    "population_grid_people": "pub_pop_agesex_grid",
+    "customs_import_million": "pub_customs_import",
+    "customs_import_qar": "pub_customs_import",
+    "active_count": "pub_licence_active",
+    "issued_total": "pub_licence_issued",
+    "issued_count": "pub_licence_issued",
+    "cancelled_total": "pub_licence_cancelled",
+    "cancelled_count": "pub_licence_cancelled",
+    "cancelled_without_bulk": "pub_licence_cancelled",
+    "hotel_occupancy": "pub_hotel_monthly",
+    "hotel_adr": "pub_hotel_monthly",
+    "hotel_revpar": "pub_hotel_monthly",
+    "facilities": "pub_hotels_municipality",
+    "place_listing": "pub_place",
+    "district_residents": "pub_census_district",
+    "pay_monthly_mean": "pub_wage_table",
+    "pay_paid_workers": "pub_wage_table",
+    "transit_users": "pub_transit_monthly",
+    "transit_users_year": "pub_transit_monthly",
+    "transit_users_change": "pub_transit_monthly",
+}
+# The business size card: each of its figures rests on the one size table.
+CARD_TABLES.update(
+    {
+        "size_establishments": "pub_establishment_size",
+        "size_employees": "pub_establishment_size",
+        "size_establishments_share": "pub_establishment_size",
+        "size_employees_share": "pub_establishment_size",
+        "size_employees_per_establishment": "pub_establishment_size",
+    }
+)
+# The visits card: a published count of visits and its change over one year.
+CARD_TABLES.update(
+    {
+        "venue_visits": "pub_venue_visits",
+        "venue_visits_change": "pub_venue_visits",
+    }
+)
+
+
+def card_binding(
+    metric: str, tags: Mapping[str, str], table: str | None = None
+) -> _CardBinding:
+    """The binding of one card figure; a metric without a table is refused."""
+    table = table or CARD_TABLES.get(metric)
+    if table is None:
+        raise ValueError("metric_unbound")
+    return _CardBinding(metricKey=metric, qualifiers=dict(tags), table=table)
+
+
+class _PayBinding(_CardBinding):
+    """A pay fact rests on the one publication of its rows, among its table's
+    sources, and on the binding that its own identity gives it (DAT-93)."""
+
+    rowSourceId: str
+
+
+class _SizeBinding(_CardBinding):
+    """A fact of the business size card rests on the registered source of its
+    own table code, among its table's sources, and on the binding that its
+    own identity gives it (DAT-93)."""
+
+    rowSourceId: str
+
+
+class _TransitBinding(_CardBinding):
+    """A figure of monthly transport users rests on the one registered source
+    of its table and on the binding that its own identity gives it (DAT-93).
+    The source is the constant of the card, set and asked for by the admission."""
+
+    rowSourceId: str
+
+
+class _VisitBinding(_CardBinding):
+    """A visit figure rests on the one publication of its kind of venue, among
+    the two of its table, and on the binding that its own identity gives it."""
+
+    rowSourceId: str
+
+
 class _PlaceReadBinding(Binding):
     """Checked stored inputs of a fixed place read, retained for re-projection."""
 
@@ -255,6 +346,7 @@ def qualifiers(entry: Mapping[str, Any]) -> dict[str, str]:
             ("star_class", "star_class"),
             ("facility_type", "facility_type"),
             ("indicator", "indicator"),
+            ("series", "series"),
         )
         if v in entry
     }
@@ -270,6 +362,24 @@ def _market_metric(result: PublicResult, fact: Fact) -> str:
         )
     if result.tool == "licence_table":
         return "active_count"
+    if result.tool == "licence_changes":
+        raw_entries = (result.payload or {}).get("entries", [])
+        entries = raw_entries if isinstance(raw_entries, list) else []
+        entry = next(
+            (
+                row
+                for row in entries
+                if isinstance(row, dict) and row.get("fact_id") == fact.fact_id
+            ),
+            {},
+        )
+        return {
+            "issued_total": "issued_total",
+            "issued_month": "issued_count",
+            "cancelled_total": "cancelled_total",
+            "cancelled_month": "cancelled_count",
+            "cancelled_without_bulk": "cancelled_without_bulk",
+        }[str(entry.get("kind", ""))]
     if result.tool == "hotel_sheet":
         if fact.unit == "count":
             return "facilities"
@@ -372,6 +482,36 @@ class MountedRelease:
                 if name in checked.schemas
             }
             self.plot_index = PlotIndex(checked.folder, plots, digests, areas)
+            # The months of the night lights are read from the store once, here,
+            # and kept: a release does not change. They are the months of the
+            # checked file of that table, or nothing is mounted.
+            self.month_keys: list[str] = []
+            if "pub_night_lights" in checked.schemas:
+                import duckdb
+
+                from eii_product.store.release_shape import _select_distinct
+
+                reader = duckdb.connect()
+                try:
+                    in_file = _select_distinct(
+                        folder / "tables/pub_night_lights.parquet",
+                        tuple(
+                            column
+                            for column in checked.schemas["pub_night_lights"]
+                            if column.name == "period"
+                        ),
+                        reader,
+                    )
+                finally:
+                    reader.close()
+                months = read(self.store, "layer_night_lights_months")
+                self.month_keys = [row["period"] for row in months]
+                # The file gives each month once: the store's are those months
+                # when they are as many and no other month is among them.
+                if len(months) != len(in_file) or set(self.month_keys) != {
+                    row["period"] for row in in_file
+                }:
+                    raise ValueError("mount_unverified")
             self.summary()
         except Exception as error:
             raise ValueError(reason(error, "mount_unverified")) from None
@@ -386,11 +526,6 @@ class MountedRelease:
         expected = sorted(self.manifest, key=lambda r: str(r["table_name"]))
         if rows != expected or not rows:
             raise ValueError("mount_unverified")
-        months = (
-            read(self.store, "layer_night_lights_months")
-            if any(r["table_name"] == "pub_night_lights" for r in rows)
-            else []
-        )
         return Summary(
             release_id=self.store.release_id,
             release_kind=rows[0]["release_kind"],
@@ -402,7 +537,7 @@ class MountedRelease:
             artefacts=list(self.artefacts),
             hour_keys=[],
             day_keys=[],
-            month_keys=[r["period"] for r in months],
+            month_keys=list(self.month_keys),
             basemap_url=self.basemap_url,
         ).model_dump()
 
@@ -437,6 +572,9 @@ class MountedRelease:
             raise ValueError("metric_unbound")
         verified_summary = summary()
         if fact.lineage_ref in self.artefact_lineages:
+            if isinstance(binding, _CardBinding):
+                # A card reads tables only: a file is never the chain of its figure.
+                raise ValueError("chain_refused")
             return self._project_artefact(fact, binding)
         if isinstance(binding, _PermitBinding):
             return self._project_permit(fact, binding, verified_summary)
@@ -449,10 +587,74 @@ class MountedRelease:
             )
             tables[fact.lineage_ref] = projection
         lineage = projection.lineage
+        if isinstance(binding, _CardBinding) and lineage.tableName != binding.table:
+            # A registered chain, right in itself, of a table the card did not read.
+            raise ValueError("chain_refused")
         from eii_product.api.public_layers import own_month_sources
 
         # One checked answer a table and request; each figure keeps its month.
         kept = own_month_sources(lineage.tableName, lineage.sourceIds, fact.period)
+        if isinstance(binding, _PayBinding):
+            # The wage table has several sources, and their means differ. A pay
+            # fact rests on the one publication of its own table code alone,
+            # under the binding of its own identity: the closed pairing of
+            # table code, source and group is asked here again, before the
+            # chain is narrowed, whatever the card has checked.
+            from eii_product.tools.pay_reads import own_binding
+
+            if binding.rowSourceId not in kept or not own_binding(
+                fact, binding.metricKey, binding.qualifiers, binding.rowSourceId
+            ):
+                raise ValueError("chain_refused")
+            kept = [binding.rowSourceId]
+        if isinstance(binding, _SizeBinding):
+            # The size table holds several publications. A fact of the size
+            # card rests on the registered source of its own table code alone,
+            # under the binding of its own identity: asked here again, before
+            # the chain is narrowed, whatever the card has checked.
+            from eii_product.tools import size_reads
+
+            registered = size_reads.ROW_SOURCES.get(
+                binding.qualifiers.get("table_code", "")
+            )
+            if (
+                registered is None
+                or binding.rowSourceId != registered
+                or registered not in kept
+                or not size_reads.own_binding(
+                    fact, binding.metricKey, binding.qualifiers
+                )
+            ):
+                raise ValueError("chain_refused")
+            kept = [registered]
+        if isinstance(binding, _TransitBinding):
+            # The table of monthly transport users has one registered source.
+            # The admission asks for that source by itself, and for the
+            # binding of the fact's own identity, before the chain is
+            # narrowed, whatever the card has checked.
+            from eii_product.tools import transit_reads
+
+            if (
+                binding.rowSourceId != transit_reads.ROW_SOURCE
+                or binding.rowSourceId not in kept
+                or not transit_reads.own_binding(
+                    fact, binding.metricKey, binding.qualifiers
+                )
+            ):
+                raise ValueError("chain_refused")
+            kept = [binding.rowSourceId]
+        if isinstance(binding, _VisitBinding):
+            # The table of visits has one source for each kind of venue. A
+            # visit figure rests on the source of its own kind, under the
+            # binding of its own identity: asked here again, before the chain
+            # is narrowed, whatever the card has checked.
+            from eii_product.tools.visit_reads import own_visit
+
+            if binding.rowSourceId not in kept or not own_visit(
+                fact, binding.metricKey, binding.qualifiers, binding.rowSourceId
+            ):
+                raise ValueError("chain_refused")
+            kept = [binding.rowSourceId]
         narrowed = kept != lineage.sourceIds
         if narrowed:
             lineage = lineage.model_copy(update={"sourceIds": kept})
@@ -743,6 +945,12 @@ class MountedRelease:
             found = self.answered.get(seat, {}).get(fact_id)
         return found
 
+    def forget_session(self, seat: str) -> None:
+        """An ended session takes its Facts and its chains with it: both lose
+        the key itself. What all visitors were shown stays (decision 0273)."""
+        self.answered.pop(seat, None)
+        self.kept.pop(seat, None)
+
     def opened(self, fact_id: str, seat: str | None) -> dict[str, Any] | None:
         """The chain of a Fact that this seat was answered or this process emitted.
 
@@ -779,7 +987,13 @@ class MountedRelease:
     def register(self, facts: list[tuple[Fact, Binding]]) -> None:
         self.prepare(facts)()
 
-    def layer(self, body: dict[str, Any], *, seat: str | None = None) -> dict[str, Any]:
+    def layer(
+        self,
+        body: dict[str, Any],
+        *,
+        seat: str | None = None,
+        live: Callable[[str, Callable[[str], object]], object] | None = None,
+    ) -> dict[str, Any]:
         from eii_product.api.public_layers import GUIDE_BOUNDS, METRICS
 
         # LayerRead and register make separate reads. Check the credit actually
@@ -881,15 +1095,31 @@ class MountedRelease:
                 for f in body["facts"]
             ]
         )
-        for key in estimates:
-            estimate = prepared.pop(key)
-            if seat is not None:
-                self.answered.setdefault(seat, {})[key] = estimate
+        own = {key: prepared.pop(key) for key in estimates}
+
+        def keep(seat: str) -> None:
+            self.answered.setdefault(seat, {}).update(own)
+
+        if seat is not None and own:
+            # `live` makes the write only while the session of the seat is live.
+            if live is None:
+                keep(seat)
+            else:
+                live(seat, keep)
         self.emitted.update(prepared)
         return body
 
     def prepare_card(self, result: PublicResult) -> Callable[[], None]:
         """Validate before the ledger transaction; admit only after its commit."""
+        if result.tool == "residents_sheet":
+            from eii_product.tools.residents_reads import card_bindings
+
+            return self.prepare(
+                [
+                    (fact, card_binding(metric, tags, tags["source_table"]))
+                    for fact, metric, tags in card_bindings(result)
+                ]
+            )
         if result.tool in {"listed_near", "district_compare"}:
             from eii_product.tools.place_reads import PlaceResult
 
@@ -902,23 +1132,67 @@ class MountedRelease:
                 bound = result.bindings.get(fact.fact_id)
                 if bound is None:
                     raise ValueError("chain_refused")
-                fields = dict(metricKey=bound.metric, qualifiers=dict(bound.qualifiers))
                 binding = (
-                    _PlaceReadBinding.model_validate(
-                        {**fields, "inputs": bound.inputs, "method": bound.method}
+                    _PlaceReadBinding(
+                        metricKey=bound.metric,
+                        qualifiers=dict(bound.qualifiers),
+                        inputs=bound.inputs,
+                        method=bound.method,
                     )
                     if bound.inputs
-                    else Binding.model_validate(fields)
+                    else card_binding(bound.metric, bound.qualifiers)
                 )
                 bound_facts.append((fact, binding))
             return self.prepare(bound_facts)
+        if result.tool == "pay_sheet":
+            from eii_product.tools.pay_reads import pay_bindings
+
+            paid: list[tuple[Fact, Binding]] = []
+            for fact, fields in pay_bindings(result):
+                table = card_binding(str(fields["metricKey"]), {}).table
+                binding = _PayBinding.model_validate({**fields, "table": table})
+                paid.append((fact, binding))
+            return self.prepare(paid)
+        if result.tool == "business_size_sheet":
+            from eii_product.tools.size_reads import size_bindings
+
+            sized: list[tuple[Fact, Binding]] = []
+            for fact, fields in size_bindings(result):
+                table = card_binding(str(fields["metricKey"]), {}).table
+                binding = _SizeBinding.model_validate({**fields, "table": table})
+                sized.append((fact, binding))
+            return self.prepare(sized)
+        if result.tool == "transit_sheet":
+            from eii_product.tools import transit_reads
+
+            ridden: list[tuple[Fact, Binding]] = []
+            for fact, fields in transit_reads.transit_bindings(result):
+                # The table and the source are the card's own: the answer
+                # names neither, and neither is taken from it.
+                table = card_binding(str(fields["metricKey"]), {}).table
+                held = {"table": table, "rowSourceId": transit_reads.ROW_SOURCE}
+                ridden.append(
+                    (fact, _TransitBinding.model_validate({**fields, **held}))
+                )
+            return self.prepare(ridden)
+        if result.tool == "visits_sheet":
+            from eii_product.tools.visit_reads import visit_bindings
+
+            visited: list[tuple[Fact, Binding]] = []
+            for fact, fields in visit_bindings(result):
+                table = card_binding(str(fields["metricKey"]), {}).table
+                visit = _VisitBinding.model_validate({**fields, "table": table})
+                visited.append((fact, visit))
+            return self.prepare(visited)
         metrics = {
             "night_lights": "night_lights_radiance",
             "population_age_sex": "population_grid_people",
             "venue_busyness": "venue_busyness_index",
         }
         entries = cast(list[dict[str, Any]], (result.payload or {}).get("entries", []))
-        facts = []
+        # Only the busyness answer is asked for its table: its reader named it.
+        named = result.table if result.tool == "venue_busyness" else None
+        facts: list[tuple[Fact, Binding]] = []
         for fact in result.facts:
             entry = next(
                 (
@@ -930,6 +1204,8 @@ class MountedRelease:
                 {},
             )
             metric = metrics.get(result.tool) or _market_metric(result, fact)
+            # Bound first: a figure without a table leaves no citation behind.
+            binding = card_binding(metric, qualifiers(entry), named)
             if result.tool == "venue_busyness":
                 if "retrieved_on" not in entry or "provider_updated_on" not in entry:
                     raise ValueError("row_citation_missing")
@@ -937,12 +1213,7 @@ class MountedRelease:
                     rowRetrievalDate=entry["retrieved_on"],
                     providerUpdatedOn=entry["provider_updated_on"],
                 )
-            facts.append(
-                (
-                    fact,
-                    Binding(metricKey=metric, qualifiers=qualifiers(entry)),
-                )
-            )
+            facts.append((fact, binding))
         return self.prepare(facts)
 
     def prepare_point(

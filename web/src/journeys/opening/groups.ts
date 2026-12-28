@@ -9,6 +9,7 @@ export const groups = [
       'reach_drive',
       'places_nearby',
       'licences',
+      'licences_issued_cancelled',
       'own_file',
       'area_change',
     ],
@@ -31,6 +32,7 @@ export const groups = [
     'opening.factory',
     [
       'electricity_growth',
+      'national_pay',
       'land_prices',
       'pay_and_homes',
       'route_time',
@@ -49,6 +51,8 @@ export const groups = [
       'foreign_projects',
       'imports_by_origin',
       'licences',
+      'licences_issued_cancelled',
+      'national_pay',
       'companies',
       'activity_profile',
       'setup_steps',
@@ -60,6 +64,7 @@ export const groups = [
     [
       'land_prices',
       'places_nearby',
+      'municipality_ages',
       'residents_by_age',
       'people_by_hour',
       'licences',
@@ -97,6 +102,7 @@ export const groups = [
     'opening.healthcare',
     [
       'health_centres',
+      'municipality_ages',
       'residents_by_age',
       'residents_per_place',
       'place_ranking',
@@ -111,6 +117,7 @@ export const groups = [
   [
     'opening.education',
     [
+      'municipality_ages',
       'residents_by_age',
       'national_pay',
       'school_seats',

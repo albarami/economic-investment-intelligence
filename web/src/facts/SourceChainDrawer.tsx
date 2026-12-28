@@ -140,6 +140,14 @@ export function SourceChainDrawer({
           ) : null}
         </p>
       )}
+      {resolution.status === 'ready' &&
+        registry.payComparison?.nationalId === factId && (
+          <OtherTable
+            other={registry.payComparison}
+            registry={registry}
+            language={language}
+          />
+        )}
     </aside>
   );
 }
@@ -645,6 +653,47 @@ function ReadyChain(props: ChainProps) {
         </a>
       )}
     </div>
+  );
+}
+
+function OtherTable({
+  registry,
+  language,
+  other,
+}: {
+  registry: FactRegistry;
+  language: Language;
+  other: NonNullable<FactRegistry['payComparison']>;
+}) {
+  const resolution = 'factId' in other ? registry.resolve(other.factId) : null;
+  return (
+    <section data-other-table="" lang={language} dir={direction(language)}>
+      <h3>{text(language, 'market.sheet.other')}</h3>
+      {'reason' in other ? (
+        <p>
+          <FactChip
+            variant="reference"
+            kind="calendar_year"
+            value={other.period}
+            recordId={other.period}
+            language={language}
+          />{' '}
+          · {text(language, `market.sheet.${other.reason}`)}
+        </p>
+      ) : resolution?.status === 'ready' ? (
+        <>
+          <p>{text(language, 'market.sheet.disagreement')}</p>
+          <ReadyChain
+            factId={other.factId}
+            language={language}
+            registry={registry}
+            resolution={resolution}
+          />
+        </>
+      ) : (
+        <p>{text(language, 'market.sheet.chain_refused')}</p>
+      )}
+    </section>
   );
 }
 

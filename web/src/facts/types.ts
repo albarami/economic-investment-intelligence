@@ -166,6 +166,8 @@ export interface FactBinding {
 }
 
 export interface RegistryInput {
+  /** A press returned a fact but its proof request failed. No binding is retained. */
+  unavailableFactIds?: readonly string[];
   facts: readonly FactBinding[];
   releases: readonly ReleaseRecord[];
   tables: readonly ReleaseTable[];

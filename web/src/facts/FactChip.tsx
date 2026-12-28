@@ -65,6 +65,7 @@ export type FactChipProps =
   | {
       variant: 'input';
       kind: 'preset';
+      grouped?: boolean;
       language: Language;
       value: number;
       unit: 'metres' | 'kilometres' | 'minutes';
@@ -370,9 +371,11 @@ export function FactChip(props: FactChipProps) {
           data-record={props.recordId}
           data-state={formatted.ok ? 'ready' : 'error'}
         >
-          <span className="chip-tag">
-            {text(props.language, 'input.yours')}
-          </span>
+          {!props.grouped && (
+            <span className="chip-tag">
+              {text(props.language, 'input.yours')}
+            </span>
+          )}
           {formatted.ok ? (
             <>
               <Isolate language={props.language} automatic={false}>

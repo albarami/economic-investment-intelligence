@@ -334,7 +334,7 @@ for (const viewport of PHONE_VIEWPORTS) {
         const toggle = page.locator('.sheet-toggle');
         await expect(toggle).toBeVisible();
         await expect(toggle).toHaveAccessibleName(
-          lang === 'ar' ? 'توسيع الموجز' : 'Expand Brief',
+          lang === 'ar' ? 'عرض الإجابة' : 'Show the answer',
         );
         await expect(toggle).toHaveAttribute('aria-expanded', 'false');
         await expect(page.locator('.shell')).toHaveAttribute(
@@ -356,10 +356,10 @@ for (const viewport of PHONE_VIEWPORTS) {
             lang === 'ar'
               ? expanded
                 ? 'طي الموجز'
-                : 'توسيع الموجز'
+                : 'عرض الإجابة'
               : expanded
                 ? 'Collapse Brief'
-                : 'Expand Brief',
+                : 'Show the answer',
           );
           await visibleAnswer(page);
           if (viewport.width === 375) {

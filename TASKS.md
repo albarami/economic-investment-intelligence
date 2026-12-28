@@ -1594,6 +1594,15 @@ Under [decision 0246](docs/decisions/0246-what-the-second-live-release-still-car
 - Trigger: ordered 2026-12-27; owner lead 1; the public release of the new page waits for it. It does not hold the slice S3 gate.
 - Delivery: normal; personas Backend; status queued.
 
+### S3-T46 — A visit that is over gives its place back
+- Goal: Let new visitors in for as long as the server runs, and tell a visitor plainly when it is full.
+- Acceptance criteria: [ ] a session without a request for two hours has ended, and its drawn areas, Facts and source chains are gone with it (decision 0273); [ ] with every place taken and one of them ended, a new visitor is admitted; with every place live, a new visitor is refused as before and no live session is touched; [ ] an ended key is never taken up again, and no other session loses anything; [ ] many more visitors than places, coming one after the other, are all admitted, and what the process keeps for sessions stays within the number of places; [ ] the page says in English and Arabic that the service is full and what to do, and says it when a drawn area or a source has gone with an ended session.
+- Scope: `product/src/eii_product/api/`, their tests, decision 0273 and BE-109 in document 08; the words and the notice of the page.
+- Depends: S3-T22, S3-T45.
+- Requirements: BE-109, BE-117; decisions 0061 and 0272.
+- Trigger: ordered 2026-12-27; owner lead 1; first in the first update after the public release of the new page. It does not hold the slice S3 gate.
+- Delivery: normal; personas Backend, Frontend; status queued.
+
 ## slice S4 — Synthetic world, months, presence and traffic
 
 These coarse tasks are refined at the slice S3 gate without weakening their criteria.

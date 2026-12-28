@@ -1,0 +1,29 @@
+[[tables]]
+name = "pub_transit_monthly"
+anchor = "7.3 Columns"
+key = ["period", "mode"]
+
+[[tables.columns]]
+name = "period"
+type = "string"
+nullable = false
+
+[[tables.columns]]
+name = "mode"
+type = "string"
+nullable = false
+
+[[tables.columns]]
+name = "riders"
+type = "int"
+nullable = false
+
+[[tables.columns]]
+name = "anomaly_flag"
+type = "bool"
+nullable = false
+
+[[tables.columns]]
+name = "source_id"
+type = "string"
+nullable = false

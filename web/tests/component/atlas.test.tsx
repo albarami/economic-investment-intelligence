@@ -6,6 +6,7 @@ import { hasAnswer, PARTS } from '../../src/journeys/answer/parts';
 import { cleanup, fireEvent, render, act } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { readUseChoice, resetUseChoice } from '../../src/stage/layers/land-use';
+import { importsPacket, licencesPacket } from '../support/market';
 import { MountedPublicShell } from '../../src/app/MountedPublicShell';
 
 afterEach(() => {

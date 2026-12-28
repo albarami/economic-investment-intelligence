@@ -62,6 +62,7 @@ const GAPS = {
       'no_price_outline_here',
       'price_outlines_meet',
       'no_single_price_here',
+      'range_published',
     ],
     no_coverage: [NOT_RELEASED, 'row_withheld'],
   },

@@ -71,9 +71,55 @@ def _bind_market_cards() -> None:
     CARD_MODELS["imports_sheet"] = ImportsInput
     CARD_MODELS["licence_table"] = LicenceInput
     CARD_MODELS["hotel_sheet"] = HotelInput
+    CARD_MODELS["licence_changes"] = LicenceInput
 
 
 _bind_market_cards()
+
+
+def _bind_residents_card() -> None:
+    from eii_product.tools.residents_reads import ResidentsInput
+
+    CARD_MODELS["residents_sheet"] = ResidentsInput
+
+
+_bind_residents_card()
+
+
+def _bind_pay_card() -> None:
+    from eii_product.tools.pay_reads import PayInput
+
+    CARD_MODELS["pay_sheet"] = PayInput
+
+
+_bind_pay_card()
+
+
+def _bind_size_card() -> None:
+    from eii_product.tools.size_reads import SizeInput
+
+    CARD_MODELS["business_size_sheet"] = SizeInput
+
+
+_bind_size_card()
+
+
+def _bind_transit_card() -> None:
+    from eii_product.tools.transit_reads import TransitInput
+
+    CARD_MODELS["transit_sheet"] = TransitInput
+
+
+_bind_transit_card()
+
+
+def _bind_visits_card() -> None:
+    from eii_product.tools.visit_reads import VisitsInput
+
+    CARD_MODELS["visits_sheet"] = VisitsInput
+
+
+_bind_visits_card()
 
 
 def read(store: ReleaseStore, name: str, **params: Param) -> list[dict[str, Any]]:
@@ -127,10 +173,30 @@ def source_chain(
 def run_card(
     store: ReleaseStore, tool: str, args: Mapping[str, Any], context: MakeAreaContext
 ) -> PublicResult | MakeAreaResult:
-    if tool in {"imports_sheet", "licence_table", "hotel_sheet"}:
+    if tool == "residents_sheet":
+        from eii_product.tools.residents_reads import run_residents
+
+        return run_residents(store, args)
+    if tool in {"imports_sheet", "licence_table", "hotel_sheet", "licence_changes"}:
         from eii_product.tools.market_reads import run_market
 
         return run_market(store, tool, args)
+    if tool == "pay_sheet":
+        from eii_product.tools.pay_reads import run_pay
+
+        return run_pay(store, args)
+    if tool == "business_size_sheet":
+        from eii_product.tools.size_reads import run_size
+
+        return run_size(store, args)
+    if tool == "transit_sheet":
+        from eii_product.tools.transit_reads import run_transit
+
+        return run_transit(store, args)
+    if tool == "visits_sheet":
+        from eii_product.tools.visit_reads import run_visits
+
+        return run_visits(store, args)
     if tool == "district_compare":
         return district_compare(store, args)
     if tool == "venue_busyness":
@@ -253,7 +319,8 @@ def venue(store: ReleaseStore, args: Mapping[str, Any]) -> PublicResult:
             "venue_busyness", "OUT_OF_SCOPE", store.release_id, reason="unlisted_place"
         )
     rows = read(store, "venue_busyness_rows", place_keys=args["place_keys"])
-    source, lines, sources = chain(store, "pub_venue_busyness")
+    table = "pub_venue_busyness"
+    source, lines, sources = chain(store, table)
     facts = []
     entries = []
     for place in dict.fromkeys(args["place_keys"]):
@@ -289,4 +356,5 @@ def venue(store: ReleaseStore, args: Mapping[str, Any]) -> PublicResult:
         store.release_id,
         payload={"entries": entries},
         facts=tuple(facts),
+        table=table,
     )

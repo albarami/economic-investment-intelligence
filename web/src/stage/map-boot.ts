@@ -13,7 +13,8 @@ import {
 } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import rtlPluginUrl from '../../node_modules/@mapbox/mapbox-gl-rtl-text/dist/mapbox-gl-rtl-text.js?url';
-import { PMTiles, Protocol } from 'pmtiles';
+import { type PMTiles, Protocol } from 'pmtiles';
+import { openArchive } from './map-archive';
 import type { AreaOutline } from '../api/areas';
 import { circleBoundary } from './layers/area-filter';
 import { motionPaused } from '../state/motion';
@@ -141,19 +142,25 @@ const BAY: CameraState = {
   pitch: 0,
 };
 
+/** Register before Map construction can ask the protocol for its first tile. */
+function mapArchive(style: StyleSpecification): PMTiles | undefined {
+  const source = style.sources.protomaps;
+  if (source?.type !== 'vector' || !source.url?.startsWith('pmtiles://'))
+    return;
+  const url = source.url.slice('pmtiles://'.length);
+  const archive = protocol.get(url) ?? openArchive(url);
+  protocol.add(archive);
+  return archive;
+}
+
 /** Keep the verified archive extent. Refit it to today's frame on All Qatar. */
 async function frameOpening(
   map: Map,
   container: HTMLElement,
-  style: StyleSpecification,
+  archive: PMTiles | undefined,
 ): Promise<(() => void) | undefined> {
-  const source = style.sources.protomaps;
-  if (source?.type !== 'vector' || !source.url?.startsWith('pmtiles://'))
-    return;
+  if (!archive) return;
   try {
-    const url = source.url.slice('pmtiles://'.length);
-    const archive = protocol.get(url) ?? new PMTiles(url);
-    protocol.add(archive);
     const { minLon, minLat, maxLon, maxLat } = await archive.getHeader();
     if (
       ![minLon, minLat, maxLon, maxLat].every(Number.isFinite) ||
@@ -205,13 +212,14 @@ export async function startMap(
     bootReady = setRTLTextPlugin(rtlPluginUrl, true);
   }
   await bootReady;
+  const archive = mapArchive(style);
   const map = new Map({
     container,
     style,
     interactive: true,
     ...MAP_OPTIONS,
   });
-  const frameCountry = await frameOpening(map, container, style);
+  const frameCountry = await frameOpening(map, container, archive);
   (globalThis as { eiiMap?: Map }).eiiMap = map;
   const initialCenter = map.getCenter();
   const home: CameraState = {

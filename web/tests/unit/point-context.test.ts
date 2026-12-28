@@ -275,6 +275,7 @@ it('T6 knows no reason beside the closed list', () => {
       'no_price_outline_here',
       'price_outlines_meet',
       'no_single_price_here',
+      'range_published',
       'no_recorded_sale_here',
       'no_census_row_here',
       'no_licence_row_here',
@@ -287,6 +288,7 @@ it('T6 knows no reason beside the closed list', () => {
 /** The parts inside the district and the municipality, each with its gaps. */
 const INNER: [string, string, string, string, Row][] = [
   ['district', 'prices', 'none_here', 'no_single_price_here', { items: [] }],
+  ['district', 'prices', 'none_here', 'range_published', { items: [] }],
   ['district', 'prices', 'no_coverage', 'table_not_released', { items: [] }],
   ['district', 'prices', 'no_coverage', 'row_withheld', { items: [] }],
   ['district', 'sales', 'none_here', 'no_recorded_sale_here', { items: [] }],

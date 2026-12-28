@@ -140,6 +140,15 @@ const placeList: ListReply = (init) => {
   );
 };
 const listPath = '/api/tools/resolve';
+// A public point preview contains neither a visitor's text nor an area choice.
+const landmarkPreview = [
+  '/api/layers/landmarks',
+  {
+    credentials: 'same-origin',
+    redirect: 'error',
+    signal: expect.any(AbortSignal),
+  },
+];
 /** What the opening sends to the page's own place list for one text. */
 const listRequest = (typed: string, language: Language) => [
   listPath,
@@ -985,7 +994,10 @@ it.each(
     expect(sizes()[0]?.closest('details')).toHaveProperty('open', true);
     expect(document.activeElement).toBe(sizes()[0]);
     // No area is asked before a size is pressed.
-    expect(calls()).toEqual([listRequest(typedName, language)]);
+    expect(calls()).toEqual([
+      listRequest(typedName, language),
+      landmarkPreview,
+    ]);
     expect(getArea().presented).toBeNull();
     fireEvent.click(sizes()[0]!);
     await waitFor(() => expect(getArea().presented?.outline).toEqual(outline));
@@ -996,6 +1008,7 @@ it.each(
     expect(document.querySelector('[data-part="summary-reason"]')).toBeNull();
     expect(calls()).toEqual([
       listRequest(typedName, language),
+      landmarkPreview,
       areaRequest(pavilion.key),
     ]);
     // The typed text stood in the body of that one request and nowhere else.
@@ -1363,7 +1376,13 @@ for (const language of languages) {
         '[data-scene="area"] [data-part="place-selected"]',
       ),
     ).not.toBeNull();
-    expect(calls()).toHaveLength(4);
+    expect(calls()).toHaveLength(5);
+    expect(
+      calls()
+        .slice(0, 4)
+        .map(([path]) => path),
+    ).toEqual([listPath, listPath, listPath, listPath]);
+    expect(calls()[4]).toEqual(landmarkPreview);
     await act(async () => fireEvent.click(sizes()[0]!));
     expect(calls()).toContainEqual(areaRequest(offered[1]!.key));
   });

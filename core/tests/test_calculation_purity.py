@@ -58,6 +58,7 @@ ALLOWED_IMPORTS = {
 REVIEWED_IMPORTS = {
     "eii_core.calc.apportion": {"Lineage"},
     "eii_core.calc.firms_per_tower": {"CLASS_KEYS"},
+    "eii_core.calc.market_reads": {"add_exact", "bar_length"},
     "eii_core.calc.point_reads": {
         "PointFeature",
         "_LAT_MAX",
