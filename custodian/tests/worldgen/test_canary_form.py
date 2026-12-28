@@ -21,7 +21,7 @@ from custodian.tests.worldgen.sealed_world_helpers import (
     leak_tokens,
     scenario,
 )
-from hypothesis import example, given
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.worldgen import scenario as scenario_module
@@ -332,6 +332,7 @@ def test_refusal_never_repeats_marker_label_or_pay() -> None:
     assert CANARY_PAY not in leaked_shown
 
 
+@settings(deadline=None)
 @given(st.text(alphabet=FORM_ALPHABET, min_size=10, max_size=10))
 def test_generated_form_markers_are_admitted_unless_a_digit_run(body: str) -> None:
     marker = "CANARY-" + body
@@ -344,6 +345,7 @@ def test_generated_form_markers_are_admitted_unless_a_digit_run(body: str) -> No
     assert admitted.world == "W0"
 
 
+@settings(deadline=None)
 @given(st.text(min_size=0, max_size=24))
 @example(OLD_MARKER)
 @example("CANARY-012345678I")

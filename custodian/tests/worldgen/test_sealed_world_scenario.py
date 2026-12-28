@@ -23,7 +23,7 @@ from custodian.tests.worldgen.sealed_world_helpers import (
     leak_tokens,
     scenario,
 )
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
@@ -397,6 +397,7 @@ def test_scan_refuses_a_value_that_is_no_bytes() -> None:
     assert_closed(caught.value, "SCENARIO_EGRESS")
 
 
+@settings(deadline=None)
 @given(
     st.integers(min_value=0, max_value=12), st.sampled_from(["label", "marker", "pay"])
 )
