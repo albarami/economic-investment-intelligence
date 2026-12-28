@@ -100,10 +100,11 @@ MOVEMENT_TABLES = _names(
     "presence_split_hourly od_split_hourly presence_split flow_split"
 )
 MOVEMENT_FOLDER = ("custodian", "src", "eii_custodian", "mobility")
+type InputFields = dict[tuple[tuple[str, ...], str], frozenset[str]]
 # The two classes that carry the aggregate margins of the splits, each in its own
 # file and with exactly these fields, spelled so. The file is its whole path from
 # the repository root: the same name in a copy of the folders is refused.
-MOVEMENT_INPUTS = {
+MOVEMENT_INPUTS: InputFields = {
     ((*MOVEMENT_FOLDER, "inputs.py"), "CheckedInputs"): _names(
         "ages genders nationality"
     ),
@@ -123,11 +124,25 @@ CALIBRATION_FOLDER = (
 # the whole gender mix or its absence, and the word that says whether gender was
 # drawn. No person stands in them. The file and the fields hold as exactly as those
 # of the movement inputs.
-CALIBRATION_INPUTS = {
+CALIBRATION_INPUTS: InputFields = {
     ((*CALIBRATION_FOLDER, "further.py"), "FurtherInputs"): _names(
         "nationality gender"
     ),
     ((*CALIBRATION_FOLDER, "selection.py"), "Selection"): _names("gender_draw"),
+}
+# The three requests that hand a feed file to the ordinary checks. Their one field
+# holds the closed list of permitted nationality-group words that the feed check
+# compares against: no person, no row and no count stands in it. Each entry is one
+# class of one file with this one field, spelled so.
+WORLDGEN_FOLDER = ("custodian", "src", "eii_custodian", "worldgen")
+SWAP_INPUTS: InputFields = {
+    ((*MOVEMENT_FOLDER, "swap.py"), "SwapRequest"): _names("nationality_groups"),
+    ((*WORLDGEN_FOLDER, "adapters", "residence_swap.py"), "SwapRequest"): _names(
+        "nationality_groups"
+    ),
+    ((*WORLDGEN_FOLDER, "adapters", "wage_swap.py"), "WageSwapRequest"): _names(
+        "nationality_groups"
+    ),
 }
 COLUMN_COLLECTION_NAMES = _names("columns fields schema header names")
 SQL_CONSTRAINTS = _names("primary foreign unique check constraint key index exclude")
@@ -186,16 +201,31 @@ def _contexts(tokens: tuple[str, ...]) -> frozenset[str]:
     return frozenset(found)
 
 
-def _input_fields(schema: Schema, repository: Path) -> frozenset[str]:
-    """The fields of the named aggregate inputs, each in its exact spelling only."""
+def _input_fields(
+    schema: Schema,
+    repository: Path,
+    *inputs: InputFields,
+) -> frozenset[str]:
+    """The fields of the named inputs, each in its exact spelling only."""
     path = Path(schema.path)
     if not path.is_relative_to(repository):
         return frozenset()
     file = path.relative_to(repository).parts
-    admitted = MOVEMENT_INPUTS.get((file, schema.name), frozenset())
-    admitted |= CALIBRATION_INPUTS.get((file, schema.name), frozenset())
+    admitted = frozenset[str]().union(
+        *(table.get((file, schema.name), frozenset()) for table in inputs)
+    )
     other = [field for field in schema.fields if field not in admitted]
     return admitted.difference(*(_admission_names(field) for field in other))
+
+
+def _swap_fields(schema: Schema, repository: Path) -> frozenset[str]:
+    """The word list of a named swap request, never beside a field of one person."""
+    for field in schema.fields:
+        if _normalised(field) in JOIN_KEY_MARKERS:
+            return frozenset()
+        if PERSON_LEVEL_MARKERS & set(_tokens(field)):
+            return frozenset()
+    return _input_fields(schema, repository, SWAP_INPUTS)
 
 
 def _allowed(
@@ -212,6 +242,7 @@ def _allowed(
         allowed.add("establishment_nationality")
     if "protected" in contexts and "released" not in tokens:
         allowed.clear()
+    allowed |= _swap_fields(schema, repository)
     if contexts & BLOCKING_CONTEXTS:
         return frozenset(allowed)
     if PERSON_LEVEL_MARKERS & tokens:
@@ -222,7 +253,7 @@ def _allowed(
         allowed |= WORLDPOP_ALLOWED
     if _normalised(schema.name) in MOVEMENT_TABLES:
         allowed |= MOVEMENT_ALLOWED
-    allowed |= _input_fields(schema, repository)
+    allowed |= _input_fields(schema, repository, MOVEMENT_INPUTS, CALIBRATION_INPUTS)
     return frozenset(allowed)
 
 
@@ -896,6 +927,107 @@ def test_the_calibration_inputs_hold_whole_tables_and_a_state() -> None:
         ("FurtherInputs", "gender"): "GenderState",
         ("Selection", "gender_draw"): "str",
     }
+
+
+SWAP_FILES = tuple(sorted(SWAP_INPUTS))
+SWAP_FIELD = "nationality_groups"
+
+
+def _swap_scan(
+    tmp_path: Path, file: tuple[str, ...], text: str
+) -> list[tuple[str, str]]:
+    path = tmp_path.joinpath(*file)
+    path.parent.mkdir(parents=True)
+    path.write_text(text, encoding="utf-8")
+    scan = scan_tree((tmp_path,), repository=tmp_path)
+    return [(item.schema, item.field) for item in scan.violations]
+
+
+def test_the_swap_inputs_are_three_word_lists_and_nothing_else() -> None:
+    """Each entry is one class with one field, and its type is a list of words."""
+    found = {}
+    for (file, name), admitted in SWAP_INPUTS.items():
+        for node in ast.parse(REPO.joinpath(*file).read_text(encoding="utf-8")).body:
+            if not isinstance(node, ast.ClassDef) or node.name != name:
+                continue
+            for item in node.body:
+                if isinstance(item, ast.AnnAssign) and isinstance(
+                    item.target, ast.Name
+                ):
+                    if item.target.id in admitted:
+                        key = ("/".join(file[3:]), name, item.target.id)
+                        found[key] = ast.unparse(item.annotation)
+    assert found == {
+        ("mobility/swap.py", "SwapRequest", SWAP_FIELD): "tuple[str, ...]",
+        (
+            "worldgen/adapters/residence_swap.py",
+            "SwapRequest",
+            SWAP_FIELD,
+        ): "NationalityList",
+        (
+            "worldgen/adapters/wage_swap.py",
+            "WageSwapRequest",
+            SWAP_FIELD,
+        ): "NationalityList",
+    }
+    assert sum(len(admitted) for admitted in SWAP_INPUTS.values()) == 3
+
+
+@pytest.mark.parametrize(("file", "name"), SWAP_FILES)
+def test_a_swap_request_is_admitted_in_its_own_file_and_class_only(
+    tmp_path: Path, file: tuple[str, ...], name: str
+) -> None:
+    text = f"class {name}:\n    output: str\n    {SWAP_FIELD}: str\n"
+    assert _swap_scan(tmp_path / "own", file, text) == []
+    refused = [(name, SWAP_FIELD)]
+    beside = (*file[:-1], "other_swap.py")
+    assert _swap_scan(tmp_path / "beside", beside, text) == refused
+    assert _swap_scan(tmp_path / "copy", ("product", "src", *file), text) == refused
+    other = text.replace(name, "OtherRequest")
+    assert _swap_scan(tmp_path / "class", file, other) == [("OtherRequest", SWAP_FIELD)]
+
+
+@pytest.mark.parametrize(("file", "name"), SWAP_FILES)
+@pytest.mark.parametrize(
+    "line", ["nationality", "nationality_group", "gender", "sex", "age_band"]
+)
+def test_a_swap_request_takes_no_second_denied_field(
+    tmp_path: Path, file: tuple[str, ...], name: str, line: str
+) -> None:
+    text = f"class {name}:\n    {SWAP_FIELD}: str\n    {line}: str\n"
+    assert _swap_scan(tmp_path, file, text) == [(name, line)]
+
+
+@pytest.mark.parametrize(("file", "name"), SWAP_FILES)
+@pytest.mark.parametrize(
+    "line", ["person_id", "worker_id", "resident_id", "person_name", "company_id"]
+)
+def test_a_swap_request_with_a_field_of_one_record_is_refused(
+    tmp_path: Path, file: tuple[str, ...], name: str, line: str
+) -> None:
+    text = f"class {name}:\n    {SWAP_FIELD}: str\n    {line}: str\n"
+    assert _swap_scan(tmp_path, file, text) == [(name, SWAP_FIELD)]
+
+
+@pytest.mark.parametrize(("file", "name"), SWAP_FILES)
+@pytest.mark.parametrize("form", ["{}_", "_{}", "{}_ar", "{}_code"])
+def test_another_spelling_of_the_swap_field_is_refused(
+    tmp_path: Path, file: tuple[str, ...], name: str, form: str
+) -> None:
+    other = form.format(SWAP_FIELD)
+    text = f"class {name}:\n    output: str\n    {other}: str\n"
+    assert _swap_scan(tmp_path, file, text) == [(name, other)]
+
+
+@pytest.mark.parametrize(("file", "name"), SWAP_FILES)
+def test_a_removed_swap_entry_turns_the_real_tree_red(
+    monkeypatch: pytest.MonkeyPatch, file: tuple[str, ...], name: str
+) -> None:
+    monkeypatch.delitem(SWAP_INPUTS, (file, name))
+    scan = scan_tree(SCAN_ROOTS, REGISTRY)
+    assert [(item.path, item.schema, item.field) for item in scan.violations] == [
+        (str(REPO.joinpath(*file)), name, SWAP_FIELD)
+    ]
 
 
 PLANTED_PASSES = (
