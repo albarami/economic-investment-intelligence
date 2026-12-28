@@ -557,7 +557,7 @@ class MountedRelease:
         summary: dict[str, Any],
         tables: dict[str, _TableProjection],
     ) -> Chain:
-        """Recheck the stored directory, checks and borders, including their credits."""
+        """Recheck the stored directory and borders, including their credits."""
         from eii_product.tools.place_reads import ReadBinding, runtime_ref
 
         read_binding = ReadBinding(
@@ -597,7 +597,7 @@ class MountedRelease:
             lineage=Lineage(
                 lineageId=fact.lineage_ref,
                 releaseId=fact.release_id,
-                tableName="pub_place",
+                tableName="pub_place_fsq",
                 method=method,
                 methodVersion=version,
                 sourceIds=list(sources),

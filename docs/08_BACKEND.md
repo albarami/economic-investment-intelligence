@@ -1177,11 +1177,29 @@ display context is null does not break the snapshot: the layer withholds it with
 `display_context_unproven`, and the area leaves it out as the map does
 ([decision 0223](decisions/0223-an-area-leaves-out-the-places-that-the-map-withholds.md)). One listed place without
 a category is withheld and left out in the same way
-([decision 0233](decisions/0233-one-listed-place-without-a-category-is-left-out.md)). A count of a
-directory is unknown when a row that belongs to it is withheld in this way: the
-card of a spot, `listed_near` and `district_compare` then give no count, no
-Fact, no bar and no credit of that directory, never a zero, and `scan_places`
-names no such place. The browser's Part-C refusal state is described below; Part B adds no display prose.
+([decision 0233](decisions/0233-one-listed-place-without-a-category-is-left-out.md)). While any row of
+`pub_place` is unreviewed, of any kind and in any place, its count on the card of
+a spot is unknown everywhere: the card then gives no count, no Fact and no credit
+of that directory, never a zero, also where it holds no row, because another
+directory of the release can list places there. The count of the other directory
+is unknown only where its own place that is left out would belong to it, and the
+card of a spot keeps it everywhere else. `scan_places` names no unreviewed place.
+
+`listed_near` and the listing measure of `district_compare` read only
+`pub_place_fsq`. The method `place-reads-v2` uses the reviewed mapping
+`fsq-map-1` (document 03, section 7.3). The edition query groups the original
+category strings by release date and refuses mixed editions. The places query
+selects the matching strings and always includes rows without categories for
+the reach check. An unproven row inside the outline or in any requested
+district withholds all requested listing counts for every kind: no count, no
+Fact, no bar and no credit, never a zero. Otherwise each
+matching place shown by the map counts once. Refused published text alone
+leaves a known count. The directory supplies the edition and credits, and
+district counts also cite the boundaries. Listing facts keep the map's
+published lineage. Missing directory coverage and a true zero remain distinct.
+The caveat `open_listings_incomplete` applies to both answers.
+
+The browser's Part-C refusal state is described below; Part B adds no display prose.
 
 ## 13. Performance budgets
 

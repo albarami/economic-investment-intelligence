@@ -2,22 +2,36 @@
 
 A count of a directory is unknown when a row that belongs to it is withheld
 because its display context is unproven: then no count, no fact, no bar and no
-credit of that directory is served, also when other rows are proven. A true 0
-stays where no withheld row lies. Every place, district, source, row and figure
-here is invented.
+credit of that directory is served, also when other rows are proven. The first
+directory is asked whole: while one row of it is unreviewed, 0 where it holds no
+row would hide what another directory lists there. The second is asked for the
+rows in reach. Every place, district, source, row and figure here is invented.
 """
 
+import json
 from decimal import Decimal
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from product.tests.scan_places_support import fixture, records, replace_rows
-from product.tests.test_place_reads import cafe, district_tables, value
+from product.tests.test_place_reads import (
+    CAFE,
+    COFFEE,
+    EDITION,
+    FOOD,
+    WITHHELD,
+    district_tables,
+    listed,
+    value,
+)
 from product.tests.test_point_context_http import area, in_memory
 from product.tests.test_point_here_http import _metres, here_of, source_ids
 
+from eii_product.tools import place_reads
+from eii_product.tools.place_reads import KINDS
 from eii_product.tools.scan_places import scan_places
 
 # Latitude and longitude: the spot whose reach holds rows, and the one whose
@@ -254,6 +268,14 @@ TRUE_ZERO = {
     "credits": [DIRECTORY, SECOND],
     "chains": ["lin_pub_place", "lin_pub_place_fsq"],
 }
+# The first directory is not reviewed whole, so it says nothing here either.
+SECOND_ZERO = {
+    "gap": ("no_coverage", "places_snapshot_absent"),
+    "counts": [("pub_place_fsq", 0)],
+    "items": [],
+    "credits": [SECOND],
+    "chains": ["lin_pub_place_fsq"],
+}
 CARD = {
     # Every row beside the spot is withheld: the first directory is left out
     # whole, and the count of the second stays beside the gap.
@@ -282,9 +304,9 @@ CARD = {
         "credits": [DIRECTORY, SECOND],
         "chains": ["lin_pub_place", "lin_pub_place_fsq"],
     },
-    # No withheld row lies in this reach: the 0 of each directory is true.
-    ("all_null", FAR): TRUE_ZERO,
-    ("some_null", FAR): TRUE_ZERO,
+    # No row lies in this reach. Only a directory that is reviewed whole says 0.
+    ("all_null", FAR): SECOND_ZERO,
+    ("some_null", FAR): SECOND_ZERO,
     ("none_null", FAR): TRUE_ZERO,
 }
 
@@ -334,13 +356,48 @@ NEAR_COUNT = {
 }
 
 
+@pytest.fixture
+def left_out(monkeypatch):
+    from eii_product.api import public_layers as layers
+
+    ids = (*SHOPS, "INVENTED-cafe-b", "INVENTED-cafe-d", "INVENTED-cafe-b-other")
+    monkeypatch.setattr(
+        layers, "LISTED_PLACES_LEFT_OUT", {layers.listed_place_key(k) for k in ids}
+    )
+
+
+def second_directory(name, declared=True):
+    def change(tables):
+        store = SimpleNamespace(tables=tables)
+        tables["pub_place_fsq"] = [
+            listed(
+                store,
+                key,
+                lat=north_of(NEAR, i + 1)[0],
+                category_ids=CAFE if context else "",
+            )
+            for i, (key, context) in enumerate(zip(SHOPS, RELEASES[name], strict=True))
+        ]
+        own_source(tables, "pub_place_fsq", SECOND)
+        if not declared:
+            tables["release_manifest"] = [
+                row
+                for row in tables["release_manifest"]
+                if row["table_name"] != "pub_place_fsq"
+            ]
+
+    return change
+
+
 @pytest.mark.parametrize("name,point", NEAR_COUNT)
-def test_t2_listed_near_gives_no_count_over_a_withheld_row(release, name, point):
-    body = near(release(directories(name)), point)
+def test_t2_listed_near_gives_no_count_over_a_withheld_row(
+    release, name, point, left_out
+):
+    body = near(release(second_directory(name)), point)
     members = NEAR_COUNT[name, point]
     if members is None:
         absent_answer(body)
-        absent = near(release(directories(name, declared=False)), point)
+        absent = near(release(second_directory(name, declared=False)), point)
         assert without_call(body) == without_call(absent)
         return
     first, *listed = body["payload"]["entries"]
@@ -348,13 +405,13 @@ def test_t2_listed_near_gives_no_count_over_a_withheld_row(release, name, point)
     assert first == {"entry": "count", "status": "OK", "fact_id": first["fact_id"]}
     assert value(body, first) == len(members)
     assert [entry["id"] for entry in listed] == members
-    assert body["payload"]["edition"] == "v-pub_place-source_release"
-    assert [s["sourceId"] for s in body["payload"]["sources"]] == [DIRECTORY]
+    assert body["payload"]["edition"] == EDITION
+    assert [s["sourceId"] for s in body["payload"]["sources"]] == [SECOND]
 
 
 @pytest.mark.parametrize("name,point", NEAR_COUNT)
-def test_t6_the_page_takes_listed_near(release, name, point):
-    page_takes_listed_near(near(release(directories(name)), point))
+def test_t6_the_page_takes_listed_near(release, name, point, left_out):
+    page_takes_listed_near(near(release(second_directory(name)), point))
 
 
 # --- T3: districts side by side --------------------------------------------------
@@ -362,10 +419,10 @@ def test_t6_the_page_takes_listed_near(release, name, point):
 EAST = {"a": "0.5", "b": "1.5", "c": "5.5", "d": "7.5"}
 COMPARE = {
     "none_withheld": ({}, True),
-    "one_withheld_in_one_of_three": ({"b": {"display_context": None}}, False),
-    "withheld_in_a_district_not_asked": ({"d": {"display_context": None}}, True),
+    "one_withheld_in_one_of_three": ({"b": {"category_ids": ""}}, False),
+    "withheld_in_a_district_not_asked": ({"d": {"category_ids": ""}}, True),
     "withheld_of_another_kind": (
-        {"b-other": {"display_context": None, "category": "restaurant"}},
+        {"b-other": {"category_ids": FOOD}},
         True,
     ),
 }
@@ -379,11 +436,11 @@ def districts(changed):
         store = SimpleNamespace(tables=tables)
         keys[:] = district_tables(store)
         rows = {letter: {} for letter in "abc"} | changed
-        tables["pub_place"] = [
-            cafe(store, "INVENTED-cafe-" + name, lon=Decimal(EAST[name[0]]), **row)
+        tables["pub_place_fsq"] = [
+            listed(store, "INVENTED-cafe-" + name, lon=Decimal(EAST[name[0]]), **row)
             for name, row in rows.items()
         ]
-        own_source(tables, "pub_place", DIRECTORY)
+        own_source(tables, "pub_place_fsq", SECOND)
 
     return change, keys
 
@@ -395,7 +452,7 @@ def compared(release, name):
 
 
 @pytest.mark.parametrize("name", COMPARE)
-def test_t3_a_comparison_has_every_count_or_none(release, name):
+def test_t3_a_comparison_has_every_count_or_none(release, name, left_out):
     body, _keys = compared(release, name)
     entries = body["payload"]["entries"]
     credits = sorted(source["sourceId"] for source in body["payload"]["sources"])
@@ -412,7 +469,7 @@ def test_t3_a_comparison_has_every_count_or_none(release, name):
             ["INVENTED-cafe-b"],
             ["INVENTED-cafe-c"],
         ]
-        assert credits == sorted([BORDERS, CENSUS, DIRECTORY])
+        assert credits == sorted([BORDERS, CENSUS, SECOND])
         return
     # No district has a count, a bar or a member, and the directory no credit.
     assert [entry["listed"] for entry in entries] == [MISSING, MISSING, MISSING]
@@ -424,8 +481,75 @@ def test_t3_a_comparison_has_every_count_or_none(release, name):
 
 
 @pytest.mark.parametrize("name", COMPARE)
-def test_t6_the_page_takes_the_comparison(release, name):
+def test_t6_the_page_takes_the_comparison(release, name, left_out):
     page_takes_district_compare(*compared(release, name))
+
+
+# --- T4: empty in the first directory, held in the second (L-7327) ---------------
+
+# One reviewed identifier of the second directory for each kind that can be asked.
+IDENTIFIERS = {
+    kind: next(
+        identifier
+        for identifier, category in json.loads(
+            Path(place_reads.__file__).with_name("place_categories.json").read_bytes()
+        )["categories"]
+        if category in words
+    )
+    for kind, words in KINDS.items()
+}
+
+
+def second_only(tables, kind, lon):
+    """The one row of the first directory is unreviewed, far away and of a kind
+    that nobody asks. The second lists one place of the asked kind at ``lon``."""
+    seed = tables["pub_place"][0]
+    tables["pub_place"] = [
+        shop(seed, SHOPS[0], (1, 7.5), None, category="INVENTED-museum")
+    ]
+    tables["pub_place_fsq"] = [
+        listed(
+            SimpleNamespace(tables=tables),
+            OTHER,
+            category_ids=IDENTIFIERS[kind],
+            lat=north_of(NEAR, 1)[0],
+            lon=Decimal(lon),
+        )
+    ]
+    own_source(tables, "pub_place", DIRECTORY)
+    own_source(tables, "pub_place_fsq", SECOND)
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_t4_the_list_counts_what_only_the_other_directory_lists(release, kind):
+    served = release(lambda tables: second_only(tables, kind, "1"))
+    slot, facts = here_of(served, NEAR)
+    counts = {c["table"]: c["fact_id"] for c in slot["places"]["counts"]}
+    assert set(counts) == {"pub_place_fsq"}
+    assert facts[counts["pub_place_fsq"]]["value"] == 1
+    body = near(served, NEAR, kind)
+    first, *members = body["payload"]["entries"]
+    assert value(body, first) == 1
+    assert [entry["id"] for entry in members] == [OTHER]
+    assert [s["sourceId"] for s in body["payload"]["sources"]] == [SECOND]
+    page_takes_listed_near(body)
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_t4_a_district_counts_what_only_the_other_directory_lists(release, kind):
+    keys = []
+
+    def change(tables):
+        keys[:] = district_tables(SimpleNamespace(tables=tables))
+        second_only(tables, kind, EAST["b"])
+
+    served = release(change)
+    body = call(served, "district_compare", districts=keys[:3], kind=kind)
+    entries = body["payload"]["entries"]
+    assert [value(body, entry["listed"]) for entry in entries] == [0, 1, 0]
+    credits = {source["sourceId"] for source in body["payload"]["sources"]}
+    assert SECOND in credits and DIRECTORY not in credits
+    page_takes_district_compare(body, keys[:3])
 
 
 # --- T5: the scan of places ------------------------------------------------------
@@ -496,28 +620,86 @@ def test_t7_a_served_count_is_the_shown_rows_or_there_is_none(tmp_path_factory, 
     served, ledger = in_memory(tmp_path_factory.mktemp("mixed"), mixed(rows))
     try:
         slot, facts = here_of(served, NEAR)
-        body = near(served, NEAR)
     finally:
         ledger.close()
     reach = [row for row in rows if row[3]]
     places = slot["places"]
     counts = {c["table"]: facts[c["fact_id"]]["value"] for c in places["counts"]}
     listed = sum(item["table"] == "pub_place" for item in places["items"])
-    expected = judged(reach)
+    whole = judged(rows)
+    expected = None if whole is None else judged(reach)
     assert counts.get("pub_place") == expected
     assert (DIRECTORY in source_ids(places)) == (expected is not None)
     assert listed == (expected or 0)
     assert counts["pub_place_fsq"] == 0 and SECOND in source_ids(places)
     page_takes_places(places, facts)
-    first, *members = body["payload"]["entries"]
-    expected = judged([row for row in reach if row[2] == "cafe"])
-    if expected is None:
-        absent_answer(body)
-    else:
-        assert first["status"] == "OK"
-        assert value(body, first) == expected == len(members)
-        assert [s["sourceId"] for s in body["payload"]["sources"]] == [DIRECTORY]
+
+
+LISTING = st.tuples(
+    st.lists(
+        st.sampled_from([CAFE, COFFEE, FOOD, WITHHELD, "INVENTED-unknown"]), max_size=5
+    ),
+    st.sampled_from(["INVENTED Plain", "INVENTED 7", "INVENTED 1\u0661"]),
+    st.booleans(),
+    st.booleans(),
+)
+
+
+@settings(max_examples=30, deadline=None)
+@given(rows=st.lists(LISTING, min_size=1, max_size=6))
+def test_t8_shown_members_of_the_kind_or_no_count(tmp_path_factory, rows):
+    from unittest.mock import patch
+
+    from product.tests.test_tools_http import CardStore
+
+    from eii_product.api import public_layers as layers
+
+    store = CardStore()
+    places = [
+        listed(
+            store,
+            f"INVENTED-listing-{i}",
+            category_ids=";".join(ids),
+            name=name,
+            lat=north_of(NEAR if inside else ELSEWHERE, i + 1)[0],
+            lon=Decimal(1) if inside else ELSEWHERE[1],
+        )
+        for i, (ids, name, inside, _flag) in enumerate(rows)
+    ]
+    keys = {
+        layers.listed_place_key(p["fsq_place_id"])
+        for p, r in zip(places, rows, strict=True)
+        if r[3]
+    }
+
+    def change(tables):
+        tables["pub_place_fsq"] = places
+        own_source(tables, "pub_place_fsq", SECOND)
+
+    with patch.object(layers, "LISTED_PLACES_LEFT_OUT", keys):
+        served, ledger = in_memory(tmp_path_factory.mktemp("listed"), change)
+        try:
+            body = near(served, NEAR)
+            layer = served.get("/api/layers/public_places").json()["payload"]["layers"][
+                0
+            ]
+        finally:
+            ledger.close()
     page_takes_listed_near(body)
+    if any(inside and flag and not ids for ids, _name, inside, flag in rows):
+        absent_answer(body)
+        return
+    shown = {f["feature_id"].removeprefix("public_places:") for f in layer["features"]}
+    expected = {
+        f"INVENTED-listing-{i}"
+        for i, (ids, _name, inside, _flag) in enumerate(rows)
+        if inside and {CAFE, COFFEE}.intersection(ids)
+    } & shown
+    first, *members = body["payload"]["entries"]
+    assert first["status"] == "OK"
+    assert value(body, first) == len(expected) == len(members)
+    assert {row["id"] for row in members} == expected
+    assert [s["sourceId"] for s in body["payload"]["sources"]] == [SECOND]
 
 
 # --- T1 for the second directory, with its own reason (decision 0233) ------------
@@ -551,3 +733,6 @@ def test_t1_the_second_directory_is_left_out_over_its_own_withheld_row(
     }
     assert seen(slot["places"], facts) == (whole if categories else first)
     page_takes_places(slot["places"], facts)
+    # Its own row lies beside NEAR alone: elsewhere its 0 stays (decision 0233).
+    slot, facts = here_of(release(change), FAR)
+    assert seen(slot["places"], facts) == TRUE_ZERO

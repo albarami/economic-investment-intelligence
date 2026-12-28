@@ -326,9 +326,9 @@ async function calculation(
   check(
     row.lineageId === fact.lineage_ref &&
       row.releaseId === release &&
-      row.tableName === 'pub_place' &&
+      row.tableName === 'pub_place_fsq' &&
       row.method === 'eii_product.tools.place_reads.' + tool &&
-      row.methodVersion === 'place-reads-v1' &&
+      row.methodVersion === 'place-reads-v2' &&
       same(row.inputClasses, ['public']) &&
       ids.length &&
       new Set(ids).size === ids.length &&
@@ -395,7 +395,9 @@ async function registryFor(
   for (const { fact, metricKey, qualifiers } of facts) {
     const item = registry.resolve(fact.fact_id);
     const table =
-      metricKey === 'district_residents' ? 'pub_census_district' : 'pub_place';
+      metricKey === 'district_residents'
+        ? 'pub_census_district'
+        : 'pub_place_fsq';
     check(
       item.status === 'ready' &&
         item.display === 'value' &&

@@ -150,7 +150,8 @@ PLACES = [
     _place("INVENTED-shop-inside", "0.5152", "0.1415"),
     _place("INVENTED-shop-outside", "0.5160", "0.141009"),
     _place("INVENTED-shop-twin", "0.5170", "0.1402"),
-    _place("INVENTED-shop-withheld", "0.5153", "0.1405", context=None),
+    # Reviewed and left out: the map does not show it, and the counts stand.
+    _place("INVENTED-shop-withheld", "0.5153", "0.1405", context="absorbed"),
     *MARKET_ROWS,
 ]
 
@@ -311,6 +312,24 @@ def made(app):
 def wide(tmp_path_factory):
     with world(tmp_path_factory.mktemp("point-here")) as held:
         yield held
+
+
+def unreviewed_shop(tables):
+    """The same release, in which one row of the first directory is unreviewed."""
+    return tuple(
+        _rows(
+            table,
+            (
+                {**row, "display_context": None}
+                if row["place_id"] == "INVENTED-shop-withheld"
+                else row
+                for row in table.rows
+            ),
+        )
+        if table.name == "pub_place"
+        else table
+        for table in widen(tables)
+    )
 
 
 @pytest.fixture
@@ -646,16 +665,10 @@ def test_h3_building_lists_the_places_inside_its_outline(client):
         "source_id",
     }
     assert not any(c.isdigit() for c in json.dumps(slot["places"]))
-    # A withheld row of the first directory lies in this reach, so the slot of
-    # the listed places leaves that directory out whole; the building keeps the
-    # row that the map shows, with its own credit.
-    listed = [item["key"] for item in here["places"]["items"]]
-    assert listed == ["public_places:INVENTED-fsq-twin"]
     assert source_ids(slot) == [SOURCE_ID]
-    # Beside the building no withheld row lies in the reach: the place outside
-    # the outline is listed there, and the withheld one is not.
-    clear, _facts = here_of(client, CLEAR)
-    listed = [item["key"] for item in clear["places"]["items"]]
+    # The place outside the outline is listed in the reach, and the one that the
+    # map leaves out is listed neither there nor in the building.
+    listed = [item["key"] for item in here["places"]["items"]]
     assert "public_places:INVENTED-shop-outside" in listed
     assert "public_places:INVENTED-shop-withheld" not in listed
 
@@ -673,11 +686,26 @@ def test_h3_a_point_in_the_box_of_an_outline_and_outside_it_has_no_building(clie
 # --- H4: two tables, the limit and the order -------------------------------------
 
 
-def test_h4_a_withheld_row_in_the_reach_leaves_its_directory_out(client):
-    """One row of the first directory beside SPOT has no reviewed context. Its
-    count would be too low, so that directory gives nothing here: no count,
-    no item, no distance and no credit. The other directory is as before."""
-    here, facts = here_of(client, SPOT)
+def test_h4_an_unreviewed_row_leaves_its_directory_out_everywhere(tmp_path):
+    """One row of the first directory, beside SPOT, is unreviewed. So that
+    directory gives nothing, there and where it holds no row: no count, no item,
+    no distance and no credit. The other directory is as before, and the
+    building keeps the row that the map shows, with its own credit."""
+    with world(tmp_path, change=unreviewed_shop) as held:
+        served = Client(held[0])
+        here, facts = here_of(served, SPOT)
+        empty, none = here_of(served, EMPTY)
+    building = here["building"]
+    assert [place["key"] for place in building["places"]] == [
+        "public_places:INVENTED-shop-inside"
+    ]
+    assert source_ids(building) == [SOURCE_ID]
+    slot = empty["places"]
+    assert (slot["state"], slot["reason"]) == ("no_coverage", "places_snapshot_absent")
+    assert [
+        (count["table"], none[count["fact_id"]]["value"]) for count in slot["counts"]
+    ] == [("pub_place_fsq", 0)]
+    assert slot["items"] == [] and source_ids(slot) == [ZONE_SOURCE]
     slot = here["places"]
     assert (slot["state"], slot["reason"]) == ("covered", None)
     assert [
@@ -1564,7 +1592,7 @@ def test_h4_without_the_snapshot_of_the_map_the_places_have_no_coverage(client, 
 
 
 def test_h4_without_the_unproven_positions_no_directory_gives_a_count(client, wide):
-    """A count is known only where no unproven row lies in the reach. A part
+    """A count is known only where the unproven rows are known. A part
     that is not told where those rows lie gives no count, never a number of
     the shown rows; the building keeps the row that the map shows."""
     point_here = importlib.import_module("eii_product.tools.point_here")
@@ -1582,7 +1610,7 @@ def test_h4_without_the_unproven_positions_no_directory_gives_a_count(client, wi
     assert [place["key"] for place in held["places"]] == [
         "public_places:INVENTED-shop-inside"
     ]
-    # Told where they lie, and with none of them in this reach, it counts.
+    # Told that this release has none of them, it counts.
     layers = importlib.import_module("eii_product.api.public_layers")
     told = point_here.HereContext(
         mount.plot_index, mount.heights, lambda: layers.unproven_place_points(store)
