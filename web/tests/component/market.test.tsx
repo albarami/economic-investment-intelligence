@@ -405,6 +405,11 @@ for (const lang of ['en', 'ar'] as const) {
     expect(tables[3]?.textContent).toContain(
       lang === 'en' ? 'Hotels' : 'الفنادق',
     );
+    expect(tables[2]?.textContent).toContain(
+      lang === 'en'
+        ? 'Hotel apartment establishments:'
+        : 'عدد منشآت الشقق الفندقية:',
+    );
     expect(tables[2]?.querySelector('.chip-num')?.textContent).toBe('4');
     expect(tables[3]?.querySelector('.chip-num')?.textContent).toBe('12');
     const facilities = container.querySelector(
@@ -749,7 +754,7 @@ it('T10 count buttons use the stated unit and never announce people', async () =
   try {
     for (const [p, asked, word] of [
       [licencesPacket(), active, 'Active licences'],
-      [hotelsPacket(), hotel, 'Hotel apartments'],
+      [hotelsPacket(), hotel, 'Hotel apartment establishments:'],
     ] as const) {
       const v = show(p, asked);
       await settled();

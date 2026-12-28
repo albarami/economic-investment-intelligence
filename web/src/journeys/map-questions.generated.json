@@ -456,11 +456,12 @@
       "question_key": "sale_prices",
       "read": "layer:property_prices",
       "state": "served",
-      "text_ar": "بكم بيعت المساكن في كل حي حسب السجلات؟",
-      "text_en": "What prices were recorded for home sales by district?",
+      "text_ar": "بكم بيعت العقارات السكنية في كل حي حسب السجلات؟",
+      "text_en": "What prices were recorded for residential property sales by district?",
       "view": "districts",
       "wordings_ar": [
         "بيعت المساكن",
+        "بيعت العقارات السكنية",
         "سعر البيع",
         "أسعار البيع",
         "السعر الوسيط",
@@ -468,6 +469,7 @@
       ],
       "wordings_en": [
         "recorded for home sales",
+        "residential property sales",
         "sale price",
         "sale prices",
         "price per square",
@@ -1685,5 +1687,5 @@
       }
     ]
   },
-  "version": "665b13a70bc9a29f642e294db353858930b6725f2ad415daacb4b38bc69ecd55"
+  "version": "97b9b9258f297f6e11fa0c42f40b2c7615a314e16a546c58748aa6debb2c68c6"
 }

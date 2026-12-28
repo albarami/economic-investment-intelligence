@@ -165,6 +165,7 @@ class _PermitBinding(Binding):
 POINT_METHOD_KEYS = frozenset(
     (
         "published_figure",
+        "licences_added",
         "straight_line_distance",
         "places_in_reach",
         "centres_in_radius",
@@ -178,6 +179,7 @@ _METHOD_OF_METRIC = {
     "centres_in_radius": "centres_in_radius",
     "places_in_reach": "places_in_reach",
     "ranked_ratio": "zone_electricity",
+    "municipality_licences_active": "licences_added",
 }
 
 

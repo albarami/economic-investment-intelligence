@@ -861,7 +861,10 @@ class _Spot:
             "municipality:" + code,
             caveats=("calculated",),
             # Arabic pending-native-review
-            labels=("Active licences, all activities", "الرخص السارية، كل الأنشطة"),
+            labels=(
+                "Active licences added over all activities",
+                "مجموع الرخص السارية لكل الأنشطة",
+            ),
         )
         used.update(
             (table, str(row["source_id"])) for row in rows if row["period"] == period

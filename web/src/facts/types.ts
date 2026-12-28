@@ -85,6 +85,7 @@ export type HeightSourceRow =
 /** The plain-word method of a figure of the pressed spot, closed. */
 export type PointMethodKey =
   | 'published_figure'
+  | 'licences_added'
   | 'straight_line_distance'
   | 'places_in_reach'
   | 'centres_in_radius'

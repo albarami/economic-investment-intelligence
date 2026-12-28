@@ -228,6 +228,7 @@ function readLineage(
 /** The plain-word method of a figure of the pressed spot: a closed list. */
 export const POINT_METHOD_KEYS = [
   'published_figure',
+  'licences_added',
   'straight_line_distance',
   'places_in_reach',
   'centres_in_radius',

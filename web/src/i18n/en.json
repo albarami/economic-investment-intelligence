@@ -217,6 +217,7 @@
     "draw.searchScope": "Search only the places saved with this page.",
     "layers.sales.series": "Sales series",
     "layers.sales.property": "Property sales",
+    "layers.sales.scope": "Sales of empty land are counted here together with sales of buildings.",
     "layers.sales.residential": "Residential unit sales",
     "layers.sales.type": "Unit type",
     "layers.sales.unit": "Residential unit",
