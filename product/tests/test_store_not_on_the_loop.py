@@ -13,7 +13,9 @@ from product.tests.release_answer_bytes import FACT_ID
 from product.tests.test_answers_in_a_thread import story
 from product.tests.test_shapes_http import polygon
 
+from eii_product.api.app import create_app
 from eii_product.api.public_layers import PUBLIC_LAYER_KEYS
+from eii_product.imagery_provider.address import AddressHit
 from eii_product.store.registry import PACKAGED
 
 
@@ -265,3 +267,37 @@ def test_every_route_is_asked_and_none_reads_the_store_on_the_loop(tmp_path):
     finally:
         ledger.close()
         store.close()
+
+
+def test_address_search_transport_is_not_called_on_the_loop(tmp_path):
+    """T10: with a key and online, the transport refuses a thread that runs a loop."""
+    called = []
+    violations = []
+
+    def transport(text, lang, key):
+        del text, lang, key
+        called.append(True)
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            return (AddressHit("SYN-lane", -11.3125, -22.6875),)
+        message = (
+            "POST /api/address-search transport on a thread with a running event loop"
+        )
+        violations.append(message)
+        raise AssertionError(message)
+
+    app = create_app(
+        tmp_path,
+        key_reader=lambda: "SYN-imagery-key",
+        offline_reader=lambda: False,
+        transport_factory=lambda _opener: transport,
+        opener=lambda *_a, **_k: (_ for _ in ()).throw(AssertionError("opened")),
+        fc_setting_reader=lambda: None,
+    )
+    response = Client(app).post(
+        "/api/address-search", json={"text": "INVENTED", "lang": "en"}
+    )
+    assert called == [True], "the transport was not reached"
+    assert violations == [], violations[0]
+    assert response.status_code == 200
