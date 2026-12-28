@@ -4,6 +4,7 @@ import inspect
 import json
 import random
 from collections import defaultdict
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -37,7 +38,11 @@ from feed_builders import (
 
 from eii_custodian.conformance import constants, feed
 from eii_custodian.conformance.constants import CONTRACT_TABLES
-from eii_custodian.conformance.models import FeedDependencies, NationalityList
+from eii_custodian.conformance.models import (
+    FeedDependencies,
+    GenderDeclaration,
+    NationalityList,
+)
 from eii_custodian.conformance.report import Entry
 from eii_custodian.conformance.rules_employment import check_employment
 from eii_custodian.conformance.rules_mobility import check_mobility
@@ -839,3 +844,77 @@ def test_standalone_mobility_keeps_extension_table_window_checks() -> None:
         Entry("DAT-05", "OBSERVATION_REVERSED", 1, "refuse"),
         Entry("DAT-05", "OBSERVATION_WINDOWS", 1, "refuse"),
     ]
+
+
+GENDER_FAULTS = ("unknown_status", "undeclared", "wrong_code", "filled", "join")
+GENDER_DECLARATION = GenderDeclaration(
+    version="invented",
+    period="2026",
+    population="invented",
+    null="",
+    codes=("g1", "g2"),
+    confirmed=True,
+    weight_kind="whole",
+    normalisation="count",
+    columns=(),
+    category_codes=(("a", "g1"), ("b", "g2")),
+    occupations=(("1", "1"),),
+    activities=(("A", "A"),),
+)
+
+
+def _gender_feed(
+    root: Path, fault: str, monkeypatch: pytest.MonkeyPatch
+) -> RecordingTally:
+    """One feed with the faults of the sibling cases and one gender fault."""
+    status = {"filled": "not_drawn", "join": "not_drawn"}.get(fault, "drawn")
+    if fault == "unknown_status":
+        status = "invented"
+    declaration = GENDER_DECLARATION if fault == "wrong_code" else None
+    rows = _tables("employment.v1", "mapping")["employment_spell"]
+    for row in rows:
+        row["gender"] = "" if fault == "join" else "invented_unknown"
+    if fault == "join":
+        monkeypatch.setitem(constants.GRAIN_KEYS, "employment_spell", ("gender",))
+    monkeypatch.setitem(globals(), "_tables", lambda _c, _v: {"employment_spell": rows})
+    plain = _dependencies
+    monkeypatch.setitem(
+        globals(),
+        "_dependencies",
+        lambda folder, variant: replace(
+            plain(folder, variant),
+            gender_status=status,
+            gender_declaration=declaration,
+        ),
+    )
+    return _run_feed(root, "employment.v1", "mapping", monkeypatch)
+
+
+@pytest.mark.parametrize("fault", GENDER_FAULTS)
+def test_gender_refusals_have_places_and_keep_the_order_of_arrival(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fault: str
+) -> None:
+    with monkeypatch.context() as patch:
+        placed = _gender_feed(tmp_path, fault, patch)
+    with monkeypatch.context() as patch:
+        patch.setattr(Tally, "at", lambda self, step, table: None)
+        arrival = _gender_feed(tmp_path, fault, patch)
+    said = [saying for saying in placed.sayings if saying[2] == "DAT-170"]
+    assert said, "the case must reach a gender refusal"
+    assert all(saying[0] is not None for saying in placed.sayings)
+    steps = {constants.Step(saying[0][0]).name for saying in said if saying[0]}
+    assert (
+        steps
+        == {
+            "unknown_status": {"COVERAGE", "EMPLOYMENT_GENDER_STATUS"},
+            "undeclared": {"COVERAGE", "EMPLOYMENT_GENDER_STATUS"},
+            "wrong_code": {"COVERAGE", "EMPLOYMENT_GENDER_ROWS"},
+            "filled": {"EMPLOYMENT_GENDER_ROWS"},
+            "join": {"MANIFEST"},
+        }[fault]
+    )
+    assert placed.visits == sorted(placed.visits)
+    assert placed.entries() == arrival.entries()
+    assert placed.quarantine == arrival.quarantine
+    for seed in range(40):
+        assert _replay(placed, seed) == placed.entries(), (fault, seed)

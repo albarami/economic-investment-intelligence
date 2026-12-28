@@ -274,6 +274,7 @@ def _gender(
 ) -> None:
     from eii_custodian.conformance.models import validate_declaration
 
+    tally.at(Step.EMPLOYMENT_GENDER_STATUS, TABLE_ORDINALS["employment_spell"])
     status = dependencies.gender_status
     if status not in ("drawn", "not_drawn"):
         tally.once("DAT-170", "GENDER_COVERAGE_MISMATCH")
@@ -285,6 +286,7 @@ def _gender(
         except ValueError as exc:
             tally.once("DAT-170", str(exc))
             return
+    tally.at(Step.EMPLOYMENT_GENDER_ROWS, TABLE_ORDINALS["employment_spell"])
     for index, row in enumerate(rows):
         value = row.get("gender", "")
         if (value == "") != (status == "not_drawn"):
