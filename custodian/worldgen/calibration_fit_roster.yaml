@@ -1,0 +1,762 @@
+{
+  "authority": "decision0062; SYN-91; plan revision 3",
+  "checks": [
+    {
+      "check_id": "F1",
+      "role": "calibration_fit",
+      "method": "document05.section9",
+      "version": "0062-r3",
+      "population": "source_declared",
+      "period": "2025-12",
+      "denominator": "declared_final_universe",
+      "units": "declared_units",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "fixed_pack",
+      "tolerance_ref": "document05.section9.F1",
+      "required_declaration": [
+        "inputs.fidelity_exact"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "F2",
+      "role": "calibration_fit",
+      "method": "document05.section9",
+      "version": "0062-r3",
+      "population": "source_declared",
+      "period": "2025-12",
+      "denominator": "declared_final_universe",
+      "units": "declared_units",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "fixed_pack",
+      "tolerance_ref": "document05.section9.F2",
+      "required_declaration": [
+        "inputs.fidelity_exact"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "F3",
+      "role": "calibration_fit",
+      "method": "document05.section9",
+      "version": "0062-r3",
+      "population": "source_declared",
+      "period": "2025-12",
+      "denominator": "declared_final_universe",
+      "units": "declared_units",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "fixed_pack",
+      "tolerance_ref": "document05.section9.F3",
+      "required_declaration": [
+        "inputs.fidelity_exact"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "F4",
+      "role": "calibration_fit",
+      "method": "document05.section9",
+      "version": "0062-r3",
+      "population": "source_declared",
+      "period": "2025-12",
+      "denominator": "declared_final_universe",
+      "units": "declared_units",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "fixed_pack",
+      "tolerance_ref": "document05.section9.F4",
+      "required_declaration": [
+        "inputs.fidelity_exact"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "F5",
+      "role": "calibration_fit",
+      "method": "document05.section9",
+      "version": "0062-r3",
+      "population": "source_declared",
+      "period": "2025-12",
+      "denominator": "declared_final_universe",
+      "units": "declared_units",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "fixed_pack",
+      "tolerance_ref": "document05.section9.F5",
+      "required_declaration": [
+        "inputs.fidelity_exact"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "F6",
+      "role": "calibration_fit",
+      "method": "document05.section9",
+      "version": "0062-r3",
+      "population": "source_declared",
+      "period": "2025-12",
+      "denominator": "declared_final_universe",
+      "units": "declared_units",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "fixed_pack",
+      "tolerance_ref": "document05.section9.F6",
+      "required_declaration": [
+        "inputs.fidelity_exact"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "F7",
+      "role": "calibration_fit",
+      "method": "document05.section9",
+      "version": "0062-r3",
+      "population": "source_declared",
+      "period": "2025-12",
+      "denominator": "declared_employed_zone",
+      "units": "shares",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "fixed_pack",
+      "tolerance_ref": "document05.section9.F7",
+      "required_declaration": [
+        "inputs.zone_shares.compatibility"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "F8",
+      "role": "calibration_fit",
+      "method": "document05.section9",
+      "version": "0062-r3",
+      "population": "source_declared",
+      "period": "2025-12",
+      "denominator": "declared_employed_zone",
+      "units": "shares",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "fixed_pack",
+      "tolerance_ref": "document05.section9.F8",
+      "required_declaration": [
+        "inputs.zone_shares.compatibility"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "F9",
+      "role": "calibration_fit",
+      "method": "document05.section9",
+      "version": "0062-r3",
+      "population": "covered_private",
+      "period": "2025-12",
+      "denominator": "declared_final_universe",
+      "units": "declared_units",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "fixed_pack",
+      "tolerance_ref": "document05.section9.F9",
+      "required_declaration": [
+        "inputs.fidelity_exact"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "F10",
+      "role": "calibration_fit",
+      "method": "document05.section9",
+      "version": "0062-r3",
+      "population": "covered_private",
+      "period": "2025-12",
+      "denominator": "declared_final_universe",
+      "units": "declared_units",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "fixed_pack",
+      "tolerance_ref": "document05.section9.F10",
+      "required_declaration": [
+        "inputs.fidelity_exact"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "F11",
+      "role": "calibration_fit",
+      "method": "document05.section9",
+      "version": "0062-r3",
+      "population": "covered_private",
+      "period": "2025_months_anchor_2023",
+      "denominator": "covered_worker_months",
+      "units": "QAR/month",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "fixed_pack",
+      "tolerance_ref": "document05.section9.F11",
+      "required_declaration": [
+        "inputs.monthly_wages",
+        "inputs.pay_resolution"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "F12",
+      "role": "calibration_fit",
+      "method": "document05.section9",
+      "version": "0062-r3",
+      "population": "covered_private",
+      "period": "2025-12",
+      "denominator": "declared_final_universe",
+      "units": "declared_units",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "strict_occupation_mean_order",
+      "tolerance_ref": "document05.section9.F12",
+      "required_declaration": [
+        "inputs.monthly_wages",
+        "inputs.pay_resolution"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "F13",
+      "role": "calibration_fit",
+      "method": "document05.section9",
+      "version": "0062-r3",
+      "population": "covered_private",
+      "period": "annual_anchor_2022",
+      "denominator": "declared_final_universe",
+      "units": "QAR/year",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "fixed_pack",
+      "tolerance_ref": "document05.section9.F13",
+      "required_declaration": [
+        "inputs.monthly_wages",
+        "inputs.pay_resolution"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "F14",
+      "role": "calibration_fit",
+      "method": "document05.section9",
+      "version": "0062-r3",
+      "population": "source_declared",
+      "period": "2025-12",
+      "denominator": "declared_final_universe",
+      "units": "declared_units",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "fixed_pack",
+      "tolerance_ref": "document05.section9.F14",
+      "required_declaration": [
+        "inputs.fidelity_exact"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "F15",
+      "role": "calibration_fit",
+      "method": "document05.section9",
+      "version": "0062-r3",
+      "population": "family_housing_employed",
+      "period": "2025-12",
+      "denominator": "declared_final_universe",
+      "units": "declared_units",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "average_rank_spearman",
+      "tolerance_ref": "document05.section9.F15",
+      "required_declaration": [
+        "inputs.residence_wages_prices"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "F16",
+      "role": "calibration_fit",
+      "method": "document05.section9",
+      "version": "0062-r3",
+      "population": "source_declared",
+      "period": "2025-12",
+      "denominator": "declared_final_universe",
+      "units": "declared_units",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "fixed_pack",
+      "tolerance_ref": "document05.section9.F16",
+      "required_declaration": [
+        "inputs.fidelity_exact"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "SIZE",
+      "role": "calibration_fit",
+      "method": "decision0062.value1",
+      "version": "0062-r3",
+      "population": "producer_declared_permitted_grain",
+      "period": "producer_declared_source_period",
+      "denominator": "source_own_measure_both_sources",
+      "units": "share",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "same_seven_public_classes",
+      "tolerance_ref": "fit.public_size.tolerance",
+      "required_declaration": [
+        "inputs.public_size.compatibility"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "CENSUS",
+      "role": "calibration_fit",
+      "method": "producer_comparison_declaration_pending",
+      "version": "0062-r3",
+      "population": "producer_declared_permitted_grain",
+      "period": "producer_declared_source_period",
+      "denominator": "register_establishments",
+      "units": "establishments",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "open",
+      "tolerance_ref": null,
+      "required_declaration": [
+        "inputs.public_size.compatibility"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "NATIONALITY",
+      "role": "calibration_fit",
+      "method": "decision0062.value2",
+      "version": "0062-r3",
+      "population": "producer_declared_permitted_grain",
+      "period": "producer_declared_source_period",
+      "denominator": "private_workers_by_activity",
+      "units": "share",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "declared_B_H_A",
+      "tolerance_ref": "fit.comp_nat_act.tolerance",
+      "required_declaration": [
+        "inputs.comp_nat_act.compatibility",
+        "inputs.nationality_mix"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "EMPLOYMENT_GENDER",
+      "role": "calibration_fit",
+      "method": "decision0062.value3",
+      "version": "0062-r3",
+      "population": "producer_declared_permitted_grain",
+      "period": "producer_declared_source_period",
+      "denominator": "gender_drawn_workers_by_occupation_activity",
+      "units": "share",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "declared_B_A",
+      "tolerance_ref": "fit.gender_mix.tolerance",
+      "required_declaration": [
+        "inputs.gender_mix"
+      ],
+      "tolerance_source": "roster",
+      "gap": "NOT_DRAWN"
+    },
+    {
+      "check_id": "SPREAD",
+      "role": "calibration_fit",
+      "method": "decision0062.value4",
+      "version": "0062-r3",
+      "population": "producer_declared_permitted_grain",
+      "period": "producer_declared_source_period",
+      "denominator": "nonempty_occupation_actual_activity_world_band_basic_net",
+      "units": "QAR/month",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "hyndman_fan_type7",
+      "tolerance_ref": "fit.salary_spread.tolerance",
+      "required_declaration": [
+        "fit.salary_spread.estimator",
+        "fit.salary_spread.ratio_definition",
+        "inputs.salary_spread.format",
+        "inputs.pay_reference",
+        "inputs.coverage_policy"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "MEANS",
+      "role": "calibration_fit",
+      "method": "decision0062.value5",
+      "version": "0062-r3",
+      "population": "producer_declared_permitted_grain",
+      "period": "producer_declared_source_period",
+      "denominator": "source_own_covered_workers",
+      "units": "QAR/month",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "remeasured_final_mean",
+      "tolerance_ref": "fit.public_mean.tolerance",
+      "required_declaration": [
+        "inputs.public_mean.admissions",
+        "inputs.pay_resolution",
+        "inputs.monthly_wages"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "F19",
+      "role": "calibration_fit",
+      "method": "decision0062.value7",
+      "version": "0062-r3",
+      "population": "producer_declared_permitted_grain",
+      "period": "producer_declared_source_period",
+      "denominator": "visitor_year_total",
+      "units": "shares",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "loo_median_gap",
+      "tolerance_ref": "scorecard.calibration.F19.tolerance",
+      "required_declaration": [
+        "inputs.visitor_month_shape",
+        "owner.complete_years",
+        "owner.F19.number"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_TOLERANCE"
+    },
+    {
+      "check_id": "F20",
+      "role": "calibration_fit",
+      "method": "document05.section9.F20",
+      "version": "0062-r3",
+      "population": "producer_declared_permitted_grain",
+      "period": "producer_declared_source_period",
+      "denominator": "all_simulated_visitors",
+      "units": "share",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "exact",
+      "tolerance_ref": "exact",
+      "required_declaration": [
+        "inputs.visitor_municipal_shares"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "F21",
+      "role": "calibration_fit",
+      "method": "decision0062.value8",
+      "version": "0062-r3",
+      "population": "producer_declared_permitted_grain",
+      "period": "producer_declared_source_period",
+      "denominator": "category_day_type_daily_visits_weather_off",
+      "units": "percentage_points",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "loo_median_gap",
+      "tolerance_ref": "scorecard.calibration.F21.tolerance",
+      "required_declaration": [
+        "inputs.hourly_shape_weather",
+        "owner.F21.number"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_TOLERANCE"
+    },
+    {
+      "check_id": "MOVEMENT_AGE",
+      "role": "calibration_fit",
+      "method": "decision0062.value9",
+      "version": "0062-r3",
+      "population": "producer_declared_permitted_grain",
+      "period": "producer_declared_source_period",
+      "denominator": "pre_panel_persons_or_person_trips",
+      "units": "share",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "declared_B_W_A",
+      "tolerance_ref": "fit.mob.age_band.tolerance",
+      "required_declaration": [
+        "inputs.movement_age_split"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "MOVEMENT_GENDER",
+      "role": "calibration_fit",
+      "method": "decision0062.value10",
+      "version": "0062-r3",
+      "population": "producer_declared_permitted_grain",
+      "period": "producer_declared_source_period",
+      "denominator": "pre_panel_persons_or_person_trips",
+      "units": "share",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "declared_B_W_A",
+      "tolerance_ref": "fit.mob.gender.tolerance",
+      "required_declaration": [
+        "inputs.movement_gender_split"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "MOVEMENT_NATIONALITY",
+      "role": "calibration_fit",
+      "method": "decision0062.value11",
+      "version": "0062-r3",
+      "population": "producer_declared_permitted_grain",
+      "period": "producer_declared_source_period",
+      "denominator": "simulated_contributing_persons_or_person_trips",
+      "units": "share",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "exact",
+      "tolerance_ref": "fit.mob.nationality_group.tolerance",
+      "required_declaration": [
+        "inputs.movement_nationality_split"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "INTERNATIONAL_VISITORS",
+      "role": "calibration_fit",
+      "method": "decision0062.value11",
+      "version": "0062-r3",
+      "population": "producer_declared_permitted_grain",
+      "period": "producer_declared_source_period",
+      "denominator": "declared_all_persons_or_person_trips",
+      "units": "share",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "open",
+      "tolerance_ref": null,
+      "required_declaration": [
+        "inputs.international_visitors",
+        "owner.source_choice",
+        "owner.fit_method"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_METHOD"
+    },
+    {
+      "check_id": "JOINERS",
+      "role": "calibration_fit",
+      "method": "decision0062.value12",
+      "version": "0062-r3",
+      "population": "producer_declared_permitted_grain",
+      "period": "producer_declared_source_period",
+      "denominator": "previous_month_covered_stock",
+      "units": "share",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "declared_B_A",
+      "tolerance_ref": "fit.wage.joiner_rate.tolerance",
+      "required_declaration": [
+        "inputs.monthly_joiners"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "LEAVERS",
+      "role": "calibration_fit",
+      "method": "decision0062.value13",
+      "version": "0062-r3",
+      "population": "producer_declared_permitted_grain",
+      "period": "producer_declared_source_period",
+      "denominator": "previous_month_covered_stock_including_closures",
+      "units": "share",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "declared_B_W_A",
+      "tolerance_ref": "fit.wage.leaver_rate.tolerance",
+      "required_declaration": [
+        "inputs.monthly_leavers"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "ACCOMMODATION",
+      "role": "calibration_fit",
+      "method": "decision0062.value14",
+      "version": "0062-r3",
+      "population": "producer_declared_permitted_grain",
+      "period": "producer_declared_source_period",
+      "denominator": "workers_by_occupation_unknown_policy_declared",
+      "units": "worker_weighted_share",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "declared_B_W_A",
+      "tolerance_ref": "fit.res.labour_accommodation_share.tolerance",
+      "required_declaration": [
+        "inputs.accommodation_by_occupation"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "STALENESS",
+      "role": "calibration_fit",
+      "method": "decision0062.value15",
+      "version": "0062-r3",
+      "population": "producer_declared_permitted_grain",
+      "period": "producer_declared_source_period",
+      "denominator": "residents_who_moved",
+      "units": "share",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "declared_B_A",
+      "tolerance_ref": "fit.res.address_staleness.tolerance",
+      "required_declaration": [
+        "inputs.moved_residents"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "UNKNOWN_HOUSING",
+      "role": "calibration_fit",
+      "method": "decision0050",
+      "version": "0062-r3",
+      "population": "producer_declared_permitted_grain",
+      "period": "producer_declared_source_period",
+      "denominator": "all_residence_rows",
+      "units": "share",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "resolved_and_unknown",
+      "tolerance_ref": "decision0050.items1-3",
+      "required_declaration": [
+        "inputs.residence_quality"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "OTHER_CORRELATIONS",
+      "role": "calibration_fit",
+      "method": "decision0062.value17",
+      "version": "0062-r3",
+      "population": "producer_declared_permitted_grain",
+      "period": "producer_declared_source_period",
+      "denominator": "lawful_joint_population",
+      "units": "correlation",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "open",
+      "tolerance_ref": "fit.correlations.additional",
+      "required_declaration": [
+        "inputs.sourced_joint_targets"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_METHOD"
+    },
+    {
+      "check_id": "H1",
+      "role": "hold_out",
+      "method": "document05.section16.H1",
+      "version": "0062-r3",
+      "population": "source_own_geography",
+      "period": "source_own_period",
+      "denominator": "paired_eligible_zones",
+      "units": "rank_correlation",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "average_rank_spearman",
+      "tolerance_ref": "document05.section16.H1",
+      "required_declaration": [
+        "inputs.holdout_pairs"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "H2",
+      "role": "hold_out",
+      "method": "document05.section16.H2",
+      "version": "0062-r3",
+      "population": "source_own_geography",
+      "period": "source_own_period",
+      "denominator": "paired_eligible_zones",
+      "units": "rank_correlation",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "average_rank_spearman",
+      "tolerance_ref": "document05.section16.H2",
+      "required_declaration": [
+        "inputs.holdout_pairs"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "H3",
+      "role": "hold_out",
+      "method": "document05.section16.H3",
+      "version": "0062-r3",
+      "population": "source_own_geography",
+      "period": "source_own_period",
+      "denominator": "paired_eligible_zones",
+      "units": "daily_trips",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "relative_difference",
+      "tolerance_ref": "document05.section16.H3",
+      "required_declaration": [
+        "inputs.holdout_pairs"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_DECLARATIONS"
+    },
+    {
+      "check_id": "X1",
+      "role": "annual_cross_check",
+      "method": "decision0062.value16",
+      "version": "0062-r3",
+      "population": "source_own_geography",
+      "period": "source_own_period",
+      "denominator": "paired_eligible_zones",
+      "units": "rank_correlation",
+      "source_classes": "source_own",
+      "mapping": "confirmed_only",
+      "estimator": "average_rank_spearman",
+      "tolerance_ref": "scorecard.cross_check.X1.tolerance",
+      "required_declaration": [
+        "inputs.health_presence_pairs",
+        "owner.X1.minimum_zones"
+      ],
+      "tolerance_source": "roster",
+      "gap": "MISSING_TOLERANCE"
+    }
+  ]
+}
