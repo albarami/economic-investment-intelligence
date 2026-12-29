@@ -405,6 +405,19 @@ def test_t4_cleanup_and_table_refusal(tmp_path: Path) -> None:
     assert not list(tmp_path.iterdir())
 
 
+def test_t4_a_refused_forget_leaves_no_file(tmp_path: Path) -> None:
+    judge = _class()(DEPENDENCIES, COVERAGE, work_folder=tmp_path, run_bytes=1)
+    tally = Tally()
+    judge.row(tally, "salary_file", 0, _file())
+    for index in range(3):
+        judge.row(tally, "salary_record", index, _record())
+    assert sum(path.is_file() for path in tmp_path.rglob("*")) >= 3
+    with pytest.raises(ValueError, match=r"^unknown wage table$"):
+        judge.forget("establishment")
+    # Outside a ``with``, so that nothing but ``forget`` itself can clean up.
+    assert not list(tmp_path.iterdir())
+
+
 def _unique(count: int) -> Iterator[Row]:
     for index in range(count):
         yield _record(

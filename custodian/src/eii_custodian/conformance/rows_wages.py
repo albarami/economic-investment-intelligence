@@ -150,13 +150,17 @@ class WageRows:
 
     def forget(self, table: str) -> None:
         """Discard all log lines and counters belonging to a refused table."""
-        self._table(table)
-        if table == "salary_file":
-            self._files.close()
-        else:
-            for log in (self._nets, self._sequences, self._people):
-                log.close()
-            self._full = self._below = 0
+        try:
+            self._table(table)
+            if table == "salary_file":
+                self._files.close()
+            else:
+                for log in (self._nets, self._sequences, self._people):
+                    log.close()
+                self._full = self._below = 0
+        except BaseException:
+            self.close()
+            raise
 
     def end(self, tally: Tally) -> None:
         """Say cross-row reasons at their original places, then remove the logs."""
