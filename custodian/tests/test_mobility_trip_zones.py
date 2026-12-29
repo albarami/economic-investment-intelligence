@@ -1,0 +1,106 @@
+"""Each trip row names the zone where it ends beside the zone where it starts."""
+
+from collections import Counter
+from dataclasses import fields, replace
+from decimal import Decimal
+
+import pytest
+from custodian.tests.mobility_fixtures import ZONE_A, ZONE_B, stock
+from custodian.tests.test_mobility_home_zone import FLOW, _town
+
+from eii_custodian.mobility import cube, inputs
+from eii_custodian.mobility.feed import _factors, _flow_rows
+from eii_custodian.mobility.models import TripStart
+
+EVENING = range(38, 44)
+
+
+def _trips(directory, *, one_flow_cell=False):
+    """Two zones with office workers and people without work, and jobs in both."""
+    directory.mkdir(exist_ok=True)
+    request = _town(
+        directory,
+        (
+            stock(ZONE_A, "200", "300", "0", "0", "400"),
+            stock(ZONE_B, "300", "100", "0", "0", "100"),
+        ),
+    )
+    # Every place is busy from 19:00 to 22:00 alone. The one place lies in zone B.
+    busy = tuple(
+        replace(row, weight=Decimal(int(19 <= row.hour < 22)))
+        for row in request.calibration.shapes
+    )
+    request = replace(request, calibration=replace(request.calibration, shapes=busy))
+    if one_flow_cell:
+        request = replace(
+            request,
+            frame=tuple(replace(c, flow_cell=FLOW[ZONE_A]) for c in request.frame),
+        )
+    checked = inputs.admit_inputs(request)
+    _, trips, _ = cube._half_hours(checked, cube._group_flows(checked))
+    return checked, trips
+
+
+def _ends(trips, slots):
+    """The people of an ordinary weekday by the two zones that a row names."""
+    ends = Counter()
+    for trip in trips:
+        if (trip.day_type, trip.season) == (
+            "weekday",
+            "regular",
+        ) and trip.slot in slots:
+            ends[trip.origin_zone, trip.destination_zone] += trip.trips
+    return ends
+
+
+def test_a_way_to_work_ends_in_the_zone_of_the_job(tmp_path):
+    _, trips = _trips(tmp_path)
+    ways = _ends(trips, set(range(48)) - set(EVENING))
+    # Nothing decays with distance here, so each home zone sends 4 of 5 to A.
+    total = sum(ways.values())
+    assert total > 0
+    assert {ends: count / total for ends, count in ways.items()} == {
+        (ZONE_A, ZONE_A): Decimal("0.32"),
+        (ZONE_A, ZONE_B): Decimal("0.08"),
+        (ZONE_B, ZONE_A): Decimal("0.48"),
+        (ZONE_B, ZONE_B): Decimal("0.12"),
+    }
+
+
+def test_a_free_time_trip_ends_in_the_zone_of_the_place(tmp_path):
+    _, trips = _trips(tmp_path)
+    assert set(_ends(trips, EVENING)) == {(ZONE_A, ZONE_B), (ZONE_B, ZONE_B)}
+
+
+@pytest.mark.parametrize("one_flow_cell", [False, True])
+def test_no_row_leaves_its_end_open(tmp_path, one_flow_cell):
+    checked, trips = _trips(tmp_path, one_flow_cell=one_flow_cell)
+    assert trips
+    for trip in trips:
+        assert checked.flow_of(trip.destination_zone) == trip.destination_flow
+        assert checked.flow_of(trip.origin_zone) == trip.origin_flow
+
+
+def test_two_zones_in_one_flow_cell_stay_apart(tmp_path):
+    # The flow cell alone cannot tell where a trip ends. The row can.
+    _, apart = _trips(tmp_path / "apart")
+    _, shared = _trips(tmp_path / "shared", one_flow_cell=True)
+    assert {(t.origin_flow, t.destination_flow) for t in shared} == {
+        (FLOW[ZONE_A], FLOW[ZONE_A])
+    }
+    ends = _ends(shared, range(48))
+    assert {zone for _, zone in ends} == {ZONE_A, ZONE_B}
+    assert ends == _ends(apart, range(48))
+
+
+def test_the_feed_does_not_carry_the_new_name(tmp_path):
+    # Its rows stay on flow cells: with and without the zone they are the same.
+    checked, trips = _trips(tmp_path)
+    factors, _ = _factors(checked)
+    without = [replace(trip, destination_zone="") for trip in trips]
+    assert _flow_rows(checked, trips, factors) == _flow_rows(checked, without, factors)
+
+
+def test_a_row_made_by_hand_may_leave_it_empty():
+    # The writer of an exchanged movement feed has rows without this zone.
+    assert {f.name: f.default for f in fields(TripStart)}["destination_zone"] == ""
