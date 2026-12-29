@@ -302,6 +302,7 @@ S3-T28 operation reconciliation: [0072](decisions/0072-loopback-activation-and-r
 
 | [0061](decisions/0061-public-routes-of-slice-s3.md) | Public routes of slice S3, class method and bounded session shapes | Proposed, 2026-11-19; pass 1 only |
 | [0301](decisions/0301-the-source-entry-of-a-release-names-its-publisher-title-and-basis.md) | The source entry of a release names its publisher, its title and its licence basis: eight fields, the same contract version, null only for a source that nobody published |
+| [0311](decisions/0311-a-contract-change-is-compared-with-the-version-before.md) | Each contract change is compared with the version before; a changed text needs one stated line, and a major change under the same name needs an accepted decision that names it (amends DAT-121 and DAT-122) | Proposed, 2026-12-30; it takes effect when it is accepted and merged, after an independent read by another maker |
 
 ## Identifiers and change control
 
