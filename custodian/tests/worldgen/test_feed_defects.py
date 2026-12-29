@@ -543,7 +543,7 @@ def test_t5_free_titles_pass_and_stand_without_a_group(
 
     assert without_group(clean_world.linked()["linked_job_month.csv"]) == 0
     assert without_group(world.linked()["linked_job_month.csv"]) == planted.free_title
-    # Neither report counts them today: the linked table alone shows the number.
+    # The linkage report stays as it is; the feed report counts the free titles.
     assert (
         world.linked()["linkage_report.json"]
         == clean_world.linked()["linkage_report.json"]

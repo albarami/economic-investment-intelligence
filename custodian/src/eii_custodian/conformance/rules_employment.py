@@ -11,6 +11,7 @@ from eii_custodian.conformance.constants import (
     OCCUPATION_NULL_MAXIMUM,
     SYNTHETIC_ADAPTER,
     TABLE_ORDINALS,
+    TITLE_NOT_LISTED,
     Step,
 )
 from eii_custodian.conformance.identifiers import normalise
@@ -285,7 +286,7 @@ def _occupation_quality(
     if share_exceeds(missing, len(rows), OCCUPATION_NULL_MAXIMUM):
         tally.once("DAT-34", "QUALITY_SHARE_MISMATCH")
     if unlisted:
-        tally.note("DAT-31", "TITLE_NOT_LISTED", unlisted)
+        tally.note("DAT-31", TITLE_NOT_LISTED, unlisted)
 
 
 def _gender(

@@ -171,6 +171,7 @@ def _check(
     contract: str,
     *,
     numbers: tuple[str, ...] | None = (NUMBER,),
+    centres: tuple[str, ...] = (),
     **dependencies: Any,
 ) -> Report:
     """Write the four bundles and check one of them, as the feed check stands."""
@@ -178,7 +179,7 @@ def _check(
     main, centre, cells = (folder / name for name in ("main", "centre", "cells"))
     if numbers is not None:
         write_register(main, numbers)
-        write_register(centre, ())
+        write_register(centre, centres)
     write_catalogue(cells, ((FX.CELL_A, "9", "true"),))
     return check_feed(
         bundle,
@@ -607,6 +608,60 @@ def test_t5_every_row_noisy_still_passes(tmp_path: Path) -> None:
         report = _check(tmp_path / contract, tables, contract)
         assert report.text() == text, contract
         assert report.verdict == "pass", contract
+
+
+@pytest.mark.parametrize("source", ["main", "centre"])
+@pytest.mark.parametrize(
+    ("contract", "number", "left"),
+    [
+        ("residence.v1", "REPAIRED", "feed"),
+        ("residence.v1", "RESIDENCE", "feed"),
+        (
+            "employment.v1",
+            "LISTED",
+            "DAT-02 SPELLING_REPAIRED_EMPLOYMENT_SPELL 1 pass\nfeed",
+        ),
+        ("employment.v1", "REPAIRED", "DAT-31 TITLE_NOT_LISTED 1 pass\nfeed"),
+    ],
+)
+def test_t5_a_count_that_holds_a_register_number_is_left_out_alone(
+    tmp_path: Path, source: str, contract: str, number: str, left: str
+) -> None:
+    """The stand-in numbers overlap a word of a count; the feed passes as before."""
+    tables = _clean()
+    tables["employment_spell"][0] = _titled(1, FREE_TITLE)
+    for table in ("employment_spell", "residence"):
+        _changed(tables[table], 0, person_id=person(1).lower())
+    main, centre = (
+        ((NUMBER, number), ()) if source == "main" else ((NUMBER,), (number,))
+    )
+    report = _check(tmp_path, tables, contract, numbers=main, centres=centre)
+    assert report.text() == left
+    assert report.verdict == "pass"
+    assert number not in report.text()
+
+
+def test_t5_a_refusal_that_holds_a_register_number_is_still_suppressed(
+    tmp_path: Path,
+) -> None:
+    """The counts are screened alone; what refuses a feed keeps the older guard."""
+    tables = _clean()
+    _changed(tables["residence"], 0, person_id=person(1).lower())
+    _changed(tables["residence"], 1, person_id="")
+    plain = _check(tmp_path / "plain", tables, "residence.v1")
+    assert plain.verdict == "refuse"
+    word = max(
+        (
+            part
+            for entry in plain.entries
+            if entry.verdict == "refuse"
+            for part in entry.reason.split("_")
+        ),
+        key=len,
+    )
+    assert len(word) >= 6
+    report = _check(tmp_path / "held", tables, "residence.v1", numbers=(NUMBER, word))
+    assert report.entries == (Entry("DAT-10", "REPORT_VALUE_SUPPRESSED", 1, "refuse"),)
 
 
 def test_t5_a_repair_marks_no_row_and_says_nothing() -> None:

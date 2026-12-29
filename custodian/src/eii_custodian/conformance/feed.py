@@ -14,6 +14,7 @@ from eii_custodian.conformance.constants import (
     ATTRIBUTE_NATIONALITY,
     ATTRIBUTE_SEX,
     CONTRACT_TABLES,
+    COUNT_REASONS,
     GRAIN_KEYS,
     IDENTIFIER_COLUMNS,
     MOBILITY_DENY_COLUMNS,
@@ -153,7 +154,18 @@ def check_feed(
 
 
 def _finish(tally: Tally, forbidden: tuple[str, ...]) -> Report:
-    return scrub(tally.entries(), "feed", forbidden)
+    """Scrub the report. A count whose own line would be suppressed is left out alone.
+
+    The words of a count are the check's own, so a register number may stand in them.
+    The counts are screened first, each alone, and the rest is scrubbed as it was.
+    """
+    kept = [
+        entry
+        for entry in tally.entries()
+        if entry.reason not in COUNT_REASONS
+        or scrub([entry], "feed", forbidden).entries == (entry,)
+    ]
+    return scrub(kept, "feed", forbidden)
 
 
 def _manifest(bundle: Path, contract: str, tally: Tally) -> Json | None:
