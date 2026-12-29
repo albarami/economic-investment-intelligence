@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import ExitStack
 from decimal import Decimal
 from pathlib import Path
 from typing import Self
@@ -104,21 +105,32 @@ class MobilityRows:
 
     def row(self, tally: Tally, table: str, index: int, row: Row) -> None:
         """Say what this row tells alone, write its log line and keep no row."""
+        try:
+            self._check_table(table)
+            if table in COUNT_TABLES:
+                self._count_row(tally, table, index, row)
+            else:
+                self._split_row(tally, table, index, row)
+            self._window_row(tally, table, index, row)
+            if table in CELL_FIELDS:
+                self._cell_row(tally, table, index, row)
+        except BaseException:
+            self.close()
+            raise
+
+    @staticmethod
+    def _check_table(table: str) -> None:
         if table not in CONTRACT:
             raise ValueError("the table is not of the contract")
-        if table in COUNT_TABLES:
-            self._count_row(tally, table, index, row)
-        else:
-            self._split_row(tally, table, index, row)
-        self._window_row(tally, table, index, row)
-        if table in CELL_FIELDS:
-            self._cell_row(tally, table, index, row)
 
     def forget(self, table: str) -> None:
         """Drop every line, count and flag kept from a refused table."""
-        if table not in CONTRACT:
-            raise ValueError("the table is not of the contract")
-        self._logs[table].close()
+        try:
+            self._check_table(table)
+            self._logs[table].close()
+        except BaseException:
+            self.close()
+            raise
         self._logs[table] = self._new_log()
         self._needed[table] = False
         self._missing_cell[table] = False
@@ -138,9 +150,10 @@ class MobilityRows:
             self.close()
 
     def close(self) -> None:
-        """Remove every run file, also after an error."""
-        for log in self._logs.values():
-            log.close()
+        """Remove every run file, also when one of the logs cannot be closed."""
+        with ExitStack() as closed:
+            for log in self._logs.values():
+                closed.callback(log.close)
 
     def _count_row(self, tally: Tally, table: str, index: int, row: Row) -> None:
         row_step, _group_step = GROUP_STEPS[table]

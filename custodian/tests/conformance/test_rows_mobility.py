@@ -7,6 +7,7 @@ import random
 import tracemalloc
 from collections import Counter
 from collections.abc import Iterator, Mapping
+from decimal import InvalidOperation
 from pathlib import Path
 
 import pytest
@@ -14,6 +15,7 @@ from builders import CELL, GROUPS
 from feed_builders import DEST, ORIGIN
 
 from eii_custodian.conformance.constants import CONTRACT_TABLES
+from eii_custodian.conformance.key_log import KeyLog
 from eii_custodian.conformance.models import NationalityList
 from eii_custodian.conformance.report import Entry
 from eii_custodian.conformance.rows_mobility import MobilityRows
@@ -802,6 +804,55 @@ def test_no_file_is_left_and_a_foreign_table_is_refused(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError):
         MobilityRows(CATALOGUE, NAT).row(Tally(), "extension", 0, _presence())
+
+
+@pytest.mark.parametrize("wrong", ["row", "forget", "value"])
+def test_a_refused_call_leaves_no_file(tmp_path: Path, wrong: str) -> None:
+    # Outside a ``with``, so that nothing but the refused call can clean up.
+    checker = MobilityRows(CATALOGUE, NAT, work_folder=tmp_path, run_bytes=1)
+    checker.row(Tally(), "presence_hourly", 0, _presence())
+    checker.row(Tally(), "presence_split_hourly", 0, _split("age_band", "other", "1"))
+    assert _files(tmp_path)
+    if wrong == "value":
+        with pytest.raises(InvalidOperation):
+            checker.row(
+                Tally(),
+                "presence_split_hourly",
+                1,
+                _split("age_band", "other", "NaN"),
+            )
+    else:
+        with pytest.raises(ValueError, match=r"^the table is not of the contract$"):
+            if wrong == "row":
+                checker.row(Tally(), "extension", 1, _presence())
+            else:
+                checker.forget("extension")
+    assert not list(tmp_path.iterdir())
+
+
+def test_one_log_that_cannot_close_does_not_keep_the_others(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    checker = MobilityRows(CATALOGUE, NAT, work_folder=tmp_path, run_bytes=1)
+    for table, row in (
+        ("presence_hourly", _presence()),
+        ("presence_split_hourly", _split("age_band", "other", "1")),
+    ):
+        checker.row(Tally(), table, 0, row)
+    real = KeyLog.close
+    calls: list[KeyLog] = []
+
+    def once_broken(log: KeyLog) -> None:
+        calls.append(log)
+        real(log)
+        if len(calls) == 1:
+            raise OSError("invented close fault")
+
+    monkeypatch.setattr(KeyLog, "close", once_broken)
+    with pytest.raises(OSError, match=r"^invented close fault$"):
+        checker.close()
+    assert len(calls) == 4
+    assert not list(tmp_path.iterdir())
 
 
 def _hand_cases() -> list[
