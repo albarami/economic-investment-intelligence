@@ -1084,7 +1084,13 @@ def test_T8_stock_cells(tmp_path, status, value, reason):
     sidecar = json.loads((tmp_path / "out/december.json").read_text())
     sidecar.pop("sha256")
     _write_seam(
-        tmp_path / "tampered", (row, *result.stock[1:]), result.targets, sidecar
+        tmp_path / "tampered",
+        (row, *result.stock[1:]),
+        result.targets,
+        sidecar,
+        input_record=stock_record(
+            stock_inputs(tmp_path)[1], {"gender_mix": state.table.sha256}
+        ),
     )
     with pytest.raises(ValueError, match=r"^" + reason + "$"):
         read_december_stock(

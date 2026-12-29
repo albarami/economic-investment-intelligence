@@ -92,7 +92,13 @@ def test_seam_carriage_return_round_trips_byte_for_byte(tmp_path: Path) -> None:
     sidecar.pop("sha256")
     sidecar["tables"] = {}
     folder = tmp_path / "out"
-    stock._write_seam(folder, tuple(rows), result.targets, sidecar)
+    stock._write_seam(
+        folder,
+        tuple(rows),
+        result.targets,
+        sidecar,
+        input_record=stock_record(fixture(tmp_path)[1]),
+    )
     path = folder / "december_stock.csv"
     assert b'"SYN\rpart"' in path.read_bytes()
     restored = stock.read_december_stock(

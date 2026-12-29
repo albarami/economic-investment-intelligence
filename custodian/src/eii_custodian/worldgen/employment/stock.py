@@ -397,19 +397,72 @@ def _texts(value: object) -> Iterator[str]:
             yield from _texts(member)
 
 
+def _private_sums(input_record: UnsignedInputRecord) -> set[str]:
+    """Give the raw digest of every member of the private set that the record holds."""
+    return {
+        calibration_digest(input_record, role) for role in present_roles(input_record)
+    }
+
+
 def check_copied_sums(input_record: UnsignedInputRecord, *copied: object) -> None:
     """Refuse a raw digest of the private set in what the writer copies.
 
     Decision 0241 item 8: the record is the one home of such a digest, so none
     goes into `december.json` under any name, in small or in capital letters. A
-    digest over several parts is another value and passes. The refusal shows no
-    value, no role and no place.
+    text is compared as `_canonical` writes it, so an escape that completes a
+    digest refuses too. A digest over several parts is another value and
+    passes. The refusal shows no value, no role and no place.
     """
-    private = {
-        calibration_digest(input_record, role) for role in present_roles(input_record)
-    }
+    private = _private_sums(input_record)
     for text in _texts(copied):
-        if any(digest in text.lower() for digest in private):
+        written = _canonical(text).decode().lower()
+        if any(digest in written for digest in private):
+            raise WorldRefusal("private_sum")
+
+
+def _row_values(
+    registers: RegisterInputs,
+    table: CalibrationTable,
+    worker_groups: WorkerGroups,
+    strata: Mapping[tuple[str, str], tuple[tuple[str, int], ...]],
+) -> Iterator[object]:
+    """Give every handed value that can become a member of a row file."""
+    yield worker_groups.keys
+    yield [r.key for r in registers.rows if r.eligible and r.source == "biz_register"]
+    yield [code for weights in strata.values() for code, _ in weights]
+    yield [
+        (c.occupation_group, c.activity, c.size_band, str(c.salary_level_qar))
+        for c in table.workforce
+    ]
+
+
+def _read_back(data: bytes) -> object:
+    """Read a JSON file back with every pair of its objects, the doubled names too."""
+    try:
+        return json.loads(data, object_pairs_hook=list)
+    except ValueError:
+        pass
+    raise WorldRefusal("private_sum")
+
+
+def check_written_sums(
+    input_record: UnsignedInputRecord, payloads: Mapping[str, bytes]
+) -> None:
+    """Refuse a raw digest of the private set in the finished bytes of any file.
+
+    The guard at the one door of the December folder (decision 0241 item 8),
+    whatever a caller handed in: it looks at the very bytes that `_write_seam`
+    writes, in small letters, and at every name and text read back from a JSON
+    file, so with its escapes undone. A JSON file that cannot be read back
+    refuses too. The refusal shows no value, no role and no place.
+    """
+    private = _private_sums(input_record)
+    for name, data in payloads.items():
+        small = data.lower()
+        read = _texts(_read_back(data)) if name.endswith(".json") else iter(())
+        if any(digest.encode() in small for digest in private) or any(
+            digest in text.lower() for text in read for digest in private
+        ):
             raise WorldRefusal("private_sum")
 
 
@@ -492,6 +545,7 @@ def build_december_stock(
         registers.hashes,
         registers.counts,
         public_lineage,
+        *_row_values(registers, table, worker_groups, prepared_gender.strata),
     )
     employers, counts = select_employers(registers, parameters.dormant_share, seed)
     counts["unmapped_companies"] = sum(r.section is None for r in employers)
@@ -630,7 +684,7 @@ def build_december_stock(
         "public_lineage": dict(public_lineage),
         "tables": {},
     }
-    _write_seam(destination, stock, salary, sidecar)
+    _write_seam(destination, stock, salary, sidecar, input_record=input_record)
     return read_december_stock(
         destination,
         register_keys,
@@ -644,6 +698,8 @@ def _write_seam(
     stock: tuple[Mapping[str, str], ...],
     targets: tuple[Mapping[str, str], ...],
     sidecar: dict[str, Any],
+    *,
+    input_record: UnsignedInputRecord,
 ) -> None:
     if destination.exists():
         raise WorldRefusal("destination_exists")
@@ -657,10 +713,12 @@ def _write_seam(
         payloads[name] = data
         sidecar["tables"][name] = hashlib.sha256(data).hexdigest()
     sidecar["sha256"] = hashlib.sha256(_canonical(sidecar)).hexdigest()
+    payloads["december.json"] = _canonical(sidecar)
+    # The one door: what was looked at is what is written, and no other bytes.
+    check_written_sums(input_record, payloads)
     destination.mkdir(parents=True)
     for name, data in payloads.items():
         (destination / name).write_bytes(data)
-    (destination / "december.json").write_bytes(_canonical(sidecar))
 
 
 def schema_path() -> Path:

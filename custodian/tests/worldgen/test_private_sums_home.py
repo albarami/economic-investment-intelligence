@@ -7,13 +7,16 @@ whoever holds one can test a guess of the file against it.
 
 from __future__ import annotations
 
+import ast
+import copy
 import hashlib
 import inspect
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import replace
 from decimal import Decimal
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
@@ -35,7 +38,7 @@ from custodian.tests.worldgen.test_pay_register_keys import (
     _said,
     _tree,
 )
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.worldgen import input_record
@@ -234,8 +237,13 @@ def _reader() -> Callable[[Any, str], str]:
 
 @pytest.mark.parametrize(
     "function",
-    [stock.build_december_stock, stock.read_december_stock, reference._prepare],
-    ids=["build_december_stock", "read_december_stock", "pay_prepare"],
+    [
+        stock.build_december_stock,
+        stock.read_december_stock,
+        reference._prepare,
+        stock._write_seam,
+    ],
+    ids=["build_december_stock", "read_december_stock", "pay_prepare", "write_seam"],
 )
 def test_each_function_takes_the_record_by_name_and_has_no_default(
     function: Callable[..., Any],
@@ -857,9 +865,11 @@ SUM_TEXTS = st.sampled_from(
 )
 
 
-def _nested(leaves: st.SearchStrategy[Any]) -> st.SearchStrategy[Any]:
+def _nested(
+    leaves: st.SearchStrategy[Any], sums: st.SearchStrategy[str] = SUM_TEXTS
+) -> st.SearchStrategy[Any]:
     """Lists, tuples and mappings of the leaves, the names of a mapping included."""
-    names = st.one_of(st.text("ghijkl", max_size=4), SUM_TEXTS)
+    names = st.one_of(st.text("ghijkl", max_size=4), sums)
     return st.recursive(
         leaves,
         lambda inner: st.one_of(
@@ -1030,3 +1040,623 @@ def test_u6_a_december_without_drawn_gender_asks_for_no_gender_table(
     manifest = json.loads((tmp_path / "stock" / "december.json").read_bytes())
     assert manifest["gender"]["status"] == "not_drawn"
     assert _code(_raised(_reread, tmp_path, record)) == PASSED
+
+
+# The sums of the stock fixture are one letter each: sixty-four times a for its
+# declaration, b for its companies and c for its workforce.
+LETTER_SUMS = {"declaration": "a" * 64, "companies": "b" * 64, "workforce": "c" * 64}
+# V1: a text that holds no sum, and whose form in `december.json` holds one. The
+# sign U+AAAA is written as a backslash, u and four letters a; a backspace as a
+# backslash and the letter b; half of a pair of signs, U+DAAA, as a backslash,
+# u, d and three letters a.
+WRITTEN_ONLY = {
+    "four_signs": ("declaration", "\uaaaa" + "a" * 60),
+    "backspace": ("companies", "\b" + "b" * 63),
+    "half_pair": ("declaration", "\udaaa" + "a" * 61),
+}
+# V6: the same texts one letter short; their written form holds no sum.
+WRITTEN_SHORT = {
+    "four_signs": ("declaration", "\uaaaa" + "a" * 59),
+    "backspace": ("companies", "\b" + "b" * 62),
+    "half_pair": ("declaration", "\udaaa" + "a" * 60),
+}
+
+
+def _fixture_case(tmp_path: Path, place: str, text: str) -> tuple[Any, list[Any]]:
+    """The record of the stock fixture and its call with one text in one place."""
+    table = stock_inputs(tmp_path)[1]
+    record = stock_record(table)
+    assert {
+        role: input_record.calibration_digest(record, role) for role in LETTER_SUMS
+    } == LETTER_SUMS
+    return record, _handed(tmp_path, table=table, **_placed(tmp_path, place, text))
+
+
+@pytest.mark.parametrize("place", ["lineage_text", "lineage_name"])
+@pytest.mark.parametrize("escape", sorted(WRITTEN_ONLY))
+def test_v1_a_sum_that_only_the_written_form_of_a_text_holds_refuses(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, escape: str, place: str
+) -> None:
+    role, text = WRITTEN_ONLY[escape]
+    # The text holds no sum; what the file would hold of it does.
+    assert LETTER_SUMS[role] not in text.lower()
+    assert LETTER_SUMS[role] in json.dumps(text).lower()
+    record, args = _fixture_case(tmp_path, place, text)
+    drawn = _draws(monkeypatch)
+    error = _raised(_write, tmp_path, record, args)
+    assert _code(error) == "WorldRefusal:private_sum"
+    assert drawn == []
+    assert not (tmp_path / "stock").exists()
+    assert _shown(error, LETTER_SUMS) == []
+
+
+# V2: the sums of a record whose written escapes are known: the backspace and
+# the form feed are written with the letters b and f.
+WRITTEN_SUMS = {**EVERY_SUM, "companies": "b" * 64, "workforce": "f" * 64}
+
+
+def _escaped(digest: str) -> list[str]:
+    """Texts whose escape, with what follows, makes the sum or misses it by one."""
+    texts = ["\b" + digest[1:], "\f" + digest[1:]]
+    # A sign beyond the first plane is written as two escapes of four signs.
+    texts.append(chr(0x10000 + int(digest[:2], 16)) + digest[2:])
+    for signs in (1, 2, 3, 4):
+        lead = chr(int(("ffff" + digest[:signs])[-4:], 16))
+        rest = digest[signs:]
+        texts += [lead + rest, lead + rest.upper(), lead + rest[:-1]]
+    return texts
+
+
+WRITTEN_TEXTS = st.sampled_from(
+    [
+        text
+        for digest in sorted(WRITTEN_SUMS.values())
+        for text in [*(form(digest) for form in FORMS.values()), *_escaped(digest)]
+    ]
+)
+
+
+def _leaves(value: Any) -> list[str]:
+    """Every text of a value, the names included: the walk of this test alone."""
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        pairs = [member for pair in value.items() for member in pair]
+        return [text for member in pairs for text in _leaves(member)]
+    if isinstance(value, (list, tuple)):
+        return [text for member in value for text in _leaves(member)]
+    return []
+
+
+@settings(deadline=None)
+@given(
+    held=st.frozensets(st.sampled_from(sorted(WRITTEN_SUMS))),
+    value=_nested(st.one_of(PLAIN, WRITTEN_TEXTS), WRITTEN_TEXTS),
+)
+@example(held=frozenset(WRITTEN_SUMS), value={"SYN-member": ["\b" + "b" * 63]})
+@example(held=frozenset(WRITTEN_SUMS), value={"\f" + "f" * 63: None})
+@example(held=frozenset(WRITTEN_SUMS), value=("\uffff" + "f" * 60,))
+@example(held=frozenset(WRITTEN_SUMS), value=["\uffff" + "F" * 60])
+def test_v2_a_copied_value_refuses_exactly_when_its_written_form_holds_a_sum(
+    held: frozenset[str], value: Any
+) -> None:
+    record = _record(
+        {role: WRITTEN_SUMS[role] if role in held else None for role in WRITTEN_SUMS}
+    )
+    # What a file would hold of the value: its JSON text, in small letters.
+    written = json.dumps(value).lower()
+    hit = any(WRITTEN_SUMS[role] in written for role in held)
+    itself = any(
+        WRITTEN_SUMS[role] in text.lower() for role in held for text in _leaves(value)
+    )
+    # A text that holds a sum holds it in its written form too.
+    assert hit or not itself
+    error = _raised(stock.check_copied_sums, record, value)
+    assert _code(error) == ("WorldRefusal:private_sum" if hit else PASSED)
+    assert _shown(error, WRITTEN_SUMS) == []
+
+
+# A sum of digits alone, for the one row member that is a number.
+DIGIT_SUM = "7" * 64
+OTHER_DIGITS = "8" * 64
+ROW_PLACES = (
+    "registration",
+    "gender_code",
+    "occupation_group",
+    "activity",
+    "size_band",
+    "salary_level",
+)
+# An older guard refuses every such value by itself, after the first draw and
+# before any folder: no size class has such a band, and no median has so many
+# digits. The comparison of the sums stands before both and before the draw.
+OLDER_GUARDS = {
+    "size_band": "WorldRefusal:uncovered_size_class",
+    "salary_level": "WorldRefusal:salary_median",
+}
+
+
+# The places whose value reaches a row file in the invented call; the two of
+# `OLDER_GUARDS` never do.
+REACH_A_FILE = (
+    "worker_group",
+    "registration",
+    "gender_code",
+    "occupation_group",
+    "activity",
+)
+
+
+def _row_record(tmp_path: Path, place: str) -> tuple[Any, str]:
+    """The record of the call of one place, and one private sum that it holds."""
+    if place == "gender_code":
+        args, _, table_sum = _drawn(tmp_path)
+        return stock_record(args[1], {"gender_mix": table_sum}), table_sum
+    record = _record({"gender_mix": GENDER_SUM, "salary_spread": DIGIT_SUM})
+    return record, DIGIT_SUM if place == "salary_level" else GENDER_SUM
+
+
+def _row_args(
+    tmp_path: Path, place: str, text: str
+) -> tuple[list[Any], dict[str, Any]]:
+    """A call with one text in one handed place that becomes a member of a row."""
+    if place == "gender_code":
+        args, more, _ = _drawn(tmp_path)
+        declaration = more["gender_declaration"]
+        swap = {declaration.codes[0]: text}
+        more["gender_declaration"] = replace(
+            declaration,
+            codes=tuple(swap.get(code, code) for code in declaration.codes),
+            category_codes=tuple(
+                (category, swap.get(code, code))
+                for category, code in declaration.category_codes
+            ),
+        )
+        return args, more
+    registers, _, _, _, groups, _ = stock_inputs(tmp_path)
+    table = _table()
+    (cell,) = table.workforce
+    changed: dict[str, Any]
+    if place == "worker_group":
+        only = replace(groups, keys=(text,), weights=(Fraction(1),))
+        changed = {"worker_groups": only}
+    elif place == "registration":
+        # The first company that can be chosen has the text as its whole key;
+        # each further one holds it too, so whichever employs carries it.
+        keys = iter(
+            [text, *(f"{text}-{number}" for number in range(len(registers.rows)))]
+        )
+        rows = tuple(
+            replace(row, key=next(keys))
+            if row.eligible and row.source == "biz_register"
+            else row
+            for row in registers.rows
+        )
+        changed = {"registers": replace(registers, rows=rows)}
+    elif place == "activity":
+        # Right in all else: the companies of the activity carry the same text.
+        rows = tuple(
+            replace(row, section=text) if row.section == cell.activity else row
+            for row in registers.rows
+        )
+        changed = {
+            "registers": replace(registers, rows=rows),
+            "table": replace(table, workforce=(replace(cell, activity=text),)),
+        }
+    else:
+        member: dict[str, Any] = (
+            {"salary_level_qar": Decimal(text)}
+            if place == "salary_level"
+            else {{"occupation_group": place, "size_band": place}[place]: text}
+        )
+        changed = {"table": replace(table, workforce=(replace(cell, **member),))}
+    return _handed(tmp_path, **changed), {}
+
+
+def _refuses_before_any_draw(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, place: str, form: str
+) -> None:
+    record, digest = _row_record(tmp_path, place)
+    args, more = _row_args(tmp_path, place, FORMS[form](digest))
+    drawn = _draws(monkeypatch)
+    error = _raised(_write, tmp_path, record, args, **more)
+    assert _code(error) == "WorldRefusal:private_sum"
+    assert drawn == []
+    assert not (tmp_path / "stock").exists()
+    assert _shown(error, {**EVERY_SUM, "of the place": digest}) == []
+
+
+@pytest.mark.parametrize("form", sorted(FORMS))
+def test_v3_a_private_sum_as_the_only_key_of_the_worker_groups_refuses(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, form: str
+) -> None:
+    # One key of weight one, and the lawful sum of the fixture over the groups.
+    _refuses_before_any_draw(tmp_path, monkeypatch, "worker_group", form)
+
+
+@pytest.mark.parametrize("place", ROW_PLACES)
+def test_v4_a_private_sum_in_a_handed_value_that_becomes_a_row_refuses(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, place: str
+) -> None:
+    _refuses_before_any_draw(tmp_path, monkeypatch, place, "small")
+
+
+@pytest.mark.parametrize("place", ["worker_group", *ROW_PLACES])
+def test_v6_the_same_call_with_a_value_that_is_no_private_sum_goes_on_as_before(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, place: str
+) -> None:
+    record, digest = _row_record(tmp_path, place)
+    text = OTHER_DIGITS if place == "salary_level" else OTHER_SUM
+    assert text != digest and text not in EVERY_SUM.values()
+    args, more = _row_args(tmp_path, place, text)
+    drawn = _draws(monkeypatch)
+    error = _raised(_write, tmp_path, record, args, **more)
+    # It builds, or the older guard of the place refuses it after the first draw.
+    assert _code(error) == OLDER_GUARDS.get(place, PASSED)
+    assert drawn[0] == "dormancy"
+    assert (tmp_path / "stock").exists() == (place not in OLDER_GUARDS)
+    if place in REACH_A_FILE and place != "gender_code":
+        held = b"".join(_files(tmp_path / "stock").values())
+        assert text.encode() in held
+
+
+@pytest.mark.parametrize("place", ["lineage_text", "lineage_name"])
+@pytest.mark.parametrize("escape", sorted(WRITTEN_SHORT))
+def test_v6_a_text_whose_written_form_holds_no_sum_is_copied_as_before(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, escape: str, place: str
+) -> None:
+    role, text = WRITTEN_SHORT[escape]
+    assert LETTER_SUMS[role] not in json.dumps(text).lower()
+    record, args = _fixture_case(tmp_path, place, text)
+    drawn = _draws(monkeypatch)
+    assert _code(_raised(_write, tmp_path, record, args)) == PASSED
+    assert drawn[0] == "dormancy"
+    body = (tmp_path / "stock" / "december.json").read_bytes()
+    assert json.dumps(text)[1:-1].encode() in body
+
+
+# V6: the SHA-256 of the three files of the present fixture, taken on the code
+# before this change from these inputs and this seed.
+FILES_BEFORE = {
+    "december.json": "0266bc3861cfe694a04c754c7dad9a263ab78eb8234ea8f31d4fceba0e595334",
+    "december_salary_targets.csv": ROWS_BEFORE["december_salary_targets.csv"],
+    "december_stock.csv": ROWS_BEFORE["december_stock.csv"],
+}
+
+
+def test_v6_the_three_files_of_the_present_fixture_keep_their_bytes(
+    tmp_path: Path,
+) -> None:
+    _december(tmp_path, _record())
+    files = _files(tmp_path / "stock")
+    assert {
+        name.removeprefix("stock/"): hashlib.sha256(body).hexdigest()
+        for name, body in files.items()
+    } == FILES_BEFORE
+
+
+def _only_the_door(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Replace the comparison of the handed values by a stand-in that lets all through.
+
+    A refusal of a case can then come from the door of the folder alone.
+    """
+    monkeypatch.setattr(stock, "check_copied_sums", lambda *handed: None)
+
+
+def _stopped_at_the_door(
+    tmp_path: Path, error: BaseException | None, sums: dict[str, str]
+) -> None:
+    assert _code(error) == "WorldRefusal:private_sum"
+    assert not (tmp_path / "stock").exists()
+    assert _shown(error, sums) == []
+
+
+@pytest.mark.parametrize(("place", "role", "form"), COPIED)
+def test_v5_the_door_alone_stops_a_private_sum_in_any_copied_place(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, place: str, role: str, form: str
+) -> None:
+    _only_the_door(monkeypatch)
+    record = _record({"gender_mix": GENDER_SUM})
+    text = FORMS[form](EVERY_SUM[role])
+    args = _handed(tmp_path, **_placed(tmp_path, place, text))
+    _stopped_at_the_door(tmp_path, _raised(_write, tmp_path, record, args), EVERY_SUM)
+
+
+@pytest.mark.parametrize("place", ["lineage_text", "lineage_name"])
+@pytest.mark.parametrize("escape", sorted(WRITTEN_ONLY))
+def test_v5_the_door_alone_stops_a_sum_that_only_the_written_form_holds(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, escape: str, place: str
+) -> None:
+    _only_the_door(monkeypatch)
+    record, args = _fixture_case(tmp_path, place, WRITTEN_ONLY[escape][1])
+    error = _raised(_write, tmp_path, record, args)
+    _stopped_at_the_door(tmp_path, error, LETTER_SUMS)
+
+
+@pytest.mark.parametrize("place", REACH_A_FILE)
+def test_v5_the_door_alone_stops_a_private_sum_in_a_value_that_becomes_a_row(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, place: str
+) -> None:
+    _only_the_door(monkeypatch)
+    record, digest = _row_record(tmp_path, place)
+    args, more = _row_args(tmp_path, place, digest)
+    error = _raised(_write, tmp_path, record, args, **more)
+    _stopped_at_the_door(tmp_path, error, {**EVERY_SUM, "of the place": digest})
+
+
+def _door_inputs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> tuple[Any, dict[str, Any]]:
+    """What the writer hands to its door in a lawful build, the door alone on guard."""
+    _only_the_door(monkeypatch)
+    handed: dict[str, Any] = {}
+    door = stock._write_seam
+
+    def spy(
+        destination: Path, rows: Any, targets: Any, sidecar: Any, **more: Any
+    ) -> None:
+        handed["rows"] = [dict(row) for row in rows]
+        handed["targets"] = [dict(row) for row in targets]
+        handed["sidecar"] = copy.deepcopy(sidecar)
+        door(destination, rows, targets, sidecar, **more)
+
+    monkeypatch.setattr(stock, "_write_seam", spy)
+    record = _record({"gender_mix": GENDER_SUM})
+    built = _raised(_write, tmp_path, record, _handed(tmp_path), "lawful")
+    assert _code(built) == PASSED
+    monkeypatch.setattr(stock, "_write_seam", door)
+    assert handed["rows"] and handed["targets"] and handed["sidecar"]["tables"] == {}
+    return record, handed
+
+
+def _door(folder: Path, record: Any, handed: dict[str, Any]) -> BaseException | None:
+    """Hand three values to the door of the December folder; what it raised."""
+    return _raised(
+        stock._write_seam,
+        folder,
+        tuple(handed["rows"]),
+        tuple(handed["targets"]),
+        copy.deepcopy(handed["sidecar"]),
+        **_keyword(stock._write_seam, record),
+    )
+
+
+# Made by the program: each column of each row file is a case of its own.
+ROW_FILES = dict(zip(stock.TABLES, ("rows", "targets"), strict=True))
+ROW_COLUMNS = [
+    (name, column) for name, columns in stock.TABLES.items() for column in columns
+]
+
+
+@pytest.mark.parametrize("form", ["small", "capitals"])
+@pytest.mark.parametrize(("name", "column"), ROW_COLUMNS)
+def test_v5_the_door_alone_refuses_a_private_sum_in_each_column_of_each_row_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str, column: str, form: str
+) -> None:
+    record, handed = _door_inputs(tmp_path, monkeypatch)
+    lawful = handed[ROW_FILES[name]]
+
+    def laid(text: str) -> dict[str, Any]:
+        return {**handed, ROW_FILES[name]: [{**lawful[0], column: text}, *lawful[1:]]}
+
+    folder = tmp_path / "door"
+    error = _door(folder, record, laid(FORMS[form](EVERY_SUM["workforce"])))
+    assert _code(error) == "WorldRefusal:private_sum"
+    assert not folder.exists()
+    assert _shown(error, EVERY_SUM) == []
+    # The place reaches the file: a sum that the record does not hold is written.
+    other = FORMS[form](OTHER_SUM)
+    assert _code(_door(folder, record, laid(other))) == PASSED
+    assert other.encode() in (folder / name).read_bytes()
+
+
+def _places(value: Any, path: tuple[Any, ...] = ()) -> Iterator[tuple[Any, ...]]:
+    """Each text of a JSON value by its path, and one further name in each object.
+
+    The last step of a path is the name or the number of a text, or None for a
+    name that the case adds to the object.
+    """
+    if isinstance(value, str):
+        yield path
+    elif isinstance(value, dict):
+        yield (*path, None)
+        for name, member in value.items():
+            yield from _places(member, (*path, name))
+    elif isinstance(value, list):
+        for number, member in enumerate(value):
+            yield from _places(member, (*path, number))
+
+
+def _laid(value: Any, path: tuple[Any, ...], text: str) -> Any:
+    """A copy of a JSON value with one text laid into one place."""
+    changed = copy.deepcopy(value)
+    holder = changed
+    for step in path[:-1]:
+        holder = holder[step]
+    if path[-1] is None:
+        holder[text] = "SYN-member"
+    else:
+        holder[path[-1]] = text
+    return changed
+
+
+def _by_a_written_escape(digest: str) -> str:
+    """A text that holds no sum and is written with the whole sum, by one escape."""
+    return chr(int("f" + digest[:3], 16)) + digest[3:]
+
+
+DOOR_FORMS: dict[str, Callable[[str], str]] = {
+    "small": str,
+    "capitals": str.upper,
+    "escape": _by_a_written_escape,
+}
+
+
+def test_v5_the_door_alone_refuses_a_private_sum_in_each_text_of_december_json(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    record, handed = _door_inputs(tmp_path, monkeypatch)
+    # Made by the program from what the writer handed to its door: every text
+    # that it copies, and a name in every object.
+    places = list(_places(handed["sidecar"]))
+    assert {
+        ("input_hashes", "worker_groups"),
+        ("input_hashes", "manifest"),
+        ("public_lineage", "frame", "dataset"),
+        ("public_lineage", None),
+        ("counts", None),
+        (None,),
+    } <= set(places)
+    digest = EVERY_SUM["declaration"]
+    assert digest not in _by_a_written_escape(digest).lower()
+    wrong = []
+    for number, path in enumerate(places):
+        for form, make in DOOR_FORMS.items():
+            folder = tmp_path / f"door-{number}-{form}"
+            changed = {
+                **handed,
+                "sidecar": _laid(handed["sidecar"], path, make(digest)),
+            }
+            error = _door(folder, record, changed)
+            outcome = (_code(error), folder.exists(), _shown(error, EVERY_SUM))
+            if outcome != ("WorldRefusal:private_sum", False, []):
+                wrong.append((path, form, *outcome))
+        # The place reaches the file: a sum that the record does not hold is written.
+        folder = tmp_path / f"door-{number}-other"
+        changed = {**handed, "sidecar": _laid(handed["sidecar"], path, OTHER_SUM)}
+        error = _door(folder, record, changed)
+        if (
+            error is not None
+            or OTHER_SUM.encode() not in (folder / "december.json").read_bytes()
+        ):
+            wrong.append((path, "other", _code(error)))
+    assert wrong == []
+
+
+MAKERS = {
+    "mkdir",
+    "makedirs",
+    "write_bytes",
+    "write_text",
+    "touch",
+    "rename",
+    "symlink_to",
+    "hardlink_to",
+}
+
+
+def test_v7_one_place_of_the_file_makes_the_folder_and_writes_into_it() -> None:
+    tree = ast.parse(inspect.getsource(stock))
+    made: dict[str, list[str]] = {}
+    opened = []
+    for function in ast.walk(tree):
+        if not isinstance(function, ast.FunctionDef):
+            continue
+        for node in ast.walk(function):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                if node.func.attr in MAKERS:
+                    made.setdefault(function.name, []).append(node.func.attr)
+                if node.func.attr == "open":
+                    opened.append(node)
+    # One call makes the folder and one call writes: each file by the same line.
+    assert made == {"_write_seam": ["mkdir", "write_bytes"]}
+    # A file is opened for reading alone: no mode is handed.
+    modes = [k for node in opened for k in node.keywords if k.arg == "mode"]
+    assert opened and not modes and not any(node.args for node in opened)
+    assert not any(
+        isinstance(node, ast.Name) and node.id == "open" for node in ast.walk(tree)
+    )
+
+
+def _guard() -> Callable[[Any, dict[str, bytes]], None]:
+    guard = getattr(stock, "check_written_sums", None)
+    assert guard is not None, "the writer has no guard at its door"
+    return guard
+
+
+THIRD_FILE = "SYN-third.csv"
+
+
+@pytest.mark.parametrize("form", ["small", "capitals"])
+def test_v7_a_third_file_among_the_payloads_refuses_too(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, form: str
+) -> None:
+    guard = _guard()
+    record, handed = _door_inputs(tmp_path, monkeypatch)
+    bodies = [
+        b"SYN-column\n" + FORMS[form](EVERY_SUM["companies"]).encode() + b"\n",
+        b"SYN-column\n" + FORMS[form](OTHER_SUM).encode() + b"\n",
+    ]
+    seen: list[dict[str, bytes]] = []
+
+    def third(held: Any, payloads: dict[str, bytes]) -> None:
+        """Lay one more file among the payloads, then ask the guard itself."""
+        payloads[THIRD_FILE] = bodies[len(seen)]
+        seen.append(payloads)
+        guard(held, payloads)
+
+    monkeypatch.setattr(stock, "check_written_sums", third)
+    folder = tmp_path / "door"
+    error = _door(folder, record, handed)
+    assert _code(error) == "WorldRefusal:private_sum"
+    assert not folder.exists()
+    assert _shown(error, EVERY_SUM) == []
+    # The stand-in reaches the writer: a third file without a private sum is
+    # written, and each file holds the very bytes that the guard looked at.
+    assert _code(_door(folder, record, handed)) == PASSED
+    assert sorted(seen[1]) == sorted([*stock.TABLES, "december.json", THIRD_FILE])
+    assert {
+        name.removeprefix("door/"): body for name, body in _files(folder).items()
+    } == seen[1]
+
+
+def _by_escapes_alone(text: str) -> str:
+    """Each sign of a text as its JSON escape of four signs."""
+    return "".join(f"\\u{ord(sign):04x}" for sign in text)
+
+
+# R10: finished bytes of a JSON file in which a sum is written by escapes alone;
+# the present writer never makes such bytes.
+ESCAPED_FILES = {
+    "member": '{"SYN-member":"%s"}',
+    "name": '{"%s":0}',
+    "nested": '{"SYN-list":[{"SYN-member":["SYN-sum:%s"]}]}',
+    "doubled_name": '{"SYN-member":"%s","SYN-member":"SYN-later"}',
+}
+
+
+@pytest.mark.parametrize("form", ["small", "capitals"])
+@pytest.mark.parametrize("place", sorted(ESCAPED_FILES))
+def test_v8_the_guard_reads_a_json_file_back_and_undoes_its_escapes(
+    place: str, form: str
+) -> None:
+    guard = _guard()
+    record = _record({"gender_mix": GENDER_SUM})
+    wrong = []
+    for role, digest in sorted(EVERY_SUM.items()):
+        body = (ESCAPED_FILES[place] % _by_escapes_alone(FORMS[form](digest))).encode()
+        # The bytes hold no sum in any letter form; the texts read back do.
+        assert _held(body, EVERY_SUM) == []
+        error = _raised(guard, record, {"december.json": body})
+        if (_code(error), _shown(error, EVERY_SUM)) != ("WorldRefusal:private_sum", []):
+            wrong.append((role, _code(error)))
+    assert wrong == []
+    # The same bytes with a sum that the record does not hold pass.
+    other = (ESCAPED_FILES[place] % _by_escapes_alone(FORMS[form](OTHER_SUM))).encode()
+    assert _code(_raised(guard, record, {"december.json": other})) == PASSED
+    # A row file is not read back: its bytes are looked at as they stand.
+    rows = (ESCAPED_FILES[place] % _by_escapes_alone(EVERY_SUM["workforce"])).encode()
+    assert _code(_raised(guard, record, {"december_stock.csv": rows})) == PASSED
+
+
+@pytest.mark.parametrize(
+    "body", [b"", b"{", b'{"SYN-member":', b"\xff\xfe", b'{"SYN-member":"\\u00"}']
+)
+def test_v8_a_json_file_that_cannot_be_read_back_refuses(body: bytes) -> None:
+    guard = _guard()
+    error = _raised(guard, _record(), {"december.json": body})
+    assert _code(error) == "WorldRefusal:private_sum"
+    assert error is not None
+    assert error.__cause__ is None and error.__context__ is None
+    # The same bytes as a row file are looked at as they stand, and pass.
+    assert _code(_raised(guard, _record(), {"december_stock.csv": body})) == PASSED

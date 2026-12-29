@@ -270,20 +270,30 @@ def test_builder_salary_minimum_has_exact_refusal(tmp_path: Path) -> None:
 def test_write_seam_nested_destination_and_exact_bytes(tmp_path: Path) -> None:
     sidecar: dict[str, Any] = {"tables": {}}
     destination = tmp_path / "missing-parent" / "out"
-    _write_seam(destination, (), (), sidecar)
+    record = stock_record(fixture(tmp_path / "inputs")[1])
+    _write_seam(destination, (), (), sidecar, input_record=record)
     assert (destination / "december_stock.csv").read_bytes() == (
         b"person_id,registration_number,establishment_id,occupation_group,"
         b"employer_sector,worksite_basis,gender,nationality_group\n"
     )
-    refuses("destination_exists", _write_seam, destination, (), (), {"tables": {}})
+    refuses(
+        "destination_exists",
+        _write_seam,
+        destination,
+        (),
+        (),
+        {"tables": {}},
+        input_record=record,
+    )
 
 
 def test_write_seam_zip_length_check(tmp_path: Path, monkeypatch: Any) -> None:
+    record = stock_record(fixture(tmp_path / "inputs")[1])
     tables = dict(stock.TABLES)
     tables["SYN-extra.csv"] = ("person_id",)
     monkeypatch.setattr(stock, "TABLES", tables)
     with pytest.raises(ValueError) as caught:
-        _write_seam(tmp_path / "out", (), (), {"tables": {}})
+        _write_seam(tmp_path / "out", (), (), {"tables": {}}, input_record=record)
     assert type(caught.value) is ValueError
 
 
