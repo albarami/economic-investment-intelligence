@@ -502,7 +502,7 @@ def test_t6_input_record_bridge() -> None:
         )
 
     compare(list(values))
-    with pytest.raises(SealedWorldError, match="^RECORD_OPENED_EXTRA$"):
+    with pytest.raises(SealedWorldError, match=r"^RECORD_OPENED_EXTRA$"):
         compare([*values, extra])
-    with pytest.raises(SealedWorldError, match="^RECORD_OPENED_MISSING$"):
+    with pytest.raises(SealedWorldError, match=r"^RECORD_OPENED_MISSING$"):
         compare([path for path in values if path != "/scenario/world.json"])
