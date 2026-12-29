@@ -20,6 +20,7 @@ from custodian.tests.mobility_fixtures import (
     ZONE_A,
     ages,
     chain,
+    every_trip,
     feed_support,
     genders,
     metadata,
@@ -37,8 +38,6 @@ from eii_custodian.conformance.feed import check_feed
 from eii_custodian.conformance.marker import CONTRACT_MARKERS, MARKER_KEYS
 from eii_custodian.mobility.cube import (
     _attractions,
-    _group_flows,
-    _half_hours,
     build_presence,
     hourly_presence_mean,
     hourly_trip_sum,
@@ -352,7 +351,7 @@ def _undrawn(request: PresenceRequest) -> tuple[object, object, object, object]:
         for stock in inputs.stocks
         for day in ORDINARY_DAYS
     }
-    presence, trips, _computed = _half_hours(inputs, _group_flows(inputs))
+    presence, _out, trips = every_trip(inputs)
     factors, _dropped = _factors(inputs)
     _rows, _withheld, flows = _flow_rows(inputs, trips, factors)
     return attraction, dict(presence), factors, flows

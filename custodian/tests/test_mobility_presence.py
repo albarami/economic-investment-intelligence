@@ -363,7 +363,9 @@ def test_departure_trips_panel_devices_and_the_event_grid_match(tmp_path: Path) 
         for row in result.flows
         if row.hour == 0 and row.day_type == "weekday" and not row.summer
     ]
-    assert sum(row.panel_devices for row in departure) == 30
+    # The hour from 06:00 also holds the way to school of the 125 pupils and
+    # the ways back of the free time of the half hours before.
+    assert sum(row.panel_devices for row in departure) == 48
     assert at_home == []
     grid = result.event_grid[("national_day", "visitor", 40)]
     half = sum(

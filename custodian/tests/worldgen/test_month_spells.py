@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import random
+import time
 from collections import Counter, defaultdict
 from collections.abc import Mapping
 from dataclasses import make_dataclass, replace
@@ -1026,3 +1027,244 @@ def test_keywalk_company_text_holds_no_values() -> None:
     company = next(iter(companies.values()))
     assert repr(company) == "CompanyMonths()"
     assert str(company) == "CompanyMonths()"
+
+
+# --- January search: independent month rule, never calls flow_table or _chain ---
+
+SWEEP_JOINER = (Fraction(1, 200), Fraction(3, 200), Fraction(3, 100))
+SWEEP_LEAVER = (Fraction(1, 200), Fraction(3, 200), Fraction(3, 100))
+SWEEP_MOVER = (Fraction(1, 10), Fraction(3, 10), Fraction(1, 2))
+MONTH_STEPS = 23
+# Branch and bound on two million people stays well below this many month-rule runs:
+# the proved January end is under four million, each split discards a range whose
+# interval cannot beat the best December, and the remaining band is tens of January
+# stocks, not millions.
+MONTH_RULE_RUN_LIMIT = 20000
+TWO_MILLION = 2000000
+TEN_SECONDS = 10
+
+
+def _independent_december(
+    january: int, openings: Mapping[int, int], joiner: Fraction, leaver: Fraction
+) -> int:
+    """December stock of the month rule, written only for these tests."""
+    stocks = [0] * 25
+    stocks[1] = january
+    for month in range(1, 24):
+        previous = stocks[max(month - 1, 1)]
+        ends = round(leaver * previous)
+        starts = max(round(joiner * stocks[month]), openings.get(month + 1, 0))
+        stocks[month + 1] = stocks[month] - ends + starts
+        if stocks[month + 1] < 0:
+            raise WorldRefusal("stock_below_zero")
+    return stocks[24]
+
+
+def _independent_choice(
+    size: int,
+    openings: Mapping[int, int],
+    joiner: Fraction,
+    leaver: Fraction,
+    limit: int,
+) -> tuple[int, int]:
+    """Largest December not above size, then largest January, by full enumeration."""
+    best_end = -1
+    best_january = 0
+    for january in range(0, limit + 1):
+        ended = _independent_december(january, openings, joiner, leaver)
+        if ended <= size and (
+            ended > best_end or (ended == best_end and january > best_january)
+        ):
+            best_end = ended
+            best_january = january
+    return best_january, size - best_end
+
+
+def _brief_january_limit(size: int, leaver: Fraction) -> int:
+    """Largest January that the 23-month Fraction bound still admits."""
+    bound = (Fraction(size) + Fraction(MONTH_STEPS, 2)) / (1 - MONTH_STEPS * leaver)
+    return bound.numerator // bound.denominator
+
+
+def _sweep_rates(rng: random.Random) -> FlowRates:
+    return FlowRates(
+        rng.choice(SWEEP_JOINER),
+        rng.choice(SWEEP_LEAVER),
+        rng.choice(SWEEP_MOVER),
+        "test",
+    )
+
+
+def _drawn_openings(rng: random.Random) -> dict[int, int]:
+    openings: dict[int, int] = {}
+    for _ in range(rng.randint(0, 3)):
+        openings[rng.randint(2, 24)] = rng.randint(0, 25)
+    return openings
+
+
+@pytest.mark.parametrize(
+    "size,openings,joiner,leaver,january,added,neighbours",
+    [
+        (169, {23: 134}, "0.015", "0.015", 34, 0, ((32, 168), (33, 170), (35, 170))),
+        (22, {}, "0.015", "0.03", 16, 6, ((15, 15), (17, 15), (18, 15))),
+        (23, {}, "0.015", "0.03", 16, 7, ((15, 15), (17, 15), (18, 15))),
+        (34, {12: 16}, "0.015", "0.02", 9, 9, ((8, 24), (10, 24), (11, 24))),
+        (47, {}, "0.01", "0.015", 33, 14, ((32, 32), (34, 32), (35, 32))),
+    ],
+)
+def test_january_t1_right_january_and_three_neighbours(
+    size: int,
+    openings: dict[int, int],
+    joiner: str,
+    leaver: str,
+    january: int,
+    added: int,
+    neighbours: tuple[tuple[int, int], ...],
+) -> None:
+    flow_rates = rates(joiner, leaver)
+    table = flow_table(size, openings, flow_rates)
+    assert table.flows[0].stock == january
+    assert table.added_in_december == added
+    for neighbour, ended in neighbours:
+        assert (
+            _independent_december(
+                neighbour, openings, flow_rates.joiner, flow_rates.leaver
+            )
+            == ended
+        )
+
+
+def test_january_t2_among_equals_the_largest_january() -> None:
+    named = rates("0.03", "0.02")
+    assert _independent_december(166, {}, named.joiner, named.leaver) == 206
+    assert _independent_december(167, {}, named.joiner, named.leaver) == 206
+    table = flow_table(206, {}, named)
+    assert table.flows[0].stock == 167
+    assert table.added_in_december == 0
+    other = rates("0.005", "0.015", "0")
+    assert _independent_december(98, {}, other.joiner, other.leaver) == 75
+    assert _independent_december(100, {}, other.joiner, other.leaver) == 75
+    chosen = flow_table(75, {}, other)
+    assert chosen.flows[0].stock == 100
+    assert chosen.added_in_december == 0
+
+
+def test_january_t3_drawn_worlds_match_full_enumeration() -> None:
+    named = (
+        (169, {23: 134}, DEFAULT),
+        (22, {}, rates("0.015", "0.03")),
+        (47, {}, rates("0.01", "0.015")),
+        (75, {}, rates("0.005", "0.015", "0")),
+    )
+    rng = random.Random(202612291)
+    drawn = [
+        (rng.randint(0, 400), _drawn_openings(rng), _sweep_rates(rng))
+        for _ in range(48)
+    ]
+    for size, openings, flow_rates in (*named, *drawn):
+        limit = _brief_january_limit(size, flow_rates.leaver)
+        try:
+            zero_end = _independent_december(
+                0, openings, flow_rates.joiner, flow_rates.leaver
+            )
+        except WorldRefusal as error:
+            with pytest.raises(WorldRefusal, match=rf"^{error}$"):
+                flow_table(size, openings, flow_rates)
+            continue
+        if zero_end > size:
+            with pytest.raises(WorldRefusal, match=r"^january_size$"):
+                flow_table(size, openings, flow_rates)
+            continue
+        january, added = _independent_choice(
+            size, openings, flow_rates.joiner, flow_rates.leaver, limit
+        )
+        try:
+            table = flow_table(size, openings, flow_rates)
+        except WorldRefusal as error:
+            assert str(error) == "movers_above_joiners"
+            continue
+        assert table.flows[0].stock == january
+        assert table.added_in_december == added
+
+
+def test_january_t4_nothing_between_the_bound_and_twice_the_bound_fits() -> None:
+    rng = random.Random(202612301)
+    for _ in range(24):
+        size = rng.randint(0, 400)
+        openings = _drawn_openings(rng)
+        flow_rates = _sweep_rates(rng)
+        bound = (Fraction(size) + Fraction(MONTH_STEPS, 2)) / (
+            1 - MONTH_STEPS * flow_rates.leaver
+        )
+        limit = bound.numerator // bound.denominator
+        assert spell_module._january_search_limit(size, flow_rates.leaver) == limit
+        twice = (2 * bound).numerator // (2 * bound).denominator
+        for january in range(limit + 1, twice + 1):
+            ended = _independent_december(
+                january, openings, flow_rates.joiner, flow_rates.leaver
+            )
+            assert ended > size
+        try:
+            table = flow_table(size, openings, flow_rates)
+        except WorldRefusal as error:
+            assert str(error) in {"movers_above_joiners", "january_size"}
+            continue
+        assert table.flows[0].stock <= limit
+
+
+def test_january_t5_refusals_of_today_and_twenty_three_leavers() -> None:
+    with pytest.raises(WorldRefusal, match=r"^movers_above_joiners$"):
+        flow_table(250, {}, rates(joiner="0.005"))
+    with pytest.raises(WorldRefusal, match=r"^january_size$"):
+        flow_table(40, {2: 40}, DEFAULT)
+    for leaver in ("1", "0.75"):
+        with pytest.raises(WorldRefusal, match=r"^stock_below_zero$"):
+            flow_table(100, {}, rates(joiner="0", leaver=leaver))
+    high = FlowRates(Fraction(1, 20), Fraction(1, 23), Fraction(0), "test")
+    assert MONTH_STEPS * high.leaver == 1
+    table = flow_table(100, {}, high)
+    january, added = _independent_choice(100, {}, high.joiner, high.leaver, 400)
+    assert table.flows[0].stock == january
+    assert table.added_in_december == added
+    over = FlowRates(Fraction(3, 200), Fraction(1, 10), Fraction(0), "test")
+    assert MONTH_STEPS * over.leaver > 1
+    moved = flow_table(100, {}, over)
+    january, added = _independent_choice(100, {}, over.joiner, over.leaver, 2000)
+    assert moved.flows[0].stock == january
+    assert moved.added_in_december == added
+    assert january == 997
+    assert added == 0
+
+
+def test_january_t6_two_million_people_within_ten_seconds(monkeypatch) -> None:
+    runs = {"n": 0}
+    original = spell_module._chain
+
+    def counted(january, openings, flow_rates):
+        runs["n"] += 1
+        return original(january, openings, flow_rates)
+
+    monkeypatch.setattr(spell_module, "_chain", counted)
+    started = time.perf_counter()
+    table = flow_table(TWO_MILLION, {}, DEFAULT)
+    elapsed = time.perf_counter() - started
+    assert elapsed < TEN_SECONDS
+    assert 1 <= runs["n"] < MONTH_RULE_RUN_LIMIT
+    assert table.flows[0].stock == TWO_MILLION
+    assert table.added_in_december == 0
+    assert table.flows[23].stock == TWO_MILLION
+
+
+def test_january_t7_walk_closes_when_january_moved() -> None:
+    flow_rates = rates("0.005", "0.015", "0")
+    december, companies = world(75, late=0, employers=8)
+    walk = derive_spells(december, companies, flow_rates, GROUPS, seed=SEED)
+    assert walk.flows[0].stock == 100
+    assert walk.added_in_december == 0
+    assert_monthly_accounts(walk)
+    check_spells(walk, december, companies)
+    months = coverage(walk)
+    assert len(months[1]) == 100
+    assert len(months[24]) == 75
+    assert len({spell.row["person_id"] for spell in walk.spells}) >= 75
+    assert walk.spells
