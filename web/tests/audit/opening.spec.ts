@@ -10,7 +10,10 @@ import path from 'node:path';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 import type { Locator, Page, Route } from '@playwright/test';
+import type { LayerPayload } from '../../src/stage/layers/payload';
 import fixture from '../fixtures/building-heights.json' with { type: 'json' };
+import { plain } from '../fixtures/layers';
+import { addressAnswer, building } from '../fixtures/address';
 import { text } from '../../src/i18n';
 import react from '@vitejs/plugin-react';
 import { build } from 'vite';
@@ -506,7 +509,7 @@ for (const [width, height] of SIZES)
           ),
         ).not.toBe('none');
         mkdirSync(EVIDENCE, { recursive: true });
-        const checkControl = async (control: typeof language) => {
+        const checkControl = async (control: Locator, minimum = 24) => {
           await expect(control).toBeVisible();
           await expect(control).toBeEnabled();
           await expect(control).toBeInViewport({ ratio: 1 });
@@ -519,8 +522,8 @@ for (const [width, height] of SIZES)
             return { width, height, reachable: node.contains(hit) };
           });
           expect(box.reachable, control.toString()).toBe(true);
-          expect(box.width).toBeGreaterThanOrEqual(24);
-          expect(box.height).toBeGreaterThanOrEqual(24);
+          expect(box.width).toBeGreaterThanOrEqual(minimum);
+          expect(box.height).toBeGreaterThanOrEqual(minimum);
         };
         await checkControl(
           page.locator('.public-opening input[type="search"]'),
@@ -667,6 +670,55 @@ for (const [width, height] of SIZES)
         await checkControl(field);
         if (width === 390 || width === 1440) await tabOpening(page, lang);
         await checkControl(language);
+        const address = page.locator('.public-opening .address-toggle');
+        const numbers = page.locator('.public-opening .address-numbers input');
+        const result = page.locator('.public-opening [data-option="address"]');
+        const target = building('only', { longitude: 51.45, latitude: 25.25 });
+        await page.route(
+          `${mounted.origin}/api/address-search/structured`,
+          (route) => route.fulfill({ json: addressAnswer('found', [target]) }),
+        );
+        if (width === 640 && height === 360) {
+          await test.step('landscape address by touch', async () => {
+            expect(await address.isVisible(), 'address entry').toBe(true);
+            await checkControl(address, 44);
+            expect(await openingProblems(page), 'before tap').toEqual([]);
+            const credit = page.locator('.stage-credits');
+            const checkCredit = async () => {
+              const bottom = await credit.evaluate(
+                (node) => node.getBoundingClientRect().bottom,
+              );
+              expect(bottom, 'open credit').toBeLessThanOrEqual(height);
+              await expect(credit).toBeInViewport({ ratio: 1 });
+            };
+
+            await address.tap();
+            await expect(address).toHaveAttribute('aria-expanded', 'true');
+            await checkControl(address, 44);
+            for (const [index, value] of ['07', '045', '0012'].entries()) {
+              const input = numbers.nth(index);
+              if (index) await input.tap();
+              await expect(input).toBeFocused();
+              await checkControl(input, 44);
+              await page.keyboard.type(value);
+              await checkCredit();
+            }
+            const submit = page.locator('.address-fields button');
+            await checkControl(submit, 44);
+            await submit.tap();
+            await expect(result).toHaveText('07 045 0012');
+            await checkCredit();
+            await result.scrollIntoViewIfNeeded();
+            await checkControl(result, 44);
+            await checkCredit();
+            await address.scrollIntoViewIfNeeded();
+            await checkControl(address, 44);
+            await address.tap();
+            await expect(address).toHaveAttribute('aria-expanded', 'false');
+            await expect(result).toHaveCount(0);
+            expect(await openingProblems(page), 'after close').toEqual([]);
+          });
+        }
         expect(await openingProblems(page)).toEqual([]);
         await field.click();
         await page.keyboard.type('INVENTED-Street');
@@ -674,6 +726,35 @@ for (const [width, height] of SIZES)
         await page.keyboard.press('Escape');
         await expect(field).toHaveValue('');
         await expect(field).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(address).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(numbers).toHaveCount(3);
+        const row = await numbers.evaluateAll((inputs) =>
+          inputs.map((input) => {
+            const { x, y, width, height } = input.getBoundingClientRect();
+            return { x, y, width, height };
+          }),
+        );
+        for (const [index, box] of row.entries()) {
+          expect(box.width).toBeGreaterThanOrEqual(44);
+          expect(box.height).toBeGreaterThanOrEqual(44);
+          expect(box.y).toBe(row[0]!.y);
+          if (index) expect(box.x > row[index - 1]!.x).toBe(lang === 'en');
+          if (index) await page.keyboard.press('Tab');
+          await expect(numbers.nth(index)).toBeFocused();
+          await page.keyboard.type(['07', '045', '0012'][index]!);
+        }
+        await page.keyboard.press('Enter');
+        await expect(result).toHaveText('07 045 0012');
+        await page.keyboard.press('Tab');
+        await expect(page.locator('.address-fields button')).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(result).toBeFocused();
+        await page.keyboard.press('Enter');
+        await page.keyboard.press('Escape');
+        await expect(address).toBeFocused();
+        await expect(result).toHaveCount(0);
         await page.locator('[data-question="electricity_growth"]').click();
         const answerTitle = page.locator(
           '[data-question="electricity_growth"] [data-part="answer-title"]',
@@ -688,14 +769,16 @@ for (const [width, height] of SIZES)
         );
         await checkControl(toggle);
         await toggle.click();
-        const input = page.locator(
-          '.topbar .address-search input[type="search"]',
-        );
+        const input = page
+          .locator('.topbar .address-search input[inputmode="numeric"]')
+          .first();
         await expect(input).toBeVisible();
         await expect(input).toBeInViewport({ ratio: 1 });
         await expect(input).toBeFocused();
         await page.keyboard.type('INVENTED-Street');
-        await expect(input).toHaveValue('INVENTED-Street');
+        await expect(input).toHaveValue('');
+        await page.keyboard.type('07');
+        await expect(input).toHaveValue('07');
         await page.keyboard.press('Escape');
         await expect(page.locator('.topbar .address-search form')).toBeHidden();
         await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -1301,7 +1384,7 @@ async function creditControls(page: Page, strip: Locator, lang: 'en' | 'ar') {
   const licence =
     lang === 'en'
       ? 'Map data: Open Database License (ODbL)'
-      : 'بيانات الخريطة: رخصة قاعدة البيانات المفتوحة (ODbL)';
+      : 'بيانات الخريطة: ترخيص قاعدة البيانات المفتوحة (ODbL)';
   await centreHit(base.getByText(licence, { exact: true }));
   const trigger = strip.getByRole('button', {
     name: text(lang, 'mapModes.credits'),
@@ -1312,6 +1395,95 @@ async function creditControls(page: Page, strip: Locator, lang: 'en' | 'ar') {
   await centreHit(draw);
   return { trigger, draw };
 }
+
+// The plain strip can share a line. With notices the button also needs room.
+async function checkPhoneCredits(
+  page: Page,
+  lang: 'en' | 'ar',
+  notices: boolean,
+  scene: string,
+) {
+  const strip = page.locator('.stage-credits[data-compact]');
+  const label = strip.locator(':scope > p > span');
+  const size = lang === 'ar' ? '16px' : '14px';
+  const current = text(lang, 'stage.mapDataLicence');
+  const main =
+    lang === 'ar'
+      ? 'بيانات الخريطة: رخصة قاعدة البيانات المفتوحة (ODbL)'
+      : 'Map data: Open Database License (ODbL)';
+  const update =
+    lang === 'ar'
+      ? 'بيانات الخريطة: ترخيص قاعدة البيانات المفتوحة (ODbL)'
+      : 'Map data: the Open Database License (ODbL)';
+  const longer = update + (lang === 'ar' ? ' الإلكتروني' : ' acknowledgements');
+  await expect(page.locator('.stage-host canvas')).toBeVisible();
+  await expect(strip.locator(':scope > p > bdi')).toHaveCSS(
+    'font-size',
+    '14px',
+  );
+  await expect(label).toHaveText(current);
+  // Leave the mounted text in place for the next scene.
+  const variants = [main, update, longer].filter((words) => words !== current);
+  for (const words of [...variants, current]) {
+    const overflow = await label.evaluate((node, value) => {
+      node.textContent = ' ' + value;
+      return getComputedStyle(node).textOverflow;
+    }, words);
+    const context = scene + ' ' + words;
+    expect.soft(await openingProblems(page), context).toEqual([]);
+    const form = await strip.evaluate(stripReport);
+    expect(form.inside, context).toBe(true);
+    expect(form.scrolls, context).toBe(false);
+    expect(overflow, context).not.toBe('ellipsis');
+    await expect(label).toHaveCSS('font-size', size);
+    expect(form.lines[0], context).toMatchObject({
+      words: text(lang, 'stage.attribution') + ' ' + words,
+      inView: true,
+    });
+    if (notices) {
+      expect(form.lines[1], context).toMatchObject({
+        words: text(lang, 'mapModes.credits'),
+        inView: true,
+      });
+      const button = strip.locator(':scope > button');
+      await expect(button).toHaveCSS('font-size', size);
+      const { width, height } = await centreHit(button);
+      expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+    } else {
+      expect.soft(form.strip, context).toBeLessThanOrEqual(form.map / 4);
+    }
+    await centreHit(page.locator('.sheet-toggle'));
+    await centreHit(page.locator('.drawing-disclosure > summary'));
+  }
+}
+
+for (const lang of ['ar', 'en'] as const)
+  for (const theme of ['dark', 'light'] as const)
+    for (const notices of [false, true])
+      test(`phone map credits ${lang} ${theme} notices=${notices}`, async ({
+        page,
+        mounted,
+      }) => {
+        const query = `&theme=${theme}`;
+        if (notices)
+          await areaPage(page, mounted.origin, 360, 640, lang, 0, query);
+        else {
+          await page.setViewportSize({ width: 360, height: 640 });
+          await page.goto(`${mounted.origin}/?lang=${lang}${query}`);
+          await waitForOpening(page);
+          await page.locator('[data-action="guided-story"]').click();
+          await expect(page.locator('[data-scene="area"]')).toBeVisible();
+        }
+        await checkPhoneCredits(page, lang, notices, 'area');
+        const card = await reachAnswer(page, lang);
+        await checkPhoneCredits(page, lang, notices, 'answer');
+        for (const level of ['comparison', 'evidence']) {
+          await card
+            .locator(`[data-context-level="${level}"] > button`)
+            .click();
+          await checkPhoneCredits(page, lang, notices, level);
+        }
+      });
 
 /** Count the whole visible map, including the controls and credit strip. */
 function drawingGrid(overlay: Element) {
@@ -1387,6 +1559,15 @@ async function readDialog(page: Page, trigger: Locator, lang: 'en' | 'ar') {
 }
 
 for (const lang of ['en', 'ar'] as const) {
+  test(`narrow area credits grow with the extra word ${lang}`, async ({
+    page,
+    mounted,
+  }) => {
+    // At this width the extra word needs another line beside the button.
+    await areaPage(page, mounted.origin, 320, 640, lang);
+    await checkPhoneCredits(page, lang, true, 'narrow area');
+  });
+
   test(`area credits 390x844 leave room to draw ${lang}`, async ({
     page,
     mounted,
@@ -1623,6 +1804,74 @@ async function readable(key: Locator, target: Locator) {
   });
   expect(ends, String(target)).toEqual(['', '']);
   return scrolled;
+}
+
+for (const lang of ['en', 'ar'] as const) {
+  test(`phone permits key with an unpublished figure and heights ${lang}`, async ({
+    page,
+    mounted,
+  }) => {
+    await areaPage(page, mounted.origin, 390, 844, lang);
+    await page.route(
+      mounted.origin + '/api/layers/construction_pipeline**',
+      async (route) => {
+        const response = await route.fetch();
+        const body = (await response.json()) as { payload: LayerPayload };
+        const layer = body.payload.layers[0]!;
+        // One neighbouring outline has no count for the fixture's month.
+        const id = 'missing-municipality:SYN-east';
+        layer.not_ranked = [
+          {
+            feature_id: id,
+            reason_key: 'missing_input',
+            name_segments: [plain('Invented East')],
+            geometry: {
+              type: 'Polygon',
+              coordinates: [
+                [
+                  [3, 0],
+                  [4, 0],
+                  [4, 1],
+                  [3, 1],
+                  [3, 0],
+                ],
+              ],
+            },
+          },
+        ];
+        layer.boundaries![id] = {
+          ...layer.boundaries![layer.features[0]!.feature_id]!,
+          name_ar: [plain('الشرق الافتراضي')],
+        };
+        await route.fulfill({ response, json: body });
+      },
+    );
+    await page
+      .locator('.layer-chooser select')
+      .selectOption('construction_pipeline');
+    const legend = '.mark-legend[data-layer="construction_pipeline"]';
+    const missing = legend + ' [data-excluded="missing_input"]';
+    const heights = legend + ' [data-words="heights-estimates"]';
+    const key = page.locator(legend);
+    const line = page.locator(missing);
+    const note = page.locator(heights);
+    await expect(line).toHaveText(
+      text(lang, 'layers.permits.unpublishedDetail'),
+    );
+    await expect(note).toBeVisible();
+    await readable(key, line);
+    const report = await auditReport(page, {
+      name: 'permits',
+      critical: missing,
+      clipped: missing,
+      contrast: missing,
+      controls: '.drawing-disclosure > summary',
+      inside: [[missing, legend]],
+      apart: [[missing, heights]],
+    });
+    expect(report.problems).toEqual([]);
+    await readable(key, note);
+  });
 }
 
 /** No two boxes meet, and each class value and sentence can be read. */

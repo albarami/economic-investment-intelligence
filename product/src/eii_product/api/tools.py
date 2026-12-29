@@ -222,7 +222,7 @@ def build_tools_router(
         prepare = None
         if mount is not None:
             prepare = (
-                partial(mount.prepare_point, reads=reads.reads)
+                partial(mount.prepare_point, reads=reads.reads, area_id=args["area_id"])
                 if tool == POINT_KEY
                 else mount.prepare_card
             )

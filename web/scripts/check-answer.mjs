@@ -308,9 +308,40 @@ export function lexiconScanner(root) {
   return { problems, terms: terms.map(({ term }) => term), hits };
 }
 
-function lexiconProblems(root, catalogues) {
+function partWordProblems(web, scanner) {
+  const problems = [];
+  const unused = readJson(path.join(web, 'scripts', 'part-number-words.json'));
+  const files = [];
+  collect(path.join(web, 'src', 'i18n', 'parts'), files);
+  for (const file of files.sort()) {
+    if (!file.endsWith('.json')) continue;
+    const name = path.basename(file);
+    const language = name.split('.').at(-2);
+    walkStrings(readJson(file).strings, '', (key, value) => {
+      // Part keys have their own exceptions, never the main catalogue's units.
+      for (const word of scanner.hits('', value)) {
+        const index = unused.findIndex(
+          (row) =>
+            row.language === language && row.key === key && row.word === word,
+        );
+        if (index < 0) {
+          problems.push(`lexicon-hit:${name}:${key}:${word}`);
+          continue;
+        }
+        const [{ reason }] = unused.splice(index, 1);
+        if (typeof reason !== 'string' || !reason.trim())
+          problems.push(`part-word-reason:${language}:${key}:${word}`);
+      }
+    });
+  }
+  for (const { language, key, word } of unused)
+    problems.push(`part-word-unused:${language}:${key}:${word}`);
+  return problems;
+}
+
+function lexiconProblems(root, web, catalogues) {
   const scanner = lexiconScanner(root);
-  const problems = [...scanner.problems];
+  const problems = [...scanner.problems, ...partWordProblems(web, scanner)];
   for (const file of catalogues) {
     if (!fs.existsSync(file)) continue;
     const strings = readJson(file).strings;
@@ -409,7 +440,7 @@ export function inspectAnswer({ root, web, includeDist = true }) {
     ...styleProblems(path.join(web, 'src', 'styles', 'answer.css')),
     ...disableProblems(web),
     ...licenceProblems(web, includeDist),
-    ...lexiconProblems(root, [
+    ...lexiconProblems(root, web, [
       path.join(web, 'src', 'i18n', 'en.json'),
       path.join(web, 'src', 'i18n', 'ar.json'),
     ]),

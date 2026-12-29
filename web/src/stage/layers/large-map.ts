@@ -2,6 +2,8 @@ import { createContext, useSyncExternalStore } from 'react';
 
 // A null Stage payload can mean loading, unavailable, or no data.
 export const LayerLoadingContext = createContext(false);
+// Suppress drawing independently of the answer's sources and the clock.
+export const LayerHiddenContext = createContext(false);
 
 function subscribe(resize: () => void) {
   window.addEventListener('resize', resize);

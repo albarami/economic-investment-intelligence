@@ -32,7 +32,9 @@ function writeTree(name, mutate) {
   fs.mkdirSync(lexicons, { recursive: true });
   for (const file of fs.readdirSync(LEXICONS))
     fs.copyFileSync(path.join(LEXICONS, file), path.join(lexicons, file));
-  fs.mkdirSync(path.join(web, 'src', 'i18n'), { recursive: true });
+  fs.mkdirSync(path.join(web, 'src', 'i18n', 'parts'), { recursive: true });
+  fs.mkdirSync(path.join(web, 'scripts'), { recursive: true });
+  fs.writeFileSync(path.join(web, 'scripts', 'part-number-words.json'), '[]');
   fs.mkdirSync(path.join(web, 'src', 'brief'), { recursive: true });
   fs.mkdirSync(path.join(web, 'src', 'styles'), { recursive: true });
   fs.mkdirSync(path.join(web, 'node_modules', '@fontsource', 'ibm-plex-sans'), {
@@ -83,6 +85,90 @@ test('the answer tree passes', () => {
     includeDist: false,
   });
   assert.deepEqual(problems, []);
+});
+
+const partEntry = {
+  language: 'en',
+  key: 'future.order',
+  word: 'first',
+  reason: 'Display order',
+};
+
+function partCheck(name, file, strings, entries = []) {
+  const tree = writeTree(name, (web) => {
+    fs.writeFileSync(
+      path.join(web, 'src', 'i18n', 'parts', file),
+      JSON.stringify({ strings }),
+    );
+    fs.writeFileSync(
+      path.join(web, 'scripts', 'part-number-words.json'),
+      JSON.stringify(entries),
+    );
+  });
+  return inspectAnswer(tree);
+}
+
+for (const [language, value, word] of [
+  ['en', 'Seven places', 'seven'],
+  ['ar', 'ألف مكان', 'ألف'],
+]) {
+  test(`a new ${language} part passes through the number-word scan`, () => {
+    const file = `future.${language}.json`;
+    assert.deepEqual(partCheck(file, file, { 'future.places': value }), [
+      `lexicon-hit:${file}:future.places:${word}`,
+    ]);
+  });
+}
+
+test('a listed part key still refuses another word', () => {
+  assert.deepEqual(
+    partCheck('extra', 'future.en.json', { 'future.order': 'First seven' }, [
+      partEntry,
+    ]),
+    ['lexicon-hit:future.en.json:future.order:seven'],
+  );
+});
+
+test('a listed part word stays with its own key', () => {
+  assert.deepEqual(
+    partCheck(
+      'another-key',
+      'future.en.json',
+      { 'future.total': 'First', 'future.order': 'First' },
+      [partEntry],
+    ),
+    ['lexicon-hit:future.en.json:future.total:first'],
+  );
+});
+
+test('a part entry without its word in the text fails', () => {
+  assert.deepEqual(
+    partCheck('stale', 'future.en.json', { 'future.order': 'Nearest' }, [
+      partEntry,
+    ]),
+    ['part-word-unused:en:future.order:first'],
+  );
+});
+
+test('a part entry cannot cross languages', () => {
+  assert.deepEqual(
+    partCheck('language', 'future.ar.json', { 'future.order': 'First' }, [
+      partEntry,
+    ]),
+    [
+      'lexicon-hit:future.ar.json:future.order:first',
+      'part-word-unused:en:future.order:first',
+    ],
+  );
+});
+
+test('a part entry must explain its word', () => {
+  assert.deepEqual(
+    partCheck('reason', 'future.en.json', { 'future.order': 'First' }, [
+      { ...partEntry, reason: ' ' },
+    ]),
+    ['part-word-reason:en:future.order:first'],
+  );
 });
 
 test('a numeral in the string catalogue fails', () => {
@@ -675,12 +761,14 @@ const OLD_ONLY = [
   ['ar', 'ألف', 'Fact chip price unit'],
   ['ar', 'مليون', 'Fact chip currency unit'],
   ['ar', 'نصف', 'fixed radius compound'],
+  ['ar', 'أول', 'part of الأولية, primary health care'],
   ['ar', 'ربع', 'part of مربع'],
   ...['ar', 'en'].flatMap((locale) => [
     [locale, 'one', 'zone and none keys or longer words'],
     [locale, 'two', 'network key'],
     [locale, 'eight', 'height keys or longer words'],
     [locale, 'million', 'currency unit key'],
+    [locale, 'millions', 'key name of a method sentence'],
     [locale, 'percent', 'unit key'],
     [locale, '%', 'Fact chip percent unit'],
     [locale, 'cent', 'keys or longer words including centre'],

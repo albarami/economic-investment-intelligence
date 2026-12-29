@@ -98,7 +98,8 @@ it.each(languages)(
     );
     details.open = true;
     expect(details.textContent).toContain('INVENTED gazetteer terms');
-    expect(details.textContent).toContain('portal_terms');
+    expect(gazetteer.licenceBasis).toBe('portal_terms');
+    expect(details.textContent).not.toContain('portal_terms');
     expect(container.querySelector('[data-candidate]')).not.toBeNull();
   },
 );
@@ -270,7 +271,7 @@ it.each(languages)(
     const words =
       language === 'en'
         ? ['District', 'Municipality', 'Zone', 'SYN-West']
-        : ['الحي', 'البلدية', 'المنطقة', 'غرب مبتكر'];
+        : ['الحيّ', 'البلدية', 'المنطقة', 'غرب مبتكر'];
     expect(lines.map((line) => line.textContent)).toEqual([
       words[0] + ' · ' + first.publisher,
       words[1] + ' · ' + second.publisher,

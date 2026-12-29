@@ -10,6 +10,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 from unittest import mock
+from urllib.parse import quote
 
 from eii_core.manifest import CATALOGUE, ColumnSpec, by_name
 from eii_core.source_chain import SOURCE_KEYS
@@ -63,6 +64,36 @@ LINEAGE_TRANSFORM = "invented.module.hold@v1"
 # Invented wage value (decimal(33,17)): sixteen digits before the point and
 # seventeen after, so a store that keeps only six places differs from it.
 WAGE_TABLE = "pub_wage_table"
+# The two publications of the pay table, by the names the release registers
+# them under: pay by occupation, which the rows of the cards release carry, and
+# pay by activity. Their publisher, title, address and figures are invented.
+PAY_SOURCE = "wage_occ"
+PAY_OTHER_SOURCE = "wage_act"
+# The size table of hotels and restaurants, by the name the release registers
+# its publication under. Its publisher, title, address and figures are invented.
+SIZE_TABLE = "pub_establishment_size"
+SIZE_SOURCE = "sec_hr_size"
+# The table of monthly public transport users and its one publication, by the
+# name the release registers it under. Every figure of it here is invented.
+TRANSIT_TABLE = "pub_transit_monthly"
+TRANSIT_SOURCE = "transit_monthly"
+TRANSIT_MODES = (("bus", 1000, 10), ("metro", 5000, 100), ("tram", 200, 1))
+# The nine groups of the published occupation table, for the cards release.
+PAY_GROUPS = (
+    "Clerks",
+    "Craft and Related Trades Workers",
+    "Elementary Occupations",
+    "Legislators, Senior Officials and Managers",
+    "Plant and Machine Operators and Assemblers",
+    "Professionals",
+    "Service Workers and Shop and Market Sales Workers",
+    "Skilled Agricultural and Fishery Workers",
+    "Technicians and Associate Professionals",
+)
+# The table of visits has one publication for each kind of venue (visits card).
+VISITS_TABLE = "pub_venue_visits"
+VISITS_MUSEUM_SOURCE = "visits_museum"
+VISITS_HEALTH_SOURCE = "visits_phcc"
 WAGE_COLUMN = "value"
 WAGE_RAW = Decimal("9876543210123456.98765432101234567")
 # Document 04 names access_score_grid on the worldpop_qat_2020 registry row, so
@@ -530,7 +561,12 @@ def _with_point_zones(table: TableWrite) -> TableWrite:
     from shapely.geometry import shape
 
     rows = table.rows
-    if table.name == "pub_health_centre":
+    if table.name == "pub_land_price":
+        rows = tuple(
+            {**row, "geometry": _land_price_outline(str(row["district_key"]))}
+            for row in rows
+        )
+    elif table.name == "pub_health_centre":
         rows = _point_health_rows(rows[0])
     elif table.name == "pub_rail_plan":
         rows = _point_rail_rows(rows[0])
@@ -740,6 +776,8 @@ def _one_row(name: str, columns: tuple[ColumnSpec, ...]) -> dict[str, object]:
     if name == "pub_place":
         row["display_context"] = "outside"
     if name == "pub_land_price":
+        row["geometry"] = _square()
+        row["outline_meets_district"] = True
         row["guide_price_low"] = None
         row["guide_price_high"] = None
     if name == "source_registry":
@@ -790,6 +828,38 @@ def _name_like(name: str) -> bool:
     if name in _NAME_EXACT:
         return True
     return name == "name" or name.startswith("name_") or name.endswith("_name")
+
+
+def _square() -> bytes:
+    from shapely.geometry import Polygon
+
+    return Polygon([(0, 0), (3, 0), (3, 3), (0, 3), (0, 0)]).wkb
+
+
+# The point tests press RING and NORTH near (0.52, 0.14) on the point-zones
+# release. District a keeps the shared square there; every other district's
+# price outline sits in the far corner so that place holds one price outline.
+_LAND_PRICE_DISTRICTS = "abcdefghij"
+_PRESS_PRICE_DISTRICT = "a"
+_AWAY_PRICE_ORIGIN = 2.2
+_AWAY_PRICE_STEP = 0.05
+
+
+def _land_price_outline(district_key: str) -> bytes:
+    """The published price outline of one invented district."""
+    from shapely.geometry import box
+
+    key = district_key[-1]
+    if key == _PRESS_PRICE_DISTRICT:
+        return _square()
+    index = _LAND_PRICE_DISTRICTS.index(key)
+    x0 = _AWAY_PRICE_ORIGIN + (index * _AWAY_PRICE_STEP)
+    return box(
+        x0,
+        _AWAY_PRICE_ORIGIN,
+        x0 + _AWAY_PRICE_STEP,
+        _AWAY_PRICE_ORIGIN + _AWAY_PRICE_STEP,
+    ).wkb
 
 
 def _point() -> bytes:
@@ -1058,9 +1128,27 @@ _CARD_CREDITS = {
     "ntl_blackmarble": ("portal_terms", "terms to be read", "pending"),
     "busy_besttime": ("provider_terms", "INVENTED provider terms", "2025-12-03"),
     "worldpop_qat_agesex": ("owner_decision", "INVENTED grid terms", "2025-11-04"),
+    PAY_SOURCE: ("dataset", "INVENTED pay by occupation terms", "2025-12-04"),
+    PAY_OTHER_SOURCE: ("dataset", "INVENTED pay by activity terms", "2025-12-05"),
+    SIZE_SOURCE: ("dataset", "INVENTED size table terms", "2025-12-06"),
+    TRANSIT_SOURCE: ("dataset", "INVENTED transport users terms", "2025-12-06"),
 }
 
 
+_CARD_CREDITS.update(
+    {
+        VISITS_MUSEUM_SOURCE: (
+            "dataset",
+            "INVENTED museum visitors terms",
+            "2025-12-06",
+        ),
+        VISITS_HEALTH_SOURCE: (
+            "dataset",
+            "INVENTED patient visits terms",
+            "2025-12-07",
+        ),
+    }
+)
 # _distance requires this source id. Its citation is entirely invented.
 _SCAN_CREDITS = {"roads_osm": ("dataset", "INVENTED roads terms", "2024-08-19")}
 _VIEW_CREDITS = {
@@ -1447,7 +1535,7 @@ def _cards_tables(
 
     cells = [h3.str_to_int(h3.latlng_to_cell(lat, lat, 9)) for lat in (1, 1.5, 2, 2.9)]
     centres = [h3.cell_to_latlng(h3.int_to_str(cell)) for cell in cells]
-    square = Polygon([(0, 0), (3, 0), (3, 3), (0, 3), (0, 0)]).wkb
+    square = _square()
     built = []
     for table in _playbook_tables():
 
@@ -1471,6 +1559,9 @@ def _cards_tables(
                 "pub_night_lights": "ntl_blackmarble",
                 "pub_venue_busyness": "busy_besttime",
                 "pub_pop_agesex_grid": "worldpop_qat_agesex",
+                WAGE_TABLE: PAY_SOURCE,
+                SIZE_TABLE: SIZE_SOURCE,
+                TRANSIT_TABLE: TRANSIT_SOURCE,
             }
             rows = [
                 {
@@ -1482,6 +1573,29 @@ def _cards_tables(
                 }
                 for item in rows
             ]
+            # The pay table has two publications; both stand in its chain.
+            rows.extend(
+                [
+                    {**item, "source_id": PAY_OTHER_SOURCE}
+                    for item in rows
+                    if item["table_name"] == WAGE_TABLE
+                ]
+            )
+            # The table of visits has one publication for each kind of venue;
+            # both stand in its chain, the museums' first.
+            rows = [
+                {**item, "source_id": VISITS_MUSEUM_SOURCE}
+                if item["table_name"] == VISITS_TABLE
+                else item
+                for item in rows
+            ]
+            rows.extend(
+                [
+                    {**item, "source_id": VISITS_HEALTH_SOURCE}
+                    for item in rows
+                    if item["table_name"] == VISITS_TABLE
+                ]
+            )
             rows.extend(
                 row(
                     lineage_id="lin_" + name,
@@ -1511,6 +1625,33 @@ def _cards_tables(
                     transform=LINEAGE_TRANSFORM,
                 )
             )
+        elif table.name in {
+            "pub_population_municipality",
+            "pub_population_age",
+            "pub_population_age_sex",
+        }:
+            # Newly read municipality publications need valid invented cells.
+            # Other fixture families keep their existing neutral placeholders.
+            sexes: tuple[str | None, ...] = (
+                ("female", "male")
+                if table.name == "pub_population_age_sex"
+                else (None,)
+            )
+            rows = []
+            for sex in sexes:
+                values = dict(
+                    municipality_code=table.rows[0]["municipality_code"],
+                    period="2024",
+                    indicator="residents",
+                    value=Decimal(13 if sex == "male" else 7),
+                    unit="persons",
+                    source_id=SOURCE_ID,
+                )
+                if table.name != "pub_population_municipality":
+                    values["age_group"] = "0 +"
+                if sex is not None:
+                    values["sex"] = sex
+                rows.append(row(**values))
         elif table.name == "pub_building_permits":
             rows = [
                 row(
@@ -1615,6 +1756,102 @@ def _cards_tables(
                 )
                 for month in range(1, 13)
             ]
+        elif table.name == WAGE_TABLE:
+            # One complete invented year of the occupation table, for the pay card.
+            rows = [
+                row(
+                    table_code="wage_occ",
+                    period="2024",
+                    breakdown_key=f"gender={cell}&occupation={quote(group, safe='')}",
+                    indicator=indicator,
+                    value=Decimal(value),
+                    unit=unit,
+                    source_id=PAY_SOURCE,
+                )
+                for group in PAY_GROUPS
+                for cell, workers, pay in (("Females", 10, 4000), ("Males", 30, 6000))
+                for indicator, value, unit in (
+                    ("paid_workers", workers, "persons"),
+                    ("monthly_average_wage", pay, "QAR"),
+                )
+            ]
+        elif table.name == SIZE_TABLE:
+            # One complete invented year of the size table of hotels and
+            # restaurants, for the business size card.
+            rows = [
+                row(
+                    table_code=SIZE_SOURCE,
+                    activity_key="INVENTED-activity",
+                    size_class=band,
+                    period="2024",
+                    indicator=indicator,
+                    value=Decimal(value),
+                    unit="count",
+                    source_id=SIZE_SOURCE,
+                )
+                for band, sites, staff in (
+                    ("under_10", 30, 90),
+                    ("10_or_more", 10, 310),
+                )
+                for indicator, value in (
+                    ("establishments", sites),
+                    ("employees", staff),
+                )
+            ]
+        elif table.name == TRANSIT_TABLE:
+            # Fourteen invented months of the three modes, for the transit card:
+            # one whole year, one change against a year before, one marked row.
+            rows = [
+                row(
+                    period=f"{2024 + index // 12}-{index % 12 + 1:02d}",
+                    mode=mode,
+                    riders=start + step * index,
+                    anomaly_flag=(index, mode) == (6, "tram"),
+                    source_id=TRANSIT_SOURCE,
+                )
+                for index in range(14)
+                for mode, start, step in TRANSIT_MODES
+            ]
+        elif table.name == VISITS_TABLE:
+            # Invented venues of both kinds, for the visits card: two museums
+            # with the twelve months of one year, two health centres by year.
+            rows = [
+                row(
+                    venue_key=f"venue:invented:{number}",
+                    venue_kind="museum_or_exhibition",
+                    name_en=f"{MARKER}museum-{number}",
+                    name_ar=None,
+                    region=None,
+                    place_id=None,
+                    period=f"2024-{month:02d}",
+                    indicator="visitors",
+                    value=visitors,
+                    unit="visits",
+                    source_id=VISITS_MUSEUM_SOURCE,
+                )
+                for number, visitors in ((1, 300), (2, 120))
+                for month in range(1, 13)
+            ]
+            rows += [
+                row(
+                    venue_key=f"venue:invented:{number}",
+                    venue_kind="health_centre",
+                    name_en=f"{MARKER}centre-{number}",
+                    name_ar=f"{MARKER}centre-{number}",
+                    region=f"{MARKER}region",
+                    place_id=None,
+                    period=year,
+                    indicator="patient_visits",
+                    value=visits,
+                    unit="visits",
+                    source_id=VISITS_HEALTH_SOURCE,
+                )
+                for number, year, visits in (
+                    (11, "2023", 4000),
+                    (11, "2024", 4100),
+                    (12, "2024", 900),
+                )
+            ]
         elif table.name == "pub_licence_active":
             rows = [
                 row(
@@ -1626,6 +1863,37 @@ def _cards_tables(
                     source_id=SOURCE_ID,
                 )
                 for activity, count in (("4649501", 11), ("4773032", 7))
+            ]
+        elif table.name == "pub_licence_issued":
+            rows = [
+                row(
+                    municipality_code=MUNICIPALITY_CODE,
+                    activity_code=activity,
+                    period=period,
+                    issued_count=count,
+                    source_id=SOURCE_ID,
+                )
+                for activity, months in (
+                    ("4649501", (("2025-03", 3), ("2025-04", 0), ("2025-05", 5))),
+                    ("4773032", (("2025-05", 2),)),
+                )
+                for period, count in months
+            ]
+        elif table.name == "pub_licence_cancelled":
+            rows = [
+                row(
+                    municipality_code=MUNICIPALITY_CODE,
+                    activity_code=activity,
+                    period=period,
+                    cancelled_count=count,
+                    bulk_month=False,
+                    source_id=SOURCE_ID,
+                )
+                for activity, months in (
+                    ("4649501", (("2025-03", 2), ("2025-04", 4), ("2025-05", 1))),
+                    ("4773032", (("2025-05", 3),)),
+                )
+                for period, count in months
             ]
         elif table.name == "pub_hotel_monthly":
             rows = [

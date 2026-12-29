@@ -76,24 +76,43 @@ it.each(languages)('keeps the named place input first (%s)', (lang) => {
   expect(input.closest('form')).toBe(form);
 });
 
-it.each(languages)('keeps live search beside the place form (%s)', (lang) => {
-  const { container } = mount('place', lang);
-  const place = within(
-    container.querySelector<HTMLElement>('[data-picker="place"]')!,
-  );
-  const name = text(lang, 'draw.liveAddress');
-  const toggle = place.getByRole('button', { name });
-  expect(toggle.closest('form')).toBeNull();
-  fireEvent.click(toggle);
-  const search = place.getByRole('search');
-  expect(search.parentElement!.closest('form')).toBeNull();
-  expect(place.getByRole('searchbox', { name }).closest('form')).toBe(search);
-  expect(container.querySelector('[data-picker="place"] input')).toBe(
-    place.getByLabelText(text(lang, 'draw.namedPlace')),
-  );
-});
+it.each(languages)(
+  'keeps address search beside the place form (%s)',
+  (lang) => {
+    const { container } = mount('place', lang);
+    const place = within(
+      container.querySelector<HTMLElement>('[data-picker="place"]')!,
+    );
+    const name =
+      lang === 'en'
+        ? 'Zone, street and building numbers'
+        : 'أرقام المنطقة والشارع والمبنى';
+    const toggle = place.queryByRole('button', { name });
+    expect(toggle).not.toBeNull();
+    if (!toggle) throw new Error('missing address control');
+    expect(toggle.closest('form')).toBeNull();
+    fireEvent.click(toggle);
+    const search = place.getByRole('search');
+    expect(search.parentElement!.closest('form')).toBeNull();
+    expect(
+      place
+        .getByRole('textbox', { name: lang === 'en' ? 'Zone' : 'المنطقة' })
+        .closest('form'),
+    ).toBe(search);
+    expect(search.querySelectorAll('input')).toHaveLength(3);
+    expect(container.querySelector('[data-picker="place"] input')).toBe(
+      place.getByLabelText(text(lang, 'draw.namedPlace')),
+    );
+  },
+);
 
-it.each(languages)('omits live search from activity (%s)', (lang) => {
+it.each(languages)('omits address search from activity (%s)', (lang) => {
   const { queryByText } = mount('activity', lang);
-  expect(queryByText(text(lang, 'draw.liveAddress'))).toBeNull();
+  expect(
+    queryByText(
+      lang === 'en'
+        ? 'Zone, street and building numbers'
+        : 'أرقام المنطقة والشارع والمبنى',
+    ),
+  ).toBeNull();
 });

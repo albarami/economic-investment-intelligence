@@ -28,7 +28,7 @@ it.each(['ar', 'en'] as const)(
   },
 );
 
-it('marks the operational identifiers as English in Arabic', () => {
+it('keeps the numbers isolated and the operational identifiers off screen in Arabic', () => {
   const view = render(
     <FactChip
       variant="operational"
@@ -38,13 +38,19 @@ it('marks the operational identifiers as English in Arabic', () => {
     />,
   );
   fireEvent.click(view.getByRole('button'));
-  expect(englishRuns(view.getByRole('region'))).toEqual(
-    expect.arrayContaining([
-      'Budget.meter',
-      'EII_PHOTOREAL_PRICE_PER_THOUSAND',
-      'SPEND_CEILING_USD',
-    ]),
-  );
+  const panel = view.getByRole('region');
+  expect(operationalMeter.method_version).toBe('1');
+  expect(englishRuns(panel)).toEqual([
+    operationalMeter.price_per_thousand_usd,
+    operationalMeter.ceiling_usd,
+  ]);
+  for (const code of [
+    'Budget.meter',
+    'EII_PHOTOREAL_PRICE_PER_THOUSAND',
+    'SPEND_CEILING_USD',
+  ])
+    expect(panel.textContent).not.toContain(code);
+  expect(panel.textContent).toContain(text('ar', 'operational.calculation'));
 });
 
 it('isolates Latin in mixed credits without moving punctuation', () => {

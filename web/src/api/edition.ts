@@ -24,6 +24,11 @@ export async function editionFetch(input: string, init: RequestInit) {
     if (value !== first) {
       changed = true;
       for (const notify of listeners) notify();
+      try {
+        await response.body?.cancel();
+      } catch {
+        // A locked or already failed stream cannot change the refusal.
+      }
       throw new Error('edition_changed');
     }
   }

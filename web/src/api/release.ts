@@ -119,13 +119,26 @@ export function sourceRow(value: unknown): SourceRow {
   };
 }
 
-async function get(path: string): Promise<unknown> {
+const unavailable = Symbol('point_chain_unavailable');
+
+async function get(
+  path: string,
+  signal?: AbortSignal,
+  pointChain = false,
+): Promise<unknown> {
+  signal?.throwIfAborted();
   const response = await editionFetch(path, {
+    ...(signal && { signal }),
     method: 'GET',
     credentials: 'same-origin',
     redirect: 'error',
+  }).catch((error: unknown) => {
+    if (pointChain && error instanceof TypeError && !signal?.aborted)
+      return null;
+    throw error;
   });
-  if (!response.ok) throw new Error('chain_refused');
+  if (pointChain && !response?.ok) return unavailable;
+  if (!response?.ok) throw new Error('chain_refused');
   return response.json();
 }
 
@@ -346,6 +359,29 @@ function readPointChain(result: unknown): {
   return { chain, method };
 }
 
+/** One request per independent chain, scoped to this press. Only transport
+ * failures can withhold a group alone. All received proofs are checked together. */
+async function pointProofs(
+  facts: readonly Fact[],
+  key: (fact: Fact) => string,
+  signal?: AbortSignal,
+) {
+  const first = new Map<string, Fact>();
+  for (const fact of facts)
+    if (!first.has(key(fact))) first.set(key(fact), fact);
+  return new Map(
+    await Promise.all(
+      [...first].map(
+        async ([id, fact]) =>
+          [
+            id,
+            await get('/api/facts/' + fact.fact_id + '/lineage', signal, true),
+          ] as const,
+      ),
+    ),
+  );
+}
+
 /**
  * `read` says what is read: a layer, whose chain has exactly five keys and
  * whose Facts are public alone, or the pressed spot, whose chain may name
@@ -355,9 +391,12 @@ export async function loadRegistryInput(
   facts: readonly Fact[],
   groups?: ReadonlyMap<Fact, { key: string; metricKey: string }>,
   read: 'layer' | 'point' = 'layer',
+  signal?: AbortSignal,
 ): Promise<RegistryInput> {
   const point = read === 'point';
-  const { releaseId, tables } = readReleaseSummary(await get('/api/release'));
+  const { releaseId, tables } = readReleaseSummary(
+    await get('/api/release', signal),
+  );
   const names = new Set(tables.map((table) => table.tableName));
   const bindings: FactBinding[] = [];
   const bases = new Map<string, LineageRow>();
@@ -383,13 +422,21 @@ export async function loadRegistryInput(
       )
     )
       throw new Error('chain_refused');
+  }
+  const key = (fact: Fact) => groups?.get(fact)?.key ?? fact.fact_id;
+  const proofs = point ? await pointProofs(facts, key, signal) : null;
+  for (const fact of facts) {
+    const own = point && ownPoint(fact.input_classes);
     const group = groups?.get(fact);
     let entry = group && loaded.get(group.key);
     if (entry) {
       if (entry.lineage.lineageId !== fact.lineage_ref)
         throw new Error('chain_refused');
     } else {
-      const result = await get('/api/facts/' + fact.fact_id + '/lineage');
+      const result = proofs
+        ? proofs.get(key(fact))
+        : await get('/api/facts/' + fact.fact_id + '/lineage', signal);
+      if (result === unavailable) continue;
       const { chain, method } = point
         ? readPointChain(result)
         : { chain: closed(result, CHAIN_KEYS) };
@@ -441,13 +488,24 @@ export async function loadRegistryInput(
   }
   const input: RegistryInput = {
     facts: bindings,
+    ...(proofs && {
+      unavailableFactIds: facts
+        .filter((fact) => proofs.get(key(fact)) === unavailable)
+        .map((fact) => fact.fact_id),
+    }),
     releases: [{ releaseId }],
     tables,
     lineages: [...lineages.values()],
     sources: [...sources.values()],
   };
   const registry = createRegistry(input);
-  if (facts.some((fact) => registry.resolve(fact.fact_id).status !== 'ready'))
+  if (
+    facts.some(
+      (fact) =>
+        proofs?.get(key(fact)) !== unavailable &&
+        registry.resolve(fact.fact_id).status !== 'ready',
+    )
+  )
     throw new Error('chain_refused');
   return input;
 }

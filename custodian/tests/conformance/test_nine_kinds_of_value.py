@@ -14,6 +14,7 @@ from nine_values import (
     CASES,
     DRAWN,
     KINDS,
+    NAMED,
     PUBLIC,
     assert_exact,
     examples,
@@ -21,6 +22,7 @@ from nine_values import (
     stored_rows,
     table_write,
     text_rows,
+    whole_row,
     write_public,
 )
 from release_builders import column_types, release_pairs
@@ -51,7 +53,11 @@ def template(tmp_path_factory):
     )
 
 
-def _polygon_specimen(source, target):
+def _has_geometry(name):
+    return any(column.logical == "geometry" for column in REGISTRY[name].columns)
+
+
+def _polygon_specimen(name, source, target):
     """Separate 1.1 specimen. The Public writer emits 1.0 (see test_t2_public_footer).
 
     The builders' default geometry metadata describes a Point. Declare the Polygon
@@ -67,7 +73,7 @@ def _polygon_specimen(source, target):
         target,
         header,
         list(rows),
-        column_types("pub_parcel", header, list(rows)),
+        column_types(name, header, list(rows)),
         geoparquet=False,
         metadata={"geo": json.dumps(geo)},
     )
@@ -82,8 +88,8 @@ def _join(specimen, public):
             continue
         dest = _entry(document, name)
         source, target = public / item["file"], specimen / dest["file"]
-        if name == "pub_parcel":
-            _polygon_specimen(source, target)
+        if _has_geometry(name):
+            _polygon_specimen(name, source, target)
         else:
             shutil.copyfile(source, target)
         dest.update(sha256=sha256_file(target), row_count=item["row_count"])
@@ -170,6 +176,22 @@ def test_t6_registry():
             assert set(row) == columns
 
 
+def test_t6_case_names_its_columns():
+    """The filling hides no column that a case forgets, and none that it invents."""
+    rows = examples()
+    assert NAMED.keys() == {CASES[kind].table for kind in PUBLIC}
+    for kind in PUBLIC:
+        table = CASES[kind].table
+        case = {key: rows[kind][0][key] for key in NAMED[table]}
+        assert whole_row(table, case) == rows[kind][0]
+        for key in case:
+            forgotten = {name: value for name, value in case.items() if name != key}
+            with pytest.raises(ValueError, match=rf"missing \['{key}'\] unknown \[\]"):
+                whole_row(table, forgotten)
+        with pytest.raises(ValueError, match=r"missing \[\] unknown \['invented'\]"):
+            whole_row(table, {**case, "invented": None})
+
+
 @settings(deadline=None)
 @example(rows=examples())
 @given(rows=DRAWN)
@@ -211,8 +233,10 @@ def test_t2_schema_encodings(written, tmp_path):
     specimen, public, _ = written
     other = shutil.copytree(specimen, tmp_path / "writer-schema")
     document = _manifest(other)
-    target = _entry(document, "pub_land_price")
-    source = _entry(_manifest(public), "pub_land_price")
+    # A table with a geometry is written anew for the specimen. This one is copied.
+    table = next(name for name in public_tables(examples()) if not _has_geometry(name))
+    target = _entry(document, table)
+    source = _entry(_manifest(public), table)
     assert source["sha256"] == target["sha256"]
     assert source["schema_sha256"] != target["schema_sha256"]
     target["schema_sha256"] = source["schema_sha256"]

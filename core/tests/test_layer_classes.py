@@ -32,6 +32,20 @@ def test_positive_count(value, expected):
     assert positive_count(value) is expected
 
 
+@given(st.lists(st.integers(1, 500), min_size=1, max_size=50))
+def test_positions_reproduce_drawn_values_with_ties(values):
+    pairs = [(f"key-{i}", value) for i, value in enumerate(values)]
+    scale = equal_count_classes(pairs)
+    position = getattr(scale, "position", None)
+    assert callable(position)
+    assert position(min(values) - 1) == "below"
+    assert position(max(values) + 1) == "above"
+    for key, value in pairs:
+        assert position(value) == scale.classes[key]
+    for first, second in pairwise(scale.breaks):
+        assert position(Decimal(first.high) + Decimal("0.01")) == second.class_key
+
+
 @given(st.integers(min_value=1))
 def test_positive_count_respects_sign(value):
     assert positive_count(value) is True

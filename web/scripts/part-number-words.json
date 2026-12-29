@@ -1,0 +1,242 @@
+[
+  {
+    "key": "atlas.later.places_nearby",
+    "language": "ar",
+    "word": "إحدى",
+    "reason": "Selects a category from the choices just listed."
+  },
+  {
+    "key": "market.millions",
+    "language": "ar",
+    "word": "ملايين",
+    "reason": "Currency scale for values in millions of riyals."
+  },
+  {
+    "key": "market.cafeActivities",
+    "language": "ar",
+    "word": "أول",
+    "reason": "Refers back to the first named activity."
+  },
+  {
+    "key": "market.threeStars",
+    "language": "ar",
+    "word": "ثلاث",
+    "reason": "Three-star hotel category."
+  },
+  {
+    "key": "market.fourStars",
+    "language": "ar",
+    "word": "أربع",
+    "reason": "Four-star hotel category."
+  },
+  {
+    "key": "market.fiveStars",
+    "language": "ar",
+    "word": "خمس",
+    "reason": "Five-star hotel category."
+  },
+  {
+    "key": "market.sheet.bulk",
+    "language": "ar",
+    "word": "واحد",
+    "reason": "Stem of the idiom دفعة واحدة for a batch."
+  },
+  {
+    "key": "market.sheet.bulk",
+    "language": "ar",
+    "word": "واحدة",
+    "reason": "Part of the idiom دفعة واحدة for a batch."
+  },
+  {
+    "key": "market.millions",
+    "language": "en",
+    "word": "million",
+    "reason": "Currency scale for values in millions of riyals."
+  },
+  {
+    "key": "market.cafeActivities",
+    "language": "en",
+    "word": "two",
+    "reason": "The sentence names both activities."
+  },
+  {
+    "key": "market.cafeActivities",
+    "language": "en",
+    "word": "first",
+    "reason": "Refers back to the first named activity."
+  },
+  {
+    "key": "market.threeStars",
+    "language": "en",
+    "word": "three",
+    "reason": "Three-star hotel category."
+  },
+  {
+    "key": "market.fourStars",
+    "language": "en",
+    "word": "four",
+    "reason": "Four-star hotel category."
+  },
+  {
+    "key": "market.fiveStars",
+    "language": "en",
+    "word": "five",
+    "reason": "Five-star hotel category."
+  },
+  {
+    "key": "market.sheet.bulk",
+    "language": "en",
+    "word": "once",
+    "reason": "At once describes a batch."
+  },
+  {
+    "key": "market.sheet.disagreement",
+    "language": "en",
+    "word": "two",
+    "reason": "Fixed comparison of the activity and occupation tables."
+  },
+  {
+    "key": "opening.shop",
+    "language": "ar",
+    "word": "أول",
+    "reason": "Ordinal in the shop-opening scenario."
+  },
+  {
+    "key": "opening.shop",
+    "language": "en",
+    "word": "first",
+    "reason": "Ordinal in the shop-opening scenario."
+  },
+  {
+    "key": "pick.places.nearest",
+    "language": "ar",
+    "word": "أول",
+    "reason": "Ordinal stem in the nearest-first sort order."
+  },
+  {
+    "key": "pick.places.nearest",
+    "language": "ar",
+    "word": "أولا",
+    "reason": "Nearest-first sort order."
+  },
+  {
+    "key": "pick.method.licences_added",
+    "language": "ar",
+    "word": "واحد",
+    "reason": "Stem of الواحدة in the duplicate-counting caveat."
+  },
+  {
+    "key": "pick.method.licences_added",
+    "language": "ar",
+    "word": "واحدة",
+    "reason": "Illustrates how a certificate can be counted repeatedly."
+  },
+  {
+    "key": "pick.method.places_in_reach",
+    "language": "ar",
+    "word": "واحد",
+    "reason": "The method counts entries within a single directory."
+  },
+  {
+    "key": "pick.second.offer",
+    "language": "ar",
+    "word": "أول",
+    "reason": "Identifies the original selection."
+  },
+  {
+    "key": "pick.second.compare",
+    "language": "ar",
+    "word": "أول",
+    "reason": "Refers to the first selection."
+  },
+  {
+    "key": "pick.compare.first",
+    "language": "ar",
+    "word": "أول",
+    "reason": "First comparison slot."
+  },
+  {
+    "key": "pick.compare.second",
+    "language": "ar",
+    "word": "ثان",
+    "reason": "Ordinal stem in the second comparison slot."
+  },
+  {
+    "key": "pick.compare.second",
+    "language": "ar",
+    "word": "ثاني",
+    "reason": "Second comparison slot."
+  },
+  {
+    "key": "pick.places.nearest",
+    "language": "en",
+    "word": "first",
+    "reason": "Nearest-first sort order."
+  },
+  {
+    "key": "pick.method.licences_added",
+    "language": "en",
+    "word": "one",
+    "reason": "Illustrates how a certificate can be counted repeatedly."
+  },
+  {
+    "key": "pick.method.licences_added",
+    "language": "en",
+    "word": "once",
+    "reason": "Describes possible repetition, without stating a frequency."
+  },
+  {
+    "key": "pick.method.places_in_reach",
+    "language": "en",
+    "word": "one",
+    "reason": "The method counts entries within a single directory."
+  },
+  {
+    "key": "pick.second.offer",
+    "language": "en",
+    "word": "first",
+    "reason": "Identifies the original selection."
+  },
+  {
+    "key": "pick.second.compare",
+    "language": "en",
+    "word": "first",
+    "reason": "Refers to the first selection."
+  },
+  {
+    "key": "pick.compare.title",
+    "language": "en",
+    "word": "two",
+    "reason": "The comparison shows the first and second slots."
+  },
+  {
+    "key": "pick.compare.first",
+    "language": "en",
+    "word": "first",
+    "reason": "First comparison slot."
+  },
+  {
+    "key": "pick.compare.second",
+    "language": "en",
+    "word": "second",
+    "reason": "Second comparison slot."
+  },
+  {
+    "key": "pick.district.disagree",
+    "language": "en",
+    "word": "two",
+    "reason": "The warning compares the paired district boundary sources."
+  },
+  {
+    "key": "pick.district.salesMap",
+    "language": "en",
+    "word": "two",
+    "reason": "The map omits sales when the paired district outlines disagree."
+  },
+  {
+    "key": "range.single",
+    "language": "ar",
+    "word": "واحد",
+    "reason": "Single-price display mode as opposed to a range."
+  }
+]

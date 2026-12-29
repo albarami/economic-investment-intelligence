@@ -12,6 +12,8 @@ BAR_MAX = 1000
 TOP_ORIGINS = 10
 MONTHS_IN_YEAR = 12
 OCCUPANCY_SCALE = Decimal(100)
+WINDOW_MONTHS = 24
+UNDATED = "UNDATED"
 
 
 def heading_of(tariff_code: str) -> str:
@@ -98,6 +100,30 @@ def months_between(first: str, last: str) -> tuple[str, ...]:
             month = 1
             year += 1
     return tuple(out)
+
+
+def months_ending(last: str, count: int) -> tuple[str, ...]:
+    """The `count` calendar months that end at `last`, oldest first."""
+    if type(last) is not str or len(last) != 7 or last[4] != "-":
+        raise ValueError("period_invalid")
+    if type(count) is not int or count < 1:
+        raise ValueError("period_invalid")
+    year, month = int(last[:4]), int(last[5:7])
+    month -= count - 1
+    while month <= 0:
+        month += MONTHS_IN_YEAR
+        year -= 1
+    return months_between(f"{year}-{month:02d}", last)
+
+
+def dated_period(period: str) -> bool:
+    """A published month is YYYY-MM; UNDATED belongs to no window."""
+    return (
+        type(period) is str
+        and len(period) == 7
+        and period[4] == "-"
+        and period != UNDATED
+    )
 
 
 def newest_shared_period(periods_by_group: Sequence[set[str]]) -> str | None:

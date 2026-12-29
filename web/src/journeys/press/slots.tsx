@@ -5,7 +5,8 @@
  * divides, ranks, rounds or compares a figure, and the order is the service's.
  */
 import type { ReactElement } from 'react';
-import type { Gap, Listing, Slot } from '../../api/point-context';
+import type { Gap, Listing, Slot, PriceGround } from '../../api/point-context';
+import { datasetName } from '../../facts/source-words';
 import { FactChip, type ReferenceKind } from '../../facts/FactChip';
 import type { FactRegistry } from '../../facts/registry';
 import type { Fact, SourceRow } from '../../facts/types';
@@ -27,6 +28,7 @@ export interface Show {
   onOpen: (factId: string, from?: FactRegistry) => void;
   /** Asks the same place again, where a part is still being prepared. */
   onAgain?: () => void;
+  onPrices?: () => void;
 }
 
 /** Words or chips; a number never stands here outside a Fact chip. */
@@ -95,7 +97,8 @@ const PERIODS: readonly (readonly [RegExp, ReferenceKind])[] = [
 /** The year, month or date that the Fact itself holds; it opens the source. */
 function Period({ fact, show }: { fact: Fact; show: Show }) {
   const kind = PERIODS.find(([shape]) => shape.test(fact.period))?.[1];
-  if (!kind) return null;
+  if (!kind || show.registry.resolve(fact.fact_id).status !== 'ready')
+    return null;
   return (
     <FactChip
       variant="reference"
@@ -146,6 +149,15 @@ function GapWords({ gap, show }: { gap: Gap; show: Show }) {
   return (
     <span data-gap={gap.reason} data-gap-state={gap.state}>
       {text(show.language, `pick.gap.${gap.reason}`)}
+      {gap.reason === 'range_published' && show.onPrices && (
+        <button
+          type="button"
+          data-action="place-prices"
+          onClick={show.onPrices}
+        >
+          {text(show.language, 'pick.pricesMap')}
+        </button>
+      )}
       {gap.state === 'preparing' && show.onAgain ? (
         <button type="button" data-action="place-again" onClick={show.onAgain}>
           {text(show.language, 'pick.again')}
@@ -205,51 +217,90 @@ function named(
   };
 }
 
+function priceRows(
+  ground: PriceGround,
+  cardKey: string | undefined,
+  show: Show,
+): Row[] {
+  const { language } = show;
+  const where = text(language, 'pick.district.where');
+  const price = text(language, 'pick.district.price');
+  const id = 'district.0';
+  const rows: Row[] = [];
+  const same = ground.district?.key === cardKey;
+  if (ground.prices.gap)
+    rows.push(gapRow(`${id}.price`, price, ground.prices.gap, show));
+  for (const item of ground.prices.items)
+    rows.push({
+      id: `${id}.price.${item.use}.${item.basis}`,
+      label: (
+        <>
+          {price}
+          <span className="place-kind">
+            <GuideUse name={item.use} language={language} />
+          </span>
+        </>
+      ),
+      value: (
+        <>
+          {measured(item.fact, show, same ? where : undefined)}
+          {item.published ? (
+            <span className="place-also">
+              {text(language, 'pick.district.published')}{' '}
+              <Figure fact={item.published} show={show} />
+            </span>
+          ) : null}
+        </>
+      ),
+    });
+  // Said once: by the gap when no price is left, else beside the good ones.
+  if (ground.prices.withheld && !ground.prices.gap)
+    rows.push({
+      id: `${id}.price.withheld`,
+      label: price,
+      value: text(language, 'pick.plot.withheld'),
+      own: true,
+    });
+
+  const sentence = (
+    key: 'pick.district.priceFor' | 'pick.district.disagree',
+    district: PriceGround['disagree'][number],
+  ) => {
+    const [before, after] = text(language, key).split('{district}');
+    rows.push({
+      id: key + '.' + district.key,
+      label: null,
+      own: true,
+      value: (
+        <>
+          {before}
+          <PublishedName {...district} language={language} />
+          {after}
+        </>
+      ),
+    });
+  };
+  if (ground.prices.items.length && ground.district && !same)
+    sentence('pick.district.priceFor', ground.district);
+  for (const district of ground.disagree)
+    sentence('pick.district.disagree', district);
+  return rows;
+}
+
 function districtRows(
   slot: Extract<Slot, { key: 'district' }>,
   show: Show,
 ): Row[] {
   const { language } = show;
   const where = text(language, 'pick.district.where');
+  const guide = priceRows(slot.ground, slot.areas[0]?.key, show);
+  if (!slot.areas.length) return guide;
   return slot.areas.flatMap((area, index) => {
     const id = `district.${index}`;
-    const price = text(language, 'pick.district.price');
     const sales = text(language, 'pick.district.sales');
     const residents = text(language, 'pick.district.residents');
     const rows: Row[] = [named(id, area, language)];
-    if (area.prices.gap)
-      rows.push(gapRow(`${id}.price`, price, area.prices.gap, show));
-    for (const item of area.prices.items)
-      rows.push({
-        id: `${id}.price.${item.use}.${item.basis}`,
-        label: (
-          <>
-            {price}
-            <span className="place-kind">
-              <GuideUse name={item.use} language={language} />
-            </span>
-          </>
-        ),
-        value: (
-          <>
-            {measured(item.fact, show, where)}
-            {item.published ? (
-              <span className="place-also">
-                {text(language, 'pick.district.published')}{' '}
-                <Figure fact={item.published} show={show} />
-              </span>
-            ) : null}
-          </>
-        ),
-      });
-    // Said once: by the gap when no price is left, else beside the good ones.
-    if (area.prices.withheld && !area.prices.gap)
-      rows.push({
-        id: `${id}.price.withheld`,
-        label: price,
-        value: text(language, 'pick.plot.withheld'),
-        own: true,
-      });
+    if (index === 0) rows.push(...guide);
     if (area.sales.gap)
       rows.push(gapRow(`${id}.sale`, sales, area.sales.gap, show));
     for (const item of area.sales.items)
@@ -465,7 +516,7 @@ function Directory({ fact, show }: { fact: Fact; show: Show }) {
   const source = chain.status === 'ready' ? chain.sources[0] : undefined;
   return source ? (
     <Words
-      value={source.datasetOrPage}
+      value={datasetName(show.language, source)}
       id={source.sourceId}
       language={show.language}
     />
@@ -543,7 +594,7 @@ export function Credit({
       />
       {' · '}
       <Words
-        value={source.datasetOrPage}
+        value={datasetName(language, source)}
         id={source.sourceId}
         language={language}
       />

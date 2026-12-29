@@ -3,6 +3,8 @@
  * A class is supplied. Nothing here chooses a break.
  */
 
+import type { GuidePosition } from './payload';
+
 export const CLASS_RAMP = {
   band_low: '--eii-seq-1',
   band_mid_low: '--eii-seq-2',
@@ -52,6 +54,21 @@ export function fillColor(classId: string): [number, number, number, number] {
   const painted = readToken(token);
   if (painted) return painted;
   return LIGHT_BYTES[token] ?? [0, 0, 0, 0];
+}
+
+export function guideColor(
+  position: GuidePosition | undefined,
+): ReturnType<typeof fillColor> {
+  if (!position || position === 'unscaled') return missingColor();
+  if (position === 'below' || position === 'above') {
+    const light =
+      typeof document !== 'undefined' &&
+      document.documentElement.dataset.theme === 'light';
+    return (position === 'above') === light
+      ? [8, 22, 35, 255]
+      : [255, 255, 255, 255];
+  }
+  return fillColor(position);
 }
 
 /** DES-212 dark-column bytes of `--eii-map-boundary`, used when the token is absent. */

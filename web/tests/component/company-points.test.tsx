@@ -752,6 +752,46 @@ function publishedCard(
 
 describe('published company card', () => {
   for (const language of ['en', 'ar'] as const) {
+    const identity = 'ROW-abcdefghijklmnopabcd';
+    it.each([
+      [ESTABLISHMENT.registration_number, false],
+      [identity, true],
+      ['ROW-abc', false],
+      [identity + 'a', false],
+      [identity.slice(0, -1) + 'q', false],
+      ['x' + identity, false],
+    ] as const)(
+      `labels the full registration value %s in ${language}`,
+      (value, isRow) => {
+        const { data, bound } = publishedCard({
+          ...ESTABLISHMENT,
+          registration_number: value,
+        });
+        const { container } = render(
+          <PublicLayers
+            payload={data}
+            language={language}
+            registry={bound}
+            onOpenChain={() => undefined}
+          />,
+        );
+        pressFeature(FEATURE_ID);
+        const field = container.querySelector(
+          '[data-field="registration_number"]',
+        );
+        const numberLabel =
+          language === 'ar' ? 'رقم التسجيل' : 'Registration number';
+        const rowLabel =
+          language === 'ar'
+            ? 'معرّف الصف في السجل (رقم التسجيل غير متاح)'
+            : 'Register row ID (registration number unavailable)';
+        const label = field?.querySelector('[data-label]')?.textContent?.trim();
+        expect(label).toBe(isRow ? rowLabel : numberLabel);
+        expect(label).not.toBe(isRow ? numberLabel : rowLabel);
+        expect(field?.textContent).toBe(`${label} ${value}`);
+      },
+    );
+
     for (const row of [ESTABLISHMENT, CENTRE]) {
       it(`renders every held field of ${row.source_id} in ${language}`, () => {
         const { data, bound } = publishedCard(row);

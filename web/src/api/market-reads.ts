@@ -1,4 +1,4 @@
-/** The three country questions. A bar is already scaled by the read. */
+/** Closed market and population questions. A bar is already scaled by the read. */
 import { formatFactValue } from '../facts/formatters';
 import { createRegistry, type FactRegistry } from '../facts/registry';
 import type { Fact, FactBinding, LineageRow, SourceRow } from '../facts/types';
@@ -12,7 +12,7 @@ import {
   text,
 } from './release';
 
-const activities = {
+export const activities = {
   medical_equipment: ['4649501', '4773032'],
   food_shops: ['745870'],
   cafes: ['5630111', '1000145'],
@@ -40,7 +40,7 @@ export type Municipality = keyof typeof municipalities;
 export type Trade = keyof typeof activities;
 export type Indicator = 'occupancy' | 'adr' | 'revpar';
 export type Goods = 'medical_equipment';
-type Activity = keyof typeof titles;
+export type Activity = keyof typeof titles;
 type Available = { status: 'OK'; fact_id: string };
 type Absent<R extends string = never> = {
   status: 'NO_DATA';
@@ -85,9 +85,15 @@ export type Imports = {
 export type Licences = { trade: Trade; period: string; entries: Licence[] };
 export type Hotels = { indicator: Indicator; entries: (Facility | Month)[] };
 export type MarketAnswer<T> = { payload: T | null; registry: FactRegistry };
-type Tool = 'imports_sheet' | 'licence_table' | 'hotel_sheet';
+type Tool =
+  | 'imports_sheet'
+  | 'licence_table'
+  | 'hotel_sheet'
+  | 'licence_changes'
+  | 'residents_sheet'
+  | 'pay_sheet';
 type Fields = Record<string, unknown>;
-type Claim = {
+export type Claim = {
   id: string;
   period: string;
   unit: string;
@@ -95,15 +101,18 @@ type Claim = {
   metric: string;
   qualifiers: Record<string, string>;
   town?: string;
+  caveats?: readonly string[];
+  /** Wage publications share a release table but have distinct chains. */
+  source?: 'wage_occ' | 'wage_act';
 };
-type Claims = Claim[];
-const YEAR = /^[1-9][0-9]{3}$/;
-const MONTH = /^[1-9][0-9]{3}-(0[1-9]|1[0-2])$/;
+export type Claims = Claim[];
+export const YEAR = /^[1-9][0-9]{3}$/;
+export const MONTH = /^[1-9][0-9]{3}-(0[1-9]|1[0-2])$/;
 
-function check(ok: unknown, reason: string): asserts ok {
+export function check(ok: unknown, reason: string): asserts ok {
   if (!ok) throw new Error(reason);
 }
-function same(a: unknown, b: unknown) {
+export function same(a: unknown, b: unknown) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
@@ -362,11 +371,13 @@ function verifyFact(fact: Fact, claim: Claim, releaseId: string) {
     typeof v === 'number' &&
       Number.isFinite(v) &&
       // Public customs amounts and hotel measures have at most two places.
-      (claim.unit === 'qar_million'
+      (claim.unit === 'qar_million' || claim.metric === 'residents_share'
         ? /^\d+(\.\d)?$/.test(String(v))
         : /^\d+(\.\d{1,2})?$/.test(String(v))) &&
       // The source publishes some occupancies above one hundred per cent.
-      (claim.unit !== 'count' || Number.isSafeInteger(v)),
+      (claim.metric !== 'residents_share' || v <= 100) &&
+      (!['count', 'qar_per_month'].includes(claim.unit) ||
+        Number.isSafeInteger(v)),
     'fact_value',
   );
   const geography = claim.town
@@ -389,7 +400,8 @@ function verifyFact(fact: Fact, claim: Claim, releaseId: string) {
       same(fact.coverage_keys, []) &&
       same(
         fact.caveat_keys,
-        claim.table === 'pub_customs_import' ? ['calculated'] : [],
+        claim.caveats ??
+          (claim.table === 'pub_customs_import' ? ['calculated'] : []),
       ) &&
       label(fact.label_en) &&
       label(fact.label_ar) &&
@@ -427,12 +439,26 @@ async function read(path: string, body?: object): Promise<unknown> {
 }
 
 /** The server projects only entry fields on a lineage binding. */
-function entryFields({ qualifiers: q }: Claim): Record<string, string> {
+function entryFields({ qualifiers: q, period }: Claim): Record<string, string> {
+  if (q.table_code) return { ...q, period };
+  if (q.source_table || q.series) return q;
   if (q.origin && q.origin !== 'others') return { origin: q.origin };
   if (q.star_class) return { star_class: q.star_class };
   if (q.activity) return { activity: q.activity };
   if (q.facility_type) return { facility_type: q.facility_type };
   return {};
+}
+
+function sameFields(raw: unknown, fields: Record<string, string>) {
+  return (
+    raw !== null &&
+    typeof raw === 'object' &&
+    !Array.isArray(raw) &&
+    Object.keys(raw).length === Object.keys(fields).length &&
+    Object.entries(fields).every(
+      ([key, value]) => (raw as Fields)[key] === value,
+    )
+  );
 }
 
 async function groupFor(fact: Fact, claim: Claim): Promise<Group> {
@@ -455,7 +481,9 @@ async function groupFor(fact: Fact, claim: Claim): Promise<Group> {
   check(
     binding.metricKey === claim.metric &&
       binding.presentation === 'ordinary' &&
-      same(binding.qualifiers, entryFields(claim)),
+      (claim.caveats
+        ? sameFields(binding.qualifiers, entryFields(claim))
+        : same(binding.qualifiers, entryFields(claim))),
     'binding',
   );
   const row = closed(chain.lineage, [
@@ -478,6 +506,7 @@ async function groupFor(fact: Fact, claim: Claim): Promise<Group> {
     ? chain.sources.map(sourceRow)
     : [];
   const sourceIds = Array.isArray(row.sourceIds) ? row.sourceIds.map(text) : [];
+  check(!claim.source || same(sourceIds, [claim.source]), 'pay_source');
   check(
     sources.length &&
       sourceIds.length === sources.length &&
@@ -533,16 +562,19 @@ async function registryFor(raw: unknown[], claims: Claims, releaseId: string) {
     const fact = byId.get(claim.id);
     check(fact, 'missing_fact');
     verifyFact(fact, claim, releaseId);
-    const key = claim.metric + ':' + fact.lineage_ref;
+    const chainKey = claim.source
+      ? fact.lineage_ref + ':' + claim.source
+      : fact.lineage_ref;
+    const key = claim.metric + ':' + chainKey;
     let group = groups.get(key);
     if (!group) {
       group = await groupFor(fact, claim);
-      const previousLineage = byLineage.get(fact.lineage_ref);
+      const previousLineage = byLineage.get(chainKey);
       check(
         !previousLineage || same(previousLineage, group.lineage),
         'lineage_conflict',
       );
-      byLineage.set(fact.lineage_ref, group.lineage);
+      byLineage.set(chainKey, group.lineage);
       groups.set(key, group);
       for (const source of group.sources) {
         const previous = sources.get(source.sourceId);
@@ -570,7 +602,7 @@ async function registryFor(raw: unknown[], claims: Claims, releaseId: string) {
   return registry;
 }
 
-async function load<T>(
+export async function load<T extends { entries: unknown[] }>(
   tool: Tool,
   args: object,
   parse: (raw: unknown, claims: Claims) => T,
@@ -623,8 +655,19 @@ async function load<T>(
   }
   check(body.status === (claims.length ? 'OK' : 'NO_DATA'), 'status');
   const missing =
-    payload === null || (tool === 'imports_sheet' && !claims.length);
-  check(same(body.caveat_keys, missing ? ['missing_input'] : []), 'caveats');
+    payload === null ||
+    (!claims.length &&
+      [
+        'imports_sheet',
+        'licence_changes',
+        'residents_sheet',
+        'pay_sheet',
+      ].includes(tool));
+  const reason =
+    tool === 'pay_sheet' && payload !== null && missing
+      ? (payload.entries[0] as Fields)?.reason_key
+      : 'missing_input';
+  check(same(body.caveat_keys, missing ? [reason] : []), 'caveats');
   return {
     payload,
     registry: await registryFor(body.facts, claims, body.release_id),

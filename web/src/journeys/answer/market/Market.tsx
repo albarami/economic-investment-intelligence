@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import type { MarketAnswer } from '../../../api/market-reads';
+import { datasetName, licenceName } from '../../../facts/source-words';
 import { FactChip, type ReferenceKind } from '../../../facts/FactChip';
 import type { FactRegistry } from '../../../facts/registry';
 import { direction, text, type Language, type StringKey } from '../../../i18n';
@@ -78,6 +79,8 @@ export type Entry =
         | 'period_incomplete';
     };
 
+type SourceEntry = Extract<Entry, { status: 'OK' }> | { status: 'NO_DATA' };
+
 export function Reference({
   d,
   value,
@@ -87,7 +90,7 @@ export function Reference({
   d: Display;
   value: string;
   kind?: ReferenceKind;
-  row?: Entry;
+  row?: SourceEntry;
 }) {
   const { language, onOpen, registry } = d;
   const binding =
@@ -191,7 +194,7 @@ export function Sources({
   sourceClass,
 }: {
   d: Display;
-  rows: readonly Entry[];
+  rows: readonly SourceEntry[];
   sourceClass?: string;
 }) {
   const entry = rows.find((r) => r.status === 'OK');
@@ -211,9 +214,12 @@ export function Sources({
       {resolved.sources.map((source) => (
         <p key={source.sourceId}>
           <Reference d={d} value={source.publisher} /> ·{' '}
-          <Reference d={d} value={source.datasetOrPage} /> ·{' '}
-          <Reference d={d} value={source.licenceOrTerms} /> ·{' '}
-          {text(d.language, 'market.retrieved')}{' '}
+          <Reference d={d} value={datasetName(d.language, source)} /> ·{' '}
+          <Reference
+            d={d}
+            value={licenceName(d.language, source.licenceOrTerms)}
+          />{' '}
+          · {text(d.language, 'market.retrieved')}{' '}
           <Reference
             d={d}
             kind="calendar_date"

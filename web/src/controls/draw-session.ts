@@ -55,6 +55,7 @@ export type SessionEvent =
 
 export interface MapPort {
   recentre?(): void;
+  preview?(point: { longitude: number; latitude: number }): () => void;
   unproject(point: { x: number; y: number }): PinInput;
   project(vertex: PinInput): { x: number; y: number };
   suspendGestures(): void;

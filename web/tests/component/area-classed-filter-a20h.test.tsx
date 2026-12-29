@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
 import {
+  act,
   cleanup,
   fireEvent,
   isInaccessible,
@@ -8,14 +10,17 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { areaScene } from '../fixtures/area-source-layers';
+import { InventedResolvePicker } from '../fixtures/mounted-story';
 import { factId } from '../fixtures/facts';
 import { plainPort } from '../fixtures/plain-port';
 import { contextInput } from '../fixtures/public-context';
 import { catalogue } from '../../src/brief/catalogue';
 import type { Fact, RegistryInput } from '../../src/facts/types';
 import { MountedPublicShell } from '../../src/app/MountedPublicShell';
+import { text } from '../../src/i18n';
+import * as picker from '../../src/journeys/ResolvePicker';
 import * as publicContextCard from '../../src/cards/PublicContextCard';
 
 vi.mock('../../src/cards/PublicContextCard', { spy: true });
@@ -222,8 +227,7 @@ function installCardFetch(calls: CapturedCall[], served: ServedArea) {
   const scene = areaScene('zone_electricity_growth');
   const release = releaseBody(night, input);
   let postedPolygon: ServedOutline | null = null;
-  vi.stubGlobal(
-    'fetch',
+  const answer = vi.fn(
     async (resource: RequestInfo | URL, init?: RequestInit) => {
       const path = requestPath(resource);
       const body = typeof init?.body === 'string' ? init.body : null;
@@ -307,6 +311,8 @@ function installCardFetch(calls: CapturedCall[], served: ServedArea) {
       });
     },
   );
+  vi.stubGlobal('fetch', answer);
+  return answer;
 }
 
 function drawOutline(
@@ -563,12 +569,8 @@ function expectServerCards(
   ).toEqual(['inside']);
 }
 
-async function proveAreaCards(circle: boolean): Promise<void> {
-  clearArea();
-  history.replaceState(null, '', '/');
-  token = registerPort(plainPort(320, 320));
-  const calls: CapturedCall[] = [];
-  const served: ServedArea = {
+function emptyArea(): ServedArea {
+  return {
     areaId: null,
     outline: null,
     shapeId: null,
@@ -577,6 +579,14 @@ async function proveAreaCards(circle: boolean): Promise<void> {
     liveNight: null,
     livePopulation: null,
   };
+}
+
+async function proveAreaCards(circle: boolean): Promise<void> {
+  clearArea();
+  history.replaceState(null, '', '/');
+  token = registerPort(plainPort(320, 320));
+  const calls: CapturedCall[] = [];
+  const served = emptyArea();
   installCardFetch(calls, served);
   vi.mocked(publicContextCard.PublicContextCard).mockClear();
   const view = render(<MountedPublicShell extractUrl={null} />);
@@ -630,3 +640,95 @@ it('A20 (h): mounted polygon submission posts the drawn vertices and shows the s
 it('A20 (h): mounted circle submission posts the centre and radius and shows the server area cards', async () => {
   await proveAreaCards(true);
 });
+
+// A layer carries the same abort signal from its request to its release
+// lookup, even when the two opening responses arrive out of order.
+function recordReaders(status: number) {
+  const served = emptyArea();
+  const answer = installCardFetch([], served);
+  const layers = new Map<AbortSignal, string>();
+  const reads: string[] = [];
+  let tool = '';
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
+    if (path.startsWith('/api/layers/')) {
+      layers.set(init.signal!, path.slice('/api/layers/'.length));
+      if (!path.endsWith('/zone_electricity_growth'))
+        return httpReply(200, {
+          coverage_report: null,
+          facts: [],
+          payload: { layers: [] },
+          status: 'NO_DATA',
+        });
+    }
+    if (path.endsWith('/make_area')) {
+      served.areaId = AREA_ID;
+      return httpReply(
+        200,
+        areaEnvelope(
+          { type: 'Circle', coordinates: [0.5, 0.5], radius_m: 250 },
+          true,
+        ),
+      );
+    }
+    if (path.startsWith('/api/tools/')) {
+      tool = path.slice('/api/tools/'.length);
+      reads.push('tool ' + tool);
+    }
+    if (path === '/api/release') {
+      const reader = init.signal ? layers.get(init.signal) : tool;
+      reads.push('release ' + reader);
+      if (reader === 'night_lights' && status === 503)
+        return httpReply(status, {});
+    }
+    return answer(path, init);
+  });
+  return reads;
+}
+
+it.each([200, 503])(
+  'T4 isolates the English story card release (%i) after every map reader',
+  async (status) => {
+    history.replaceState(null, '', '/?lang=en');
+    const resolve = vi
+      .spyOn(picker, 'ResolvePicker')
+      .mockImplementation(InventedResolvePicker);
+    onTestFinished(() => resolve.mockRestore());
+    token = registerPort({ ...plainPort(1280, 720), preview: () => () => {} });
+    const reads = recordReaders(status);
+    const { container } = render(<MountedPublicShell extractUrl={null} />);
+    await act(async () => {});
+    for (const selector of [
+      '[data-action="guided-story"]',
+      '[data-picker="place"] button',
+      '[data-place-preset="walk-a"]',
+      '[data-action="story-next"]',
+    ]) {
+      await act(async () => {
+        fireEvent.click(container.querySelector(selector)!);
+      });
+    }
+    const before = reads.indexOf('tool night_lights');
+    expect(reads.slice(0, before).sort()).toEqual([
+      'release health_centres',
+      'release landmarks',
+      'release rail_plan',
+      'release zone_electricity_growth',
+    ]);
+    expect(reads.slice(before, before + 2)).toEqual([
+      'tool night_lights',
+      'release night_lights',
+    ]);
+    const card = container.querySelector(
+      '[data-context-family="night_lights"] [data-fact-chip="value"]',
+    );
+    if (status === 503) {
+      expect(reads).toHaveLength(before + 2);
+      expect(card).toBeNull();
+      expect(
+        container.querySelector('.public-story [role="alert"]')?.textContent,
+      ).toBe(text('en', 'story.unavailable'));
+    } else expect(card).not.toBeNull();
+    const plant = readFileSync('tests/e2e/remote-check-plants.spec.ts', 'utf8');
+    expect(Number(/const LAYER_READS = (\d+);/.exec(plant)?.[1])).toBe(before);
+  },
+);

@@ -41,6 +41,7 @@ def build_layers(build: Production) -> dict[str, list[dict[str, object]]]:
         context_tables,
         health_rows,
         land_price_missing,
+        land_price_outline,
         land_price_rows,
         landmark_rows,
         parcel_rows,
@@ -123,7 +124,14 @@ def build_layers(build: Production) -> dict[str, list[dict[str, object]]]:
                 raise AssemblyError("assembly_gis_shape_invalid")
             as_of = as_of_from_receipt(build.receipts[entry.key])
             features = _features(layers)
-            districts = build.needed_frame().map_districts
+            frame = build.needed_frame()
+            districts = frame.map_districts
+            outlines: dict[str, Any] = {}
+            for released in frame.tables["district"]:
+                shape = released.get("geometry")
+                if shape is None:
+                    raise AssemblyError("assembly_frame_incomplete")
+                outlines[released["district_key"]] = shape
             omitted: dict[str, set[int]] = defaultdict(set)
             seen: set[int] = set()
             prices_read = 0
@@ -149,13 +157,18 @@ def build_layers(build: Production) -> dict[str, list[dict[str, object]]]:
                 elif licensed_key is None:
                     omitted["district_without_licensed_key"].add(number)
                 else:
-                    rows.extend({**row, "district_key": licensed_key} for row in prices)
+                    district = outlines[licensed_key]
+                    outline = land_price_outline(feature)
+                    ground = {
+                        "district_key": licensed_key,
+                        "geometry": outline.wkb,
+                        "outline_meets_district": outline.intersects(district),
+                    }
+                    rows.extend({**row, **ground} for row in prices)
             present_keys = {
                 districts[number][1] for number in seen if number in districts
             }
-            absent_keys = {
-                row["district_key"] for row in build.needed_frame().tables["district"]
-            } - present_keys
+            absent_keys = outlines.keys() - present_keys
             bulletin_coverage[entry.key] = (
                 [
                     {"reason": reason, "count": len(numbers)}

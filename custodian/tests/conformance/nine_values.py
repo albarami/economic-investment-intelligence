@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import NamedTuple
 
 from hypothesis import strategies as st
-from public_release_fixture import _scalars
+from public_release_fixture import _one_row, _scalars
 from release_builders import CHAIN_SOURCE, attach_chains
 from shapely.geometry import box
 
@@ -46,6 +46,21 @@ CASES = {
 }
 PUBLIC = tuple(kind for kind, case in CASES.items() if case.release_class == "public")
 
+# The columns that each invented row names itself. The rest come from the fixture.
+_NAMED = """
+pub_census_zone       source_id,zone_code,period,indicator,value,unit
+pub_land_price        source_id,district_key,period,use_category,guide_price,guide_price_low,guide_price_high,price_basis,as_of
+pub_venue_visits      source_id,venue_key,venue_kind,name_en,name_ar,region,place_id,period,indicator,value,unit
+pub_building_permits  source_id,municipality_code,period,document_type,permit_type,building_type,document_count
+pub_parcel            source_id,feature_key,area_m2,start_date,end_date,geometry
+pub_zone_utility      source_id,zone_code,period,utility,value,unit,partial_year
+pub_accident_zone     source_id,period,as_of,source_zone,zone_code,accident_count,coverage_key
+"""
+NAMED = {
+    table: frozenset(columns.split(","))
+    for table, columns in map(str.split, _NAMED.strip().splitlines())
+}
+
 
 def polygon(west=31, south=12):
     """An asymmetric polygon, in longitude/latitude order, in invented space."""
@@ -69,7 +84,7 @@ def examples(
     source = {"source_id": CHAIN_SOURCE}
     observed = date(2026, 1, 15)
     accident = dict(source, period=str(year), as_of=observed)
-    return {
+    rows = {
         "single": [
             dict(
                 source,
@@ -143,6 +158,20 @@ def examples(
         ],
         **_states(accident, label, hour),
     }
+    for kind in PUBLIC:
+        rows[kind] = [whole_row(CASES[kind].table, row) for row in rows[kind]]
+    return rows
+
+
+def whole_row(table, row):
+    """Refuse a row that forgets a column or adds one, then fill the other columns.
+
+    A later column of the registry takes the release fixture's invented value.
+    """
+    missing, unknown = sorted(NAMED[table] - set(row)), sorted(set(row) - NAMED[table])
+    if missing or unknown:
+        raise ValueError(f"case_columns: {table} missing {missing} unknown {unknown}")
+    return {**_one_row(table, _columns(table)), **row}
 
 
 def _states(accident, label, hour):
@@ -207,14 +236,17 @@ def public_tables(rows):
     return tables
 
 
-def table_write(name, rows):
-    columns = tuple(
+def _columns(name):
+    return tuple(
         ColumnSpec(c.name, "geometry", False, "Geometry", 4326)
         if c.logical == "geometry"
         else ColumnSpec(c.name, c.logical, c.null != "never")
         for c in REGISTRY[name].columns
     )
-    return TableWrite(name, columns, tuple(dict(row) for row in rows))
+
+
+def table_write(name, rows):
+    return TableWrite(name, _columns(name), tuple(dict(row) for row in rows))
 
 
 def write_public(folder, rows):

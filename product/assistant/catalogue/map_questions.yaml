@@ -12,7 +12,7 @@ sentences:
     sentence_ar: لا توجد بعد أرقام لعدد السكان ضمن مسافة قيادة من هذا المكان.
   trips_by_origin:
     sentence_en: There are no figures yet for where trips into this district start.
-    sentence_ar: لا توجد بعد أرقام للأماكن التي تبدأ منها الرحلات إلى هذا الحي.
+    sentence_ar: لا توجد بعد أرقام للأماكن التي تبدأ منها الرحلات إلى هذا الحيّ.  # pending-native-review
   pay_and_homes:
     sentence_en: There are no figures yet for what people who live or work here earn.
     sentence_ar: لا توجد بعد أرقام لأجور من يسكنون هنا أو يعملون هنا.
@@ -690,6 +690,7 @@ questions:
   needs:
   - place
   next_keys:
+  - municipality_ages
   - places_nearby
   - land_prices
   text_en: How many people in each age group live in the area?
@@ -708,6 +709,34 @@ questions:
   - التركيبة العمرية
   - كم طفلا
   - الأطفال دون
+- question_key: municipality_ages
+  state: served
+  read: tool:residents_sheet
+  view: municipalities
+  part: ages
+  needs: []
+  next_keys:
+  - national_pay
+  - health_centres
+  - places_nearby
+  text_en: How many residents are in each age group in Qatar or a municipality?
+  # pending-native-review
+  text_ar: كم عدد السكان في كل فئة عمرية في قطر أو في بلدية معيّنة؟
+  wordings_en:
+  - residents by municipality
+  - population of Qatar by age
+  - ages in each municipality
+  - age groups by municipality
+  - residents by age in Qatar
+  - municipality by age
+  - age groups in Qatar
+  wordings_ar:
+  - سكان كل بلدية
+  - أعمار سكان قطر
+  - السكان حسب البلدية
+  - سكان قطر حسب العمر
+  - الفئات العمرية حسب البلدية
+  - أعمار سكان البلدية
 - question_key: site_choice
   state: not_yet
   read: age_by_area
@@ -894,7 +923,7 @@ questions:
   - sale_prices
   - planned_rail
   text_en: What land prices does the guide list by district?
-  text_ar: ما أسعار الأراضي في الدليل حسب الحي؟
+  text_ar: ما أسعار الأراضي في الدليل حسب الحيّ؟  # pending-native-review
   wordings_en:
   - prices does the guide list
   - land price
@@ -1079,6 +1108,7 @@ questions:
   needs:
   - activity
   next_keys:
+  - licences_issued_cancelled
   - licence_density
   - places_nearby
   - building_permits
@@ -1087,6 +1117,7 @@ questions:
   wordings_en:
   - active licences
   - hold a licence
+  - holds a licence
   - licences are active
   - many licences
   - licences in force
@@ -1099,10 +1130,12 @@ questions:
   - رخصة نجارة
   - تحمل رخصة في
   - يحمل رخصة في  # pending-native-review
+  - حاصل على رخصة في  # pending-native-review
+  - لديه رخصة في  # pending-native-review
   - شركة توظيف تتنافس
 - question_key: licences_issued_cancelled
-  state: not_yet
-  read: not_connected
+  state: served
+  read: tool:licence_changes
   view: municipalities
   part: years
   needs:
@@ -1215,8 +1248,8 @@ questions:
   - خطوات افتتاح
   - حزم الحوافز
 - question_key: national_pay
-  state: not_yet
-  read: not_connected
+  state: served
+  read: tool:pay_sheet
   view: calm
   part: pay
   needs: []
@@ -1228,10 +1261,19 @@ questions:
   text_ar: كيف يختلف متوسط الأجر في قطر بين المجموعات المهنية؟
   wordings_en:
   - national pay by occupation
+  - average monthly pay
+  - pay by occupation
+  - salaries by occupation
+  - wages by occupation
   - national mean pay
   - rising pay
   - occupation groups show
   wordings_ar:
+  # pending-native-review
+  - الأجر حسب المهنة
+  - متوسط الأجر الشهري
+  - الأجور حسب المهنة
+  - الرواتب حسب المهنة
   - الأجر الوطني
   - متوسط الأجر الوطني
   - ترتفع أجورها
@@ -1733,7 +1775,7 @@ questions:
   - empty_plots
   - land_prices
   text_en: Which plots are on the market in a district I choose?
-  text_ar: ما الأراضي المعروضة للبيع في حي أختاره؟
+  text_ar: ما الأراضي المعروضة للبيع في حيّ أختاره؟  # pending-native-review
   wordings_en:
   - for sale
   - plots for sale
@@ -1808,7 +1850,7 @@ questions:
   - people_by_hour
   - planned_rail
   text_en: Where do daily trips to a district I choose start?
-  text_ar: من أين تبدأ الرحلات اليومية إلى الحي الذي أختاره؟
+  text_ar: من أين تبدأ الرحلات اليومية إلى الحيّ الذي أختاره؟  # pending-native-review
   wordings_en:
   - trips into
   - daily trips

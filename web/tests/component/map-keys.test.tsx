@@ -242,7 +242,12 @@ describe.each(languages)('class boundaries in %s', (language) => {
       ).toEqual(Array(5).fill(words));
     }
     size(1024, 768);
-    expect(view.plate()!.textContent).not.toContain(words);
+    const compact = [
+      ...view.plate()!.querySelectorAll('li[data-class] [data-fact-id]'),
+    ];
+    expect(
+      compact.map((chip) => chip.previousElementSibling?.textContent),
+    ).toEqual(Array(5).fill(words));
     size(1440, 900);
     const one = fixture('zone_electricity_growth');
     const layer = one.layerPayload.layers[0]!;
@@ -328,7 +333,7 @@ describe.each(languages)('zoom guidance in %s', (language) => {
     const hint =
       language === 'en'
         ? 'Zoom in to see them separately.'
-        : 'قرّب الخريطة لترى كل عنصر على حدة.';
+        : 'يمكن تكبير الخريطة لرؤية كل عنصر على حدة.';
     const marked = () => view.container.querySelector(KEY)?.textContent ?? '';
     await view.change(fixture(key));
     expect(marked()).toContain(hint);
@@ -468,7 +473,11 @@ it.each(languages)(
     const line = view.container.querySelector(
       KEY + ' [data-excluded="missing_input"]',
     );
-    expect(line?.textContent).toBe(text(language, 'draw.reason.noData'));
+    expect(line?.textContent).toBe(
+      language === 'en'
+        ? 'Municipality with no published figure for the selected month and permit type.'
+        : 'بلدية لم يُنشر لها رقم لهذا النوع من الرخص في الشهر المختار.',
+    );
     expect(line?.querySelector('[aria-hidden="true"]')).not.toBeNull();
     await view.change(scene('construction_pipeline'));
     expect(view.container.querySelector(KEY + ' [data-excluded]')).toBeNull();

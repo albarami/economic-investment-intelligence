@@ -49,8 +49,14 @@ def tool_keys() -> tuple[str, ...]:
         "imports_sheet",
         "licence_table",
         "hotel_sheet",
+        "licence_changes",
+        "pay_sheet",
+        "business_size_sheet",
+        "visits_sheet",
         "listed_near",
         "district_compare",
+        "residents_sheet",
+        "transit_sheet",
     )
 
 
@@ -327,6 +333,17 @@ def public_card_descriptors(context: MakeAreaContext) -> tuple[ToolDescriptor, .
             "public_lineage_for_table",
             "sector_facts_sources",
         ),
+        "licence_changes": (
+            "public_release_manifest",
+            "market_reads_licence_issued",
+            "market_reads_licence_cancelled",
+            "market_reads_licence_issued_span",
+            "market_reads_licence_cancelled_span",
+            "market_reads_licences",
+            "market_reads_municipalities",
+            "public_lineage_for_table",
+            "sector_facts_sources",
+        ),
     }
 
     owned.update(
@@ -346,6 +363,57 @@ def public_card_descriptors(context: MakeAreaContext) -> tuple[ToolDescriptor, .
                 "place_reads_census",
                 "layer_district_geometry",
                 "public_release_manifest",
+                "public_lineage_for_table",
+                "sector_facts_sources",
+            ),
+        }
+    )
+
+    owned["residents_sheet"] = (
+        "public_release_manifest",
+        "market_reads_municipalities",
+        "sector_facts_residents_all",
+        "residents_reads_age",
+        "residents_reads_age_sex",
+        "public_lineage_for_table",
+        "sector_facts_sources",
+    )
+    owned.update(
+        {
+            "pay_sheet": (
+                "public_release_manifest",
+                "sector_facts_wages",
+                "public_lineage_for_table",
+                "sector_facts_sources",
+            ),
+        }
+    )
+    owned.update(
+        {
+            "business_size_sheet": (
+                "public_release_manifest",
+                "size_reads_rows",
+                "public_lineage_for_table",
+                "sector_facts_sources",
+            ),
+        }
+    )
+    owned.update(
+        {
+            "transit_sheet": (
+                "public_release_manifest",
+                "transit_reads_months",
+                "public_lineage_for_table",
+                "sector_facts_sources",
+            ),
+        }
+    )
+
+    owned.update(
+        {
+            "visits_sheet": (
+                "public_release_manifest",
+                "visit_reads_venues",
                 "public_lineage_for_table",
                 "sector_facts_sources",
             ),
@@ -437,7 +505,11 @@ def public_layer_descriptors() -> tuple[ToolDescriptor, ...]:
             "fdi_projects": ("layer_fdi_gazetteer",),
             "landmarks": ("layer_fdi_gazetteer", "layer_fdi_projects"),
             "land_prices": ("layer_district_geometry",),
-            "property_prices": ("layer_district_geometry", "layer_property_resi"),
+            "property_prices": (
+                "layer_district_geometry",
+                "layer_property_resi",
+                "layer_land_prices",
+            ),
             "night_lights": ("layer_night_lights_months", "layer_source_ids"),
             "construction_pipeline": (
                 "construction_pipeline_permits",

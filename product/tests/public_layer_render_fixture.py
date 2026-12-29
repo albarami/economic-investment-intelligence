@@ -13,6 +13,7 @@ from product.tests.public_http_support import Client
 from product.tests.test_tools_http import CardStore
 
 from eii_product.api.app import create_app
+from eii_product.api.public_layers import GUIDE_BOUNDS
 from eii_product.ledger.local import LocalLedger
 from eii_product.store.registry import PACKAGED, require_query
 
@@ -97,9 +98,16 @@ def seed_contract_rows(store):
 
 def registry_input(body, store):
     """Use the fixture's actual release/source/lineage rows, never invent a link."""
-    features = body["payload"]["layers"][0]["features"]
+    layer = body["payload"]["layers"][0]
     metrics = {}
-    for feature in features:
+    for district in layer.get("not_ranked", ()):
+        for state in district.get("use_states", ()):
+            for slot, metric, original, published in GUIDE_BOUNDS:
+                if slot in state:
+                    metrics[state[slot]] = metric
+                if original in state:
+                    metrics[state[original]] = published
+    for feature in layer["features"]:
         metrics[feature["fact_id"]] = feature["metric_key"]
         for slot, metric in (
             ("capex_fact_id", "fdi_capex"),

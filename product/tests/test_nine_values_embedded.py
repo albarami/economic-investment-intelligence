@@ -100,6 +100,9 @@ def test_t2_registered_read(loaded, kind, query, params):
         # These fields are outside these particular query projections.
         if kind in {"range", "missing", "zero"}:
             del row["as_of"]
+        if kind == "range":
+            assert row.pop("outline_meets_district") is True
+            row["outline_relation"] = "meets"
         if kind == "text":
             del row["source_id"]
         if kind == "series":
@@ -111,13 +114,12 @@ def test_t2_registered_read(loaded, kind, query, params):
 def test_t2_point_query_has_no_range_ends(loaded):
     """The layer returns both ends. The point projection exposes only the null single."""
     rows, _, store = loaded
-    result = store.fetch(
-        PACKAGED.lookup("point_here_land_prices"), {"district_key": ["district-alpha"]}
-    )
+    result = store.fetch(PACKAGED.lookup("point_here_land_prices"), {})
     (row,) = result.rows
-    assert dict(zip(result.columns, row, strict=True)) == {
-        key: value
-        for key, value in rows["range"][0].items()
-        if key not in {"as_of", "guide_price_low", "guide_price_high"}
-    }
+    (expected,) = stored_rows(rows["range"])
+    for key in ("as_of", "guide_price_low", "guide_price_high"):
+        del expected[key]
+    assert expected.pop("outline_meets_district") is True
+    expected["outline_relation"] = "meets"
+    assert dict(zip(result.columns, row, strict=True)) == expected
     assert rows["range"][0]["guide_price_low"] < rows["range"][0]["guide_price_high"]

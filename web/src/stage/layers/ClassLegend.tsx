@@ -2,7 +2,6 @@ import { useId } from 'react';
 import { FactChip } from '../../facts/FactChip';
 import type { FactRegistry } from '../../facts/registry';
 import { direction, text, type Language, type StringKey } from '../../i18n';
-import { useLargeMap } from './large-map';
 import type { ClassBreakGroup } from './payload';
 import { rampToken } from './ramp';
 
@@ -24,6 +23,11 @@ const GUIDE_USES = new Map<string, StringKey>([
   ['CommercialPrices', 'layers.guide.commercial'],
 ]);
 
+export function guideUseLabel(name: string, language: Language) {
+  const key = GUIDE_USES.get(name);
+  return key && text(language, key);
+}
+
 export function GuideUse({
   name,
   language,
@@ -31,17 +35,16 @@ export function GuideUse({
   name: string;
   language: Language;
 }) {
-  const key = GUIDE_USES.get(name);
-  return key ? (
-    text(language, key)
-  ) : (
-    <FactChip
-      variant="reference"
-      kind="published_text"
-      value={name}
-      recordId={name}
-      language={language}
-    />
+  return (
+    guideUseLabel(name, language) ?? (
+      <FactChip
+        variant="reference"
+        kind="published_text"
+        value={name}
+        recordId={name}
+        language={language}
+      />
+    )
   );
 }
 
@@ -51,6 +54,7 @@ export function ClassLegend({
   registry,
   onOpenChain,
   sayOneValue = false,
+  hasRanges = false,
 }: {
   group: ClassBreakGroup;
   language: Language;
@@ -58,10 +62,11 @@ export function ClassLegend({
   onOpenChain: (id: string) => void;
   /** MTH-126 layers only: one class there means that every value is equal. */
   sayOneValue?: boolean;
+  hasRanges?: boolean;
 }) {
   const legendId = useId();
   const oneValue = sayOneValue && group.breaks.length === 1;
-  const showLimit = useLargeMap() && sayOneValue && !oneValue;
+  const showLimit = sayOneValue && !oneValue;
   return (
     <section data-part="class-legend" data-group={group.group_key ?? undefined}>
       {group.group_key ? (
@@ -72,7 +77,11 @@ export function ClassLegend({
           const label = `${legendId}-${band.class_id}`;
           const name = text(
             language,
-            oneValue ? 'stage.scale.single' : CLASS_TEXT[band.class_id],
+            oneValue
+              ? hasRanges
+                ? 'range.equal'
+                : 'stage.scale.single'
+              : CLASS_TEXT[band.class_id],
           );
           return (
             <li

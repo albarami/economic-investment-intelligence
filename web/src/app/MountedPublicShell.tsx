@@ -35,7 +35,12 @@ import { TopBar, type Theme } from './TopBar';
 import { useBarEdge } from './bar-edge';
 import { setMotionPaused, systemReducesMotion } from '../state/motion';
 import { OpenSales, SaleButtons } from '../stage/layers/PublicLayers';
-import { LayerLoadingContext, useLargeMap } from '../stage/layers/large-map';
+import { acceptPayload } from '../stage/layers/refuse';
+import {
+  LayerLoadingContext,
+  LayerHiddenContext,
+  useLargeMap,
+} from '../stage/layers/large-map';
 import { FactChip } from '../facts/FactChip';
 import { SegmentText } from '../stage/layers/Segments';
 import {
@@ -203,8 +208,31 @@ export function MountedPublicShell({
   /** The Guided story's step; null on the question entry's own path. */
   const [guided, setGuided] = useState<number | null>(null);
   const [baseLayer, setLayer] = useState<LayerKey>('zone_electricity_growth');
-  const override = manual && held?.id === manual.id ? manual.key : undefined;
+  const [visibility, setVisibility] = useState<{
+    id?: number;
+    layer: LayerKey;
+    hidden: boolean;
+  }>();
+  // Accepting a new area reissues the same question with the same values.
+  // Back removes the old turn from the stack and starts a fresh choice.
+  const sameQuestion =
+    visibility?.id === held?.id ||
+    (held &&
+      past.some(
+        (turn) =>
+          turn.id === visibility?.id &&
+          turn.asked.key === held.asked.key &&
+          turn.asked.values === held.asked.values,
+      ));
+  const override =
+    manual &&
+    (held?.id === manual.id || (sameQuestion && manual.id === visibility?.id))
+      ? manual.key
+      : undefined;
   const layer = override ?? mapped ?? baseLayer;
+  const change =
+    sameQuestion && visibility?.layer === layer ? visibility : undefined;
+  const hidden = !!change?.hidden;
   const [month, setMonth] = useState<string>();
   const [answers, setAnswers] = useState(initialAnswers);
   const { loaded, story, split } = answers;
@@ -252,16 +280,25 @@ export function MountedPublicShell({
       : undefined;
   // Going back to the same area or month starts a fresh request, not a replay.
   const selection = useMemo(
-    () => ({ layer, areaId, month }),
-    [layer, areaId, month],
+    () => ({ layer, areaId, month, change }),
+    [layer, areaId, month, change],
   );
   const current = loaded?.selection === selection;
+  // A district answer still needs the guide's price conversion in its source
+  // drawer. The clock still needs the choice of night. Neither redraws the map.
+  const keep =
+    change &&
+    loaded?.selection.layer === layer &&
+    (layer === 'night_lights' || (layer === 'land_prices' && layer === mapped));
   const heldLayer =
-    current && loaded?.result !== 'withdrawn' ? (loaded?.result ?? null) : null;
+    (current || keep) && loaded?.result !== 'withdrawn'
+      ? (loaded?.result ?? null)
+      : null;
   // Keep a refusal visible on phones until the replacement request settles.
-  const layerFailed = (!large || current) && loaded?.result === null;
+  const layerFailed =
+    ((!large && !change) || current) && loaded?.result === null;
   useEffect(() => {
-    if (scene !== 'area') return;
+    if (scene !== 'area' || hidden) return;
     const token = ++layerGeneration.current;
     const { layer, areaId, month } = selection;
     const request =
@@ -285,8 +322,9 @@ export function MountedPublicShell({
       });
     return () => {
       layerGeneration.current += 1;
+      request.abort?.();
     };
-  }, [selection, scene]);
+  }, [selection, scene, hidden]);
   const heldStory =
     story &&
     area.presented?.showLayers &&
@@ -342,6 +380,7 @@ export function MountedPublicShell({
     opening?.select(null);
     setAsked(undefined);
     setManual(undefined);
+    setVisibility(undefined);
     setNamed(null);
     resetArea();
     setMonth(undefined);
@@ -442,7 +481,26 @@ export function MountedPublicShell({
   const noLayerData =
     mounted?.status === 'NO_DATA' &&
     mounted.payload.layers.every((row) => row.features.length === 0);
+  // Even a successful read can be refused by the map.
+  const shown = useMemo(
+    () =>
+      change &&
+      current &&
+      mounted &&
+      registry &&
+      !noLayerData &&
+      acceptPayload(mounted.payload, registry).ok,
+    [change, current, mounted, registry, noLayerData],
+  );
+  function setLayerVisible(visible: boolean) {
+    setVisibility({
+      id: change?.id ?? held?.id,
+      layer,
+      hidden: !visible,
+    });
+  }
   function chooseLayer(key: LayerKey) {
+    setVisibility(undefined);
     setAnswers((held) => ({ ...held, loaded: null }));
     setMonth(undefined);
     if (held && mapped)
@@ -459,14 +517,19 @@ export function MountedPublicShell({
       language={language}
       layer={layer}
       large={large}
+      visibility={hidden ? 'hidden' : shown ? 'shown' : undefined}
+      onVisibility={setLayerVisible}
       onChoose={chooseLayer}
     />
   );
-  const loading = scene === 'area' && (!loaded || !current) && !layerFailed;
-  const layerStatus = layerFailed ? (
+  const loading =
+    scene === 'area' && !hidden && (!loaded || !current) && !layerFailed;
+  const layerStatus = hidden ? null : layerFailed ? (
     <p role="alert">{text(language, 'layers.unavailable')}</p>
   ) : loading ? (
-    <p role="status">{text(language, 'stage.layerLoading')}</p>
+    <p role={change ? undefined : 'status'}>
+      {text(language, 'stage.layerLoading')}
+    </p>
   ) : noLayerData ? (
     <p role="status">{text(language, 'draw.reason.noData')}</p>
   ) : null;
@@ -607,10 +670,12 @@ export function MountedPublicShell({
                 onPlace={openPlace}
                 onFound={area.choice ? leaveArea : undefined}
                 onStart={(key) => {
+                  setVisibility(undefined);
                   setLayer(key);
                   setScene('layer');
                 }}
                 onGuided={() => {
+                  setVisibility(undefined);
                   setGuided(0);
                   setScene('area');
                 }}
@@ -625,6 +690,8 @@ export function MountedPublicShell({
               />
             ) : (
               <>
+                {!large && chooser}
+                {!large && layerStatus}
                 {area.choice && !held && (
                   <button
                     type="button"
@@ -649,7 +716,6 @@ export function MountedPublicShell({
                       registry &&
                       !noLayerData ? (
                         <GuidePair
-                          key={held.id}
                           payload={mounted.payload}
                           registry={registry}
                           language={language}
@@ -735,7 +801,6 @@ export function MountedPublicShell({
                     onAsk={ask}
                   />
                 )}
-                {!large && chooser}
                 {permits?.month && permits.months ? (
                   <section data-part="permit-months">
                     <SaleButtons
@@ -765,7 +830,6 @@ export function MountedPublicShell({
                     ) : null}
                   </section>
                 ) : null}
-                {!large && layerStatus}
                 {mounted?.payload.layers.flatMap((row) =>
                   row.key === 'public_places' &&
                   mounted.input.tables.some(
@@ -816,7 +880,9 @@ export function MountedPublicShell({
   return (
     <LayerLoadingContext.Provider value={large && loading}>
       <OpenSales.Provider value={() => chooseLayer('property_prices')}>
-        {page}
+        <LayerHiddenContext.Provider value={hidden || (!!change && !current)}>
+          {page}
+        </LayerHiddenContext.Provider>
       </OpenSales.Provider>
     </LayerLoadingContext.Provider>
   );

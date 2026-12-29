@@ -4,6 +4,7 @@
  * every view change, building updates through the map handle, picking and the
  * legend. Invented buildings SYN-B-* from the route's own fixture body.
  */
+import { readFileSync } from 'node:fs';
 import {
   act,
   cleanup,
@@ -14,7 +15,7 @@ import {
 } from '@testing-library/react';
 import type { Layer, PickingInfo } from '@deck.gl/core';
 import type { ComponentProps } from 'react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 
 import { text, type Language } from '../../src/i18n';
 import { Stage } from '../../src/stage/Stage';
@@ -32,6 +33,7 @@ import type { MapHandle } from '../../src/stage/map-boot';
 import { useBuildings } from '../../src/stage/use-buildings';
 import { heightsBody } from '../fixtures/building-heights';
 import { EMPTY, NEAR, fakeMap, serve } from '../fixtures/building-stage';
+import { fcPayload, fcRegistry } from '../fixtures/fc-firms';
 import { viewport } from '../fixtures/window-size';
 import { fixture } from '../unit/drawn-stage';
 
@@ -662,6 +664,174 @@ function noteOf(container: HTMLElement) {
     everySentence: container.querySelectorAll('[data-words]').length,
     more,
   };
+}
+
+// Use the cascade, including Atlas specificity and source order. The browser
+// audit separately checks the measured boxes and hit targets.
+function applyKeyStyles(container: HTMLElement) {
+  container.classList.add('opening-app', 'atlas', 'mounted-opening');
+  const style = document.createElement('style');
+  style.textContent = ['styles/tokens', 'styles/answer', 'atlas/panels']
+    .map((file) => readFileSync(`src/${file}.css`, 'utf8'))
+    .join('\n');
+  document.head.append(style);
+  onTestFinished(() => style.remove());
+}
+
+it.each(['active-legend', 'mark-legend'])(
+  'T1 gives the %s the only box and scroll area for the heights note',
+  async (key) => {
+    const { container, change } = await keyedStage('en', 390, 844);
+    applyKeyStyles(container);
+    if (key === 'mark-legend') {
+      const excluded = fixture('zone_electricity_growth');
+      const zone = excluded.layerPayload.layers[0]!;
+      zone.features.length = 0;
+      delete zone.class_breaks;
+      await change(excluded);
+    }
+    const { note } = noteOf(container);
+    expect(note.parentElement!.className).toBe(key);
+    const style = getComputedStyle(note);
+    expect(style.display).toBe('contents');
+    expect(style.position || 'static').toBe('static');
+    for (const axis of ['block', 'inline']) {
+      for (const edge of ['', '-start', '-end']) {
+        expect(style.getPropertyValue('inset-' + axis + edge) || 'auto').toBe(
+          'auto',
+        );
+      }
+    }
+    expect(style.maxBlockSize || 'none').toBe('none');
+    expect(style.overflowY || 'visible').toBe('visible');
+    const box = getComputedStyle(note.parentElement!);
+    expect(box.overflow).toBe('auto');
+    expect(box.maxBlockSize).toContain('15.5rem');
+  },
+);
+
+it('T1 keeps the standalone note in the key corner on small windows', async () => {
+  const { container, change, media } = await keyedStage('ar', 390, 844);
+  applyKeyStyles(container);
+  await change({ layerPayload: null });
+  const { note, onStage } = noteOf(container);
+  expect(onStage).toBe(true);
+  const style = getComputedStyle(note);
+  expect(style.position).toBe('absolute');
+  expect(style.insetBlock).toBe('var(--eii-space-2) auto');
+  expect(style.insetInline).toBe('var(--eii-space-2) auto');
+  expect(style.overflowY).toBe('auto');
+  expect(style.maxBlockSize).toContain('15.5rem');
+  media.resize(1440, 900);
+  const large = getComputedStyle(noteOf(container).note);
+  expect(large.position).toBe('absolute');
+  expect(large.insetInlineEnd).toBe('var(--eii-space-4)');
+  expect(large.insetBlockEnd).toBe('var(--eii-space-4)');
+  expect(large.maxBlockSize).toBe('50%');
+});
+
+function keyContents(key: Element) {
+  return [...key.children]
+    .filter((part) => !part.matches(NOTE))
+    .map((part) => ({
+      words: part.textContent,
+      fact: part.getAttribute('data-fact-id'),
+      sources: [...part.querySelectorAll('[data-fact-id]')].map((chip) =>
+        chip.getAttribute('data-fact-id'),
+      ),
+      display: getComputedStyle(part).display,
+    }));
+}
+
+// A contents wrapper contributes its children directly to the flex order.
+function keyOrder(key: Element) {
+  return [...key.children]
+    .flatMap((part) =>
+      getComputedStyle(part).display === 'contents'
+        ? [...part.children]
+        : [part],
+    )
+    .sort(
+      (a, b) =>
+        Number(getComputedStyle(a).order) - Number(getComputedStyle(b).order),
+    );
+}
+
+for (const language of ['en', 'ar'] as const) {
+  for (const layer of [
+    'zone_electricity_growth',
+    'night_lights',
+    'land_prices',
+    'fc_firms_per_tower',
+  ] as const) {
+    it(`T2 keeps the complete ${layer} key and puts the height warning before the limits (${language})`, async () => {
+      const { container, change, media } = await keyedStage(
+        language,
+        1440,
+        900,
+      );
+      applyKeyStyles(container);
+      const scene =
+        layer === 'fc_firms_per_tower'
+          ? { layerPayload: fcPayload(), registry: fcRegistry() }
+          : fixture(layer);
+      await change(scene);
+      const payload = scene.layerPayload;
+      const bands =
+        payload.fc_firms?.breaks ?? payload.layers[0]!.class_breaks![0]!.breaks;
+      const large = container.querySelector(KEY)!;
+      expect(large.getAttribute('data-layer')).toBe(layer);
+      expect(noteOf(container).onStage).toBe(true);
+      const contents = keyContents(large);
+      const words = noteOf(container).note.textContent;
+      const limits = [...large.querySelectorAll('li[data-class]')];
+      expect(
+        limits.map((item) =>
+          item.querySelector('.chip')?.getAttribute('data-fact-id'),
+        ),
+      ).toEqual(bands.map((band) => band.fact_id));
+      for (const item of limits) {
+        expect(item.querySelector('.chip-num')?.textContent).toBeTruthy();
+        if (layer !== 'fc_firms_per_tower')
+          expect(
+            item.querySelector('.chip')?.previousElementSibling?.textContent,
+          ).toBe(text(language, 'layers.class.upTo'));
+      }
+      if (layer === 'night_lights')
+        expect(large.querySelector('[data-legend="unit"]')?.textContent).toBe(
+          text(language, 'unit.radiance_nw_cm2_sr'),
+        );
+      if (layer === 'zone_electricity_growth')
+        expect(large.querySelector('[data-legend="scope"]')?.textContent).toBe(
+          text(language, 'market.sheet.scope'),
+        );
+
+      for (const [width, height] of [
+        [390, 844],
+        [320, 740],
+        [844, 390],
+        [1280, 480],
+      ] as const) {
+        media.resize(width, height);
+        const key = container.querySelector(KEY)!;
+        expect(keyContents(key)).toEqual(contents);
+        const { note, inKey } = noteOf(container);
+        expect(inKey).toBe(true);
+        expect(note.textContent).toBe(words);
+        const order = keyOrder(key);
+        const first = note.querySelector('[data-words="heights-estimates"]')!;
+        const scale = key.querySelector('[data-part="class-legend"]')!;
+        expect(order[0]?.tagName).toBe('STRONG');
+        expect(order[1]?.getAttribute('data-fact-chip')).toBe('reference');
+        expect(order[2]?.getAttribute('data-legend')).toBe('direction');
+        expect(order.indexOf(first)).toBe(3);
+        expect(order.indexOf(first)).toBeLessThan(order.indexOf(scale));
+        expect(order.indexOf(note.lastElementChild!)).toBeGreaterThan(
+          order.indexOf(scale),
+        );
+      }
+    });
+  }
 }
 
 for (const language of ['en', 'ar'] as const) {

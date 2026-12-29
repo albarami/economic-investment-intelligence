@@ -1,9 +1,11 @@
 import { expect, it } from 'vitest';
+import { splitDistrict } from '../fixtures/guide-districts';
 import { createRegistry } from '../../src/facts/registry';
 import { acceptPayload } from '../../src/stage/layers/refuse';
 import type { LayerPayload } from '../../src/stage/layers/payload';
 import { rangeScene, homes, shops } from '../fixtures/guide-ranges';
 import { factId } from '../fixtures/facts';
+import { plain } from '../fixtures/layers';
 import hero from '../fixtures/hero-layer.json';
 
 function answer(...args: Parameters<typeof acceptPayload>) {
@@ -23,6 +25,56 @@ function checked() {
 const invalid = { ok: false, code: 'not_ranked_invalid' };
 const mismatch = { ok: false, code: 'measure_on_named_feature' };
 const unresolved = { ok: false, code: 'incomplete_source_chain' };
+
+it('land district names keep the entry closed', () => {
+  const { missing, accept } = checked();
+  Object.assign(missing, { name_ar: [plain('حي مخترع')] });
+  expect(accept()).toMatchObject({ ok: true });
+  Object.assign(missing, { other_name: [plain('حي مخترع')] });
+  expect(accept()).toEqual(invalid);
+});
+
+it('land district names are not admitted on electricity entries', () => {
+  const payload = structuredClone(hero.payload) as unknown as LayerPayload;
+  expect(answer(payload)).toMatchObject({ ok: true });
+  Object.assign(payload.layers[0]!.not_ranked![0]!, {
+    name_ar: [plain('حي مخترع')],
+  });
+  expect(answer(payload)).toEqual(invalid);
+});
+
+it.each([
+  ['null', null],
+  ['non-list', 'حي مخترع'],
+  ['empty', []],
+  ['null segment', [null]],
+  ['blank', [plain('  ')]],
+  ['extra field', [{ ...plain('حي مخترع'), extra: true }]],
+  [
+    'wrong reference',
+    [
+      {
+        kind: 'reference',
+        referenceKind: 'calendar_year',
+        value: '2025',
+        recordId: 'INVENTED',
+      },
+    ],
+  ],
+] as const)('land district names refuse %s', (_, name_ar) => {
+  const { missing, accept } = checked();
+  Object.assign(missing, { name_ar });
+  expect(accept()).toEqual(invalid);
+});
+
+it.each(['7', '٧', '۷'])(
+  'land district names refuse a plain digit %s',
+  (digit) => {
+    const { missing, accept } = checked();
+    Object.assign(missing, { name_ar: [plain('حي مخترع ' + digit)] });
+    expect(accept()).toEqual({ ok: false, code: 'numeral_in_plain_segment' });
+  },
+);
 
 it('T5 accepts the complete partition and resolves every range id', () => {
   const { accept, bounds } = checked();
@@ -147,7 +199,9 @@ it.each([
 });
 it('T5 binds the limits to this district', () => {
   const { layer, accept } = checked();
-  layer.not_ranked![0]!.feature_id = 'district:INVENTED-district-x';
+  const zone = layer.not_ranked![0]!;
+  zone.district_code = 'district:INVENTED-district-x';
+  zone.feature_id = zone.district_code + ':' + homes;
   expect(accept()).toEqual(mismatch);
 });
 it('T5 checks a different verified release', () => {
@@ -254,4 +308,124 @@ it('T5 requires attribution for a source unique to the limits', () => {
   const { layerPayload, accept } = checked();
   layerPayload.sources = layerPayload.sources.slice(0, -1);
   expect(accept()).toEqual({ ok: false, code: 'missing_attribution' });
+});
+
+it('T4 accepts two outlines sharing district prices and geography', () => {
+  const { layerPayload, registry } = splitDistrict();
+  expect(answer(layerPayload, registry)).toMatchObject({ ok: true });
+});
+
+it.each([
+  'use on two outlines',
+  'use on neither outline',
+  'available and missing',
+  'different availability',
+  'shorter availability',
+  'missing district code',
+  'empty states',
+  'repeated feature',
+  'wrong first use',
+  'unknown district prefix',
+  'empty district',
+  'non-string district',
+  'state order',
+  'mixed absence',
+] as const)('T4 refuses %s', (fault) => {
+  const { layerPayload, registry, first, second } = splitDistrict();
+  const layer = layerPayload.layers[0]!;
+  switch (fault) {
+    case 'use on two outlines':
+      first.use_states.push({
+        use_category: 'invented_use',
+        reason_key: 'no_price_for_this_use',
+      });
+      break;
+    case 'use on neither outline':
+      first.use_states.pop();
+      break;
+    case 'available and missing':
+      first.use_states.splice(1, 0, {
+        use_category: 'ResidentialPrices',
+        reason_key: 'no_price_for_this_use',
+      });
+      break;
+    case 'different availability':
+      second.available_uses = [...second.available_uses!].reverse();
+      break;
+    case 'shorter availability':
+      second.available_uses = second.available_uses!.slice(0, 1);
+      break;
+    case 'missing district code':
+      Reflect.deleteProperty(second, 'district_code');
+      break;
+    case 'empty states':
+      layer.not_ranked = [
+        first,
+        second,
+        {
+          ...first,
+          feature_id: first.district_code + ':undefined',
+          use_states: [],
+        },
+      ];
+      break;
+    case 'repeated feature':
+      layer.features[0]!.feature_id = second.feature_id;
+      break;
+    case 'wrong first use':
+      first.feature_id = first.district_code + ':ResidentialPriceFlats';
+      break;
+    case 'unknown district prefix':
+    case 'empty district':
+    case 'non-string district': {
+      const code =
+        fault === 'empty district'
+          ? 'district:'
+          : fault === 'non-string district'
+            ? [first.district_code]
+            : 'other:invented';
+      for (const zone of [first, second]) {
+        Object.assign(zone, {
+          district_code: code,
+          feature_id: code + ':' + zone.use_states[0]!.use_category,
+        });
+      }
+      break;
+    }
+    case 'state order':
+      second.use_states.reverse();
+      second.feature_id = second.district_code + ':invented_use';
+      break;
+    case 'mixed absence':
+      Object.assign(second.use_states[1]!, {
+        reason_key: 'no_price_in_release',
+      });
+      break;
+  }
+  expect(answer(layerPayload, registry)).toEqual(invalid);
+});
+
+it('T4 refuses duplicate priced feature ids even without gaps', () => {
+  const { layerPayload, registry } = splitDistrict();
+  const layer = layerPayload.layers[0]!;
+  delete layer.not_ranked;
+  expect(answer(layerPayload, registry)).toMatchObject({ ok: true });
+  layer.features[1]!.feature_id = layer.features[0]!.feature_id;
+  expect(answer(layerPayload, registry)).toEqual(invalid);
+});
+
+it('T4 checks absence across outlines even when each one is consistent', () => {
+  const { layer, layerPayload, registry, missing } = rangeScene();
+  const [first, second] = missing.use_states;
+  layer.not_ranked = [
+    { ...missing, use_states: [first!] },
+    {
+      ...missing,
+      feature_id: missing.district_code + ':' + homes,
+      use_states: [second!],
+    },
+  ];
+  expect(answer(layerPayload, registry)).toMatchObject({ ok: true });
+  Object.assign(second!, { reason_key: 'price_withheld' });
+  expect(answer(layerPayload, registry)).toEqual(invalid);
 });

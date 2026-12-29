@@ -1212,6 +1212,23 @@ async function expectNoRing(page: Page) {
 }
 const CHOSEN_EN = 'This card is for the area you chose.';
 const CHOSEN_AR = 'هذه البطاقة تخص المنطقة التي اخترتها.';
+// Chromium may drop the body of an answer the page has let go before the test
+// reads it. The same address is then read once more and checked in full.
+async function readBody(page: Pick<Page, 'request'>, response: Response) {
+  try {
+    return await response.json();
+  } catch (error) {
+    if (
+      !String(error).includes('No data found for resource') ||
+      response.request().method() !== 'GET'
+    )
+      throw error;
+    const again = await page.request.get(response.url());
+    expect(again.status(), response.url()).toBe(response.status());
+    return again.json();
+  }
+}
+
 function watch(page: Page, origin: string, opening = false) {
   const forbidden: string[] = [];
   const chainIds = new Set<string>();
@@ -1267,12 +1284,12 @@ function watch(page: Page, origin: string, opening = false) {
         url.pathname.startsWith('/api/') &&
         response.headers()['content-type']?.includes('json'))
     ) {
-      const body = await response.json();
+      const body = await readBody(page, response);
       if (opening) checkFacts(body);
       else for (const fact of body.facts ?? []) checkFact(fact);
     }
     if (url.pathname.startsWith('/api/facts/')) {
-      const chain = await response.json();
+      const chain = await readBody(page, response);
       expect(chain.lineage.method).toBeTruthy();
       expect(chain.lineage.methodVersion).toBeTruthy();
       for (const source of chain.sources) {
@@ -1300,6 +1317,32 @@ function watch(page: Page, origin: string, opening = false) {
   }
   return { forbidden, facts, chainIds, routes, fonts, fontEvents, drain };
 }
+
+test('a dropped answer is read again and never skipped', async () => {
+  const lost = new Error('Protocol error: No data found for resource');
+  const answer = (method: string, error: Error) =>
+    ({
+      json: () => Promise.reject(error),
+      request: () => ({ method: () => method }),
+      status: () => 200,
+      url: () => 'http://127.0.0.1/api/facts/INVENTED',
+    }) as unknown as Response;
+  const server = (status: number) =>
+    ({
+      request: {
+        get: async () => ({ status: () => status, json: async () => 'again' }),
+      },
+    }) as unknown as Page;
+  expect(await readBody(server(200), answer('GET', lost))).toBe('again');
+  await expect(readBody(server(404), answer('GET', lost))).rejects.toThrow();
+  await expect(readBody(server(200), answer('POST', lost))).rejects.toThrow(
+    lost.message,
+  );
+  const other = new Error('not JSON');
+  await expect(readBody(server(200), answer('GET', other))).rejects.toThrow(
+    other.message,
+  );
+});
 
 test('opening checks fact and input provenance on other JSON routes', async ({
   page,
@@ -1793,14 +1836,12 @@ async function expectLayerChain(
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   await expect(dialog).toHaveAttribute('data-fact-id', id);
-  const reference = '[data-fact-chip="reference"][data-state="ready"]';
-  await expect(dialog.locator(`[data-part="table"] ${reference}`)).toHaveText(
-    table,
-  );
-  await expect(dialog.locator(`[data-part="method"] ${reference}`)).toHaveText([
-    lineage.method,
-    lineage.methodVersion,
-  ]);
+  expect(lineage.method).toMatch(/\S/);
+  expect(lineage.methodVersion).toMatch(/\S/);
+  await expect(dialog.locator('[data-part="table"]')).toHaveCount(0);
+  const method = dialog.locator('[data-part="method"]');
+  await expect(method).toHaveAttribute('data-method', lineage.method);
+  await expect(method.locator('[data-fact-chip="reference"]')).toHaveCount(0);
   const row = dialog.locator('[data-part="source"]');
   await expect(row).toHaveCount(1);
   for (const [key, value] of [
@@ -3396,6 +3437,32 @@ for (const lang of ['en', 'ar'] as const) {
       await chip.focus();
       await expect(chip).toBeFocused();
       await checkAnswer(page, false);
+    }
+  });
+
+  test(`Mounted first view with a longer map licence (${lang})`, async ({
+    page,
+    mounted,
+  }) => {
+    await namedAnswer(page, mounted.origin, lang, 360, 640);
+    const strip = page.locator('.stage-credits[data-compact]');
+    const licence = strip.locator(':scope > p > span');
+    const update =
+      lang === 'ar'
+        ? 'بيانات الخريطة: ترخيص قاعدة البيانات المفتوحة (ODbL)'
+        : 'Map data: the Open Database License (ODbL)';
+    const main =
+      lang === 'ar'
+        ? 'بيانات الخريطة: رخصة قاعدة البيانات المفتوحة (ODbL)'
+        : text(lang, 'stage.mapDataLicence');
+    const longer =
+      update + (lang === 'ar' ? ' الإلكتروني' : ' acknowledgements');
+    for (const words of [main, update, longer]) {
+      await licence.evaluate((node, value) => {
+        node.textContent = ' ' + value;
+      }, words);
+      await checkAnswer(page, true);
+      await expect(licence).toHaveText(words);
     }
   });
 

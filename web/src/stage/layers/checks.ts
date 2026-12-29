@@ -11,6 +11,7 @@ import {
   FC_DIRECTION_KEYS,
   FC_LEGEND_CLASS_KEYS,
   guideSlots,
+  type ClassBreakGroup,
   type GuideRange,
   type GuideState,
   SCREEN_NOTE_KEYS,
@@ -600,11 +601,30 @@ export function publishedFdiPoint(
   );
 }
 
-export function validGuideState(state: GuideState): boolean {
+export function validGuideState(
+  state: GuideState,
+  bands: ClassBreakGroup['breaks'],
+): boolean {
   if (!isRecord(state)) return false;
   const keys = ['reason_key', 'use_category'];
   switch (state.reason_key) {
-    case 'range_published':
+    case 'range_published': {
+      if (
+        !bands.length ||
+        'low_position' in state ||
+        'high_position' in state
+      ) {
+        const order = bands.length
+          ? ['below', ...bands.map((b) => b.class_id), 'above']
+          : ['unscaled'];
+        const { low_position: low, high_position: high } = state;
+        if (
+          !isClosedMember(order, low) ||
+          !isClosedMember(order.slice(order.indexOf(low)), high)
+        )
+          return false;
+        keys.push('low_position', 'high_position');
+      }
       keys.push('price_basis', 'low_fact_id', 'high_fact_id');
       if (state.price_basis === 'per_ft2') {
         if (state.price_divisor !== '0.09290304') return false;
@@ -615,6 +635,7 @@ export function validGuideState(state: GuideState): boolean {
         );
       } else if (state.price_basis !== 'per_m2') return false;
       break;
+    }
     case 'price_withheld':
     case 'no_price_for_this_use':
     case 'no_price_in_release':

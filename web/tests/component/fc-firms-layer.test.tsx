@@ -200,7 +200,7 @@ describe('firms by tower layer', () => {
     expect(legend?.textContent).toContain('lowest');
     expect(legend?.textContent).toContain('highest');
     expect(legend?.textContent).toContain('Show as table');
-    expect(legend?.textContent).toContain('Method and source');
+    expect(legend?.textContent).toContain('Source and terms');
     expect(
       legend?.querySelector('[data-note="zone-without-district"]'),
     ).toBeTruthy();
@@ -227,7 +227,7 @@ describe('firms by tower layer', () => {
     expect(card?.textContent).not.toContain('jobs');
   });
 
-  it('keeps the new strings in both languages and pins model review', () => {
+  it('keeps both languages and marks the changed source action pending', () => {
     const keys = [
       'layers.fc.name',
       'layers.fc.unit',
@@ -243,7 +243,13 @@ describe('firms by tower layer', () => {
     for (const key of keys) {
       expect(en.strings[key].length).toBeGreaterThan(0);
       expect(ar.strings[key].length).toBeGreaterThan(0);
-      expect(ar.review[key]).toBe('model-review');
+      expect(ar.review[key], key).toBe(
+        key === 'layers.fc.zone' ||
+          key === 'layers.fc.district' ||
+          key === 'layers.fc.method'
+          ? 'pending-native-review'
+          : 'model-review',
+      );
     }
   });
 });

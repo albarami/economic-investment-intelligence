@@ -188,6 +188,6 @@ it('I-b names the missing retrieval date instead of showing a chain', () => {
   expect(
     missing?.querySelector('[data-missing="retrieval_date"]'),
   ).toBeTruthy();
-  expect(missing?.textContent).toBe(text('en', 'drawer.link.retrieval_date'));
+  expect(missing?.textContent).toBe(text('en', 'drawer.missing'));
   expect(container.querySelector('[data-part="source"]')).toBeNull();
 });

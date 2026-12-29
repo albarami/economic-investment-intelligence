@@ -486,12 +486,11 @@ test('map: handle', async ({ browser, mounted }) => {
   );
 });
 
-// The opening reads the release for each of its two map layers and the area
-// for its one. The story reads it once more for its card, after it asked the
-// card's tool; refusing that read also prevents the card from being displayed.
-// The tool's request is held until the three layer reads have passed, so that
-// a late layer cannot take the refusal meant for the story.
-const LAYER_READS = 3;
+// The English opening loads health_centres and rail_plan, then the area
+// loads zone_electricity_growth. Choosing the garden loads landmarks to
+// preview its verified point before a size is chosen. Each reads the release
+// once. Only the story reads it after the night_lights tool for its card.
+const LAYER_READS = 4;
 for (const reader of ['map layer', 'story'] as const) {
   test(`map: release read of the ${reader}`, async ({ browser, mounted }) => {
     let passed = 0;
@@ -508,16 +507,26 @@ for (const reader of ['map layer', 'story'] as const) {
         passed += 1;
         return route.fallback();
       });
-      if (reader === 'story')
-        await context.route(TOOL, async (route) => {
-          // At most ten seconds; without the three reads nothing is refused.
-          for (let i = 0; i < 100 && passed < LAYER_READS; i += 1)
-            await new Promise((resolve) => setTimeout(resolve, 100));
+      if (reader === 'story') {
+        // Presenting the area cancels the preview. Hold the first area
+        // request for at most ten seconds so a slow preview gets its read.
+        await context.route(
+          '**/api/tools/make_area',
+          async (route) => {
+            for (let i = 0; i < 100 && passed < LAYER_READS; i += 1)
+              await new Promise((resolve) => setTimeout(resolve, 100));
+            return route.fallback();
+          },
+          { times: 1 },
+        );
+        await context.route(TOOL, (route) => {
           armed = passed === LAYER_READS;
           return route.fallback();
         });
+      }
     });
     expect(refused).toBe(1);
+    if (reader === 'story') expect(passed).toBe(LAYER_READS);
     expect(result.items).toEqual(
       changed({
         map_style: { status: 503, reason: 'release_unanswered' },

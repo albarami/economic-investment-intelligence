@@ -436,3 +436,10 @@ def test_the_writer_keeps_the_one_escaped_grain_token() -> None:
     written = write_release_registry(loaded)
     assert json.loads(written) == loaded
     assert written == raw
+
+
+def test_price_ground_columns():
+    columns = json.loads(SNAPSHOT.read_text())["pub_land_price"]["columns"]
+    types = {c["name"]: (c["logical"], c["null"]) for c in columns}
+    assert types.get("geometry") == ("geometry", "never")
+    assert types.get("outline_meets_district") == ("bool", "never")

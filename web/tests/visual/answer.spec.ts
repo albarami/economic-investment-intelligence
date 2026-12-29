@@ -194,7 +194,7 @@ for (const viewport of [
             startGaps: values.map((value) => {
               const cell = value.getBoundingClientRect();
               const chip = value
-                .querySelector('.chip')!
+                .querySelector('.chip, [data-credit-word]')!
                 .getBoundingClientRect();
               return style.direction === 'rtl'
                 ? cell.right - chip.right
@@ -209,8 +209,9 @@ for (const viewport of [
           };
         });
         expect(layout.width).toBeCloseTo(layout.expected, 1);
-        // Table and method, then four credit and four metadata rows per source.
-        expect(layout.widths).toHaveLength(2 + 8 * sources);
+        // Publisher, terms, terms date, dataset, licence and retrieval.
+        // Each fixture has one additional attribution (NASA or WorldPop).
+        expect(layout.widths).toHaveLength(6 * sources + 1);
         expect(Math.min(...layout.widths)).toBeGreaterThanOrEqual(
           layout.minimum,
         );
@@ -333,7 +334,7 @@ for (const viewport of PHONE_VIEWPORTS) {
         const toggle = page.locator('.sheet-toggle');
         await expect(toggle).toBeVisible();
         await expect(toggle).toHaveAccessibleName(
-          lang === 'ar' ? 'توسيع الموجز' : 'Expand Brief',
+          lang === 'ar' ? 'عرض الإجابة' : 'Show the answer',
         );
         await expect(toggle).toHaveAttribute('aria-expanded', 'false');
         await expect(page.locator('.shell')).toHaveAttribute(
@@ -355,10 +356,10 @@ for (const viewport of PHONE_VIEWPORTS) {
             lang === 'ar'
               ? expanded
                 ? 'طي الموجز'
-                : 'توسيع الموجز'
+                : 'عرض الإجابة'
               : expanded
                 ? 'Collapse Brief'
-                : 'Expand Brief',
+                : 'Show the answer',
           );
           await visibleAnswer(page);
           if (viewport.width === 375) {
@@ -524,17 +525,17 @@ for (const [width, height] of ORIGIN_VIEWPORTS) {
         await page.keyboard.press('Enter');
         await expect(page.getByRole('dialog')).toBeVisible();
         await visibleAnswer(page, '.drawer [data-fact-chip="value"]');
-        for (const part of [
-          'method',
-          'source',
-          'coverage',
-          'caveat',
-          'reliability',
-        ]) {
+        for (const part of ['label', 'source', 'coverage', 'caveat']) {
           await expect(
             page.locator(`.drawer [data-part="${part}"]`),
-          ).not.toHaveText('');
+          ).toHaveText(/\S/);
         }
+        await expect(
+          page.locator('.drawer [data-part="method"]'),
+        ).toHaveAttribute('data-method', /\S/);
+        await expect(
+          page.locator('.drawer [data-part="reliability"]'),
+        ).toHaveCount(0);
         await originCapture(page, withheld);
         await page.keyboard.press('Escape');
         await expect(page.locator('.brief [data-fact-chip]')).toBeFocused();
