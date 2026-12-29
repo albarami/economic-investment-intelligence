@@ -194,6 +194,35 @@ def test_logs_with_keys_of_two_widths_are_not_walked_together() -> None:
     assert list(walk()) == []
 
 
+def test_two_widths_leave_no_folder(tmp_path: Path) -> None:
+    logs = [
+        _filled([("a",), ("b",)] * 20, tmp_path),
+        _filled([("a", "b"), ("b", "a")] * 20, tmp_path),
+    ]
+    assert len(list(tmp_path.iterdir())) == 2
+    with pytest.raises(ValueError, match="of one width"):
+        next(walk(*logs))
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("broken", [0, 1, 2])
+def test_one_log_that_cannot_be_read_leaves_no_folder_of_any(
+    tmp_path: Path, broken: int
+) -> None:
+    logs = []
+    for number in range(3):
+        home = tmp_path / str(number)
+        home.mkdir()
+        logs.append(_filled([("a",), ("b",)] * 20, home))
+    run = min(_run_folder(tmp_path / str(broken)).iterdir())
+    run.rename(tmp_path / "taken away")
+    with pytest.raises(KeyLogFailure) as caught:
+        next(walk(*logs))
+    assert str(caught.value) == "the key log could not be used"
+    assert caught.value.__cause__ is None and caught.value.__context__ is None
+    assert [list((tmp_path / str(n)).iterdir()) for n in range(3)] == [[], [], []]
+
+
 # ---- T7: the folder ----
 
 
