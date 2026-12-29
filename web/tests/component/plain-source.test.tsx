@@ -1102,7 +1102,11 @@ describe.each(['en', 'ar'] as const)('source language %s', (language) => {
         'also report licences issued',
         'only cancellations for this activity',
       ],
-      ['نجمع', 'الصادرة والملغاة معًا', 'غابت بيانات الإصدار لهذا النشاط'],
+      [
+        'نجمع',
+        'الصادرة والملغاة معًا',
+        'لم ينشر المصدر لهذا النشاط إلا أعداد الرخص الملغاة',
+      ],
     ],
     [
       'cancelled_without_bulk',
