@@ -173,6 +173,7 @@ CODES = frozenset(
         "unknown_question",
         "unreferenced_fact",
         "verification_invalid",
+        "verification_slow",
         "verification_timeout",
         "visit_fact_invalid",
         "visit_place_missing",

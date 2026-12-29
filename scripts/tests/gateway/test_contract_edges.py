@@ -27,6 +27,7 @@ class ContractEdges(unittest.TestCase):
             "brief_second_reader",
             "question_route",
             "string_parity",
+            "conversation_plan",
         }
         kinds = {"yes_no", "choice", "ordinal"}
         outcomes = {

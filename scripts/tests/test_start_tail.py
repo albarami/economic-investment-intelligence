@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import itertools
 import json
 import os
 import runpy
@@ -95,8 +96,10 @@ class StartTail(WorkspaceCase):
         )
         self.enterContext(patch.dict(sys.modules, drivers))
         runtime.app_connection(settings)
-        self.connection = Connection(connect.call_args.kwargs["options"])
-        connect.return_value = self.connection
+        options = connect.call_args.kwargs["options"]
+        # The start opens two: the one that serves, then the one that asks for health.
+        self.connection, self.probe = Connection(options), Connection(options)
+        connect.side_effect = itertools.cycle((self.connection, self.probe))
 
     def entry(self, status: int) -> str:
         stderr = io.StringIO()
@@ -177,6 +180,7 @@ class StartTail(WorkspaceCase):
                 "close",
             ],
         )
+        self.assertEqual(self.probe.events, ["close"])
 
     def test_bad_restore_refuses_before_port(self) -> None:
         self.connection.reset_to = 5

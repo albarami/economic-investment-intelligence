@@ -190,14 +190,18 @@ def _run(
     except OSError as exc:
         return ComposeResult(None, "", "", False, _start_error(exc))
     timed_out = False
+    cleanup_note = ""
     try:
         stdout_b, stderr_b = child.communicate(timeout=limit)
     except subprocess.TimeoutExpired:
         timed_out = True
-        _kill_group(child.pid)
+        if child.returncode is None:
+            _kill_group(child.pid)
+        else:
+            cleanup_note = "\nprocess already collected; descendants may remain\n"
         stdout_b, stderr_b = child.communicate()
     stdout = stdout_b.decode("utf-8", errors="replace")
-    stderr = stderr_b.decode("utf-8", errors="replace")
+    stderr = stderr_b.decode("utf-8", errors="replace") + cleanup_note
     return ComposeResult(child.returncode, stdout, stderr, timed_out, None)
 
 

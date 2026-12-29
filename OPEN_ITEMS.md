@@ -10635,9 +10635,9 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - NOT SHOWN: a hang, or a fault of the product. A cut run proves nothing about tests it did not report.
 - RULE UNTIL THE REPAIR: while a product part runs on the build machine, no other heavy work runs beside it. A part that was cut may be repeated; both results stay on record, and a green repeat alone does not close this item.
 - REPAIR: decision 0268 makes five parts of the four and adds a guard on the estimated hosted times. No limit, no test and no name of a required check changes. After its first hosted run the hosted times are written anew, with every test file of the tree.
-  - 29 December: decision 0268 did not end the cuts. A proposed record makes six parts and shares the tests by the larger of the hosted and the local share. It is being built.
+- SECOND REPAIR, 29 December: five parts cannot meet both machines, so decision 0300 makes six, measures the eleven files that had no time, and asks the four fifths of the hosted and of the local run. No six-part run exists yet. The file `product/tests/test_point_context_http.py` stands alone in part one with an estimated 473.7 seconds in the busiest run; its own preparation is the next repair.
 - NEEDED BY: the next pull request, since a cut on main holds up every release.
-- CLOSES: when decision 0268 is on main with a table that names every product test file of that tree, and two whole tests in a row end with each product part green at its first try.
+- CLOSES: when decision 0300 is on main with a table that names every product test file of that tree, and two whole tests in a row end with each product part green at its first try.
 - OWNER: lead 1.
 
 ## OI-572 — A time limit test of the remote check fails at random under load
@@ -10706,3 +10706,15 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - NEEDED: a fixed sentence at every such view, in both languages: "This history does not include companies that closed, because the register file shows no closing dates. Falls in jobs may look smoother than they were." The Arabic text needs its signature (decision 0140). It stands before the first such view is built.
 - CLOSES: when the first view of monthly periods shows the sentence and a test holds it there, or a source with closing dates is approved.
 - OWNER: lead 1.
+
+## OI-579 — The question matcher speed test fails at random under load
+
+- ID: OI-579
+- TYPE: OPEN until the repair is merged.
+- CONCERNS: `web/tests/unit/question-match.test.ts`, "treats odd texts as no key and no error".
+- EVIDENCE: the short question took 5.89 ms at 04:04 and 6.62 ms at 16:50 on 27 December 2026, then 7.177279 ms at about 07:20 on 29 December 2026, all Qatar time. Each was the only failure on a different head with the matcher unchanged. The last was in hosted `web-unit` on `777fae6d87f1` of pull request 543. That part passed locally on the same head. The earlier heads, commands and seeds were not supplied with the measurements.
+- LIKELY CAUSE, not seen: the test timed a single call, so a pause while the machine ran other work could count against the 5 ms limit, and in the same way against the 50 ms limit for 10,000 characters. What happened in each of the failures was not measured.
+- REPAIR: warm up each input, then take the fastest of 20 calls for each. The short question must take less than 5 ms and the long text less than 50 ms. Separately, one call for each input must make at most 744 calls to `fold`. Today it makes 743: one for the input, one for each of 519 question wordings and one for each of 223 value wordings. Every odd text must still return no key without throwing.
+- LIMIT OF THE TEST: the fastest of 20 calls says nothing about the slowest one.
+- CLOSES: when the repair is on main. Treat any later failure of this case as a finding about the matcher. A green repeat alone closes nothing.
+- OWNER: lane 3 lead.

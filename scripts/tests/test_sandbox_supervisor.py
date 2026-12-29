@@ -21,6 +21,7 @@ from hypothesis import strategies as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import own_process as own
 import sandbox_support as support
 
 import sandbox_launch as launch
@@ -974,10 +975,7 @@ class _WatchedStat(launch._Stat):
 
 def _end(marker: str) -> None:
     for pid in support.marker_processes(marker):
-        try:
-            os.kill(pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
+        own.end_marked(pid, marker)
 
 
 def _fields(pid: int) -> list[str]:

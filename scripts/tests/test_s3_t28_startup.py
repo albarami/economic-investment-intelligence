@@ -5,13 +5,15 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import importlib
+import io
 import json
+import logging
 import shutil
 import sys
 import threading
 import time
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stderr
 from pathlib import Path
 from typing import Any, cast
 from unittest.mock import Mock, patch
@@ -27,6 +29,7 @@ from eii_product.api.app import create_app
 from eii_product.api.health import Health, HealthSource, build_router, local_assets
 from eii_product.api.startup import ServingPolicy
 from eii_product.config import ConfigError
+from eii_product.store.postgres import PostgresStore, release_schema
 from eii_product.store.protocol import (
     NormalValue,
     QueryResult,
@@ -34,6 +37,7 @@ from eii_product.store.protocol import (
     StoreRefusal,
 )
 from eii_product.store.receipt import RECEIPT_NAME, ReceiptRefusal
+from eii_product.store.registry import PACKAGED
 from eii_product.store.release_check import (
     CheckedRelease,
     ReleaseRefusal,
@@ -41,7 +45,7 @@ from eii_product.store.release_check import (
     manifest_rows,
 )
 from eii_product.store.startup import StartupRefusal
-from operations import serve
+from operations import deploy, serve
 from operations.common import Refusal, encoded, sha
 from operations.evidence import exposure
 
@@ -67,6 +71,331 @@ class Startup(WorkspaceCase):
             patch("threading.Thread.join", autospec=True, side_effect=budget_join),
         ):
             yield clock
+
+    def run_service(
+        self,
+        visit: Callable[[PostgresStore, HealthSource], None],
+        connections: list[Mock],
+        *,
+        fail_build: bool = False,
+    ) -> None:
+        checked, receipt, _, _ = snapshots(self.root)
+        (self.root / RECEIPT_NAME).write_bytes(encoded(receipt))
+        target = dict(request(), backend_port=1)
+        env = Mock(release=self.root)
+        env.name = "staging"
+        args = [
+            "serve",
+            "--port",
+            "1",
+            "--release-id",
+            IDENTITY,
+            "--application-sha256",
+            target["application_sha256"],
+        ]
+        spec = PACKAGED.get("public_release_manifest")
+        assert spec is not None
+        rows = sorted(
+            manifest_rows(checked.document), key=lambda row: str(row["table_name"])
+        )
+
+        def connect(_: object) -> Mock:
+            cursor = Mock(description=[(col.name,) for col in spec.returns])
+            cursor.fetchone.return_value = (release_schema(IDENTITY),)
+            cursor.fetchall.return_value = [
+                tuple(row[col.name] for col in spec.returns) for row in rows
+            ]
+            connection = Mock(
+                autocommit=True,
+                closed=False,
+                close=Mock(),
+                cursor=Mock(return_value=cursor),
+            )
+            connection.execute.return_value.fetchone.return_value = ("4s",)
+            connections.append(connection)
+            return connection
+
+        def build(_: object, **kwargs: Any) -> Any:
+            if fail_build:
+                raise RuntimeError("INVENTED-build")
+            return kwargs
+
+        def run(app: Any, **options: Any) -> None:
+            visit(app["store"], app["health_source"])
+
+        with (
+            patch.object(sys, "argv", args),
+            patch.dict(sys.modules, uvicorn=Mock(run=run)),
+            patch.object(serve, "verify_runtime"),
+            patch.object(serve, "_environment", return_value=(env, {})),
+            patch.object(serve, "_start_reason"),
+            patch("operations.deploy.request_for", return_value=target),
+            patch("operations.evidence.exposure"),
+            patch(
+                "operations.runtime.installed",
+                return_value=(serve.APPLICATION_ROOT, {}),
+            ),
+            patch("operations.activation.entries", return_value=[{"request": target}]),
+            patch("operations.runtime.app_connection", side_effect=connect),
+            patch("eii_product.store.startup.verify_startup", return_value=checked),
+            patch(
+                "eii_product.store.release_check.check_release", return_value=checked
+            ),
+            patch("eii_product.api.map_assets.map_asset_paths"),
+            patch(
+                "eii_product.api.health.local_assets", return_value=("ok", "ok", "ok")
+            ),
+            patch("eii_product.api.area_context.routing_from_release"),
+            patch("eii_product.store.embedded.EmbeddedStore"),
+            patch(
+                "eii_product.ledger.local.LocalLedger",
+                return_value=Mock(row_count=lambda: 0),
+            ),
+            patch(
+                "operations.config.persistent_paths",
+                return_value=(self.root / "journal", self.root / "counts"),
+            ),
+            patch("eii_product.api.app.create_app", side_effect=build),
+        ):
+            self.assertEqual(serve.main(), 0)
+
+    def test_reader_cannot_hold_ping(self) -> None:
+        def visit(store: PostgresStore, source: HealthSource) -> None:
+            with store._lock:
+                result = source.read()
+            self.finish_probe(source)
+            self.assertEqual((result.postgres, result.status), ("up", "ok"))
+
+        self.run_service(visit, [])
+
+    def test_reader_between_ping_and_comparison(self) -> None:
+        def visit(store: PostgresStore, source: HealthSource) -> None:
+            def after_ping(*args: Any) -> None:
+                store._lock.acquire()
+                serve_receipt(*args)
+
+            serve_receipt = serve.receipt_valid
+            with patch.object(serve, "receipt_valid", after_ping):
+                try:
+                    result = source.read()
+                finally:
+                    if store._lock.locked():
+                        store._lock.release()
+                    self.finish_probe(source)
+            self.assertEqual((result.parity, result.status), ("identical", "ok"))
+
+        self.run_service(visit, [])
+
+    def test_two_connections_and_only_one_for_visitors(self) -> None:
+        connections: list[Mock] = []
+
+        def visit(store: PostgresStore, source: HealthSource) -> None:
+            self.assertEqual(len(connections), 2)
+            first, second = connections
+            second.cursor.reset_mock()
+            store.fetch(PACKAGED.lookup("public_release_manifest"), {})
+            second.cursor.assert_not_called()
+            first.cursor.reset_mock()
+            self.assertEqual(source.read().status, "ok")
+            first.cursor.assert_not_called()
+            self.assertEqual(second.cursor.call_count, 2)
+
+        self.run_service(visit, connections)
+        for connection in connections:
+            connection.close.assert_called_once_with()
+
+    def test_both_connections_close_on_failed_start(self) -> None:
+        connections: list[Mock] = []
+        with self.assertRaisesRegex(RuntimeError, "^INVENTED-build$"):
+            self.run_service(Mock(), connections, fail_build=True)
+        self.assertEqual(len(connections), 2)
+        for connection in connections:
+            connection.close.assert_called_once_with()
+
+    def test_closed_serving_connection_degrades(self) -> None:
+        connections: list[Mock] = []
+
+        def visit(store: PostgresStore, source: HealthSource) -> None:
+            connections[0].closed = True
+            status, body = self.http_health(source)
+            self.assert_outcome(status, body, 503, ("degraded", "down", "identical"))
+
+        self.run_service(visit, connections)
+
+    def test_database_gone_before_and_after_first_visitor(self) -> None:
+        connections: list[Mock] = []
+
+        def visit(store: PostgresStore, source: HealthSource) -> None:
+            self.assertEqual(source.read().status, "ok")
+            for connection in connections:
+                connection.cursor.return_value.execute.side_effect = OSError("INVENTED")
+            for phase in ("before", "after"):
+                if phase == "after":
+                    with self.assertRaisesRegex(
+                        StoreRefusal, "^engine operation failed$"
+                    ):
+                        store.fetch(PACKAGED.lookup("public_release_manifest"), {})
+                    connections[0].closed = True
+                start = time.perf_counter()
+                status, body = self.http_health(source)
+                elapsed = time.perf_counter() - start
+                print(f"{phase} visitor: {elapsed:.6f}s")
+                self.assertLess(elapsed, health.HEALTH_PROBE_BUDGET_SECONDS)
+                self.assert_outcome(
+                    status, body, 503, ("degraded", "down", "unverified")
+                )
+            for connection in connections:
+                connection.cursor.return_value.execute.side_effect = None
+            self.assertEqual(source.read().postgres, "down")
+
+        self.run_service(visit, connections)
+
+    def test_deploy_requires_up_even_on_ok(self) -> None:
+        source = HealthSource(
+            self.store(), Mock(), lambda: 0, lambda: ("ok", "ok", "ok")
+        )
+        body = source.read().model_dump()
+        for word in ("up", "down", "unverified"):
+            with (
+                self.subTest(word=word),
+                patch(
+                    "operations.deploy.get",
+                    return_value=(200, encoded(dict(body, postgres=word))),
+                ),
+            ):
+                if word == "up":
+                    self.assertEqual(deploy.health_probe(1, 4.0), body)
+                else:
+                    with self.assertRaises(Refusal) as error:
+                        deploy.health_probe(1, 4.0)
+                    self.assertEqual(error.exception.reason, "startup_not_ready")
+
+    def test_postgres_vocabulary(self) -> None:
+        source = HealthSource(
+            self.store(), Mock(), lambda: 0, lambda: ("ok", "ok", "ok")
+        )
+        body = source.read().model_dump()
+        with self.assertRaises(ValidationError) as error:
+            Health.model_validate(dict(body, postgres="unverified_more"))
+        self.assertEqual(error.exception.errors()[0]["loc"], ("postgres",))
+        self.assertEqual(error.exception.errors()[0]["type"], "literal_error")
+        self.assertEqual(
+            Health.model_validate(dict(body, postgres="unverified")).postgres,
+            "unverified",
+        )
+
+    def test_ping_expires_while_reading_assets(self) -> None:
+        clock = [0.0]
+
+        def assets() -> tuple[
+            health.AssetStatus, health.AssetStatus, health.AssetStatus
+        ]:
+            clock[0] = 5.0
+            return ("ok", "ok", "ok")
+
+        source = HealthSource(self.store(), Mock(), lambda: 0, assets)
+        with patch.object(health, "time", monotonic=lambda: clock[0]):
+            status, body = self.http_health(source)
+        self.assert_outcome(status, body, 503, ("degraded", "unverified", "identical"))
+
+    def test_late_ping_is_not_a_timely_answer(self) -> None:
+        clock = [0.0]
+
+        def late(_: float) -> StoreHealth:
+            clock[0] = 4.25
+            return StoreHealth(ok=True)
+
+        store = self.store()
+        store.ping.side_effect = late
+        join = threading.Thread.join
+        source = HealthSource(store, Mock(), lambda: 0, lambda: ("ok", "ok", "ok"))
+        with (
+            patch.object(health, "time", monotonic=lambda: clock[0]),
+            patch.object(
+                threading.Thread, "join", lambda thread, timeout=None: join(thread, 1.0)
+            ),
+            self.assertLogs("eii_product.api.health", level="WARNING") as logs,
+        ):
+            status, body = self.http_health(source)
+            self.assert_outcome(
+                status, body, 503, ("degraded", "unverified", "identical")
+            )
+        self.assertEqual(
+            [record.getMessage() for record in logs.records],
+            ["health_probe_refused database verification_timeout 4250 0"],
+        )
+
+    def test_plain_probe_warnings(self) -> None:
+        for database, comparison, fault, expected in (
+            (1.0, 1.0, "", ""),
+            (1.25, 1.5, "", "health_probe_slow comparison verification_slow 1250 1500"),
+            (1.25, 0.5, "", "health_probe_slow database verification_slow 1250 500"),
+            (0.25, 1.5, "", "health_probe_slow comparison verification_slow 250 1500"),
+            (
+                0.25,
+                0.0,
+                "database",
+                "health_probe_refused database operation_os_error 250 0",
+            ),
+            (
+                0.25,
+                0.5,
+                "comparison",
+                "health_probe_refused comparison operation_os_error 250 500",
+            ),
+        ):
+            with self.subTest(expected=expected):
+                self.assert_warning(database, comparison, fault, expected)
+
+    def assert_warning(
+        self, database: float, comparison: float, fault: str, expected: str
+    ) -> None:
+        clock = [0.0]
+
+        def step(name: str, seconds: float) -> None:
+            clock[0] += seconds
+            if fault == name:
+                raise OSError("INVENTED-driver-text")
+
+        def ping(_: float) -> StoreHealth:
+            step("database", database)
+            return StoreHealth(ok=True)
+
+        def verify() -> None:
+            step("comparison", comparison)
+
+        store = self.store()
+        store.ping.side_effect = ping
+        source = HealthSource(store, verify, lambda: 0, lambda: ("ok", "ok", "ok"))
+        stream = io.StringIO()
+        with (
+            patch.object(health, "time", monotonic=lambda: clock[0]),
+            patch.object(logging, "getLogger", return_value=logging.Logger("probe")),
+            redirect_stderr(stream),
+        ):
+            source.read()
+            self.assertEqual(stream.getvalue().strip(), expected)
+
+    def measure_reader(self, hold_seconds: float) -> None:
+        def visit(store: PostgresStore, source: HealthSource) -> None:
+            for _ in range(20):
+                entered = threading.Event()
+
+                def reader(entered: threading.Event = entered) -> None:
+                    with store._lock:
+                        entered.set()
+                        time.sleep(hold_seconds)
+
+                thread = threading.Thread(target=reader)
+                thread.start()
+                entered.wait()
+                start = time.perf_counter()
+                result = source.read()
+                print(result.postgres, time.perf_counter() - start)
+                thread.join()
+                self.finish_probe(source)
+
+        self.run_service(visit, [])
 
     def mounted_identity(self) -> tuple[Callable[[], None], Any]:
         checked, receipt, _, _ = snapshots(self.root)
@@ -136,7 +465,10 @@ class Startup(WorkspaceCase):
                     time.monotonic() - started, health.POSTGRES_PING_MAX_AGE_SECONDS
                 )
             self.assertEqual(len(logs.records), 1)
-            self.assertEqual(logs.records[0].getMessage(), "health_probe_refused")
+            self.assertEqual(
+                logs.records[0].getMessage(),
+                "health_probe_refused comparison verification_timeout 0 4000",
+            )
             self.assertEqual(logs.records[0].levelname, "WARNING")
             self.assertEqual(
                 getattr(logs.records[0], "error_code", None), "verification_timeout"
@@ -146,7 +478,7 @@ class Startup(WorkspaceCase):
             assert source._probe.thread is not None
             source._probe.thread.join()
 
-    def test_health_probe_stale_ping_reads_down(self) -> None:
+    def test_health_probe_stale_ping_reads_unverified(self) -> None:
         verify, store = self.mounted_identity()
         release = threading.Event()
         verifying = threading.Event()
@@ -164,10 +496,10 @@ class Startup(WorkspaceCase):
             ):
                 self.assertEqual(source.read().postgres, "up")
                 clock[0] = 5.0
-                self.assertEqual(source.read().postgres, "down")
+                self.assertEqual(source.read().postgres, "unverified")
                 clock[0] = 5.2
                 result = source.read()
-                self.assertEqual(result.postgres, "down")
+                self.assertEqual(result.postgres, "unverified")
                 self.assertEqual(result.status, "degraded")
             self.assertEqual(
                 [getattr(record, "error_code", None) for record in logs.records],
@@ -179,7 +511,12 @@ class Startup(WorkspaceCase):
             assert source._probe.thread is not None
             source._probe.thread.join()
 
-    def test_health_probe_completed_stale_ping_reads_down(self) -> None:
+    def test_health_probe_completed_stale_ping_reads_unverified(self) -> None:
+        for age in (5.0, 5.2):
+            with self.subTest(age=age):
+                self.completed_ping(age)
+
+    def completed_ping(self, age: float) -> None:
         verify, store = self.mounted_identity()
         release = threading.Event()
         verifying = threading.Event()
@@ -193,7 +530,7 @@ class Startup(WorkspaceCase):
 
         def completing_join(thread: threading.Thread, timeout: float) -> None:
             self.assertTrue(verifying.wait(1.0))
-            clock[0] = 5.2
+            clock[0] = age
             release.set()
             join(thread, timeout=1.0)
             self.assertFalse(thread.is_alive())
@@ -210,7 +547,7 @@ class Startup(WorkspaceCase):
                 ),
             ):
                 result = source.read()
-                self.assertEqual(result.postgres, "down")
+                self.assertEqual(result.postgres, "unverified")
                 self.assertEqual(result.status, "degraded")
                 self.assertEqual(result.parity, "identical")
             store.ping.assert_called_once_with(4.0)
@@ -219,7 +556,7 @@ class Startup(WorkspaceCase):
             assert source._probe.thread is not None
             join(source._probe.thread)
 
-    def test_health_probe_unanswered_ping_is_down(self) -> None:
+    def test_health_probe_unanswered_ping_is_unverified(self) -> None:
         verify, store = self.mounted_identity()
         release = threading.Event()
         pinging = threading.Event()
@@ -237,7 +574,11 @@ class Startup(WorkspaceCase):
                 self.assertLogs("eii_product.api.health", level="WARNING") as logs,
             ):
                 result = source.read()
-            self.assertEqual(result.postgres, "down")
+            self.assertEqual(result.postgres, "unverified")
+            self.assertEqual(
+                logs.records[0].getMessage(),
+                "health_probe_refused database verification_timeout 4000 0",
+            )
             self.assertEqual(result.status, "degraded")
             self.assertEqual(
                 [getattr(record, "error_code", None) for record in logs.records],
@@ -518,7 +859,7 @@ class Startup(WorkspaceCase):
                 self.assertLess(real_elapsed + simulated_join, 5.0)
                 self.assertEqual(
                     (result.status, result.postgres, result.store),
-                    ("degraded", "down", "postgres"),
+                    ("degraded", "unverified", "postgres"),
                 )
                 thread = source._probe.thread
                 source.read()
@@ -741,6 +1082,8 @@ class Startup(WorkspaceCase):
                 0.0,
                 create=True,
             ),
+            # At zero budget a completed ping must take zero simulated time.
+            patch.object(health, "time", monotonic=lambda: 0.0),
             patch("threading.Thread.join", autospec=True, side_effect=join_after_block),
         ):
             return self.http_health(source)
@@ -906,7 +1249,10 @@ class Startup(WorkspaceCase):
             status, body = self.read_blocked(source, entered)
         self.assert_outcome(status, body, 503, ("degraded", "up", "unverified"))
         self.assertEqual(len(logs.records), 1)
-        self.assertEqual(logs.records[0].getMessage(), "health_probe_refused")
+        self.assertEqual(
+            logs.records[0].getMessage(),
+            "health_probe_refused comparison verification_timeout 0 0",
+        )
         self.assertEqual(
             getattr(logs.records[0], "error_code", None), "verification_timeout"
         )
@@ -926,7 +1272,7 @@ class Startup(WorkspaceCase):
         source = HealthSource(store, verify, lambda: 0, lambda: ("ok", "ok", "ok"))
         self.addCleanup(self.finish_probe, source, release)
         status, body = self.read_blocked(source, entered)
-        self.assert_outcome(status, body, 503, ("degraded", "down", "unverified"))
+        self.assert_outcome(status, body, 503, ("degraded", "unverified", "unverified"))
         verify.assert_not_called()
 
 

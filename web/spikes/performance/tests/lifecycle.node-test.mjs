@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
-import { spawn } from 'node:child_process';
+import {
+  signalGroup,
+  startServerGroup,
+  stopServerGroup,
+} from '../../../tests/e2e/opening-server.mjs';
 import { once } from 'node:events';
 import { test } from 'node:test';
 import { waitForResponse } from './response-deadline.mjs';
@@ -18,7 +22,7 @@ test(
     process.stdout.write(folder + '\\n');
     setInterval(() => {}, 1000);
   `;
-    const child = spawn(
+    const child = startServerGroup(
       process.execPath,
       ['--input-type=module', '-e', source],
       {
@@ -37,7 +41,7 @@ test(
       assert.ok(folder.startsWith(parent));
       assert.ok(fs.existsSync(folder));
       const ended = once(child, 'exit');
-      process.kill(-child.pid, 'SIGKILL');
+      signalGroup(child, 'SIGKILL');
       await ended;
       await new Promise((resolve, reject) => {
         const timer = setTimeout(() => {
@@ -54,7 +58,7 @@ test(
       });
       assert.deepEqual(fs.readdirSync(parent), []);
     } finally {
-      child.kill('SIGKILL');
+      await stopServerGroup(child);
       fs.rmSync(parent, { recursive: true, force: true });
     }
   },

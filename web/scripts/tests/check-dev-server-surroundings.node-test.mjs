@@ -9,6 +9,8 @@ import path from 'node:path';
 import { after, test as declareTest } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { alive, endLeaks, remember as rememberFile } from './own-process.mjs';
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.resolve(HERE, '..', '..');
 const SCRIPT = path.join(HERE, '..', 'check-dev-server.mjs');
@@ -28,13 +30,15 @@ const LEAKED = [
   'HTTPS_PROXY',
 ];
 
+const OWN_PROCESS_URL = new URL('./own-process.mjs', import.meta.url).href;
 const FAKE_SERVER = [
+  `import { readStart } from ${JSON.stringify(OWN_PROCESS_URL)};`,
   "import http from 'node:http';",
   "import fs from 'node:fs';",
   "import path from 'node:path';",
   'const here = path.dirname(process.argv[1]);',
   "const mode = fs.readFileSync(path.join(here, 'mode.txt'), 'utf8').trim();",
-  "fs.writeFileSync(path.join(here, 'pid'), String(process.pid));",
+  "fs.writeFileSync(path.join(here, 'pid'), process.pid + ' ' + readStart(process.pid));",
   "fs.writeFileSync(path.join(here, 'env.json'), JSON.stringify(process.env));",
   "fs.writeFileSync(path.join(here, 'argv.json'), JSON.stringify(process.argv.slice(2)));",
   "if (mode === 'ignore-term') process.on('SIGTERM', () => {});",
@@ -150,36 +154,15 @@ function run(args, env) {
   });
 }
 
-function alive(pid) {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 function remember(dir) {
   const file = path.join(dir, 'pid');
   if (!fs.existsSync(file)) return null;
-  const pid = Number(fs.readFileSync(file, 'utf8'));
-  if (Number.isInteger(pid)) pids.push(pid);
-  return pid;
+  const record = rememberFile(file);
+  pids.push(record);
+  return record;
 }
 
-after(() => {
-  let leaked = false;
-  for (const pid of pids) {
-    if (!alive(pid)) continue;
-    leaked = true;
-    try {
-      process.kill(pid, 'SIGKILL');
-    } catch {
-      /* already gone */
-    }
-  }
-  if (leaked) throw new Error('a child was still running');
-});
+after(() => endLeaks(pids));
 
 function prepare() {
   const root = tempDir('eii-surr-');
