@@ -16,7 +16,7 @@ from typing import Any
 
 import pytest
 
-from eii_custodian.conformance import rules_wages
+from eii_custodian.conformance import key_log, rules_wages
 from eii_custodian.conformance.models import FeedDependencies, RegisterMonth
 from eii_custodian.conformance.report import Entry
 from eii_custodian.conformance.tally import Tally
@@ -402,6 +402,31 @@ def test_t4_cleanup_and_table_refusal(tmp_path: Path) -> None:
     judge.row(Tally(), "salary_record", 0, _record())
     with pytest.raises(DecimalException):
         judge.end(Tally())
+    assert not list(tmp_path.iterdir())
+
+
+def test_a_failed_removal_hides_no_error_and_is_tried_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    checker = _class()(DEPENDENCIES, COVERAGE, work_folder=tmp_path, run_bytes=1)
+    checker.row(Tally(), "salary_file", 0, _file())
+    checker.row(Tally(), "salary_record", 0, _record())
+    assert len(list(tmp_path.iterdir())) == 4
+    remove = key_log.shutil.rmtree
+    asked: list[Path] = []
+
+    def fail_first(folder: Path) -> None:
+        asked.append(folder)
+        if len(asked) == 1:
+            raise OSError("invented removal fault")
+        remove(folder)
+
+    monkeypatch.setattr(key_log.shutil, "rmtree", fail_first)
+    # The first error stays the one that is told, not the failed removal.
+    with pytest.raises(ValueError, match=r"^unknown wage table$"):
+        checker.forget("extension")
+    assert list(tmp_path.iterdir()) == [asked[0]]
+    checker.close()
     assert not list(tmp_path.iterdir())
 
 

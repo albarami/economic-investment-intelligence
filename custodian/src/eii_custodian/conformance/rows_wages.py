@@ -1,6 +1,6 @@
 """Row-wise wages checks beside the unchanged whole-table reference rules."""
 
-from contextlib import ExitStack, closing
+from contextlib import closing
 from decimal import Decimal
 from itertools import groupby
 from pathlib import Path
@@ -15,7 +15,7 @@ from eii_custodian.conformance.constants import (
     Step,
 )
 from eii_custodian.conformance.identifiers import normalise
-from eii_custodian.conformance.key_log import KeyLog, repeated, walk
+from eii_custodian.conformance.key_log import KeyLogs, repeated, walk
 from eii_custodian.conformance.models import FeedDependencies
 from eii_custodian.conformance.quality import basic_below_floor, share_reaches
 from eii_custodian.conformance.rules_wages import (
@@ -65,6 +65,9 @@ class _AtRow(Tally):
             )
 
 
+RECORD_LOGS = ("nets", "sequences", "people")  # the logs of salary_record
+
+
 class WageRows:
     """Judge each row, retaining only log lines and feed-wide share counters.
 
@@ -87,30 +90,24 @@ class WageRows:
         self._coverage = coverage_months
         self._period = reference_period
         log_budget = run_bytes // 4  # one waiting-line budget shared by four logs
-        self._files = KeyLog(work_folder, log_budget)
-        self._nets = KeyLog(work_folder, log_budget)
-        self._sequences = KeyLog(work_folder, log_budget)
-        self._people = KeyLog(work_folder, log_budget)
+        self._logs = KeyLogs(("files", *RECORD_LOGS), work_folder, log_budget)
         self._full = 0  # records with a basic amount and full-month working days
         self._below = 0  # those records whose basic amount is below the wage floor
 
     def __enter__(self) -> Self:
         return self
 
-    def __exit__(self, *_raised: object) -> None:
-        self.close()
+    def __exit__(self, kind: object, *raised: object) -> None:
+        self._logs.__exit__(kind, *raised)
 
     def row(self, tally: Tally, table: str, index: int, row: Row) -> None:
         """Say single-row reasons now, and log the keys needed at the end."""
-        try:
+        with self._logs.closed_on_error():
             self._table(table)
             if table == "salary_file":
                 self._file(tally, index, row)
             else:
                 self._record(tally, index, row)
-        except BaseException:
-            self.close()
-            raise
 
     @staticmethod
     def _table(table: str) -> None:
@@ -118,7 +115,7 @@ class WageRows:
             raise ValueError("unknown wage table")
 
     def _file(self, tally: Tally, index: int, row: Row) -> None:
-        self._files.add(
+        self._logs["files"].add(
             (normalise(row.get("file_id", "")),),
             index,
             "file",
@@ -141,36 +138,34 @@ class WageRows:
             self._full += 1
             self._below += basic_below_floor(basic)
         file_id = normalise(row.get("file_id", ""))
-        self._nets.add((file_id,), index, "record", row.get("net_salary", ""))
+        self._logs["nets"].add((file_id,), index, "record", row.get("net_salary", ""))
         text = row.get("record_sequence", "")
         numeric = INTEGER_FORM.fullmatch(text) is not None
         sequence = str(int(text)) if numeric else text
-        self._sequences.add((file_id, "number" if numeric else "text", sequence), index)
-        self._people.add((file_id, normalise(row.get("person_id", ""))), index)
+        self._logs["sequences"].add(
+            (file_id, "number" if numeric else "text", sequence), index
+        )
+        self._logs["people"].add((file_id, normalise(row.get("person_id", ""))), index)
 
     def forget(self, table: str) -> None:
         """Discard all log lines and counters belonging to a refused table."""
-        try:
+        with self._logs.closed_on_error():
             self._table(table)
             if table == "salary_file":
-                self._files.close()
+                self._logs.renew("files")
             else:
-                for log in (self._nets, self._sequences, self._people):
-                    log.close()
+                self._logs.renew(*RECORD_LOGS)
                 self._full = self._below = 0
-        except BaseException:
-            self.close()
-            raise
 
     def end(self, tally: Tally) -> None:
         """Say cross-row reasons at their original places, then remove the logs."""
-        try:
+        with self._logs.closed_at_end():
             self._join(tally)
             tally.at(Step.WAGES_FILE_RECORDS, TABLE_ORDINALS["salary_record"], 1)
-            for index in repeated(self._sequences):
+            for index in repeated(self._logs["sequences"]):
                 tally.hit("DAT-41", "DUPLICATE_SEQUENCE", "salary_record", index)
             tally.at(Step.WAGES_RECORD_ROWS, TABLE_ORDINALS["salary_record"])
-            for index in repeated(self._people):
+            for index in repeated(self._logs["people"]):
                 tally.hit("DAT-42", "DUPLICATE_PERSON_FILE", "salary_record", index)
             tally.at(Step.WAGES_RECORD_SHARE, TABLE_ORDINALS["salary_record"])
             if self._full and share_reaches(
@@ -181,11 +176,9 @@ class WageRows:
             _window(tally, self._coverage, self._dependencies)
             _covered(tally, (), self._coverage, self._period)
             _normalisation(tally, self._dependencies)
-        finally:
-            self.close()
 
     def _join(self, tally: Tally) -> None:
-        with closing(walk(self._files, self._nets)) as lines:
+        with closing(walk(self._logs["files"], self._logs["nets"])) as lines:
             for _key, group in groupby(lines, key=lambda line: line[0]):
                 files: list[tuple[int, str, str]] = []
                 records: list[int] = []
@@ -222,8 +215,6 @@ class WageRows:
                 tally.hit("DAT-47", "WAGE_TOTAL", "salary_file", index)
 
     def close(self) -> None:
-        """Attempt every log's cleanup, including when another cleanup fails."""
-        with ExitStack() as cleanup:
-            for log in (self._files, self._nets, self._sequences, self._people):
-                cleanup.callback(log.close)
+        """Remove every run file; a log that could not be closed is tried again."""
+        self._logs.close()
         self._full = self._below = 0
