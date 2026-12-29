@@ -5,10 +5,10 @@
 | Status | Proposed, 2026-12-29. It has no authority until it is approved, implemented and tested. It ticks no box, passes no gate and promotes no release |
 | Date | 2026-12-29 |
 | Owner | Lead 1, who is accountable for the plan and for every point here; the owner decides the questions of part C |
-| Decided by | Nobody yet. The owner's direction of 2026-12-29 is the reason for it: the plan must guarantee and document which release delivers each piece of work, and verified area results from the synthetic records are published from slice S5 on |
-| Amends | When approved: [decision 0071](0071-after-go-live-operations-and-continuous-promotion.md) items 5 and 6; [decision 0072](0072-loopback-activation-and-ready-return.md) item 5; ruling L-1238, A-S3-28b; OI-353 and its row in the carry table of [decision 0146](0146-slice-s2-open-items-carried-to-their-first-consumer.md); [TASKS.md](../../TASKS.md), S3-T28, S5-T08, S6-T01, S6-T02, S6-T07, S6-T08, S6-T13, S11-T09, the slice S5 gate and the new S5-T15 and S5-T16; [document 14](../14_IMPLEMENTATION_PLAN.md), PLN-33 and slices S3, S5, S6 and S11 |
+| Decided by | Nobody yet. The owner's direction of 2026-12-29 is the reason for it: the plan must guarantee and document which release delivers each piece of work, verified area results from the synthetic records are published from slice S5 on, parked and later work stands in the same plan, and voice work comes after the final go-live of slice S11 |
+| Amends | When approved: [decision 0023](0023-ten-additions-and-the-data-rule.md) item 4; [decision 0042](0042-the-front-end-foundation.md) item 11; [decision 0044](0044-the-conversation-test-lab.md) item 8; [decision 0045](0045-eiis-own-capabilities-and-the-snapshot-archive.md) item 2; [decision 0291](0291-the-map-the-conversation-and-the-interface-are-one.md), row I04 and the language row; [decision 0071](0071-after-go-live-operations-and-continuous-promotion.md) items 5 and 6; [decision 0072](0072-loopback-activation-and-ready-return.md) item 5; ruling L-1238, A-S3-28b; OI-353 and its row in the carry table of [decision 0146](0146-slice-s2-open-items-carried-to-their-first-consumer.md); [TASKS.md](../../TASKS.md), S3-T28, S5-T08, S6-T01, S6-T02, S6-T07, S6-T08, S6-T13, S11-T09, the slice S5 gate, the new S5-T15 and S5-T16, and for part D S3-T19, S3-T21, S8-T01, S8-T07, S8-T10, S8-T11, S8-T16, S10-T03 and the gates of slices S8 and S11; [document 14](../14_IMPLEMENTATION_PLAN.md), PLN-29, PLN-33, **ENHANCEMENT BACKLOG** and slices S3, S5, S6, S8 and S11; the timing words of documents 01, 02, 08 to 13 and 16 that part D lists |
 | Does not amend | Any privacy rule, attack, tolerance or test; [decision 0035](0035-what-the-audience-sees-names-no-data-origin-and-the-backend-marks-it.md); [decision 0041](0041-remote-mode-through-the-owners-own-host.md); the promotion checklist of decision 0071 item 3; the freeze, the export register and the exit-7 checks of S11-T01, S11-T06 and S11-T09; AGENTS.md and CLAUDE.md, whose needed wording is only listed in part C |
-| Purpose | Tie every piece of planned work to a delivery and to proof, and show the first area pay and commute results in slice S5 without weakening one control |
+| Purpose | Tie every piece of planned work to a delivery and to proof, show the first area pay and commute results in slice S5 without weakening one control, and put all voice work after the final go-live of slice S11 |
 | Read first | AGENTS.md rules 3, 8, 10 to 12, 24, 25 and 44; decisions 0022, 0035, 0041, 0071, 0072, 0138 and 0146; document 02 ARC-41; document 03 DAT-70, DAT-138, DAT-139 and DAT-153; document 06 PRV-05, PRV-18, PRV-23, PRV-120, PRV-122, PRV-124 and PRV-138; document 13 OPS-62 to OPS-64 |
 
 ## Context
@@ -22,7 +22,7 @@
 - `docs/gate/` and `PROGRESS.md` hold gate evidence. The promotion log of S3-T28 records each promotion with its release id, outside the repository.
 - `scripts/check_docs.py` checks links, headers, requirement IDs and forbidden text. `scripts/check_tree.py` checks which files are tracked. Neither asks whether a task has a delivery or a delivery has proof.
 
-So a task can be merged and ticked while no visitor ever meets its result, and no check says so.
+So a task can be merged and ticked while no visitor ever meets its result, and no check says so. Parked work and work put off until after go-live stand partly in lists outside the repository, where no check can see them.
 
 **Area results.** Pay and commute results need a release of kind `protected`. Today every such release is refused for staging and live until S11-T09, and their views belong to slice S6. The owner requires that verified area results from the synthetic records are published as they are built, from slice S5 on, that no pay or skills of one person or one company are shown, that invented figures are labelled accurately, and that the frozen install and export steps of slice S11 are no precondition for them. The protections for real records stay whole.
 
@@ -38,12 +38,12 @@ So a task can be merged and ticked while no visitor ever meets its result, and n
    |---|---|
    | `id` | Stable identifier, item 3 |
    | `kind` | One of `visitor_feature`, `backend`, `data`, `experiment`, `internal_control`, `slice_gate` |
-   | `anchor` | Where the work is defined: a task, an open item, a backlog row, a decision item or a named component |
+   | `anchor` | Where the work is defined: a task, an open item, a backlog row, a decision item, a numbered line of a copied list (item 15) or a named component |
    | `text_sha` | SHA-256 of the box or row text, without its tick mark; `-` where the anchor is a whole task or a component |
    | `owner` | One role: `owner`, `lead_1`, `lead_2` or `lead_3`. Never a name |
    | `slice` | The slice whose gate asks for it |
-   | `planned_first` | The delivery number first planned. It never changes |
-   | `planned_now` | The delivery number planned today |
+   | `planned_first` | The earliest delivery number ever planned for it. It never moves later |
+   | `planned_now` | The delivery number planned today. `R41` and `R42` are planning references for work after the final go-live of slice S11. `-` only on a row that is a supported duplicate, completion or withdrawal (item 14). Never blank |
    | `consumer` | For `backend` and `data`: the `id` of the visitor feature that uses it. Else `-` |
    | `action` | For `visitor_feature`: what a person does, in one line that can be repeated |
    | `expected` | What that person then sees, or the result a test must give |
@@ -51,10 +51,11 @@ So a task can be merged and ticked while no visitor ever meets its result, and n
    | `evidence_sha256` | SHA-256 of that proof, or `-` |
    | `first_release` | Full release id on which it was first proven, or `-` |
    | `last_release` | Full release id on which it was last proven, or `-` |
-   | `carry` | The decision record that moved it, or `-` |
+   | `carry` | The decision record that moved, parked or withdrew it, or `-` |
+   | `same_as` | The `id` of the row that holds the obligation when this row is a second name for it, or `-` |
    | `defect` | The open item that stands against it, or `-` |
 
-3. **Stable identifiers.** A task keeps its ID. A box is `S6-T02#7`: the number is given once and never reused, and `text_sha` finds the box again when others are added before it. The part of a task that is delivered early is `S6-T02/first`; it is a part of that task and not a task. An open item keeps its `OI` ID. A component is `component:` and its key in the code's own closed list. The second heading of S3-T28 gets the identifier `S3-T28/part-c`.
+3. **Stable identifiers.** A task keeps its ID. A box is `S6-T02#7`: the number is given once and never reused, and `text_sha` finds the box again when others are added before it. The part of a task that is delivered early is a box of that task, marked "First part", and has its own number like every other box. An open item keeps its `OI` ID. A line of a copied list is the name of the list and its number, as `after-go-live#12`. A component is `component:` and its key in the code's own closed list. Two headings carry the ID S3-T28; the one for the public assembly producer gets the identifier `S3-T28/part-c`. No other identifier has a slash.
 
 4. **Who owns a row.** The role in `owner` answers for the row and its proof. Lead 1 owns the register, its form and its check. The main advisor prepares the first mapping. Lead 2 supplies the visitor's actions and lead 3 the lineage of the data. The observer looks for gaps. A reader from another maker approves each change of the register with the pull request that carries it.
 
@@ -77,19 +78,34 @@ So a task can be merged and ticked while no visitor ever meets its result, and n
 
 8. **Lost proof reopens the row.** A row is open again when its proof file is missing, its hash differs, its box text has changed, a later look on a later release failed, or, at a slice gate, `last_release` is not the live release. The earlier proof and its failure stay in the history. The reopened row names its open item in `defect`.
 
-9. **A carried row keeps its first target in sight.** Moving a row changes `planned_now` and names the decision record in `carry`. `planned_first` and `slice` stay. A row is never deleted. Work that is given up is `withdrawn` by a decision record.
+9. **A carried row keeps its earliest target in sight.** Moving a row changes `planned_now` and names the decision record in `carry`. `planned_first` and `slice` stay, also when the row is carried a second time. A row is never deleted. Work that is given up is `withdrawn` only by a decision record that a reader from another maker has approved.
+
+   Two names for one obligation both keep their rows. One row holds the obligation, its target and its proof; the other names it in `same_as` and carries no proof of its own. The holding row takes the earlier `planned_first` of the two. A chain or a circle of such names is refused.
 
 10. **What is refused.** The rule is a deterministic script, `scripts/release_coverage.py`, that `scripts/check_docs.py` calls. It therefore runs in the required hosted check and needs no new command.
 
-    - *Every merge* is refused when a task, a box, a backlog row or a component has no row; when a row has no source; when an `id` stands twice; when a stored hash differs; when a proof is named that is not there or names another release; or when `planned_first` or a proven release id was changed or a row removed against the base branch.
-    - *A slice cannot be complete* (its `slice_gate` row cannot carry a gate record) while a due visitor feature has no live proof on the live release, or any other due row has no named proof. A row is due when its `slice` is that slice, unless a decision record in `carry` moved it.
+    - *Every merge* is refused when a task, a box, a backlog row, a component or a line of a copied list has no row; when a row has no source; when `planned_now` or `owner` is blank; when an `id` stands twice; when a row names a component that the code does not have; when a stored hash differs; when a proof is named that is not there or names another release; when a withdrawal names no approved record; or when `planned_first` was moved later, a proven release id was changed or a row removed against the base branch.
+    - *A slice cannot be complete* (its `slice_gate` row cannot carry a gate record) while a due visitor feature has no live proof on the live release, while any other due row has no named proof, or while a copied list was not compared with its original since the last promotion. A row is due when its `slice` is that slice, unless a decision record in `carry` moved it.
     - *Never refused:* a merge that adds a feature before its release, with its row open; and a public improvement that has nothing to do with an open row. The register never holds back a ready release. The checklist of decision 0071 item 3 stays the only gate of a promotion.
 
-11. **Planted violations.** Each of these must fail with its own reason: a task, a box and a component left out; the same `id` twice; two rows for one box; a proof whose file changed; a proof of an older release at the gate; a healthy page with the feature absent, that is a proof file with a health result and no entry for the feature; a release id that no proof file holds; a proof file outside the chain; a box ticked in `TASKS.md` with its row unproven at the gate; a changed `planned_first`; a removed row; a carry without its record. One planted case must pass: an unrelated change while other rows are open.
+11. **Planted violations.** Each of these must fail with its own reason: a task, a box and a component left out; the same `id` twice; two rows for one box; a proof whose file changed; a proof of an older release at the gate; a healthy page with the feature absent, that is a proof file with a health result and no entry for the feature; a release id that no proof file holds; a proof file outside the chain; a box ticked in `TASKS.md` with its row unproven at the gate; a `planned_first` moved later; a removed row; a carry without its record; a blank destination; a parked item, an after-go-live item, a ruling item and an outbox item, each without a row; a component that is absent from the register, and one that is absent from the code; stale evidence, that is a proof looked at before the live release was promoted; two rows of one obligation that both claim proof; a withdrawal without an approved record; a copied list whose count or hash differs. One planted case must pass: an unrelated change while other rows are open.
 
-12. **What the script can prove, and what it cannot.** It can prove that every known task, box, backlog row and listed component has exactly one row, that each named proof exists unchanged, that the proof names the right feature and release, and that nothing was moved in silence. It cannot prove that a picture shows the live page, that an answer is right or useful, that the Arabic is good, or that a complete and consistent set of false entries is false. It reads no address and no log. Two people's steps close that gap: lead 1 compares each proof file with the real promotion log in his own shell, and a reader from another maker repeats a sample of the actions on the live page after each release. Work that is only described in prose, in no list the script reads, is found by a person, not by the script.
+12. **What the script can prove, and what it cannot.** It can prove that every known task, box, backlog row, listed component and line of a copied list has exactly one row, that each named proof exists unchanged, that the proof names the right feature and release, and that nothing was moved in silence. It cannot prove that a picture shows the live page, that an answer is right or useful, that the Arabic is good, or that a complete and consistent set of false entries is false. It reads no address and no log. Two people's steps close that gap: lead 1 compares each proof file with the real promotion log in his own shell, and a reader from another maker repeats a sample of the actions on the live page after each release. Work that is only described in prose, in no list the script reads, is found by a person, not by the script. For lists outside the repository see item 15.
 
-13. **Start.** The first mapping gives a row to every task, also of slices S0 to S3. A finished task starts as `built`, not as `proven`, until its proof is named. This reopens no passed gate and unticks no box. The merge rule starts with the pull request that adds the register and its check. The slice rule starts with the slice S5 gate. It also holds for the slice S4 gate if it is on `main` before that gate is recorded; slice S4 does not wait for it and gives up no seat for it.
+13. **Start.** The first mapping gives a row to every task, also of slices S0 to S3. A finished task starts as `built`, not as `proven`, until its proof is named. This reopens no passed gate and unticks no box. The merge rule starts with the pull request that adds the register and its check. The slice rule starts with the slice S5 gate. It also holds for the slice S4 gate if it is on `main` before that gate is recorded; slice S4 does not wait for it and gives up no seat for it. S5-T15 and S5-T16, their boxes, their tests and their planted violations have rows like any other work; the register counts itself.
+
+14. **Parked and later work is in the register.** The owner requires it. Every piece of work that is parked, held, owed or put off until after go-live has a row of its own, with an owner role, its earliest target and its present destination. "Parked" is not a destination: the row names a planned delivery number. It names what the work waits for in `defect` or `carry`. Such a row may stay open for a long time and holds back nothing. It may not be left out, and it may not be closed because nobody asks for it.
+
+    Every row has one of four things: a named destination, or a supported duplicate, completion or withdrawal. A duplicate names the row that holds the work. A completion names its proof. A withdrawal names its approved record. A target grants no right, no money and no access that the work still waits for. The withdrawals of S7-T18 and S9-T04 and the pause of S8-T14 stay as they are recorded.
+
+15. **Lists outside the repository.** Some lists of such work are working files that are not in the repository: lists of parked and after-go-live work, points raised in rulings and points raised in notes between the leads. The hosted check cannot read them and must not claim that it did. Their items come in like this:
+
+    - Lead 1 copies each list into `docs/gate/release-lists/<list>.tsv`: one numbered line for each item, in neutral words. The copy is screened for private text and bare digit runs. An item whose words may not be public gets a neutral line with its number. It is never left out.
+    - `docs/gate/release-lists/index.tsv` holds, for each list, its name, the number of its items, the SHA-256 of the copy, the SHA-256 of the original at that moment, the date, and the roles and makers of the copier and of the second reader.
+    - **A mention is a reference, never a new job.** A line that only names work points with `same_as` to the row that holds it. A line that holds two pieces of work is split before either is accepted. Whether two lines are the same work is decided by a person who has read both, not by a match of words. The number of lines is therefore not the number of jobs.
+    - A number is given once. A later copy adds lines and never renumbers or drops one. A finished item stays with its proof.
+
+    The hosted check proves three things: the copy has the stated count and hash, each line has a row, and no line was lost against the base branch. **It does not prove that the copy is complete.** That is proved only by a recorded comparison. A reader from another maker opens the original in the lead's own shell, counts its items, compares it with the copy item by item, and records both counts and both hashes. The comparison is repeated after each promotion and before each slice gate, because the originals grow. An item that was only said, and written in no list, stays outside; no check can find it.
 
 ### B. The first area pay and commute views in slice S5
 
@@ -98,7 +114,7 @@ So a task can be merged and ticked while no visitor ever meets its result, and n
    | Delivery | First parts | What a visitor can do |
    |---|---|---|
    | `R20` Area pay | S6-T01, S6-T02 | Choose an area on the map or ask about it, and read the average monthly pay of the people who work there and of the people who live there, side by side |
-   | `R21` Commuting by hour | S6-T07, S6-T08, S6-T13 | Choose a start area, an end area and an hour, change the hour, and see the travel time, the traffic on the map and the answer change together, beside the time on an empty road |
+   | `R21` Commuting by hour | S6-T07, S6-T08, S6-T13 | Choose a start area, an end area and an hour of leaving, change the hour, and see the travel time, the traffic on the map and the answer change together, beside the time on an empty road |
 
 2. **The order.** S5-T01 to S5-T07, S5-T09 to S5-T11 and S5-T14 keep their order and their boxes. Then, in this order: every present statement of the slice S5 gate is shown true and recorded for the exact release; both stores hold that release with parity and one complete receipt (S5-T05); S5-T16 stages it; the first parts are checked on the staged copy; lead 1 promotes with the whole checklist; the live look is recorded. The slice S5 gate closes last, because it now also asks for that live look. The first parts of the five slice S6 tasks may therefore merge before the slice S5 gate; the rest of those tasks waits for it as before. No privacy statement of the gate may wait for the live look.
 
@@ -201,29 +217,108 @@ The smallest wording that breaks none of them stands in the source panel of each
 2. May rules 12 and 44 of the agent rules get the wording above, rule 12 with the approval of this record and rule 44 when the commands work?
 3. May the area pay and commute views stand on the public address as the map does today, without a login and without a limit on the number of questions?
 4. Shall the invented number of employees of a real company stay off the page in these first views? Until an answer it stays off, although decision 0022 item 4 allows it.
+5. Which task builds the protected build command? OI-84 waits for this answer, and without the command there is no protected release to show. This draft suggests S5-T04, whose release it is; lead 1 has not ruled on it.
+
+### D. Voice work comes after the final go-live of slice S11
+
+1. **The rule.** The owner requires that voice work comes after the final go-live of slice S11. That is the promotion to the live address that follows the slice S11 gate and the owner's go of S11-T05. Before it there is no voice job and no preparation for one: no model fetched, no licence read, no route, no adapter, no button and no spending.
+
+2. **One named enhancement.** All voice work is the **voice enhancement**. S8-T10 is its task and keeps its ID, its place in TASKS.md and its ten boxes word for word: nine acceptance boxes and the box of decision 0044. The speech parts of mixed criteria and gates join it, word for word, in document 14, **Voice work moved by decision 0308**. Only those parts move. In the register these rows get `planned_now` `R42`, this record in `carry`, and keep `R35` or their earlier target in `planned_first`. `R42` has no date, reserves nothing and approves nothing.
+
+3. **What `R35` still delivers.** Its four complete cases, from start to finish, and all its checks that need no speech: S8-T08, S8-T09 and S8-T11. Its name becomes "Four complete cases". No gate of slices S8 to S11 asks for speech or waits for it.
+
+4. **What does not move.** Written Arabic, typed Qatari Arabic, accessibility and screen readers, the parity of the two languages in cards, layout and ranking explanations, the licence rules, and every present safety check. The origin check keeps its class `speech` with its plants, and the rules that no audio is stored or sent stay in force. They cost nothing now and hold from the first day of the enhancement.
+
+5. **History stays.** Nothing that is recorded as done is changed. S3-T21's ticked box and S3-T19's ticked boxes keep their words and their ticks. Each task gets one added line that says when the speech part is run.
+
+6. **The search.** All tracked text files of `8e3bf26842ea` were searched for the words voice, speech, microphone, dictate, aloud, spoken, speak, audio, utterance, transcript or transcribe, pronounce and S8-T10, in any case. Lock files were left out. `PROGRESS.md` has 73 such lines; it is the record of past work and stays unchanged. The other files have 230 lines:
+
+   | What was done | Lines | Where |
+   |---|---|---|
+   | Moved, or given its new time | 62 | README.md: 2 lines. TASKS.md: 17. Documents 01, 02, 08 to 14 and 16: 32 together. Decisions 0023, 0042, 0044, 0045 and 0291: 11 together (item 7) |
+   | Kept: safety, parity or accessibility | 33 | TASKS.md, S3-T19's boxes: 1 line. Documents 01, 02 and 09 to 16: 18 together (origin rule, no stored or sent audio, screen readers). Decisions 0035, 0044, 0045 and 0261: 4 together. The origin check with its rules and tests: 10 |
+   | Code and tests, listed only | 19 | `evals/question_lab/`: 2 lines. `web/tests/question_lab/contract.ts` and `contract.test.tsx`: 17. They hold the unused entry point for speech parity and name S8-T10 as its later user. That stays true, so nothing must change before the enhancement |
+   | History | 9 | Source lines and change notes of documents 02, 09, 10, 11 and 13 and the index: 6 lines. Decisions 0023 and 0042: 3 |
+   | Another meaning of the word | 107 | Mostly "transcription" of licence terms in document 04 and command transcripts; also shop categories, "speaks of", and the presenter who speaks in document 16 |
+
+   A second search, for the two model names and the requirement IDs of voice, found four more lines without any of those words: the requirement lines of S8-T10 (moves with it) and S8-T16 (AI-128 is out), the do-not list of document 11 (kept), and the assumption in document 14 that a model is pinned when its task starts (kept; it is now later).
+
+   The main advisor's own list of speech references was compared with this search in both directions. It holds 30 lines, all in TASKS.md and document 14. Of them, 29 are in the first search and one, the assumption on models, only in the second. It names every line for a look, not for a move. On five lines this record does not move the words: S3-T19's three lines and its line in document 14, which hold a standing check, and S8-T19, whose "no transcript memory" is about remembered conversations and not about speech. The other way, that list does not have README.md, the other documents, the decisions, the tests, the two requirement lines, S8-T07, TST-274 or the slice S11 gate; they stand here.
+
+   AGENTS.md and CLAUDE.md have no such line and need no change for this part. No catalogue, model setting or product code names speech.
+
+7. **Exact amendments of decision records.** The records themselves are not edited.
+
+   | Record | Present text | New text |
+   |---|---|---|
+   | 0023 item 4 | "**A4 — Ask aloud and hear the answer** (new task S8-T10)." | "**A4 — Ask aloud and hear the answer** (new task S8-T10, after the final go-live of slice S11 under decision 0308 part D)." The rest of the item stands, and its Consequences are read with this time |
+   | 0042 item 11 | "has reviewed captions, optional existing voice and immediate stop" | "has reviewed captions and immediate stop; an optional voice comes with the voice enhancement of decision 0308 part D" |
+   | 0044 item 8 (iv) | "and by S8-T10 for speech" | "and by S8-T10 for speech after the final go-live of slice S11" |
+   | 0045 item 2 | "the bilingual evidence challenge with voice and conversation-test-lab evidence" | "the bilingual evidence challenge and conversation-test-lab evidence" |
+   | 0291, I04 | "S8-T10 for speech" | "S8-T10 for speech, after the final go-live of slice S11" |
+   | 0291, language row | "typed or spoken where that is allowed" | "typed, and spoken once the voice enhancement is live" |
+
+8. **Exact amendments of tasks and gates.** "Out" means that the words leave this place and stand in document 14 under the voice enhancement.
+
+   | Place | Present text | New text |
+   |---|---|---|
+   | PLN-29 | "and asking aloud in slice S8 (S8-T10)" | "and asking aloud after the final go-live of slice S11 (S8-T10; proposed decision 0308 part D)" |
+   | S3-T19 | Goal and scope with "speech text" | Unchanged. Added: real speech text is proved with the voice enhancement; the class `speech` and its plants stay |
+   | S3-T21 | "speech parity by S8-T10" in a ticked box | Unchanged. Added: it is run after the final go-live of slice S11 |
+   | S8-T01 | "a confirmed voice transcript routes exactly as typed text (AI-128)" | Out |
+   | S8-T07 | "every other build task of slice S8; excludes S8-T14" | The same, and it also excludes S8-T10 |
+   | S8-T10 | Depends "S8-T01, S8-T03, S8-T06" | "S8-T01, S8-T03, S8-T06; the final go-live of slice S11" |
+   | S8-T11 | "replay and voice speech"; depends on S8-T10 | "and replay"; no such dependency |
+   | S8-T16, box 4 | "optional S8-T10 speech"; "transcript confirmation, template-only speech and operation with speech models absent remain" | Out |
+   | S8-T16, box 6 | "unconfirmed voice transcript, non-template speech, required speech model" | Out; it no longer depends on S8-T10 or cites AI-128 |
+   | S10-T03 | "the bilingual evidence challenge with voice" | "the bilingual evidence challenge" |
+   | Slice S8 gate, in TASKS.md and document 14 | The clause that begins "a question asked aloud runs only after its transcript is confirmed" and ends with the absent speech models | Out. The question bank clause beside it stays |
+   | Slice S11 gate, in both | No word on voice | Added: no voice work is part of this gate |
+   | TST-274, at the slice S10 gate | "Qatari-dialect speech follows the approved template path"; "inspect speech routes"; "cloud speech route"; "Qatari-dialect speech cases" | The row is unchanged, because the standing control check pins its text. Added below it in document 12: at the slice S10 gate the dialect cases are typed, and the speech words run with the voice enhancement. The thresholds and the 200 pairs do not change |
+
+   The introduction of TASKS.md, the row of section 6 and the slice S8 lines of document 14 change in the same way, and S8-T10's status line says "queued, after the final go-live of slice S11".
+
+9. **Exact timing words in the other documents.** The sentence "Under proposed decision 0308 part D, voice work starts only after the final go-live of slice S11; until then questions are typed." is added to BRF-99, ARC-05, AI-128, FE-147, DES-158, OPS-75, README.md, and the open points on speech in documents 02, 08 and 13. The words "after the final go-live of slice S11", or "not built before" it, are added where documents 01, 02, 09 to 14 and 16 only name the voice route. FE-147's slice column changes from "slice S8" to "after the final go-live of slice S11". DES-13 says that there is no sound before that. Document 16 says that the spoken answer is in no scene and not at the hand-over.
 
 ## Consequences
 
 - Visitors get the first area results one slice earlier. Slice S5 grows by two tasks and by five first parts, and its gate waits for a live look.
 - Every pull request that adds a task, a box or a component also adds its row.
+- Parked and later work can no longer be forgotten in silence. The price is a copy and a comparison after each promotion.
+- Until the voice enhancement, a visitor types. `R35` gets smaller; nothing else waits for speech.
 - Once a treatment of a window has been live, it cannot be corrected in place. A correction needs a new `world_seed`, and all its figures change.
-- Until the questions are answered the build may go on. No protected release is promoted before questions 1 to 3 are answered.
+- Until the questions are answered the build may go on. No protected release is promoted before questions 1 to 3 are answered, and none can be built before question 5 is.
 
 ## What stays open
 
-- The first mapping is a draft of the main advisor, still being written on 2026-12-29. Its delivery numbers `R16` to `R40` come from there. Lead 1 has not accepted it. As read, it has a row for each task, a row for each box and 53 rows for parked slice S2 work. It has none for a component, and OI-353 is not among its parked rows. It writes a box as `S6-T02/1`; the register keeps the older form `S6-T02#1`.
-- That mapping lets a visitor of `R21` choose an hour of arriving. This record promises an hour of leaving, until S5-T14 has built the other direction.
+- The first mapping is the main advisor's, finished on 2026-12-29 and kept in the private record of this work. It is a plan and proves no delivery. It uses the form `S6-T02#1`, gives each launch delivery a number from `R16` to `R40`, and names `R41` and `R42` for later work. These of its counts were checked again for this record against `8e3bf26842ea` or against its own files: 284 task headings; 2,055 boxes, without five in an older heading of decision 0022 that has no task ID; 56 parked boxes, each with a destination; 141 catalogue and layer keys as components; S5-T15 and S5-T16 with 17 boxes, as the first draft of this record had them. Item A10 and part D have since added two boxes to S5-T15, so the two tasks now have 19. Its thousands of single references were not counted again.
+- **What may travel from that mapping into the repository.** Task, box, open-item and decision identifiers, component keys, delivery numbers, owner roles, counts, checksums and requirements in neutral words, each screened by S5-T15. **What may not:** the mapping files themselves, their source lines, the names and paths of private files, the text of notes and rulings, names of internal jobs, tools and accounts, and anything about people or money. Nothing of it is copied by this record.
+- `R21` offers an hour of leaving; arriving comes only when S5-T14 has built and tested it. The mapping says the same.
+- The lists outside the repository: the main advisor's mapping of 2026-12-29 indexes 24 that lead 1 named. They grow every day. None is copied into the repository yet; S5-T15 does that.
+- **27 open points of slice S5** come from reviews of November and stand in none of the repository's lists, so `OPEN_ITEMS.md` does not show them. They need rows through item 15 of part A like any other point. This record closes none of them. Read against part B, 13 touch the first area views or S5-T16:
+
+  | Points | Why they matter here |
+  |---|---|
+  | POI-8, OI-T07-3, OI-T06-2, OI-T06-5 | They end at the protected build command. OI-84 names no task for it (question 5). Without it there is no `protected` release to show, so neither `R20` nor `R21` |
+  | POI-1, OI-T07-1, OI-T07-2, OI-T07-4 | Identity and window of a release. S5-T16's rule of one treatment for each window reads exactly these fields |
+  | POI-7 | The binding of the simulated movement feed, with OI-T07-2; `R21` rests on it |
+  | POI-11 | Four benchmark tables have no named producing method; the release may be refused for it |
+  | OI-T06-1, OI-T06-6 | Counts of the survival report and the privacy receipt. The human review of item B7 reads them |
+  | OI-T06-4 | The reasons of a withheld figure have no approved Arabic words, so a bilingual output refuses. `R20` shows such reasons in both languages |
+
+  OI-T06-5 also waits for the owner's choice in OI-29. The other 14 are POI-2 to POI-6, POI-9, POI-10, POI-12 to POI-16, OI-T06-3 and OI-T06-7; they concern tests, records and later work, and still need a row.
 - Which closed lists of the code count as components is fixed in the plan of S5-T15.
 - Whether two named areas are always far enough inside the road network to give a time has not been measured.
 
 ## What would change this decision
 
-A further record is needed to add a column or a kind, to let the slice rule hold back an unrelated release, to widen the first views beyond an area, or to change a condition of part B item 7.
+A further record is needed to add a column or a kind, to let the slice rule hold back an unrelated release, to start voice work earlier, to widen the first views beyond an area, or to change a condition of part B item 7.
 
 ## Sources
 
-- The owner's direction of 2026-12-29 on release coverage and on area results, kept in the private record of this work.
-- Decisions [0022](0022-real-register-companies-with-a-synthetic-world.md), [0035](0035-what-the-audience-sees-names-no-data-origin-and-the-backend-marks-it.md), [0041](0041-remote-mode-through-the-owners-own-host.md), [0071](0071-after-go-live-operations-and-continuous-promotion.md), [0072](0072-loopback-activation-and-ready-return.md), [0138](0138-protected-payroll-between-home-and-work.md), [0146](0146-slice-s2-open-items-carried-to-their-first-consumer.md), [0220](0220-the-origin-marker-in-the-first-version-of-each-contract.md), [0266](0266-nineteen-requirements-on-any-question.md), [0283](0283-one-main-copy-and-a-closed-answer.md) and [0291](0291-the-map-the-conversation-and-the-interface-are-one.md).
-- Ruling L-1238, A-S3-28b; [OPEN_ITEMS.md](../../OPEN_ITEMS.md), OI-353.
+- The owner's direction of 2026-12-29 on release coverage, on parked and later work, on area results and on voice work, kept in the private record of this work.
+- Decisions [0022](0022-real-register-companies-with-a-synthetic-world.md), [0023](0023-ten-additions-and-the-data-rule.md), [0035](0035-what-the-audience-sees-names-no-data-origin-and-the-backend-marks-it.md), [0041](0041-remote-mode-through-the-owners-own-host.md), [0042](0042-the-front-end-foundation.md), [0044](0044-the-conversation-test-lab.md), [0045](0045-eiis-own-capabilities-and-the-snapshot-archive.md), [0071](0071-after-go-live-operations-and-continuous-promotion.md), [0072](0072-loopback-activation-and-ready-return.md), [0138](0138-protected-payroll-between-home-and-work.md), [0146](0146-slice-s2-open-items-carried-to-their-first-consumer.md), [0220](0220-the-origin-marker-in-the-first-version-of-each-contract.md), [0266](0266-nineteen-requirements-on-any-question.md), [0283](0283-one-main-copy-and-a-closed-answer.md) and [0291](0291-the-map-the-conversation-and-the-interface-are-one.md).
+- Ruling L-1238, A-S3-28b; [OPEN_ITEMS.md](../../OPEN_ITEMS.md), OI-29, OI-84 and OI-353.
+- A paper inventory of the 27 open points of slice S5, of 2026-12-29, not in the repository.
 - Documents [02](../02_ARCHITECTURE.md), [03](../03_DATA_CONTRACTS.md), [06](../06_PRIVACY_AND_DISCLOSURE_CONTROL.md), [08](../08_BACKEND.md), [13](../13_DEPLOYMENT_AND_OPERATIONS.md) and [17](../17_DEPLOYMENT_HARDENING.md), at the requirement IDs named above.
 - `scripts/operations/evidence.py`, `scripts/operations/install.py` and `product/src/eii_product/api/release.py` on `8e3bf26842ea`: the present refusal of every kind other than `public_only`.
