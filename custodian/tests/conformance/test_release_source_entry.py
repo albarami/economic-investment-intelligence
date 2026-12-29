@@ -249,7 +249,7 @@ def test_t7_loading_and_publishing_refuse_the_old_form(tmp_path: Path) -> None:
         {name: entry[name] for name in FIVE}
         for entry in public_release_fixture._manifest_sources()
     ]
-    with pytest.raises(public_only.WriterRefusal, match="^source_link_incomplete$"):
+    with pytest.raises(public_only.WriterRefusal, match=r"^source_link_incomplete$"):
         public_only.write_public_only(
             tmp_path,
             public_release_fixture._scalars(),
