@@ -39,7 +39,7 @@ from eii_custodian.release.public_only import (
     RowSpool,
     TableWrite,
     WriterRefusal,
-    _copy_sql,
+    _copy_table,
     _create_table_sql,
     _utc_statement,
     _write_parquet,
@@ -1225,7 +1225,7 @@ def _bytes_of_single_rows(
                 f"INSERT INTO {quoted} VALUES ({holders})",
                 [row[column.name] for column in columns],
             )
-        connection.execute(_copy_sql(quoted, path, _schema(columns)))
+        _copy_table(connection, quoted, path, _schema(columns), columns)
     finally:
         connection.close()
     return path.read_bytes()
