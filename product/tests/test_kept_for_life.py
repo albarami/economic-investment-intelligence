@@ -16,20 +16,35 @@ ROOT = Path(__file__).resolve().parents[2]
 LIMIT = 30  # seconds: a fault in the helper fails here and never hangs the part
 
 
+def _end(index):
+    """Wait for the thread of an index, and never without a limit."""
+    index.join(LIMIT)
+    assert not index._thread.is_alive(), "the index did not end in time"
+
+
 class _OlderIndex:
     """An index whose thread began before this test counted freeze calls."""
 
-    def __init__(self, index, release, finished):
+    def __init__(self, index, release, outcome):
         self._index = index
         self._release = release
-        self._finished = finished
+        self._outcome = outcome
+        self._told = False
+
+    def waits(self):
+        """Whether the older thread still stands at settle."""
+        return self._index._thread.is_alive() and not self._outcome
 
     def settle_now(self):
-        """Let the older thread call settle, and wait until that call returns."""
+        """Let the older thread settle and end; what failed there is raised here."""
+        if self._told:
+            return
         self._release.set()
-        assert self._finished.wait(LIMIT), "the older index did not settle in time"
-        self._index.join(LIMIT)
-        assert not self._index._thread.is_alive(), "the older index did not end"
+        _end(self._index)
+        self._told = True
+        assert self._outcome, "the older index did not reach settle"
+        if self._outcome[0] is not None:
+            raise self._outcome[0]
 
 
 @pytest.fixture
@@ -37,25 +52,31 @@ def older_index(monkeypatch):
     """Hold an index thread at settle until the test lets it go."""
     entered = threading.Event()
     release = threading.Event()
-    finished = threading.Event()
+    outcome = []
     real_settle = plot_index.settle
-
-    def held_settle():
-        entered.set()
-        assert release.wait(LIMIT), "the older index was never let go"
-        try:
-            real_settle()
-        finally:
-            finished.set()
-
     monkeypatch.setattr(plot_index, "prepare_areas", lambda *_: None)
     monkeypatch.setattr(plot_index, "build_tables", lambda *_: {})
-    monkeypatch.setattr(plot_index, "settle", held_settle)
     index = plot_index.PlotIndex(ROOT, {}, {})
+
+    def held_settle():
+        # An index that another application left behind passes and signals nothing.
+        if threading.current_thread() is not index._thread:
+            real_settle()
+            return
+        failure = None
+        try:
+            entered.set()
+            assert release.wait(LIMIT), "the older index was never let go"
+            real_settle()
+        except BaseException as error:
+            failure = error
+        outcome.append(failure)
+
+    monkeypatch.setattr(plot_index, "settle", held_settle)
+    held = _OlderIndex(index, release, outcome)
     index.start()
-    assert entered.wait(LIMIT), "the older index did not reach settle"
-    held = _OlderIndex(index, release, finished)
     try:
+        assert entered.wait(LIMIT), "the older index did not reach settle in time"
         yield held
     finally:
         held.settle_now()
@@ -76,8 +97,9 @@ def settled(monkeypatch, request):
         if current is owner or current not in born_before:
             calls.append(1)
 
-    monkeypatch.setattr(kept, "_serving", False)
+    # Undone in the other order: nobody serves any more when the real freeze is back.
     monkeypatch.setattr(kept.gc, "freeze", freeze)
+    monkeypatch.setattr(kept, "_serving", False)
     return calls
 
 
@@ -111,7 +133,7 @@ def test_the_plot_index_settles_when_its_tables_stand(settled, monkeypatch):
     monkeypatch.setattr(plot_index, "build_tables", lambda *_: {})
     index = plot_index.PlotIndex(ROOT, {}, {})
     index.start()
-    index.join()
+    _end(index)
     assert index.ready() == {} and settled == [1]
 
 
@@ -123,7 +145,7 @@ def test_a_failed_plot_index_settles_nothing(settled, monkeypatch):
     monkeypatch.setattr(plot_index, "prepare_areas", refuse)
     index = plot_index.PlotIndex(ROOT, {}, {})
     index.start()
-    index.join()
+    _end(index)
     assert index.ready() is None and settled == []
 
 
@@ -137,7 +159,7 @@ def test_an_older_index_does_not_add_to_the_plot_index_count(
     monkeypatch.setattr(plot_index, "settle", kept.settle)
     index = plot_index.PlotIndex(ROOT, {}, {})
     index.start()
-    index.join()
+    _end(index)
     assert index.ready() == {} and settled == [1]
 
 
@@ -172,8 +194,29 @@ def test_an_older_index_does_not_add_to_the_failed_index_count(
     monkeypatch.setattr(plot_index, "settle", kept.settle)
     index = plot_index.PlotIndex(ROOT, {}, {})
     index.start()
-    index.join()
+    _end(index)
     assert index.ready() is None and settled == []
+
+
+def test_another_caller_passes_and_does_not_let_the_older_index_go(older_index):
+    other = threading.Thread(target=plot_index.settle, daemon=True)
+    other.start()
+    other.join(LIMIT)
+    assert not other.is_alive(), "the other caller was held"
+    assert older_index.waits()
+
+
+def test_a_failure_of_the_older_index_is_raised_in_the_test(
+    settled, older_index, monkeypatch
+):
+    def refuse():
+        raise ValueError("invented failure")
+
+    kept.serve_for_life()
+    monkeypatch.setattr(kept.gc, "freeze", refuse)
+    with pytest.raises(ValueError, match="invented failure"):
+        older_index.settle_now()
+    assert settled == []
 
 
 def test_an_index_of_this_test_that_settles_twice_is_counted_twice(
@@ -191,7 +234,7 @@ def test_an_index_of_this_test_that_settles_twice_is_counted_twice(
     monkeypatch.setattr(plot_index, "settle", twice)
     index = plot_index.PlotIndex(ROOT, {}, {})
     index.start()
-    index.join()
+    _end(index)
     assert index.ready() == {} and settled == [1, 1]
 
 
