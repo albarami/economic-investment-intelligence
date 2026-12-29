@@ -541,7 +541,8 @@ describe('question matcher', () => {
 
   it('treats odd texts as no key and no error', async () => {
     const { matchQuestion } = await matcher();
-    // One input, 520 question wordings and 223 value wordings, each folded once.
+    // One input, 519 question wordings and 223 value wordings, each folded once:
+    // 743 calls. The limit leaves room for one more.
     for (const text of [short, long]) {
       const folds = await countFolds(() => matchQuestion(text));
       expect(folds, 'folds per match').toBeGreaterThan(0);
