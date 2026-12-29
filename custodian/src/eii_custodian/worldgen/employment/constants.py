@@ -33,6 +33,11 @@ MONTH_ATTEMPTS = 100
 MONTHS_PER_YEAR = 12
 FIRST_GENERATED_MONTH = 2
 HALVING_DIVISOR = 2
+# S4-T02: a January without a proved limit is looked for in windows, each this
+# many times as wide as the one before.
+JANUARY_WINDOW_GROWTH = 2
+# SYN-46: the first of the extended Arabic-Indic digits in Unicode.
+EXTENDED_ARABIC_INDIC_FIRST = 0x06F0
 # Decision 0051 item 2: complete-stock headcount boundaries for spread groups.
 PAY_SMALL_MIN = 10
 # Decision 0051 item 2: medium employers start at this employee count.

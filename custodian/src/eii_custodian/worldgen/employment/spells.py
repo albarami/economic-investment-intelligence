@@ -10,12 +10,14 @@ from collections import Counter, deque
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
+from fractions import Fraction
 from typing import Any
 
 from eii_custodian.worldgen.calibration.values import WorkerGroups
 from eii_custodian.worldgen.employment.constants import (
     FIRST_GENERATED_MONTH,
     HALVING_DIVISOR,
+    JANUARY_WINDOW_GROWTH,
     MONTH_ATTEMPTS,
     MONTHS_PER_YEAR,
     STOCK_YEAR,
@@ -126,23 +128,144 @@ def _chain(
     return stocks, starts, ends, tuple(excess)
 
 
+def _january_search_limit(size: int, leaver: Fraction) -> int:
+    """Largest January that can still end at or below the December stock.
+
+    Each stock is at most January plus every start, so each of the 23 months
+    ends at most the leaver rate times that sum, plus one half.
+    December is then at least (1 - 23 l) January minus 23/2, so a January
+    above (December + 23/2) / (1 - 23 l) ends above the December stock.
+    """
+    steps = WINDOW_MONTHS - 1
+    bound = (Fraction(size) + Fraction(steps, HALVING_DIVISOR)) / (1 - steps * leaver)
+    return bound.numerator // bound.denominator
+
+
+def _interval_december(
+    low: int, high: int, openings: Mapping[int, int], rates: FlowRates
+) -> tuple[int, int] | None:
+    """Least and greatest December of the month rule over January low..high."""
+    stocks_low = [0] * (WINDOW_MONTHS + 1)
+    stocks_high = [0] * (WINDOW_MONTHS + 1)
+    stocks_low[1] = low
+    stocks_high[1] = high
+    for month in range(1, WINDOW_MONTHS):
+        previous_low = stocks_low[max(month - 1, 1)]
+        previous_high = stocks_high[max(month - 1, 1)]
+        ends_low = round(rates.leaver * previous_low)
+        ends_high = round(rates.leaver * previous_high)
+        starts_low = max(
+            round(rates.joiner * stocks_low[month]), openings.get(month + 1, 0)
+        )
+        starts_high = max(
+            round(rates.joiner * stocks_high[month]), openings.get(month + 1, 0)
+        )
+        stocks_low[month + 1] = stocks_low[month] - ends_high + starts_low
+        stocks_high[month + 1] = stocks_high[month] - ends_low + starts_high
+        if stocks_high[month + 1] < 0:
+            return None
+        if stocks_low[month + 1] < 0:
+            stocks_low[month + 1] = 0
+    return stocks_low[WINDOW_MONTHS], stocks_high[WINDOW_MONTHS]
+
+
+def _window_unfit(
+    low: int, high: int, size: int, openings: Mapping[int, int], rates: FlowRates
+) -> int | None:
+    """None: every January in low..high ends above size. -1: one ends at or below it.
+
+    Any other answer is the first January that the month rule refuses.
+    """
+    for january in range(low, high + 1):
+        try:
+            if _chain(january, openings, rates)[0][WINDOW_MONTHS] <= size:
+                return -1
+        except WorldRefusal:
+            return january
+    return None
+
+
+def _high_leaver_limit(size: int, openings: Mapping[int, int], rates: FlowRates) -> int:
+    """A January end when 23 times the leaver rate is not below 1.
+
+    The bound of `_january_search_limit` needs a leaver rate below 1 in 23, which
+    every rate of document 05 is. Above it no bound is proved: this walks each
+    January and ends after two windows, each about twice as wide as the one
+    before, in which every December ends above the stock. A January beyond them
+    that fits again would not be seen.
+    """
+    limit = max(1, size)
+    while True:
+        wider = limit * JANUARY_WINDOW_GROWTH
+        widest = wider * JANUARY_WINDOW_GROWTH
+        first = _window_unfit(limit, wider, size, openings, rates)
+        if first is not None and first >= 0:
+            return first
+        if first is None:
+            second = _window_unfit(wider + 1, widest, size, openings, rates)
+            if second is not None and second >= 0:
+                return second
+            if second is None:
+                return widest
+        limit = wider
+
+
+def _choose_january(size: int, openings: Mapping[int, int], rates: FlowRates) -> int:
+    """January whose months end at the largest December not above size.
+
+    Among several January stocks with that same December, the largest is taken.
+    """
+    steps = WINDOW_MONTHS - 1
+    if steps * rates.leaver < 1:
+        limit = _january_search_limit(size, rates.leaver)
+    else:
+        limit = _high_leaver_limit(size, openings, rates)
+    best_end = -1
+    best_january = 0
+    pending = [(0, limit)]
+    while pending:
+        low, high = pending.pop()
+        bounds = _interval_december(low, high, openings, rates)
+        if bounds is None:
+            if low == high:
+                _chain(low, openings, rates)
+            else:
+                middle = (low + high) // HALVING_DIVISOR
+                pending.append((low, middle))
+                pending.append((middle + 1, high))
+            continue
+        ended_low, ended_high = bounds
+        if ended_low > size:
+            # The interval underestimates December, so every January in the
+            # range ends above the December stock and none of them can fit.
+            continue
+        if best_end >= 0 and ended_high < best_end:
+            # The interval overestimates December, so every January in the
+            # range ends below the best December already found and cannot
+            # reduce the number added, nor tie it.
+            continue
+        if low == high:
+            ended = _chain(low, openings, rates)[0][WINDOW_MONTHS]
+            if ended <= size and (
+                ended > best_end or (ended == best_end and low >= best_january)
+            ):
+                best_end = ended
+                best_january = low
+            continue
+        middle = (low + high) // HALVING_DIVISOR
+        pending.append((low, middle))
+        pending.append((middle + 1, high))
+    return best_january
+
+
 def flow_table(size: int, openings: Mapping[int, int], rates: FlowRates) -> FlowTable:
-    low = 0
-    low_chain = _chain(low, openings, rates)
+    low_chain = _chain(0, openings, rates)
     if low_chain[0][WINDOW_MONTHS] > size:
         raise WorldRefusal("january_size")
-    high = max(1, size)
-    while size and _chain(high, openings, rates)[0][WINDOW_MONTHS] <= size:
-        low = high
-        high += high
     if size:
-        while high - low > 1:
-            middle = (low + high) // HALVING_DIVISOR
-            if _chain(middle, openings, rates)[0][WINDOW_MONTHS] <= size:
-                low = middle
-            else:
-                high = middle
-    stocks, starts, ends, excess = _chain(low, openings, rates)
+        _chain(max(1, size), openings, rates)
+    january = _choose_january(size, openings, rates)
+    stocks, starts, ends, excess = _chain(january, openings, rates)
     added = size - stocks[WINDOW_MONTHS]
     starts[WINDOW_MONTHS] += added
     stocks[WINDOW_MONTHS] = size

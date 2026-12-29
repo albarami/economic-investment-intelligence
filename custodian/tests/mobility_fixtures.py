@@ -9,6 +9,9 @@ from pathlib import Path
 
 from custodian.tests.visitor_fixtures import bound_month_shape
 
+from eii_custodian.mobility import cube
+from eii_custodian.mobility.events import SlotKey, relocate_counted
+from eii_custodian.mobility.inputs import CheckedInputs
 from eii_custodian.mobility.models import (
     AgeCount,
     BoundSeasons,
@@ -27,8 +30,10 @@ from eii_custodian.mobility.models import (
     ShapeWeight,
     SourceChain,
     TravelCost,
+    TripStart,
     ZoneStock,
 )
+from eii_custodian.mobility.trips import all_trips
 from eii_custodian.mobility.visitors import (
     load_scorecard,
     read_summer_window,
@@ -68,6 +73,16 @@ SHARP_ATTRACTION = (
 GROUPS = ("group_alpha", "group_beta")
 MUNICIPALITY = "muni-north"
 ANCHOR_SOURCE = "invented_pop_muni_age_sex"
+
+
+def every_trip(
+    checked: CheckedInputs,
+) -> tuple[dict[SlotKey, Decimal], list[TripStart], list[TripStart]]:
+    """The presence and the free-time trips out of the placement, and every trip."""
+    flows = cube._group_flows(checked)
+    presence, outward, _ = cube._half_hours(checked, flows)
+    _, steps = relocate_counted(checked, presence, flows)
+    return presence, outward, all_trips(checked, flows, outward, steps)
 
 
 def gate_record() -> dict[str, object]:

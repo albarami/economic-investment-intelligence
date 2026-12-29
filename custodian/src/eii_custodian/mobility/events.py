@@ -27,6 +27,8 @@ from eii_custodian.mobility.models import (
 
 VISITOR_ACTIVITIES = RESIDENT_ACTIVITIES | frozenset({"visitor"})
 SlotKey = tuple[str, str, int, str, int, str]
+# Day, half hour, activity, home zone and event cell: the whole steps there.
+EventSteps = dict[tuple[str, int, str, str, int], int]
 STEPS = 10**PEOPLE_PLACES
 
 
@@ -75,11 +77,25 @@ def relocate(
     The handed rows stay as they are. The moved rows are returned, and each
     half-hour and activity holds exactly the people that it held before.
     """
+    return relocate_counted(inputs, presence, flows)[0]
+
+
+def relocate_counted(
+    inputs: CheckedInputs,
+    presence: dict[SlotKey, Decimal],
+    flows: tuple[GroupFlow, ...],
+) -> tuple[dict[SlotKey, Decimal], EventSteps]:
+    """The rows of ``relocate``, and the steps that it took to each event cell.
+
+    The steps are counted once, where they move: the trips to and from an
+    event read these and compute no share of their own.
+    """
     _admit_move(inputs, presence, flows)
     moved = dict(presence)
+    steps: EventSteps = {}
     for day in ("national_day", "match_day"):
-        _move_day(inputs, moved, day, flows)
-    return moved
+        _move_day(inputs, moved, day, flows, steps)
+    return moved, steps
 
 
 def _admit_move(
@@ -121,6 +137,7 @@ def _move_day(
     presence: dict[SlotKey, Decimal],
     day: str,
     flows: tuple[GroupFlow, ...],
+    steps: EventSteps,
 ) -> None:
     numbers = inputs.event_numbers[day]
     # Sorted, so the cell that takes the remainder is not the last one listed.
@@ -157,7 +174,10 @@ def _move_day(
             )
             for activity, take in zip(activities, takes, strict=True):
                 if take:
-                    _transfer(presence, day, slot, activity, zone, take, cells)
+                    parts = _transfer(presence, day, slot, activity, zone, take, cells)
+                    for cell, part in zip(cells, parts, strict=True):
+                        if part:
+                            steps[day, slot, activity, zone, cell] = part
 
 
 def _decay(inputs: CheckedInputs, zone: str, cells: tuple[int, ...]) -> Decimal:
@@ -227,11 +247,12 @@ def _transfer(
     zone: str,
     take: int,
     cells: tuple[int, ...],
-) -> None:
+) -> list[int]:
     """Move whole steps from the zone's rows to the event cells.
 
     A row gives only steps that it holds. Its part below one step stays in it,
-    so every sum is exact and no row falls below nought.
+    so every sum is exact and no row falls below nought. The steps that each
+    event cell takes are returned.
     """
     located = sorted(
         key
@@ -239,7 +260,7 @@ def _transfer(
         if key[:4] == (day, "regular", slot, activity) and key[5] == zone
     )
     if not located:
-        return
+        return [0] * len(cells)
     held = [_steps(presence[key]) for key in located]
     # The rows may hold less than their sum by one step each, and no more.
     # Rows without any people hold no such part.
@@ -256,3 +277,4 @@ def _transfer(
         if part:
             key = (day, "regular", slot, activity, cell, zone)
             presence[key] = EXACT.add(presence.get(key, Decimal(0)), _people(part))
+    return shares
