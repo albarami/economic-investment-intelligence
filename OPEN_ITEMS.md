@@ -10731,6 +10731,7 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - NEEDED: two counts more in a report, or a sentence in SYN-46 that takes the function's own count for these two; and a sentence in document 05, section 3.1, on the pairs that are refused.
 - CLOSES: when document and reports say the same and a test counts each of the four kinds from the report.
 - OWNER: lead 3.
+- CLOSED 2026-12-29: the feed report counts repaired spellings and free titles (`9ca62e8e4fa8`, `18867a9b17af`), `custodian/tests/conformance/test_feed_counts.py` and `custodian/tests/worldgen/test_feed_defects.py` count each of the four kinds from the reports, and document 05, section 3.1, names the pairs of rates that are refused (`9cbd2e66a62f`).
 
 ## OI-581 — A rate without quotes in the manifest passes through a binary fraction
 
@@ -10742,3 +10743,17 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - NEEDED: such a value is refused as `invalid_calibration`; the test reads the whole list of wage keys, each once.
 - CLOSES: when both stand on main, each with a planted fault that turns red.
 - OWNER: lead 3.
+- CLOSED 2026-12-29: a rate without quotes refuses as `invalid_calibration`, and the test reads each wage key of the one table of document 05, section 3.1, once (`01e05de657d8`, `2ca99f5583d7`, `33327a8c717a`); each planted fault turned red.
+
+## OI-582 — A drawn test of the tally failed at random on its time limit
+
+- ID: OI-582
+- TYPE: OPEN until the repair is merged.
+- CONCERNS: `custodian/tests/conformance/test_tally_places.py`, `test_random_sayings_places_and_drafts_match_a_list_model`.
+- EVIDENCE: on 29 December 2026 the whole test of `35c6383e0d6f` (pull request 549, seed 1704615605) ended with one failure in `python-custodian-4`: `DeadlineExceeded`, one drawn case took 280.00 ms against the limit of 200 ms that `conftest.py` sets for the project. The other 4,617 tests of that part passed. No assertion about a result failed. Pull request 549 changes neither the test nor the code it calls. The same test run alone on main `8e3bf26842ea` at 19:08 Qatar time passed 100 cases of about 29 to 40 ms each.
+- LIKELY CAUSE, not proved: the machine was under heavy load during the run, and a drawn case that waits for the processor counts its waiting time. The report gives no hour for the failure, so it cannot be laid beside the load.
+- REPAIR: `settings(deadline=None)` on this one test (`61794b0915a9`). What the test asks of the tally stays the same.
+- LIMIT OF THE REPAIR: this test then no longer notices that the tally has become slow. The time limit of the whole part stays.
+- WIDER: 275 of the 530 drawn tests on main `8e3bf26842ea` name no limit of their own and so stand under the 200 ms. Reading the code, 16 of them can reach a file, a folder or a program; a slow disk can hold these up as well. The list may hold a test whose file is read once and kept, or replaced by a stand-in. No time was measured for them. The limit is now set aside for these sixteen (`435ba6e771de`); the reader found that two of them reach no file.
+- CLOSES: when the repair is on main. A green repeat of the part alone closes nothing.
+- OWNER: lane 3 lead for the repair; lane 2 lead for this record.
