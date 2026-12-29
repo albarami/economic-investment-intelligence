@@ -14,6 +14,7 @@ import pytest
 from builders import ESTABLISHMENT, PERSON, employment_row, ident
 from feed_builders import occupation_map, residence_row
 
+from eii_custodian.conformance import key_log
 from eii_custodian.conformance.models import (
     FeedDependencies,
     GenderDeclaration,
@@ -982,23 +983,64 @@ class _RaisingRow(dict[str, str]):
         raise self.error
 
 
+def _open_checker(
+    table: str, folder: Path
+) -> tuple[ResidenceRows | EmploymentRows, Row]:
+    """A checker outside a ``with`` that spills every line, and a row for it."""
+    if table == "residence":
+        checker = ResidenceRows(CATALOGUE, work_folder=folder, run_bytes=1)
+        return checker, residence_row()
+    known = _known_employer()
+    return EmploymentRows(
+        known, NATIONALITY, "synthetic", work_folder=folder, run_bytes=1
+    ), employment_row()
+
+
+@pytest.mark.parametrize("table", ["residence", "employment_spell"])
+def test_a_fault_at_the_end_leaves_no_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, table: str
+) -> None:
+    def broken(*_: object, **__: object) -> None:
+        raise RuntimeError("invented fault at the end")
+
+    checker, row = _open_checker(table, tmp_path)
+    checker.row(Tally(), table, 0, row)
+    assert list(tmp_path.iterdir())
+    monkeypatch.setattr(Tally, "at", broken)
+    with pytest.raises(RuntimeError, match=r"^invented fault at the end$"):
+        checker.end(Tally())
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("table", ["residence", "employment_spell"])
+def test_a_failed_removal_hides_no_error_and_is_tried_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, table: str
+) -> None:
+    checker, row = _open_checker(table, tmp_path)
+    checker.row(Tally(), table, 0, row)
+    remove = key_log.shutil.rmtree
+    asked: list[Path] = []
+
+    def fail_first(folder: Path) -> None:
+        asked.append(folder)
+        if len(asked) == 1:
+            raise OSError("invented removal fault")
+        remove(folder)
+
+    monkeypatch.setattr(key_log.shutil, "rmtree", fail_first)
+    # The first error stays the one that is told, not the failed removal.
+    with pytest.raises(ValueError, match=r"^the table is not of the contract$"):
+        checker.forget("extension")
+    assert list(tmp_path.iterdir()) == [asked[0]]
+    checker.close()
+    assert not list(tmp_path.iterdir())
+
+
 @pytest.mark.parametrize("call", ["row", "table", "forget"])
 @pytest.mark.parametrize("table", ["residence", "employment_spell"])
 def test_a_refused_call_leaves_no_file(tmp_path: Path, table: str, call: str) -> None:
     # Outside a ``with``, so that nothing but the refused call can clean up.
-    checker: ResidenceRows | EmploymentRows
-    if table == "residence":
-        checker = ResidenceRows(CATALOGUE, work_folder=tmp_path, run_bytes=1)
-        row: Row = residence_row()
-    else:
-        checker = EmploymentRows(
-            _known_employer(),
-            NATIONALITY,
-            "synthetic",
-            work_folder=tmp_path,
-            run_bytes=1,
-        )
-        row = employment_row()
+    checker, row = _open_checker(table, tmp_path)
     checker.row(Tally(), table, 0, row)
     assert _files_left(tmp_path)
     if call == "row":

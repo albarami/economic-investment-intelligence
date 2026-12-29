@@ -10,7 +10,7 @@ from eii_custodian.conformance.constants import (
     Step,
 )
 from eii_custodian.conformance.identifiers import normalise
-from eii_custodian.conformance.key_log import KeyLog, repeated
+from eii_custodian.conformance.key_log import KeyLogs, repeated
 from eii_custodian.conformance.quality import share_below, share_reaches
 from eii_custodian.conformance.rules_residence import _cell, _counts_as_resolved
 from eii_custodian.conformance.tally import Tally
@@ -34,9 +34,7 @@ class ResidenceRows:
         run_bytes: int = 20_000_000,
     ) -> None:
         self._catalogue = catalogue
-        self._folder = work_folder
-        self._run_bytes = run_bytes
-        self._log = KeyLog(work_folder, run_bytes)
+        self._logs = KeyLogs((TABLE,), work_folder, run_bytes)
         self._rows = 0
         self._resolved = 0
         self._unknown = 0
@@ -44,17 +42,14 @@ class ResidenceRows:
     def __enter__(self) -> Self:
         return self
 
-    def __exit__(self, *_raised: object) -> None:
-        self.close()
+    def __exit__(self, kind: object, *raised: object) -> None:
+        self._logs.__exit__(kind, *raised)
 
     def row(self, tally: Tally, table: str, index: int, row: Row) -> None:
         """Say what this row tells alone, keep the counts, and write its key."""
-        try:
+        with self._logs.closed_on_error():
             self._check_table(table)
             self._keep_row(tally, index, row)
-        except BaseException:
-            self.close()
-            raise
 
     @staticmethod
     def _check_table(table: str) -> None:
@@ -70,22 +65,22 @@ class ResidenceRows:
         if row.get("housing_class") == "unknown":
             self._unknown += 1
         key = (normalise(row.get("person_id", "")), row.get("as_of_date", ""))
-        self._log.add(key, index)
+        self._logs[TABLE].add(key, index)
 
     def forget(self, table: str) -> None:
         """Drop every line, count and flag of a table refused after some rows."""
-        self.close()
-        self._check_table(table)
-        self._log = KeyLog(self._folder, self._run_bytes)
+        with self._logs.closed_on_error():
+            self._check_table(table)
+            self._logs.renew(TABLE)
         self._rows = 0
         self._resolved = 0
         self._unknown = 0
 
     def end(self, tally: Tally) -> None:
         """Say the duplicate and the two shares, then leave no log and no file."""
-        try:
+        with self._logs.closed_at_end():
             tally.at(Step.RESIDENCE_ROWS, TABLE_ORDINALS[TABLE], DUPLICATE_PART)
-            for index in repeated(self._log):
+            for index in repeated(self._logs[TABLE]):
                 tally.hit("DAT-52", "DUPLICATE_PERSON_MONTH", TABLE, index)
             if not self._rows:
                 return
@@ -95,9 +90,7 @@ class ResidenceRows:
             tally.at(Step.RESIDENCE_UNKNOWN_SHARE, TABLE_ORDINALS[TABLE])
             if share_reaches(self._unknown, self._rows, UNKNOWN_HOUSING_MAXIMUM):
                 tally.once("DAT-54", "QUALITY_SHARE_MISMATCH")
-        finally:
-            self.close()
 
     def close(self) -> None:
-        """Remove every file of the key log, also after an error."""
-        self._log.close()
+        """Remove every run file; a log that could not be closed is tried again."""
+        self._logs.close()

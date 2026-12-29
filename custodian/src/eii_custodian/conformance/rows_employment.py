@@ -11,7 +11,7 @@ from eii_custodian.conformance.constants import (
     Step,
 )
 from eii_custodian.conformance.identifiers import normalise
-from eii_custodian.conformance.key_log import KeyLog, walk
+from eii_custodian.conformance.key_log import KeyLogs, walk
 from eii_custodian.conformance.models import (
     FeedDependencies,
     GenderDeclaration,
@@ -50,8 +50,6 @@ class EmploymentRows:
         self._dependencies = dependencies
         self._nationality = nationality
         self._adapter = adapter
-        self._folder = work_folder
-        self._run_bytes = run_bytes
         self._groups = establishment_groups(dependencies)
         self._known, self._anywhere = _register_sets(dependencies)
         self._ask_nationality = nationality.refusal is None
@@ -59,7 +57,7 @@ class EmploymentRows:
         self._ask_gender, self._gender_reason, self._declaration = _gender_setup(
             dependencies
         )
-        self._log = KeyLog(work_folder, run_bytes)
+        self._logs = KeyLogs((TABLE,), work_folder, run_bytes)
         self._rows = 0
         self._missing_occupation = 0
         self._visitors = False
@@ -67,17 +65,14 @@ class EmploymentRows:
     def __enter__(self) -> Self:
         return self
 
-    def __exit__(self, *_raised: object) -> None:
-        self.close()
+    def __exit__(self, kind: object, *raised: object) -> None:
+        self._logs.__exit__(kind, *raised)
 
     def row(self, tally: Tally, table: str, index: int, row: Row) -> None:
         """Say what this row tells alone, keep the counts, and write its key."""
-        try:
+        with self._logs.closed_on_error():
             self._check_table(table)
             self._keep_row(tally, index, row)
-        except BaseException:
-            self.close()
-            raise
 
     @staticmethod
     def _check_table(table: str) -> None:
@@ -100,7 +95,7 @@ class EmploymentRows:
         month = row.get("reference_month", "")
         person = normalise(row.get("person_id", ""))
         establishment = normalise(row.get("establishment_id", ""))
-        self._log.add((person, month), index, establishment)
+        self._logs[TABLE].add((person, month), index, establishment)
         self._register_row(tally, index, month, establishment)
         if row.get("nationality_group") == INTERNATIONAL_VISITORS:
             self._visitors = True
@@ -120,27 +115,25 @@ class EmploymentRows:
 
     def forget(self, table: str) -> None:
         """Drop every line, count and flag of a table refused after some rows."""
-        self.close()
-        self._check_table(table)
-        self._log = KeyLog(self._folder, self._run_bytes)
+        with self._logs.closed_on_error():
+            self._check_table(table)
+            self._logs.renew(TABLE)
         self._rows = 0
         self._missing_occupation = 0
         self._visitors = False
 
     def end(self, tally: Tally) -> None:
         """Say what only the end can tell, then leave no log and no file."""
-        try:
+        with self._logs.closed_at_end():
             self._missing_group(tally)
             _occupation(tally, (), self._dependencies)
             self._nationality_end(tally)
             self._quality_end(tally)
             self._gender_end(tally)
-        finally:
-            self.close()
 
     def close(self) -> None:
-        """Remove every file of the key log, also after an error."""
-        self._log.close()
+        """Remove every run file; a log that could not be closed is tried again."""
+        self._logs.close()
 
     def _register_row(
         self, tally: Tally, index: int, month: str, establishment: str
@@ -181,7 +174,7 @@ class EmploymentRows:
                 if (row_month, establishment) not in self._groups:
                     tally.once("DAT-04", "MISSING_REGISTER_SNAPSHOT", index)
 
-        for key, index, rest in walk(self._log):
+        for key, index, rest in walk(self._logs[TABLE]):
             if key != current:
                 flush()
                 current = key
