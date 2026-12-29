@@ -20,7 +20,7 @@ So no release that our own writer makes can pass the whole release check. It was
 ## Decision
 
 1. **A source entry has eight fields.** The five of today and `publisher`, `title` and `licence_basis`. AGENTS.md rule 5 asks for the publisher and the dataset beside the licence and the date, and five fields cannot say them.
-2. **The contract keeps its major version.** DAT-120 lets a revision add a nullable field and nothing else. The three names therefore come into the schema as nullable fields that it does not list as required. The comparison of two contract versions calls this change `minor`; three required fields would be `major`.
+2. **The contract keeps its major version.** DAT-120 lets a revision add a nullable field and nothing else. The three names therefore come into the schema as nullable fields that it does not list as required. The comparison of the two schemas alone calls this change `minor`; three required fields would be `major`.
 3. **The release check demands what the schema cannot.** Every one of the eight names stands in every entry. A missing name is refused, and so is a ninth.
 4. **Null stands only for a source that nobody published.** The three new fields may be null for a source whose `kind` in `source_registry` is `synthetic_feed` or `simulation_output`. For every other source, null is refused. `url` stays text, as it is today.
 5. **An empty text counts as missing for a Public source.** One exception stands in the source chain already and stays: `licence` or `licence_basis` may be empty when the other is not, because some publishers state no licence and the registry then records the basis of use.
