@@ -100,13 +100,16 @@ function serviceWith(
 }
 
 async function findCentre(root: ParentNode) {
-  const field = screen.getByRole('searchbox');
+  const field = screen.getByRole('combobox');
   fireEvent.change(field, { target: { value: 'Zuhra' } });
   await act(async () => {
     fireEvent.submit(field.closest('form')!);
   });
   await flush();
-  await press(root.querySelector('[data-local-hit]'));
+  expect(root.querySelector('[data-local-hit]')).not.toBeNull();
+  fireEvent.keyDown(field, { key: 'ArrowDown' });
+  expect(root.querySelector('[data-mark]')).not.toBeNull();
+  await press(root.querySelector('[data-mark]'));
 }
 
 function expectCentre(root: ParentNode, present: boolean) {
@@ -259,7 +262,7 @@ describe.each(LANGUAGES)('the %s page', (language) => {
       await moved(type);
     await moved('click');
     await press(root.querySelector('.opening-camera button'));
-    await press(screen.getByRole('searchbox'));
+    await press(screen.getByRole('combobox'));
     expect(service.posted).toStrictEqual([]);
     expect(card(root)).toBeNull();
     await pressGround(MIDDLE, MIDDLE);
@@ -1269,7 +1272,7 @@ describe.each(LANGUAGES)('the %s page', (language) => {
     });
     await pressGround(MIDDLE, MIDDLE);
     const before = service.posted.length;
-    const field = screen.getByRole('searchbox');
+    const field = screen.getByRole('combobox');
     fireEvent.change(field, {
       target: { value: question('land_prices')[`text_${language}`] },
     });

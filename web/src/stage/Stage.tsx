@@ -338,13 +338,14 @@ export function Stage({
       onOpenLayer={(id, layer) => onOpenChain?.(id, undefined, layer)}
     />
   );
+  const mark = opening?.preview ?? opening?.selected;
   const controls = opening ? (
     <>
       {renderCamera('opening')}
-      {opening.selected && (
+      {mark && (
         <OpeningLegend
-          key={opening.revision}
-          point={opening.selected}
+          key={'legend-' + opening.revision}
+          point={mark}
           language={language}
         />
       )}
@@ -714,10 +715,11 @@ export function Stage({
       <div className="map-frame" dir={direction(language)}>
         <div ref={host} className="stage-host" dir="ltr" />
       </div>
-      {opening?.selected && phase === 'ready' && result.handle && (
+      {opening && mark && phase === 'ready' && result.handle && (
         <OpeningMarks
           key={opening.revision}
-          point={opening.selected}
+          onPreviewPress={opening.preview ? opening.pressPreview : undefined}
+          point={mark}
           handle={result.handle}
           language={language}
         />
@@ -1278,10 +1280,14 @@ export function MapCredits({
   credit?: string;
   /** The drawn building heights; their fallback credits show while drawn. */
   heights?: BuildingHeightsRead | null;
-  opening?: { selected: Pick<OpeningPoint, 'source'> | undefined };
+  opening?: {
+    selected: Pick<OpeningPoint, 'source'> | undefined;
+    preview?: Pick<OpeningPoint, 'source'>;
+  };
   /** The drawn subject of an answer; its credits stand at every size. */
   subject?: MapSubject | null;
 }) {
+  const mark = opening?.preview ?? opening?.selected;
   // The credits name only the sources of the rows the layers draw (PUB-110).
   // The mounted area view of the open map keeps the basemap line and its
   // licence in the open and the complete list behind one button, on every
@@ -1348,9 +1354,7 @@ export function MapCredits({
       dir={direction(language)}
     >
       {base}
-      {opening?.selected && (
-        <OpeningCredit source={opening.selected.source} language={language} />
-      )}
+      {mark && <OpeningCredit source={mark.source} language={language} />}
       {subject && (
         <AnswerSubjectCredits subject={subject} language={language} />
       )}

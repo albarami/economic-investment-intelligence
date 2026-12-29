@@ -741,3 +741,52 @@
     font-size: var(--row-size);
   }
 }
+
+/* The matches take their own row. Long names wrap and only the list scrolls. */
+.public-opening .name-search .picker-results[role='listbox'] {
+  display: block;
+  min-inline-size: 0;
+  max-block-size: min(32dvh, 22rem, var(--name-room, 100dvh));
+  overflow-y: auto;
+  overscroll-behavior-block: contain;
+  scroll-padding-block: var(--eii-space-1);
+  border-block-start: 1px solid var(--atlas-rule);
+}
+
+.public-opening .name-search [role='group'] > div,
+.public-opening [data-more-names] {
+  grid-column: 1 / -1;
+  padding-block: var(--eii-space-1);
+  color: var(--atlas-muted);
+  font: var(--eii-type-label);
+  line-height: 1.65;
+}
+
+.public-opening .name-search button[role='option'] {
+  display: block;
+  inline-size: 100%;
+  min-block-size: max(44px, var(--eii-target-min));
+  padding: var(--eii-space-2) var(--eii-space-3);
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+  color: var(--opening-ink);
+}
+
+.public-opening .name-search button[aria-selected='true'] {
+  background: var(--atlas-field);
+  box-shadow: inset 0 0 0 2px var(--atlas-teal);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (max-width: 767px) and (orientation: portrait) {
+  .mounted-opening[data-opening-scene='opening']
+    .answer-sheet:has(.name-search [role='listbox']) {
+    max-block-size: 42dvh;
+  }
+  .public-opening .name-search .picker-results[role='listbox'] {
+    max-block-size: min(max(96px, 20dvh), var(--name-room, 100dvh));
+  }
+}

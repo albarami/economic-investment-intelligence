@@ -218,6 +218,7 @@
     "atlas.scope": "Place search covers names on this map.",
     "atlas.question.licences_issued_cancelled": "How many licences were issued or cancelled in my sector?",
     "atlas.later.licences_issued_cancelled": "Choose a trade for the figures on licences issued and cancelled. The publisher marks the record of issues as incomplete.",
+    "atlas.moreNames": "More names match. Type more letters to narrow the list.",
     "atlas.whichPlace": "Which place do you mean?",
     "atlas.confirmPlace": "Did you mean this?",
     "atlas.guide.absent": "Commercial prices are unavailable here. Choose another use to see its guide prices.",

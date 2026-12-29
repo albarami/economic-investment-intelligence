@@ -195,10 +195,17 @@ afterEach(() => {
 });
 
 /** Reach each row by a published name, even when the other name is absent. */
+function pressMark(root: ParentNode, hit: Element) {
+  fireEvent.pointerMove(hit);
+  const mark = root.querySelector('[data-mark]');
+  expect(mark).not.toBeNull();
+  fireEvent.click(mark!);
+}
+
 function choose(root: ParentNode, key: Key, query: string) {
   const hits = find(root, query);
   expect(hits).toHaveLength(1);
-  fireEvent.click(hits[0]!);
+  pressMark(root, hits[0]!);
   const marks = root.querySelectorAll<HTMLElement>('[data-mark]');
   expect(marks).toHaveLength(1);
   expect(marks[0]!.dataset.mark).toBe(key);
@@ -229,7 +236,7 @@ function namedMarks(pattern: RegExp) {
 }
 
 function find(root: ParentNode, query: string) {
-  const box = screen.getByRole('searchbox');
+  const box = screen.getByRole('combobox');
   fireEvent.change(box, { target: { value: query } });
   fireEvent.submit(box.closest('form')!);
   return [...root.querySelectorAll<HTMLElement>('[data-local-hit]')];
@@ -551,7 +558,7 @@ describe('the search of the opening', () => {
         expect(hits.map((hit) => hit.textContent)).toEqual([shown(key).name]);
         expect(hits[0]!.children).toHaveLength(1);
         expect(marked(hits[0]!.firstElementChild)).toEqual(shown(key).mark);
-        fireEvent.click(hits[0]!);
+        pressMark(root, hits[0]!);
         expect(card(root).querySelector('h2')?.textContent).toBe(
           shown(key).name,
         );
@@ -562,7 +569,7 @@ describe('the search of the opening', () => {
         const hits = find(root, NAMES[key].english.slice(3).toLowerCase());
         expect(hits.map((hit) => hit.textContent)).toEqual([shown(key).name]);
         expect(marked(hits[0]!.firstElementChild)).toEqual(shown(key).mark);
-        fireEvent.click(hits[0]!);
+        pressMark(root, hits[0]!);
         expect(card(root).querySelector('h2')?.textContent).toBe(
           shown(key).name,
         );
@@ -646,7 +653,7 @@ describe('the search of the opening', () => {
       const typed = NAMES.rail_plan.arabic;
       const hits = find(root, typed);
       expect(hits).toHaveLength(1);
-      fireEvent.click(hits[0]!);
+      pressMark(root, hits[0]!);
       expect(card(root).querySelector('h2')?.textContent).toBe(
         shown('rail_plan').name,
       );

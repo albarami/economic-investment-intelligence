@@ -433,7 +433,7 @@ async function expectStartedOver(page: Page) {
       '[data-mark],.opening-feature,.opening-legend,.stage-credits [data-source],[data-action="sources"]',
     ),
   ).toHaveCount(0);
-  await expect(page.getByRole('searchbox')).toHaveValue('');
+  await expect(page.getByRole('combobox')).toHaveValue('');
   await expect(page.locator('[data-context-family]')).toHaveCount(0);
   const reset = page.locator('[data-control="reset"]');
   await expect(reset).toBeFocused();
@@ -755,7 +755,7 @@ for (const [width, height] of SIZES)
         await page.goto(`${mounted.origin}/?lang=${lang}&theme=${theme}`);
         await waitForOpening(page);
         await page.evaluate(() => document.fonts.ready);
-        const field = page.getByRole('searchbox');
+        const field = page.getByRole('combobox');
         await checkControl(field);
         if (width === 390 || width === 1440) await tabOpening(page, lang);
         await checkControl(language);
@@ -951,10 +951,15 @@ for (const [width, height] of LAPTOPS)
     }
 
 async function openCentreFromKeyboard(page: Page) {
-  const field = page.getByRole('searchbox');
+  const field = page.getByRole('combobox');
   await field.fill('INVENTED-Aster');
   await field.press('Enter');
-  await page.locator('[data-local-hit]').press('Enter');
+  await field.press('ArrowDown');
+  await expect(page.locator('[data-local-hit]')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await page.locator('[data-mark="health_centres"]').press('Enter');
   await expect(page.locator('[data-mark="health_centres"]')).toHaveCount(1);
   await page
     .locator('.opening-feature [data-action="source-chain"]')

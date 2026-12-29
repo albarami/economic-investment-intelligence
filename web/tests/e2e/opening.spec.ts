@@ -45,19 +45,21 @@ const SHOWN = {
 const OPENING_SIZE_FLOOR = 14;
 
 async function findOpeningPlace(page: Page, query: string, press = 'Enter') {
-  const input = page.getByRole('searchbox');
+  const input = page.getByRole('combobox');
   await input.fill(query);
   await input.press('Enter');
   const hit = page.locator('[data-local-hit]');
   await expect(hit).toHaveCount(1);
+  const mark = page.locator('[data-mark]');
   if (press === 'pointer') {
-    if (page.viewportSize()?.width === 390) await hit.tap();
-    else await hit.click();
+    await hit.hover();
+    if (page.viewportSize()?.width === 390) await mark.tap();
+    else await mark.click();
   } else {
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Tab');
-    await expect(hit).toBeFocused();
-    await page.keyboard.press(press);
+    await input.press('ArrowDown');
+    await expect(input).toBeFocused();
+    await expect(hit).toHaveAttribute('aria-selected', 'true');
+    await mark.press(press);
   }
   await expect(page.locator('.opening-feature [data-close]')).toBeFocused();
   await expect(page.locator('[data-mark]')).toHaveCount(1);
@@ -104,7 +106,7 @@ async function checkCentre(
   controls: Awaited<ReturnType<typeof openingControls>>,
   clear: () => Promise<void>,
 ) {
-  const input = page.getByRole('searchbox');
+  const input = page.getByRole('combobox');
   const mark = page.locator('[data-mark="health_centres"]');
   const card = page.locator('.opening-feature');
   for (const press of ['pointer', 'Enter', 'Space']) {
@@ -192,7 +194,7 @@ for (const language of ['en', 'ar'] as const)
         ).includes('VeNtEd-OrB');
       });
       await openOpening(page, mounted.origin, `lang=${language}`);
-      const input = page.getByRole('searchbox');
+      const input = page.getByRole('combobox');
       const controls = await openingControls(page);
       const clear = async () => {
         await expect(
@@ -254,7 +256,8 @@ for (const language of ['en', 'ar'] as const)
       await input.press('Enter');
       const hit = page.locator('[data-local-hit]');
       expect(await hit.allTextContents()).toEqual([SHOWN[language].station]);
-      await hit.click();
+      await hit.hover();
+      await station.click();
       expect(await card.locator('h2').innerText()).toBe(
         SHOWN[language].station,
       );
@@ -293,7 +296,7 @@ for (const language of ['en', 'ar'] as const)
         .locator('[data-opening-scene="opening"]:not([data-loading])')
         .waitFor();
       const card = page.locator('.answer-sheet');
-      const input = page.getByRole('searchbox');
+      const input = page.getByRole('combobox');
       const sentence = card.getByText(text(language, 'draw.noMatch'), {
         exact: true,
       });
@@ -386,7 +389,7 @@ for (const language of ['en', 'ar'] as const)
     await page
       .locator('[data-opening-scene="opening"]:not([data-loading])')
       .waitFor();
-    const input = page.getByRole('searchbox');
+    const input = page.getByRole('combobox');
     await input.fill(name);
     const find = input.locator('..').locator('button[type="submit"]');
     const firstWidths = await Promise.all(
@@ -422,23 +425,22 @@ for (const language of ['en', 'ar'] as const)
     await page.screenshot({
       path: `../.overnight/OUT/shots/listed-${language}.png`,
     });
-    await entry.click();
-    // The area scene opens with that place chosen and named, its sizes in view.
-    await expect(page.locator('[data-opening-scene="area"]')).toHaveCount(1);
-    await expect(page.locator('[data-part="place-selected"] bdi')).toHaveText(
-      name,
-    );
-    const sizes = page.locator(
-      '[data-part="named-presets"] [data-place-preset]',
-    );
-    await expect(sizes.first()).toBeInViewport();
-    await expect(sizes.first()).toBeFocused();
-    await expect(page.locator('[data-part="outline"]')).toHaveCount(0);
-    expect(areas, 'no area is asked before a size is pressed').toEqual([]);
+    expect(areas, 'no area before a choice').toEqual([]);
     const made = page.waitForResponse(
       (res) => new URL(res.url()).pathname === '/api/tools/make_area',
     );
-    await sizes.first().click();
+    await entry.click();
+    const card = page.locator('[data-part="place-card"]');
+    await expect(page.locator('[data-opening-scene="opening"]')).toHaveCount(1);
+    await expect(card.locator('h1 bdi').first()).toHaveText(name);
+    await expect(card.locator('h1')).toBeFocused();
+    await expect(card.locator('h1')).toBeInViewport();
+    await expect(input).toHaveValue('');
+    await expect(card.locator('.place-reach [data-reach]')).toHaveCount(9);
+    await expect(card.locator('[data-reach="distance-b"]')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     expect((await made).status()).toBe(200);
     // The outline of the area, and no refusal.
     await expect(page.locator('[data-part="outline"]')).toBeVisible();
@@ -502,7 +504,7 @@ for (const lang of ['en', 'ar'] as const)
       );
       await openOpening(page, mounted.origin, `lang=${lang}&theme=${theme}`);
       const name = lang === 'ar' ? 'قوس مبتكر' : 'SYN-Arch';
-      const input = page.getByRole('searchbox');
+      const input = page.getByRole('combobox');
       await input.fill(name);
       await input.press('Enter');
       const form = page.locator('.public-opening .address-search form');
@@ -512,7 +514,7 @@ for (const lang of ['en', 'ar'] as const)
         await page.setViewportSize({ width, height });
         for (const area of places) {
           const line = lang === 'ar' ? area.label_ar : area.label_en;
-          const button = form.getByRole('button', {
+          const button = form.getByRole('option', {
             name: name + ' ' + line,
             exact: true,
           });
@@ -782,7 +784,7 @@ for (const [width, height] of [
       expect(Math.min(...sizes)).toBeGreaterThanOrEqual(OPENING_SIZE_FLOOR);
       await shot('centre');
       await page.keyboard.press('Escape');
-      await expect(page.getByRole('searchbox')).toBeFocused();
+      await expect(page.getByRole('combobox')).toBeFocused();
 
       // The planned station's own sign, name and card.
       await findOpeningPlace(page, NAMED.station.arabic);
@@ -810,7 +812,7 @@ for (const [width, height] of [
       );
       await shot('station');
       await page.keyboard.press('Escape');
-      await expect(page.getByRole('searchbox')).toBeFocused();
+      await expect(page.getByRole('combobox')).toBeFocused();
 
       // The gap is shown as it is: an English name, marked as English.
       await findOpeningPlace(page, NAMED.alone.english);
@@ -971,7 +973,7 @@ for (const language of ['en', 'ar'] as const)
         seen.push(message.text());
       });
       await openOpening(page, mounted.origin, `lang=${language}`);
-      const input = page.getByRole('searchbox');
+      const input = page.getByRole('combobox');
       const hit = page.locator('[data-local-hit]');
       const card = page.locator('.opening-feature');
       for (const [query, row] of [
@@ -986,7 +988,8 @@ for (const language of ['en', 'ar'] as const)
           lang: SHOWN[language].lang,
           dir: SHOWN[language].dir,
         });
-        await hit.click();
+        await hit.hover();
+        await page.locator('[data-mark]').click();
         expect(await card.locator('h2').innerText()).toBe(SHOWN[language][row]);
         await expect(card.locator('[data-label="name-english"]')).toHaveCount(
           language === 'ar' ? 1 : 0,

@@ -2,12 +2,13 @@ import { useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import type { PlaceCandidate } from '../api/areas';
 import type { PublicLayerKey } from '../api/public-layer';
 import { AddressSearch } from '../controls/AddressSearch';
+import type { NameList } from '../controls/NameOptions';
 import { text, type Language } from '../i18n';
 import type { OpeningPoint, OpeningView } from '../stage/layers/opening';
-import { segmentWords } from '../stage/layers/published-name';
+import { openingKind, segmentWords } from '../stage/layers/published-name';
 import { PointName } from '../stage/layers/PointName';
 import { OpeningFeature } from '../stage/layers/OpeningMarks';
-import { findListed, ListedCandidates } from './ListedCandidates';
+import { findListed, listedNames } from './ListedCandidates';
 import type { Asked } from './answer/contract';
 import { keepOpening, takeOpening, type OpeningPlace } from './answer/turns';
 import { fold } from './fold';
@@ -235,12 +236,48 @@ export function PublicOpening(props: Props) {
   );
 }
 
+const NAME_LIMIT = 8;
+
+/** Keep the map order. Only the first omitted match is needed for the notice. */
+function drawnNames(
+  points: readonly OpeningPoint[],
+  query: string,
+  submitted: boolean,
+) {
+  const part = fold(query).trim();
+  if (!part) return [];
+  if (
+    !submitted &&
+    (!/\p{L}.*\p{L}/u.test(query.replaceAll('ـ', '')) ||
+      /[?؟]/u.test(query) ||
+      part.split(/\s+/u).length > 4)
+  )
+    return [];
+  // Keep literal hits too. NFKC can join a letter to a mark just beyond the typed part.
+  const literal = query.trim().toLowerCase();
+  const hits: OpeningPoint[] = [];
+  for (const point of points) {
+    const { feature } = point;
+    const found = [feature.name_segments, feature.name_ar].some((name) => {
+      const words = name && segmentWords(name);
+      return (
+        words &&
+        (fold(words).includes(part) || words.toLowerCase().includes(literal))
+      );
+    });
+    if (found) hits.push(point);
+    if (hits.length > NAME_LIMIT) break;
+  }
+  return hits;
+}
+
 function OpeningSearch({
   language,
   opening,
   onGazetteer,
   onPlace,
   onFound,
+  onUse,
   reading,
   revision,
   preview,
@@ -257,23 +294,31 @@ function OpeningSearch({
   | 'onGazetteer'
   | 'onPlace'
   | 'onFound'
+  | 'onUse'
 > &
   ReturnType<typeof useDecision>) {
   // Both pages search either published name by folded substring and show it as published.
-  function matches(query: string) {
-    const part = fold(query).trim();
-    if (!part) return [];
-    // Keep literal hits too. NFKC can join a letter to a mark just beyond the typed part.
-    const literal = query.trim().toLowerCase();
-    return opening.points.filter(({ feature }) =>
-      [feature.name_segments, feature.name_ar].some((name) => {
-        const words = name && segmentWords(name);
-        return (
-          words &&
-          (fold(words).includes(part) || words.toLowerCase().includes(literal))
-        );
-      }),
-    );
+  function matches(query: string, submitted: boolean): NameList | null {
+    const hits = drawnNames(opening.points, query, submitted);
+    if (!hits.length) return null;
+    return {
+      more: hits.length > NAME_LIMIT,
+      options: hits.slice(0, NAME_LIMIT).map((point) => ({
+        key: point.feature.feature_id,
+        group: openingKind(point.key),
+        label: <PointName as="bdi" point={point} language={language} />,
+        choose: () => onUse?.(point),
+        preview: (clear: () => void) =>
+          opening.showPreview?.({
+            id: point.feature.feature_id,
+            press() {
+              clear();
+              onFound?.();
+              opening.select(point.feature.feature_id);
+            },
+          }),
+      })),
+    };
   }
   return (
     <AddressSearch
@@ -296,38 +341,10 @@ function OpeningSearch({
           {text(language, `opening.missing.${key}`)}
         </p>
       ))}
-      local={(query, clear) => {
-        const hits = matches(query);
-        return hits.length ? (
-          <div className="picker-results">
-            {hits.map((point) => (
-              <button
-                type="button"
-                key={point.feature.feature_id}
-                data-local-hit=""
-                onClick={() => {
-                  clear();
-                  onFound?.();
-                  opening.select(point.feature.feature_id);
-                }}
-              >
-                <PointName as="bdi" point={point} language={language} />
-              </button>
-            ))}
-          </div>
-        ) : null;
-      }}
+      local={{ matches, stopPreview: opening.stopPreview }}
       listed={async (query) => {
-        // A text that finds no local name goes once to the page's own list.
         const found = await findListed(query, language, 'place');
-        return found ? (
-          <ListedCandidates
-            language={language}
-            candidates={found.candidates}
-            sources={found.sources}
-            onSelect={onPlace}
-          />
-        ) : null;
+        return found && listedNames({ ...found, language, onSelect: onPlace });
       }}
     >
       <>

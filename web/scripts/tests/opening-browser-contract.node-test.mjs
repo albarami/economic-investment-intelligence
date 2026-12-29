@@ -23,6 +23,7 @@ const runs = [
   stubRun('scripts/tests/opening-browser.node-test.mjs'),
   stubRun('scripts/tests/answer-width-browser.node-test.mjs'),
   stubRun('scripts/tests/national-answers-browser.node-test.mjs'),
+  stubRun('scripts/tests/choose-name-browser.node-test.mjs'),
 ];
 
 function stubLaunches(from = runs) {
@@ -68,7 +69,7 @@ test('opening proofs launch separately in order with their own 600 s limits', ()
   // Four runs stand in the opening file, one in each file beside it.
   assert.deepEqual(
     runs.map((run) => stubLaunches([run]).length),
-    [4, 1, 1],
+    [4, 1, 1, 1],
   );
   const launches = stubLaunches();
   assert.deepEqual(launches, [
@@ -131,6 +132,17 @@ test('opening proofs launch separately in order with their own 600 s limits', ()
       ],
       600_000,
     ],
+    [
+      [
+        'test',
+        '--config',
+        'playwright.opening.config.ts',
+        'audit/choose-name.spec.ts',
+        '--output',
+        '../.overnight/tmp/S3-T39-choose-name-results',
+      ],
+      600_000,
+    ],
   ]);
 });
 
@@ -147,6 +159,7 @@ test('opening proofs report a distinct exact timeout reason for each spec', () =
     'opening_press_proof_timeout: no result within 600000 ms',
     'opening_sideways_proof_timeout: no result within 600000 ms',
     'opening_national_proof_timeout: no result within 600000 ms',
+    'opening_choose_name_proof_timeout: no result within 600000 ms',
   ]);
 });
 

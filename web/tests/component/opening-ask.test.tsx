@@ -102,7 +102,7 @@ it.each(['en', 'ar'] as const)(
     expect(
       screen.queryByRole('heading', { name: heading[language] }),
     ).not.toBeNull();
-    expect(screen.getAllByRole('searchbox')).toHaveLength(1);
+    expect(screen.getAllByRole('combobox')).toHaveLength(1);
     expect(
       buttons(container, '[data-question]').map((b) => b.textContent),
     ).toEqual(examples.map((key) => label(key, language, 'example')));
@@ -249,7 +249,7 @@ const triple = 'SYN-Orchid health centres planned rail land prices?';
 const miss = 'SYN-Orchid where might this happen';
 const placeAction = 'Look for a place with these words';
 function submit(value: string) {
-  const input = screen.getByRole('searchbox');
+  const input = screen.getByRole('combobox');
   fireEvent.change(input, { target: { value } });
   fireEvent.submit(input.closest('form')!);
   return input;
@@ -449,7 +449,7 @@ it('T10 keeps the draft through language and theme, closes the top first, then s
   const get = shell();
   submit(triple);
   fireEvent.click(get('[data-control="language"]'));
-  expect(screen.getByRole('searchbox')).toHaveProperty('value', triple);
+  expect(screen.getByRole('combobox')).toHaveProperty('value', triple);
   const { panel, trigger } = expand('ar');
   expect(panel.contains(document.activeElement)).toBe(true);
   fireEvent.click(get('[data-control="theme-dark"]'));
@@ -461,16 +461,16 @@ it('T10 keeps the draft through language and theme, closes the top first, then s
   expect(buttons(document, 'button[data-question]')).toHaveLength(3);
   submit(triple);
   expect(get('[data-choice]')).toBeNull();
-  fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Escape' });
+  fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' });
   expect(get('.place-instead')).toBeNull();
-  expect(document.activeElement).toBe(screen.getByRole('searchbox'));
+  expect(document.activeElement).toBe(screen.getByRole('combobox'));
   submit(triple);
   fireEvent.click(get('[data-control="reset"]'));
   expect(get('[data-choice],.place-instead')).toBeNull();
   submit(triple);
   expand();
   fireEvent.click(get('[data-control="reset"]'));
-  expect(screen.getByRole('searchbox')).toHaveProperty('value', '');
+  expect(screen.getByRole('combobox')).toHaveProperty('value', '');
   expect(get('[data-choice],[data-sentence],[data-group]')).toBeNull();
 });
 
@@ -488,7 +488,7 @@ it('T10 keeps a reviewed sentence in both languages until reset', () => {
   expect(get('[data-sentence] p').textContent).toBe(
     list.sentences.verdict.sentence_ar,
   );
-  expect(screen.getByRole('searchbox')).toHaveProperty(
+  expect(screen.getByRole('combobox')).toHaveProperty(
     'value',
     'should we stop?',
   );
@@ -500,7 +500,7 @@ it('T10 keeps a reviewed sentence in both languages until reset', () => {
   );
   fireEvent.click(get('[data-control="reset"]'));
   expect(get('[data-sentence]')).toBeNull();
-  expect(screen.getByRole('searchbox')).toHaveProperty('value', '');
+  expect(screen.getByRole('combobox')).toHaveProperty('value', '');
 });
 
 it('T11 gives mixed text its own direction on the Arabic page', () => {
@@ -589,7 +589,7 @@ it('T10 a pressed sentence ends on editing, Escape or Start over', () => {
   expect(get('[data-sentence]')).not.toBeNull();
   fireEvent.keyDown(get('[data-sentence]'), { key: 'Escape' });
   expect(get('[data-sentence]')).toBeNull();
-  expect(document.activeElement).toBe(screen.getByRole('searchbox'));
+  expect(document.activeElement).toBe(screen.getByRole('combobox'));
   expand();
   fireEvent.click(get('[data-topic=verdict]'));
   submit('and now?');
@@ -821,7 +821,7 @@ for (const language of ['en', 'ar'] as const) {
         (key) => get('[data-topic="' + key + '"]').textContent!,
       );
       fireEvent.keyDown(document, { key: 'Escape' });
-      const field = screen.getByRole('searchbox');
+      const field = screen.getByRole('combobox');
       for (const value of [...ordinary[language], ...ready, ...extra]) {
         field.focus();
         fireEvent.change(field, { target: { value } });
@@ -925,11 +925,11 @@ it.each(['en', 'ar'] as const)(
   (language) => {
     const get = shell();
     if (language === 'ar') fireEvent.click(get('[data-control=language]'));
-    const field = screen.getByRole('searchbox');
+    const field = screen.getByRole('combobox');
     field.focus();
     fireEvent.change(field, { target: { value: triple } });
     fireEvent.keyDown(field, { key: 'Escape' });
-    const clear = screen.getByRole('searchbox');
+    const clear = screen.getByRole('combobox');
     expect(clear).toHaveProperty('value', '');
     keyPress(clear, 'Tab');
     keyPress(get('button[data-question=electricity_growth]'), 'Enter');
