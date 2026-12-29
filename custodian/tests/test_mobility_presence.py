@@ -24,7 +24,6 @@ from custodian.tests.mobility_fixtures import (
 
 from eii_custodian.mobility.cube import (
     build_presence,
-    discretionary_fraction,
     friday_closure_weight,
     gravity,
     hourly_presence_mean,
@@ -192,7 +191,7 @@ def test_event_days_cover_every_segment_and_slot_and_differ(tmp_path: Path) -> N
     ) == Decimal("4000")
     assert _people(
         result, "weekday", "ramadan", 26, CELL_B, "outdoor_worker"
-    ) == Decimal("0")
+    ) == Decimal("3.5307475834170520240351299")
     assert _people(result, "match_day", "regular", 38, CELL_B, "visitor") > _people(
         result, "weekday", "regular", 38, CELL_B, "visitor"
     )
@@ -229,13 +228,13 @@ def test_published_rules_move_the_named_groups_only(tmp_path: Path) -> None:
     result = build_presence(two_zone_request(tmp_path))
     assert _people(
         result, "weekday", "summer", 24, CELL_A, "outdoor_worker"
-    ) == Decimal("4000")
+    ) == Decimal("3997.588810491856672408120204")
     assert _people(
         result, "weekday", "regular", 24, CELL_B, "outdoor_worker"
     ) == Decimal("4000")
     assert _people(
         result, "weekday", "summer", 24, CELL_B, "outdoor_worker"
-    ) == Decimal("0")
+    ) == Decimal("2.41118950814332759187979601")
 
 
 def test_negative_counts_and_event_ramps_are_refused_or_partial() -> None:
@@ -267,48 +266,71 @@ def test_negative_counts_and_event_ramps_are_refused_or_partial() -> None:
 
 
 def test_day_and_season_factors_and_the_share_cap(tmp_path: Path) -> None:
-    """Saturday, summer and Ramadan each scale the evening share, and the cap is one."""
+    """Daily factors apply once; Ramadan raises evenings; excess demand refuses."""
+    from eii_custodian.mobility import cube
+
     inputs = admit_inputs(one_zone_request(tmp_path))
-    weekday = discretionary_fraction(
-        "visitor", "weekday", "regular", inputs, apply_national=False
+    assert hasattr(cube, "discretionary_budget")
+    weekday = cube.discretionary_budget(
+        "visitor", "weekday", "regular", Decimal(1), inputs, apply_national=False
     )
-    slots = Decimal(6)
     rate = Decimal("2.8")
-    assert weekday == rate / slots
+    assert weekday == rate
+    assert cube.discretionary_budget(
+        "visitor", "saturday", "regular", Decimal(1), inputs, apply_national=False
+    ) == rate * Decimal("1.1")
+    assert cube.discretionary_budget(
+        "visitor", "weekday", "summer", Decimal(1), inputs, apply_national=False
+    ) == rate * Decimal("0.80")
     assert (
-        discretionary_fraction(
-            "visitor", "saturday", "regular", inputs, apply_national=False
+        cube.discretionary_budget(
+            "visitor", "weekday", "ramadan", Decimal(1), inputs, apply_national=False
         )
-        == rate * Decimal("1.1") / slots
+        == rate
     )
-    assert (
-        discretionary_fraction(
-            "visitor", "weekday", "summer", inputs, apply_national=False
-        )
-        == rate * Decimal("0.80") / slots
-    )
-    assert (
-        discretionary_fraction(
-            "visitor", "weekday", "ramadan", inputs, apply_national=False
-        )
-        == rate * Decimal("1.3") / slots
-    )
-    hot = dict(inputs.trip_rates)
-    hot["visitor"] = Decimal("20")
-    capped = discretionary_fraction(
+    assert cube.discretionary_budget(
+        "visitor", "friday", "regular", Decimal(1), inputs, apply_national=False
+    ) == rate * Decimal("1.2")
+    plain = cube.discretionary_slots(
         "visitor",
         "weekday",
-        "regular",
-        replace(inputs, trip_rates=hot),
+        "ramadan",
+        Decimal(1),
+        replace(
+            inputs,
+            calibration=replace(inputs.calibration, ramadan_evening_factor=Decimal(1)),
+        ),
         apply_national=False,
     )
-    assert capped == Decimal(1)
-    hot["visitor"] = Decimal("-1")
-    with pytest.raises(MobilityRefusal, match="invalid_probability"):
-        discretionary_fraction(
+    raised = cube.discretionary_slots(
+        "visitor",
+        "weekday",
+        "ramadan",
+        Decimal(1),
+        inputs,
+        apply_national=False,
+    )
+    assert all(raised[slot] == plain[slot] * Decimal("1.3") for slot in range(38, 44))
+    assert all(raised[slot] == plain[slot] for slot in (*range(38), *range(44, 48)))
+    hot = dict(inputs.trip_rates)
+    hot["visitor"] = Decimal("20")
+    concentrated = {key: Decimal(int(key[2] == 19)) for key in inputs.shapes}
+    with pytest.raises(MobilityRefusal, match=r"^invalid_probability$"):
+        cube.discretionary_slots(
             "visitor",
             "weekday",
             "regular",
+            Decimal(1),
+            replace(inputs, trip_rates=hot, shapes=concentrated),
+            apply_national=False,
+        )
+    hot["visitor"] = Decimal("-1")
+    with pytest.raises(MobilityRefusal, match="invalid_probability"):
+        cube.discretionary_budget(
+            "visitor",
+            "weekday",
+            "regular",
+            Decimal(1),
             replace(inputs, trip_rates=hot),
             apply_national=False,
         )
@@ -341,7 +363,7 @@ def test_departure_trips_panel_devices_and_the_event_grid_match(tmp_path: Path) 
         for row in result.flows
         if row.hour == 0 and row.day_type == "weekday" and not row.summer
     ]
-    assert sum(row.panel_devices for row in departure) == 25
+    assert sum(row.panel_devices for row in departure) == 30
     assert at_home == []
     grid = result.event_grid[("national_day", "visitor", 40)]
     half = sum(
@@ -448,7 +470,7 @@ def test_an_over_cap_zone_is_dropped(tmp_path: Path) -> None:
 def test_discretionary_trips_follow_attraction_when_the_weights_sum(
     tmp_path: Path,
 ) -> None:
-    """A positive attraction total moves visitors. A zero total would leave them at home."""
+    """A positive attraction total moves visitors; absent destinations refuse."""
     path = tmp_path / "events.json"
     write_events(
         path,

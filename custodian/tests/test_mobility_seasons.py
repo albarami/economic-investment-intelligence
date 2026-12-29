@@ -231,8 +231,21 @@ def test_event_attendance_is_limited_by_the_regular_stock(tmp_path: Path) -> Non
     }
     for slot in range(event.start_slot - 1, event.end_slot + 1):
         attending = event.start_slot <= slot < event.end_slot
-        assert visitors[slot, CELL_B if attending else CELL_A] == event.attendance
-        assert (slot, CELL_A if attending else CELL_B) not in visitors
+        # Daytime free-time presence precedes the unchanged whole-step event move.
+        expected = (
+            {
+                CELL_A: Decimal("2.2499846289256E-13"),
+                CELL_B: Decimal("124.9999999999997750015371074"),
+            }
+            if attending
+            else {
+                CELL_A: Decimal("124.5814014370872249984628926"),
+                CELL_B: Decimal("0.41859856291277500153710744"),
+            }
+        )
+        assert {
+            cell: people for (at, cell), people in visitors.items() if at == slot
+        } == expected
     excess = replace(event, attendance=event.attendance + 1)
     with pytest.raises(MobilityRefusal, match=r"^impossible_margin$"):
         build_presence(
@@ -257,6 +270,12 @@ def test_scaled_visitor_remainders_stay_nonnegative(
         )
     )
     flat = admit_inputs(replace(request, calibration=calibration))
+    if not weight:
+        # The open group has a level but no attractive cell during Friday closure.
+        for checked in (flat, inputs):
+            with pytest.raises(MobilityRefusal, match=r"^impossible_margin$"):
+                _half_hours(checked, _group_flows(checked))
+        return
     ordinary, _, _ = _half_hours(flat, _group_flows(flat))
     flows = _group_flows(inputs)
     whole, _, _ = _half_hours(inputs, flows)
@@ -270,5 +289,3 @@ def test_scaled_visitor_remainders_stay_nonnegative(
         trip.trips for trip in trips if trip.visitor and trip.destination_flow == FLOW_B
     ]
     assert all(amount >= 0 for amount in to_last)
-    if not weight:
-        assert all(amount == 0 for amount in to_last)
