@@ -95,11 +95,6 @@ JOIN_KEY_MARKERS = _names(
     " registration_number person_id device_id trip_id"
 )
 BLOCKING_CONTEXTS = _names("protected worker residence company")
-WORLDPOP_ALLOWED = _names("sex age_code age_band")
-MOVEMENT_ALLOWED = _names("age_band gender nationality_group")
-MOVEMENT_TABLES = _names(
-    "presence_split_hourly od_split_hourly presence_split flow_split"
-)
 MOVEMENT_FOLDER = ("custodian", "src", "eii_custodian", "mobility")
 type InputFields = dict[tuple[tuple[str, ...], str], frozenset[str]]
 # The two classes that carry the aggregate margins of the splits, each in its own
@@ -153,6 +148,34 @@ SWAP_INPUTS: InputFields = {
     ((*WORLDGEN_FOLDER, "adapters", "wage_swap.py"), "WageSwapRequest"): _names(
         "nationality_groups"
     ),
+}
+REGISTRY_FILE = ("custodian", "publicdata", "sources.yaml")
+WORLDPOP_AGES = ("00", "01", *(f"{age:02}" for age in range(5, 95, 5)))
+# The records that rules 8 and 10, DAT-141 and decisions 0022 and 0037 name: each by
+# its whole path from the repository root and its whole name, with exactly these fields.
+RECORD_FIELDS: InputFields = {
+    ((*WORLDGEN_FOLDER, "employment", "stock.py"), "DECEMBER_SPELL_COLUMNS"): _names(
+        "nationality_group gender"
+    ),
+    ((*WORLDGEN_FOLDER, "register", "reader.py"), "RegisterCompany"): _names(
+        "establishment_nationality"
+    ),
+    (
+        ("contracts", "business_register.v1", "establishment.schema.json"),
+        "establishment.schema",
+    ): _names("establishment_nationality"),
+    (
+        ("contracts", "employment.v1", "employment_spell.schema.json"),
+        "employment_spell.schema",
+    ): _names("nationality_group gender"),
+    (REGISTRY_FILE, "biz_register"): _names(
+        "establishment_nationality establishment_nationality_ar"
+    ),
+    **{
+        (REGISTRY_FILE, f"worldpop_qat_agesex/2025/{sex}/{age}"): _names("sex age_code")
+        for sex in ("f", "m")
+        for age in WORLDPOP_AGES
+    },
 }
 COLUMN_COLLECTION_NAMES = _names("columns fields schema header names")
 SQL_CONSTRAINTS = _names("primary foreign unique check constraint key index exclude")
@@ -241,51 +264,23 @@ def _swap_fields(schema: Schema, repository: Path) -> frozenset[str]:
 def _allowed(
     schema: Schema, contexts: frozenset[str], repository: Path
 ) -> frozenset[str]:
-    """Return only the DAT-141, DAT-169 and decision-0022 and -0037 exceptions."""
-    tokens = set(schema.context)
-    allowed: set[str] = set()
-    if "employment" in tokens and (
-        "spell" in tokens or {"protected", "released"} <= tokens
-    ):
-        allowed.add("nationality_group")
-    if "establishment" in tokens or {"register", "company"} <= tokens:
-        allowed.add("establishment_nationality")
-    employment_fields = {
-        (
-            "custodian/src/eii_custodian/worldgen/employment/stock.py",
-            "DECEMBER_SPELL_COLUMNS",
-        ),
-        (
-            "contracts/employment.v1/employment_spell.schema.json",
-            "employment_spell.schema",
-        ),
-    }
-    path = Path(schema.path)
-    if (
-        path.is_relative_to(repository)
-        and (path.relative_to(repository).as_posix(), schema.name) in employment_fields
-        and "gender" in schema.fields
-        and not any(
-            field != "gender" and "gender" in _admission_names(field)
-            for field in schema.fields
-        )
-    ):
-        allowed.add("gender")
-    if "protected" in contexts and "released" not in tokens:
-        allowed.clear()
+    """The fields that a named record may hold. No word of a path or a name opens one.
+
+    Each table of permissions holds whole paths and whole names. A record inside a
+    class or a function has its owners in its name, so it takes no permission of a
+    record at the top of the file. In its context the owners can only forbid or flag.
+    """
+    allowed = _input_fields(schema, repository, RECORD_FIELDS)
     allowed |= _swap_fields(schema, repository)
     if contexts & BLOCKING_CONTEXTS:
-        return frozenset(allowed)
-    if PERSON_LEVEL_MARKERS & tokens:
+        return allowed
+    if PERSON_LEVEL_MARKERS & set(schema.context):
         return frozenset()
     if any(_normalised(field) in JOIN_KEY_MARKERS for field in schema.fields):
         return frozenset()
-    if "worldpop" in contexts:
-        allowed |= WORLDPOP_ALLOWED
-    if _normalised(schema.name) in MOVEMENT_TABLES:
-        allowed |= MOVEMENT_ALLOWED
-    allowed |= _input_fields(schema, repository, MOVEMENT_INPUTS, CALIBRATION_INPUTS)
-    return frozenset(allowed)
+    return allowed | _input_fields(
+        schema, repository, MOVEMENT_INPUTS, CALIBRATION_INPUTS
+    )
 
 
 @pytest.mark.parametrize(
@@ -463,14 +458,15 @@ def _scope_schemas(
 
 
 def _python_schemas(path: Path, base: tuple[str, ...]) -> tuple[Schema, ...]:
-    """Every class and column list, under its qualified name.
-
-    An inner class can so never take the admission of a class of the same name.
-    """
+    """Every class and column list, under its qualified name."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
     return tuple(
         Schema(
-            str(path), ".".join(name), fields, "python", base + _tokens(".".join(name))
+            str(path),
+            ".".join(name),
+            fields,
+            "python",
+            base + _tokens(".".join(name)),
         )
         for name, fields in _scope_schemas(tree.body, (), in_function=False)
     )
@@ -673,7 +669,7 @@ def test_repository_schemas_carry_no_denied_field() -> None:
 
 
 def test_worldpop_public_declarations_are_discovered() -> None:
-    """The 36 per-file public sex and age declarations are seen and allowed."""
+    """The 40 per-file public sex and age declarations are seen and allowed."""
     scan = scan_tree(SCAN_ROOTS, REGISTRY)
     declarations = scan.worldpop_declarations
     assert len({key for _, key, _ in declarations}) == WORLDPOP_FILES
@@ -1197,60 +1193,148 @@ def test_a_removed_swap_entry_turns_the_real_tree_red(
     ]
 
 
-PLANTED_PASSES = (
-    (
-        "worldpop_agesex.py",
-        "from dataclasses import dataclass\n\n\n@dataclass(frozen=True)\n"
-        "class PubPopAgesexGridCell:\n    grid_key: str\n    sex: str\n"
-        "    age_code: str\n",
-        ("PubPopAgesexGridCell",),
-    ),
-    (
-        "movement_aggregates.sql",
-        "CREATE TABLE presence_split_hourly (unit_id text, day_type text, hour integer,"
-        " age_band text, gender text, nationality_group text);"
-        " CREATE TABLE od_split_hourly (origin_unit_id text, destination_unit_id text,"
-        " hour integer, age_band text, gender text, nationality_group text);"
-        " CREATE TABLE presence_split (unit_id text, gender text);"
-        " CREATE TABLE flow_split (origin_unit_id text, nationality_group text);",
-        ("presence_split_hourly", "od_split_hourly", "presence_split", "flow_split"),
-    ),
-    (
-        "employment_spell.py",
-        "from dataclasses import dataclass\n\n\n@dataclass(frozen=True)\n"
-        "class EmploymentSpell:\n    spell_key: str\n    nationality_group: str\n",
-        ("EmploymentSpell",),
-    ),
-    (
-        "business_register.sql",
-        "CREATE TABLE establishment (establishment_key text,"
-        " establishment_nationality text);",
-        ("establishment",),
-    ),
-    (
-        "protected_nationality_dimensions.sql",
-        "CREATE TABLE protected_employment_released (dimension_key text,"
-        " nationality_group text);"
-        " CREATE TABLE protected_establishment_released (dimension_key text,"
-        " establishment_nationality text);",
-        ("protected_employment_released", "protected_establishment_released"),
-    ),
+def _text_of(name: str, fields: list[str]) -> str:
+    """One record of the given name in the grammar that its name shows."""
+    if name.isupper():
+        return f"{name} = {tuple(fields)!r}\n"
+    return f"class {name}:\n" + "".join(f"    {field}: str\n" for field in fields)
+
+
+PYTHON_RECORDS = [key for key in RECORD_FIELDS if key[0][-1].endswith(".py")]
+# Names that opened a permission by a word in them until the read of this scan.
+GRANTING_WORDS = (
+    ("EmploymentSpell", "nationality_group"),
+    ("ReleasedProtectedEmployment", "nationality_group"),
+    ("Establishment", "establishment_nationality"),
+    ("RegisterCompany", "establishment_nationality"),
+    ("WorldpopAgesex", "sex"),
+    ("WorldpopAgesex", "age_code"),
+    ("PresenceSplit", "gender"),
+    ("FlowSplit", "nationality_group"),
 )
+
+
+def _scan_text(tmp_path: Path, file: tuple[str, ...], text: str) -> list[str]:
+    path = tmp_path.joinpath(*file)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    scan = scan_tree((tmp_path,), repository=tmp_path)
+    return [f"{item.schema}:{item.field}" for item in scan.violations]
+
+
+@pytest.mark.parametrize(("file", "name"), PYTHON_RECORDS)
+def test_a_record_is_admitted_by_its_whole_path_and_name_alone(
+    tmp_path: Path, file: tuple[str, ...], name: str
+) -> None:
+    fields = sorted(RECORD_FIELDS[file, name])
+    text = _text_of(name, fields)
+    assert _scan_text(tmp_path / "right", file, text) == []
+    refused = [f"{name}:{field}" for field in fields]
+    copy = ("product", "src", *file)
+    assert _scan_text(tmp_path / "copy", copy, text) == refused
+    beside = (*file[:-1], f"other_{file[-1]}")
+    assert _scan_text(tmp_path / "beside", beside, text) == refused
+    other = f"OTHER_{name}" if name.isupper() else f"Other{name}"
+    assert _scan_text(tmp_path / "name", file, _text_of(other, fields)) == [
+        f"{other}:{field}" for field in fields
+    ]
+    further = _scan_text(tmp_path / "more", file, _text_of(name, [*fields, "sex"]))
+    assert further == [f"{name}:sex"]
+
+
+@pytest.mark.parametrize("above", ["class {}:\n", "def {}():\n", "async def {}():\n"])
+@pytest.mark.parametrize(("owner", "field"), GRANTING_WORDS)
+def test_the_name_of_an_owner_opens_nothing(
+    tmp_path: Path, above: str, owner: str, field: str
+) -> None:
+    """The two renames of the read, and every other word that once opened a field."""
+    inner = _indented(above.format(owner), 1, f"class Worker:\n    {field}: str\n")
+    file = ("custodian", "src", "worker.py")
+    assert _scan_text(tmp_path, file, inner) == [f"{owner}.Worker:{field}"]
+
+
+@pytest.mark.parametrize("above", ["class Outer:\n", "def build():\n"])
+@pytest.mark.parametrize(("file", "name"), PYTHON_RECORDS)
+def test_an_admitted_record_inside_another_scope_is_refused(
+    tmp_path: Path, above: str, file: tuple[str, ...], name: str
+) -> None:
+    fields = sorted(RECORD_FIELDS[file, name])
+    found = _scan_text(tmp_path, file, _indented(above, 1, _text_of(name, fields)))
+    # A list local to a function is no declared record; a class there is one.
+    local = name.isupper() and above.startswith("def")
+    owner = above.split()[1].split("(")[0].rstrip(":")
+    assert found == ([] if local else [f"{owner}.{name}:{field}" for field in fields])
+
+
+@pytest.mark.parametrize("above", ["class {}:\n", "def {}():\n"])
+@pytest.mark.parametrize("owner", ["Worker", "Resident", "Company", "Visitor"])
+def test_the_name_of_an_owner_still_flags(
+    tmp_path: Path, above: str, owner: str
+) -> None:
+    """Neither the file nor the inner name says what the record is about."""
+    inner = _indented(above.format(owner), 1, "class Row:\n    gender: str\n")
+    assert _scan_text(tmp_path, ("tools.py",), inner) == [f"{owner}.Row:gender"]
+
+
+def test_two_names_do_not_join_into_an_admitted_one(tmp_path: Path) -> None:
+    text = "class presence:\n    class split:\n        gender: str\n"
+    file = ("custodian", "src", "mobility.py")
+    assert _scan_text(tmp_path, file, text) == ["presence.split:gender"]
+
+
+@pytest.mark.parametrize("folder", ["employment/spell", "worldpop", "establishment"])
+@pytest.mark.parametrize(("name", "field"), GRANTING_WORDS)
+def test_a_word_in_a_path_or_a_name_opens_nothing(
+    tmp_path: Path, folder: str, name: str, field: str
+) -> None:
+    file = ("custodian", "src", *folder.split("/"), "records.py")
+    found = _scan_text(tmp_path, file, _text_of(name, [field]))
+    assert found == [f"{name}:{field}"]
 
 
 @pytest.mark.parametrize(
-    ("name", "text", "schemas"),
-    PLANTED_PASSES,
-    ids=[case[0] for case in PLANTED_PASSES],
+    ("table", "field"),
+    [
+        ("presence_split_hourly", "gender"),
+        ("od_split_hourly", "age_band"),
+        ("presence_split", "gender"),
+        ("flow_split", "nationality_group"),
+        ("establishment", "establishment_nationality"),
+        ("protected_employment_released", "nationality_group"),
+        ("protected_establishment_released", "establishment_nationality"),
+    ],
 )
-def test_public_worldpop_and_movement_aggregates_pass(
-    tmp_path: Path, name: str, text: str, schemas: tuple[str, ...]
+def test_a_table_needs_its_own_entry(tmp_path: Path, table: str, field: str) -> None:
+    """No such table stands in the scanned folders today. The piece that brings one
+    names it in RECORD_FIELDS with its whole path."""
+    text = f"CREATE TABLE {table} (unit_id text, {field} text);"
+    file = ("product", "src", "tables.sql")
+    assert _scan_text(tmp_path, file, text) == [f"{table}:{field}"]
+
+
+def test_every_record_entry_is_used_by_the_real_tree() -> None:
+    """No entry waits unused, and each named field stands in its record."""
+    scan = scan_tree(SCAN_ROOTS, REGISTRY)
+    held = {
+        (Path(schema.path).relative_to(REPO).parts, schema.name): set(schema.fields)
+        for schema in scan.schemas
+    }
+    for key, admitted in RECORD_FIELDS.items():
+        assert admitted <= held[key], key
+    assert len(RECORD_FIELDS) == 5 + WORLDPOP_FILES
+
+
+def test_a_removed_record_entry_turns_the_real_tree_red(
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The DAT-141 public grid and the DAT-169 movement splits are allowed."""
-    (tmp_path / name).write_text(text, encoding="utf-8")
-    scan = scan_tree((tmp_path,))
-    assert [schema.name for schema in scan.schemas] == list(schemas)
-    assert scan.violations == ()
+    for key in [key for key in RECORD_FIELDS if "worldpop" not in key[1]]:
+        with monkeypatch.context() as patch:
+            admitted = RECORD_FIELDS[key]
+            patch.delitem(RECORD_FIELDS, key)
+            scan = scan_tree(SCAN_ROOTS, REGISTRY)
+            found = {(item.path, item.schema, item.field) for item in scan.violations}
+            path = str(REPO.joinpath(*key[0]))
+            assert found == {(path, key[1], field) for field in admitted}
 
 
 def test_scan_refuses_a_root_that_is_not_a_folder(tmp_path: Path) -> None:
@@ -1568,58 +1652,24 @@ def test_an_ordinary_word_passes(tmp_path: Path, field: str) -> None:
     assert scan.violations == ()
 
 
-def _employment_spell_source(field: str) -> str:
-    return (
-        "from dataclasses import dataclass\n\n\n"
-        "@dataclass(frozen=True)\n"
-        "class EmploymentSpell:\n"
-        "    spell_key: str\n"
-        f"    {field}: str\n"
-    )
+SPELL = PYTHON_RECORDS[0]
 
 
-def test_an_admitted_name_admits_no_plural_and_no_longer_name(tmp_path: Path) -> None:
-    """The nationality_group exception admits that exact name only."""
-    only_admitted = tmp_path / "admitted"
-    only_admitted.mkdir()
-    (only_admitted / "employment_spell.py").write_text(
-        _employment_spell_source("nationality_group"), encoding="utf-8"
-    )
-    only_plural = tmp_path / "plural"
-    only_plural.mkdir()
-    (only_plural / "employment_spell.py").write_text(
-        _employment_spell_source("nationality_groups"), encoding="utf-8"
-    )
-    only_longer = tmp_path / "longer"
-    only_longer.mkdir()
-    (only_longer / "employment_spell.py").write_text(
-        _employment_spell_source("worker_nationality_group"), encoding="utf-8"
-    )
-    assert scan_tree((only_admitted,)).violations == ()
-    assert [
-        (item.schema, item.field, item.category)
-        for item in scan_tree((only_plural,)).violations
-    ] == [("EmploymentSpell", "nationality_groups", "nationality")]
-    assert [
-        (item.schema, item.field, item.category)
-        for item in scan_tree((only_longer,)).violations
-    ] == [("EmploymentSpell", "worker_nationality_group", "nationality")]
+@pytest.mark.parametrize(
+    "field",
+    ["nationality_groups", "worker_nationality_group", "nationality_group_ar"],
+)
+def test_an_admitted_name_admits_no_other_form(tmp_path: Path, field: str) -> None:
+    """The nationality_group permission admits that exact name only."""
+    file, name = SPELL
+    right = _text_of(name, ["spell_key", "nationality_group"])
+    assert _scan_text(tmp_path / "right", file, right) == []
+    other = _text_of(name, ["spell_key", field])
+    assert _scan_text(tmp_path / "other", file, other) == [f"{name}:{field}"]
 
 
-def test_the_arabic_twin_of_an_admitted_name_passes_and_of_another_fails(
-    tmp_path: Path,
-) -> None:
-    """A closing _ar keeps an admitted name admitted, and no other name."""
-    admitted = tmp_path / "admitted"
-    admitted.mkdir()
-    (admitted / "employment_spell.py").write_text(
-        "from dataclasses import dataclass\n\n\n"
-        "@dataclass(frozen=True)\n"
-        "class EmploymentSpell:\n"
-        "    spell_key: str\n"
-        "    nationality_group_ar: str\n",
-        encoding="utf-8",
-    )
+def test_the_arabic_twin_of_a_denied_name_fails(tmp_path: Path) -> None:
+    """A closing _ar hides no name."""
     denied = tmp_path / "denied"
     denied.mkdir()
     (denied / "worker_records.py").write_text(
@@ -1630,7 +1680,6 @@ def test_the_arabic_twin_of_an_admitted_name_passes_and_of_another_fails(
         "    gender_ar: str\n",
         encoding="utf-8",
     )
-    assert scan_tree((admitted,)).violations == ()
     assert [
         (item.schema, item.field, item.category)
         for item in scan_tree((denied,)).violations
