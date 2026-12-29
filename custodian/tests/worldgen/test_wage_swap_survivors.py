@@ -21,7 +21,14 @@ def test_sparse_zero_linkage_counts(
     # The report type permits absent zero entries; retain real feed conformance.
     request = base_request(tmp_path)
     report = LinkageReport(1, 1, counts, 0, 0, 0, 0)
-    with patch.object(swap, "link", return_value=report):
+    link = swap.link
+
+    def sparse(*args):
+        actual = link(*args)
+        assert replace(actual, unlinked=counts) == report
+        return report
+
+    with patch.object(swap, "link", sparse):
         result = swap.inject_wage_swap(request)
     assert result.linkage_report == report
     assert result.adapter_manifest == request.output_dir / "adapter_manifest.json"

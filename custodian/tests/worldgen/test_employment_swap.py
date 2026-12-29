@@ -49,6 +49,8 @@ from eii_custodian.worldgen.adapters.employment_swap import (
 )
 from eii_custodian.worldgen.adapters.residence_swap import SwapRefusal
 
+from .test_swap_no_trace import observed_feed
+
 HEADER = header_names(load_schema("employment.v1", "employment_spell"))
 BUNDLE_FILES = ["coverage.json", "employment_spell.csv", "feed_manifest.json"]
 LINK_FILES = [
@@ -326,10 +328,13 @@ def test_both_specimens_call_the_same_stages_in_the_same_order(
             "link",
         ]
         coverage_args, check_args, link_args = (args for _, args in calls)
-        assert coverage_args[0] == result.bundle
+        staged = coverage_args[0]
+        assert staged.name == result.bundle.name
+        assert staged.parent.parent == specimen.output_dir
+        assert not staged.parent.exists()
         assert coverage_args[2] == "not_drawn"
         assert check_args[:5] == (
-            result.bundle,
+            staged,
             "employment.v1",
             specimen.register_file,
             specimen.fc_register_file,
@@ -338,10 +343,11 @@ def test_both_specimens_call_the_same_stages_in_the_same_order(
         assert check_args[5] is specimen.dependencies
         assert check_args[6] == specimen.nationality_groups.values
         bundles, months, key, output, nationality = link_args
-        assert bundles == {**specimen.bundles, "employment.v1": result.bundle}
+        assert bundles == {**specimen.bundles, "employment.v1": staged}
         assert months is specimen.dependencies.register_months
         assert key == specimen.link_key
-        assert output == specimen.link_output
+        assert output.parent == specimen.link_output
+        assert not output.exists()
         assert nationality is specimen.nationality_groups
 
 
@@ -596,8 +602,10 @@ def test_supplied_gender_separator_is_preserved_and_feed_refused(
         base_request(tmp_path) if status == "not_drawn" else drawn_request(tmp_path)
     )
     request = change_row(change_row(request, 0, gender=cell), 1, gender=None)
-    with pytest.raises(SwapRefusal) as caught:
-        inject_employment_swap(request)
+    with observed_feed(employment_swap) as seen:
+        with pytest.raises(SwapRefusal) as caught:
+            inject_employment_swap(request)
+    assert not request.output_dir.exists()
     assert caught.value.args == ("FEED_REFUSED",)
     assert caught.value.reason == "FEED_REFUSED"
     assert caught.value.rule_ids == (
@@ -605,16 +613,7 @@ def test_supplied_gender_separator_is_preserved_and_feed_refused(
         if status == "not_drawn"
         else ("DAT-170", "DAT-170", "DAT-10")
     )
-    bundle = request.output_dir / "bundle"
-    report = employment_swap.check_feed(
-        bundle,
-        "employment.v1",
-        request.register_file,
-        request.fc_register_file,
-        request.cell_catalogue,
-        request.dependencies,
-        request.nationality_groups.values,
-    )
+    report = seen.report
     assert report.verdict == "refuse"
     assert [
         (entry.rule_id, entry.reason, entry.count, entry.verdict)
@@ -631,7 +630,7 @@ def test_supplied_gender_separator_is_preserved_and_feed_refused(
             ("DAT-10", "QUARANTINE_THRESHOLD", 1, "refuse"),
         ]
     )
-    rows = read_rows(bundle / "employment_spell.csv")
+    rows = seen.rows
     assert {row["person_id"]: row["gender"] for row in rows} == {
         P_STAYER: cell,
         P_LEAVER: "",
@@ -671,14 +670,18 @@ def test_property_any_supplied_gender_cell_is_written_as_supplied(
             for cell in (first, second)
         )
         if valid:
-            assert inject_employment_swap(request).conformance.verdict == "pass"
+            result = inject_employment_swap(request)
+            assert result.conformance.verdict == "pass"
+            rows = read_rows(result.bundle / "employment_spell.csv")
         else:
-            with pytest.raises(SwapRefusal) as caught:
-                inject_employment_swap(request)
+            with observed_feed(employment_swap) as seen:
+                with pytest.raises(SwapRefusal) as caught:
+                    inject_employment_swap(request)
             assert caught.value.args == ("FEED_REFUSED",)
             assert "DAT-170" in caught.value.rule_ids
             assert not request.link_output.exists()
-        rows = read_rows(request.output_dir / "bundle" / "employment_spell.csv")
+            assert not request.output_dir.exists()
+            rows = seen.rows
         assert {row["person_id"]: row["gender"] for row in rows} == {
             P_STAYER: first or "",
             P_LEAVER: second or "",

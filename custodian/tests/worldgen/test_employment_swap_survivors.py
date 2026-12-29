@@ -19,20 +19,28 @@ from employment_swap_fixture import (
     tree_bytes,
 )
 
+from eii_custodian.linkage.refusals import LinkageRefusal
+from eii_custodian.worldgen.adapters import employment_swap
 from eii_custodian.worldgen.adapters.employment_swap import inject_employment_swap
 
 from .test_employment_swap import recorded
 from .test_employment_swap_plants import refused
+from .test_swap_no_trace import observed_feed
 
 
-def test_existing_bundle_is_rewritten_identically(tmp_path: Path) -> None:
+def test_existing_bundle_is_preserved_with_fresh_link_destination(
+    tmp_path: Path,
+) -> None:
     """A second destination for linkage isolates bundle-directory reuse."""
     request = base_request(tmp_path)
     first = inject_employment_swap(request)
     before = tree_bytes(first.bundle)
-    second = inject_employment_swap(
-        replace(request, link_output=tmp_path / "invented-second-link")
-    )
+    fresh = replace(request, link_output=tmp_path / "invented-second-link")
+    with pytest.raises(LinkageRefusal, match=r"^OUTPUT_NOT_EMPTY$"):
+        inject_employment_swap(fresh)
+    assert_same_bytes(before, tree_bytes(first.bundle))
+    assert not fresh.link_output.exists()
+    second = inject_employment_swap(replace(fresh, output_dir=tmp_path / "second"))
     assert_same_bytes(before, tree_bytes(second.bundle))
     assert second.linkage_report.linked_job_months == 2
     assert second.linkage_report.linked_resident_months == 2
@@ -63,13 +71,13 @@ def test_writers_choose_utf8_and_untranslated_csv(
     request = change_row(base_request(tmp_path), occupation_text="invented café")
     if malformed_gaps:
         request = replace(request, coverage={**request.coverage, "known_gaps": None})
-    bundle = request.output_dir / "bundle"
     targets = {
-        bundle / "coverage.json",
-        bundle / "employment_spell.csv",
-        bundle / "feed_manifest.json",
-        request.output_dir / "adapter_manifest.json",
+        "coverage.json",
+        "employment_spell.csv",
+        "feed_manifest.json",
+        "adapter_manifest.json",
     }
+    paths: dict[str, Path] = {}
     writes: dict[str, tuple[str | None, str | None]] = {}
     real_open = Path.open
 
@@ -81,7 +89,8 @@ def test_writers_choose_utf8_and_untranslated_csv(
         errors: str | None = None,
         newline: str | None = None,
     ) -> TextIO:
-        if path in targets and mode == "w":
+        if path.name in targets and mode == "w":
+            paths[path.name] = path
             codec = (
                 None if encoding in (None, "locale") else codecs.lookup(encoding).name
             )
@@ -91,7 +100,10 @@ def test_writers_choose_utf8_and_untranslated_csv(
     calls = recorded(monkeypatch)
     monkeypatch.setattr(Path, "open", through)
     if malformed_gaps:
-        refusal = refused(request, "FEED_REFUSED")
+        with observed_feed(employment_swap) as seen:
+            refusal = refused(request, "FEED_REFUSED")
+        assert not request.output_dir.exists()
+        payload = seen.files["employment_spell.csv"]
         assert refusal.rule_ids == ("DAT-170", "DAT-06")
         assert [name for name, _ in calls] == ["_write_coverage", "check_feed"]
         assert not request.link_output.exists()
@@ -101,7 +113,9 @@ def test_writers_choose_utf8_and_untranslated_csv(
             "feed_manifest.json": ("utf-8", None),
         }
     else:
-        assert inject_employment_swap(request).conformance.verdict == "pass"
+        result = inject_employment_swap(request)
+        assert result.conformance.verdict == "pass"
+        payload = (result.bundle / "employment_spell.csv").read_bytes()
         assert [name for name, _ in calls] == [
             "_write_coverage",
             "check_feed",
@@ -113,7 +127,11 @@ def test_writers_choose_utf8_and_untranslated_csv(
             "feed_manifest.json": ("utf-8", None),
             "adapter_manifest.json": ("utf-8", None),
         }
-    assert b"invented caf\xc3\xa9" in (bundle / "employment_spell.csv").read_bytes()
+    bundle = calls[1][1][0]
+    for name, path in paths.items():
+        parent = bundle.parent if name == "adapter_manifest.json" else bundle
+        assert path == parent / name
+    assert b"invented caf\xc3\xa9" in payload
 
 
 @pytest.mark.parametrize("reverse", [False, True])
@@ -133,9 +151,11 @@ def test_coverage_json_has_exact_nested_key_order(
     ]
     coverage = dict(reversed(pairs) if reverse else pairs)
     request = replace(request, coverage=coverage)
-    refusal = refused(request, "FEED_REFUSED")
+    with observed_feed(employment_swap) as seen:
+        refusal = refused(request, "FEED_REFUSED")
+    assert not request.output_dir.exists()
     assert refusal.rule_ids == ("DAT-170", "DAT-06")
-    assert (request.output_dir / "bundle" / "coverage.json").read_bytes() == (
+    assert seen.files["coverage.json"] == (
         b'{"contract": "employment.v1", "exclusions": [], '
         b'"exclusions_none_reason": "Invented absence.", '
         b'"generator_name": "worldgen", "generator_version": "va", '

@@ -20,7 +20,7 @@ import csv
 import hashlib
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from eii_custodian.conformance.constants import (
@@ -33,10 +33,15 @@ from eii_custodian.conformance.feed import check_feed
 from eii_custodian.conformance.identifiers import DIGIT_RUN, classify
 from eii_custodian.conformance.marker import CONTRACT_MARKERS
 from eii_custodian.conformance.models import NationalityList, RegisterMonth
-from eii_custodian.conformance.schema_check import header_names, load_schema
+from eii_custodian.conformance.schema_check import (
+    header_names,
+    load_schema,
+    value_matches,
+)
 from eii_custodian.linkage.link import link
 from eii_custodian.linkage.link_report import LinkageReport
 from eii_custodian.worldgen.adapters.feed_binding import feed_binding
+from eii_custodian.worldgen.adapters.staged_output import staged_output
 from eii_custodian.worldgen.employment.constants import (
     BARE_EIGHT_LENGTH,
     BARE_ELEVEN_LENGTH,
@@ -196,28 +201,33 @@ def inject_residence_swap(request: SwapRequest) -> SwapResult:
     _guard_marker(request.marker)
     _guard_lineage(request.lineage)
     rows = _screen_rows(request)
-    bundle = _write_bundle(request, rows)
-    report = check_feed(
-        bundle,
-        CONTRACT,
-        request.register_file,
-        request.fc_register_file,
-        request.cell_catalogue,
-    )
-    if report.verdict != "pass":
-        rule_ids = tuple(
-            entry.rule_id for entry in report.entries if entry.verdict == "refuse"
+
+    def build(output: Path, links: Path) -> SwapResult:
+        staged = replace(request, output_dir=output, link_output=links)
+        bundle = _write_bundle(staged, rows)
+        report = check_feed(
+            bundle,
+            CONTRACT,
+            request.register_file,
+            request.fc_register_file,
+            request.cell_catalogue,
         )
-        raise SwapRefusal("FEED_REFUSED", rule_ids)
-    linked = _link(request, bundle)
-    manifest = _write_adapter_manifest(request, bundle)
-    return SwapResult(
-        bundle=bundle,
-        adapter_manifest=manifest,
-        feed_verdict=report.verdict,
-        linked_resident_months=linked.linked_resident_months,
-        link_output=request.link_output,
-    )
+        if report.verdict != "pass":
+            rule_ids = tuple(
+                entry.rule_id for entry in report.entries if entry.verdict == "refuse"
+            )
+            raise SwapRefusal("FEED_REFUSED", rule_ids)
+        linked = _link(staged, bundle)
+        manifest = _write_adapter_manifest(staged, bundle)
+        return SwapResult(
+            bundle=request.output_dir / bundle.name,
+            adapter_manifest=request.output_dir / manifest.name,
+            feed_verdict=report.verdict,
+            linked_resident_months=linked.linked_resident_months,
+            link_output=request.link_output,
+        )
+
+    return staged_output(request.output_dir, request.link_output, CONTRACT, build)
 
 
 def _guard_seed(seed: str) -> None:
@@ -293,6 +303,16 @@ def _housing(property_type: str) -> str:
 
 
 def _compose(raw: RawResidence, housing: str) -> dict[str, str]:
+    cell = load_schema(CONTRACT, TABLE)["properties"]["residence_cell"]
+    # A resolved cell needs a positive, canonical spelling. Bound the
+    # text before the shared schema checker converts it to a signed int64.
+    if not (
+        type(raw.region) is str
+        and 1 <= len(raw.region) <= 19
+        and raw.region[0] in "123456789"
+        and value_matches(cell, raw.region)
+    ):
+        raise SwapRefusal("CELL_FORM")
     row = {
         **CONTRACT_MARKERS[CONTRACT],
         "as_of_date": raw.as_of_date,

@@ -13,7 +13,7 @@ import csv
 import hashlib
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import get_args
 
@@ -40,6 +40,7 @@ from eii_custodian.worldgen.adapters.residence_swap import (
     SwapLineage,
     SwapRefusal,
 )
+from eii_custodian.worldgen.adapters.staged_output import staged_output
 from eii_custodian.worldgen.employment.constants import (
     BARE_EIGHT_LENGTH,
     BARE_ELEVEN_LENGTH,
@@ -97,34 +98,47 @@ def inject_employment_swap(request: EmploymentSwapRequest) -> EmploymentSwapResu
     _guard_envelope(request)
     _guard_raw(request.raw_rows)
     _guard_keys(request.raw_rows)
-    bundle = _write_bundle(request)
-    report = check_feed(
-        bundle,
-        CONTRACT,
-        request.register_file,
-        request.fc_register_file,
-        request.cell_catalogue,
-        request.dependencies,
-        request.nationality_groups.values,
-    )
-    if report.verdict != "pass":
-        raise SwapRefusal(
-            "FEED_REFUSED",
-            tuple(
-                entry.rule_id for entry in report.entries if entry.verdict == "refuse"
-            ),
+
+    def build(output: Path, links: Path) -> EmploymentSwapResult:
+        staged = replace(request, output_dir=output, link_output=links)
+        bundle = _write_bundle(staged)
+        report = check_feed(
+            bundle,
+            CONTRACT,
+            request.register_file,
+            request.fc_register_file,
+            request.cell_catalogue,
+            request.dependencies,
+            request.nationality_groups.values,
         )
-    bundles = dict(request.bundles)
-    bundles[CONTRACT] = bundle
-    linked = link(
-        bundles,
-        request.dependencies.register_months,
-        request.link_key,
-        request.link_output,
-        request.nationality_groups,
-    )
-    manifest = _write_adapter_manifest(request, bundle)
-    return EmploymentSwapResult(bundle, manifest, report, linked, request.link_output)
+        if report.verdict != "pass":
+            raise SwapRefusal(
+                "FEED_REFUSED",
+                tuple(
+                    entry.rule_id
+                    for entry in report.entries
+                    if entry.verdict == "refuse"
+                ),
+            )
+        bundles = dict(request.bundles)
+        bundles[CONTRACT] = bundle
+        linked = link(
+            bundles,
+            request.dependencies.register_months,
+            request.link_key,
+            links,
+            request.nationality_groups,
+        )
+        manifest = _write_adapter_manifest(staged, bundle)
+        return EmploymentSwapResult(
+            request.output_dir / bundle.name,
+            request.output_dir / manifest.name,
+            report,
+            linked,
+            request.link_output,
+        )
+
+    return staged_output(request.output_dir, request.link_output, CONTRACT, build)
 
 
 def _guard_metadata(request: EmploymentSwapRequest) -> None:
