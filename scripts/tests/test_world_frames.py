@@ -6,10 +6,12 @@ import errno
 import gc
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import threading
 import unittest
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path
@@ -35,6 +37,54 @@ REAL_DUP2 = os.dup2
 REAL_CLOSE = os.close
 OUT = tables.WORLD_CHANNEL_OUT
 IN = tables.WORLD_CHANNEL_IN
+
+FRESH = "EII_WORLD_FRAMES_FRESH"  # set only in the process that this file starts
+FRESH_LIMIT_S = 120
+
+
+def run_fresh(*names: str, held: tuple[int, ...] = ()) -> tuple[int, str]:
+    """Run tests of this file in a process that holds no file of this one but `held`."""
+    done = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "unittest",
+            *(f"{Path(__file__).stem}.{n}" for n in names),
+        ],
+        cwd=Path(__file__).resolve().parent,
+        env={**os.environ, FRESH: "1"},
+        pass_fds=held,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        timeout=FRESH_LIMIT_S,
+        check=False,
+    )
+    return done.returncode, done.stdout
+
+
+def in_fresh_process[T: unittest.TestCase](
+    test: Callable[[T], None],
+) -> Callable[[T], None]:
+    """The launcher starts with the fixed numbers free; so does each of these tests.
+
+    The files that earlier tests of a long shared process left open stay outside.
+    """
+
+    def fresh(self: T) -> None:
+        if FRESH in os.environ:
+            self.assertFalse(world_inputs._channel_busy(), "a fixed number is in use")
+            test(self)
+            return
+        code, text = run_fresh(f"{type(self).__name__}.{test.__name__}")
+        self.assertEqual(code, 0, text)
+        self.assertRegex(text, r"(?s)\nRan 1 test in .*\nOK\n\Z")
+
+    fresh.__name__ = test.__name__
+    fresh.__qualname__ = test.__qualname__
+    fresh.__doc__ = test.__doc__
+    return fresh
 
 
 def open_numbers() -> list[int]:
@@ -521,9 +571,11 @@ class WorldFrames(unittest.TestCase):
                     except OSError:
                         pass
 
+    @in_fresh_process
     def test_t3_launcher_short_writes(self) -> None:
         self.launcher_write(zero=False)
 
+    @in_fresh_process
     def test_t3_launcher_zero_write(self) -> None:
         self.launcher_write(zero=True)
 
@@ -556,9 +608,6 @@ class WorldFrames(unittest.TestCase):
 class WorldEnds(unittest.TestCase):
     """Each end of the private pipes has one owner and is closed once."""
 
-    def setUp(self) -> None:
-        self.assertFalse(world_inputs._channel_busy(), "a fixed number is in use")
-
     def assert_all_closed(self, run: Watched, kept: tuple[int, ...] = ()) -> None:
         expected = sorted([*run.before, *kept])
         self.assertEqual(
@@ -578,12 +627,14 @@ class WorldEnds(unittest.TestCase):
         self.assertIsInstance(run.error, kind)
         self.assertIn(text, str(run.error))
 
+    @in_fresh_process
     def test_ends_t1_first_binding_fails(self) -> None:
         run = watched_run(dup2_fails=(1, OUT))
         self.assert_first_error(run, OSError, "invented dup2 failure")
         self.assertEqual(run.steps, [])
         self.assert_all_closed(run)
 
+    @in_fresh_process
     def test_ends_t2_each_failure_closes_all(self) -> None:
         refused = world_inputs.ANSWER_REFUSED
         answer = world_inputs.WorldAnswerError
@@ -689,6 +740,7 @@ class WorldEnds(unittest.TestCase):
                 self.assertEqual(run.steps, steps)
                 self.assert_all_closed(run)
 
+    @in_fresh_process
     def test_ends_t3_foreign_file_keeps_the_freed_number(self) -> None:
         for step, number in ((1, OUT), (1, IN), (2, OUT), (2, IN)):
             with (
@@ -708,6 +760,7 @@ class WorldEnds(unittest.TestCase):
                 self.assertTrue(run.same_file, "the fixed number holds another file")
                 self.assert_all_closed(run, kept=(number,))
 
+    @in_fresh_process
     def test_ends_t4_source_close_error_closes_once(self) -> None:
         cases: tuple[tuple[str, tuple[int, int], list[int]], ...] = (
             ("out, step one", (0, 1), []),
@@ -722,6 +775,7 @@ class WorldEnds(unittest.TestCase):
                 self.assertEqual(run.steps, steps)
                 self.assert_all_closed(run)
 
+    @in_fresh_process
     def test_ends_t5_good_way_closes_each_once(self) -> None:
         run = watched_run()
         self.assertIsNone(run.error)
@@ -741,6 +795,7 @@ class WorldEnds(unittest.TestCase):
         self.assertEqual(landed.handed, [DIGEST])
         self.assert_all_closed(landed)
 
+    @in_fresh_process
     @settings(
         database=None, derandomize=True, deadline=None, report_multiple_bugs=False
     )
@@ -775,6 +830,43 @@ class WorldEnds(unittest.TestCase):
         run = start(close_fails=close_end, lands=lands)
         self.assertTrue(run.error is None or run.result is None)
         self.assert_all_closed(run)
+
+
+class FreshProcess(unittest.TestCase):
+    """The tests with the fixed numbers neither lean on a neighbour nor hide one."""
+
+    NAMES = (
+        "WorldFrames.test_t3_launcher_short_writes",
+        "WorldFrames.test_t3_launcher_zero_write",
+        "WorldEnds.test_ends_t1_first_binding_fails",
+        "WorldEnds.test_ends_t2_each_failure_closes_all",
+        "WorldEnds.test_ends_t3_foreign_file_keeps_the_freed_number",
+        "WorldEnds.test_ends_t4_source_close_error_closes_once",
+        "WorldEnds.test_ends_t5_good_way_closes_each_once",
+        "WorldEnds.test_ends_generated_faults_close_all",
+    )
+
+    def setUp(self) -> None:
+        """A neighbour that holds both fixed numbers, unless one does already."""
+        neighbour = self.enterContext(tempfile.TemporaryFile())
+        for number in (OUT, IN):
+            try:
+                os.fstat(number)
+            except OSError:
+                os.dup2(neighbour.fileno(), number)
+                self.addCleanup(os.close, number)
+
+    def test_a_neighbour_with_the_fixed_numbers_does_not_matter(self) -> None:
+        code, text = run_fresh(*self.NAMES)
+        self.assertEqual(code, 0, text)
+        self.assertRegex(text, rf"(?s)\nRan {len(self.NAMES)} tests in .*\nOK\n\Z")
+
+    def test_a_held_number_is_still_refused(self) -> None:
+        for number in (OUT, IN):
+            with self.subTest(number=number):
+                code, text = run_fresh(self.NAMES[0], held=(number,))
+                self.assertNotEqual(code, 0)
+                self.assertIn("a fixed number is in use", text)
 
 
 if __name__ == "__main__":
