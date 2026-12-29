@@ -6,7 +6,7 @@ import io
 import json
 import re
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from fractions import Fraction
@@ -45,6 +45,7 @@ from eii_custodian.worldgen.employment.streams import RNG_STREAMS, stream
 from eii_custodian.worldgen.input_record import (
     UnsignedInputRecord,
     calibration_digest,
+    present_roles,
     to_bytes,
 )
 from eii_custodian.worldgen.register.reader import RegisterCompany, RegisterInputs
@@ -380,6 +381,38 @@ def check_table_digests(
             raise WorldRefusal("digest")
 
 
+DECEMBER_ROLES = ("companies", "workforce", "declaration")
+
+
+def _texts(value: object) -> Iterator[str]:
+    """Give every text of a copied value: the names and the members alike."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, Mapping):
+        for name, member in value.items():
+            yield from _texts(name)
+            yield from _texts(member)
+    elif isinstance(value, (list, tuple)):
+        for member in value:
+            yield from _texts(member)
+
+
+def check_copied_sums(input_record: UnsignedInputRecord, *copied: object) -> None:
+    """Refuse a raw digest of the private set in what the writer copies.
+
+    Decision 0241 item 8: the record is the one home of such a digest, so none
+    goes into `december.json` under any name, in small or in capital letters. A
+    digest over several parts is another value and passes. The refusal shows no
+    value, no role and no place.
+    """
+    private = {
+        calibration_digest(input_record, role) for role in present_roles(input_record)
+    }
+    for text in _texts(copied):
+        if any(digest in text.lower() for digest in private):
+            raise WorldRefusal("private_sum")
+
+
 def build_december_stock(
     registers: RegisterInputs,
     table: CalibrationTable,
@@ -400,6 +433,10 @@ def build_december_stock(
     """Build only after explicit inputs pass; write canonical vault-internal tables."""
     check_table_digests(table, input_record)
     prepared_gender = prepare_gender(gender, gender_declaration)
+    if gender.table is not None and gender.table.sha256 != calibration_digest(
+        input_record, "gender_mix"
+    ):
+        raise WorldRefusal("digest")
     if "gender" in public_lineage or "gender_mix" in public_lineage:
         raise WorldRefusal("PUBLIC_SEX_JOIN_FORBIDDEN")
     if len({(r.source, r.key) for r in registers.rows}) != len(registers.rows):
@@ -447,6 +484,15 @@ def build_december_stock(
                 and (cell.occupation_group, cell.activity) not in prepared_gender.strata
             ):
                 raise WorldRefusal("GENDER_STRATUM_MISSING")
+    # The last check of the handed values, and before the first draw.
+    check_copied_sums(
+        input_record,
+        worker_groups.sha256,
+        parameters.sha256,
+        registers.hashes,
+        registers.counts,
+        public_lineage,
+    )
     employers, counts = select_employers(registers, parameters.dormant_share, seed)
     counts["unmapped_companies"] = sum(r.section is None for r in employers)
     allocations, _capacities = _allocate(expanded, employers, bands, seed)
@@ -621,6 +667,12 @@ def schema_path() -> Path:
     return repository_root() / "custodian/worldgen/employment/stock.schema.json"
 
 
+def _needed_roles(gender: object) -> tuple[str, ...]:
+    """Name the members of the record that the rows of a December file came from."""
+    drawn = isinstance(gender, dict) and gender.get("status") == "drawn"
+    return (*DECEMBER_ROLES, "gender_mix") if drawn else DECEMBER_ROLES
+
+
 def read_december_stock(
     folder: Path,
     register_keys: Mapping[str, str],
@@ -683,6 +735,8 @@ def read_december_stock(
             "build_identity_sha256": input_record.build_identity_sha256
         }:
             raise WorldRefusal("seam_record")
+        for role in _needed_roles(sidecar["gender"]):
+            calibration_digest(input_record, role)
         tables = []
         for name, columns in TABLES.items():
             data = (folder / name).read_bytes()

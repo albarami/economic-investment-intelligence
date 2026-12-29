@@ -19,6 +19,8 @@ from typing import Any
 
 import pytest
 from custodian.tests.stock_register_keys import stock_register_keys
+from custodian.tests.test_calibration_shares import calculate as produced_shares
+from custodian.tests.test_calibration_shares import case as produced_case
 from custodian.tests.test_wages_reference_survivors import inputs_only
 from custodian.tests.test_worldgen_stock import stock_inputs, stock_record
 from custodian.tests.test_worldgen_stock_survivors_seam import save_manifest
@@ -66,6 +68,17 @@ SUMS = {
     **{role: hashlib.sha256(body).hexdigest() for role, body in TABLES.items()},
 }
 OTHER_SUM = hashlib.sha256(b"an invented file that nobody handed").hexdigest()
+GENDER_SUM = hashlib.sha256(b"an invented gender table that nobody draws").hexdigest()
+# The raw sum of every role that a record can hold.
+EVERY_SUM = {**SUMS, "gender_mix": GENDER_SUM}
+ARGUMENTS = (
+    "registers",
+    "table",
+    "parameters",
+    "size_mapping",
+    "worker_groups",
+    "public_lineage",
+)
 FIRST_SIGNS = 16
 DECEMBER_ROLES = ("companies", "workforce", "declaration")
 PRIVATE_PARTS = ("declared_format", "pay_format", "calibration", "pay_map")
@@ -422,6 +435,30 @@ def test_t4_a_changed_declaration_refuses_as_pay_declared_format(
     assert _shown(error, {**SUMS, "changed": changed.sha256}) == []
 
 
+def _named(tmp_path: Path, record: Any) -> None:
+    """Let the December file name another record, with its closing sum made right."""
+    folder = tmp_path / "stock"
+    manifest = json.loads((folder / "december.json").read_bytes())
+    manifest["input_record"] = {"build_identity_sha256": record.build_identity_sha256}
+    save_manifest(folder, manifest)
+
+
+def _faulty(tmp_path: Path, name: str, record: Any) -> dict[str, Any]:
+    """The pay inputs under a record with one fault, each function at its own start.
+
+    The builder starts from a December file of that record and from no pay folder.
+    The reader starts from a pay folder that passed under the rightful record;
+    then the December file names the record with the fault and nothing else moves.
+    """
+    if name == "build_reference":
+        return _pay_inputs(tmp_path, record)
+    inputs = _pay_inputs(tmp_path, _record())
+    assert _code(_raised(reference.build_reference, **inputs)) == PASSED
+    assert _code(_call(name, inputs)) == PASSED
+    _named(tmp_path, record)
+    return _with_record(inputs, record)
+
+
 @pytest.mark.parametrize("name", FUNCTIONS)
 @pytest.mark.parametrize("side", ["table", "record"])
 def test_t4_a_changed_sum_of_the_salary_table_refuses_as_a_changed_input(
@@ -429,19 +466,23 @@ def test_t4_a_changed_sum_of_the_salary_table_refuses_as_a_changed_input(
 ) -> None:
     # Either the handed table has another raw sum than the record holds, or the
     # record of the whole build holds another one than the table has.
-    record = _record({"salary_spread": OTHER_SUM} if side == "record" else None)
-    inputs = _pay_inputs(tmp_path, record)
-    rightful = _with_record(inputs, _record())
-    if side == "table":
+    if side == "record":
+        inputs = _faulty(tmp_path, name, _record({"salary_spread": OTHER_SUM}))
+    else:
+        inputs = _pay_inputs(tmp_path, _record())
+        if name == "read_reference":
+            assert _code(_raised(reference.build_reference, **inputs)) == PASSED
         salary = replace(inputs["further"].salary, sha256=OTHER_SUM)
         inputs["further"] = replace(inputs["further"], salary=salary)
-    if name == "read_reference" and side == "table":
-        assert _code(_raised(reference.build_reference, **rightful)) == PASSED
+    assert inputs["destination"].exists() == (name == "read_reference")
     before = _tree(tmp_path)
     error = _call(name, inputs)
     assert _code(error) == "WorldRefusal:PAY_INPUT_HASH"
     assert _tree(tmp_path) == before
     assert _shown(error, {**SUMS, "other": OTHER_SUM}) == []
+    # The comparison with the record refuses by itself: it reads no pay folder.
+    alone = _raised(reference._prepare, **inputs_only(inputs))
+    assert _code(alone) == "WorldRefusal:PAY_INPUT_HASH"
 
 
 @pytest.mark.parametrize("name", FUNCTIONS)
@@ -459,9 +500,11 @@ def test_t4_a_pay_call_under_another_record_refuses_at_the_december_reader(
 def test_t4_a_record_without_the_salary_table_refuses(
     tmp_path: Path, name: str
 ) -> None:
-    inputs = _pay_inputs(tmp_path, _record({"salary_spread": None}))
+    inputs = _faulty(tmp_path, name, _record({"salary_spread": None}))
+    assert inputs["destination"].exists() == (name == "read_reference")
+    before = _tree(tmp_path)
     assert _code(_call(name, inputs)) == "SealedWorldError:RECORD_BINDING"
-    assert not inputs["destination"].exists()
+    assert _tree(tmp_path) == before
 
 
 def test_t5_the_pay_file_holds_one_sum_in_the_place_of_the_private_parts(
@@ -675,3 +718,315 @@ def test_t8_the_gender_part_of_a_drawn_december_holds_no_sum(tmp_path: Path) -> 
     assert _held(body, {"gender_mix": table_sum}) == []
     rows = (tmp_path / "drawn" / "december_stock.csv").read_text().splitlines()[1:]
     assert rows and {row.split(",")[6] for row in rows} <= set(declaration.codes)
+
+
+def _handed(tmp_path: Path, **changed: Any) -> list[Any]:
+    """The six arguments of the December writer, single ones replaced by name."""
+    assert set(changed) <= set(ARGUMENTS)
+    args = dict(zip(ARGUMENTS, stock_inputs(tmp_path), strict=True))
+    return list({**args, "table": _table(), **changed}.values())
+
+
+def _write(
+    tmp_path: Path, record: Any, args: list[Any], name: str = "stock", **more: Any
+) -> Any:
+    return stock.build_december_stock(
+        *args,
+        seed=STOCK_SEED,
+        destination=tmp_path / name,
+        input_record=record,
+        **more,
+    )
+
+
+def test_every_role_of_a_record_has_an_invented_sum_of_its_own() -> None:
+    assert set(EVERY_SUM) == set(input_record.CALIBRATION_ROLES)
+    assert len(set(EVERY_SUM.values())) == len(EVERY_SUM)
+    assert all(valid_hash(value) for value in EVERY_SUM.values())
+    assert OTHER_SUM not in EVERY_SUM.values()
+
+
+def test_the_record_names_the_members_that_it_holds() -> None:
+    names = getattr(input_record, "present_roles", None)
+    assert names is not None, "the record cannot name the members that it holds"
+    assert names(_record({"gender_mix": GENDER_SUM})) == tuple(sorted(EVERY_SUM))
+    assert names(_record()) == tuple(sorted(SUMS))
+    fewer = _record({"companies": None, "salary_spread": None})
+    assert names(fewer) == ("declaration", "nationality_mix", "workforce")
+    assert _code(_raised(names, b"{}")) == "SealedWorldError:RECORD_SHAPE"
+    assert not any(valid_hash(text) for text in names(_record()))
+
+
+@pytest.mark.parametrize("role", sorted(EVERY_SUM))
+def test_u1_the_raw_sum_of_a_role_as_the_sum_of_the_worker_groups_refuses(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, role: str
+) -> None:
+    record = _record({"gender_mix": GENDER_SUM})
+    groups = replace(stock_inputs(tmp_path)[4], sha256=EVERY_SUM[role])
+    drawn = _draws(monkeypatch)
+    error = _raised(_write, tmp_path, record, _handed(tmp_path, worker_groups=groups))
+    assert _code(error) == "WorldRefusal:private_sum"
+    assert drawn == []
+    assert not (tmp_path / "stock").exists()
+    assert _shown(error, EVERY_SUM) == []
+    # Right in all else: with the sum of the fixture the same call builds.
+    assert _code(_raised(_write, tmp_path, record, _handed(tmp_path))) == PASSED
+    assert drawn[0] == "dormancy"
+
+
+def _placed(tmp_path: Path, place: str, text: str) -> dict[str, Any]:
+    """One text laid into one place that the writer copies into its file."""
+    registers, _, parameters, _, groups, lineage = stock_inputs(tmp_path)
+    entry = dict(lineage["frame"])
+    further = {**registers.hashes, "SYN-further": text}
+    named = {**registers.hashes, text: OTHER_SUM}
+    counted = {**registers.counts, text: 0}
+    return {
+        "worker_groups": {"worker_groups": replace(groups, sha256=text)},
+        "manifest_sum": {"parameters": replace(parameters, sha256=text)},
+        "register_sum": {"registers": replace(registers, hashes=further)},
+        "register_name": {"registers": replace(registers, hashes=named)},
+        "count_name": {"registers": replace(registers, counts=counted)},
+        "lineage_sum": {
+            "public_lineage": {**lineage, "SYN-further": {**entry, "sha256": text}}
+        },
+        "lineage_text": {
+            "public_lineage": {**lineage, "SYN-further": {**entry, "dataset": text}}
+        },
+        "lineage_list": {
+            "public_lineage": {**lineage, "SYN-further": {**entry, "parts": [text]}}
+        },
+        "lineage_name": {"public_lineage": {**lineage, text: entry}},
+    }[place]
+
+
+FORMS: dict[str, Callable[[str], str]] = {
+    "small": str,
+    "capitals": str.upper,
+    "inside": "SYN-sum:{}".format,
+}
+COPIED = [
+    ("register_sum", "companies", "small"),
+    ("lineage_sum", "workforce", "small"),
+    ("lineage_sum", "declaration", "capitals"),
+    ("register_sum", "salary_spread", "capitals"),
+    ("manifest_sum", "nationality_mix", "small"),
+    ("worker_groups", "declaration", "capitals"),
+    ("worker_groups", "companies", "inside"),
+    ("lineage_text", "gender_mix", "inside"),
+    ("lineage_list", "workforce", "capitals"),
+    ("lineage_name", "workforce", "small"),
+    ("register_name", "declaration", "small"),
+    ("count_name", "companies", "small"),
+]
+
+
+@pytest.mark.parametrize(("place", "role", "form"), COPIED)
+def test_u2_a_private_sum_in_any_copied_place_refuses(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, place: str, role: str, form: str
+) -> None:
+    record = _record({"gender_mix": GENDER_SUM})
+    text = FORMS[form](EVERY_SUM[role])
+    assert EVERY_SUM[role] in text.lower()
+    args = _handed(tmp_path, **_placed(tmp_path, place, text))
+    drawn = _draws(monkeypatch)
+    error = _raised(_write, tmp_path, record, args)
+    assert _code(error) == "WorldRefusal:private_sum"
+    assert drawn == []
+    assert not (tmp_path / "stock").exists()
+    assert _shown(error, EVERY_SUM) == []
+
+
+@pytest.mark.parametrize("place", sorted({place for place, _, _ in COPIED}))
+def test_u2_a_sum_that_the_record_does_not_hold_is_copied_as_before(
+    tmp_path: Path, place: str
+) -> None:
+    # The counter-case of each place: the same text of another file passes, and
+    # so does the sum of a role that this record does not hold.
+    for number, text in enumerate((OTHER_SUM, GENDER_SUM.upper())):
+        args = _handed(tmp_path, **_placed(tmp_path, place, text))
+        name = f"stock-{number}"
+        assert _code(_raised(_write, tmp_path, _record(), args, name)) == PASSED
+        assert text.encode() in (tmp_path / name / "december.json").read_bytes()
+
+
+PLAIN = st.one_of(st.none(), st.integers(), st.text("ghijkl -_:", max_size=8))
+# Each raw sum in each of the letter forms, as a member or as a name.
+SUM_TEXTS = st.sampled_from(
+    [form(digest) for digest in sorted(EVERY_SUM.values()) for form in FORMS.values()]
+)
+
+
+def _nested(leaves: st.SearchStrategy[Any]) -> st.SearchStrategy[Any]:
+    """Lists, tuples and mappings of the leaves, the names of a mapping included."""
+    names = st.one_of(st.text("ghijkl", max_size=4), SUM_TEXTS)
+    return st.recursive(
+        leaves,
+        lambda inner: st.one_of(
+            st.lists(inner, max_size=3),
+            st.lists(inner, max_size=3).map(tuple),
+            st.dictionaries(names, inner, max_size=3),
+        ),
+        max_leaves=8,
+    )
+
+
+@settings(deadline=None)
+@given(
+    held=st.frozensets(st.sampled_from(sorted(EVERY_SUM))),
+    value=_nested(st.one_of(PLAIN, SUM_TEXTS)),
+)
+def test_u2_a_copied_value_refuses_exactly_when_its_written_form_holds_a_sum(
+    held: frozenset[str], value: Any
+) -> None:
+    compare = getattr(stock, "check_copied_sums", None)
+    assert compare is not None, "the writer has no comparison of what it copies"
+    record = _record(
+        {role: EVERY_SUM[role] if role in held else None for role in EVERY_SUM}
+    )
+    # What a file would hold of the value: its JSON text, in small letters.
+    written = json.dumps(value).lower()
+    hit = any(EVERY_SUM[role] in written for role in held)
+    error = _raised(compare, record, value)
+    assert _code(error) == ("WorldRefusal:private_sum" if hit else PASSED)
+    assert _shown(error, EVERY_SUM) == []
+
+
+def _produced(**changed: str) -> Any:
+    """The worker groups of the normal producer over the invented private parts."""
+    parts = {"declaration": SUMS["declaration"], "mix": SUMS["nationality_mix"]}
+    parts.update(changed)
+    confirmed, mix = produced_case()
+    confirmed = replace(
+        confirmed, declaration_sha256=parts["declaration"], mix_sha256=parts["mix"]
+    )
+    mix = replace(mix, sha256=parts["mix"])
+    return produced_shares(confirmed=confirmed, mix=mix)[0].groups
+
+
+def test_u3_the_worker_groups_of_the_normal_producer_pass_as_before(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    groups = _produced()
+    # One sum over several parts, two raw sums of the private set among them.
+    assert valid_hash(groups.sha256) and groups.sha256 not in EVERY_SUM.values()
+    assert _produced(declaration=OTHER_SUM).sha256 != groups.sha256
+    assert _produced(mix=OTHER_SUM).sha256 != groups.sha256
+    record = _record({"gender_mix": GENDER_SUM})
+    drawn = _draws(monkeypatch)
+    args = _handed(tmp_path, worker_groups=groups)
+    assert _code(_raised(_write, tmp_path, record, args)) == PASSED
+    assert drawn[0] == "dormancy"
+    body = (tmp_path / "stock" / "december.json").read_bytes()
+    assert json.loads(body)["input_hashes"]["worker_groups"] == groups.sha256
+    assert _held(body, EVERY_SUM) == []
+    assert _code(_raised(_reread, tmp_path, record)) == PASSED
+
+
+def _drawn(tmp_path: Path) -> tuple[list[Any], dict[str, Any], str]:
+    """The arguments of a drawn gender, with the raw sum of its invented table."""
+    state, declaration = invented_gender(tmp_path / "gender")
+    table_sum = state.table.sha256
+    assert valid_hash(table_sum) and table_sum != OTHER_SUM
+    more = {"gender": state, "gender_declaration": declaration}
+    return list(stock_inputs(tmp_path)), more, table_sum
+
+
+@pytest.mark.parametrize(
+    ("held", "code"),
+    [(None, "SealedWorldError:RECORD_BINDING"), (OTHER_SUM, "WorldRefusal:digest")],
+    ids=["absent", "another"],
+)
+def test_u4_a_drawn_gender_asks_the_record_for_the_sum_of_its_table(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, held: str | None, code: str
+) -> None:
+    args, more, table_sum = _drawn(tmp_path)
+    record = stock_record(args[1], {"gender_mix": held})
+    drawn = _draws(monkeypatch)
+    error = _raised(_write, tmp_path, record, args, "drawn", **more)
+    assert _code(error) == code
+    assert drawn == []
+    assert not (tmp_path / "drawn").exists()
+    assert _shown(error, {"gender_mix": table_sum, "other": OTHER_SUM}) == []
+    # The one fault is in the record: with the sum of its table the call builds.
+    right = stock_record(args[1], {"gender_mix": table_sum})
+    assert _code(_raised(_write, tmp_path, right, args, "drawn", **more)) == PASSED
+    assert drawn[0] == "dormancy"
+
+
+@pytest.mark.parametrize("role", DECEMBER_ROLES)
+def test_u5_a_december_file_under_a_record_without_a_member_refuses(
+    tmp_path: Path, role: str
+) -> None:
+    record = _record()
+    _december(tmp_path, record)
+    assert _code(_raised(_reread, tmp_path, record)) == PASSED
+    # The identity and the closing sum are made right for the record that lacks.
+    lacking = _record({role: None})
+    _named(tmp_path, lacking)
+    before = _tree(tmp_path)
+    error = _raised(_reread, tmp_path, lacking)
+    assert _code(error) == "SealedWorldError:RECORD_BINDING"
+    assert _tree(tmp_path) == before
+    # Made right for the whole record again, the same bytes pass.
+    _named(tmp_path, record)
+    assert _code(_raised(_reread, tmp_path, record)) == PASSED
+
+
+def test_u5_a_drawn_december_file_under_a_record_without_the_gender_table_refuses(
+    tmp_path: Path,
+) -> None:
+    args, more, table_sum = _drawn(tmp_path)
+    record = stock_record(args[1], {"gender_mix": table_sum})
+    assert _code(_raised(_write, tmp_path, record, args, **more)) == PASSED
+    declaration = more["gender_declaration"]
+
+    def reread(under: Any) -> BaseException | None:
+        return _raised(
+            stock.read_december_stock,
+            tmp_path / "stock",
+            stock_register_keys(args[0], STOCK_SEED),
+            input_record=under,
+            gender_declaration=declaration,
+        )
+
+    assert _code(reread(record)) == PASSED
+    assert json.loads((tmp_path / "stock" / "december.json").read_bytes())[
+        "gender"
+    ] == {"status": "drawn", "method": "employment.gender", "version": "1"}
+    lacking = stock_record(args[1])
+    _named(tmp_path, lacking)
+    before = _tree(tmp_path)
+    assert _code(reread(lacking)) == "SealedWorldError:RECORD_BINDING"
+    assert _tree(tmp_path) == before
+    _named(tmp_path, record)
+    assert _code(reread(record)) == PASSED
+
+
+@pytest.mark.parametrize(
+    "member",
+    ["drawn", ["drawn"], None, {"status": "DRAWN"}, {"status": ["drawn"]}, {}],
+    ids=["bare", "list", "null", "capitals", "nested", "empty"],
+)
+def test_u5_a_gender_member_of_another_shape_refuses_as_before(
+    tmp_path: Path, member: Any
+) -> None:
+    record = _record()
+    _december(tmp_path, record)
+    folder = tmp_path / "stock"
+    manifest = json.loads((folder / "december.json").read_bytes())
+    manifest["gender"] = member
+    save_manifest(folder, manifest)
+    assert _code(_raised(_reread, tmp_path, record)) == "WorldRefusal:seam_schema"
+
+
+def test_u6_a_december_without_drawn_gender_asks_for_no_gender_table(
+    tmp_path: Path,
+) -> None:
+    record = _record()
+    absent = _raised(_reader(), record, "gender_mix")
+    assert _code(absent) == "SealedWorldError:RECORD_BINDING"
+    assert _code(_raised(_december, tmp_path, record)) == PASSED
+    manifest = json.loads((tmp_path / "stock" / "december.json").read_bytes())
+    assert manifest["gender"]["status"] == "not_drawn"
+    assert _code(_raised(_reread, tmp_path, record)) == PASSED

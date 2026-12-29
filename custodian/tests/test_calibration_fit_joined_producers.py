@@ -142,7 +142,7 @@ def test_producer_admitted_shape_freezes_complete_gender_denominators(
         destination=tmp_path / "drawn",
         gender=state,
         gender_declaration=declaration,
-        input_record=stock_record(args[1]),
+        input_record=stock_record(args[1], {"gender_mix": state.table.sha256}),
     )
     assert [{k: v for k, v in row.items() if k != "gender"} for row in drawn.stock] == [
         {k: v for k, v in row.items() if k != "gender"} for row in absent.stock
@@ -325,7 +325,7 @@ def test_confirmed_source_mappings_and_separate_worker_stream(
         destination=tmp_path / "drawn",
         gender=state,
         gender_declaration=declaration,
-        input_record=stock_record(args[1]),
+        input_record=stock_record(args[1], {"gender_mix": state.table.sha256}),
     )
     assert Counter(draws) == Counter(
         (r["occupation_group"], r["activity"]) for r in absent.targets
@@ -568,7 +568,7 @@ def test_final_pay_membership_medians_and_spread_ignore_authorised_gender(tmp_pa
         destination=directory / "stock",
         gender=state,
         gender_declaration=declaration,
-        input_record=stock_record(args[1]),
+        input_record=stock_record(args[1], {"gender_mix": state.table.sha256}),
     )
     assert drawn.targets == evidence.stock.targets
     assert [{k: v for k, v in r.items() if k != "gender"} for r in drawn.stock] == [

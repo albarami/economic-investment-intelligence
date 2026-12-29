@@ -792,16 +792,18 @@ def stock_bytes(directory: Path, path: str) -> dict[str, bytes]:
 
     directory.mkdir(parents=True)
     extra = {}
+    sums = None
     if path == "drawn":
         state, declaration = invented_gender(directory / "gender")
         extra = {"gender": state, "gender_declaration": declaration}
+        sums = {"gender_mix": state.table.sha256}
     destination = directory / "stock"
     result = build_december_stock(
         *stock_inputs(directory),
         seed="SYN-seed",
         destination=destination,
         **extra,
-        input_record=stock_record(stock_inputs(directory)[1]),
+        input_record=stock_record(stock_inputs(directory)[1], sums),
     )
     assert result.sidecar["gender"]["status"] == path
     assert all((row["gender"] == "") == (path == "not_drawn") for row in result.stock)

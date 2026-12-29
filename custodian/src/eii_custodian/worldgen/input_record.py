@@ -372,6 +372,16 @@ def calibration_digest(record: UnsignedInputRecord, role: str) -> str:
     return digest
 
 
+def present_roles(record: UnsignedInputRecord) -> tuple[str, ...]:
+    """Name the calibration members that the record holds, in a fixed order.
+
+    Names only: a caller asks `calibration_digest` for each raw digest that it
+    compares, under the terms written there.
+    """
+    held = json_object(to_bytes(record), "RECORD_SHAPE")["calibration_set"]
+    return tuple(role for role in sorted(CALIBRATION_ROLES) if not _absent(held[role]))
+
+
 def check_opened(record: UnsignedInputRecord, opened: tuple[FileDigest, ...]) -> None:
     """Check a complete handed inventory, not the trace mechanism itself."""
     document = json_object(to_bytes(record), "RECORD_SHAPE")

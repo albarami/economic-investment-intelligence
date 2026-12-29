@@ -113,7 +113,10 @@ def sidecar_before(folder: Path, table, record=None) -> bytes:
 
     from eii_custodian.worldgen.employment.stock import _canonical
 
-    sidecar = json.loads((folder / "december.json").read_bytes())
+    body = (folder / "december.json").read_bytes()
+    sidecar = json.loads(body)
+    # The bytes themselves: exactly the canonical form of the whole parsed file.
+    assert body == _canonical(sidecar)
     closing = sidecar.pop("sha256")
     assert closing == hashlib.sha256(_canonical(sidecar)).hexdigest()
     record = stock_record(table) if record is None else record
@@ -437,3 +440,39 @@ def test_band_edges_and_straddles(tmp_path):
             _bands(path)
     with pytest.raises(ValueError, match="uncovered_size_class"):
         _band(4, (("tiny", 1, 3, "s01_09"),))
+
+
+@pytest.mark.parametrize("form", ["line_end", "member_order"])
+def test_sidecar_before_asks_for_the_bytes_of_the_file(tmp_path, form):
+    """U7: the old comparison looks at the bytes, not only at what they parse to."""
+    import json
+
+    args = stock_inputs(tmp_path)
+    folder = tmp_path / "out"
+    build_december_stock(
+        *args,
+        seed="SYN-seed",
+        destination=folder,
+        input_record=stock_record(args[1]),
+    )
+    path = folder / "december.json"
+    written = path.read_bytes()
+    before = sidecar_before(folder, args[1])
+    parsed = json.loads(written)
+    if form == "line_end":
+        other = written + b"\n"
+    else:
+        first, second = list(parsed)[:2]
+        turned = {second: parsed[second], first: parsed[first], **parsed}
+        other = json.dumps(turned, ensure_ascii=True, separators=(",", ":")).encode()
+    # The same members and values, and other bytes than the writer wrote.
+    assert other != written and json.loads(other) == parsed
+    path.write_bytes(other)
+    refused = False
+    try:
+        sidecar_before(folder, args[1])
+    except AssertionError:
+        refused = True
+    assert refused, "the old comparison passed bytes that the writer never wrote"
+    path.write_bytes(written)
+    assert sidecar_before(folder, args[1]) == before

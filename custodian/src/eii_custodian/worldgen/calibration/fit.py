@@ -1833,7 +1833,7 @@ CONTROL_DIGESTS = MappingProxyType(
         "custodian/src/eii_custodian/privacy/rules.toml": "59949eea6416c9b03d95087413c26b5a616bd1cf2badee01fc0ac2ea40bbed80",
         "custodian/src/eii_custodian/privacy/rules_config.py": "54e0ed61fe006699a4ac5871721274137375e3e39a796cc11ecd831ebc3d268d",
         "custodian/src/eii_custodian/worldgen/employment/allocation.py": "5fd4de8fe860654d0fafc2831b159b12c1b31067e61e6435cf2a65478bfb4144",
-        "custodian/src/eii_custodian/worldgen/employment/stock.py": "f86ee855a034448f16ae87a4cc8c4ea558a10a4cff712b75ad0e53ade28fb499",
+        "custodian/src/eii_custodian/worldgen/employment/stock.py": "6aeb3a504f8932a990e7e2bfe74546c88a5697a4681e125d5ebe2d9aac721929",
         "custodian/src/eii_custodian/worldgen/calibration/table.py": "2efb64a66a92a32d2bf8ff008b308cd35396e26ef87e49bdd6614c461f35b684",
         "custodian/src/eii_custodian/worldgen/wages/levels.py": "a8b6e0cc49f1fb64034017db87b3a45c0a36c65973e8e3e7469e0f347411b519",
         "custodian/src/eii_custodian/worldgen/wages/reference.py": "442fb00486d9a2d43aa13f4c7abedcc5627b1d8c0f22479f3e60153a164f0e17",

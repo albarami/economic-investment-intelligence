@@ -276,7 +276,7 @@ def test_T3_december_isolation(tmp_path, monkeypatch):
         destination=tmp_path / "drawn",
         gender=state,
         gender_declaration=declaration,
-        input_record=stock_record(args[1]),
+        input_record=stock_record(args[1], {"gender_mix": state.table.sha256}),
     )
 
     def without_gender(result):
@@ -363,7 +363,7 @@ def test_T4_missing_before_draw(tmp_path, monkeypatch):
             destination=tmp_path / "out",
             gender=state,
             gender_declaration=declaration,
-            input_record=stock_record(args[1]),
+            input_record=stock_record(args[1], {"gender_mix": state.table.sha256}),
         )
 
 
@@ -388,7 +388,9 @@ def test_T4_unused_stratum_may_be_missing(tmp_path):
         destination=tmp_path / "out",
         gender=state,
         gender_declaration=declaration,
-        input_record=stock_record(stock_inputs(tmp_path)[1]),
+        input_record=stock_record(
+            stock_inputs(tmp_path)[1], {"gender_mix": state.table.sha256}
+        ),
     ).stock
 
 
@@ -556,7 +558,9 @@ def test_T10_private_text_and_sidecar(tmp_path, caplog):
         destination=tmp_path / "out",
         gender=state,
         gender_declaration=declaration,
-        input_record=stock_record(stock_inputs(tmp_path)[1]),
+        input_record=stock_record(
+            stock_inputs(tmp_path)[1], {"gender_mix": state.table.sha256}
+        ),
     )
     captured = refusal(
         lambda: draw_gender(
@@ -1067,7 +1071,9 @@ def test_T8_stock_cells(tmp_path, status, value, reason):
             if status == "drawn"
             else {}
         ),
-        input_record=stock_record(stock_inputs(tmp_path)[1]),
+        input_record=stock_record(
+            stock_inputs(tmp_path)[1], {"gender_mix": state.table.sha256}
+        ),
     )
     row = {**result.stock[0], "gender": value}
     keys = {r["establishment_id"]: r["registration_number"] for r in result.stock}
@@ -1084,7 +1090,9 @@ def test_T8_stock_cells(tmp_path, status, value, reason):
         read_december_stock(
             tmp_path / "tampered",
             keys,
-            input_record=stock_record(stock_inputs(tmp_path)[1]),
+            input_record=stock_record(
+                stock_inputs(tmp_path)[1], {"gender_mix": state.table.sha256}
+            ),
             gender_declaration=declaration,
         )
 
@@ -1116,17 +1124,21 @@ def test_T6_single_code_and_confirmed_reader(tmp_path):
         destination=tmp_path / "out",
         gender=state,
         gender_declaration=declaration,
-        input_record=stock_record(args[1]),
+        input_record=stock_record(args[1], {"gender_mix": state.table.sha256}),
     )
     assert {row["gender"] for row in result.stock} == {"g1"}
     keys = {r["establishment_id"]: r["registration_number"] for r in result.stock}
     with pytest.raises(ValueError, match=r"^GENDER_DECLARATION_REQUIRED$"):
-        read_december_stock(tmp_path / "out", keys, input_record=stock_record(args[1]))
+        read_december_stock(
+            tmp_path / "out",
+            keys,
+            input_record=stock_record(args[1], {"gender_mix": state.table.sha256}),
+        )
     assert (
         read_december_stock(
             tmp_path / "out",
             keys,
-            input_record=stock_record(args[1]),
+            input_record=stock_record(args[1], {"gender_mix": state.table.sha256}),
             gender_declaration=declaration,
         ).stock
         == result.stock
