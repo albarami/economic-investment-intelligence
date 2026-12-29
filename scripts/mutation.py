@@ -2,7 +2,9 @@
 
 Usage: python scripts/mutation.py MODULE [MODULE ...]
 Each package runs from its own folder with source_paths=["src/"] and its own
-tests/ only. Cross-plane scripts/tests/ are not part of a package run.
+tests/ only. Each package also sees the copied repository's fixture paths
+both beside its tests and in mutants/. Cross-plane scripts/tests/ are not
+part of a package run.
 For a package run the copy's root is made an empty git repository, so that a
 package test that asks git about an ignore rule gets git's own answer.
 The copy has an empty index: a path tracked despite an ignore rule can differ
@@ -484,6 +486,31 @@ def run_pilot_copy(
     ), survivors
 
 
+def copy_listed_file(root: Path, folder: Path, name: Path) -> None:
+    """Refuse links at any depth and propagate a missing git-listed file."""
+    source = root
+    for part in name.parts:
+        source /= part
+        if source.is_symlink():
+            raise ValueError(f"Refusing a symlink in the mutation copy: {name}")
+    target = folder / name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, target)
+
+
+def stage_package_paths(folder: Path, packages: list[str], paths: list[Path]) -> None:
+    """Mirror the pristine root before a package can overwrite a namesake file."""
+    with TemporaryDirectory(dir=folder) as temporary:
+        snapshot = Path(temporary)
+        for path in paths:
+            if path != Path("pyproject.toml"):
+                copy_listed_file(folder, snapshot, path)
+        # Tests anchor on __file__ here and on cwd in mutants/ via also_copy.
+        # Keep the package config and the instrumented src first on sys.path.
+        for package in packages:
+            shutil.copytree(snapshot, folder / package, dirs_exist_ok=True)
+
+
 def run_packages(
     folder: Path,
     modules: list[str],
@@ -498,15 +525,23 @@ def run_packages(
     # to another repository.
     environment = package_environment()
     if packages:
+        # Take the inventory before git init. Path.walk lists directory
+        # links as files so the same check refuses them without following.
+        paths = [
+            (parent / name).relative_to(folder)
+            for parent, _, names in folder.walk()
+            for name in names
+        ]
         subprocess.run(
             ["git", "init", "--quiet", str(folder)],
             check=True,
             capture_output=True,
             env=environment,
         )
-    if packages and not repository_matches(folder, environment):
-        print("Refusing git repository outside the mutation copy", file=sys.stderr)
-        return 2
+        if not repository_matches(folder, environment):
+            print("Refusing git repository outside the mutation copy", file=sys.stderr)
+            return 2
+        stage_package_paths(folder, packages, paths)
     for package in packages:
         selected = [
             str(Path(module).relative_to(package))
@@ -514,10 +549,6 @@ def run_packages(
             if Path(module).parts[0] == package
         ]
         work = folder / package
-        # Instrumented tests are one level deeper; preserve repository fixture paths.
-        for name in ("docs", "web"):
-            if (folder / name).is_dir():
-                shutil.copytree(folder / name, work / name)
         config = work / "pyproject.toml"
         original = config.read_text()
         pytest_settings = dict(
@@ -532,9 +563,6 @@ def run_packages(
             "../../scripts",
             "../../scripts/tests",
         ]
-        bootstrap = folder / "conftest.py"
-        if bootstrap.is_file():
-            shutil.copyfile(bootstrap, work / "conftest.py")
         config.write_text(
             original
             + "\n[tool.pytest]\n"
@@ -660,13 +688,7 @@ def main() -> int:
     with TemporaryDirectory(prefix="synthetic-mutation-") as temporary:
         folder = Path(temporary)
         for name in sorted(files):
-            source = ROOT / name
-            if source.is_symlink():
-                raise ValueError("Refusing a symlink in the mutation copy: " + name)
-            if source.is_file():
-                target = folder / name
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(source, target)
+            copy_listed_file(ROOT, folder, Path(name))
         ledger = ROOT / "scripts/mutation_explained.toml"
         evals = [module for module in args.modules if module in EVAL_MODULES]
         packages = [module for module in args.modules if module not in EVAL_MODULES]
