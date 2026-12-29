@@ -803,3 +803,181 @@ class SourceGuardSelectionTests(unittest.TestCase):
         )
         with self.assertRaises(AssertionError):
             self._assert_parts_collect_guards(without_the_part, guards, oracle)
+
+
+class PackageRootTests(unittest.TestCase):
+    """A git listing with colliding package names and two ways to read fixtures."""
+
+    def setUp(self) -> None:
+        self.runner = importlib.import_module("scripts.mutation")
+        temporary = TemporaryDirectory(prefix="synthetic-roots-")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name) / "source"
+        self.files = {
+            "pyproject.toml": '[tool.pytest]\naddopts = ["--import-mode=importlib"]\n',
+            "scripts/mutation_explained.toml": "survivors = []\n",
+            "product/inputs/value": "peer",
+            "tomorrow/nested/example": "new",
+            "guide.txt": "root",
+        }
+        for package, value in (("core", 41), ("custodian", 2)):
+            self.files.update(
+                {
+                    f"{package}/pyproject.toml": "",
+                    f"{package}/src/synthetic/__init__.py": "",
+                    f"{package}/src/synthetic/toy.py": (
+                        f"def value():\n    return {value}\n"
+                        "def unchecked():\n    return 7\n"
+                    ),
+                    f"{package}/inputs/value": str(value),
+                    f"{package}/guide.txt": package,
+                    f"{package}/tests/test_toy.py": (
+                        "from pathlib import Path\n"
+                        "from synthetic import toy\n"
+                        f"fixture = Path('{package}/inputs/value')\n"
+                        "at_import = fixture.read_text() if fixture.is_file() else None\n"
+                        "def test_import():\n"
+                        f"    assert at_import == '{value}'\n"
+                        f"    assert toy.value() == {value}\n"
+                        "def test_runtime():\n"
+                        "    root = Path(__file__).resolve().parents[2]\n"
+                        "    assert (root / 'product/inputs/value').read_text() == 'peer'\n"
+                        "    assert Path('tomorrow/nested/example').read_text() == 'new'\n"
+                        "    assert Path('guide.txt').read_text() == 'root'\n"
+                        "    assert Path('core/guide.txt').read_text() == 'core'\n"
+                        f"    assert Path('{package}/pyproject.toml').read_text() == ''\n"
+                        "    assert Path(toy.__file__).resolve() == Path('src/synthetic/toy.py').resolve()\n"
+                        + (
+                            "    assert toy.unchecked() == 7\n"
+                            if package == "core"
+                            else "    toy.unchecked()\n"
+                        )
+                    ),
+                }
+            )
+        for name, content in self.files.items():
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content)
+
+    def campaign(self, *packages: str) -> tuple[int, str]:
+        run = subprocess.run
+
+        def listing(args: list[str], **kwargs: Any) -> subprocess.CompletedProcess[Any]:
+            if args[:2] == ["git", "rev-parse"] and kwargs["cwd"] == self.root:
+                return subprocess.CompletedProcess(args, 0, str(self.root).encode())
+            if args[:2] == ["git", "ls-files"]:
+                self.assertEqual(kwargs["cwd"], self.root)
+                return subprocess.CompletedProcess(
+                    args, 0, "\0".join(self.files).encode()
+                )
+            return run(args, **kwargs)
+
+        modules = [f"{name}/src/synthetic/toy.py" for name in packages]
+        output = io.StringIO()
+        with (
+            patch.object(self.runner, "ROOT", self.root),
+            patch.object(self.runner.subprocess, "run", side_effect=listing),
+            patch.object(sys, "argv", ["mutation.py", *modules]),
+            contextlib.redirect_stdout(output),
+            contextlib.redirect_stderr(output),
+        ):
+            code = self.runner.main()
+        return code, output.getvalue()
+
+    def test_root_reads_at_import_and_runtime(self) -> None:
+        code, output = self.campaign("core")
+        self.assertEqual(code, 0, output)
+        self.assertIn("core/src/synthetic/toy.py: made=2 killed=2", output)
+
+    def test_kill_and_report_only_the_unchecked_change(self) -> None:
+        code, output = self.campaign("custodian")
+        self.assertEqual(code, 1, output)
+        self.assertIn(
+            "custodian/src/synthetic/toy.py: made=2 killed=1 survived=1 "
+            "timed_out=0 not_covered=0 incomplete=0",
+            output,
+        )
+        rows = [json.loads(s) for s in output.splitlines() if s.startswith('{"line":')]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["module"], "custodian/src/synthetic/toy.py")
+        self.assertIn("+    return 8", rows[0]["mutation"])
+
+    def test_same_module_names_in_two_packages(self) -> None:
+        code, output = self.campaign("core", "custodian")
+        self.assertIn("core/src/synthetic/toy.py: made=2 killed=2", output)
+        self.assertIn(
+            "custodian/src/synthetic/toy.py: made=2 killed=1 survived=1", output
+        )
+        self.assertEqual(code, 1, output)
+
+    def test_copy_stays_inside_and_leaves_source_unchanged(self) -> None:
+        def digests() -> dict[Path, str]:
+            return {
+                path.relative_to(self.root): hashlib.sha256(
+                    path.read_bytes()
+                ).hexdigest()
+                for path in self.root.rglob("*")
+                if path.is_file()
+            }
+
+        before = digests()
+        command = self.runner.command
+
+        def inspect(
+            work: Path, *args: str, **kwargs: Any
+        ) -> subprocess.CompletedProcess[str]:
+            result = command(work, *args, **kwargs)
+            copy = work.parent.resolve()
+            for path in copy.rglob("*"):
+                if path.is_symlink():
+                    self.assertTrue(path.resolve().is_relative_to(copy), path)
+            fixture = work / "mutants/tomorrow/nested/example"
+            self.assertTrue(fixture.is_file(), fixture)
+            self.assertFalse(fixture.samefile(self.root / "tomorrow/nested/example"))
+            return cast(subprocess.CompletedProcess[str], result)
+
+        with patch.object(self.runner, "command", side_effect=inspect):
+            code, output = self.campaign("core")
+        self.assertEqual(digests(), before)
+        self.assertEqual(code, 0, output)
+
+    def test_missing_listed_fixture_stops_the_copy(self) -> None:
+        path = self.root / "tomorrow/nested/example"
+        path.unlink()
+        with self.assertRaises(FileNotFoundError) as missing:
+            self.campaign("core")
+        self.assertEqual(missing.exception.filename, str(path))
+
+    def test_linked_fixture_component_is_refused(self) -> None:
+        path = Path("tomorrow/nested/example")
+        for depth in range(1, len(path.parts) + 1):
+            with self.subTest(depth=depth):
+                source = self.root.joinpath(*path.parts[:depth])
+                outside = self.root.parent / "outside"
+                source.rename(outside)
+                source.symlink_to(outside)
+                try:
+                    with self.assertRaisesRegex(
+                        ValueError,
+                        "^Refusing a symlink in the mutation copy: tomorrow/nested/example$",
+                    ):
+                        self.campaign("core")
+                finally:
+                    source.unlink()
+                    outside.rename(source)
+
+    def test_link_inside_disposable_tree_is_refused(self) -> None:
+        fixture = self.root / "tomorrow/nested/example"
+        outside = self.root.parent / "outside"
+        fixture.rename(outside)
+        fixture.symlink_to(outside)
+        with self.assertRaisesRegex(
+            ValueError,
+            "^Refusing a symlink in the mutation copy: tomorrow/nested/example$",
+        ):
+            self.runner.run_packages(
+                self.root,
+                ["core/src/synthetic/toy.py"],
+                self.root / "scripts/mutation_explained.toml",
+            )
