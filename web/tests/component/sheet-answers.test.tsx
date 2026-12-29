@@ -139,30 +139,58 @@ it.each([
   await expect(loadPay()).rejects.toThrow(/^binding$/);
 });
 
-it.each([
+const payCases = [
   ['pay', 'en'],
   ['pay', 'ar'],
   ['pay of a group', 'en'],
   ['pay of a group', 'ar'],
-] as const)(
+] as const;
+
+async function payDrawer(
+  name: (typeof payCases)[number][0],
+  language: AnswerPartProps['language'],
+) {
+  const answer = answers[name];
+  mount(answer);
+  const open = vi.fn<AnswerPartProps['onOpen']>();
+  const subject = answer.body.payload.occupation ?? undefined;
+  await act(async () => {
+    render(
+      <PayPart
+        asked={{ key: pay, values: {}, subject }}
+        language={language}
+        onAsk={vi.fn()}
+        onOpen={open}
+        onMap={vi.fn()}
+        picked={null}
+      />,
+    );
+  });
+  return (kind: string, variant: 'reference' | 'value', id: string) => {
+    const chip = document.querySelector(
+      `[data-row="${kind}"] button[data-fact-chip="${variant}"][data-fact-id="${id}"]`,
+    );
+    expect(chip).not.toBeNull();
+    expect(chip?.getAttribute('data-state')).toBe('ready');
+    open.mockClear();
+    fireEvent.click(chip!);
+    expect(open).toHaveBeenCalledTimes(1);
+    const [factId, registry] = open.mock.lastCall!;
+    expect(factId).toBe(id);
+    return render(
+      <SourceChainDrawer
+        {...{ factId, registry, language }}
+        onClose={vi.fn()}
+      />,
+    );
+  };
+}
+
+it.each(payCases)(
   'T4 opens the matching activity mean or reason for each national year of %s in %s',
   async (name, language) => {
     const { body, chains } = answers[name];
-    mount(answers[name]);
-    const open = vi.fn<AnswerPartProps['onOpen']>();
-    const subject = body.payload.occupation ?? undefined;
-    await act(async () => {
-      render(
-        <PayPart
-          asked={{ key: pay, values: {}, subject }}
-          language={language}
-          onAsk={vi.fn()}
-          onOpen={open}
-          onMap={vi.fn()}
-          picked={null}
-        />,
-      );
-    });
+    const drawer = await payDrawer(name, language);
     const entries = body.payload.entries;
     const other = entries.filter((r) => r.kind === 'other_table');
     expect(other.map((r) => r.status)).toEqual(
@@ -172,21 +200,7 @@ it.each([
       const national = entries.find(
         (r) => r.kind === 'country' && r.period === row.period,
       )!;
-      // The year reference and the mean share an ID. Open the value chip.
-      const chip = document.querySelector(
-        `[data-fact-chip="value"][data-fact-id="${national.fact_id}"]`,
-      );
-      expect(chip).not.toBeNull();
-      expect(chip?.getAttribute('data-state')).toBe('ready');
-      fireEvent.click(chip!);
-      const [factId, registry] = open.mock.lastCall!;
-      expect(factId).toBe(national.fact_id);
-      const view = render(
-        <SourceChainDrawer
-          {...{ factId, registry, language }}
-          onClose={vi.fn()}
-        />,
-      );
+      const view = drawer('country', 'value', national.fact_id!);
       const part = view.container.querySelector('[data-other-table]');
       expect(part).not.toBeNull();
       expect(part?.getAttribute('dir')).toBe(direction(language));
@@ -219,6 +233,49 @@ it.each([
           text(language, 'market.sheet.not_published'),
         );
       }
+      view.unmount();
+    }
+  },
+);
+
+it.each(payCases)(
+  'T1 shows the same evidence for every country year and average of %s in %s',
+  async (name, language) => {
+    const drawer = await payDrawer(name, language);
+    const rows = answers[name].body.payload.entries.filter(
+      (row) => row.kind === 'country',
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      const average = drawer('country', 'value', row.fact_id!);
+      expect(
+        average.container.querySelector('[data-other-table]'),
+      ).not.toBeNull();
+      const content = average.container.textContent;
+      average.unmount();
+
+      const year = drawer('country', 'reference', row.fact_id!);
+      expect(year.container.querySelector('[data-other-table]')).not.toBeNull();
+      expect(year.container.textContent).toBe(content);
+      year.unmount();
+    }
+  },
+);
+
+it.each(payCases)(
+  'T2 keeps the second table off paid workers and occupation years of %s in %s',
+  async (name, language) => {
+    const drawer = await payDrawer(name, language);
+    for (const row of answers[name].body.payload.entries) {
+      if (row.kind === 'other_table') continue;
+      const view =
+        row.kind === 'country'
+          ? drawer(row.kind, 'value', row.exact_fact_id!)
+          : drawer(row.kind, 'reference', row.fact_id!);
+      expect(
+        view.container.querySelector('[data-part="source"]'),
+      ).not.toBeNull();
+      expect(view.container.querySelector('[data-other-table]')).toBeNull();
       view.unmount();
     }
   },
