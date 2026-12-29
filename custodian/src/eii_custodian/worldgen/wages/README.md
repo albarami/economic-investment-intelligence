@@ -98,3 +98,29 @@ occupation ordering belong to S4-T12. Part B owns monthly wage rows, lawful pay
 parts/deductions, housing/food minima, drift, heaping, employer effects, zero-pay
 and late filing, and must revalidate final identities and spreads. S4-T15 owns
 source swap. The independent reviewer and lead retain full tests and mutation.
+
+The wage feed: `feed.py` writes the monthly rows as one `wages.v1` bundle.
+`write_wage_feed` takes the records of one month after the other, January 2024
+to December 2025, and holds one month at a time. It writes one salary file for
+each employer and month, with the count and the exact sum of its own rows, and
+gives each written file the next `SYN-F-` identifier of the stream
+`wage_file_ids`, in the order of month and employer. That stream is not one of
+the December stock. Only columns of the contract go out; the standing parts stay
+inside. The bundle is written into a scratch folder, checked by the unchanged
+conformance check with a release window that ends in November 2025, and copied
+to its destination only on `pass`. A month that is missing, repeated, out of
+order or mixed with another month refuses by a fixed rule name.
+
+An overtime amount of zero goes out as an empty field when the overtime hours
+of the same record are zero, because DAT-07 refuses a zero in a field that may
+be empty; the hours, always filled, then say that there was no overtime
+(assumption `WAGE_FEED_EMPTY_OVERTIME`, decision 0242 item 13). A zero overtime
+amount beside hours above zero refuses with `WAGE_FEED_OVERTIME_ZERO`, a zero
+housing, food or transport amount with `WAGE_FEED_PART_ZERO`. Inside the world
+the zero stays a number.
+
+Late filing touches December 2025 alone: one draw for each employer, from the
+stream `wages.b.v1.late` on the seed and the employer, against the rate that is
+handed in. A late employer has no file and no record in that month and uses up
+no identifier. Coverage names December 2025 `incomplete` in every run, also at
+rate zero, and does not give the number of missing files.
