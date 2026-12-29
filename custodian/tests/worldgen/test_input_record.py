@@ -42,6 +42,7 @@ NEW_CODES = frozenset(
 OLD_CODES = frozenset(
     {
         "WORLD_INPUT",
+        "WORLD_NAME_INVENTORY",
         "SPEC_HISTORY",
         "SPEC_NOT_BEFORE_RUN",
         "SPEC_CHANGED",
