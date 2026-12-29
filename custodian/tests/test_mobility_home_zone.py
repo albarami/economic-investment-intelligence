@@ -18,6 +18,7 @@ from custodian.tests.mobility_fixtures import (
     ZONE_A,
     ZONE_B,
     ZONE_C,
+    every_trip,
     frame_cell,
     one_zone_request,
     request_for,
@@ -186,9 +187,13 @@ def test_t2_by_hand_at_home_and_no_work_trip(tmp_path):
     )
     request = replace(request, calibration=replace(request.calibration, shapes=busy))
     checked = inputs.admit_inputs(request)
-    _, trips, _ = cube._half_hours(checked, cube._group_flows(checked))
-    # The only trips are the evening ones, 19:00 to 22:00.
+    _, trips, every = every_trip(checked)
+    # The only trips out are the evening ones, 19:00 to 22:00.
     assert {trip.slot for trip in trips} == set(range(38, 44))
+    # With their ways back, the last at 22:00, these are all trips of a day
+    # without an event: nobody has a way to work.
+    ordinary = [t for t in every if t.day_type not in ("national_day", "match_day")]
+    assert {trip.slot for trip in ordinary} == set(range(38, 45))
 
     result = cube.build_presence(request)
     assert not {row.cell for row in result.half_hours} & set(JOB.values())
@@ -258,7 +263,7 @@ def test_t2_no_margin_no_job_and_the_same_evening(tmp_path, monkeypatch):
         ),
     ):
         checked = inputs.admit_inputs(request)
-        _, trips, _ = cube._half_hours(checked, cube._group_flows(checked))
+        _, _, trips = every_trip(checked)
         evenings.append(
             [
                 t
@@ -302,7 +307,7 @@ def test_nobody_leaves_home_in_government_hours(
     request = _town(tmp_path, stocks, kept=_kept(40))
     checked = inputs.admit_inputs(request)
     checked = replace(checked, schedule=replace(checked.schedule, **clocks))
-    presence, trips, _ = cube._half_hours(checked, cube._group_flows(checked))
+    presence, _, trips = every_trip(checked)
 
     def slot(clock):
         hours, minutes = clock.split(":")

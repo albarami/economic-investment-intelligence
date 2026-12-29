@@ -7,7 +7,7 @@ from decimal import Context, Decimal, getcontext, localcontext
 from fractions import Fraction
 from typing import cast
 
-from eii_custodian.mobility.events import relocate
+from eii_custodian.mobility.events import relocate_counted
 from eii_custodian.mobility.inputs import (
     CheckedInputs,
     GroupFlow,
@@ -332,11 +332,14 @@ def discretionary_slots(
 
 def build_presence(request: object) -> CubeResult:
     """Build hourly presence from typed aggregates. Rules are admitted first."""
+    from eii_custodian.mobility.trips import all_trips
+
     inputs = admit_inputs(request)
     flows = _group_flows(inputs)
     _check_people(inputs, flows)
-    presence, trips, computed = _half_hours(inputs, flows)
-    presence = relocate(inputs, presence, flows)
+    presence, outward, computed = _half_hours(inputs, flows)
+    presence, steps = relocate_counted(inputs, presence, flows)
+    trips = all_trips(inputs, flows, outward, steps)
     result = _project(inputs, presence, trips, computed)
     total = sum(row.people for row in inputs.home_zone)
     if total:
@@ -461,14 +464,29 @@ def activities_without_people(inputs: CheckedInputs) -> frozenset[str]:
     return frozenset(ACTIVITY_SEGMENTS).difference(populated)
 
 
+def flow_state(
+    inputs: CheckedInputs, flow: GroupFlow, schedule_day: str, season: str, slot: int
+) -> str:
+    """Home, work or travel of one flow. People of the sector other stay home."""
+    if flow.home_bound:
+        from eii_custodian.mobility.home_zone import home_zone_state
+
+        return home_zone_state(schedule_day, season, slot, inputs.schedule)
+    return schedule_state(flow.activity, schedule_day, season, slot, inputs.schedule)
+
+
 def _half_hours(
     inputs: CheckedInputs, flows: tuple[GroupFlow, ...]
 ) -> tuple[dict[SlotKey, Decimal], list[TripStart], set[tuple[str, str, int, str]]]:
-    """Place every profile. Only an activity with no admitted people is a zero."""
+    """Place every profile. Only an activity with no admitted people is a zero.
+
+    The trips returned are the free-time trips out, which the placement itself
+    decides. Every other trip is made in ``trips.py``.
+    """
     presence: dict[SlotKey, Decimal] = defaultdict(Decimal)
     trips: list[TripStart] = []
     computed: set[tuple[str, str, int, str]] = set()
-    from eii_custodian.mobility.home_zone import government_slots, home_zone_state
+    from eii_custodian.mobility.home_zone import government_slots
 
     empty = activities_without_people(inputs)
     for day, season in inputs.profiles:
@@ -489,12 +507,7 @@ def _half_hours(
                 ),
             )
             for slot in range(HALF_HOURS):
-                if flow.home_bound:
-                    state = home_zone_state(schedule_day, season, slot, inputs.schedule)
-                else:
-                    state = schedule_state(
-                        flow.activity, schedule_day, season, slot, inputs.schedule
-                    )
+                state = flow_state(inputs, flow, schedule_day, season, slot)
                 placed = _place(
                     inputs,
                     presence,
@@ -564,20 +577,6 @@ def _place(
         _spread_add(
             inputs, presence, flow, count, day, season, slot, home_kind, flow.home_zone
         )
-        if flow.activity in WORKER_ACTIVITIES and count:
-            trips.append(
-                TripStart(
-                    inputs.flow_of(flow.home_zone),
-                    inputs.flow_of(flow.job_zone),
-                    day,
-                    season,
-                    slot,
-                    count,
-                    visitor=False,
-                    origin_zone=flow.home_zone,
-                    destination_zone=flow.job_zone,
-                )
-            )
         return True
     context = _free_time_context(count, leaving)
     staying = context.subtract(count, leaving)
@@ -652,6 +651,7 @@ def _send_discretionary(
                 visitor=flow.activity == "visitor",
                 origin_zone=flow.home_zone,
                 destination_zone=zone,
+                home_zone=flow.home_zone,
             )
         )
 

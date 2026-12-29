@@ -240,7 +240,7 @@ def test_t5_sentences(tmp_path: Path) -> None:
         "Devices are not people.",
         "Expansion carries panel bias.",
         "Visitors without a local subscription are modelled, not observed.",
-        "Event arrival and departure trips and return trips are not built here; trip generation is task S4-T08.",
+        "Ways back are timed by rule: from work or school in the first half hour at home, from free time one half hour after the way out; a person at an event is taken to travel from and to the home zone.",
         f"The active parameter set is {baseline.parameter_set}.",
         f"The active minimum is {baseline.minimum} panel devices.",
         f"Withheld presence rows: {baseline.withheld_presence_rows}.",

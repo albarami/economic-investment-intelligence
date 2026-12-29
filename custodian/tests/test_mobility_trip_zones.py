@@ -5,14 +5,15 @@ from dataclasses import fields, replace
 from decimal import Decimal
 
 import pytest
-from custodian.tests.mobility_fixtures import ZONE_A, ZONE_B, stock
+from custodian.tests.mobility_fixtures import ZONE_A, ZONE_B, every_trip, stock
 from custodian.tests.test_mobility_home_zone import FLOW, _town
 
-from eii_custodian.mobility import cube, inputs
+from eii_custodian.mobility import inputs
 from eii_custodian.mobility.feed import _factors, _flow_rows
 from eii_custodian.mobility.models import LabourPlacement, TripStart
 
 EVENING = range(38, 44)
+WAY, HOME_AGAIN = 13, 28  # 06:30 14:00
 
 
 def _trips(directory, *, one_flow_cell=False):
@@ -37,7 +38,7 @@ def _trips(directory, *, one_flow_cell=False):
             frame=tuple(replace(c, flow_cell=FLOW[ZONE_A]) for c in request.frame),
         )
     checked = inputs.admit_inputs(request)
-    _, trips, _ = cube._half_hours(checked, cube._group_flows(checked))
+    _, _, trips = every_trip(checked)
     return checked, trips
 
 
@@ -55,7 +56,7 @@ def _ends(trips, slots):
 
 def test_a_way_to_work_ends_in_the_zone_of_the_job(tmp_path):
     _, trips = _trips(tmp_path)
-    ways = _ends(trips, set(range(48)) - set(EVENING))
+    ways = _ends(trips, {WAY})
     # Nothing decays with distance here, so each home zone sends 4 of 5 to A.
     total = sum(ways.values())
     assert total > 0
@@ -65,11 +66,22 @@ def test_a_way_to_work_ends_in_the_zone_of_the_job(tmp_path):
         (ZONE_B, ZONE_A): Decimal("0.48"),
         (ZONE_B, ZONE_B): Decimal("0.12"),
     }
+    # The way home, when work ends, holds the same people turned round.
+    assert _ends(trips, {HOME_AGAIN}) == {
+        (end, start): count for (start, end), count in ways.items()
+    }
+    # Nothing else starts outside the evening but its last way back, at 22:00.
+    rest = set(range(48)) - set(EVENING) - {WAY, HOME_AGAIN, 44}
+    assert _ends(trips, rest) == {}
 
 
 def test_a_free_time_trip_ends_in_the_zone_of_the_place(tmp_path):
     _, trips = _trips(tmp_path)
-    assert set(_ends(trips, EVENING)) == {(ZONE_A, ZONE_B), (ZONE_B, ZONE_B)}
+    out = [trip for trip in trips if trip.origin_zone == trip.home_zone]
+    assert set(_ends(out, EVENING)) == {(ZONE_A, ZONE_B), (ZONE_B, ZONE_B)}
+    # Its way back, a half hour later, ends in the zone where the people live.
+    back = [trip for trip in trips if trip.origin_zone != trip.home_zone]
+    assert set(_ends(back, range(39, 45))) == {(ZONE_B, ZONE_A)}
 
 
 def _one_group(directory, group, one_flow_cell):
