@@ -80,6 +80,10 @@ SPELLING_REPAIRED_REASONS = {
     "salary_record": "SPELLING_REPAIRED_SALARY_RECORD",
     "residence": "SPELLING_REPAIRED_RESIDENCE",
 }
+# DAT-31. The reason of the count of titles that no reviewed list holds.
+TITLE_NOT_LISTED = "TITLE_NOT_LISTED"
+# The counts that say nothing about acceptance: one of them never costs a feed its report.
+COUNT_REASONS = frozenset({*SPELLING_REPAIRED_REASONS.values(), TITLE_NOT_LISTED})
 
 CONTRACT_TABLES = {
     "business_register.v1": ("legal_entity", "establishment", "establishment_activity"),
