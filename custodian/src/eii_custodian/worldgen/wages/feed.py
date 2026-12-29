@@ -9,12 +9,13 @@ import stat
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
-from decimal import Decimal, localcontext
+from decimal import Decimal, DecimalException, localcontext
 from fractions import Fraction
 from pathlib import Path
 from typing import IO, NoReturn
 
 from eii_custodian.conformance.feed import check_feed
+from eii_custodian.conformance.identifiers import normalise
 from eii_custodian.conformance.marker import CONTRACT_MARKERS
 from eii_custodian.conformance.models import FeedDependencies, RegisterMonth
 from eii_custodian.conformance.readers import sha256_file
@@ -32,7 +33,11 @@ from eii_custodian.worldgen.employment.identifiers import IdentifierSequence
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.employment.streams import seed_digest
 from eii_custodian.worldgen.register.snapshot import _seal
-from eii_custodian.worldgen.wages.months import MONTH_REPEATED, MonthRecord
+from eii_custodian.worldgen.wages.months import (
+    MONTH_REPEATED,
+    MonthRecord,
+    check_net_pay,
+)
 from eii_custodian.worldgen.wages.parts import MonthPay
 from eii_custodian.worldgen.wages.spell_levels import LEVEL_CONTEXT
 
@@ -54,6 +59,10 @@ TABLE_MODE = (
 # Document 03 section 6.3: the text the contract gives for a version that is not there.
 VERSION_ABSENT = "0"
 RATE = "WAGE_FEED_RATE"
+SEED = "WAGE_FEED_SEED"
+EMPLOYER_SPELLING = "WAGE_FEED_EMPLOYER_SPELLING"
+BAD_ROW = "WAGE_FEED_ROW"
+IO_ERROR = "WAGE_FEED_IO"
 FEED_MONTH_MISSING = "WAGE_FEED_MONTH_MISSING"
 FEED_MONTH_EXTRA = "WAGE_FEED_MONTH_EXTRA"
 FEED_MONTH_TWICE = "WAGE_FEED_MONTH_REPEATED"
@@ -125,34 +134,43 @@ def write_wage_feed(
     seed: str,
 ) -> WageFeedResult:
     """Stage one month after the other; publish only unchanged conformance's pass."""
-    if destination.exists() or scratch.exists():
-        _refuse("destination_exists")
-    if type(late_filing_rate) not in (int, Fraction):
-        _refuse(RATE)
-    if not 0 <= late_filing_rate <= 1:
-        _refuse(RATE)
-    scratch.mkdir(parents=True)
-    with _own_folder(scratch) as (folder, made):
-        files, records, late = _write_tables(
-            months, late_filing_rate, folder, made, seed
+    try:
+        if destination.exists() or scratch.exists():
+            _refuse("destination_exists")
+        if type(late_filing_rate) not in (int, Fraction):
+            _refuse(RATE)
+        if not 0 <= late_filing_rate <= 1:
+            _refuse(RATE)
+        if not isinstance(seed, str) or not seed.strip():
+            _refuse(SEED)
+        scratch.mkdir(parents=True)
+        with _own_folder(scratch) as (folder, made):
+            files, records, late = _write_tables(
+                months, late_filing_rate, folder, made, seed
+            )
+        _write_documents(scratch, files, records, seed)
+        unread = scratch / "no-number-file"
+        report = check_feed(
+            scratch,
+            CONTRACT,
+            unread,
+            unread,
+            None,
+            # The last month is incomplete in every run and stays out of the window.
+            FeedDependencies(
+                register_months=tuple(register_months), release_window=WINDOW[:-1]
+            ),
+            nationality_groups,
         )
-    _write_documents(scratch, files, records, seed)
-    unread = scratch / "no-number-file"
-    report = check_feed(
-        scratch,
-        CONTRACT,
-        unread,
-        unread,
-        None,
-        # The last month is incomplete in every run and stays out of the window.
-        FeedDependencies(
-            register_months=tuple(register_months), release_window=WINDOW[:-1]
-        ),
-        nationality_groups,
-    )
-    if report.verdict == "pass":
-        _seal(scratch, destination)
-    return WageFeedResult(report, files, records, late)
+        if report.verdict == "pass":
+            _seal(scratch, destination)
+        return WageFeedResult(report, files, records, late)
+    except OSError:
+        code = IO_ERROR
+    except WorldRefusal as error:
+        # Even "from None" in the sealer leaves the original error in __context__.
+        code = str(error)
+    _refuse(code)
 
 
 @contextmanager
@@ -277,25 +295,27 @@ def _write_month(
     file_writer: csv.DictWriter[str],
     record_writer: csv.DictWriter[str],
 ) -> tuple[int, int, int]:
-    """Files, records and late employers of one month; none of its rows is kept."""
-    groups = _files_of(_month_rows(given, index))
-    due = len(groups)
-    if WINDOW[index] == STOCK_PERIOD:
-        groups = {
-            employer: rows
-            for employer, rows in groups.items()
-            if not _late(seed, employer, rate)
-        }
-    for employer, rows in groups.items():
-        # An identifier is taken only for a file that is written.
-        file_id = identifiers.next()
-        file_writer.writerow(_file_row(file_id, employer, index, rows))
-        for sequence, record in enumerate(rows, 1):
-            record_writer.writerow(
-                _record_row(file_id, sequence, record, record_writer.fieldnames)
-            )
-    written = sum(len(rows) for rows in groups.values())
-    return len(groups), written, due - len(groups)
+    """Release every row reference before the next month is requested."""
+    try:
+        held = _month_rows(given, index)
+        with localcontext(LEVEL_CONTEXT):
+            groups = _files_of(held)
+        late = 0
+        written = 0
+        for employer, rows in groups.items():
+            if WINDOW[index] == STOCK_PERIOD and _late(seed, employer, rate):
+                late += 1
+                continue
+            file_id = identifiers.next()
+            file_writer.writerow(_file_row(file_id, employer, index, rows))
+            for sequence, record in enumerate(rows, 1):
+                record_writer.writerow(
+                    _record_row(file_id, sequence, record, record_writer.fieldnames)
+                )
+            written += len(rows)
+        return len(groups) - late, written, late
+    except (AttributeError, TypeError, DecimalException):
+        _refuse(BAD_ROW)
 
 
 def _month_rows(given: Iterable[MonthRecord] | None, index: int) -> list[MonthRecord]:
@@ -322,8 +342,27 @@ def _files_of(held: Sequence[MonthRecord]) -> dict[str, list[MonthRecord]]:
         if key in seen:
             _refuse(MONTH_REPEATED)
         seen.add(key)
+        pay = record.pay
+        check_net_pay(
+            _amount(pay.basic_salary),
+            _amount(pay.extra_income),
+            _amount(pay.deductions),
+            _amount(pay.net_salary),
+        )
         groups.setdefault(record.establishment_id, []).append(record)
+    if len({normalise(employer) for employer in groups}) != len(groups):
+        _refuse(EMPLOYER_SPELLING)
     return groups
+
+
+def _amount(value: str) -> Decimal:
+    try:
+        amount = Decimal(value)
+    except ValueError:  # A malformed Decimal tuple. WorldRefusal is also a ValueError.
+        _refuse(BAD_ROW)
+    if not amount.is_finite():
+        _refuse(BAD_ROW)
+    return amount
 
 
 def _late(seed: str, employer: str, rate: Fraction) -> bool:
@@ -373,7 +412,7 @@ def _text(pay: MonthPay, name: str) -> str:
     value = getattr(pay, name)
     if value is None:
         return ""
-    if name in OPTIONAL_AMOUNTS and Decimal(value) == 0:
+    if name in OPTIONAL_AMOUNTS and _amount(value) == 0:
         if name != OVERTIME:
             _refuse(PART_ZERO)
         if Decimal(pay.extra_hours) != 0:

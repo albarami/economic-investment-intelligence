@@ -1036,7 +1036,7 @@ def test_t5_a_written_feed_tells_that_a_close_failed(
 
     code = refusal_code(lambda: write(tmp_path, last_month()))
     monkeypatch.undo()
-    assert code == "OSError"
+    assert code == "WAGE_FEED_IO"
     assert not (tmp_path / "feed").exists()
 
 
@@ -1216,6 +1216,16 @@ def cents_text(cents: int) -> str:
     return f"{cents // 100}.{cents % 100:02d}"
 
 
+def _drawn_pay(net_cents: int) -> MonthPay:
+    """Keep every drawn net, including zero, and balance the other amounts."""
+    row = pay(net=cents_text(net_cents))
+    basic = Decimal(row.basic_salary)
+    gap = Decimal(row.net_salary) - basic - Decimal(row.extra_income)
+    if gap < 0:
+        return replace(row, deductions=str(-gap), deduction_reason_code="01")
+    return replace(row, basic_salary=str(basic + gap))
+
+
 @st.composite
 def drawn_months(draw: st.DrawFn) -> list[tuple[MonthRecord, ...]]:
     keys = st.tuples(st.sampled_from(EMPLOYER_IDS), st.sampled_from(PERSONS))
@@ -1228,7 +1238,7 @@ def drawn_months(draw: st.DrawFn) -> list[tuple[MonthRecord, ...]]:
                     employer,
                     worker,
                     month,
-                    pay(net=cents_text(draw(st.integers(0, 10**9)))),
+                    _drawn_pay(draw(st.integers(0, 10**9))),
                 )
                 for employer, worker in pairs
             )

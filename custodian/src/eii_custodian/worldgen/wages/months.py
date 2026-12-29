@@ -241,6 +241,14 @@ def _check_month(
             _refuse(MONTH_MISSING)
 
 
+def check_net_pay(
+    basic: Decimal, extra: Decimal, deductions: Decimal, net: Decimal
+) -> None:
+    """Check the exact amounts in QAR for one job and month."""
+    if net != basic + extra - deductions:
+        _refuse(PAY_IDENTITY)
+
+
 def _check_pay(pay: MonthPay, housing: str, rates: WageRates) -> None:
     basic = Decimal(pay.basic_salary)
     extra = Decimal(pay.extra_income)
@@ -248,8 +256,7 @@ def _check_pay(pay: MonthPay, housing: str, rates: WageRates) -> None:
     net = Decimal(pay.net_salary)
     overtime = Decimal(pay.overtime_allowance)
     standing = Decimal(pay.standing_allowance)
-    if net != basic + extra - deductions:
-        _refuse(PAY_IDENTITY)
+    check_net_pay(basic, extra, deductions, net)
     if extra != standing + overtime:
         _refuse(PAY_IDENTITY)
     if basic < rates.minimum:
