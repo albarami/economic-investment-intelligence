@@ -10633,8 +10633,9 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - NOT SHOWN: a hang, or a fault of the product. A cut run proves nothing about tests it did not report.
 - RULE UNTIL THE REPAIR: while a product part runs on the build machine, no other heavy work runs beside it. A part that was cut may be repeated; both results stay on record, and a green repeat alone does not close this item.
 - REPAIR: decision 0268 makes five parts of the four and adds a guard on the estimated hosted times. No limit, no test and no name of a required check changes. After its first hosted run the hosted times are written anew, with every test file of the tree.
+- SECOND REPAIR, 29 December: five parts cannot meet both machines, so decision 0300 makes six, measures the eleven files that had no time, and asks the four fifths of the hosted and of the local run. No six-part run exists yet. The file `product/tests/test_point_context_http.py` stands alone in part one with an estimated 473.7 seconds in the busiest run; its own preparation is the next repair.
 - NEEDED BY: the next pull request, since a cut on main holds up every release.
-- CLOSES: when decision 0268 is on main with a table that names every product test file of that tree, and two whole tests in a row end with each product part green at its first try.
+- CLOSES: when decision 0300 is on main with a table that names every product test file of that tree, and two whole tests in a row end with each product part green at its first try.
 - OWNER: lead 1.
 
 ## OI-572 — A time limit test of the remote check fails at random under load
