@@ -10627,6 +10627,7 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
   - Whole test of the head `8a280c057b11` of pull request 533, 28 December, seed 2693915611: part one was cut at 600.0 seconds. Its one repeat alone passed 1,947 tests in 574.8 seconds.
   - Hosted run on main `9a1af6827590`, 28 December: part two was cut at 600 seconds. On the head of pull request 533 the same part had passed; its whole job took 704 seconds with its preparation, and 544 on the main before.
   - Whole test of the head `64314ca0ec23` of pull request 524, 28 December, seed 2940710244: part two of five was cut at 600.1 seconds with no failed test shown. Its one repeat alone, same head and seed, passed 1,422 tests in 593.5 seconds, 98.9 per cent of the limit.
+  - Whole test of the head `cab77ef1b34f` of pull request 540, 29 December, seed 1640472900: part two of five was cut at the limit twice, at 83 and at 80 per cent of its cases, beside other test parts and other work, with no failed test shown. Alone it passed 1,422 tests in 544.3 seconds, 90.7 per cent of the limit. The pull request was merged on that third run, all three results on record.
 - CAUSE: the parts are full and their table is old. In a quiet run on the build machine they take 76 to 96 per cent of the limit, so other work beside them, or a slower hosted machine, is enough for a cut. The table of decision 0267 names 191 test files; main holds 202, and the eleven new ones are placed by the hash of their path and not by their time. How much each of these adds is not measured.
 - NOT SHOWN: a hang, or a fault of the product. A cut run proves nothing about tests it did not report.
 - RULE UNTIL THE REPAIR: while a product part runs on the build machine, no other heavy work runs beside it. A part that was cut may be repeated; both results stay on record, and a green repeat alone does not close this item.
@@ -10642,4 +10643,28 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - WHY: not proven. The test server and the check share the machine with the other parts of a whole test, and 0.3 seconds is the test's own number; the product's limits are longer and are not touched by this. A green repeat does not close a random failure (AGENTS.md rule 39).
 - NEEDED: the healthy items of this test wait on an event of the test server or get a limit that load cannot reach, while the planted item keeps its short one. The limits of `operations/remote_check.py` stay.
 - CLOSES: when that change is on main and the file has passed under the load of a whole test. A new failure at the same line keeps the row open.
+- OWNER: lead 1.
+
+## OI-574 — A test of the plot index counts the settling call of another test's thread
+
+- ID: OI-574
+- TYPE: OPEN (a random failure; the cause is reproduced, the repair is ordered)
+- RAISED BY: lead 1, 2026-12-29
+- CONCERNS: `product/tests/test_kept_for_life.py`, `test_the_plot_index_settles_when_its_tables_stand`
+- EVIDENCE: hosted run on the head `ba344d1e0e65` of pull request 541, product part five, 1,274 passed and this case failed: `[1, 1]` where `[1]` is right. The pull request changes no file of the product, the core or the web.
+- CAUSE: the test replaces `gc.freeze` for the whole process and counts every caller. The thread of a plot index that an earlier test started, and that is still building, ends inside this test and settles too. The product settles once for each index, as it should; nothing shows a fault of the page. Lane 2 reproduced it on 2026-12-29: one thread of an older index that settles between `serve_for_life` and the assertion gives exactly `[1, 1]`, and turns two neighbours red as well, the kept read and the failed index; without it all six cases pass.
+- NEEDED: that trial kept as a plant, then a count of the calls that come from the threads of the test itself, so that a second call of its own index is still found; the same for the two neighbours.
+- CLOSES: when the repair and its plants are on main. A green repeat alone does not close it.
+- OWNER: lead 1.
+
+## OI-575 — Tests and tools end programs by a number that the machine gives out again
+
+- ID: OI-575
+- TYPE: OPEN (a danger found and fenced; the repair is under review)
+- RAISED BY: lead 1, 2026-12-29
+- CONCERNS: the tests of the development server (`web/scripts/tests`), and every place in `scripts/` and `web/` that sends a signal by process number
+- EVIDENCE: whole test of the head `cab77ef1b34f`, part web-checks-2: 805 passed and one failed with "a child was still running". The same file alone, with process numbers of its own, passed 23 of 23 three times; the whole part repeated that way passed 805 of 805 in 963.6 seconds. The build machine gives out about 129,000 process numbers in ten seconds and starts again at 99,999, so a number comes back after some seconds and can then name another program.
+- WHAT STANDS NOW: on the build machine the web parts of the whole test run with a network and process numbers of their own, so that no signal of theirs can reach another program. The hosted machines are not changed.
+- NEEDED: a signal leaves only while the identity of the program is proved, by a handle or by number and start time, and a guard finds a new place that does not. The first form was rejected on 2026-12-29 with four points; a second form follows.
+- CLOSES: when the repair is on main with its guard.
 - OWNER: lead 1.
