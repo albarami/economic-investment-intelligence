@@ -2302,8 +2302,11 @@ The lineage projection has exactly `lineageId`, `releaseId`, `tableName`,
 also carries the existing `rowRetrievalDate` and nullable `providerUpdatedOn`,
 copied from its fixed reader's selected stored row. Each entry in `sources`
 has exactly `sourceId`, `kind`, `inputClass`, `publisher`, `datasetOrPage`,
-`licenceOrTerms`, `licenceBasis`, `termsWords`, `termsReadOn`, `retrievalDate`
-and `sha256`. For a fact of `pub_night_lights`, after the whole chain of the
+`licenceOrTerms`, `licenceBasis`, `termsWords`, `termsReadOn`, `retrievalDate`,
+`sha256` and `publisherPage`. Under [decision 0304](decisions/0304-the-source-panel-links-to-the-publishers-page.md)
+item 4, only the lineage response adds `publisherPage` after verification. It
+holds the publisher's HTTPS page from the checked product table, by exact
+source key then family, or null. For a fact of `pub_night_lights`, after the whole chain of the
 table is checked, `sourceIds` and `sources` keep of the monthly files
 (`ntl_blackmarble/` and one segment) only the one whose segment is the fact's
 own `period`, beside every other contributor in its order and beside the bare

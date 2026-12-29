@@ -107,11 +107,11 @@ GOOD_RELEASE_BODY = (
 )
 FACT_ID = "f_ca8bed6e951568c03db7c3cccc07c1b7"
 GOOD_LINEAGE_HEADERS = {
-    "content-length": "870",
+    "content-length": "891",
     "content-type": "application/json",
     "x-content-type-options": "nosniff",
 }
-GOOD_LINEAGE_SHA256 = "6aaea1fd7357829c98c3bb3b90295dd581478ed7065c7c046ea38f24f9483680"
+GOOD_LINEAGE_SHA256 = "1eddf6b3de2123dc590afa8be9fb718ba4cd3200cd8d187f6d397d7bb5960cc4"
 GOOD_LINEAGE_BODY = (
     b'{"fact_id":"f_ca8bed6e951568c03db7c3cccc07c1b7","release_id":'
     b'"97dba335086162beac48aa056fe6d2a624d6c306b455f82b5251b1d77da3365e","lineage":'
@@ -124,6 +124,6 @@ GOOD_LINEAGE_BODY = (
     b'"INVENTED-licence","licenceBasis":"dataset","termsWords":'
     b'"INVENTED terms of this receipt","termsReadOn":"2026-04-05","retrievalDate":'
     b'"2026-01-02","sha256":"abababababababababababababababababababababababababababababababab"'
-    b'}],"binding":{"metricKey":"parcel_area","presentation":"ordinary","qualifiers":{}}}'
+    b',"publisherPage":null}],"binding":{"metricKey":"parcel_area","presentation":"ordinary","qualifiers":{}}}'
 )
 REFUSAL_HEADERS = {"content-type": "application/json"}

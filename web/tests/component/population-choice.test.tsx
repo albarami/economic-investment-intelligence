@@ -44,7 +44,10 @@ function servePopulation() {
     rings: null,
     input: {
       ...input,
-      sources: input.sources.map(sourceRow),
+      sources: input.sources.map((row) => ({
+        ...sourceRow(row),
+        publisherPage: null,
+      })),
       facts: [
         {
           ...binding,
@@ -90,7 +93,7 @@ function servePopulation() {
         fact_id,
         release_id: fact.release_id,
         lineage: input.lineages[2],
-        sources: input.sources,
+        sources: input.sources.map((row) => ({ ...row, publisherPage: null })),
         binding: { ...binding, qualifiers: qualifiers[i] },
       },
     ]),

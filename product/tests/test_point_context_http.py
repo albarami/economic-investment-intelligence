@@ -3024,6 +3024,7 @@ def credit(row):
         termsReadOn=row["terms_read_on"],
         retrievalDate=str(row["retrieved_on"]),
         sha256=row["sha256"],
+        publisherPage=None,
     )
 
 

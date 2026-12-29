@@ -198,7 +198,7 @@ export class Book {
         sourceIds: [source.sourceId],
         inputClasses: ['public'],
       },
-      sources: [source],
+      sources: [{ ...source, publisherPage: null }],
       binding: {
         metricKey: metric,
         presentation: 'ordinary',

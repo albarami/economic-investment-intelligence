@@ -262,6 +262,9 @@ def test_mounted_range_opens_each_bound(unasked, monkeypatch, extra_use):
 
 @pytest.mark.parametrize("key", PUBLIC_LAYER_KEYS)
 def test_emitted_fact_chain_comes_from_loaded_rows(mounted, key):
+    pages = json.loads(
+        Path("product/src/eii_product/api/source_pages.json").read_text()
+    )
     client, store, rows = mounted
     body = client.get("/api/layers/" + key).json()
     assert body["facts"]
@@ -297,6 +300,7 @@ def test_emitted_fact_chain_comes_from_loaded_rows(mounted, key):
                 termsReadOn=original["terms_read_on"],
                 retrievalDate=str(original["retrieved_on"]),
                 sha256=original["sha256"],
+                publisherPage=pages.get(source["sourceId"].split("/")[0]),
             )
         assert chain["binding"]["metricKey"]
         assert "value" not in chain["binding"]
@@ -755,6 +759,7 @@ BUSY_CHAIN_KEYS = {
     "/sources[]/termsReadOn",
     "/sources[]/retrievalDate",
     "/sources[]/sha256",
+    "/sources[]/publisherPage",
     "/binding",
     "/binding/metricKey",
     "/binding/presentation",

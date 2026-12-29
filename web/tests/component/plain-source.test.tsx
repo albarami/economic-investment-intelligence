@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PublicContextCard } from '../../src/cards/PublicContextCard';
@@ -371,6 +371,69 @@ const metrics = [
 ];
 
 describe.each(['en', 'ar'] as const)('source language %s', (language) => {
+  it('T7 opens the named dataset in a new tab without a referrer', () => {
+    const page = 'https://publisher.invalid/guide';
+    const input = figure('parcel_area', { ...example, publisherPage: page });
+    const panel = drawer(language, input);
+    const row = panel.querySelector('[data-part="source"]')!;
+    expect(row.querySelectorAll('a')).toHaveLength(1);
+    const words = text(language, 'credits.landingPage');
+    const tab =
+      language === 'ar' ? 'تفتح في علامة تبويب جديدة' : 'Opens in a new tab';
+    const link = within(row as HTMLElement).getByRole('link', {
+      name: [words, example.datasetOrPage, tab].join(' '),
+    });
+    expect(link.textContent).toContain(words);
+    expect(link.previousElementSibling?.textContent).toContain(
+      example.datasetOrPage,
+    );
+    expect(link.getAttribute('href')).toBe(page);
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')?.split(' ')).toEqual(
+      expect.arrayContaining(['noopener', 'noreferrer']),
+    );
+    expect(link.closest('[dir]')?.getAttribute('dir')).toBe(
+      language === 'ar' ? 'rtl' : 'ltr',
+    );
+    expect(row.textContent).not.toContain(page);
+    link.focus();
+    expect(document.activeElement).toBe(link);
+  });
+
+  it('T7 leaves no gap for a null page', () => {
+    const panel = drawer(
+      language,
+      figure('parcel_area', { ...example, publisherPage: null }),
+    );
+    const row = panel.querySelector('[data-part="source"]')!;
+    expect(row.querySelector('a, [data-missing]')).toBeNull();
+    const ordinary = drawer(language, figure('parcel_area'));
+    expect(row.innerHTML).toEqual(
+      ordinary.querySelector('[data-part="source"]')!.innerHTML,
+    );
+  });
+
+  it('T8 keeps equal credits on different pages separate', () => {
+    const pages = [
+      'https://publisher.invalid/a',
+      'https://publisher.invalid/b',
+    ];
+    const input = figure('parcel_area');
+    input.sources = [...pages, pages[0]!].map((publisherPage, index) => ({
+      ...example,
+      sourceId: 'invented/' + index,
+      publisherPage,
+    }));
+    input.lineages[0]!.sourceIds = input.sources.map((row) => row.sourceId);
+    const panel = drawer(language, input);
+    expect(panel.querySelectorAll('[data-part="source"]')).toHaveLength(2);
+    expect(
+      [...panel.querySelectorAll('[data-part="source"] a')].map((a) =>
+        a.getAttribute('href'),
+      ),
+    ).toEqual(pages);
+  });
+
   const ar = language === 'ar';
   it('N1 mirrors the browser contracts for layer and brief panels', () => {
     for (const input of [completeInput(), originInput(true, false)]) {

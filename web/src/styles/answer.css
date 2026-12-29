@@ -198,6 +198,7 @@ body {
 
 .chip:focus-visible,
 .drawer-close:focus-visible,
+.publisher-page:focus-visible,
 .sheet-toggle:focus-visible {
   outline: var(--eii-focus-ring) solid var(--eii-accent);
   outline-offset: var(--eii-focus-offset);
@@ -526,6 +527,15 @@ dialog.drawer {
   display: flex;
   flex-direction: column;
   gap: var(--eii-space-3);
+}
+
+.publisher-page {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--eii-target-min);
+  color: var(--atlas-teal, currentColor);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .chain-pair {

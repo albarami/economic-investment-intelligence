@@ -1,5 +1,6 @@
 /** Document 03 mounted Public projections. No ID decoding or provenance defaults. */
 import { createRegistry } from '../facts/registry';
+import { landingPageAccepted } from '../stage/map-credits';
 import { editionFetch } from './edition';
 import type {
   Fact,
@@ -117,6 +118,21 @@ export function sourceRow(value: unknown): SourceRow {
     termsWords: text(source.termsWords),
     termsReadOn: text(source.termsReadOn),
   };
+}
+
+/** Only the fact-lineage route carries a publisher page. */
+export function lineageSource(value: unknown) {
+  const { publisherPage, ...row } = closed(value, [
+    ...SOURCE_KEYS,
+    'publisherPage',
+  ]);
+  if (
+    publisherPage !== null &&
+    (!landingPageAccepted(publisherPage) ||
+      /^[a-z]+:\/\/[^/?#]*@/iu.test(publisherPage))
+  )
+    throw new Error('chain_refused');
+  return { ...sourceRow(row), publisherPage };
 }
 
 const unavailable = Symbol('point_chain_unavailable');
@@ -454,7 +470,7 @@ export async function loadRegistryInput(
         sourceIds: lineage.sourceIds,
         inputClasses: lineage.inputClasses,
       });
-      const rows = list(chain.sources).map(sourceRow);
+      const rows = list(chain.sources).map(lineageSource);
       for (const source of rows)
         appendConsistent(sources, source.sourceId, source);
       const longer =

@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
 from typing import Any, Literal, cast
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.encoders import jsonable_encoder
@@ -31,7 +32,7 @@ from eii_core.facts import (
 from eii_core.manifest import CatalogueTable, by_name
 from eii_core.reasons import reason
 from eii_product.api.area_context import trusted_seat, trusted_shapes
-from eii_product.api.building_heights import heights_from_release
+from eii_product.api.building_heights import _landing_page, heights_from_release
 from eii_product.api.playbooks import PlaybookRoute, in_worker_thread, refusal
 from eii_product.api.point_bind import (
     POINT_TABLES,
@@ -51,6 +52,8 @@ from eii_product.store.protocol import ReleaseStore
 from eii_product.store.receipt import read_receipt
 from eii_product.store.release_check import (
     RELEASE_MANIFEST_COLUMNS,
+    ReleaseRefusal,
+    _loads,
     check_release,
     digest_rows,
     manifest_rows,
@@ -1406,16 +1409,47 @@ def source_records(
     return [item.model_dump() for item in _project_sources(rows)]
 
 
+SOURCE_PAGES = Path(__file__).with_name("source_pages.json")
+
+
+def _source_pages() -> dict[str, str | None]:
+    """Read the checked product table once, while building the application."""
+    try:
+        pages = _loads(SOURCE_PAGES.read_text(encoding="utf-8"))
+        if not isinstance(pages, dict) or not pages:
+            raise ValueError
+        for page in pages.values():
+            if page is not None and (
+                not _landing_page(page) or urlsplit(page).username is not None
+            ):
+                raise ValueError
+    except (OSError, ValueError, RecursionError, ReleaseRefusal):
+        raise ValueError("source_pages_invalid") from None
+    return pages
+
+
+def lineage_answer(
+    chain: Mapping[str, Any], pages: Mapping[str, str | None]
+) -> dict[str, Any]:
+    """Add links to the verified wire copy only, never to shared Source rows."""
+    answer = Chain.model_validate(chain).model_dump()
+    for source in answer["sources"]:
+        key = source["sourceId"]
+        source["publisherPage"] = pages.get(key, pages.get(key.partition("/")[0]))
+    return answer
+
+
 def build_release_router(mount: MountedRelease | None) -> APIRouter:
+    pages = _source_pages()
     limiter = AnswerWorkers(RELEASE_AT_ONCE)
     router = APIRouter(route_class=PlaybookRoute, lifespan=limiter.lifespan)
 
     async def invalid(request: Request) -> bool:
         return bool(request.query_params or await request.body())
 
-    def response(body: Mapping[str, Any], model: type[Closed]) -> JSONResponse:
+    def response(body: Mapping[str, Any]) -> JSONResponse:
         return JSONResponse(
-            content=jsonable_encoder(model.model_validate(body).model_dump()),
+            content=jsonable_encoder(body),
             headers={"X-Content-Type-Options": "nosniff"},
         )
 
@@ -1428,7 +1462,7 @@ def build_release_router(mount: MountedRelease | None) -> APIRouter:
         try:
 
             def make() -> JSONResponse:
-                return response(mount.summary(), Summary)
+                return response(Summary.model_validate(mount.summary()).model_dump())
 
             return await in_worker_thread(make, limiter)
         except Exception as error:
@@ -1449,7 +1483,7 @@ def build_release_router(mount: MountedRelease | None) -> APIRouter:
                 chain = mount.opened(fact_id, own)
                 if chain is None:
                     return refusal(404, "NOT_FOUND")
-                return response(chain, Chain)
+                return response(lineage_answer(chain, pages))
 
             return await in_worker_thread(make, limiter)
         except Exception as error:
