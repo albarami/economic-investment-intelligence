@@ -40,7 +40,7 @@ from shapely.geometry import box
 from eii_custodian.worldgen import build, history
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.input_record import to_bytes
-from eii_custodian.worldgen.invented_names import places_names
+from eii_custodian.worldgen.label_sources import places_names
 from eii_custodian.worldgen.sealed import SealedWorldError
 
 # Independent of the module's dispatch. These are the actual library calls.

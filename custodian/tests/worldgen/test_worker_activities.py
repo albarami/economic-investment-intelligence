@@ -20,7 +20,7 @@ from custodian.tests.repository_root import repository_root
 from hypothesis import given
 from hypothesis import strategies as st
 
-from eii_custodian.mobility.cube import build_presence, discretionary_fraction
+from eii_custodian.mobility.cube import build_presence, discretionary_budget
 from eii_custodian.mobility.door import read_yaml
 from eii_custodian.mobility.inputs import admit_inputs
 from eii_custodian.mobility.models import WORKER_ACTIVITIES, LabourPlacement
@@ -313,14 +313,23 @@ def test_t7_model_kinds_and_schedules(tmp_path: Path) -> None:
         for row in request.stocks
     )
     request = replace(request, stocks=stocks, labour=labour)
-    result = build_presence(request)
+    # Free-time trips fall on every half hour at home; without them only the
+    # working pattern decides where a worker is.
+    still = replace(
+        request.calibration,
+        trip_rate_office=Decimal(0),
+        trip_rate_shift=Decimal(0),
+        trip_rate_outdoor=Decimal(0),
+    )
+    result = build_presence(replace(request, calibration=still))
 
     # These directions in the review notes hold for the fixture's assumed rates.
     inputs = admit_inputs(request)
     office, shift, outdoor = (
-        discretionary_fraction(
-            p.activity, "weekday", "regular", inputs, apply_national=False
+        discretionary_budget(
+            p.activity, "weekday", "regular", p.count, inputs, apply_national=False
         )
+        / p.count
         for p in labour
     )
     assert office > shift > outdoor

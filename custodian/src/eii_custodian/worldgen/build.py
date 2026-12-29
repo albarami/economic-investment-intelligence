@@ -39,8 +39,8 @@ from eii_custodian.worldgen.input_record import (
     UnsignedInputRecord,
     build_identity,
 )
-from eii_custodian.worldgen.invented_names import REQUIRED_NAME_SOURCES, world_names
 from eii_custodian.worldgen.isic import IsicReference
+from eii_custodian.worldgen.label_sources import REQUIRED_NAME_SOURCES, world_names
 from eii_custodian.worldgen.open_ground import excluded_cells
 from eii_custodian.worldgen.register.labels import check_world_labels
 from eii_custodian.worldgen.reproduce import require_empty_destinations
