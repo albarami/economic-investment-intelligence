@@ -37,6 +37,7 @@ from eii_custodian.worldgen.employment.constants import MEDIAN_DIVISOR
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.employment.stock import StockResult, read_december_stock
 from eii_custodian.worldgen.employment.streams import stream
+from eii_custodian.worldgen.input_record import UnsignedInputRecord, calibration_digest
 from eii_custodian.worldgen.wages.coverage import (
     MARKERS,
     CoveragePolicy,
@@ -75,6 +76,9 @@ REFERENCE = (
 )
 TABLES = {"december_coverage.csv": COVERAGE, "december_pay_reference.csv": REFERENCE}
 STREAMS = {"rank": "wages.a2.v1.rank", "tie": "wages.a2.v1.tie"}
+# The parts of a pay build that hold content of the private set (decision 0241
+# item 8): the one digest `private_inputs` binds them, and no digest of their own.
+_PRIVATE_PARTS = ("declared_format", "pay_format", "calibration", "pay_map")
 CHECKS = [
     {"check_id": "PAY_EXACT_MEDIANS", "tolerance_ref": "exact", "passed": True},
     {
@@ -179,6 +183,7 @@ def _prepare(
     *,
     stock_folder: Path,
     register_keys: Mapping[str, str],
+    input_record: UnsignedInputRecord,
     employers: Sequence[Employer],
     policy: CoveragePolicy | None,
     further: FurtherInputs,
@@ -199,9 +204,13 @@ def _prepare(
     # built, completed or repaired here, and never read from the stock they check.
     if not isinstance(register_keys, Mapping):
         raise WorldRefusal("PAY_INPUT")
-    stock = read_december_stock(stock_folder, register_keys)
-    if declared.sha256 != stock.sidecar["input_hashes"]["declared_format"]:
+    stock = read_december_stock(stock_folder, register_keys, input_record=input_record)
+    # The raw digests of the declaration and of the salary table stand in the
+    # unsigned input record alone (decision 0241 item 8).
+    if declared.sha256 != calibration_digest(input_record, "declaration"):
         raise WorldRefusal("PAY_DECLARED_FORMAT")
+    if further.salary.sha256 != calibration_digest(input_record, "salary_spread"):
+        raise WorldRefusal("PAY_INPUT_HASH")
     check_pay_declaration(declared, confirmation_records, build_date)
     require_fit(fit)
     coverage = classify_coverage(stock.stock, employers, policy)
@@ -249,7 +258,7 @@ def _prepare(
             raise WorldRefusal("PAY_MANIFEST")
     except (KeyError, TypeError):
         raise WorldRefusal("PAY_MANIFEST") from None
-    hashes = {
+    parts = {
         "stock": hashlib.sha256(
             (stock_folder / "december_stock.csv").read_bytes()
         ).hexdigest(),
@@ -280,6 +289,12 @@ def _prepare(
         ),
         "pay_map": _digest(pay_map),
     }
+    # The parts that hold content of the private set keep no digest of their own
+    # in the file: one digest stands over all of them and the build identity of
+    # the unsigned input record, so none can be compared with a guess by itself.
+    private = {"input_record": input_record.build_identity_sha256}
+    private.update((name, parts.pop(name)) for name in _PRIVATE_PARTS)
+    hashes = {**parts, "private_inputs": _digest(private)}
     return _Context(
         stock,
         coverage,

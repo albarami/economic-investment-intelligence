@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 from custodian.tests.test_worldgen_register import read
-from custodian.tests.test_worldgen_stock import stock_inputs
+from custodian.tests.test_worldgen_stock import stock_inputs, stock_record
 
 from eii_custodian.worldgen.calibration.values import CompanyCell, WorkforceCell
 from eii_custodian.worldgen.employment.stock import (
@@ -24,7 +24,12 @@ def test_row_key_company_employs_and_key_is_letter_for_letter(tmp_path: Path) ->
         workforce=(replace(args[1].workforce[0], employees=1, activity="A"),),
         sections=("A",),
     )
-    result = build_december_stock(*args, seed="SYN-seed", destination=tmp_path / "out")
+    result = build_december_stock(
+        *args,
+        seed="SYN-seed",
+        destination=tmp_path / "out",
+        input_record=stock_record(args[1]),
+    )
     assert len(result.stock) == 1
     assert result.stock[0]["registration_number"] == row_company.key
     assert row_company.key in {row["registration_number"] for row in result.stock}
@@ -54,6 +59,7 @@ def test_four_sorts_of_company_employ_nobody(tmp_path: Path) -> None:
         *stock_inputs(tmp_path / "built"),
         seed="SYN-seed",
         destination=tmp_path / "out",
+        input_record=stock_record(stock_inputs(tmp_path / "built")[1]),
     )
     stock_keys = {row["registration_number"] for row in result.stock}
     assert all(row.key not in stock_keys for row in centre)
@@ -94,7 +100,12 @@ def test_unmapped_company_employs_nobody_beside_one_section_demand(
     table = _one_section_table(args[1])
     args[0] = replace(args[0], rows=(mapped, unmapped))
     args[1] = table
-    result = build_december_stock(*args, seed="SYN-seed", destination=tmp_path / "out")
+    result = build_december_stock(
+        *args,
+        seed="SYN-seed",
+        destination=tmp_path / "out",
+        input_record=stock_record(args[1]),
+    )
     # Hand-worked: one worker in section A; the company without a section takes none.
     assert len(result.stock) == 1
     assert {row["registration_number"] for row in result.stock} == {mapped.key}
@@ -105,5 +116,8 @@ def test_unmapped_company_employs_nobody_beside_one_section_demand(
     apart[1] = table
     with pytest.raises(ValueError, match="no_company_for_activity"):
         build_december_stock(
-            *apart, seed="SYN-seed", destination=tmp_path / "apart-out"
+            *apart,
+            seed="SYN-seed",
+            destination=tmp_path / "apart-out",
+            input_record=stock_record(apart[1]),
         )

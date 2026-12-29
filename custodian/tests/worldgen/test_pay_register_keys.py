@@ -32,16 +32,15 @@ FUNCTIONS = ("build_reference", "read_reference")
 PASSED = "passed"
 ABSENT_NUMBER = "SYN-REG-absent"
 WRITTEN = ["december_coverage.csv", "december_pay_reference.csv", "pay_reference.json"]
+# The four sums of the private parts (calibration, declared_format, pay_format
+# and pay_map) left as separate sums: `private_inputs` stands in their place.
 INPUT_HASHES = [
-    "calibration",
-    "declared_format",
     "employers",
     "fit_spec",
     "manifest",
     "mean_admissions",
-    "pay_format",
-    "pay_map",
     "policy",
+    "private_inputs",
     "public_receipts",
     "stock",
     "stock_metadata",
@@ -200,25 +199,28 @@ def test_t4_the_stock_reader_gets_the_pairs_that_the_caller_handed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: str
 ) -> None:
     inputs, month = _case(tmp_path)
-    stock = read_december_stock(inputs["stock_folder"], month)
+    stock = read_december_stock(
+        inputs["stock_folder"], month, input_record=inputs["input_record"]
+    )
     handed = {
         "month": dict(month),
         "elsewhere": {"SYN-E-elsewhere": "SYN-REG-elsewhere"},
         "empty": {},
     }[case]
     copy = dict(handed)
-    seen: list[tuple[Path, Any]] = []
+    seen: list[tuple[Path, Any, Any]] = []
 
-    def record(folder: Path, register_keys: Any) -> Any:
-        seen.append((folder, register_keys))
+    def record(folder: Path, register_keys: Any, *, input_record: Any) -> Any:
+        seen.append((folder, register_keys, input_record))
         return stock
 
     monkeypatch.setattr(reference, "read_december_stock", record)
     inputs["register_keys"] = handed
     codes = [_code(_call(name, inputs)) for name in FUNCTIONS]
-    assert [(folder, pairs is handed) for folder, pairs in seen] == [
-        (inputs["stock_folder"], True)
-    ] * len(FUNCTIONS)
+    assert [
+        (folder, pairs is handed, held is inputs["input_record"])
+        for folder, pairs, held in seen
+    ] == [(inputs["stock_folder"], True, True)] * len(FUNCTIONS)
     assert handed == copy
     assert codes == [PASSED] * len(FUNCTIONS)
 
@@ -272,7 +274,14 @@ def test_any_pairs_refuse_or_pass_exactly_as_the_stock_reader_does(
                 handed[place] = other
             elif place in handed and other in handed:
                 handed[place], handed[other] = handed[other], handed[place]
-        expected = _code(_raised(read_december_stock, inputs["stock_folder"], handed))
+        expected = _code(
+            _raised(
+                read_december_stock,
+                inputs["stock_folder"],
+                handed,
+                input_record=inputs["input_record"],
+            )
+        )
         codes.add(expected)
         drawn = {
             **inputs,

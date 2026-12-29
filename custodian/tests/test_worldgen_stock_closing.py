@@ -5,11 +5,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from custodian.tests.test_worldgen_stock import stock_record
 from custodian.tests.test_worldgen_stock_survivors_seam import (
     built_folder,
     cell,
     expand_with_licences,
     fixture,
+    folder_record,
     licence_row,
     pooled_table,
     rewrite_table,
@@ -73,7 +75,10 @@ def test_licence_refusals_have_no_nested_refusal(tmp_path: Path) -> None:
 def test_seam_carriage_return_round_trips_byte_for_byte(tmp_path: Path) -> None:
     initial = tmp_path / "initial"
     result = stock.build_december_stock(
-        *fixture(tmp_path), seed="SYN", destination=initial
+        *fixture(tmp_path),
+        seed="SYN",
+        destination=initial,
+        input_record=stock_record(fixture(tmp_path)[1]),
     )
     rows = [dict(row) for row in result.stock]
     changed_establishment = rows[0]["establishment_id"]
@@ -90,7 +95,9 @@ def test_seam_carriage_return_round_trips_byte_for_byte(tmp_path: Path) -> None:
     stock._write_seam(folder, tuple(rows), result.targets, sidecar)
     path = folder / "december_stock.csv"
     assert b'"SYN\rpart"' in path.read_bytes()
-    restored = stock.read_december_stock(folder, register_keys)
+    restored = stock.read_december_stock(
+        folder, register_keys, input_record=stock_record(fixture(tmp_path)[1])
+    )
     assert restored.stock[0]["registration_number"] == "SYN\rpart"
 
 
@@ -102,5 +109,5 @@ def test_seam_short_row_refuses_schema_before_sorting(tmp_path: Path) -> None:
     rows = [rows[0], rows[1][:-1], rows[1]]
     rewrite_table(folder, path.name, rows)
     with pytest.raises(WorldRefusal) as caught:
-        stock.read_december_stock(folder, {})
+        stock.read_december_stock(folder, {}, input_record=folder_record(folder))
     assert str(caught.value) == "seam_schema"

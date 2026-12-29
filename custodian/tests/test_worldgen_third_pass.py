@@ -7,7 +7,7 @@ from dataclasses import replace
 from decimal import Decimal
 
 import pytest
-from custodian.tests.test_worldgen_stock import stock_inputs
+from custodian.tests.test_worldgen_stock import stock_inputs, stock_record
 
 from eii_custodian.worldgen.calibration.values import WorkforceCell
 from eii_custodian.worldgen.employment import stock
@@ -145,8 +145,18 @@ def test_two_hundred_company_builds_are_byte_identical(tmp_path):
         "SYN-empty,0,0,no_payroll\nSYN-wide,1,2000,s01_09\n"
     )
     args[5]["size_map"]["sha256"] = hashlib.sha256(args[3].read_bytes()).hexdigest()
-    build_december_stock(*args, seed="SYN-same", destination=tmp_path / "one")
-    build_december_stock(*args, seed="SYN-same", destination=tmp_path / "two")
+    build_december_stock(
+        *args,
+        seed="SYN-same",
+        destination=tmp_path / "one",
+        input_record=stock_record(args[1]),
+    )
+    build_december_stock(
+        *args,
+        seed="SYN-same",
+        destination=tmp_path / "two",
+        input_record=stock_record(args[1]),
+    )
     first = {path.name: path.read_bytes() for path in (tmp_path / "one").iterdir()}
     second = {path.name: path.read_bytes() for path in (tmp_path / "two").iterdir()}
     assert set(first) == {
@@ -210,9 +220,17 @@ def test_cell_assignments_meet_employers_in_employer_order(tmp_path, monkeypatch
 
     monkeypatch.setattr(stock, "_allocate", shuffled_allocation)
     first_result = build_december_stock(
-        *args, seed="SYN-a", destination=tmp_path / "one"
+        *args,
+        seed="SYN-a",
+        destination=tmp_path / "one",
+        input_record=stock_record(args[1]),
     )
-    build_december_stock(*args, seed="SYN-a", destination=tmp_path / "two")
+    build_december_stock(
+        *args,
+        seed="SYN-a",
+        destination=tmp_path / "two",
+        input_record=stock_record(args[1]),
+    )
     first = {path.name: path.read_bytes() for path in (tmp_path / "one").iterdir()}
     second = {path.name: path.read_bytes() for path in (tmp_path / "two").iterdir()}
     assert first == second
@@ -246,7 +264,12 @@ def test_success_reports_unmapped_companies_and_gives_them_no_job(tmp_path):
         workforce=tuple(replace(cell, activity="A") for cell in args[1].workforce),
         sections=("A",),
     )
-    result = build_december_stock(*args, seed="SYN", destination=tmp_path / "out")
+    result = build_december_stock(
+        *args,
+        seed="SYN",
+        destination=tmp_path / "out",
+        input_record=stock_record(args[1]),
+    )
     assert result.sidecar["counts"]["unmapped_companies"] == 1
     assert "licence_activity_map" not in result.sidecar["input_hashes"]
     assert all(row["registration_number"] != "SYN-unmapped" for row in result.stock)
@@ -287,7 +310,12 @@ def test_doubly_pooled_row_runs_through_builder(tmp_path):
         "SYN-large,50,,s50_plus\n"
     )
     args[5]["size_map"]["sha256"] = hashlib.sha256(args[3].read_bytes()).hexdigest()
-    result = build_december_stock(*args, seed="SYN", destination=tmp_path / "out")
+    result = build_december_stock(
+        *args,
+        seed="SYN",
+        destination=tmp_path / "out",
+        input_record=stock_record(args[1]),
+    )
     employers = {row["person_id"]: row["registration_number"] for row in result.stock}
     sections = {row.key: row.section for row in args[0].rows}
     pooled = [
@@ -340,6 +368,7 @@ def test_licence_activity_map_has_canonical_byte_lineage(tmp_path):
         licence_cache=cache,
         licence_hash=digest,
         licence_activity_map=mapping,
+        input_record=stock_record(args[1]),
     )
     canonical = json.dumps(
         mapping, sort_keys=True, ensure_ascii=True, separators=(",", ":")

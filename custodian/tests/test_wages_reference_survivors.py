@@ -85,11 +85,12 @@ def test_read_refusals(tmp_path, plant, reason):
         if plant == "quantum":
             inputs["pay_format"] = replace(inputs["pay_format"], quantum=Decimal(".1"))
             # Hash is refreshed for this independently changed declared quantum.
+            # The quantum is a part of the one sum of the private parts.
             metadata_path = folder / "pay_reference.json"
             metadata = json.loads(metadata_path.read_bytes())
-            metadata["input_hashes"]["pay_format"] = reference._prepare(
+            metadata["input_hashes"]["private_inputs"] = reference._prepare(
                 **inputs_only(inputs)
-            ).hashes["pay_format"]
+            ).hashes["private_inputs"]
             metadata_path.write_text(json.dumps(metadata))
     with pytest.raises(WorldRefusal) as caught:
         reference.read_reference(folder, **inputs_only(inputs))
@@ -142,7 +143,9 @@ def test_minimum_cell_count(tmp_path, minimum, reason):
 def test_prepare_stock_guards(tmp_path, monkeypatch, plant, reason):
     inputs = fixture(tmp_path)
     stock = reference.read_december_stock(
-        inputs["stock_folder"], inputs["register_keys"]
+        inputs["stock_folder"],
+        inputs["register_keys"],
+        input_record=inputs["input_record"],
     )
     targets = stock.targets
     if plant == "duplicates":
@@ -155,7 +158,7 @@ def test_prepare_stock_guards(tmp_path, monkeypatch, plant, reason):
     monkeypatch.setattr(
         reference,
         "read_december_stock",
-        lambda folder, register_keys: replace(stock, targets=targets),
+        lambda folder, register_keys, input_record: replace(stock, targets=targets),
     )
     with pytest.raises(WorldRefusal) as caught:
         build(inputs)

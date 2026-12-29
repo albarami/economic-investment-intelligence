@@ -19,7 +19,14 @@ the caller takes it from the register, and `_prepare` hands it to
 call without a mapping refuses `PAY_INPUT`. Nothing in this package builds,
 completes or repairs the pairs or reads them from the stock folder, and the
 metadata gains no entry for them, because the stock hash already binds the pairs
-of the rows that were checked. No environment path or private table is discovered.
+of the rows that were checked. `input_record`, the unsigned input record of the
+build, is a required input with no default as well: `_prepare` hands it to
+`read_december_stock`, which refuses a stock of another build as `seam_record`,
+and compares the raw digest of the handed declaration with the record
+(`PAY_DECLARED_FORMAT`) and that of the handed salary table (`PAY_INPUT_HASH`).
+The record is the one home of those raw digests (decision 0241 item 8); it is
+unsigned, and no file of this package holds one of them.
+No environment path or private table is discovered.
 Reader calls use the same inputs, excluding the seed and output destination.
 
 Coverage requires private employment plus explicit section and job eligibility.
@@ -72,9 +79,14 @@ and metadata, including nested objects. The three artifacts are:
   reference_net_qar, reference_basic_qar, origin, generator_name,
   generator_version. Its keys equal covered keys.
 - `pay_reference.json`: version, origin, generator_name, generator_version,
-  reference_month, input_hashes, streams, output_hashes, checks. Hashes bind all
-  three stock members, declared formats, calibration, mappings, policy, manifest,
-  selected Public source chains, receipts and approval evidence, mean admissions and fit specification.
+  reference_month, input_hashes, streams, output_hashes, checks. Separate hashes
+  bind the three stock members, the employer mappings, policy, manifest, selected
+  Public source chains, receipts and approval evidence, mean admissions and fit
+  specification. The declared format, the pay format, the salary table and the
+  pay map hold content of the private set and have no hash of their own: the one
+  hash `private_inputs` stands over the build identity of the unsigned input
+  record together with all four, and a change in any of them refuses
+  `PAY_INPUT_HASH` as before.
 
 Checks have only check_id, tolerance_ref and passed. The exact-median check is
 separate from `PAY_SPREAD_PENDING` and `PAY_MEAN_PENDING`: these have tolerance

@@ -23,6 +23,7 @@ from eii_custodian.conformance.schema_check import (
     gender_structure_reason,
 )
 from eii_custodian.worldgen.calibration.further import GenderState
+from eii_custodian.worldgen.calibration.table import COMPANIES_FILE, WORKFORCE_FILE
 from eii_custodian.worldgen.calibration.values import (
     CalibrationTable,
     WorkerGroups,
@@ -41,6 +42,11 @@ from eii_custodian.worldgen.employment.gender import (
 from eii_custodian.worldgen.employment.identifiers import IdentifierSequence
 from eii_custodian.worldgen.employment.inputs import Parameters, WorldRefusal
 from eii_custodian.worldgen.employment.streams import RNG_STREAMS, stream
+from eii_custodian.worldgen.input_record import (
+    UnsignedInputRecord,
+    calibration_digest,
+    to_bytes,
+)
 from eii_custodian.worldgen.register.reader import RegisterCompany, RegisterInputs
 
 
@@ -357,6 +363,23 @@ def whole_number_weights(weights: tuple[Fraction, ...]) -> tuple[int, ...]:
     return tuple(int(weight * denominator) for weight in weights)
 
 
+def check_table_digests(
+    table: CalibrationTable, input_record: UnsignedInputRecord
+) -> None:
+    """Refuse a table whose raw digests are not those of the unsigned input record.
+
+    Whoever holds the table can make this comparison; no digest is written here.
+    """
+    handed = {
+        "companies": table.sha256.get(COMPANIES_FILE),
+        "workforce": table.sha256.get(WORKFORCE_FILE),
+        "declaration": table.declared_format.sha256,
+    }
+    for role, digest in handed.items():
+        if digest != calibration_digest(input_record, role):
+            raise WorldRefusal("digest")
+
+
 def build_december_stock(
     registers: RegisterInputs,
     table: CalibrationTable,
@@ -367,6 +390,7 @@ def build_december_stock(
     *,
     seed: str,
     destination: Path,
+    input_record: UnsignedInputRecord,
     licence_cache: Path | None = None,
     licence_hash: str | None = None,
     licence_activity_map: Mapping[str, str] | None = None,
@@ -374,6 +398,7 @@ def build_december_stock(
     gender_declaration: GenderDeclaration | None = None,
 ) -> StockResult:
     """Build only after explicit inputs pass; write canonical vault-internal tables."""
+    check_table_digests(table, input_record)
     prepared_gender = prepare_gender(gender, gender_declaration)
     if "gender" in public_lineage or "gender_mix" in public_lineage:
         raise WorldRefusal("PUBLIC_SEX_JOIN_FORBIDDEN")
@@ -546,9 +571,7 @@ def build_december_stock(
         "counts": counts,
         "input_hashes": {
             **registers.hashes,
-            **table.sha256,
             "worker_groups": worker_groups.sha256,
-            "declared_format": table.declared_format.sha256,
             "manifest": parameters.sha256,
             "size_mapping": hashlib.sha256(size_mapping.read_bytes()).hexdigest(),
             **(
@@ -557,6 +580,7 @@ def build_december_stock(
                 else {"licence_activity_map": licence_map_hash}
             ),
         },
+        "input_record": {"build_identity_sha256": input_record.build_identity_sha256},
         "public_lineage": dict(public_lineage),
         "tables": {},
     }
@@ -564,6 +588,7 @@ def build_december_stock(
     return read_december_stock(
         destination,
         register_keys,
+        input_record=input_record,
         gender_declaration=gender_declaration,
     )
 
@@ -600,14 +625,18 @@ def read_december_stock(
     folder: Path,
     register_keys: Mapping[str, str],
     *,
+    input_record: UnsignedInputRecord,
     gender_declaration: GenderDeclaration | None = None,
 ) -> StockResult:
     """Verify table/header/order/hash integrity before returning immutable rows.
 
     A caller may pass the companies of the register month; their pairs are checked,
-    not which may employ.
+    not which may employ. The file must name the build of the unsigned input
+    record in the caller's hand; the raw digests of the table stand in that record
+    alone, where `check_table_digests` compares them for whoever holds the table.
     """
     try:
+        to_bytes(input_record)
         if {p.name for p in folder.iterdir()} != {*TABLES, "december.json"}:
             raise WorldRefusal("seam_members")
         sidecar = json.loads((folder / "december.json").read_bytes())
@@ -619,6 +648,7 @@ def read_december_stock(
             "continuation",
             "counts",
             "input_hashes",
+            "input_record",
             "public_lineage",
             "tables",
             "sha256",
@@ -649,6 +679,10 @@ def read_december_stock(
             or sidecar["streams"] != list(RNG_STREAMS)
         ):
             raise WorldRefusal("seam_version")
+        if sidecar["input_record"] != {
+            "build_identity_sha256": input_record.build_identity_sha256
+        }:
+            raise WorldRefusal("seam_record")
         tables = []
         for name, columns in TABLES.items():
             data = (folder / name).read_bytes()

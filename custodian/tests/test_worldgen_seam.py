@@ -1,6 +1,7 @@
 """Identifiers, named streams and the seeded bytes of this library."""
 
 import pytest
+from custodian.tests.test_worldgen_stock import stock_record
 
 from eii_custodian.conformance.identifiers import classify
 from eii_custodian.worldgen.employment.identifiers import IdentifierSequence
@@ -88,21 +89,31 @@ def test_stock_seam_reproducible_and_tamper(tmp_path):
     args = stock_inputs(tmp_path)
     first = tmp_path / "one"
     second = tmp_path / "two"
-    result = build_december_stock(*args, seed="SYN-seed", destination=first)
+    result = build_december_stock(
+        *args, seed="SYN-seed", destination=first, input_record=stock_record(args[1])
+    )
     register_keys = {
         row["establishment_id"]: row["registration_number"] for row in result.stock
     }
     reversed_args = (replace(args[0], rows=tuple(reversed(args[0].rows))), *args[1:])
-    build_december_stock(*reversed_args, seed="SYN-seed", destination=second)
+    build_december_stock(
+        *reversed_args,
+        seed="SYN-seed",
+        destination=second,
+        input_record=stock_record(reversed_args[1]),
+    )
     assert {p.name: p.read_bytes() for p in first.iterdir()} == {
         p.name: p.read_bytes() for p in second.iterdir()
     }
     # Hand-worked: the shared fixture places 7 workers.
-    assert len(read_december_stock(first, register_keys).stock) == 7
+    record = stock_record(args[1])
+    assert (
+        len(read_december_stock(first, register_keys, input_record=record).stock) == 7
+    )
     path = first / "december_stock.csv"
     path.write_bytes(path.read_bytes() + b"\n")
     with pytest.raises(ValueError, match="seam_hash"):
-        read_december_stock(first, register_keys)
+        read_december_stock(first, register_keys, input_record=record)
 
 
 @pytest.mark.parametrize(
@@ -123,7 +134,10 @@ def test_seam_closedness(tmp_path, plant):
 
     out = tmp_path / "out"
     result = build_december_stock(
-        *stock_inputs(tmp_path), seed="SYN-seed", destination=out
+        *stock_inputs(tmp_path),
+        seed="SYN-seed",
+        destination=out,
+        input_record=stock_record(stock_inputs(tmp_path)[1]),
     )
     register_keys = {
         row["establishment_id"]: row["registration_number"] for row in result.stock
@@ -161,7 +175,9 @@ def test_seam_closedness(tmp_path, plant):
         ).hexdigest()
         manifest_path.write_text(json.dumps(manifest))
     with pytest.raises(ValueError):
-        read_december_stock(out, register_keys)
+        read_december_stock(
+            out, register_keys, input_record=stock_record(stock_inputs(tmp_path)[1])
+        )
 
 
 def test_seam_deeply_immutable(tmp_path):
@@ -170,7 +186,10 @@ def test_seam_deeply_immutable(tmp_path):
     from eii_custodian.worldgen.employment.stock import build_december_stock
 
     result = build_december_stock(
-        *stock_inputs(tmp_path), seed="SYN-seed", destination=tmp_path / "out"
+        *stock_inputs(tmp_path),
+        seed="SYN-seed",
+        destination=tmp_path / "out",
+        input_record=stock_record(stock_inputs(tmp_path)[1]),
     )
     with pytest.raises(TypeError):
         result.stock[0]["person_id"] = "changed"

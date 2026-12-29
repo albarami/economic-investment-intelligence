@@ -499,7 +499,11 @@ def pay_evidence(tmp_path):
         "fit.salary_spread.tolerance",
     )
     pay = build(inputs)
-    stock = read_december_stock(inputs["stock_folder"], inputs["register_keys"])
+    stock = read_december_stock(
+        inputs["stock_folder"],
+        inputs["register_keys"],
+        input_record=inputs["input_record"],
+    )
     return fit.PayEvidence(
         pay,
         stock,

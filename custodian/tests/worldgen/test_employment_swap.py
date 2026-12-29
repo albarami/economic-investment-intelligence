@@ -13,6 +13,7 @@ from dataclasses import fields, replace
 from pathlib import Path
 
 import pytest
+from custodian.tests.test_worldgen_stock import stock_record
 from employment_swap_fixture import (
     JOB_KEYS,
     MONTH,
@@ -796,7 +797,11 @@ def stock_bytes(directory: Path, path: str) -> dict[str, bytes]:
         extra = {"gender": state, "gender_declaration": declaration}
     destination = directory / "stock"
     result = build_december_stock(
-        *stock_inputs(directory), seed="SYN-seed", destination=destination, **extra
+        *stock_inputs(directory),
+        seed="SYN-seed",
+        destination=destination,
+        **extra,
+        input_record=stock_record(stock_inputs(directory)[1]),
     )
     assert result.sidecar["gender"]["status"] == path
     assert all((row["gender"] == "") == (path == "not_drawn") for row in result.stock)

@@ -356,6 +356,22 @@ def from_bytes(body: bytes, *, roots: frozenset[str]) -> UnsignedInputRecord:
     return UnsignedInputRecord(body, roots=roots)
 
 
+def calibration_digest(record: UnsignedInputRecord, role: str) -> str:
+    """Give the raw digest of one calibration member, for a comparison only.
+
+    The record is its one home (decision 0241 item 8): a caller compares it and
+    writes it into no file, log or error. The record is unsigned.
+    """
+    document = json_object(to_bytes(record), "RECORD_SHAPE")
+    if type(role) is not str or role not in CALIBRATION_ROLES:
+        refuse("RECORD_SHAPE")
+    entry = document["calibration_set"][role]
+    if _absent(entry):
+        refuse("RECORD_BINDING")
+    digest: str = entry[1]
+    return digest
+
+
 def check_opened(record: UnsignedInputRecord, opened: tuple[FileDigest, ...]) -> None:
     """Check a complete handed inventory, not the trace mechanism itself."""
     document = json_object(to_bytes(record), "RECORD_SHAPE")

@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 from custodian.tests.stock_register_keys import stock_register_keys
-from custodian.tests.test_worldgen_stock import stock_inputs
+from custodian.tests.test_worldgen_stock import stock_inputs, stock_record
 
 from eii_custodian.worldgen.calibration.values import WorkerGroups, WorkforceCell
 from eii_custodian.worldgen.employment import stock
@@ -57,7 +57,9 @@ def pooled_table(args: tuple[Any, ...], cells: tuple[WorkforceCell, ...]) -> Any
 
 
 def build(args: tuple[Any, ...], destination: Path, seed: str = "SYN") -> Any:
-    return build_december_stock(*args, seed=seed, destination=destination)
+    return build_december_stock(
+        *args, seed=seed, destination=destination, input_record=stock_record(args[1])
+    )
 
 
 def test_builder_duplicate_and_name_source_refusals(tmp_path: Path) -> None:
@@ -133,7 +135,13 @@ def test_builder_licence_lineage_refusals(tmp_path: Path, mode: str) -> None:
     else:
         args[5]["lic_active"]["sha256"] = "b" * 64
     with pytest.raises(WorldRefusal) as caught:
-        build_december_stock(*args, seed="SYN", destination=tmp_path / "out", **kwargs)
+        build_december_stock(
+            *args,
+            seed="SYN",
+            destination=tmp_path / "out",
+            **kwargs,
+            input_record=stock_record(args[1]),
+        )
     assert str(caught.value) == "incomplete_source_chain"
 
 
@@ -171,11 +179,17 @@ def test_builder_counts_legal_continuation_and_input_hash_keys(tmp_path: Path) -
     assert result.sidecar["continuation"]["L"]["counter"] == 3
     assert set(result.sidecar["input_hashes"]) == {
         *args[0].hashes,
-        *args[1].sha256,
         "worker_groups",
-        "declared_format",
         "manifest",
         "size_mapping",
+    }
+    # The sums of the table and of the declaration left for the record: the
+    # identity of the record stands in their place.
+    assert dict(result.sidecar["input_record"]) == {
+        "build_identity_sha256": stock_record(args[1]).build_identity_sha256
+    }
+    assert not {*args[1].sha256.values(), args[1].declared_format.sha256} & {
+        *result.sidecar["input_hashes"].values()
     }
 
 
@@ -296,11 +310,25 @@ def folder_keys(folder: Path) -> dict[str, str]:
     return stock_register_keys(fixture(folder.parent)[0], "SYN")
 
 
+def folder_record(folder: Path) -> Any:
+    """The record under which `built_folder` built: that of the fixture's table."""
+    return stock_record(fixture(folder.parent)[1])
+
+
 def test_seam_members_and_input_refusals(tmp_path: Path) -> None:
     folder = built_folder(tmp_path)
     (folder / "SYN-extra").write_text("invented")
-    refuses("seam_members", read_december_stock, folder, folder_keys(folder))
-    refuses("seam_input", read_december_stock, tmp_path / "absent", {})
+    record = folder_record(folder)
+    refuses(
+        "seam_members",
+        read_december_stock,
+        folder,
+        folder_keys(folder),
+        input_record=record,
+    )
+    refuses(
+        "seam_input", read_december_stock, tmp_path / "absent", {}, input_record=record
+    )
 
 
 @pytest.mark.parametrize(
@@ -333,7 +361,13 @@ def test_seam_sidecar_closedness_and_version(
     else:
         manifest["streams"] = []
     save_manifest(folder, manifest)
-    refuses(expected, read_december_stock, folder, folder_keys(folder))
+    refuses(
+        expected,
+        read_december_stock,
+        folder,
+        folder_keys(folder),
+        input_record=folder_record(folder),
+    )
 
 
 @pytest.mark.parametrize(
@@ -357,7 +391,13 @@ def test_seam_invalid_continuation(tmp_path: Path, case: str) -> None:
     else:
         state["counter"] = -1
     save_manifest(folder, manifest)
-    refuses("invalid_continuation", read_december_stock, folder, folder_keys(folder))
+    refuses(
+        "invalid_continuation",
+        read_december_stock,
+        folder,
+        folder_keys(folder),
+        input_record=folder_record(folder),
+    )
 
 
 def test_seam_zero_continuation_is_valid(tmp_path: Path) -> None:
@@ -366,7 +406,10 @@ def test_seam_zero_continuation_is_valid(tmp_path: Path) -> None:
     manifest["continuation"]["E"]["counter"] = 0
     save_manifest(folder, manifest)
     # Hand-worked: the shared fixture places 7 workers.
-    assert len(read_december_stock(folder, folder_keys(folder)).stock) == 7
+    read = read_december_stock(
+        folder, folder_keys(folder), input_record=folder_record(folder)
+    )
+    assert len(read.stock) == 7
 
 
 def test_seam_sidecar_and_table_hash_refusals(tmp_path: Path) -> None:
@@ -375,12 +418,24 @@ def test_seam_sidecar_and_table_hash_refusals(tmp_path: Path) -> None:
     manifest = json.loads(manifest_path.read_bytes())
     manifest["month"] = "SYN-other"
     save_manifest(folder, manifest, rehash=False)
-    refuses("seam_hash", read_december_stock, folder, folder_keys(folder))
+    refuses(
+        "seam_hash",
+        read_december_stock,
+        folder,
+        folder_keys(folder),
+        input_record=folder_record(folder),
+    )
 
     folder = built_folder(tmp_path / "second")
     path = folder / "december_stock.csv"
     path.write_bytes(path.read_bytes() + b"\n")
-    refuses("seam_hash", read_december_stock, folder, folder_keys(folder))
+    refuses(
+        "seam_hash",
+        read_december_stock,
+        folder,
+        folder_keys(folder),
+        input_record=folder_record(folder),
+    )
 
 
 def rewrite_table(folder: Path, name: str, rows: list[list[str]]) -> None:
@@ -409,6 +464,7 @@ def test_seam_table_schema_and_order(tmp_path: Path, case: str) -> None:
         read_december_stock,
         folder,
         folder_keys(folder),
+        input_record=folder_record(folder),
     )
 
 
@@ -417,7 +473,13 @@ def test_seam_document_schema_and_salary_persons(
 ) -> None:
     folder = built_folder(tmp_path)
     monkeypatch.setattr(stock, "document_errors", lambda *_args: ["SYN-error"])
-    refuses("seam_schema", read_december_stock, folder, folder_keys(folder))
+    refuses(
+        "seam_schema",
+        read_december_stock,
+        folder,
+        folder_keys(folder),
+        input_record=folder_record(folder),
+    )
     monkeypatch.undo()
 
     folder = built_folder(tmp_path / "second")
@@ -426,7 +488,13 @@ def test_seam_document_schema_and_salary_persons(
     rows = [rows[0], rows[1]]
     rows[1][0] = "SYN-P-CD8N3PAB"
     rewrite_table(folder, name, rows)
-    refuses("salary_persons", read_december_stock, folder, folder_keys(folder))
+    refuses(
+        "salary_persons",
+        read_december_stock,
+        folder,
+        folder_keys(folder),
+        input_record=folder_record(folder),
+    )
 
 
 def expand_with_licences(

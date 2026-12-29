@@ -156,16 +156,13 @@
             "stock",
             "targets",
             "stock_metadata",
-            "declared_format",
-            "pay_format",
             "employers",
             "policy",
-            "calibration",
             "manifest",
             "public_receipts",
             "fit_spec",
             "mean_admissions",
-            "pay_map"
+            "private_inputs"
           ],
           "properties": {
             "stock": {
@@ -180,23 +177,11 @@
               "type": "string",
               "pattern": "[a-f0-9]{64}"
             },
-            "declared_format": {
-              "type": "string",
-              "pattern": "[a-f0-9]{64}"
-            },
-            "pay_format": {
-              "type": "string",
-              "pattern": "[a-f0-9]{64}"
-            },
             "employers": {
               "type": "string",
               "pattern": "[a-f0-9]{64}"
             },
             "policy": {
-              "type": "string",
-              "pattern": "[a-f0-9]{64}"
-            },
-            "calibration": {
               "type": "string",
               "pattern": "[a-f0-9]{64}"
             },
@@ -216,7 +201,7 @@
               "type": "string",
               "pattern": "[a-f0-9]{64}"
             },
-            "pay_map": {
+            "private_inputs": {
               "type": "string",
               "pattern": "[a-f0-9]{64}"
             }

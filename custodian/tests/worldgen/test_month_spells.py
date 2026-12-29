@@ -15,7 +15,11 @@ from pathlib import Path
 import pytest
 import yaml
 from custodian.tests.stock_register_keys import stock_register_keys
-from custodian.tests.test_worldgen_stock import stock_inputs
+from custodian.tests.test_worldgen_stock import (
+    sidecar_before,
+    stock_inputs,
+    stock_record,
+)
 from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
@@ -265,7 +269,9 @@ def test_t2_december_files_do_not_move(tmp_path: Path) -> None:
     }
     out = tmp_path / "out"
     inputs = stock_inputs(tmp_path)
-    december = build_december_stock(*inputs, seed="SYN-seed", destination=out)
+    december = build_december_stock(
+        *inputs, seed="SYN-seed", destination=out, input_record=stock_record(inputs[1])
+    )
 
     def digests():
         # Compare every pre-existing byte after projecting the one new field.
@@ -285,7 +291,9 @@ def test_t2_december_files_do_not_move(tmp_path: Path) -> None:
                 {k: v for k, v in row.items() if k != "gender"} for row in reader
             )
         stock_bytes = stream.getvalue().encode()
-        sidecar = json.loads((out / "december.json").read_bytes())
+        # The pin was taken while the file held the raw sums of the table: they
+        # are laid back, so every other byte is still the pinned one.
+        sidecar = json.loads(sidecar_before(out, inputs[1]))
         sidecar.pop("gender")
         sidecar["streams"].remove("gender")
         sidecar["tables"]["december_stock.csv"] = hashlib.sha256(
