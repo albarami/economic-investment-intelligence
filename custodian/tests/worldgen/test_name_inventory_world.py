@@ -25,8 +25,8 @@ from eii_custodian.publicdata.places_fsq.assemble import (
 )
 from eii_custodian.publicdata.places_fsq.names import NameCheck
 from eii_custodian.publicdata.places_fsq.policy import DuplicateLink
+from eii_custodian.worldgen import label_sources as inv
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
-from eii_custodian.worldgen.names import inventory as inv
 from eii_custodian.worldgen.register.labels import check_world_labels
 from eii_custodian.worldgen.sealed import SealedWorldError, sha256
 

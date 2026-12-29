@@ -16,6 +16,10 @@ from typing import Any, Literal
 from eii_custodian.worldgen.calibration.declared import ROLES
 from eii_custodian.worldgen.calibration.groups import ConfirmedGroups
 from eii_custodian.worldgen.calibration.values import _hidden
+from eii_custodian.worldgen.employment.constants import (
+    RECORD_FILE_PLACE_PARTS,
+    RECORD_PAIR,
+)
 from eii_custodian.worldgen.scenario import AdmittedScenario
 from eii_custodian.worldgen.sealed import (
     SealedWorldError,
@@ -70,7 +74,12 @@ def _place(value: object, roots: frozenset[str], code: str, *, file: bool) -> No
         parts = relative_path(value[1:]).parts
     except (SealedWorldError, IndexError):
         failed = True
-    if failed or not parts or parts[0] not in roots or (file and len(parts) < 2):
+    if (
+        failed
+        or not parts
+        or parts[0] not in roots
+        or (file and len(parts) < RECORD_FILE_PLACE_PARTS)
+    ):
         refuse(code)
 
 
@@ -96,7 +105,7 @@ def _command(words: object, roots: frozenset[str]) -> None:
 def _file(value: object, roots: frozenset[str]) -> FileDigest | None:
     if _absent(value):
         return None
-    if type(value) is not list or len(value) != 2:
+    if type(value) is not list or len(value) != RECORD_PAIR:
         refuse("RECORD_SHAPE")
     place, digest = value
     _place(place, roots, "RECORD_PLACE", file=True)
@@ -240,7 +249,7 @@ def _scenario(
     if (
         type(scenario) is not AdmittedScenario
         or type(places) is not tuple
-        or len(places) != 2
+        or len(places) != RECORD_PAIR
     ):
         refuse("RECORD_SHAPE")
     if (
@@ -281,7 +290,7 @@ def build_identity(
     for row in calibration_set:
         if (
             type(row) is not tuple
-            or len(row) != 2
+            or len(row) != RECORD_PAIR
             or type(row[0]) is not str
             or row[0] in calibration
         ):
@@ -350,7 +359,11 @@ def check_opened(record: UnsignedInputRecord, opened: tuple[FileDigest, ...]) ->
         refuse("RECORD_SHAPE")
     actual: dict[str, str] = {}
     for row in opened:
-        if type(row) not in (tuple, list) or len(row) != 2 or type(row[0]) is not str:
+        if (
+            type(row) not in (tuple, list)
+            or len(row) != RECORD_PAIR
+            or type(row[0]) is not str
+        ):
             refuse("RECORD_SHAPE")
         if not valid_hash(row[1]):
             refuse("RECORD_DIGEST")

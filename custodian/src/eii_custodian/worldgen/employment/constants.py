@@ -86,6 +86,11 @@ BARE_ELEVEN_LENGTH = 11
 # This bound is the invented fixture's own ceiling, not a population figure.
 FIXTURE_VOLUME_ENVELOPE = 4
 
+# S4-T05 unsigned input record: a named value and an opened file are pairs, and a
+# file place has a root and at least one part below it.
+RECORD_PAIR = 2
+RECORD_FILE_PLACE_PARTS = 2
+
 # S4-T12 structural arithmetic and accepted fit rules; no input cell values.
 # Decision 0062 binding condition 5: pairs, half ranks and percentage conversion.
 

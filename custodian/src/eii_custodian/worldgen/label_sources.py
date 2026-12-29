@@ -1,9 +1,11 @@
 """Unfiltered SYN-20 names handed to the existing world label door.
 
-No acquisition or file reader lives here. The busyness table holds only place
-keys: its contribution must carry the resolved public venue names, not its keys.
-The two register-file contributions precede stock projection; the separately
-verified financial-centre page contribution remains a distinct required source.
+No acquisition, file reader or name check lives here: the one check is
+`publicdata/name_inventory.py`, and this module only hands it the names. The
+busyness table holds only place keys: its contribution must carry the resolved
+public venue names, not its keys. The two register-file contributions precede
+stock projection; the separately verified financial-centre page contribution
+remains a distinct required source.
 """
 
 from __future__ import annotations
