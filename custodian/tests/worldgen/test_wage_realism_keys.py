@@ -74,6 +74,7 @@ NOT_CARRIED = {
     "wage.within_cell_sigma": UNREAD,
     "wage.allowance_ratio": UNREAD,
 }
+TABLE_HEADING = "### 3.1 Starting table"
 WAGE_KEY = re.compile(r"[`*_\s]*(wage\.[\w.]+)[`*_\s]*$")
 CELL = re.compile(
     r"^(?P<value>\S+) \((?P<low>\S+) to (?P<high>\S+); sweep (?P<sweep>\S+)\)"
@@ -104,16 +105,24 @@ def _share_text(token: str, percent: bool) -> str:
 
 
 def wage_lines(text: str) -> dict[str, list[str]]:
-    """Every row of the document whose key is a wage key, whatever its status."""
+    """The wage rows of the table of section 3.1; one that stands elsewhere refuses."""
+    lines = text.splitlines()
+    assert lines.count(TABLE_HEADING) == 1, "heading of the table"
+    head = lines.index(TABLE_HEADING)
+    while not lines[head].startswith("| Key |"):
+        head += 1
+        assert not lines[head].startswith("#"), "head of the table"
+    end = next((n for n in range(head, len(lines)) if not lines[n].strip()), len(lines))
     found: dict[str, list[str]] = {}
-    for line in text.splitlines():
+    for number, line in enumerate(lines):
         # A row is known by its first cell, however it is spaced or framed.
         row = line.strip().removeprefix("|").removesuffix("|")
-        cells = [cell.strip() for cell in row.split("|")]
+        cells = [cell.strip() for cell in re.split(r"(?<!\\)\|", row)]
         named = WAGE_KEY.match(cells[0])
         if len(cells) == 1 or named is None:
             continue
         key = named[1]
+        assert head < number < end, f"row outside the table {key}"
         assert len(cells) == 4, f"form of the row {key}"
         assert key not in found, f"doubled row {key}"
         found[key] = cells
@@ -215,7 +224,7 @@ def test_t1_every_wage_key_of_the_document_is_accounted_for() -> None:
     with pytest.raises(AssertionError, match=r"keys changed: \['wage\.invented'\]"):
         check_inventory(more, raw)
     with pytest.raises(AssertionError, match=r"no row for .*zero_pay_rate"):
-        check_inventory(text.replace(row, ""), raw)
+        check_inventory(text.replace(row + "\n", ""), raw)
     later = text.replace(row, row + "\n" + row.replace("1% (", "2% ("))
     with pytest.raises(AssertionError, match=r"doubled row wage\.zero_pay_rate"):
         check_inventory(later, raw)
@@ -239,6 +248,34 @@ def test_t1_a_row_is_seen_however_it_is_spaced(frame: str) -> None:
     more = again.replace("zero_pay_rate", "invented")
     with pytest.raises(AssertionError, match=r"keys changed: \['wage\.invented'\]"):
         check_inventory(text.replace(row, row + "\n" + more), raw)
+
+
+@pytest.mark.parametrize("taken_out", [True, False])
+@pytest.mark.parametrize("place", ["fence", "section", "before"])
+def test_t1_a_row_that_stands_outside_the_table_refuses(
+    place: str, taken_out: bool
+) -> None:
+    text, raw = DOCUMENT.read_text(encoding="utf-8"), loaded()
+    row = next(line for line in text.splitlines() if "`wage.zero_pay_rate` |" in line)
+    left = text.replace(row + "\n", "") if taken_out else text
+    moved = {
+        "fence": f"{left}\n```text\n{row}\n```\n",
+        "section": left.replace("\n## 4. The frame\n", f"\n{row}\n\n## 4. The frame\n"),
+        "before": left.replace(TABLE_HEADING, f"{row}\n\n{TABLE_HEADING}"),
+    }[place]
+    assert moved.count(row) == (1 if taken_out else 2)
+    with pytest.raises(AssertionError, match=r"outside the table wage\.zero_pay_rate"):
+        check_inventory(moved, raw)
+
+
+def test_t1_a_bar_written_inside_a_cell_opens_no_new_cell() -> None:
+    text, raw = DOCUMENT.read_text(encoding="utf-8"), loaded()
+    row = next(line for line in text.splitlines() if "`wage.zero_pay_rate` |" in line)
+    check_inventory(text.replace(row, row.replace("not published", r"no \| one")), raw)
+    with pytest.raises(AssertionError, match=r"form of the row wage\.zero_pay_rate"):
+        check_inventory(
+            text.replace(row, row.replace("not published", "no | one")), raw
+        )
 
 
 def _entry_with(tmp_path: Path, key: str, place: str, text: str) -> Path:
