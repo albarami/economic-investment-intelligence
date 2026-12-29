@@ -101,7 +101,8 @@ source swap. The independent reviewer and lead retain full tests and mutation.
 
 The wage feed: `feed.py` writes the monthly rows as one `wages.v1` bundle.
 `write_wage_feed` takes the records of one month after the other, January 2024
-to December 2025, and holds one month at a time. It writes one salary file for
+to December 2025, and holds the rows of one month at a time while it writes; the
+check that follows reads each whole table. It writes one salary file for
 each employer and month, with the count and the exact sum of its own rows, and
 gives each written file the next `SYN-F-` identifier of the stream
 `wage_file_ids`, in the order of month and employer. That stream is not one of

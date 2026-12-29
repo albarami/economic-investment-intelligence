@@ -274,7 +274,7 @@ def test_t5_the_last_staff_is_that_of_the_last_month_with_staff():
 
 
 def test_t6_the_pay_rests_on_the_reference_that_the_december_stock_built(tmp_path):
-    """The real chain: stock, pay reference, month walk, jobs, pay, linking."""
+    """The real chain: stock, pay reference, month walk, jobs, pay."""
     pay = pay_fixture(tmp_path)
     reference = build_reference(**pay).reference
     december = read_december_stock(pay["stock_folder"], pay["register_keys"])
@@ -347,6 +347,7 @@ def test_t7_a_job_outside_the_private_sector_is_never_paid(tmp_path, sector):
         ("company_month", "WAGE_COMPANY_MONTH"),
         ("month_missing", "WAGE_REGISTER_MONTHS"),
         ("month_order", "WAGE_REGISTER_MONTHS"),
+        ("month_twice", "WAGE_REGISTER_MONTHS"),
     ],
 )
 def test_t8_a_missing_input_refuses_and_leaves_nothing(tmp_path, fault, code):
@@ -375,6 +376,7 @@ def test_t8_a_missing_input_refuses_and_leaves_nothing(tmp_path, fault, code):
         "company_month": {"register_months": (*months[:-1], emptied)},
         "month_missing": {"register_months": months[:-1]},
         "month_order": {"register_months": (months[1], months[0], *months[2:])},
+        "month_twice": {"register_months": (months[0], months[0], *months[2:])},
     }[fault]
     inputs = replace(whole, **change)
     assert refusal_code(lambda: write_pay(walk, inputs, tmp_path)) == code

@@ -253,28 +253,49 @@ def _write_tables(
             # What is written is on the disk before the next month is asked for.
             file_handle.flush()
             record_handle.flush()
-            groups = _files_of(_month_rows(next(source, None), index))
-            if month == STOCK_PERIOD:
-                filed = {
-                    employer: rows
-                    for employer, rows in groups.items()
-                    if not _late(seed, employer, rate)
-                }
-                late = len(groups) - len(filed)
-                groups = filed
-            for employer, rows in groups.items():
-                # An identifier is taken only for a file that is written.
-                file_id = identifiers.next()
-                file_writer.writerow(_file_row(file_id, employer, index, rows))
-                for sequence, record in enumerate(rows, 1):
-                    record_writer.writerow(
-                        _record_row(file_id, sequence, record, record_writer.fieldnames)
-                    )
-            files[month] = len(groups)
-            records[month] = sum(len(rows) for rows in groups.values())
+            files[month], records[month], left_out = _write_month(
+                next(source, None),
+                index,
+                rate,
+                seed,
+                identifiers,
+                file_writer,
+                record_writer,
+            )
+            late += left_out
         if next(source, None) is not None:
             _refuse(FEED_MONTH_EXTRA)
     return files, records, late
+
+
+def _write_month(
+    given: Iterable[MonthRecord] | None,
+    index: int,
+    rate: Fraction,
+    seed: str,
+    identifiers: IdentifierSequence,
+    file_writer: csv.DictWriter[str],
+    record_writer: csv.DictWriter[str],
+) -> tuple[int, int, int]:
+    """Files, records and late employers of one month; none of its rows is kept."""
+    groups = _files_of(_month_rows(given, index))
+    due = len(groups)
+    if WINDOW[index] == STOCK_PERIOD:
+        groups = {
+            employer: rows
+            for employer, rows in groups.items()
+            if not _late(seed, employer, rate)
+        }
+    for employer, rows in groups.items():
+        # An identifier is taken only for a file that is written.
+        file_id = identifiers.next()
+        file_writer.writerow(_file_row(file_id, employer, index, rows))
+        for sequence, record in enumerate(rows, 1):
+            record_writer.writerow(
+                _record_row(file_id, sequence, record, record_writer.fieldnames)
+            )
+    written = sum(len(rows) for rows in groups.values())
+    return len(groups), written, due - len(groups)
 
 
 def _month_rows(given: Iterable[MonthRecord] | None, index: int) -> list[MonthRecord]:

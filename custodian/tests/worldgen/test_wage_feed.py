@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import random
+import weakref
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import replace
@@ -1066,6 +1067,24 @@ def test_t6_one_month_is_held_at_a_time(tmp_path: Path) -> None:
     assert result.report.verdict == "pass"
     sizes = [len(small_month(month)) for month in WINDOW]
     assert seen == [sum(sizes[:index]) for index in range(len(WINDOW))]
+
+
+def test_t6_the_records_of_a_month_are_let_go_before_the_next(tmp_path: Path) -> None:
+    """Nothing keeps a record of a month when the next month is asked for."""
+    alive: list[int] = []
+    handed: list[weakref.ref[MonthRecord]] = []
+
+    def watching() -> Iterator[tuple[MonthRecord, ...]]:
+        for month in WINDOW:
+            alive.append(sum(record() is not None for record in handed))
+            held = small_month(month)
+            handed[:] = [weakref.ref(record) for record in held]
+            assert handed
+            yield held
+            del held
+
+    assert write(tmp_path, watching()).report.verdict == "pass"
+    assert alive == [0] * len(WINDOW)
 
 
 def shuffled_world(order: int) -> Iterator[tuple[MonthRecord, ...]]:
