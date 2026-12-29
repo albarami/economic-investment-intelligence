@@ -3,6 +3,7 @@
 Every cell, place, category and count here is invented.
 """
 
+import hashlib
 import json
 from dataclasses import replace
 from decimal import Decimal
@@ -795,3 +796,14 @@ def test_a_changed_input_gives_another_digest_in_its_own_field(
     assert other.rows_sha256 == base.rows_sha256
     assert other.cell_weights == base.cell_weights
     assert other.attraction == base.attraction
+
+
+def test_the_written_form_behind_a_mapping_digest_stands():
+    # A review records this digest. Another spacing or order would void it.
+    rows = (
+        CategoryGroup("eatery_inv", "restaurant"),
+        CategoryGroup("bistro_inv", "restaurant"),
+        CategoryGroup("é_inv", "cafe"),
+    )
+    written = rb'[["bistro_inv","restaurant"],["eatery_inv","restaurant"],["\u00e9_inv","cafe"]]'
+    assert mapping_digest(rows) == hashlib.sha256(written).hexdigest()

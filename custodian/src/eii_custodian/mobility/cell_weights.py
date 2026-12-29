@@ -8,14 +8,13 @@ result holds area rows, three whole numbers and digests, and its printed form
 shows the digests alone.
 """
 
-import hashlib
-import json
 from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 
+from eii_custodian.mobility.dated import _digest
 from eii_custodian.mobility.door import once, typed_mapping, typed_rows, whole
 from eii_custodian.mobility.inputs import (
     PRESENCE_RESOLUTIONS,
@@ -171,12 +170,6 @@ def cell_pull(
             ]
         ),
     )
-
-
-def _digest(value: object) -> str:
-    """SHA-256 of the JSON of rows that already stand in their fixed order."""
-    payload = json.dumps(value, separators=(",", ":"))
-    return hashlib.sha256(payload.encode("ascii")).hexdigest()
 
 
 def _presence_zones(frame: tuple[FrameCell, ...]) -> dict[int, str]:
