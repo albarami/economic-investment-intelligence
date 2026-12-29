@@ -6890,3 +6890,8 @@ reason = "Both sides always have the same length: _housing returns one row for e
 module = "custodian/src/eii_custodian/worldgen/residence/people.py"
 mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -5,7 +5,7 @@\n     for m, residents in _zone_targets(data).items():\n         workers = _employed(data, residents, data.employed[m])\n         homes = _housing(data, m, residents)\n-        for z, row in zip(residents, homes, strict=True):\n+        for z, row in zip(residents, homes, strict=False):\n             counts[z] = _zone_counts(data, z, row, workers[z])\n         if data.covered is not None:\n             covered = data.covered[m]"
 reason = "Both sides always have the same length: _housing returns one row for each zone of the residents mapping, in its order. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/mobility/trips.py"
+mutation = "--- src/eii_custodian/mobility/trips.py\n+++ src/eii_custodian/mobility/trips.py\n@@ -21,7 +21,7 @@\n         for slot, there in enumerate(by_slot):\n             more = there - by_slot[slot - 1]\n             if more:\n-                start, end = (home, place) if more > 0 else (place, home)\n+                start, end = (home, place) if more >= 0 else (place, home)\n                 trips.append(\n                     _trip(\n                         inputs,"
+reason = "The line stands behind if more:, so more is never zero there, and more >= 0 is the same as more > 0 for every other whole number."
