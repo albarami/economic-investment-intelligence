@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 import yaml
 from custodian.tests.repository_root import repository_root
+from custodian.tests.worldgen.calibration_table import TABLE_HEADING, table_rows
 from custodian.tests.worldgen.test_wage_feed import DECEMBER, WINDOW, table, write
 from custodian.tests.worldgen.test_wage_month_parts import (
     DAYS,
@@ -74,8 +75,6 @@ NOT_CARRIED = {
     "wage.within_cell_sigma": UNREAD,
     "wage.allowance_ratio": UNREAD,
 }
-TABLE_HEADING = "### 3.1 Starting table"
-WAGE_KEY = re.compile(r"[`*_\s]*(wage\.[\w.]+)[`*_\s]*$")
 CELL = re.compile(
     r"^(?P<value>\S+) \((?P<low>\S+) to (?P<high>\S+); sweep (?P<sweep>\S+)\)"
 )
@@ -106,27 +105,8 @@ def _share_text(token: str, percent: bool) -> str:
 
 def wage_lines(text: str) -> dict[str, list[str]]:
     """The wage rows of the table of section 3.1; one that stands elsewhere refuses."""
-    lines = text.splitlines()
-    assert lines.count(TABLE_HEADING) == 1, "heading of the table"
-    head = lines.index(TABLE_HEADING)
-    while not lines[head].startswith("| Key |"):
-        head += 1
-        assert not lines[head].startswith("#"), "head of the table"
-    end = next((n for n in range(head, len(lines)) if not lines[n].strip()), len(lines))
-    found: dict[str, list[str]] = {}
-    for number, line in enumerate(lines):
-        # A row is known by its first cell, however it is spaced or framed.
-        row = line.strip().removeprefix("|").removesuffix("|")
-        cells = [cell.strip() for cell in re.split(r"(?<!\\)\|", row)]
-        named = WAGE_KEY.match(cells[0])
-        if len(cells) == 1 or named is None:
-            continue
-        key = named[1]
-        assert head < number < end, f"row outside the table {key}"
-        assert len(cells) == 4, f"form of the row {key}"
-        assert key not in found, f"doubled row {key}"
-        found[key] = cells
-    return found
+    rows = table_rows(text)
+    return {key: cells for key, cells in rows.items() if key.startswith("wage.")}
 
 
 def check_inventory(text: str, raw: dict) -> None:
