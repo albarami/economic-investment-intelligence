@@ -167,7 +167,7 @@ def _groups(document: dict[str, Any]) -> None:
         refuse("RECORD_BINDING")
 
 
-def _scale(value: object) -> str:
+def scale_text(value: object) -> str:
     if type(value) is not str and type(value) is not Fraction:
         refuse("RECORD_SCALE")
     failed = False
@@ -211,7 +211,7 @@ def _read(body: bytes, roots: frozenset[str]) -> str:
         refuse("RECORD_COMMIT")
     if type(document["seed"]) is not str or not document["seed"].strip():
         refuse("RECORD_SEED")
-    _scale(document["scale"])
+    scale_text(document["scale"])
     if not valid_hash(document["build_identity_sha256"]):
         refuse("RECORD_DIGEST")
     identity = _identity(document)
@@ -321,7 +321,7 @@ def build_identity(
         "calibration_set": calibration,
         "groups": confirmation,
         "group_list": group_list,
-        "scale": _scale(scale),
+        "scale": scale_text(scale),
     }
     # Convert handed tuples to the wire lists with the existing encoding only.
     failed = False
