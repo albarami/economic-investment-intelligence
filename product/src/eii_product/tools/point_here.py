@@ -611,6 +611,12 @@ class _Spot:
         """Select by the published outline, including its edge, before choosing a year."""
         if not {"district", "pub_land_price"} <= self.read.declared:
             return _slot(NO_COVERAGE, NOT_RELEASED, items=[], outlines_disagree=[])
+        # One order, by character code, for the answer and for its check: a
+        # database may sort words by its language, and the two would differ.
+        prices = sorted(
+            prices,
+            key=lambda row: (row["district_key"], row["use_category"], row["period"]),
+        )
         by_key = {row["district_key"]: row for row in districts}
         groups: dict[str, list[Mapping[str, Any]]] = {}
         for row in prices:
