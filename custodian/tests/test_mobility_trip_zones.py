@@ -8,7 +8,7 @@ import pytest
 from custodian.tests.mobility_fixtures import ZONE_A, ZONE_B, every_trip, stock
 from custodian.tests.test_mobility_home_zone import FLOW, _town
 
-from eii_custodian.mobility import inputs
+from eii_custodian.mobility import cube, inputs
 from eii_custodian.mobility.feed import _factors, _flow_rows
 from eii_custodian.mobility.models import LabourPlacement, TripStart
 
