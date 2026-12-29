@@ -3,6 +3,7 @@
 import ast
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -12,14 +13,71 @@ from eii_product.api.area_context import ReadOnce
 from eii_product.tools import plot_index
 
 ROOT = Path(__file__).resolve().parents[2]
+LIMIT = 30  # seconds: a fault in the helper fails here and never hangs the part
+
+
+class _OlderIndex:
+    """An index whose thread began before this test counted freeze calls."""
+
+    def __init__(self, index, release, finished):
+        self._index = index
+        self._release = release
+        self._finished = finished
+
+    def settle_now(self):
+        """Let the older thread call settle, and wait until that call returns."""
+        self._release.set()
+        assert self._finished.wait(LIMIT), "the older index did not settle in time"
+        self._index.join(LIMIT)
+        assert not self._index._thread.is_alive(), "the older index did not end"
 
 
 @pytest.fixture
-def settled(monkeypatch):
-    """Count the calls that take the held objects out; none is really made."""
+def older_index(monkeypatch):
+    """Hold an index thread at settle until the test lets it go."""
+    entered = threading.Event()
+    release = threading.Event()
+    finished = threading.Event()
+    real_settle = plot_index.settle
+
+    def held_settle():
+        entered.set()
+        assert release.wait(LIMIT), "the older index was never let go"
+        try:
+            real_settle()
+        finally:
+            finished.set()
+
+    monkeypatch.setattr(plot_index, "prepare_areas", lambda *_: None)
+    monkeypatch.setattr(plot_index, "build_tables", lambda *_: {})
+    monkeypatch.setattr(plot_index, "settle", held_settle)
+    index = plot_index.PlotIndex(ROOT, {}, {})
+    index.start()
+    assert entered.wait(LIMIT), "the older index did not reach settle"
+    held = _OlderIndex(index, release, finished)
+    try:
+        yield held
+    finally:
+        held.settle_now()
+        monkeypatch.setattr(plot_index, "settle", kept.settle)
+
+
+@pytest.fixture
+def settled(monkeypatch, request):
+    """Count freeze calls of this test thread and of threads begun in the test."""
+    if "older_index" in request.fixturenames:
+        request.getfixturevalue("older_index")
     calls = []
+    owner = threading.current_thread()
+    born_before = frozenset(threading.enumerate())
+
+    def freeze():
+        current = threading.current_thread()
+        if current is owner or current not in born_before:
+            calls.append(1)
+
     monkeypatch.setattr(kept, "_serving", False)
-    monkeypatch.setattr(kept.gc, "freeze", lambda: calls.append(1))
+    monkeypatch.setattr(kept.gc, "freeze", freeze)
     return calls
 
 
@@ -67,6 +125,74 @@ def test_a_failed_plot_index_settles_nothing(settled, monkeypatch):
     index.start()
     index.join()
     assert index.ready() is None and settled == []
+
+
+def test_an_older_index_does_not_add_to_the_plot_index_count(
+    settled, older_index, monkeypatch
+):
+    kept.serve_for_life()
+    older_index.settle_now()
+    monkeypatch.setattr(plot_index, "prepare_areas", lambda *_: None)
+    monkeypatch.setattr(plot_index, "build_tables", lambda *_: {})
+    monkeypatch.setattr(plot_index, "settle", kept.settle)
+    index = plot_index.PlotIndex(ROOT, {}, {})
+    index.start()
+    index.join()
+    assert index.ready() == {} and settled == [1]
+
+
+def test_an_older_index_does_not_add_to_the_kept_read_count(settled, older_index):
+    kept.serve_for_life()
+    older_index.settle_now()
+    answers = iter([ValueError("refused"), ["kept"]])
+
+    def read():
+        answer = next(answers)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    once = ReadOnce(read)
+    with pytest.raises(ValueError, match="refused"):
+        once()
+    assert settled == []
+    assert once() is once()
+    assert settled == [1]
+
+
+def test_an_older_index_does_not_add_to_the_failed_index_count(
+    settled, older_index, monkeypatch
+):
+    def refuse(*_):
+        raise ValueError("refused")
+
+    kept.serve_for_life()
+    older_index.settle_now()
+    monkeypatch.setattr(plot_index, "prepare_areas", refuse)
+    monkeypatch.setattr(plot_index, "settle", kept.settle)
+    index = plot_index.PlotIndex(ROOT, {}, {})
+    index.start()
+    index.join()
+    assert index.ready() is None and settled == []
+
+
+def test_an_index_of_this_test_that_settles_twice_is_counted_twice(
+    settled, monkeypatch
+):
+    kept.serve_for_life()
+    real_settle = plot_index.settle
+
+    def twice():
+        real_settle()
+        real_settle()
+
+    monkeypatch.setattr(plot_index, "prepare_areas", lambda *_: None)
+    monkeypatch.setattr(plot_index, "build_tables", lambda *_: {})
+    monkeypatch.setattr(plot_index, "settle", twice)
+    index = plot_index.PlotIndex(ROOT, {}, {})
+    index.start()
+    index.join()
+    assert index.ready() == {} and settled == [1, 1]
 
 
 PROGRAM = """
