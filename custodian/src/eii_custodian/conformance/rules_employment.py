@@ -77,9 +77,9 @@ def check_employment(
         _sector_and_attributes(tally, rows)
     _dates_and_duplicates(tally, rows, dependencies)
     _register_month(tally, rows, dependencies)
-    _occupation(tally, rows, dependencies)
+    listed = _occupation(tally, rows, dependencies)
     _nationality(tally, rows, nationality)
-    _occupation_quality(tally, rows)
+    _occupation_quality(tally, rows, listed)
     _gender(tally, rows, dependencies)
 
 
@@ -192,7 +192,12 @@ def _major_group(target: str) -> str | None:
 
 def _occupation(
     tally: Tally, rows: tuple[Row, ...], dependencies: FeedDependencies
-) -> None:
+) -> frozenset[str]:
+    """Check the handed list of titles; return the titles that it lists.
+
+    A title is listed when reviewed rows hold it with one target. A pending row
+    does not list its title, and a title with two targets is not listed.
+    """
     tally.at(Step.EMPLOYMENT_OCCUPATION_MAP, TABLE_ORDINALS["employment_spell"])
     mapping = _map_rows(dependencies.occupation_map, "occupation", tally)
     released = dict(dependencies.occupation_release)
@@ -235,6 +240,7 @@ def _occupation(
             tally.once("DAT-31", "INVALID_MAJOR_GROUP")
         elif group != expected:
             tally.once("DAT-31", "MAJOR_GROUP_MISMATCH")
+    return frozenset(raw for raw, targets in promoting.items() if len(targets) == 1)
 
 
 def _nationality(
@@ -255,18 +261,31 @@ def _nationality(
             tally.hit("DAT-169", "NATIONALITY_NOT_IN_LIST", "employment_spell", index)
 
 
-def _occupation_quality(tally: Tally, rows: tuple[Row, ...]) -> None:
+def _occupation_quality(
+    tally: Tally, rows: tuple[Row, ...], listed: frozenset[str]
+) -> None:
+    """Count, in one walk, the rows without a code: no title, or a title not listed.
+
+    The first count is the share of DAT-34. The second is a note and no refusal:
+    a title of blanks alone is a title here, as it is for that share.
+    """
     if not rows:
         return
     tally.at(Step.EMPLOYMENT_QUALITY_ROWS, TABLE_ORDINALS["employment_spell"])
-    missing = sum(
-        1
-        for row in rows
-        if row.get("occupation_text", "") == "" and row.get("occupation_code", "") == ""
-    )
+    missing = unlisted = 0
+    for row in rows:
+        if row.get("occupation_code", "") != "":
+            continue
+        title = row.get("occupation_text", "")
+        if title == "":
+            missing += 1
+        elif title not in listed:
+            unlisted += 1
     tally.at(Step.EMPLOYMENT_QUALITY_END, TABLE_ORDINALS["employment_spell"])
     if share_exceeds(missing, len(rows), OCCUPATION_NULL_MAXIMUM):
         tally.once("DAT-34", "QUALITY_SHARE_MISMATCH")
+    if unlisted:
+        tally.note("DAT-31", "TITLE_NOT_LISTED", unlisted)
 
 
 def _gender(

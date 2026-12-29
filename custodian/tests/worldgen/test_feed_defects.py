@@ -499,7 +499,17 @@ def test_t4_noise_alone_passes_and_links_like_the_clean_feed(
     assert {contract: report.verdict for contract, report in world.reports.items()} == {
         contract: "pass" for contract in FEEDS
     }
-    assert all(report.entries == () for report in world.reports.values())
+    # Each repaired field is counted in a note of its table, and a note refuses
+    # nothing. The counts are those planted above, typed here by hand.
+    assert {contract: report.text() for contract, report in world.reports.items()} == {
+        "employment.v1": "DAT-02 SPELLING_REPAIRED_EMPLOYMENT_SPELL 100 pass\nfeed",
+        "wages.v1": (
+            "DAT-02 SPELLING_REPAIRED_SALARY_FILE 1 pass\n"
+            "DAT-02 SPELLING_REPAIRED_SALARY_RECORD 50 pass\n"
+            "feed"
+        ),
+        "residence.v1": "DAT-02 SPELLING_REPAIRED_RESIDENCE 50 pass\nfeed",
+    }
     assert world.link_on_pass() is not None
     assert world.linked() == clean_world.linked()
 
@@ -520,7 +530,10 @@ def test_t5_free_titles_pass_and_stand_without_a_group(
     )
     world = _World(tmp_path, made)
     assert world.reports["employment.v1"].verdict == "pass"
-    assert world.reports["employment.v1"].entries == ()
+    # The twenty planted titles are counted in one note, and nothing else is said.
+    assert world.reports["employment.v1"].text() == (
+        "DAT-31 TITLE_NOT_LISTED 20 pass\nfeed"
+    )
     report = world.link_on_pass()
     assert report is not None
 
