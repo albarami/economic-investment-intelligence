@@ -32,7 +32,7 @@ The day types are `weekday`, `friday` and `saturday` and the event days. The tas
 ## Consequences
 
 - During working hours the areas where people live look fuller than they are, and areas with public offices, or with industrial sites outside the private sector, look emptier. Evenings, Fridays, Saturdays, workers of private companies and visitors do not change by item 1.
-- The flows of the morning and the afternoon lack the work trips of these people, and so do the vehicles counted from them. The congestion check of the slice S4 gate names this beside its result.
+- The flows of the morning and the afternoon lack the work trips of these people, and so do the vehicles and the trips by public transport that are counted from them. The congestion check of the slice S4 gate names this beside its result.
 - How many people item 1 concerns is read from the table of all residents (decision 0243 item 7) and stands in the method text before the first run.
 - The contracts, the tables and the tests of the day types stay as they are.
 
