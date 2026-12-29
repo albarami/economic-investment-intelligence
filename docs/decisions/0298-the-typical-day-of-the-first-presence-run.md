@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-29. It takes effect with the written word of the advisor, after an independent read by another maker. Until then no code is written on it and no presence is run on the invented world |
+| Status | Items 1 to 3, 5 and 6 agreed by the main advisor in writing on 2026-12-29, 05:55, for building on invented fixtures, after an independent read by another maker. Item 4 carries the advisor's corrected words and waits for its own read and for the sign-off of the Arabic. The record allows no presence run on the invented world, no real run and no release |
 | Date | 2026-12-29 |
 | Owner | Lead 1 |
 | Scope | Where a person who works outside the private sector is during working hours, and which days the simulated presence and flows tell apart |
@@ -19,12 +19,12 @@ The day types are `weekday`, `friday` and `saturday` and the event days. The tas
 
 ## Decision
 
-1. **A person of the sector `other` stays in the home zone during the government working hours of section 12.5, on the days they apply.** The person makes no trip to work and none from work, and no job is placed for the person anywhere. Outside these hours the person behaves like every other working resident. The rule is one named function (SYN-49), and one test shows it on an invented person. **Nobody is lost and nobody is counted twice:** a second test on an invented world adds up, for every hour of every day type and season, the people who are at home, at work, on a trip or elsewhere, and finds the same total each time, the people of this item among them.
+1. **A person of the sector `other` stays in the home zone during the government working hours of section 12.5, on the days they apply.** The person makes no trip to work and none from work, and no job is placed for the person anywhere. Outside these hours the person behaves like every other working resident. The rule is one named function (SYN-49), and one test shows it on an invented person. **Nobody is lost and nobody is counted twice:** a second test on an invented world adds up, for every hour of every day type and season, the people who are in their home zone, at work, on a trip or elsewhere, and finds the same total each time, the people of this item among them.
 2. **Thursday is no day type of its own.** `weekday` stays Sunday to Thursday.
 3. **The month is no dimension of presence or flow.** The summer switch stays the only season. The visitors keep their season factors as they are.
 4. **The limits are said where the figures stand.** The catalogue holds these three sentences, each for its own card or layer, in English and in Arabic after the sign-off of the Arabic:
-   - "People who work outside the private sector are shown at home during working hours, because no published table says where they work. Their trips to and from work are missing. So areas with many homes can look too full in working hours, and areas with many such jobs too empty."
-   - "Weekday is the mean of Sunday to Thursday. Thursday evening can be busier."
+   - "People who work outside the private sector are kept in their home zone during working hours. The published sources used here do not locate these jobs. Their trips to and from work are missing. So areas with many homes can look too full in working hours, and areas with many such jobs too empty."
+   - "The weekday profile covers Sunday to Thursday. It does not tell Thursday evening apart."
    - "A typical day of the season, not of a named month."
 5. **Everything else stays complete.** The first run holds every hour situation, the three event days, the summer switch and every day type that the contract names. None is left out, merged or marked as done because of items 1 to 3, and the limits that the cards already carry stay beside the three new sentences.
 6. **The search for a better source stays open.** The record finds no table of these jobs by zone of work in the pack that was looked through; that is no proof that none exists. No place of work is inferred for these people from any other figure in the meantime.
@@ -41,7 +41,7 @@ The day types are `weekday`, `friday` and `saturday` and the event days. The tas
 - **Send these people to private companies.** Rejected: it says something false about real companies.
 - **Leave them out during working hours.** Rejected: people would vanish in the morning and come back in the afternoon.
 - **Send them to zones with public offices.** Better than item 1, and not possible without a published count of such jobs by zone of work.
-- **Thursday as a seventh day type.** Wanted later: somebody who plans a cafe asks for Thursday evening. It needs a new value in the contracts, the released tables and the hour situations, and the privacy checks must hold its figures apart from the mean of the week.
+- **Thursday as a seventh day type.** Wanted later: somebody who plans a cafe asks for Thursday evening. It needs a new value in the contracts, the released tables and the hour situations, and the privacy checks must hold its figures apart from the weekday profile.
 - **Twelve months.** Rejected for the first version: about six times the rows of the two seasons, near-equal figures side by side, and no published monthly count for an area to test them.
 
 ## Change triggers and rollback
