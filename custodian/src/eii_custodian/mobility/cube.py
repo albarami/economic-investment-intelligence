@@ -24,9 +24,6 @@ from eii_custodian.mobility.models import (
     HALF_HOURS,
     NON_EXEMPT_CATEGORIES,
     OFFICE_DAYS,
-    OUTDOOR_BAN_END,
-    OUTDOOR_BAN_START,
-    RAMADAN_WORK_MINUTES,
     RESIDENT_ACTIVITIES,
     SHIFT_DAYS,
     SLOT_MINUTES,
@@ -72,9 +69,13 @@ def hourly_trip_sum(first: Decimal, second: Decimal) -> Decimal:
     return first + second
 
 
-def outdoor_work_place(season: str, slot: int, work_place: str, home_place: str) -> str:
+def outdoor_work_place(
+    season: str, slot: int, work_place: str, home_place: str, schedule: Schedule
+) -> str:
     """Summer outdoor-work ban places the worker at accommodation."""
-    if season == "summer" and _in_window(slot, OUTDOOR_BAN_START, OUTDOOR_BAN_END):
+    if season == "summer" and _in_window(
+        slot, schedule.outdoor_ban_start, schedule.outdoor_ban_end
+    ):
         return home_place
     return work_place
 
@@ -205,13 +206,19 @@ def work_window(
         if activity == "student":
             return schedule.school_start, schedule.school_end
         if season == "ramadan":
-            return schedule.morning_start, schedule.morning_start + RAMADAN_WORK_MINUTES
+            return (
+                schedule.morning_start,
+                schedule.morning_start + schedule.ramadan_work_minutes,
+            )
         return schedule.morning_start, schedule.afternoon_start
     if activity in {"shift_worker", "outdoor_worker"}:
         if day not in SHIFT_DAYS:
             return None
         if season == "ramadan":
-            return schedule.morning_start, schedule.morning_start + RAMADAN_WORK_MINUTES
+            return (
+                schedule.morning_start,
+                schedule.morning_start + schedule.ramadan_work_minutes,
+            )
         return schedule.morning_start, schedule.afternoon_start
     if activity in RESIDENT_ACTIVITIES or activity == "visitor":
         return None
@@ -225,7 +232,7 @@ def schedule_state(
     window = work_window(activity, day, season, schedule)
     if window is not None and _in_window(slot, window[0], window[1]):
         if activity == "outdoor_worker":
-            place = outdoor_work_place(season, slot, "work", "home")
+            place = outdoor_work_place(season, slot, "work", "home", schedule)
             return place
         return "work"
     if window is not None and _in_window(slot, window[0] - SLOT_MINUTES, window[0]):

@@ -228,7 +228,9 @@ def write_build_manifest(path: Path, *, years: tuple[int, ...]) -> None:
             '"sched.school_day_start":\n  value: "06:45"\n'
             '"sched.school_day_end":\n  value: "13:45"\n'
             '"sched.friday_prayer_start":\n  value: "11:45"\n'
-            '"sched.friday_closure_minutes":\n  value: 80\n',
+            '"sched.friday_closure_minutes":\n  value: 80\n'
+            'sched.outdoor_ban: {status: ANCHORED, value: "10:00 to 15:30", source_ids: [S25]}\n'
+            "sched.ramadan_private_daily_hours: {status: ANCHORED, value: 6, source_ids: [S28]}\n",
         )
 
 

@@ -215,8 +215,14 @@ def test_published_rules_move_the_named_groups_only(tmp_path: Path) -> None:
     assert friday_closure_weight(
         "retail", "friday", 22, Decimal("6"), schedule
     ) == Decimal("6")
-    assert outdoor_work_place("summer", 24, "job-cell", "home-cell") == "home-cell"
-    assert outdoor_work_place("regular", 24, "job-cell", "home-cell") == "job-cell"
+    assert (
+        outdoor_work_place("summer", 24, "job-cell", "home-cell", schedule)
+        == "home-cell"
+    )
+    assert (
+        outdoor_work_place("regular", 24, "job-cell", "home-cell", schedule)
+        == "job-cell"
+    )
     assert schedule_state("office_worker", "weekday", "regular", 26, schedule) == "work"
     assert schedule_state("office_worker", "weekday", "ramadan", 26, schedule) == "home"
     assert (

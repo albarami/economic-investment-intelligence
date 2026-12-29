@@ -404,7 +404,12 @@ def _visitor_seasons(
 
 def load_schedule(path: Path) -> Schedule:
     """Read the published schedule clocks. Each value is the manifest entry's own."""
-    document = _yaml_document(path)
+    return _schedule(_yaml_document(path))
+
+
+def _schedule(document: object) -> Schedule:
+    from eii_custodian.mobility.published_rules import cube_hours
+
     found: dict[str, int] = {}
     for key, field in SCHEDULE_FIELDS:
         entry = _lookup(document, key)
@@ -420,6 +425,7 @@ def load_schedule(path: Path) -> Schedule:
         and 0 < found["friday_closure_minutes"]
     ):
         raise MobilityRefusal("missing_calibration")
+    ban_start, ban_end, ramadan_minutes = cube_hours(document)
     return Schedule(
         morning_start=found["morning_start"],
         afternoon_start=found["afternoon_start"],
@@ -429,6 +435,9 @@ def load_schedule(path: Path) -> Schedule:
         school_end=found["school_end"],
         friday_prayer_start=found["friday_prayer_start"],
         friday_closure_minutes=found["friday_closure_minutes"],
+        outdoor_ban_start=ban_start,
+        outdoor_ban_end=ban_end,
+        ramadan_work_minutes=ramadan_minutes,
     )
 
 

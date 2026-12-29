@@ -134,6 +134,83 @@ s4_t04:
   status: ANCHORED
   value: "15 September"
   source_ids: ["S25"]
+# S4-T04, document 05 §12.5. Each interval belongs to its opening day.
+"sched.government_work":
+  status: ANCHORED
+  value: "07:00 to 14:00"
+  source_ids: ["S22"]
+"sched.government_arrival":
+  status: ANCHORED
+  value: "06:30 to 08:30"
+  source_ids: ["S22"]
+"sched.metro":
+  status: ANCHORED
+  value: "05:00 to 01:00 next day"
+  source_ids: ["S24"]
+"sched.metro_friday":
+  status: ANCHORED
+  value: "09:00 to 01:00 next day"
+  source_ids: ["S24"]
+"sched.tram":
+  status: ANCHORED
+  value: "05:00 to 01:30 next day"
+  source_ids: ["S24"]
+"sched.tram_friday":
+  status: ANCHORED
+  value: "14:00 to 01:30 next day"
+  source_ids: ["S24"]
+"sched.outdoor_ban":
+  status: ANCHORED
+  value: "10:00 to 15:30"
+  source_ids: ["S25"]
+"sched.doha_bus_passengers_over":
+  status: ANCHORED
+  value: 25
+  source_ids: ["S26"]
+"sched.doha_morning":
+  status: ANCHORED
+  value: "06:00 to 08:00"
+  source_ids: ["S26"]
+"sched.doha_midday":
+  status: ANCHORED
+  value: "12:00 to 15:00"
+  source_ids: ["S26"]
+"sched.doha_evening":
+  status: ANCHORED
+  value: "17:00 to 20:00"
+  source_ids: ["S26"]
+"sched.ramadan_work_year":
+  status: ANCHORED
+  value: 2026
+  source_ids: ["S27", "S28"]
+"sched.ramadan_government":
+  status: ANCHORED
+  value: "09:00 to 14:00"
+  source_ids: ["S27"]
+"sched.ramadan_private_daily_hours":
+  status: ANCHORED
+  value: 6
+  source_ids: ["S28"]
+"sched.ramadan_private_weekly_hours":
+  status: ANCHORED
+  value: 36
+  source_ids: ["S28"]
+"sched.ramadan_rail_year":
+  status: ANCHORED
+  value: 2026
+  source_ids: ["S29"]
+"sched.ramadan_metro":
+  status: ANCHORED
+  value: "05:30 to 01:30 next day"
+  source_ids: ["S29"]
+"sched.ramadan_metro_friday_start":
+  status: ANCHORED
+  value: "09:30"
+  source_ids: ["S29"]
+"sched.ramadan_tram_friday":
+  status: ANCHORED
+  value: "14:30 to 02:00 next day"
+  source_ids: ["S29"]
 # S4-T07. Visitor season. The five slice S1 values stay unwritten.
 "mob.visitor_month_shape":
   status: ANCHORED
