@@ -268,6 +268,14 @@ class CategoryWeight:
 
 
 @dataclass(frozen=True)
+class CategoryLevel:
+    """One group level for timing, independent of its cells and place counts."""
+
+    category: str
+    level: Decimal
+
+
+@dataclass(frozen=True)
 class ShapeWeight:
     """Pooled hour-of-day shape for one category and base day. No venue shape."""
 
@@ -400,6 +408,7 @@ class Calibration:
     split_shift_share: Decimal
     national_day_trip_factor: Decimal | None
     shapes: tuple[ShapeWeight, ...]
+    category_levels: tuple[CategoryLevel, ...]
 
 
 @dataclass(frozen=True)

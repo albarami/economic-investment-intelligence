@@ -265,8 +265,13 @@ class ParquetReader:
             self.close()
             raise
 
-    def kv(self, path: Path, *, keys_only: bool = False) -> dict[str, str]:
-        """Decode values strictly, or retain only key presence with empty values."""
+    def _metadata(
+        self, path: Path, *, keys_only: bool = False
+    ) -> tuple[dict[str, str], tuple[tuple[str, str], ...]] | None:
+        """One read of the metadata, as a dictionary and as every pair in its order.
+
+        Decode values strictly, or retain only key presence with empty values.
+        """
         try:
             duckdb = importlib.import_module("duckdb")
             engine_error = _duckdb_error(duckdb)
@@ -287,12 +292,13 @@ class ParquetReader:
             )
         except (OSError, ValueError, TypeError, engine_error):
             self.close()
-            return {}
+            return None
         except BaseException:
             self.close()
             raise
         try:
             found: dict[str, str] = {}
+            pairs: list[tuple[str, str]] = []
             for key, value in rows:
                 errors = "replace" if keys_only else "strict"
                 text_key = (
@@ -307,12 +313,23 @@ class ParquetReader:
                 else:
                     text_value = str(value)
                 found[text_key] = text_value
+                pairs.append((text_key, text_value))
+            return found, tuple(pairs)
         except BaseException:
             # A key or value that is not UTF-8 raises as it always did, never {};
             # the read failed all the same, so the connection is closed first.
             self.close()
             raise
-        return found
+
+    def kv(self, path: Path, *, keys_only: bool = False) -> dict[str, str]:
+        """Key-value metadata of one Parquet file. An unreadable footer yields nothing."""
+        read = self._metadata(path, keys_only=keys_only)
+        return {} if read is None else read[0]
+
+    def footer(self, path: Path) -> tuple[tuple[str, str], ...] | None:
+        """Every metadata pair, repeated keys kept, or None for an unreadable footer."""
+        read = self._metadata(path)
+        return None if read is None else read[1]
 
     def batches(self, path: Path, size: int) -> BatchStream:
         """Yield (header, physical types), then nonempty lists of at most size rows.
@@ -424,6 +441,16 @@ def parquet_kv(
         return reader.kv(path, keys_only=True) if keys_only else reader.kv(path)
     with ParquetReader() as own:
         return own.kv(path, keys_only=True) if keys_only else own.kv(path)
+
+
+def parquet_footer(
+    path: Path, reader: ParquetReader | None = None
+) -> tuple[tuple[str, str], ...] | None:
+    """Every metadata pair of one Parquet file, or None for an unreadable footer."""
+    if reader is not None:
+        return reader.footer(path)
+    with ParquetReader() as own:
+        return own.footer(path)
 
 
 def read_table(

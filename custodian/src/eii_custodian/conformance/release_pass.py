@@ -8,9 +8,8 @@ from eii_custodian.conformance.constants import (
     FORBIDDEN_RELEASE_COLUMNS,
     PUBLIC_SPLIT_TABLES,
     SEX_GENDER_COLUMNS,
-    SYNTHETIC_PREFIXES,
 )
-from eii_custodian.conformance.identifiers import normalise
+from eii_custodian.conformance.identifiers import holds_identifier
 from eii_custodian.conformance.models import ReleaseDependencies
 from eii_custodian.conformance.release_tables import PROTECTED, REGISTRY, SIMULATED
 from eii_custodian.conformance.tally import Tally
@@ -92,11 +91,12 @@ def structural_rules(
     metadata: dict[str, dict[str, str]],
     dependencies: ReleaseDependencies,
     tally: Tally,
+    metadata_pairs: dict[str, tuple[tuple[str, str], ...]] | None = None,
 ) -> None:
     """Rules this pass adds on top of the column registry."""
     artefact_inventory(kind, manifest, tally)
     source_identity(manifest, tally)
-    identifier_text(manifest, metadata, tally)
+    identifier_text(manifest, metadata, tally, metadata_pairs)
     public_only_guard(kind, tables, tally)
     register_containment(tables, dependencies, tally)
     registration_in_release(tables, dependencies, tally)
@@ -164,19 +164,37 @@ def source_identity(manifest: Json, tally: Tally) -> None:
             tally.once("DAT-80", "SOURCE_DATE")
 
 
-def identifier_text(
-    manifest: Json, metadata: dict[str, dict[str, str]], tally: Tally
-) -> None:
-    """The five synthetic prefixes are refused in the manifest and in Parquet metadata."""
-    texts: list[str] = []
-    _strings(manifest, texts)
-    for values in metadata.values():
-        texts.extend(values.values())
-    for text in texts:
-        folded = normalise(text)
-        if any(prefix in folded for prefix in SYNTHETIC_PREFIXES):
+def identifier_walk(value: object, tally: Tally) -> None:
+    if isinstance(value, str):
+        if holds_identifier(value):
             tally.once("DAT-83", "IDENTIFIER_IN_RELEASE")
-            return
+        return
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if isinstance(key, str) and holds_identifier(key):
+                tally.once("DAT-83", "IDENTIFIER_IN_RELEASE")
+            identifier_walk(item, tally)
+        return
+    if isinstance(value, list):
+        for item in value:
+            identifier_walk(item, tally)
+
+
+def identifier_text(
+    manifest: Json,
+    metadata: dict[str, dict[str, str]],
+    tally: Tally,
+    metadata_pairs: dict[str, tuple[tuple[str, str], ...]] | None = None,
+) -> None:
+    """The old and address prefixes are refused in the manifest and in Parquet metadata."""
+    identifier_walk(manifest, tally)
+    pairs_by_table = [tuple(values.items()) for values in metadata.values()]
+    pairs_by_table.extend((metadata_pairs or {}).values())
+    for pairs in pairs_by_table:
+        for key, value in pairs:
+            if holds_identifier(key) or holds_identifier(value):
+                tally.once("DAT-83", "IDENTIFIER_IN_RELEASE")
+                return
 
 
 def public_only_guard(
@@ -513,14 +531,3 @@ def _crs_ok(crs: object) -> bool:
     return (authority == "OGC" and code.upper() == "CRS84") or (
         authority == "EPSG" and code == "4326"
     )
-
-
-def _strings(value: object, found: list[str]) -> None:
-    if isinstance(value, str):
-        found.append(value)
-    elif isinstance(value, dict):
-        for item in value.values():
-            _strings(item, found)
-    elif isinstance(value, list):
-        for item in value:
-            _strings(item, found)

@@ -7,6 +7,7 @@ from unittest.mock import patch
 import pytest
 from wage_swap_fixture import base_request
 
+from eii_custodian.conformance.feed_hash import feed_sha256
 from eii_custodian.linkage.link_report import LinkageReport
 from eii_custodian.worldgen.adapters import wage_swap as swap
 
@@ -105,9 +106,16 @@ def test_exact_written_bundle_and_manifests(tmp_path: Path) -> None:
         b'"origin": "synthetic", "z": "invented"}\n'
     )
     manifest = swap._write_adapter_manifest(request, bundle)
+    coverage_hash, manifest_hash = (
+        hashlib.sha256((bundle / name).read_bytes()).hexdigest()
+        for name in ("coverage.json", "feed_manifest.json")
+    )
+    whole = feed_sha256(bundle, "wages.v1")
     assert manifest == request.output_dir / "adapter_manifest.json"
     assert manifest.read_text(encoding="utf-8") == (
-        '{"fixture_name": "invented_wage_swap", "generator_name": "wage_swap", '
+        f'{{"declarations": {{"coverage.json": "{coverage_hash}", '
+        f'"feed_manifest.json": "{manifest_hash}"}}, "feed_sha256": "{whole}", '
+        '"fixture_name": "invented_wage_swap", "generator_name": "wage_swap", '
         '"generator_version": "1", "method": "wage_swap", "method_version": "1", '
         '"origin": "synthetic", "provenance": "Synthetic", '
         '"seed": "invented-wage-swap-seed", "tables": '

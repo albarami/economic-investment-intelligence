@@ -20,9 +20,8 @@ from eii_custodian.conformance.constants import (
     SHARED_RULES,
     SITUATION_KEYS,
     SUPPRESSION_CODES,
-    SYNTHETIC_PREFIXES,
 )
-from eii_custodian.conformance.identifiers import normalise
+from eii_custodian.conformance.identifiers import holds_identifier
 from eii_custodian.conformance.locate import PathRefusal, resolve_inside, under_vault
 from eii_custodian.conformance.marker import MARKER_KEYS, check_level
 from eii_custodian.conformance.models import NationalityList, ReleaseDependencies
@@ -30,6 +29,7 @@ from eii_custodian.conformance.nationality import resolve_nationality_groups
 from eii_custodian.conformance.readers import (
     ParquetReader,
     ReadFailure,
+    parquet_footer,
     parquet_kv,
     read_table,
     sha256_file,
@@ -52,7 +52,11 @@ from eii_custodian.conformance.release_checks import (
     rules,
     units,
 )
-from eii_custodian.conformance.release_pass import split_units, structural_rules
+from eii_custodian.conformance.release_pass import (
+    identifier_walk,
+    split_units,
+    structural_rules,
+)
 from eii_custodian.conformance.release_tables import (
     ALLOW,
     FEED_SPLIT_TABLES,
@@ -94,7 +98,7 @@ def check_release(
     kind = str(manifest.get("release_kind", ""))
     declared = _declared_names(manifest)
     with ParquetReader() as reader:
-        tables, headers, physical, metadata = _load_tables(
+        tables, headers, physical, metadata, metadata_pairs = _load_tables(
             release, manifest, tally, reader
         )
     _markers(manifest, tables, headers, metadata, tally)
@@ -118,7 +122,7 @@ def check_release(
         )
         registry_rows(name, rows, tally)
         _values(name, rows, nationality, window, tally)
-    structural_rules(kind, tables, manifest, metadata, supplied, tally)
+    structural_rules(kind, tables, manifest, metadata, supplied, tally, metadata_pairs)
     release_agreements(tables, manifest, supplied, tally)
     parents: dict[tuple[str, ...], str] = {
         cast(tuple[str, ...], key): value
@@ -216,7 +220,7 @@ def _markers(
 
 def _wkb_rejected(path: Path, exc: ReadFailure, reader: ParquetReader) -> bool:
     """DuckDB refuses a GeoParquet value whose well-known binary does not parse."""
-    if "geo" not in parquet_kv(path, reader):
+    if "geo" not in parquet_kv(path, reader, keys_only=True):
         return False
     cause = exc.__cause__
     text = str(cause) if cause is not None else ""
@@ -225,13 +229,21 @@ def _wkb_rejected(path: Path, exc: ReadFailure, reader: ParquetReader) -> bool:
 
 def _release_metadata(
     path: Path, reader: ParquetReader, tally: Tally
-) -> dict[str, str]:
-    """Refuse undecodable metadata, retaining its own key presence for Public checks."""
+) -> tuple[dict[str, str], tuple[tuple[str, str], ...]]:
+    """The metadata as a dictionary and as every pair, repeated keys kept.
+
+    An unreadable footer is refused. Undecodable metadata is refused too, and its
+    own key presence stays for the Public checks.
+    """
     try:
-        return parquet_kv(path, reader)
+        footer = parquet_footer(path, reader)
     except UnicodeError:
         tally.once("DAT-82", "PARQUET_UNREADABLE")
-        return parquet_kv(path, reader, keys_only=True)
+        return parquet_kv(path, reader, keys_only=True), ()
+    if footer is None:
+        tally.once("DAT-82", "PARQUET_UNREADABLE")
+        return {}, ()
+    return dict(footer), footer
 
 
 def _declared_names(manifest: Json) -> tuple[str, ...]:
@@ -245,13 +257,16 @@ class _DoubledMember(ValueError):
     """A JSON object names one member twice."""
 
 
-def _members_once(pairs: list[tuple[str, Any]]) -> Json:
-    """One JSON object of the manifest. A member written twice is refused."""
-    found: Json = {}
-    for name, value in pairs:
-        if name in found:
-            raise _DoubledMember
-        found[name] = value
+def _members_once(pairs: list[tuple[str, Any]], tally: Tally) -> Json:
+    """One JSON object of the manifest. A member written twice is refused.
+
+    The refused object reaches no later check, so its identifiers are named here.
+    """
+    found: Json = dict(pairs)
+    if len(found) != len(pairs):
+        for name, value in pairs:
+            identifier_walk({name: value}, tally)
+        raise _DoubledMember
     return found
 
 
@@ -260,10 +275,12 @@ def _manifest(release: Path, tally: Tally) -> Json | None:
     if not path.is_file():
         tally.once("DAT-70", "MISSING_FILE")
         return None
+
+    def members(pairs: list[tuple[str, Any]]) -> Json:
+        return _members_once(pairs, tally)
+
     try:
-        loaded = json.loads(
-            path.read_text(encoding="utf-8"), object_pairs_hook=_members_once
-        )
+        loaded = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=members)
     except (json.JSONDecodeError, _DoubledMember):
         tally.once("DAT-70", "MANIFEST_INVALID")
         return None
@@ -283,15 +300,17 @@ def _load_tables(
     dict[str, tuple[str, ...]],
     dict[str, tuple[str, ...]],
     dict[str, dict[str, str]],
+    dict[str, tuple[tuple[str, str], ...]],
 ]:
     raw = manifest.get("tables")
     tables: dict[str, tuple[Row, ...]] = {}
     headers: dict[str, tuple[str, ...]] = {}
     physicals: dict[str, tuple[str, ...]] = {}
     metadata: dict[str, dict[str, str]] = {}
+    metadata_pairs: dict[str, tuple[tuple[str, str], ...]] = {}
     if not isinstance(raw, list):
         tally.once("DAT-70", "MANIFEST_INVALID")
-        return tables, headers, physicals, metadata
+        return tables, headers, physicals, metadata, metadata_pairs
     for item in raw:
         if not isinstance(item, dict):
             tally.once("DAT-70", "MANIFEST_INVALID")
@@ -336,7 +355,9 @@ def _load_tables(
             tables[name] = rows
             headers[name] = header
             physicals[name] = physical
-            metadata[name] = _release_metadata(path, reader, tally)
+            metadata[name], metadata_pairs[name] = _release_metadata(
+                path, reader, tally
+            )
         expected_hash = item.get("sha256")
         if not isinstance(expected_hash, str):
             tally.once("DAT-82", "MANIFEST_INVALID")
@@ -347,7 +368,7 @@ def _load_tables(
             tally.once("DAT-82", "MANIFEST_INVALID")
         elif expected_rows != len(rows):
             tally.once("DAT-82", "ROW_COUNT_MISMATCH")
-    return tables, headers, physicals, metadata
+    return tables, headers, physicals, metadata, metadata_pairs
 
 
 def _membership(
@@ -389,6 +410,9 @@ def _columns(
         tally.once("DAT-71", "COLUMN_NOT_ALLOWED")
     if header & FORBIDDEN_RELEASE_COLUMNS:
         tally.once("DAT-83", "FORBIDDEN_IDENTIFIER_COLUMN")
+    for column in header:
+        if holds_identifier(column):
+            tally.once("DAT-83", "IDENTIFIER_IN_RELEASE")
     if "firm_key" in header:
         tally.once("DAT-83", "FIRM_KEY")
     if "registration_number" in header and name not in REGISTRATION_TABLES:
@@ -449,8 +473,7 @@ def _values(
 ) -> None:
     for row in rows:
         for value in row.values():
-            folded = normalise(value)
-            if any(prefix in folded for prefix in SYNTHETIC_PREFIXES):
+            if holds_identifier(value):
                 tally.once("DAT-83", "IDENTIFIER_IN_RELEASE")
         if "housing_class" in row and row["housing_class"] not in HOUSING:
             tally.once("DAT-127", "HOUSING_CLASS")

@@ -14,6 +14,7 @@ from eii_custodian.mobility.models import (
     BoundSeasons,
     BuildMetadata,
     Calibration,
+    CategoryLevel,
     CategoryWeight,
     CellWeight,
     EventNumbers,
@@ -262,6 +263,9 @@ def calibration(
         split_shift_share=Decimal("0"),
         national_day_trip_factor=Decimal("1.5"),
         shapes=shapes(categories),
+        category_levels=tuple(
+            CategoryLevel(category, Decimal(1)) for category in categories
+        ),
     )
 
 

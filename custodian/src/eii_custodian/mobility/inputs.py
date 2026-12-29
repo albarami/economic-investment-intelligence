@@ -27,9 +27,11 @@ from eii_custodian.mobility.door import (
 from eii_custodian.mobility.models import (
     CELL_KINDS,
     EXACT,
+    EXEMPT_CATEGORIES,
     GENDER_VALUES,
     HALF_HOURS,
     HOURS,
+    NON_EXEMPT_CATEGORIES,
     ORDINARY_DAYS,
     S1_UNWRITTEN,
     SEASONS,
@@ -42,6 +44,7 @@ from eii_custodian.mobility.models import (
     BusynessRow,
     CacheEntry,
     Calibration,
+    CategoryLevel,
     CategoryWeight,
     CellWeight,
     EventNumbers,
@@ -106,6 +109,7 @@ AGGREGATE_FIELDS = frozenset(
         CellWeight,
         TravelCost,
         CategoryWeight,
+        CategoryLevel,
         ShapeWeight,
     )
     for item in fields(cls)
@@ -238,7 +242,7 @@ def cell_shares(
     Only give its remainder to a cell with weight, and never allocate
     more than the stock left by the preceding cells.
     """
-    if context is EXACT:
+    if context.prec >= EXACT.prec:
         items = tuple(item for item in items if item[1] > 0)
     placed = Decimal(0)
     for index, (cell, weight) in enumerate(items):
@@ -246,7 +250,7 @@ def cell_shares(
             share = context.subtract(count, placed)
         else:
             share = count * weight / total
-            if context is EXACT:
+            if context.prec >= EXACT.prec:
                 share = min(share, context.subtract(count, placed))
             placed = context.add(placed, share)
         yield cell, share
@@ -554,6 +558,7 @@ def admit_inputs(request: object) -> CheckedInputs:
     _margins(request.stocks, request.labour, request.frame)
     shapes = _shapes(request.calibration)
     attraction = _attraction(request.calibration, request.frame)
+    _category_levels(request.calibration)
     costs = _costs(request.costs, request.stocks, request.frame, event_cells)
     _event_numbers(request.events)
     return CheckedInputs(
@@ -607,6 +612,7 @@ def _types(request: PresenceRequest) -> None:
     typed_rows(request.nationality, NationalityCount)
     typed_rows(request.cell_weights, CellWeight)
     typed_rows(request.calibration.attraction, CategoryWeight)
+    typed_rows(request.calibration.category_levels, CategoryLevel)
     typed_rows(request.calibration.shapes, ShapeWeight)
     typed_rows((request.metadata,), BuildMetadata)
     typed_rows(tuple(typed_mapping(request.events).values()), EventNumbers)
@@ -632,6 +638,7 @@ def _once(request: PresenceRequest) -> None:
         tuple((row.origin_zone, row.destination_zone) for row in request.costs),
         tuple((row.zone, row.cell, row.kind) for row in request.cell_weights),
         tuple((row.cell, row.category) for row in request.calibration.attraction),
+        tuple(row.category for row in request.calibration.category_levels),
         tuple(
             (row.category, row.day_type, row.hour) for row in request.calibration.shapes
         ),
@@ -748,6 +755,21 @@ def _shapes(calibration: Calibration) -> dict[tuple[str, str, int], Decimal]:
     return found
 
 
+def _category_levels(calibration: Calibration) -> None:
+    """Admit each timing level separately from the attraction of its cells."""
+    levels = {row.category: row.level for row in calibration.category_levels}
+    for category, level in levels.items():
+        if category not in NON_EXEMPT_CATEGORIES | EXEMPT_CATEGORIES:
+            raise MobilityRefusal("unknown_enum")
+        if level < 0:
+            raise MobilityRefusal("invalid_probability")
+    for row in calibration.attraction:
+        if row.category not in levels:
+            raise MobilityRefusal("missing_calibration")
+        if row.weight > 0 and levels[row.category] == 0:
+            raise MobilityRefusal("invalid_probability")
+
+
 def _attraction(
     calibration: Calibration, frame: tuple[FrameCell, ...]
 ) -> dict[int, tuple[tuple[str, Decimal], ...]]:
@@ -847,6 +869,8 @@ def _rates(calibration: Calibration) -> dict[str, Decimal]:
     )
     shares = (calibration.summer_resident_absence, calibration.split_shift_share)
     if any(value < 0 for value in (*rates.values(), *factors, *shares)):
+        raise MobilityRefusal("invalid_probability")
+    if calibration.ramadan_evening_factor < 1:
         raise MobilityRefusal("invalid_probability")
     if any(share > 1 for share in shares):
         raise MobilityRefusal("invalid_probability")

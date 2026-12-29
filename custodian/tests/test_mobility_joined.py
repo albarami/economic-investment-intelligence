@@ -82,51 +82,51 @@ def _fingerprints(request, directory):
     return files, result_digest(build)
 
 
-# Measured before extraction. The cube also holds means that are absent from CSV.
+# Invented movement bytes. The cube also holds means that are absent from CSV.
 BASE = {
     ("A", "fixture-seed"): (
         {
-            "coverage.json": "2eb4ce0464f93d115ab30786d27cf3d3223d4518e7cc9567b24f3604793fc21e",
-            "feed_manifest.json": "6c365a883f2b19f68fd0356bc43c506c1772c04cf0d2cae366fce4c442beb15d",
-            "od_hourly.csv": "e5ed0969c1e5f0ed0202e6a5ff01a90385fc3522c5bc71db2c1d0470752b0c7c",
-            "od_split_hourly.csv": "8d1ede68a7161a9b88d6a78ce15323b6f54bc5250974ace7f4f40ea0f8d26581",
-            "presence_hourly.csv": "a25fcb4abe867987db1d42be3b83afd9988953428f959ffda091d1ec6f6577dd",
-            "presence_split_hourly.csv": "5f1095c4367025317ead055e54c47aa52b0067ec7e33ba91f7afa915847923bc",
+            "coverage.json": "f0efe64a1ddd1f8d4e5e17e7958f2db6a3c7b8f5dd7b3971cee92327ee27b503",
+            "feed_manifest.json": "f43d5d206d8b66463046dcf326ee5a088b6882a7331112a8ad07ceb90c2a9c0d",
+            "od_hourly.csv": "b65ce35dd3fefc667925f909a0515baef842c1f7e3c1783295b0b90fe72c3029",
+            "od_split_hourly.csv": "3c6ead78ebf05f568e62eedec92ba464dbad689fe54073295072427004d1ad6b",
+            "presence_hourly.csv": "546982a2150e05e5f0ff9e2eb9409d76212d278bdd1d4901932c9e47aa793757",
+            "presence_split_hourly.csv": "a29cd060269dfb0089ca6cedac87b1e4f815e4e89fd4ffa9a46be6e1c4370b2b",
         },
-        "021d8a6e764e4afa9fa64831469dc5bdbfb4ab3ae1213b929f9fd52dfd4939a0",
+        "ccbec8ddf7fced8ccb49b14c8a3e392a7f8ec4f7fb343d8d498c0931864d8b32",
     ),
     ("A", "SYN-next-seed"): (
         {
-            "coverage.json": "a7e504b6ba84c99240e99efb4f19b98ea7aa6955d501e4a74c45eaa887428bce",
-            "feed_manifest.json": "a7e2e1d23dfc78955228c6b3177a65640143f8bc6312785fc2412afe6519b1ac",
-            "od_hourly.csv": "493504dcf35973b5c7e4b4c4fbd5297d898c47b6bf085db2b10d986d8548a84a",
-            "od_split_hourly.csv": "aa374bac4280e08e1664d83f55e1fc8770a755e67ea8c6c5b288641b2fd18897",
-            "presence_hourly.csv": "bbae29024271139ebca0a3c8c434b18d4aa1b074a223724e82dfbc17f1301b66",
-            "presence_split_hourly.csv": "78211883f32dd1f07fdfa438b4c7e39f985a5588cbf0a919a82f1f539bad9553",
+            "coverage.json": "9e41a46b53d79c50af6740755811030cc67c4b69c62263d5dd6da1bdcc4f3b27",
+            "feed_manifest.json": "8a4d8326c4a336089335fa69d55b785b9f77d7d38fe0459ad967b00fbe0a95c6",
+            "od_hourly.csv": "59a00c5d69b2e4cef88a096f87691d97960fd5a7711a9f43155b14f9095cc1f4",
+            "od_split_hourly.csv": "eb44648659f065dce7267a6d6d0bd7a3a10ab90b7b127d40c0fe80520784803f",
+            "presence_hourly.csv": "a869e1373b416340b2b3112a482d051f1ddf72f97dd8f792c4ac4e1619c554e8",
+            "presence_split_hourly.csv": "53cec57bc15c39a6c967529a37f7f28d22ebb030ad850ac3b9e70af202428723",
         },
-        "ddb06bf1a1840039c19aa06eb1f73fdc6cce88d4596ecea08110a855c98035f6",
+        "edbe2dcc05d1256e02129ac70e9a1f71ba753ec4fee03611284022cab479a160",
     ),
     ("B", "fixture-seed"): (
         {
-            "coverage.json": "bb6469bb422bc5d0eb4b419507aa7db0c26f4c3b7b353102a21909f8699d16c8",
-            "feed_manifest.json": "2b52e7740d0e28e67f4d85f370d0fd19e632eec7e2b221b112af6d4836ca58cb",
-            "od_hourly.csv": "bfde3b00c0271006df1e2c669c1be87b0100373f81519b4c920be93287e863e6",
-            "od_split_hourly.csv": "a4d5878de4161299e80677023ff80250fef537bc9abbc55ce8e167f522c3b848",
-            "presence_hourly.csv": "a25fcb4abe867987db1d42be3b83afd9988953428f959ffda091d1ec6f6577dd",
-            "presence_split_hourly.csv": "5f1095c4367025317ead055e54c47aa52b0067ec7e33ba91f7afa915847923bc",
+            "coverage.json": "3cc5a450d6edb1df1132e9229737eb428f8712712592d5bcdec8ed383bf192d9",
+            "feed_manifest.json": "1ef86bb9fb03db75b9dcf24f0178c5450bace7391be3a5b42bad67e8a3d2b821",
+            "od_hourly.csv": "2f30eb0e293ed02decd72842cd62662a19647791daf0c345b1c6ff434d857b7b",
+            "od_split_hourly.csv": "cadea3d8a30a5ef7aaf7be5e607bc1629116adb173435c855323c28bde41c765",
+            "presence_hourly.csv": "546982a2150e05e5f0ff9e2eb9409d76212d278bdd1d4901932c9e47aa793757",
+            "presence_split_hourly.csv": "a29cd060269dfb0089ca6cedac87b1e4f815e4e89fd4ffa9a46be6e1c4370b2b",
         },
-        "725171702def0b0ac52e15d2588a6c3e9d99f2b2bdd6988b83a07cc902ac7c50",
+        "e862b08f8305b89c24eb384cfb594d4b767770adb352f8549ffed10285c496b2",
     ),
     ("B", "SYN-next-seed"): (
         {
-            "coverage.json": "bb6469bb422bc5d0eb4b419507aa7db0c26f4c3b7b353102a21909f8699d16c8",
-            "feed_manifest.json": "9ae182bd450085ff306ef806706d6f0a3dfd68ec1387951907de38e98045e54e",
-            "od_hourly.csv": "2ea7753480f721fde8d224e926998529edf75c830fd66c10e207b7f4a044a8dc",
-            "od_split_hourly.csv": "ec1136fae84a57d33e6ef7315a8854df16f5e30d9984007ff5dadc888604b882",
-            "presence_hourly.csv": "bbae29024271139ebca0a3c8c434b18d4aa1b074a223724e82dfbc17f1301b66",
-            "presence_split_hourly.csv": "78211883f32dd1f07fdfa438b4c7e39f985a5588cbf0a919a82f1f539bad9553",
+            "coverage.json": "3cc5a450d6edb1df1132e9229737eb428f8712712592d5bcdec8ed383bf192d9",
+            "feed_manifest.json": "19e074b380f76a0931922bced996fd6e387e4e2a8c95d5d8178b69ba4c81663d",
+            "od_hourly.csv": "c584b8c4a957229f0add982b6c25416e2a5d5875b93ef54beffa43b10f5536f3",
+            "od_split_hourly.csv": "3e8d3c595670f022436d7d90c3001c3e2d46b21a77395bfcee75b8d2999121ea",
+            "presence_hourly.csv": "a869e1373b416340b2b3112a482d051f1ddf72f97dd8f792c4ac4e1619c554e8",
+            "presence_split_hourly.csv": "53cec57bc15c39a6c967529a37f7f28d22ebb030ad850ac3b9e70af202428723",
         },
-        "ca068b2f0b253eec473766379fe8e569bda476413be2a4e80684cc6bf6fb9138",
+        "5422e425ce26493757273e8e3e0f5515c86cf4624d47d15e57bbcece48b48ebd",
     ),
 }
 

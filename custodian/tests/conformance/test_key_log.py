@@ -167,6 +167,62 @@ def test_the_rows_of_one_key_stand_in_the_order_of_the_feed(tmp_path: Path) -> N
     ]
 
 
+@settings(max_examples=600, deadline=None)
+@given(keys=KEYS, sides=st.lists(st.integers(0, 2), min_size=40, max_size=40))
+def test_several_logs_are_walked_like_one(keys: list[Key], sides: list[int]) -> None:
+    with tempfile.TemporaryDirectory() as name:
+        logs = [KeyLog(Path(name), SMALL) for _ in range(3)]
+        for row, key in enumerate(keys):
+            logs[sides[row % 40]].add(key, row, key[0])
+        assert list(walk(*logs)) == list(walk(_filled(keys, None)))
+        assert list(Path(name).iterdir()) == []
+
+
+def test_several_logs_leave_no_folder_when_the_walk_stops(tmp_path: Path) -> None:
+    logs = [_filled([("a",), ("b",)] * 20, tmp_path) for _ in range(2)]
+    assert len(list(tmp_path.iterdir())) == 2
+    lines = walk(*logs)
+    assert next(lines)[0] == ("a",)
+    lines.close()
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_logs_with_keys_of_two_widths_are_not_walked_together() -> None:
+    logs = [_filled([("a",)], None), _filled([("a", "b")], None)]
+    with pytest.raises(ValueError, match="of one width"):
+        next(walk(*logs))
+    assert list(walk()) == []
+
+
+def test_two_widths_leave_no_folder(tmp_path: Path) -> None:
+    logs = [
+        _filled([("a",), ("b",)] * 20, tmp_path),
+        _filled([("a", "b"), ("b", "a")] * 20, tmp_path),
+    ]
+    assert len(list(tmp_path.iterdir())) == 2
+    with pytest.raises(ValueError, match="of one width"):
+        next(walk(*logs))
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("broken", [0, 1, 2])
+def test_one_log_that_cannot_be_read_leaves_no_folder_of_any(
+    tmp_path: Path, broken: int
+) -> None:
+    logs = []
+    for number in range(3):
+        home = tmp_path / str(number)
+        home.mkdir()
+        logs.append(_filled([("a",), ("b",)] * 20, home))
+    run = min(_run_folder(tmp_path / str(broken)).iterdir())
+    run.rename(tmp_path / "taken away")
+    with pytest.raises(KeyLogFailure) as caught:
+        next(walk(*logs))
+    assert str(caught.value) == "the key log could not be used"
+    assert caught.value.__cause__ is None and caught.value.__context__ is None
+    assert [list((tmp_path / str(n)).iterdir()) for n in range(3)] == [[], [], []]
+
+
 # ---- T7: the folder ----
 
 

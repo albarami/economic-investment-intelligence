@@ -57,6 +57,8 @@ Task S4-T03 Part B makes the monthly wage rows of the invented workers. Decision
 
 12. **The salary files take their identifiers.** Part B uses the existing `SYN-F-` kind (DAT-12) through its own collision-free stream, which is not written into the December files. Decision 0051 item 7 authorised none for its own part.
 
+13. **An empty overtime amount in the feed means no overtime.** ASSUMPTION `WAGE_FEED_EMPTY_OVERTIME` of this record: the feed writer alone turns an `overtime_allowance` of zero into an empty field when `extra_hours` of the same record is zero, because DAT-07 refuses a zero in a field that may be empty and asks for a reason beside a blank; the required `extra_hours` of 0.00 is that reason, and a reader that adds or averages overtime takes such a blank as zero and never as unknown. A zero overtime amount beside hours above zero, and a zero housing, food or transport amount, refuse the feed. The monthly rows inside the world keep the number zero.
+
 ## What does not change
 
 The December stock and both December CSVs keep their bytes. Only `input_hashes.manifest` changes in canonical `pay_reference.json`, and it must match the new manifest. The exact medians, DAT-40 to DAT-47, the minimum count, every privacy rule, every check and every tolerance stay as they are. No gender, nationality, age or worksite enters a wage row. No wage row is made for a job outside the private sector or in `pop.coverage_exclusions` (SYN-14). No number of this record describes a real employer, and none comes from the owner's calibration tables.

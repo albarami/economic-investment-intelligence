@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from decimal import Context, Decimal, getcontext
+from decimal import Context, Decimal, getcontext, localcontext
+from fractions import Fraction
+from typing import cast
 
 from eii_custodian.mobility.events import relocate
 from eii_custodian.mobility.inputs import (
@@ -38,6 +40,7 @@ from eii_custodian.mobility.models import (
     SplitCount,
     TripStart,
 )
+from eii_custodian.mobility.splits import allocate
 
 SlotKey = tuple[str, str, int, str, int, str]
 # day, season, slot, activity, cell, home_zone
@@ -215,7 +218,7 @@ def work_window(
 def schedule_state(
     activity: str, day: str, season: str, slot: int, schedule: Schedule
 ) -> str:
-    """Home, work or travel. Discretionary is applied by the evening fraction."""
+    """Home, work or travel, before any free-time trip is placed."""
     window = work_window(activity, day, season, schedule)
     if window is not None and _in_window(slot, window[0], window[1]):
         if activity == "outdoor_worker":
@@ -227,39 +230,96 @@ def schedule_state(
     return "home"
 
 
-def discretionary_fraction(
+def discretionary_budget(
     activity: str,
     day: str,
     season: str,
+    count: Decimal,
     inputs: CheckedInputs,
     *,
     apply_national: bool,
 ) -> Decimal:
-    """Share of the group on a discretionary trip during one evening slot."""
-    rate = inputs.trip_rates[activity]
-    factor = Decimal(1)
+    """Exact person trips per day. ``count`` already includes the season."""
+    factors = [count, inputs.trip_rates[activity]]
     if day == "friday":
-        factor *= inputs.calibration.friday_factor
+        factors.append(inputs.calibration.friday_factor)
     elif day == "saturday":
-        factor *= inputs.calibration.saturday_factor
+        factors.append(inputs.calibration.saturday_factor)
     if season == "summer":
-        factor *= inputs.calibration.summer_discretionary_proxy
-    if season == "ramadan":
-        factor *= inputs.calibration.ramadan_evening_factor
+        factors.append(inputs.calibration.summer_discretionary_proxy)
     if apply_national:
         multiplier = inputs.calibration.national_day_trip_factor
         if multiplier is None:
             raise MobilityRefusal("event_numeric_unwritten")
-        factor *= multiplier
-    if rate < 0 or factor < 0:
+        factors.append(multiplier)
+    if any(value < 0 for value in factors):
         raise MobilityRefusal("invalid_probability")
-    slots = Decimal(
-        (inputs.schedule.late_start - inputs.schedule.evening_start) // SLOT_MINUTES
+    with localcontext() as context:
+        context.prec = sum(len(value.as_tuple().digits) for value in factors)
+        budget = Decimal(1)
+        for factor in factors:
+            budget *= factor
+        return budget
+
+
+def _timing_attraction(inputs: CheckedInputs, day: str, slot: int) -> Fraction:
+    """Group levels times hourly shapes, each group once, after closure."""
+    total = Fraction(0)
+    for row in sorted(inputs.calibration.category_levels, key=lambda row: row.category):
+        shape = inputs.shapes.get((row.category, day, slot // 2))
+        if shape is None:
+            raise MobilityRefusal("missing_shape")
+        level = friday_closure_weight(
+            row.category, day, slot, row.level, inputs.schedule
+        )
+        total += Fraction(level) * Fraction(shape)
+    return total
+
+
+def discretionary_slots(
+    activity: str,
+    day: str,
+    season: str,
+    count: Decimal,
+    inputs: CheckedInputs,
+    *,
+    apply_national: bool,
+) -> tuple[Decimal, ...]:
+    """Allocate daily person trips to home slots, then add evening Ramadan trips."""
+    budget = discretionary_budget(
+        activity, day, season, count, inputs, apply_national=apply_national
     )
-    share = rate * factor / slots
-    if share > 1:
-        return Decimal(1)
-    return share
+    factor = inputs.calibration.ramadan_evening_factor
+    if factor < 1:
+        raise MobilityRefusal("invalid_probability")
+    if count == 0 or budget == 0:
+        return (Decimal(0),) * HALF_HOURS
+    weights = tuple(
+        (str(slot), Fraction(count) * _timing_attraction(inputs, day, slot))
+        for slot in range(HALF_HOURS)
+        if schedule_state(activity, day, season, slot, inputs.schedule) == "home"
+    )
+    if not any(weight > 0 for _, weight in weights):
+        raise MobilityRefusal("discretionary_no_eligible_slot")
+    parts = [Decimal(0)] * HALF_HOURS
+    with localcontext(EXACT) as context:
+        context.prec = max(
+            EXACT.prec,
+            len(budget.as_tuple().digits) + len(factor.as_tuple().digits) + 2,
+        )
+        quantum = Decimal(1).scaleb(
+            min(-2, cast("int", budget.normalize().as_tuple().exponent))
+        )
+        for name, part in allocate(budget, weights, quantum):
+            slot = int(name)
+            if season == "ramadan" and _in_window(
+                slot, inputs.schedule.evening_start, inputs.schedule.late_start
+            ):
+                part += part * (factor - 1)
+            if part > count:
+                raise MobilityRefusal("invalid_probability")
+            parts[slot] = part
+    return tuple(parts)
 
 
 def build_presence(request: object) -> CubeResult:
@@ -376,6 +436,14 @@ def _half_hours(
         schedule_day = inputs.schedule_day(day)
         for flow in flows:
             count = group_count(inputs, flow, season)
+            parts = discretionary_slots(
+                flow.activity,
+                schedule_day,
+                season,
+                count,
+                inputs,
+                apply_national=day == "national_day",
+            )
             for slot in range(HALF_HOURS):
                 state = schedule_state(
                     flow.activity, schedule_day, season, slot, inputs.schedule
@@ -391,7 +459,7 @@ def _half_hours(
                     slot,
                     state,
                     schedule_day,
-                    day == "national_day",
+                    parts[slot],
                 )
                 if placed:
                     computed.add((day, season, slot, flow.activity))
@@ -412,6 +480,19 @@ def _placement_context(inputs: CheckedInputs, flow: GroupFlow, season: str) -> C
     return getcontext()
 
 
+def _free_time_context(first: Decimal, second: Decimal = Decimal(0)) -> Context:
+    """Enough places for the exact sum or difference of the handed counts."""
+    places = (
+        max(first.adjusted(), second.adjusted())
+        - min(
+            cast("int", first.as_tuple().exponent),
+            cast("int", second.as_tuple().exponent),
+        )
+        + 2
+    )
+    return EXACT if places <= EXACT.prec else Context(prec=places)
+
+
 def _place(
     inputs: CheckedInputs,
     presence: dict[SlotKey, Decimal],
@@ -423,7 +504,7 @@ def _place(
     slot: int,
     state: str,
     schedule_day: str,
-    apply_national: bool,
+    leaving: Decimal,
 ) -> bool:
     """Place one half-hour. True only after that placement has finished."""
     home_kind = "lodging" if flow.activity == "visitor" else "residence"
@@ -450,30 +531,22 @@ def _place(
                 )
             )
         return True
-    if _in_window(slot, inputs.schedule.evening_start, inputs.schedule.late_start):
-        fraction = discretionary_fraction(
-            flow.activity, schedule_day, season, inputs, apply_national=apply_national
-        )
-        context = _placement_context(inputs, flow, season)
-        leaving = context.multiply(count, fraction)
-        staying = context.subtract(count, leaving)
-        _spread_add(
-            inputs,
-            presence,
-            flow,
-            staying,
-            day,
-            season,
-            slot,
-            home_kind,
-            flow.home_zone,
-        )
-        _send_discretionary(
-            inputs, presence, trips, flow, leaving, day, season, slot, schedule_day
-        )
-        return True
+    context = _free_time_context(count, leaving)
+    staying = context.subtract(count, leaving)
     _spread_add(
-        inputs, presence, flow, count, day, season, slot, home_kind, flow.home_zone
+        inputs,
+        presence,
+        flow,
+        staying,
+        day,
+        season,
+        slot,
+        home_kind,
+        flow.home_zone,
+        context=context,
+    )
+    _send_discretionary(
+        inputs, presence, trips, flow, leaving, day, season, slot, schedule_day
     )
     return True
 
@@ -488,8 +561,10 @@ def _spread_add(
     slot: int,
     kind: str,
     zone: str,
+    *,
+    context: Context | None = None,
 ) -> None:
-    context = _placement_context(inputs, flow, season)
+    context = context or _placement_context(inputs, flow, season)
     for cell, share in inputs.spread(zone, kind, count, context=context):
         key = (day, season, slot, flow.activity, cell, flow.home_zone)
         _add(presence, key, share, context)
@@ -511,12 +586,8 @@ def _send_discretionary(
     weights = _attractions(inputs, flow.home_zone, slot, schedule_day)
     total = sum(weights.values(), Decimal(0))
     if total == 0:
-        kind = "lodging" if flow.activity == "visitor" else "residence"
-        _spread_add(
-            inputs, presence, flow, count, day, season, slot, kind, flow.home_zone
-        )
-        return
-    context = _placement_context(inputs, flow, season)
+        raise MobilityRefusal("impossible_margin")
+    context = _free_time_context(count)
     items = tuple(sorted(weights.items()))
     for cell, share in cell_shares(items, total, count, context):
         key = (day, season, slot, flow.activity, cell, flow.home_zone)
@@ -566,6 +637,8 @@ def _add(
 ) -> None:
     if count == 0:
         return
+    if context.prec >= EXACT.prec:
+        context = _free_time_context(presence[key], count)
     presence[key] = context.add(presence[key], count)
 
 

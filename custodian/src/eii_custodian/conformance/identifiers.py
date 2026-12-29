@@ -4,12 +4,14 @@ import re
 from pathlib import Path
 
 from eii_custodian.conformance.constants import (
+    ADDRESS_TOKEN_PREFIXES,
     BODY_LENGTH,
     CROCKFORD,
     DIGIT_RUN_MAXIMUM,
     LETTER_MINIMUM,
     PLACEHOLDERS,
     ROW_KEY,
+    SYNTHETIC_PREFIXES,
 )
 
 
@@ -40,6 +42,14 @@ def normalise(value: str) -> str:
 def registration_key(value: str) -> str:
     """Preserve an exact card row identity; normalise every ordinary number."""
     return value if ROW_KEY.fullmatch(value) is not None else normalise(value)
+
+
+def holds_identifier(text: str) -> bool:
+    """Whether a text holds one of the five old prefixes or one of the three address prefixes."""
+    folded = normalise(text)
+    return any(
+        prefix in folded for prefix in SYNTHETIC_PREFIXES + ADDRESS_TOKEN_PREFIXES
+    )
 
 
 def placeholder(value: str) -> bool:

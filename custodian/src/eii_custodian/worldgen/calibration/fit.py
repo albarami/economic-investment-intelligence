@@ -1,31 +1,111 @@
-"""Custodian-only calibration fit arithmetic (decision 0062 and SYN-91)."""
+"""Custodian-only calibration fit; decision 0062 and SYN-91.
+
+The reviewed declarations are frozen before numerator access. Numerical helpers
+are production ports of the accepted exact derivations, with closed refusals.
+No private input or internal statistic is logged or serialized here.
+"""
 
 from __future__ import annotations
 
+import hashlib
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, replace
+from decimal import Decimal
 from fractions import Fraction
 from functools import lru_cache
+from itertools import pairwise
+from pathlib import Path
 from statistics import median
+from types import MappingProxyType
+from typing import TypeGuard
 
+import yaml
+
+from eii_custodian.conformance.locate import repository_root
+from eii_custodian.mobility.cache_admission import (
+    HourlyShapeWeatherDeclaration,
+    WeatherSource,
+)
+from eii_custodian.mobility.declarations import MovementDeclaration
+from eii_custodian.mobility.hourly import SHA_HEX
+from eii_custodian.mobility.models import MobilityRefusal
+from eii_custodian.mobility.models import SourceChain as MovementSourceChain
+from eii_custodian.worldgen.calibration.further import (
+    FurtherInputs,
+    FurtherTable,
+    GenderState,
+)
+from eii_custodian.worldgen.calibration.private_detail import _private_chain
+from eii_custodian.worldgen.calibration.sandbox import SandboxGrant, require_grant
+from eii_custodian.worldgen.calibration.selection import Anchor, Selection, SourceChain
+from eii_custodian.worldgen.calibration.values import (
+    CalibrationError,
+    DeclaredFormat,
+    rounded_median,
+)
 from eii_custodian.worldgen.employment.constants import (
     FIT_ALPHA_DENOMINATOR,
     FIT_F15_BAND,
+    FIT_H1_THRESHOLD,
+    FIT_H2_THRESHOLD,
+    FIT_H3_BAND,
     FIT_HALF,
     FIT_MEAN_BAND,
     FIT_MIN_SHAPE_ROWS,
+    FIT_OCCUPATION_GROUPS,
     FIT_PAIR,
     FIT_PERCENT_SCALE,
+    FIT_PUBLIC_CLASS_COUNT,
+    FIT_RESOLVED_MIN,
+    FIT_RESTAURANT_BAND,
     FIT_SIZE_FLOOR,
     FIT_SIZE_POINTS,
+    FIT_UNKNOWN_LIMIT,
+    FIT_ZONE_SHARE_BAND,
 )
-from eii_custodian.worldgen.wages.levels import Series, interpolate
+from eii_custodian.worldgen.employment.inputs import WorldRefusal
+from eii_custodian.worldgen.employment.stock import StockResult
+from eii_custodian.worldgen.wages.coverage import (
+    CoveragePolicy,
+    Employer,
+    classify_coverage,
+    spread_memberships,
+)
+from eii_custodian.worldgen.wages.levels import (
+    FitSpec,
+    MeanAdmission,
+    PayFormat,
+    Series,
+    exact_median,
+    interpolate,
+    remeasure_means,
+    spread_series,
+)
+from eii_custodian.worldgen.wages.reference import PayResult
 
 PASS = "PASS"
 OUT = "FIT_OUT_OF_TOLERANCE"
 UNDEFINED = "FIT_UNDEFINED"
 ANNUAL_AS_MONTHLY = "ANNUAL_AS_MONTHLY"
 UNSUPPORTED_COVERAGE = "UNSUPPORTED_COVERAGE"
+GAPS = frozenset(
+    {
+        "MISSING_TOLERANCE",
+        "MISSING_INPUT",
+        "MISSING_METHOD",
+        "MISSING_DECLARATIONS",
+        "NOT_DRAWN",
+        "MISMATCHED_POPULATION",
+        "MISMATCHED_PERIOD",
+        "ANNUAL_AS_MONTHLY",
+        "SPANNING_CLASS",
+        "INCOMPATIBLE_CLASS",
+        "UNCONFIRMED_MAPPING",
+        "UNRESOLVED_PAY",
+        "UNSUPPORTED_COVERAGE",
+    }
+)
 REFUSALS = frozenset(
     {
         "FIT_SPEC_MISSING",
@@ -46,6 +126,29 @@ REFUSALS = frozenset(
         "salary_median",
         "missing_calibration",
         "sandbox_refused",
+    }
+)
+# Decision 0219 withholds F3 pending a rederived target. Decision 0062
+# leaves the other methods or tolerances open even for perfect observations.
+WITHHELD = frozenset(
+    {"F3", "F19", "F21", "X1", "INTERNATIONAL_VISITORS", "OTHER_CORRELATIONS"}
+)
+DRAWN_FAMILIES = (
+    "NATIONALITY",
+    "EMPLOYMENT_GENDER",
+    "MOVEMENT_AGE",
+    "MOVEMENT_GENDER",
+    "JOINERS",
+    "LEAVERS",
+    "ACCOMMODATION",
+    "STALENESS",
+)
+MECHANISMS = frozenset(
+    {
+        "iid_equal_weight",
+        "weighted_independent",
+        "without_replacement",
+        "deterministic_allocation",
     }
 )
 
@@ -349,3 +452,1463 @@ def shares(row: Sequence[Fraction]) -> tuple[Fraction, ...]:
 def require_fractions(values: Sequence[Fraction]) -> None:
     if any(type(v) is not Fraction for v in values):
         raise CalibrationFitError("FIT_INPUT")
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class CheckEntry:
+    check_id: str
+    role: str
+    method: str
+    version: str
+    population: str
+    period: str
+    denominator: str
+    units: str
+    source_classes: str
+    mapping: str
+    estimator: str
+    tolerance_ref: str | None
+    required_declaration: tuple[str, ...]
+    tolerance_source: str = "roster"
+    gap: str = "MISSING_DECLARATIONS"
+
+
+@dataclass(frozen=True, repr=False)
+class ShareDeclaration:
+    numerator: str | None = None
+    denominator: str | None = None
+    target_population: str | None = None
+    unit: str | None = None
+    weights: str | None = None
+    conditional_independence: str | None = None
+    eligibility: str | None = None
+    mechanism: str | None = None
+    rounding: str | None = None
+    categories: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, repr=False)
+class ShareCellSpec:
+    # All quantities here precede category observations; n is in statistic units.
+    n: int
+    targets: tuple[Fraction, ...]
+    units: tuple[tuple[int, tuple[Fraction, ...]], ...] = ()
+    population: int = 0
+    marked: tuple[int, ...] = ()
+    weighted_computable: bool = False
+    eligible: bool = True
+
+
+@dataclass(frozen=True, repr=False)
+class ShareFamily:
+    check_id: str
+    declaration: ShareDeclaration | None
+    cells: tuple[ShareCellSpec, ...]
+
+
+@dataclass(frozen=True, repr=False)
+class GenderFitCell:
+    occupation: str
+    activity: str
+    n: int
+
+
+@dataclass(frozen=True, repr=False)
+class EmploymentGenderSpec:
+    """Private admission and occupation/activity mapping, never external targets."""
+
+    state: GenderState
+    declaration: ShareDeclaration | None
+    cells: tuple[GenderFitCell, ...]
+    categories: tuple[str, ...]
+    population: str
+    period: str
+    origin: str = "private"
+    record_join: bool = False
+
+
+@dataclass(frozen=True, repr=False)
+class FitPlan:
+    roster: tuple[CheckEntry, ...]
+    shares: tuple[ShareFamily, ...]
+    family_size: int
+    movement: tuple[MovementDeclaration, ...] = ()
+    hourly_shape_weather: HourlyShapeWeatherDeclaration | None = None
+    employment_gender: EmploymentGenderSpec | None = None
+    weather_snapshot_sha256: str = ""
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class FitCheckRow:
+    check_id: str
+    tolerance_ref: str | None
+    passed: bool
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class FitGapRow:
+    check_id: str
+    gap_reason: str
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class FitSummary:
+    checks: tuple[FitCheckRow, ...]
+    gaps: tuple[FitGapRow, ...]
+
+    @property
+    def complete(self) -> bool:
+        return not self.gaps and bool(self.checks)
+
+
+@dataclass(frozen=True, repr=False)
+class SourcePolicy:
+    selected_origin: str = "public"
+    subdivide_nationality: bool = False
+    reband_public_size: bool = False
+    record_join: bool = False
+    protected_join: bool = False
+    public_sex_worker_anchor: bool = False
+
+
+def check_source_policy(policy: SourcePolicy) -> None:
+    if type(policy) is not SourcePolicy:
+        raise CalibrationFitError("FIT_INPUT")
+    if any(
+        type(flag) is not bool
+        for flag in (
+            policy.subdivide_nationality,
+            policy.reband_public_size,
+            policy.record_join,
+            policy.protected_join,
+            policy.public_sex_worker_anchor,
+        )
+    ):
+        raise CalibrationFitError("FIT_INPUT")
+    if policy.selected_origin != "public":
+        raise CalibrationFitError("FIT_SOURCE_PRIORITY")
+    for condition, code in (
+        (policy.subdivide_nationality, "FIT_UNSUPPORTED_NATIONALITY_SUBDIVISION"),
+        (policy.reband_public_size, "FIT_PUBLIC_SIZE_REBANDING"),
+        (policy.record_join or policy.protected_join, "FIT_RECORD_JOIN_FORBIDDEN"),
+        (policy.public_sex_worker_anchor, "PUBLIC_SEX_JOIN_FORBIDDEN"),
+    ):
+        if condition:
+            raise CalibrationFitError(code)
+
+
+@dataclass(frozen=True, repr=False)
+class Compatibility:
+    population: bool = True
+    period: bool = True
+    mapping: bool = True
+    classes: bool = True
+    pay_resolved: bool = True
+
+
+def compatibility_gap(value: Compatibility) -> str | None:
+    if type(value) is not Compatibility or any(
+        type(flag) is not bool
+        for flag in (
+            value.population,
+            value.period,
+            value.mapping,
+            value.classes,
+            value.pay_resolved,
+        )
+    ):
+        raise CalibrationFitError("FIT_INPUT")
+    for valid, reason in (
+        (value.population, "MISMATCHED_POPULATION"),
+        (value.period, "MISMATCHED_PERIOD"),
+        (value.mapping, "UNCONFIRMED_MAPPING"),
+        (value.classes, "INCOMPATIBLE_CLASS"),
+        (value.pay_resolved, "UNRESOLVED_PAY"),
+    ):
+        if not valid:
+            return reason
+    return None
+
+
+def control_bytes(name: str) -> bytes:
+    if name not in CONTROL_DIGESTS:
+        raise CalibrationFitError("FIT_CONTROL_CHANGED")
+    try:
+        path = repository_root() / name
+        if path.is_symlink():
+            raise CalibrationFitError("FIT_CONTROL_CHANGED")
+        return path.read_bytes()
+    except OSError:
+        raise CalibrationFitError("FIT_CONTROL_CHANGED") from None
+
+
+def verify_controls(*, read_bytes: Callable[[str], bytes] = control_bytes) -> None:
+    """Pinned stock implementation/config bytes; there is no refresh API."""
+    try:
+        for name, digest in CONTROL_DIGESTS.items():
+            if hashlib.sha256(read_bytes(name)).hexdigest() != digest:
+                raise CalibrationFitError("FIT_CONTROL_CHANGED")
+    except OSError:
+        raise CalibrationFitError("FIT_CONTROL_CHANGED") from None
+
+
+def load_roster() -> tuple[CheckEntry, ...]:
+    """Use the same immutable, hash-checked declaration throughout the fit."""
+    try:
+        path = repository_root() / "custodian/worldgen/calibration_fit_roster.yaml"
+        info = path.stat()
+        return _pinned_roster(path, info.st_ino, info.st_ctime_ns, info.st_size)
+    except OSError:
+        raise CalibrationFitError("FIT_SPEC_MISSING") from None
+
+
+@lru_cache(maxsize=1)
+def _pinned_roster(
+    path: Path, inode: int, changed_ns: int, size: int
+) -> tuple[CheckEntry, ...]:
+    # Only the static specification is reused. Control bytes are checked afresh.
+    try:
+        body = path.read_bytes()
+        if hashlib.sha256(body).hexdigest() != ROSTER_DIGEST:
+            raise CalibrationFitError("FIT_SPEC_MISSING")
+        rows = yaml.safe_load(body)["checks"]
+        return tuple(
+            CheckEntry(
+                **{**row, "required_declaration": tuple(row["required_declaration"])}
+            )
+            for row in rows
+        )
+    except (OSError, ValueError, TypeError, KeyError, yaml.YAMLError):
+        raise CalibrationFitError("FIT_SPEC_MISSING") from None
+
+
+def declaration_gap(decl: ShareDeclaration | None) -> str | None:
+    if decl is None or decl.mechanism not in MECHANISMS:
+        return "MISSING_METHOD"
+    if any(
+        not getattr(decl, key)
+        for key in (
+            "numerator",
+            "denominator",
+            "target_population",
+            "unit",
+            "weights",
+            "conditional_independence",
+            "eligibility",
+        )
+    ):
+        return "MISSING_DECLARATIONS"
+    if decl.mechanism == "deterministic_allocation" and decl.rounding != "half_even":
+        return "MISSING_DECLARATIONS"
+    return None
+
+
+def tests_in_cell(categories: int) -> int:
+    if type(categories) is not int or categories < FIT_PAIR:
+        raise CalibrationFitError("FIT_UNDEFINED")
+    return 1 if categories == FIT_PAIR else categories
+
+
+def fit_family_size(families: Sequence[ShareFamily]) -> int:
+    """No numerator argument: one Bonferroni family across every drawn share."""
+    return sum(
+        tests_in_cell(len(cell.targets))
+        for family in families
+        if family.declaration is not None
+        and declaration_gap(family.declaration) is None
+        and family.declaration.mechanism
+        in {"iid_equal_weight", "weighted_independent", "without_replacement"}
+        for cell in family.cells
+        if cell.eligible and cell.n > 0
+    )
+
+
+def nationality_guard(family: ShareFamily) -> None:
+    """Decision 0062 item 2: only Qatari versus all non-Qatari workers."""
+    if family.check_id == "NATIONALITY" and (
+        (
+            family.declaration is not None
+            and family.declaration.categories != ("qatari", "non_qatari")
+        )
+        or any(len(cell.targets) != FIT_PAIR for cell in family.cells)
+    ):
+        raise CalibrationFitError("FIT_UNSUPPORTED_NATIONALITY_SUBDIVISION")
+
+
+def employment_gender_family(spec: EmploymentGenderSpec) -> ShareFamily | str:
+    """Derive targets from the admitted private table before observations exist.
+
+    Column kinds supply the declared format; cells supply the complete lawful
+    occupation/activity mapping and denominators. Neither is inferred from a
+    candidate row. Public sources and record joins never enter this adapter.
+    """
+    if type(spec) is not EmploymentGenderSpec:
+        raise CalibrationFitError("PUBLIC_SEX_JOIN_FORBIDDEN")
+    if (
+        spec.origin != "private"
+        or type(spec.record_join) is not bool
+        or spec.record_join
+    ):
+        raise CalibrationFitError("PUBLIC_SEX_JOIN_FORBIDDEN")
+    if type(spec.state) is not GenderState:
+        return "MISSING_DECLARATIONS"
+    if spec.state.status == "not_drawn" and spec.state.table is None:
+        return "NOT_DRAWN"
+    table = spec.state.table
+    if spec.state.status != "drawn" or type(table) is not FurtherTable:
+        return "MISSING_DECLARATIONS"
+    if table.role != "gender_mix":
+        raise CalibrationFitError("PUBLIC_SEX_JOIN_FORBIDDEN")
+    if (
+        not spec.population
+        or not table.population
+        or not spec.period
+        or not table.period
+    ):
+        return "MISSING_DECLARATIONS"
+    if spec.population != table.population:
+        return "MISMATCHED_POPULATION"
+    if spec.period != table.period:
+        return "MISMATCHED_PERIOD"
+    if not SHA_HEX.fullmatch(table.sha256) or spec.state.chain != (
+        _private_chain(table, spec.period),
+    ):
+        return "MISSING_DECLARATIONS"
+    gap = declaration_gap(spec.declaration)
+    if gap is not None:
+        return gap
+    assert spec.declaration is not None
+    if spec.declaration.target_population != spec.population:
+        return "MISMATCHED_POPULATION"
+    if (
+        type(spec.cells) is not tuple
+        or not spec.cells
+        or any(type(c) is not GenderFitCell for c in spec.cells)
+        or type(spec.categories) is not tuple
+        or len(spec.categories) < FIT_PAIR
+        or any(type(c) is not str or not c for c in spec.categories)
+        or len(set(spec.categories)) != len(spec.categories)
+    ):
+        return "MISSING_DECLARATIONS"
+    columns: dict[str, str] = {}
+    for column in table.columns:
+        if column.kind in columns:
+            return "MISSING_DECLARATIONS"
+        columns[column.kind] = column.name
+    dimensions = {"occupation_group", "activity", "category"}
+    if "period" in columns:
+        dimensions.add("period")
+    if set(columns) not in (dimensions | {"share"}, dimensions | {"whole"}):
+        return "MISSING_DECLARATIONS"
+    if "period" in columns:
+        # Bind the sole source period to both metadata and specification before
+        # reading weights or candidate observations. Missing metadata stays a gap.
+        try:
+            periods = {row[columns["period"]] for row in table.rows}
+        except (KeyError, TypeError):
+            return "MISSING_DECLARATIONS"
+        if not periods or any(type(p) is not str or not p for p in periods):
+            return "MISSING_DECLARATIONS"
+        if periods != {table.period}:
+            return "MISMATCHED_PERIOD"
+    measure = "share" if "share" in columns else "whole"
+    grouped: dict[tuple[str, str], dict[str, Fraction]] = {}
+    try:
+        for row in table.rows:
+            if set(row) != set(columns.values()):
+                return "MISSING_DECLARATIONS"
+            key = (row[columns["occupation_group"]], row[columns["activity"]])
+            category = row[columns["category"]]
+            amounts = grouped.setdefault(key, {})
+            raw = row[columns[measure]]
+            if (
+                category not in spec.categories
+                or category in amounts
+                or type(raw) is not str
+                or (measure == "whole" and not raw.isdecimal())
+            ):
+                return "MISSING_DECLARATIONS"
+            amount = Fraction(raw)
+            if amount < 0 or (measure == "share" and amount > 1):
+                return "MISSING_DECLARATIONS"
+            amounts[category] = amount
+        keys = tuple((c.occupation, c.activity) for c in spec.cells)
+        if len(set(keys)) != len(keys) or set(keys) != set(grouped):
+            return "UNCONFIRMED_MAPPING"
+        cells = []
+        for cell in spec.cells:
+            amounts = grouped[cell.occupation, cell.activity]
+            if set(amounts) != set(spec.categories):
+                return "MISSING_DECLARATIONS"
+            values = tuple(amounts[c] for c in spec.categories)
+            if measure == "share" and sum(values) != 1:
+                return "MISSING_DECLARATIONS"
+            targets = shares(values)
+            _check_share(cell.n, targets[0])
+            cells.append(ShareCellSpec(cell.n, targets))
+    except (KeyError, ValueError, TypeError, ArithmeticError):
+        return "MISSING_DECLARATIONS"
+    return ShareFamily(
+        "EMPLOYMENT_GENDER",
+        replace(spec.declaration, categories=spec.categories),
+        tuple(cells),
+    )
+
+
+def prepare_fit(
+    roster: tuple[CheckEntry, ...],
+    shares: tuple[ShareFamily, ...] = (),
+    *,
+    movement: tuple[MovementDeclaration, ...] = (),
+    hourly_shape_weather: HourlyShapeWeatherDeclaration | None = None,
+    employment_gender: EmploymentGenderSpec | None = None,
+    weather_snapshot_sha256: str = "",
+) -> FitPlan:
+    """Bind every specification before candidate values are accessible."""
+    if type(roster) is not tuple or roster != load_roster():
+        raise CalibrationFitError("FIT_SPEC_MISSING")
+    if (
+        type(shares) is not tuple
+        or any(type(f) is not ShareFamily for f in shares)
+        or len({f.check_id for f in shares}) != len(shares)
+    ):
+        raise CalibrationFitError("FIT_SPEC_MISSING")
+    for family in shares:
+        if family.check_id not in DRAWN_FAMILIES:
+            raise CalibrationFitError("FIT_SPEC_MISSING")
+        if family.check_id == "EMPLOYMENT_GENDER":
+            raise CalibrationFitError("PUBLIC_SEX_JOIN_FORBIDDEN")
+        nationality_guard(family)
+        if type(family.cells) is not tuple or not family.cells:
+            raise CalibrationFitError("FIT_UNDEFINED")
+        for cell in family.cells:
+            _check_share(cell.n, cell.targets[0] if cell.targets else Fraction(-1))
+            if (
+                type(cell.targets) is not tuple
+                or len(cell.targets) < FIT_PAIR
+                or any(type(t) is not Fraction or not 0 <= t <= 1 for t in cell.targets)
+                or sum(cell.targets) != 1
+            ):
+                raise CalibrationFitError("FIT_SPEC_MISSING")
+    if employment_gender is not None:
+        gender_family = employment_gender_family(employment_gender)
+        if type(gender_family) is ShareFamily:
+            shares = (*shares, gender_family)
+    verify_controls()
+    if type(movement) is not tuple or any(
+        type(d) is not MovementDeclaration for d in movement
+    ):
+        raise CalibrationFitError("FIT_SPEC_MISSING")
+    if (
+        hourly_shape_weather is not None
+        and type(hourly_shape_weather) is not HourlyShapeWeatherDeclaration
+    ):
+        raise CalibrationFitError("FIT_SPEC_MISSING")
+    return FitPlan(
+        roster,
+        shares,
+        fit_family_size(shares),
+        movement,
+        hourly_shape_weather,
+        employment_gender,
+        weather_snapshot_sha256,
+    )
+
+
+def _cell_outcome(
+    decl: ShareDeclaration, spec: ShareCellSpec, observed: tuple[int, ...], k: int
+) -> str:
+    if not spec.eligible:
+        return "UNSUPPORTED_COVERAGE"
+    if (
+        type(observed) is not tuple
+        or len(observed) != len(spec.targets)
+        or any(type(v) is not int or v < 0 for v in observed)
+        or sum(observed) != spec.n
+    ):
+        return "FIT_UNDEFINED"
+    method = decl.mechanism
+    if method == "deterministic_allocation":
+        if len(spec.targets) != FIT_PAIR:
+            return "MISSING_METHOD"
+        expected = round(spec.n * spec.targets[0])
+        return (
+            PASS if observed == (expected, spec.n - expected) else "FIT_EXACT_MISMATCH"
+        )
+    if method in {"iid_equal_weight", "weighted_independent"} and spec.units:
+        if sum(w for w, _ in spec.units) != spec.n or any(
+            type(w) is not int
+            or w < 1
+            or len(ps) != len(spec.targets)
+            or any(type(p) is not Fraction or not 0 <= p <= 1 for p in ps)
+            or sum(ps) != 1
+            for w, ps in spec.units
+        ):
+            return "MISSING_DECLARATIONS"
+        if any(
+            sum(w * ps[i] for w, ps in spec.units) != spec.n * t
+            for i, t in enumerate(spec.targets)
+        ):
+            return "MISSING_METHOD"
+        if method == "iid_equal_weight" and any(
+            w != 1 or ps != spec.targets for w, ps in spec.units
+        ):
+            return "MISSING_METHOD"
+    if method == "weighted_independent" and (
+        not spec.units or not spec.weighted_computable
+    ):
+        return "MISSING_METHOD"
+    if method == "without_replacement" and (
+        type(spec.population) is not int
+        or spec.population < spec.n
+        or len(spec.marked) != len(spec.targets)
+        or sum(spec.marked) != spec.population
+        or any(
+            type(m) is not int or m < 0 or Fraction(m, spec.population) != t
+            for m, t in zip(spec.marked, spec.targets, strict=True)
+        )
+    ):
+        return "MISSING_DECLARATIONS"
+    indexes = range(1) if len(spec.targets) == FIT_PAIR else range(len(spec.targets))
+    cutoff = tail_level(k)
+    for i in indexes:
+        if method == "iid_equal_weight":
+            lo, hi = binomial_limits(spec.n, spec.targets[i], cutoff)
+            passed = lo <= observed[i] <= hi
+        elif method == "without_replacement":
+            passed = pmf_tail_pass(
+                hypergeometric_pmf(spec.population, spec.marked[i], spec.n),
+                observed[i],
+                cutoff,
+            )
+        else:
+            passed = pmf_tail_pass(
+                weighted_bernoulli_pmf(tuple((w, ps[i]) for w, ps in spec.units)),
+                observed[i],
+                cutoff,
+            )
+        if not passed:
+            return OUT
+    return PASS
+
+
+def share_outcome(
+    plan: FitPlan, check_id: str, observed: tuple[tuple[int, ...], ...]
+) -> str:
+    families = [f for f in plan.shares if f.check_id == check_id]
+    if check_id == "EMPLOYMENT_GENDER":
+        if plan.employment_gender is None:
+            return "PUBLIC_SEX_JOIN_FORBIDDEN" if families else "NOT_DRAWN"
+        bound = employment_gender_family(plan.employment_gender)
+        if type(bound) is str:
+            return bound
+        if families != [bound]:
+            return "PUBLIC_SEX_JOIN_FORBIDDEN"
+    for family in families:
+        try:
+            nationality_guard(family)
+        except CalibrationFitError as exc:
+            return str(exc.args[0])
+    if len(families) != 1:
+        return "MISSING_DECLARATIONS"
+    family = families[0]
+    gap = declaration_gap(family.declaration)
+    if gap is not None:
+        return gap
+    assert family.declaration is not None
+    allowed = {
+        "NATIONALITY": {
+            "iid_equal_weight",
+            "without_replacement",
+            "deterministic_allocation",
+        },
+        "EMPLOYMENT_GENDER": {"iid_equal_weight", "deterministic_allocation"},
+        "MOVEMENT_AGE": {
+            "iid_equal_weight",
+            "weighted_independent",
+            "deterministic_allocation",
+        },
+        "MOVEMENT_GENDER": {
+            "iid_equal_weight",
+            "weighted_independent",
+            "deterministic_allocation",
+        },
+        "JOINERS": {"iid_equal_weight", "deterministic_allocation"},
+        "LEAVERS": {
+            "iid_equal_weight",
+            "weighted_independent",
+            "deterministic_allocation",
+        },
+        "ACCOMMODATION": {
+            "iid_equal_weight",
+            "weighted_independent",
+            "deterministic_allocation",
+        },
+        "STALENESS": {"iid_equal_weight", "deterministic_allocation"},
+    }
+    if family.declaration.mechanism not in allowed[check_id]:
+        return "MISSING_METHOD"
+    if len(observed) != len(family.cells):
+        return "FIT_REQUIRED_CHECK_MISSING"
+    outcomes = tuple(
+        _cell_outcome(family.declaration, spec, values, plan.family_size)
+        for spec, values in zip(family.cells, observed, strict=True)
+    )
+    return aggregate_outcomes(outcomes)
+
+
+def aggregate_outcomes(outcomes: Sequence[str]) -> str:
+    if not outcomes:
+        return "FIT_UNDEFINED"
+    # A missing stratum never masks a measured failure; both are incomplete.
+    for code in outcomes:
+        if code in REFUSALS:
+            return code
+    for code in outcomes:
+        if code in GAPS:
+            return code
+    return PASS if all(code == PASS for code in outcomes) else "FIT_INPUT"
+
+
+def spread_check(values: Sequence[Fraction], series: Series, quantum: Fraction) -> str:
+    if not values or not series:
+        return "FIT_UNDEFINED"
+    if (
+        type(quantum) is not Fraction
+        or quantum <= 0
+        or any(type(v) is not Fraction or v <= 0 for v in values)
+        or any(
+            type(p) is not Fraction
+            or type(q) is not Fraction
+            or not 0 <= p <= 1
+            or q <= 0
+            for p, q in series
+        )
+        or any(p >= q or a > b for (p, a), (q, b) in pairwise(series))
+    ):
+        return "PAY_FIT_SPEC_MISSING"
+    return (
+        PASS
+        if all(
+            abs(hf7(values, p) - predicted_hf7(series, len(values), p))
+            <= quantum / FIT_PAIR
+            for p, _ in series
+        )
+        else OUT
+    )
+
+
+def shape_check(
+    simulated: Sequence[Fraction],
+    rows: Sequence[Sequence[Fraction]],
+    tolerance: Fraction | None,
+) -> str:
+    if tolerance is None:
+        return "MISSING_TOLERANCE"
+    if len(rows) < FIT_MIN_SHAPE_ROWS:
+        return "UNSUPPORTED_COVERAGE"
+    if (
+        not simulated
+        or any(
+            len(row) != len(simulated) or sum(row) != 1 or any(v < 0 for v in row)
+            for row in rows
+        )
+        or sum(simulated) != 1
+    ):
+        return "FIT_UNDEFINED"
+    anchor = mean_rows(rows)
+    if tolerance != loo_median_gap(rows):
+        return "FIT_SPEC_MISSING"
+    flat = (Fraction(1, len(anchor)),) * len(anchor)
+    if max_gap(flat, anchor) <= tolerance:
+        return "UNSUPPORTED_COVERAGE"
+    return PASS if max_gap(simulated, anchor) <= tolerance else OUT
+
+
+def x1_check(presence: Sequence[Fraction], visits: Sequence[Fraction]) -> str:
+    # Accepted default of decision 0062 open point 9: no minimum is active.
+    return "MISSING_TOLERANCE"
+
+
+def additional_correlations(target_sources: Sequence[str]) -> str:
+    return "FIT_SPEC_MISSING" if target_sources else "MISSING_METHOD"
+
+
+def unknown_housing_check(resolved: Fraction, unknown: Fraction) -> str:
+    if not 0 <= resolved <= 1 or not 0 <= unknown <= 1:
+        return "FIT_UNDEFINED"
+    return PASS if resolved >= FIT_RESOLVED_MIN and unknown < FIT_UNKNOWN_LIMIT else OUT
+
+
+def fixed_outcome(
+    check_id: str,
+    observed: tuple[Fraction, ...],
+    target: tuple[Fraction, ...],
+    denominator: int = 1,
+) -> str:
+    if (
+        not observed
+        or len(observed) != len(target)
+        or any(type(v) is not Fraction for v in (*observed, *target))
+    ):
+        return "FIT_UNDEFINED"
+    if check_id == "CENSUS":
+        return "MISSING_DECLARATIONS"
+    if check_id == "UNKNOWN_HOUSING":
+        if target != (FIT_RESOLVED_MIN, FIT_UNKNOWN_LIMIT):
+            return "FIT_SPEC_MISSING"
+        return unknown_housing_check(observed[0], observed[1])
+    if check_id in {"F6", "F9", "F10", "F14"} and any(value != 0 for value in target):
+        return "FIT_SPEC_MISSING"
+    if check_id in {
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6",
+        "F9",
+        "F10",
+        "F14",
+        "F16",
+        "F20",
+    }:
+        return PASS if observed == target else "FIT_EXACT_MISMATCH"
+    if check_id == "F12":
+        if (
+            len(observed) != FIT_OCCUPATION_GROUPS
+            or len(target) != FIT_OCCUPATION_GROUPS
+        ):
+            return "FIT_EXACT_MISMATCH"
+        order = sorted(range(len(target)), key=lambda i: target[i])
+        return (
+            PASS
+            if all(
+                target[a] < target[b] and observed[a] < observed[b]
+                for a, b in pairwise(order)
+            )
+            else "FIT_EXACT_MISMATCH"
+        )
+    if check_id in {"F7", "F8"}:
+        if any(not 0 <= value <= 1 for value in (*observed, *target)):
+            return "FIT_UNDEFINED"
+        if denominator < FIT_SIZE_FLOOR:
+            return "UNSUPPORTED_COVERAGE"
+        return (
+            PASS
+            if all(
+                abs(a - b) <= FIT_ZONE_SHARE_BAND
+                for a, b in zip(observed, target, strict=True)
+            )
+            else OUT
+        )
+    if check_id in {"F11", "F13", "H3", "MEANS"}:
+        rel = {
+            "F11": FIT_MEAN_BAND,
+            "F13": FIT_RESTAURANT_BAND,
+            "H3": FIT_H3_BAND,
+            "MEANS": FIT_MEAN_BAND,
+        }[check_id]
+        if any(v <= 0 for v in target):
+            return "FIT_UNDEFINED"
+        return (
+            PASS
+            if all(abs(a / b - 1) <= rel for a, b in zip(observed, target, strict=True))
+            else OUT
+        )
+    if check_id in {"H1", "H2"}:
+        if (
+            len(observed) < FIT_PAIR
+            or len(set(observed)) < FIT_PAIR
+            or len(set(target)) < FIT_PAIR
+        ):
+            return "FIT_UNDEFINED"
+        threshold = FIT_H1_THRESHOLD if check_id == "H1" else FIT_H2_THRESHOLD
+        return PASS if spearman_cmp(observed, target, threshold) >= 0 else OUT
+    return "FIT_SPEC_MISSING"
+
+
+def movement_outcome(
+    declaration: MovementDeclaration,
+    observed: tuple[tuple[str, Decimal | Fraction], ...],
+) -> str:
+    """Use the producer's exact pre-panel check, never reconstruct from people."""
+    if type(declaration) is not MovementDeclaration:
+        return "FIT_RECORD_JOIN_FORBIDDEN"
+    if not observed:
+        return "FIT_UNDEFINED"
+    context = declaration.context
+    if context.table != "movement" or context.dimensions:
+        return "FIT_RECORD_JOIN_FORBIDDEN"
+    if context.basis != "pre_panel" or context.denominator_unit != (
+        "person_trips" if context.flow else "persons"
+    ):
+        return "MISSING_METHOD"
+    if declaration.written_unit != (
+        "expanded_person_trips" if context.flow else "expanded_persons"
+    ):
+        return "MISSING_METHOD"
+    if not all(
+        (
+            declaration.numerator,
+            declaration.denominator,
+            declaration.target_population,
+            declaration.unit_weights,
+            declaration.independence,
+            declaration.eligibility,
+            declaration.omission,
+            declaration.method,
+            declaration.version,
+            context.period,
+        )
+    ):
+        return "MISSING_DECLARATIONS"
+    if declaration.name == "inputs.international_visitors":
+        if declaration.source is not None:
+            source_gap = movement_source_gap(declaration.source)
+            if source_gap is not None:
+                return source_gap
+        conversion = declaration.international_mechanism
+        if conversion is not None:
+            choice = conversion.source_choice
+            if not choice or conversion.mechanism != declaration.mechanism:
+                return "MISSING_DECLARATIONS"
+            if (
+                declaration.source is None
+                or choice[0] != declaration.source.source_id
+                or choice[-1] != declaration.source_period
+            ):
+                return "MISSING_DECLARATIONS"
+        return "MISSING_METHOD"
+    if declaration.name not in {
+        "inputs.movement_age_split",
+        "inputs.movement_gender_split",
+        "inputs.movement_nationality_split",
+    }:
+        return "MISSING_METHOD"
+    if declaration.rule not in {"A", "exact"}:
+        return "MISSING_METHOD"
+    if declaration.rule == "A" and (
+        declaration.source is None
+        or not declaration.source_period
+        or declaration.source_period != context.period
+        or not declaration.rounding
+    ):
+        return "MISSING_DECLARATIONS"
+    if declaration.source is not None:
+        source_gap = movement_source_gap(declaration.source)
+        if source_gap is not None:
+            return source_gap
+    try:
+        declaration.check_pre_panel(observed)
+    except MobilityRefusal as exc:
+        return str(exc.args[0]) if exc.args and exc.args[0] in REFUSALS else "FIT_INPUT"
+    return PASS
+
+
+def hourly_outcome(
+    declaration: HourlyShapeWeatherDeclaration,
+    cache_identity: str,
+    *,
+    weather_snapshot_sha256: str = "",
+) -> str:
+    if type(declaration) is not HourlyShapeWeatherDeclaration:
+        return "MISSING_DECLARATIONS"
+    if (
+        declaration.name != "inputs.hourly_shape_weather"
+        or declaration.source_id != "busy_besttime"
+    ):
+        return "FIT_SPEC_MISSING"
+    if (
+        declaration.comparison_treatment != "post_rules_weather_off"
+        or declaration.public_cache_identity != cache_identity
+    ):
+        return "FIT_INPUT"
+    if not all(
+        (
+            declaration.publisher,
+            declaration.dataset,
+            declaration.licence,
+            declaration.retrieval_date,
+            declaration.sha256,
+            declaration.public_cache_identity,
+            declaration.method,
+            declaration.version,
+        )
+    ):
+        return "MISSING_DECLARATIONS"
+    if not declaration.eligibility or not any(
+        eligible for _, _, eligible in declaration.eligibility
+    ):
+        return "UNSUPPORTED_COVERAGE"
+    weather = declaration.weather_source
+    if weather is not None:
+        # The producer retains the dated hours. Compare its lineage with the
+        # admitted snapshot pin bound before candidate access.
+        if (
+            type(weather) is not WeatherSource
+            or not _source_complete(weather)
+            or not weather_snapshot_sha256
+        ):
+            return "MISSING_DECLARATIONS"
+        if weather.sha256 != weather_snapshot_sha256 or not SHA_HEX.fullmatch(
+            weather.sha256
+        ):
+            return "FIT_INPUT"
+    if declaration.production_tolerance_gap != "MISSING_TOLERANCE":
+        return "FIT_SPEC_MISSING"
+    return "MISSING_TOLERANCE"
+
+
+def _source_complete(source: MovementSourceChain | WeatherSource) -> bool:
+    return all(
+        (
+            source.publisher,
+            source.dataset,
+            source.licence,
+            source.retrieval_date,
+            source.basis,
+            source.source_id,
+            source.sha256,
+        )
+    )
+
+
+def movement_source_gap(source: MovementSourceChain) -> str | None:
+    """Verify the handoff's immutable lineage, without recomputing its declarations."""
+    if type(source) is not MovementSourceChain or not _source_complete(source):
+        return "MISSING_DECLARATIONS"
+    if (
+        type(source.payload) is not bytes
+        or hashlib.sha256(source.payload).hexdigest() != source.sha256
+    ):
+        return "FIT_INPUT"
+    return None
+
+
+@dataclass(frozen=True, repr=False)
+class FixedEvidence:
+    check_id: str
+    observed: tuple[Fraction, ...]
+    target: tuple[Fraction, ...]
+    denominator: int = 1
+    compatibility: Compatibility = Compatibility()
+    policy: SourcePolicy = SourcePolicy()
+    declaration: CheckEntry | None = None
+
+
+@dataclass(frozen=True, repr=False)
+class FitInputs:
+    fixed: tuple[FixedEvidence, ...] = ()
+    shares: tuple[tuple[str, tuple[tuple[int, ...], ...]], ...] = ()
+    movement: tuple[
+        tuple[MovementDeclaration, tuple[tuple[str, Decimal | Fraction], ...]], ...
+    ] = ()
+    hourly_shape_weather: HourlyShapeWeatherDeclaration | None = None
+    public_cache_identity: str = ""
+    further: FurtherInputs | None = None
+    pay: PayEvidence | None = None
+    matches: tuple[tuple[Anchor, Anchor, str, SourcePolicy], ...] = ()
+    residence_rank: RankEvidence | None = None
+    public_size: SizeEvidence | None = None
+
+
+def evaluate_fit(
+    plan: FitPlan,
+    inputs: FitInputs,
+    *,
+    grant: SandboxGrant | None,
+    needed_mounts: frozenset[str],
+    needed_role: str,
+) -> FitSummary:
+    try:
+        require_grant(grant, needed_mounts=needed_mounts, needed_role=needed_role)
+        if type(plan) is not FitPlan or type(inputs) is not FitInputs:
+            raise CalibrationFitError("FIT_INPUT")
+        raw_shares = tuple(f for f in plan.shares if f.check_id != "EMPLOYMENT_GENDER")
+        if plan.employment_gender is None and raw_shares != plan.shares:
+            raise CalibrationFitError("PUBLIC_SEX_JOIN_FORBIDDEN")
+        if plan != prepare_fit(
+            plan.roster,
+            raw_shares,
+            movement=plan.movement,
+            hourly_shape_weather=plan.hourly_shape_weather,
+            employment_gender=plan.employment_gender,
+            weather_snapshot_sha256=plan.weather_snapshot_sha256,
+        ):
+            raise CalibrationFitError("FIT_SPEC_MISSING")
+        if tuple(d for d, _values in inputs.movement) != plan.movement:
+            raise CalibrationFitError("FIT_REQUIRED_CHECK_MISSING")
+        if inputs.hourly_shape_weather != plan.hourly_shape_weather:
+            raise CalibrationFitError("FIT_SPEC_MISSING")
+        draw_state = inputs.further.gender if inputs.further is not None else None
+        gender_result = "NOT_DRAWN"
+        if plan.employment_gender is not None:
+            if draw_state != plan.employment_gender.state:
+                raise CalibrationFitError("PUBLIC_SEX_JOIN_FORBIDDEN")
+            bound_gender = employment_gender_family(plan.employment_gender)
+            gender_result = (
+                bound_gender if type(bound_gender) is str else "MISSING_INPUT"
+            )
+        elif draw_state is not None and draw_state.status != "not_drawn":
+            # A drawn state alone supplies no lawful target binding.
+            gender_result = "MISSING_DECLARATIONS"
+        results: dict[str, list[str]] = {}
+        ids = {e.check_id for e in plan.roster}
+        for evidence in inputs.fixed:
+            if evidence.check_id not in ids or evidence.check_id in results:
+                raise CalibrationFitError("FIT_SPEC_MISSING")
+            check_source_policy(evidence.policy)
+            code = compatibility_gap(evidence.compatibility)
+            entry = next(e for e in plan.roster if e.check_id == evidence.check_id)
+            # A raw target is no substitute for the admitted public mean.
+            if (
+                evidence.declaration != entry
+                or entry.check_id in WITHHELD
+                or entry.check_id == "MEANS"
+            ):
+                code = entry.gap
+            results[evidence.check_id] = [
+                code
+                or fixed_outcome(
+                    evidence.check_id,
+                    evidence.observed,
+                    evidence.target,
+                    evidence.denominator,
+                )
+            ]
+        for check_id, values in inputs.shares:
+            if check_id not in DRAWN_FAMILIES or check_id in results:
+                raise CalibrationFitError("FIT_SPEC_MISSING")
+            if check_id == "EMPLOYMENT_GENDER" and gender_result != "MISSING_INPUT":
+                results[check_id] = [gender_result]
+            else:
+                results[check_id] = [share_outcome(plan, check_id, values)]
+        movement_names = {
+            "inputs.movement_age_split": "MOVEMENT_AGE",
+            "inputs.movement_gender_split": "MOVEMENT_GENDER",
+            "inputs.movement_nationality_split": "MOVEMENT_NATIONALITY",
+            "inputs.international_visitors": "INTERNATIONAL_VISITORS",
+        }
+        for decl, movement_values in inputs.movement:
+            movement_id = movement_names.get(decl.name)
+            if movement_id is None:
+                raise CalibrationFitError("FIT_SPEC_MISSING")
+            results.setdefault(movement_id, []).append(
+                movement_outcome(decl, movement_values)
+            )
+        if inputs.pay is not None:
+            for pay_id, pay_code in pay_outcomes(inputs.pay).items():
+                if inputs.pay.spec is None and pay_code == "PAY_FIT_SPEC_MISSING":
+                    pay_code = "MISSING_DECLARATIONS"
+                results.setdefault(pay_id, []).append(pay_code)
+        for public, private, match_id, policy in inputs.matches:
+            if match_id not in ids:
+                raise CalibrationFitError("FIT_SPEC_MISSING")
+            results.setdefault(match_id, []).append(
+                matched_outcome(public, private, match_id, policy=policy)
+            )
+        if inputs.residence_rank is not None:
+            results.setdefault("F15", []).append(rank_outcome(inputs.residence_rank))
+        if inputs.public_size is not None:
+            results.setdefault("SIZE", []).append(size_outcome(inputs.public_size))
+        if inputs.hourly_shape_weather is not None:
+            results["F21"] = [
+                hourly_outcome(
+                    inputs.hourly_shape_weather,
+                    inputs.public_cache_identity,
+                    weather_snapshot_sha256=plan.weather_snapshot_sha256,
+                )
+            ]
+        results.setdefault("EMPLOYMENT_GENDER", [gender_result])
+        checks, gaps = [], []
+        for entry in plan.roster:
+            outcome = (
+                aggregate_outcomes(results.get(entry.check_id, ()))
+                if entry.check_id in results
+                else entry.gap
+            )
+            if outcome in GAPS:
+                gaps.append(FitGapRow(entry.check_id, outcome))
+            elif outcome == PASS or outcome in {OUT, "FIT_EXACT_MISMATCH"}:
+                checks.append(
+                    FitCheckRow(entry.check_id, entry.tolerance_ref, outcome == PASS)
+                )
+            else:
+                raise CalibrationFitError(outcome)
+        return FitSummary(tuple(checks), tuple(gaps))
+    except CalibrationFitError:
+        raise
+    except CalibrationError as exc:
+        raise CalibrationFitError(exc.args[0] if exc.args else "FIT_INPUT") from None
+    except (ValueError, TypeError, KeyError, AttributeError, ArithmeticError, OSError):
+        raise CalibrationFitError("FIT_INPUT") from None
+
+
+def require_fit_acceptance(summary: FitSummary) -> None:
+    from eii_custodian.worldgen.calibration.fit_report import report_document
+
+    report_document(summary)
+    if any(not row.passed for row in summary.checks):
+        raise CalibrationFitError("FIT_OUT_OF_TOLERANCE")
+    if not summary.complete:
+        raise CalibrationFitError("FIT_REQUIRED_CHECK_MISSING")
+
+
+# Frozen from the joined input before implementation; never refresh to pass.
+ROSTER_DIGEST = "2268930fcfb82f0dd44f0ab7e443768f1e79440297080995edd31a6dfd9046a9"
+CONTROL_DIGESTS = MappingProxyType(
+    {
+        "core/src/eii_core/calc/exact.py": "59cbce165016f2aca9b0d7a9a1b294efd3679b64881751a45019e0b0909b10f9",
+        "custodian/src/eii_custodian/privacy/rules.toml": "59949eea6416c9b03d95087413c26b5a616bd1cf2badee01fc0ac2ea40bbed80",
+        "custodian/src/eii_custodian/privacy/rules_config.py": "54e0ed61fe006699a4ac5871721274137375e3e39a796cc11ecd831ebc3d268d",
+        "custodian/src/eii_custodian/worldgen/employment/allocation.py": "5fd4de8fe860654d0fafc2831b159b12c1b31067e61e6435cf2a65478bfb4144",
+        "custodian/src/eii_custodian/worldgen/employment/stock.py": "f6a46d11bb5db5618a6d72b67caac5d77b001c016fece139c615bc23331172d6",
+        "custodian/src/eii_custodian/worldgen/calibration/table.py": "2efb64a66a92a32d2bf8ff008b308cd35396e26ef87e49bdd6614c461f35b684",
+        "custodian/src/eii_custodian/worldgen/wages/levels.py": "a8b6e0cc49f1fb64034017db87b3a45c0a36c65973e8e3e7469e0f347411b519",
+        "custodian/src/eii_custodian/worldgen/wages/reference.py": "05d4ff6e2acc3c6e5a06044dc7674e75382fcbe5faad37d95553245d9a9b59ee",
+        "custodian/src/eii_custodian/mobility/finalize.py": "82ee8948732896c9a286cc1b377a970b25f983ed3feeff1794a6f92e665e857d",
+        "custodian/src/eii_custodian/mobility/panel.py": "28431764294a61a92bbd57d6027a799c71df89fb9441397b4e56e097f8f69d88",
+        "custodian/src/eii_custodian/mobility/visitors.py": "07f0bdb6c88cfebfaa5e9d5bf458e0a5fecfdaf4de1f802578d7e6b893e390a8",
+        "custodian/src/eii_custodian/mobility/declarations.py": "66f9361332df905a0c062add468d5c362bc1adb2de496b0fac3f8b2a165cd5e9",
+        "custodian/src/eii_custodian/mobility/cache_admission.py": "402a0855dca7c0533f2bc0bac558804ac9bdb5370e8140977ffbdc66237b4919",
+    }
+)
+
+
+def _complete_chain(
+    chain: SourceChain | None, source_id: str | None = None
+) -> TypeGuard[SourceChain]:
+    return (
+        type(chain) is SourceChain
+        and chain.complete()
+        and SHA_HEX.fullmatch(chain.sha256) is not None
+        and (source_id is None or chain.source_id == source_id)
+    )
+
+
+def matched_outcome(
+    public: Anchor,
+    private: Anchor,
+    check_id: str,
+    *,
+    policy: SourcePolicy | None = None,
+) -> str:
+    """Admitted aggregate anchors only; Public stays the leading target.
+
+    This does not select a source or invent a mapping. Unsupported readers and
+    incompatible classes keep their existing selection gaps.
+    """
+    try:
+        check_source_policy(policy if policy is not None else SourcePolicy())
+        if type(public) is not Anchor or type(private) is not Anchor:
+            return "FIT_INPUT"
+        if public.origin != "public" or private.origin != "private_missing_detail":
+            return "FIT_SOURCE_PRIORITY"
+        if not _complete_chain(public.chain, public.source_id) or not _complete_chain(
+            private.chain, private.source_id
+        ):
+            return "MISSING_DECLARATIONS"
+        if public.population != private.population:
+            return "MISMATCHED_POPULATION"
+        if (
+            public.period != private.period
+            or public.chain.period != public.period
+            or private.chain.period != private.period
+        ):
+            return "MISMATCHED_PERIOD"
+        if public.class_label != private.class_label:
+            return "INCOMPATIBLE_CLASS"
+        if public.activity != private.activity or public.group != private.group:
+            return "UNCONFIRMED_MAPPING"
+        if public.measure != private.measure:
+            return (
+                "ANNUAL_AS_MONTHLY"
+                if "annual" in {public.measure, private.measure}
+                or "annual_compensation" in {public.measure, private.measure}
+                else "MISSING_DECLARATIONS"
+            )
+        if check_id == "MEANS" and public.measure == "monthly_average_wage":
+            return mean_check(Fraction(public.value), Fraction(private.value))
+        # Share and size cross-checks require the producer's denominator/mapping,
+        # not an inferred one from an amount or the number of private rows.
+        return "MISSING_DECLARATIONS"
+    except CalibrationFitError as exc:
+        return str(exc.args[0])
+    except (ValueError, TypeError, ArithmeticError):
+        return "FIT_INPUT"
+
+
+@dataclass(frozen=True, repr=False)
+class PayEvidence:
+    pay: PayResult
+    stock: StockResult
+    employers: tuple[Employer, ...]
+    policy: CoveragePolicy | None
+    further: FurtherInputs
+    pay_format: PayFormat
+    spec: FitSpec | None
+    selection: Selection
+    admissions: tuple[MeanAdmission, ...]
+    declared: DeclaredFormat
+
+
+def pay_outcomes(evidence: PayEvidence) -> dict[str, str]:
+    """Remeasure final floor/rounding/median-repaired candidates, every group.
+
+    PayResult's pending checks are intentionally left intact. No raw amount,
+    residual, stratum label or input exception enters the returned projection.
+    """
+    try:
+        spec = evidence.spec
+        if spec is None or (
+            spec.estimator != "hyndman_fan_type7"
+            or spec.population != "covered_private"
+            or spec.period != "2025-12"
+            or spec.ratio_definition != "Qhat(p)/Qstar(p)"
+            or spec.tolerance_ref != "fit.salary_spread.tolerance"
+        ):
+            return {"SPREAD": "PAY_FIT_SPEC_MISSING", "MEANS": "MISSING_DECLARATIONS"}
+        expected_coverage = classify_coverage(
+            evidence.stock.stock, evidence.employers, evidence.policy
+        )
+        membership = spread_memberships(evidence.stock.stock, evidence.employers)
+        rows = evidence.pay.reference
+        people = [r["person_id"] for r in rows]
+        if (
+            len(set(people)) != len(people)
+            or set(people) != set(membership)
+            or evidence.pay.coverage != expected_coverage
+        ):
+            return {"SPREAD": "FIT_EXACT_MISMATCH", "MEANS": "FIT_EXACT_MISMATCH"}
+        pairs = {(r["person_id"], r["establishment_id"]) for r in evidence.stock.stock}
+        if {(r["person_id"], r["establishment_id"]) for r in rows} != pairs or any(
+            r["reference_month"] != "2025-12" for r in rows
+        ):
+            return {"SPREAD": "FIT_EXACT_MISMATCH", "MEANS": "FIT_EXACT_MISMATCH"}
+        values = {
+            r["person_id"]: {
+                basis: Fraction(r["reference_" + basis + "_qar"])
+                for basis in ("basic", "net")
+            }
+            for r in rows
+        }
+        manifest = yaml.safe_load(
+            (
+                repository_root() / "custodian/worldgen/calibration_manifest.yaml"
+            ).read_bytes()
+        )
+        floor = manifest["wage.minimum"]
+        if (
+            floor["status"] != "ANCHORED"
+            or floor["unit"] != "QAR/month"
+            or type(floor["value"]) is not str
+        ):
+            return {"SPREAD": "FIT_INPUT", "MEANS": "FIT_INPUT"}
+        minimum = Fraction(floor["value"])
+        if minimum <= 0:
+            return {"SPREAD": "FIT_INPUT", "MEANS": "FIT_INPUT"}
+        if any(v["basic"] < minimum or v["net"] <= 0 for v in values.values()):
+            return {"SPREAD": "FIT_EXACT_MISMATCH", "MEANS": "FIT_EXACT_MISMATCH"}
+        original: dict[tuple[str, ...], list[str]] = {}
+        target_people = [r["person_id"] for r in evidence.stock.targets]
+        if len(set(target_people)) != len(target_people) or set(target_people) != set(
+            values
+        ):
+            return {"SPREAD": "FIT_EXACT_MISMATCH", "MEANS": "FIT_EXACT_MISMATCH"}
+        for row in evidence.stock.targets:
+            key = tuple(
+                row[k]
+                for k in (
+                    "occupation_group",
+                    "activity",
+                    "size_band",
+                    "salary_target_qar",
+                )
+            )
+            original.setdefault(key, []).append(row["person_id"])
+        for key, members in original.items():
+            final_nets = tuple(values[p]["net"] for p in members)
+            if exact_median(final_nets, require_pinned=True) != Fraction(
+                key[-1]
+            ) or rounded_median(
+                [
+                    Decimal(rows_by_person["reference_net_qar"])
+                    for rows_by_person in rows
+                    if rows_by_person["person_id"] in members
+                ],
+                evidence.declared,
+            ) != Decimal(key[-1]):
+                return {"SPREAD": "FIT_EXACT_MISMATCH", "MEANS": "FIT_EXACT_MISMATCH"}
+        groups = set(membership.values())
+        series = spread_series(evidence.further.salary, evidence.pay_format, groups)
+        outcomes = []
+        for key in sorted(groups):
+            spread_people = tuple(p for p, g in membership.items() if g == key)
+            for basis in ("basic", "net"):
+                targets = series[key, basis]
+                if basis == "basic" and targets[0][1] < minimum:
+                    outcomes.append(OUT)
+                outcomes.append(
+                    spread_check(
+                        tuple(values[p][basis] for p in spread_people),
+                        targets,
+                        Fraction(evidence.pay_format.quantum),
+                    )
+                )
+        mean_outcomes = []
+        admissions = tuple(
+            sorted(
+                evidence.admissions, key=lambda a: (a.source_id, a.category, a.basis)
+            )
+        )
+        if admissions:
+            if any(
+                not a.confirmed
+                or a.period != "2025-12"
+                or a.population != "covered_private"
+                or a.basis not in {"basic", "net"}
+                or a.dimension not in {"activity", "occupation"}
+                for a in admissions
+            ):
+                mean_outcomes.append("MISSING_DECLARATIONS")
+            else:
+                measured = remeasure_means(values, admissions, membership)
+                for admission, mean in zip(admissions, measured, strict=True):
+                    anchors = [
+                        a
+                        for a in evidence.selection.anchors
+                        if a.source_id == admission.source_id
+                        and a.group == admission.category
+                        and a.consumer == "pay"
+                    ]
+                    if len(anchors) != 1 or anchors[0].origin != "public":
+                        mean_outcomes.append("FIT_SOURCE_PRIORITY")
+                        continue
+                    anchor = anchors[0]
+                    if (
+                        anchor.period != admission.period
+                        or anchor.population != admission.population
+                        or not _complete_chain(anchor.chain, anchor.source_id)
+                        or anchor.chain.period != anchor.period
+                    ):
+                        mean_outcomes.append("MISSING_DECLARATIONS")
+                        continue
+                    mean_outcomes.append(
+                        mean_check(
+                            Fraction(anchor.value),
+                            mean,
+                            "monthly"
+                            if anchor.measure == "monthly_average_wage"
+                            else "annual",
+                            "monthly",
+                        )
+                    )
+        return {
+            "SPREAD": aggregate_outcomes(outcomes),
+            "MEANS": aggregate_outcomes(mean_outcomes)
+            if mean_outcomes
+            else "MISSING_DECLARATIONS",
+        }
+    except WorldRefusal:
+        return {"SPREAD": "FIT_INPUT", "MEANS": "FIT_INPUT"}
+    except (
+        ValueError,
+        TypeError,
+        KeyError,
+        AttributeError,
+        ArithmeticError,
+        OSError,
+        yaml.YAMLError,
+    ):
+        return {"SPREAD": "FIT_INPUT", "MEANS": "FIT_INPUT"}
+
+
+@dataclass(frozen=True, repr=False)
+class RankEvidence:
+    wages: tuple[Fraction, ...]
+    prices: tuple[Fraction, ...]
+    target: Fraction
+    declaration: CheckEntry | None
+    published_district_medians: bool
+    compatibility: Compatibility = Compatibility()
+    source: SourceChain | None = None
+
+
+def rank_outcome(evidence: RankEvidence) -> str:
+    entry = next(e for e in load_roster() if e.check_id == "F15")
+    if evidence.declaration != entry:
+        return "MISSING_DECLARATIONS"
+    if not _complete_chain(evidence.source):
+        return "MISSING_DECLARATIONS"
+    gap = compatibility_gap(evidence.compatibility)
+    if gap is not None:
+        return gap
+    if evidence.published_district_medians is not True:
+        return "UNSUPPORTED_COVERAGE"
+    return f15_check(evidence.wages, evidence.prices, evidence.target)
+
+
+@dataclass(frozen=True, repr=False)
+class SizeEvidence:
+    selection: Selection
+    world: tuple[tuple[str, Fraction], ...]
+    source_classes: tuple[str, ...]
+    measure: str
+    declaration: CheckEntry | None
+    compatibility: Compatibility = Compatibility()
+    policy: SourcePolicy = SourcePolicy()
+
+
+def size_outcome(evidence: SizeEvidence) -> str:
+    entry = next(e for e in load_roster() if e.check_id == "SIZE")
+    if evidence.declaration != entry:
+        return "MISSING_DECLARATIONS"
+    check_source_policy(evidence.policy)
+    gap = compatibility_gap(evidence.compatibility)
+    if gap is not None:
+        return gap
+    if (
+        len(evidence.source_classes) != FIT_PUBLIC_CLASS_COUNT
+        or len(set(evidence.source_classes)) != FIT_PUBLIC_CLASS_COUNT
+    ):
+        return "FIT_PUBLIC_SIZE_REBANDING"
+    anchors = tuple(a for a in evidence.selection.anchors if a.consumer == "size")
+    if not anchors or any(
+        a.origin != "public" or not _complete_chain(a.chain, "sec_hr_size")
+        for a in anchors
+    ):
+        return "MISSING_DECLARATIONS"
+    if any(a.source_id != "sec_hr_size" for a in anchors):
+        return "MISSING_METHOD"
+    if any(a.chain is not None and a.chain.period != a.period for a in anchors):
+        return "MISMATCHED_PERIOD"
+    if any(a.measure != evidence.measure for a in anchors) or evidence.measure not in {
+        "employees",
+        "establishments",
+    }:
+        return "MISSING_DECLARATIONS"
+    # One declared source activity cell at a time; never aggregate activities,
+    # source periods, measures or source populations to manufacture coverage.
+    if len({(a.source_id, a.period, a.population, a.activity) for a in anchors}) != 1:
+        return "MISSING_DECLARATIONS"
+    public = {a.class_label: Fraction(a.value) for a in anchors}
+    world = dict(evidence.world)
+    if (
+        len(public) != len(anchors)
+        or len(world) != len(evidence.world)
+        or set(public) != set(evidence.source_classes)
+        or set(world) != set(public)
+    ):
+        return "FIT_PUBLIC_SIZE_REBANDING"
+    require_fractions(tuple(world.values()))
+    public_units = sum(public.values(), Fraction())
+    world_units = sum(world.values(), Fraction())
+    if public_units.denominator != 1 or world_units.denominator != 1:
+        return "FIT_UNDEFINED"
+    return size_check(
+        tuple(public[name] for name in evidence.source_classes),
+        tuple(world[name] for name in evidence.source_classes),
+        int(public_units),
+        int(world_units),
+    )

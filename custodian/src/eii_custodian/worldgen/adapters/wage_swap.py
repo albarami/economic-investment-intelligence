@@ -31,6 +31,7 @@ from eii_custodian.conformance.report import Report
 from eii_custodian.conformance.schema_check import header_names, load_schema
 from eii_custodian.linkage.link import link
 from eii_custodian.linkage.link_report import LinkageReport
+from eii_custodian.worldgen.adapters.feed_binding import feed_binding
 from eii_custodian.worldgen.adapters.residence_swap import (
     OriginMarker,
     SwapLineage,
@@ -204,6 +205,7 @@ def _write_adapter_manifest(request: WageSwapRequest, bundle: Path) -> Path:
         "method": request.lineage.method,
         "method_version": request.lineage.method_version,
         "fixture_name": request.lineage.fixture_name,
+        **feed_binding(bundle, CONTRACT),
         "tables": {
             table: hashlib.sha256((bundle / f"{table}.csv").read_bytes()).hexdigest()
             for table in ("salary_file", "salary_record")

@@ -10621,13 +10621,14 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 ## OI-571 — The parts of the product suite reach their time limit
 
 - ID: OI-571
-- EVIDENCE: six cuts by the limit of 600 seconds, five on the build machine and one on a hosted machine, none with a failed test shown.
+- EVIDENCE: seven cuts by the limit of 600 seconds, five on the build machine and two on a hosted machine, none with a failed test shown.
   - Whole test of the head of pull request 531, 27 December: parts one and four were cut while a page check of the same commit ran beside them. Repeated alone with the same seed and limit they passed, 1,927 tests in 486.7 seconds and 1,400 in 564.8 seconds.
   - Whole test of the head `bc5fbae0de76` of pull request 532, 28 December, seed 2374474426: part one was cut. All its 1,947 tests had passed at 597.81 seconds; the process had not ended before the cut. The repeat on the same head and seed, nothing heavy beside it, passed in 572.9 seconds.
   - Whole test of the head `8a280c057b11` of pull request 533, 28 December, seed 2693915611: part one was cut at 600.0 seconds. Its one repeat alone passed 1,947 tests in 574.8 seconds.
   - Hosted run on main `9a1af6827590`, 28 December: part two was cut at 600 seconds. On the head of pull request 533 the same part had passed; its whole job took 704 seconds with its preparation, and 544 on the main before.
   - Whole test of the head `64314ca0ec23` of pull request 524, 28 December, seed 2940710244: part two of five was cut at 600.1 seconds with no failed test shown. Its one repeat alone, same head and seed, passed 1,422 tests in 593.5 seconds, 98.9 per cent of the limit.
   - Whole test of the head `cab77ef1b34f` of pull request 540, 29 December, seed 1640472900: part two of five was cut at the limit twice, at 83 and at 80 per cent of its cases, beside other test parts and other work, with no failed test shown. Alone it passed 1,422 tests in 544.3 seconds, 90.7 per cent of the limit. The pull request was merged on that third run, all three results on record.
+  - Hosted run on main `ca48b8a1b8dd` after pull request 541, 29 December: part two was cut at 600 seconds, at 80 per cent of its cases. That change holds no file of the product; the same part had passed on the head of the request. The run stays red on record and was not repeated to hide it.
 - CAUSE: the parts are full and their table is old. In a quiet run on the build machine they take 76 to 96 per cent of the limit, so other work beside them, or a slower hosted machine, is enough for a cut. The table of decision 0267 names 191 test files; main holds 202, and the eleven new ones are placed by the hash of their path and not by their time. How much each of these adds is not measured.
 - NOT SHOWN: a hang, or a fault of the product. A cut run proves nothing about tests it did not report.
 - RULE UNTIL THE REPAIR: while a product part runs on the build machine, no other heavy work runs beside it. A part that was cut may be repeated; both results stay on record, and a green repeat alone does not close this item.
@@ -10667,4 +10668,28 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - WHAT STANDS NOW: on the build machine the web parts of the whole test run with a network and process numbers of their own, so that no signal of theirs can reach another program. The hosted machines are not changed.
 - NEEDED: a signal leaves only while the identity of the program is proved, by a handle or by number and start time, and a guard finds a new place that does not. The first form was rejected on 2026-12-29 with four points; a second form follows.
 - CLOSES: when the repair is on main with its guard.
+- OWNER: lead 1.
+
+## OI-576 — Seven privacy rules stood in no task
+
+- ID: OI-576
+- TYPE: OPEN (the links are made; the guard is missing)
+- RAISED BY: lead 3, 2026-12-29
+- CONCERNS: PRV-21, PRV-23, PRV-32, PRV-33, PRV-34, PRV-36 and PRV-37 of document 06, and the requirement lines of `TASKS.md`
+- EVIDENCE: until 2026-12-29 none of the seven stood in a requirement line of `TASKS.md`. A task could have been called complete without anybody asking for them.
+- WHAT STANDS NOW: each of the seven has at least one task (S3-T40, S5-T01, S5-T02, S5-T03, S5-T04, S6-T01, S6-T07). No rule changed, and a link gives no credit at a gate.
+- NEEDED: a check of the documents that names every requirement of document 06 without a task, with a planted one.
+- CLOSES: when that check is on main and names none.
+- OWNER: lead 1.
+
+## OI-577 — The calibration check pins whole files, so a new line break turns it red
+
+- ID: OI-577
+- TYPE: OPEN (a cost, not a fault)
+- RAISED BY: lane 2, 2026-12-29
+- CONCERNS: `CONTROL_DIGESTS` in the calibration check of S4-T12
+- EVIDENCE: the join of train twelve had to renew the sum of `worldgen/employment/stock.py` after a change of layout alone; the syntax tree was equal.
+- WHAT STANDS NOW: the pin stays on the bytes. It is needed, since it proves that the rules under comparison are the ones that were declared, and it is renewed only with that proof beside it.
+- NEEDED: for Python files a sum of the syntax tree, for the files of settings the sum of the bytes as now, with a planted change of a number and a planted change of layout.
+- CLOSES: when the pin has that form, or a decision keeps the bytes.
 - OWNER: lead 1.

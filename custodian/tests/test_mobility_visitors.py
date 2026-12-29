@@ -632,8 +632,15 @@ def test_an_event_day_moves_the_regular_scaled_visitors(tmp_path: Path) -> None:
     )
     scaled = build_presence(scaled_request)
     found = _cell_people(scaled, "national_day", "regular", 12, "visitor", CELL_A)
-    assert found == _remaining(scaled_request)
+    assert found == Decimal("4994.053071053544053272135809")
     assert found != _remaining_unscaled(scaled_request)
+    unscaled = build_presence(replace(scaled_request, visitor_seasons=bound_seasons()))
+    assert _cell_people(
+        unscaled, "national_day", "regular", 12, "visitor", CELL_A
+    ) == Decimal("3995.081793639054470284781489")
+    assert found != _cell_people(
+        unscaled, "national_day", "regular", 12, "visitor", CELL_A
+    )
 
 
 def test_cube_visitor_months_use_the_tolerance_written_beforehand(
@@ -2569,7 +2576,7 @@ def _segment_rows(result: CubeResult, segment: str) -> tuple[object, ...]:
 
 
 def _remaining(request: PresenceRequest) -> Decimal:
-    """At slot 12 visitors are at home before the event, which is in B.
+    """Home-only counterfactual at slot 12, excluding free-time placement.
 
     A is first by zone and visitors last by activity. A gets the floor
     of its share in whole steps. Visitors get what remains after both

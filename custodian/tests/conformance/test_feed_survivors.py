@@ -21,7 +21,8 @@ from eii_custodian.conformance.tally import Tally
 
 def assert_report(report: Report, expected: list[Entry]) -> None:
     assert report.entries == tuple(expected)
-    assert report.evidence_class == "feed"
+    dropped = expected == [Entry("DAT-10", "REPORT_VALUE_SUPPRESSED", 1, "refuse")]
+    assert report.evidence_class == ("suppressed" if dropped else "feed")
     assert report.verdict == ("refuse" if expected else "pass")
 
 
