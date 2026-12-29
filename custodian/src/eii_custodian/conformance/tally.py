@@ -4,7 +4,7 @@ from typing import Self
 
 from eii_custodian.conformance.report import Entry, refuse
 
-Place = tuple[int, int, int, int]
+Place = tuple[int, int, int, int, int]  # step, table, row, part of the row, order
 
 
 class Tally:
@@ -14,16 +14,20 @@ class Tally:
         self._counts: dict[tuple[str, str], int] = {}
         self._first: dict[tuple[str, str], tuple[Place, bool]] = {}
         self._notes: list[tuple[int, Entry]] = []
-        self._place: tuple[int, int] | None = None
+        self._place: tuple[int, int, int] | None = None
         self._clock = [0]
         self._parent: Tally | None = None
         self._taken = False
         self._marks: dict[str, bytearray] = {}
         self._marked: dict[str, int] = {}
 
-    def at(self, step: int, table: int) -> None:
-        """Set the step and contract-table ordinal for subsequent sayings."""
-        self._place = (step, table)
+    def at(self, step: int, table: int, part: int = 0) -> None:
+        """Set the step, the table and the part of a row for what is said next.
+
+        A reason that only the end of a feed can tell still stands at its row: its
+        part says before or after which other reason of that row.
+        """
+        self._place = (step, table, part)
 
     def draft(self) -> Self:
         """Start an isolated draft at this place, sharing only the saying clock."""
@@ -97,9 +101,9 @@ class Tally:
         return order
 
     def _say(self, key: tuple[str, str], once: bool, index: int | None) -> None:
-        step, table = self._place or (0, 0)
+        step, table, part = self._place or (0, 0, 0)
         row = index if self._place is not None and index is not None else -1
-        place = (step, table, row, self._order())
+        place = (step, table, row, part, self._order())
         self._counts[key] = self._counts.get(key, 0) + (not once)
         if key not in self._first or place < self._first[key][0]:
             self._first[key] = (place, once)

@@ -98,6 +98,45 @@ def test_rowless_reason_precedes_rows_and_ties_keep_saying_order() -> None:
     ]
 
 
+def test_the_part_of_a_row_orders_a_reason_that_only_the_end_can_tell() -> None:
+    tally = Tally()
+    for row in (3, 1):
+        tally.at(5, 0, 1)
+        tally.hit("DAT-43", "BASIC_NOT_POSITIVE", "salary_record", row)
+    tally.at(5, 0)
+    tally.hit("DAT-42", "DUPLICATE_PERSON_FILE", "salary_record", 1)
+    assert [(entry.reason, entry.count) for entry in tally.entries()] == [
+        ("DUPLICATE_PERSON_FILE", 1),
+        ("BASIC_NOT_POSITIVE", 2),
+    ]
+
+
+def test_an_earlier_row_stands_first_whatever_its_part() -> None:
+    tally = Tally()
+    tally.at(5, 0)
+    tally.hit("DAT-42", "DUPLICATE_PERSON_FILE", "salary_record", 2)
+    tally.at(5, 0, 1)
+    tally.hit("DAT-43", "BASIC_NOT_POSITIVE", "salary_record", 1)
+    assert [entry.reason for entry in tally.entries()] == [
+        "BASIC_NOT_POSITIVE",
+        "DUPLICATE_PERSON_FILE",
+    ]
+
+
+def test_a_draft_keeps_the_part_and_the_next_place_forgets_it() -> None:
+    tally = Tally()
+    tally.at(5, 0, 1)
+    draft = tally.draft()
+    draft.hit("DAT-43", "BASIC_NOT_POSITIVE", "salary_record", 1)
+    tally.take(draft)
+    tally.at(5, 0)
+    tally.hit("DAT-42", "DUPLICATE_PERSON_FILE", "salary_record", 1)
+    assert [entry.reason for entry in tally.entries()] == [
+        "DUPLICATE_PERSON_FILE",
+        "BASIC_NOT_POSITIVE",
+    ]
+
+
 def test_drafts_drop_take_and_refuse_without_changing_the_parent() -> None:
     parent = Tally()
     assert callable(getattr(parent, "draft", None)), (

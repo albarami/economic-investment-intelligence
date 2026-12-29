@@ -167,6 +167,33 @@ def test_the_rows_of_one_key_stand_in_the_order_of_the_feed(tmp_path: Path) -> N
     ]
 
 
+@settings(max_examples=600, deadline=None)
+@given(keys=KEYS, sides=st.lists(st.integers(0, 2), min_size=40, max_size=40))
+def test_several_logs_are_walked_like_one(keys: list[Key], sides: list[int]) -> None:
+    with tempfile.TemporaryDirectory() as name:
+        logs = [KeyLog(Path(name), SMALL) for _ in range(3)]
+        for row, key in enumerate(keys):
+            logs[sides[row % 40]].add(key, row, key[0])
+        assert list(walk(*logs)) == list(walk(_filled(keys, None)))
+        assert list(Path(name).iterdir()) == []
+
+
+def test_several_logs_leave_no_folder_when_the_walk_stops(tmp_path: Path) -> None:
+    logs = [_filled([("a",), ("b",)] * 20, tmp_path) for _ in range(2)]
+    assert len(list(tmp_path.iterdir())) == 2
+    lines = walk(*logs)
+    assert next(lines)[0] == ("a",)
+    lines.close()
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_logs_with_keys_of_two_widths_are_not_walked_together() -> None:
+    logs = [_filled([("a",)], None), _filled([("a", "b")], None)]
+    with pytest.raises(ValueError, match="of one width"):
+        next(walk(*logs))
+    assert list(walk()) == []
+
+
 # ---- T7: the folder ----
 
 

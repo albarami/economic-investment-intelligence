@@ -134,11 +134,18 @@ class KeyLog:
             raise KeyLogFailure(MESSAGE)
 
 
-def walk(log: KeyLog) -> Generator[tuple[tuple[str, ...], int, tuple[str, ...]]]:
-    """Each line as its key, its row and its rest. One line is held, never a group."""
-    width = log.width or 0
-    with closing(log.lines()) as lines:
-        for line in lines:
+def walk(*logs: KeyLog) -> Generator[tuple[tuple[str, ...], int, tuple[str, ...]]]:
+    """Each line as its key, its row and its rest. One line is held, never a group.
+
+    The lines of several logs come in one order, as if one log had taken them all.
+    """
+    widths = {log.width for log in logs if log.width is not None}
+    if len(widths) > 1:
+        raise ValueError("logs that are walked together have keys of one width")
+    width = max(widths, default=0)
+    with ExitStack() as opened:
+        each = [opened.enter_context(closing(log.lines())) for log in logs]
+        for line in heapq.merge(*each):
             fields = [_plain(field) for field in line[:-1].split("\t")]
             yield tuple(fields[:width]), int(fields[width]), tuple(fields[width + 1 :])
 
