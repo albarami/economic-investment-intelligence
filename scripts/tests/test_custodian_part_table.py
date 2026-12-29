@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import importlib
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from decimal import MAX_EMAX, Context, Decimal, localcontext
+from io import StringIO
 from pathlib import Path
+from unittest.mock import patch
 
 import runner_support as support
 from hypothesis import given, settings
@@ -220,6 +224,131 @@ class CustodianPartTableTests(unittest.TestCase):
                     "seconds": {"custodian/tests/test_a.py": "0.3"},
                 },
             )
+
+    def test_plain_command_still_needs_junit(self) -> None:
+        err = StringIO()
+        with redirect_stderr(err), self.assertRaises(SystemExit) as caught:
+            self.generator.main(["--parts", "2", "--output", "unused"])
+        self.assertEqual(caught.exception.code, 2)
+        self.assertIn("the following arguments are required: junit", err.getvalue())
+
+    def test_plain_custodian_table_reproduces_exact_bytes(self) -> None:
+        evidence = json.loads(
+            (support.SCRIPTS / "custodian_part_durations.json").read_text()
+        )
+        # The original junit files are not committed. Supply only their recorded
+        # totals and identities at the reader boundary, then run the plain CLI.
+        cases = {k: [Decimal(v)] for k, v in evidence["seconds"].items()}
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(
+                self.generator, "_read_cases", return_value=(cases, evidence["inputs"])
+            ),
+        ):
+            output = Path(directory) / "table.json"
+            argv = ["--parts", "7", "--output", str(output), "original.xml"]
+            self.assertEqual(self.generator.main(argv), 0)
+            self.assertEqual(
+                output.read_bytes(),
+                (support.SCRIPTS / "custodian_part_table.json").read_bytes(),
+            )
+
+    def run_weighted(
+        self, folder: Path, *junit_paths: Path
+    ) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [
+                sys.executable,
+                str(support.SCRIPTS / "custodian_part_table.py"),
+                "--parts",
+                "2",
+                "--output",
+                str(folder / "table.json"),
+                "--durations-output",
+                str(folder / "combined.json"),
+                "--product-weights",
+                str(folder / "durations.json"),
+                str(folder / "hosted.json"),
+                str(folder / "local.json"),
+                *map(str, junit_paths),
+            ],
+            capture_output=True,
+            text=True,
+        )
+
+    def weighted_inputs(self, folder: Path) -> Path:
+        previous = {
+            "inputs": [{"name": "first.xml", "sha256": "a" * 64}],
+            "seconds": {"test_a.py": "6.000", "test_b.py": "2.00"},
+        }
+        measured = {
+            "format": 1,
+            "commit": "b" * 40,
+            "modules": {"test_a.py": 1, "test_b.py": 2, "test_c.py": 3},
+        }
+        for name, values in (("hosted", "162"), ("local", "342")):
+            seconds = {str(i): v for i, v in enumerate(values, 1)}
+            (folder / f"{name}.json").write_text(
+                json.dumps({**measured, "seconds": seconds})
+            )
+        (folder / "durations.json").write_text(json.dumps(previous))
+        return self.write_inputs(folder, {"new.xml": junit("test_c 1.5")})[0]
+
+    def test_product_weights_append_once_and_replay_without_junit(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            extra = self.weighted_inputs(folder)
+            result = self.run_weighted(folder, extra)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            table_path = folder / "table.json"
+            original = table_path.read_bytes()
+            table = json.loads(original)
+            previous = json.loads((folder / "durations.json").read_text())
+            combined = json.loads((folder / "combined.json").read_text())
+            _, inputs = self.generator.read_inputs([extra])
+            self.assertEqual(combined["inputs"], previous["inputs"] + inputs)
+            self.assertEqual(table["inputs"], combined["inputs"])
+            self.assertEqual(
+                combined["seconds"], {**previous["seconds"], "test_c.py": "1.5"}
+            )
+            self.assertEqual(
+                table["modules"], {"test_a.py": 2, "test_b.py": 1, "test_c.py": 2}
+            )
+            (folder / "durations.json").write_text(json.dumps(combined))
+            result = self.run_weighted(folder)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(table_path.read_bytes(), original)
+
+    def test_appending_an_already_timed_module_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            extra = self.weighted_inputs(folder)
+            extra.write_text(junit("test_c 1.5", "test_a 6.0"))
+            result = self.run_weighted(folder, extra)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(
+                result.stderr.strip(), "module appears in more than one input file"
+            )
+            self.assertFalse((folder / "combined.json").exists())
+            self.assertFalse((folder / "table.json").exists())
+
+    def test_invalid_duration_evidence_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            extra = self.weighted_inputs(folder)
+            path = folder / "durations.json"
+            document = json.loads(path.read_text())
+            for key, value in (
+                ("seconds", []),
+                ("inputs", [{}]),
+                ("seconds", {**document["seconds"], "test_a.py": 6}),
+                ("extra", True),
+            ):
+                with self.subTest(key=key, value=value):
+                    path.write_text(json.dumps({**document, key: value}))
+                    result = self.run_weighted(folder, extra)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertEqual(result.stderr.strip(), "durations required shape")
 
     def test_equal_times_break_toward_the_lowest_part(self) -> None:
         assigned = self.generator.assign_parts(
