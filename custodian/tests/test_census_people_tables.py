@@ -16,7 +16,6 @@ from hypothesis import strategies as st
 from eii_custodian.publicdata.fetch.registry import load_registry
 from eii_custodian.publicdata.frame.census_people import (
     HOUSEHOLD_TYPES,
-    ROW_SHAPE,
     SOURCE,
     TABLE,
     UNIT,
@@ -432,7 +431,22 @@ def encode_people_json(rows, *, whole_decimal=False):
     return json.dumps(encoded).encode()
 
 
-def run_invented_people_frame(tmp_path, *, people_rows, encode=None, cache_tag=""):
+# The two zone sources of the frame build and their report sentences, as written text.
+ZONE_SOURCES = ("census_zone_hh", "census_zone_lab")
+ZONE_SENTENCES = {
+    "census_zone_hh": "census_zone_hh: gives no table of people; unit not stated",
+    "census_zone_lab": "census_zone_lab: gives no table of people; unit not stated",
+}
+
+
+def run_invented_people_frame(
+    tmp_path,
+    *,
+    people_rows,
+    encode=None,
+    cache_tag="",
+    zone_sources=ZONE_SOURCES,
+):
     from custodian.tests.fixtures.frame.invented import invented_archive, invented_layer
 
     from eii_custodian.publicdata.fetch.receipts import (
@@ -476,16 +490,16 @@ def run_invented_people_frame(tmp_path, *, people_rows, encode=None, cache_tag="
         "census_district_pop",
         "census_zone_sector",
         "census_zone_occ",
-        "census_zone_hh",
-        "census_zone_lab",
+        *zone_sources,
     )
     payloads = {n: invented_layer(n) for n in frame_names if n != "bnd_hdx"}
     payloads["census_zone_sector"]["features"][0]["attributes"][
         "Total_Economic_active___15"
     ] = 16
-    payloads["census_zone_hh"]["features"][0]["attributes"].update(
-        Qatari=5, Non_Qatari=12
-    )
+    if "census_zone_hh" in payloads:
+        payloads["census_zone_hh"]["features"][0]["attributes"].update(
+            Qatari=5, Non_Qatari=12
+        )
     encode = json.dumps if encode is None else encode
 
     def run(include_people: bool):
@@ -559,6 +573,44 @@ def test_t8_frame_build_keeps_other_tables_and_reports_lines(tmp_path):
     assert reviewed_selections(cache_with)
 
 
+@pytest.mark.parametrize("kept", ZONE_SOURCES)
+def test_c2_one_zone_source_alone_reports_its_own_sentence_once(tmp_path, kept):
+    (gone,) = (source for source in ZONE_SOURCES if source != kept)
+    without, with_people, _cache = run_invented_people_frame(
+        tmp_path, people_rows=invented_frame_source_rows(), zone_sources=(kept,)
+    )
+    for report in (without.report, with_people.report):
+        assert report.count(ZONE_SENTENCES[kept]) == 1
+        assert [line for line in report if "no table of people" in line] == [
+            ZONE_SENTENCES[kept]
+        ]
+        assert not any(gone in line for line in report)
+
+
+def test_c3_neither_zone_source_reports_neither_sentence(tmp_path):
+    both_builds = run_invented_people_frame(
+        tmp_path, people_rows=invented_frame_source_rows(), cache_tag="_both"
+    )
+    neither_builds = run_invented_people_frame(
+        tmp_path,
+        people_rows=invented_frame_source_rows(),
+        cache_tag="_neither",
+        zone_sources=(),
+    )
+    marks = tuple(f"{source}:" for source in ZONE_SOURCES)
+    for both, neither in zip(both_builds[:2], neither_builds[:2], strict=True):
+        assert [line for line in both.report if "no table of people" in line] == [
+            ZONE_SENTENCES[source] for source in ZONE_SOURCES
+        ]
+        assert not any("no table of people" in line for line in neither.report)
+        assert not any(
+            source in line for source in ZONE_SOURCES for line in neither.report
+        )
+        assert neither.report == [
+            line for line in both.report if not line.startswith(marks)
+        ]
+
+
 def test_t9_card_reads_do_not_name_the_new_table():
     point = (ROOT / "product/src/eii_product/tools/point_here.py").read_text(
         encoding="utf-8"
@@ -590,7 +642,7 @@ def test_property_sums_keep_persons_unit(bump):
         assert "gender" not in row
 
 
-CLOSED_ROW_SHAPE = ROW_SHAPE
+CLOSED_ROW_SHAPE = "census_hh_type_2020: row shape refused"
 SHAPE_MARKS = ("gender", "lnw", "Females", "Males")
 
 
@@ -680,6 +732,10 @@ def test_b1a_whole_decimal_counts_in_frame_build(tmp_path):
         ("12", "text"),
         (Decimal("Infinity"), "finite"),
         (Decimal("NaN"), "finite"),
+        (float("inf"), "finite"),
+        (float("nan"), "finite"),
+        ([12], "text"),
+        ({"count": 12}, "text"),
     ],
 )
 def test_b1b_bad_counts_refuse_at_both_entries(entry, value, reason):
@@ -713,8 +769,62 @@ def test_b2b_year_2014_gone_refuses():
         load(records)
 
 
+def test_c4_municipality_gone_from_every_year_refuses_before_the_years():
+    records = [
+        row
+        for row in invented_file()
+        if row["year"] != "2014" and row["place_of_residency_on_census_night"] != "Doha"
+    ]
+    with pytest.raises(FrameError) as caught:
+        load(records)
+    assert str(caught.value) == "census_hh_type_2020: missing cell"
+
+
+@settings(deadline=None, max_examples=25)
+@given(
+    gone_places=st.sets(
+        st.sampled_from([place for place, _ar, _code in PLACES]),
+        min_size=1,
+        max_size=len(PLACES) - 1,
+    ),
+    gone_years=st.sets(st.sampled_from(YEARS), max_size=len(YEARS) - 1),
+)
+def test_c4_property_gone_municipality_refuses_whatever_years_are_gone(
+    gone_places, gone_years
+):
+    records = [
+        row
+        for row in invented_file()
+        if row["year"] not in gone_years
+        and row["place_of_residency_on_census_night"] not in gone_places
+    ]
+    with pytest.raises(FrameError) as caught:
+        load(records)
+    assert str(caught.value) == "census_hh_type_2020: missing cell"
+
+
 @pytest.mark.parametrize("year", ("2014", "2015", "2016"))
 def test_b3a_extra_space_in_place_keeps_rows(year):
+    clean_rows, clean_report = load(invented_file())
+    records = invented_file()
+    first = next(
+        row
+        for row in records
+        if row["year"] == year
+        and row["place_of_residency_on_census_night"] == "AL Rayyan"
+    )
+    first["place_of_residency_on_census_night"] = "AL  Rayyan"
+    changed = sum(
+        1 for row, clean in zip(records, invented_file(), strict=True) if row != clean
+    )
+    assert changed == 1
+    rows, report = load(records)
+    assert table_key(rows) == table_key(clean_rows)
+    assert report == clean_report
+
+
+@pytest.mark.parametrize("year", ("2014", "2015", "2016"))
+def test_b3a_extra_space_in_every_row_of_place_and_year_keeps_rows(year):
     clean_rows, clean_report = load(invented_file())
     records = invented_file()
     for row in records:

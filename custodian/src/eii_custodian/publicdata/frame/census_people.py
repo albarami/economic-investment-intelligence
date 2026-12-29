@@ -6,6 +6,7 @@ compared cell by cell before that sum. The table never carries a split.
 
 import math
 from collections import defaultdict
+from collections.abc import Container
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -240,6 +241,8 @@ def people_rows(
     years = {row["year"] for row in checked}
     report: list[str] = []
     places = {row["municipality_code"] for row in checked}
+    if places != {name["municipality_code"] for name in names}:
+        raise FrameError(f"{SOURCE}: missing cell")
     _complete_loaded(cells, places)
     if UNEXPLAINED_YEAR not in years:
         raise FrameError(f"{SOURCE}: year {UNEXPLAINED_YEAR} refused")
@@ -253,8 +256,6 @@ def people_rows(
         report.append(f"{SOURCE}: {year} repeats an earlier year")
     summed: dict[tuple[str, str, str], int] = defaultdict(int)
     seen_keys: set[tuple[str, str, str]] = set()
-    if places != {name["municipality_code"] for name in names}:
-        raise FrameError(f"{SOURCE}: missing cell")
     for year in LOADED_YEARS:
         if year not in years:
             raise FrameError(f"{SOURCE}: missing cell")
@@ -315,8 +316,10 @@ def validate_people_table(
             raise FrameError(f"{TABLE}: source")
 
 
-def zone_people_report() -> list[str]:
+def zone_people_report(read: Container[str]) -> list[str]:
+    """One sentence for each zone source that was read; none for one that was not."""
     return [
         f"{source}: gives no table of people; unit not stated"
         for source in ZONE_NO_PEOPLE
+        if source in read
     ]
