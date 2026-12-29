@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import cast
 
 from .policy import ALLOWED_INPUTS
-from .types import CLASS_RULES, KINDS, OUTCOMES
+from .types import CLASS_RULES, KINDS, OUTCOMES, REFUSED_CLASSES
 
 TEXT_FIELDS = (
     "decision_class",
@@ -54,6 +54,8 @@ def validate_record(value: object) -> Record:
     decision_class = cast(str, record["decision_class"])
     if decision_class not in CLASS_RULES or record["kind"] not in KINDS:
         raise ValueError("unknown class or kind")
+    if decision_class in REFUSED_CLASSES:
+        raise ValueError("class has no gateway record")
     if (
         record["input_class"] not in ALLOWED_INPUTS
         or record["threshold_outcome"] not in OUTCOMES
