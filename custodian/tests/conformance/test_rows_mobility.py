@@ -9,11 +9,13 @@ from collections import Counter
 from collections.abc import Iterator, Mapping
 from decimal import InvalidOperation
 from pathlib import Path
+from typing import Never
 
 import pytest
 from builders import CELL, GROUPS
 from feed_builders import DEST, ORIGIN
 
+from eii_custodian.conformance import key_log
 from eii_custodian.conformance.constants import CONTRACT_TABLES
 from eii_custodian.conformance.key_log import KeyLog
 from eii_custodian.conformance.models import NationalityList
@@ -32,6 +34,11 @@ CATALOGUE = {
     "45": ("9", "true"),
     "46": ("8", "false"),
 }
+LIST_REASONS = (
+    "NATIONALITY_LIST_ABSENT",
+    "NATIONALITY_LIST_INVALID",
+    "NATIONALITY_LIST_STAND_IN",
+)
 REASONS = (
     "PANEL_BELOW_MINIMUM",
     "NEGATIVE_COUNT",
@@ -46,7 +53,7 @@ REASONS = (
     "SUMMER_EVENT_DAY",
     "SPLIT_VALUE_NOT_IN_LIST",
     "SPLIT_ORPHAN_CELL",
-    "MISSING_NATIONALITY_LIST",
+    *LIST_REASONS,
     "NATIONALITY_NOT_IN_LIST",
     "SPLIT_KIND_MISSING",
     "SPLIT_SUM_MISMATCH",
@@ -98,6 +105,16 @@ class WalkedValues(tuple[str, ...]):
     def __iter__(self) -> Iterator[str]:
         self.walks += 1
         return super().__iter__()
+
+
+class CountedText(str):
+    """A nationality value that counts how often somebody hashes it."""
+
+    hashes = 0
+
+    def __hash__(self) -> int:
+        self.hashes += 1
+        return super().__hash__()
 
 
 def _presence(cell: str = CELL, segment: str = "resident", **overrides: str) -> Row:
@@ -509,7 +526,7 @@ def _crafted() -> list[
                 }
             ),
             CATALOGUE,
-            NationalityList(refusal="MISSING_NATIONALITY_LIST"),
+            NationalityList(refusal=LIST_REASONS[0]),
         )
     )
     feeds.append(
@@ -660,7 +677,7 @@ def _random_feed(
     else:
         catalogue = dict(CATALOGUE)
     nationality = (
-        NationalityList(refusal="MISSING_NATIONALITY_LIST")
+        NationalityList(refusal=rng.choice(LIST_REASONS))
         if rng.randrange(8) == 0
         else NAT
     )
@@ -675,23 +692,43 @@ def _random_feed(
     return tables, catalogue, nationality
 
 
+def _rare_feed(
+    rng: random.Random, wanted: str
+) -> tuple[
+    dict[str, tuple[Row, ...]], dict[str, tuple[str, str]] | None, NationalityList
+]:
+    """A random feed with one whole kept group beside it that shows the reason."""
+    tables, catalogue, _nationality = _random_feed(rng)
+    hour = str(rng.randrange(10, 24))
+    amount = rng.randint(1, 90)
+    total = amount * 3 + (wanted == "SPLIT_SUM_MISMATCH")
+    group = "not_listed" if wanted == "NATIONALITY_NOT_IN_LIST" else GROUPS[0]
+    beside = {
+        "presence_hourly": _presence_group(
+            "46", hour=hour, expanded_presence=str(amount)
+        ),
+        "presence_split_hourly": [
+            _split(kind, value, str(total), cell="46", hour=hour)
+            for kind, value in (
+                ("age_band", "other"),
+                ("gender", "other"),
+                ("nationality_group", group),
+            )
+        ],
+    }
+    for name, rows in beside.items():
+        rng.shuffle(rows)
+        tables[name] = (*tables[name], *rows)
+    refusal = wanted if wanted in LIST_REASONS else None
+    return tables, catalogue, NationalityList(refusal=refusal) if refusal else NAT
+
+
 def test_seeded_feeds_match_the_old_rules_in_three_log_settings(tmp_path: Path) -> None:
     rng = random.Random(SEED)
     seen: Counter[str] = Counter()
     feeds = _crafted()
-    rare = [
-        feed
-        for feed in _crafted()
-        if feed[2].refusal is not None
-        or any(
-            row.get("split_value") == "not_listed"
-            for row in feed[0].get("presence_split_hourly", ())
-        )
-        or any(
-            row.get("count") == "1" for row in feed[0].get("presence_split_hourly", ())
-        )
-    ]
-    feeds.extend(rare * 20)
+    for wanted in (*LIST_REASONS, "NATIONALITY_NOT_IN_LIST", "SPLIT_SUM_MISMATCH"):
+        feeds.extend(_rare_feed(rng, wanted) for _ in range(20))
     while len(feeds) < FEED_COUNT:
         feeds.append(_random_feed(rng))
     for index, (tables, catalogue, nationality) in enumerate(feeds):
@@ -853,6 +890,96 @@ def test_one_log_that_cannot_close_does_not_keep_the_others(
         checker.close()
     assert len(calls) == 4
     assert not list(tmp_path.iterdir())
+
+
+def _spilled(folder: Path) -> MobilityRows:
+    """A checker outside a ``with`` whose four tables all have files."""
+    checker = MobilityRows(CATALOGUE, NAT, work_folder=folder, run_bytes=1)
+    for table, row in (
+        ("presence_hourly", _presence()),
+        ("od_hourly", _flow()),
+        ("presence_split_hourly", _split("age_band", "other", "1")),
+        ("od_split_hourly", _split("age_band", "other", "1", flow=True)),
+    ):
+        checker.row(Tally(), table, 0, row)
+    assert len(list(folder.iterdir())) == 4
+    return checker
+
+
+@pytest.mark.parametrize("call", ["row", "forget"])
+def test_a_failed_removal_hides_no_error_and_is_tried_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, call: str
+) -> None:
+    checker = _spilled(tmp_path)
+    remove = key_log.shutil.rmtree
+    asked: list[Path] = []
+
+    def fail_first(folder: Path) -> None:
+        asked.append(folder)
+        if len(asked) == 1:
+            raise OSError("invented removal fault")
+        remove(folder)
+
+    monkeypatch.setattr(key_log.shutil, "rmtree", fail_first)
+    with pytest.raises(ValueError, match=r"^the table is not of the contract$"):
+        if call == "row":
+            checker.row(Tally(), "extension", 1, _presence())
+        else:
+            checker.forget("extension")
+    assert list(tmp_path.iterdir()) == [asked[0]]
+    checker.close()
+    assert not list(tmp_path.iterdir())
+
+
+def test_a_log_that_cannot_be_replaced_leaves_no_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    checker = _spilled(tmp_path)
+    problem = RuntimeError("invented making fault")
+
+    def refuse(*_args: object) -> Never:
+        raise problem
+
+    monkeypatch.setattr(key_log, "KeyLog", refuse)
+    with pytest.raises(RuntimeError) as caught:
+        checker.forget("presence_hourly")
+    assert caught.value is problem
+    assert not list(tmp_path.iterdir())
+
+
+def test_a_fault_in_the_body_leaves_no_file(tmp_path: Path) -> None:
+    with pytest.raises(RuntimeError, match=r"^invented body fault$"):
+        with _spilled(tmp_path):
+            raise RuntimeError("invented body fault")
+    assert not list(tmp_path.iterdir())
+
+
+def test_a_fault_at_the_end_leaves_no_file_of_the_other_pair(tmp_path: Path) -> None:
+    checker = _spilled(tmp_path)
+    checker.forget("presence_hourly")
+    for index, row in enumerate(_presence_group(expanded_presence="NaN")):
+        checker.row(Tally(), "presence_hourly", index, row)
+    with pytest.raises(InvalidOperation):
+        checker.end(Tally())
+    assert not list(tmp_path.iterdir())
+
+
+def test_a_forgotten_table_can_start_again(tmp_path: Path) -> None:
+    good = _as_tables({"presence_hourly": _presence_group(), "od_hourly": [_flow()]})
+    tally = Tally()
+    with MobilityRows(CATALOGUE, NAT, work_folder=tmp_path, run_bytes=1) as checker:
+        wrong = _presence("99", observation_start="2026-01-02")
+        checker.row(tally.draft(), "presence_hourly", 0, _presence())
+        checker.row(tally.draft(), "presence_hourly", 1, wrong)
+        checker.forget("presence_hourly")
+        for name, rows in good.items():
+            for index, row in enumerate(rows):
+                checker.row(tally, name, index, row)
+        checker.end(tally)
+    assert (tally.entries(), set(tally.quarantine)) == _old(good, CATALOGUE, NAT)
+    both = dict(good, presence_hourly=(_presence(), wrong))
+    old = {entry.reason for entry in _old(both, CATALOGUE, NAT)[0]}
+    assert {"CELL_NOT_IN_CATALOGUE", "OBSERVATION_WINDOWS"} <= old
 
 
 def _hand_cases() -> list[
@@ -1026,36 +1153,41 @@ def test_hand_cases_write_the_whole_report(
     assert new_marks == old_marks
 
 
-def _walk_count(rows: int) -> tuple[int, int]:
+def _walk_count(groups: int) -> tuple[int, int, int]:
+    """Walks of both outside inputs and hashes of a list member no row names."""
     catalogue = WalkedMap(CATALOGUE)
-    values = WalkedValues(GROUPS)
-    nationality = NationalityList(values)
+    unnamed = CountedText("invented_group_unnamed")
+    values = WalkedValues((*GROUPS, unnamed))
+    cells = [str(1000 + index) for index in range(groups)]
     tables = _as_tables(
         {
-            "presence_hourly": [
-                _presence(
-                    segment=("resident", "worker", "visitor")[index % 3],
-                    hour=str(index % 24),
-                )
-                for index in range(rows)
-            ],
+            "presence_hourly": [row for cell in cells for row in _presence_group(cell)],
             "presence_split_hourly": [
-                _split("nationality_group", GROUPS[0], "20") for _ in range(rows)
+                _split(kind, value, count, cell=cell)
+                for cell in cells
+                for kind, value, count in (
+                    ("age_band", "other", "60"),
+                    ("gender", "other", "60"),
+                    ("nationality_group", GROUPS[0], "20"),
+                    ("nationality_group", GROUPS[0], "20"),
+                    ("nationality_group", GROUPS[1], "20"),
+                )
             ],
         }
     )
-    catalogue.walks = 0
-    values.walks = 0
-    _new(tables, catalogue, nationality, work_folder=None, run_bytes=20_000_000)
-    return catalogue.walks, values.walks
+    catalogue.walks = values.walks = unnamed.hashes = 0
+    entries, _marks = _new(
+        tables, catalogue, NationalityList(values), work_folder=None, run_bytes=1
+    )
+    # Every group is kept and every nationality row is judged: no orphan, no miss.
+    assert [entry.reason for entry in entries] == ["CELL_NOT_IN_CATALOGUE"]
+    return catalogue.walks, values.walks, unnamed.hashes
 
 
-def test_outside_inputs_are_walked_once_not_for_each_row() -> None:
+def test_outside_inputs_are_prepared_once_not_for_each_row() -> None:
     small = _walk_count(WALK_ROWS_SMALL)
-    large = _walk_count(WALK_ROWS_LARGE)
-    assert small == large
-    assert small[0] <= WALK_LIMIT
-    assert small[1] <= WALK_LIMIT
+    assert small == _walk_count(WALK_ROWS_LARGE)
+    assert max(small) <= WALK_LIMIT
 
 
 @pytest.mark.parametrize(

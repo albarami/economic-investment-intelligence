@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from contextlib import ExitStack
 from decimal import Decimal
 from pathlib import Path
 from typing import Self
@@ -14,7 +13,7 @@ from eii_custodian.conformance.constants import (
     TABLE_ORDINALS,
     Step,
 )
-from eii_custodian.conformance.key_log import KeyLog, walk
+from eii_custodian.conformance.key_log import KeyLogs, walk
 from eii_custodian.conformance.models import NationalityList
 from eii_custodian.conformance.rules_mobility import (
     SPLIT_KINDS,
@@ -60,7 +59,7 @@ CELL_FIELDS = {
     "presence_hourly": (("cell", 0, "presence"),),
     "od_hourly": (("origin_cell", 0, "od"), ("destination_cell", 1, "od")),
 }
-CONTRACT = frozenset((*COUNT_TABLES, *SPLIT_OF))
+CONTRACT = (*COUNT_TABLES, *SPLIT_OF)
 VALUE_PART = 0
 NEGATIVE_PART = 1
 ORPHAN_PART = 2
@@ -81,11 +80,9 @@ class MobilityRows:
         run_bytes: int = 20_000_000,
     ) -> None:
         self._catalogue = catalogue
-        values = None if nationality.values is None else tuple(nationality.values)
-        self._nationality = NationalityList(values=values, refusal=nationality.refusal)
-        self._folder = work_folder
-        self._run_bytes = run_bytes
-        self._logs = {name: self._new_log() for name in CONTRACT}
+        self._groups = frozenset(nationality.values or ())
+        self._no_group = NationalityList(refusal=nationality.refusal)
+        self._logs = KeyLogs(CONTRACT, work_folder, run_bytes)
         self._needed = {name: False for name in CONTRACT}
         self._missing_cell = {name: False for name in CONTRACT}
         self._table_window: dict[str, tuple[str, str] | None] = {
@@ -97,15 +94,12 @@ class MobilityRows:
     def __enter__(self) -> Self:
         return self
 
-    def __exit__(self, *_raised: object) -> None:
-        self.close()
-
-    def _new_log(self) -> KeyLog:
-        return KeyLog(self._folder, self._run_bytes)
+    def __exit__(self, kind: object, *raised: object) -> None:
+        self._logs.__exit__(kind, *raised)
 
     def row(self, tally: Tally, table: str, index: int, row: Row) -> None:
         """Say what this row tells alone, write its log line and keep no row."""
-        try:
+        with self._logs.closed_on_error():
             self._check_table(table)
             if table in COUNT_TABLES:
                 self._count_row(tally, table, index, row)
@@ -114,9 +108,6 @@ class MobilityRows:
             self._window_row(tally, table, index, row)
             if table in CELL_FIELDS:
                 self._cell_row(tally, table, index, row)
-        except BaseException:
-            self.close()
-            raise
 
     @staticmethod
     def _check_table(table: str) -> None:
@@ -125,13 +116,9 @@ class MobilityRows:
 
     def forget(self, table: str) -> None:
         """Drop every line, count and flag kept from a refused table."""
-        try:
+        with self._logs.closed_on_error():
             self._check_table(table)
-            self._logs[table].close()
-        except BaseException:
-            self.close()
-            raise
-        self._logs[table] = self._new_log()
+            self._logs.renew(table)
         self._needed[table] = False
         self._missing_cell[table] = False
         self._table_window[table] = None
@@ -141,19 +128,15 @@ class MobilityRows:
 
     def end(self, tally: Tally) -> None:
         """Say what only the end can tell, then leave no log and no file."""
-        try:
+        with self._logs.closed_at_end():
             self._catalogue_end(tally)
             self._pair_end(tally, "presence_hourly", "presence_split_hourly")
             self._pair_end(tally, "od_hourly", "od_split_hourly")
             self._window_end(tally)
-        finally:
-            self.close()
 
     def close(self) -> None:
-        """Remove every run file, also when one of the logs cannot be closed."""
-        with ExitStack() as closed:
-            for log in self._logs.values():
-                closed.callback(log.close)
+        """Remove every run file; a log that could not be closed is tried again."""
+        self._logs.close()
 
     def _count_row(self, tally: Tally, table: str, index: int, row: Row) -> None:
         row_step, _group_step = GROUP_STEPS[table]
@@ -313,8 +296,8 @@ class MobilityRows:
             )
         _row_step, list_step, _totals_step = SPLIT_STEPS[split_table]
         tally.at(list_step, TABLE_ORDINALS[split_table])
-        if self._list_needed[split_table] and self._nationality.refusal is not None:
-            tally.once("DAT-169", self._nationality.refusal)
+        if self._list_needed[split_table] and self._no_group.refusal is not None:
+            tally.once("DAT-169", self._no_group.refusal)
 
     def _finish_group(
         self,
@@ -364,7 +347,8 @@ class MobilityRows:
             if kind == "nationality_group":
                 self._list_needed[split_table] = True
                 tally.at(row_step, TABLE_ORDINALS[split_table], NATIONALITY_PART)
-                _nationality_value(tally, value, self._nationality, index)
+                if value not in self._groups:  # the list is prepared once, not here
+                    _nationality_value(tally, value, self._no_group, index)
         if not kept or not isinstance(total, Decimal):
             return
         for part, kind in enumerate(SPLIT_KINDS):
