@@ -311,9 +311,14 @@ class ServiceLimits(ServiceLimitCase):
 
     def test_g_uncollected_exit_during_wait(self) -> None:
         settings = self.operation()
+        # Separate, touched mappings prolong kernel teardown after cmdline
+        # disappears. Exit without Python first releasing those mappings.
         self.real_child(
-            "import time, pathlib\n"
+            "import mmap, os, time, pathlib\n"
+            "pages = [mmap.mmap(-1, 4096) for _ in range(16384)]\n"
+            "for page in pages: page[0] = 1\n"
             "while not pathlib.Path('finish').exists(): time.sleep(0.01)\n"
+            "os._exit(0)\n"
         )
 
         def finish(port: int, timeout: float) -> None:
@@ -332,10 +337,23 @@ class ServiceLimits(ServiceLimitCase):
                 deploy.up(settings)
             self.assertLess(time.monotonic() - start, 5)
         self.assertEqual(wait.call_args.kwargs.get("startup_seconds"), 20.0)
+        deadline = time.monotonic() + 5.0
         status = os.waitid(
             os.P_PID, self.child.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG
         )
-        self.assertIsNotNone(status)
+        while status is None and (remaining := deadline - time.monotonic()) > 0:
+            time.sleep(min(0.01, remaining))
+            status = os.waitid(
+                os.P_PID, self.child.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG
+            )
+        self.assertIsNotNone(status, "Child had not ended within 5 seconds")
+        try:
+            again = os.waitid(
+                os.P_PID, self.child.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG
+            )
+        except ChildProcessError:
+            self.fail("Child was collected before the second status query")
+        self.assertEqual(again, status)
 
     def test_h_only_service_gets_long_wait(self) -> None:
         self.assertEqual(process.SERVICE_PROBE_SECONDS, 5.0)
@@ -830,6 +848,7 @@ class PatientStart(ServiceLimitCase):
                 ):
                     deploy.up(settings)
                 self.assertEqual(asked, [0.0])
+                self.assertEqual(clock.now, 0.0)
                 self.stop.assert_called_once()
 
     def _t12_good_at(self, when: float) -> None:
