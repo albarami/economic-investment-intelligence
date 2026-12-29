@@ -10276,6 +10276,7 @@ Item 2 of the record keeps 3 rows in S3-T11 until their evidence is recorded: OI
 - NEEDED: proof of that order of events; then a test that waits for the ended child within a bound. A green repeat does not close this item.
 - NEEDED BY: the next change to the start limits or to that test.
 - OWNER: lead 1.
+- ADDENDUM, 2026-12-29: the cause is found and the test repaired, commit `e8fa147a6ced` (S3L2-ENDEDCHILD.b1). An ending program loses its command line first, and the start tool rightly refuses on that; the kernel reports the end a moment later. In 60 invented children the gap was there every time and was at most 53.9 ms. The test asked once, at once. It now asks again for at most five seconds, without starting or refusing a second time and without taking the ended child from the start tool. No limit of the product changed. Read S3L2-ENDEDCHILDRD.rv1, Moonshot, APPROVED, no finding. The item stays OPEN until a whole test with a fresh seed has ended without this failure; a green repeat of the one case does not close it.
 
 ## OI-545 — The credit of the active map layer is not always visible on a large window
 

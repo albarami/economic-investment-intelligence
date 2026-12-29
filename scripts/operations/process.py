@@ -29,6 +29,10 @@ SERVICE_PROBE_SECONDS = 5.0
 # room for a second whole answer: a judgement, not a measurement.
 ENTRY_PROBE_SECONDS = 30.0
 ENTRY_READY_SECONDS = 60.0
+# A start may wait while /health still reports the files as unverified.
+# 900 seconds from the first such answer is a judgement, not a measurement.
+UNVERIFIED_WAIT_SECONDS = 900.0
+UNVERIFIED_PAUSE_SECONDS = 1.0
 PROCESS_SCRIPTS = frozenset(
     {"scripts/operations/serve.py", "scripts/operations/entry.py"}
 )
@@ -266,6 +270,28 @@ def terminate(record: Mapping[str, Any], environment: str) -> None:
         os.close(descriptor)
 
 
+def not_yet_answer(result: Mapping[str, Any]) -> bool:
+    """True only for a closed degraded answer whose checks are still running.
+
+    Decision 0249 item 3: a database that is "unverified" was not asked in time.
+    It never makes a start ready, and a database that is "down" is never waited for.
+    """
+    checks = (result.get("store"), result.get("postgres"), result.get("parity"))
+    return (
+        checks
+        in {
+            ("embedded", "not_used", "unverified"),
+            ("postgres", "up", "unverified"),
+            ("postgres", "unverified", "unverified"),
+            ("postgres", "unverified", "identical"),
+        }
+        and result.get("status") == "degraded"
+        and result.get("traffic") == "simulated"
+        and result.get("model") != "live"
+        and all(result.get(key) == "ok" for key in ("tiles", "fonts", "replays"))
+    )
+
+
 def wait_ready(
     record: Mapping[str, Any],
     environment: str,
@@ -276,12 +302,31 @@ def wait_ready(
 ) -> None:
     # A bounded readiness poll is not a retry of a failed gate/build/test.
     deadline = time.monotonic() + startup_seconds
-    while time.monotonic() < deadline:
+    end = deadline
+    unverified_from: float | None = None
+    while time.monotonic() < end:
         require_owned(record, environment)
         result = probe(
-            record["port"], min(probe_seconds, max(0.001, deadline - time.monotonic()))
+            record["port"], min(probe_seconds, max(0.001, end - time.monotonic()))
         )
+        now = time.monotonic()
+        if now >= end:
+            raise Refusal("startup_not_ready")
         if result is not None:
+            identity_ok = (
+                result.get("release_id") == record["release_id"]
+                and result.get("release_hash") == record["release_id"]
+            )
+            if not_yet_answer(result) and identity_ok:
+                if unverified_from is None:
+                    unverified_from = now
+                    end = min(deadline, unverified_from + UNVERIFIED_WAIT_SECONDS)
+                    if now >= end:
+                        raise Refusal("startup_not_ready")
+                pause = min(UNVERIFIED_PAUSE_SECONDS, end - now)
+                if pause > 0:
+                    time.sleep(pause)
+                continue
             if (
                 result.get("status") != "ok"
                 or result.get("release_id") != record["release_id"]
@@ -289,7 +334,9 @@ def wait_ready(
             ):
                 raise Refusal("startup_not_ready")
             return
-        time.sleep(0.02)
+        pause = min(0.02, max(0.0, end - time.monotonic()))
+        if pause > 0:
+            time.sleep(pause)
     raise Refusal("startup_not_ready")
 
 

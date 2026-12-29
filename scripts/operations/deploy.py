@@ -179,9 +179,12 @@ def health_probe(port: int, timeout: float) -> dict[str, Any] | None:
         document = json.loads(body)
         if not isinstance(document, dict):
             raise Refusal("startup_not_ready")
+        health = Health.model_validate(document)
+        answer = health.model_dump()
+        if status == 503 and process.not_yet_answer(answer):
+            return answer
         if status != 200:
             raise Refusal("startup_not_ready")
-        health = Health.model_validate(document)
         if (
             health.status != "ok"
             or health.parity != "identical"
@@ -192,7 +195,7 @@ def health_probe(port: int, timeout: float) -> dict[str, Any] | None:
             or (health.store == "embedded" and health.postgres != "not_used")
         ):
             raise Refusal("startup_not_ready")
-        return health.model_dump()
+        return answer
     except (OSError, http.client.HTTPException):
         return None
     except ValueError:
