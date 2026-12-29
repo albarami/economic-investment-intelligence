@@ -302,6 +302,7 @@ S3-T28 operation reconciliation: [0072](decisions/0072-loopback-activation-and-r
 
 | [0061](decisions/0061-public-routes-of-slice-s3.md) | Public routes of slice S3, class method and bounded session shapes | Proposed, 2026-11-19; pass 1 only |
 | [0301](decisions/0301-the-source-entry-of-a-release-names-its-publisher-title-and-basis.md) | The source entry of a release names its publisher, its title and its licence basis: eight fields, the same contract version, null only for a source that nobody published |
+| [0308](decisions/0308-release-coverage-and-the-first-area-views-in-slice-five.md) | One register ties every task, box and component to a planned delivery and to its proof, and the first area pay and commute views come into slice S5 through an unfrozen protected release (amends 0071 items 5 and 6, 0072 item 5, L-1238 A-S3-28b and OI-353 as carried by 0146) | Proposed, 2026-12-29; no authority until approved, implemented and tested |
 
 ## Identifiers and change control
 
