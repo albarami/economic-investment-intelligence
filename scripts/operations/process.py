@@ -270,21 +270,25 @@ def terminate(record: Mapping[str, Any], environment: str) -> None:
         os.close(descriptor)
 
 
-def _not_yet_answer(result: Mapping[str, Any]) -> bool:
-    """True only for the closed degraded, unverified health answer."""
-    assets = (result.get("tiles"), result.get("fonts"), result.get("replays"))
-    store = result.get("store")
-    postgres = result.get("postgres")
-    postgres_pending = (store == "embedded" and postgres == "not_used") or (
-        store == "postgres" and postgres in {"up", "down"}
-    )
+def not_yet_answer(result: Mapping[str, Any]) -> bool:
+    """True only for a closed degraded answer whose checks are still running.
+
+    Decision 0249 item 3: a database that is "unverified" was not asked in time.
+    It never makes a start ready, and a database that is "down" is never waited for.
+    """
+    checks = (result.get("store"), result.get("postgres"), result.get("parity"))
     return (
-        result.get("status") == "degraded"
-        and result.get("parity") == "unverified"
+        checks
+        in {
+            ("embedded", "not_used", "unverified"),
+            ("postgres", "up", "unverified"),
+            ("postgres", "unverified", "unverified"),
+            ("postgres", "unverified", "identical"),
+        }
+        and result.get("status") == "degraded"
         and result.get("traffic") == "simulated"
         and result.get("model") != "live"
-        and assets == ("ok", "ok", "ok")
-        and postgres_pending
+        and all(result.get(key) == "ok" for key in ("tiles", "fonts", "replays"))
     )
 
 
@@ -313,7 +317,7 @@ def wait_ready(
                 result.get("release_id") == record["release_id"]
                 and result.get("release_hash") == record["release_id"]
             )
-            if _not_yet_answer(result) and identity_ok:
+            if not_yet_answer(result) and identity_ok:
                 if unverified_from is None:
                     unverified_from = now
                     end = min(deadline, unverified_from + UNVERIFIED_WAIT_SECONDS)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import inspect
 import json
 import math
@@ -9,19 +10,23 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 import unittest
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 from unittest.mock import Mock, patch
 
 import test_s3_t28_promotion as promotion
+from fastapi.routing import APIRoute
 from s3_t20_support import LiveState, dead_port
 from s3_t28_support import IDENTITY, ROOT, WorkspaceCase, fixture_reads, snapshots
 from test_s3_t28_boundaries import FakeClock
 
+from eii_product.api import health
 from eii_product.store import loader, startup
 from eii_product.store.postgres import release_schema
+from eii_product.store.protocol import ReleaseStore
 from eii_product.store.release_check import CheckedRelease
 from operations import activation, deploy, process
 from operations.common import Refusal
@@ -629,6 +634,12 @@ class PatientStart(ServiceLimitCase):
             ("unknown_field", 503, dict(not_yet_document(), extra="no")),
             ("http_200_degraded", 200, not_yet_document()),
             ("http_503_good", 503, health_document()),
+            ("database_unverified_200", 200, health_document(postgres="unverified")),
+            (
+                "database_unverified_files_failed",
+                503,
+                not_yet_document(postgres="unverified", parity="failed"),
+            ),
         ]
         for name, status, body in cases:
             with self.subTest(name=name):
@@ -804,40 +815,22 @@ class PatientStart(ServiceLimitCase):
         self.assertGreaterEqual(clock.now, 5.0)
         self.assertLessEqual(clock.now, 5.0 + 0.02)
 
-    def test_t11_postgres_down_unverified_waits_embedded_down_refuses(self) -> None:
-        settings = self.operation()
-        clock = self.fake_processes()
-        answers: list[tuple[int, dict[str, Any] | bytes] | None] = [
-            (503, not_yet_document(postgres="down")),
-            (200, health_document()),
-        ]
-        get, asked = self.invented_get(clock, answers)
-        with patch.object(deploy, "get", get):
-            try:
-                route = deploy.up(settings)
-            except Refusal as error:
-                self.fail(f"start refused as {error.reason} after {clock.now:g} s")
-        self.assertEqual(route["release_id"], IDENTITY)
-        self.assertEqual(asked, [0.0, 1.0])
-        self.stop.assert_not_called()
-
-        settings = self.operation()
-        clock = self.fake_processes()
-        embedded_down = health_document(
-            status="degraded",
-            store="embedded",
-            postgres="down",
-            parity="unverified",
-        )
-        get, asked = self.invented_get(clock, [(503, embedded_down)])
-        with (
-            patch.object(deploy, "get", get),
-            self.assertRaisesRegex(Refusal, "^startup_not_ready$"),
-        ):
-            deploy.up(settings)
-        self.assertEqual(asked, [0.0])
-        self.assertEqual(clock.now, 0.0)
-        self.stop.assert_called_once()
+    def test_t11_a_database_that_is_down_refuses_at_once(self) -> None:
+        for store in ("postgres", "embedded"):
+            with self.subTest(store=store):
+                settings = self.operation()
+                clock = self.fake_processes()
+                down = not_yet_document(store=store, postgres="down")
+                get, asked = self.invented_get(
+                    clock, [(503, down), (200, health_document())]
+                )
+                with (
+                    patch.object(deploy, "get", get),
+                    self.assertRaisesRegex(Refusal, "^startup_not_ready$"),
+                ):
+                    deploy.up(settings)
+                self.assertEqual(asked, [0.0])
+                self.stop.assert_called_once()
 
     def _t12_good_at(self, when: float) -> None:
         settings = self.operation()
@@ -974,3 +967,94 @@ class PatientStart(ServiceLimitCase):
         self.assertLessEqual(clock.now, 3600.0 + 0.02)
         self.assertGreater(len(asked), 1)
         self.stop.assert_called_once()
+
+    def service_answers(self) -> dict[str, tuple[int, bytes]]:
+        """The program's own answers, in its own bytes, from its own health route."""
+        proved = threading.Event()
+        store = SimpleNamespace(
+            engine="postgres",
+            release_id=IDENTITY,
+            ping=lambda _: SimpleNamespace(ok=True),
+        )
+        source = health.HealthSource(
+            cast(ReleaseStore, store),
+            lambda: self.assertTrue(proved.wait(10)),
+            lambda: 0,
+            lambda: ("ok", "ok", "ok"),
+        )
+        self.addCleanup(proved.set)
+        route = cast(APIRoute, health.build_router(source).routes[0]).endpoint
+
+        def answer() -> tuple[int, bytes]:
+            response = asyncio.run(route())
+            return response.status_code, bytes(response.body)
+
+        with (
+            patch.object(health, "HEALTH_PROBE_BUDGET_SECONDS", 0.05),
+            patch.object(health, "POSTGRES_PING_MAX_AGE_SECONDS", 0.01),
+        ):
+            pending = answer()
+        worker = source._probe.thread
+        assert worker is not None
+        proved.set()
+        worker.join(10)
+        stale = source._health(
+            (True, time.monotonic() - health.POSTGRES_PING_MAX_AGE_SECONDS),
+            "identical",
+        )
+        with patch.object(health.HealthSource, "_health", lambda *_: stale):
+            just_proved = answer()
+        return dict(pending=pending, just_proved=just_proved, ready=answer())
+
+    def test_t17_the_programs_own_unverified_database_is_waited_for(self) -> None:
+        answers = self.service_answers()
+        seen = [
+            (status, json.loads(body)["postgres"], json.loads(body)["parity"])
+            for status, body in answers.values()
+        ]
+        self.assertEqual(
+            seen,
+            [
+                (503, "unverified", "unverified"),
+                (503, "unverified", "identical"),
+                (200, "up", "identical"),
+            ],
+        )
+        settings = self.operation()
+        clock = self.fake_processes()
+        get, asked = self.invented_get(clock, list(answers.values()))
+        with patch.object(deploy, "get", get):
+            try:
+                route = deploy.up(settings)
+            except Refusal as error:
+                self.fail(f"start refused as {error.reason} after {clock.now:g} s")
+        self.assertEqual(route["release_id"], IDENTITY)
+        self.assertEqual(asked, [0.0, 1.0, 2.0])
+        self.stop.assert_not_called()
+
+    def test_t18_an_unverified_database_for_ever_refuses_at_900(self) -> None:
+        answers = self.service_answers()
+        for name in ("pending", "just_proved"):
+            with self.subTest(name=name):
+                settings = self.operation()
+                clock = self.fake_processes()
+                get, asked = self.invented_get(clock, [answers[name]])
+
+                def bounded(
+                    port: int,
+                    path: str,
+                    timeout: float = 4.0,
+                    get: Any = get,
+                    asked: list[float] = asked,
+                ) -> tuple[int, bytes]:
+                    self.assertLess(len(asked), 1000, "the wait has no end")
+                    return cast(tuple[int, bytes], get(port, path, timeout))
+
+                with (
+                    patch.object(deploy, "get", bounded),
+                    self.assertRaisesRegex(Refusal, "^startup_not_ready$"),
+                ):
+                    deploy.up(settings)
+                self.assertGreaterEqual(clock.now, 900.0)
+                self.assertLessEqual(clock.now, 901.0)
+                self.stop.assert_called_once()

@@ -456,9 +456,10 @@ launch and readiness step hold the operation lock. Its numeric loopback HTTP
 server avoids the standard server's optional name-service lookup. `up` waits
 up to 3600 seconds for the service's first answer because the service checks
 the whole release before opening its port. While `/health` still reports the
-files as unverified, `up` asks again, for 900 seconds from the first such
-answer and never past that 3600-second bound; 900 is a judgement, not a
-measurement. If the service dies during the
+files or the database as unverified, `up` asks again, for 900 seconds from the
+first such answer and never past that 3600-second bound; 900 is a judgement,
+not a measurement. Unverified never counts as ready, and a database reported
+down is refused at once. If the service dies during the
 wait, `up` refuses it at once, and if a newly launched service never answers,
 `up` reports `startup_not_ready` and stops it. A service
 that refuses to start leaves its closed reason in `start-refused.json` in the

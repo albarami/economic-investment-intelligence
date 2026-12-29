@@ -171,22 +171,6 @@ def ensure_schema(environ: Mapping[str, str]) -> bool:
     return True
 
 
-def _health_not_yet(http_status: int, health: Any) -> bool:
-    """The one 503 answer that means the files are still being proved."""
-    postgres_pending = (
-        health.store == "embedded" and health.postgres == "not_used"
-    ) or (health.store == "postgres" and health.postgres in {"up", "down"})
-    return (
-        http_status == 503
-        and health.status == "degraded"
-        and health.parity == "unverified"
-        and health.traffic == "simulated"
-        and health.model != "live"
-        and (health.tiles, health.fonts, health.replays) == ("ok", "ok", "ok")
-        and postgres_pending
-    )
-
-
 def health_probe(port: int, timeout: float) -> dict[str, Any] | None:
     from eii_product.api.health import Health
 
@@ -196,8 +180,9 @@ def health_probe(port: int, timeout: float) -> dict[str, Any] | None:
         if not isinstance(document, dict):
             raise Refusal("startup_not_ready")
         health = Health.model_validate(document)
-        if _health_not_yet(status, health):
-            return health.model_dump()
+        answer = health.model_dump()
+        if status == 503 and process.not_yet_answer(answer):
+            return answer
         if status != 200:
             raise Refusal("startup_not_ready")
         if (
@@ -210,7 +195,7 @@ def health_probe(port: int, timeout: float) -> dict[str, Any] | None:
             or (health.store == "embedded" and health.postgres != "not_used")
         ):
             raise Refusal("startup_not_ready")
-        return health.model_dump()
+        return answer
     except (OSError, http.client.HTTPException):
         return None
     except ValueError:
