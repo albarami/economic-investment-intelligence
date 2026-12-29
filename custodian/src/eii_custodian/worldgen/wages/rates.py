@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from fractions import Fraction
@@ -47,20 +48,36 @@ class WageRealismRates:
     sha256: str
 
 
+def _exact(entry: Mapping[str, object]) -> bool:
+    """Whether each number of an entry came as text or as a whole number.
+
+    The loader turns a decimal without quotes into a binary fraction, and its
+    last digits are lost before anybody can compare them.
+    """
+    numbers = [entry["value"]]
+    for name in ("range", "sweep"):
+        listed = entry[name]
+        if not isinstance(listed, list):
+            return False
+        numbers.extend(listed)
+    return all(type(number) in (str, int) for number in numbers)
+
+
 def read_wage_realism_rates(path: Path) -> WageRealismRates:
     """Read the six realism keys from the checked manifest.
 
     Gives a complete LevelRates, the rate of months without pay and the rate
     of late files, as Decimal and Fraction. Gives no WageRates (the month-part
     rates some plans call PartRates): those fields need keys of proposed
-    decision 0242.
+    decision 0242. A number stands there as quoted text; a whole number may
+    stand without quotes, and any other unquoted number refuses.
     """
     raw = _read_manifest(path, REALISM_KEYS, None)
     sigma: Decimal | None = None
     shares: dict[str, Fraction] = {}
     try:
         for key in sorted(REALISM_KEYS):
-            if raw[key].get("status") != "ASSUMED":
+            if raw[key].get("status") != "ASSUMED" or not _exact(raw[key]):
                 raise WorldRefusal("invalid_calibration")
         sigma = Decimal(str(raw[SIGMA_KEY]["value"]))
         shares = {key: Fraction(str(raw[key]["value"])) for key in sorted(SHARE_KEYS)}
