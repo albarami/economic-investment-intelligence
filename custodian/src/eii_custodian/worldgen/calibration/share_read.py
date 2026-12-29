@@ -13,6 +13,7 @@ from eii_custodian.worldgen.calibration.selection import (
     CategoryMap,
     PublicOffer,
     SourceChain,
+    _verified,
 )
 
 SHARE_SOURCE = "comp_nat_act"
@@ -167,23 +168,18 @@ def qatari_group(
     return group
 
 
-def offer_codes(offer: PublicOffer) -> tuple[object, ...] | None:
-    rows = offer.rows
-    if not rows:
-        return None
-    found: list[object] = []
-    for row in rows:
-        if _CODE_FIELD not in row:
-            return None
-        found.append(row[_CODE_FIELD])
-    return tuple(found)
-
-
 def offered_activities(
     offers: Sequence[PublicOffer],
     confirmed: bool,
     code_to_activity: Mapping[str, str] | None,
 ) -> frozenset[str] | None:
+    """The activities of the verified public rows; None where any is not known.
+
+    The rows are those that the receipt proves, never the copy that an offer
+    carries, and every year of a table counts. One code that cannot be read or
+    has no activity leaves the whole cover unknown. A selected public share comes
+    from the same rows through the same map, so its activity is always here.
+    """
     named = [offer for offer in offers if offer.source_id == SHARE_SOURCE]
     if not named:
         return frozenset()
@@ -191,19 +187,15 @@ def offered_activities(
         return None
     activities: set[str] = set()
     for offer in named:
-        codes = offer_codes(offer)
-        if codes is None or offer.entry is None:
+        reason, loaded = _verified(offer)
+        rows = None if reason or not loaded else typed_rows(offer, loaded)
+        if rows is None or offer.entry is None:
             return None
         kind = dict(offer.entry.columns).get(_CODE_FIELD, "")
-        for value in codes:
-            text, fault = resolved_code(value, kind, code_to_activity)
-            if fault == "ambiguous_activity_code":
+        for row in rows:
+            text, _fault = resolved_code(row.get(_CODE_FIELD), kind, code_to_activity)
+            activity = None if text is None else code_to_activity.get(text)
+            if not activity:
                 return None
-            if text is None:
-                continue
-            activity = code_to_activity.get(text)
-            if activity:
-                activities.add(activity)
-    if not activities:
-        return None
+            activities.add(activity)
     return frozenset(activities)

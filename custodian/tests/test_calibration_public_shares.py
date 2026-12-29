@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import random
+from dataclasses import replace
 from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
@@ -439,6 +440,7 @@ def test_T2_published_share_leads_in_every_order(tmp_path: Path) -> None:
         ("text", (_row("11", QAT, "two"), _row("11", NON, 8))),
         ("part", (_row("11", QAT, Decimal("1.5")), _row("11", NON, 8))),
         ("zero", _pair("11", 0, 0)),
+        ("one_group", (_row("11", QAT, 2),)),
     ],
 )
 def test_T3_pay_totals_and_bad_counts(
@@ -453,8 +455,8 @@ def test_T3_pay_totals_and_bad_counts(
         assert all(item.value != 90 for item in public)
     else:
         assert public == []
-        assert gaps
-        assert all("11" not in gap.reason for gap in gaps)
+        reason = "total_mismatch" if fault == "total_miss" else "unreadable_public"
+        assert [gap.reason for gap in gaps] == [reason]
 
 
 @pytest.mark.parametrize(
@@ -587,26 +589,36 @@ def test_T7_covers_parts_and_digit_lengths(tmp_path: Path) -> None:
     assert public[0].value == Fraction(4, 10)
     anchors, gaps = _take((under,))
     assert [item for item in anchors if item.origin == "public"] == []
-    assert gaps
+    assert [gap.reason for gap in gaps] == ["size_part_only"]
     anchors, gaps = _take((ten,))
     assert [item for item in anchors if item.origin == "public"] == []
-    assert gaps
+    assert [gap.reason for gap in gaps] == ["size_part_only"]
     bad_whole = _offer(_pair("11", 9, 1), tmp_path / "bad", key=KEY_ALL)
     anchors, gaps = _take((bad_whole, under, ten))
     assert [item for item in anchors if item.origin == "public"] == []
-    assert gaps
+    assert [gap.reason for gap in gaps] == ["parts_mismatch"]
     mixed = _offer(_pair("11", 2, 8) + _pair("1101", 1, 1), tmp_path / "mix")
     anchors, gaps = _take(
         (mixed,),
         activity_map=_amap(code_to_activity={"11": "A", "1101": "B", "12": "B"}),
     )
     assert [item for item in anchors if item.origin == "public"] == []
-    assert gaps
+    assert [gap.reason for gap in gaps] == ["mixed_digit_codes"]
 
 
-@pytest.mark.parametrize("column", ["gender", "lnw", "ljns"])
+@pytest.mark.parametrize(
+    "column,reason",
+    [
+        ("gender", "public_sex"),
+        ("lnw", "public_sex"),
+        ("ljns", "public_sex"),
+        # No table of the registry spells the column so: refused as unknown.
+        ("sex", "unknown_dimension"),
+        ("males", "unknown_dimension"),
+    ],
+)
 def test_T8_sex_column_refuses_and_gender_state_is_unchanged(
-    tmp_path: Path, column: str
+    tmp_path: Path, column: str, reason: str
 ) -> None:
     further = _further(tmp_path, period=PERIOD, population=POPULATION)
     before = further.gender
@@ -626,7 +638,7 @@ def test_T8_sex_column_refuses_and_gender_state_is_unchanged(
         activity_map=_amap(),
     )
     assert [item for item in result.anchors if item.origin == "public"] == []
-    assert any(gap.reason == "public_sex" for gap in result.gaps)
+    assert any(gap.reason == reason for gap in result.gaps)
     assert further.gender is before
     after = further.gender
     assert (after.status, after.table, after.chain) == held
@@ -1113,6 +1125,144 @@ def test_T16_each_share_keeps_its_own_chain_in_both_orders(tmp_path: Path) -> No
         assert public[0].chain.sha256 == digest
         hashes.append(digest)
     assert hashes[0] == hashes[1]
+
+
+MAP_TWO = CategoryMap(
+    source_to_group={"sentinel_alpha": "g_q", "sentinel_beta": "g_n"},
+    activity_to_activity={"A": "A", "B": "B"},
+    period=PERIOD,
+    confirmed=True,
+)
+
+
+def _two_activities(tmp_path: Path, offers, **changes: object):
+    further = _further(
+        tmp_path,
+        nat_rows=tuple(
+            (activity, group, "5")
+            for activity in ("A", "B")
+            for group in ("sentinel_alpha", "sentinel_beta")
+        ),
+        period=PERIOD,
+        population=POPULATION,
+    )
+    codes = changes.pop("codes", {"11": "A", "12": "B"})
+    result = _share_select(
+        further,
+        offers,
+        tmp_path,
+        mapping=MAP_TWO,
+        activity_map=_amap(code_to_activity=codes),
+    )
+    public = {item.activity for item in result.anchors if item.origin == "public"}
+    left = {
+        (item.activity, item.group)
+        for item in result.anchors
+        if item.origin != "public"
+    }
+    return public, left
+
+
+OTHERS = {("A", "g_n"), ("B", "g_n")}
+
+
+@pytest.mark.parametrize("backwards", [False, True])
+@pytest.mark.parametrize("handed", ["11", "12", "none", "strange"])
+def test_T18_the_verified_rows_say_what_is_covered(
+    tmp_path: Path, handed: str, backwards: bool
+) -> None:
+    offer = _offer(_pair("11", 2, 8) + _pair("12", 3, 3), tmp_path / "pub")
+    rows = tuple(row for row in offer.rows if row["activity_code"] == handed)
+    if handed == "strange":
+        rows = _pair("99", 1, 1)
+    offer = replace(offer, rows=rows)
+    older = _offer(
+        _pair("11", 1, 9, year="2017") + _pair("12", 1, 9, year="2017"),
+        tmp_path / "old",
+        key=KEY_ALL_B,
+        period="2017",
+    )
+    offers = (older, offer) if backwards else (offer, older)
+    assert _two_activities(tmp_path, offers) == ({"A", "B"}, OTHERS)
+
+
+def test_T18_an_activity_of_another_year_is_covered_by_the_verified_rows(
+    tmp_path: Path,
+) -> None:
+    offer = _offer(_pair("11", 2, 8) + _pair("12", 3, 3, year="2017"), tmp_path / "pub")
+    for rows in (offer.rows, offer.rows[:2], ()):
+        given = replace(offer, rows=rows)
+        assert _two_activities(tmp_path, (given,)) == ({"A"}, OTHERS)
+
+
+@pytest.mark.parametrize("backwards", [False, True])
+def test_T18_a_partial_map_leaves_the_cover_unknown(
+    tmp_path: Path, backwards: bool
+) -> None:
+    offers = (
+        _offer(_pair("11", 2, 8), tmp_path / "one"),
+        _offer(_pair("12", 3, 3), tmp_path / "two", key=KEY_ALL_B),
+    )
+    offers = offers[::-1] if backwards else offers
+    assert _two_activities(tmp_path, offers, codes={"11": "A"}) == ({"A"}, OTHERS)
+
+
+def test_T18_an_activity_outside_the_public_table_keeps_its_private_rows(
+    tmp_path: Path,
+) -> None:
+    offer = _offer(_pair("11", 2, 8), tmp_path / "pub")
+    assert _two_activities(tmp_path, (offer,)) == ({"A"}, {*OTHERS, ("B", "g_q")})
+
+
+def test_T18_one_unreadable_table_leaves_the_cover_unknown(tmp_path: Path) -> None:
+    good = _offer(_pair("11", 2, 8), tmp_path / "good")
+    bad = _offer(_pair("12", 3, 3), tmp_path / "bad", key=KEY_ALL_B, alter=True)
+    for offers in ((good, bad), (bad, good)):
+        assert _two_activities(tmp_path, offers) == ({"A"}, OTHERS)
+
+
+@pytest.mark.parametrize("kind", ["parts", "cover", "single"])
+def test_T19_every_source_reaches_the_activity_share(tmp_path: Path, kind: str) -> None:
+    offers = {
+        "parts": (
+            _offer(_pair("11", 1, 2), tmp_path / "under", key=KEY_UNDER),
+            _offer(_pair("11", 3, 4), tmp_path / "ten", key=KEY_TEN),
+        ),
+        "cover": (
+            _offer(_pair("11", 2, 8), tmp_path / "ea", key=KEY_ALL),
+            _offer(
+                _pair("11", 2, 8) + _pair("12", 3, 3), tmp_path / "eb", key=KEY_ALL_B
+            ),
+        ),
+        "single": (_offer(_pair("11", 2, 8), tmp_path / "s"),),
+    }[kind]
+    confirmed, mix = _mix()
+    for order in (offers, offers[::-1]):
+        anchors, _gaps = _take(order)
+        shares = shares_from_selection(
+            _selection(anchors), population=POPULATION, period=PERIOD
+        )
+        (share,) = activity_shares(
+            confirmed,
+            mix,
+            shares,
+            ("A",),
+            GRANT,
+            period=PERIOD,
+            population=POPULATION,
+            needed_mounts=MOUNTS,
+            needed_role=ROLE,
+        )
+        held = share.public.chains
+        assert len(held) == len(offers)
+        assert {chain.sha256 for chain in held} == {o.chain.sha256 for o in offers}
+        if len(offers) > 1:
+            assert share.public.chain.sha256 == _derived_hash(held)
+            for wrong in ((), held[:1], (held[0], held[0])):
+                with pytest.raises(CalibrationError, match="missing_calibration"):
+                    replace(share.public, chains=wrong)
+        else:
+            assert held == (share.public.chain,)
 
 
 @pytest.mark.parametrize(
