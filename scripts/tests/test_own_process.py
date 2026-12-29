@@ -449,6 +449,13 @@ SIGNAL_SITES: dict[tuple[str, str], tuple[int, str]] = {
 }
 
 
+# Words after which a shell runs the next word as a command.
+COMMAND_WORDS = (
+    *("exec", "sudo", "eval", "time", "env", "nohup", "command", "builtin"),
+    *("if", "then", "elif", "else", "while", "until", "do"),
+)
+
+
 def tracked_sources(root: Path) -> list[Path]:
     result = subprocess.run(
         ["git", "ls-files", "-z"],
@@ -478,27 +485,29 @@ def command_texts(file: Path, text: str) -> list[str]:
         try:
             tree = ast.parse(text)
         except SyntaxError:
-            return []
-        prose = {
-            id(node.value)
-            for node in ast.walk(tree)
-            if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)
-        }
-        return [
-            node.value
-            for node in ast.walk(tree)
-            if isinstance(node, ast.Constant)
-            and isinstance(node.value, str)
-            and id(node) not in prose
-        ]
+            pass  # its quoted texts are read below
+        else:
+            prose = {
+                id(node.value)
+                for node in ast.walk(tree)
+                if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)
+            }
+            return [
+                node.value
+                for node in ast.walk(tree)
+                if isinstance(node, ast.Constant)
+                and isinstance(node.value, str)
+                and id(node) not in prose
+            ]
     if file.suffix in {".sh", ""}:
         return [
             line
             for line in text.splitlines()
             if not line.lstrip().startswith(("#", "//"))
         ]
+    comment = r"#[^\n]*" if file.suffix == ".py" else r"//[^\n]*|/\*[\s\S]*?\*/"
     tokens = re.compile(
-        r"""//[^\n]*|/\*[\s\S]*?\*/|'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)"|`((?:\\.|[^`\\])*)`"""
+        comment + r"""|'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)"|`((?:\\.|[^`\\])*)`"""
     )
     return [
         value
@@ -512,11 +521,14 @@ def signal_sites(root: Path, files: list[Path]) -> dict[tuple[str, str], int]:
     pattern = re.compile(
         r"\b((?:\w+\.)*(?:\w*killpg|kill|send_signal|pidfd_send_signal|terminate))\s*\("
     )
+    # The numbers of `xargs kill` come from its input, so it needs none of its own.
     shell = re.compile(
-        r"(?:^|[;\n|&])\s*kill\s+"
-        r"(?:-[A-Za-z0-9]+\s+)*"
-        r"""(?:["']?(?:-?[0-9]+|\$\$|\$[A-Za-z_][A-Za-z0-9_]*|%[0-9]+)["']?)"""
-        r"(?=\s|[;|&)]|$)"
+        r"\bxargs\b[^;\n|&]*?\skill\b"
+        r"|(?:^|[;\n|&`({!]|\b(?:" + "|".join(COMMAND_WORDS) + r")\b(?:\s+-\S+)*)"
+        r"\s*kill\s+(?:(?:-s|--signal)\s+[A-Z0-9]+\s+|--?[A-Za-z0-9=]+\s+)*"
+        r"""(?:["']?(?:\$[({]|`)"""
+        r"""|["']?(?:-?[0-9]+|\$\$|\$[A-Za-z_][A-Za-z0-9_]*|%[0-9]+)["']?"""
+        r"(?=\s|[;|&)`]|$))"
     )
     found: dict[tuple[str, str], int] = {}
     for file in files:
@@ -597,6 +609,62 @@ class SignalInventory(unittest.TestCase):
                     with self.subTest(suffix=suffix, prose=text):
                         file.write_text(text + "\n")
                         self.assertEqual(signal_sites(root, [file]), {})
+
+    def test_X7_a_word_or_bracket_before_the_command_hides_nothing(self) -> None:
+        before = (
+            *(word + " " for word in COMMAND_WORDS),
+            *("(", "{ ", "! ", "`", "$("),
+            *("sudo -n ", "exec sudo ", "if ! "),
+        )
+        commands = [
+            *(
+                lead + "kill " + "-9 " + end
+                for lead in before
+                for end in ("123", "$PID")
+            ),
+            *(
+                lead + "kill"
+                for lead in ("xargs ", "pgrep x | xargs ", "xargs -n 1 sudo ")
+            ),
+            *("kill " + end for end in ("$(cat pid)", '-9 "$(cat pid)"', "${PID}")),
+            *(
+                "kill " + how + " 123"
+                for how in ("-s TERM", "--signal KILL", "--signal=9")
+            ),
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name in ("invented.py", "invented.mjs", "invented.sh"):
+                file = root / name
+                for command in commands:
+                    text = (
+                        command
+                        if name.endswith(".sh")
+                        else "run(" + repr(command) + ")"
+                    )
+                    with self.subTest(name=name, command=command):
+                        file.write_text(text + "\n")
+                        self.assertEqual(
+                            signal_sites(root, [file]), {(name, "shell:kill"): 1}
+                        )
+
+    def test_X8_a_file_that_cannot_be_parsed_is_still_read(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            file = root / "invented.py"
+            broken, command = "def (:\n", "kill " + "123"
+            for text in (
+                "run('" + command + "')",
+                "half = 7 // 2; run('" + command + "')",
+                "run('''" + command + "''')",
+            ):
+                with self.subTest(text=text):
+                    file.write_text(broken + text + "\n")
+                    self.assertEqual(
+                        signal_sites(root, [file]), {(file.name, "shell:kill"): 1}
+                    )
+            file.write_text(broken + "# run('" + command + "')\n")
+            self.assertEqual(signal_sites(root, [file]), {})
 
     @given(
         number=st.integers(min_value=2, max_value=999999),
