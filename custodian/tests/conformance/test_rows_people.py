@@ -5,13 +5,14 @@ from __future__ import annotations
 import gc
 import random
 import tracemalloc
+import weakref
 from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 from builders import ESTABLISHMENT, PERSON, employment_row, ident
-from feed_builders import residence_row
+from feed_builders import occupation_map, residence_row
 
 from eii_custodian.conformance.models import (
     FeedDependencies,
@@ -41,6 +42,13 @@ EMPLOYMENT_MEMORY_RUN = 350_000
 MEMORY_SMALL = 4_000
 MEMORY_LARGE = 12_000
 SHARE_LIMIT = 10
+FEW_ROWS = 8
+LIST_REFUSALS = (
+    "NATIONALITY_LIST_ABSENT",
+    "NATIONALITY_LIST_INVALID",
+    "NATIONALITY_LIST_STAND_IN",
+)
+CONTRACT_MESSAGE = "the table is not of the contract"
 
 
 def _entries(tally: Tally) -> list[tuple[str, str, int, str]]:
@@ -160,11 +168,15 @@ def _declaration() -> GenderDeclaration:
     )
 
 
-def _write_map(path: Path, rows: tuple[tuple[str, str, str, str], ...]) -> Path:
-    lines = ["raw_normalised,target_code,status,reviewed_on"]
-    lines.extend(",".join(row) for row in rows)
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return path
+def _known_employer() -> FeedDependencies:
+    return FeedDependencies(
+        register_months=(RegisterMonth("2026-01", frozenset({ESTABLISHMENT})),),
+        gender_status="not_drawn",
+    )
+
+
+class _WeakRow(dict[str, str]):
+    """A feed row that a weak reference can name."""
 
 
 # ---- T1: memory ----
@@ -265,7 +277,7 @@ EMPLOYMENT_REASONS = frozenset(
         "INVALID_MAJOR_GROUP",
         "MAJOR_GROUP_MISMATCH",
         "INTERNATIONAL_VISITORS_ON_WORKER",
-        "MISSING_NATIONALITY_LIST",
+        *LIST_REFUSALS,
         "NATIONALITY_NOT_IN_LIST",
         "QUALITY_SHARE_MISMATCH",
         "GENDER_COVERAGE_MISMATCH",
@@ -333,9 +345,10 @@ def _employment_feed(
             ),
         ),
     )
+    # Half of the drawn feeds keep a list, half have one of the three refusals.
     lists = (
-        NATIONALITY,
-        NationalityList(refusal="MISSING_NATIONALITY_LIST"),
+        *(NATIONALITY for _ in LIST_REFUSALS),
+        *(NationalityList(refusal=refusal) for refusal in LIST_REFUSALS),
     )
     gender_states: tuple[tuple[str, GenderDeclaration | None], ...] = (
         ("not_drawn", None),
@@ -410,14 +423,12 @@ def _planted_residence() -> list[
     ]
 
 
-def _planted_employment(
-    maps: dict[str, Path],
-) -> list[tuple[tuple[Row, ...], FeedDependencies, NationalityList, str]]:
-    known = FeedDependencies(
-        register_months=(RegisterMonth("2026-01", frozenset({ESTABLISHMENT})),),
-        occupation_map=maps["good"],
-        gender_status="not_drawn",
-    )
+EmploymentFeed = tuple[tuple[Row, ...], FeedDependencies, NationalityList, str]
+
+
+def _planted_spells_and_employers(
+    known: FeedDependencies, maps: dict[str, Path]
+) -> list[EmploymentFeed]:
     return [
         ((employment_row(employer_sector="public"),), known, NATIONALITY, "synthetic"),
         (
@@ -455,6 +466,19 @@ def _planted_employment(
             "synthetic",
         ),
         ((employment_row(establishment_id=E3),), known, NATIONALITY, "synthetic"),
+        (
+            (employment_row(),),
+            FeedDependencies(gender_status="not_drawn"),
+            NATIONALITY,
+            "synthetic",
+        ),
+    ]
+
+
+def _planted_occupations(
+    known: FeedDependencies, maps: dict[str, Path]
+) -> list[EmploymentFeed]:
+    return [
         (
             (employment_row(),),
             FeedDependencies(
@@ -530,16 +554,31 @@ def _planted_employment(
             "synthetic",
         ),
         (
+            (employment_row(occupation_text="", occupation_code=""),),
+            known,
+            NATIONALITY,
+            "synthetic",
+        ),
+    ]
+
+
+def _planted_nationalities(known: FeedDependencies) -> list[EmploymentFeed]:
+    return [
+        (
             (employment_row(nationality_group="international_visitors"),),
             known,
             NATIONALITY,
             "synthetic",
         ),
-        (
-            (employment_row(),),
-            known,
-            NationalityList(refusal="MISSING_NATIONALITY_LIST"),
-            "synthetic",
+        *(
+            (
+                (employment_row(nationality_group=group),),
+                known,
+                NationalityList(refusal=refusal),
+                "synthetic",
+            )
+            for refusal in LIST_REFUSALS
+            for group in (GROUPS[0], "international_visitors")
         ),
         (
             (employment_row(nationality_group="absent"),),
@@ -547,12 +586,13 @@ def _planted_employment(
             NATIONALITY,
             "synthetic",
         ),
-        (
-            (employment_row(occupation_text="", occupation_code=""),),
-            known,
-            NATIONALITY,
-            "synthetic",
-        ),
+    ]
+
+
+def _planted_genders(
+    known: FeedDependencies, maps: dict[str, Path]
+) -> list[EmploymentFeed]:
+    return [
         (
             (employment_row(gender="male"),),
             known,
@@ -616,12 +656,22 @@ def _planted_employment(
             NATIONALITY,
             "synthetic",
         ),
-        (
-            (employment_row(),),
-            FeedDependencies(gender_status="not_drawn"),
-            NATIONALITY,
-            "synthetic",
-        ),
+    ]
+
+
+def _planted_employment(
+    maps: dict[str, Path],
+) -> list[EmploymentFeed]:
+    known = FeedDependencies(
+        register_months=(RegisterMonth("2026-01", frozenset({ESTABLISHMENT})),),
+        occupation_map=maps["good"],
+        gender_status="not_drawn",
+    )
+    return [
+        *_planted_spells_and_employers(known, maps),
+        *_planted_occupations(known, maps),
+        *_planted_nationalities(known),
+        *_planted_genders(known, maps),
     ]
 
 
@@ -629,21 +679,21 @@ def test_seeded_feeds_match_the_old_residence_and_employment_rules(
     tmp_path: Path,
 ) -> None:
     maps = {
-        "good": _write_map(
+        "good": occupation_map(
             tmp_path / "good.csv", (("1111", "1", "mapped", "2026-01-01"),)
         ),
         "header": tmp_path / "header.csv",
-        "invalid": _write_map(
+        "invalid": occupation_map(
             tmp_path / "invalid.csv", (("1111", "invalid", "mapped", "2026-01-01"),)
         ),
-        "ambiguous": _write_map(
+        "ambiguous": occupation_map(
             tmp_path / "ambiguous.csv",
             (
                 ("1111", "1234", "mapped", "2026-01-01"),
                 ("1111", "5678", "mapped", "2026-01-01"),
             ),
         ),
-        "pending": _write_map(
+        "pending": occupation_map(
             tmp_path / "pending.csv", (("1111", "1234", "pending", ""),)
         ),
     }
@@ -651,6 +701,7 @@ def test_seeded_feeds_match_the_old_residence_and_employment_rules(
     rng = random.Random(202612291)
     seen_residence: Counter[str] = Counter()
     seen_employment: Counter[str] = Counter()
+    refused_with_visitors: Counter[str] = Counter()
     planted_r = _planted_residence()
     planted_e = _planted_employment(maps)
     for serial in range(FEED_COUNT):
@@ -668,6 +719,10 @@ def test_seeded_feeds_match_the_old_residence_and_employment_rules(
             seen_residence[reason] += 1
         for reason in {item[1] for item in old_e[0]}:
             seen_employment[reason] += 1
+        if any(item[1] == "INTERNATIONAL_VISITORS_ON_WORKER" for item in old_e[0]):
+            refused_with_visitors.update(
+                item[1] for item in old_e[0] if item[1] in LIST_REFUSALS
+            )
         for name, run_bytes in SETTINGS:
             folder = None if name == "memory" else tmp_path / f"r-{serial}-{name}"
             if folder is not None:
@@ -689,6 +744,21 @@ def test_seeded_feeds_match_the_old_residence_and_employment_rules(
     ]
     assert missing_r == []
     assert missing_e == []
+    assert set(refused_with_visitors) == set(LIST_REFUSALS)
+
+
+@pytest.mark.parametrize("refusal", LIST_REFUSALS)
+def test_visitors_are_said_when_the_nationality_list_is_refused(refusal: str) -> None:
+    deps = _known_employer()
+    rows = (employment_row(nationality_group="international_visitors"),)
+    nationality = NationalityList(refusal=refusal)
+    expected = [
+        Entry("DAT-169", "INTERNATIONAL_VISITORS_ON_WORKER", 1, "refuse"),
+        Entry("DAT-169", refusal, 1, "refuse"),
+    ]
+    assert _old_employment(rows, deps, nationality, "synthetic").entries() == expected
+    got = _run_employment_rows(rows, deps, nationality, "synthetic", None, 20_000_000)
+    assert got.entries() == expected
 
 
 # ---- T3: drafts and forget ----
@@ -804,6 +874,50 @@ def test_forget_against_empty_table_on_a_fresh_tally(tmp_path: Path) -> None:
     assert _view(fresh) == _view(empty)
 
 
+FORGOTTEN_SPELLS = (
+    employment_row(nationality_group="international_visitors"),
+    employment_row(person_id=P2, occupation_text="", occupation_code=""),
+    employment_row(establishment_id=E2),
+)
+SPELLS_AFTER_FORGET = (employment_row(), employment_row(person_id=P2))
+
+
+@pytest.mark.parametrize(
+    "after", [(), SPELLS_AFTER_FORGET], ids=["nothing-after", "new-feed-after"]
+)
+def test_employment_forget_then_the_same_checker_matches_the_old_rules(
+    tmp_path: Path, after: tuple[Row, ...]
+) -> None:
+    deps = _known_employer()
+    unforgotten = _old_employment(FORGOTTEN_SPELLS, deps, NATIONALITY, "synthetic")
+    assert {
+        "INTERNATIONAL_VISITORS_ON_WORKER",
+        "QUALITY_SHARE_MISMATCH",
+        "MISSING_REGISTER_SNAPSHOT",
+    } <= {entry.reason for entry in unforgotten.entries()}
+    with EmploymentRows(
+        deps, NATIONALITY, "synthetic", work_folder=tmp_path, run_bytes=SMALL_RUN
+    ) as checker:
+        scratch = Tally()
+        for index, row in enumerate(FORGOTTEN_SPELLS):
+            checker.row(scratch, "employment_spell", index, row)
+        checker.forget("employment_spell")
+        fresh = Tally()
+        for index, row in enumerate(after):
+            checker.row(fresh, "employment_spell", index, row)
+        checker.end(fresh)
+    assert _view(fresh) == _view(_old_employment(after, deps, NATIONALITY, "synthetic"))
+
+
+def test_forget_of_a_foreign_table_is_refused_by_both_classes() -> None:
+    with pytest.raises(ValueError) as residence_caught:
+        ResidenceRows(CATALOGUE).forget("employment_spell")
+    assert str(residence_caught.value) == CONTRACT_MESSAGE
+    with pytest.raises(ValueError) as employment_caught:
+        EmploymentRows(_known_employer(), NATIONALITY, "synthetic").forget("residence")
+    assert str(employment_caught.value) == CONTRACT_MESSAGE
+
+
 # ---- T4: files and refusal ----
 
 
@@ -825,8 +939,11 @@ def test_no_file_is_left_and_a_foreign_table_is_refused(tmp_path: Path) -> None:
     assert _files_left(work) == []
 
     checker = ResidenceRows(CATALOGUE, work_folder=work, run_bytes=SMALL_RUN)
+    for index, row in enumerate(rows):
+        checker.row(Tally(), "residence", index, row)
+    assert _runs_written(work) >= 3
     with pytest.raises(RuntimeError, match=r"^row failed$"):
-        checker.row(Tally(), "residence", 0, _Boom())
+        checker.row(Tally(), "residence", len(rows), _Boom())
     checker.close()
     assert _files_left(work) == []
 
@@ -854,10 +971,121 @@ class _Boom(dict[str, str]):
         raise RuntimeError("row failed")
 
 
+class _RaisingRow(dict[str, str]):
+    """A row that raises the very error it was given."""
+
+    def __init__(self, error: RuntimeError) -> None:
+        super().__init__()
+        self.error = error
+
+    def get(self, key: str, default: str | None = None) -> str:  # type: ignore[override]
+        raise self.error
+
+
+def _fail_after_runs(
+    checker: ResidenceRows | EmploymentRows,
+    table: str,
+    rows: tuple[Row, ...],
+    work: Path,
+    source: str,
+    error: RuntimeError,
+) -> BaseException:
+    """Write runs inside the open `with`, fail there, and give back what came out."""
+    tally = Tally()
+    with pytest.raises(RuntimeError, match=r"^failed after runs$") as caught:
+        with checker:
+            for index, row in enumerate(rows):
+                checker.row(tally, table, index, row)
+            assert _runs_written(work) >= 3
+            if source == "row":
+                checker.row(tally, table, len(rows), _RaisingRow(error))
+            else:
+                raise error
+    return caught.value
+
+
+def _watch_rows(
+    checker: ResidenceRows | EmploymentRows, table: str, rows: tuple[Row, ...]
+) -> list[weakref.ref[_WeakRow]]:
+    """Hand over rows that nobody else owns; only weak references come back."""
+    tally = Tally()
+    refs: list[weakref.ref[_WeakRow]] = []
+    for index, plain in enumerate(rows):
+        row = _WeakRow(plain)
+        refs.append(weakref.ref(row))
+        checker.row(tally, table, index, row)
+    return refs
+
+
+def _living(refs: list[weakref.ref[_WeakRow]]) -> int:
+    gc.collect()
+    return sum(1 for ref in refs if ref() is not None)
+
+
+@pytest.mark.parametrize("source", ["row", "body"])
+def test_residence_error_after_runs_empties_the_folder(
+    tmp_path: Path, source: str
+) -> None:
+    checker = ResidenceRows(CATALOGUE, work_folder=tmp_path, run_bytes=SMALL_RUN)
+    error = RuntimeError("failed after runs")
+    rows = _residence_bulk(FEW_ROWS)
+    came_out = _fail_after_runs(checker, "residence", rows, tmp_path, source, error)
+    assert came_out is error
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("source", ["row", "body"])
+def test_employment_error_after_runs_empties_the_folder(
+    tmp_path: Path, source: str
+) -> None:
+    checker = EmploymentRows(
+        _known_employer(),
+        NATIONALITY,
+        "synthetic",
+        work_folder=tmp_path,
+        run_bytes=SMALL_RUN,
+    )
+    error = RuntimeError("failed after runs")
+    rows = _employment_bulk(FEW_ROWS)
+    came_out = _fail_after_runs(
+        checker, "employment_spell", rows, tmp_path, source, error
+    )
+    assert came_out is error
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("on_disk", [True, False])
+def test_residence_holds_no_row_while_the_checker_is_open(
+    tmp_path: Path, on_disk: bool
+) -> None:
+    folder = tmp_path if on_disk else None
+    with ResidenceRows(CATALOGUE, work_folder=folder, run_bytes=SMALL_RUN) as checker:
+        refs = _watch_rows(checker, "residence", _residence_bulk(FEW_ROWS))
+        assert len(refs) == FEW_ROWS
+        assert _living(refs) == 0
+
+
+@pytest.mark.parametrize("on_disk", [True, False])
+def test_employment_holds_no_row_while_the_checker_is_open(
+    tmp_path: Path, on_disk: bool
+) -> None:
+    folder = tmp_path if on_disk else None
+    with EmploymentRows(
+        _known_employer(),
+        NATIONALITY,
+        "synthetic",
+        work_folder=folder,
+        run_bytes=SMALL_RUN,
+    ) as checker:
+        refs = _watch_rows(checker, "employment_spell", _employment_bulk(FEW_ROWS))
+        assert len(refs) == FEW_ROWS
+        assert _living(refs) == 0
+
+
 # ---- T5: hand cases, whole report ----
 
 
-def test_hand_cases_write_the_whole_report() -> None:
+def _hand_residence_duplicates() -> None:
     tally = _old_residence(
         (residence_row(), residence_row(residence_cell="99")), CATALOGUE
     )
@@ -887,6 +1115,8 @@ def test_hand_cases_write_the_whole_report() -> None:
         == expected_s
     )
 
+
+def _hand_residence_catalogue() -> None:
     catalogue_rows = (
         residence_row(residence_cell=""),
         residence_row(),
@@ -905,10 +1135,8 @@ def test_hand_cases_write_the_whole_report() -> None:
         == expected_c
     )
 
-    deps = FeedDependencies(
-        register_months=(RegisterMonth("2026-01", frozenset({ESTABLISHMENT})),),
-        gender_status="not_drawn",
-    )
+
+def _hand_employment_spells(deps: FeedDependencies) -> None:
     mixed = (
         employment_row(
             establishment_id=E2,
@@ -933,6 +1161,27 @@ def test_hand_cases_write_the_whole_report() -> None:
         == expected_m
     )
 
+    split = (
+        employment_row(establishment_id=E2),
+        employment_row(spell_start="2026-01-20", spell_end="2026-01-01"),
+        employment_row(establishment_id=E2),
+    )
+    expected_split = [
+        Entry("DAT-04", "MISSING_REGISTER_SNAPSHOT", 1, "refuse"),
+        Entry("DAT-32", "SPELL_REVERSED", 1, "refuse"),
+        Entry("DAT-30", "ESTABLISHMENT_ABSENT", 2, "refuse"),
+    ]
+    got_split = _run_employment_rows(
+        split, deps, NATIONALITY, "synthetic", None, 20_000_000
+    )
+    assert (
+        _old_employment(split, deps, NATIONALITY, "synthetic").entries()
+        == expected_split
+    )
+    assert got_split.entries() == expected_split
+
+
+def _hand_employment_second_employers(deps: FeedDependencies) -> None:
     before = (employment_row(establishment_id=E2), employment_row())
     expected_b = [
         Entry("DAT-04", "MISSING_REGISTER_SNAPSHOT", 1, "refuse"),
@@ -978,25 +1227,6 @@ def test_hand_cases_write_the_whole_report() -> None:
     )
     assert got_both.entries() == expected_both
 
-    split = (
-        employment_row(establishment_id=E2),
-        employment_row(spell_start="2026-01-20", spell_end="2026-01-01"),
-        employment_row(establishment_id=E2),
-    )
-    expected_split = [
-        Entry("DAT-04", "MISSING_REGISTER_SNAPSHOT", 1, "refuse"),
-        Entry("DAT-32", "SPELL_REVERSED", 1, "refuse"),
-        Entry("DAT-30", "ESTABLISHMENT_ABSENT", 2, "refuse"),
-    ]
-    got_split = _run_employment_rows(
-        split, deps, NATIONALITY, "synthetic", None, 20_000_000
-    )
-    assert (
-        _old_employment(split, deps, NATIONALITY, "synthetic").entries()
-        == expected_split
-    )
-    assert got_split.entries() == expected_split
-
     twice = (employment_row(), employment_row())
     assert _old_employment(twice, deps, NATIONALITY, "synthetic").entries() == []
     assert (
@@ -1006,6 +1236,8 @@ def test_hand_cases_write_the_whole_report() -> None:
         == []
     )
 
+
+def _hand_employment_months() -> None:
     months = (
         RegisterMonth("2026-01", frozenset({ESTABLISHMENT})),
         RegisterMonth("2026-02", frozenset({E2})),
@@ -1046,6 +1278,15 @@ def test_hand_cases_write_the_whole_report() -> None:
         ).entries()
         == expected_mm
     )
+
+
+def test_hand_cases_write_the_whole_report() -> None:
+    _hand_residence_duplicates()
+    _hand_residence_catalogue()
+    deps = _known_employer()
+    _hand_employment_spells(deps)
+    _hand_employment_second_employers(deps)
+    _hand_employment_months()
 
 
 # ---- T6: these rules read no amount ----
