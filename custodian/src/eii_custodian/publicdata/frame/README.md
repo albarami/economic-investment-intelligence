@@ -109,8 +109,15 @@ to the same key. Unmapped spellings fail with source, field and distinct count;
 only `output/build_report.json` receives the spellings, when output is supplied.
 No spelling is printed or added to the committed crosswalk by the builder.
 Unknown indicator tokens remain inventoried and unloaded. The
-`zone_population` and `census_hh_type_2020` rows retain their confirmed
-publisher and licence but remain skipped with `cache_fields_unconfirmed; adapter_unavailable`.
+`zone_population` row retains its confirmed publisher and licence but remains
+skipped with `cache_fields_unconfirmed; adapter_unavailable`.
+`census_hh_type_2020` is read into `pub_census_night_people`: one row for each
+municipality, loaded census year and household type, unit `persons`, counted
+on the census night. Years 2015 and 2020 are loaded; 2016 to 2019 and 2021 to
+2023 are compared cell by cell with the earlier year before the two source
+splits are summed, then named in the report as repeating an earlier year;
+2014 is named as a year not explained by the source. `census_zone_hh` and
+`census_zone_lab` give no table of people, reason `unit not stated`.
 `est_census` has no skip reason and is read into `pub_census_national`.
 `bnd_muni_2025` is read when its registry row is present and not skipped: each published polygon is checked against the licensed municipality of the same key, and the measured agreement is recorded on the frame report. `bnd_geob` is not read by the frame build.
 

@@ -934,6 +934,9 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     calendar = next(row for row in rows if row["key"] == "events_visit_qatar")
     assert calendar["release_tables"] == ["pub_dated_event"]
     calendar["release_tables"] = []
+    census_people = next(row for row in rows if row["key"] == "census_hh_type_2020")
+    assert census_people["release_tables"] == ["pub_census_night_people"]
+    census_people["release_tables"] = []
     assert calendar["skip_reason"] == "event_copy_unselected"
     assert calendar["caveat_keys"] == ["event_list_not_complete"]
     # Decision 0255 changes only this calendar's absence reason and caveat.

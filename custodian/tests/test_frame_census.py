@@ -156,6 +156,7 @@ def test_skipped_sources_have_empty_tables_and_named_reasons(tmp_path):
         "pub_census_national",
         "pub_census_zone",
         "pub_census_district",
+        "pub_census_night_people",
     }
     assert "bnd_hdx: SYN-disabled" in result.report
     assert "bnd_muni_2025: SYN-disabled" in result.report
@@ -787,6 +788,7 @@ def test_raw_sources_all_skip_reasons_and_early_return(tmp_path):
         "pub_census_national",
         "pub_census_zone",
         "pub_census_district",
+        "pub_census_night_people",
     }
     assert result.sources == {}
     result = build_frame(tmp_path, (), REVIEW)
@@ -1255,7 +1257,7 @@ def test_all_raw_geometry_columns_have_licensed_lineage():
 def test_confirmed_portal_licences_do_not_hide_missing_adapters(tmp_path):
     from eii_custodian.publicdata.frame.build import inspect_cache
 
-    names = {"zone_population", "census_hh_type_2020"}
+    names = {"zone_population"}
     entries = tuple(e for e in load_registry() if e.source_id in names)
     result = inspect_cache(tmp_path, entries, REVIEW, reviewed_selections(tmp_path))
     for name in names:

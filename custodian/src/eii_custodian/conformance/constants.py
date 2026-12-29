@@ -389,6 +389,7 @@ RELEASE_CATALOGUE = frozenset(
         "pub_population_municipality",
         "pub_census_national",
         "pub_census_district",
+        "pub_census_night_people",
         "pub_place",
         "pub_place_verification",
         "pub_register_company",

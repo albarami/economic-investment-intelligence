@@ -1,4 +1,10 @@
 name,municipality_code
+# Field note of census_hh_type_2020, lead 1, 29 December 2026: four spellings
+# of that source that the committed crosswalk did not yet hold.
+AL Khor & Althakhira,6
+AL Rayyan,2
+AL Shamal,7
+Al Dhaayen,5
 Doha,1
 Al Rayyan,2
 Al Daayen,5

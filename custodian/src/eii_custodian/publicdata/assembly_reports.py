@@ -293,6 +293,7 @@ TEXT_FIELDS = frozenset(
         "nationality_group",
         "unit_type",
         "property_type",
+        "household_type",
         "use_key",
         "sector_key",
         "star_class",
