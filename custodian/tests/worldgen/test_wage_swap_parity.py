@@ -185,17 +185,25 @@ def test_t1_generated_and_handed_wages_share_contract_and_linkage(
     monkeypatch.setattr(wage_swap, "link", linked_swap)
     report = _generated(tmp_path, request, world.small_world())
     result = inject_wage_swap(request)
-    assert [call.args[:2] for call in checked.call_args_list] == [
-        (tmp_path / "scratch", "wages.v1"),
-        (result.bundle, "wages.v1"),
-    ]
-    linked_swap.assert_called_once_with(
-        {**request.bundles, feed.CONTRACT: result.bundle},
+    # Both stages see one private bundle; only the finished files are published.
+    generated_call, handed_call = checked.call_args_list
+    assert generated_call.args[:2] == (tmp_path / "scratch", "wages.v1")
+    private, contract = handed_call.args[:2]
+    assert (contract, private.name) == ("wages.v1", "bundle")
+    assert private.parent.parent == request.output_dir
+    assert private != result.bundle
+    (linked_call,) = linked_swap.call_args_list
+    links = linked_call.args[3]
+    assert links.parent == request.link_output
+    assert linked_call.args == (
+        {**request.bundles, feed.CONTRACT: private},
         request.register_months,
         request.link_key,
-        request.link_output,
+        links,
         request.nationality_groups,
     )
+    assert not private.parent.exists()
+    assert not links.exists()
     assert result.conformance.verdict == "pass"
     assert report.linked_job_months == report.linked_resident_months == 93
     assert not any(dict(report.unlinked).values())
@@ -544,7 +552,7 @@ def test_t4_duplicate_monthly_pay_across_files(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("worker", [world.P_PART, person(9)], ids=["outside", "absent"])
 def test_t5_unmatched_pay_has_the_same_linkage_answer(
-    tmp_path: Path, worker: str
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, worker: str
 ) -> None:
     """P_PART's only spell ended in March. The other person has no spell at all."""
     month = "2025-04"
@@ -567,10 +575,21 @@ def test_t5_unmatched_pay_has_the_same_linkage_answer(
     assert {r["net_salary"] for r in world.table(linked, "linked_resident_month")} == {
         ""
     }
-    # The adapter refuses after the shared linker has written its report.
+    # The shared linker writes its report privately before the adapter refuses.
+    # Keep those bytes in memory, for a refusal leaves no file behind.
+    seen: list[dict[str, bytes]] = []
+
+    def observed(*args):
+        answer = link(*args)
+        seen.append(tree_bytes(args[3]))
+        return answer
+
+    monkeypatch.setattr(wage_swap, "link", observed)
     refused(request, "LINKAGE_COVERAGE")
-    assert_same_bytes(tree_bytes(linked), tree_bytes(request.link_output))
-    assert not (request.output_dir / "adapter_manifest.json").exists()
+    (private,) = seen
+    assert_same_bytes(tree_bytes(linked), private)
+    assert not request.link_output.exists()
+    assert not request.output_dir.exists()
 
 
 def test_t7_order_does_not_change_linked_numbers(tmp_path: Path) -> None:
