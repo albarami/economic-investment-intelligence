@@ -49,7 +49,8 @@ class PublicShare:
     """A cited employee share, never an inferred subdivision.
 
     `chains` holds the chain of each source that the share was summed from or
-    agrees with. A share whose own chain is a sum refuses without them.
+    agrees with. A share whose own chain is a sum refuses without them, and no
+    source is itself a sum.
     """
 
     activity: str
@@ -82,6 +83,7 @@ def _public_valid(value: PublicShare) -> bool:
         and _chain_valid(value.chain, value.period)
         and isinstance(value.chains, tuple)
         and all(_chain_valid(chain, value.period) for chain in value.chains)
+        and all(chain.method != SUM_METHOD for chain in value.chains)
         and (
             share_chain(value.chains) == value.chain
             if value.chains
