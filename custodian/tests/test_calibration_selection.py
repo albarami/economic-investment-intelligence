@@ -51,7 +51,6 @@ GENDER = (
     ("n", "whole"),
 )
 UNSUPPORTED = (
-    "comp_nat_act",
     "est_size_act",
     "census_2020_workbook",
     "est_census_2015_muni",
@@ -684,6 +683,10 @@ def test_named_tables_without_readers_stay_gaps(tmp_path: Path) -> None:
         _request("nationality_share", "invented_workers"),
     )
     _assert_unsupported(result)
+    assert any(
+        gap.table == "comp_nat_act" and gap.reason == "missing_metadata"
+        for gap in result.gaps
+    )
     assert all(item.value != Decimal(999) for item in result.anchors)
     assert "sentinel_public_share" not in result.public_status()
 
@@ -862,10 +865,9 @@ def test_unsupported_offer_is_not_compared_as_a_wage(tmp_path: Path) -> None:
         resolution=_approved(tmp_path),
     )
     assert any(
-        gap.table == "comp_nat_act" and gap.reason == "unsupported_coverage"
+        gap.table == "comp_nat_act" and gap.reason == "mismatched_measure"
         for gap in result.gaps
     )
-    assert not any(gap.reason == "mismatched_measure" for gap in result.gaps)
     assert all(item.value != Decimal(999) for item in result.anchors)
     assert "sentinel_public_share" not in result.public_status()
 

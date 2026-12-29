@@ -1,0 +1,839 @@
+"""Published Qatari shares from invented comp_nat_act tables, through receipts."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import random
+from decimal import Decimal
+from fractions import Fraction
+from pathlib import Path
+
+import pytest
+from custodian.tests.test_calibration_selection import (
+    GRANT,
+    MOUNTS,
+    ROLE,
+    _chain,
+    _further,
+    _request,
+    _select,
+)
+
+from eii_custodian.publicdata.fetch.registry import Entry
+from eii_custodian.publicdata.fetch.snapshots import publish_snapshot
+from eii_custodian.worldgen.calibration.further import FurtherTable
+from eii_custodian.worldgen.calibration.groups import ConfirmedGroups
+from eii_custodian.worldgen.calibration.public_shares import (
+    ActivityCodeMap,
+    ShareDeclaration,
+    share_from_private_anchor,
+    shares_from_selection,
+    take_comp_nat_act,
+)
+from eii_custodian.worldgen.calibration.selection import (
+    Anchor,
+    CategoryMap,
+    CoverageGap,
+    PublicOffer,
+    Selection,
+    select_calibration,
+)
+from eii_custodian.worldgen.calibration.shares import activity_shares
+from eii_custodian.worldgen.calibration.table import CalibrationError
+from eii_custodian.worldgen.calibration.values import ColumnDecl
+
+PERIOD = "2018"
+POPULATION = "invented_workers"
+EMP = "invented_employees"
+PAY = "invented_compensation"
+QAT = "invented_qatari"
+NON = "invented_non_qatari"
+TOTAL = "invented_total"
+KEY_ALL = "comp_nat_act/invented-all"
+KEY_ALL_B = "comp_nat_act/invented-all-b"
+KEY_UNDER = "comp_nat_act/invented-under"
+KEY_TEN = "comp_nat_act/invented-ten"
+DIGEST = hashlib.sha256(b"invented share declaration").hexdigest()
+_DEFAULT = object()
+COLUMNS = (
+    ("year", "string"),
+    ("activity_code", "string"),
+    ("main_economic_activity", "string"),
+    ("lnsht_lqtsdy_lry_ysy", "string"),
+    ("nationality", "string"),
+    ("ljnsy", "string"),
+    ("indicator", "string"),
+    ("lbyn", "string"),
+    ("value", "number"),
+)
+CODES = ("sentinel_alpha", "sentinel_beta")
+QATARI = CODES[0]
+
+
+def _decl(**changes: object) -> ShareDeclaration:
+    values: dict[str, object] = dict(
+        confirmed=True,
+        population=POPULATION,
+        unit="employees",
+        source_words="invented source words",
+        sha256=DIGEST,
+        table_cover={
+            KEY_ALL: "all",
+            KEY_ALL_B: "all",
+            KEY_UNDER: "under_ten",
+            KEY_TEN: "ten_plus",
+        },
+        employees_label=EMP,
+        compensation_label=PAY,
+        qatari_label=QAT,
+        non_qatari_label=NON,
+        total_label=TOTAL,
+    )
+    values.update(changes)
+    return ShareDeclaration(**values)  # type: ignore[arg-type]
+
+
+def _amap(**changes: object) -> ActivityCodeMap:
+    values: dict[str, object] = dict(
+        confirmed=True,
+        code_to_activity={"11": "A", "12": "B", "13": "A"},
+        parts_of=frozenset(),
+    )
+    values.update(changes)
+    return ActivityCodeMap(**values)  # type: ignore[arg-type]
+
+
+def _entry(key: str, extra: tuple[tuple[str, str], ...] = ()) -> Entry:
+    slug = key.split("/", 1)[1]
+    return Entry(
+        key=key,
+        source_id="comp_nat_act",
+        slug=slug,
+        kind="https_file",
+        title_en="Invented",
+        publisher="Invented Publisher",
+        licence_id="invented-licence",
+        licence_basis="dataset",
+        decision_record="",
+        fetch_host="invented.example",
+        url="https://invented.example/invented.json",
+        terms_url="",
+        nightly_live_fetch=False,
+        public_splits=("nationality",),
+        commit_allowed=False,
+        release_tables=("pub_compensation_nationality",),
+        caveat_keys=(),
+        columns=COLUMNS + extra,
+        row_count_min=None,
+        row_count_max=None,
+        period_first="",
+        period_last="",
+        period_field="",
+        reconciliation="none",
+        skip_reason="",
+        extension="json",
+        landing_url="",
+        terms_words="invented terms words for a test",
+        terms_read_on="2026-11-14",
+    )
+
+
+def _row(
+    code: str,
+    nationality: str,
+    value: object,
+    *,
+    year: str = PERIOD,
+    indicator: str = EMP,
+    extra: dict[str, object] | None = None,
+) -> dict[str, object]:
+    row: dict[str, object] = {
+        "year": year,
+        "activity_code": code,
+        "main_economic_activity": "invented_name",
+        "lnsht_lqtsdy_lry_ysy": "invented_name_ar",
+        "nationality": nationality,
+        "ljnsy": nationality,
+        "indicator": indicator,
+        "lbyn": indicator,
+        "value": value,
+    }
+    if extra:
+        row.update(extra)
+    return row
+
+
+def _pair(
+    code: str, qatari: int, non: int, **kwargs: object
+) -> tuple[dict[str, object], ...]:
+    return (
+        _row(code, QAT, qatari, **kwargs),  # type: ignore[arg-type]
+        _row(code, NON, non, **kwargs),  # type: ignore[arg-type]
+    )
+
+
+def _canonical(rows: tuple[dict[str, object], ...]) -> bytes:
+    def encode(value: object) -> str:
+        if isinstance(value, Decimal):
+            return f"DECIMAL:{value}"
+        raise TypeError(type(value).__name__)
+
+    text = json.dumps(
+        [dict(row) for row in rows], default=encode, separators=(",", ":")
+    )
+    import re
+
+    text = re.sub(r'"DECIMAL:([0-9]+(?:\.[0-9]+)?)"', r"\1", text)
+    return text.encode()
+
+
+def _offer(
+    rows: tuple[dict[str, object], ...],
+    cache: Path,
+    *,
+    key: str = KEY_ALL,
+    population: str = POPULATION,
+    period: str = PERIOD,
+    measure: str = "nationality_share",
+    extra_columns: tuple[tuple[str, str], ...] = (),
+    omit_receipt: tuple[str, ...] = (),
+    alter: bool = False,
+    source_id: str = "comp_nat_act",
+    chain_period: str | None = None,
+    chain_source: str | None = None,
+) -> PublicOffer:
+    body = _canonical(rows)
+    digest = hashlib.sha256(body).hexdigest()
+    entry = _entry(key, extra_columns)
+    if source_id != "comp_nat_act":
+        entry = Entry(**{**entry.__dict__, "source_id": source_id, "key": source_id})
+    folder = cache / entry.key
+    receipt = {
+        "sha256": digest,
+        "key": entry.key,
+        "source_id": entry.source_id,
+        "slug": entry.slug,
+        "licence_id": entry.licence_id,
+        "licence_basis": entry.licence_basis,
+        "release_tables": list(entry.release_tables),
+        "switched_off": False,
+        "publisher": "Invented Publisher",
+        "retrieved_utc": "2018-06-01T00:00:00Z",
+        "fetch_url": entry.url,
+    }
+    for field in omit_receipt:
+        receipt.pop(field, None)
+    snapshot = publish_snapshot(
+        folder, entry.extension, body, receipt, compatibility=True
+    )
+    if alter:
+        snapshot.path.write_bytes(body + b"\n")
+    chain_id = chain_source or source_id
+    return PublicOffer(
+        source_id=source_id,
+        population=population,
+        period=period,
+        measure=measure,
+        rows=rows,
+        entry=entry,
+        chain=_chain(chain_id, chain_period or period, digest),
+        cache=cache,
+    )
+
+
+def _take(
+    offers: tuple[PublicOffer, ...],
+    *,
+    declaration: ShareDeclaration | object | None = _DEFAULT,
+    activity_map: ActivityCodeMap | object | None = _DEFAULT,
+    request=None,
+) -> tuple[list[Anchor], list[CoverageGap]]:
+    gaps: list[CoverageGap] = []
+    anchors: list[Anchor] = []
+    take_comp_nat_act(
+        offers,
+        request or _request("nationality_share", POPULATION),
+        _decl() if declaration is _DEFAULT else declaration,  # type: ignore[arg-type]
+        _amap() if activity_map is _DEFAULT else activity_map,  # type: ignore[arg-type]
+        gaps,
+        anchors,
+    )
+    return anchors, gaps
+
+
+def _selection(
+    anchors: list[Anchor], gaps: list[CoverageGap] | None = None
+) -> Selection:
+    return Selection(tuple(anchors), tuple(gaps or ()), "not_drawn")
+
+
+def _mix(period: str = PERIOD) -> tuple[ConfirmedGroups, FurtherTable]:
+    rows = (
+        ("A", QATARI, "4"),
+        ("A", CODES[1], "6"),
+        ("B", QATARI, "3"),
+        ("B", CODES[1], "3"),
+    )
+    digest = hashlib.sha256(json.dumps(rows).encode()).hexdigest()
+    mix = FurtherTable(
+        "nationality_mix",
+        "invented_mix.csv",
+        digest,
+        (
+            ColumnDecl("act", "activity"),
+            ColumnDecl("grp", "category"),
+            ColumnDecl("n", "whole"),
+        ),
+        tuple({"act": a, "grp": g, "n": n} for a, g, n in rows),
+        period,
+        POPULATION,
+    )
+    confirmed = ConfirmedGroups(
+        CODES,
+        QATARI,
+        ("A", "B"),
+        DIGEST,
+        digest,
+        hashlib.sha256(b"invented words").hexdigest(),
+    )
+    return confirmed, mix
+
+
+def _weights_sum(share) -> Fraction:
+    return sum(share.groups.weights, Fraction(0))
+
+
+def test_T1_two_activities_exact_fractions_chain_year_and_weights(
+    tmp_path: Path,
+) -> None:
+    rows = _pair("11", 2, 8) + _pair("12", 3, 3)
+    offer = _offer(rows, tmp_path / "pub")
+    anchors, gaps = _take((offer,))
+    public = [item for item in anchors if item.origin == "public"]
+    by_act = {item.activity: item for item in public}
+    assert by_act["A"].value == Fraction(2, 10)
+    assert by_act["B"].value == Fraction(3, 6)
+    assert by_act["A"].period == PERIOD
+    assert by_act["A"].chain is offer.chain
+    assert by_act["A"].measure == "nationality_share"
+    shares = shares_from_selection(
+        _selection(anchors, gaps), population=POPULATION, period=PERIOD
+    )
+    assert {item.activity: item.qatari_share for item in shares} == {
+        "A": Fraction(1, 5),
+        "B": Fraction(1, 2),
+    }
+    assert all(item.chain is offer.chain for item in shares)
+    assert all(item.period == PERIOD and item.measure == "employees" for item in shares)
+    confirmed, mix = _mix()
+    result = activity_shares(
+        confirmed,
+        mix,
+        shares,
+        ("A", "B"),
+        GRANT,
+        period=PERIOD,
+        population=POPULATION,
+        needed_mounts=MOUNTS,
+        needed_role=ROLE,
+    )
+    assert [_weights_sum(item) for item in result] == [Fraction(1), Fraction(1)]
+    assert result[0].public.qatari_share == Fraction(1, 5)
+
+
+def test_T2_published_share_leads_in_every_order(tmp_path: Path) -> None:
+    further = _further(
+        tmp_path,
+        nat_rows=(("A", "sentinel_alpha", "5"), ("A", "sentinel_beta", "5")),
+        period=PERIOD,
+        population=POPULATION,
+    )
+    rows = _pair("11", 2, 8)
+    offer_a = _offer(rows, tmp_path / "pub_a")
+    offer_b = _offer(tuple(reversed(rows)), tmp_path / "pub_b")
+    mapping = CategoryMap(
+        source_to_group={"sentinel_alpha": "g_q", "sentinel_beta": "g_n"},
+        activity_to_activity={"A": "A"},
+        period=PERIOD,
+        confirmed=True,
+    )
+    request = _request("nationality_share", POPULATION)
+    for offers in ((offer_a, offer_b), (offer_b, offer_a)):
+        result = select_calibration(
+            further,
+            offers,
+            request,
+            mapping,
+            GRANT,
+            needed_mounts=MOUNTS,
+            needed_role=ROLE,
+            share_declaration=_decl(),
+            activity_map=_amap(code_to_activity={"11": "A"}),
+            qatari_group="g_q",
+        )
+        public = [
+            item
+            for item in result.anchors
+            if item.origin == "public" and item.activity == "A"
+        ]
+        assert len(public) == 1
+        assert public[0].value == Fraction(1, 5)
+        private_q = [
+            item
+            for item in result.anchors
+            if item.origin != "public" and item.group == "g_q" and item.activity == "A"
+        ]
+        assert private_q == []
+        shares = shares_from_selection(result, population=POPULATION, period=PERIOD)
+        confirmed, mix = _mix()
+        drawn = activity_shares(
+            confirmed,
+            mix,
+            shares,
+            ("A",),
+            GRANT,
+            period=PERIOD,
+            population=POPULATION,
+            needed_mounts=MOUNTS,
+            needed_role=ROLE,
+        )
+        assert drawn[0].public.qatari_share == Fraction(1, 5)
+        assert drawn[0].mix_share == Fraction(4, 10)
+    clash = (
+        offer_a,
+        _offer(_pair("11", 9, 1), tmp_path / "pub_clash"),
+    )
+    for offers in (clash, tuple(reversed(clash))):
+        result = select_calibration(
+            further,
+            offers,
+            request,
+            mapping,
+            GRANT,
+            needed_mounts=MOUNTS,
+            needed_role=ROLE,
+            share_declaration=_decl(),
+            activity_map=_amap(code_to_activity={"11": "A"}),
+            qatari_group="g_q",
+        )
+        public = [
+            item
+            for item in result.anchors
+            if item.origin == "public" and item.activity == "A"
+        ]
+        assert public == []
+
+
+@pytest.mark.parametrize(
+    "fault,rows",
+    [
+        ("pay", _pair("11", 2, 8) + _pair("11", 90, 10, indicator=PAY)),
+        (
+            "total_fits",
+            (*_pair("11", 2, 8), _row("11", TOTAL, 10)),
+        ),
+        (
+            "total_miss",
+            (*_pair("11", 2, 8), _row("11", TOTAL, 11)),
+        ),
+        ("negative", (_row("11", QAT, -1), _row("11", NON, 8))),
+        ("text", (_row("11", QAT, "two"), _row("11", NON, 8))),
+        ("part", (_row("11", QAT, Decimal("1.5")), _row("11", NON, 8))),
+        ("zero", _pair("11", 0, 0)),
+    ],
+)
+def test_T3_pay_totals_and_bad_counts(
+    tmp_path: Path, fault: str, rows: tuple[dict[str, object], ...]
+) -> None:
+    offer = _offer(rows, tmp_path / "pub")
+    anchors, gaps = _take((offer,))
+    public = [item for item in anchors if item.origin == "public"]
+    if fault in {"pay", "total_fits"}:
+        assert len(public) == 1
+        assert public[0].value == Fraction(2, 10)
+        assert all(item.value != 90 for item in public)
+    else:
+        assert public == []
+        assert gaps
+        assert all("11" not in gap.reason for gap in gaps)
+
+
+@pytest.mark.parametrize(
+    "population,period,measure,chain_period",
+    [
+        ("invented_other", PERIOD, "nationality_share", PERIOD),
+        (POPULATION, "2017", "nationality_share", "2017"),
+        (POPULATION, PERIOD, "employees", PERIOD),
+        (POPULATION, PERIOD, "nationality_share", "2017"),
+    ],
+)
+def test_T4_incompatible_offer_is_a_gap_and_shares_refuse(
+    tmp_path: Path,
+    population: str,
+    period: str,
+    measure: str,
+    chain_period: str,
+) -> None:
+    offer = _offer(
+        _pair("11", 2, 8),
+        tmp_path / "pub",
+        population=population,
+        period=period,
+        measure=measure,
+        chain_period=chain_period,
+    )
+    anchors, gaps = _take((offer,))
+    assert [item for item in anchors if item.origin == "public"] == []
+    assert gaps
+    confirmed, mix = _mix()
+    with pytest.raises(CalibrationError, match="missing_calibration"):
+        activity_shares(
+            confirmed,
+            mix,
+            shares_from_selection(
+                _selection(anchors, gaps), population=POPULATION, period=PERIOD
+            ),
+            ("A",),
+            GRANT,
+            period=PERIOD,
+            population=POPULATION,
+            needed_mounts=MOUNTS,
+            needed_role=ROLE,
+        )
+
+
+def test_T4_older_year_never_answers(tmp_path: Path) -> None:
+    rows = _pair("11", 2, 8, year="2017") + _pair("11", 9, 1, year="2016")
+    offer = _offer(rows, tmp_path / "pub")
+    anchors, gaps = _take((offer,))
+    assert [item for item in anchors if item.origin == "public"] == []
+    assert any(gap.reason == "mismatched_period" for gap in gaps)
+
+
+@pytest.mark.parametrize(
+    "declaration",
+    [None, _decl(confirmed=False), _decl(population=""), _decl(unit="")],
+)
+def test_T5_missing_or_unconfirmed_declaration_is_a_gap(
+    tmp_path: Path, declaration: ShareDeclaration | None
+) -> None:
+    offer = _offer(_pair("11", 2, 8), tmp_path / "pub")
+    anchors, gaps = _take((offer,), declaration=declaration)
+    assert [item for item in anchors if item.origin == "public"] == []
+    assert any(gap.reason == "missing_metadata" for gap in gaps)
+
+
+def test_T6_unmapped_code_is_a_gap(tmp_path: Path) -> None:
+    offer = _offer(_pair("99", 2, 8), tmp_path / "pub")
+    anchors, gaps = _take((offer,))
+    assert [item for item in anchors if item.origin == "public"] == []
+    assert any(gap.reason == "unmapped_activity" for gap in gaps)
+
+
+def test_T6_two_codes_on_one_activity_refuse_unless_parts(tmp_path: Path) -> None:
+    rows = _pair("11", 1, 1) + _pair("13", 1, 3)
+    offer = _offer(rows, tmp_path / "pub")
+    anchors, gaps = _take((offer,), activity_map=_amap(parts_of=frozenset()))
+    assert [item for item in anchors if item.origin == "public"] == []
+    assert gaps
+    anchors, gaps = _take(
+        (offer,),
+        activity_map=_amap(parts_of=frozenset({"A"})),
+    )
+    public = [item for item in anchors if item.origin == "public"]
+    assert len(public) == 1
+    assert public[0].activity == "A"
+    assert public[0].value == Fraction(2, 6)
+    assert public[0].value != (Fraction(1, 2) + Fraction(1, 4)) / 2
+
+
+def test_T7_same_cover_equal_counts_once_unequal_is_a_gap(tmp_path: Path) -> None:
+    rows = _pair("11", 2, 8)
+    same = (
+        _offer(rows, tmp_path / "a", key=KEY_ALL),
+        _offer(rows, tmp_path / "b", key=KEY_ALL_B),
+    )
+    anchors, _gaps = _take(same)
+    public = [item for item in anchors if item.origin == "public"]
+    assert len(public) == 1
+    assert public[0].value == Fraction(1, 5)
+    other = _pair("11", 3, 7)
+    clash = (
+        _offer(rows, tmp_path / "c", key=KEY_ALL),
+        _offer(other, tmp_path / "d", key=KEY_ALL_B),
+    )
+    anchors, gaps = _take(clash)
+    assert [item for item in anchors if item.origin == "public"] == []
+    assert gaps
+
+
+def test_T7_covers_parts_and_digit_lengths(tmp_path: Path) -> None:
+    whole = _offer(_pair("11", 4, 6), tmp_path / "all", key=KEY_ALL)
+    under = _offer(_pair("11", 1, 2), tmp_path / "under", key=KEY_UNDER)
+    ten = _offer(_pair("11", 3, 4), tmp_path / "ten", key=KEY_TEN)
+    anchors, _gaps = _take((whole, under, ten))
+    public = [item for item in anchors if item.origin == "public"]
+    assert len(public) == 1
+    assert public[0].value == Fraction(4, 10)
+    anchors, gaps = _take((under, ten))
+    public = [item for item in anchors if item.origin == "public"]
+    assert len(public) == 1
+    assert public[0].value == Fraction(4, 10)
+    anchors, gaps = _take((under,))
+    assert [item for item in anchors if item.origin == "public"] == []
+    assert gaps
+    anchors, gaps = _take((ten,))
+    assert [item for item in anchors if item.origin == "public"] == []
+    assert gaps
+    bad_whole = _offer(_pair("11", 9, 1), tmp_path / "bad", key=KEY_ALL)
+    anchors, gaps = _take((bad_whole, under, ten))
+    assert [item for item in anchors if item.origin == "public"] == []
+    assert gaps
+    mixed = _offer(_pair("11", 2, 8) + _pair("1101", 1, 1), tmp_path / "mix")
+    anchors, gaps = _take(
+        (mixed,),
+        activity_map=_amap(code_to_activity={"11": "A", "1101": "B", "12": "B"}),
+    )
+    assert [item for item in anchors if item.origin == "public"] == []
+    assert gaps
+
+
+@pytest.mark.parametrize("column", ["gender", "sex", "males"])
+def test_T8_sex_column_refuses_and_gender_state_is_unchanged(
+    tmp_path: Path, column: str
+) -> None:
+    further = _further(tmp_path, period=PERIOD, population=POPULATION)
+    before = further.gender
+    held = (before.status, before.table, before.chain)
+    extra = ((column, "string"),)
+    rows = tuple(dict(row, **{column: "invented_side"}) for row in _pair("11", 2, 8))
+    offer = _offer(rows, tmp_path / "pub", extra_columns=extra)
+    result = select_calibration(
+        further,
+        (offer,),
+        _request("nationality_share", POPULATION),
+        None,
+        GRANT,
+        needed_mounts=MOUNTS,
+        needed_role=ROLE,
+        share_declaration=_decl(),
+        activity_map=_amap(),
+    )
+    assert [item for item in result.anchors if item.origin == "public"] == []
+    assert any(gap.reason == "public_sex" for gap in result.gaps)
+    assert further.gender is before
+    after = further.gender
+    assert (after.status, after.table, after.chain) == held
+    assert result.gender_draw == before.status
+
+
+@pytest.mark.parametrize(
+    "kwargs,reason",
+    [
+        ({"alter": True}, "altered_content"),
+        ({"omit_receipt": ("publisher",)}, "incomplete_receipt"),
+        ({"chain_source": "wage_occ"}, "mismatched_source"),
+    ],
+)
+def test_T9_receipt_faults_match_the_other_readers(
+    tmp_path: Path, kwargs: dict, reason: str
+) -> None:
+    offer = _offer(_pair("11", 2, 8), tmp_path / "pub", **kwargs)
+    anchors, gaps = _take((offer,))
+    assert [item for item in anchors if item.origin == "public"] == []
+    assert any(gap.reason == reason for gap in gaps)
+
+
+def test_T10_row_and_offer_order_and_share_bounds(tmp_path: Path) -> None:
+    rows = list(_pair("11", 2, 8) + _pair("12", 3, 3))
+    seen: set[tuple[tuple[str, Fraction], ...]] = set()
+    rng = random.Random(202612291)
+    for _ in range(8):
+        rng.shuffle(rows)
+        offer = _offer(tuple(rows), tmp_path / f"pub{_}")
+        anchors, _gaps = _take((offer,))
+        public = tuple(
+            sorted(
+                (item.activity, item.value)
+                for item in anchors
+                if item.origin == "public"
+            )
+        )
+        seen.add(public)
+        for _activity, share in public:
+            assert Fraction(0) <= share <= Fraction(1)
+    assert len(seen) == 1
+    offer_a = _offer(_pair("11", 2, 8), tmp_path / "oa")
+    offer_b = _offer(_pair("12", 3, 3), tmp_path / "ob", key=KEY_ALL)
+    first, _ = _take((offer_a, offer_b), activity_map=_amap())
+    second, _ = _take((offer_b, offer_a), activity_map=_amap())
+    assert sorted(
+        (i.activity, i.value) for i in first if i.origin == "public"
+    ) == sorted((i.activity, i.value) for i in second if i.origin == "public")
+
+
+def test_T11_no_private_number_in_printed_forms(tmp_path: Path) -> None:
+    further = _further(
+        tmp_path,
+        nat_rows=(("A", "sentinel_alpha", "17"), ("A", "sentinel_beta", "19")),
+        period=PERIOD,
+        population=POPULATION,
+    )
+    offer = _offer(_pair("11", 2, 8), tmp_path / "pub")
+    mapping = CategoryMap(
+        source_to_group={"sentinel_alpha": "g_q", "sentinel_beta": "g_n"},
+        activity_to_activity={"A": "A"},
+        period=PERIOD,
+        confirmed=True,
+    )
+    result = select_calibration(
+        further,
+        (offer,),
+        _request("nationality_share", POPULATION),
+        mapping,
+        GRANT,
+        needed_mounts=MOUNTS,
+        needed_role=ROLE,
+        share_declaration=_decl(),
+        activity_map=_amap(code_to_activity={"11": "A"}),
+        qatari_group=QATARI,
+    )
+    shown = " ".join(
+        [
+            result.public_status(),
+            repr(result),
+            str(result),
+            *(repr(gap) + str(gap) + gap.reason for gap in result.gaps),
+        ]
+    )
+    for planted in ("17", "19", "sentinel_alpha", "sentinel_beta"):
+        assert planted not in shown
+    private = next(item for item in result.anchors if item.origin != "public")
+    with pytest.raises(CalibrationError, match="missing_calibration"):
+        share_from_private_anchor(private, private.chain or offer.chain)
+
+
+def test_T12_other_tables_stay_gaps_and_old_readers_answer(tmp_path: Path) -> None:
+    further = _further(tmp_path, period="2018", population="invented_paid")
+    from custodian.tests.test_calibration_selection import (
+        PayMap,
+        SizeRelation,
+        _approved,
+        _wage_rows,
+    )
+    from custodian.tests.test_calibration_selection import (
+        _offer as _wage_offer,
+    )
+
+    wage = _wage_offer(
+        "wage_occ",
+        "monthly_average_wage",
+        _wage_rows(),
+        population="invented_paid",
+        cache=tmp_path / "wage",
+    )
+    pay = _select(
+        further,
+        (wage,),
+        _request("monthly_average_wage", "invented_paid"),
+        resolution=_approved(tmp_path),
+        pay_map=PayMap(True, {"occ_a": "A"}, frozenset({"A"})),
+    )
+    public = [item for item in pay.anchors if item.origin == "public"]
+    assert len(public) == 1
+    assert public[0].value == Decimal("17.5")
+    for name in ("est_size_act", "census_2020_workbook", "est_census_2015_muni"):
+        assert any(
+            gap.table == name and gap.reason == "unsupported_coverage"
+            for gap in pay.gaps
+        )
+    size_row = {
+        "year": "2018",
+        "activity_code": "act_inv",
+        "main_economic_activity": "act_inv",
+        "lnsht_lqtsdy_lry_ysy": "act_inv",
+        "size_of_establishment": "s01_09",
+        "hjm_lmnsh": "s01_09",
+        "number_of_employees": 3,
+        "number_of_establishments": 4,
+    }
+    size = _wage_offer(
+        "sec_hr_size",
+        "establishments",
+        (size_row,),
+        population="invented_sites",
+        release=("pub_sector_accounts",),
+        cache=tmp_path / "size",
+    )
+    sized = _select(
+        further,
+        (size,),
+        _request("establishments", "invented_sites"),
+        size_relation=SizeRelation(True, {"s01_09": "invented_band"}),
+    )
+    chosen = [item for item in sized.anchors if item.source_id == "sec_hr_size"]
+    assert len(chosen) == 1
+    assert chosen[0].value == Decimal(4)
+    census = _wage_offer(
+        "est_census",
+        "establishments",
+        (
+            {
+                "period": "2018",
+                "indicator": "establishments",
+                "value": 4,
+                "unit": "establishments",
+            },
+        ),
+        population="invented_sites",
+        release=("pub_census_national",),
+        cache=tmp_path / "census",
+    )
+    censused = _select(further, (census,), _request("establishments", "invented_sites"))
+    assert [
+        item.value for item in censused.anchors if item.source_id == "est_census"
+    ] == [Decimal(4)]
+
+
+def test_N11_private_share_does_not_fill_a_public_gap(tmp_path: Path) -> None:
+    further = _further(
+        tmp_path,
+        nat_rows=(("A", "sentinel_alpha", "5"), ("A", "sentinel_beta", "5")),
+        period=PERIOD,
+        population=POPULATION,
+    )
+    mapping = CategoryMap(
+        source_to_group={"sentinel_alpha": "g_q", "sentinel_beta": "g_n"},
+        activity_to_activity={"A": "A"},
+        period=PERIOD,
+        confirmed=True,
+    )
+    result = select_calibration(
+        further,
+        (),
+        _request("nationality_share", POPULATION),
+        mapping,
+        GRANT,
+        needed_mounts=MOUNTS,
+        needed_role=ROLE,
+        share_declaration=_decl(),
+        activity_map=_amap(code_to_activity={"11": "A"}),
+        qatari_group="g_q",
+    )
+    assert [item for item in result.anchors if item.origin == "public"] == []
+    shares = shares_from_selection(result, population=POPULATION, period=PERIOD)
+    assert shares == ()
+    confirmed, mix = _mix()
+    with pytest.raises(CalibrationError, match="missing_calibration"):
+        activity_shares(
+            confirmed,
+            mix,
+            shares,
+            ("A",),
+            GRANT,
+            period=PERIOD,
+            population=POPULATION,
+            needed_mounts=MOUNTS,
+            needed_role=ROLE,
+        )
