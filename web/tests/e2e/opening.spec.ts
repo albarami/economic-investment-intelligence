@@ -3447,15 +3447,23 @@ for (const lang of ['en', 'ar'] as const) {
     await namedAnswer(page, mounted.origin, lang, 360, 640);
     const strip = page.locator('.stage-credits[data-compact]');
     const licence = strip.locator(':scope > p > span');
-    const words =
+    const update =
       lang === 'ar'
         ? 'بيانات الخريطة: ترخيص قاعدة البيانات المفتوحة (ODbL)'
-        : 'Map data: the Open Database License (ODbL) acknowledgements';
-    await licence.evaluate((node, value) => {
-      node.textContent = ' ' + value;
-    }, words);
-    await checkAnswer(page, true);
-    await expect(licence).toHaveText(words);
+        : 'Map data: the Open Database License (ODbL)';
+    const main =
+      lang === 'ar'
+        ? 'بيانات الخريطة: رخصة قاعدة البيانات المفتوحة (ODbL)'
+        : text(lang, 'stage.mapDataLicence');
+    const longer =
+      update + (lang === 'ar' ? ' الإلكتروني' : ' acknowledgements');
+    for (const words of [main, update, longer]) {
+      await licence.evaluate((node, value) => {
+        node.textContent = ' ' + value;
+      }, words);
+      await checkAnswer(page, true);
+      await expect(licence).toHaveText(words);
+    }
   });
 
   test(`Mounted layout outline above the phone sheet (${lang})`, async ({

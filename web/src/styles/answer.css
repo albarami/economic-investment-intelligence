@@ -1933,6 +1933,14 @@ dialog.drawer {
     overflow-wrap: normal;
     padding-block: var(--eii-space-1);
   }
+  /* When the ring explanation and notices share a short map, take space
+     from the strip's margins and let the words set its height. */
+  .mounted-opening
+    .stage:has(> .context-legend)
+    > .stage-credits[data-compact]:has(> p + button) {
+    --credit-gap: clamp(var(--eii-thread), 100cqb - 16rem, var(--eii-space-2));
+    margin-block: var(--credit-gap) max(var(--eii-space-1), var(--credit-gap));
+  }
 }
 .mounted-opening .stage-credits[data-compact] dialog {
   overflow: auto;

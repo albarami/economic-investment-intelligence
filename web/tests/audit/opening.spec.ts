@@ -10,7 +10,9 @@ import path from 'node:path';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 import type { Locator, Page, Route } from '@playwright/test';
+import type { LayerPayload } from '../../src/stage/layers/payload';
 import fixture from '../fixtures/building-heights.json' with { type: 'json' };
+import { plain } from '../fixtures/layers';
 import { addressAnswer, building } from '../fixtures/address';
 import { text } from '../../src/i18n';
 import react from '@vitejs/plugin-react';
@@ -1405,6 +1407,10 @@ async function checkPhoneCredits(
   const label = strip.locator(':scope > p > span');
   const size = lang === 'ar' ? '16px' : '14px';
   const current = text(lang, 'stage.mapDataLicence');
+  const main =
+    lang === 'ar'
+      ? 'بيانات الخريطة: رخصة قاعدة البيانات المفتوحة (ODbL)'
+      : 'Map data: Open Database License (ODbL)';
   const update =
     lang === 'ar'
       ? 'بيانات الخريطة: ترخيص قاعدة البيانات المفتوحة (ODbL)'
@@ -1416,7 +1422,9 @@ async function checkPhoneCredits(
     '14px',
   );
   await expect(label).toHaveText(current);
-  for (const words of [update, longer, current]) {
+  // Leave the mounted text in place for the next scene.
+  const variants = [main, update, longer].filter((words) => words !== current);
+  for (const words of [...variants, current]) {
     const overflow = await label.evaluate((node, value) => {
       node.textContent = ' ' + value;
       return getComputedStyle(node).textOverflow;
@@ -1551,6 +1559,15 @@ async function readDialog(page: Page, trigger: Locator, lang: 'en' | 'ar') {
 }
 
 for (const lang of ['en', 'ar'] as const) {
+  test(`narrow area credits grow with the extra word ${lang}`, async ({
+    page,
+    mounted,
+  }) => {
+    // At this width the extra word needs another line beside the button.
+    await areaPage(page, mounted.origin, 320, 640, lang);
+    await checkPhoneCredits(page, lang, true, 'narrow area');
+  });
+
   test(`area credits 390x844 leave room to draw ${lang}`, async ({
     page,
     mounted,
@@ -1787,6 +1804,74 @@ async function readable(key: Locator, target: Locator) {
   });
   expect(ends, String(target)).toEqual(['', '']);
   return scrolled;
+}
+
+for (const lang of ['en', 'ar'] as const) {
+  test(`phone permits key with an unpublished figure and heights ${lang}`, async ({
+    page,
+    mounted,
+  }) => {
+    await areaPage(page, mounted.origin, 390, 844, lang);
+    await page.route(
+      mounted.origin + '/api/layers/construction_pipeline**',
+      async (route) => {
+        const response = await route.fetch();
+        const body = (await response.json()) as { payload: LayerPayload };
+        const layer = body.payload.layers[0]!;
+        // One neighbouring outline has no count for the fixture's month.
+        const id = 'missing-municipality:SYN-east';
+        layer.not_ranked = [
+          {
+            feature_id: id,
+            reason_key: 'missing_input',
+            name_segments: [plain('Invented East')],
+            geometry: {
+              type: 'Polygon',
+              coordinates: [
+                [
+                  [3, 0],
+                  [4, 0],
+                  [4, 1],
+                  [3, 1],
+                  [3, 0],
+                ],
+              ],
+            },
+          },
+        ];
+        layer.boundaries![id] = {
+          ...layer.boundaries![layer.features[0]!.feature_id]!,
+          name_ar: [plain('الشرق الافتراضي')],
+        };
+        await route.fulfill({ response, json: body });
+      },
+    );
+    await page
+      .locator('.layer-chooser select')
+      .selectOption('construction_pipeline');
+    const legend = '.mark-legend[data-layer="construction_pipeline"]';
+    const missing = legend + ' [data-excluded="missing_input"]';
+    const heights = legend + ' [data-words="heights-estimates"]';
+    const key = page.locator(legend);
+    const line = page.locator(missing);
+    const note = page.locator(heights);
+    await expect(line).toHaveText(
+      text(lang, 'layers.permits.unpublishedDetail'),
+    );
+    await expect(note).toBeVisible();
+    await readable(key, line);
+    const report = await auditReport(page, {
+      name: 'permits',
+      critical: missing,
+      clipped: missing,
+      contrast: missing,
+      controls: '.drawing-disclosure > summary',
+      inside: [[missing, legend]],
+      apart: [[missing, heights]],
+    });
+    expect(report.problems).toEqual([]);
+    await readable(key, note);
+  });
 }
 
 /** No two boxes meet, and each class value and sentence can be read. */
