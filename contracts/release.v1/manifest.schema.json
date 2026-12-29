@@ -17,6 +17,9 @@
     "artefacts"
   ],
   "properties": {
+    "origin": {"type": "string"},
+    "generator_name": {"type": "string"},
+    "generator_version": {"type": "string"},
     "release_kind": {"type": "string", "enum": ["public_only", "protected"]},
     "release_id": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "release_contract_version": {"type": "string", "enum": ["release.v1"]},
@@ -38,6 +41,9 @@
         "additionalProperties": false,
         "required": ["name", "file", "provenance_class", "sha256", "row_count", "schema_sha256", "grain"],
         "properties": {
+          "origin": {"type": "string"},
+          "generator_name": {"type": "string"},
+          "generator_version": {"type": "string"},
           "name": {"type": "string"},
           "file": {"type": "string"},
           "provenance_class": {"type": "string", "enum": ["frame", "protected", "simulated", "public", "graph", "lineage", "control"]},

@@ -896,6 +896,46 @@
     "null_iff": null,
     "null_when": null,
     "inherited_from": ""
+   },
+   {
+    "name": "origin",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "synthetic"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "generator_name",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "worldgen"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "generator_version",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^v[a-z]{1,4}$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
    }
   ]
  },
@@ -1022,6 +1062,46 @@
     "null_iff": null,
     "null_when": null,
     "inherited_from": ""
+   },
+   {
+    "name": "origin",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "synthetic"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "generator_name",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "worldgen"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "generator_version",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^v[a-z]{1,4}$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
    }
   ]
  },
@@ -1081,6 +1161,46 @@
     "low": null,
     "high": null,
     "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "origin",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "synthetic"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "generator_name",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "worldgen"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "generator_version",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^v[a-z]{1,4}$",
     "null_iff": null,
     "null_when": null,
     "inherited_from": ""
@@ -1161,6 +1281,46 @@
     "low": null,
     "high": null,
     "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "origin",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "synthetic"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "generator_name",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "worldgen"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "generator_version",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^v[a-z]{1,4}$",
     "null_iff": null,
     "null_when": null,
     "inherited_from": ""
@@ -1295,6 +1455,46 @@
     "null_iff": null,
     "null_when": null,
     "inherited_from": "7.3 resident_pay.wage_bill"
+   },
+   {
+    "name": "origin",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "synthetic"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "generator_name",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "worldgen"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "generator_version",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^v[a-z]{1,4}$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
    }
   ]
  },
@@ -1355,6 +1555,46 @@
     "low": null,
     "high": null,
     "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "origin",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "synthetic"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "generator_name",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "worldgen"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "generator_version",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^v[a-z]{1,4}$",
     "null_iff": null,
     "null_when": null,
     "inherited_from": ""
@@ -1491,6 +1731,46 @@
     "low": null,
     "high": null,
     "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "origin",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "synthetic"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "generator_name",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "worldgen"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "generator_version",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^v[a-z]{1,4}$",
     "null_iff": null,
     "null_when": null,
     "inherited_from": ""
@@ -10267,6 +10547,152 @@
     "name": "page_text",
     "logical": "string",
     "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": "7.3 Every Public table also has source_id"
+   }
+  ]
+ },
+ "pub_dated_event": {
+  "class": "public",
+  "grain": "listing in a selected calendar snapshot",
+  "key": [
+   "source_key",
+   "start",
+   "title"
+  ],
+  "writer": "publicdata",
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "source_key",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "title",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "location",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "start",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z(?![+-]))?([+-][0-9]{2}:[0-9]{2})?)?$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "end",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z(?![+-]))?([+-][0-9]{2}:[0-9]{2})?)?$",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "page_sha256",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "as_of",
+    "logical": "date",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "retrieved_utc",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_period_first",
+    "logical": "string",
+    "null": "nullable",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_period_last",
+    "logical": "string",
+    "null": "nullable",
     "closed": [],
     "low": null,
     "high": null,

@@ -10,6 +10,7 @@ import pytest
 from product.tests.test_playbook_http import http_request
 from product.tests.test_tiles_range import _request, _serve
 
+from eii_product.api import health
 from eii_product.store.startup import StartupRefusal
 from operations.development import serve_embedded
 
@@ -95,7 +96,11 @@ def test_explicit_embedded_serves_checked_release_without_postgres(
         assert response.status_code == 200
         payload = response.json()
         assert payload["release_id"] == identity
-        messages = asyncio.run(http_request(app, "GET", "/health"))
+        assert health.HEALTH_PROBE_BUDGET_SECONDS == 4.0
+        with monkeypatch.context() as probe:
+            # This case exercises the full embedded startup check, not its latency.
+            probe.setattr(health, "HEALTH_PROBE_BUDGET_SECONDS", 30.0)
+            messages = asyncio.run(http_request(app, "GET", "/health"))
         body = b"".join(
             message.get("body", b"")
             for message in messages

@@ -22,6 +22,8 @@ ID_STREAMS = {
     "L": "legal_ids",
     "P": "person_ids",
     "G": "standin_group_ids",
+    # Salary files of the wage feed: a stream of its own, outside the December stock.
+    "F": "wage_file_ids",
 }
 
 

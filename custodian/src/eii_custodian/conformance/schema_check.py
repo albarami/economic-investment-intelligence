@@ -20,6 +20,52 @@ _DECIMAL = re.compile(r"^-?[0-9]+(\.[0-9]+)?$")
 _INTEGER = re.compile(r"^-?[0-9]+$")
 
 
+def gender_structure_reason(schema: Schema, codes: tuple[str, ...] = ()) -> str | None:
+    """Inspect actual key definitions and schema annotations (DAT-170)."""
+    from eii_custodian.conformance.constants import GRAIN_KEYS, IDENTIFIER_COLUMNS
+    from eii_custodian.conformance.release_tables import KEYS, REGISTRY
+
+    keys = (
+        *GRAIN_KEYS.values(),
+        tuple(IDENTIFIER_COLUMNS),
+        *KEYS.values(),
+        *(table.key for table in REGISTRY.values()),
+    )
+    if any("gender" in key for key in keys):
+        return "GENDER_JOIN_FORBIDDEN"
+    return _gender_annotation(schema, codes)
+
+
+def _gender_annotation(node: Any, codes: tuple[str, ...]) -> str | None:
+    if isinstance(node, list):
+        for item in node:
+            reason = _gender_annotation(item, codes)
+            if reason is not None:
+                return reason
+    if isinstance(node, dict):
+        for key, value in node.items():
+            tokens = re.sub(r"([a-z])([A-Z])", r"\1_\2", key).lower().split("_")
+            if {"key", "keys", "join", "joins", "identifier", "identifiers"} & set(
+                tokens
+            ):
+                if re.search(r"\bgender\b", json.dumps(value)):
+                    return "GENDER_JOIN_FORBIDDEN"
+            if key in ("enum", "breakdown") and any(code in value for code in codes):
+                return "SCHEMA_REJECTED"
+            if key == "properties":
+                for name, definition in value.items():
+                    reason = _gender_annotation(
+                        definition, () if name == "gender" else codes
+                    )
+                    if reason is not None:
+                        return reason
+            else:
+                reason = _gender_annotation(value, codes)
+                if reason is not None:
+                    return reason
+    return None
+
+
 @cache
 def load_schema(contract: str, table: str) -> Schema:
     """Load one table schema from the contract directory."""

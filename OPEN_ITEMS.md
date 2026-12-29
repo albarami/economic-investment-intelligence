@@ -10468,6 +10468,7 @@ Release `2170c281a517`, commit `7482ea4e537c27128c600e628c3f69fe1a812e43`. Evide
 - EVIDENCE: four runs of this part on 2026-12-24 were cut at the limit of 600 s: on `d478e42c0abc` (seed 1422022342) at 16:25 and in its repeat at 16:44, on `3dbae2864c01` (seed 1139258221) at 17:04, and on `5506b34efb4a` (seed 2180322533) at 20:05. In each the output that was kept ends in the browser module, a little after half of the cases. In the first three no case had failed when the part was cut. In the run of 20:05 the first case of that module had failed and the eleven after it had passed; its message was not kept. Repeats alone: 1,688 passed in 453.9 s on `3dbae2864c01`, and 1,688 passed in 555.8 s, 92.6 per cent of the limit, on `5506b34efb4a` with the same seed. What happened before each cut is not known beyond the output that was kept. No hosted time is given here, because no receipt of one lies with this row.
 - WHY: a green run that follows does not close a random failure (AGENTS.md rule 39), and a part that needs more than nine tenths of its limit on a calm machine is cut again on the next loaded one.
 - NEEDED: the browser cases of `product/tests/test_mounted_browser.py` in a test part of their own, with the limit and every test unchanged; and the message of a failing case kept when a part is cut, so that the cause of the failure of 20:05 can be found if it comes back. No longer limit and no retry.
+- LATER EVIDENCE, 2026-12-29: the suite has five product parts now, and the second of them was cut on a hosted machine at 600.1 s with no failed test, on `8f3a2d39c57a` (pull request 540); the run before, on `31df7aead9ee`, needed 502 s for it. The limit and every test stay unchanged. The repair (task S3-T39: measure by file, prepare shared releases once, share the files anew) is briefed and not built.
 - NEEDED BY: the first change of the test parts after the first live release.
 - OWNER: lead 1.
 
@@ -10620,18 +10621,23 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 ## OI-571 — The parts of the product suite reach their time limit
 
 - ID: OI-571
-- EVIDENCE: six cuts by the limit of 600 seconds, five on the build machine and one on a hosted machine, none with a failed test shown.
+- EVIDENCE: nine cuts by the limit of 600 seconds, six on the build machine and three on a hosted machine, none with a failed test shown.
   - Whole test of the head of pull request 531, 27 December: parts one and four were cut while a page check of the same commit ran beside them. Repeated alone with the same seed and limit they passed, 1,927 tests in 486.7 seconds and 1,400 in 564.8 seconds.
   - Whole test of the head `bc5fbae0de76` of pull request 532, 28 December, seed 2374474426: part one was cut. All its 1,947 tests had passed at 597.81 seconds; the process had not ended before the cut. The repeat on the same head and seed, nothing heavy beside it, passed in 572.9 seconds.
   - Whole test of the head `8a280c057b11` of pull request 533, 28 December, seed 2693915611: part one was cut at 600.0 seconds. Its one repeat alone passed 1,947 tests in 574.8 seconds.
   - Hosted run on main `9a1af6827590`, 28 December: part two was cut at 600 seconds. On the head of pull request 533 the same part had passed; its whole job took 704 seconds with its preparation, and 544 on the main before.
   - Whole test of the head `64314ca0ec23` of pull request 524, 28 December, seed 2940710244: part two of five was cut at 600.1 seconds with no failed test shown. Its one repeat alone, same head and seed, passed 1,422 tests in 593.5 seconds, 98.9 per cent of the limit.
+  - Whole test of the head `cab77ef1b34f` of pull request 540, 29 December, seed 1640472900: part two of five was cut at the limit twice, at 83 and at 80 per cent of its cases, beside other test parts and other work, with no failed test shown. Alone it passed 1,422 tests in 544.3 seconds, 90.7 per cent of the limit. The pull request was merged on that third run, all three results on record.
+  - Hosted run on main `ca48b8a1b8dd` after pull request 541, 29 December: part two was cut at 600 seconds, at 80 per cent of its cases. That change holds no file of the product; the same part had passed on the head of the request. The run stays red on record and was not repeated to hide it.
+  - Whole test of the head `777fae6d87f1` of pull request 543, 29 December, seed 2290811768: part five of five was cut at 600.1 seconds at 97 per cent of its cases, beside other test runs, with no failed test shown. Its one repeat alone, same head and seed, passed 1,275 tests in 410.1 seconds.
+  - Hosted run of pull request 543, 29 December: part two was cut at 600.1 seconds at 80 per cent, no failed test shown and no count of finished tests. Its one repeat on the same head passed 1,422 tests in 596.0 seconds, 99.3 per cent of the limit. That change holds no file of the product.
 - CAUSE: the parts are full and their table is old. In a quiet run on the build machine they take 76 to 96 per cent of the limit, so other work beside them, or a slower hosted machine, is enough for a cut. The table of decision 0267 names 191 test files; main holds 202, and the eleven new ones are placed by the hash of their path and not by their time. How much each of these adds is not measured.
 - NOT SHOWN: a hang, or a fault of the product. A cut run proves nothing about tests it did not report.
 - RULE UNTIL THE REPAIR: while a product part runs on the build machine, no other heavy work runs beside it. A part that was cut may be repeated; both results stay on record, and a green repeat alone does not close this item.
 - REPAIR: decision 0268 makes five parts of the four and adds a guard on the estimated hosted times. No limit, no test and no name of a required check changes. After its first hosted run the hosted times are written anew, with every test file of the tree.
+- SECOND REPAIR, 29 December: five parts cannot meet both machines, so decision 0300 makes six, measures the eleven files that had no time, and asks the four fifths of the hosted and of the local run. No six-part run exists yet. The file `product/tests/test_point_context_http.py` stands alone in part one with an estimated 473.7 seconds in the busiest run; its own preparation is the next repair.
 - NEEDED BY: the next pull request, since a cut on main holds up every release.
-- CLOSES: when decision 0268 is on main with a table that names every product test file of that tree, and two whole tests in a row end with each product part green at its first try.
+- CLOSES: when decision 0300 is on main with a table that names every product test file of that tree, and two whole tests in a row end with each product part green at its first try.
 - OWNER: lead 1.
 
 ## OI-572 — A time limit test of the remote check fails at random under load
@@ -10642,3 +10648,73 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - NEEDED: the healthy items of this test wait on an event of the test server or get a limit that load cannot reach, while the planted item keeps its short one. The limits of `operations/remote_check.py` stay.
 - CLOSES: when that change is on main and the file has passed under the load of a whole test. A new failure at the same line keeps the row open.
 - OWNER: lead 1.
+
+## OI-574 — A test of the plot index counts the settling call of another test's thread
+
+- ID: OI-574
+- TYPE: OPEN (a random failure; the cause is reproduced, the repair is ordered)
+- RAISED BY: lead 1, 2026-12-29
+- CONCERNS: `product/tests/test_kept_for_life.py`, `test_the_plot_index_settles_when_its_tables_stand`
+- EVIDENCE: hosted run on the head `ba344d1e0e65` of pull request 541, product part five, 1,274 passed and this case failed: `[1, 1]` where `[1]` is right. The pull request changes no file of the product, the core or the web.
+- CAUSE: the test replaces `gc.freeze` for the whole process and counts every caller. The thread of a plot index that an earlier test started, and that is still building, ends inside this test and settles too. The product settles once for each index, as it should; nothing shows a fault of the page. Lane 2 reproduced it on 2026-12-29: one thread of an older index that settles between `serve_for_life` and the assertion gives exactly `[1, 1]`, and turns two neighbours red as well, the kept read and the failed index; without it all six cases pass.
+- NEEDED: that trial kept as a plant, then a count of the calls that come from the threads of the test itself, so that a second call of its own index is still found; the same for the two neighbours.
+- CLOSES: when the repair and its plants are on main. A green repeat alone does not close it.
+- OWNER: lead 1.
+
+## OI-575 — Tests and tools end programs by a number that the machine gives out again
+
+- ID: OI-575
+- TYPE: OPEN (a danger found and fenced; the repair is under review)
+- RAISED BY: lead 1, 2026-12-29
+- CONCERNS: the tests of the development server (`web/scripts/tests`), and every place in `scripts/` and `web/` that sends a signal by process number
+- EVIDENCE: whole test of the head `cab77ef1b34f`, part web-checks-2: 805 passed and one failed with "a child was still running". The same file alone, with process numbers of its own, passed 23 of 23 three times; the whole part repeated that way passed 805 of 805 in 963.6 seconds. The build machine gives out about 129,000 process numbers in ten seconds and starts again at 99,999, so a number comes back after some seconds and can then name another program.
+- WHAT STANDS NOW: on the build machine the web parts of the whole test run with a network and process numbers of their own, so that no signal of theirs can reach another program. The hosted machines are not changed.
+- NEEDED: a signal leaves only while the identity of the program is proved, by a handle or by number and start time, and a guard finds a new place that does not. The first form was rejected on 2026-12-29 with four points; a second form follows.
+- CLOSES: when the repair is on main with its guard.
+- OWNER: lead 1.
+
+## OI-576 — Seven privacy rules stood in no task
+
+- ID: OI-576
+- TYPE: OPEN (the links are made; the guard is missing)
+- RAISED BY: lead 3, 2026-12-29
+- CONCERNS: PRV-21, PRV-23, PRV-32, PRV-33, PRV-34, PRV-36 and PRV-37 of document 06, and the requirement lines of `TASKS.md`
+- EVIDENCE: until 2026-12-29 none of the seven stood in a requirement line of `TASKS.md`. A task could have been called complete without anybody asking for them.
+- WHAT STANDS NOW: each of the seven has at least one task (S3-T40, S5-T01, S5-T02, S5-T03, S5-T04, S6-T01, S6-T07). No rule changed, and a link gives no credit at a gate.
+- NEEDED: a check of the documents that names every requirement of document 06 without a task, with a planted one.
+- CLOSES: when that check is on main and names none.
+- OWNER: lead 1.
+
+## OI-577 — The calibration check pins whole files, so a new line break turns it red
+
+- ID: OI-577
+- TYPE: OPEN (a cost, not a fault)
+- RAISED BY: lane 2, 2026-12-29
+- CONCERNS: `CONTROL_DIGESTS` in the calibration check of S4-T12
+- EVIDENCE: the join of train twelve had to renew the sum of `worldgen/employment/stock.py` after a change of layout alone; the syntax tree was equal.
+- WHAT STANDS NOW: the pin stays on the bytes. It is needed, since it proves that the rules under comparison are the ones that were declared, and it is renewed only with that proof beside it.
+- NEEDED: for Python files a sum of the syntax tree, for the files of settings the sum of the bytes as now, with a planted change of a number and a planted change of layout.
+- CLOSES: when the pin has that form, or a decision keeps the bytes.
+- OWNER: lead 1.
+
+## OI-578 — A history of the registers does not include companies that closed
+
+- ID: OI-578
+- TYPE: OPEN (a limit of the data that the visitor must be told)
+- EVIDENCE: the register file holds no closing date (decision 0244 item 3; SYN-72), so every company of the invented history is one that still stands. Falls in jobs over the months may look smoother than they were.
+- WHAT STANDS NOW: no view of the page shows such a history yet.
+- NEEDED: a fixed sentence at every such view, in both languages: "This history does not include companies that closed, because the register file shows no closing dates. Falls in jobs may look smoother than they were." The Arabic text needs its signature (decision 0140). It stands before the first such view is built.
+- CLOSES: when the first view of monthly periods shows the sentence and a test holds it there, or a source with closing dates is approved.
+- OWNER: lead 1.
+
+## OI-579 — The question matcher speed test fails at random under load
+
+- ID: OI-579
+- TYPE: OPEN until the repair is merged.
+- CONCERNS: `web/tests/unit/question-match.test.ts`, "treats odd texts as no key and no error".
+- EVIDENCE: the short question took 5.89 ms at 04:04 and 6.62 ms at 16:50 on 27 December 2026, then 7.177279 ms at about 07:20 on 29 December 2026, all Qatar time. Each was the only failure on a different head with the matcher unchanged. The last was in hosted `web-unit` on `777fae6d87f1` of pull request 543. That part passed locally on the same head. The earlier heads, commands and seeds were not supplied with the measurements.
+- LIKELY CAUSE, not seen: the test timed a single call, so a pause while the machine ran other work could count against the 5 ms limit, and in the same way against the 50 ms limit for 10,000 characters. What happened in each of the failures was not measured.
+- REPAIR: warm up each input, then take the fastest of 20 calls for each. The short question must take less than 5 ms and the long text less than 50 ms. Separately, one call for each input must make at most 744 calls to `fold`. Today it makes 743: one for the input, one for each of 519 question wordings and one for each of 223 value wordings. Every odd text must still return no key without throwing.
+- LIMIT OF THE TEST: the fastest of 20 calls says nothing about the slowest one.
+- CLOSES: when the repair is on main. Treat any later failure of this case as a finding about the matcher. A green repeat alone closes nothing.
+- OWNER: lane 3 lead.

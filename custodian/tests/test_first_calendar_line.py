@@ -152,5 +152,5 @@ def test_the_ordinary_build_asks_nothing(tmp_path, row):
     assert seen == []
     assert outcome.failure is None
     assert f"SKIP {KEY} event_copy_unselected" in outcome.lines
-    assert row.release_tables == ()
+    assert row.release_tables == ("pub_dated_event",)
     assert not (tmp_path / KEY).exists()

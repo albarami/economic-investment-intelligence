@@ -29196,7 +29196,7 @@ sources:
     nightly_live_fetch: false
     public_splits: []
     commit_allowed: false
-    release_tables: []
+    release_tables: [pub_dated_event]
     caveat_keys: [event_list_not_complete]
     columns:
     - name: title

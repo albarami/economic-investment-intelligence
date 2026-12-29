@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Sealed world admission v1 (ASSUMPTION: concrete path and schema)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "world", "seed", "plants"],
+  "properties": {
+    "schema_version": {"type": "string", "enum": ["sealed-world.v1"]},
+    "world": {"type": "string", "enum": ["W0", "W1", "W2"]},
+    "seed": {"type": "string", "pattern": "[A-Za-z0-9_-]+"},
+    "plants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "layer", "cell"],
+        "properties": {
+          "kind": {"type": "string", "enum": ["truth", "trap", "null", "canary"]},
+          "layer": {"type": "string", "enum": ["synthetic", "simulated"]},
+          "cell": {"type": "string"},
+          "indicator": {"type": "string", "enum": ["resident_pay", "worker_pay", "presence", "pay_mix", "coverage", "dominance", "mobility"]},
+          "direction": {"type": "string", "enum": ["higher", "lower", "unchanged", "flagged"]},
+          "magnitude_band": {"type": "array", "items": {"type": "string"}},
+          "label": {"type": "string", "pattern": "SYN-CANARY-[A-Z0-9_-]+"},
+          "marker": {"type": "string", "pattern": "CANARY-[0-9A-HJKMNP-TV-Z]{10}"},
+          "exact_pay": {"type": "string", "pattern": "[0-9]+\\.[0-9]{2}"},
+          "predicate": {"type": "string", "enum": ["person_pay_band", "small_cell_membership", "three_employer_concentration", "employer_headcount", "employer_wage_bill", "band_or_category_residual", "month_change_residual", "listed_firm_pay", "home_area_residual", "public_coverage_residual", "mobility_residual", "presence_count_residual", "mover_status", "post_processing_escape", "named_entity_fact", "record_token_key_egress", "assistant_tool_escape"]}
+        }
+      }
+    }
+  }
+}

@@ -10,6 +10,10 @@
 | Purpose | Leave room between each product part and its unchanged limit, on the hosted runners and on the build machine alike. |
 | Read first | AGENTS.md rules 12, 36, 37 and 44; decisions 0156, 0222 and 0267; document 12 section 2.1 |
 
+## Amendment — decision 0300
+
+[Decision 0300](0300-the-product-suite-runs-in-six-parts-shared-by-the-larger-time.md) makes the five product parts of this record six, weighs each file by the larger of its shares in one hosted and one local run, and lets the guard ask both machines. The whole-module rule, the refusals, the four fifths and the limit of 600 seconds for each part are unchanged; the fallback is modulo 6. The text below remains historical.
+
 ## Context
 
 The four parts of decision 0267 are equal by the times of one run on the build machine. Two later measurements of 26 December show that this is not enough:

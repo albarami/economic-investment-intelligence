@@ -828,6 +828,13 @@ _RAW: tuple[tuple[str, str, str, tuple[str, ...], str], ...] = (
         ("page_key", "page_language"),
         "publicdata",
     ),
+    (
+        "pub_dated_event",
+        "Public",
+        "listing in a selected calendar snapshot",
+        ("source_key", "start", "title"),
+        "publicdata",
+    ),
     ("zone_type", "Public", "zone", ("zone_code",), "publicdata"),
     (
         "access_score_grid",

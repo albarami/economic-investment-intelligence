@@ -34,6 +34,7 @@ def _row(person: str, establishment: str, registration: str) -> dict[str, str]:
         "occupation_group": "1",
         "employer_sector": "private",
         "worksite_basis": "unknown",
+        "gender": "",
         "nationality_group": "syn_a",
     }
 

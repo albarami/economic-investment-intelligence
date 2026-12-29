@@ -4,7 +4,11 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Context, Decimal
 from enum import Enum
+from fractions import Fraction
 from pathlib import Path
+from typing import Self
+
+from eii_custodian.mobility.dated import EMPTY_EVENTS, BoundEvents
 
 # Decision 0026 item 11. One constant for both sets. The suite keeps its own floor of 20.
 ACTIVE_MINIMUM = {"A": 20, "B": 30}
@@ -20,6 +24,13 @@ ACTIVITY_SEGMENTS = (
 FEED_SEGMENTS = ("resident", "worker", "visitor")
 WORKER_ACTIVITIES = frozenset({"office_worker", "shift_worker", "outdoor_worker"})
 RESIDENT_ACTIVITIES = frozenset({"resident_not_working", "student"})
+# Whether residents of each kind of home take the summer absence. Section 3.1 of
+# document 05 names family housing; that institutions follow it is a proposal.
+HOME_KINDS = {
+    "family_housing": True,
+    "labour_accommodation": False,
+    "institution": True,
+}
 ROLLUP = {
     "office_worker": "worker",
     "shift_worker": "worker",
@@ -58,6 +69,9 @@ PEOPLE_PLACES = 12
 OUTDOOR_BAN_START = 10 * 60
 OUTDOOR_BAN_END = 15 * 60 + 30
 RAMADAN_WORK_MINUTES = 6 * 60
+# Government working hours of section 12.5: every season, and Ramadan [S22, S27].
+GOVERNMENT_WORK = 7 * 60, 14 * 60
+GOVERNMENT_RAMADAN_WORK = 9 * 60, 14 * 60
 OFFICE_DAYS = frozenset({"weekday"})
 SHIFT_DAYS = frozenset({"weekday", "saturday"})
 NON_EXEMPT_CATEGORIES = frozenset(
@@ -80,7 +94,6 @@ CELL_KINDS = (
 )
 S1_UNWRITTEN = frozenset(
     {
-        "pop.within_zone_weight_source",
         "emp.municipal_share_census_weight",
         "mob.rooms_per_hotel_facility",
         "mob.guests_per_occupied_room",
@@ -219,6 +232,7 @@ class ZoneStock:
     family_outdoor: Decimal
     family_not_working: Decimal
     family_student: Decimal
+    # Must be zero. Use LabourPlacement with the employer's job zone.
     labour_outdoor_home: Decimal
     visitors: Decimal
     jobs_office: Decimal
@@ -234,6 +248,18 @@ class LabourPlacement:
     job_zone: str
     activity: str
     count: Decimal
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class HomeZoneCount:
+    """Whole people of the sector other by home zone and kind of home. No job."""
+
+    home_zone: str
+    housing: str
+    people: int
+
+    def __repr__(self) -> str:
+        return ""
 
 
 @dataclass(frozen=True)
@@ -265,6 +291,14 @@ class CategoryWeight:
 
 
 @dataclass(frozen=True)
+class CategoryLevel:
+    """One group level for timing, independent of its cells and place counts."""
+
+    category: str
+    level: Decimal
+
+
+@dataclass(frozen=True)
 class ShapeWeight:
     """Pooled hour-of-day shape for one category and base day. No venue shape."""
 
@@ -272,6 +306,51 @@ class ShapeWeight:
     day_type: str
     hour: int
     weight: Decimal
+    pooled: bool | None = None
+    kept_venues: int | None = None
+    minimum: int | None = None
+
+
+@dataclass(frozen=True)
+class SeasonFactor:
+    """One cube-season multiplier applied to visitor counts only."""
+
+    season: str
+    factor: Decimal
+
+
+class BoundSeasons(tuple[SeasonFactor, ...]):
+    """Season factors still bound to the calibration they were resolved from.
+
+    A plain tuple of ``SeasonFactor`` rows is an unbound invented input; this
+    subclass carries the twelve month shares, the ``(source, manifest, share)``
+    digest triple, the source payload the resolution read and the calendar
+    year of the ``season_factors`` resolution so build admission can re-check
+    the whole resolved calibration before the factors are used.
+    """
+
+    shares: tuple[Fraction, ...]
+    digests: tuple[str, ...]
+    year: int | None
+    payload: bytes
+
+    def __new__(
+        cls,
+        factors: Sequence[SeasonFactor],
+        shares: tuple[Fraction, ...],
+        digests: tuple[str, ...],
+        year: int | None = None,
+        payload: bytes = b"",
+    ) -> Self:
+        instance = super().__new__(cls, tuple(factors))
+        instance.shares = shares
+        instance.digests = digests
+        instance.year = year
+        instance.payload = payload
+        return instance
+
+
+EMPTY_SEASONS = BoundSeasons((), (), ())
 
 
 @dataclass(frozen=True)
@@ -352,6 +431,7 @@ class Calibration:
     split_shift_share: Decimal
     national_day_trip_factor: Decimal | None
     shapes: tuple[ShapeWeight, ...]
+    category_levels: tuple[CategoryLevel, ...]
 
 
 @dataclass(frozen=True)
@@ -425,6 +505,17 @@ class SituationValue:
 
 
 @dataclass(frozen=True)
+class CalibrationFit:
+    """One F21 outcome. The gap is in percentage points of shares."""
+
+    category: str
+    day_type: str
+    gap: Fraction
+    tolerance: Fraction
+    passed: bool
+
+
+@dataclass(frozen=True)
 class PresenceRequest:
     """Closed inputs of one presence build. Person rows are not a field."""
 
@@ -448,3 +539,259 @@ class PresenceRequest:
     plants: tuple[PlantedRecord, ...] = ()
     protected_total: Decimal | None = None
     schedule_parts: tuple[Decimal, ...] | None = None
+    visitor_seasons: BoundSeasons = EMPTY_SEASONS
+    dated_events: BoundEvents = EMPTY_EVENTS
+    home_zone: tuple[HomeZoneCount, ...] = ()
+
+
+PresenceKey = tuple[int, str, bool, int]
+FlowKey = tuple[int, int, str, bool, int]
+ComputationKey = tuple[str, str, int, str]
+EventKey = tuple[str, str, int]
+PeopleParts = Mapping[str, Mapping[str, Decimal]]
+
+
+@dataclass(frozen=True)
+class AggregateSplits:
+    """Admitted hourly source splits, already expanded; never drawn again."""
+
+    presence: tuple[SplitCount, ...]
+    flows: tuple[SplitCount, ...]
+
+
+@dataclass(frozen=True)
+class HourlyAggregates:
+    """C1 producer/finalizer seam; count rows already carry panel and expanded counts.
+
+    Presence expanded counts are persons; flow expanded counts are person-trips.
+    Contribution maps retain pre-panel persons/person-trips inside the custodian.
+    """
+
+    presence: tuple[PresenceCount, ...]
+    flows: tuple[FlowCount, ...]
+    home_people: Mapping[PresenceKey, PeopleParts]
+    flow_people: Mapping[FlowKey, PeopleParts]
+    computed: frozenset[ComputationKey]
+    event_grid: Mapping[EventKey, Decimal]
+    half_hours: tuple[HalfHourPresence, ...]
+    dropped_zones: tuple[str, ...]
+    withheld_flow_rows: int
+    aggregate_splits: AggregateSplits | None = None
+
+
+@dataclass(frozen=True)
+class BusynessRow:
+    """One ``pub_venue_busyness`` row. A relative index, never a people count."""
+
+    place_id: str
+    day_of_week: str
+    hour: int
+    busyness_index: int
+    retrieved_on: str
+    provider_updated_on: str | None
+    source_id: str
+
+
+@dataclass(frozen=True)
+class VenueGroupLink:
+    """One reviewed venue-to-category-group link. ``other`` is a valid group."""
+
+    place_id: str
+    category_group: str
+
+
+@dataclass(frozen=True)
+class PooledDayShape:
+    """One pooled shape for a category group and base day type.
+
+    ``shares`` is the MTH-92 comparison form and sums to one. ``weights`` is the
+    SYN-86 generator form, the share times the structural hour count, mean one.
+    ``pooled`` is False for the flat fallback; a fallback shape is never a
+    Public anchor and must not be compared by F21.
+    """
+
+    category: str
+    day_type: str
+    shares: tuple[Fraction, ...]
+    weights: tuple[Fraction, ...]
+    kept_venues: int
+    pooled: bool
+
+
+@dataclass(frozen=True)
+class CacheEntry:
+    """One public-cache member: name and expected SHA-256 hex."""
+
+    name: str
+    sha256: str
+
+
+@dataclass(frozen=True)
+class PooledShapes:
+    """The one pooled result. No venue key and no venue-day shape survives.
+
+    ``lineage`` carries the (entry key, status) pairs of the pooling inputs;
+    ``input_entry`` names the cache member the rows were read from and
+    ``retrieved_on`` their retrieval dates. ``pooled_shape_weights`` refuses
+    a result whose provenance is missing or inconsistent.
+    """
+
+    days: tuple[PooledDayShape, ...]
+    minimum: int
+    source_ids: tuple[str, ...]
+    lineage: tuple[tuple[str, str], ...]
+    input_entry: CacheEntry | None
+    retrieved_on: tuple[str, ...]
+
+    def day(self, category: str, day_type: str) -> PooledDayShape | None:
+        for row in self.days:
+            if row.category == category and row.day_type == day_type:
+                return row
+        return None
+
+
+@dataclass(frozen=True)
+class WeatherHourly:
+    """The ``hourly`` member of the validated weather payload: UTC stamps."""
+
+    time: tuple[str, ...]
+    temperature_2m: tuple[float, ...]
+
+
+@dataclass(frozen=True)
+class WeatherUnits:
+    """The ``hourly_units`` member of the validated weather payload."""
+
+    time: str
+    temperature_2m: str
+
+
+@dataclass(frozen=True)
+class ValidatedWeather:
+    """The shape ``validate_weather`` returns, admitted as a typed input."""
+
+    source_id: str
+    requested_coordinates: tuple[float, float]
+    provider_coordinates: tuple[float, float]
+    hourly: WeatherHourly
+    hourly_units: WeatherUnits
+    timezone: str
+    utc_offset_seconds: int
+    attribution: str
+    licence_basis: str
+    release_tables: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class WeatherHistoryRule:
+    """The slice S1 history rule. Absent years or location refuse the build."""
+
+    years: tuple[int, ...] | None
+    location: tuple[Decimal, Decimal] | None
+
+
+@dataclass(frozen=True)
+class SeasonalProfiles:
+    """Typical local hourly temperatures by season. No calendar date survives."""
+
+    regular: tuple[Decimal, ...]
+    summer: tuple[Decimal, ...]
+
+    def for_season(self, season: str) -> tuple[Decimal, ...]:
+        """Ramadan and the event days take the regular profile."""
+        if season == "summer":
+            return self.summer
+        return self.regular
+
+
+@dataclass(frozen=True)
+class WeatherConstants:
+    """The two manifest weather constants, ranges and declared sweeps."""
+
+    heat_threshold: Decimal
+    threshold_range: tuple[Decimal, Decimal]
+    threshold_sweep: tuple[Decimal, ...]
+    heat_reduction: Decimal
+    reduction_range: tuple[Decimal, Decimal]
+    reduction_sweep: tuple[Decimal, ...]
+
+
+@dataclass(frozen=True)
+class WeatherInput:
+    """The cube's weather input: profiles and the two manifest constants."""
+
+    profiles: SeasonalProfiles
+    heat_threshold: Decimal
+    heat_reduction: Decimal
+
+
+@dataclass(frozen=True)
+class VerifiedPublicCache:
+    """Name-sorted verified membership and immutable bytes, never a scenario seal."""
+
+    members: tuple[CacheEntry, ...]
+    dependencies: tuple[CacheEntry, ...]
+    public_cache_identity: str
+    contents: tuple[tuple[str, bytes], ...]
+
+    def __post_init__(self) -> None:
+        import hashlib
+        from pathlib import PurePosixPath
+
+        from eii_custodian.mobility.hourly import public_cache_identity
+
+        entries = (*self.members, *self.dependencies)
+        if (
+            not self.members
+            or not self.dependencies
+            or self.members != tuple(sorted(self.members, key=lambda e: e.name))
+            or self.dependencies
+            != tuple(sorted(self.dependencies, key=lambda e: e.name))
+            or public_cache_identity(entries) != self.public_cache_identity
+            or len(self.contents) != len(entries)
+        ):
+            raise MobilityRefusal("cache_identity_mismatch")
+        bodies = dict(self.contents)
+        if len(bodies) != len(entries):
+            raise MobilityRefusal("cache_identity_mismatch")
+        for entry in entries:
+            path = PurePosixPath(entry.name)
+            if (
+                len(path.parts) < 2
+                or path.parts[0] not in {"repo", "cache"}
+                or ".." in path.parts
+                or path.as_posix() != entry.name
+                or ":" in entry.name
+                or "\\" in entry.name
+                or type(bodies.get(entry.name)) is not bytes
+                or hashlib.sha256(bodies[entry.name]).hexdigest() != entry.sha256
+            ):
+                raise MobilityRefusal("cache_identity_mismatch")
+
+    def read(self, name: str) -> bytes:
+        """Consume the admitted bytes even if the underlying cache later changes."""
+        for key, body in self.contents:
+            if key == name:
+                return body
+        raise MobilityRefusal("cache_identity_mismatch")
+
+
+@dataclass(frozen=True)
+class ArrivalsAnchor:
+    """One source table's categories summed on its own geography and period."""
+
+    source: SourceChain
+    table: str
+    period: str
+    geography: str
+    period_start: str
+    period_end: str
+    categories: tuple[tuple[str, Decimal], ...]
+
+    @property
+    def total(self) -> Decimal:
+        """Public arrivals, a flow; never a person stock or a movement denominator."""
+        total = Decimal(0)
+        for _category, count in self.categories:
+            total = EXACT.add(total, count)
+        return total

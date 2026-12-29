@@ -13,6 +13,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from unittest.mock import patch
 
+import own_process as own
 import runner_support as support
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
@@ -26,12 +27,16 @@ import run_tests_exec
 _IDLE_HANG_LIMIT_S = 10
 _IDLE_HANG_MARGIN_S = 30
 _IDLE_HANG_SLEEP_S = 90
+_IDENTITY_IMPORT = (
+    f"import sys; sys.path.insert(0, {str(Path(own.__file__).parent)!r}); "
+    "from own_process import read_start\n"
+)
 
 
-def _pid_and_group(path: Path) -> tuple[int, int]:
+def _pid_and_group(path: Path) -> tuple[own.Remembered, int]:
     """Read a process id and process-group id written by a fixture child."""
-    pid_text, group_text = path.read_text(encoding="utf-8").split()
-    return int(pid_text), int(group_text)
+    pid_text, group_text, start = path.read_text(encoding="utf-8").split()
+    return own.Remembered(int(pid_text), start), int(group_text)
 
 
 class RunnerFailures(unittest.TestCase):
@@ -161,9 +166,9 @@ class RunnerFailures(unittest.TestCase):
         support.put(
             self.root,
             "fx/slow/test_slow.py",
-            "import os\nimport time\nfrom pathlib import Path\n\n"
+            _IDENTITY_IMPORT + "import os\nimport time\nfrom pathlib import Path\n\n"
             "def test_slow():\n"
-            f"    Path({str(pid_path)!r}).write_text(str(os.getpid()), encoding='utf-8')\n"
+            f"    Path({str(pid_path)!r}).write_text(f'{{os.getpid()}} {{read_start(os.getpid())}}', encoding='utf-8')\n"
             "    time.sleep(60)\n",
         )
         started = time.monotonic()
@@ -197,20 +202,20 @@ class RunnerFailures(unittest.TestCase):
         support.put(
             self.root,
             "fx/idle/grandchild.py",
-            "import os\nimport time\nfrom pathlib import Path\n"
+            _IDENTITY_IMPORT + "import os\nimport time\nfrom pathlib import Path\n"
             f"Path({str(grand_path)!r}).write_text(\n"
-            "    f'{os.getpid()} {os.getpgid(0)}', encoding='utf-8'\n"
+            "    f'{os.getpid()} {os.getpgid(0)} {read_start(os.getpid())}', encoding='utf-8'\n"
             ")\n"
             f"time.sleep({_IDLE_HANG_SLEEP_S})\n",
         )
         support.put(
             self.root,
             "fx/idle/test_idle.py",
-            "import os\nimport subprocess\nimport sys\nimport time\n"
+            _IDENTITY_IMPORT + "import os\nimport subprocess\nimport sys\nimport time\n"
             "from pathlib import Path\n\n"
             "def test_idle():\n"
             f"    Path({str(child_path)!r}).write_text(\n"
-            "        f'{os.getpid()} {os.getpgid(0)}', encoding='utf-8'\n"
+            "        f'{os.getpid()} {os.getpgid(0)} {read_start(os.getpid())}', encoding='utf-8'\n"
             "    )\n"
             "    subprocess.Popen([sys.executable, 'fx/idle/grandchild.py'])\n"
             f"    deadline = time.monotonic() + {_IDLE_HANG_LIMIT_S}\n"
@@ -244,7 +249,7 @@ class RunnerFailures(unittest.TestCase):
         child_pid, child_group = _pid_and_group(child_path)
         grand_pid, grand_group = _pid_and_group(grand_path)
         self.assertEqual(child_group, grand_group)
-        self.assertNotEqual(child_pid, grand_pid)
+        self.assertNotEqual(child_pid.pid, grand_pid.pid)
         self._await_dead(child_pid, 5)
         self._await_dead(grand_pid, 5)
         self.assertLess(
@@ -451,9 +456,9 @@ class RunnerFailures(unittest.TestCase):
         support.put(
             self.root,
             "fx/intr/test_intr.py",
-            "import os\nimport time\nfrom pathlib import Path\n\n"
+            _IDENTITY_IMPORT + "import os\nimport time\nfrom pathlib import Path\n\n"
             "def test_intr():\n"
-            f"    Path({str(pid_path)!r}).write_text(str(os.getpid()), encoding='utf-8')\n"
+            f"    Path({str(pid_path)!r}).write_text(f'{{os.getpid()}} {{read_start(os.getpid())}}', encoding='utf-8')\n"
             "    time.sleep(60)\n",
         )
         suite = support.fx_suite("fx-intr", "pytest", ".", ("fx/intr",), timeout=30)
@@ -520,24 +525,24 @@ class RunnerFailures(unittest.TestCase):
             visible,
         )
 
-    def _await_pid(self, path: Path, seconds: float) -> int:
+    def _await_pid(self, path: Path, seconds: float) -> own.Remembered:
         deadline = time.time() + seconds
         while time.time() < deadline:
             if path.is_file() and path.read_text(encoding="utf-8").strip():
-                return int(path.read_text(encoding="utf-8").strip())
+                record = own.remember(path)
+                self.assertIsNotNone(record.start, "child identity missing")
+                return record
             time.sleep(0.05)
         self.fail("pid file never appeared")
-        return 0
+        raise AssertionError("unreachable")
 
-    def _await_dead(self, pid: int, seconds: float) -> None:
+    def _await_dead(self, pid: own.Remembered, seconds: float) -> None:
         deadline = time.time() + seconds
         while time.time() < deadline:
-            try:
-                os.kill(pid, 0)
-            except ProcessLookupError:
+            if not own.alive(pid):
                 return
             time.sleep(0.05)
-        self.fail(f"process {pid} still exists")
+        self.fail(f"process {pid.pid} still exists")
 
     def _run(
         self, suites: tuple[run_tests.Suite, ...]
@@ -548,3 +553,19 @@ class RunnerFailures(unittest.TestCase):
             self.root,
             support.parent_env(),
         )
+
+
+class RunnerOwnership(unittest.TestCase):
+    def test_T6_no_signal_after_collection(self) -> None:
+        # The result constructor fails after communicate has collected a real child.
+        with (
+            patch.object(
+                run_tests_exec, "Launched", side_effect=RuntimeError("after collect")
+            ),
+            patch.object(os, "killpg") as send,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "^after collect$"):
+                run_tests_exec.launch(
+                    [sys.executable, "-I", "-c", "pass"], Path.cwd(), {}, 3
+                )
+            send.assert_not_called()

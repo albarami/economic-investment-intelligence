@@ -23,8 +23,12 @@ import ci_junit
 import ci_sandbox
 
 ROOT = support.ROOT
+MARK = "@pytest.mark.sandbox\n"
 GOOD = sorted((*pair, "passed") for pair in ci_junit.required_cases())
-ID = "scripts.tests.test_sandbox_loading.LoadingRules::test_automatic_loading_is_off"
+ID = (
+    "custodian.tests.test_mobility_cache_admission"
+    "::test_cached_weather_uses_allowed_read_only_sandbox"
+)
 
 
 def _suite(
@@ -46,7 +50,11 @@ def _script(body: str) -> str:
 
 def marker_problems(texts: dict[str, str]) -> list[str]:
     """Compare marker modules in source texts with the required case list."""
-    required = ci_junit.required_cases()
+    required = {
+        pair
+        for pair in ci_junit.required_cases()
+        if pair[0].startswith(ci_junit.MODULE_PREFIX)
+    }
     found: set[tuple[str, str]] = set()
     others = []
     for name, text in sorted(texts.items()):
@@ -75,6 +83,39 @@ def marker_problems(texts: dict[str, str]) -> list[str]:
     missing = [f"missing: {owner}::{name}" for owner, name in sorted(required - found)]
     beyond = [f"beyond: {owner}::{name}" for owner, name in sorted(found - required)]
     return missing + beyond + duplicates + [f"marker: {name}" for name in others]
+
+
+def elsewhere_problems(texts: dict[str, str]) -> list[str]:
+    """Compare marked functions outside ``scripts/tests`` with their own list.
+
+    Only a decorated top-level test function counts there; a marked module or
+    class, or a marked method, is named as a marker in a place not foreseen.
+    """
+    required = {
+        (owner, name)
+        for owner, names in ci_junit.REQUIRED_ELSEWHERE.items()
+        for name in names
+    }
+    found: set[tuple[str, str]] = set()
+    others = []
+    for path, text in sorted(texts.items()):
+        if "sandbox" not in text:
+            continue
+        tree = ast.parse(text)
+        marked = {
+            node.name
+            for node in tree.body
+            if isinstance(node, ast.FunctionDef)
+            and any(_sandbox(item) for item in node.decorator_list)
+        }
+        owner = path.removesuffix(".py").replace("/", ".")
+        found |= {(owner, name) for name in marked}
+        uses = sum(isinstance(n, ast.expr) and _sandbox(n) for n in ast.walk(tree))
+        if uses != len(marked):
+            others.append(path)
+    missing = [f"missing: {owner}::{name}" for owner, name in sorted(required - found)]
+    beyond = [f"beyond: {owner}::{name}" for owner, name in sorted(found - required)]
+    return missing + beyond + [f"marker: {path}" for path in others]
 
 
 def _marker_assign(node: ast.stmt) -> bool:
@@ -293,6 +334,47 @@ class ProveRules(unittest.TestCase):
         plants.append(marker_problems(decorated) == ["marker: test_sandbox_argv.py"])
         self.assertEqual(plants, [True] * 4)
 
+    def test_marked_cases_outside_the_marker_modules_are_named(self) -> None:
+        listed = subprocess.run(
+            ["git", "ls-files", "-z", "--", "*test_*.py"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        texts = {
+            name: (ROOT / name).read_text(encoding="utf-8")
+            for name in listed.split("\0")
+            if name and not name.startswith("scripts/tests/")
+        }
+        self.assertGreater(len(texts), 100)
+        self.assertEqual(elsewhere_problems(texts), [])
+        path = "custodian/tests/test_mobility_cache_admission.py"
+        owner = path.removesuffix(".py").replace("/", ".")
+        case = "test_cached_weather_uses_allowed_read_only_sandbox"
+        self.assertEqual(texts[path].count(MARK), 1)
+        plants = {
+            "unmarked": (
+                texts[path].replace(MARK, ""),
+                [f"missing: {owner}::{case}"],
+            ),
+            "second case": (
+                texts[path] + f"\n\n{MARK}def test_extra():\n    pass\n",
+                [f"beyond: {owner}::test_extra"],
+            ),
+            "marked class": (
+                texts[path] + f"\n\n{MARK}class TestExtra:\n    pass\n",
+                [f"marker: {path}"],
+            ),
+            "marked module": (
+                texts[path] + "\n\npytestmark = pytest.mark.sandbox\n",
+                [f"marker: {path}"],
+            ),
+        }
+        for label, (text, reason) in plants.items():
+            with self.subTest(label):
+                self.assertEqual(elsewhere_problems({**texts, path: text}), reason)
+
     def test_pytest_child_environment(self) -> None:
         hostile = {
             "PYTEST_ADDOPTS": "-k nothing",
@@ -388,6 +470,13 @@ class ProveRules(unittest.TestCase):
                     f"class {class_name}(unittest.TestCase):\n{methods}"
                 )
                 (tests / f"{module}.py").write_text(text, encoding="utf-8")
+            for owner, names in ci_junit.REQUIRED_ELSEWHERE.items():
+                path = root / (owner.replace(".", "/") + ".py")
+                path.parent.mkdir(parents=True, exist_ok=True)
+                cases = "".join(
+                    f"\n\n{MARK}def {name}():\n    pass\n" for name in names
+                )
+                path.write_text(f"import pytest\n{cases}", encoding="utf-8")
             if change == "replace-loading":
                 path = tests / "test_sandbox_loading.py"
                 path.write_text(

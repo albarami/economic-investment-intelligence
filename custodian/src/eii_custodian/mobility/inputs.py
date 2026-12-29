@@ -5,11 +5,13 @@ import re
 from collections import defaultdict
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, fields
-from decimal import Decimal, InvalidOperation
+from decimal import Context, Decimal, InvalidOperation, getcontext
 from pathlib import Path
+from typing import cast
 
 from eii_custodian.conformance.constants import AGE_BANDS as CONTRACT_AGE_BANDS
 from eii_custodian.conformance.nationality import resolve_nationality_groups
+from eii_custodian.mobility.dated import EMPTY_EVENTS, BoundEvents, check_bound_events
 from eii_custodian.mobility.door import (
     file_path,
     number,
@@ -25,30 +27,45 @@ from eii_custodian.mobility.door import (
 from eii_custodian.mobility.models import (
     CELL_KINDS,
     EXACT,
+    EXEMPT_CATEGORIES,
     GENDER_VALUES,
     HALF_HOURS,
+    HOME_KINDS,
     HOURS,
+    NON_EXEMPT_CATEGORIES,
     ORDINARY_DAYS,
     S1_UNWRITTEN,
+    SEASONS,
     SLOT_MINUTES,
     WORKER_ACTIVITIES,
     AgeCount,
+    ArrivalsAnchor,
+    BoundSeasons,
     BuildMetadata,
+    BusynessRow,
+    CacheEntry,
     Calibration,
+    CategoryLevel,
     CategoryWeight,
     CellWeight,
     EventNumbers,
     FrameCell,
     GenderCount,
+    HomeZoneCount,
     LabourPlacement,
     MobilityRefusal,
     NationalityCount,
     PlantedRecord,
     PresenceRequest,
     Schedule,
+    SeasonalProfiles,
+    SeasonFactor,
     ShapeWeight,
     SourceChain,
     TravelCost,
+    VenueGroupLink,
+    WeatherConstants,
+    WeatherInput,
     ZoneStock,
 )
 from eii_custodian.privacy.rules_config import (
@@ -94,6 +111,7 @@ AGGREGATE_FIELDS = frozenset(
         CellWeight,
         TravelCost,
         CategoryWeight,
+        CategoryLevel,
         ShapeWeight,
     )
     for item in fields(cls)
@@ -113,13 +131,17 @@ class CheckedGate:
 
 @dataclass(frozen=True)
 class GroupFlow:
-    """One aggregate home-to-job flow. ``family`` takes the summer absence."""
+    """One aggregate home-to-job flow. ``family`` takes the summer absence.
+
+    ``home_bound`` marks people of the sector other: no job and no work trip.
+    """
 
     activity: str
     home_zone: str
     job_zone: str
     count: Decimal
     family: bool
+    home_bound: bool = False
 
 
 @dataclass(frozen=True)
@@ -145,7 +167,10 @@ class CheckedInputs:
     split_rule: str
     plant_cells: frozenset[int]
     schedule: Schedule
+    visitor_seasons: dict[str, Decimal]
+    dated_events: BoundEvents = EMPTY_EVENTS
     cell_weights: tuple[CellWeight, ...] = ()
+    home_zone: tuple[HomeZoneCount, ...] = ()
     _frame: tuple[FrameCell, ...] = ()
 
     def schedule_day(self, day: str) -> str:
@@ -153,7 +178,7 @@ class CheckedInputs:
         return self.event_base.get(day, day)
 
     def spread(
-        self, zone: str, kind: str, count: Decimal
+        self, zone: str, kind: str, count: Decimal, *, context: Context | None = None
     ) -> tuple[tuple[int, Decimal], ...]:
         """Spread one zone's people of one kind over its cells. The parts sum to ``count``."""
         if count == 0:
@@ -168,17 +193,9 @@ class CheckedInputs:
         )
         if not matched:
             raise MobilityRefusal("missing_cell_weight")
-        weight_sum = sum((row.weight for row in matched), Decimal(0))
-        placed = Decimal(0)
-        shares: list[tuple[int, Decimal]] = []
-        for index, row in enumerate(matched):
-            if index == len(matched) - 1:
-                share = count - placed
-            else:
-                share = count * row.weight / weight_sum
-                placed += share
-            shares.append((row.cell, share))
-        return tuple(shares)
+        items = tuple((row.cell, row.weight) for row in matched)
+        total = sum((row.weight for row in matched), Decimal(0))
+        return tuple(cell_shares(items, total, count, context or getcontext()))
 
     def frame_cells(self) -> frozenset[int]:
         """Every cell of the admitted frame."""
@@ -220,6 +237,54 @@ class CheckedInputs:
         return next(iter(codes))
 
 
+def cell_shares(
+    items: tuple[tuple[int, Decimal], ...],
+    total: Decimal,
+    count: Decimal,
+    context: Context,
+) -> Iterator[tuple[int, Decimal]]:
+    """Spread people over ordered cells, keeping the final remainder.
+
+    A scaled visitor count can have more digits than a rounded ratio.
+    Only give its remainder to a cell with weight, and never allocate
+    more than the stock left by the preceding cells.
+    """
+    if context.prec >= EXACT.prec:
+        items = tuple(item for item in items if item[1] > 0)
+    placed = Decimal(0)
+    for index, (cell, weight) in enumerate(items):
+        if index == len(items) - 1:
+            share = context.subtract(count, placed)
+        else:
+            share = count * weight / total
+            if context.prec >= EXACT.prec:
+                share = min(share, context.subtract(count, placed))
+            placed = context.add(placed, share)
+        yield cell, share
+
+
+def group_count(inputs: CheckedInputs, flow: GroupFlow, season: str) -> Decimal:
+    """People in one profile. Family flows take the summer resident absence."""
+    count = flow.count
+    if flow.activity == "visitor":
+        count = EXACT.multiply(count, inputs.visitor_seasons[season])
+    elif flow.family and season == "summer":
+        count = count * (1 - inputs.calibration.summer_resident_absence)
+    return count
+
+
+def home_zone_flow(row: HomeZoneCount) -> GroupFlow:
+    """People of the sector other as office workers whose only zone is home."""
+    return GroupFlow(
+        "office_worker",
+        row.home_zone,
+        row.home_zone,
+        Decimal(row.people),
+        HOME_KINDS[row.housing],
+        home_bound=True,
+    )
+
+
 def admit_gate(rules_path: Path, record: Mapping[str, object]) -> CheckedGate:
     """Load the slice S1 rules and refuse a missing, late or altered gate."""
     if not file_path(rules_path).is_file():
@@ -253,6 +318,15 @@ def read_simulated_rows(
     return rows
 
 
+def _document_after_guard(path: Path, blocked: frozenset[str]) -> object:
+    """Refuse a manifest that writes a blocked key or an event key."""
+    document = _yaml_document(path)
+    for key, _value in _entries(document):
+        if key in blocked or key.startswith("event."):
+            raise MobilityRefusal("s1_value_written")
+    return document
+
+
 def load_split_rule(path: Path) -> str:
     """Read this task's manifest key. A slice S1 key or an event key is refused."""
     document = _yaml_document(path)
@@ -263,6 +337,69 @@ def load_split_rule(path: Path) -> str:
     if not isinstance(value, str) or value.strip() == "":
         raise MobilityRefusal("missing_calibration")
     return value
+
+
+def _visitor_seasons(
+    factors: tuple[SeasonFactor, ...], manifest: Path
+) -> dict[str, Decimal]:
+    """Exactly regular, summer and ramadan, each once, each factor non-negative.
+
+    Bind the payload, admitted manifest and month shares to their digests.
+    Recompute the factors for the carried year and the manifest's window.
+    """
+    from eii_custodian.mobility.visitors import (
+        _factor_pair,
+        _file_sha,
+        _partition,
+        fraction_to_decimal,
+        read_summer_window,
+        share_digest,
+    )
+
+    if (
+        type(factors) is not BoundSeasons
+        or type(factors.digests) is not tuple
+        or len(factors.digests) != 3
+        or factors.digests[1] != _file_sha(manifest)
+    ):
+        raise MobilityRefusal("source_hash")
+    found: dict[str, Decimal] = {}
+    for item in factors:
+        if type(item) is not SeasonFactor:
+            raise MobilityRefusal("person_row")
+        if type(item.season) is not str or item.season not in SEASONS:
+            raise MobilityRefusal("unknown_enum")
+        if item.season in found:
+            raise MobilityRefusal("missing_calibration")
+        if type(item.factor) is not Decimal or not item.factor.is_finite():
+            raise MobilityRefusal("invalid_factor")
+        if item.factor < 0:
+            raise MobilityRefusal("invalid_factor")
+        found[item.season] = item.factor
+    if found.keys() != set(SEASONS):
+        raise MobilityRefusal("missing_calibration")
+    shares = _partition(factors.shares if type(factors.shares) is tuple else ())
+    if (
+        type(factors.payload) is not bytes
+        or factors.digests[0] != hashlib.sha256(factors.payload).hexdigest()
+    ):
+        raise MobilityRefusal("source_hash")
+    if factors.digests[2] != share_digest(shares):
+        raise MobilityRefusal("source_hash")
+    if type(factors.year) is not int:
+        raise MobilityRefusal("missing_calibration")
+    regular, summer = _factor_pair(shares, read_summer_window(manifest), factors.year)
+    expected = {
+        season: fraction_to_decimal(value)
+        for season, value in (
+            ("regular", regular),
+            ("summer", summer),
+            ("ramadan", regular),
+        )
+    }
+    if found != expected:
+        raise MobilityRefusal("source_hash")
+    return found
 
 
 def load_schedule(path: Path) -> Schedule:
@@ -419,9 +556,7 @@ def admit_inputs(request: object) -> CheckedInputs:
     gate = admit_gate(request.rules_path, request.gate_record)
     read_simulated_rows(gate, request.stocks)
     if request.schedule_parts is not None:
-        from eii_custodian.mobility.cube import (  # type: ignore[import-untyped]
-            require_probability,
-        )
+        from eii_custodian.mobility.cube import require_probability
 
         require_probability(request.schedule_parts)
     _types(request)
@@ -440,8 +575,10 @@ def admit_inputs(request: object) -> CheckedInputs:
     _cell_weights(request.cell_weights, request.frame)
     _anchor_covers(request.frame, ages, genders)
     _margins(request.stocks, request.labour, request.frame)
+    home_zone = _home_zone(request.home_zone, request.stocks)
     shapes = _shapes(request.calibration)
     attraction = _attraction(request.calibration, request.frame)
+    _category_levels(request.calibration)
     costs = _costs(request.costs, request.stocks, request.frame, event_cells)
     _event_numbers(request.events)
     return CheckedInputs(
@@ -475,7 +612,12 @@ def admit_inputs(request: object) -> CheckedInputs:
         split_rule=split_rule,
         plant_cells=request.plant_cells,
         schedule=schedule,
+        visitor_seasons=_visitor_seasons(
+            request.visitor_seasons, request.manifest_path
+        ),
+        dated_events=check_bound_events(request.dated_events),
         cell_weights=request.cell_weights,
+        home_zone=home_zone,
         _frame=request.frame,
     )
 
@@ -487,10 +629,12 @@ def _types(request: PresenceRequest) -> None:
     typed_rows(request.frame, FrameCell)
     typed_rows(request.stocks, ZoneStock)
     typed_rows(request.labour, LabourPlacement)
+    typed_rows(request.home_zone, HomeZoneCount)
     typed_rows(request.costs, TravelCost)
     typed_rows(request.nationality, NationalityCount)
     typed_rows(request.cell_weights, CellWeight)
     typed_rows(request.calibration.attraction, CategoryWeight)
+    typed_rows(request.calibration.category_levels, CategoryLevel)
     typed_rows(request.calibration.shapes, ShapeWeight)
     typed_rows((request.metadata,), BuildMetadata)
     typed_rows(tuple(typed_mapping(request.events).values()), EventNumbers)
@@ -513,9 +657,11 @@ def _once(request: PresenceRequest) -> None:
     keys: tuple[tuple[object, ...], ...] = (
         tuple(row.zone for row in request.stocks),
         tuple((row.home_zone, row.job_zone, row.activity) for row in request.labour),
+        tuple((row.home_zone, row.housing) for row in request.home_zone),
         tuple((row.origin_zone, row.destination_zone) for row in request.costs),
         tuple((row.zone, row.cell, row.kind) for row in request.cell_weights),
         tuple((row.cell, row.category) for row in request.calibration.attraction),
+        tuple(row.category for row in request.calibration.category_levels),
         tuple(
             (row.category, row.day_type, row.hour) for row in request.calibration.shapes
         ),
@@ -608,11 +754,27 @@ def _margins(
         )
         if any(count < 0 for count in counts):
             raise MobilityRefusal("negative_count")
+        if stock.labour_outdoor_home > 0:
+            raise MobilityRefusal("labour_without_workplace")
     for placement in labour:
         if placement.activity not in WORKER_ACTIVITIES or placement.count < 0:
             raise MobilityRefusal("unknown_enum")
         if not {placement.home_zone, placement.job_zone} <= zones:
             raise MobilityRefusal("outside_frame")
+
+
+def _home_zone(
+    rows: tuple[HomeZoneCount, ...], stocks: tuple[ZoneStock, ...]
+) -> tuple[HomeZoneCount, ...]:
+    """Admit people of the sector other in one fixed order. They enter no margin."""
+    zones = {stock.zone for stock in stocks}
+    for row in rows:
+        if row.housing not in HOME_KINDS:
+            raise MobilityRefusal("unknown_enum")
+        if row.home_zone not in zones:
+            raise MobilityRefusal("outside_frame")
+        number(Decimal(row.people))  # The bound of every other count of people.
+    return tuple(sorted(rows, key=lambda row: (row.home_zone, row.housing)))
 
 
 def _shapes(calibration: Calibration) -> dict[tuple[str, str, int], Decimal]:
@@ -630,6 +792,21 @@ def _shapes(calibration: Calibration) -> dict[tuple[str, str, int], Decimal]:
             raise MobilityRefusal("invalid_probability")
         found[(shape.category, shape.day_type, shape.hour)] = shape.weight
     return found
+
+
+def _category_levels(calibration: Calibration) -> None:
+    """Admit each timing level separately from the attraction of its cells."""
+    levels = {row.category: row.level for row in calibration.category_levels}
+    for category, level in levels.items():
+        if category not in NON_EXEMPT_CATEGORIES | EXEMPT_CATEGORIES:
+            raise MobilityRefusal("unknown_enum")
+        if level < 0:
+            raise MobilityRefusal("invalid_probability")
+    for row in calibration.attraction:
+        if row.category not in levels:
+            raise MobilityRefusal("missing_calibration")
+        if row.weight > 0 and levels[row.category] == 0:
+            raise MobilityRefusal("invalid_probability")
 
 
 def _attraction(
@@ -731,6 +908,8 @@ def _rates(calibration: Calibration) -> dict[str, Decimal]:
     )
     shares = (calibration.summer_resident_absence, calibration.split_shift_share)
     if any(value < 0 for value in (*rates.values(), *factors, *shares)):
+        raise MobilityRefusal("invalid_probability")
+    if calibration.ramadan_evening_factor < 1:
         raise MobilityRefusal("invalid_probability")
     if any(share > 1 for share in shares):
         raise MobilityRefusal("invalid_probability")
@@ -904,3 +1083,263 @@ def _anchor_row[AnchorRow: (AgeCount, GenderCount)](
     if not count.is_finite():
         raise MobilityRefusal("lineage_altered")
     return typ(label, number(count), municipality)
+
+
+def _exact(rows: tuple[object, ...], typ: type[object]) -> None:
+    """A subclass is not the declared aggregate type."""
+    for row in rows:
+        if type(row) is not typ:
+            raise MobilityRefusal("person_row")
+
+
+def admit_busyness_rows(
+    rows: tuple[object, ...], links: tuple[object, ...]
+) -> tuple[tuple[BusynessRow, ...], dict[str, str]]:
+    """Admit typed busyness rows and the reviewed venue-to-group links."""
+    _exact(rows, BusynessRow)
+    _exact(links, VenueGroupLink)
+    typed_links = cast(tuple[VenueGroupLink, ...], links)
+    typed_rows = cast(tuple[BusynessRow, ...], rows)
+    link: dict[str, str] = {}
+    for item in typed_links:
+        if not item.place_id or not item.category_group:
+            raise MobilityRefusal("invalid_probability")
+        link[item.place_id] = item.category_group
+    for row in typed_rows:
+        if (
+            type(row.hour) is not int
+            or not 0 <= row.hour < HOURS
+            or type(row.busyness_index) is not int
+            or not 0 <= row.busyness_index <= 100
+            or row.day_of_week
+            not in (
+                "sunday",
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+            )
+            or not row.place_id
+            or not row.source_id
+        ):
+            raise MobilityRefusal("invalid_probability")
+    return typed_rows, link
+
+
+def admit_weather_input(
+    value: object, constants: WeatherConstants | None = None
+) -> WeatherInput | None:
+    """Admit the cube's weather input; a dated value refuses weather_datetime.
+
+    With the manifest ``constants`` the two weather values must lie inside
+    their declared ranges; the same ranges are re-checked at the modulation
+    boundary in ``weather_factors``.
+    """
+    if value is None:
+        return None
+    if type(value) is not WeatherInput:
+        raise MobilityRefusal("weather_datetime")
+    if type(value.profiles) is not SeasonalProfiles:
+        raise MobilityRefusal("missing_calibration")
+    for profile in (value.profiles.regular, value.profiles.summer):
+        if len(profile) != HOURS or any(type(v) is not Decimal for v in profile):
+            raise MobilityRefusal("missing_calibration")
+    if (
+        type(value.heat_threshold) is not Decimal
+        or type(value.heat_reduction) is not Decimal
+    ):
+        raise MobilityRefusal("invalid_probability")
+    if constants is not None:
+        if type(constants) is not WeatherConstants:
+            raise MobilityRefusal("invalid_probability")
+        if (
+            not constants.threshold_range[0]
+            <= value.heat_threshold
+            <= constants.threshold_range[1]
+            or not constants.reduction_range[0]
+            <= value.heat_reduction
+            <= constants.reduction_range[1]
+        ):
+            raise MobilityRefusal("invalid_probability")
+    return value
+
+
+def _weather_decimal(value: object) -> Decimal:
+    """One manifest string as a finite Decimal, or missing_calibration."""
+    if type(value) is not str:
+        raise MobilityRefusal("missing_calibration")
+    try:
+        number = Decimal(value)
+    except InvalidOperation as exc:
+        raise MobilityRefusal("missing_calibration") from exc
+    if not number.is_finite():
+        raise MobilityRefusal("missing_calibration")
+    return number
+
+
+def _weather_range(value: object) -> tuple[Decimal, Decimal]:
+    """A declared ``range`` member: "low to high", lower not above upper."""
+    if type(value) is not str or " to " not in value:
+        raise MobilityRefusal("missing_calibration")
+    low, high = value.split(" to ", 1)
+    bounds = (_weather_decimal(low), _weather_decimal(high))
+    if not bounds[0] <= bounds[1]:
+        raise MobilityRefusal("missing_calibration")
+    return bounds
+
+
+def _weather_constant(
+    document: object, entry: str
+) -> tuple[Decimal, tuple[Decimal, Decimal], tuple[Decimal, ...]]:
+    """One declared weather constant with its declared range and sweep."""
+    member = _lookup(document, entry)
+    if not isinstance(member, dict):
+        raise MobilityRefusal("missing_calibration")
+    number = _weather_decimal(member.get("value"))
+    bounds = _weather_range(member.get("range"))
+    sweep_member = member.get("sweep")
+    if not isinstance(sweep_member, list) or not sweep_member:
+        raise MobilityRefusal("missing_calibration")
+    sweep = tuple(_weather_decimal(item) for item in sweep_member)
+    if not bounds[0] <= number <= bounds[1] or any(
+        not bounds[0] <= item <= bounds[1] for item in sweep
+    ):
+        raise MobilityRefusal("invalid_probability")
+    return number, bounds, sweep
+
+
+def read_weather_constants(manifest_path: Path) -> WeatherConstants:
+    """The manifest's two weather constants with their declared ranges.
+
+    A missing or malformed entry refuses ``missing_calibration``; a declared
+    value outside its declared range refuses ``invalid_probability``.
+    """
+    return _weather_constants(_yaml_document(manifest_path))
+
+
+def _weather_constants(document: object) -> WeatherConstants:
+    """Parse the same declarations from a manifest or an admitted cache dependency."""
+    threshold, threshold_range, threshold_sweep = _weather_constant(
+        document, "weather.heat_threshold"
+    )
+    reduction, reduction_range, reduction_sweep = _weather_constant(
+        document, "weather.heat_outdoor_reduction"
+    )
+    return WeatherConstants(
+        heat_threshold=threshold,
+        threshold_range=threshold_range,
+        threshold_sweep=threshold_sweep,
+        heat_reduction=reduction,
+        reduction_range=reduction_range,
+        reduction_sweep=reduction_sweep,
+    )
+
+
+def read_cache_member(root: Path, entry: CacheEntry) -> bytes:
+    """Resolve the member inside the cache root and return verified bytes."""
+    if type(entry) is not CacheEntry or not entry.name:
+        raise MobilityRefusal("cache_identity_mismatch")
+    resolved = root.resolve()
+    candidate = resolved / entry.name
+    if (
+        "://" in entry.name
+        or entry.name.startswith("/vsi")
+        or not candidate.resolve().is_relative_to(resolved)
+    ):
+        raise MobilityRefusal("cache_identity_mismatch")
+    try:
+        content = candidate.read_bytes()
+    except OSError as exc:
+        raise MobilityRefusal("input_unreadable") from exc
+    if hashlib.sha256(content).hexdigest() != entry.sha256:
+        raise MobilityRefusal("cache_identity_mismatch")
+    return content
+
+
+def require_cache_membership(
+    entries: tuple[CacheEntry, ...], required: tuple[str, ...]
+) -> None:
+    """Every required cache name must appear in the supplied entry set."""
+    names = {entry.name for entry in entries}
+    if any(name not in names for name in required):
+        raise MobilityRefusal("cache_identity_mismatch")
+
+
+def admit_arrivals_anchor(chain: SourceChain) -> ArrivalsAnchor:
+    """Admit a single arrivals table, separately from population/stock admission."""
+    from datetime import date
+
+    _chain_types(chain)
+    if chain.source_id not in {"visitors_markets", "invented_visitors_markets"}:
+        raise MobilityRefusal("MISSING_DECLARATIONS")
+    if not all(
+        field.strip()
+        for field in (
+            chain.publisher,
+            chain.dataset,
+            chain.licence,
+            chain.retrieval_date,
+            chain.basis,
+        )
+    ):
+        raise MobilityRefusal("missing_provenance")
+    if hashlib.sha256(chain.payload).hexdigest() != chain.sha256:
+        raise MobilityRefusal("lineage_altered")
+    try:
+        source = chain.payload.decode("utf-8")
+    except UnicodeError:
+        source = ""
+    document = read_json(source, "input_unparsable")
+    required = {
+        "table",
+        "period",
+        "geography",
+        "period_start",
+        "period_end",
+        "unit",
+        "categories",
+    }
+    if not isinstance(document, dict) or set(document) != required:
+        raise MobilityRefusal("MISSING_DECLARATIONS")
+    if document["unit"] != "arrivals":
+        raise MobilityRefusal("MISSING_METHOD")
+    for name in ("table", "period", "geography", "period_start", "period_end"):
+        if not isinstance(document[name], str) or not document[name].strip():
+            raise MobilityRefusal("MISSING_DECLARATIONS")
+    try:
+        if date.fromisoformat(document["period_start"]) > date.fromisoformat(
+            document["period_end"]
+        ):
+            raise ValueError
+        categories = document["categories"]
+        if not isinstance(categories, list) or not categories:
+            raise ValueError
+        rows: list[tuple[str, Decimal]] = []
+        for row in categories:
+            if not isinstance(row, dict) or set(row) != {"category", "count"}:
+                raise ValueError
+            if not isinstance(row["category"], str) or not row["category"].strip():
+                raise ValueError
+            if type(row["count"]) is not str:
+                raise ValueError
+            count = Decimal(row["count"])
+            if not count.is_finite() or number(count) < 0:
+                raise ValueError
+            rows.append((row["category"], count))
+        if len({name for name, _count in rows}) != len(rows):
+            raise ValueError
+    except (ValueError, InvalidOperation):
+        pass
+    else:
+        return ArrivalsAnchor(
+            chain,
+            document["table"],
+            document["period"],
+            document["geography"],
+            document["period_start"],
+            document["period_end"],
+            tuple(rows),
+        )
+    raise MobilityRefusal("MISSING_DECLARATIONS")

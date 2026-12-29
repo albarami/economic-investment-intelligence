@@ -22,8 +22,15 @@ def answer(payload: bytes) -> None:
     Args:
         payload: The bytes of the one answer.
     """
-    os.write(WORLD_CHANNEL_OUT, payload)
-    os.close(WORLD_CHANNEL_OUT)
+    try:
+        offset = 0
+        while offset < len(payload):
+            written = os.write(WORLD_CHANNEL_OUT, payload[offset:])
+            if written <= 0:
+                raise OSError("channel write")
+            offset += written
+    finally:
+        os.close(WORLD_CHANNEL_OUT)
 
 
 def declaration(expected: str | None) -> bytes:
@@ -46,14 +53,30 @@ def declaration(expected: str | None) -> bytes:
 
 
 def handed_digest() -> str:
-    """Read the digest channel once.
+    """Read one bounded digest through the end of the channel.
 
     Returns:
         The 64 hexadecimal digits handed to step two.
     """
-    raw = os.read(WORLD_CHANNEL_IN, DIGEST_BYTES + 1)
-    os.close(WORLD_CHANNEL_IN)
-    text = raw.decode("ascii")
-    if len(text) != DIGEST_BYTES or any(ch not in "0123456789abcdef" for ch in text):
+    raw = bytearray()
+    failed = False
+    try:
+        while len(raw) <= DIGEST_BYTES:
+            piece = os.read(WORLD_CHANNEL_IN, DIGEST_BYTES + 1 - len(raw))
+            if not piece:
+                break
+            raw.extend(piece)
+    except OSError:
+        failed = True
+    finally:
+        try:
+            os.close(WORLD_CHANNEL_IN)
+        except OSError:
+            failed = True
+    if (
+        failed
+        or len(raw) != DIGEST_BYTES
+        or any(ch not in b"0123456789abcdef" for ch in raw)
+    ):
         raise ValueError("digest")
-    return text
+    return raw.decode("ascii")

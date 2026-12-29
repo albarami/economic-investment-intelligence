@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
+import own_process as own
 from s3_t28_support import APPLICATION, IDENTITY, ROOT, WorkspaceCase, ready_child
 from test_s3_t28_controls import without_call
 
@@ -266,16 +267,17 @@ class BootDown(BootCase):
 
     def test_same_boot_owned_process_keeps_running_and_keeps_its_record(self) -> None:
         record = self.owned(8088)
+        remembered = own.Remembered(record["pid"], own.read_start(record["pid"]))
+        self.assertIsNotNone(remembered.start)
         with patch("operations.process.signal.pidfd_send_signal") as send:
             deploy.down(self.settings, previous_boot=True)
         send.assert_not_called()
-        os.kill(record["pid"], 0)
+        self.assertTrue(own.alive(remembered))
         self.assertEqual(self.stored(8088), record)
         # The plain form still stops it: only the flag changes the outcome.
         deploy.down(self.settings)
         self.assertTrue(self.stored(8088)["stopped"])
-        with self.assertRaises(ProcessLookupError):
-            os.kill(record["pid"], 0)
+        self.assertFalse(own.alive(remembered))
 
     def test_same_boot_record_of_an_ended_process_refuses_until_plain_down(
         self,

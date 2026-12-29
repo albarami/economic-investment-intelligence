@@ -274,17 +274,16 @@ def test_a_worker_gender_column_is_refused(tmp_path: Path) -> None:
     assert "SEX_OR_GENDER_COLUMN" in _reasons(report)
 
 
-def test_a_gender_column_on_employment_is_refused(tmp_path: Path) -> None:
+def test_a_filled_gender_without_draw_is_refused(tmp_path: Path) -> None:
     bundle = write_bundle(
         tmp_path / "employment",
         "employment.v1",
-        {"employment_spell": [employment_row()]},
-        extra_columns={"employment_spell": ("gender",)},
+        {"employment_spell": [employment_row(gender="g1")]},
     )
     report = check_feed(
         bundle, "employment.v1", tmp_path / "a.csv", tmp_path / "b.csv", None
     )
-    assert "SEX_OR_GENDER_COLUMN" in _reasons(report)
+    assert "GENDER_COVERAGE_MISMATCH" in _reasons(report)
 
 
 def test_a_nationality_column_on_residence_is_refused(tmp_path: Path) -> None:

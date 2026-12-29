@@ -107,6 +107,7 @@ class RunnerUsage(unittest.TestCase):
             "python-product-3",
             "python-product-4",
             "python-product-5",
+            "python-product-6",
             "web-checks-1",
             "web-checks-2",
             "web-unit",
@@ -217,7 +218,7 @@ class RunnerUsage(unittest.TestCase):
                     ),
                     600,
                 )
-                for part in "12345"
+                for part in "123456"
             ),
         )
         self.assertEqual(

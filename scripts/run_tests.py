@@ -95,7 +95,7 @@ SUITES: tuple[Suite, ...] = (
             ),
             600,
         )
-        for part in range(1, 6)
+        for part in range(1, 7)
     ),
     # Each of the five test folders belongs to one web part, except five small
     # files of scripts/tests that part 1 takes so that the opening browser run of

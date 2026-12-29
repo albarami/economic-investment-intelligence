@@ -707,6 +707,8 @@ def table_form(name, phase):
         # Fixed primary sources cannot bind to the invented untagged chain.
         "pub_property_quarter": dict.fromkeys(_PHASES, "producer_chain_incomplete"),
         "pub_place": dict.fromkeys(_PHASES, "producer_schema_refused"),
+        # The invented record names no dated-event method and no writer.
+        "pub_dated_event": dict.fromkeys(_PHASES, "producer_chain_incomplete"),
         # The frame review needs its own sources; the other phases do not.
         producer.place_review.VERIFICATION_TABLE: {
             "frame": "producer_chain_incomplete"

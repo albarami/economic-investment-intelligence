@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "checks",
+    "gaps"
+  ],
+  "properties": {
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "check_id",
+          "tolerance_ref",
+          "passed"
+        ],
+        "properties": {
+          "check_id": {
+            "type": "string",
+            "enum": [
+              "F1",
+              "F2",
+              "F3",
+              "F4",
+              "F5",
+              "F6",
+              "F7",
+              "F8",
+              "F9",
+              "F10",
+              "F11",
+              "F12",
+              "F13",
+              "F14",
+              "F15",
+              "F16",
+              "SIZE",
+              "CENSUS",
+              "NATIONALITY",
+              "EMPLOYMENT_GENDER",
+              "SPREAD",
+              "MEANS",
+              "F19",
+              "F20",
+              "F21",
+              "MOVEMENT_AGE",
+              "MOVEMENT_GENDER",
+              "MOVEMENT_NATIONALITY",
+              "INTERNATIONAL_VISITORS",
+              "JOINERS",
+              "LEAVERS",
+              "ACCOMMODATION",
+              "STALENESS",
+              "UNKNOWN_HOUSING",
+              "OTHER_CORRELATIONS",
+              "H1",
+              "H2",
+              "H3",
+              "X1"
+            ]
+          },
+          "tolerance_ref": {
+            "enum": [
+              "document05.section9.F1",
+              "document05.section9.F2",
+              "document05.section9.F3",
+              "document05.section9.F4",
+              "document05.section9.F5",
+              "document05.section9.F6",
+              "document05.section9.F7",
+              "document05.section9.F8",
+              "document05.section9.F9",
+              "document05.section9.F10",
+              "document05.section9.F11",
+              "document05.section9.F12",
+              "document05.section9.F13",
+              "document05.section9.F14",
+              "document05.section9.F15",
+              "document05.section9.F16",
+              "fit.public_size.tolerance",
+              "exact",
+              "fit.comp_nat_act.tolerance",
+              "fit.gender_mix.tolerance",
+              "fit.salary_spread.tolerance",
+              "fit.public_mean.tolerance",
+              "scorecard.calibration.F19.tolerance",
+              "scorecard.calibration.F21.tolerance",
+              "fit.mob.age_band.tolerance",
+              "fit.mob.gender.tolerance",
+              "fit.mob.nationality_group.tolerance",
+              "fit.wage.joiner_rate.tolerance",
+              "fit.wage.leaver_rate.tolerance",
+              "fit.res.labour_accommodation_share.tolerance",
+              "fit.res.address_staleness.tolerance",
+              "decision0050.items1-3",
+              "fit.correlations.additional",
+              "document05.section16.H1",
+              "document05.section16.H2",
+              "document05.section16.H3",
+              "scorecard.cross_check.X1.tolerance"
+            ]
+          },
+          "passed": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "check_id",
+          "gap_reason"
+        ],
+        "properties": {
+          "check_id": {
+            "type": "string",
+            "enum": [
+              "F1",
+              "F2",
+              "F3",
+              "F4",
+              "F5",
+              "F6",
+              "F7",
+              "F8",
+              "F9",
+              "F10",
+              "F11",
+              "F12",
+              "F13",
+              "F14",
+              "F15",
+              "F16",
+              "SIZE",
+              "CENSUS",
+              "NATIONALITY",
+              "EMPLOYMENT_GENDER",
+              "SPREAD",
+              "MEANS",
+              "F19",
+              "F20",
+              "F21",
+              "MOVEMENT_AGE",
+              "MOVEMENT_GENDER",
+              "MOVEMENT_NATIONALITY",
+              "INTERNATIONAL_VISITORS",
+              "JOINERS",
+              "LEAVERS",
+              "ACCOMMODATION",
+              "STALENESS",
+              "UNKNOWN_HOUSING",
+              "OTHER_CORRELATIONS",
+              "H1",
+              "H2",
+              "H3",
+              "X1"
+            ]
+          },
+          "gap_reason": {
+            "type": "string",
+            "enum": [
+              "MISSING_TOLERANCE",
+              "MISSING_INPUT",
+              "MISSING_METHOD",
+              "MISSING_DECLARATIONS",
+              "NOT_DRAWN",
+              "MISMATCHED_POPULATION",
+              "MISMATCHED_PERIOD",
+              "ANNUAL_AS_MONTHLY",
+              "SPANNING_CLASS",
+              "INCOMPATIBLE_CLASS",
+              "UNCONFIRMED_MAPPING",
+              "UNRESOLVED_PAY",
+              "UNSUPPORTED_COVERAGE"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

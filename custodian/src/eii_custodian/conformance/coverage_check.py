@@ -19,6 +19,8 @@ FIELDS = (
     "known_gaps",
     "months",
 )
+GENDER_GAP = "Employment gender: not drawn"
+
 STATUSES = frozenset({"complete", "incomplete"})
 
 
@@ -70,6 +72,7 @@ def read_coverage(
     contract: str,
     reference_period: str,
     manifest: Json | None = None,
+    gender_status: str = "not_drawn",
 ) -> tuple[tuple[str, str], ...]:
     """Validate coverage.json and return the months whose status was accepted."""
     path = bundle / "coverage.json"
@@ -85,6 +88,14 @@ def read_coverage(
         tally.once("DAT-06", "COVERAGE_MISSING")
         return ()
     document = cast(Json, loaded)
+    if contract == "employment.v1":
+        gaps = document.get("known_gaps")
+        if (
+            gender_status not in ("drawn", "not_drawn")
+            or not isinstance(gaps, list)
+            or (GENDER_GAP in gaps) != (gender_status == "not_drawn")
+        ):
+            tally.once("DAT-170", "GENDER_COVERAGE_MISMATCH")
     _structure(document, tally, contract, reference_period)
     check_level(tally, contract, document, manifest, "DAT-06", "COVERAGE_INVALID")
     return _months(document.get("months"), tally, reference_period)

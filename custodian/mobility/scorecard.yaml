@@ -1,0 +1,43 @@
+calibration:
+  - identifier: F19
+    target: largest monthly difference
+    # decision0062.value7.loo_median_gap; numeric tolerance remains open.
+    kind: calibration_fit
+    source_anchors:
+      - source_id: S37
+        section: "### 12.8 Visitors: level, municipal share and season"
+      - section: "## 9. Raking to published margins and the fidelity report"
+    tolerance: null
+    year: 2025
+    classification: "calibration fit, not a hold-out"
+  - identifier: F20
+    target: exact
+    kind: calibration_fit
+    source_anchors:
+      - source_id: S39
+        section: "### 12.8 Visitors: level, municipal share and season"
+    tolerance: 0
+    classification: "calibration fit, not a hold-out"
+  - identifier: F21
+    target: largest hourly difference
+    # decision0062.value8.loo_median_gap; weather off; numeric tolerance open.
+    kind: calibration_fit
+    source_anchors:
+      - source_id: S41
+        section: "### 12.4 Discretionary trips over real places"
+      - section: "## 9. Raking to published margins and the fidelity report"
+    tolerance: null
+    classification: "calibration fit, not a hold-out"
+cross_check:
+  - identifier: X1
+    target: Spearman rank correlation
+    # decision0062.value16.threshold; minimum zones remains open.
+    kind: annual_cross_check
+    source_anchors:
+      - source_id: S38
+        section: "Annual cross-check X1"
+    tolerance: null
+    # Threshold is carried by the fit roster; null includes the open minimum.
+    # Gap: MISSING_TOLERANCE. No minimum is invented.
+    tie_rule: average_ranks
+    classification: "annual cross-check, not a hold-out"

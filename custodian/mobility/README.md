@@ -1,8 +1,9 @@
-# Movement generator, first half
+# Movement generator
 
-Task S4-T04, first half. The package `eii_custodian.mobility` holds the closed
-aggregate types, the admission of every input, the event-day move and the
-one-way splits. It does not simulate a person, a device or a trajectory.
+Task S4-T04. The package `eii_custodian.mobility` holds the closed
+aggregate types, the admission of every input, the event-day move, the
+one-way splits, the presence cube, the panel draw and the hourly feed.
+It does not simulate a person, a device or a trajectory.
 
 ## What stands now
 
@@ -33,10 +34,16 @@ and `nationality_group`. It refuses a share request. A cell without people of
 its own is refused. Residents take the groups of their home zone. A visitor
 is `international_visitors` only.
 
-## What the second half brings
+## What stands of the second half
 
-The presence cube, the panel draw and the hourly tables come with the second
-half. Until then this package does not build hourly presence from stocks.
+`build_presence` places stocks on the half-hour grid, takes the rows that
+`relocate` returns, averages people present across each hour, sums the trips
+that start in the hour, draws panel devices and omits count rows under the
+active minimum. `write_feed` writes `mobility.v1` beside the target and moves
+the bundle into place only after `check_feed` passes.
+
+The package still does not build arrival and departure trips of events, return
+trips, the visitor season, a rule for Thursday, or a world run.
 
 ## Limits
 

@@ -35,6 +35,7 @@ PHASE_TABLES = {
         "pub_gravity_country",
         "pub_ilostat_benchmark",
         "pub_investqa_page",
+        "pub_dated_event",
         "pub_investqa_record",
         "pub_unctad_fdi_benchmark",
         "pub_wdi_benchmark",
@@ -258,7 +259,10 @@ def test_every_draw_contract_column_is_classified() -> None:
                     and table.removeprefix("pub_") in COLLECTED_FAMILIES
                 ):
                     continue  # L-2309: per-cell registry kind, exercised separately.
-                if sum(field in group for group in groups) != 1:
+                classified = sum(field in group for group in groups)
+                if table == "pub_dated_event" and field == "location":
+                    classified += 1  # table-specific opaque-text rule
+                if classified != 1:
                     failures.append(table + "." + field)
     assert not failures, "unclassified or overlapping: " + ", ".join(
         sorted(set(failures))

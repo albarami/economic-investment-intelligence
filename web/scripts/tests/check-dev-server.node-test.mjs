@@ -139,6 +139,7 @@ async function timedServer(
   fs.writeFileSync(path.join(root, 'index.html'), PAGE);
   const bin = writer(root);
   const child = new EventEmitter();
+  child.pid = process.pid;
   child.stdout = new EventEmitter();
   child.stderr = new EventEmitter();
   child.exitCode = null;

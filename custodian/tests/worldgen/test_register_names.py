@@ -81,8 +81,7 @@ def test_containment_is_what_main_check_does() -> None:
 def test_dropped_pairs_of_the_old_check() -> None:
     """Dropped old pairs, each with the reason main's check differs.
 
-    Accent variant: main's check does not fold Latin accents, so Kité is not Kite
-    unless the edit distance is under the handed threshold.
+    Accent variant: DAT-14 removes Latin accents, so Kité collides with Kite.
     Legal-form-only difference: main's check does not strip W.L.L. or Est.
     SYN token: main drops the whole word SYN, as the old check did; kept.
     Scale benchmark, closed-label calibration and source-family sweep: later
@@ -93,7 +92,7 @@ def test_dropped_pairs_of_the_old_check() -> None:
         [Contribution("biz_register", ("Kité Lantérn Trading",), {})],
         1,
     )
-    assert accents.ok is True
+    assert accents.ok is False
     legal = check_inventory(
         ["Distant Aurora Logistics"],
         [Contribution("biz_register", ("Distant Aurora Logistics Est.",), {})],

@@ -937,6 +937,8 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
 
     rows = remove_household_additions(rows)
     calendar = next(row for row in rows if row["key"] == "events_visit_qatar")
+    assert calendar["release_tables"] == ["pub_dated_event"]
+    calendar["release_tables"] = []
     assert calendar["skip_reason"] == "event_copy_unselected"
     assert calendar["caveat_keys"] == ["event_list_not_complete"]
     # Decision 0255 changes only this calendar's absence reason and caveat.

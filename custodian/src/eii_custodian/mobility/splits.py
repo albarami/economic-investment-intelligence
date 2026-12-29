@@ -29,11 +29,10 @@ from eii_custodian.mobility.models import (
     GenderCount,
     MobilityRefusal,
     NationalityCount,
+    PeopleParts,
     PresenceCount,
     SplitCount,
 )
-
-PeopleParts = Mapping[str, Mapping[str, Decimal]]
 
 
 def reject_share_request(*, stored: bool, from_unreleased: bool) -> None:
@@ -331,3 +330,11 @@ def _check_parts(parts: object) -> None:
             text(zone)
             if number(count) < 0:
                 raise MobilityRefusal("negative_count")
+
+
+def _check_contributions(
+    parts: PeopleParts, nationality: tuple[NationalityCount, ...]
+) -> None:
+    """Only zone aggregates, with no record keys or duplicate margins."""
+    _check_parts(parts)
+    _check_margin(nationality)

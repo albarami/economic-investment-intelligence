@@ -17,7 +17,12 @@ from typing import Any, NamedTuple
 
 from eii_custodian.conformance.identifiers import classify
 from eii_custodian.conformance.locate import repository_root
-from eii_custodian.conformance.schema_check import document_errors
+from eii_custodian.conformance.models import GenderDeclaration
+from eii_custodian.conformance.schema_check import (
+    document_errors,
+    gender_structure_reason,
+)
+from eii_custodian.worldgen.calibration.further import GenderState
 from eii_custodian.worldgen.calibration.values import (
     CalibrationTable,
     WorkerGroups,
@@ -28,6 +33,11 @@ from eii_custodian.worldgen.employment.allocation import (
     controlled_round,
 )
 from eii_custodian.worldgen.employment.constants import PART_A_VERSION, STOCK_PERIOD
+from eii_custodian.worldgen.employment.gender import (
+    draw_gender,
+    prepare_gender,
+    validate_declaration,
+)
 from eii_custodian.worldgen.employment.identifiers import IdentifierSequence
 from eii_custodian.worldgen.employment.inputs import Parameters, WorldRefusal
 from eii_custodian.worldgen.employment.streams import RNG_STREAMS, stream
@@ -65,8 +75,11 @@ DECEMBER_SPELL_COLUMNS = (
     "occupation_group",
     "employer_sector",
     "worksite_basis",
+    "gender",
     "nationality_group",
 )
+ABSENT_GENDER_STATE = GenderState("not_drawn", None)
+
 TARGET_COLUMNS = (
     "person_id",
     "occupation_group",
@@ -280,13 +293,29 @@ def _allocate(
 
 
 def validate_stock(
-    rows: tuple[Mapping[str, str], ...], register_keys: Mapping[str, str]
+    rows: tuple[Mapping[str, str], ...],
+    register_keys: Mapping[str, str],
+    *,
+    gender_status: str = "not_drawn",
+    gender_declaration: GenderDeclaration | None = None,
 ) -> None:
+    reason = gender_structure_reason(json.loads(schema_path().read_bytes()))
+    if reason is not None:
+        raise WorldRefusal(reason)
+    if gender_status not in ("drawn", "not_drawn"):
+        raise WorldRefusal("GENDER_COVERAGE_MISMATCH")
+    declaration = (
+        validate_declaration(gender_declaration) if gender_status == "drawn" else None
+    )
     seen = set()
     known_registrations = set(register_keys.values())
     for row in rows:
         if set(row) != set(DECEMBER_SPELL_COLUMNS):
             raise WorldRefusal("stock_schema")
+        if (row["gender"] == "") != (gender_status == "not_drawn"):
+            raise WorldRefusal("GENDER_COVERAGE_MISMATCH")
+        if declaration is not None and row["gender"] not in declaration.codes:
+            raise WorldRefusal("GENDER_CODE_UNCONFIRMED")
         if row["employer_sector"] != "private":
             raise WorldRefusal("non_private_sector")
         if row["worksite_basis"] != "unknown":
@@ -341,8 +370,13 @@ def build_december_stock(
     licence_cache: Path | None = None,
     licence_hash: str | None = None,
     licence_activity_map: Mapping[str, str] | None = None,
+    gender: GenderState = ABSENT_GENDER_STATE,
+    gender_declaration: GenderDeclaration | None = None,
 ) -> StockResult:
     """Build only after explicit inputs pass; write canonical vault-internal tables."""
+    prepared_gender = prepare_gender(gender, gender_declaration)
+    if "gender" in public_lineage or "gender_mix" in public_lineage:
+        raise WorldRefusal("PUBLIC_SEX_JOIN_FORBIDDEN")
     if len({(r.source, r.key) for r in registers.rows}) != len(registers.rows):
         raise WorldRefusal("duplicate_row_key")
     check_worker_groups(worker_groups)
@@ -369,8 +403,6 @@ def build_december_stock(
     if licence_activity_map is not None:
         canonical_map = _canonical(dict(licence_activity_map))
         licence_map_hash = hashlib.sha256(canonical_map).hexdigest()
-    employers, counts = select_employers(registers, parameters.dormant_share, seed)
-    counts["unmapped_companies"] = sum(r.section is None for r in employers)
     expanded, pooled_sources = _expand_pooled(
         table, parameters, licence_cache, licence_hash, licence_activity_map
     )
@@ -383,6 +415,15 @@ def build_december_stock(
             or source.get("sha256") != licence_hash
         ):
             raise WorldRefusal("incomplete_source_chain")
+    if prepared_gender.status == "drawn":
+        for cell in expanded.workforce:
+            if (
+                cell.employees
+                and (cell.occupation_group, cell.activity) not in prepared_gender.strata
+            ):
+                raise WorldRefusal("GENDER_STRATUM_MISSING")
+    employers, counts = select_employers(registers, parameters.dormant_share, seed)
+    counts["unmapped_companies"] = sum(r.section is None for r in employers)
     allocations, _capacities = _allocate(expanded, employers, bands, seed)
     counts["with_jobs"] = sum(n > 0 for n in _capacities)
     counts["not_dormant_without_jobs"] = len(employers) - counts["with_jobs"]
@@ -400,6 +441,7 @@ def build_december_stock(
     )
     integer_weights = whole_number_weights(weights)
     rng = stream(seed, "nationality")
+    gender_rng = stream(seed, "gender")
     jobs = []
     targets = []
     originals = {cell.row: cell for cell in table.workforce}
@@ -419,6 +461,12 @@ def build_december_stock(
                         occupation_group=cell.occupation_group,
                         employer_sector="private",
                         worksite_basis="unknown",
+                        gender=draw_gender(
+                            prepared_gender,
+                            cell.occupation_group,
+                            cell.activity,
+                            gender_rng,
+                        ),
                         nationality_group=group,
                     )
                 )
@@ -437,7 +485,12 @@ def build_december_stock(
     salary = tuple(
         sorted(targets, key=lambda row: tuple(row[key] for key in TARGET_COLUMNS))
     )
-    validate_stock(stock, register_keys)
+    validate_stock(
+        stock,
+        register_keys,
+        gender_status=prepared_gender.status,
+        gender_declaration=gender_declaration,
+    )
     measured = Counter(
         (
             row["occupation_group"],
@@ -481,6 +534,7 @@ def build_december_stock(
     if measured != expected:
         raise WorldRefusal("cell_exactness")
     sidecar: dict[str, Any] = {
+        "gender": prepared_gender.metadata(),
         "version": PART_A_VERSION,
         "pooled_sources": sorted(set(pooled_sources.values())),
         "pooled_weightings": {str(key): value for key, value in pooled_sources.items()},
@@ -507,7 +561,11 @@ def build_december_stock(
         "tables": {},
     }
     _write_seam(destination, stock, salary, sidecar)
-    return read_december_stock(destination, register_keys)
+    return read_december_stock(
+        destination,
+        register_keys,
+        gender_declaration=gender_declaration,
+    )
 
 
 def _write_seam(
@@ -538,7 +596,12 @@ def schema_path() -> Path:
     return repository_root() / "custodian/worldgen/employment/stock.schema.json"
 
 
-def read_december_stock(folder: Path, register_keys: Mapping[str, str]) -> StockResult:
+def read_december_stock(
+    folder: Path,
+    register_keys: Mapping[str, str],
+    *,
+    gender_declaration: GenderDeclaration | None = None,
+) -> StockResult:
     """Verify table/header/order/hash integrity before returning immutable rows.
 
     A caller may pass the companies of the register month; their pairs are checked,
@@ -549,6 +612,7 @@ def read_december_stock(folder: Path, register_keys: Mapping[str, str]) -> Stock
             raise WorldRefusal("seam_members")
         sidecar = json.loads((folder / "december.json").read_bytes())
         if set(sidecar) != {
+            "gender",
             "version",
             "month",
             "streams",
@@ -611,7 +675,12 @@ def read_december_stock(folder: Path, register_keys: Mapping[str, str]) -> Stock
         }
         if document_errors(schema, document):
             raise WorldRefusal("seam_schema")
-        validate_stock(tables[0], register_keys)
+        validate_stock(
+            tables[0],
+            register_keys,
+            gender_status=sidecar["gender"]["status"],
+            gender_declaration=gender_declaration,
+        )
         if {r["person_id"] for r in tables[0]} != {r["person_id"] for r in tables[1]}:
             raise WorldRefusal("salary_persons")
         return StockResult(tables[0], tables[1], _freeze(sidecar))

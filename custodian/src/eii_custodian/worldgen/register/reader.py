@@ -97,7 +97,12 @@ def _activity_map(path: Path) -> tuple[dict[str, str], str]:
         for key, value in parsed.items()
     ):
         raise WorldRefusal("source_shape")
-    folded = {" ".join(key.casefold().split()): value for key, value in parsed.items()}
+    folded: dict[str, str] = {}
+    for key, value in parsed.items():
+        word = " ".join(key.casefold().split())
+        if word in folded:
+            raise WorldRefusal("source_shape")
+        folded[word] = value
     return folded, hashlib.sha256(body).hexdigest()
 
 

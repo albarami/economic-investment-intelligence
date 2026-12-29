@@ -1,0 +1,250 @@
+status: PROPOSED
+# Each quoted occupation code has an explicit entry for every activity section.
+# The short headings describe the work imagined here. They imply no employment.
+# A Agriculture, forestry and fishing   B Mining and quarrying   C Manufacturing
+# D Energy supply   E Water and waste   F Construction   G Trade and vehicle repair
+# H Transport and storage   I Accommodation and food   J Information and communication
+# K Finance and insurance   L Real estate   M Professional, scientific and technical work
+# N Administrative and support services   O Public administration   P Education
+# Q Health and social work   R Arts and recreation   S Other services
+# T Households   U Extraterritorial organisations
+groups:
+  # Managers
+  "1":
+    A: {kind: office_worker, other: outdoor_worker, reason: "ASSUMPTION Farm managers plan purchases at a desk but may instead supervise crews in the fields."}
+    B: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Mine managers plan contracts on weekdays but pit supervisors may follow the production rota."}
+    C: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Factory managers handle budgets during the business day while line supervisors may follow production shifts."}
+    D: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Utility managers plan service contracts at a desk or cover control room shifts."}
+    E: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Water service managers handle supply planning on weekdays or supervise plant shifts."}
+    F: {kind: office_worker, other: outdoor_worker, reason: "ASSUMPTION Construction managers coordinate tenders at a desk but may direct site work in the open."}
+    G: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Store managers cover trading shifts while wholesale managers may keep office hours."}
+    H: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Depot managers supervise dispatch shifts or plan freight contracts during the business day."}
+    I: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Hotel managers cover guest service shifts while sales managers may keep office hours."}
+    J: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Managers plan software projects on weekdays but broadcast managers may cover a station rota."}
+    K: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Finance managers review accounts during the business day but branch supervisors may cover customer shifts."}
+    L: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Property managers arrange leases on weekdays or supervise staffed buildings on a rota."}
+    M: {kind: office_worker, reason: "ASSUMPTION Consultancy managers plan client work around weekday meetings."}
+    N: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Agency managers handle contracts on weekdays but facilities managers may follow service shifts."}
+    O: {kind: office_worker, reason: "ASSUMPTION Administrative managers coordinate policy work around weekday meetings."}
+    P: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION School managers plan teaching during the working week but course directors may cover weekend sessions."}
+    Q: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Care managers arrange staffing during office hours or supervise a ward rota."}
+    R: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Venue managers supervise performances on a rota while programme planners may keep office hours."}
+    S: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Association managers handle membership business on weekdays or supervise service outlets on a rota."}
+    T: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Household managers coordinate daily service cover or handle accounts during office hours."}
+    U: {kind: office_worker, reason: "ASSUMPTION Mission managers plan programmes and budgets around weekday meetings."}
+
+  # Professionals
+  "2":
+    A: {kind: office_worker, other: outdoor_worker, reason: "ASSUMPTION Agronomists may plan crop trials at a desk or run them in the field."}
+    B: {kind: office_worker, other: outdoor_worker, reason: "ASSUMPTION Geologists prepare reports during the working week but may spend the working day on exposed surveys."}
+    C: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Design engineers plan production at a desk while process engineers may follow plant shifts."}
+    D: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Power engineers plan networks on weekdays or supervise generation on a rota."}
+    E: {kind: office_worker, other: outdoor_worker, reason: "ASSUMPTION Environmental specialists review water quality at a desk or inspect exposed sites."}
+    F: {kind: office_worker, other: outdoor_worker, reason: "ASSUMPTION Architects prepare plans during office hours while site engineers may work in the open."}
+    G: {kind: office_worker, reason: "ASSUMPTION Trade analysts prepare buying plans around supplier office hours."}
+    H: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Logistics analysts plan routes on weekdays or cover operations on a dispatch rota."}
+    I: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Hospitality accountants handle weekday reporting while guest programme specialists may work shifts."}
+    J: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Developers organise work around weekday project meetings while network engineers may cover a rota."}
+    K: {kind: office_worker, reason: "ASSUMPTION Financial analysts review accounts and prepare reports during the business day."}
+    L: {kind: office_worker, other: outdoor_worker, reason: "ASSUMPTION Valuers prepare property reports at a desk but may inspect land outdoors."}
+    M: {kind: office_worker, other: outdoor_worker, reason: "ASSUMPTION Consultants prepare client reports on weekdays or conduct field surveys in the open."}
+    N: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Recruitment specialists interview during office hours but may cover a staffing desk on a rota."}
+    O: {kind: office_worker, reason: "ASSUMPTION Policy specialists prepare briefings during the working week."}
+    P: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Teachers follow the school week while tutors may cover weekend classes."}
+    Q: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Ward clinicians cover a duty rota but consulting rooms may run by weekday appointment."}
+    R: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Performers follow a programme of shows while curators may plan exhibits on weekdays."}
+    S: {kind: office_worker, reason: "ASSUMPTION Association researchers prepare member publications during the business day."}
+    T: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Private tutors follow weekday lessons or fit a household teaching rota."}
+    U: {kind: office_worker, reason: "ASSUMPTION Programme specialists prepare reports and briefings during the working week."}
+
+  # Technicians and associate professionals
+  "3":
+    A: {kind: outdoor_worker, other: office_worker, reason: "ASSUMPTION Crop technicians inspect fields outdoors while laboratory technicians may follow weekday routines."}
+    B: {kind: outdoor_worker, other: shift_worker, reason: "ASSUMPTION Survey technicians work on exposed sites while plant technicians may follow an operating rota."}
+    C: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Process technicians support production shifts while drafting technicians may keep office hours."}
+    D: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Grid technicians cover control room shifts or repair power lines outdoors."}
+    E: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Treatment technicians monitor plant shifts while sampling crews may work outdoors."}
+    F: {kind: outdoor_worker, other: office_worker, reason: "ASSUMPTION Survey technicians set out works in the open while estimators may work at a desk."}
+    G: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Purchasing agents negotiate on weekdays or support trading shifts."}
+    H: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Dispatch technicians cover vehicle movements on a rota or prepare routes during office hours."}
+    I: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Hotel technicians cover guest service shifts while conference coordinators may work weekdays."}
+    J: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Systems technicians support office users on weekdays or monitor networks on a rota."}
+    K: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Credit officers review applications on weekdays or serve a branch rota."}
+    L: {kind: office_worker, other: outdoor_worker, reason: "ASSUMPTION Property agents arrange leases at a desk or inspect plots in the open."}
+    M: {kind: office_worker, other: outdoor_worker, reason: "ASSUMPTION Laboratory assistants follow a weekday research plan while survey teams may work outdoors."}
+    N: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Operations coordinators cover service rosters or process contracts on weekdays."}
+    O: {kind: office_worker, reason: "ASSUMPTION Administrative officers prepare case files for weekday review."}
+    P: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Teaching assistants follow the school week while workshop instructors may cover weekend lessons."}
+    Q: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Clinical technicians support ward shifts while outpatient testing may follow weekday appointments."}
+    R: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Stage technicians cover performances on a rota or rig open venues outdoors."}
+    S: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Member services coordinators schedule weekday visits or staff an enquiry rota."}
+    T: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Home nursing assistants cover a care rota or make scheduled weekday visits."}
+    U: {kind: office_worker, reason: "ASSUMPTION Programme assistants coordinate meetings during the working week."}
+
+  # Clerical support
+  "4":
+    A: {kind: office_worker, reason: "ASSUMPTION Farm clerks reconcile supply orders during the business day."}
+    B: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Mine clerks prepare payroll on weekdays or record loads on a dispatch rota."}
+    C: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Factory clerks process orders during office hours while stock clerks may follow production shifts."}
+    D: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Billing clerks process weekday invoices while fault desks may need shift cover."}
+    E: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Water service clerks record payments on weekdays or take calls on a duty rota."}
+    F: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Project clerks file contracts during office hours or record deliveries on site shifts."}
+    G: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Stock clerks follow shop deliveries on a rota while invoice clerks may keep office hours."}
+    H: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Booking clerks cover departures on shifts while freight clerks may handle weekday paperwork."}
+    I: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Reception clerks cover guest arrivals on a rota while accounts clerks may work weekdays."}
+    J: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Information clerks handle weekday records or staff a support line on shifts."}
+    K: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Bank clerks settle accounts during the business day or work a counter rota."}
+    L: {kind: office_worker, reason: "ASSUMPTION Lettings clerks handle lease paperwork during office hours."}
+    M: {kind: office_worker, reason: "ASSUMPTION Office clerks organise client files around weekday appointments."}
+    N: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Agency clerks handle weekday applications while call centre staff may work shifts."}
+    O: {kind: office_worker, reason: "ASSUMPTION Registry clerks process applications during the business day."}
+    P: {kind: office_worker, reason: "ASSUMPTION School clerks handle records during the teaching week."}
+    Q: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Admissions clerks follow the hospital rota while clinic secretaries may work weekdays."}
+    R: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Ticket clerks cover performances on shifts or handle bookings during office hours."}
+    S: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Membership clerks process forms during office hours or support a service desk on shifts."}
+    T: {kind: office_worker, reason: "ASSUMPTION Household clerks organise payments and correspondence around weekday appointments."}
+    U: {kind: office_worker, reason: "ASSUMPTION Mission clerks prepare correspondence during the business day."}
+
+  # Service and sales
+  "5":
+    A: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Farm shop assistants follow trading shifts while field guards may patrol outdoors."}
+    B: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Guards cover gate shifts or patrol exposed mine boundaries."}
+    C: {kind: shift_worker, reason: "ASSUMPTION Factory canteen staff follow the meal rota of production crews."}
+    D: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Guards cover utility access points on a rota or patrol exposed installations."}
+    E: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Attendants cover the plant entrance on shifts or direct waste deliveries outdoors."}
+    F: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Construction guards cover gate shifts or patrol an open site."}
+    G: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Shop assistants cover retail shifts while a wholesale counter may keep office hours."}
+    H: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Passenger attendants follow departure shifts while travel consultants may work weekdays."}
+    I: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Cooks cover meal service shifts while a staff canteen may serve only the office week."}
+    J: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Sales staff cover shop shifts while business account staff may work weekdays."}
+    K: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Client advisers arrange weekday appointments or cover branch shifts."}
+    L: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Building guards work entrance shifts or patrol open grounds."}
+    M: {kind: office_worker, reason: "ASSUMPTION Client support staff arrange visits around professional office hours."}
+    N: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Guards cover staffed entrances on a rota or patrol outdoor perimeters."}
+    O: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Protective services cover duty shifts or patrol outside."}
+    P: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Classroom carers follow the school week while boarding staff may cover shifts."}
+    Q: {kind: shift_worker, reason: "ASSUMPTION Care assistants provide bedside support on a duty rota."}
+    R: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Ushers work performance shifts while recreation attendants may supervise outdoor facilities."}
+    S: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Personal service staff follow appointment shifts while association staff may serve members on weekdays."}
+    T: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Household carers cover a domestic rota or provide weekday care during office hours."}
+    U: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Access guards cover reception shifts or patrol open grounds."}
+
+  # Skilled agriculture, forestry and fishing
+  "6":
+    A: {kind: outdoor_worker, other: shift_worker, reason: "ASSUMPTION Farm workers tend crops in open fields while animal care in sheds may follow a feeding rota."}
+    B: {kind: outdoor_worker, reason: "ASSUMPTION Grounds crews restore exposed land around extraction sites."}
+    C: {kind: outdoor_worker, other: shift_worker, reason: "ASSUMPTION Growers tend crops outside a processing plant or cover an indoor nursery rota."}
+    D: {kind: outdoor_worker, reason: "ASSUMPTION Grounds crews maintain outdoor clearances around power installations."}
+    E: {kind: outdoor_worker, reason: "ASSUMPTION Horticultural crews maintain planted land around treatment works in the open."}
+    F: {kind: outdoor_worker, reason: "ASSUMPTION Landscape gardeners plant and tend grounds on exposed construction sites."}
+    G: {kind: outdoor_worker, other: shift_worker, reason: "ASSUMPTION Nursery growers tend outdoor stock or maintain indoor plants on a shop rota."}
+    H: {kind: outdoor_worker, reason: "ASSUMPTION Grounds crews maintain open verges around transport facilities."}
+    I: {kind: outdoor_worker, other: shift_worker, reason: "ASSUMPTION Gardeners tend hotel grounds in the open or maintain enclosed planting displays on a rota."}
+    J: {kind: outdoor_worker, reason: "ASSUMPTION Gardeners maintain exposed grounds around a communications facility."}
+    K: {kind: outdoor_worker, reason: "ASSUMPTION Gardeners maintain the grounds outside a financial office."}
+    L: {kind: outdoor_worker, reason: "ASSUMPTION Grounds crews tend planted common spaces outside managed properties."}
+    M: {kind: outdoor_worker, other: office_worker, reason: "ASSUMPTION Field growers tend open trial plots or record results in a weekday research office."}
+    N: {kind: outdoor_worker, reason: "ASSUMPTION Contract gardeners tend client grounds in the open."}
+    O: {kind: outdoor_worker, reason: "ASSUMPTION Park gardeners maintain outdoor planting beds."}
+    P: {kind: outdoor_worker, other: shift_worker, reason: "ASSUMPTION Gardeners tend school grounds outdoors or cover an enclosed teaching nursery on a rota."}
+    Q: {kind: outdoor_worker, reason: "ASSUMPTION Gardeners maintain open grounds around care facilities."}
+    R: {kind: outdoor_worker, other: shift_worker, reason: "ASSUMPTION Groundskeepers tend outdoor pitches while animal keepers may work an enclosure rota."}
+    S: {kind: outdoor_worker, reason: "ASSUMPTION Gardeners maintain planted grounds outside association facilities."}
+    T: {kind: outdoor_worker, other: shift_worker, reason: "ASSUMPTION Household growers tend outdoor plots or look after sheltered livestock on a rota."}
+    U: {kind: outdoor_worker, reason: "ASSUMPTION Gardeners tend exposed grounds around mission buildings."}
+
+  # Craft and related trades
+  "7":
+    A: {kind: outdoor_worker, other: shift_worker, reason: "ASSUMPTION Farm mechanics repair equipment outdoors or service it on a workshop rota."}
+    B: {kind: outdoor_worker, other: shift_worker, reason: "ASSUMPTION Fitters repair equipment at exposed pits or cover a maintenance workshop on shifts."}
+    C: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Fabricators follow production shifts or assemble large structures in an open yard."}
+    D: {kind: outdoor_worker, other: shift_worker, reason: "ASSUMPTION Electricians repair external lines or cover plant maintenance shifts."}
+    E: {kind: outdoor_worker, other: shift_worker, reason: "ASSUMPTION Pipefitters repair exposed mains or cover indoor treatment plant shifts."}
+    F: {kind: outdoor_worker, other: shift_worker, reason: "ASSUMPTION Builders work on exposed structures while interior fitters may work sheltered shifts."}
+    G: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Mechanics follow workshop trading shifts or handle breakdowns in the open."}
+    H: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Fitters cover depot repairs on a rota or service vehicles in an open yard."}
+    I: {kind: shift_worker, reason: "ASSUMPTION Hotel maintenance crews follow guest service shifts for room repairs."}
+    J: {kind: outdoor_worker, other: shift_worker, reason: "ASSUMPTION Cable installers work along exposed routes while equipment repairers may cover indoor shifts."}
+    K: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Maintenance trades service offices during the working week or cover branch repairs on a rota."}
+    L: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Building trades cover repairs on call or maintain exposed facades."}
+    M: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Instrument makers follow laboratory office hours or support testing on shifts."}
+    N: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Facilities trades cover service shifts or repair equipment on exposed sites."}
+    O: {kind: office_worker, other: outdoor_worker, reason: "ASSUMPTION Maintenance trades follow weekday building hours or repair outdoor fixtures."}
+    P: {kind: office_worker, other: outdoor_worker, reason: "ASSUMPTION Workshop staff follow the teaching week or maintain outdoor facilities."}
+    Q: {kind: shift_worker, reason: "ASSUMPTION Equipment repairers cover the clinical maintenance rota."}
+    R: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Set builders follow show shifts or assemble open stages outdoors."}
+    S: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Repair trades follow shop opening shifts or take weekday workshop appointments."}
+    T: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Household trades cover domestic repair rounds or maintain outdoor structures."}
+    U: {kind: office_worker, other: outdoor_worker, reason: "ASSUMPTION Maintenance trades work during office opening times or repair exposed buildings."}
+
+  # Plant and machine operators and assemblers
+  "8":
+    A: {kind: outdoor_worker, other: shift_worker, reason: "ASSUMPTION Tractor drivers work open fields while packing machine operators may follow shed shifts."}
+    B: {kind: outdoor_worker, other: shift_worker, reason: "ASSUMPTION Excavator crews work in exposed pits while processing plant operators may follow shifts."}
+    C: {kind: shift_worker, reason: "ASSUMPTION Machine operators and assemblers follow the production line rota."}
+    D: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Generating plant operators work control shifts while equipment drivers may work in the open."}
+    E: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Treatment plant operators follow a rota or run equipment outdoors at disposal sites."}
+    F: {kind: outdoor_worker, other: shift_worker, reason: "ASSUMPTION Operators work exposed lifting sites while enclosed vehicle crews may follow haulage shifts."}
+    G: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Forklift crews work store replenishment shifts or move goods in an open yard."}
+    H: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Drivers cover route shifts while cargo equipment operators may work on exposed quays."}
+    I: {kind: shift_worker, reason: "ASSUMPTION Hotel laundry operators follow the room turnover rota."}
+    J: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Printing operators cover press shifts while office equipment operators may work weekdays."}
+    K: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Staff drivers follow office appointments or cover a pool vehicle rota."}
+    L: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Building plant operators cover service shifts or follow weekday office demand."}
+    M: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Test rig operators follow weekday laboratory work or monitor equipment on shifts."}
+    N: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Plant hire drivers cover dispatch shifts or operate equipment outdoors on hire."}
+    O: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Drivers follow administrative office appointments or cover duty shifts."}
+    P: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION School drivers follow the teaching week or serve a weekend shuttle rota."}
+    Q: {kind: shift_worker, reason: "ASSUMPTION Ambulance drivers cover a duty rota for patient transfers."}
+    R: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Ride operators cover opening shifts or work at exposed attractions."}
+    S: {kind: shift_worker, reason: "ASSUMPTION Laundry machine operators follow collection and delivery shifts."}
+    T: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Household drivers cover a domestic rota or follow weekday commuting routines."}
+    U: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Mission drivers follow weekday appointments or cover a transport rota."}
+
+  # Elementary occupations
+  "9":
+    A: {kind: outdoor_worker, other: shift_worker, reason: "ASSUMPTION Field hands harvest outside while food packers may work sheltered shifts."}
+    B: {kind: outdoor_worker, other: shift_worker, reason: "ASSUMPTION Mine labourers clear exposed workings or cover material handling shifts indoors."}
+    C: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Packers follow the factory line rota while loaders may work in an exposed yard."}
+    D: {kind: outdoor_worker, other: shift_worker, reason: "ASSUMPTION Labourers clear outdoor line routes or cover cleaning shifts inside the plant."}
+    E: {kind: outdoor_worker, other: shift_worker, reason: "ASSUMPTION Refuse collectors work outdoors while sorting crews may cover shifts under cover."}
+    F: {kind: outdoor_worker, other: shift_worker, reason: "ASSUMPTION Site labourers carry materials in the open or clean finished interiors on shifts."}
+    G: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Shelf fillers follow shop shifts while market porters may move goods outdoors."}
+    H: {kind: outdoor_worker, other: shift_worker, reason: "ASSUMPTION Freight handlers load open platforms while warehouse pickers may work indoor shifts."}
+    I: {kind: shift_worker, reason: "ASSUMPTION Kitchen helpers and room cleaners follow meal and guest turnover shifts."}
+    J: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Cleaners follow studio shifts or work around the office week."}
+    K: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Cleaners follow branch opening and closing shifts or service offices during the working day."}
+    L: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Building cleaners cover a service rota or maintain open courtyards."}
+    M: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Office helpers follow client business hours while laboratory cleaners may work shifts."}
+    N: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Contract cleaners work site shifts while grounds labourers may work outside."}
+    O: {kind: office_worker, other: outdoor_worker, reason: "ASSUMPTION Office messengers follow weekday records work or make outdoor deliveries."}
+    P: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Classroom helpers follow the school week while cleaners may work separate shifts."}
+    Q: {kind: shift_worker, reason: "ASSUMPTION Ward cleaners and hospital porters cover the care rota."}
+    R: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Venue cleaners follow show shifts or clear open stands outdoors."}
+    S: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Laundry helpers work collection shifts while association helpers may keep office hours."}
+    T: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Domestic helpers follow household routines on shifts or maintain outside areas."}
+    U: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Office helpers follow the mission working week while cleaners may cover shifts."}
+
+  # Unmapped occupation
+  "unmapped":
+    A: {kind: outdoor_worker, other: shift_worker, reason: "ASSUMPTION Use the crop cycle outdoors as the cue for a farm job, with sheltered packing shifts as the alternative."}
+    B: {kind: outdoor_worker, other: shift_worker, reason: "ASSUMPTION Treat the open extraction site as the workplace unless the job follows processing plant shifts."}
+    C: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Follow production shifts for an unspecified factory job, with weekday planning as the alternative."}
+    D: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Use the plant duty rota as the cue for a utility job, with weekday billing as the alternative."}
+    E: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Treat the job as treatment plant cover on shifts, with outdoor waste collection also plausible."}
+    F: {kind: outdoor_worker, other: office_worker, reason: "ASSUMPTION Treat a construction job as exposed site work, with weekday contract administration also plausible."}
+    G: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Use shop opening shifts as the cue for a trade job, with weekday wholesale ordering as the alternative."}
+    H: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Use the dispatch rota as the cue for a transport job, with exposed freight handling also plausible."}
+    I: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Follow guest service shifts for a hospitality job, with weekday hotel accounts as the alternative."}
+    J: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Follow the weekday project team for an information services job, with network duty shifts also plausible."}
+    K: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Treat a financial job as weekday account processing, with branch service shifts also plausible."}
+    L: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Follow weekday leasing appointments for a property job, with building service shifts as the alternative."}
+    M: {kind: office_worker, other: outdoor_worker, reason: "ASSUMPTION Use weekday client meetings as the cue for a consultancy job, with exposed survey work also plausible."}
+    N: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Follow the facilities service rota for a support job, with outdoor grounds maintenance as the alternative."}
+    O: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Treat administrative work as weekday case processing, with duty desk shifts also plausible."}
+    P: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Use the teaching week as the cue for an education job, with weekend course shifts as the alternative."}
+    Q: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Follow ward shifts for a care job, with weekday clinic administration also plausible."}
+    R: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Follow the show rota for a recreation job, with outdoor sports grounds work as the alternative."}
+    S: {kind: shift_worker, other: office_worker, reason: "ASSUMPTION Use customer service shifts as the cue for a service job, with weekday association work also plausible."}
+    T: {kind: shift_worker, other: outdoor_worker, reason: "ASSUMPTION Treat household work as care on a rota, with tending an outdoor garden also plausible."}
+    U: {kind: office_worker, other: shift_worker, reason: "ASSUMPTION Follow weekday programme meetings for a mission job, with reception shifts as the alternative."}

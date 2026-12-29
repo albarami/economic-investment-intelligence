@@ -53,7 +53,31 @@ class DataPolicy(unittest.TestCase):
         with self.assertRaises(DataPolicyBlocked):
             check_policy("synthetic", "string_parity")
 
-    def test_five_classes_and_effects_are_closed(self) -> None:
+    def test_conversation_plan_is_refused_for_every_provider(self) -> None:
+        """Decision 0280 item 1: its answer is no single label, so no gateway call takes it."""
+        for provider in ("none", "recorded", "jev"):
+            for kind in ("public", "synthetic", "project_text", "team_question"):
+                with (
+                    self.subTest(provider=provider, kind=kind),
+                    tempfile.TemporaryDirectory() as folder,
+                    patch.dict(os.environ, {"EII_DECISION_PROVIDER": provider}),
+                    patch.object(
+                        Gateway,
+                        "_provider",
+                        side_effect=AssertionError("policy must precede dispatch"),
+                    ),
+                ):
+                    gateway = Gateway(Path(folder), token_cap=1000)
+                    asked = request(
+                        decision_class="conversation_plan", input_class=kind
+                    )
+                    with self.assertRaisesRegex(
+                        DataPolicyBlocked, "BLOCKED_BY_DATA_POLICY"
+                    ):
+                        gateway.decide(asked)
+                    self.assertEqual(list(Path(folder).iterdir()), [])
+
+    def test_the_classes_and_effects_are_closed(self) -> None:
         self.assertEqual(
             set(CLASS_RULES),
             {
@@ -62,7 +86,11 @@ class DataPolicy(unittest.TestCase):
                 "brief_second_reader",
                 "question_route",
                 "string_parity",
+                "conversation_plan",
             },
+        )
+        self.assertEqual(
+            CLASS_RULES["conversation_plan"], ("experiment_first", "add_report_row")
         )
         self.assertEqual(
             CLASS_RULES["brief_second_reader"], ("admitted", "add_to_human_sample")

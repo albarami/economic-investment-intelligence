@@ -378,6 +378,7 @@ def valid_stock_row() -> dict[str, str]:
         "occupation_group": "1",
         "employer_sector": "private",
         "worksite_basis": "unknown",
+        "gender": "",
         "nationality_group": "syn_a",
     }
 

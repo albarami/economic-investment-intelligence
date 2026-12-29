@@ -94,7 +94,9 @@ def build_live_frame(
         tables[name] = cast("list[dict[str, Any]]", rows)
     sources.update(grids.sources)
     for key, reason in sorted(grids.coverage.items()):
-        report.append(f"grids: {key} {reason}")
+        # The separate generator input has its own coverage, outside this Public report.
+        if key != "population_weights":
+            report.append(f"grids: {key} {reason}")
     for kind, boundaries in (
         ("municipality", municipalities),
         ("zone", zones),

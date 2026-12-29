@@ -69,6 +69,12 @@
       ],
       "type": "string"
     },
+    "gender": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "nationality_group": {
       "type": "string"
     },

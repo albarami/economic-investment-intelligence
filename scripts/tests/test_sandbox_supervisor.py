@@ -16,8 +16,12 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from unittest.mock import patch
 
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import own_process as own
 import sandbox_support as support
 
 import sandbox_launch as launch
@@ -116,6 +120,153 @@ class SupervisorRules(unittest.TestCase):
         ):
             with self.assertRaises(ValueError, msg=bad):
                 supervisor.parse(bad)
+
+    def test_repeated_descriptors_are_refused(self) -> None:
+        for descriptors in ("3,3", "3,4,3"):
+            with self.subTest(descriptors=descriptors):
+                with self.assertRaisesRegex(ValueError, "^a descriptor is repeated$"):
+                    supervisor.parse(["42", "5", descriptors, "--", "/bin/true"])
+
+    def test_canonical_arguments_keep_values_and_order(self) -> None:
+        for launcher in (2, 42, 9999999999):
+            for descriptors in ((), (3,), (3, 4), (4, 3), (9999999999, 3)):
+                with self.subTest(launcher=launcher, descriptors=descriptors):
+                    self.assertEqual(
+                        supervisor.parse(
+                            [
+                                str(launcher),
+                                "5",
+                                ",".join(str(fd) for fd in descriptors),
+                                "--",
+                                "/bin/true",
+                                "argument",
+                            ]
+                        ),
+                        (launcher, 5, descriptors, ["/bin/true", "argument"]),
+                    )
+
+    def test_numbers_require_canonical_decimal_form(self) -> None:
+        for position in range(3):
+            for token in (
+                "+3",
+                " 3",
+                "3 ",
+                "0_3",
+                "1_0",
+                "03",
+                "٣",
+                "3,,4",
+                "1234567890" + "1",
+                "",
+                "-3",
+                "3\n",
+                "\uff13",
+            ):
+                arguments = ["42", "5", "6", "--", "/bin/true"]
+                # An empty descriptor item is malformed; an empty list is valid.
+                arguments[position] = "6," + token if position == 2 else token
+                with self.subTest(position=position, token=token):
+                    with self.assertRaisesRegex(
+                        ValueError,
+                        "^a process id or descriptor is not in canonical decimal form$",
+                    ):
+                        supervisor.parse(arguments)
+
+    def test_argument_words_are_absent_from_errors(self) -> None:
+        word = "invented_argument_canary"
+        for position in range(3):
+            arguments = ["42", "5", "6", "--", "/bin/true"]
+            arguments[position] = word
+            with self.subTest(position=position):
+                try:
+                    supervisor.parse(arguments)
+                except ValueError as error:
+                    self.assertNotIn(word, str(error))
+                    self.assertIsNone(error.__cause__)
+                    self.assertIsNone(error.__context__)
+                    self.assertEqual(
+                        str(error),
+                        "a process id or descriptor is not in canonical decimal form",
+                    )
+                else:
+                    self.fail("the argument word was accepted")
+
+    def test_argument_words_are_absent_from_stderr(self) -> None:
+        for position in range(3):
+            arguments = ["42", "5", "6", "--", "/bin/true"]
+            arguments[position] = "invented_argument_canary"
+            with self.subTest(position=position):
+                done = subprocess.run(
+                    [sys.executable, "-I", "-B", str(launch.SUPERVISOR), *arguments],
+                    env={},
+                    capture_output=True,
+                    text=True,
+                    timeout=20,
+                    check=False,
+                )
+                self.assertEqual(
+                    (done.returncode, done.stdout, done.stderr),
+                    (
+                        1,
+                        "",
+                        "sandbox supervisor: a process id or descriptor is not "
+                        "in canonical decimal form\n",
+                    ),
+                )
+
+    @settings(database=None, derandomize=True)
+    @given(
+        st.lists(
+            st.integers(min_value=6, max_value=9999999999),
+            min_size=1,
+            max_size=6,
+            unique=True,
+        )
+    )
+    def test_generated_descriptor_lists_round_trip_and_refuse_repeats(
+        self, descriptors: list[int]
+    ) -> None:
+        encoded = ",".join(str(fd) for fd in descriptors)
+        self.assertEqual(
+            supervisor.parse(["42", "5", encoded, "--", "/bin/true"]),
+            (42, 5, tuple(descriptors), ["/bin/true"]),
+        )
+        with self.assertRaisesRegex(ValueError, "^a descriptor is repeated$"):
+            supervisor.parse(
+                ["42", "5", encoded + "," + str(descriptors[0]), "--", "/bin/true"]
+            )
+
+    def test_usage_refusal_keeps_its_reason(self) -> None:
+        for arguments in (
+            ["42", "5", "", "--"],
+            ["42", "5", "", "wrong", "/bin/true"],
+            ["42", "5", "", "--", "true"],
+        ):
+            with self.subTest(arguments=arguments):
+                with self.assertRaises(ValueError) as caught:
+                    supervisor.parse(arguments)
+                self.assertEqual(
+                    str(caught.exception),
+                    "usage: LAUNCHER_PID CONTROL_FD FDS -- /PROGRAM [ARG ...]",
+                )
+
+    def test_range_refusal_keeps_its_reason(self) -> None:
+        for position, token in (
+            (0, "0"),
+            (0, "1"),
+            (1, "0"),
+            (1, "2"),
+            (2, "0"),
+            (2, "2"),
+            (2, "5"),
+        ):
+            arguments = ["42", "5", "6", "--", "/bin/true"]
+            arguments[position] = token
+            with self.subTest(position=position, token=token):
+                with self.assertRaisesRegex(
+                    ValueError, "^a process id or descriptor is out of range$"
+                ):
+                    supervisor.parse(arguments)
 
     def test_subreaper_refused_is_reported(self) -> None:
         with patch.object(supervisor, "_prctl", return_value=-1):
@@ -824,10 +975,7 @@ class _WatchedStat(launch._Stat):
 
 def _end(marker: str) -> None:
     for pid in support.marker_processes(marker):
-        try:
-            os.kill(pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
+        own.end_marked(pid, marker)
 
 
 def _fields(pid: int) -> list[str]:

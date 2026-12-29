@@ -1,4 +1,4 @@
-"""Closed offline decision vocabulary, from decision 0014 item 4."""
+"""Closed offline decision vocabulary, from decisions 0014 item 4 and 0280 item 1."""
 
 from dataclasses import dataclass
 from typing import Literal
@@ -9,6 +9,7 @@ DecisionClass = Literal[
     "brief_second_reader",
     "question_route",
     "string_parity",
+    "conversation_plan",
 ]
 Kind = Literal["yes_no", "choice", "ordinal"]
 Outcome = Literal[
@@ -25,7 +26,11 @@ CLASS_RULES = {
     "brief_second_reader": ("admitted", "add_to_human_sample"),
     "question_route": ("shadow", "record_shadow_route"),
     "string_parity": ("experiment_first", "record_experiment"),
+    "conversation_plan": ("experiment_first", "add_report_row"),
 }
+# Named in the closed list and refused for every provider: its answer is a plan, no
+# single label. Only the evaluation harness of decision 0280 takes it.
+REFUSED_CLASSES = ("conversation_plan",)
 KINDS = ("yes_no", "choice", "ordinal")
 OUTCOMES = (
     "DECIDED",

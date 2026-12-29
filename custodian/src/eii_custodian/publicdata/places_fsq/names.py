@@ -7,6 +7,7 @@ threshold is an argument because the pack has not fixed its number.
 
 from __future__ import annotations
 
+import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -36,8 +37,15 @@ class NameCheck:
 
 
 def normalise_collision_name(value: str) -> str:
-    """Case-fold, unify Arabic letter variants and drop the whole word SYN."""
-    folded = value.casefold().translate(_ARABIC)
+    """Apply DAT-14's Unicode normal form and SYN-20's whole-token rules."""
+    decomposed = unicodedata.normalize("NFKD", value).casefold()
+    folded = "".join(
+        char
+        for char in unicodedata.normalize("NFKD", decomposed)
+        if not unicodedata.category(char).startswith("M")
+        and char != "\u0640"
+        and unicodedata.category(char) != "Cf"
+    ).translate(_ARABIC)
     words = [word for word in folded.split() if word != _TOKEN]
     return " ".join(words)
 
@@ -90,6 +98,8 @@ def _collides(label: str, real_names: Sequence[str], limit: int) -> bool:
             continue
         if label == name or _contains_words(label_words, tuple(name.split())):
             return True
+        if abs(len(label) - len(name)) >= limit:
+            continue
         if edit_distance(label, name) < limit:
             return True
     return False

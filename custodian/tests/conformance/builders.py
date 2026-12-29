@@ -145,7 +145,9 @@ def _coverage(
             }
         ],
         "exclusions_none_reason": None,
-        "known_gaps": [],
+        "known_gaps": ["Employment gender: not drawn"]
+        if contract == "employment.v1"
+        else [],
         "months": [{"month": month, "status": "complete"} for month in months],
     }
 
@@ -162,6 +164,7 @@ def employment_row(**overrides: str) -> dict[str, str]:
         "occupation_code": "1111",
         "employer_sector": "private",
         "worksite_basis": "registered_address",
+        "gender": "",
         "nationality_group": GROUPS[0],
     }
     row.update(overrides)
@@ -310,7 +313,9 @@ def write_release(
         column_types,
         contracts,
         finish_manifest,
+        root_markers,
         table_item,
+        table_markers,
     )
 
     window = window_period or "2026-01/2026-01"
@@ -346,6 +351,7 @@ def write_release(
                     rows,
                     column_types(name, columns, rows),
                     connection=writer,
+                    metadata=table_markers(name),
                 )
                 payload = path.read_bytes()
                 item = table_item(
@@ -356,6 +362,7 @@ def write_release(
     finally:
         writer.close()
     manifest: dict[str, object] = {
+        **root_markers(kind, filled),
         "release_kind": kind,
         "release_id": "ab" * 32,
         "release_contract_version": "release.v1",
