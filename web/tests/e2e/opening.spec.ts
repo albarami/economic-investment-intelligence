@@ -3424,6 +3424,77 @@ for (const lang of ['en', 'ar'] as const) {
     expect(await toggle.getAttribute('aria-expanded')).toBe('false');
   });
 
+  test(`Mounted bar words and targets (${lang})`, async ({ page, mounted }) => {
+    await namedAnswer(page, mounted.origin, lang, 360, 640);
+    const bar = page.locator('.topbar');
+    const language = bar.locator('[data-control="language"]');
+    await expect(language).toHaveText(text(lang, 'language.switch'));
+    for (const [width, height] of [
+      [320, 640],
+      [320, 740],
+      ...phones,
+      [360, 641],
+      [768, 1024],
+      [1024, 768],
+      [1366, 768],
+      [1440, 900],
+      [1920, 1080],
+      [2560, 1440],
+      [3413, 1440],
+      [3440, 1440],
+      [3840, 2160],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      const faults = await bar.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        const issues = [];
+        if (innerWidth < 768 && box.height > 56)
+          issues.push(['bar height', box.height]);
+        for (const button of node.querySelectorAll('button')) {
+          if (!button.checkVisibility()) continue;
+          const b = button.getBoundingClientRect();
+          const name = button.dataset.control ?? button.className;
+          if (
+            Math.min(b.width, b.height) < 44 ||
+            b.left < 0 ||
+            b.right > innerWidth ||
+            b.top < box.top ||
+            b.bottom > box.bottom
+          )
+            issues.push([name, 'target', b.toJSON()]);
+          const walker = document.createTreeWalker(
+            button,
+            NodeFilter.SHOW_TEXT,
+          );
+          const range = document.createRange();
+          while (walker.nextNode()) {
+            const run = walker.currentNode;
+            if (getComputedStyle(run.parentElement!).clipPath !== 'none')
+              continue;
+            for (const word of run.textContent!.matchAll(/\S+/g)) {
+              range.setStart(run, word.index);
+              range.setEnd(run, word.index + word[0].length);
+              const rects = [...range.getClientRects()];
+              if (
+                rects.length !== 1 ||
+                rects.some(
+                  (r) =>
+                    r.left < b.left ||
+                    r.right > b.right ||
+                    r.top < b.top ||
+                    r.bottom > b.bottom,
+                )
+              )
+                issues.push([name, word[0], rects.map((r) => r.toJSON())]);
+            }
+          }
+        }
+        return issues;
+      });
+      expect.soft(faults, `whole words at ${width}x${height}`).toEqual([]);
+    }
+  });
+
   test(`Mounted layout answer label, value and period (${lang})`, async ({
     page,
     mounted,

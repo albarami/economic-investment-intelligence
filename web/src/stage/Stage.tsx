@@ -755,14 +755,16 @@ export function Stage({
       />
       {!compactControls && evidence}
       {legend ? (
-        <ActiveLegend
-          mounted={legend}
-          language={language}
-          clock={clock}
-          onOpen={onOpenChain ?? (() => undefined)}
-          onOpenLayer={(id, layer) => onOpenChain?.(id, undefined, layer)}
-          note={small ? note : null}
-        />
+        <MapDialogButton language={language} legend inert={inert}>
+          <ActiveLegend
+            mounted={legend}
+            language={language}
+            clock={clock}
+            onOpen={onOpenChain ?? (() => undefined)}
+            onOpenLayer={(id, layer) => onOpenChain?.(id, undefined, layer)}
+            note={small ? note : null}
+          />
+        </MapDialogButton>
       ) : (
         small && note
       )}
@@ -1190,47 +1192,71 @@ function useSmallArea(
   return enabled && small;
 }
 
-function CreditButton({
+/** The key stays inline where it fits. A short map offers the same content
+ * in the same kind of keyboard-accessible dialog as the full credits. */
+function MapDialogButton({
   language,
   children,
+  legend = false,
+  inert,
 }: {
   language: Language;
-  children: ReactElement[];
+  children: ReactElement | ReactElement[];
+  legend?: boolean;
+  inert?: boolean;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
-  const label = text(language, 'mapModes.credits');
+  const label = text(language, legend ? 'opening.legend' : 'mapModes.credits');
   useLayoutEffect(() => {
-    if (open) dialog.current?.showModal();
-  }, [open]);
+    // A chip can open the source drawer. Suspend the native modal until
+    // the shell returns focus to that same chip in the still-mounted key.
+    if (inert) dialog.current?.close();
+    else if (open) dialog.current?.showModal();
+  }, [open, inert]);
+  const restoreFocus = () => {
+    setOpen(false);
+    trigger.current?.focus();
+  };
+  const close = () => {
+    dialog.current?.close();
+    // A key can reopen before the native close event. That event can
+    // also come from suspending the key behind a source drawer.
+    if (legend) restoreFocus();
+  };
   return (
     <>
       <button
         type="button"
         ref={trigger}
+        className={legend ? 'key-toggle' : undefined}
+        dir={direction(language)}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
         {label}
+        {legend && <span aria-hidden="true" />}
       </button>
+      {legend && !open && children}
       {open && (
         <dialog
           ref={dialog}
+          dir={direction(language)}
           aria-label={label}
+          // Escape in the source drawer can also send a native cancel to
+          // the just-restored key. Only a keydown inside it should close it.
+          onCancel={legend ? (event) => event.preventDefault() : undefined}
           onKeyDown={(event) => {
             // AreaOutline listens for Escape on the document.
             if (event.key !== 'Escape') return;
             event.stopPropagation();
             event.preventDefault();
-            event.currentTarget.close();
+            close();
           }}
-          onClose={() => {
-            setOpen(false);
-            trigger.current?.focus();
-          }}
+          onClose={legend ? undefined : restoreFocus}
         >
-          <button type="button" onClick={() => dialog.current?.close()}>
+          <button type="button" onClick={close}>
             {text(language, 'drawer.close')}
           </button>
           {children}
@@ -1332,10 +1358,10 @@ export function MapCredits({
         <AnswerSubjectCredits subject={subject} language={language} />
       )}
       {compact && buildings ? (
-        <CreditButton language={language}>
+        <MapDialogButton language={language}>
           {base}
           {buildings}
-        </CreditButton>
+        </MapDialogButton>
       ) : (
         buildings
       )}
