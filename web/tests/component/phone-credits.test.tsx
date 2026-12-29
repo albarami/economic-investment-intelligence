@@ -45,7 +45,7 @@ afterEach(() => {
 
 const licence = {
   en: 'Map data: Open Database License (ODbL)',
-  ar: 'بيانات الخريطة: ترخيص قاعدة البيانات المفتوحة (ODbL)',
+  ar: 'بيانات الخريطة: رخصة قاعدة البيانات المفتوحة (ODbL)',
 };
 
 // All notices and both credited heights, as in credit-strip-lines.
