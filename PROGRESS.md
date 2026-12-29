@@ -77517,3 +77517,19 @@ Each box, with its tests by file and full name and their result; a number says h
 | Who found it | The reader of the nineteen boxes, as a comment that does not block. |
 | Run for this entry | The checks of the documents and of the tree, and the test files that read TASKS.md or PROGRESS.md; the pull request gives their result. |
 | Not run for this entry | The whole test; no code changes with it. |
+
+## The mutation runner finds the repository's files again (2026-12-29)
+
+| Item | Record |
+|---|---|
+| Task | S1-T20, on main `8e3bf26842ea` |
+| What was wrong | A package runs under mutation in a disposable copy. Tests that read a file of the repository from their own place did not find it there, so `scripts/mutation.py` stopped with an error for modules with such tests. |
+| What changed | The disposable copy now holds the files that git lists at the places where the tests look for them. The changed module is still the one that is imported. A missing file or a link in a source path is refused. The closed list of deselected tests, the time limits and the judgement of survivors are unchanged. |
+| Commit | `5c523452`: two files, `scripts/mutation.py` and `scripts/tests/mutation_runner.py`, the same bytes as those that were read. |
+| Read | S4L3-MUTROOTRD.rv3, Moonshot, APPROVED, no finding, after two rejected forms. |
+| Planted faults | Five, each red at its named test, each file put back and green again, as the builder recorded them. |
+| Run on this content | `scripts.tests.mutation_runner`, exit 0. An earlier run of the same tests was stopped by a limit of 110 seconds that was too short for them; it had shown no failure. |
+| Not run for this entry | The whole test and the hosted checks; the pull request gives their result. |
+| Personas | A senior engineer of test tools; the reader is a strict reviewer of another maker. |
+| Skills used for this entry | project-orientation, task-standards, sanad-provenance, verification-before-completion, muhasabah-gate, github-flow. |
+| Not claimed | No module is newly proved by it, and no surviving change is explained. |
