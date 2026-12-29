@@ -34,6 +34,36 @@
   value: "0.30"
   range: ["0.10", "0.50"]
   sweep: ["0.10", "0.30", "0.50"]
+"wage.employer_effect_sigma":
+  status: ASSUMED
+  value: "0.20"
+  range: ["0.05", "0.40"]
+  sweep: ["0.05", "0.20", "0.40"]
+"wage.flat_scale_share":
+  status: ASSUMED
+  value: "0.25"
+  range: ["0.10", "0.40"]
+  sweep: ["0.10", "0.25", "0.40"]
+"wage.heap_at_minimum":
+  status: ASSUMED
+  value: "0.40"
+  range: ["0.20", "0.60"]
+  sweep: ["0.20", "0.40", "0.60"]
+"wage.zero_pay_rate":
+  status: ASSUMED
+  value: "0.01"
+  range: ["0.002", "0.03"]
+  sweep: ["0.002", "0.01", "0.03"]
+"wage.late_filing_rate":
+  status: ASSUMED
+  value: "0.05"
+  range: ["0.02", "0.10"]
+  sweep: ["0.02", "0.05", "0.10"]
+"wage.nominal_drift":
+  status: ASSUMED
+  value: "0.01"
+  range: ["0", "0.03"]
+  sweep: ["0", "0.01", "0.03"]
 # S4-T03 Part A2. The December pay reference (decision 0051 items 1 to 8).
 "pop.coverage_exclusions":
   status: ANCHORED
