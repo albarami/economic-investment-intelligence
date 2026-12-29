@@ -721,6 +721,7 @@
 - OPTIONS: **Recommendation:** the owner names the tasks, or records that they stay unnamed. Alternative: infer task ids from neighbouring tasks, which was refused.
 - NEEDED BY: the owner, before those four bodies are built.
 - UPDATE: 2026-12-09, answer under the owner's delegation of 2026-12-09 at 02:26 Qatar time, confirmed by the advisor on 2026-12-09 at 02:27:54 Qatar time (lead rulings L-4377 and L-4378): task S3-T28 builds the `public_only` bodies of `build-release` and `load-release` under accepted [decision 0071](docs/decisions/0071-after-go-live-operations-and-continuous-promotion.md) item 5; none is named yet for the serving body of `up`, the body of `down`, `build-world` and the `protected` body of `build-release`. This line does not close the item.
+- UPDATE: 2026-12-29, added with proposed [decision 0308](docs/decisions/0308-release-coverage-and-the-first-area-views-in-slice-five.md): `build-world` has its task. S4-T05 box 8 in TASKS.md asks for it, with the inputs of S4-T02, so no other task is needed. For the `protected` body of `build-release`, S5-T04 is proposed as the single home; the owner has not answered (question 5 of that record). The serving body of `up` and the body of `down` stay open as they are. This line does not close the item.
 
 ## OI-85 — A check for the reference notes, and the files it changes
 
