@@ -7,9 +7,11 @@ case is a stand-in, so nothing here is two-store evidence.
 import asyncio
 import json
 import re
+import shutil
 from collections import deque
 from collections.abc import Mapping
 from contextlib import closing, contextmanager
+from copy import deepcopy
 from dataclasses import replace
 from datetime import date
 from decimal import Decimal
@@ -100,7 +102,14 @@ def route(mode, minutes, lat, lon):
 def released(folder, change=None, wait=True):
     """The mounted application over one invented release, closed at the end."""
     identity = build_fixture(folder, cards=True, point_zones=True, change=change)
-    _folder, _identity, rows = load_cards(folder, identity)
+    with serving(load_cards(folder, identity), wait) as held:
+        yield held
+
+
+@contextmanager
+def serving(loaded, wait=True):
+    """The mounted application over a release that is made and loaded."""
+    folder, identity, rows = loaded
     with (
         closing(EmbeddedStore(folder / "release.duckdb", identity, PACKAGED)) as store,
         closing(LocalLedger(folder.with_name(folder.name + ".sqlite"))) as ledger,
@@ -122,14 +131,60 @@ def released(folder, change=None, wait=True):
 
 
 @pytest.fixture(scope="module")
-def mounted(tmp_path_factory):
-    with released(tmp_path_factory.mktemp("point-context")) as held:
+def made(tmp_path_factory):
+    """The unchanged release, made and loaded once. Nobody opens this folder:
+    each test that needs it for itself gets a copy (``copied``)."""
+    folder = tmp_path_factory.mktemp("point-context")
+    return load_cards(folder, build_fixture(folder, cards=True, point_zones=True))
+
+
+@contextmanager
+def copied(made, place):
+    """A new application over a copy of its own of the unchanged release."""
+    folder, identity, rows = made
+    shutil.copytree(folder, place)
+    with serving((place, identity, deepcopy(rows))) as held:
+        yield held
+
+
+@pytest.fixture(scope="module")
+def mounted(made, tmp_path_factory):
+    with copied(made, tmp_path_factory.mktemp("point-mounted") / "own") as held:
         yield held
 
 
 @pytest.fixture
 def client(mounted):
     return Client(mounted[0])
+
+
+def files_of(folder):
+    """Every file below the folder with its bytes."""
+    return {
+        str(path.relative_to(folder)): path.read_bytes()
+        for path in folder.rglob("*")
+        if path.is_file()
+    }
+
+
+def test_no_copy_of_the_release_knows_what_another_one_wrote(tmp_path, made):
+    """One copy is written over whole; the first release and the next copy are
+    as they were, and the next one still answers."""
+    folder, _identity, rows = made
+    files, tables = files_of(folder), deepcopy(rows)
+    assert files and tables["zone"]
+    with copied(made, tmp_path / "one") as held:
+        assert files_of(tmp_path / "one") == files and held[3] == tables
+        held[3]["zone"][0].clear()
+        held[3].clear()
+    for name in files:
+        (tmp_path / "one" / name).write_bytes(b"INVENTED")
+    (tmp_path / "one" / "another").write_bytes(b"INVENTED")
+    assert files_of(folder) == files and rows == tables
+    with copied(made, tmp_path / "two") as held:
+        assert files_of(tmp_path / "two") == files and held[3] == tables
+        visitor = Client(held[0])
+        assert answered(ask(visitor, area(visitor, RING)))["status"] == "OK"
 
 
 def area(client, point, mode="distance", cutoff=500):
@@ -1979,10 +2034,10 @@ def test_read_that_nothing_compares_gives_no_answer(client, mounted, monkeypatch
     refused_chain(mounted, good)
 
 
-def test_mount_holds_only_rows_that_the_receipt_counts(tmp_path):
+def test_mount_holds_only_rows_that_the_receipt_counts(tmp_path, made):
     """The rows that a read is compared with are the ones that were loaded."""
     folder = tmp_path / "own"
-    with released(folder) as (_app, store, _ledger, _rows):
+    with copied(made, folder) as (_app, store, _ledger, _rows):
         path = folder / "load_receipt.json"
         saved = path.read_text(encoding="utf-8")
         told = {}
@@ -2893,9 +2948,9 @@ class Slotted:
         self.at = at
 
 
-def test_walk_finds_a_position_that_is_kept(tmp_path):
+def test_walk_finds_a_position_that_is_kept(tmp_path, made):
     """The walk itself: a text, a number or a key at any depth is found."""
-    with released(tmp_path / "walk") as held:
+    with copied(made, tmp_path / "walk") as held:
         app = held[0]
         good = area(Client(app), APART)
         assert named_in(kept_for(app), good, APART) == ([], [])
@@ -2915,9 +2970,9 @@ def test_walk_finds_a_position_that_is_kept(tmp_path):
         assert named_in(kept_for(app), good, APART) == ([], [])
 
 
-def test_session_keeps_no_position(tmp_path, capfd, caplog):
+def test_session_keeps_no_position(tmp_path, made, capfd, caplog):
     """After an answer with Facts nothing kept for the seat names the place."""
-    with released(tmp_path / "kept") as held:
+    with copied(made, tmp_path / "kept") as held:
         app, _store, ledger, _rows = held
         visitor = Client(app)
         good = area(visitor, APART)
@@ -3001,9 +3056,9 @@ def chain_of(held, fact, binding):
     }
 
 
-def test_every_chain_of_an_answer_opens_for_its_seat_alone(tmp_path):
+def test_every_chain_of_an_answer_opens_for_its_seat_alone(tmp_path, made):
     """The body of each chain, field by field; another seat is told nothing."""
-    with released(tmp_path / "chains") as held:
+    with copied(made, tmp_path / "chains") as held:
         app = held[0]
         visitor = Client(app)
         body = answered(ask(visitor, area(visitor, RING)))
@@ -3200,9 +3255,9 @@ def asked_by_the_page(layer):
 
 
 @pytest.fixture(scope="module")
-def layer_alone(tmp_path_factory):
+def layer_alone(made, tmp_path_factory):
     """The release and each chain of the layer where nobody asked for a point."""
-    with released(tmp_path_factory.mktemp("layer-alone")) as held:
+    with copied(made, tmp_path_factory.mktemp("layer-alone") / "own") as held:
         visitor = Client(held[0])
         layer = answered(visitor.get(HERO))
         yield held[1].release_id, {key: chain(visitor, key) for key in facts_of(layer)}
@@ -3210,11 +3265,11 @@ def layer_alone(tmp_path_factory):
 
 @pytest.mark.parametrize("name", ORDERS)
 def test_fact_of_a_layer_and_of_a_point_answer_opens_as_the_layer_shows_it(
-    tmp_path, layer_alone, name
+    tmp_path, made, layer_alone, name
 ):
     """Whichever was asked first, the layer's chains are those of a layer alone."""
     release_id, alone = layer_alone
-    with released(tmp_path / "both") as held:
+    with copied(made, tmp_path / "both") as held:
         assert held[1].release_id == release_id
         visitor, _good, layer, body = both(held, ORDERS[name])
         (multiple,) = body["payload"]["multiple"]
@@ -3230,9 +3285,10 @@ def test_fact_of_a_layer_and_of_a_point_answer_opens_as_the_layer_shows_it(
 
 def test_multiple_that_no_layer_has_shown_opens_as_the_point_answer_binds_it(
     tmp_path,
+    made,
 ):
     """A chain that only a point answer holds keeps the binding of that answer."""
-    with released(tmp_path / "alone") as held:
+    with copied(made, tmp_path / "alone") as held:
         visitor, _good, _layer, body = both(held, ("point",))
         (multiple,) = body["payload"]["multiple"]
         key = multiple["fact_id"]
@@ -3256,13 +3312,13 @@ def test_line_lost_from_a_chain_that_a_layer_shows_later_is_refused(
 
 
 def test_layer_fact_of_another_lineage_gives_its_binding_to_no_kept_chain(
-    tmp_path, monkeypatch
+    tmp_path, made, monkeypatch
 ):
     """The binding of a layer goes only with the lineage that the layer showed."""
     from eii_core.facts import Fact
     from eii_product.api.release import Binding
 
-    with released(tmp_path / "other-lineage") as held:
+    with copied(made, tmp_path / "other-lineage") as held:
         visitor, _good, _layer, body = both(held, ("point",))
         key = body["payload"]["multiple"][0]["fact_id"]
         fact = Fact.model_validate(facts_of(body)[key])
@@ -3275,9 +3331,9 @@ def test_layer_fact_of_another_lineage_gives_its_binding_to_no_kept_chain(
 
 
 @pytest.mark.parametrize("name", ORDERS)
-def test_session_keeps_no_position_beside_a_layer(tmp_path, name):
+def test_session_keeps_no_position_beside_a_layer(tmp_path, made, name):
     """After both requests and every opening nothing kept names the place."""
-    with released(tmp_path / "walked") as held:
+    with copied(made, tmp_path / "walked") as held:
         app = held[0]
         visitor, good, layer, body = both(held, ORDERS[name], APART)
         assert set(facts_of(layer)) & set(facts_of(body))
@@ -3290,9 +3346,9 @@ def test_session_keeps_no_position_beside_a_layer(tmp_path, name):
         assert named_in(leaves, good, APART) == ([], [])
 
 
-def test_any_order_of_requests_gives_the_shared_fact_one_binding(tmp_path):
+def test_any_order_of_requests_gives_the_shared_fact_one_binding(tmp_path, made):
     """Any order of point and layer requests: the layer's binding once it is shown."""
-    with released(tmp_path / "orders") as held:
+    with copied(made, tmp_path / "orders") as held:
         mount = held[0].state.release_mount
         visitor, stranger = Client(held[0]), Client(held[0])
         good = area(visitor, RING)
