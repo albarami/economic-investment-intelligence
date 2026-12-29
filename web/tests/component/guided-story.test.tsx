@@ -9,30 +9,42 @@ import {
   render,
   screen,
 } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
+import * as layers from '../../src/api/public-layer';
+import * as opening from '../../src/api/public-opening';
 import { MountedPublicShell } from '../../src/app/MountedPublicShell';
+import type { Fact } from '../../src/facts/types';
+import { text } from '../../src/i18n';
+import { PublicStory } from '../../src/journeys/PublicStory';
+import * as picker from '../../src/journeys/ResolvePicker';
 import {
   GUIDED_STEPS,
   guidedSteps,
   showGuidedStep,
 } from '../../src/journeys/GuidedStory';
+import type { LayerPayload } from '../../src/stage/layers/payload';
 import {
+  dispatch,
   registerPort,
   releaseAreaClient,
   releasePort,
   resetArea,
+  submitArea,
   submitPlaceArea,
 } from '../../src/state/area-actions';
-import { registerInventedArea } from '../fixtures/mounted-story';
+import { getArea } from '../../src/state/store';
+import replies from '../fixtures/public-layer-responses.json';
+import {
+  InventedResolvePicker,
+  registerInventedArea,
+} from '../fixtures/mounted-story';
 import { plainPort } from '../fixtures/plain-port';
+import { answersTo } from '../fixtures/press';
+import { contextInput, contextPayloads } from '../fixtures/public-context';
+import { routeInput, routeRegistry } from '../fixtures/public-route-registry';
 
 vi.mock('../../src/api/release', () => ({
   loadBasemapUrl: async () => null,
-}));
-
-vi.mock('../../src/journeys/ResolvePicker', async () => ({
-  ResolvePicker: (await import('../fixtures/mounted-story'))
-    .InventedResolvePicker,
 }));
 
 const scrolled = vi.fn();
@@ -40,6 +52,7 @@ const picked = vi.fn();
 let port = 0;
 
 beforeEach(() => {
+  vi.spyOn(picker, 'ResolvePicker').mockImplementation(InventedResolvePicker);
   Element.prototype.scrollIntoView = scrolled;
   HTMLSelectElement.prototype.showPicker = picked;
 });
@@ -50,6 +63,7 @@ afterEach(() => {
   releasePort(port);
   port = 0;
   releaseAreaClient();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   scrolled.mockReset();
   picked.mockReset();
@@ -74,7 +88,7 @@ function current(container: HTMLElement): string | null {
     .getAttribute('data-guided-step');
 }
 
-function move(name: 'Next' | 'Back') {
+function move(name: 'Next' | 'Back' | 'التالي' | 'السابق') {
   fireEvent.click(screen.getByRole('button', { name }));
 }
 
@@ -266,3 +280,362 @@ for (const language of ['en', 'ar'] as const)
     planted.remove();
     sheet.remove();
   });
+
+function guideStyles() {
+  const styles = document.createElement('style');
+  styles.textContent = readFileSync('src/atlas/guided.css', 'utf8');
+  document.head.append(styles);
+  onTestFinished(() => styles.remove());
+}
+
+function answerButton(container: HTMLElement) {
+  return container.querySelector<HTMLButtonElement>(
+    '[data-action="story-next"]',
+  )!;
+}
+
+function marks(container: HTMLElement) {
+  return [...container.querySelectorAll('[data-part="guided"] li')].map(
+    (item) => item.querySelector('[role="img"]')?.getAttribute('aria-label'),
+  );
+}
+
+async function drawArea() {
+  await act(async () => {
+    dispatch({ type: 'select-tool', tool: 'polygon' });
+    for (const [x, y] of [
+      [40, 40],
+      [240, 40],
+      [240, 200],
+      [40, 40],
+    ] as const)
+      dispatch({ type: 'pointer', x, y, pointerType: 'mouse' });
+    await submitArea();
+  });
+}
+
+function serveView(
+  sameRelease: boolean,
+  visible = true,
+  key: 'zone_electricity_growth' | 'night_lights' = 'zone_electricity_growth',
+) {
+  // The zone and the area fixtures come from different invented releases.
+  const body = structuredClone(replies[key]) as unknown as {
+    facts: Fact[];
+    payload: LayerPayload;
+  };
+  const layer = body.payload.layers[0]!;
+  layer.visible = visible;
+  if (sameRelease) {
+    const { releaseId } = contextInput().releases[0]!;
+    for (const fact of body.facts) fact.release_id = releaseId;
+  }
+  vi.spyOn(layers, 'loadPublicLayer').mockResolvedValue({
+    status: 'ok',
+    input: routeInput(body),
+    registry: routeRegistry(body),
+    payload: body.payload,
+  });
+  return layer.features[0]!.feature_id;
+}
+
+const words = {
+  en: {
+    next: 'Next',
+    back: 'Back',
+    draw: 'Draw an area on the map',
+    first: 'Start with a place',
+    missing: 'Reading the map doesn’t choose a place or set the required area.',
+    needed: 'An area is required.',
+    byName: 'Choose a place and a size',
+    pin: 'Choose a spot on the map',
+    scope: 'This guide explores a single site through different map views.',
+    around: 'Area around INVENTED-Garden',
+    name: 'INVENTED-Garden',
+    map: 'Explore the map',
+    done: 'Done',
+    open: 'Not done',
+  },
+  ar: {
+    next: 'التالي',
+    back: 'السابق',
+    draw: 'ارسم منطقة على الخريطة',
+    first: 'البدء باختيار مكان',
+    missing: 'تصفّح الخريطة لا يختار مكانًا ولا يحدّد المنطقة المطلوبة.',
+    needed: 'يلزم تحديد المنطقة.',
+    byName: 'اختر مكانًا وحدّد نطاقه',
+    pin: 'اختيار نقطة على الخريطة',
+    scope: 'في هذه الجولة نستكشف موقعًا محددًا وما تعرضه الخريطة عنه.',
+    around: 'المنطقة حول حديقة مخترعة',
+    name: 'حديقة مخترعة',
+    map: 'استكشف الخريطة',
+    done: 'اكتملت',
+    open: 'لم تكتمل',
+  },
+} as const;
+
+for (const language of ['en', 'ar'] as const) {
+  const copy = words[language];
+  const { open, done } = copy;
+
+  it(`explains the empty area step and disabled action (${language})`, () => {
+    const { container } = start(language);
+    move(copy.next);
+    expectStep(container, 'area');
+    const heading = container.querySelector('[data-step="area"]')!;
+    expect(heading.textContent).toBe(copy.draw);
+    expect(
+      screen.queryByRole('button', {
+        name: copy.back,
+        description: copy.first,
+      }),
+    ).not.toBeNull();
+    const answer = answerButton(container);
+    expect(answer.disabled).toBe(true);
+    expect(answer.nextElementSibling?.textContent).toBe(copy.missing);
+    expect(
+      screen.queryByRole('button', {
+        name: text(language, 'story.next'),
+        description: copy.missing,
+      }),
+    ).toBe(answer);
+  });
+
+  it(`names the chosen place only until a drawing replaces it (${language})`, async () => {
+    const { container } = start(language);
+    fireEvent.click(screen.getByRole('button', { name: 'INVENTED-place' }));
+    move(copy.next);
+    const step = container.querySelector('[data-step="area"]')!;
+    expect(step.querySelector('bdi')?.textContent).toBe(copy.name);
+    expect(step.textContent).toBe(copy.around);
+    guideStyles();
+    const repeated = container.querySelector('[data-part="place-selected"]')!;
+    expect(getComputedStyle(repeated).display).toBe('none');
+    expect(getComputedStyle(step).display).not.toBe('none');
+    expect(screen.queryByText(copy.first)).toBeNull();
+    expect(marks(container)).toEqual([done, open, open, open]);
+    expect(answerButton(container).nextElementSibling?.textContent).toBe(
+      copy.needed,
+    );
+    expect(screen.queryByText(copy.missing)).toBeNull();
+    await drawArea();
+    expect(step.textContent).not.toContain(copy.name);
+    expect(container.querySelector('[data-part="place-selected"]')).toBeNull();
+    expect(marks(container)).toEqual([open, done, open, open]);
+  });
+
+  it(`allows an area without a place and withdraws the reason (${language})`, async () => {
+    const { container } = start(language);
+    expect(
+      screen
+        .queryByRole('button', { name: copy.next })
+        ?.hasAttribute('disabled'),
+    ).toBe(false);
+    move(copy.next);
+    expect(current(container)).toBe('area');
+    await drawArea();
+    expect(getArea().presented?.showLayers).toBe(true);
+    const answer = answerButton(container);
+    expect(answer.disabled).toBe(false);
+    expect(answer.hasAttribute('aria-describedby')).toBe(false);
+    expect(screen.queryByText(copy.missing)).toBeNull();
+    expect(screen.queryByText(copy.needed)).toBeNull();
+    expect(marks(container)).toEqual([open, done, open, open]);
+    move(copy.next);
+    expectStep(container, 'layers');
+    move(copy.next);
+    expect(document.activeElement).toBe(answer);
+  });
+
+  it(`offers a pin after a search miss without replacing the miss (${language})`, async () => {
+    vi.mocked(picker.ResolvePicker).mockRestore();
+    const { container } = start(language);
+    vi.stubGlobal('fetch', async () =>
+      Response.json({
+        tool: 'resolve',
+        status: 'NO_DATA',
+        engine: 'embedded',
+        call_id: 'INVENTED-call',
+        release_id: 'INVENTED-release',
+        facts: [],
+        blocks: [],
+        caveat_keys: [],
+        payload: null,
+      }),
+    );
+    const field = screen.getByLabelText(text(language, 'draw.namedPlace'));
+    fireEvent.change(field, { target: { value: 'INVENTED-Cloud' } });
+    await act(async () => fireEvent.submit(field.closest('form')!));
+    expect(screen.queryByText(text(language, 'draw.noMatch'))).not.toBeNull();
+    expect(current(container)).toBe('place');
+    const next = screen.queryByRole('button', {
+      name: copy.next,
+      description: copy.pin,
+    });
+    expect(next).not.toBeNull();
+    fireEvent.click(next!);
+    expectStep(container, 'area');
+  });
+
+  it.each([true, false])(
+    `reads a zone without completing a step (${language}, same release %s)`,
+    async (sameRelease) => {
+      const zone = serveView(sameRelease);
+      const { container } = start(language);
+      await act(async () => undefined);
+      expect(answersTo(container, zone)).toBe(true);
+      expect(getArea().presented).toBeNull();
+      expect(current(container)).toBe('place');
+      expect(marks(container)).toEqual([open, open, open, open]);
+      expect(screen.queryAllByText(copy.missing)).toHaveLength(1);
+      move(copy.next);
+      expect(marks(container)).toEqual([open, open, open, open]);
+      expect(screen.queryAllByText(copy.missing)).toHaveLength(1);
+      await drawArea();
+      expect(!!getArea().filtered).toBe(sameRelease);
+      expect(marks(container)).toEqual([
+        open,
+        done,
+        sameRelease ? done : open,
+        open,
+      ]);
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: text(language, 'atlas.layer.hide'),
+        }),
+      );
+      expect(marks(container)).toEqual([open, done, open, open]);
+    },
+  );
+
+  it(`leaves the map step open when the supplied view is invisible (${language})`, async () => {
+    serveView(true, false);
+    const { container } = start(language);
+    await drawArea();
+    expect(getArea().filtered?.layers[0]?.visible).toBe(false);
+    expect(marks(container)).toEqual([open, done, open, open]);
+    expect(
+      container.querySelector('[data-done="true"]')?.closest('li')?.dataset
+        .step,
+    ).toBe('area');
+  });
+
+  it(`leaves a hidden view incomplete while the clock retains it (${language})`, async () => {
+    const { container } = start(language);
+    serveView(true, true, 'night_lights');
+    await act(async () =>
+      fireEvent.change(container.querySelector('.layer-chooser select')!, {
+        target: { value: 'night_lights' },
+      }),
+    );
+    await drawArea();
+    expect(marks(container)).toEqual([open, done, done, open]);
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: text(language, 'atlas.layer.hide'),
+      }),
+    );
+    expect(getArea().filtered?.layers[0]?.key).toBe('night_lights');
+    expect(marks(container)).toEqual([open, done, open, open]);
+  });
+
+  it(`returns to the search in one press with the scope at entry (${language})`, () => {
+    const { container } = start(language);
+    move(copy.next);
+    expect(screen.queryByText(copy.scope)).toBeNull();
+    move(copy.back);
+    expectStep(container, 'place');
+    const guide = container.querySelector('[data-part="guided"]')!;
+    expect(guide.textContent).toContain(copy.scope);
+    expect(guide.querySelector('[data-step="layers"]')?.textContent).toBe(
+      copy.map,
+    );
+    expect(guide.textContent).not.toMatch(/\p{Nd}/u);
+    expect(
+      guide.closest(language === 'ar' ? '[dir="rtl"]' : '[dir="ltr"]'),
+    ).not.toBeNull();
+  });
+
+  it(`offers the available route when the map is absent (${language})`, () => {
+    const { container } = start(language, false);
+    expect(screen.queryByText(copy.pin)).toBeNull();
+    move(copy.next);
+    expect(container.querySelector('[data-step="area"]')?.textContent).toBe(
+      copy.byName,
+    );
+    expect(answerButton(container).nextElementSibling?.textContent).toBe(
+      copy.needed,
+    );
+    move(copy.back);
+    expectStep(container, 'place');
+  });
+
+  it(`describes just the missing area beside an existing answer (${language})`, () => {
+    port = registerPort(plainPort(320, 320));
+    const panel = (pending: boolean) => (
+      <div className="atlas">
+        <PublicStory
+          besideAnswer
+          language={language}
+          registry={null}
+          cards={[]}
+          pending={pending}
+          failed={false}
+          onRun={vi.fn()}
+          onReset={vi.fn()}
+          onOpen={vi.fn()}
+        />
+      </div>
+    );
+    const { container, rerender } = render(panel(false));
+    guideStyles();
+    const toggle = container.querySelector('.story-selection summary')!;
+    fireEvent.click(toggle);
+    expect(
+      screen.queryByRole('button', {
+        name: text(language, 'story.next'),
+        description: copy.needed,
+      }),
+    ).toBe(answerButton(container));
+    expect(screen.queryByText(copy.missing)).toBeNull();
+    expect(container.querySelector('.guided-story')).toBeNull();
+    const reason = answerButton(container).nextElementSibling!;
+    expect(getComputedStyle(reason).display).not.toBe('none');
+    fireEvent.click(toggle);
+    expect(getComputedStyle(reason).display).toBe('none');
+    rerender(panel(true));
+    expect(screen.queryByText(copy.needed)).toBeNull();
+    expect(screen.queryByRole('status')?.textContent).toBe(
+      text(language, 'story.loading'),
+    );
+  });
+
+  it(`keeps the loading words and completes only the displayed answer (${language})`, async () => {
+    const result = Promise.withResolvers<opening.StoryEvidence>();
+    vi.spyOn(opening, 'runPublicStory').mockReturnValue(result.promise);
+    const { container } = start(language);
+    await drawArea();
+    const answer = answerButton(container);
+    fireEvent.click(answer);
+    expect(answer.disabled).toBe(true);
+    expect(answer.nextElementSibling?.textContent).toBe(
+      text(language, 'story.loading'),
+    );
+    expect(screen.queryByText(copy.missing)).toBeNull();
+    expect(marks(container).at(-1)).toBe(copy.open);
+    await act(async () =>
+      result.resolve({
+        chosenArea: 'INVENTED-area',
+        input: contextInput(),
+        cards: [contextPayloads[0]!],
+        accountingPassed: true,
+        rings: null,
+      }),
+    );
+    expect(container.querySelector('[data-context-family]')).not.toBeNull();
+    expect(marks(container).at(-1)).toBe(copy.done);
+    act(() => dispatch({ type: 'escape' }));
+    expect(marks(container).at(-1)).toBe(copy.open);
+    expect(answer.nextElementSibling?.textContent).toBe(copy.missing);
+  });
+}

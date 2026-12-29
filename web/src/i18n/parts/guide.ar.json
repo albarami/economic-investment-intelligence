@@ -1,0 +1,30 @@
+{
+  "strings": {
+    "guide.scope": "في هذه الجولة نستكشف موقعًا محددًا وما تعرضه الخريطة عنه.",
+    "guide.spot": "اختيار نقطة على الخريطة",
+    "guide.start": "البدء باختيار مكان",
+    "guide.draw": "ارسم منطقة على الخريطة",
+    "guide.byName": "اختر مكانًا وحدّد نطاقه",
+    "guide.area": "حدّد المنطقة",
+    "guide.around": "المنطقة حول",
+    "guide.map": "استكشف الخريطة",
+    "guide.done": "اكتملت",
+    "guide.open": "لم تكتمل",
+    "guide.missing": "تصفّح الخريطة لا يختار مكانًا ولا يحدّد المنطقة المطلوبة.",
+    "guide.needed": "يلزم تحديد المنطقة."
+  },
+  "review": {
+    "guide.scope": "pending-native-review",
+    "guide.spot": "pending-native-review",
+    "guide.start": "pending-native-review",
+    "guide.draw": "pending-native-review",
+    "guide.byName": "pending-native-review",
+    "guide.area": "pending-native-review",
+    "guide.around": "pending-native-review",
+    "guide.map": "pending-native-review",
+    "guide.done": "pending-native-review",
+    "guide.open": "pending-native-review",
+    "guide.missing": "pending-native-review",
+    "guide.needed": "pending-native-review"
+  }
+}

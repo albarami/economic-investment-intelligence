@@ -1,5 +1,4 @@
-/* A ring shows the current step without implying completion of earlier
-   steps. The labels stay in the existing ordered list. */
+/* The ring shows position. Only a completed step gets a check. */
 .atlas .guided-story {
   container-type: inline-size;
   display: flex;
@@ -13,9 +12,21 @@
   font-weight: 600;
   line-height: inherit;
 }
+.atlas .guided-scope,
+.atlas .public-story .story-reason {
+  margin: 0;
+  line-height: 1.65;
+  color: var(--atlas-muted);
+}
+/* Keep the reason in view when the guide scrolls to the disabled button. */
+.atlas .guided-story + .public-story [data-action='story-next']:disabled {
+  scroll-margin-block-end: 5em;
+}
+.atlas .guided-scope {
+  flex-basis: 100%;
+}
 .atlas .guided-story ol {
   flex-basis: 100%;
-  order: 1;
   min-inline-size: 0;
   font-size: max(15px, 0.95em);
   line-height: inherit;
@@ -25,29 +36,39 @@
   padding-inline-start: 1.65em;
   overflow-wrap: anywhere;
 }
-.atlas .guided-story li::before {
-  content: '';
+.atlas .guided-mark {
   position: absolute;
+  display: grid;
+  place-content: center;
+  inset-inline-start: 0.05em;
+  inset-block-start: calc(0.5lh - 0.5em);
+  inline-size: 1em;
+  block-size: 1em;
+  border-radius: 50%;
+}
+.atlas .guided-mark[data-done='false']::before {
+  content: '';
   box-sizing: border-box;
-  inset-inline-start: 0.25em;
-  inset-block-start: calc(0.5lh - 0.3em);
   inline-size: 0.6em;
   block-size: 0.6em;
   border: var(--eii-thread) solid var(--atlas-line);
   border-radius: 50%;
 }
-.atlas .guided-story [aria-current='step']::before {
-  border-color: var(--atlas-teal);
-  background: var(--atlas-teal);
+.atlas .guided-mark[data-done='true']::before {
+  content: '✓';
+  color: var(--atlas-teal);
+  font-weight: 600;
+  line-height: 1;
+}
+.atlas .guided-story [aria-current='step'] .guided-mark {
   outline: var(--eii-thread) solid var(--atlas-teal);
-  outline-offset: 0.12em;
 }
 .atlas .guided-story li:not(:last-child)::after {
   content: '';
   position: absolute;
   inset-inline-start: 0.55em;
-  inset-block-start: calc(0.5lh + 0.55em);
-  block-size: calc(100% - 1.1em);
+  inset-block-start: calc(0.5lh + 0.75em);
+  block-size: calc(100% - 1.5em);
   border-inline-start: var(--eii-edge) solid var(--atlas-line);
 }
 
@@ -63,15 +84,15 @@
     text-align: center;
     text-wrap: balance;
   }
-  .atlas .guided-story li::before {
-    inset-inline-start: calc(50% - 0.3em);
-    inset-block-start: 0.3em;
+  .atlas .guided-mark {
+    inset-inline-start: calc(50% - 0.5em);
+    inset-block-start: 0.1em;
   }
   .atlas .guided-story li:not(:last-child)::after {
-    inset-inline-start: calc(50% + 0.55em);
+    inset-inline-start: calc(50% + 0.75em);
     inset-block-start: 0.6em;
     block-size: 0;
-    inline-size: calc(100% - 1.1em);
+    inline-size: calc(100% - 1.5em);
     border-inline-start: none;
     border-block-start: var(--eii-edge) solid var(--atlas-line);
   }
@@ -79,12 +100,23 @@
 
 .atlas .guided-moves {
   flex-wrap: wrap;
+  max-inline-size: 100%;
   margin-inline-start: auto;
+}
+.atlas .guided-route {
+  display: block;
+  font-weight: 400;
+  color: var(--atlas-muted);
+  line-height: 1.6;
 }
 .atlas .guided-moves button {
   display: inline-flex;
   align-items: center;
   gap: 0.55em;
+  justify-content: center;
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
   min-block-size: var(--eii-target-min);
   min-inline-size: var(--eii-target-min);
   padding: 0.45em 0.85em;
@@ -121,4 +153,18 @@
 }
 .atlas .guided-moves button:dir(rtl)::before {
   transform: rotate(135deg);
+}
+
+/* The guide already names this place. Keep the picker label in other flows. */
+.atlas
+  .guided-story:has([data-step='area'] bdi)
+  + .public-story
+  [data-part='place-selected'] {
+  display: none;
+}
+/* The folded panel hides its disabled button in reading.css. */
+.atlas
+  .public-story[data-optional]:has(.story-selection:not([open]))
+  .story-reason {
+  display: none;
 }

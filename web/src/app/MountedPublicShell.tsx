@@ -746,6 +746,8 @@ export function MountedPublicShell({
                   <GuidedStory
                     language={language}
                     step={guided}
+                    named={held?.named === undefined ? named : held.named}
+                    answered={!!currentStory?.cards.length}
                     onStep={setGuided}
                   />
                 ) : null}
