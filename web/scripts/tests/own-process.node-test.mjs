@@ -20,7 +20,10 @@ async function fixture(t) {
     setInterval(() => {}, 1000);
   `,
     ],
-    { stdio: ['ignore', 'pipe', 'inherit'] },
+    {
+      env: { PATH: process.env.PATH },
+      stdio: ['ignore', 'pipe', 'inherit'],
+    },
   );
   t.after(async () => {
     if (child.exitCode === null && child.signalCode === null) {
