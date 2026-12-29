@@ -368,6 +368,7 @@ def request_for(
         plants=planted,
         protected_total=protected_total,
         schedule_parts=schedule_parts,
+        visitor_seasons=bound_seasons(),
     )
 
 

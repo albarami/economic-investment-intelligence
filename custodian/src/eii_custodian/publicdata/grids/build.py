@@ -24,6 +24,7 @@ from eii_custodian.publicdata.fetch.snapshots import (
     reviewed_selections,
 )
 
+from .collapse import write_collapsed
 from .contracts import GridError
 from .night_lights import FrameGeometry, aggregate, read_night_lights
 from .population import (
@@ -181,23 +182,32 @@ def build_grids(
         files.append(_file_row(entry, receipt, len(body)))
         sources[entry.key] = _source_row(entry, receipt)
     _weather(cache, entries, files, sources, registry_rows, coverage)
-    manifest = {
+    table = PopulationTable(population)
+    manifest: dict[str, Any] = {
         "method": {name: pair[0] for name, pair in METHODS.items()},
         "method_version": {name: pair[1] for name, pair in METHODS.items()},
         "files": files,
         "tables": {
             NIGHT_TABLE: len(night),
-            POPULATION_TABLE: sum(len(part) for part in population),
+            POPULATION_TABLE: len(table),
             FACT_LINEAGE: len(lineage),
             SOURCE_REGISTRY: len(registry_rows),
         },
     }
+    if population_rows:
+        manifest["collapsed"] = write_collapsed(
+            cache / GRIDS_RELATIVE,
+            table,
+            all(entry.key in sources for entry in population_rows),
+            coverage,
+        )
+
     if files:
         _write(cache / GRIDS_RELATIVE / MANIFEST_NAME, manifest)
     return GridResult(
         {
             NIGHT_TABLE: night,
-            POPULATION_TABLE: PopulationTable(population) if population else [],
+            POPULATION_TABLE: table if population else [],
             FACT_LINEAGE: lineage,
             SOURCE_REGISTRY: registry_rows,
         },

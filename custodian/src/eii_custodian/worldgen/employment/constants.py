@@ -76,3 +76,10 @@ OPEN_PAIR_MIN_PEOPLE = 1000
 OPEN_PAIR_MEDIAN_DIVISOR = 4
 OPEN_PAIR_SHARE_DIVISOR = 5
 OPEN_PAIR_AMOUNT_PLACES = 2
+# AGENTS.md rule 9: a bare digit run of exactly eight or
+# eleven digits imitates a real identifier and is refused (residence swap test).
+BARE_EIGHT_LENGTH = 8
+BARE_ELEVEN_LENGTH = 11
+# ASSUMPTION: no residence volume envelope is declared in docs/03 section 6.4.
+# This bound is the invented fixture's own ceiling, not a population figure.
+FIXTURE_VOLUME_ENVELOPE = 4

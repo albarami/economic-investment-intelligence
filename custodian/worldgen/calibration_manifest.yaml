@@ -124,3 +124,33 @@ s4_t04:
   rule: >-
     The value arrives as a typed input until a parser of the hotel series
     exists.
+"mob.hourly_shape_by_category":
+  status: ANCHORED
+  source_ids: ["S41"]
+  rule: >-
+    each kept venue-day of the public busyness receipt (source busy_besttime) is divided by its own
+    daily sum, venue shapes are the mean over kept days of a day type, and
+    venue shapes are averaged with equal weight per category group and day
+    type; groups below the minimum keep the flat shape
+"weather.hourly_profile_by_season":
+  status: ANCHORED
+  source_ids: ["S43"]
+  rule: >-
+    the mean local hour-of-day temperature of the validated hourly weather
+    payload (source weather_openmeteo) over the fixed history years, split into a regular and a summer
+    profile by the summer window; computed at build time, no date survives
+"weather.heat_threshold":
+  status: ASSUMED
+  value: "35"
+  range: "30 to 40"
+  sweep: ["30", "35", "40"]
+"weather.heat_outdoor_reduction":
+  status: ASSUMED
+  value: "0.5"
+  range: "0 to 0.8"
+  sweep: ["0", "0.5", "0.8"]
+pop.within_zone_weight_agesex:
+  status: ANCHORED
+  value: worldpop_qat_agesex
+  source_ids: [worldpop_qat_agesex]
+  kind: Public

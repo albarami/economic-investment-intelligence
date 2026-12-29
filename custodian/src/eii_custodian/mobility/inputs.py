@@ -5,8 +5,9 @@ import re
 from collections import defaultdict
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, fields
-from decimal import Decimal, InvalidOperation
+from decimal import Context, Decimal, InvalidOperation, getcontext
 from pathlib import Path
+from typing import cast
 
 from eii_custodian.conformance.constants import AGE_BANDS as CONTRACT_AGE_BANDS
 from eii_custodian.conformance.nationality import resolve_nationality_groups
@@ -30,10 +31,14 @@ from eii_custodian.mobility.models import (
     HOURS,
     ORDINARY_DAYS,
     S1_UNWRITTEN,
+    SEASONS,
     SLOT_MINUTES,
     WORKER_ACTIVITIES,
     AgeCount,
+    BoundSeasons,
     BuildMetadata,
+    BusynessRow,
+    CacheEntry,
     Calibration,
     CategoryWeight,
     CellWeight,
@@ -46,9 +51,14 @@ from eii_custodian.mobility.models import (
     PlantedRecord,
     PresenceRequest,
     Schedule,
+    SeasonalProfiles,
+    SeasonFactor,
     ShapeWeight,
     SourceChain,
     TravelCost,
+    VenueGroupLink,
+    WeatherConstants,
+    WeatherInput,
     ZoneStock,
 )
 from eii_custodian.privacy.rules_config import (
@@ -145,6 +155,7 @@ class CheckedInputs:
     split_rule: str
     plant_cells: frozenset[int]
     schedule: Schedule
+    visitor_seasons: dict[str, Decimal]
     cell_weights: tuple[CellWeight, ...] = ()
     _frame: tuple[FrameCell, ...] = ()
 
@@ -153,7 +164,7 @@ class CheckedInputs:
         return self.event_base.get(day, day)
 
     def spread(
-        self, zone: str, kind: str, count: Decimal
+        self, zone: str, kind: str, count: Decimal, *, context: Context | None = None
     ) -> tuple[tuple[int, Decimal], ...]:
         """Spread one zone's people of one kind over its cells. The parts sum to ``count``."""
         if count == 0:
@@ -168,17 +179,9 @@ class CheckedInputs:
         )
         if not matched:
             raise MobilityRefusal("missing_cell_weight")
-        weight_sum = sum((row.weight for row in matched), Decimal(0))
-        placed = Decimal(0)
-        shares: list[tuple[int, Decimal]] = []
-        for index, row in enumerate(matched):
-            if index == len(matched) - 1:
-                share = count - placed
-            else:
-                share = count * row.weight / weight_sum
-                placed += share
-            shares.append((row.cell, share))
-        return tuple(shares)
+        items = tuple((row.cell, row.weight) for row in matched)
+        total = sum((row.weight for row in matched), Decimal(0))
+        return tuple(cell_shares(items, total, count, context or getcontext()))
 
     def frame_cells(self) -> frozenset[int]:
         """Every cell of the admitted frame."""
@@ -218,6 +221,42 @@ class CheckedInputs:
         if len(codes) != 1:
             raise MobilityRefusal("anchor_municipality_missing")
         return next(iter(codes))
+
+
+def cell_shares(
+    items: tuple[tuple[int, Decimal], ...],
+    total: Decimal,
+    count: Decimal,
+    context: Context,
+) -> Iterator[tuple[int, Decimal]]:
+    """Spread people over ordered cells, keeping the final remainder.
+
+    A scaled visitor count can have more digits than a rounded ratio.
+    Only give its remainder to a cell with weight, and never allocate
+    more than the stock left by the preceding cells.
+    """
+    if context is EXACT:
+        items = tuple(item for item in items if item[1] > 0)
+    placed = Decimal(0)
+    for index, (cell, weight) in enumerate(items):
+        if index == len(items) - 1:
+            share = context.subtract(count, placed)
+        else:
+            share = count * weight / total
+            if context is EXACT:
+                share = min(share, context.subtract(count, placed))
+            placed = context.add(placed, share)
+        yield cell, share
+
+
+def group_count(inputs: CheckedInputs, flow: GroupFlow, season: str) -> Decimal:
+    """People in one profile. Family flows take the summer resident absence."""
+    count = flow.count
+    if flow.activity == "visitor":
+        count = EXACT.multiply(count, inputs.visitor_seasons[season])
+    elif flow.family and season == "summer":
+        count = count * (1 - inputs.calibration.summer_resident_absence)
+    return count
 
 
 def admit_gate(rules_path: Path, record: Mapping[str, object]) -> CheckedGate:
@@ -272,6 +311,69 @@ def load_split_rule(path: Path) -> str:
     if not isinstance(value, str) or value.strip() == "":
         raise MobilityRefusal("missing_calibration")
     return value
+
+
+def _visitor_seasons(
+    factors: tuple[SeasonFactor, ...], manifest: Path
+) -> dict[str, Decimal]:
+    """Exactly regular, summer and ramadan, each once, each factor non-negative.
+
+    Bind the payload, admitted manifest and month shares to their digests.
+    Recompute the factors for the carried year and the manifest's window.
+    """
+    from eii_custodian.mobility.visitors import (
+        _factor_pair,
+        _file_sha,
+        _partition,
+        fraction_to_decimal,
+        read_summer_window,
+        share_digest,
+    )
+
+    if (
+        type(factors) is not BoundSeasons
+        or type(factors.digests) is not tuple
+        or len(factors.digests) != 3
+        or factors.digests[1] != _file_sha(manifest)
+    ):
+        raise MobilityRefusal("source_hash")
+    found: dict[str, Decimal] = {}
+    for item in factors:
+        if type(item) is not SeasonFactor:
+            raise MobilityRefusal("person_row")
+        if type(item.season) is not str or item.season not in SEASONS:
+            raise MobilityRefusal("unknown_enum")
+        if item.season in found:
+            raise MobilityRefusal("missing_calibration")
+        if type(item.factor) is not Decimal or not item.factor.is_finite():
+            raise MobilityRefusal("invalid_factor")
+        if item.factor < 0:
+            raise MobilityRefusal("invalid_factor")
+        found[item.season] = item.factor
+    if found.keys() != set(SEASONS):
+        raise MobilityRefusal("missing_calibration")
+    shares = _partition(factors.shares if type(factors.shares) is tuple else ())
+    if (
+        type(factors.payload) is not bytes
+        or factors.digests[0] != hashlib.sha256(factors.payload).hexdigest()
+    ):
+        raise MobilityRefusal("source_hash")
+    if factors.digests[2] != share_digest(shares):
+        raise MobilityRefusal("source_hash")
+    if type(factors.year) is not int:
+        raise MobilityRefusal("missing_calibration")
+    regular, summer = _factor_pair(shares, read_summer_window(manifest), factors.year)
+    expected = {
+        season: fraction_to_decimal(value)
+        for season, value in (
+            ("regular", regular),
+            ("summer", summer),
+            ("ramadan", regular),
+        )
+    }
+    if found != expected:
+        raise MobilityRefusal("source_hash")
+    return found
 
 
 def load_schedule(path: Path) -> Schedule:
@@ -482,6 +584,9 @@ def admit_inputs(request: object) -> CheckedInputs:
         split_rule=split_rule,
         plant_cells=request.plant_cells,
         schedule=schedule,
+        visitor_seasons=_visitor_seasons(
+            request.visitor_seasons, request.manifest_path
+        ),
         cell_weights=request.cell_weights,
         _frame=request.frame,
     )
@@ -911,3 +1016,185 @@ def _anchor_row[AnchorRow: (AgeCount, GenderCount)](
     if not count.is_finite():
         raise MobilityRefusal("lineage_altered")
     return typ(label, number(count), municipality)
+
+
+def _exact(rows: tuple[object, ...], typ: type[object]) -> None:
+    """A subclass is not the declared aggregate type."""
+    for row in rows:
+        if type(row) is not typ:
+            raise MobilityRefusal("person_row")
+
+
+def admit_busyness_rows(
+    rows: tuple[object, ...], links: tuple[object, ...]
+) -> tuple[tuple[BusynessRow, ...], dict[str, str]]:
+    """Admit typed busyness rows and the reviewed venue-to-group links."""
+    _exact(rows, BusynessRow)
+    _exact(links, VenueGroupLink)
+    typed_links = cast(tuple[VenueGroupLink, ...], links)
+    typed_rows = cast(tuple[BusynessRow, ...], rows)
+    link: dict[str, str] = {}
+    for item in typed_links:
+        if not item.place_id or not item.category_group:
+            raise MobilityRefusal("invalid_probability")
+        link[item.place_id] = item.category_group
+    for row in typed_rows:
+        if (
+            type(row.hour) is not int
+            or not 0 <= row.hour < HOURS
+            or type(row.busyness_index) is not int
+            or not 0 <= row.busyness_index <= 100
+            or row.day_of_week
+            not in (
+                "sunday",
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+            )
+            or not row.place_id
+            or not row.source_id
+        ):
+            raise MobilityRefusal("invalid_probability")
+    return typed_rows, link
+
+
+def admit_weather_input(
+    value: object, constants: WeatherConstants | None = None
+) -> WeatherInput | None:
+    """Admit the cube's weather input; a dated value refuses weather_datetime.
+
+    With the manifest ``constants`` the two weather values must lie inside
+    their declared ranges; the same ranges are re-checked at the modulation
+    boundary in ``weather_factors``.
+    """
+    if value is None:
+        return None
+    if type(value) is not WeatherInput:
+        raise MobilityRefusal("weather_datetime")
+    if type(value.profiles) is not SeasonalProfiles:
+        raise MobilityRefusal("missing_calibration")
+    for profile in (value.profiles.regular, value.profiles.summer):
+        if len(profile) != HOURS or any(type(v) is not Decimal for v in profile):
+            raise MobilityRefusal("missing_calibration")
+    if (
+        type(value.heat_threshold) is not Decimal
+        or type(value.heat_reduction) is not Decimal
+    ):
+        raise MobilityRefusal("invalid_probability")
+    if constants is not None:
+        if type(constants) is not WeatherConstants:
+            raise MobilityRefusal("invalid_probability")
+        if (
+            not constants.threshold_range[0]
+            <= value.heat_threshold
+            <= constants.threshold_range[1]
+            or not constants.reduction_range[0]
+            <= value.heat_reduction
+            <= constants.reduction_range[1]
+        ):
+            raise MobilityRefusal("invalid_probability")
+    return value
+
+
+def _weather_decimal(value: object) -> Decimal:
+    """One manifest string as a finite Decimal, or missing_calibration."""
+    if type(value) is not str:
+        raise MobilityRefusal("missing_calibration")
+    try:
+        number = Decimal(value)
+    except InvalidOperation as exc:
+        raise MobilityRefusal("missing_calibration") from exc
+    if not number.is_finite():
+        raise MobilityRefusal("missing_calibration")
+    return number
+
+
+def _weather_range(value: object) -> tuple[Decimal, Decimal]:
+    """A declared ``range`` member: "low to high", lower not above upper."""
+    if type(value) is not str or " to " not in value:
+        raise MobilityRefusal("missing_calibration")
+    low, high = value.split(" to ", 1)
+    bounds = (_weather_decimal(low), _weather_decimal(high))
+    if not bounds[0] <= bounds[1]:
+        raise MobilityRefusal("missing_calibration")
+    return bounds
+
+
+def _weather_constant(
+    document: object, entry: str
+) -> tuple[Decimal, tuple[Decimal, Decimal], tuple[Decimal, ...]]:
+    """One declared weather constant with its declared range and sweep."""
+    member = _lookup(document, entry)
+    if not isinstance(member, dict):
+        raise MobilityRefusal("missing_calibration")
+    number = _weather_decimal(member.get("value"))
+    bounds = _weather_range(member.get("range"))
+    sweep_member = member.get("sweep")
+    if not isinstance(sweep_member, list) or not sweep_member:
+        raise MobilityRefusal("missing_calibration")
+    sweep = tuple(_weather_decimal(item) for item in sweep_member)
+    if not bounds[0] <= number <= bounds[1] or any(
+        not bounds[0] <= item <= bounds[1] for item in sweep
+    ):
+        raise MobilityRefusal("invalid_probability")
+    return number, bounds, sweep
+
+
+def read_weather_constants(manifest_path: Path) -> WeatherConstants:
+    """The manifest's two weather constants with their declared ranges.
+
+    A missing or malformed entry refuses ``missing_calibration``; a declared
+    value outside its declared range refuses ``invalid_probability``.
+    """
+    return _weather_constants(_yaml_document(manifest_path))
+
+
+def _weather_constants(document: object) -> WeatherConstants:
+    """Parse the same declarations from a manifest or an admitted cache dependency."""
+    threshold, threshold_range, threshold_sweep = _weather_constant(
+        document, "weather.heat_threshold"
+    )
+    reduction, reduction_range, reduction_sweep = _weather_constant(
+        document, "weather.heat_outdoor_reduction"
+    )
+    return WeatherConstants(
+        heat_threshold=threshold,
+        threshold_range=threshold_range,
+        threshold_sweep=threshold_sweep,
+        heat_reduction=reduction,
+        reduction_range=reduction_range,
+        reduction_sweep=reduction_sweep,
+    )
+
+
+def read_cache_member(root: Path, entry: CacheEntry) -> bytes:
+    """Resolve the member inside the cache root and return verified bytes."""
+    if type(entry) is not CacheEntry or not entry.name:
+        raise MobilityRefusal("cache_identity_mismatch")
+    resolved = root.resolve()
+    candidate = resolved / entry.name
+    if (
+        "://" in entry.name
+        or entry.name.startswith("/vsi")
+        or not candidate.resolve().is_relative_to(resolved)
+    ):
+        raise MobilityRefusal("cache_identity_mismatch")
+    try:
+        content = candidate.read_bytes()
+    except OSError as exc:
+        raise MobilityRefusal("input_unreadable") from exc
+    if hashlib.sha256(content).hexdigest() != entry.sha256:
+        raise MobilityRefusal("cache_identity_mismatch")
+    return content
+
+
+def require_cache_membership(
+    entries: tuple[CacheEntry, ...], required: tuple[str, ...]
+) -> None:
+    """Every required cache name must appear in the supplied entry set."""
+    names = {entry.name for entry in entries}
+    if any(name not in names for name in required):
+        raise MobilityRefusal("cache_identity_mismatch")

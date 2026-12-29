@@ -18,31 +18,30 @@ from eii_custodian.mobility.cube import (
     hourly_presence_mean,
     hourly_trip_sum,
     placements_in_order,
-    situation_mean,
 )
-from eii_custodian.mobility.events import event_summer_disabled, require_event_grid
+from eii_custodian.mobility.events import event_summer_disabled
+from eii_custodian.mobility.finalize import _event_grid, _half_hours
+from eii_custodian.mobility.finalize import (
+    event_computation_keys as event_computation_keys,
+)
 from eii_custodian.mobility.inputs import CheckedInputs
 from eii_custodian.mobility.models import (
     ACTIVITY_SEGMENTS,
     COUNT_QUANTUM,
-    DIAL,
     DRAW_SCALE,
     EXPANSION_QUANTUM,
     FEED_SEGMENTS,
-    HALF_HOURS,
     HOURS,
     ROLLUP,
     BuildMetadata,
     FlowCount,
-    HalfHourPresence,
+    HourlyAggregates,
     MobilityRefusal,
     PresenceCount,
-    SituationValue,
     SplitCount,
     TripStart,
 )
-from eii_custodian.mobility.panel import draw_panel_devices, retain_feeds, zone_factor
-from eii_custodian.mobility.splits import split_cells
+from eii_custodian.mobility.panel import draw_panel_devices, zone_factor
 
 CONTRACT = "mobility.v1"
 RELEASED = {
@@ -56,11 +55,6 @@ RELEASED = {
     ("national_day", "regular"): ("national_day", False),
     ("match_day", "regular"): ("match_day", False),
 }
-EVENT_SOURCES = (
-    ("national_day", "regular", "national_day"),
-    ("match_day", "regular", "match_day"),
-    ("weekday", "ramadan", "ramadan_day"),
-)
 TABLES = (
     "presence_hourly",
     "od_hourly",
@@ -78,67 +72,42 @@ MARKS = CONTRACT_MARKERS[CONTRACT]
 SlotKey = tuple[str, str, int, str, int, str]
 
 
+def aggregate_hourly(
+    inputs: CheckedInputs,
+    presence: dict[SlotKey, Decimal],
+    trips: list[TripStart],
+    computed: set[tuple[str, str, int, str]] | None = None,
+) -> HourlyAggregates:
+    """Producer of HourlyAggregates: half-hour projection and the single CPU panel draw."""
+    factors, dropped = _factors(inputs)
+    zonal = _zonal(presence)
+    presence_rows, home_people = _presence_rows(inputs, zonal, factors)
+    flow_rows, flow_withheld, flow_people = _flow_rows(inputs, trips, factors)
+    return HourlyAggregates(
+        tuple(presence_rows),
+        tuple(flow_rows),
+        home_people,
+        flow_people,
+        frozenset(computed or ()),
+        _event_grid(presence),
+        _half_hours(presence),
+        dropped,
+        flow_withheld,
+    )
+
+
 def project_hourly(
     inputs: CheckedInputs,
     presence: dict[SlotKey, Decimal],
     trips: list[TripStart],
     computed: set[tuple[str, str, int, str]] | None = None,
 ) -> CubeResult:
-    """Average half-hours, draw panel devices on that mean, then omit."""
-    require_event_grid(
-        _labels_from_computation(computed or set()),
-        tuple(label for _, _, label in EVENT_SOURCES),
+    """Delegate projected aggregates to the shared finalizer without changing callers."""
+    from eii_custodian.mobility.finalize import finalize_aggregates
+
+    return finalize_aggregates(
+        inputs, aggregate_hourly(inputs, presence, trips, computed)
     )
-    result = CubeResult()
-    result.movement_base_a = inputs.gate.movement_base_a
-    result.movement_base_b = inputs.gate.movement_base_b
-    result.parameter_set = inputs.gate.export_parameter_set
-    result.split_rule = inputs.split_rule
-    factors, dropped = _factors(inputs)
-    result.dropped_zones = dropped
-    zonal = _zonal(presence)
-    presence_rows, home_people = _presence_rows(inputs, zonal, factors)
-    flow_rows, flow_withheld, flow_people = _flow_rows(inputs, trips, factors)
-    municipalities = {
-        cell: inputs.municipality_of(cell)
-        for cell in sorted({row.cell for row in presence_rows})
-    }
-    flow_municipalities: dict[int, str] = {}
-    for row in flow_rows:
-        for flow_cell in (row.origin_cell, row.destination_cell):
-            flow_municipalities[flow_cell] = inputs.flow_municipality(flow_cell)
-    presence_splits, flow_splits = split_cells(
-        tuple(presence_rows),
-        tuple(flow_rows),
-        inputs.ages,
-        inputs.genders,
-        inputs.nationality,
-        home_people,
-        municipalities=municipalities,
-        flow_people=flow_people,
-        flow_municipalities=flow_municipalities,
-    )
-    kept = retain_feeds(
-        presence_rows,
-        flow_rows,
-        presence_splits,
-        flow_splits,
-        inputs.gate.export_parameter_set,
-    )
-    result.presence = kept.presence
-    result.flows = kept.flows
-    result.presence_splits = kept.presence_splits
-    result.flow_splits = kept.flow_splits
-    result.withheld_presence_rows = kept.withheld_presence_rows
-    result.withheld_flow_rows = kept.withheld_flow_rows + flow_withheld
-    result.minimum = kept.minimum
-    result.situations = _situations(kept.presence)
-    result.event_grid = _event_grid(presence)
-    result.half_hours = _half_hours(presence)
-    require_event_grid(
-        set(result.event_grid), tuple(label for _, _, label in EVENT_SOURCES)
-    )
-    return result
 
 
 def write_feed(
@@ -573,95 +542,6 @@ def _flow_rows(
 
 def _kind_bucket() -> dict[str, Decimal]:
     return {"resident": Decimal(0), "visitor": Decimal(0)}
-
-
-def _labels_from_computation(
-    computed: set[tuple[str, str, int, str]],
-) -> set[tuple[str, str, int]]:
-    """Event labels generation actually computed. A missing key is not filled here."""
-    index = {(day, season): label for day, season, label in EVENT_SOURCES}
-    found: set[tuple[str, str, int]] = set()
-    for day, season, slot, activity in computed:
-        label = index.get((day, season))
-        if label is None:
-            continue
-        found.add((label, activity, slot))
-    return found
-
-
-def event_computation_keys() -> set[tuple[str, str, int, str]]:
-    """Every event profile, segment and half-hour generation has to cover."""
-    return {
-        (day, season, slot, activity)
-        for day, season, _label in EVENT_SOURCES
-        for activity in ACTIVITY_SEGMENTS
-        for slot in range(HALF_HOURS)
-    }
-
-
-def _situations(rows: tuple[PresenceCount, ...]) -> tuple[SituationValue, ...]:
-    found: list[SituationValue] = []
-    for name, day, summer, hours in DIAL:
-        cells = {
-            row.cell for row in rows if row.day_type == day and row.summer == summer
-        }
-        for cell in sorted(cells):
-            for segment in FEED_SEGMENTS:
-                values = tuple(
-                    row.expanded
-                    for row in rows
-                    if row.cell == cell
-                    and row.day_type == day
-                    and row.summer == summer
-                    and row.segment == segment
-                    and row.hour in hours
-                )
-                if len(values) != len(hours):
-                    continue
-                found.append(
-                    SituationValue(
-                        name=name,
-                        cell=cell,
-                        day_type=day,
-                        summer=summer,
-                        segment=segment,
-                        value=situation_mean(values),
-                    )
-                )
-    return tuple(found)
-
-
-def _event_grid(
-    presence: Mapping[SlotKey, Decimal],
-) -> dict[tuple[str, str, int], Decimal]:
-    grid = {
-        (label, activity, slot): Decimal(0)
-        for _, _, label in EVENT_SOURCES
-        for activity in ACTIVITY_SEGMENTS
-        for slot in range(HALF_HOURS)
-    }
-    for (day, season, slot, activity, _cell, _zone), count in sorted(presence.items()):
-        for src_day, src_season, label in EVENT_SOURCES:
-            if day == src_day and season == src_season:
-                grid[(label, activity, slot)] += count
-    return grid
-
-
-def _half_hours(presence: Mapping[SlotKey, Decimal]) -> tuple[HalfHourPresence, ...]:
-    totals: dict[tuple[int, str, str, int, str], Decimal] = defaultdict(Decimal)
-    for (day, season, slot, activity, cell, _zone), count in sorted(presence.items()):
-        totals[(cell, day, season, slot, activity)] += count
-    return tuple(
-        HalfHourPresence(
-            cell=cell,
-            day_type=day,
-            season=season,
-            slot=slot,
-            activity=activity,
-            people=people,
-        )
-        for (cell, day, season, slot, activity), people in sorted(totals.items())
-    )
 
 
 def _known_gaps(build: CubeResult) -> list[str]:
