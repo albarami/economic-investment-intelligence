@@ -40,6 +40,7 @@ from eii_custodian.mobility.models import (
     ShapeWeight,
     TripStart,
 )
+from eii_custodian.mobility.trips import commute_trips, event_trips
 
 D = Decimal
 A, B, C = ZONE_A, ZONE_B, ZONE_C
@@ -877,3 +878,34 @@ def test_t7_people_who_are_all_away_make_no_trip(tmp_path):
     assert [trip for trip in trips if trip.season == "summer"] == []
     # The same ten people set out for work on a weekday of the regular season.
     assert _rows(trips)[0][:3] == (13, A, B)
+
+
+def test_t7_a_group_without_people_hides_no_later_group(tmp_path):
+    # The groups stand in one row. One that has nobody makes no trip, and every
+    # group behind it goes to work and to school as before.
+    checked, _, _ = _handed(_one_home_one_work(tmp_path))
+    flows = cube._group_flows(checked)
+    whole = commute_trips(checked, flows)
+    assert whole
+    for place, flow in enumerate(flows):
+        nobody = replace(flow, count=D(0))
+        row = (*flows[:place], nobody, *flows[place:])
+        assert commute_trips(checked, row) == whole
+
+
+def test_t5_one_whole_step_comes_and_goes_as_any_number_does(tmp_path):
+    # The smallest part of a person that the event move takes: out to the
+    # event in the one half hour and home in the next.
+    checked, _, _ = _handed(
+        _stadium(
+            tmp_path,
+            (stock(A, "0", "30", "0", "0", "0"), stock(B, "0", "0", "0", "0", "0")),
+            {"national_day": (0, 40, 44, 2, 2), "match_day": (0, 36, 42, 3, 3)},
+        )
+    )
+    step = D("0.000000000001")
+    held = {("match_day", 36, "resident", A, STADIUM[0]): 1}
+    assert _rows(event_trips(checked, held), ("match_day", "regular")) == [
+        (36, A, C, A, step, False),
+        (37, C, A, A, step, False),
+    ]
