@@ -196,7 +196,7 @@ def build_live_frame(
             output / "build_report.json" if output is not None else None,
         )
         report.extend(ignored)
-    report.extend(zone_people_report())
+    report.extend(zone_people_report(zone_layers))
     if "est_census" in sources:
         payload, _ = read_cached(
             cache,
