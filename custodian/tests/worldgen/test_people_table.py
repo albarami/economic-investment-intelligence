@@ -1,5 +1,6 @@
 """Invented all-resident margins. Nothing here is a fit decision."""
 
+import decimal
 import json
 import subprocess
 import sys
@@ -516,6 +517,57 @@ def test_t5_precision_and_fractional_exponent():
         5,
         4,
     )
+
+
+def test_t5_rounding_is_fixed_for_the_whole_process(monkeypatch):
+    # A changed default of the process must not reach the factor.
+    monkeypatch.setattr(decimal.DefaultContext, "rounding", ROUND_UP)
+    d = _example()
+    data = replace(d, electricity_2025=d.electricity_2025 | {"b": 2})
+    # The square root of two is 1.4142135623730950488016887242 0969...
+    assert people._growth(data, "b", decimal.Decimal("0.5")) == Fraction(
+        "1.4142135623730950488016887242"
+    )
+
+
+def test_t2_labour_split_by_hand():
+    # n * w / (n + w) by zone: 18/9 = 2, 48/16 = 3 and 100/25 = 4, nine in all.
+    rows, weights = (6, 12, 20), tuple(map(Fraction, (3, 4, 5)))
+    for factor in (1, Fraction(1, 7), 1000):
+        fitted = people._labour(rows, tuple(factor * w for w in weights), 9)
+        assert sum(fitted) == 9
+        for got, by_hand in zip(fitted, (2, 3, 4), strict=True):
+            assert abs(got - by_hand) < Fraction(1, 10**6)
+
+
+def test_t2_labour_split_has_one_scale_for_all_zones():
+    """The fit is v = n * s * w / (n + s * w) with one s for every zone.
+
+    Turned round, s = v * n / ((n - v) * w). It may not depend on the zone.
+    """
+    random = Random(5)
+    for _ in range(40):
+        rows = tuple(random.randint(1, 5000) for _ in range(random.randint(2, 6)))
+        weights = tuple(Fraction(random.randint(1, 900)) for _ in rows)
+        wanted = random.randint(1, sum(rows) - 1)
+        fitted = people._labour(rows, weights, wanted)
+        assert sum(fitted) == wanted
+        assert all(0 < v < n for v, n in zip(fitted, rows, strict=True))
+        scales = [
+            v * n / ((n - v) * w) for v, n, w in zip(fitted, rows, weights, strict=True)
+        ]
+        assert max(scales) - min(scales) < max(scales) / 10**6
+
+
+def test_t2_an_excess_is_cut_in_proportion(monkeypatch):
+    # A whole-numbered scale s stops the fit above the four workers. A common
+    # cut keeps the ratio of the two zones that the fit has at that s.
+    monkeypatch.setattr(people, "PEOPLE_SCALE_DENOMINATOR", 1)
+    fitted = people._labour((29, 28), (Fraction(1), Fraction(29)), 4)
+    assert sum(fitted) == 4
+    raw = [Fraction(29 * s, 29 * 30 + s) for s in range(1, 9)]
+    other = [Fraction(28 * 29 * s, 28 * 30 + 29 * s) for s in range(1, 9)]
+    assert fitted[0] / fitted[1] in {a / b for a, b in zip(raw, other, strict=True)}
 
 
 def _pairs(table, data):
