@@ -364,14 +364,11 @@ export function Stage({
   ) : (
     controlContent
   );
-  // BE-135 checks the key and offline switch before the tile base. A missing
-  // tile address alone does not disable the separate BE-136 geocoder.
-  const canSearch =
-    modes.satellite.available || modes.satellite.reason === 'no_address';
+  // The release's structured address lookup only needs a map that can move.
   const camera = phase === 'ready' ? result.handle?.camera : undefined;
   useEffect(() => {
-    onAddressCamera?.(canSearch && camera ? { flyTo: camera } : null);
-  }, [canSearch, camera, onAddressCamera]);
+    onAddressCamera?.(camera ? { flyTo: camera } : null);
+  }, [camera, onAddressCamera]);
   const accepted =
     directive !== null && directiveAccepted(directive.name, directive.fields);
   // One gate binds the ring, its legend and data-directive="rings" together:

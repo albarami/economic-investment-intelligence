@@ -321,7 +321,7 @@ function SearchPanel(props: PanelProps) {
         }
       }}
     >
-      {local && <NameForm {...props} search={search} />}
+      {local ? <NameForm {...props} search={search} /> : children}
       {missed && <p role="status">{text(language, 'draw.noMatch')}</p>}
       {missed && children}
       {names !== 'idle' && notices}
@@ -353,11 +353,6 @@ function SearchPanel(props: PanelProps) {
               />
             )}
           </div>
-          {!local &&
-            address &&
-            address !== 'searchingAddress' &&
-            address.kind === 'note' &&
-            children}
         </>
       )}
     </div>
@@ -367,12 +362,11 @@ function SearchPanel(props: PanelProps) {
 function NameForm({
   language,
   query,
-  camera,
   question,
   search,
 }: PanelProps & { search: ReturnType<typeof useSearch> }) {
   const id = useId();
-  const scopeId = camera ? undefined : `${id}-scope`;
+  const scopeId = `${id}-scope`;
   const { names, field, change, find, searchList } = search;
   const busy = names === 'searchingList';
   return (
@@ -388,11 +382,9 @@ function NameForm({
         <Glyph name="search" />
         {text(language, 'opening.search')}
       </label>
-      {scopeId && (
-        <span id={scopeId} className="search-hint" data-filled={!!query}>
-          {text(language, 'atlas.scope')}
-        </span>
-      )}
+      <span id={scopeId} className="search-hint" data-filled={!!query}>
+        {text(language, 'atlas.scope')}
+      </span>
       <input
         ref={field}
         id={id}

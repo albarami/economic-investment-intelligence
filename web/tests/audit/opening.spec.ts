@@ -457,6 +457,85 @@ const SIZES = [
   [3840, 2160],
 ] as const;
 const EVIDENCE = path.resolve('../.overnight/tmp/S3-T10-captures');
+
+async function checkControl(control: Locator, minimum = 24) {
+  await expect(control).toBeVisible();
+  await expect(control).toBeEnabled();
+  await expect(control).toBeInViewport({ ratio: 1 });
+  const box = await control.evaluate((node) => {
+    const { x, y, width, height } = node.getBoundingClientRect();
+    const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+    return { width, height, reachable: node.contains(hit) };
+  });
+  expect(box.reachable, control.toString()).toBe(true);
+  expect(box.width).toBeGreaterThanOrEqual(minimum);
+  expect(box.height).toBeGreaterThanOrEqual(minimum);
+}
+
+async function disableOutsideMaps(
+  page: Page,
+  origin: string,
+  reason: 'no_key' | 'no_address',
+) {
+  await page.route(`${origin}/api/map-modes`, (route) =>
+    route.fulfill({
+      json: {
+        open: { available: true, reason: null },
+        satellite: { available: false, reason },
+        photoreal: { available: false, reason: 'no_key', meter: null },
+      },
+    }),
+  );
+}
+
+for (const [width, height] of [
+  [360, 640],
+  [1920, 1080],
+] as const)
+  for (const lang of ['en', 'ar'] as const)
+    test(`building numbers with both maps off ${width}x${height} ${lang}`, async ({
+      page,
+      mounted,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await disableOutsideMaps(page, mounted.origin, 'no_key');
+      await page.goto(`${mounted.origin}/?lang=${lang}`);
+      await waitForOpening(page);
+      await page.evaluate(() => document.fonts.ready);
+      const opening = page.locator('.public-opening');
+      const toggle = opening.locator('.address-toggle');
+      const checkWidth = async () =>
+        expect(
+          await page.evaluate(() =>
+            [
+              document.documentElement,
+              ...document.querySelectorAll(
+                '.brief-column,.public-opening,.address-search,.address-fields,.address-numbers',
+              ),
+            ].every((node) => node.scrollWidth <= node.clientWidth),
+          ),
+          'no horizontal scrolling',
+        ).toBe(true);
+      await expect(toggle).toHaveAccessibleName(
+        text(lang, 'field.label.address'),
+      );
+      await expect(opening.locator('.search-hint')).toHaveText(
+        text(lang, 'atlas.scope'),
+      );
+      await checkControl(toggle, 44);
+      await checkWidth();
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      const fields = opening.locator('.address-numbers input');
+      await expect(fields).toHaveCount(3);
+      for (const field of await fields.all()) await checkControl(field, 44);
+      await checkControl(opening.locator('.address-fields button'), 44);
+      await checkWidth();
+      await page.screenshot({
+        path: path.join(EVIDENCE, `address-${width}x${height}-${lang}.png`),
+      });
+    });
+
 for (const [width, height] of SIZES)
   for (const lang of ['en', 'ar'] as const)
     for (const theme of ['dark', 'light'] as const) {
@@ -509,22 +588,6 @@ for (const [width, height] of SIZES)
           ),
         ).not.toBe('none');
         mkdirSync(EVIDENCE, { recursive: true });
-        const checkControl = async (control: Locator, minimum = 24) => {
-          await expect(control).toBeVisible();
-          await expect(control).toBeEnabled();
-          await expect(control).toBeInViewport({ ratio: 1 });
-          const box = await control.evaluate((node) => {
-            const { x, y, width, height } = node.getBoundingClientRect();
-            const hit = document.elementFromPoint(
-              x + width / 2,
-              y + height / 2,
-            );
-            return { width, height, reachable: node.contains(hit) };
-          });
-          expect(box.reachable, control.toString()).toBe(true);
-          expect(box.width).toBeGreaterThanOrEqual(minimum);
-          expect(box.height).toBeGreaterThanOrEqual(minimum);
-        };
         await checkControl(
           page.locator('.public-opening input[type="search"]'),
         );
@@ -652,17 +715,8 @@ for (const [width, height] of SIZES)
         await page.keyboard.press('Escape');
         await expect(chip).toBeFocused();
 
-        // The keyless opening above offers the offline place list. On a fresh
-        // opening, exercise the address control with only its capability stubbed.
-        await page.route(`${mounted.origin}/api/map-modes`, (route) =>
-          route.fulfill({
-            json: {
-              open: { available: true, reason: null },
-              satellite: { available: false, reason: 'no_address' },
-              photoreal: { available: false, reason: 'no_key', meter: null },
-            },
-          }),
-        );
+        // Also exercise the offline lookup when a tile address is absent.
+        await disableOutsideMaps(page, mounted.origin, 'no_address');
         await page.goto(`${mounted.origin}/?lang=${lang}&theme=${theme}`);
         await waitForOpening(page);
         await page.evaluate(() => document.fonts.ready);

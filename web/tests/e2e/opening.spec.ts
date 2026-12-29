@@ -3192,7 +3192,11 @@ async function geometry(page: Page, lang: string) {
           .map(
             (node) =>
               node.getAttribute('data-control') ??
-              (node.matches('.display-toggle') ? 'display' : 'unknown'),
+              (node.matches('.display-toggle')
+                ? 'display'
+                : node.matches('.address-toggle')
+                  ? 'address'
+                  : 'unknown'),
           ),
       );
   const display = page.locator('.topbar .display-toggle');
@@ -3201,9 +3205,13 @@ async function geometry(page: Page, lang: string) {
     lang === 'ar' ? expected.reverse() : expected,
   );
   await display.click();
-  const options = ['gazetteer', 'theme-dark', 'theme-light', 'motion'];
+  // The two searches share one column, in the same vertical order in both languages.
+  const searches = ['gazetteer', 'address'];
+  const options = ['theme-dark', 'theme-light', 'motion'];
   expect(await orderOf('.topbar .display-options button:visible')).toEqual(
-    lang === 'ar' ? options.reverse() : options,
+    lang === 'ar'
+      ? [...options.reverse(), ...searches]
+      : [...searches, ...options],
   );
   await display.press('Escape');
   await expect(display).toBeFocused();

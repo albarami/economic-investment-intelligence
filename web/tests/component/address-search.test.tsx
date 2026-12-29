@@ -96,6 +96,14 @@ const addressLabel = {
   ar: 'أرقام المنطقة والشارع والمبنى',
 };
 const path = '/api/address-search/structured';
+const addressRequest = [
+  path,
+  {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(triple),
+  },
+];
 const gazetteer = {
   tool: 'resolve',
   status: 'OK',
@@ -346,6 +354,8 @@ function browserState() {
 it.each([
   ['ask bar', 'en', null],
   ['place picker', 'ar', null],
+  ['ask bar', 'ar', 'no_key'],
+  ['place picker', 'en', 'no_key'],
   ['ask bar without an imagery tile address', 'ar', 'no_address'],
 ] as const)(
   '%s sends only the query body and flies without storing a hit (%s)',
@@ -391,31 +401,23 @@ it.each([
     expect(controls.queryAllByText(addressText)).toHaveLength(0);
     expect(browserState()).toEqual(before);
     expect(writes).not.toHaveBeenCalled();
-    expect(calls()).toEqual([
-      [
-        path,
-        {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(triple),
-        },
-      ],
-    ]);
+    expect(calls()).toEqual([addressRequest]);
   },
 );
 
 it.each(['no_key', 'offline', 'network', 'unknown'])(
-  '%s leaves only the gazetteer in the ask bar and picker',
+  '%s keeps the gazetteer alongside building numbers in the opening and picker',
   async (reason) => {
     const { bar, calls } = await mount(reason);
-    expect(bar.queryByRole('button', { name: addressLabel.en })).toBeNull();
+    const numbers = { name: addressLabel.en };
+    expect(bar.queryByRole('button', numbers)).not.toBeNull();
     submit(searchInput(bar));
     const local = await bar.findByRole('button', {
       name: text('en', 'atlas.list'),
     });
     expect(local, 'the ask bar offers the offline place list').not.toBeNull();
     fireEvent.click(local!);
-    expect(screen.queryByRole('button', { name: addressLabel.en })).toBeNull();
+    expect(picker().queryByRole('button', numbers)).not.toBeNull();
     expect(screen.queryByRole('searchbox')).toBeNull();
     expect(picker().queryByText(text('en', 'draw.searchScope'))).toBeTruthy();
     const field = picker().getByLabelText(text('en', 'draw.namedPlace'));
@@ -594,10 +596,80 @@ it('drops an outstanding search on close and clears the ask bar on reset', async
   expect(calls().map(([url]) => url)).toEqual([listPath, path, listPath, path]);
 });
 
-// S3-T10: the opening keeps its field after a miss. A miss comes three ways.
 const languages = ['en', 'ar'] as const;
+const publicEntries = ['opening', 'picker', 'bar', 'single field'] as const;
+it.each(
+  languages.flatMap((language) =>
+    publicEntries.map((surface) => [language, surface] as const),
+  ),
+)(
+  'both maps off: one structured request in %s from the %s',
+  async (language, surface) => {
+    let reply = addressAnswer('missing-source');
+    const { bar, transport } = await mount('no_key', language, () =>
+      Response.json(reply),
+    );
+    if (surface === 'picker' || surface === 'bar')
+      chooseElectricity(language, bar);
+    const controls =
+      surface === 'picker'
+        ? picker()
+        : surface === 'bar'
+          ? within(
+              document.querySelector<HTMLElement>('[data-part="ask-bar"]')!,
+            )
+          : bar;
+    const before = browserState();
+    transport.mockClear();
+    const input =
+      surface === 'single field'
+        ? controls.getByRole('searchbox')
+        : openNumbers(controls, language);
+    if (surface !== 'single field') numbers(input);
+    expect(transport.mock.calls).toEqual([]);
+    const one = building('hit', hit.point);
+    for (const [answer, message] of [
+      [addressAnswer('found', [one]), null],
+      [
+        addressAnswer('ambiguous', [one, building('other', other.point)]),
+        'field.address.ambiguous',
+      ],
+      [addressAnswer('not-found'), 'field.address.none'],
+      [addressAnswer('missing-source'), 'field.address.unavailable'],
+    ] as const) {
+      transport.mockClear();
+      reply = answer;
+      await act(async () => {
+        if (surface === 'single field') enter(input, addressText);
+        else fireEvent.submit(input.closest('form')!);
+      });
+      expect(transport.mock.calls, answer.status).toEqual([addressRequest]);
+      expect(
+        controls.queryAllByRole('button', { name: addressText }),
+      ).toHaveLength(answer.candidates.length);
+      if (message)
+        expect(
+          controls.queryByText(text(language, message)),
+          answer.status,
+        ).not.toBeNull();
+      else
+        expect(
+          input
+            .closest('.address-search')
+            ?.querySelector(
+              '[data-source="gis_address"] > [data-credit-publisher]',
+            )?.textContent,
+        ).toBe(one.publisher);
+      expect(renderer.flyTo).not.toHaveBeenCalled();
+      expect(browserState()).toEqual(before);
+    }
+  },
+);
+
+// A miss keeps the name field, with or without a working camera.
 const ways = [
   ['no camera', 'offline', results, 0],
+  ['offline with a camera', 'offline', results, 1],
   [
     'an answer with nothing usable',
     null,
@@ -683,12 +755,12 @@ function enter(input: HTMLElement, value = query) {
 
 it.each(misses)(
   'keeps the opening field and its text above the sentence and the place list after %s (%s)',
-  async (_, language, reason, reply, sent, list) => {
+  async (_, language, reason, reply, hasCamera, list) => {
     const { bar, calls } = await mount(
       reason,
       language,
       reply,
-      undefined,
+      hasCamera ? undefined : null,
       list,
     );
     const before = browserState();
@@ -698,7 +770,7 @@ it.each(misses)(
     );
     const input = searchInput(bar, language);
     await act(async () => enter(input));
-    if (!sent)
+    if (!hasCamera)
       expect(
         bar.queryByRole('button', { name: addressLabel[language] }),
       ).toBeNull();
@@ -727,19 +799,20 @@ it.each(misses)(
 );
 
 it.each(
-  misses.flatMap(([way, language, reason, reply, , list]) =>
+  misses.flatMap(([way, language, reason, reply, hasCamera, list]) =>
     (['Enter', 'Find'] as const).map(
-      (press) => [press, way, language, reason, reply, list] as const,
+      (press) =>
+        [press, way, language, reason, reply, hasCamera, list] as const,
     ),
   ),
 )(
   'leaves the focus in the opening field when %s meets %s (%s)',
-  async (press, _, language, reason, reply, list) => {
+  async (press, _, language, reason, reply, hasCamera, list) => {
     const { bar, calls } = await mount(
       reason,
       language,
       reply,
-      undefined,
+      hasCamera ? undefined : null,
       list,
     );
     const input = searchInput(bar, language);
@@ -882,7 +955,7 @@ it.each(languages)(
     expect(
       top.queryByRole('button', {
         name: text(language, 'atlas.list'),
-        description: '',
+        description: text(language, 'atlas.scope'),
       }),
     ).not.toBeNull();
     expect(calls().map(([url]) => url)).toEqual([path]);
@@ -953,7 +1026,7 @@ it.each(
     (['on', 'off'] as const).map((live) => [language, live] as const),
   ),
 )(
-  'offers the entries of the place list under the opening field and opens the area on a press (%s, camera %s)',
+  'offers the entries of the place list under the opening field and opens the area on a press (%s, satellite %s)',
   async (language, live) => {
     const { bar, calls, holding } = await mount(
       live === 'on' ? null : 'offline',
@@ -1254,19 +1327,22 @@ for (const language of languages) {
     language === 'en'
       ? 'Place search covers names on this map.'
       : 'يشمل البحث أسماء الأماكن الواردة في الخريطة.';
-  it.each(['offline', null])(
-    `explains the saved list before typing on the opening and top bar only while offline (${language}, %s)`,
-    async (reason) => {
-      const { bar, calls } = await mount(reason, language);
+  it.each([
+    ['offline', 'offline', undefined],
+    ['no key', 'no_key', undefined],
+    ['available', null, undefined],
+    ['no map', 'offline', null],
+  ] as const)(
+    `explains the saved list before typing on the opening and top bar (${language}, %s)`,
+    async (_, reason, extract) => {
+      const { bar, calls } = await mount(reason, language, results, extract);
       const field = bar.getByRole('searchbox');
       expect(field).toHaveProperty('value', '');
-      expect(bar.queryByText(scope) !== null, 'opening scope').toBe(
-        reason !== null,
-      );
+      expect(bar.queryByText(scope), 'opening scope').not.toBeNull();
       expect(
         bar.queryByRole('searchbox', {
           name: language === 'en' ? 'Search for a place' : 'البحث عن مكان',
-          description: reason === null ? '' : scope,
+          description: scope,
         }),
         'opening field scope',
       ).toBe(field);
@@ -1274,24 +1350,24 @@ for (const language of languages) {
       const top = within(
         document.querySelector<HTMLElement>('[data-part="ask-bar"]')!,
       );
-      expect(top.queryByText(scope) !== null, 'bar scope').toBe(
-        reason !== null,
-      );
-      const button = top.getByRole('button');
-      const name =
-        reason === null ? addressLabel[language] : text(language, 'atlas.list');
+      expect(top.queryByText(scope), 'bar scope').not.toBeNull();
+      const name = text(language, 'atlas.list');
+      const button = top.getByRole('button', { name });
       expect.soft(button.textContent, 'bar button text').toBe(name);
-      if (reason !== null)
-        expect.soft(top.getByText(scope).hidden, 'no extra line').toBe(true);
+      expect.soft(top.getByText(scope).hidden, 'no extra line').toBe(true);
       expect(
-        top.queryByRole('button', {
-          name,
-          description: reason === null ? '' : scope,
-        }),
+        top.queryByRole('button', { name, description: scope }),
         'bar button scope',
       ).toBe(button);
-      if (reason === null)
+      const toggle = top.queryByRole('button', {
+        name: addressLabel[language],
+        description: '',
+      });
+      if (extract === null) expect(toggle).toBeNull();
+      else {
+        expect(toggle?.textContent).toBe(addressLabel[language]);
         expect(searchInput(top, language)).toHaveProperty('value', '');
+      }
       expect(calls()).toEqual([]);
     },
   );
