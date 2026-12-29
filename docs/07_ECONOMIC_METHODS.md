@@ -1822,6 +1822,46 @@ Arithmetic check of the median rule, on invented inputs that are not a figure ab
 }
 <!-- /method-pin:c14.medians_2025 -->
 
+### Asking rents as one source publishes them, side by side
+
+**Purpose.** Set the published monthly asking rents of two or more area labels side by side, for one month and one type of home. Nothing is computed. Method MTH-128 is implemented by `eii_core.calc.asking_rent_compare`; the file of one month is read by `eii_custodian.publicdata.singles.asking_rents`.
+
+**No release holds these figures yet.** The source is not in the registry, no release table holds its rows, and no card, map layer or answer shows them. The reader, the review file and the comparison are tested on invented rows only.
+
+**Inputs.** One file of one source for each month, as published: for an area label and a type of home, the median asking rent in riyals a month, the lower and the upper end of the middle half, and the number of listings counted. The fact label is "asking rents from listings". Rows of sale prices in the same file are checked, left out and counted; they never come out as rents.
+
+**What is shown.** For each asked area label, in the order asked: the published median, the middle half and the listing count of the asked month and type of home, each with its month and its source; or `no_published_figure`.
+
+**What the figures do not mean.**
+
+- An asked rent is what a listing asks. It is never an achieved rent, a tenancy or a vacancy.
+- The listing count is a count of listings and never of homes: the source does not show that two listings are two different homes.
+- An area label is the publisher's own, letter for letter. Two spellings are two labels, and nothing says whether they are one place or two. No label is matched to a district, a place, a building or a company (`area_match` is `not_reviewed`), and no figure is an attribute of a named building or business.
+- Nobody has checked whether one asked area lies inside another, so the result says `area_relation` `not_reviewed`.
+- The groups overlap: "All homes" holds every type, and the 2-bedroom group holds the furnished and the unfurnished one. So no listing count is added to another, no mean and no median of medians is made, no missing group is made from other groups or filled from another month or file, and there is no sum, no difference, no order by amount and no best area.
+
+**Refusals,** in this order, one closed word each:
+
+```
+areas_too_few        fewer than two area labels are asked
+area_repeated        one area label is asked twice
+home_type_unknown    the type of home is not one of the nine published words
+country_unconfirmed  no row of the asked month, of any type of home, is marked country by the
+                     review file custodian/publicdata/review/asking_rent_areas.csv; so nothing
+                     is compared while that file has no confirmed line, nor in a month where
+                     the source writes its country in another way
+area_contains_other  an asked label is marked country: a part is never compared with the whole
+rows_repeated        two rows hold one area, month and type of home
+row_invalid          an asked row has another fact label, no source, or a figure that is not
+                     a whole number above nought
+```
+
+**Worked example (invented rows, not a figure about a place).** Month 2031-01, type "2-bedroom apartment", areas asked in the order "Invented Area B", "Invented Area A": B has 5900 riyals a month, middle half 5000 to 6900, from 11 listings; A has 4700, middle half 4100 to 5600, from 14 listings; B stays first because it was asked first. Asked for "Villa": A has `no_published_figure`; B has 12500, middle half 11000 to 15000, from 8 listings. Asked for the invented country beside area A: refused with `area_contains_other`.
+
+| ID | Requirement |
+|---|---|
+| MTH-128 | Published asking rents take their side-by-side reading only from `eii_core.calc.asking_rent_compare`: for one month and one type of home, each asked area label in the order asked, with its published median, middle half and listing count as they stand in its row, each with its month and its source, or `no_published_figure`. The seven refusals above hold in their order. No count is added, no mean or median of medians is made, no missing group is made from other groups, months or files, and there is no sum, difference, order by amount or best area. The listing count is a count of listings and never of homes. The label is "asking rents from listings"; an asked rent is never called an achieved rent, a tenancy or a vacancy. No release holds these figures until the source, its table and its documents go in together. |
+
 ### C15 Area presence counts
 
 **Purpose.** Show the estimated people present in an area hour by hour, split into workers, residents and visitors, each with a range, for every day type the release holds: the days of the dial situations, the summer setting and the three event days (journey D2; [decision 0016](decisions/0016-version-1-covers-the-whole-initiative.md) item 7). The counts replace the presence index. Beside those segment counts, the card returns three separate outputs for who passes the area in that hour ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 16): a one-way split by `age_band`, by `gender` and by `nationality_group`, each a count and a share from the released rows of `presence_split` (DAT-169, PRV-134). A share is the value's count over the split's own total (the sum of the kind's published values with `other`), and the age output includes `other`. A value below the minimum appears inside `other`; a kind that cannot pass is withheld whole with `BELOW_PANEL_MINIMUM`. A split of an area is, per value, the sum of the published values of the area's snapped whole units; the units' `other` values sum into the area's `other`; a share is over the area's split total; the card says that `other` holds pooled values, and the age value `other` is labelled "under 15 or pooled". A split is never apportioned to a drawn outline. Flow splits are released and reachable through the back end; no claim, card or screen shows them in this decision's sweep. Those of `flow_split` count person trips, with shares over the split's own total, and are never set as parts of the vehicle-trip flow estimate. Any display, on C15 or the site answer, waits for the session on value extraction (the OPEN lines of [09_AI_ASSISTANT.md](09_AI_ASSISTANT.md) and [10_FRONTEND.md](10_FRONTEND.md); the lead's ruling L-174 item 9). No two splits are crossed, and none is crossed with `segment`. No split joins to a worker, residence or company record. A split is shown as its values and their shares; its own total is never shown as the cell's presence figure.
