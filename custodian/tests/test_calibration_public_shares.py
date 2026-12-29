@@ -313,6 +313,7 @@ def test_T1_two_activities_exact_fractions_chain_year_and_weights(
     anchors, gaps = _take((offer,))
     public = [item for item in anchors if item.origin == "public"]
     by_act = {item.activity: item for item in public}
+    assert set(by_act) == {"A", "B"}
     assert by_act["A"].value == Fraction(2, 10)
     assert by_act["B"].value == Fraction(3, 6)
     assert by_act["A"].period == PERIOD
@@ -1186,6 +1187,18 @@ def test_T18_the_verified_rows_say_what_is_covered(
     assert _two_activities(tmp_path, offers) == ({"A", "B"}, OTHERS)
 
 
+@pytest.mark.parametrize("handed", ["11", "12"])
+def test_T18_one_table_covers_more_than_the_rows_handed_on(
+    tmp_path: Path, handed: str
+) -> None:
+    offer = _offer(_pair("11", 2, 8) + _pair("12", 3, 3), tmp_path / "pub")
+    rows = tuple(row for row in offer.rows if row["activity_code"] == handed)
+    assert _two_activities(tmp_path, (replace(offer, rows=rows),)) == (
+        {"A", "B"},
+        OTHERS,
+    )
+
+
 def test_T18_an_activity_of_another_year_is_covered_by_the_verified_rows(
     tmp_path: Path,
 ) -> None:
@@ -1258,7 +1271,8 @@ def test_T19_every_source_reaches_the_activity_share(tmp_path: Path, kind: str) 
         assert {chain.sha256 for chain in held} == {o.chain.sha256 for o in offers}
         if len(offers) > 1:
             assert share.public.chain.sha256 == _derived_hash(held)
-            for wrong in ((), held[:1], (held[0], held[0])):
+            total = share.public.chain
+            for wrong in ((), held[:1], (held[0], held[0]), (total,), (*held, total)):
                 with pytest.raises(CalibrationError, match="missing_calibration"):
                     replace(share.public, chains=wrong)
         else:
