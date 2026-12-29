@@ -159,6 +159,7 @@ class Anchor:
     origin: str
     chain: SourceChain | None
     percentile: str = ""
+    chains: tuple[SourceChain, ...] = ()
 
     def __repr__(self) -> str:
         return _hidden("Anchor")
@@ -272,6 +273,7 @@ def _anchor(
     origin: str,
     chain: SourceChain | None,
     percentile: str = "",
+    chains: tuple[SourceChain, ...] = (),
 ) -> Anchor:
     return Anchor(
         consumer,
@@ -286,6 +288,7 @@ def _anchor(
         origin,
         chain,
         percentile,
+        chains,
     )
 
 
@@ -501,7 +504,6 @@ def select_calibration(
     size_relation: SizeRelation | None = None,
     share_declaration: object | None = None,
     activity_map: object | None = None,
-    qatari_group: str | None = None,
 ) -> Selection:
     """Select compatible public anchors, then private detail where public is absent."""
     from eii_custodian.worldgen.calibration.private_detail import _private_pay
@@ -526,7 +528,6 @@ def select_calibration(
             anchors,
             share_declaration,
             activity_map,
-            qatari_group,
         )
     elif request.measure == "monthly_average_wage":
         _private_pay(further, request, resolution, pay_map, anchors, gaps)

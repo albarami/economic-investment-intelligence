@@ -2,7 +2,7 @@
 
 The caller hands a confirmed declaration of population, unit, source words
 and per-table cover, and a confirmed activity map. This module opens no
-file of its own beyond the existing receipt reader.
+file of its own beyond the existing receipt reader and the committed registry.
 """
 
 from __future__ import annotations
@@ -14,21 +14,31 @@ from fractions import Fraction
 
 from eii_custodian.worldgen.calibration.selection import (
     Anchor,
+    CategoryMap,
     CoverageGap,
     PublicOffer,
     Selection,
     SelectionRequest,
     SourceChain,
     _anchor,
+    _compatible,
     _gap,
     _verified,
+)
+from eii_custodian.worldgen.calibration.share_read import (
+    SHARE_SOURCE,
+    offered_activities,
+    qatari_group,
+    resolved_code,
+    sex_offer,
+    share_chain,
+    typed_rows,
+    unknown_dimension,
 )
 from eii_custodian.worldgen.calibration.shares import PublicShare
 from eii_custodian.worldgen.calibration.values import CalibrationError, _hidden
 
-SHARE_SOURCE = "comp_nat_act"
 COVERS = frozenset({"all", "under_ten", "ten_plus"})
-SEX_TOKENS = frozenset({"sex", "gender", "male", "female", "males", "females"})
 _CODE_FIELD = "activity_code"
 _NAT_FIELD = "nationality"
 _YEAR_FIELD = "year"
@@ -51,6 +61,7 @@ class ShareDeclaration:
     qatari_label: str
     non_qatari_label: str
     total_label: str
+    qatari_category: str = ""
 
     def __repr__(self) -> str:
         return _hidden("ShareDeclaration")
@@ -86,6 +97,12 @@ class _Counts:
         return _Counts(self.qatari + other.qatari, self.non_qatari + other.non_qatari)
 
 
+@dataclass(frozen=True, slots=True)
+class _Held:
+    counts: _Counts
+    chains: tuple[SourceChain, ...]
+
+
 def _decl_ready(declaration: ShareDeclaration | None) -> bool:
     if declaration is None or not declaration.confirmed:
         return False
@@ -100,57 +117,6 @@ def _decl_ready(declaration: ShareDeclaration | None) -> bool:
         declaration.non_qatari_label,
     )
     return all(isinstance(text, str) and bool(text.strip()) for text in texts)
-
-
-def _sex_column(offer: PublicOffer) -> bool:
-    names: list[str] = []
-    if offer.entry is not None:
-        names.extend(name for name, _kind in offer.entry.columns)
-    for row in offer.rows:
-        names.extend(str(key) for key in row)
-    tokens = {token for name in names for token in name.casefold().split("_")}
-    return bool(tokens & SEX_TOKENS)
-
-
-def _compatible_offer(
-    offer: PublicOffer, request: SelectionRequest, gaps: list[CoverageGap]
-) -> bool:
-    if offer.population != request.population:
-        _gap(gaps, offer.source_id, "mismatched_population")
-        return False
-    if offer.period != request.period or offer.chain.period != offer.period:
-        _gap(gaps, offer.source_id, "mismatched_period")
-        return False
-    if offer.measure != request.measure:
-        _gap(gaps, offer.source_id, "mismatched_measure")
-        return False
-    if not offer.chain.complete():
-        _gap(gaps, offer.source_id, "incomplete_lineage")
-        return False
-    return True
-
-
-def _typed_rows(
-    offer: PublicOffer, loaded: list[dict[str, object]]
-) -> list[dict[str, object]] | None:
-    if offer.entry is None:
-        return None
-    columns = dict(offer.entry.columns)
-    if not columns:
-        return None
-    for row in loaded:
-        if set(row) != set(columns):
-            return None
-        for field, kind in columns.items():
-            value = row[field]
-            valid = {
-                "string": isinstance(value, str),
-                "integer": type(value) is int,
-                "number": type(value) in (int, Decimal),
-            }
-            if kind not in valid or not valid[kind]:
-                return None
-    return loaded
 
 
 def _indicator_field(row: Mapping[str, object]) -> str | None:
@@ -174,16 +140,18 @@ def _read_table(
     offer: PublicOffer,
     request: SelectionRequest,
     declaration: ShareDeclaration,
+    activity_map: ActivityCodeMap | None,
     gaps: list[CoverageGap],
-) -> dict[str, _Counts] | None:
+) -> dict[str, _Held] | None:
     reason, loaded = _verified(offer)
     if reason is not None or loaded is None:
         _gap(gaps, offer.source_id, reason or "unreadable_public")
         return None
-    rows = _typed_rows(offer, loaded)
-    if rows is None:
+    rows = typed_rows(offer, loaded)
+    if rows is None or offer.entry is None:
         _gap(gaps, offer.source_id, "unreadable_public")
         return None
+    kind = dict(offer.entry.columns).get(_CODE_FIELD, "")
     buckets: dict[str, dict[str, int]] = {}
     totals: dict[str, int] = {}
     saw_year = False
@@ -201,10 +169,14 @@ def _read_table(
             continue
         if indicator != declaration.employees_label:
             continue
-        code = row.get(_CODE_FIELD)
+        code, fault = resolved_code(
+            row.get(_CODE_FIELD),
+            kind,
+            None if activity_map is None else activity_map.code_to_activity,
+        )
         nationality = row.get(_NAT_FIELD)
-        if not isinstance(code, str) or not code.strip():
-            _gap(gaps, offer.source_id, "unreadable_public")
+        if fault is not None or code is None:
+            _gap(gaps, offer.source_id, fault or "unreadable_public")
             return None
         count = _whole(row.get(_VALUE_FIELD))
         if count is None:
@@ -230,7 +202,7 @@ def _read_table(
     if not saw_year:
         _gap(gaps, offer.source_id, "mismatched_period")
         return None
-    counts: dict[str, _Counts] = {}
+    held: dict[str, _Held] = {}
     for code, slot in buckets.items():
         if set(slot) != {"qatari", "non_qatari"}:
             _gap(gaps, offer.source_id, "unreadable_public")
@@ -242,8 +214,8 @@ def _read_table(
         if code in totals and totals[code] != pair.qatari + pair.non_qatari:
             _gap(gaps, offer.source_id, "total_mismatch")
             return None
-        counts[code] = pair
-    return counts
+        held[code] = _Held(pair, (offer.chain,))
+    return held
 
 
 def _digit_clash(codes: Sequence[str]) -> bool:
@@ -252,24 +224,42 @@ def _digit_clash(codes: Sequence[str]) -> bool:
     return any(four.startswith(two) for two in twos for four in fours)
 
 
+def _union_chains(
+    left: tuple[SourceChain, ...], right: tuple[SourceChain, ...]
+) -> tuple[SourceChain, ...]:
+    found: list[SourceChain] = []
+    seen: set[int] = set()
+    for chain in (*left, *right):
+        marker = id(chain)
+        if marker in seen:
+            continue
+        seen.add(marker)
+        found.append(chain)
+    return tuple(found)
+
+
 def _same_cover(
-    tables: list[dict[str, _Counts]], gaps: list[CoverageGap]
-) -> dict[str, _Counts] | None:
-    merged: dict[str, _Counts] = {}
+    tables: list[dict[str, _Held]], gaps: list[CoverageGap]
+) -> dict[str, _Held] | None:
+    merged: dict[str, _Held] = {}
     for table in tables:
-        for code, counts in table.items():
-            held = merged.get(code)
-            if held is None:
-                merged[code] = counts
-            elif held != counts:
+        for code, held in table.items():
+            prior = merged.get(code)
+            if prior is None:
+                merged[code] = held
+            elif prior.counts != held.counts:
                 _gap(gaps, SHARE_SOURCE, "duplicate_public_group")
                 return None
+            else:
+                merged[code] = _Held(
+                    prior.counts, _union_chains(prior.chains, held.chains)
+                )
     return merged
 
 
 def _choose_codes(
-    by_cover: dict[str, dict[str, _Counts]], gaps: list[CoverageGap]
-) -> dict[str, _Counts] | None:
+    by_cover: dict[str, dict[str, _Held]], gaps: list[CoverageGap]
+) -> dict[str, _Held] | None:
     whole = by_cover.get("all", {})
     under = by_cover.get("under_ten", {})
     ten = by_cover.get("ten_plus", {})
@@ -277,20 +267,23 @@ def _choose_codes(
     if _digit_clash(tuple(codes)):
         _gap(gaps, SHARE_SOURCE, "mixed_digit_codes")
         return None
-    chosen: dict[str, _Counts] = {}
+    chosen: dict[str, _Held] = {}
     for code in sorted(codes):
         has_under = code in under
         has_ten = code in ten
         if code in whole:
             if has_under and has_ten:
-                summed = under[code].plus(ten[code])
-                if summed != whole[code]:
+                summed = under[code].counts.plus(ten[code].counts)
+                if summed != whole[code].counts:
                     _gap(gaps, SHARE_SOURCE, "parts_mismatch")
                     return None
             chosen[code] = whole[code]
             continue
         if has_under and has_ten:
-            chosen[code] = under[code].plus(ten[code])
+            chosen[code] = _Held(
+                under[code].counts.plus(ten[code].counts),
+                _union_chains(under[code].chains, ten[code].chains),
+            )
             continue
         if has_under or has_ten:
             _gap(gaps, SHARE_SOURCE, "size_part_only")
@@ -299,21 +292,21 @@ def _choose_codes(
 
 
 def _map_activities(
-    counts: dict[str, _Counts],
+    counts: dict[str, _Held],
     activity_map: ActivityCodeMap | None,
     gaps: list[CoverageGap],
-) -> dict[str, _Counts] | None:
+) -> dict[str, _Held] | None:
     if activity_map is None or not activity_map.confirmed:
         _gap(gaps, SHARE_SOURCE, "unconfirmed_mapping")
         return None
-    grouped: dict[str, list[tuple[str, _Counts]]] = {}
-    for code, pair in counts.items():
+    grouped: dict[str, list[tuple[str, _Held]]] = {}
+    for code, held in counts.items():
         activity = activity_map.code_to_activity.get(code)
         if not activity:
             _gap(gaps, SHARE_SOURCE, "unmapped_activity")
             continue
-        grouped.setdefault(activity, []).append((code, pair))
-    mapped: dict[str, _Counts] = {}
+        grouped.setdefault(activity, []).append((code, held))
+    mapped: dict[str, _Held] = {}
     for activity, parts in grouped.items():
         if len(parts) == 1:
             mapped[activity] = parts[0][1]
@@ -322,8 +315,11 @@ def _map_activities(
             _gap(gaps, SHARE_SOURCE, "duplicate_activity")
             return None
         total = parts[0][1]
-        for _code, pair in parts[1:]:
-            total = total.plus(pair)
+        for _code, held in parts[1:]:
+            total = _Held(
+                total.counts.plus(held.counts),
+                _union_chains(total.chains, held.chains),
+            )
         mapped[activity] = total
     return mapped
 
@@ -339,9 +335,13 @@ def take_comp_nat_act(
     """Read compatible published employee shares into public anchors."""
     named = [offer for offer in offers if offer.source_id == SHARE_SOURCE]
     if not named:
+        _gap(gaps, SHARE_SOURCE, "no_public_table")
         return
-    if any(_sex_column(offer) for offer in named):
+    if any(sex_offer(offer) for offer in named):
         _gap(gaps, SHARE_SOURCE, "public_sex")
+        return
+    if any(unknown_dimension(offer) for offer in named):
+        _gap(gaps, SHARE_SOURCE, "unknown_dimension")
         return
     if not _decl_ready(declaration) or declaration is None:
         _gap(gaps, SHARE_SOURCE, "missing_metadata")
@@ -352,10 +352,10 @@ def take_comp_nat_act(
     if declaration.unit != "employees":
         _gap(gaps, SHARE_SOURCE, "mismatched_measure")
         return
-    by_cover_tables: dict[str, list[dict[str, _Counts]]] = {}
+    by_cover_tables: dict[str, list[dict[str, _Held]]] = {}
     kept_offer: PublicOffer | None = None
     for offer in named:
-        if not _compatible_offer(offer, request, gaps):
+        if not _compatible(offer, request, gaps):
             continue
         if offer.entry is None:
             _gap(gaps, SHARE_SOURCE, "unreadable_public")
@@ -364,13 +364,13 @@ def take_comp_nat_act(
         if cover not in COVERS:
             _gap(gaps, SHARE_SOURCE, "missing_metadata")
             continue
-        counts = _read_table(offer, request, declaration, gaps)
+        counts = _read_table(offer, request, declaration, activity_map, gaps)
         if counts is None:
             continue
         by_cover_tables.setdefault(cover, []).append(counts)
         if kept_offer is None:
             kept_offer = offer
-    by_cover: dict[str, dict[str, _Counts]] = {}
+    by_cover: dict[str, dict[str, _Held]] = {}
     for cover, tables in by_cover_tables.items():
         merged = _same_cover(tables, gaps)
         if merged is None:
@@ -382,7 +382,8 @@ def take_comp_nat_act(
     mapped = _map_activities(chosen, activity_map, gaps)
     if mapped is None or kept_offer is None:
         return
-    for activity, pair in sorted(mapped.items()):
+    for activity, held in sorted(mapped.items()):
+        chain = share_chain(held.chains)
         anchors.append(
             _anchor(
                 consumer="nationality_share",
@@ -393,9 +394,10 @@ def take_comp_nat_act(
                 activity=activity,
                 group=declaration.qatari_label,
                 class_label="",
-                value=pair.share(),
+                value=held.counts.share(),
                 origin="public",
-                chain=kept_offer.chain,
+                chain=chain,
+                chains=held.chains,
             )
         )
 
@@ -409,34 +411,40 @@ def select_nationality_share(
     anchors: list[Anchor],
     share_declaration: object | None,
     activity_map: object | None,
-    qatari_group: str | None,
 ) -> None:
     """Public shares first, then private mix detail, skipping a led Qatari share."""
     from eii_custodian.worldgen.calibration.further import FurtherInputs
     from eii_custodian.worldgen.calibration.private_detail import _private_nationality
-    from eii_custodian.worldgen.calibration.selection import CategoryMap
 
     declaration = (
         share_declaration if isinstance(share_declaration, ShareDeclaration) else None
     )
     mapped = activity_map if isinstance(activity_map, ActivityCodeMap) else None
+    category = mapping if isinstance(mapping, CategoryMap) else None
     take_comp_nat_act(offers, request, declaration, mapped, gaps, anchors)
-    public_acts = frozenset(
-        item.activity
-        for item in anchors
-        if item.origin == "public" and item.consumer == "nationality_share"
+    group = qatari_group(
+        declaration is not None and declaration.confirmed,
+        "" if declaration is None else declaration.qatari_category,
+        category,
     )
+    offered = offered_activities(
+        offers,
+        mapped is not None and mapped.confirmed,
+        None if mapped is None else mapped.code_to_activity,
+    )
+    if group is None:
+        _gap(gaps, SHARE_SOURCE, "unmapped_qatari")
     if not isinstance(further, FurtherInputs):
         return
-    category = mapping if isinstance(mapping, CategoryMap) else None
     _private_nationality(
         further,
         request,
         category,
         gaps,
         anchors,
-        qatari_group=qatari_group,
-        public_activities=public_acts,
+        qatari_group=group,
+        public_activities=offered,
+        withhold_unknown_group=group is None,
     )
 
 
