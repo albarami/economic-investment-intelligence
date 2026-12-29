@@ -15,6 +15,7 @@ from eii_custodian.mobility.door import text, typed_rows, whole
 from eii_custodian.mobility.models import (
     COUNT_LIMIT,
     WORKER_ACTIVITIES,
+    HomeZoneCount,
     LabourPlacement,
     MobilityRefusal,
     ZoneStock,
@@ -31,9 +32,7 @@ from eii_custodian.worldgen.residence.people import (
 )
 
 type Activity = Literal["office_worker", "shift_worker", "outdoor_worker"]
-type Reason = Literal[
-    "other_sector", "private_without_record", "no_work_zone", "labour_not_working"
-]
+type Reason = Literal["private_without_record", "no_work_zone", "labour_not_working"]
 
 
 FAMILY, LABOUR, INSTITUTION = KINDS
@@ -141,6 +140,7 @@ class StockResult(_Silent):
     remainder: tuple[Remainder, ...]
     occupations: tuple[OccupationPair, ...]
     gaps: tuple[str, ...] = ("student_split_missing", "nationality_margin_missing")
+    home_zone: tuple[HomeZoneCount, ...] = ()
 
 
 def _codes(occupation: str, section: str) -> None:
@@ -349,6 +349,7 @@ def zone_stock(data: StockInputs) -> StockResult:
     origins: Counter[tuple[str, str]] = Counter()
     jobs: Counter[tuple[str, str]] = Counter()
     fixed: Counter[tuple[str, str, Activity]] = Counter()
+    held: Counter[tuple[str, str]] = Counter()
 
     for cell in _residents(data.table, zones):
         z, kind, n = cell.zone, cell.housing, cell.people
@@ -356,7 +357,7 @@ def zone_stock(data: StockInputs) -> StockResult:
             unrecorded[z, kind] += n
             expected[z, cell.occupation] += n
         elif cell.sector == "other":
-            left[z, kind, "other_sector"] += n
+            held[z, kind] += n
         elif kind == LABOUR:
             left[z, kind, "labour_not_working"] += n
         else:
@@ -400,6 +401,11 @@ def zone_stock(data: StockInputs) -> StockResult:
             for key in sorted(observed.keys() | expected.keys())
             if observed[key] or expected[key]
         ),
+        home_zone=tuple(
+            HomeZoneCount(zone, housing, int(_margin(n)))
+            for (zone, housing), n in sorted(held.items())
+            if n
+        ),
     )
 
 
@@ -423,6 +429,8 @@ def balances(result: StockResult, table: PeopleTable) -> tuple[Balance, ...]:
         observed[placement.home_zone, LABOUR] += int(placement.count)
     for row in result.remainder:
         observed[row.zone, row.housing] += int(row.people)
+    for kept in result.home_zone:
+        observed[kept.home_zone, kept.housing] += kept.people
     for cell in table.counts:
         expected[cell.zone, cell.housing] += cell.people
     zones = {z for z, _ in observed.keys() | expected.keys()}

@@ -14,6 +14,7 @@ from eii_custodian.mobility.inputs import (
     admit_inputs,
     cell_shares,
     group_count,
+    home_zone_flow,
 )
 from eii_custodian.mobility.models import (
     ACTIVITY_SEGMENTS,
@@ -44,7 +45,8 @@ from eii_custodian.mobility.splits import allocate
 
 SlotKey = tuple[str, str, int, str, int, str]
 # day, season, slot, activity, cell, home_zone
-PeopleKey = tuple[str, str, bool]  # home zone, activity, allocated by gravity
+# home zone, activity, and "gravity", "exact" or "home_bound"
+PeopleKey = tuple[str, str, str]
 
 
 def hourly_presence_mean(first: Decimal, second: Decimal) -> Decimal:
@@ -330,7 +332,11 @@ def build_presence(request: object) -> CubeResult:
     _check_people(inputs, flows)
     presence, trips, computed = _half_hours(inputs, flows)
     presence = relocate(inputs, presence, flows)
-    return _project(inputs, presence, trips, computed)
+    result = _project(inputs, presence, trips, computed)
+    total = sum(row.people for row in inputs.home_zone)
+    if total:
+        result.home_zone_people = total
+    return result
 
 
 def placements_in_order(inputs: CheckedInputs) -> tuple[LabourPlacement, ...]:
@@ -393,6 +399,7 @@ def _group_flows(inputs: CheckedInputs) -> tuple[GroupFlow, ...]:
             grouped.append(
                 GroupFlow("visitor", stock.zone, stock.zone, stock.visitors, False)
             )
+    grouped.extend(home_zone_flow(row) for row in inputs.home_zone if row.people)
     return tuple(grouped)
 
 
@@ -400,15 +407,18 @@ def _admitted_people(inputs: CheckedInputs) -> dict[PeopleKey, Decimal]:
     """Count people at home independently of the flows. Jobs are destinations."""
     people: dict[PeopleKey, Decimal] = defaultdict(Decimal)
     for stock in inputs.stocks:
-        people[stock.zone, "office_worker", True] = stock.family_office
-        people[stock.zone, "shift_worker", True] = stock.family_shift
-        people[stock.zone, "outdoor_worker", True] = stock.family_outdoor
-        people[stock.zone, "resident_not_working", False] = stock.family_not_working
-        people[stock.zone, "student", False] = stock.family_student
-        people[stock.zone, "visitor", False] = stock.visitors
+        people[stock.zone, "office_worker", "gravity"] = stock.family_office
+        people[stock.zone, "shift_worker", "gravity"] = stock.family_shift
+        people[stock.zone, "outdoor_worker", "gravity"] = stock.family_outdoor
+        people[stock.zone, "resident_not_working", "exact"] = stock.family_not_working
+        people[stock.zone, "student", "exact"] = stock.family_student
+        people[stock.zone, "visitor", "exact"] = stock.visitors
     for placement in inputs.labour:
-        key = placement.home_zone, placement.activity, False
+        key = placement.home_zone, placement.activity, "exact"
         people[key] = EXACT.add(people[key], placement.count)
+    for row in inputs.home_zone:
+        key = row.home_zone, "office_worker", "home_bound"
+        people[key] = EXACT.add(people[key], Decimal(row.people))
     return people
 
 
@@ -417,15 +427,18 @@ def _check_people(inputs: CheckedInputs, flows: tuple[GroupFlow, ...]) -> None:
     wanted = _admitted_people(inputs)
     actual: dict[PeopleKey, Decimal] = defaultdict(Decimal)
     for flow in flows:
-        by_gravity = flow.family and flow.activity in WORKER_ACTIVITIES
-        key = flow.home_zone, flow.activity, by_gravity
+        by_gravity = (
+            flow.family and flow.activity in WORKER_ACTIVITIES and not flow.home_bound
+        )
+        kind = "gravity" if by_gravity else "exact"
+        key = flow.home_zone, flow.activity, "home_bound" if flow.home_bound else kind
         # Sum gravity rows as in _margins_ok. Placements never share that margin.
         context = getcontext() if by_gravity else EXACT
         actual[key] = context.add(actual[key], flow.count)
     for key in wanted.keys() | actual.keys():
-        _, _, by_gravity = key
+        _, _, kind = key
         expected, found = wanted[key], actual[key]
-        if by_gravity:
+        if kind == "gravity":
             matches = abs(found - expected) <= GRAVITY_TOLERANCE * expected
         else:
             matches = found == expected
@@ -450,6 +463,8 @@ def _half_hours(
     presence: dict[SlotKey, Decimal] = defaultdict(Decimal)
     trips: list[TripStart] = []
     computed: set[tuple[str, str, int, str]] = set()
+    from eii_custodian.mobility.home_zone import home_zone_state
+
     empty = activities_without_people(inputs)
     for day, season in inputs.profiles:
         schedule_day = inputs.schedule_day(day)
@@ -464,9 +479,12 @@ def _half_hours(
                 apply_national=day == "national_day",
             )
             for slot in range(HALF_HOURS):
-                state = schedule_state(
-                    flow.activity, schedule_day, season, slot, inputs.schedule
-                )
+                if flow.home_bound:
+                    state = home_zone_state(schedule_day, season, slot, inputs.schedule)
+                else:
+                    state = schedule_state(
+                        flow.activity, schedule_day, season, slot, inputs.schedule
+                    )
                 placed = _place(
                     inputs,
                     presence,
@@ -663,6 +681,10 @@ def _add(
 
 class CubeResult:
     """Hourly aggregate presence, internal event grid and situation means."""
+
+    # Whole people of the sector other in the whole request, for the method text.
+    # Held on the class, so a result without such people keeps its stored fields.
+    home_zone_people = 0
 
     def __init__(self) -> None:
         self.presence: tuple[PresenceCount, ...] = ()

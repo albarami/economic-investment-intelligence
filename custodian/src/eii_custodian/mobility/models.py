@@ -24,6 +24,12 @@ ACTIVITY_SEGMENTS = (
 FEED_SEGMENTS = ("resident", "worker", "visitor")
 WORKER_ACTIVITIES = frozenset({"office_worker", "shift_worker", "outdoor_worker"})
 RESIDENT_ACTIVITIES = frozenset({"resident_not_working", "student"})
+# Document 05 section 12.1. Whether residents of each kind take the summer absence.
+HOME_KINDS = {
+    "family_housing": True,
+    "labour_accommodation": False,
+    "institution": True,
+}
 ROLLUP = {
     "office_worker": "worker",
     "shift_worker": "worker",
@@ -238,6 +244,15 @@ class LabourPlacement:
     job_zone: str
     activity: str
     count: Decimal
+
+
+@dataclass(frozen=True)
+class HomeZoneCount:
+    """Whole people of the sector other by home zone and kind of home. No job."""
+
+    home_zone: str
+    housing: str
+    people: int
 
 
 @dataclass(frozen=True)
@@ -519,6 +534,7 @@ class PresenceRequest:
     schedule_parts: tuple[Decimal, ...] | None = None
     visitor_seasons: BoundSeasons = EMPTY_SEASONS
     dated_events: BoundEvents = EMPTY_EVENTS
+    home_zone: tuple[HomeZoneCount, ...] = ()
 
 
 PresenceKey = tuple[int, str, bool, int]

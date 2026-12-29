@@ -103,17 +103,18 @@ def test_t2_worked():
     ]
     assert _rows(result.labour) == [(A, B, OUTDOOR, 6), (B, A, SHIFT, 3)]
     assert _rows(result.institutions) == [(A, 5), (B, 0), (C, 6)]
+    # Decision 0298 item 1: the sector other is handed to the cube, not left over.
     assert _rows(result.remainder) == [
         (A, FAMILY, "no_work_zone", 2),
-        (A, FAMILY, "other_sector", 3),
         (A, FAMILY, "private_without_record", 2),
         (A, INST, "private_without_record", 2),
         (A, LABOUR, "labour_not_working", 1),
         (B, LABOUR, "no_work_zone", 1),
-        (B, LABOUR, "other_sector", 3),
         (B, LABOUR, "private_without_record", 1),
         (C, LABOUR, "labour_not_working", 2),
     ]
+    assert _rows(result.home_zone) == [(A, FAMILY, 3), (B, LABOUR, 3)]
+    assert all(type(row.people) is int for row in result.home_zone)
     assert _rows(result.occupations) == [
         (A, "1", 7, 9),
         (A, "2", 3, 5),
@@ -136,7 +137,7 @@ def test_t2_worked():
         (C, LABOUR, 2, 2),
         (C, INST, 6, 6),
     ]
-    for group in (*astuple(result)[:-1], _rows(pairs)):
+    for group in (*astuple(result)[:-2], _rows(pairs)):
         for row in group:
             for value in row:
                 if type(value) is not str:
@@ -208,7 +209,8 @@ def test_t2_exact_even_under_low_precision():
         result = zone_stock(data)
         assert result.stocks[0].visitors == 10**12 - 1
         assert result.stocks[0].family_not_working == 11
-        assert _rows(result.remainder)[2] == (
+        # Decision 0298 item 1: one row fewer before this one in the remainder.
+        assert _rows(result.remainder)[1] == (
             A,
             FAMILY,
             "private_without_record",
@@ -268,6 +270,7 @@ def _worlds(draw):
 def test_t3_recount(data):
     result = zone_stock(data)
     delivered, left, private, recorded = Counter(), Counter(), Counter(), Counter()
+    kept = Counter()
     residents, jobs, fixed, origins, resting = (
         Counter(),
         Counter(),
@@ -281,7 +284,8 @@ def test_t3_recount(data):
         if row.sector == "private":
             private[home] += row.people
         elif row.sector == "other":
-            left[*home, "other_sector"] += row.people
+            # Decision 0298 item 1: the sector other is handed to the cube.
+            kept[home] += row.people
         elif row.housing == LABOUR:
             left[*home, "labour_not_working"] += row.people
         else:
@@ -305,6 +309,9 @@ def test_t3_recount(data):
     assert sorted(_rows(result.remainder)) == sorted(
         (*k, v) for k, v in left.items() if v
     )
+    assert sorted(_rows(result.home_zone)) == sorted(
+        (*k, v) for k, v in kept.items() if v
+    )
     assert sorted(_rows(result.labour)) == sorted(
         (*k, v) for k, v in fixed.items() if v
     )
@@ -325,6 +332,8 @@ def test_t3_recount(data):
         )
     for row in result.remainder:
         delivered[row.zone, row.housing] += row.people
+    for row in result.home_zone:
+        delivered[row.home_zone, row.housing] += row.people
     expected = []
     for z in sorted(data.zones):
         for kind in HOMES:
