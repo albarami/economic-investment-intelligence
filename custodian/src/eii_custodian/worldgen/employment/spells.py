@@ -16,6 +16,8 @@ from typing import Any
 from eii_custodian.worldgen.calibration.values import WorkerGroups
 from eii_custodian.worldgen.employment.constants import (
     FIRST_GENERATED_MONTH,
+    HALVING_DIVISOR,
+    JANUARY_WINDOW_GROWTH,
     MONTH_ATTEMPTS,
     MONTHS_PER_YEAR,
     STOCK_YEAR,
@@ -135,7 +137,7 @@ def _january_search_limit(size: int, leaver: Fraction) -> int:
     above (December + 23/2) / (1 - 23 l) ends above the December stock.
     """
     steps = WINDOW_MONTHS - 1
-    bound = (Fraction(size) + Fraction(steps, 2)) / (1 - steps * leaver)
+    bound = (Fraction(size) + Fraction(steps, HALVING_DIVISOR)) / (1 - steps * leaver)
     return bound.numerator // bound.denominator
 
 
@@ -194,16 +196,18 @@ def _high_leaver_limit(size: int, openings: Mapping[int, int], rates: FlowRates)
     """
     limit = max(1, size)
     while True:
-        first = _window_unfit(limit, limit * 2, size, openings, rates)
+        wider = limit * JANUARY_WINDOW_GROWTH
+        widest = wider * JANUARY_WINDOW_GROWTH
+        first = _window_unfit(limit, wider, size, openings, rates)
         if first is not None and first >= 0:
             return first
         if first is None:
-            second = _window_unfit(limit * 2 + 1, limit * 4, size, openings, rates)
+            second = _window_unfit(wider + 1, widest, size, openings, rates)
             if second is not None and second >= 0:
                 return second
             if second is None:
-                return limit * 4
-        limit *= 2
+                return widest
+        limit = wider
 
 
 def _choose_january(size: int, openings: Mapping[int, int], rates: FlowRates) -> int:
@@ -226,7 +230,7 @@ def _choose_january(size: int, openings: Mapping[int, int], rates: FlowRates) ->
             if low == high:
                 _chain(low, openings, rates)
             else:
-                middle = (low + high) // 2
+                middle = (low + high) // HALVING_DIVISOR
                 pending.append((low, middle))
                 pending.append((middle + 1, high))
             continue
@@ -248,7 +252,7 @@ def _choose_january(size: int, openings: Mapping[int, int], rates: FlowRates) ->
                 best_end = ended
                 best_january = low
             continue
-        middle = (low + high) // 2
+        middle = (low + high) // HALVING_DIVISOR
         pending.append((low, middle))
         pending.append((middle + 1, high))
     return best_january

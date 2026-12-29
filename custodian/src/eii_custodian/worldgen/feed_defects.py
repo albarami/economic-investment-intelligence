@@ -18,6 +18,10 @@ from eii_custodian.conformance.constants import (
 )
 from eii_custodian.conformance.identifiers import ARABIC_INDIC, normalise, placeholder
 from eii_custodian.conformance.quality import share_exceeds
+from eii_custodian.worldgen.employment.constants import (
+    EXTENDED_ARABIC_INDIC_FIRST,
+    HALVING_DIVISOR,
+)
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 
 Row = dict[str, str]
@@ -93,7 +97,9 @@ _REGISTER_TABLES = frozenset(CONTRACT_TABLES["business_register.v1"])
 _PLACEHOLDER_TEXTS = tuple(sorted(PLACEHOLDERS - {""}))
 # The check's own digit table, turned round, for the first of its two digit runs.
 _TO_ARABIC_INDIC = {
-    plain: digit for digit, plain in ARABIC_INDIC.items() if digit < 0x06F0
+    plain: digit
+    for digit, plain in ARABIC_INDIC.items()
+    if digit < EXTENDED_ARABIC_INDIC_FIRST
 }
 
 
@@ -119,7 +125,8 @@ def _rates(rates: Mapping[str, Fraction]) -> dict[str, Fraction]:
 def _whole(rate: Fraction, units: int) -> int:
     """The exact rate times the units, half up; at least one when neither is nought."""
     exact = rate * units
-    whole = (2 * exact.numerator + exact.denominator) // (2 * exact.denominator)
+    twice = HALVING_DIVISOR * exact.denominator
+    whole = (HALVING_DIVISOR * exact.numerator + exact.denominator) // twice
     return max(whole, 1) if exact > 0 else 0
 
 
