@@ -18,6 +18,7 @@ from eii_custodian.mobility.models import FrameCell, TripStart
 from eii_custodian.worldgen import holdouts
 from eii_custodian.worldgen.calibration import fit
 from eii_custodian.worldgen.calibration.selection import SourceChain
+from eii_custodian.worldgen.employment import constants
 
 ROOT = repository_root(Path(__file__))
 SRC = ROOT / "custodian/src/eii_custodian"
@@ -112,6 +113,18 @@ def test_t2_shared_origin_uses_row_and_only_presence_cells():
     )
     trips = (_trip(1, 2, 3, origin_zone="43"), _trip(1, 2, 7, origin_zone="41"))
     assert _ends(frame=frame, trips=trips).observed == (F(10), F(3), F(7))
+
+
+def test_t2_shared_destination_uses_the_row():
+    # Zones 41 and 43 share flow 1. The row says in which of them a trip ends.
+    frame = (*FRAME[:2], replace(FRAME[2], flow_cell=1))
+    trips = (
+        _trip(1, 1, 5, origin_zone="41", destination_zone="43"),
+        _trip(2, 1, 9, origin_zone="42", destination_zone="41"),
+        _trip(1, 1, 2, origin_zone="43", destination_zone="43"),
+    )
+    # 42 gets 9, 43 gets 5 and both ends of 2, 41 gets 5 and 9.
+    assert _ends(frame=frame, trips=trips).observed == (F(9), F(9), F(14))
 
 
 def test_t2_sweep_matches_assumption_and_daily_units():
@@ -309,6 +322,8 @@ SHARED = (*FRAME, FrameCell(187, 1, "87", 9, "invented"))
         (dict(trips=(_trip(77, 2, 5),)), "holdout_flow"),
         (dict(trips=(_trip(2, 77, 5),)), "holdout_flow"),
         (dict(trips=(_trip(1, 2, 5, origin_zone="87"),)), "holdout_origin"),
+        (dict(trips=(_trip(1, 2, 5, destination_zone="87"),)), "holdout_destination"),
+        (dict(trips=(_trip(1, 2, 5, destination_zone=43),)), "holdout_trip"),
         (dict(trips=(_trip(1, 2, 5),), frame=SHARED), "holdout_ambiguous"),
         (
             dict(trips=(_trip(1, 1, 5, origin_zone="41"),), frame=SHARED),
@@ -329,6 +344,8 @@ SHARED = (*FRAME, FrameCell(187, 1, "87", 9, "invented"))
         "missing-origin",
         "missing-destination",
         "wrong-origin",
+        "wrong-destination",
+        "destination-type",
         "shared-origin",
         "shared-destination",
     ],
@@ -342,6 +359,7 @@ def test_t5_h2(change, reason):
     [
         (dict(year=True), "holdout_year"),
         (dict(year=10000), "holdout_year"),
+        (dict(year=999), "holdout_year"),
         (dict(riders=-5317), "holdout_riders"),
         (dict(riders=3650.0), "holdout_riders"),
         (dict(days={REGULAR: 365.0}), "holdout_days"),
@@ -357,6 +375,7 @@ def test_t5_h2(change, reason):
     ids=[
         "year-type",
         "year-range",
+        "year-short",
         "negative",
         "float",
         "fractional-days",
@@ -437,8 +456,28 @@ def _imports(path):
                         yield arg.value
 
 
+# Numbers of form alone: a year, a clock, two grids. No figure of a hold-out.
+NUMBERS = "eii_custodian.worldgen.employment.constants."
+FORM = {
+    NUMBERS + name
+    for name in (
+        "HOLDOUT_ACCIDENT_YEAR",
+        "HOLDOUT_FIRST_YEAR",
+        "HOLDOUT_FLOW_RESOLUTION",
+        "HOLDOUT_HALF_HOURS",
+        "HOLDOUT_LAST_YEAR",
+        "HOLDOUT_PRESENCE_RESOLUTIONS",
+        "HOLDOUT_PROFILE_PARTS",
+        "HOLDOUT_YEAR_END",
+    )
+}
+
+
 def test_t6_holdouts_stay_out_of_generators():
-    allowed = {
+    assert {
+        NUMBERS + name for name in vars(constants) if name.startswith("HOLDOUT_")
+    } == FORM
+    allowed = FORM | {
         "eii_custodian.mobility.models.FrameCell",
         "eii_custodian.mobility.models.TripStart",
         "eii_custodian.worldgen.calibration.selection.SourceChain",
@@ -454,3 +493,4 @@ def test_t6_holdouts_stay_out_of_generators():
                         assert name in allowed, (path.name, name)
                 elif path != SRC / "worldgen/calibration/fit.py":
                     assert "holdouts" not in name.split("."), (path.name, name)
+                    assert "HOLDOUT_" not in name, (path.name, name)

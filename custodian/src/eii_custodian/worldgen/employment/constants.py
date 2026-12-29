@@ -153,3 +153,15 @@ PEOPLE_SCALE_DENOMINATOR = 10**12
 
 # S4-T04 counts by zone: an activity is looked up by occupation and section.
 STOCK_ACTIVITY_KEY_LENGTH = 2
+
+# Document 05 section 16, hold-outs H2 and H3: the year of the accident counts,
+# the half-hours of a day, a profile as day type and season, the grid of the flow
+# cells and of the presence cells, years of four digits and the last day of one.
+HOLDOUT_ACCIDENT_YEAR = 2024
+HOLDOUT_HALF_HOURS = 48
+HOLDOUT_PROFILE_PARTS = 2
+HOLDOUT_FLOW_RESOLUTION = 7
+HOLDOUT_PRESENCE_RESOLUTIONS = (8, 9)
+HOLDOUT_FIRST_YEAR = 1000
+HOLDOUT_LAST_YEAR = 9999
+HOLDOUT_YEAR_END = (12, 31)

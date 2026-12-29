@@ -16,6 +16,16 @@ from typing import TYPE_CHECKING
 
 from eii_custodian.worldgen.calibration.selection import SourceChain
 from eii_custodian.worldgen.calibration.values import _hidden
+from eii_custodian.worldgen.employment.constants import (
+    HOLDOUT_ACCIDENT_YEAR,
+    HOLDOUT_FIRST_YEAR,
+    HOLDOUT_FLOW_RESOLUTION,
+    HOLDOUT_HALF_HOURS,
+    HOLDOUT_LAST_YEAR,
+    HOLDOUT_PRESENCE_RESOLUTIONS,
+    HOLDOUT_PROFILE_PARTS,
+    HOLDOUT_YEAR_END,
+)
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.sealed import valid_hash
 
@@ -37,6 +47,7 @@ _REFUSALS = frozenset(
         "holdout_frame",
         "holdout_flow",
         "holdout_origin",
+        "holdout_destination",
         "holdout_ambiguous",
         "holdout_unconfirmed",
         "holdout_crosswalk",
@@ -137,7 +148,7 @@ def _zone(value: object) -> bool:
 def _profile(key: Profile) -> bool:
     return (
         type(key) is tuple
-        and len(key) == 2
+        and len(key) == HOLDOUT_PROFILE_PARTS
         and all(type(part) is str and part and part.strip() == part for part in key)
     )
 
@@ -157,8 +168,9 @@ def _trips(rows: Sequence[TripStart]) -> Iterator[tuple[TripStart, Fraction]]:
             or not _whole(row.origin_flow)
             or not _whole(row.destination_flow)
             or type(row.origin_zone) is not str
+            or type(row.destination_zone) is not str
             or not _whole(row.slot)
-            or row.slot >= 48
+            or row.slot >= HOLDOUT_HALF_HOURS
             or not _profile((row.day_type, row.season))
         ):
             raise HoldoutError("holdout_trip")
@@ -171,24 +183,26 @@ def _frame(cells: Sequence[FrameCell]) -> dict[int, set[str]]:
     for cell in _rows(cells):
         if (
             type(getattr(cell, "resolution", None)) is not int
-            or cell.resolution not in (7, 8, 9)
+            or cell.resolution
+            not in (HOLDOUT_FLOW_RESOLUTION, *HOLDOUT_PRESENCE_RESOLUTIONS)
             or not _whole(cell.flow_cell)
             or not _zone(cell.zone)
         ):
             raise HoldoutError("holdout_frame")
-        if cell.resolution != 7:
+        if cell.resolution != HOLDOUT_FLOW_RESOLUTION:
             zones[cell.flow_cell].add(cell.zone)
     return zones
 
 
-def _endpoint(zones: dict[int, set[str]], flow: int, origin: str = "") -> str:
+def _endpoint(zones: dict[int, set[str]], flow: int, named: str, wrong: str) -> str:
+    """The zone that the row names, or the only zone of its flow cell."""
     candidates = zones.get(flow, set())
     if not candidates:
         raise HoldoutError("holdout_flow")
-    if origin:
-        if origin not in candidates:
-            raise HoldoutError("holdout_origin")
-        return origin
+    if named:
+        if named not in candidates:
+            raise HoldoutError(wrong)
+        return named
     if len(candidates) != 1:
         raise HoldoutError("holdout_ambiguous")
     return next(iter(candidates))
@@ -203,12 +217,12 @@ def h2(
     confirmed: bool,
     source: SourceChain,
 ) -> ZonePairs:
-    """Pair 2024 accident counts with both ends of a regular weekday's trips.
+    """Pair one year's accident counts with both ends of a regular weekday's trips.
 
     The confirmed mapping runs from public zone number to frame zone code.
     A published zero is an observation. Missing partners are gaps.
     """
-    _source(source, "accident", 2024)
+    _source(source, "accident", HOLDOUT_ACCIDENT_YEAR)
     if confirmed is not True:
         raise HoldoutError("holdout_unconfirmed")
     if (
@@ -227,8 +241,10 @@ def h2(
     for trip, count in _trips(trips):
         if (trip.day_type, trip.season) != ("weekday", "regular"):
             continue
-        origin = _endpoint(zones, trip.origin_flow, trip.origin_zone)
-        destination = _endpoint(zones, trip.destination_flow)
+        origin = _endpoint(zones, trip.origin_flow, trip.origin_zone, "holdout_origin")
+        destination = _endpoint(
+            zones, trip.destination_flow, trip.destination_zone, "holdout_destination"
+        )
         ends[origin] += count
         ends[destination] += count
 
@@ -256,7 +272,7 @@ def h3(
     source: SourceChain,
 ) -> RiderSweep:
     """Prepare daily pairs. Each represented profile needs an explicit weight."""
-    if type(year) is not int or not 1000 <= year <= 9999:
+    if type(year) is not int or not HOLDOUT_FIRST_YEAR <= year <= HOLDOUT_LAST_YEAR:
         raise HoldoutError("holdout_year")
     _source(source, "transit_monthly", year)
     if not _whole(riders):
@@ -265,7 +281,7 @@ def h3(
         not _profile(key) or not _whole(n) for key, n in days.items()
     ):
         raise HoldoutError("holdout_days")
-    day_count = date(year, 12, 31).timetuple().tm_yday
+    day_count = date(year, *HOLDOUT_YEAR_END).timetuple().tm_yday
     if sum(days.values()) != day_count:
         raise HoldoutError("holdout_calendar")
 
