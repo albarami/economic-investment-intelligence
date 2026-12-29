@@ -779,14 +779,14 @@ def test_private_mix_fills_only_mapped_groups(tmp_path: Path) -> None:
             "comp_nat_act", "2018", hashlib.sha256(b"invented-unsupported").hexdigest()
         ),
     )
-    result = _select(
+    filled = _select(
         further,
-        (planted,),
+        (),
         _request("nationality_share", "invented_workers"),
         mapping,
     )
     chosen = [
-        item for item in result.anchors if item.consumer == "employment.stock._groups"
+        item for item in filled.anchors if item.consumer == "employment.stock._groups"
     ]
     assert len(chosen) == 1
     assert chosen[0].group == "g1"
@@ -795,6 +795,17 @@ def test_private_mix_fills_only_mapped_groups(tmp_path: Path) -> None:
     assert chosen[0].period == "2018"
     assert chosen[0].origin == "private_missing_detail"
     assert "g2" not in {item.group for item in chosen}
+    result = _select(
+        further,
+        (planted,),
+        _request("nationality_share", "invented_workers"),
+        mapping,
+    )
+    withheld = [
+        item for item in result.anchors if item.consumer == "employment.stock._groups"
+    ]
+    assert withheld == []
+    assert any(gap.reason == "unmapped_qatari" for gap in result.gaps)
     assert "sentinel_alpha" not in result.public_status()
     assert all(item.value != Decimal(999) for item in result.anchors)
     _assert_unsupported(result)
