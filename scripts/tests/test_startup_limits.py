@@ -2,25 +2,31 @@
 
 from __future__ import annotations
 
+import asyncio
 import inspect
+import json
 import math
 import os
 import re
 import subprocess
 import sys
+import threading
 import time
 import unittest
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 from unittest.mock import Mock, patch
 
 import test_s3_t28_promotion as promotion
+from fastapi.routing import APIRoute
 from s3_t20_support import LiveState, dead_port
 from s3_t28_support import IDENTITY, ROOT, WorkspaceCase, fixture_reads, snapshots
 from test_s3_t28_boundaries import FakeClock
 
+from eii_product.api import health
 from eii_product.store import loader, startup
 from eii_product.store.postgres import release_schema
+from eii_product.store.protocol import ReleaseStore
 from eii_product.store.release_check import CheckedRelease
 from operations import activation, deploy, process
 from operations.common import Refusal
@@ -166,7 +172,11 @@ class ReadLimits(WorkspaceCase):
                 self.assertEqual(statements[-1], "ROLLBACK")
 
 
-class ServiceLimits(unittest.TestCase):
+class ServiceLimitCase(unittest.TestCase):
+    fixture: promotion.Promotion
+    stop: Mock
+    child: subprocess.Popen[bytes]
+
     def operation(
         self, *, live: bool = False, fixture: promotion.Promotion | None = None
     ) -> dict[str, str]:
@@ -248,6 +258,8 @@ class ServiceLimits(unittest.TestCase):
 
         self.enterContext(patch.object(subprocess, "Popen", start))
 
+
+class ServiceLimits(ServiceLimitCase):
     def test_e_slow_service(self) -> None:
         settings = self.operation()
         clock = self.fake_processes()
@@ -299,9 +311,14 @@ class ServiceLimits(unittest.TestCase):
 
     def test_g_uncollected_exit_during_wait(self) -> None:
         settings = self.operation()
+        # Separate, touched mappings prolong kernel teardown after cmdline
+        # disappears. Exit without Python first releasing those mappings.
         self.real_child(
-            "import time, pathlib\n"
+            "import mmap, os, time, pathlib\n"
+            "pages = [mmap.mmap(-1, 4096) for _ in range(16384)]\n"
+            "for page in pages: page[0] = 1\n"
             "while not pathlib.Path('finish').exists(): time.sleep(0.01)\n"
+            "os._exit(0)\n"
         )
 
         def finish(port: int, timeout: float) -> None:
@@ -320,10 +337,23 @@ class ServiceLimits(unittest.TestCase):
                 deploy.up(settings)
             self.assertLess(time.monotonic() - start, 5)
         self.assertEqual(wait.call_args.kwargs.get("startup_seconds"), 20.0)
+        deadline = time.monotonic() + 5.0
         status = os.waitid(
             os.P_PID, self.child.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG
         )
-        self.assertIsNotNone(status)
+        while status is None and (remaining := deadline - time.monotonic()) > 0:
+            time.sleep(min(0.01, remaining))
+            status = os.waitid(
+                os.P_PID, self.child.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG
+            )
+        self.assertIsNotNone(status, "Child had not ended within 5 seconds")
+        try:
+            again = os.waitid(
+                os.P_PID, self.child.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG
+            )
+        except ChildProcessError:
+            self.fail("Child was collected before the second status query")
+        self.assertEqual(again, status)
 
     def test_h_only_service_gets_long_wait(self) -> None:
         self.assertEqual(process.SERVICE_PROBE_SECONDS, 5.0)
@@ -435,3 +465,615 @@ class ServiceLimits(unittest.TestCase):
                 short["startup_seconds"].default,
             ],
         )
+
+
+OTHER_RELEASE = "cd" * 32
+
+
+def health_document(**changes: Any) -> dict[str, Any]:
+    body = dict(
+        status="ok",
+        store="postgres",
+        postgres="up",
+        release_id=IDENTITY,
+        release_hash=IDENTITY,
+        parity="identical",
+        ledger="local",
+        local_ledger_rows=0,
+        model="template",
+        traffic="simulated",
+        tiles="ok",
+        fonts="ok",
+        replays="ok",
+    )
+    body.update(changes)
+    return body
+
+
+def not_yet_document(**changes: Any) -> dict[str, Any]:
+    values = dict(status="degraded", parity="unverified", postgres="up")
+    values.update(changes)
+    return health_document(**values)
+
+
+def encoded_health(document: dict[str, Any] | bytes) -> bytes:
+    if isinstance(document, bytes):
+        return document
+    return json.dumps(document).encode()
+
+
+class PatientStart(ServiceLimitCase):
+    def invented_get(
+        self,
+        clock: FakeClock,
+        answers: list[tuple[int, dict[str, Any] | bytes] | None],
+    ) -> Any:
+        asked: list[float] = []
+
+        def get(port: int, path: str, timeout: float = 4.0) -> tuple[int, bytes]:
+            del port, path, timeout
+            asked.append(clock.now)
+            item = answers[min(len(asked) - 1, len(answers) - 1)]
+            if item is None:
+                raise TimeoutError()
+            status, body = item
+            return status, encoded_health(body)
+
+        return get, asked
+
+    def test_t1_unverified_then_good_waits_with_one_second_pauses(self) -> None:
+        settings = self.operation()
+        clock = self.fake_processes()
+        answers: list[tuple[int, dict[str, Any] | bytes] | None] = [
+            (503, not_yet_document()),
+            (503, not_yet_document()),
+            (200, health_document()),
+        ]
+        get, asked = self.invented_get(clock, answers)
+        with patch.object(deploy, "get", get):
+            try:
+                route = deploy.up(settings)
+            except Refusal as error:
+                self.fail(f"start refused as {error.reason} after {clock.now:g} s")
+        self.assertEqual(route["release_id"], IDENTITY)
+        self.assertEqual(asked, [0.0, 1.0, 2.0])
+        self.assertEqual(clock.now, 2.0)
+        self.stop.assert_not_called()
+
+    def test_t2_unverified_then_failed_refuses_without_another_question(self) -> None:
+        settings = self.operation()
+        clock = self.fake_processes()
+        answers: list[tuple[int, dict[str, Any] | bytes] | None] = [
+            (503, not_yet_document()),
+            (503, not_yet_document(parity="failed")),
+            (200, health_document()),
+        ]
+        get, asked = self.invented_get(clock, answers)
+        with (
+            patch.object(deploy, "get", get),
+            self.assertRaisesRegex(Refusal, "^startup_not_ready$"),
+        ):
+            deploy.up(settings)
+        self.assertGreaterEqual(len(asked), 1)
+        self.assertLessEqual(len(asked), 2)
+        self.assertLess(clock.now, 900.0)
+        self.stop.assert_called_once()
+
+    def test_t3_unverified_for_ever_refuses_at_900_and_at_the_call_deadline(
+        self,
+    ) -> None:
+        settings = self.operation()
+        clock = self.fake_processes()
+        answers: list[tuple[int, dict[str, Any] | bytes] | None] = [
+            (503, not_yet_document())
+        ]
+        get, asked = self.invented_get(clock, answers)
+        with (
+            patch.object(deploy, "get", get),
+            self.assertRaisesRegex(Refusal, "^startup_not_ready$"),
+        ):
+            deploy.up(settings)
+        self.assertGreaterEqual(clock.now, 900.0)
+        self.assertLessEqual(clock.now, 901.0)
+        self.assertGreaterEqual(asked[0], 0.0)
+        self.stop.assert_called_once()
+
+        settings = self.operation()
+        clock = self.fake_processes()
+        asked_late: list[float] = []
+
+        def late(port: int, path: str, timeout: float = 4.0) -> tuple[int, bytes]:
+            del port, path, timeout
+            asked_late.append(clock.now)
+            if clock.now < 3500.0:
+                raise TimeoutError()
+            return 503, encoded_health(not_yet_document())
+
+        with (
+            patch.object(deploy, "get", late),
+            self.assertRaisesRegex(Refusal, "^startup_not_ready$"),
+        ):
+            deploy.up(settings)
+        self.assertGreaterEqual(clock.now, 3600.0)
+        self.assertLessEqual(clock.now, 3600.0 + 1.0)
+        self.assertGreaterEqual(asked_late[-1], 3500.0)
+        self.stop.assert_called_once()
+
+    def test_t4_timeouts_do_not_restart_the_900_seconds(self) -> None:
+        settings = self.operation()
+        clock = self.fake_processes()
+        asked: list[float] = []
+        seen_unverified = 0
+
+        def get(port: int, path: str, timeout: float = 4.0) -> tuple[int, bytes]:
+            nonlocal seen_unverified
+            del port, path, timeout
+            asked.append(clock.now)
+            if seen_unverified == 0:
+                seen_unverified = 1
+                return 503, encoded_health(not_yet_document())
+            if clock.now < 10.0:
+                raise TimeoutError()
+            return 503, encoded_health(not_yet_document())
+
+        with (
+            patch.object(deploy, "get", get),
+            self.assertRaisesRegex(Refusal, "^startup_not_ready$"),
+        ):
+            deploy.up(settings)
+        self.assertGreaterEqual(clock.now, 900.0)
+        self.assertLessEqual(clock.now, 901.0)
+        self.assertGreater(asked[-1], 10.0)
+        self.stop.assert_called_once()
+
+    def test_t5_each_other_answer_is_refused_with_one_question(self) -> None:
+        cases: list[tuple[str, int, dict[str, Any] | bytes]] = [
+            ("failed", 503, not_yet_document(parity="failed")),
+            (
+                "identical_down",
+                503,
+                health_document(status="degraded", postgres="down", parity="identical"),
+            ),
+            (
+                "other_release",
+                200,
+                health_document(release_id=OTHER_RELEASE, release_hash=OTHER_RELEASE),
+            ),
+            ("missing_tiles", 503, not_yet_document(tiles="missing")),
+            ("invalid_fonts", 503, not_yet_document(fonts="invalid")),
+            ("model_live", 503, not_yet_document(model="live")),
+            ("traffic_live", 503, not_yet_document(traffic="live")),
+            ("malformed", 503, b"{"),
+            (
+                "missing_field",
+                503,
+                {k: v for k, v in not_yet_document().items() if k != "tiles"},
+            ),
+            ("unknown_field", 503, dict(not_yet_document(), extra="no")),
+            ("http_200_degraded", 200, not_yet_document()),
+            ("http_503_good", 503, health_document()),
+            ("database_unverified_200", 200, health_document(postgres="unverified")),
+            (
+                "database_unverified_files_failed",
+                503,
+                not_yet_document(postgres="unverified", parity="failed"),
+            ),
+        ]
+        for name, status, body in cases:
+            with self.subTest(name=name):
+                settings = self.operation()
+                clock = self.fake_processes()
+                get, asked = self.invented_get(clock, [(status, body)])
+                with (
+                    patch.object(deploy, "get", get),
+                    self.assertRaisesRegex(Refusal, "^startup_not_ready$"),
+                ):
+                    deploy.up(settings)
+                self.assertEqual(asked, [0.0])
+                self.assertEqual(clock.now, 0.0)
+                self.stop.assert_called_once()
+
+    def test_t6_unverified_other_identity_is_refused_with_one_question(self) -> None:
+        for changes in (
+            dict(release_id=OTHER_RELEASE),
+            dict(release_hash=OTHER_RELEASE),
+        ):
+            with self.subTest(changes=changes):
+                settings = self.operation()
+                clock = self.fake_processes()
+                get, asked = self.invented_get(
+                    clock, [(503, not_yet_document(**changes))]
+                )
+                with (
+                    patch.object(deploy, "get", get),
+                    self.assertRaisesRegex(Refusal, "^startup_not_ready$"),
+                ):
+                    deploy.up(settings)
+                self.assertEqual(asked, [0.0])
+                self.assertEqual(clock.now, 0.0)
+                self.stop.assert_called_once()
+
+    def test_t7_dead_child_during_unverified_refuses_at_the_next_question(self) -> None:
+        settings = self.operation()
+        clock = self.fake_processes()
+        owned = Mock(side_effect=[None, Refusal("process_identity_mismatch")])
+        get, asked = self.invented_get(clock, [(503, not_yet_document())])
+        with (
+            patch.object(process, "require_owned", owned),
+            patch.object(deploy, "get", get),
+            self.assertRaisesRegex(Refusal, "^process_identity_mismatch$"),
+        ):
+            deploy.up(settings)
+        self.assertEqual(asked, [0.0])
+        self.assertEqual(clock.now, 1.0)
+        self.assertEqual(owned.call_count, 2)
+
+    def test_t8_good_at_first_asks_once(self) -> None:
+        settings = self.operation()
+        clock = self.fake_processes()
+        get, asked = self.invented_get(clock, [(200, health_document())])
+        with patch.object(deploy, "get", get):
+            route = deploy.up(settings)
+        self.assertEqual(route["release_id"], IDENTITY)
+        self.assertEqual(asked, [0.0])
+        self.assertEqual(clock.now, 0.0)
+        self.stop.assert_not_called()
+
+    def test_t9_entry_waits_inside_60_seconds_and_stops_when_never_ready(self) -> None:
+        settings = self.operation(live=True)
+        clock = self.fake_processes()
+        entry_asked: list[float] = []
+        entry_answers: list[tuple[int, dict[str, Any]]] = [
+            (503, not_yet_document()),
+            (200, health_document()),
+        ]
+
+        def ready_then_entry(
+            port: int, path: str, timeout: float = 4.0
+        ) -> tuple[int, bytes]:
+            del path, timeout
+            if port != self.fixture.raw["entry_port"]:
+                return 200, encoded_health(health_document())
+            entry_asked.append(clock.now)
+            status, body = entry_answers[
+                min(len(entry_asked) - 1, len(entry_answers) - 1)
+            ]
+            return status, encoded_health(body)
+
+        with patch.object(deploy, "get", ready_then_entry):
+            try:
+                route = deploy.up(settings)
+            except Refusal as error:
+                self.fail(f"entry refused as {error.reason} after {clock.now:g} s")
+        self.assertEqual(route["release_id"], IDENTITY)
+        self.assertEqual(entry_asked, [0.0, 1.0])
+        self.stop.assert_not_called()
+
+        settings = self.operation(live=True)
+        clock = self.fake_processes()
+        entry_asked = []
+
+        def never(port: int, path: str, timeout: float = 4.0) -> tuple[int, bytes]:
+            del path, timeout
+            if port != self.fixture.raw["entry_port"]:
+                return 200, encoded_health(health_document())
+            entry_asked.append(clock.now)
+            return 503, encoded_health(not_yet_document())
+
+        with (
+            patch.object(deploy, "get", never),
+            self.assertRaisesRegex(Refusal, "^startup_not_ready$"),
+        ):
+            deploy.up(settings)
+        self.assertGreaterEqual(clock.now, 60.0)
+        self.assertLessEqual(clock.now, 61.0)
+        self.stop.assert_called_once()
+        self.assertEqual(
+            self.stop.call_args.args[0]["port"], self.fixture.raw["entry_port"]
+        )
+
+    def test_t10_staging_probe_refuses_unverified_and_closed_wait_stays_short(
+        self,
+    ) -> None:
+        raw = promotion.request()
+        route = dict(raw, backend_port=18088)
+        report = dict(raw, port=18088)
+        asked: list[str] = []
+
+        def get(port: int, path: str, timeout: float = 4.0) -> tuple[int, bytes]:
+            del port, timeout
+            asked.append(path)
+            if path == "/health":
+                return 503, encoded_health(not_yet_document())
+            return 200, json.dumps(dict(release_id=IDENTITY)).encode()
+
+        fixture = promotion.Promotion()
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        env = Environment(
+            "live",
+            fixture.root / "live/releases" / IDENTITY,
+            fixture.state,
+            8088,
+            ("127.0.0.1", 5432, "INVENTED_live"),
+        )
+        with (
+            patch.object(deploy, "active_route", return_value=route),
+            patch.object(deploy, "installed"),
+            patch.object(
+                deploy,
+                "read_json",
+                return_value=dict(database=["127.0.0.1", 5432, "INVENTED_staging"]),
+            ),
+            patch.object(process, "require_owned"),
+            patch.object(deploy, "get", get),
+            self.assertRaisesRegex(Refusal, "^promotion_evidence_staging$"),
+        ):
+            deploy.staging_probe(env, report)
+        self.assertEqual(asked, ["/health"])
+
+        clock = FakeClock()
+        record = dict(port=18088, release_id=IDENTITY)
+        given: list[float] = []
+
+        def silent(port: int, timeout: float) -> None:
+            del port
+            given.append(timeout)
+            clock.now += timeout
+
+        monotonic, sleep = clock.patched()
+        with (
+            patch.object(process, "require_owned"),
+            monotonic,
+            sleep,
+            self.assertRaisesRegex(Refusal, "^startup_not_ready$"),
+        ):
+            process.wait_closed(record, "live", silent, "remote_exposure_required")
+        self.assertEqual((given[0], max(given)), (1.0, 1.0))
+        self.assertGreaterEqual(clock.now, 5.0)
+        self.assertLessEqual(clock.now, 5.0 + 0.02)
+
+    def test_t11_a_database_that_is_down_refuses_at_once(self) -> None:
+        for store in ("postgres", "embedded"):
+            with self.subTest(store=store):
+                settings = self.operation()
+                clock = self.fake_processes()
+                down = not_yet_document(store=store, postgres="down")
+                get, asked = self.invented_get(
+                    clock, [(503, down), (200, health_document())]
+                )
+                with (
+                    patch.object(deploy, "get", get),
+                    self.assertRaisesRegex(Refusal, "^startup_not_ready$"),
+                ):
+                    deploy.up(settings)
+                self.assertEqual(asked, [0.0])
+                self.assertEqual(clock.now, 0.0)
+                self.stop.assert_called_once()
+
+    def _t12_good_at(self, when: float) -> None:
+        settings = self.operation()
+        clock = self.fake_processes()
+        asked: list[float] = []
+
+        def get(port: int, path: str, timeout: float = 4.0) -> tuple[int, bytes]:
+            del port, path, timeout
+            asked.append(clock.now)
+            if len(asked) == 1:
+                return 503, encoded_health(not_yet_document())
+            clock.now = when
+            return 200, encoded_health(health_document())
+
+        with (
+            patch.object(deploy, "get", get),
+            self.assertRaisesRegex(Refusal, "^startup_not_ready$"),
+        ):
+            deploy.up(settings)
+        self.assertGreaterEqual(asked[-1], 0.0)
+        self.assertEqual(clock.now, when)
+        self.stop.assert_called_once()
+
+    def test_t12_good_at_or_after_the_bound_is_refused(self) -> None:
+        for when in (900.0, 901.0):
+            with self.subTest(when=when):
+                self._t12_good_at(when)
+
+    def test_t13_silence_after_not_yet_refuses_at_900(self) -> None:
+        settings = self.operation()
+        clock = self.fake_processes()
+        asked: list[float] = []
+
+        def get(port: int, path: str, timeout: float = 4.0) -> tuple[int, bytes]:
+            del port, path, timeout
+            asked.append(clock.now)
+            if len(asked) == 1:
+                return 503, encoded_health(not_yet_document())
+            raise TimeoutError()
+
+        with (
+            patch.object(deploy, "get", get),
+            self.assertRaisesRegex(Refusal, "^startup_not_ready$"),
+        ):
+            deploy.up(settings)
+        self.assertGreaterEqual(clock.now, 900.0)
+        self.assertLessEqual(clock.now, 901.0)
+        self.assertGreater(len(asked), 1)
+        self.stop.assert_called_once()
+
+    def test_t14_good_just_before_the_bound_is_accepted(self) -> None:
+        settings = self.operation()
+        clock = self.fake_processes()
+        asked: list[float] = []
+
+        def get(port: int, path: str, timeout: float = 4.0) -> tuple[int, bytes]:
+            del port, path, timeout
+            asked.append(clock.now)
+            if len(asked) == 1:
+                return 503, encoded_health(not_yet_document())
+            clock.now = 899.0
+            return 200, encoded_health(health_document())
+
+        with patch.object(deploy, "get", get):
+            try:
+                route = deploy.up(settings)
+            except Refusal as error:
+                self.fail(f"start refused as {error.reason} after {clock.now:g} s")
+        self.assertEqual(route["release_id"], IDENTITY)
+        self.assertEqual(clock.now, 899.0)
+        self.stop.assert_not_called()
+
+    def test_t15_entry_not_yet_then_silence_or_late_good_is_refused(self) -> None:
+        settings = self.operation(live=True)
+        clock = self.fake_processes()
+        entry_asked: list[float] = []
+
+        def silence(port: int, path: str, timeout: float = 4.0) -> tuple[int, bytes]:
+            del path, timeout
+            if port != self.fixture.raw["entry_port"]:
+                return 200, encoded_health(health_document())
+            entry_asked.append(clock.now)
+            if len(entry_asked) == 1:
+                return 503, encoded_health(not_yet_document())
+            raise TimeoutError()
+
+        with (
+            patch.object(deploy, "get", silence),
+            self.assertRaisesRegex(Refusal, "^startup_not_ready$"),
+        ):
+            deploy.up(settings)
+        self.assertGreaterEqual(clock.now, 60.0)
+        self.assertLessEqual(clock.now, 61.0)
+        self.stop.assert_called_once()
+        self.assertEqual(
+            self.stop.call_args.args[0]["port"], self.fixture.raw["entry_port"]
+        )
+
+        settings = self.operation(live=True)
+        clock = self.fake_processes()
+        entry_asked = []
+
+        def late_good(port: int, path: str, timeout: float = 4.0) -> tuple[int, bytes]:
+            del path, timeout
+            if port != self.fixture.raw["entry_port"]:
+                return 200, encoded_health(health_document())
+            entry_asked.append(clock.now)
+            if len(entry_asked) == 1:
+                return 503, encoded_health(not_yet_document())
+            clock.now = 60.0
+            return 200, encoded_health(health_document())
+
+        with (
+            patch.object(deploy, "get", late_good),
+            self.assertRaisesRegex(Refusal, "^startup_not_ready$"),
+        ):
+            deploy.up(settings)
+        self.assertEqual(clock.now, 60.0)
+        self.stop.assert_called_once()
+        self.assertEqual(
+            self.stop.call_args.args[0]["port"], self.fixture.raw["entry_port"]
+        )
+
+    def test_t16_without_not_yet_the_call_deadline_holds(self) -> None:
+        settings = self.operation()
+        clock = self.fake_processes()
+        get, asked = self.invented_get(clock, [None])
+        with (
+            patch.object(deploy, "get", get),
+            self.assertRaisesRegex(Refusal, "^startup_not_ready$"),
+        ):
+            deploy.up(settings)
+        self.assertGreaterEqual(clock.now, 3600.0)
+        self.assertLessEqual(clock.now, 3600.0 + 0.02)
+        self.assertGreater(len(asked), 1)
+        self.stop.assert_called_once()
+
+    def service_answers(self) -> dict[str, tuple[int, bytes]]:
+        """The program's own answers, in its own bytes, from its own health route."""
+        proved = threading.Event()
+        store = SimpleNamespace(
+            engine="postgres",
+            release_id=IDENTITY,
+            ping=lambda _: SimpleNamespace(ok=True),
+        )
+        source = health.HealthSource(
+            cast(ReleaseStore, store),
+            lambda: self.assertTrue(proved.wait(10)),
+            lambda: 0,
+            lambda: ("ok", "ok", "ok"),
+        )
+        self.addCleanup(proved.set)
+        route = cast(APIRoute, health.build_router(source).routes[0]).endpoint
+
+        def answer() -> tuple[int, bytes]:
+            response = asyncio.run(route())
+            return response.status_code, bytes(response.body)
+
+        with (
+            patch.object(health, "HEALTH_PROBE_BUDGET_SECONDS", 0.05),
+            patch.object(health, "POSTGRES_PING_MAX_AGE_SECONDS", 0.01),
+        ):
+            pending = answer()
+        worker = source._probe.thread
+        assert worker is not None
+        proved.set()
+        worker.join(10)
+        stale = source._health(
+            (True, time.monotonic() - health.POSTGRES_PING_MAX_AGE_SECONDS),
+            "identical",
+        )
+        with patch.object(health.HealthSource, "_health", lambda *_: stale):
+            just_proved = answer()
+        return dict(pending=pending, just_proved=just_proved, ready=answer())
+
+    def test_t17_the_programs_own_unverified_database_is_waited_for(self) -> None:
+        answers = self.service_answers()
+        seen = [
+            (status, json.loads(body)["postgres"], json.loads(body)["parity"])
+            for status, body in answers.values()
+        ]
+        self.assertEqual(
+            seen,
+            [
+                (503, "unverified", "unverified"),
+                (503, "unverified", "identical"),
+                (200, "up", "identical"),
+            ],
+        )
+        settings = self.operation()
+        clock = self.fake_processes()
+        get, asked = self.invented_get(clock, list(answers.values()))
+        with patch.object(deploy, "get", get):
+            try:
+                route = deploy.up(settings)
+            except Refusal as error:
+                self.fail(f"start refused as {error.reason} after {clock.now:g} s")
+        self.assertEqual(route["release_id"], IDENTITY)
+        self.assertEqual(asked, [0.0, 1.0, 2.0])
+        self.stop.assert_not_called()
+
+    def test_t18_an_unverified_database_for_ever_refuses_at_900(self) -> None:
+        answers = self.service_answers()
+        for name in ("pending", "just_proved"):
+            with self.subTest(name=name):
+                settings = self.operation()
+                clock = self.fake_processes()
+                get, asked = self.invented_get(clock, [answers[name]])
+
+                def bounded(
+                    port: int,
+                    path: str,
+                    timeout: float = 4.0,
+                    get: Any = get,
+                    asked: list[float] = asked,
+                ) -> tuple[int, bytes]:
+                    self.assertLess(len(asked), 1000, "the wait has no end")
+                    return cast(tuple[int, bytes], get(port, path, timeout))
+
+                with (
+                    patch.object(deploy, "get", bounded),
+                    self.assertRaisesRegex(Refusal, "^startup_not_ready$"),
+                ):
+                    deploy.up(settings)
+                self.assertGreaterEqual(clock.now, 900.0)
+                self.assertLessEqual(clock.now, 901.0)
+                self.stop.assert_called_once()
