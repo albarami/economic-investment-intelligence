@@ -39,6 +39,7 @@ from eii_custodian.mobility.cube import build_presence
 from eii_custodian.mobility.inputs import admit_inputs
 from eii_custodian.mobility.models import (
     S1_UNWRITTEN,
+    CategoryLevel,
     CategoryWeight,
     CellWeight,
     FrameCell,
@@ -676,7 +677,16 @@ def test_rows_pass_the_door_beside_lodging_and_homes_set_the_spread(
         request,
         cell_weights=(*result.cell_weights, *lodging),
         calibration=replace(
-            request.calibration, attraction=result.attraction, shapes=shapes(groups)
+            request.calibration,
+            attraction=result.attraction,
+            # No place is busy from 02:00 to 03:00, so nobody is out then.
+            shapes=tuple(
+                replace(row, weight=Decimal(0)) if row.hour == 2 else row
+                for row in shapes(groups)
+            ),
+            category_levels=tuple(
+                CategoryLevel(group, Decimal(VALUES[group])) for group in groups
+            ),
         ),
     )
     admitted = admit_inputs(request)
