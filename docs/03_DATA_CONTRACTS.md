@@ -2911,7 +2911,7 @@ Records are build and evaluation evidence only and are never read by serving cod
 
 | Field | Content |
 |---|---|
-| `decision_class` | `spine_match`, `router_miss_finder`, `brief_second_reader`, `question_route` or `string_parity` |
+| `decision_class` | `spine_match`, `router_miss_finder`, `brief_second_reader`, `question_route` or `string_parity`; never `conversation_plan`, which the gateway refuses for every provider ([decision 0280](decisions/0280-a-model-leads-invented-conversations-offline-only.md)) |
 | `kind` | `yes_no`, `choice` or `ordinal` |
 | `provider_configured`, `provider_used`, `reported_model_id` | configured route, actual provider and self-reported model identifier |
 | `rubric_id`, `rubric_sha256` | rubric identity and hash |

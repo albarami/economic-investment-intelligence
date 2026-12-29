@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { mock } from 'node:test';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import {
@@ -11,7 +13,18 @@ import {
 import path from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { startServerGroup, stopServerGroup } from '../e2e/opening-server.mjs';
+import * as serverGroups from '../e2e/opening-server.mjs';
+import {
+  alive as recordedAlive,
+  readStart,
+  remember,
+} from '../../scripts/tests/own-process.mjs';
+
+const {
+  groupAlive: recordedGroupAlive,
+  startServerGroup: startGroup,
+  stopServerGroup,
+} = serverGroups;
 
 const WEB = path.resolve(import.meta.dirname, '../..');
 const TMP = path.resolve(WEB, '../.overnight/tmp');
@@ -21,20 +34,38 @@ const HELPER_URL = pathToFileURL(
 const BOUND_MS = 10_000;
 const POLL_MS = 50;
 const SLEEPER = 'setInterval(() => {}, 1e9)';
+const OWN_PROCESS_PATH = path.join(WEB, 'scripts/tests/own-process.mjs');
+const identities = new Map();
+
+function startServerGroup(...args) {
+  const proc = startGroup(...args);
+  if (proc.pid !== undefined) {
+    identities.set(proc.pid, { pid: proc.pid, start: readStart(proc.pid) });
+  }
+  return proc;
+}
+
+function grandchildIdentity(file) {
+  const record = remember(file);
+  assert.notEqual(record.start, null, 'grandchild identity missing');
+  return record;
+}
 
 // Eval'd children: a leader that sleeps, spawns a grandchild sleeper inside
 // its own process group and records the grandchild pid in `pidFile`, so a
 // test can prove a group signal reached more than the leader.
 const leaderScript = (pidFile) =>
+  `const own = require(${JSON.stringify(OWN_PROCESS_PATH)});` +
   `const c = require('node:child_process').spawn(` +
   `process.execPath, ['-e', '${SLEEPER}'], { stdio: 'ignore' });` +
-  `require('node:fs').writeFileSync(${JSON.stringify(pidFile)}, String(c.pid));` +
+  `require('node:fs').writeFileSync(${JSON.stringify(pidFile)}, c.pid + ' ' + own.readStart(c.pid));` +
   SLEEPER;
 const exitingLeaderScript = (pidFile) =>
+  `const own = require(${JSON.stringify(OWN_PROCESS_PATH)});` +
   `const c = require('node:child_process').spawn(` +
   `process.execPath, ['-e', '${SLEEPER}'], { stdio: 'ignore' });` +
   `c.unref();` +
-  `require('node:fs').writeFileSync(${JSON.stringify(pidFile)}, String(c.pid));`;
+  `require('node:fs').writeFileSync(${JSON.stringify(pidFile)}, c.pid + ' ' + own.readStart(c.pid));`;
 // Records 'R' once the SIGTERM handler is installed, then 'T' if it fires.
 const termSpyScript = (marker) =>
   `const fs = require('node:fs');` +
@@ -58,20 +89,16 @@ const workerScript = (pidFile) =>
   `process.execPath,` +
   `['-e', ${JSON.stringify(leaderScript(pidFile))}],` +
   `{ stdio: 'ignore' });` +
-  `process.stdout.write(String(proc.pid) + '\\n');` +
+  `const own = await import(${JSON.stringify(pathToFileURL(OWN_PROCESS_PATH).href)});` +
+  `process.stdout.write(proc.pid + ' ' + own.readStart(proc.pid) + '\\n');` +
   `process.stdin.once('data', () => process.exit(0));`;
 
 function alive(pid) {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
+  return recordedAlive(typeof pid === 'number' ? identities.get(pid) : pid);
 }
 
 function groupAlive(pgid) {
-  return alive(-pgid);
+  return recordedGroupAlive(identities.get(pgid));
 }
 
 async function poll(fn) {
@@ -107,7 +134,9 @@ test('a worker exit without stop reaps the whole detached group', async () => {
       { stdio: ['pipe', 'pipe', 'inherit'] },
     );
     try {
-      const pgid = Number(await readLine(worker.stdout));
+      const [number, start] = (await readLine(worker.stdout)).trim().split(' ');
+      const pgid = Number(number);
+      identities.set(pgid, { pid: pgid, start });
       assert.ok(Number.isInteger(pgid) && pgid > 0, `leader pid: ${pgid}`);
       assert.equal(
         await poll(() => groupAlive(pgid)),
@@ -119,8 +148,8 @@ test('a worker exit without stop reaps the whole detached group', async () => {
         true,
         'no grandchild',
       );
-      const grandchild = Number(readFileSync(pidFile, 'utf8'));
-      assert.notEqual(grandchild, pgid);
+      const grandchild = grandchildIdentity(pidFile);
+      assert.notEqual(grandchild.pid, pgid);
       worker.stdin.write('\n');
       const [code, signal] = await once(worker, 'exit');
       assert.equal(code, 0);
@@ -157,7 +186,7 @@ test('stop reaps the leader and its grandchild and lifts the exit guard', async 
       'group did not form',
     );
     assert.equal(await poll(() => existsSync(pidFile)), true, 'no grandchild');
-    const grandchild = Number(readFileSync(pidFile, 'utf8'));
+    const grandchild = grandchildIdentity(pidFile);
     await stopServerGroup(proc);
     assert.equal(alive(pgid), false, 'leader survived');
     assert.equal(
@@ -242,7 +271,7 @@ test('stop reaps a grandchild after the leader already exited', async () => {
     assert.equal(await poll(() => proc.exitCode !== null), true, 'leader ran');
 
     assert.equal(await poll(() => existsSync(pidFile)), true, 'no grandchild');
-    const grandchild = Number(readFileSync(pidFile, 'utf8'));
+    const grandchild = grandchildIdentity(pidFile);
     assert.equal(
       await poll(() => groupAlive(proc.pid)),
       true,
@@ -274,4 +303,47 @@ test('stop settles on a leader that already exited', async () => {
   });
   assert.equal(await poll(() => proc.exitCode !== null), true, 'leader ran');
   await stopServerGroup(proc);
+});
+
+test('T7 a collected leader number with a different start never receives a group signal', async () => {
+  const read = fs.readFileSync;
+  const fakeStart = mock.method(fs, 'readFileSync', function (file, ...args) {
+    const text = read.call(this, file, ...args);
+    if (!/^\/proc\/\d+\/stat$/.test(String(file))) return text;
+    const bracket = text.lastIndexOf(')');
+    const fields = text
+      .slice(bracket + 2)
+      .trim()
+      .split(/\s+/);
+    fields[19] = String(BigInt(fields[19]) + 1n);
+    return text.slice(0, bracket + 2) + fields.join(' ');
+  });
+  let proc;
+  try {
+    proc = startServerGroup(process.execPath, ['-e', SLEEPER], {
+      stdio: 'ignore',
+    });
+    proc.ref();
+  } finally {
+    fakeStart.mock.restore();
+  }
+  // This living test child is the planted stranger at the remembered number.
+  const send = mock.method(process, 'kill', () => true);
+  const originalExit = proc.exitCode;
+  proc.exitCode = 0;
+  try {
+    await stopServerGroup(proc);
+    assert.equal(
+      send.mock.callCount(),
+      0,
+      'a stranger received a group signal',
+    );
+    assert.equal(existsSync(`/proc/${proc.pid}/stat`), true);
+  } finally {
+    send.mock.restore();
+    proc.exitCode = originalExit;
+    const ended = once(proc, 'exit');
+    proc.kill('SIGKILL');
+    await ended;
+  }
 });

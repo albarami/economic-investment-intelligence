@@ -226,17 +226,21 @@ def bounded_launch(
         start_new_session=True,
     )
     try:
-        return child.wait(timeout=seconds)
-    except subprocess.TimeoutExpired:
-        return None
+        descriptor = os.pidfd_open(child.pid)
+        try:
+            # Readiness of the descriptor observes exit without collecting the
+            # child. Its number therefore still pins the whole group.
+            ready = bool(select.select([descriptor], [], [], max(0.0, seconds))[0])
+        finally:
+            os.close(descriptor)
     finally:
-        # The group, not the child: a child that exited early can still leave
-        # a descendant running under its session.
+        # End descendants before wait releases the leader's numeric identity.
         try:
             os.killpg(child.pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
         child.wait()
+    return child.returncode if ready else None
 
 
 def terminate(record: Mapping[str, Any], environment: str) -> None:

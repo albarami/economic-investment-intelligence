@@ -10,6 +10,8 @@ import path from 'node:path';
 import { after, test as declareTest } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { alive, endLeaks, remember as rememberFile } from './own-process.mjs';
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCRIPT = path.join(HERE, '..', 'check-dev-server.mjs');
 const SQUAT_WAIT_MS = 600;
@@ -18,13 +20,15 @@ const SHORT_TIMEOUT_MS = 1500;
 const ELAPSED_LIMIT_MS = 15000;
 const pids = [];
 
+const OWN_PROCESS_URL = new URL('./own-process.mjs', import.meta.url).href;
 const FAKE_SERVER = [
+  `import { readStart } from ${JSON.stringify(OWN_PROCESS_URL)};`,
   "import http from 'node:http';",
   "import fs from 'node:fs';",
   "import path from 'node:path';",
   'const here = path.dirname(process.argv[1]);',
   "const mode = fs.readFileSync(path.join(here, 'mode.txt'), 'utf8').trim();",
-  "fs.writeFileSync(path.join(here, 'pid'), String(process.pid));",
+  "fs.writeFileSync(path.join(here, 'pid'), process.pid + ' ' + readStart(process.pid));",
   "fs.writeFileSync(path.join(here, 'env.json'), JSON.stringify(process.env));",
   "fs.writeFileSync(path.join(here, 'argv.json'), JSON.stringify(process.argv.slice(2)));",
   "if (mode === 'ignore-term') process.on('SIGTERM', () => {});",
@@ -142,35 +146,15 @@ function run(args) {
   });
 }
 
-function alive(pid) {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 function remember(dir) {
   const file = path.join(dir, 'pid');
-  if (!fs.existsSync(file)) return;
-  const pid = Number(fs.readFileSync(file, 'utf8'));
-  if (Number.isInteger(pid)) pids.push(pid);
+  if (!fs.existsSync(file)) return null;
+  const record = rememberFile(file);
+  pids.push(record);
+  return record;
 }
 
-after(() => {
-  let leaked = false;
-  for (const pid of pids) {
-    if (!alive(pid)) continue;
-    leaked = true;
-    try {
-      process.kill(pid, 'SIGKILL');
-    } catch {
-      /* already gone */
-    }
-  }
-  if (leaked) throw new Error('a child was still running');
-});
+after(() => endLeaks(pids));
 
 function prepare(mode, html) {
   const root = tempDir('eii-fake-');
@@ -211,8 +195,7 @@ test('fake server, good', () => {
     '--port',
   ]);
   assert.match(argv.at(-1), /^\d+$/);
-  const pid = Number(fs.readFileSync(path.join(dir, 'pid'), 'utf8'));
-  pids.push(pid);
+  const pid = remember(dir);
   assert.equal(alive(pid), false);
 });
 
@@ -253,8 +236,7 @@ test('bin field, object form', () => {
 test('terminate signal ignored', { timeout: 20000 }, () => {
   const { root, dir, bin } = prepare('ignore-term');
   const result = run(['--root', root, '--vite-bin', bin]);
-  const pid = Number(fs.readFileSync(path.join(dir, 'pid'), 'utf8'));
-  pids.push(pid);
+  const pid = remember(dir);
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(
     result.stdout.trim().split('\n').at(-1),
@@ -270,7 +252,7 @@ test('server that never answers', () => {
   fs.mkdirSync(dir);
   fs.writeFileSync(
     path.join(dir, 'sleep.mjs'),
-    "import fs from 'node:fs';\nimport path from 'node:path';\nfs.writeFileSync(path.join(path.dirname(process.argv[1]), 'pid'), String(process.pid));\nsetInterval(() => {}, 1000);\n",
+    `import { readStart } from ${JSON.stringify(OWN_PROCESS_URL)};\nimport fs from 'node:fs';\nimport path from 'node:path';\nfs.writeFileSync(path.join(path.dirname(process.argv[1]), 'pid'), process.pid + ' ' + readStart(process.pid));\nsetInterval(() => {}, 1000);\n`,
   );
   fs.writeFileSync(
     path.join(root, 'index.html'),
@@ -288,7 +270,7 @@ test('server that never answers', () => {
   remember(dir);
   assert.ok(Date.now() - started < ELAPSED_LIMIT_MS);
   assertFail(result, 'FAIL timeout');
-  const pid = Number(fs.readFileSync(path.join(dir, 'pid'), 'utf8'));
+  const pid = remember(dir);
   assert.equal(alive(pid), false);
 });
 

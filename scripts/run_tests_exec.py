@@ -175,12 +175,15 @@ def launch(
         try:
             output, _unused = proc.communicate(timeout=timeout)
         except subprocess.TimeoutExpired:
-            os.killpg(proc.pid, signal.SIGKILL)
+            if proc.returncode is None:
+                os.killpg(proc.pid, signal.SIGKILL)
             output, _unused = proc.communicate()
             return Launched(proc.returncode, output, True)
         return Launched(proc.returncode, output, False)
     except BaseException:
-        os.killpg(proc.pid, signal.SIGKILL)
+        # communicate may already have collected the child before a later error.
+        if proc.returncode is None:
+            os.killpg(proc.pid, signal.SIGKILL)
         proc.communicate()
         raise
 

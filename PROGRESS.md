@@ -77355,3 +77355,18 @@ After the reads, the address in the author line of five commits was replaced by 
 | Not run before this entry | The list of tests that read the whole tree on the final head, the product and web tests, the whole test with a fresh seed and the hosted checks. For the addresses the mutation runs are still owed. |
 | Skills used for this entry | project-orientation, task-standards, sanad-provenance, verification-before-completion, muhasabah-gate, github-flow. |
 | Not claimed | No gate and no box. No verdict of the calibration fit on a world, no family of a home, no signature. No world was built, no private input was read, and `./eii build-world` still exits 1. Every person, address, wage and movement row of the tests is invented. |
+
+## The product suite in six parts, shared by the larger of two measured times (S3-T39, decision 0300, 2026-12-29)
+
+| Field | Value |
+|---|---|
+| Change | Code `573a7cc79f67` on `59c434b4d890`, then this record. |
+| Builder | S3L2-PRODPACE.b16, OpenAI (GPT-6.3 Astra). Persona: a senior build engineer. Fifteen files, carried byte for byte. The record, its links and this entry are by lane 2 (Claude). |
+| Reader | One read of both commits by a maker that wrote neither. Not done at this entry; the pull request records it. |
+| Sources of the five runs in decision 0300 | Hosted: pull request 541 on `a10c28d60a84` and pull request 542 on `79dffa4ff24a`, both green. Build machine, quiet: the whole test of `a10c28d60a84`, seed 2079034139. Busy: the whole test of `64314ca0ec23` (pull request 524), seed 2940710244; its second part was cut at the limit and the time is that of the repeat. Busiest: the whole test of `79dffa4ff24a`, seed 2388353426; one test of its third part failed (`test_explicit_embedded_serves_checked_release_without_postgres`) and the time is taken as it was. |
+| The eleven files without a time | Measured alone in one run, seed 1798524985, 160 passed in 427.00 s, exit 0. Their JUnit file is named with its hash in `scripts/product_part_durations.json`. |
+| Checks of the builder | 626 cases of the changed and referring test files in two halves side by side, and 382 of the two pin modules, all passed; the linter for two versions of the language, the formatter, the types, documents and tree, exit 0. Eight planted faults and nineteen removed refusals each turned their named test red; every file was restored and compared. |
+| Own recount of lane 2 | A script that uses none of the code of the change gives the same table for all 202 files and the same fullest parts: 325.2, 341.8, 355.8, 444.1 and 473.7 estimated seconds. |
+| Not run | The six product parts, the whole test with a fresh seed and the hosted checks. No six-part time is measured. |
+| Skills used for this entry | project-orientation, task-standards, sanad-provenance, verification-before-completion, muhasabah-gate. |
+| Not claimed | No gate and no box. OI-571 stays open. No limit is changed. |

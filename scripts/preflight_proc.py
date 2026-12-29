@@ -159,12 +159,16 @@ def run_child(
         start_error = code if code is not None else type(exc).__name__
         return ChildResult(None, "", "", False, start_error)
     timed_out = False
+    cleanup_note = ""
     try:
         stdout_b, stderr_b = proc.communicate(timeout=limit)
     except subprocess.TimeoutExpired:
         timed_out = True
-        _kill_group(proc.pid)
+        if proc.returncode is None:
+            _kill_group(proc.pid)
+        else:
+            cleanup_note = "\nprocess already collected; descendants may remain\n"
         stdout_b, stderr_b = proc.communicate()
     stdout = stdout_b.decode("utf-8", errors="replace")
-    stderr = stderr_b.decode("utf-8", errors="replace")
+    stderr = stderr_b.decode("utf-8", errors="replace") + cleanup_note
     return ChildResult(proc.returncode, stdout, stderr, timed_out, None)

@@ -1,7 +1,6 @@
 """Planted review regressions on real activation wiring and owned state."""
 
 import copy
-import os
 import signal
 import socketserver
 import sys
@@ -9,6 +8,7 @@ from contextlib import ExitStack
 from typing import Any
 from unittest.mock import Mock, patch
 
+import own_process as own
 import test_s3_t28_promotion as promotion
 from s3_t28_support import APPLICATION, COMMIT, IDENTITY, WorkspaceCase, ready_child
 
@@ -208,6 +208,8 @@ class ReviewFixes(WorkspaceCase):
         )
         self.addCleanup(process.terminate, record, "live")
         self.assertEqual(record["boot_id"], process.boot_id())
+        remembered = own.Remembered(record["pid"], own.read_start(record["pid"]))
+        self.assertIsNotNone(remembered.start)
         foreign = ready_child()
         try:
             ticks, command = process.identity(foreign.pid)
@@ -231,8 +233,7 @@ class ReviewFixes(WorkspaceCase):
                     process.down(state, "live")
                 self.assertEqual(send.call_count, 1)
             self.assertIsNone(foreign.poll())
-            with self.assertRaises(ProcessLookupError):
-                os.kill(record["pid"], 0)
+            self.assertFalse(own.alive(remembered))
             self.assertTrue(
                 read_json(
                     process.process_record(state, 8088), "process_identity_mismatch"

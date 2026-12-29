@@ -14,6 +14,11 @@ provider exception text are never written. Tests use temporary repository roots
 from `tempfile` with the launcher's environment.
 
 The five classes and effects follow [decision 0014, item 4](../docs/decisions/0014-typed-decision-gateway.md#decision).
+A sixth name, `conversation_plan`, is in the closed list under
+[decision 0280, item 1](../docs/decisions/0280-a-model-leads-invented-conversations-offline-only.md#decision)
+and is refused for every provider before a provider is built: its answer is a plan and
+no single label, so only the evaluation harness of that decision takes it. It leaves no
+gateway record. The three classes of decision 0279 are not built here yet.
 `brief_second_reader` only adds human review work. `question_route` is shadow
 recording; `string_parity` is experimental recording. There is no operation that
 clears a gate, removes an item from human review, supplies a fact, changes a tool

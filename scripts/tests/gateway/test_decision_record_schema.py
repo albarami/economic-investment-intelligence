@@ -66,6 +66,19 @@ class DecisionRecordSchema(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 validate_record(value)
 
+    def test_no_record_of_a_conversation_plan(self) -> None:
+        """The gateway refuses the class, so a record that names it was not written by it."""
+        for changes in (
+            {"permitted_effect": "add_report_row"},
+            {},
+        ):
+            value = {**self.record, "decision_class": "conversation_plan", **changes}
+            with self.subTest(changes=changes):
+                with self.assertRaisesRegex(ValueError, "class has no gateway record"):
+                    validate_record(value)
+                with self.assertRaisesRegex(ValueError, "class has no gateway record"):
+                    self.store.write(value)
+
     def test_malformed_values_rejected_on_read_and_write(self) -> None:
         plants: dict[str, object] = {
             "decision_class": "privacy",

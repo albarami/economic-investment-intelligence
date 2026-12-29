@@ -5,13 +5,18 @@ from __future__ import annotations
 import contextlib
 import io
 import os
+import subprocess
+import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import capture_pin_null_loader
 import commands_support as support
+import own_process as own
+import preflight_stubs as stubs
 
 ROOT = support.ROOT
 UP_TAIL = ("up", "-d", "--wait", "--wait-timeout", "60", "db")
@@ -34,6 +39,88 @@ class Commands(unittest.TestCase):
         )
         patcher.start()
         self.addCleanup(patcher.stop)
+
+    def test_X1_collected_timeout_withholds_signal_and_reports_descendants(
+        self,
+    ) -> None:
+        import commands.database as database
+
+        child = MagicMock(pid=42, returncode=0)
+        child.communicate.side_effect = [
+            subprocess.TimeoutExpired("invented", 0.1),
+            (b"out", b"err"),
+        ]
+        with (
+            patch.object(database, "_kill_group") as send,
+            patch.object(subprocess, "Popen", return_value=child),
+        ):
+            result = database._run("invented", (), {}, Path(), 0.1)
+        send.assert_not_called()
+        self.assertTrue(result.timed_out)
+        self.assertIn(
+            "process already collected; descendants may remain", result.stderr
+        )
+        self.assertTrue(result.stderr.startswith("err"))
+        with (
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            self.assertEqual(database._finish_run("db-up", result, 1), 1)
+
+    def test_X1_real_timeout_signals_once_before_collection(self) -> None:
+        import commands.database as database
+
+        popen = subprocess.Popen
+        children: list[subprocess.Popen[bytes]] = []
+        real_send = database._kill_group
+        for leader_sleep, leader_state in ((60.0, "S"), (0.0, "Z")):
+            with self.subTest(leader_state=leader_state):
+                with tempfile.TemporaryDirectory() as tmp:
+                    folder = Path(tmp)
+                    pid_file = folder / "grandchild.pid"
+                    program = stubs.write_stub(
+                        folder,
+                        "docker",
+                        sleep=leader_sleep,
+                        grandchild=True,
+                        pid_file=pid_file,
+                    )
+                    children.clear()
+
+                    def start(
+                        argv: list[str], **kwargs: Any
+                    ) -> subprocess.Popen[bytes]:
+                        child: subprocess.Popen[bytes] = popen(argv, **kwargs)
+                        children.append(child)
+                        return child
+
+                    def send(pid: int, state: str = leader_state) -> None:
+                        self.assertIsNone(children[0].returncode)
+                        self.assertEqual(pid, children[0].pid)
+                        self.assertEqual(
+                            Path(f"/proc/{pid}/stat")
+                            .read_text()
+                            .rpartition(")")[2]
+                            .split()[0],
+                            state,
+                            "leader must match the live or exited fixture state",
+                        )
+                        real_send(pid)
+
+                    with (
+                        patch.object(subprocess, "Popen", side_effect=start),
+                        patch.object(database, "_kill_group", side_effect=send) as sent,
+                    ):
+                        result = database._run(
+                            str(program), (), {"PATH": str(folder)}, folder, 0.5
+                        )
+                    sent.assert_called_once_with(children[0].pid)
+                    self.assertTrue(result.timed_out)
+                    record = own.remember(pid_file)
+                    self.assertIsNotNone(record.start)
+                    self.assertTrue(
+                        own.ended(record), "descendant survived the group signal"
+                    )
 
     def test_usage_lists_every_command(self) -> None:
         expected = support.expected_usage(ROOT)

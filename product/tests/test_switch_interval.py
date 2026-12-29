@@ -133,7 +133,7 @@ _mod(
 )
 _mod(
     "operations.runtime",
-    app_connection=lambda *_: None,
+    app_connection=lambda *_: SimpleNamespace(close=lambda: None, closed=False),
     building_limit=_limit,
     installed=lambda *a, **k: (ROOT, {"features": {}}),
 )
