@@ -72,7 +72,8 @@ PROFILES = (
     ("match_day", "regular"),
 )
 HALF_HOURS = [(day, season, slot) for day, season in PROFILES for slot in range(48)]
-NINE, TEN, AFTER, EVENING = 18, 20, 29, 40  # 09:00 10:00 14:30 20:00
+WAY, NINE, TEN = 13, 18, 20  # 06:30 09:00 10:00
+AFTER, EVENING = 29, 40  # 14:30 20:00
 
 
 def _town(directory, stocks, labour=(), kept=(), **rates):
@@ -178,6 +179,12 @@ def test_t2_by_hand_at_home_and_no_work_trip(tmp_path):
         ),
         kept=_kept(120, 60, 20, 40, 40, 20),
     )
+    # Every place is busy from 19:00 to 22:00 alone, so the numbers stay round.
+    busy = tuple(
+        replace(row, weight=Decimal(int(19 <= row.hour < 22)))
+        for row in request.calibration.shapes
+    )
+    request = replace(request, calibration=replace(request.calibration, shapes=busy))
     checked = inputs.admit_inputs(request)
     _, trips, _ = cube._half_hours(checked, cube._group_flows(checked))
     # The only trips are the evening ones, 19:00 to 22:00.
@@ -235,7 +242,8 @@ def test_t2_no_margin_no_job_and_the_same_evening(tmp_path, monkeypatch):
     ]
     assert checked.labour == base.labour
 
-    # The same 40 people as placed office workers make the same evening trips.
+    # The same 40 people as placed office workers make the same free-time trips
+    # in every half hour. Only the way to work at 06:30 is theirs alone.
     stocks = (
         stock(ZONE_A, "0", "0", "0", "0", "0"),
         stock(ZONE_B, "0", "400", "0", "0", "0"),
@@ -255,9 +263,17 @@ def test_t2_no_margin_no_job_and_the_same_evening(tmp_path, monkeypatch):
             [
                 t
                 for t in trips
-                if t.origin_zone == ZONE_A and t.season != "summer" and t.slot >= 38
+                if t.origin_zone == ZONE_A and t.season != "summer" and t.slot != WAY
             ]
         )
+        if request.home_zone:
+            assert not [
+                t
+                for t in trips
+                if t.origin_zone == ZONE_A
+                and (t.day_type, t.season) == ("weekday", "regular")
+                and WAY <= t.slot < 28
+            ]
     assert evenings[0] and evenings[0] == evenings[1]
 
 
