@@ -469,6 +469,7 @@ def test_t5_every_changed_read_is_refused_by_the_comparison(pressed):
                 "layer_rail_plan",
                 "layer_district_geometry",
                 "point_here_municipalities",
+                "point_here_land_prices",
                 *INDEXED,
             }
         else:
@@ -489,6 +490,8 @@ def test_t5_a_changed_read_of_a_press_leaves_no_line_in_the_ledger(wide, pressed
     for name, change, other, *_held in changed_reads(pressed):
         cases.setdefault((name, change), other)
     assert len(cases) >= 100
+    compared = ("layer_district_geometry", "one row added")
+    assert compared in cases
     others = {}
     for (name, change), other in cases.items():
         before = ledger.row_count()
@@ -505,6 +508,8 @@ def test_t5_a_changed_read_of_a_press_leaves_no_line_in_the_ledger(wide, pressed
         assert response.status_code == 500, (name, change)
         assert ledger.row_count() == before, (name, change)
         reason = response.json()["error"]["message_key"]
+        if (name, change) == compared:
+            assert reason == "chain_refused"
         if reason != "chain_refused":
             others[name, change] = reason
     assert others == OWN_REFUSALS, sorted(others.items())
@@ -514,6 +519,10 @@ def test_t5_a_changed_read_of_a_press_leaves_no_line_in_the_ledger(wide, pressed
 # own closed reason, before any comparison is made. Every other change of every
 # read is refused by the comparison, with chain_refused.
 OWN_REFUSALS = {
+    # _Spot.land_price cannot name the price district before prepare_point.
+    ("layer_district_geometry", "a null in the place of a value"): "input_key_missing",
+    ("layer_district_geometry", "one row left out"): "input_key_missing",
+    ("layer_district_geometry", "one text changed by one sign"): "input_key_missing",
     (
         "layer_district_geometry",
         "one outline changed by one sign",
@@ -529,6 +538,11 @@ OWN_REFUSALS = {
         "one outline changed by one sign",
     ): "source_geometry_invalid",
     ("layer_zone_geometry", "one row doubled"): "duplicate_feature_key",
+    # _Spot.land_price calls _outline before prepare_point compares the reads.
+    (
+        "point_here_land_prices",
+        "one outline changed by one sign",
+    ): "source_geometry_invalid",
     (
         "point_here_municipalities",
         "one outline changed by one sign",
