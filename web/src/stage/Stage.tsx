@@ -57,7 +57,7 @@ import {
   useLargeMap,
 } from './layers/large-map';
 import { MarkLegend, MissingKey } from './layers/MarkLegend';
-import { SegmentText } from './layers/Segments';
+import { pageName, SegmentText } from './layers/Segments';
 import {
   acceptPayload,
   type DrawModel,
@@ -1040,7 +1040,13 @@ function LayerTable({
                   <SegmentText
                     language={language}
                     segments={
-                      feature.name_segments ?? [
+                      pageName(
+                        language,
+                        feature.name_segments,
+                        layer.key === 'land_prices'
+                          ? feature.name_ar
+                          : undefined,
+                      ) ?? [
                         {
                           kind: 'plain',
                           text:
@@ -1078,7 +1084,11 @@ function LayerTable({
               <tr key={zone.feature_id}>
                 <th scope="row">
                   <SegmentText
-                    segments={zone.name_segments}
+                    segments={pageName(
+                      language,
+                      zone.name_segments,
+                      zone.name_ar,
+                    )!}
                     language={language}
                   />
                 </th>

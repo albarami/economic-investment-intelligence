@@ -1112,6 +1112,16 @@ def land(ctx: LayerRead) -> dict[str, Any]:
             outlines[shape] = polygon_fields(shape)
         return outlines[shape]
 
+    def names(
+        district: Mapping[str, Any], record: str
+    ) -> dict[str, list[dict[str, str]]]:
+        result = {"name_segments": segments(district["name_en"], record)}
+        arabic = _arabic_name(district, record)
+        # The guide only carries a district's Arabic name without digits.
+        if arabic is not None and not any(c.isdigit() for c in district["name_ar"]):
+            result["name_ar"] = arabic
+        return result
+
     priced: dict[str, set[str]] = {}
     rows: dict[str, dict[str, dict[str, Any]]] = {}
     features = []
@@ -1154,7 +1164,7 @@ def land(ctx: LayerRead) -> dict[str, Any]:
                 price_basis=row["price_basis"],
                 **companion,
                 **fields(row),
-                name_segments=segments(district["name_en"], identifier),
+                **names(district, identifier),
             )
         )
         priced[key].add(use)
@@ -1177,7 +1187,7 @@ def land(ctx: LayerRead) -> dict[str, Any]:
                 dict(
                     feature_id=code + ":" + group[0],
                     district_code=code,
-                    name_segments=segments(district["name_en"], code),
+                    **names(district, code),
                     **fields(rows[key].get(group[0], fallback)),
                     reason_key="no_single_price_here",
                     available_uses=sorted(priced[key]),

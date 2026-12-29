@@ -453,10 +453,8 @@ export function PublicLayers({
   const notRankedRows = shown.flatMap((layer) =>
     layer.notRanked.map((entry) => ({
       layer,
-      entry: {
-        ...entry,
-        name_segments: names(entry.feature_id, entry.name_segments)!,
-      },
+      entry,
+      name: names(entry.feature_id, entry.name_segments, entry.name_ar)!,
     })),
   );
   const selectedNotRanked = notRankedRows.find(
@@ -562,12 +560,14 @@ export function PublicLayers({
         data-zone={selectedNotRanked.entry.feature_id}
         data-reason={selectedNotRanked.entry.reason_key}
       >
-        <SegmentText
-          segments={selectedNotRanked.entry.name_segments}
-          language={language}
-        />
+        <SegmentText segments={selectedNotRanked.name} language={language} />
         {selectedNotRanked.entry.reason_key === 'no_single_price_here' ? (
           <>
+            <EnglishName
+              language={language}
+              original={selectedNotRanked.entry.name_segments}
+              arabic={selectedNotRanked.entry.name_ar}
+            />
             <GuideCase
               zone={selectedNotRanked.entry}
               layer={selectedNotRanked.layer}
@@ -1043,7 +1043,7 @@ export function PublicLayers({
           </ul>
         </section>
       ) : null}
-      {zoneButtons.map(({ entry }) => (
+      {zoneButtons.map(({ entry, name }) => (
         <button
           key={entry.feature_id}
           type="button"
@@ -1051,7 +1051,7 @@ export function PublicLayers({
           onClick={() => setSelected(entry.feature_id)}
           onKeyDown={onChoiceKey(() => setSelected(entry.feature_id))}
         >
-          <SegmentText segments={entry.name_segments} language={language} />
+          <SegmentText segments={name} language={language} />
           {entry.reason_key === 'no_single_price_here'
             ? null
             : text(

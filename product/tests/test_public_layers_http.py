@@ -81,6 +81,10 @@ def test_unknown_unserved_and_month_no_data(service):
 def check_extra_guide_use(body):
     """Check the fixture's new range and gaps before comparing the old view verbatim."""
     layer = body["payload"]["layers"][0]
+    # The original fixture publishes the same invented text in both columns.
+    # Check the added field before comparing the complete historical response.
+    for row in [*layer["features"], *layer["not_ranked"]]:
+        assert row.pop("name_ar", None) == row["name_segments"]
     use = "invented_range"
     assert layer["class_breaks"].pop() == {"group_key": use, "breaks": []}
     zones = layer["not_ranked"]
@@ -243,6 +247,56 @@ def test_land_price_unknown_basis_is_withheld_alone(service):
     assert body["payload"].get("withheld") == [{"reason_key": "price_basis_unknown"}]
     assert [f["feature_id"] for f in _features(body)] == ["land:invented_commercial:b"]
     assert [f["value"] for f in body["facts"]] == [90]
+
+
+@pytest.mark.parametrize("collection", ["features", "not_ranked"])
+def test_land_district_names_follow_the_source_key(service, collection):
+    client, _, store, _ = service
+    names = {"a": "حي مخترع ألف", "b": "حي مخترع باء"}
+    for district in store.tables["district"]:
+        district["name_ar"] = names.get(district["district_key"].rsplit("-", 1)[1])
+    layer = client.get("/api/layers/land_prices").json()["payload"]["layers"][0]
+    seen = set()
+    for row in layer[collection]:
+        letter = (
+            row["district_code"].rsplit("-", 1)[1]
+            if "district_code" in row
+            else row["feature_id"].rsplit(":", 1)[1]
+        )
+        seen.add(letter)
+        if letter in names:
+            assert row.get("name_ar") == [{"kind": "plain", "text": names[letter]}]
+        else:
+            assert "name_ar" not in row
+    assert seen == set("abcdefghij")
+
+
+def test_land_response_without_arabic_names_is_unchanged(service):
+    """The complete HTTP bytes captured before adding the district names."""
+    client, *_ = service
+    body = client.get("/api/layers/land_prices").json()
+    layer = body["payload"]["layers"][0]
+    for row in [*layer["features"], *layer["not_ranked"]]:
+        row.pop("name_ar", None)
+    raw = json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode()
+    assert hashlib.sha256(raw).hexdigest() == (
+        "ed855a28b24ff38a09b64cfe28cca3c7460cfd2a30b54797b6074eb7cb41872b"
+    )
+
+
+@pytest.mark.parametrize("invalid", ["حي مخترع 7", "حي مخترع \u0667", "   "])
+def test_land_omits_unusable_arabic_names_and_keeps_english(service, invalid):
+    store = service[2]
+    for district in store.tables["district"]:
+        district.update(name_en="INVENTED-Aster", name_ar=invalid)
+    body = _guide_answer(
+        service, [store.tables["pub_land_price"][0], _range_row(store)]
+    )
+    layer = body["payload"]["layers"][0]
+    assert layer["features"] and layer["not_ranked"]
+    for row in [*layer["features"], *layer["not_ranked"]]:
+        assert "name_ar" not in row
+        assert row["name_segments"] == [{"kind": "plain", "text": "INVENTED-Aster"}]
 
 
 def test_land_price_classes_use_unrounded_published_values(service):

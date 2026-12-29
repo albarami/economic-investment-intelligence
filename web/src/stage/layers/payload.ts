@@ -210,6 +210,7 @@ export interface NotRankedZone {
   available_uses?: readonly string[];
   use_states?: readonly GuideState[];
   name_segments: readonly TextSegment[];
+  name_ar?: readonly TextSegment[];
 }
 export interface ClassBreak {
   class_id: FcLegendClass;

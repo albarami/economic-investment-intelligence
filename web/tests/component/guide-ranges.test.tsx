@@ -7,6 +7,7 @@ import { AnswerShell } from '../../src/shell/AnswerShell';
 import { acceptPayload } from '../../src/stage/layers/refuse';
 import { fakeMap, serve } from '../fixtures/building-stage';
 import { guideMap, splitDistrict } from '../fixtures/guide-districts';
+import { plain } from '../fixtures/layers';
 import { middleOf } from '../fixtures/middle-of-map';
 import {
   chooseUse,
@@ -293,13 +294,78 @@ for (const language of ['en', 'ar'] as const) {
     );
     expect(numeralsOutsideChips(parent)).toEqual([]);
   }
-  async function show() {
+  async function show(scene = rangeScene()) {
     const view = await mountedStage(language);
     chooseUse(homes);
-    const { layerPayload, registry } = rangeScene();
+    const { layerPayload, registry } = scene;
     await view.change({ layerPayload, registry });
     return view;
   }
+  it(
+    'land district names in the list, both cards and the table in ' + language,
+    async () => {
+      const scene = rangeScene();
+      const single = scene.layer.features.find(
+        (row) => row.class_group === homes,
+      )!;
+      const range = scene.layer.not_ranked![0]!;
+      single.name_ar = [plain('حي مخترع ألف')];
+      range.name_ar = [plain('حي مخترع باء')];
+      const view = await show(scene);
+      const find = (selector: string) => view.container.querySelector(selector);
+      const mark = arabic
+        ? 'bdi[lang="ar"][dir="rtl"]'
+        : 'bdi[lang="en"][dir="ltr"]';
+      for (const [button, panel, ar, en] of [
+        [
+          'data-feature="' + single.feature_id + '"',
+          'feature-panel',
+          'حي مخترع ألف',
+          'INVENTED-district-a',
+        ],
+        [
+          'data-not-ranked="' + range.feature_id + '"',
+          'not-ranked-panel',
+          'حي مخترع باء',
+          'INVENTED-district-b',
+        ],
+      ] as const) {
+        const shown = arabic ? ar : en;
+        const choice = find('[' + button + ']');
+        expect(choice?.textContent).toBe(shown);
+        expect(choice?.querySelector(mark)?.textContent).toBe(shown);
+        fireEvent.click(choice!);
+        const card = find('[data-part="' + panel + '"]')!;
+        expect(card.querySelector(mark)?.textContent).toBe(shown);
+        const second = card.querySelectorAll('[data-label="name-english"]');
+        expect(second).toHaveLength(arabic ? 1 : 0);
+        if (arabic)
+          expect(
+            second[0]!.querySelector('bdi[lang="en"][dir="ltr"]')?.textContent,
+          ).toBe(en);
+        else expect(card.textContent).not.toContain(ar);
+      }
+      const fallback = find('[data-not-ranked="' + outlineId('c') + '"]');
+      expect(fallback?.textContent).toBe('INVENTED-district-c');
+      fireEvent.click(fallback!);
+      const card = find('[data-part="not-ranked-panel"]')!;
+      expect(card.querySelector('bdi[lang="en"][dir="ltr"]')?.textContent).toBe(
+        'INVENTED-district-c',
+      );
+      expect(card.querySelector('[data-label="name-english"]')).toBeNull();
+      fireEvent.click(
+        view.plate()!.querySelector('[data-action="show-as-table"]')!,
+      );
+      const headings = [...view.plate()!.querySelectorAll('tbody th')];
+      expect(headings[0]?.querySelector(mark)?.textContent).toBe(
+        arabic ? 'حي مخترع ألف' : 'INVENTED-district-a',
+      );
+      expect(headings[2]?.querySelector(mark)?.textContent).toBe(
+        arabic ? 'حي مخترع باء' : 'INVENTED-district-b',
+      );
+      expect(headings[1]?.textContent).toBe('INVENTED-district-j');
+    },
+  );
   function checkRangeSource(
     panel: Element,
     input: ReturnType<typeof splitDistrict>['input'],

@@ -458,7 +458,10 @@ function notRankedProblem(
   for (const zone of layer.not_ranked) {
     if (
       !zone ||
-      Object.keys(zone).sort().join(',') !==
+      Object.keys(zone)
+        .filter((key) => !land || key !== 'name_ar')
+        .sort()
+        .join(',') !==
         (land ? 'available_uses,district_code,' : '') +
           (zone.geometry === undefined
             ? 'feature_id,name_segments,reason_key,ring'
@@ -490,6 +493,8 @@ function notRankedProblem(
     )
       return 'not_ranked_invalid';
     if (digitInPlain(zone.name_segments)) return 'numeral_in_plain_segment';
+    const arabic = arabicNameProblem(zone.name_ar);
+    if (arabic) return arabic;
     if (
       zone.name_segments.some((s: TextSegment) =>
         s.kind === 'plain'

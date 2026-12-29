@@ -5,6 +5,7 @@ import { acceptPayload } from '../../src/stage/layers/refuse';
 import type { LayerPayload } from '../../src/stage/layers/payload';
 import { rangeScene, homes, shops } from '../fixtures/guide-ranges';
 import { factId } from '../fixtures/facts';
+import { plain } from '../fixtures/layers';
 import hero from '../fixtures/hero-layer.json';
 
 function answer(...args: Parameters<typeof acceptPayload>) {
@@ -24,6 +25,56 @@ function checked() {
 const invalid = { ok: false, code: 'not_ranked_invalid' };
 const mismatch = { ok: false, code: 'measure_on_named_feature' };
 const unresolved = { ok: false, code: 'incomplete_source_chain' };
+
+it('land district names keep the entry closed', () => {
+  const { missing, accept } = checked();
+  Object.assign(missing, { name_ar: [plain('حي مخترع')] });
+  expect(accept()).toMatchObject({ ok: true });
+  Object.assign(missing, { other_name: [plain('حي مخترع')] });
+  expect(accept()).toEqual(invalid);
+});
+
+it('land district names are not admitted on electricity entries', () => {
+  const payload = structuredClone(hero.payload) as unknown as LayerPayload;
+  expect(answer(payload)).toMatchObject({ ok: true });
+  Object.assign(payload.layers[0]!.not_ranked![0]!, {
+    name_ar: [plain('حي مخترع')],
+  });
+  expect(answer(payload)).toEqual(invalid);
+});
+
+it.each([
+  ['null', null],
+  ['non-list', 'حي مخترع'],
+  ['empty', []],
+  ['null segment', [null]],
+  ['blank', [plain('  ')]],
+  ['extra field', [{ ...plain('حي مخترع'), extra: true }]],
+  [
+    'wrong reference',
+    [
+      {
+        kind: 'reference',
+        referenceKind: 'calendar_year',
+        value: '2025',
+        recordId: 'INVENTED',
+      },
+    ],
+  ],
+] as const)('land district names refuse %s', (_, name_ar) => {
+  const { missing, accept } = checked();
+  Object.assign(missing, { name_ar });
+  expect(accept()).toEqual(invalid);
+});
+
+it.each(['7', '٧', '۷'])(
+  'land district names refuse a plain digit %s',
+  (digit) => {
+    const { missing, accept } = checked();
+    Object.assign(missing, { name_ar: [plain('حي مخترع ' + digit)] });
+    expect(accept()).toEqual({ ok: false, code: 'numeral_in_plain_segment' });
+  },
+);
 
 it('T5 accepts the complete partition and resolves every range id', () => {
   const { accept, bounds } = checked();
