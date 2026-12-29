@@ -8,6 +8,7 @@ from fractions import Fraction
 
 import pytest
 from custodian.tests.mobility_fixtures import (
+    MANIFEST,
     ZONE_A,
     ZONE_B,
     ZONE_C,
@@ -279,6 +280,17 @@ def _clocks(marks, school):
     }
 
 
+# Every school day of the drawn tests: its first and its last clock, in half hours.
+# A day that ends before midnight leaves the pupils the last half hour at home,
+# in an hour that T4 never keeps quiet. One that ends at midnight begins at
+# 02:00 or later: the three half hours before the way to school lie in two
+# hours, and T4 keeps one hour quiet.
+SCHOOL = tuple(
+    (first, last)
+    for last in range(1, 49)
+    for first in range(last)
+    if last < 48 or first >= 4
+)
 DRAWN = {
     "people": st.lists(st.integers(0, 40), min_size=18, max_size=18),
     "rates": st.lists(st.sampled_from(("0", "0.15", "0.3")), min_size=6, max_size=6),
@@ -290,7 +302,7 @@ DRAWN = {
     ),
     "busy": st.lists(st.integers(1, 3), min_size=24, max_size=24),
     "marks": st.sets(st.integers(0, 47), min_size=4, max_size=4),
-    "school": st.sets(st.integers(0, 48), min_size=2, max_size=2),
+    "school": st.sampled_from(SCHOOL),
     # Start, length, arrival and departure in half hours, and thirds of the crowd.
     "event": st.tuples(
         st.integers(4, 30),
@@ -312,6 +324,17 @@ BREAK = {
 }
 # Work begins at midnight and school ends at midnight: no half hour of travel.
 MIDNIGHT = {**BREAK, "marks": {0, 20, 38, 44}, "school": {30, 48}}
+# School from 02:00 to midnight and work from 01:00. T4 keeps the first hour
+# quiet: the pupils have the one half hour at 01:00 for their free time.
+TIGHT = {**BREAK, "marks": {2, 34, 38, 44}, "school": {4, 48}}
+# School from 00:30 to midnight, after the way there at midnight: the 17 pupils
+# have no half hour at home, so the placement refuses their free time.
+NO_HOME = {**BREAK, "school": {1, 48}, "event": (4, 1, 0, 0, 0)}
+# School from 01:00 and from 01:30 to midnight: the pupils are at home in the
+# first hour alone. T4 keeps that hour quiet when work starts at 00:30 or at
+# 01:00, so the draw leaves these two days out. With work from 07:00 they are
+# days of both tests.
+EARLY = tuple({**BREAK, "school": {first, 48}} for first in (2, 3))
 
 
 def _balanced(trips):
@@ -334,6 +357,9 @@ def test_t3_as_many_people_go_as_come_back(tmp_path):
     @given(**DRAWN)
     @example(**BREAK)
     @example(**MIDNIGHT)
+    @example(**TIGHT)
+    @example(**EARLY[0])
+    @example(**EARLY[1])
     def check(people, rates, places, busy, marks, school, event):
         request = _drawn_town(tmp_path, people, rates, places, busy, event)
         _, _, trips = _handed(request, **_clocks(marks, school))
@@ -374,21 +400,70 @@ def _agree(request, presence, trips, way):
             assert here[(*key, slot)] == before + moved[(*key, slot)], (key, slot)
 
 
+def _quiet(busy, morning):
+    """The half hour in which the workers set out, and the busy hours of T4.
+
+    Nobody goes out in free time in the hour in which the workers set out.
+    """
+    way = (morning - 1) // 30
+    return way, [0 if hour == way // 2 else level for hour, level in enumerate(busy)]
+
+
 def test_t4_trips_and_presence_agree(tmp_path):
     @settings(deadline=None, max_examples=5)
     @given(**DRAWN)
     @example(**BREAK)
     @example(**MIDNIGHT)
+    @example(**TIGHT)
+    @example(**EARLY[0])
+    @example(**EARLY[1])
     def check(people, rates, places, busy, marks, school, event):
         clocks = _clocks(marks, school)
-        way = (clocks["morning_start"] - 1) // 30
-        # Nobody goes out in free time in the hour in which the workers set out.
-        quiet = [0 if hour == way // 2 else level for hour, level in enumerate(busy)]
+        way, quiet = _quiet(busy, clocks["morning_start"])
         request = _drawn_town(tmp_path, people, rates, places, quiet, event)
         _, presence, trips = _handed(request, **clocks)
         _agree(request, presence, trips, way)
 
     check()
+
+
+def test_t3_t4_each_school_day_of_the_draw_leaves_a_half_hour_of_free_time():
+    # Both tests draw their school day from this list and from nowhere else.
+    assert getattr(DRAWN["school"], "elements", None) == SCHOOL
+    schedule = inputs.load_schedule(MANIFEST)
+    busy, marks = BREAK["busy"], BREAK["marks"]
+    # The first of four rising working clocks is 44 half hours at most. Work
+    # from midnight keeps no hour quiet: that is the day of T3 as well.
+    days = {tuple(_quiet(busy, 30 * first)[1]) for first in range(45)}
+    assert tuple(busy) in days
+    assert {day.index(0) for day in days if 0 in day} == set(range(22))
+    stuck = []
+    for window in SCHOOL:
+        clocks = replace(schedule, **_clocks(marks, window))
+        at_home = {
+            slot // 2
+            for slot in range(SLOTS)
+            if cube.schedule_state("student", "weekday", "regular", slot, clocks)
+            == "home"
+        }
+        stuck += [window for day in days if not any(day[hour] for hour in at_home)]
+    # Each school day leaves the pupils a half hour at home in a busy hour,
+    # whichever hour is quiet: the placement has a half hour for their free time.
+    assert stuck == []
+
+
+def test_t3_t4_a_school_day_without_a_half_hour_at_home_is_refused(tmp_path):
+    def built(**changed):
+        people, rates, places, busy, marks, school, event = {
+            **NO_HOME,
+            **changed,
+        }.values()
+        request = _drawn_town(tmp_path, people, rates, places, busy, event)
+        return _reason(lambda: _handed(request, **_clocks(marks, school)))
+
+    assert built() == "discretionary_no_eligible_slot"
+    # One clock changes: school from 02:00 leaves three half hours at home.
+    assert built(school={4, 48}) is None
 
 
 def _stadium(directory, stocks, numbers, **rates):

@@ -16,7 +16,7 @@ EVENING = range(38, 44)
 WAY, HOME_AGAIN = 13, 28  # 06:30 14:00
 
 
-def _trips(directory, *, one_flow_cell=False):
+def _checked(directory, *, one_flow_cell=False):
     """Two zones with office workers and people without work, and jobs in both."""
     directory.mkdir(exist_ok=True)
     request = _town(
@@ -37,21 +37,35 @@ def _trips(directory, *, one_flow_cell=False):
             request,
             frame=tuple(replace(c, flow_cell=FLOW[ZONE_A]) for c in request.frame),
         )
-    checked = inputs.admit_inputs(request)
+    return inputs.admit_inputs(request)
+
+
+def _trips(directory, *, one_flow_cell=False):
+    """That town as it is checked, and every trip of it."""
+    checked = _checked(directory, one_flow_cell=one_flow_cell)
     _, _, trips = every_trip(checked)
     return checked, trips
 
 
-def _ends(trips, slots):
-    """The people of an ordinary weekday by the two zones that a row names."""
+def _ends(trips, slots, *, home=False):
+    """The people of an ordinary weekday by the two zones that a row names.
+
+    With ``home`` also by the zone where the people live.
+    """
     ends = Counter()
     for trip in trips:
         if (trip.day_type, trip.season) == (
             "weekday",
             "regular",
         ) and trip.slot in slots:
-            ends[trip.origin_zone, trip.destination_zone] += trip.trips
+            key = (trip.origin_zone, trip.destination_zone)
+            ends[(*key, trip.home_zone) if home else key] += trip.trips
     return ends
+
+
+def _turned(ends):
+    """The same people on their way back: where a row starts and ends, turned round."""
+    return Counter({(end, start, *home): n for (start, end, *home), n in ends.items()})
 
 
 def test_a_way_to_work_ends_in_the_zone_of_the_job(tmp_path):
@@ -70,18 +84,30 @@ def test_a_way_to_work_ends_in_the_zone_of_the_job(tmp_path):
     assert _ends(trips, {HOME_AGAIN}) == {
         (end, start): count for (start, end), count in ways.items()
     }
-    # Nothing else starts outside the evening but its last way back, at 22:00.
+    # Nothing else starts outside the evening but its last way back, at 22:00:
+    # the next test asks that half hour by itself.
     rest = set(range(48)) - set(EVENING) - {WAY, HOME_AGAIN, 44}
     assert _ends(trips, rest) == {}
 
 
 def test_a_free_time_trip_ends_in_the_zone_of_the_place(tmp_path):
-    _, trips = _trips(tmp_path)
-    out = [trip for trip in trips if trip.origin_zone == trip.home_zone]
-    assert set(_ends(out, EVENING)) == {(ZONE_A, ZONE_B), (ZONE_B, ZONE_B)}
-    # Its way back, a half hour later, ends in the zone where the people live.
-    back = [trip for trip in trips if trip.origin_zone != trip.home_zone]
-    assert set(_ends(back, range(39, 45))) == {(ZONE_B, ZONE_A)}
+    _, out, trips = every_trip(_checked(tmp_path))
+    # The ways out of the placement start where the people live and end in zone B.
+    assert set(_ends(out, EVENING, home=True)) == {
+        (ZONE_A, ZONE_B, ZONE_A),
+        (ZONE_B, ZONE_B, ZONE_B),
+    }
+    # Each half hour of the evening holds its own ways out and the ways out of
+    # the half hour before, turned round: a way back ends where the people live.
+    # A trip inside zone B stands there twice, once out and once back.
+    for slot in EVENING:
+        back = _turned(_ends(out, {slot - 1}, home=True))
+        own = _ends(out, {slot}, home=True)
+        assert _ends(trips, {slot}, home=True) == own + back, slot
+    # The last way back, at 22:00, stands alone: the people who went out at 21:30.
+    last = _turned(_ends(out, {EVENING[-1]}, home=True))
+    assert set(last) == {(ZONE_B, ZONE_A, ZONE_A), (ZONE_B, ZONE_B, ZONE_B)}
+    assert _ends(trips, {EVENING[-1] + 1}, home=True) == last
 
 
 def _one_group(directory, group, one_flow_cell):

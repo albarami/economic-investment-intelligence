@@ -574,9 +574,18 @@ def test_t3_trips_at_closing_are_daily_budget(
 
 
 @pytest.mark.parametrize("activity", models.ACTIVITY_SEGMENTS)
-@pytest.mark.parametrize("profile", PROFILES)
+@pytest.mark.parametrize(
+    ("profile", "ends"),
+    [
+        # Work until 14:00, the clock of the fixture.
+        *((profile, 28) for profile in PROFILES),
+        # Work until 17:00: the summer ban is a break, and work starts again.
+        (("weekday", "summer"), 34),
+        (("saturday", "summer"), 34),
+    ],
+)
 def test_t7_t8_conservation_and_eligibility(
-    tmp_path: Path, activity: str, profile: tuple[str, str]
+    tmp_path: Path, activity: str, profile: tuple[str, str], ends: int
 ) -> None:
     inputs = _inputs(tmp_path)
     rates = {activity: D("0.48")}
@@ -586,6 +595,7 @@ def test_t7_t8_conservation_and_eligibility(
         profiles=(profile,),
         trip_rates=rates,
         shapes={key: D(1) for key in inputs.shapes},
+        schedule=replace(inputs.schedule, afternoon_start=30 * ends),
     )
     flow = GroupFlow(activity, ZONE_A, ZONE_A, D(10), False)
     presence, trips, _ = cube._half_hours(inputs, (flow,))
@@ -602,7 +612,7 @@ def test_t7_t8_conservation_and_eligibility(
         busy = (
             range(13, 27)
             if activity == "student"
-            else range(14, 26 if season == "ramadan" else 28)
+            else range(14, 26 if season == "ramadan" else ends)
         )
         travel = 12 if activity == "student" else 13
         state = "home"
@@ -620,7 +630,10 @@ def test_t7_t8_conservation_and_eligibility(
         if activity == "outdoor_worker" and season == "summer" and 20 <= slot < 31:
             state = "home"
         if state == "work":
-            assert free_time == 0
+            # Nobody goes out, and nobody sets out in the middle of the working
+            # day. After the summer break alone all ten set out again, at 15:30.
+            again = activity == "outdoor_worker" and season == "summer" and slot == 31
+            assert (free_time, set_out) == (0, D(10) if again else 0)
         elif state == "travel":
             # Nobody goes out. All ten set out for work, and the pupils for school.
             assert (free_time, set_out) == (0, D(10))

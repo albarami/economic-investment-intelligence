@@ -33,7 +33,9 @@ def all_trips(
     ]
 
 
-def commute_trips(inputs: CheckedInputs, flows: Iterable[GroupFlow]) -> list[TripStart]:
+def commute_trips(
+    inputs: CheckedInputs, flows: tuple[GroupFlow, ...]
+) -> list[TripStart]:
     """Ways to work or school and back, from the states that place the people.
 
     The way out starts in the half hour of travel, in which the people still

@@ -42,8 +42,8 @@ that start in the hour, draws panel devices and omits count rows under the
 active minimum. `write_feed` writes `mobility.v1` beside the target and moves
 the bundle into place only after `check_feed` passes.
 
-The package still does not build arrival and departure trips of events, return
-trips, the visitor season, a rule for Thursday, or a world run.
+The package still does not build the visitor season, a rule for Thursday, or a
+world run.
 
 ## Limits
 
