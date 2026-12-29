@@ -77400,6 +77400,53 @@ After the reads, the address in the author line of five commits was replaced by 
 | Skills used for this entry | project-orientation, task-standards, systematic-debugging, sanad-provenance, verification-before-completion, muhasabah-gate, github-flow. |
 | Not claimed | No gate and no box. No world was built, no private input was read, and `./eii build-world` still exits 1. No presence or movement of a real place was computed. Every person, job, trip and weight of the tests is invented. |
 
+## The boxes of six tasks of slice four that tests on main prove (2026-12-29)
+
+| Field | Value |
+|---|---|
+| What this entry does | It ticks fifteen boxes of S4-T03, S4-T13, S4-T14, S4-T15, S4-T16 and S4-T17 in TASKS.md. Documents alone; no code and no test changes. |
+| Where the tests ran | On the code of main after pull request 544; this change adds documents to it and nothing else. |
+| The runs | By lead 3 on 29 December. 13:39 to 13:40: the 52 tests that the table names, each called by file and full name, on the commit of this entry before its last wording: 296 cases passed, exit 0. Before that, 12:23 to 12:42, on `741bbff25dec`, the head of pull request 544, whose tree main has: the tests of the invented world and the movement, 5,718 passed, and the list of tests that read the whole tree, 3,280 passed; every part ended with exit 0, nothing skipped. |
+| What "proved" means here | The test was read against the words of the box and passed under its own name. All inputs are invented. |
+| A box that was taken back | "same-shape invented fixtures cover calibrated draw and absent table" (S4-T13). With a planted draw that ignores the mix, all 117 tests of the two gender files stay green on this base. The cases that turn red come with a later request. The box stays open. |
+| Boxes that stay open | S4-T13: that box, the coverage of a release, the confirmed codes, the declarations of the checks. S4-T14, S4-T15 and S4-T16: the fallback on the processor and the acceptances of 29 November; S4-T16: that no address that came in stands in a written byte. S4-T03: all but one. |
+| Personas | A senior engineer of quality evidence; the reader is a strict reviewer of another maker. |
+| Read of this change | Not done at this entry. The pull request records it. |
+| Skills used for this entry | project-orientation, task-standards, sanad-provenance, verification-before-completion, muhasabah-gate, github-flow. |
+| Not claimed | No gate, no finished task and no release. No real record was read, no world was built, and `./eii build-world` still exits 1. |
+
+Each box, with its tests by file and full name and their result; a number says how many cases the test has:
+
+| Task | Box | Tests |
+|---|---|---|
+| S4-T03 | every salary-file identifier uses `SYN-F-` | `custodian/tests/worldgen/test_wage_feed.py`: `test_t4_a_thousand_file_identifiers_are_valid_and_distinct`, `test_t1_the_unchanged_check_passes_24_months_with_the_contract_headers`; `custodian/tests/worldgen/test_wage_swap_plants.py`: `test_shared_identifier_digit_refusals` (8 cases); all passed |
+| S4-T13 | residence and company gender, proxies, joining keys and Public sex joins fail | `custodian/tests/conformance/test_employment_gender_feed.py`: `test_T1_only_employment` (4 cases), `test_T9_never_a_key` (5 cases), `test_T9_codebook_proxy`; `custodian/tests/worldgen/test_employment_gender.py`: `test_T2_wrong_declaration_type_and_public_branch`; all passed |
+| S4-T13 | the scan for personal fields reads the JSON contract too, with a planted field; a gap list that is missing or is not a list refuses | `custodian/tests/test_dat141_schema_scan.py`: `test_every_json_contract_is_read`, `test_a_personal_field_in_a_json_contract_fails` (6 cases); `custodian/tests/conformance/test_employment_gender_feed.py`: `test_T8_disagreements` (14 cases); all passed |
+| S4-T14 | fields, volume envelope, keys, spells, gender missingness and origin marker pass | `custodian/tests/worldgen/test_employment_swap_envelope.py`: `test_invented_real_shaped_employment_envelope_end_to_end` (2 cases); `custodian/tests/worldgen/test_employment_swap_plants.py`: `test_volume_envelope_guard`, `test_conflicting_duplicate_key_guard` (4 cases), `test_shared_gender_refusals` (5 cases); `custodian/tests/worldgen/test_employment_swap.py`: `test_overlapping_spells_are_merged_by_the_linker_only`, `test_employment_swap_contract_and_absent_gender`; `custodian/tests/worldgen/test_employment_swap_contract.py`: `test_contract_markers_cover_each_independent_level`; all passed |
+| S4-T14 | distinct records preserve shape | `custodian/tests/worldgen/test_employment_swap.py`: `test_swap_and_independent_specimen_same_shape_distinct_records` (2 cases), `test_comparison_refuses_equal_records`, `test_comparison_refuses_changed_coverage` (4 cases); all passed |
+| S4-T14 | no alternate generated-only code path | `custodian/tests/worldgen/test_employment_swap.py`: `test_shared_stages_hold_no_swap_only_or_generated_only_branch`, `test_planted_origin_branch_in_a_shared_stage_is_found` (16 cases), `test_both_specimens_call_the_same_stages_in_the_same_order`; `custodian/tests/worldgen/test_employment_swap_contract.py`: `test_generated_monthly_feed_and_swap_share_shape_and_linkage`; all passed |
+| S4-T14 | the nine employment cases that failed on the old base are named with their result when that code reaches main | `custodian/tests/worldgen/test_employment_swap.py`: `test_shared_stages_hold_no_swap_only_or_generated_only_branch`, `test_planted_origin_branch_in_a_shared_stage_is_found` (16 cases); all passed. The nine names stand below |
+| S4-T15 | fields, volumes, keys, basic and net pay and origin marker pass | `custodian/tests/worldgen/test_wage_swap.py`: `test_wage_contract_and_marker`, `test_exact_pay_and_contract_bands` (5 cases); `custodian/tests/worldgen/test_wage_swap_plants.py`: `test_raw_field_guard` (32 cases), `test_volume_guard` (2 cases), `test_shared_key_refusals` (4 cases), `test_pay_identity_guard` (3 cases), `test_origin_at_each_written_level` (10 cases); all passed |
+| S4-T15 | linkage and coverage are preserved without equal record values | `custodian/tests/worldgen/test_wage_swap.py`: `test_swap_keeps_keys_coverage_and_changes_pay`; `custodian/tests/worldgen/test_wage_swap_plants.py`: `test_comparison_counterexamples` (11 cases), `test_each_linkage_counter` (6 cases); all passed |
+| S4-T16 | fields, volumes, keys, address shape and origin marker pass | `custodian/tests/worldgen/test_residence_swap.py`: `test_positive_raw_address_emits_a_dat50_free_contract`, `test_volume_envelope_is_refused_apart_from_coverage`, `test_duplicate_person_month_is_refused`, `test_address_guard_checks_whole_digit_runs`, `test_adapter_manifest_carries_the_origin_marker`; all passed |
+| S4-T16 | no gender attribute is introduced | `custodian/tests/worldgen/test_residence_swap.py`: `test_gender_column_is_refused`; `custodian/tests/conformance/test_employment_gender_feed.py`: `test_T1_only_employment` (4 cases); `custodian/tests/test_dat141_schema_scan.py`: `test_a_personal_field_in_a_json_contract_fails` (6 cases); all passed |
+| S4-T17 | area-hour presence and origin-destination fields, volumes, keys and origin markers pass | `custodian/tests/test_mobility_swap.py`: `test_m1_fields_volumes_keys_profiles_and_unchanged_values`, `test_m1_contract_and_volume_plants` (32 cases), `test_m2_missing_or_broken_lineage_refuses_before_writer` (9 cases), `test_m2_unknown_marker_even_with_matching_producer`; all passed |
+| S4-T17 | only aggregate demographic splits leave the generator | `custodian/tests/test_mobility_swap.py`: `test_m5_only_closed_one_way_complete_splits` (20 cases), `test_m5_small_splits_and_person_trip_units_survive`; all passed |
+| S4-T17 | no person row or worker joining key | `custodian/tests/test_mobility_swap.py`: `test_m6_no_person_or_joining_column_reaches_writer` (48 cases), `test_m6_disguised_and_nested_identifiers_refuse` (5 cases), `test_m6_identifier_runs_cover_rows_metadata_and_lineage` (12 cases); all passed |
+| S4-T17 | fixed seeds and CPU fallback pass | `custodian/tests/test_mobility_swap.py`: `test_m7_single_cpu_path_full_inventory_repeats`, `test_m7_default_generator_and_direct_cpu_finalization_match`, `test_m7_stale_seed_refuses_but_declared_seed_is_valid`; all passed |
+
+The nine employment cases of S4-T14 that failed on a line of November, `6da11f9e9c47`, by the names they had there; the four files `test_employment_swap*.py` gave 9 failed and 295 passed on it:
+
+- `test_shared_stages_hold_no_swap_only_or_generated_only_branch`: failed there, passes now
+- `test_planted_origin_branch_in_a_shared_stage_is_found[worldgen.adapters]`: failed there, passes now, for each shared stage that it plants
+- `test_planted_origin_branch_in_a_shared_stage_is_found[adapter_manifest]`: failed there, passes now, for each shared stage that it plants
+- `test_planted_origin_branch_in_a_shared_stage_is_found[generator_name]`: failed there, passes now, for each shared stage that it plants
+- `test_planted_origin_branch_in_a_shared_stage_is_found[generator_version]`: failed there, passes now, for each shared stage that it plants
+- `test_planted_origin_branch_in_a_shared_stage_is_found[fixture_name]`: failed there, passes now, for each shared stage that it plants
+- `test_planted_origin_branch_in_a_shared_stage_is_found[originmarker]`: failed there, passes now, for each shared stage that it plants
+- `test_planted_origin_branch_in_a_shared_stage_is_found[swaplineage]`: failed there, passes now, for each shared stage that it plants
+- `test_planted_origin_branch_in_a_shared_stage_is_found[swap]`: failed there, passes now, for each shared stage that it plants
+
 ## Slice four: where each trip ends, the pairs of the two hold-outs, and the tests that the readers asked for (2026-12-29)
 
 | Field | Value |
