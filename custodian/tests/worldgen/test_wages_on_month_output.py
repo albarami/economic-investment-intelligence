@@ -332,6 +332,10 @@ def test_t7_a_job_outside_the_private_sector_is_never_paid(tmp_path, sector):
         "non_private_sector"
     )
     assert not list(tmp_path.iterdir())
+    # It refuses when it is asked, before the first month is.
+    assert refusal_code(lambda: walk_pay(walk, inputs, seed=PAY_SEED)) == (
+        "non_private_sector"
+    )
 
 
 @pytest.mark.parametrize(
@@ -345,7 +349,7 @@ def test_t7_a_job_outside_the_private_sector_is_never_paid(tmp_path, sector):
         ("month_order", "WAGE_REGISTER_MONTHS"),
     ],
 )
-def test_t8_a_missing_input_refuses_and_publishes_nothing(tmp_path, fault, code):
+def test_t8_a_missing_input_refuses_and_leaves_nothing(tmp_path, fault, code):
     walk = hand_walk()
     whole = inputs_for(walk)
     late = walk.spells[-1].row
@@ -374,7 +378,12 @@ def test_t8_a_missing_input_refuses_and_publishes_nothing(tmp_path, fault, code)
     }[fault]
     inputs = replace(whole, **change)
     assert refusal_code(lambda: write_pay(walk, inputs, tmp_path)) == code
-    assert not (tmp_path / "pay").exists()
+    assert not list(tmp_path.iterdir())
+    if code == "WAGE_REGISTER_MONTHS":
+        # It refuses when it is asked, before the first month is.
+        assert refusal_code(lambda: walk_pay(walk, inputs, seed=PAY_SEED)) == code
+    # The corrected input goes through at the same place.
+    assert write_pay(walk, whole, tmp_path).report.verdict == "pass"
 
 
 def test_t9_the_order_of_the_spells_changes_no_byte(tmp_path):

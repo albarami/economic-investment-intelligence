@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
+import shutil
 from collections.abc import Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -121,7 +122,14 @@ def write_wage_feed(
     if not 0 <= late_filing_rate <= 1:
         _refuse(RATE)
     scratch.mkdir(parents=True)
-    files, records, late = _write_tables(months, late_filing_rate, scratch, seed)
+    try:
+        files, records, late = _write_tables(months, late_filing_rate, scratch, seed)
+    except WorldRefusal:
+        # Only the folder made above goes, so that corrected input can be written at
+        # the same place. The refusal stays the first one: a folder that cannot go
+        # is met by the next run, which refuses it.
+        shutil.rmtree(scratch, ignore_errors=True)
+        raise
     _write_documents(scratch, files, records, seed)
     unread = scratch / "no-number-file"
     report = check_feed(

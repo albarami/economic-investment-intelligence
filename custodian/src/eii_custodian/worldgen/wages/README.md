@@ -109,7 +109,9 @@ the December stock. Only columns of the contract go out; the standing parts stay
 inside. The bundle is written into a scratch folder, checked by the unchanged
 conformance check with a release window that ends in November 2025, and copied
 to its destination only on `pass`. A month that is missing, repeated, out of
-order or mixed with another month refuses by a fixed rule name.
+order or mixed with another month refuses by a fixed rule name. A refusal while
+the months are written takes the scratch folder of that run away; a folder that
+stood before stays as it is and refuses the run.
 
 An overtime amount of zero goes out as an empty field when the overtime hours
 of the same record are zero, because DAT-07 refuses a zero in a field that may

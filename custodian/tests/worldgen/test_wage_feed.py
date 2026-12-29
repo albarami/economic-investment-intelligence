@@ -813,6 +813,46 @@ def test_t5_a_fault_in_the_middle_leaves_no_destination(tmp_path: Path) -> None:
     assert not (tmp_path / "feed").exists()
 
 
+def refusing(index_of_fault: int) -> Iterator[tuple[MonthRecord, ...]]:
+    for index, month in enumerate(WINDOW):
+        if index == index_of_fault:
+            raise WorldRefusal("invented_refusal")
+        yield small_month(month)
+
+
+@pytest.mark.parametrize("index_of_fault", [0, 5, len(WINDOW) - 1])
+def test_t5_a_refusal_takes_its_own_files_away(
+    tmp_path: Path, index_of_fault: int
+) -> None:
+    beside = tmp_path / "beside.csv"
+    beside.write_text("of another run", encoding="utf-8")
+    code = refusal_code(lambda: write(tmp_path, refusing(index_of_fault)))
+    assert code == "invented_refusal"
+    assert [path.name for path in tmp_path.iterdir()] == ["beside.csv"]
+    assert beside.read_text(encoding="utf-8") == "of another run"
+    assert write(tmp_path).report.verdict == "pass"
+
+
+def test_t5_a_standing_folder_and_its_files_stay(tmp_path: Path) -> None:
+    held = tmp_path / "scratch" / "salary_record.csv"
+    held.parent.mkdir()
+    held.write_text("of another run", encoding="utf-8")
+    code = refusal_code(lambda: write(tmp_path, refusing(5)))
+    assert code == "destination_exists"
+    assert held.read_text(encoding="utf-8") == "of another run"
+
+
+def test_t5_the_first_refusal_stays_when_the_folder_cannot_go(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def stuck(*_args: object, **_more: object) -> None:
+        raise OSError("invented fault")
+
+    monkeypatch.setattr("os.rmdir", stuck)
+    code = refusal_code(lambda: write(tmp_path, refusing(5)))
+    assert code == "invented_refusal"
+
+
 def test_t6_one_month_is_held_at_a_time(tmp_path: Path) -> None:
     seen: list[int | None] = []
     path = tmp_path / "scratch" / "salary_record.csv"
