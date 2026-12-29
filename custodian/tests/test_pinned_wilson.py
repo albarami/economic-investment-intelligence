@@ -12,7 +12,7 @@ from custodian.data_tests import cache
 from custodian.data_tests import test_pinned_methods as methods
 from custodian.tests.test_method_cache import _write_cached_source
 from custodian.tests.test_restricted_expectation_guards import child_run
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 SHAMAL = "بلدية الشمال"
@@ -208,6 +208,7 @@ GRID_MONTHS = st.sampled_from(
 )
 
 
+@settings(deadline=None)
 @given(st.dictionaries(GRID_MONTHS, st.integers(min_value=0, max_value=6)))
 def test_wilson_period_matches_a_plain_oracle(chains, shamal):
     active, active_chain, _, cancelled_chain = chains

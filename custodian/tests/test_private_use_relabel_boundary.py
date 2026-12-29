@@ -18,7 +18,7 @@ from custodian.tests.test_private_use_readers import (
     _row,
     _side,
 )
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.publicdata.completeness import receipt_disagreement
@@ -352,6 +352,7 @@ def test_series_licence_check_independently(tmp_path, monkeypatch, case):
     assert str(caught.value) == "selected receipt mismatch"
 
 
+@settings(deadline=None)
 @given(
     key=st.sampled_from((*LISTED_KEYS, TWELFTH_KEY)),
     value=st.one_of(

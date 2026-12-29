@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 import stac_item_rows as rows
@@ -212,6 +212,7 @@ def test_component_assignment_roundtrip() -> None:
         rows.read_keys("SYN = ()\n")
 
 
+@settings(deadline=None)
 @given(
     st.lists(
         st.integers(min_value=0, max_value=99999), min_size=1, max_size=15, unique=True

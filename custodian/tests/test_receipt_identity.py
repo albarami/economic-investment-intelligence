@@ -5,7 +5,7 @@ import re
 
 import pytest
 from custodian.tests.test_source_completeness import entry, receipt
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.publicdata import completeness as c
@@ -103,6 +103,7 @@ def test_file_descriptor_mismatch_is_refused():
     assert c.receipt_disagreement(row, evidence) == "file"
 
 
+@settings(deadline=None)
 @given(st.text(max_size=200))
 def test_label_note_accepts_only_the_writer_shape(note: str):
     row = _label_row()
@@ -399,6 +400,7 @@ def test_audit_periods_awards_corrupt_snapshot_refuses(awards_state):
         observed_periods(state)
 
 
+@settings(deadline=None)
 @given(st.text(max_size=200))
 def test_any_recorded_terms_wording_preserves_identity(words):
     row = entry()

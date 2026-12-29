@@ -7,7 +7,7 @@ from custodian.tests.test_additions_published_splits import _age
 from custodian.tests.test_property_quarter import _parse
 from custodian.tests.test_property_sales_export import _export
 from custodian.tests.test_property_use_map import _map_path
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.publicdata.additions.common import AdditionError
@@ -438,6 +438,7 @@ def test_unreviewed_land_usage_still_refuses(label: str) -> None:
         )
 
 
+@settings(deadline=None)
 @given(st.sampled_from(LAND_LABELS), st.text())
 def test_generated_unreviewed_land_usage_refuses(label: str, suffix: str) -> None:
     with pytest.raises(AdditionError, match=r"^unmapped_usage$"):

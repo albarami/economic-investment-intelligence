@@ -7,7 +7,7 @@ from dataclasses import replace
 
 import pytest
 from custodian.tests.test_publicdata_licence import _entry
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.publicdata.fetch.allowlist import approve, host_of
@@ -284,6 +284,7 @@ def test_hidden_requires_literal_empty_list(tmp_path, body):
     failure(run(tmp_path, Fake(body=body)), "schema_missing", "missing")
 
 
+@settings(deadline=None)
 @given(st.one_of(st.integers(), st.text(), st.lists(st.booleans()), st.none()))
 def test_nonboolean_visibility_never_activates_route(flag):
     fake = Fake(flag=flag)

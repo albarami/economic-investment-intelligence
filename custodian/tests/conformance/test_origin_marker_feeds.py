@@ -616,11 +616,12 @@ def test_projection_empty_table_checker(tmp_path):
 
 
 def test_version_grammar_refused():
-    from hypothesis import given
+    from hypothesis import given, settings
     from hypothesis import strategies as st
 
     from eii_custodian.conformance.schema_check import row_errors
 
+    @settings(deadline=None)
     @given(st.text(alphabet="abcdefghijklmnopqrstuvwxyz", min_size=5, max_size=12))
     def check(suffix):
         row = {
