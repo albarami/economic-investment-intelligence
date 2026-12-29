@@ -1,0 +1,1067 @@
+"""The row form of the residence and employment rules answers as the old walks."""
+
+from __future__ import annotations
+
+import gc
+import random
+import tracemalloc
+from collections import Counter
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+from builders import ESTABLISHMENT, PERSON, employment_row, ident
+from feed_builders import residence_row
+
+from eii_custodian.conformance.models import (
+    FeedDependencies,
+    GenderDeclaration,
+    NationalityList,
+    RegisterMonth,
+)
+from eii_custodian.conformance.report import Entry
+from eii_custodian.conformance.rows_employment import EmploymentRows
+from eii_custodian.conformance.rows_residence import ResidenceRows
+from eii_custodian.conformance.rules_employment import check_employment
+from eii_custodian.conformance.rules_residence import check_residence
+from eii_custodian.conformance.tally import Tally
+
+Row = dict[str, str]
+CELL = "42"
+CATALOGUE = {CELL: ("9", "true")}
+GROUPS = ("invented_group_alpha", "invented_group_beta")
+NATIONALITY = NationalityList(GROUPS)
+E2 = ident("E", "BC7K2Q")
+E3 = ident("E", "CD7K2Q")
+P2 = ident("P", "K7Q2M9XE")
+FEED_COUNT = 2000
+SMALL_RUN = 80
+RESIDENCE_MEMORY_RUN = 300_000
+EMPLOYMENT_MEMORY_RUN = 350_000
+MEMORY_SMALL = 4_000
+MEMORY_LARGE = 12_000
+SHARE_LIMIT = 10
+
+
+def _entries(tally: Tally) -> list[tuple[str, str, int, str]]:
+    return [(e.rule_id, e.reason, e.count, e.verdict) for e in tally.entries()]
+
+
+def _view(tally: Tally) -> tuple[list[tuple[str, str, int, str]], set[tuple[str, int]]]:
+    return _entries(tally), set(tally.quarantine)
+
+
+def _run_residence_rows(
+    rows: tuple[Row, ...],
+    catalogue: dict[str, tuple[str, str]] | None,
+    folder: Path | None,
+    run_bytes: int,
+    tally: Tally | None = None,
+) -> Tally:
+    used = tally if tally is not None else Tally()
+    with ResidenceRows(catalogue, work_folder=folder, run_bytes=run_bytes) as checker:
+        for index, row in enumerate(rows):
+            checker.row(used, "residence", index, row)
+        checker.end(used)
+    return used
+
+
+def _run_employment_rows(
+    rows: tuple[Row, ...],
+    dependencies: FeedDependencies,
+    nationality: NationalityList,
+    adapter: str,
+    folder: Path | None,
+    run_bytes: int,
+    tally: Tally | None = None,
+) -> Tally:
+    used = tally if tally is not None else Tally()
+    with EmploymentRows(
+        dependencies, nationality, adapter, work_folder=folder, run_bytes=run_bytes
+    ) as checker:
+        for index, row in enumerate(rows):
+            checker.row(used, "employment_spell", index, row)
+        checker.end(used)
+    return used
+
+
+def _old_residence(
+    rows: tuple[Row, ...], catalogue: dict[str, tuple[str, str]] | None
+) -> Tally:
+    tally = Tally()
+    check_residence(tally, rows, catalogue)
+    return tally
+
+
+def _old_employment(
+    rows: tuple[Row, ...],
+    dependencies: FeedDependencies,
+    nationality: NationalityList,
+    adapter: str,
+) -> Tally:
+    tally = Tally()
+    check_employment(tally, rows, dependencies, nationality, adapter)
+    return tally
+
+
+def _peak(work: Callable[[], None]) -> int:
+    gc.collect()
+    tracemalloc.start()
+    try:
+        work()
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    return peak
+
+
+def _residence_bulk(count: int) -> tuple[Row, ...]:
+    return tuple(
+        residence_row(
+            person_id=ident("P", f"AA{index:04d}ZZ"),
+            as_of_date="2026-01-31" if index % 2 == 0 else "2026-02-28",
+        )
+        for index in range(count)
+    )
+
+
+def _employment_bulk(count: int) -> tuple[Row, ...]:
+    return tuple(
+        employment_row(
+            person_id=ident("P", f"AA{index:04d}ZZ"),
+            establishment_id=ESTABLISHMENT if index % 2 == 0 else E2,
+        )
+        for index in range(count)
+    )
+
+
+def _runs_written(folder: Path) -> int:
+    return sum(1 for path in folder.rglob("*") if path.is_file())
+
+
+def _files_left(folder: Path) -> list[Path]:
+    return [path for path in folder.rglob("*") if path.is_file()]
+
+
+def _declaration() -> GenderDeclaration:
+    return GenderDeclaration(
+        confirmed=True,
+        version="1",
+        columns=(("gender", "text"),),
+        codes=("male", "female"),
+        category_codes=(("m", "male"), ("f", "female")),
+        occupations=(("1111", "1"),),
+        activities=(("1234567", "a"),),
+        weight_kind="whole",
+        normalisation="count",
+        null="",
+        period="2026-01",
+        population="workers",
+    )
+
+
+def _write_map(path: Path, rows: tuple[tuple[str, str, str, str], ...]) -> Path:
+    lines = ["raw_normalised,target_code,status,reviewed_on"]
+    lines.extend(",".join(row) for row in rows)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+# ---- T1: memory ----
+
+
+def test_residence_memory_grows_less_than_a_tenth_of_the_old_rules(
+    tmp_path: Path,
+) -> None:
+    small = _residence_bulk(MEMORY_SMALL)
+    large = _residence_bulk(MEMORY_LARGE)
+    old_small = _peak(lambda: check_residence(Tally(), small, CATALOGUE))
+    old_large = _peak(lambda: check_residence(Tally(), large, CATALOGUE))
+    work = tmp_path / "residence"
+    work.mkdir()
+    seen_runs = {"n": 0}
+
+    def new_run(rows: tuple[Row, ...]) -> None:
+        with ResidenceRows(
+            CATALOGUE, work_folder=work, run_bytes=RESIDENCE_MEMORY_RUN
+        ) as checker:
+            tally = Tally()
+            for index, row in enumerate(rows):
+                checker.row(tally, "residence", index, row)
+            seen_runs["n"] = max(seen_runs["n"], _runs_written(work))
+            checker.end(tally)
+
+    new_small = _peak(lambda: new_run(small))
+    new_large = _peak(lambda: new_run(large))
+    assert seen_runs["n"] >= 3
+    assert (new_large - new_small) * SHARE_LIMIT < (old_large - old_small)
+
+
+def test_employment_memory_grows_less_than_a_tenth_of_the_old_rules(
+    tmp_path: Path,
+) -> None:
+    deps = FeedDependencies(
+        register_months=(RegisterMonth("2026-01", frozenset({ESTABLISHMENT, E2})),),
+        gender_status="not_drawn",
+    )
+    small = _employment_bulk(MEMORY_SMALL)
+    large = _employment_bulk(MEMORY_LARGE)
+    old_small = _peak(
+        lambda: check_employment(Tally(), small, deps, NATIONALITY, "synthetic")
+    )
+    old_large = _peak(
+        lambda: check_employment(Tally(), large, deps, NATIONALITY, "synthetic")
+    )
+    work = tmp_path / "employment"
+    work.mkdir()
+    seen_runs = {"n": 0}
+
+    def new_run(rows: tuple[Row, ...]) -> None:
+        with EmploymentRows(
+            deps,
+            NATIONALITY,
+            "synthetic",
+            work_folder=work,
+            run_bytes=EMPLOYMENT_MEMORY_RUN,
+        ) as checker:
+            tally = Tally()
+            for index, row in enumerate(rows):
+                checker.row(tally, "employment_spell", index, row)
+            seen_runs["n"] = max(seen_runs["n"], _runs_written(work))
+            checker.end(tally)
+
+    new_small = _peak(lambda: new_run(small))
+    new_large = _peak(lambda: new_run(large))
+    assert seen_runs["n"] >= 3
+    assert (new_large - new_small) * SHARE_LIMIT < (old_large - old_small)
+
+
+# ---- T2: the old rules are the measure ----
+
+RESIDENCE_REASONS = frozenset(
+    {
+        "DUPLICATE_PERSON_MONTH",
+        "UNRESOLVED_PLACED",
+        "RESOLVED_WITHOUT_CELL",
+        "MISSING_CELL_CATALOGUE",
+        "CELL_NOT_IN_CATALOGUE",
+        "CATALOGUE_RESOLUTION_MISSING",
+        "QUALITY_SHARE_MISMATCH",
+    }
+)
+EMPLOYMENT_REASONS = frozenset(
+    {
+        "EMPLOYER_SECTOR",
+        "SPELL_REVERSED",
+        "MISSING_REGISTER_SNAPSHOT",
+        "SPELL_OUTSIDE_MONTH",
+        "WRONG_MONTH",
+        "ESTABLISHMENT_ABSENT",
+        "MAP_HEADER",
+        "INVALID_OCCUPATION_TARGET",
+        "AMBIGUOUS_MAPPING",
+        "UNREVIEWED_MAPPING",
+        "UNMAPPED_COUNTED",
+        "INVALID_MAJOR_GROUP",
+        "MAJOR_GROUP_MISMATCH",
+        "INTERNATIONAL_VISITORS_ON_WORKER",
+        "MISSING_NATIONALITY_LIST",
+        "NATIONALITY_NOT_IN_LIST",
+        "QUALITY_SHARE_MISMATCH",
+        "GENDER_COVERAGE_MISMATCH",
+        "GENDER_DECLARATION_REQUIRED",
+        "GENDER_DECLARATION_INVALID",
+        "GENDER_CODE_UNCONFIRMED",
+    }
+)
+SETTINGS = (("each", 1), ("some", 400), ("memory", 20_000_000))
+
+
+def _residence_feed(
+    rng: random.Random,
+) -> tuple[tuple[Row, ...], dict[str, tuple[str, str]] | None]:
+    people = (PERSON, PERSON.lower(), P2, " " + PERSON)
+    dates = ("2026-01-31", "2026-02-28")
+    cells = (CELL, "99", "", "42")
+    statuses = ("resolved", "unresolved", "other")
+    housing = ("family_housing", "unknown")
+    catalogues: tuple[dict[str, tuple[str, str]] | None, ...] = (
+        CATALOGUE,
+        None,
+        {CELL: ("6", "true")},
+        {CELL: ("9", "maybe")},
+    )
+    catalogue = catalogues[rng.randrange(len(catalogues))]
+    rows = tuple(
+        residence_row(
+            person_id=rng.choice(people),
+            as_of_date=rng.choice(dates),
+            residence_cell=rng.choice(cells),
+            cell_status=rng.choice(statuses),
+            housing_class=rng.choice(housing),
+        )
+        for _ in range(rng.randint(0, 8))
+    )
+    return rows, catalogue
+
+
+def _employment_feed(
+    rng: random.Random, maps: dict[str, Path]
+) -> tuple[tuple[Row, ...], FeedDependencies, NationalityList, str]:
+    people = (PERSON, PERSON.lower(), P2)
+    establishments = (ESTABLISHMENT, ESTABLISHMENT.lower(), E2, E3)
+    months = ("2026-01", "2026-02", "2026-13")
+    starts = ("2026-01-01", "2026-01-20", "2026-03-01", "2025-12-01", "nope")
+    ends = ("", "2026-01-15", "2025-12-31", "2026-02-01")
+    nationalities = (*GROUPS, "international_visitors", "absent", "")
+    genders = ("", "male", "other")
+    occupations = (("stand in title", "1111"), ("", ""), ("x", "9999"))
+    sectors = ("private", "public", "")
+    adapters = ("synthetic", "other")
+    month_sets = (
+        (),
+        (RegisterMonth("2026-01", frozenset({ESTABLISHMENT})),),
+        (
+            RegisterMonth("2026-01", frozenset({ESTABLISHMENT})),
+            RegisterMonth("2026-02", frozenset({E2})),
+        ),
+        (
+            RegisterMonth(
+                "2026-01",
+                frozenset({ESTABLISHMENT, E2}),
+                linked_groups=frozenset({frozenset({ESTABLISHMENT, E2})}),
+            ),
+        ),
+    )
+    lists = (
+        NATIONALITY,
+        NationalityList(refusal="MISSING_NATIONALITY_LIST"),
+    )
+    gender_states: tuple[tuple[str, GenderDeclaration | None], ...] = (
+        ("not_drawn", None),
+        ("drawn", _declaration()),
+        ("drawn", None),
+        ("odd", None),
+        (
+            "drawn",
+            GenderDeclaration(
+                confirmed=True,
+                version="1",
+                columns=(),
+                codes=(),
+                category_codes=(),
+                occupations=(),
+                activities=(),
+                weight_kind="whole",
+                normalisation="count",
+                null="",
+                period="2026-01",
+                population="workers",
+            ),
+        ),
+    )
+    map_choice = rng.choice(tuple(maps))
+    status, declaration = rng.choice(gender_states)
+    occ = rng.choice(occupations)
+    rows = tuple(
+        employment_row(
+            person_id=rng.choice(people),
+            establishment_id=rng.choice(establishments),
+            reference_month=rng.choice(months),
+            spell_start=rng.choice(starts),
+            spell_end=rng.choice(ends),
+            nationality_group=rng.choice(nationalities),
+            gender=rng.choice(genders),
+            occupation_text=occ[0],
+            occupation_code=occ[1],
+            employer_sector=rng.choice(sectors),
+        )
+        for _ in range(rng.randint(0, 8))
+    )
+    deps = FeedDependencies(
+        register_months=rng.choice(month_sets),
+        occupation_map=maps[map_choice],
+        occupation_release=rng.choice(
+            (
+                (),
+                (("1111", "1"),),
+                (("1111", "2"),),
+                (("unknown", "2"),),
+                (("1111", "x"),),
+            )
+        ),
+        gender_status=status,  # type: ignore[arg-type]
+        gender_declaration=declaration,
+    )
+    return rows, deps, rng.choice(lists), rng.choice(adapters)
+
+
+def _planted_residence() -> list[
+    tuple[tuple[Row, ...], dict[str, tuple[str, str]] | None]
+]:
+    return [
+        ((residence_row(), residence_row(residence_cell="99")), CATALOGUE),
+        ((residence_row(cell_status="unresolved"),), CATALOGUE),
+        ((residence_row(residence_cell=""),), CATALOGUE),
+        ((residence_row(),), None),
+        ((residence_row(),), {CELL: ("6", "true")}),
+        ((residence_row(housing_class="unknown"),), CATALOGUE),
+        ((residence_row(cell_status="unresolved", residence_cell=""),), CATALOGUE),
+    ]
+
+
+def _planted_employment(
+    maps: dict[str, Path],
+) -> list[tuple[tuple[Row, ...], FeedDependencies, NationalityList, str]]:
+    known = FeedDependencies(
+        register_months=(RegisterMonth("2026-01", frozenset({ESTABLISHMENT})),),
+        occupation_map=maps["good"],
+        gender_status="not_drawn",
+    )
+    return [
+        ((employment_row(employer_sector="public"),), known, NATIONALITY, "synthetic"),
+        (
+            (employment_row(spell_start="2026-01-20", spell_end="2026-01-01"),),
+            known,
+            NATIONALITY,
+            "synthetic",
+        ),
+        (
+            (
+                employment_row(establishment_id=E2),
+                employment_row(establishment_id=ESTABLISHMENT),
+            ),
+            known,
+            NATIONALITY,
+            "synthetic",
+        ),
+        (
+            (employment_row(spell_start="2026-03-01"),),
+            known,
+            NATIONALITY,
+            "synthetic",
+        ),
+        (
+            (employment_row(reference_month="2026-02"),),
+            FeedDependencies(
+                register_months=(
+                    RegisterMonth("2026-01", frozenset({ESTABLISHMENT})),
+                    RegisterMonth("2026-02", frozenset({E2})),
+                ),
+                occupation_map=maps["good"],
+                gender_status="not_drawn",
+            ),
+            NATIONALITY,
+            "synthetic",
+        ),
+        ((employment_row(establishment_id=E3),), known, NATIONALITY, "synthetic"),
+        (
+            (employment_row(),),
+            FeedDependencies(
+                register_months=known.register_months,
+                occupation_map=maps["header"],
+                gender_status="not_drawn",
+            ),
+            NATIONALITY,
+            "synthetic",
+        ),
+        (
+            (employment_row(),),
+            FeedDependencies(
+                register_months=known.register_months,
+                occupation_map=maps["invalid"],
+                gender_status="not_drawn",
+            ),
+            NATIONALITY,
+            "synthetic",
+        ),
+        (
+            (employment_row(),),
+            FeedDependencies(
+                register_months=known.register_months,
+                occupation_map=maps["ambiguous"],
+                gender_status="not_drawn",
+            ),
+            NATIONALITY,
+            "synthetic",
+        ),
+        (
+            (employment_row(),),
+            FeedDependencies(
+                register_months=known.register_months,
+                occupation_map=maps["pending"],
+                occupation_release=(("1111", "1"),),
+                gender_status="not_drawn",
+            ),
+            NATIONALITY,
+            "synthetic",
+        ),
+        (
+            (employment_row(),),
+            FeedDependencies(
+                register_months=known.register_months,
+                occupation_map=maps["good"],
+                occupation_release=(("unknown", "2"),),
+                gender_status="not_drawn",
+            ),
+            NATIONALITY,
+            "synthetic",
+        ),
+        (
+            (employment_row(),),
+            FeedDependencies(
+                register_months=known.register_months,
+                occupation_map=maps["good"],
+                occupation_release=(("1111", "x"),),
+                gender_status="not_drawn",
+            ),
+            NATIONALITY,
+            "synthetic",
+        ),
+        (
+            (employment_row(),),
+            FeedDependencies(
+                register_months=known.register_months,
+                occupation_map=maps["good"],
+                occupation_release=(("1111", "2"),),
+                gender_status="not_drawn",
+            ),
+            NATIONALITY,
+            "synthetic",
+        ),
+        (
+            (employment_row(nationality_group="international_visitors"),),
+            known,
+            NATIONALITY,
+            "synthetic",
+        ),
+        (
+            (employment_row(),),
+            known,
+            NationalityList(refusal="MISSING_NATIONALITY_LIST"),
+            "synthetic",
+        ),
+        (
+            (employment_row(nationality_group="absent"),),
+            known,
+            NATIONALITY,
+            "synthetic",
+        ),
+        (
+            (employment_row(occupation_text="", occupation_code=""),),
+            known,
+            NATIONALITY,
+            "synthetic",
+        ),
+        (
+            (employment_row(gender="male"),),
+            known,
+            NATIONALITY,
+            "synthetic",
+        ),
+        (
+            (employment_row(),),
+            FeedDependencies(
+                register_months=known.register_months,
+                occupation_map=maps["good"],
+                gender_status="drawn",
+                gender_declaration=None,
+            ),
+            NATIONALITY,
+            "synthetic",
+        ),
+        (
+            (employment_row(gender="male"),),
+            FeedDependencies(
+                register_months=known.register_months,
+                occupation_map=maps["good"],
+                gender_status="drawn",
+                gender_declaration=GenderDeclaration(
+                    confirmed=True,
+                    version="1",
+                    columns=(),
+                    codes=(),
+                    category_codes=(),
+                    occupations=(),
+                    activities=(),
+                    weight_kind="whole",
+                    normalisation="count",
+                    null="",
+                    period="2026-01",
+                    population="workers",
+                ),
+            ),
+            NATIONALITY,
+            "synthetic",
+        ),
+        (
+            (employment_row(gender="male"),),
+            FeedDependencies(
+                register_months=known.register_months,
+                occupation_map=maps["good"],
+                gender_status="drawn",
+                gender_declaration=_declaration(),
+            ),
+            NATIONALITY,
+            "synthetic",
+        ),
+        (
+            (employment_row(gender="other"),),
+            FeedDependencies(
+                register_months=known.register_months,
+                occupation_map=maps["good"],
+                gender_status="drawn",
+                gender_declaration=_declaration(),
+            ),
+            NATIONALITY,
+            "synthetic",
+        ),
+        (
+            (employment_row(),),
+            FeedDependencies(gender_status="not_drawn"),
+            NATIONALITY,
+            "synthetic",
+        ),
+    ]
+
+
+def test_seeded_feeds_match_the_old_residence_and_employment_rules(
+    tmp_path: Path,
+) -> None:
+    maps = {
+        "good": _write_map(
+            tmp_path / "good.csv", (("1111", "1", "mapped", "2026-01-01"),)
+        ),
+        "header": tmp_path / "header.csv",
+        "invalid": _write_map(
+            tmp_path / "invalid.csv", (("1111", "invalid", "mapped", "2026-01-01"),)
+        ),
+        "ambiguous": _write_map(
+            tmp_path / "ambiguous.csv",
+            (
+                ("1111", "1234", "mapped", "2026-01-01"),
+                ("1111", "5678", "mapped", "2026-01-01"),
+            ),
+        ),
+        "pending": _write_map(
+            tmp_path / "pending.csv", (("1111", "1234", "pending", ""),)
+        ),
+    }
+    maps["header"].write_text("wrong,header\n", encoding="utf-8")
+    rng = random.Random(202612291)
+    seen_residence: Counter[str] = Counter()
+    seen_employment: Counter[str] = Counter()
+    planted_r = _planted_residence()
+    planted_e = _planted_employment(maps)
+    for serial in range(FEED_COUNT):
+        if serial % 40 < len(planted_r):
+            r_rows, catalogue = planted_r[serial % 40]
+        else:
+            r_rows, catalogue = _residence_feed(rng)
+        if serial % 40 < len(planted_e):
+            e_rows, deps, nationality, adapter = planted_e[serial % 40]
+        else:
+            e_rows, deps, nationality, adapter = _employment_feed(rng, maps)
+        old_r = _view(_old_residence(r_rows, catalogue))
+        old_e = _view(_old_employment(e_rows, deps, nationality, adapter))
+        for reason in {item[1] for item in old_r[0]}:
+            seen_residence[reason] += 1
+        for reason in {item[1] for item in old_e[0]}:
+            seen_employment[reason] += 1
+        for name, run_bytes in SETTINGS:
+            folder = None if name == "memory" else tmp_path / f"r-{serial}-{name}"
+            if folder is not None:
+                folder.mkdir()
+            new_r = _view(_run_residence_rows(r_rows, catalogue, folder, run_bytes))
+            assert new_r == old_r
+            folder_e = None if name == "memory" else tmp_path / f"e-{serial}-{name}"
+            if folder_e is not None:
+                folder_e.mkdir()
+            new_e = _view(
+                _run_employment_rows(
+                    e_rows, deps, nationality, adapter, folder_e, run_bytes
+                )
+            )
+            assert new_e == old_e
+    missing_r = [reason for reason in RESIDENCE_REASONS if seen_residence[reason] < 20]
+    missing_e = [
+        reason for reason in EMPLOYMENT_REASONS if seen_employment[reason] < 20
+    ]
+    assert missing_r == []
+    assert missing_e == []
+
+
+# ---- T3: drafts and forget ----
+
+
+def test_drafts_and_forget_match_the_old_rules(tmp_path: Path) -> None:
+    rows = (
+        residence_row(),
+        residence_row(residence_cell="99"),
+        residence_row(person_id=P2, housing_class="unknown"),
+    )
+    parent = Tally()
+    draft = parent.draft()
+    (tmp_path / "rd").mkdir()
+    with ResidenceRows(
+        CATALOGUE, work_folder=tmp_path / "rd", run_bytes=SMALL_RUN
+    ) as checker:
+        for index, row in enumerate(rows):
+            checker.row(draft, "residence", index, row)
+        checker.end(draft)
+    parent.take(draft)
+    assert _view(parent) == _view(_old_residence(rows, CATALOGUE))
+
+    deps = FeedDependencies(
+        register_months=(RegisterMonth("2026-01", frozenset({ESTABLISHMENT})),),
+        gender_status="not_drawn",
+    )
+    spells = (
+        employment_row(establishment_id=E2),
+        employment_row(),
+        employment_row(person_id=P2, employer_sector="public"),
+    )
+    parent_e = Tally()
+    draft_e = parent_e.draft()
+    work = tmp_path / "ed"
+    work.mkdir()
+    with EmploymentRows(
+        deps, NATIONALITY, "synthetic", work_folder=work, run_bytes=SMALL_RUN
+    ) as checker:
+        for index, row in enumerate(spells):
+            checker.row(draft_e, "employment_spell", index, row)
+        checker.end(draft_e)
+    parent_e.take(draft_e)
+    assert _view(parent_e) == _view(
+        _old_employment(spells, deps, NATIONALITY, "synthetic")
+    )
+
+    forgotten = Tally()
+    (tmp_path / "rf").mkdir()
+    with ResidenceRows(
+        CATALOGUE, work_folder=tmp_path / "rf", run_bytes=SMALL_RUN
+    ) as checker:
+        checker.row(forgotten, "residence", 0, residence_row(residence_cell="99"))
+        checker.forget("residence")
+        checker.end(forgotten)
+    empty_r = Tally()
+    check_residence(empty_r, (), CATALOGUE)
+    # Row hits already said stay on this tally; late reasons of the forgotten table do not.
+    late = [
+        entry
+        for entry in forgotten.entries()
+        if entry.reason in {"DUPLICATE_PERSON_MONTH", "QUALITY_SHARE_MISMATCH"}
+    ]
+    assert late == []
+    assert _view(empty_r) == ([], set())
+
+    forgotten_e = Tally()
+    work_f = tmp_path / "ef"
+    work_f.mkdir()
+    with EmploymentRows(
+        deps, NATIONALITY, "synthetic", work_folder=work_f, run_bytes=SMALL_RUN
+    ) as checker:
+        checker.row(
+            forgotten_e, "employment_spell", 0, employment_row(establishment_id=E2)
+        )
+        checker.row(forgotten_e, "employment_spell", 1, employment_row())
+        checker.forget("employment_spell")
+        checker.end(forgotten_e)
+    late_e = [
+        entry
+        for entry in forgotten_e.entries()
+        if entry.reason
+        in {
+            "MISSING_REGISTER_SNAPSHOT",
+            "QUALITY_SHARE_MISMATCH",
+            "INTERNATIONAL_VISITORS_ON_WORKER",
+        }
+    ]
+    # Empty employment still asks occupation, nationality list and gender status.
+    empty_e = _old_employment((), deps, NATIONALITY, "synthetic")
+    end_only = Tally()
+    with EmploymentRows(
+        deps, NATIONALITY, "synthetic", work_folder=work_f, run_bytes=SMALL_RUN
+    ) as checker:
+        checker.forget("employment_spell")
+        checker.end(end_only)
+    assert _view(end_only) == _view(empty_e)
+    assert late_e == []
+
+
+def test_forget_against_empty_table_on_a_fresh_tally(tmp_path: Path) -> None:
+    work = tmp_path / "fresh"
+    work.mkdir()
+    with ResidenceRows(CATALOGUE, work_folder=work, run_bytes=SMALL_RUN) as checker:
+        scratch = Tally()
+        checker.row(scratch, "residence", 0, residence_row())
+        checker.row(scratch, "residence", 1, residence_row())
+        checker.forget("residence")
+        fresh = Tally()
+        checker.end(fresh)
+    empty = Tally()
+    check_residence(empty, (), CATALOGUE)
+    assert _view(fresh) == _view(empty)
+
+
+# ---- T4: files and refusal ----
+
+
+def test_no_file_is_left_and_a_foreign_table_is_refused(tmp_path: Path) -> None:
+    work = tmp_path / "files"
+    work.mkdir()
+    rows = _residence_bulk(40)
+    checker = ResidenceRows(CATALOGUE, work_folder=work, run_bytes=SMALL_RUN)
+    tally = Tally()
+    for index, row in enumerate(rows):
+        checker.row(tally, "residence", index, row)
+    checker.end(tally)
+    assert _files_left(work) == []
+
+    checker = ResidenceRows(CATALOGUE, work_folder=work, run_bytes=SMALL_RUN)
+    for index, row in enumerate(rows):
+        checker.row(Tally(), "residence", index, row)
+    checker.close()
+    assert _files_left(work) == []
+
+    checker = ResidenceRows(CATALOGUE, work_folder=work, run_bytes=SMALL_RUN)
+    with pytest.raises(RuntimeError, match=r"^row failed$"):
+        checker.row(Tally(), "residence", 0, _Boom())
+    checker.close()
+    assert _files_left(work) == []
+
+    checker = ResidenceRows(CATALOGUE, work_folder=work, run_bytes=SMALL_RUN)
+    for index, row in enumerate(rows):
+        checker.row(Tally(), "residence", index, row)
+    for path in work.rglob("*"):
+        if path.is_file():
+            path.write_bytes(b"\xff\xfe")
+    with pytest.raises(Exception, match=r"the key log could not be used"):
+        checker.end(Tally())
+    checker.close()
+    assert _files_left(work) == []
+
+    with pytest.raises(ValueError, match=r"^the table is not of the contract$"):
+        ResidenceRows(CATALOGUE).row(Tally(), "employment_spell", 0, residence_row())
+    with pytest.raises(ValueError, match=r"^the table is not of the contract$"):
+        EmploymentRows(FeedDependencies(), NATIONALITY, "synthetic").row(
+            Tally(), "residence", 0, employment_row()
+        )
+
+
+class _Boom(dict[str, str]):
+    def get(self, key: str, default: str | None = None) -> str:  # type: ignore[override]
+        raise RuntimeError("row failed")
+
+
+# ---- T5: hand cases, whole report ----
+
+
+def test_hand_cases_write_the_whole_report() -> None:
+    tally = _old_residence(
+        (residence_row(), residence_row(residence_cell="99")), CATALOGUE
+    )
+    expected = [
+        Entry("DAT-52", "DUPLICATE_PERSON_MONTH", 1, "refuse"),
+        Entry("DAT-51", "CELL_NOT_IN_CATALOGUE", 1, "refuse"),
+        Entry("DAT-54", "QUALITY_SHARE_MISMATCH", 1, "refuse"),
+    ]
+    assert tally.entries() == expected
+    got = _run_residence_rows(
+        (residence_row(), residence_row(residence_cell="99")),
+        CATALOGUE,
+        None,
+        20_000_000,
+    )
+    assert got.entries() == expected
+    assert got.quarantine == {("residence", 1)}
+
+    spellings = (
+        residence_row(person_id=PERSON),
+        residence_row(person_id=PERSON.lower()),
+    )
+    expected_s = [Entry("DAT-52", "DUPLICATE_PERSON_MONTH", 1, "refuse")]
+    assert _old_residence(spellings, CATALOGUE).entries() == expected_s
+    assert (
+        _run_residence_rows(spellings, CATALOGUE, None, 20_000_000).entries()
+        == expected_s
+    )
+
+    catalogue_rows = (
+        residence_row(residence_cell=""),
+        residence_row(),
+        residence_row(cell_status="unresolved"),
+    )
+    expected_c = [
+        Entry("DAT-51", "RESOLVED_WITHOUT_CELL", 1, "refuse"),
+        Entry("DAT-52", "DUPLICATE_PERSON_MONTH", 2, "refuse"),
+        Entry("DAT-51", "MISSING_CELL_CATALOGUE", 1, "refuse"),
+        Entry("DAT-53", "UNRESOLVED_PLACED", 1, "refuse"),
+        Entry("DAT-54", "QUALITY_SHARE_MISMATCH", 1, "refuse"),
+    ]
+    assert _old_residence(catalogue_rows, None).entries() == expected_c
+    assert (
+        _run_residence_rows(catalogue_rows, None, None, 20_000_000).entries()
+        == expected_c
+    )
+
+    deps = FeedDependencies(
+        register_months=(RegisterMonth("2026-01", frozenset({ESTABLISHMENT})),),
+        gender_status="not_drawn",
+    )
+    mixed = (
+        employment_row(
+            establishment_id=E2,
+            spell_start="2026-03-01",
+            spell_end="2026-02-01",
+        ),
+        employment_row(),
+    )
+    expected_m = [
+        Entry("DAT-32", "SPELL_REVERSED", 1, "refuse"),
+        Entry("DAT-04", "MISSING_REGISTER_SNAPSHOT", 1, "refuse"),
+        Entry("DAT-32", "SPELL_OUTSIDE_MONTH", 1, "refuse"),
+        Entry("DAT-30", "ESTABLISHMENT_ABSENT", 1, "refuse"),
+    ]
+    assert (
+        _old_employment(mixed, deps, NATIONALITY, "synthetic").entries() == expected_m
+    )
+    assert (
+        _run_employment_rows(
+            mixed, deps, NATIONALITY, "synthetic", None, 20_000_000
+        ).entries()
+        == expected_m
+    )
+
+    before = (employment_row(establishment_id=E2), employment_row())
+    expected_b = [
+        Entry("DAT-04", "MISSING_REGISTER_SNAPSHOT", 1, "refuse"),
+        Entry("DAT-30", "ESTABLISHMENT_ABSENT", 1, "refuse"),
+    ]
+    assert (
+        _old_employment(before, deps, NATIONALITY, "synthetic").entries() == expected_b
+    )
+    got_b = _run_employment_rows(
+        before, deps, NATIONALITY, "synthetic", None, 20_000_000
+    )
+    assert got_b.entries() == expected_b
+    assert got_b.quarantine == {("employment_spell", 0)}
+
+    after = (employment_row(), employment_row(establishment_id=E2))
+    expected_a = [
+        Entry("DAT-04", "MISSING_REGISTER_SNAPSHOT", 1, "refuse"),
+        Entry("DAT-30", "ESTABLISHMENT_ABSENT", 1, "refuse"),
+    ]
+    assert (
+        _old_employment(after, deps, NATIONALITY, "synthetic").entries() == expected_a
+    )
+    got_a = _run_employment_rows(
+        after, deps, NATIONALITY, "synthetic", None, 20_000_000
+    )
+    assert got_a.entries() == expected_a
+    assert got_a.quarantine == {("employment_spell", 1)}
+
+    both = (
+        employment_row(establishment_id=E2),
+        employment_row(),
+        employment_row(establishment_id=E2),
+    )
+    expected_both = [
+        Entry("DAT-04", "MISSING_REGISTER_SNAPSHOT", 1, "refuse"),
+        Entry("DAT-30", "ESTABLISHMENT_ABSENT", 2, "refuse"),
+    ]
+    got_both = _run_employment_rows(
+        both, deps, NATIONALITY, "synthetic", None, 20_000_000
+    )
+    assert (
+        _old_employment(both, deps, NATIONALITY, "synthetic").entries() == expected_both
+    )
+    assert got_both.entries() == expected_both
+
+    split = (
+        employment_row(establishment_id=E2),
+        employment_row(spell_start="2026-01-20", spell_end="2026-01-01"),
+        employment_row(establishment_id=E2),
+    )
+    expected_split = [
+        Entry("DAT-04", "MISSING_REGISTER_SNAPSHOT", 1, "refuse"),
+        Entry("DAT-32", "SPELL_REVERSED", 1, "refuse"),
+        Entry("DAT-30", "ESTABLISHMENT_ABSENT", 2, "refuse"),
+    ]
+    got_split = _run_employment_rows(
+        split, deps, NATIONALITY, "synthetic", None, 20_000_000
+    )
+    assert (
+        _old_employment(split, deps, NATIONALITY, "synthetic").entries()
+        == expected_split
+    )
+    assert got_split.entries() == expected_split
+
+    twice = (employment_row(), employment_row())
+    assert _old_employment(twice, deps, NATIONALITY, "synthetic").entries() == []
+    assert (
+        _run_employment_rows(
+            twice, deps, NATIONALITY, "synthetic", None, 20_000_000
+        ).entries()
+        == []
+    )
+
+    months = (
+        RegisterMonth("2026-01", frozenset({ESTABLISHMENT})),
+        RegisterMonth("2026-02", frozenset({E2})),
+    )
+    deps2 = FeedDependencies(register_months=months, gender_status="not_drawn")
+    two_months = (
+        employment_row(reference_month="2026-01", establishment_id=ESTABLISHMENT),
+        employment_row(
+            reference_month="2026-02",
+            establishment_id=E2,
+            spell_start="2026-02-01",
+        ),
+    )
+    assert _old_employment(two_months, deps2, NATIONALITY, "synthetic").entries() == []
+    assert (
+        _run_employment_rows(
+            two_months, deps2, NATIONALITY, "synthetic", None, 20_000_000
+        ).entries()
+        == []
+    )
+
+    month_matters = (
+        employment_row(reference_month="2026-01", establishment_id=E2),
+        employment_row(
+            reference_month="2026-02",
+            establishment_id=ESTABLISHMENT,
+            spell_start="2026-02-01",
+        ),
+    )
+    expected_mm = [Entry("DAT-30", "WRONG_MONTH", 2, "refuse")]
+    assert (
+        _old_employment(month_matters, deps2, NATIONALITY, "synthetic").entries()
+        == expected_mm
+    )
+    assert (
+        _run_employment_rows(
+            month_matters, deps2, NATIONALITY, "synthetic", None, 20_000_000
+        ).entries()
+        == expected_mm
+    )
+
+
+# ---- T6: these rules read no amount ----
+
+
+def test_these_rules_read_no_amount_or_number() -> None:
+    rows = (residence_row(residence_cell="not-a-number"),)
+    tally = _run_residence_rows(rows, CATALOGUE, None, 20_000_000)
+    assert tally.entries() == _old_residence(rows, CATALOGUE).entries()
+    spells = (employment_row(occupation_code="no-number", spell_start="no-number"),)
+    deps = FeedDependencies(
+        register_months=(RegisterMonth("2026-01", frozenset({ESTABLISHMENT})),),
+        gender_status="not_drawn",
+    )
+    got = _run_employment_rows(spells, deps, NATIONALITY, "synthetic", None, 20_000_000)
+    assert (
+        got.entries()
+        == _old_employment(spells, deps, NATIONALITY, "synthetic").entries()
+    )
