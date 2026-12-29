@@ -6,7 +6,7 @@
 | Date | 2026-12-29 |
 | Owner | Lead 1, who is accountable for the plan and for every point here; the owner decides the questions of part C |
 | Decided by | Nobody yet. The owner's direction of 2026-12-29 is the reason for it: the plan must guarantee and document which release delivers each piece of work, verified area results from the synthetic records are published from slice S5 on, parked and later work stands in the same plan, every open question of the map and every layer without a view gets a task that delivers its own answer, and voice work comes after the final go-live of slice S11 |
-| Amends | When approved: [decision 0023](0023-ten-additions-and-the-data-rule.md) item 4; [decision 0042](0042-the-front-end-foundation.md) item 11; [decision 0044](0044-the-conversation-test-lab.md) item 8; [decision 0045](0045-eiis-own-capabilities-and-the-snapshot-archive.md) item 2; [decision 0291](0291-the-map-the-conversation-and-the-interface-are-one.md), row I04 and the language row; [decision 0071](0071-after-go-live-operations-and-continuous-promotion.md) items 5 and 6; [decision 0072](0072-loopback-activation-and-ready-return.md) item 5; ruling L-1238, A-S3-28b; OI-84 by one added line; OI-353 and its row in the carry table of [decision 0146](0146-slice-s2-open-items-carried-to-their-first-consumer.md); [TASKS.md](../../TASKS.md), S3-T28, S5-T08, S6-T01, S6-T02, S6-T07, S6-T08, S6-T13, S11-T09, the slice S5 gate, the new S5-T15 and S5-T16, and for part D S3-T19, S3-T21, S8-T01, S8-T07, S8-T10, S8-T11, S8-T16, S10-T03 and the gates of slices S8 and S11, and for part E one line each in S6-T03, S6-T07, S6-T08, S6-T10, S6-T21, S6-T40, S7-T01, S7-T04, S7-T07 to S7-T12, S7-T24, S8-T01 and S8-T16; for part F the time of the visitor's proof of S4-T02 to S4-T05, S4-T07 to S4-T10, S4-T18 to S4-T20, S6-T30, S6-T34 and S6-T35; [document 14](../14_IMPLEMENTATION_PLAN.md), PLN-29, PLN-33, section 6, **ENHANCEMENT BACKLOG** (among it two rows of the section of [decision 0231](0231-the-rows-that-decision-0217-did-not-name-and-two-carries-of-slice-s2.md), each split in two) and slices S3 to S8 and S11; the timing words of documents 01, 02, 08 to 13 and 16 that part D lists |
+| Amends | When approved: [decision 0023](0023-ten-additions-and-the-data-rule.md) item 4; [decision 0042](0042-the-front-end-foundation.md) item 11; [decision 0044](0044-the-conversation-test-lab.md) item 8; [decision 0045](0045-eiis-own-capabilities-and-the-snapshot-archive.md) item 2; [decision 0291](0291-the-map-the-conversation-and-the-interface-are-one.md), row I04 and the language row; [decision 0071](0071-after-go-live-operations-and-continuous-promotion.md) items 5 and 6; [decision 0072](0072-loopback-activation-and-ready-return.md) item 5; ruling L-1238, A-S3-28b; OI-84 by one added line; OI-353 and its row in the carry table of [decision 0146](0146-slice-s2-open-items-carried-to-their-first-consumer.md); [TASKS.md](../../TASKS.md), S3-T28, S5-T08, S6-T01, S6-T02, S6-T07, S6-T08, S6-T13, S11-T09, the slice S5 gate, the new S5-T15 and S5-T16, and for part D S3-T19, S3-T21, S8-T01, S8-T07, S8-T10, S8-T11, S8-T16, S10-T03 and the gates of slices S8 and S11, and for part E one or two lines each in S6-T03, S6-T07, S6-T08, S6-T10 to S6-T12, S6-T14, S6-T21, S6-T40, S7-T01, S7-T04, S7-T05, S7-T07 to S7-T12, S7-T17, S7-T24, S7-T35, S8-T01, S8-T16 and S8-T18; for part F the time of the visitor's proof of S4-T02 to S4-T05, S4-T07 to S4-T10, S4-T18 to S4-T20, S6-T30, S6-T34 and S6-T35; [document 14](../14_IMPLEMENTATION_PLAN.md), PLN-29, PLN-33, section 6, **ENHANCEMENT BACKLOG** (among it two rows of the section of [decision 0231](0231-the-rows-that-decision-0217-did-not-name-and-two-carries-of-slice-s2.md), each split in two) and slices S3 to S8 and S11; the timing words of documents 01, 02, 08 to 13 and 16 that part D lists |
 | Does not amend | Any privacy rule, attack, tolerance or test; [decision 0035](0035-what-the-audience-sees-names-no-data-origin-and-the-backend-marks-it.md); [decision 0041](0041-remote-mode-through-the-owners-own-host.md); the promotion checklist of decision 0071 item 3; the freeze, the export register and the exit-7 checks of S11-T01, S11-T06 and S11-T09; AGENTS.md and CLAUDE.md, whose needed wording is only listed in part C |
 | Purpose | Tie every piece of planned work to a delivery and to proof, show the first area pay and commute results in slice S5 without weakening one control, give each open question and layer of the map its task, delivery and own answer, and put all voice work after the final go-live of slice S11 |
 | Read first | AGENTS.md rules 3, 8, 10 to 12, 24, 25 and 44; decisions 0022, 0035, 0041, 0071, 0072, 0098, 0138, 0146, 0217 and 0231; document 02 ARC-41; document 03 DAT-70, DAT-138, DAT-139 and DAT-153; document 06 PRV-05, PRV-18, PRV-23, PRV-120, PRV-122, PRV-124 and PRV-138; document 13 OPS-62 to OPS-64 |
@@ -284,44 +284,44 @@ The smallest wording that breaks none of them stands in the source panel of each
 
 ### E. The open questions and layers of the map
 
-1. **What this part does.** It gives each of the 47 open questions and the ten layers without a view one task, one planned delivery and one acceptance box that delivers its own answer. They are 57 rows of the register with the identifiers `component:map-questions/<key>` and `component:layers/<key>`. Some share one piece of work, so there are 53 groups: for 22 groups a present box is enough and the question is connected to it; for 22 groups a present box covers a part and a new box adds the rest; nine new boxes cover the ten rows that no box covered. The 31 new boxes stand in TASKS.md, marked with this part. No new task is made and no present box changes. The table is a plan. It proves no delivery, and none of the 57 is done.
+1. **What this part does.** It gives each of the 47 open questions and the ten layers without a view one task, one planned delivery and one acceptance box that delivers its own answer. They are 57 rows of the register with the identifiers `component:map-questions/<key>` and `component:layers/<key>`. Some share one piece of work, so there are 53 groups: for 9 groups a present box itself asks for the answer and the question is connected to it; for 35 groups a present box covers a part, such as a source, a method or a control, and a new box asks for the answer; nine new boxes cover the ten rows that no box covered. The 44 new boxes stand in TASKS.md, marked with this part. No new task is made and no present box changes. The table is a plan. It proves no delivery, and none of the 57 is done.
 
 2. **A question closes only on its own answer.** Its row is proven when a person asks it on the live release, by a press and by typed words, and gets the answer that it promises, with map, figures, legend and sources of the same area, time and release: in English and in formal Arabic, on a desktop and on a phone. An honest "not held" is right for the visitor and stays, but it closes nothing. No question closes on an earlier gap, on a limited answer, on a neighbouring question, on a hidden control or on the release of its data alone. A layer closes in the same way: when its name on the map is switched on and it shows what it promises. A shared piece of work is built once, and each of its questions and layers is looked at by itself.
 
 3. **An input is not the answer.** In four cases an earlier delivery makes a part that a later one uses. The earlier part keeps its own proof and does not close the question: the site card is an input of `site_check`; the travel time between two areas is an input of `route_time`, which needs two chosen points; the readiness screen of industrial land is an input of `industrial_site`; and the trial of the export method is an input of `trade_advantage`, under part F item 3.
 
-4. **The table.** "Box": the present box, then the new box where there is one. "Work": *connect* to a present box, *extend* a present box by a new one, or *new*. "Data": the state of the main input on 2026-12-29 and never the state of the answer. *Served*: in the live release. *Branch*: built on a branch, in no release. *Held*: held or registered, in no release. *Later*: a protected or simulated table that is not released yet. *Missing*: no source is held that answers the question; item 8 names what is held beside it. *None*: no source is needed.
+4. **The table.** "Box": the present box, then the new box where there is one. "Work": *connect* to a present box that itself asks for the answer, *extend* a present box by a new one, or *new*. "Data": the state of the main input on 2026-12-29 and never the state of the answer. *Served*: in the live release. *Branch*: built on a branch, in no release. *Held*: held or registered, in no release. *Later*: a protected or simulated table that is not released yet. *Missing*: no source is held that answers the question; item 8 names what is held beside it. *None*: no source is needed.
 
    | Question or layer | Box | Delivery | Work | Data | Earlier input |
    |---|---|---|---|---|---|
    | `pay_and_homes` | S6-T02#10 | `R20` | connect | later | - |
    | layer `traffic` | S6-T08#8 | `R21` | connect | later | - |
-   | `people_by_hour` | S6-T03#1 | `R22` | connect | later | - |
-   | layer `presence` | S6-T03#1 | `R22` | connect | later | - |
+   | `people_by_hour` | S6-T03#1, S6-T03#15 | `R22` | extend | later | - |
+   | layer `presence` | S6-T03#1, S6-T03#15 | `R22` | extend | later | - |
    | layer `transit_riders` | S6-T03#3, S6-T03#14 | `R22` | extend | served | - |
    | layer `crowd_density` | S6-T03#4 | `R22` | connect | later | - |
    | `events` | S6-T03#13 | `R22` | new | branch | - |
    | `reach_drive` | S6-T07#2, S6-T07#10 | `R22` | extend | later | - |
-   | layer `release_units` | S6-T07#3 | `R22` | connect | later | - |
+   | layer `release_units` | S6-T07#3, S6-T07#11 | `R22` | extend | later | - |
    | `trips_by_origin` | S6-T08#14 | `R22` | new | later | - |
    | layer `flows` | S6-T08#14 | `R22` | new | later | - |
    | layer `firm_density` | S6-T08#2, S6-T08#15 | `R22` | extend | held | - |
    | `bank_credit` | S6-T10#9, S6-T10#13 | `R22` | extend | served | - |
-   | `outlook` | S6-T14#1 | `R23` | connect | branch | - |
-   | `place_ranking` | S6-T11#1 | `R24` | connect | branch | - |
-   | `activity_fit` | S6-T12#1 | `R24` | connect | later | - |
+   | `outlook` | S6-T14#1, S6-T14#18 | `R23` | extend | branch | - |
+   | `place_ranking` | S6-T11#1, S6-T11#16 | `R24` | extend | branch | - |
+   | `activity_fit` | S6-T12#1, S6-T12#8 | `R24` | extend | later | - |
    | `empty_plots` | S6-T12#5 | `R24` | connect | served | - |
    | `site_choice` | S6-T21#1, S6-T21#8 | `R24` | extend | later | - |
    | `rents` | S6-T40#5, S6-T40#9 | `R25` | extend | held | - |
    | `plots_for_sale` | S6-T40#8 | `R25` | new | missing | - |
-   | `break_even` | S7-T01#1 | `R27` | connect | none | - |
+   | `break_even` | S7-T01#10, S7-T01#18 | `R27` | extend | none | - |
    | `cost_shares` | S7-T01#5, S7-T01#17 | `R27` | extend | served | - |
    | `licence_density` | S7-T04#1, S7-T04#5 | `R27` | extend | served | - |
    | layer `licence_density` | S7-T04#1, S7-T04#5 | `R27` | extend | served | - |
    | `residents_per_place` | S7-T04#4 | `R27` | new | served | - |
    | `household_purchases` | S7-T04#3, S7-T04#6 | `R27` | extend | branch | - |
    | `activity_profile` | S7-T07#1, S7-T07#12 | `R27` | extend | served | - |
-   | `companies` | S7-T07#1 | `R27` | connect | held | - |
+   | `companies` | S7-T07#1, S7-T07#14 | `R27` | extend | held | - |
    | `company_revenue` | S7-T07#13 | `R27` | new | missing | - |
    | `sector_growth` | S7-T08#1, S7-T08#17 | `R28` | extend | served | - |
    | `citizens_by_sector` | S7-T08#3, S7-T08#15 | `R28` | extend | served | - |
@@ -329,28 +329,28 @@ The smallest wording that breaks none of them stands in the source panel of each
    | `training_gap` | S7-T08#9, S7-T08#18 | `R28` | extend | served | - |
    | `hiring` | S7-T08#19 | `R28` | new | missing | - |
    | `tenders` | S7-T09#4, S7-T09#15 | `R28` | extend | branch | - |
-   | `awards` | S7-T35#1 | `R28` | connect | held | - |
-   | `growth_split` | S7-T17#1 | `R29` | connect | held | - |
-   | `shared_reach` | S7-T05#1 | `R30` | connect | later | - |
+   | `awards` | S7-T35#1, S7-T35#7 | `R28` | extend | held | - |
+   | `growth_split` | S7-T17#1, S7-T17#6 | `R29` | extend | held | - |
+   | `shared_reach` | S7-T05#1, S7-T05#7 | `R30` | extend | later | - |
    | `growth_signals` | S7-T10#12 | `R30` | connect | served | - |
    | `utility_capacity` | S7-T10#20 | `R30` | new | missing | - |
-   | layer `openings` | S7-T10#13 | `R30` | connect | held | - |
-   | layer `closures` | S7-T10#13 | `R30` | connect | held | - |
+   | layer `openings` | S7-T10#18 | `R30` | connect | held | - |
+   | layer `closures` | S7-T10#18 | `R30` | connect | held | - |
    | `area_change` | S7-T10#15, S7-T10#19 | `R30` | extend | later | - |
    | `trade_advantage` | S7-T11#1, S7-T11#15 | `R30` | extend | served | S7-T22#1 at `R28` |
    | `import_gap` | S7-T11#4, S7-T11#14 | `R30` | extend | served | - |
    | `industrial_site` | S7-T11#12, S7-T11#13 | `R30` | extend | served | S6-T12#6 at `R24` |
    | `next_test` | S7-T12#7, S7-T12#14 | `R30` | extend | none | - |
-   | `setup_steps` | S7-T12#7 | `R30` | connect | served | - |
+   | `setup_steps` | S7-T12#7, S7-T12#16 | `R30` | extend | served | - |
    | `health_cover` | S7-T12#15 | `R30` | new | missing | - |
    | `revenue_range` | S7-T15#2 | `R30` | connect | later | - |
    | `school_seats` | S7-T24#2, S7-T24#6 | `R30` | extend | held | - |
-   | `residents_by_age` | S7-T24#3 | `R30` | connect | held | - |
+   | `residents_by_age` | S7-T24#3, S7-T24#7 | `R30` | extend | held | - |
    | `route_time` | S7-T28#2 | `R31` | connect | later | S6-T07#6 at `R21` |
    | `site_check` | S8-T01#6, S8-T01#10 | `R33` | extend | later | S6-T02#15 at `R22` |
    | `sources_shown` | S8-T16#9 | `R34` | new | served | - |
-   | `own_file` | S8-T18#1 | `R35` | connect | none | - |
-   | `export_page` | S10-T08#2 | `R39` | connect | none | - |
+   | `own_file` | S8-T18#1, S8-T18#9 | `R35` | extend | none | - |
+   | `export_page` | S10-T08#6 | `R39` | connect | none | - |
 
    Data: 18 served, 5 branch, 9 held, 16 later, 5 missing and 4 none, together 57.
 
@@ -365,7 +365,9 @@ The smallest wording that breaks none of them stands in the source panel of each
    - *No source that answers the question is held for five:* `plots_for_sale`, `company_revenue`, `hiring`, `utility_capacity` and `health_cover`. Public pages were searched on 2026-12-29. They show single offers of plots, audited statements of listed companies, postings of single employers and the network operator's connection procedure. None of these is held as a source, and a page that was found gives no right to use it. For `health_cover` a general count is held, which does not answer it (item 8).
    - *The source is narrower than the question for five:* `rents` (published medians by area; the areas are not all districts, and that the offers are different is not proved), `visitor_markets` (guests by nationality or region, not by where they live), `import_gap` (imports and output are held for single commodities; the reviewed list that ties goods to industries is in no release), `household_purchases` (national spending, nothing near a shop) and `school_seats` (no verified grades and seats).
    - *Definitions:* the denominator and the 2022 difference of `cost_shares` (item 5). For `citizens_by_sector` counts of employed people by occupation and of employees by activity are held; they are two views and give no share for an occupation inside one activity. The older table by occupation counts economically active people and is no substitute.
-   - *Rule:* `company_revenue` names single companies. It may show only what a company has itself published. Whether that agrees with rule 24 (no lookup of a firm) is decided by a record before a source is registered. The register cards do not change.
+   - *List of forecasts:* the first list of card C30 names hotel demand and room rates and not occupancy. `outlook` stays open until a new version of that list in document 07 holds occupancy (S6-T14#18) and its history passes the backtest.
+   - *Steps to set up a company:* the source of `setup_steps` is the set of set-up pages of the national investment promotion agency (`pub_investqa_record`). What a chosen activity needs beyond those pages is not held.
+   - *Rule:* `company_revenue` names single companies. It may show only what a company has itself published. Whether that agrees with rule 24 (no lookup of a firm) is decided by a record before a source is registered; box S7-T07#13 states the same condition. The register cards do not change.
    - *Releases:* the rows marked *held* or *later* wait for their tables, among them those that OI-538 and OI-539 hold back.
 
 7. **At a gate.** Each row is due at the gate of the slice of its task (item A10). A question without a source is then an open due row, and the slice cannot be called complete by leaving it out. If its source is still not held, only a further decision record may move it (item A9); its first target stays in sight. This record moves none of the 57.
@@ -441,7 +443,7 @@ The smallest wording that breaks none of them stands in the source panel of each
 
    S2-T41 and S2-T48, and the 15 boxes S2-T08#12, S2-T27#10, S2-T30#3, S2-T41#3 to #5 and #8 to #10, and S2-T48#1 to #4, #6 and #8: they have an internal recipient only ([decision 0098](0098-s2-sources-follow-their-first-field-reader.md)). They are internal checks, their proof is the box's own test and kept result, and none counts as delivered to a visitor. A later use by a visitor needs its own row. Their present target is `R41`, and the rows of the section of decision 0098 in document 14 name them in `same_as`.
 
-5. **Split rows.** In the section of decision 0231 in document 14, two rows held two pieces of work each. The row on S2-T04 now names box 1, and a new row names box 2. The row on the accident source now names S2-T29 box 11, and a new row holds the live read of S2-T28 box 22: `gate-S2` first, `R16` now, this work of its own although that box is ticked, because decision 0231 item 4 records the live read as pending. The new rows stand at the end of that table and take its next two numbers.
+5. **Split rows.** In the section of decision 0231 in document 14, two rows held two pieces of work each. The row on S2-T04 now names box 1, and a new row names box 2. The row on the accident source now names S2-T29 box 11, and a new row holds the live read of S2-T28 box 22: `gate-S2` first, `R16` now, this work of its own although that box is ticked, because decision 0231 item 4 records the live read as pending. The new rows stand at the end of that table and take its next two numbers. OI-203 and PO-S2-52 stand once each, on the row of box 2: both close only after the sign-off and the audit, and the review of box 1 comes before them.
 
    Two other rows stand for many: the row for the 186 open rows of [decision 0217](0217-the-open-rows-and-boxes-of-slice-s3-and-where-each-one-goes.md), and the row for the 20 rows of item 2 of decision 0231. Each of these 206 obligations gets its own row in the register, under its own name in `OPEN_ITEMS.md`, with the later use that its record names as consumer and trigger. The two old rows stay as references. They carry no proof, name the latest target of their obligations, and are complete only when each of those is closed.
 
@@ -462,7 +464,7 @@ The smallest wording that breaks none of them stands in the source panel of each
 ## What stays open
 
 - The first mapping is the main advisor's, finished on 2026-12-29 and kept in the private record of this work. It is a plan and proves no delivery. It uses the form `S6-T02#1`, gives each launch delivery a number from `R16` to `R40`, and names `R41` and `R42` for later work. These of its counts were checked again for this record against `8e3bf26842ea` or against its own files: 284 task headings; 2,055 boxes, without five in an older heading of decision 0022 that has no task ID; 56 parked boxes, each with a destination; 141 catalogue and layer keys as components; S5-T15 and S5-T16 with 17 boxes, as the first draft of this record had them. Item A10 and part D have since added two boxes to S5-T15, so S5-T15 now has 10, S5-T16 has 9, and together they have 19. Its thousands of single references were not counted again.
-- **Counts after this record's own edits.** On `44c119a3bd2d`, before parts E and F: 286 task headings, 2,095 boxes and 79 backlog rows. With them: 286 task headings, 2,126 boxes (31 more, part E) and 81 backlog rows (two more, part F item 5). S5-T15 and S5-T16 keep 10 and 9 boxes. The 141 components stay the same, because the 57 are among them. The 206 obligations of part F item 5 are rows of the register and not of document 14. The first mapping is older than these edits and needs the new rows before S5-T15 reads it.
+- **Counts after this record's own edits.** On `44c119a3bd2d`, before parts E and F: 286 task headings, 2,095 boxes and 78 backlog rows. With them: 286 task headings, 2,139 boxes (44 more, part E) and 80 backlog rows (two more, part F item 5). A backlog row is here a data row of a table in the section **ENHANCEMENT BACKLOG** of document 14; the heading row and the line under it do not count. The part on decision 0169 has no table: its one piece of work stands there in words, is not in these two numbers and still gets its own row in the register. S5-T15 and S5-T16 keep 10 and 9 boxes. The 141 components stay the same, because the 57 are among them. The 206 obligations of part F item 5 are rows of the register and not of document 14. The first mapping is older than these edits and needs the new rows before S5-T15 reads it.
 - **Thirteen tasks had no planned delivery in the mapping.** The advisor proposed one for each on 2026-12-29. They were checked against TASKS.md and document 14. All are proposals: none starts a trial or claims a delivery. A trial that loses keeps its measured outcome and its baseline, and its row closes on that outcome.
 
   | Task | Advisor's proposal | Found in the plan | Proposed here |
