@@ -154,9 +154,10 @@ def test_row_key_goes_from_card_to_release(tmp_path: Path, monkeypatch) -> None:
     original = feed._identifiers
 
     def capture(tally, table, index, row, main, fc):
-        original(tally, table, index, row, main, fc)
+        repaired = original(tally, table, index, row, main, fc)
         if table == "establishment":
             checked[row["trade_name"]] = row["registration_number"]
+        return repaired
 
     monkeypatch.setattr(feed, "_identifiers", capture)
     report = check_feed(source, "business_register.v1", *paths, cell_file)

@@ -25,6 +25,7 @@ from eii_custodian.conformance.constants import (
     RESIDENCE_DENY_COLUMNS,
     ROW_KEY,
     SEX_GENDER_COLUMNS,
+    SPELLING_REPAIRED_REASONS,
     SYNTHETIC_ADAPTER,
     TABLE_ORDINALS,
     WAGE_DENY_COLUMNS,
@@ -394,6 +395,7 @@ def _semantics(
         tally.at(Step.SEMANTICS, 2 * ordinal)
         schema = load_schema(contract, name)
         _columns(contract, name, headers.get(name, ()), adapter, tally)
+        repaired = 0
         for index, row in enumerate(rows):
             for defect in row_errors(schema, row):
                 tally.hit("DAT-08", _schema_reason(defect), name, index)
@@ -401,7 +403,12 @@ def _semantics(
                 if row.get(field, "") == "":
                     tally.hit("DAT-05", "NO_REFERENCE_PERIOD", name, index)
             _omission(tally, schema, name, index, row)
-            _identifiers(tally, name, index, row, main_numbers, fc_numbers)
+            repaired += _identifiers(tally, name, index, row, main_numbers, fc_numbers)
+        # A movement table holds no identifier and has no reason: a column of one
+        # there is refused under DAT-61, and nothing of it is counted.
+        reason = SPELLING_REPAIRED_REASONS.get(name)
+        if repaired and reason is not None:
+            tally.note("DAT-02", reason, repaired)
         tally.at(Step.SEMANTICS, 2 * ordinal + 1)
         _grain(tally, name, rows)
     _periods(tally, contract, tables, reference_period)
@@ -579,7 +586,16 @@ def _identifiers(
     row: Row,
     main_numbers: frozenset[str] | None,
     fc_numbers: frozenset[str] | None,
-) -> None:
+) -> int:
+    """Check and normalise the identifiers of one row; return its repaired fields.
+
+    The columns looked at are those of `IDENTIFIER_COLUMNS` and the registration
+    number of a company. A field is repaired when it is accepted and its normal
+    form differs from the text that came. A refused field, a placeholder and a
+    number that no register could accept are not counted, and an exact `ROW-`
+    identity keeps its spelling, so it is never a repair.
+    """
+    repaired = 0
     for name, kind in IDENTIFIER_COLUMNS.items():
         if name not in row or row[name] == "":
             continue
@@ -589,14 +605,17 @@ def _identifiers(
         elif reason is not None:
             tally.hit("DAT-12", reason, table, index)
         else:
-            row[name] = normalise(row[name])
+            came = row[name]
+            row[name] = normalise(came)
+            repaired += row[name] != came
     if "registration_number" not in row:
-        return
-    row["registration_number"] = registration_key(row.get("registration_number", ""))
+        return repaired
+    came = row.get("registration_number", "")
+    row["registration_number"] = registration_key(came)
     value = row["registration_number"]
     if main_numbers is None or fc_numbers is None:
         tally.once("DAT-12", "MISSING_REGISTER_FILE", index)
-        return
+        return repaired
     if normalise(value).startswith("ROW-"):
         if ROW_KEY.fullmatch(value) is None or value not in main_numbers:
             tally.hit("DAT-12", "REGISTRATION_ABSENT", table, index)
@@ -604,6 +623,9 @@ def _identifiers(
         tally.hit("DAT-02", "PLACEHOLDER", table, index)
     elif value not in main_numbers and value not in fc_numbers:
         tally.hit("DAT-12", "REGISTRATION_ABSENT", table, index)
+    else:
+        repaired += value != came
+    return repaired
 
 
 def _quarantine(tables: dict[str, tuple[Row, ...]], tally: Tally) -> None:
