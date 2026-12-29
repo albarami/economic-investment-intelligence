@@ -72,8 +72,19 @@ class EmploymentRows:
 
     def row(self, tally: Tally, table: str, index: int, row: Row) -> None:
         """Say what this row tells alone, keep the counts, and write its key."""
+        try:
+            self._check_table(table)
+            self._keep_row(tally, index, row)
+        except BaseException:
+            self.close()
+            raise
+
+    @staticmethod
+    def _check_table(table: str) -> None:
         if table != TABLE:
             raise ValueError(CONTRACT_REFUSAL)
+
+    def _keep_row(self, tally: Tally, index: int, row: Row) -> None:
         ordinal = TABLE_ORDINALS[TABLE]
         if self._adapter == SYNTHETIC_ADAPTER:
             tally.at(Step.EMPLOYMENT_SECTOR, ordinal)
@@ -109,9 +120,8 @@ class EmploymentRows:
 
     def forget(self, table: str) -> None:
         """Drop every line, count and flag of a table refused after some rows."""
-        if table != TABLE:
-            raise ValueError(CONTRACT_REFUSAL)
         self.close()
+        self._check_table(table)
         self._log = KeyLog(self._folder, self._run_bytes)
         self._rows = 0
         self._missing_occupation = 0

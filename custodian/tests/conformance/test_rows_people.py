@@ -982,6 +982,39 @@ class _RaisingRow(dict[str, str]):
         raise self.error
 
 
+@pytest.mark.parametrize("call", ["row", "table", "forget"])
+@pytest.mark.parametrize("table", ["residence", "employment_spell"])
+def test_a_refused_call_leaves_no_file(tmp_path: Path, table: str, call: str) -> None:
+    # Outside a ``with``, so that nothing but the refused call can clean up.
+    checker: ResidenceRows | EmploymentRows
+    if table == "residence":
+        checker = ResidenceRows(CATALOGUE, work_folder=tmp_path, run_bytes=1)
+        row: Row = residence_row()
+    else:
+        checker = EmploymentRows(
+            _known_employer(),
+            NATIONALITY,
+            "synthetic",
+            work_folder=tmp_path,
+            run_bytes=1,
+        )
+        row = employment_row()
+    checker.row(Tally(), table, 0, row)
+    assert _files_left(tmp_path)
+    if call == "row":
+        error = RuntimeError("row failed")
+        with pytest.raises(RuntimeError) as caught:
+            checker.row(Tally(), table, 1, _RaisingRow(error))
+        assert caught.value is error
+    else:
+        with pytest.raises(ValueError, match=r"^the table is not of the contract$"):
+            if call == "table":
+                checker.row(Tally(), "extension", 1, row)
+            else:
+                checker.forget("extension")
+    assert not list(tmp_path.iterdir())
+
+
 def _fail_after_runs(
     checker: ResidenceRows | EmploymentRows,
     table: str,
