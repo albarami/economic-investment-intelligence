@@ -10621,7 +10621,7 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 ## OI-571 — The parts of the product suite reach their time limit
 
 - ID: OI-571
-- EVIDENCE: seven cuts by the limit of 600 seconds, five on the build machine and two on a hosted machine, none with a failed test shown.
+- EVIDENCE: nine cuts by the limit of 600 seconds, six on the build machine and three on a hosted machine, none with a failed test shown.
   - Whole test of the head of pull request 531, 27 December: parts one and four were cut while a page check of the same commit ran beside them. Repeated alone with the same seed and limit they passed, 1,927 tests in 486.7 seconds and 1,400 in 564.8 seconds.
   - Whole test of the head `bc5fbae0de76` of pull request 532, 28 December, seed 2374474426: part one was cut. All its 1,947 tests had passed at 597.81 seconds; the process had not ended before the cut. The repeat on the same head and seed, nothing heavy beside it, passed in 572.9 seconds.
   - Whole test of the head `8a280c057b11` of pull request 533, 28 December, seed 2693915611: part one was cut at 600.0 seconds. Its one repeat alone passed 1,947 tests in 574.8 seconds.
@@ -10629,10 +10629,13 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
   - Whole test of the head `64314ca0ec23` of pull request 524, 28 December, seed 2940710244: part two of five was cut at 600.1 seconds with no failed test shown. Its one repeat alone, same head and seed, passed 1,422 tests in 593.5 seconds, 98.9 per cent of the limit.
   - Whole test of the head `cab77ef1b34f` of pull request 540, 29 December, seed 1640472900: part two of five was cut at the limit twice, at 83 and at 80 per cent of its cases, beside other test parts and other work, with no failed test shown. Alone it passed 1,422 tests in 544.3 seconds, 90.7 per cent of the limit. The pull request was merged on that third run, all three results on record.
   - Hosted run on main `ca48b8a1b8dd` after pull request 541, 29 December: part two was cut at 600 seconds, at 80 per cent of its cases. That change holds no file of the product; the same part had passed on the head of the request. The run stays red on record and was not repeated to hide it.
+  - Whole test of the head `777fae6d87f1` of pull request 543, 29 December, seed 2290811768: part five of five was cut at 600.1 seconds at 97 per cent of its cases, beside other test runs, with no failed test shown. Its one repeat alone, same head and seed, passed 1,275 tests in 410.1 seconds.
+  - Hosted run of pull request 543, 29 December: part two was cut at 600.1 seconds at 80 per cent, no failed test shown and no count of finished tests. Its one repeat on the same head passed 1,422 tests in 596.0 seconds, 99.3 per cent of the limit. That change holds no file of the product.
 - CAUSE: the parts are full and their table is old. In a quiet run on the build machine they take 76 to 96 per cent of the limit, so other work beside them, or a slower hosted machine, is enough for a cut. The table of decision 0267 names 191 test files; main holds 202, and the eleven new ones are placed by the hash of their path and not by their time. How much each of these adds is not measured.
 - NOT SHOWN: a hang, or a fault of the product. A cut run proves nothing about tests it did not report.
 - RULE UNTIL THE REPAIR: while a product part runs on the build machine, no other heavy work runs beside it. A part that was cut may be repeated; both results stay on record, and a green repeat alone does not close this item.
 - REPAIR: decision 0268 makes five parts of the four and adds a guard on the estimated hosted times. No limit, no test and no name of a required check changes. After its first hosted run the hosted times are written anew, with every test file of the tree.
+  - 29 December: decision 0268 did not end the cuts. A proposed record makes six parts and shares the tests by the larger of the hosted and the local share. It is being built.
 - NEEDED BY: the next pull request, since a cut on main holds up every release.
 - CLOSES: when decision 0268 is on main with a table that names every product test file of that tree, and two whole tests in a row end with each product part green at its first try.
 - OWNER: lead 1.
@@ -10692,4 +10695,14 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - WHAT STANDS NOW: the pin stays on the bytes. It is needed, since it proves that the rules under comparison are the ones that were declared, and it is renewed only with that proof beside it.
 - NEEDED: for Python files a sum of the syntax tree, for the files of settings the sum of the bytes as now, with a planted change of a number and a planted change of layout.
 - CLOSES: when the pin has that form, or a decision keeps the bytes.
+- OWNER: lead 1.
+
+## OI-578 — A history of the registers does not include companies that closed
+
+- ID: OI-578
+- TYPE: OPEN (a limit of the data that the visitor must be told)
+- EVIDENCE: the register file holds no closing date (decision 0244 item 3; SYN-72), so every company of the invented history is one that still stands. Falls in jobs over the months may look smoother than they were.
+- WHAT STANDS NOW: no view of the page shows such a history yet.
+- NEEDED: a fixed sentence at every such view, in both languages: "This history does not include companies that closed, because the register file shows no closing dates. Falls in jobs may look smoother than they were." The Arabic text needs its signature (decision 0140). It stands before the first such view is built.
+- CLOSES: when the first view of monthly periods shows the sentence and a test holds it there, or a source with closing dates is approved.
 - OWNER: lead 1.
