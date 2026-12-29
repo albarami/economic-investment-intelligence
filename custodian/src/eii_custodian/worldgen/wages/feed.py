@@ -5,7 +5,8 @@ from __future__ import annotations
 import csv
 import json
 import os
-from collections.abc import Iterable, Iterator, Sequence
+import stat
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from decimal import Decimal, localcontext
@@ -41,6 +42,15 @@ RECORD_TABLE = "salary_record"
 # Late filing keeps a stream of its own; RNG_STREAMS of December must not grow.
 STREAM_LATE = "wages.b.v1.late"
 FREQUENCY = "M"
+# What an ordinary new file asks for; the mask of the run takes its part away.
+TABLE_MODE = (
+    stat.S_IRUSR
+    | stat.S_IWUSR
+    | stat.S_IRGRP
+    | stat.S_IWGRP
+    | stat.S_IROTH
+    | stat.S_IWOTH
+)
 # Document 03 section 6.3: the text the contract gives for a version that is not there.
 VERSION_ABSENT = "0"
 RATE = "WAGE_FEED_RATE"
@@ -122,14 +132,10 @@ def write_wage_feed(
     if not 0 <= late_filing_rate <= 1:
         _refuse(RATE)
     scratch.mkdir(parents=True)
-    folder = os.open(scratch, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-    try:
-        files, records, late = _write_tables(months, late_filing_rate, scratch, seed)
-    except WorldRefusal:
-        _take_away(scratch, folder)
-        raise
-    finally:
-        os.close(folder)
+    with _own_folder(scratch) as (folder, made):
+        files, records, late = _write_tables(
+            months, late_filing_rate, folder, made, seed
+        )
     _write_documents(scratch, files, records, seed)
     unread = scratch / "no-number-file"
     report = check_feed(
@@ -149,16 +155,50 @@ def write_wage_feed(
     return WageFeedResult(report, files, records, late)
 
 
-def _take_away(scratch: Path, folder: int) -> None:
-    """Remove the two tables of this call, and its folder when nothing else is in it.
+@contextmanager
+def _own_folder(scratch: Path) -> Iterator[tuple[int, dict[str, int]]]:
+    """Hold open the folder just made and, by name, each table that is made in it.
 
-    `folder` is the open folder that this call made. What else has come into it, or
-    has taken its place, belongs to somebody else and stays. A failure here never
-    hides the refusal: the next run at the same place meets the folder and refuses.
+    After a refusal what this call made goes, and nothing else. The refusal stays the
+    first one whatever fails here: the next run at the same place meets what is left
+    and refuses. When all went well a failed close is told.
     """
-    for table in (FILE_TABLE, RECORD_TABLE):
+    folder = os.open(scratch, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    made: dict[str, int] = {}
+    try:
+        yield folder, made
+    except BaseException as error:
+        if isinstance(error, WorldRefusal):
+            _take_away(scratch, folder, made)
+        _close((folder, *made.values()))
+        raise
+    failed = _close((folder, *made.values()))
+    if failed is not None:
+        raise failed
+
+
+def _close(descriptors: Iterable[int]) -> OSError | None:
+    """Close each of them once and give back the first failure."""
+    first = None
+    for descriptor in descriptors:
+        try:
+            os.close(descriptor)
+        except OSError as error:
+            first = first or error
+    return first
+
+
+def _take_away(scratch: Path, folder: int, made: Mapping[str, int]) -> None:
+    """Remove the tables of this call, and its folder when nothing else is in it.
+
+    A name counts only while it still leads to what this call made and holds open.
+    What has taken its place, or has come beside it, belongs to somebody else.
+    """
+    for name, held in made.items():
         with suppress(OSError):
-            os.unlink(f"{table}.csv", dir_fd=folder)
+            there = os.stat(name, dir_fd=folder, follow_symlinks=False)
+            if os.path.samestat(os.fstat(held), there):
+                os.unlink(name, dir_fd=folder)
     with suppress(OSError):
         if os.path.samestat(os.fstat(folder), os.lstat(scratch)):
             scratch.rmdir()
@@ -170,27 +210,45 @@ def _refuse(code: str) -> NoReturn:
 
 @contextmanager
 def _open_table(
-    scratch: Path, table: str
+    folder: int, table: str, made: dict[str, int]
 ) -> Iterator[tuple[IO[str], csv.DictWriter[str]]]:
     columns = list(load_schema(CONTRACT, table)["properties"])
-    with (scratch / f"{table}.csv").open("x", encoding="utf-8", newline="") as handle:
+    name = f"{table}.csv"
+
+    def create(path: str, flags: int) -> int:
+        return os.open(path, flags, TABLE_MODE, dir_fd=folder)
+
+    handle = open(name, "x", encoding="utf-8", newline="", opener=create)
+    try:
+        made[name] = os.dup(handle.fileno())
         writer = csv.DictWriter(handle, columns, lineterminator="\n")
         writer.writeheader()
         yield handle, writer
+    except BaseException:
+        # The first fault stays the one that is told.
+        with suppress(OSError):
+            handle.close()
+        raise
+    handle.close()
 
 
 def _write_tables(
-    months: Iterable[Iterable[MonthRecord]], rate: Fraction, scratch: Path, seed: str
+    months: Iterable[Iterable[MonthRecord]],
+    rate: Fraction,
+    folder: int,
+    made: dict[str, int],
+    seed: str,
 ) -> tuple[dict[str, int], dict[str, int], int]:
     identifiers = IdentifierSequence(seed, "F")
     files: dict[str, int] = {}
     records: dict[str, int] = {}
     late = 0
-    source = iter(months)
     with (
-        _open_table(scratch, FILE_TABLE) as (file_handle, file_writer),
-        _open_table(scratch, RECORD_TABLE) as (record_handle, record_writer),
+        _open_table(folder, FILE_TABLE, made) as (file_handle, file_writer),
+        _open_table(folder, RECORD_TABLE, made) as (record_handle, record_writer),
     ):
+        # Both tables are made before the caller is asked for anything.
+        source = iter(months)
         for index, month in enumerate(WINDOW):
             # What is written is on the disk before the next month is asked for.
             file_handle.flush()

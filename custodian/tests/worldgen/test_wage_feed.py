@@ -7,6 +7,7 @@ import csv
 import datetime as dt
 import hashlib
 import json
+import os
 import random
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Iterator
@@ -15,6 +16,7 @@ from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 from builders import employment_row, ident, person, write_bundle
@@ -907,6 +909,134 @@ def test_t5_a_table_that_is_gone_does_not_keep_the_other(tmp_path: Path) -> None
     assert refusal_code(lambda: write(tmp_path, taking())) == "invented_refusal"
     assert tmp_path.is_dir()
     assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("name", ["salary_file.csv", "salary_record.csv"])
+def test_t5_a_table_that_took_the_place_of_ours_stays(
+    tmp_path: Path, name: str
+) -> None:
+    scratch = tmp_path / "scratch"
+
+    def replacing() -> Iterator[tuple[MonthRecord, ...]]:
+        yield small_month(WINDOW[0])
+        (scratch / name).unlink()
+        (scratch / name).write_text("of another run", encoding="utf-8")
+        raise WorldRefusal("invented_refusal")
+
+    assert refusal_code(lambda: write(tmp_path, replacing())) == "invented_refusal"
+    assert scratch.is_dir()
+    assert [path.name for path in scratch.iterdir()] == [name]
+    assert (scratch / name).read_text(encoding="utf-8") == "of another run"
+
+
+@pytest.mark.parametrize("tables", [0, 1, 2])
+def test_t5_a_refusal_before_the_first_month_takes_what_was_made(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, tables: int
+) -> None:
+    """It comes with no table made, with one, and with both when the months begin."""
+    scratch = tmp_path / "scratch"
+    seen: list[list[str]] = []
+    load = wage_feed.load_schema
+
+    def there() -> None:
+        seen.append(sorted(path.name for path in scratch.iterdir()))
+
+    def schema(contract: str, table: str) -> dict[str, Any]:
+        if tables < 2 and table == ("salary_file", "salary_record")[tables]:
+            there()
+            raise WorldRefusal("invented_refusal")
+        return load(contract, table)
+
+    class Refusing:
+        def __iter__(self) -> Iterator[tuple[MonthRecord, ...]]:
+            there()
+            raise WorldRefusal("invented_refusal")
+
+    monkeypatch.setattr(wage_feed, "load_schema", schema)
+    given = cast("Iterator[tuple[MonthRecord, ...]]", Refusing())
+    assert refusal_code(lambda: write(tmp_path, given)) == "invented_refusal"
+    monkeypatch.undo()
+    assert seen == [["salary_file.csv", "salary_record.csv"][:tables]]
+    assert tmp_path.is_dir()
+    assert list(tmp_path.iterdir()) == []
+    assert write(tmp_path).report.verdict == "pass"
+
+
+def test_t5_a_table_that_came_before_ours_stays(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    kept = tmp_path / "scratch" / "salary_file.csv"
+
+    def schema(_contract: str, _table: str) -> dict[str, Any]:
+        kept.write_text("of another run", encoding="utf-8")
+        raise WorldRefusal("invented_refusal")
+
+    monkeypatch.setattr(wage_feed, "load_schema", schema)
+    assert refusal_code(lambda: write(tmp_path)) == "invented_refusal"
+    assert kept.is_file()
+    assert kept.read_text(encoding="utf-8") == "of another run"
+
+
+def test_t5_the_first_refusal_stays_when_a_close_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    closed: list[int] = []
+    close = os.close
+
+    def failing(descriptor: int) -> None:
+        closed.append(descriptor)
+        close(descriptor)
+        raise OSError("invented fault")
+
+    def refusing_then() -> Iterator[tuple[MonthRecord, ...]]:
+        yield small_month(WINDOW[0])
+        monkeypatch.setattr("os.close", failing)
+        raise WorldRefusal("invented_refusal")
+
+    code = refusal_code(lambda: write(tmp_path, refusing_then()))
+    monkeypatch.undo()
+    assert code == "invented_refusal"
+    # The folder and the two tables, each closed once.
+    assert len(closed) == len(set(closed)) == 3
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_t5_the_first_refusal_stays_when_a_table_cannot_be_closed(
+    tmp_path: Path,
+) -> None:
+    table = tmp_path / "scratch" / "salary_record.csv"
+
+    def breaking() -> Iterator[tuple[MonthRecord, ...]]:
+        yield small_month(WINDOW[0])
+        held = [
+            int(entry.name)
+            for entry in Path("/proc/self/fd").iterdir()
+            if entry.is_symlink() and entry.exists() and entry.resolve() == table
+        ]
+        os.close(min(held))
+        raise WorldRefusal("invented_refusal")
+
+    assert refusal_code(lambda: write(tmp_path, breaking())) == "invented_refusal"
+
+
+def test_t5_a_written_feed_tells_that_a_close_failed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    close = os.close
+
+    def failing(descriptor: int) -> None:
+        close(descriptor)
+        raise OSError("invented fault")
+
+    def last_month() -> Iterator[tuple[MonthRecord, ...]]:
+        for month in WINDOW:
+            yield small_month(month)
+        monkeypatch.setattr("os.close", failing)
+
+    code = refusal_code(lambda: write(tmp_path, last_month()))
+    monkeypatch.undo()
+    assert code == "OSError"
+    assert not (tmp_path / "feed").exists()
 
 
 def test_t5_the_first_refusal_stays_when_the_folder_cannot_go(
