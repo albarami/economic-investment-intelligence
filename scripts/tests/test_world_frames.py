@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import errno
+import gc
 import json
 import os
 import sys
 import tempfile
 import threading
 import unittest
+from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 from unittest.mock import patch
 
@@ -27,6 +30,187 @@ import world_inputs
 DIGEST = b"0123456789abcdef" * 4
 REAL_READ = os.read
 REAL_WRITE = os.write
+REAL_PIPE = os.pipe
+REAL_DUP2 = os.dup2
+REAL_CLOSE = os.close
+OUT = tables.WORLD_CHANNEL_OUT
+IN = tables.WORLD_CHANNEL_IN
+
+
+def open_numbers() -> list[int]:
+    """The open descriptors of this process, without the one that lists them."""
+    found: list[int] = []
+    for name in os.listdir("/proc/self/fd"):
+        try:
+            os.fstat(int(name))
+        except OSError:
+            # The descriptor of the listing itself: closed when the list is back.
+            continue
+        found.append(int(name))
+    return sorted(found)
+
+
+@dataclass
+class Watched:
+    """What one watched run of the two steps left behind."""
+
+    before: list[int] = field(default_factory=list)
+    after: list[int] = field(default_factory=list)
+    result: world_inputs.WorldStepsResult | None = None
+    error: Exception | None = None
+    steps: list[int] = field(default_factory=list)
+    handed: list[bytes] = field(default_factory=list)
+    stray: list[int] = field(default_factory=list)
+    free_at_read: list[bool] = field(default_factory=list)
+    same_file: bool = False
+
+
+def watched_run(
+    *,
+    dup2_fails: tuple[int, int] | None = None,
+    pipe_fails: int = 0,
+    sandbox_fails: int = 0,
+    close_fails: tuple[int, int] | None = None,
+    read_fails: int = 0,
+    bad_answer: int = 0,
+    first_code: bool = False,
+    foreign: tuple[int, int, int] | None = None,
+    lands: bool = False,
+) -> Watched:
+    """Run the two steps on a stand-in sandbox and watch every descriptor.
+
+    A step is 1 or 2. ``dup2_fails`` is (step, fixed number). ``pipe_fails`` is
+    the call of ``os.pipe`` that fails. ``close_fails`` is (pipe, end): its first
+    closing closes and then reports an error. ``foreign`` is (step, fixed number,
+    descriptor of a file of the case): that file takes the number when the
+    answer of the step is read. With ``lands`` each new pipe has the end that
+    is bound already on its fixed number. Every closing of a number that is not
+    open is kept in ``stray``.
+    """
+    pipes: list[tuple[int, int]] = []
+    fired: set[str] = set()
+    watched = Watched()
+
+    def step_now() -> int:
+        return 1 if len(pipes) == 1 else 2
+
+    def pipe() -> tuple[int, int]:
+        if len(pipes) + 1 == pipe_fails:
+            raise OSError(errno.EMFILE, "invented pipe failure")
+        reader, writer = REAL_PIPE()
+        if lands and len(pipes) == 1:
+            REAL_DUP2(reader, IN)
+            REAL_CLOSE(reader)
+            reader = IN
+        elif lands:
+            REAL_DUP2(writer, OUT)
+            REAL_CLOSE(writer)
+            writer = OUT
+        pipes.append((reader, writer))
+        return pipes[-1]
+
+    def dup2(source: int, target: int, inheritable: bool = True) -> int:
+        if dup2_fails == (step_now(), target):
+            raise OSError(errno.EBUSY, "invented dup2 failure")
+        return REAL_DUP2(source, target, inheritable=inheritable)
+
+    def close(descriptor: int) -> None:
+        try:
+            os.fstat(descriptor)
+        except OSError:
+            watched.stray.append(descriptor)
+        fails = (
+            close_fails is not None
+            and "close" not in fired
+            and len(pipes) > close_fails[0]
+            and descriptor == pipes[close_fails[0]][close_fails[1]]
+        )
+        REAL_CLOSE(descriptor)
+        if fails:
+            fired.add("close")
+            raise OSError(errno.EIO, "invented close failure")
+
+    def read(descriptor: int, count: int) -> bytes:
+        step = step_now()
+        if foreign is not None and foreign[0] == step and "foreign" not in fired:
+            fired.add("foreign")
+            try:
+                os.fstat(foreign[1])
+            except OSError:
+                watched.free_at_read.append(True)
+                REAL_DUP2(foreign[2], foreign[1])
+            else:
+                watched.free_at_read.append(False)
+        if read_fails == step:
+            raise OSError(errno.EIO, "invented read failure")
+        return REAL_READ(descriptor, count)
+
+    def sandbox(
+        _operation: str,
+        _layout: launch.Layout,
+        command: tuple[str, ...],
+        **_kwargs: object,
+    ) -> launch.SandboxResult:
+        step = 1 if command == ("one",) else 2
+        watched.steps.append(step)
+        if sandbox_fails == step:
+            raise launch.SandboxError("invented sandbox failure")
+        if bad_answer == step:
+            answer = b"invented"
+        elif step == 2:
+            chunks = []
+            while piece := REAL_READ(IN, 65):
+                chunks.append(piece)
+            watched.handed.append(b"".join(chunks))
+            answer = b"passed"
+        elif first_code:
+            answer = b'{"code": "digest"}'
+        else:
+            members = list(tables.WORLD_FIRST_TABLE)
+            answer = json.dumps(
+                {"digest": DIGEST.decode(), "members": members}
+            ).encode()
+        REAL_WRITE(OUT, answer)
+        return launch.SandboxResult(0, "", "")
+
+    with tempfile.TemporaryDirectory(prefix="invented-ends-") as temporary:
+        folder = Path(temporary)
+        for name in (tables.WORLD_DECLARATION_NAME, "companies.csv", "workforce.csv"):
+            (folder / name).write_bytes(b"invented")
+        layout = launch.Layout(folder, folder, folder, folder)
+        # Nothing left by an earlier case is collected while this one counts.
+        gc.collect()
+        watched.before = open_numbers()
+        try:
+            # Admission is tested separately; these cases watch the ends alone.
+            with (
+                patch.object(world_inputs, "admit", return_value=folder),
+                patch.object(launch, "run_in_sandbox", sandbox),
+                patch.object(os, "pipe", pipe),
+                patch.object(os, "dup2", dup2),
+                patch.object(os, "close", close),
+                patch.object(os, "read", read),
+            ):
+                try:
+                    watched.result = world_inputs.run_world_steps(
+                        "build-world", {}, layout, ("one",), ("two",), 1.0
+                    )
+                except Exception as error:
+                    # The case judges the error; nothing of it is hidden here.
+                    watched.error = error
+            watched.after = open_numbers()
+            if foreign is not None and foreign[1] in watched.after:
+                os.lseek(foreign[2], 7, os.SEEK_SET)
+                watched.same_file = (
+                    os.path.sameopenfile(foreign[1], foreign[2])
+                    and os.lseek(foreign[1], 0, os.SEEK_CUR) == 7
+                )
+        finally:
+            # A case leaves nothing behind, also when the code under test did.
+            for number in open_numbers():
+                if number not in watched.before:
+                    REAL_CLOSE(number)
+    return watched
 
 
 class WorldFrames(unittest.TestCase):
@@ -367,6 +551,230 @@ class WorldFrames(unittest.TestCase):
                                 world_inputs._read_channel(reader)
                 finally:
                     os.close(reader)
+
+
+class WorldEnds(unittest.TestCase):
+    """Each end of the private pipes has one owner and is closed once."""
+
+    def setUp(self) -> None:
+        self.assertFalse(world_inputs._channel_busy(), "a fixed number is in use")
+
+    def assert_all_closed(self, run: Watched, kept: tuple[int, ...] = ()) -> None:
+        expected = sorted([*run.before, *kept])
+        self.assertEqual(
+            len(run.after),
+            len(expected),
+            f"open before {run.before} with {kept}, open after {run.after}",
+        )
+        self.assertEqual(run.after, expected)
+        for number in (OUT, IN):
+            if number not in kept:
+                self.assertNotIn(number, run.after)
+        self.assertEqual(run.stray, [], "a number was closed while it was not open")
+
+    def assert_first_error(
+        self, run: Watched, kind: type[Exception], text: str
+    ) -> None:
+        self.assertIsInstance(run.error, kind)
+        self.assertIn(text, str(run.error))
+
+    def test_ends_t1_first_binding_fails(self) -> None:
+        run = watched_run(dup2_fails=(1, OUT))
+        self.assert_first_error(run, OSError, "invented dup2 failure")
+        self.assertEqual(run.steps, [])
+        self.assert_all_closed(run)
+
+    def test_ends_t2_each_failure_closes_all(self) -> None:
+        refused = world_inputs.ANSWER_REFUSED
+        answer = world_inputs.WorldAnswerError
+        sandbox = launch.SandboxError
+        cases: tuple[tuple[str, partial[Watched], type[Exception], str, list[int]], ...]
+        cases = (
+            (
+                "binding in, step two",
+                partial(watched_run, dup2_fails=(2, IN)),
+                OSError,
+                "invented dup2 failure",
+                [1],
+            ),
+            (
+                "binding out, step two",
+                partial(watched_run, dup2_fails=(2, OUT)),
+                OSError,
+                "invented dup2 failure",
+                [1],
+            ),
+            (
+                "second pipe",
+                partial(watched_run, pipe_fails=3),
+                OSError,
+                "invented pipe failure",
+                [1],
+            ),
+            (
+                "sandbox, step one",
+                partial(watched_run, sandbox_fails=1),
+                sandbox,
+                "invented sandbox failure",
+                [1],
+            ),
+            (
+                "sandbox, step two",
+                partial(watched_run, sandbox_fails=2),
+                sandbox,
+                "invented sandbox failure",
+                [1, 2],
+            ),
+            (
+                "sandbox, step one, and the closing of the reading end reports",
+                partial(watched_run, sandbox_fails=1, close_fails=(0, 0)),
+                sandbox,
+                "invented sandbox failure",
+                [1],
+            ),
+            (
+                "sandbox, step two, and the closing of the reading end reports",
+                partial(watched_run, sandbox_fails=2, close_fails=(2, 0)),
+                sandbox,
+                "invented sandbox failure",
+                [1, 2],
+            ),
+            (
+                "sandbox, step one, the end on its own number",
+                partial(watched_run, sandbox_fails=1, lands=True),
+                sandbox,
+                "invented sandbox failure",
+                [1],
+            ),
+            (
+                "sandbox, step two, the ends on their own numbers",
+                partial(watched_run, sandbox_fails=2, lands=True),
+                sandbox,
+                "invented sandbox failure",
+                [1, 2],
+            ),
+            (
+                "reading, step one",
+                partial(watched_run, read_fails=1),
+                OSError,
+                "invented read failure",
+                [1],
+            ),
+            (
+                "reading, step two",
+                partial(watched_run, read_fails=2),
+                OSError,
+                "invented read failure",
+                [1, 2],
+            ),
+            (
+                "parsing, step one",
+                partial(watched_run, bad_answer=1),
+                answer,
+                refused,
+                [1],
+            ),
+            (
+                "parsing, step two",
+                partial(watched_run, bad_answer=2),
+                answer,
+                refused,
+                [1, 2],
+            ),
+        )
+        for name, start, kind, text, steps in cases:
+            with self.subTest(case=name):
+                run = start()
+                self.assert_first_error(run, kind, text)
+                self.assertEqual(run.steps, steps)
+                self.assert_all_closed(run)
+
+    def test_ends_t3_foreign_file_keeps_the_freed_number(self) -> None:
+        for step, number in ((1, OUT), (1, IN), (2, OUT), (2, IN)):
+            with (
+                self.subTest(step=step, number=number),
+                tempfile.TemporaryFile() as foreign,
+            ):
+                run = watched_run(
+                    first_code=step == 1, foreign=(step, number, foreign.fileno())
+                )
+                self.assertIsNone(run.error)
+                self.assertEqual(
+                    run.free_at_read, [True], "the number was not free at the reading"
+                )
+                self.assertIn(
+                    number, run.after, "the foreign file on the fixed number was closed"
+                )
+                self.assertTrue(run.same_file, "the fixed number holds another file")
+                self.assert_all_closed(run, kept=(number,))
+
+    def test_ends_t4_source_close_error_closes_once(self) -> None:
+        cases: tuple[tuple[str, tuple[int, int], list[int]], ...] = (
+            ("out, step one", (0, 1), []),
+            ("in, step two", (1, 0), [1]),
+            ("out, step two", (2, 1), [1]),
+            ("digest end, step two", (1, 1), [1]),
+        )
+        for name, end, steps in cases:
+            with self.subTest(case=name):
+                run = watched_run(close_fails=end)
+                self.assert_first_error(run, OSError, "invented close failure")
+                self.assertEqual(run.steps, steps)
+                self.assert_all_closed(run)
+
+    def test_ends_t5_good_way_closes_each_once(self) -> None:
+        run = watched_run()
+        self.assertIsNone(run.error)
+        self.assertEqual(run.result, world_inputs.WorldStepsResult("passed", False))
+        self.assertEqual(run.steps, [1, 2])
+        self.assertEqual(run.handed, [DIGEST])
+        self.assert_all_closed(run)
+        short = watched_run(first_code=True)
+        self.assertIsNone(short.error)
+        self.assertEqual(short.result, world_inputs.WorldStepsResult("digest", False))
+        self.assertEqual(short.steps, [1])
+        self.assert_all_closed(short)
+        landed = watched_run(lands=True)
+        self.assertIsNone(landed.error)
+        self.assertEqual(landed.result, world_inputs.WorldStepsResult("passed", False))
+        self.assertEqual(landed.steps, [1, 2])
+        self.assertEqual(landed.handed, [DIGEST])
+        self.assert_all_closed(landed)
+
+    @settings(
+        database=None, derandomize=True, deadline=None, report_multiple_bugs=False
+    )
+    @given(
+        st.sampled_from(
+            (
+                partial(watched_run),
+                partial(watched_run, first_code=True),
+                partial(watched_run, dup2_fails=(1, OUT)),
+                partial(watched_run, dup2_fails=(2, IN)),
+                partial(watched_run, dup2_fails=(2, OUT)),
+                partial(watched_run, pipe_fails=1),
+                partial(watched_run, pipe_fails=2),
+                partial(watched_run, pipe_fails=3),
+                partial(watched_run, sandbox_fails=1),
+                partial(watched_run, sandbox_fails=2),
+                partial(watched_run, read_fails=1),
+                partial(watched_run, read_fails=2),
+                partial(watched_run, bad_answer=1),
+                partial(watched_run, bad_answer=2),
+            )
+        ),
+        st.one_of(st.none(), st.tuples(st.integers(0, 2), st.integers(0, 1))),
+        st.booleans(),
+    )
+    def test_ends_generated_faults_close_all(
+        self,
+        start: partial[Watched],
+        close_end: tuple[int, int] | None,
+        lands: bool,
+    ) -> None:
+        run = start(close_fails=close_end, lands=lands)
+        self.assertTrue(run.error is None or run.result is None)
+        self.assert_all_closed(run)
 
 
 if __name__ == "__main__":

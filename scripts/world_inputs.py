@@ -354,9 +354,24 @@ def _channel_busy() -> bool:
     return False
 
 
-def _bind_channel(source: int, target: int) -> None:
+class _End:
+    """One end of a private pipe: the one number still to close here, or -1."""
+
+    def __init__(self) -> None:
+        self.number = -1
+
+    def give_up(self) -> int:
+        """Forget the number before it is closed or handed on, and return it."""
+        number, self.number = self.number, -1
+        return number
+
+
+def _bind_channel(end: _End, target: int) -> None:
+    source = end.number
     if source != target:
         os.dup2(source, target, inheritable=True)
+        # The fixed number is owned from here; the source is closed once.
+        end.number = target
         os.close(source)
     else:
         os.set_inheritable(target, True)
@@ -430,8 +445,9 @@ def run_world_steps(
         if declaration is None:
             return WorldStepsResult("missing_declared_format", False)
         opened["declaration"] = declaration
-        out_r, out_w = os.pipe()
+        out_r, out_w = _End(), _End()
         try:
+            out_r.number, out_w.number = os.pipe()
             _bind_channel(out_w, tables.WORLD_CHANNEL_OUT)
             step_layout = replace(layout, vault=scratch)
             ended = launch.run_in_sandbox(
@@ -444,11 +460,11 @@ def run_world_steps(
                     "out": tables.WORLD_CHANNEL_OUT,
                 },
             )
-            _close_quietly(tables.WORLD_CHANNEL_OUT)
-            payload = _read_channel(out_r)
+            _close_quietly(out_w.give_up())
+            payload = _read_channel(out_r.number)
         finally:
-            _close_quietly(out_r)
-            _close_quietly(tables.WORLD_CHANNEL_OUT)
+            _close_quietly(out_r.give_up())
+            _close_quietly(out_w.give_up())
         if not _folder_empty(scratch):
             raise WorldInputError(STEP_ONE_WROTE) from None
         parsed = _parse_step_one(payload)
@@ -483,16 +499,14 @@ def run_world_steps(
             opened[role] = member
             if role == "gender_mix":
                 gender_drawn = True
-        in_r, in_w = os.pipe()
-        out_r, out_w = os.pipe()
+        in_r, in_w, out_r, out_w = _End(), _End(), _End(), _End()
         try:
-            _write_channel(in_w, digest.encode("ascii"))
-            os.close(in_w)
-            in_w = -1
+            in_r.number, in_w.number = os.pipe()
+            out_r.number, out_w.number = os.pipe()
+            _write_channel(in_w.number, digest.encode("ascii"))
+            os.close(in_w.give_up())
             _bind_channel(in_r, tables.WORLD_CHANNEL_IN)
-            in_r = -1
             _bind_channel(out_w, tables.WORLD_CHANNEL_OUT)
-            out_w = -1
             ended = launch.run_in_sandbox(
                 "build-world",
                 layout,
@@ -504,16 +518,14 @@ def run_world_steps(
                     "out": tables.WORLD_CHANNEL_OUT,
                 },
             )
-            _close_quietly(tables.WORLD_CHANNEL_OUT)
-            _close_quietly(tables.WORLD_CHANNEL_IN)
-            answer = _parse_step_two(_read_channel(out_r))
+            _close_quietly(out_w.give_up())
+            _close_quietly(in_r.give_up())
+            answer = _parse_step_two(_read_channel(out_r.number))
         finally:
-            _close_quietly(out_r)
-            _close_quietly(in_r)
-            _close_quietly(in_w)
-            _close_quietly(out_w)
-            _close_quietly(tables.WORLD_CHANNEL_IN)
-            _close_quietly(tables.WORLD_CHANNEL_OUT)
+            _close_quietly(out_r.give_up())
+            _close_quietly(in_r.give_up())
+            _close_quietly(in_w.give_up())
+            _close_quietly(out_w.give_up())
         if answer == "passed" and ended.returncode != 0:
             raise WorldAnswerError
         return WorldStepsResult(answer, gender_drawn)
