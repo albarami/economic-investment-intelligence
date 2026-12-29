@@ -6769,7 +6769,7 @@ reason = "The items are exact fractions, so a start of the whole number nought g
 [[survivors]]
 module = "custodian/src/eii_custodian/worldgen/residence/people.py"
 mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -32,7 +32,7 @@\n         updated = (\n             scale * wanted * (total - current) / (other * current)\n         ).limit_denominator(PEOPLE_SCALE_DENOMINATOR)\n-        if current == wanted or updated == scale:\n+        if current == wanted and updated == scale:\n             break\n         scale = updated"
-reason = "At current == wanted the update returns the same scale, whose denominator is below the limit, so both parts hold together. At updated == scale alone, a further step repeats the same numbers up to the last step. The fitted values are the same."
+reason = "Every scale after the first has a bounded denominator, so there current == wanted makes the update return the same scale and both parts hold together. The first scale may have a larger denominator, and the update may then round it. But the first fit is exact only when the weights are proportional to the people of the rows; then every scale gives a proportional fit, and the final correction moves it to the same exact one. At updated == scale alone, a further step repeats the same numbers up to the last step. So the result is the same."
 
 [[survivors]]
 module = "custodian/src/eii_custodian/worldgen/residence/people.py"
