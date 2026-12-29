@@ -559,6 +559,35 @@ def test_t2_labour_split_has_one_scale_for_all_zones():
         assert max(scales) - min(scales) < max(scales) / 10**6
 
 
+def test_t2_the_first_step_by_hand(monkeypatch):
+    """Eighteen people, six of them in labour housing, two equal weights.
+
+    The scale starts at 18 * 6 / 12 = 9, so each zone has 9 / 2. One step gives
+    6 * 4.5 / 10.5 = 18/7 and 12 * 4.5 / 16.5 = 36/11, together 450/77. The rest,
+    12/77, is 1/78 of the free room: 18/7 + 24/7/78 and 36/11 + 96/11/78.
+    """
+    monkeypatch.setattr(people, "PEOPLE_BALANCING_STEPS", 1)
+    fitted = people._labour((6, 12), (Fraction(1), Fraction(1)), 6)
+    assert fitted == (Fraction(34, 13), Fraction(44, 13))
+
+
+def test_t2_a_zone_without_people_has_no_weight(monkeypatch):
+    seen = []
+    real = people._labour
+    monkeypatch.setattr(people, "_labour", lambda *a: (seen.append(a[1]), real(*a))[1])
+    d = _example()
+    # Zone b had nobody in 2020, so it gets nobody. Its handed weight is 1.
+    empty = replace(
+        d,
+        population_2020=d.population_2020 | {"b": 0},
+        occupations_2020=d.occupations_2020 | {"b": dict.fromkeys(GROUPS, 0)},
+        sectors_2020=d.sectors_2020 | {"b": dict.fromkeys(SECTORS, 0)},
+    )
+    cells = people_table(empty).counts
+    assert not [c for c in cells if c.zone == "b"]
+    assert seen[0] == (0, 0, 1)
+
+
 def test_t2_an_excess_is_cut_in_proportion(monkeypatch):
     # A whole-numbered scale s stops the fit above the four workers. A common
     # cut keeps the ratio of the two zones that the fit has at that s.
