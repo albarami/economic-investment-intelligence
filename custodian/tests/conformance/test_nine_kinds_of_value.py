@@ -14,6 +14,7 @@ from nine_values import (
     CASES,
     DRAWN,
     KINDS,
+    NAMED,
     PUBLIC,
     assert_exact,
     examples,
@@ -21,6 +22,7 @@ from nine_values import (
     stored_rows,
     table_write,
     text_rows,
+    whole_row,
     write_public,
 )
 from release_builders import column_types, release_pairs
@@ -172,6 +174,22 @@ def test_t6_registry():
                 assert set(field.split(",")) <= columns, (kind, field)
         for row in rows[kind]:
             assert set(row) == columns
+
+
+def test_t6_case_names_its_columns():
+    """The filling hides no column that a case forgets, and none that it invents."""
+    rows = examples()
+    assert NAMED.keys() == {CASES[kind].table for kind in PUBLIC}
+    for kind in PUBLIC:
+        table = CASES[kind].table
+        case = {key: rows[kind][0][key] for key in NAMED[table]}
+        assert whole_row(table, case) == rows[kind][0]
+        for key in case:
+            forgotten = {name: value for name, value in case.items() if name != key}
+            with pytest.raises(ValueError, match=rf"missing \['{key}'\] unknown \[\]"):
+                whole_row(table, forgotten)
+        with pytest.raises(ValueError, match=r"missing \[\] unknown \['invented'\]"):
+            whole_row(table, {**case, "invented": None})
 
 
 @settings(deadline=None)
