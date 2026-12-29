@@ -55,6 +55,9 @@ VALID_SOURCE = {
     "licence": "stand-in licence",
     "retrieved_on": "2026-01-15",
     "sha256": "ab" * 32,
+    "publisher": "stand-in publisher",
+    "title": "stand-in dataset",
+    "licence_basis": "owner_decision",
 }
 
 

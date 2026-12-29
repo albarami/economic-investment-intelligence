@@ -490,6 +490,7 @@ class TripStart:
     trips: Decimal
     visitor: bool = False
     origin_zone: str = ""
+    destination_zone: str = ""
 
 
 @dataclass(frozen=True)

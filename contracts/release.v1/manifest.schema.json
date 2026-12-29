@@ -65,7 +65,10 @@
           "url": {"type": "string"},
           "licence": {"type": "string"},
           "retrieved_on": {"type": "string"},
-          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "publisher": {"type": ["string", "null"]},
+          "title": {"type": ["string", "null"]},
+          "licence_basis": {"type": ["string", "null"]}
         }
       }
     },

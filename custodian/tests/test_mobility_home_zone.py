@@ -263,7 +263,10 @@ def test_t2_no_margin_no_job_and_the_same_evening(tmp_path, monkeypatch):
             [
                 t
                 for t in trips
-                if t.origin_zone == ZONE_A and t.season == "regular" and t.slot != WAY
+                if t.origin_zone == ZONE_A
+                and t.season != "summer"
+                and (t.day_type, t.season) != ("weekday", "ramadan")
+                and t.slot != WAY
             ]
         )
         if request.home_zone:
@@ -275,6 +278,8 @@ def test_t2_no_margin_no_job_and_the_same_evening(tmp_path, monkeypatch):
                 and WAY <= t.slot < 28
             ]
     assert evenings[0] and evenings[0] == evenings[1]
+    # Saturday of Ramadan is compared too: nobody works then, so nothing differs.
+    assert ("saturday", "ramadan") in {(t.day_type, t.season) for t in evenings[0]}
 
 
 @pytest.mark.parametrize(

@@ -302,6 +302,8 @@ def _json_type_ok(definition: Schema, value: object) -> bool:
     allowed = _types(definition)
     if not allowed:
         return True
+    if "null" in allowed and value is None:
+        return True
     if "string" in allowed and isinstance(value, str):
         return True
     if "integer" in allowed and isinstance(value, int) and not isinstance(value, bool):

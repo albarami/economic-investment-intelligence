@@ -106,7 +106,7 @@ def check_release(
     inventory(kind, declared, supplied, tally)
     units(tables, tally)
     take_declared_schemas()
-    bind_manifest(manifest, kind, tally)
+    bind_manifest(manifest, kind, tally, tables.get("source_registry", ()))
     schemas = take_declared_schemas()
     if "rules_version" in tables:
         rules(tables["rules_version"], tally)

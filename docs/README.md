@@ -301,6 +301,7 @@ S3-T28 operation reconciliation: [0072](decisions/0072-loopback-activation-and-r
 | [0300](decisions/0300-the-product-suite-runs-in-six-parts-shared-by-the-larger-time.md) | The product suite runs in six parts; a file weighs by the larger of its hosted and its local share, and a guard keeps each part at or below four fifths of its unchanged limit on both machines (amends 0268) | Proposed, 2026-12-29; takes effect on merge after an independent read by another maker |
 
 | [0061](decisions/0061-public-routes-of-slice-s3.md) | Public routes of slice S3, class method and bounded session shapes | Proposed, 2026-11-19; pass 1 only |
+| [0301](decisions/0301-the-source-entry-of-a-release-names-its-publisher-title-and-basis.md) | The source entry of a release names its publisher, its title and its licence basis: eight fields, the same contract version, null only for a source that nobody published |
 
 ## Identifiers and change control
 

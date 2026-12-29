@@ -366,6 +366,9 @@ def test_a_source_or_artefact_item_with_an_extra_key_is_refused(tmp_path: Path) 
             "licence": "stand-in",
             "retrieved_on": "2026-01-01",
             "sha256": "ab" * 32,
+            "publisher": "stand-in publisher",
+            "title": "stand-in dataset",
+            "licence_basis": "owner_decision",
             "extra": "no",
         }
     ]

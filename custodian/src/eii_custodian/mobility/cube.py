@@ -575,6 +575,7 @@ def _place(
                     count,
                     visitor=False,
                     origin_zone=flow.home_zone,
+                    destination_zone=flow.job_zone,
                 )
             )
         return True
@@ -650,6 +651,7 @@ def _send_discretionary(
                 share,
                 visitor=flow.activity == "visitor",
                 origin_zone=flow.home_zone,
+                destination_zone=zone,
             )
         )
 

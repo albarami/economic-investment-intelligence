@@ -4,6 +4,7 @@ import json
 from collections import defaultdict
 from dataclasses import replace
 from decimal import Decimal
+from fractions import Fraction
 
 import pytest
 from custodian.tests.mobility_fixtures import (
@@ -60,11 +61,14 @@ def _rounded_sums(rows, parts):
     Each exact row must be the same number up to that rounding.
     """
     totals = defaultdict(Decimal)
+    exact = defaultdict(Fraction)
     for (day, season, slot, activity, cell, _zone), count in sorted(parts.items()):
         totals[cell, day, season, slot, activity] += count
+        exact[cell, day, season, slot, activity] += Fraction(count)
     old = []
     for row in rows:
         key = row.cell, row.day_type, row.season, row.slot, row.activity
+        assert Fraction(row.people) == exact[key]
         assert abs(row.people - totals[key]) < Decimal("1E-20")
         old.append(replace(row, people=totals.pop(key)))
     assert not totals

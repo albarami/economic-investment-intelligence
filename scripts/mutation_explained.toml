@@ -6680,3 +6680,213 @@ reason = "dataclasses.replace retains winner.days_text when that keyword is omit
 module = "custodian/src/eii_custodian/linkage/wages.py"
 mutation = "--- src/eii_custodian/linkage/wages.py\n+++ src/eii_custodian/linkage/wages.py\n@@ -12,7 +12,7 @@\n         others = ()\n     elif len(others) == 1 and biweekly:\n         duplicates = 1\n-        others = ()\n+        others = None\n     chosen = biweekly if biweekly else others\n     combined = count_combined_biweekly(tuple(frequencies[index] for index in chosen))\n     return MonthChoice(chosen, combined, duplicates)"
 reason = "The changed assignment is reached only with a nonempty biweekly tuple. The next expression selects that tuple, never others; no later expression reads others. Without biweekly rows, this assignment is unreachable."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -9,7 +9,7 @@\n             for k in pair\n         )\n     ):\n-        raise PeopleError(\"people_shape\")\n+        raise PeopleError(None)\n     if type(data.exponent) is not str or not re.fullmatch(\n         r\"(?:0(?:\\.[0-9]+)?|1(?:\\.0+)?)\", data.exponent\n     ):"
+reason = "PeopleError turns every code that is not a text of its closed list into people_shape, so the refusal that leaves is the same."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -9,7 +9,7 @@\n             for k in pair\n         )\n     ):\n-        raise PeopleError(\"people_shape\")\n+        raise PeopleError(\"XXpeople_shapeXX\")\n     if type(data.exponent) is not str or not re.fullmatch(\n         r\"(?:0(?:\\.[0-9]+)?|1(?:\\.0+)?)\", data.exponent\n     ):"
+reason = "PeopleError turns every code that is not a text of its closed list into people_shape, so the refusal that leaves is the same."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -9,7 +9,7 @@\n             for k in pair\n         )\n     ):\n-        raise PeopleError(\"people_shape\")\n+        raise PeopleError(\"PEOPLE_SHAPE\")\n     if type(data.exponent) is not str or not re.fullmatch(\n         r\"(?:0(?:\\.[0-9]+)?|1(?:\\.0+)?)\", data.exponent\n     ):"
+reason = "PeopleError turns every code that is not a text of its closed list into people_shape, so the refusal that leaves is the same."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -1,6 +1,6 @@\n def _growth(data: PeopleInputs, z: str, power: Decimal) -> Fraction:\n     if not power or not data.population_2020[z]:\n-        return Fraction(1)\n+        return Fraction(2)\n     before, after = data.electricity_2021[z], data.electricity_2025[z]\n     if not before or not after:\n         raise PeopleError(\"people_electricity\")"
+reason = "This way out is taken by every zone of the call when the exponent is nought, and otherwise only by a zone without people in 2020. In the first case all weights of a municipality double and _spread uses their ratios alone; in the second the factor multiplies nought."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -9,7 +9,7 @@\n     ctx = Context(prec=PEOPLE_WORKING_PLACES, rounding=ROUND_HALF_EVEN, traps=[])\n     base = ctx.divide(Decimal(ratio.numerator), Decimal(ratio.denominator))\n     factor = ctx.quantize(\n-        ctx.power(base, power), Decimal((0, (1,), -PEOPLE_POWER_PLACES))\n+        ctx.power(base, power), Decimal((1, (1,), -PEOPLE_POWER_PLACES))\n     )\n     if not factor.is_finite() or not factor:\n         raise PeopleError(\"people_power\")"
+reason = "Decimal.quantize reads the exponent of its second operand alone; its sign and its digits change nothing."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -9,7 +9,7 @@\n     ctx = Context(prec=PEOPLE_WORKING_PLACES, rounding=ROUND_HALF_EVEN, traps=[])\n     base = ctx.divide(Decimal(ratio.numerator), Decimal(ratio.denominator))\n     factor = ctx.quantize(\n-        ctx.power(base, power), Decimal((0, (1,), -PEOPLE_POWER_PLACES))\n+        ctx.power(base, power), Decimal((0, (2,), -PEOPLE_POWER_PLACES))\n     )\n     if not factor.is_finite() or not factor:\n         raise PeopleError(\"people_power\")"
+reason = "Decimal.quantize reads the exponent of its second operand alone; its sign and its digits change nothing."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -11,7 +11,7 @@\n         raise PeopleError(\"people_employed\")\n     result = dict.fromkeys(residents, 0)\n     while total:\n-        mass = sum(weights.values(), Fraction(0))\n+        mass = sum(weights.values(), )\n         full = [z for z, w in weights.items() if total * w > residents[z] * mass]\n         if not full:\n             result.update(_spread(total, weights))"
+reason = "The items are exact fractions, so a start of the whole number nought gives the same sum. Nothing here depends on the type of an empty sum: a municipality has at least one zone, and with no weight left the total is nought and the loop has ended."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -12,7 +12,7 @@\n     result = dict.fromkeys(residents, 0)\n     while total:\n         mass = sum(weights.values(), Fraction(0))\n-        full = [z for z, w in weights.items() if total * w > residents[z] * mass]\n+        full = [z for z, w in weights.items() if total * w >= residents[z] * mass]\n         if not full:\n             result.update(_spread(total, weights))\n             break"
+reason = "A zone whose share equals its residents exactly gets them all on either way. Taking it out leaves total to mass of the others unchanged, and in _spread its remainder is nought, so it never takes a seat of another zone."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -9,7 +9,7 @@\n     The column step multiplies the odds by the ratio of column corrections.\n     Only the working multiplier has bounded precision.\n     \"\"\"\n-    room = tuple(Fraction(n if w else 0) for n, w in zip(rows, weights, strict=True))\n+    room = tuple(Fraction(n if w else 0) for n, w in zip(rows, weights, strict=None))\n     capacity = sum(room, Fraction(0))\n     if wanted > capacity:\n         raise PeopleError(\"people_labour\")"
+reason = "Both sides always have the same length: _housing builds rows and weights from the same residents mapping, one item for each zone, and nobody else calls _labour. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -9,7 +9,7 @@\n     The column step multiplies the odds by the ratio of column corrections.\n     Only the working multiplier has bounded precision.\n     \"\"\"\n-    room = tuple(Fraction(n if w else 0) for n, w in zip(rows, weights, strict=True))\n+    room = tuple(Fraction(n if w else 0) for n, w in zip(rows, weights, ))\n     capacity = sum(room, Fraction(0))\n     if wanted > capacity:\n         raise PeopleError(\"people_labour\")"
+reason = "Both sides always have the same length: _housing builds rows and weights from the same residents mapping, one item for each zone, and nobody else calls _labour. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -9,7 +9,7 @@\n     The column step multiplies the odds by the ratio of column corrections.\n     Only the working multiplier has bounded precision.\n     \"\"\"\n-    room = tuple(Fraction(n if w else 0) for n, w in zip(rows, weights, strict=True))\n+    room = tuple(Fraction(n if w else 0) for n, w in zip(rows, weights, strict=False))\n     capacity = sum(room, Fraction(0))\n     if wanted > capacity:\n         raise PeopleError(\"people_labour\")"
+reason = "Both sides always have the same length: _housing builds rows and weights from the same residents mapping, one item for each zone, and nobody else calls _labour. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -10,7 +10,7 @@\n     Only the working multiplier has bounded precision.\n     \"\"\"\n     room = tuple(Fraction(n if w else 0) for n, w in zip(rows, weights, strict=True))\n-    capacity = sum(room, Fraction(0))\n+    capacity = sum(room, )\n     if wanted > capacity:\n         raise PeopleError(\"people_labour\")\n     if wanted == capacity:"
+reason = "The items are exact fractions, so a start of the whole number nought gives the same sum. Nothing here depends on the type of an empty sum: a municipality has at least one zone, and with no weight left the total is nought and the loop has ended."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -20,7 +20,7 @@\n \n     total = sum(rows)\n     other = total - wanted\n-    mass = sum(weights, Fraction(0))\n+    mass = sum(weights, )\n     shares = tuple(w / mass for w in weights)\n     scale = Fraction(total * wanted, other)\n     for _ in range(PEOPLE_BALANCING_STEPS):"
+reason = "The items are exact fractions, so a start of the whole number nought gives the same sum. Nothing here depends on the type of an empty sum: a municipality has at least one zone, and with no weight left the total is nought and the loop has ended."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -26,7 +26,7 @@\n     for _ in range(PEOPLE_BALANCING_STEPS):\n         fitted = tuple(\n             n * scale * w / (n + scale * w) if n else Fraction(0)\n-            for n, w in zip(rows, shares, strict=True)\n+            for n, w in zip(rows, shares, strict=None)\n         )\n         current = sum(fitted, Fraction(0))\n         updated = ("
+reason = "Both sides always have the same length: shares has one item for each weight, and _housing builds rows and weights from the same residents mapping. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -26,7 +26,7 @@\n     for _ in range(PEOPLE_BALANCING_STEPS):\n         fitted = tuple(\n             n * scale * w / (n + scale * w) if n else Fraction(0)\n-            for n, w in zip(rows, shares, strict=True)\n+            for n, w in zip(rows, shares, )\n         )\n         current = sum(fitted, Fraction(0))\n         updated = ("
+reason = "Both sides always have the same length: shares has one item for each weight, and _housing builds rows and weights from the same residents mapping. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -26,7 +26,7 @@\n     for _ in range(PEOPLE_BALANCING_STEPS):\n         fitted = tuple(\n             n * scale * w / (n + scale * w) if n else Fraction(0)\n-            for n, w in zip(rows, shares, strict=True)\n+            for n, w in zip(rows, shares, strict=False)\n         )\n         current = sum(fitted, Fraction(0))\n         updated = ("
+reason = "Both sides always have the same length: shares has one item for each weight, and _housing builds rows and weights from the same residents mapping. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -28,7 +28,7 @@\n             n * scale * w / (n + scale * w) if n else Fraction(0)\n             for n, w in zip(rows, shares, strict=True)\n         )\n-        current = sum(fitted, Fraction(0))\n+        current = sum(fitted, )\n         updated = (\n             scale * wanted * (total - current) / (other * current)\n         ).limit_denominator(PEOPLE_SCALE_DENOMINATOR)"
+reason = "The items are exact fractions, so a start of the whole number nought gives the same sum. Nothing here depends on the type of an empty sum: a municipality has at least one zone, and with no weight left the total is nought and the loop has ended."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -32,7 +32,7 @@\n         updated = (\n             scale * wanted * (total - current) / (other * current)\n         ).limit_denominator(PEOPLE_SCALE_DENOMINATOR)\n-        if current == wanted or updated == scale:\n+        if current == wanted and updated == scale:\n             break\n         scale = updated"
+reason = "Every scale after the first has a bounded denominator, so there current == wanted makes the update return the same scale and both parts hold together. The first scale may have a larger denominator, and the update may then round it. But the first fit is exact only when the weights are proportional to the people of the rows; then every scale gives a proportional fit, and the final correction moves it to the same exact one. At updated == scale alone, a further step repeats the same numbers up to the last step. So the result is the same."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -40,7 +40,7 @@\n     # occupancy (shortfall) or zero (excess), preserving every structural zero.\n     if current == wanted:\n         return fitted\n-    endpoint = room if current < wanted else (Fraction(0),) * len(rows)\n+    endpoint = room if current <= wanted else (Fraction(0),) * len(rows)\n     fraction = (wanted - current) / (sum(endpoint, Fraction(0)) - current)\n     return tuple(\n         v + fraction * (end - v) for v, end in zip(fitted, endpoint, strict=True)"
+reason = "The function has already returned when current equals wanted, so the two comparisons never differ here."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -41,7 +41,7 @@\n     if current == wanted:\n         return fitted\n     endpoint = room if current < wanted else (Fraction(0),) * len(rows)\n-    fraction = (wanted - current) / (sum(endpoint, Fraction(0)) - current)\n+    fraction = (wanted - current) / (sum(endpoint, ) - current)\n     return tuple(\n         v + fraction * (end - v) for v, end in zip(fitted, endpoint, strict=True)\n     )"
+reason = "The items are exact fractions, so a start of the whole number nought gives the same sum. Nothing here depends on the type of an empty sum: a municipality has at least one zone, and with no weight left the total is nought and the loop has ended."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -43,5 +43,5 @@\n     endpoint = room if current < wanted else (Fraction(0),) * len(rows)\n     fraction = (wanted - current) / (sum(endpoint, Fraction(0)) - current)\n     return tuple(\n-        v + fraction * (end - v) for v, end in zip(fitted, endpoint, strict=True)\n+        v + fraction * (end - v) for v, end in zip(fitted, endpoint, strict=None)\n     )"
+reason = "Both sides always have the same length: fitted has one item for each row, and endpoint is either room, one item for each row, or as many noughts as there are rows. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -43,5 +43,5 @@\n     endpoint = room if current < wanted else (Fraction(0),) * len(rows)\n     fraction = (wanted - current) / (sum(endpoint, Fraction(0)) - current)\n     return tuple(\n-        v + fraction * (end - v) for v, end in zip(fitted, endpoint, strict=True)\n+        v + fraction * (end - v) for v, end in zip(fitted, endpoint, )\n     )"
+reason = "Both sides always have the same length: fitted has one item for each row, and endpoint is either room, one item for each row, or as many noughts as there are rows. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -43,5 +43,5 @@\n     endpoint = room if current < wanted else (Fraction(0),) * len(rows)\n     fraction = (wanted - current) / (sum(endpoint, Fraction(0)) - current)\n     return tuple(\n-        v + fraction * (end - v) for v, end in zip(fitted, endpoint, strict=True)\n+        v + fraction * (end - v) for v, end in zip(fitted, endpoint, strict=False)\n     )"
+reason = "Both sides always have the same length: fitted has one item for each row, and endpoint is either room, one item for each row, or as many noughts as there are rows. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -10,7 +10,7 @@\n     )\n     fitted = _labour(rows, weights, labour)\n     share = (\n-        Fraction(family, family + institution) if family + institution else Fraction(0)\n+        Fraction(family, family + institution) if family + institution else Fraction(1)\n     )\n     matrix = tuple(\n         ((n - value) * share, value, (n - value) * (1 - share))"
+reason = "With no family and no institution place every resident of the municipality is in labour housing, so each n - value is nought and the share multiplies nought."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -14,6 +14,6 @@\n     )\n     matrix = tuple(\n         ((n - value) * share, value, (n - value) * (1 - share))\n-        for n, value in zip(rows, fitted, strict=True)\n+        for n, value in zip(rows, fitted, strict=None)\n     )\n     return controlled_round(matrix, rows, columns)"
+reason = "Both sides always have the same length: _labour returns one item for each row on each of its ways out. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -14,6 +14,6 @@\n     )\n     matrix = tuple(\n         ((n - value) * share, value, (n - value) * (1 - share))\n-        for n, value in zip(rows, fitted, strict=True)\n+        for n, value in zip(rows, fitted, )\n     )\n     return controlled_round(matrix, rows, columns)"
+reason = "Both sides always have the same length: _labour returns one item for each row on each of its ways out. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -14,6 +14,6 @@\n     )\n     matrix = tuple(\n         ((n - value) * share, value, (n - value) * (1 - share))\n-        for n, value in zip(rows, fitted, strict=True)\n+        for n, value in zip(rows, fitted, strict=False)\n     )\n     return controlled_round(matrix, rows, columns)"
+reason = "Both sides always have the same length: _labour returns one item for each row on each of its ways out. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -7,7 +7,7 @@\n         groups = _split(employed, data.occupations_2020[z], _OCCUPATIONS)\n         sectors = _split(employed, data.sectors_2020[z], _SECTORS)\n         joint = _product(tuple(groups.values()), tuple(sectors.values()))\n-        for occupation, row in zip(groups, joint, strict=True):\n+        for occupation, row in zip(groups, joint, strict=None):\n             for employer, count in zip(sectors, row, strict=True):\n                 if count:\n                     jobs[occupation, employer] = count"
+reason = "Both sides always have the same length: _product returns one row for each of the group counts it is handed, in their order. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -7,7 +7,7 @@\n         groups = _split(employed, data.occupations_2020[z], _OCCUPATIONS)\n         sectors = _split(employed, data.sectors_2020[z], _SECTORS)\n         joint = _product(tuple(groups.values()), tuple(sectors.values()))\n-        for occupation, row in zip(groups, joint, strict=True):\n+        for occupation, row in zip(groups, joint, ):\n             for employer, count in zip(sectors, row, strict=True):\n                 if count:\n                     jobs[occupation, employer] = count"
+reason = "Both sides always have the same length: _product returns one row for each of the group counts it is handed, in their order. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -7,7 +7,7 @@\n         groups = _split(employed, data.occupations_2020[z], _OCCUPATIONS)\n         sectors = _split(employed, data.sectors_2020[z], _SECTORS)\n         joint = _product(tuple(groups.values()), tuple(sectors.values()))\n-        for occupation, row in zip(groups, joint, strict=True):\n+        for occupation, row in zip(groups, joint, strict=False):\n             for employer, count in zip(sectors, row, strict=True):\n                 if count:\n                     jobs[occupation, employer] = count"
+reason = "Both sides always have the same length: _product returns one row for each of the group counts it is handed, in their order. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -8,7 +8,7 @@\n         sectors = _split(employed, data.sectors_2020[z], _SECTORS)\n         joint = _product(tuple(groups.values()), tuple(sectors.values()))\n         for occupation, row in zip(groups, joint, strict=True):\n-            for employer, count in zip(sectors, row, strict=True):\n+            for employer, count in zip(sectors, row, strict=None):\n                 if count:\n                     jobs[occupation, employer] = count\n     inactive = sum(homes) - employed"
+reason = "Both sides always have the same length: each row of _product has one item for each of the sector counts it is handed. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -8,7 +8,7 @@\n         sectors = _split(employed, data.sectors_2020[z], _SECTORS)\n         joint = _product(tuple(groups.values()), tuple(sectors.values()))\n         for occupation, row in zip(groups, joint, strict=True):\n-            for employer, count in zip(sectors, row, strict=True):\n+            for employer, count in zip(sectors, row, ):\n                 if count:\n                     jobs[occupation, employer] = count\n     inactive = sum(homes) - employed"
+reason = "Both sides always have the same length: each row of _product has one item for each of the sector counts it is handed. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -8,7 +8,7 @@\n         sectors = _split(employed, data.sectors_2020[z], _SECTORS)\n         joint = _product(tuple(groups.values()), tuple(sectors.values()))\n         for occupation, row in zip(groups, joint, strict=True):\n-            for employer, count in zip(sectors, row, strict=True):\n+            for employer, count in zip(sectors, row, strict=False):\n                 if count:\n                     jobs[occupation, employer] = count\n     inactive = sum(homes) - employed"
+reason = "Both sides always have the same length: each row of _product has one item for each of the sector counts it is handed. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -16,7 +16,7 @@\n         jobs[None, None] = inactive\n     result = []\n     by_home = _product(homes, tuple(jobs.values()))\n-    for home, row in zip(KINDS, by_home, strict=True):\n+    for home, row in zip(KINDS, by_home, strict=None):\n         for (group, sector), count in zip(jobs, row, strict=True):\n             if count:\n                 result.append("
+reason = "Both sides always have the same length: homes has one item for each of the three kinds, and _product returns one row for each. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -16,7 +16,7 @@\n         jobs[None, None] = inactive\n     result = []\n     by_home = _product(homes, tuple(jobs.values()))\n-    for home, row in zip(KINDS, by_home, strict=True):\n+    for home, row in zip(KINDS, by_home, ):\n         for (group, sector), count in zip(jobs, row, strict=True):\n             if count:\n                 result.append("
+reason = "Both sides always have the same length: homes has one item for each of the three kinds, and _product returns one row for each. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -16,7 +16,7 @@\n         jobs[None, None] = inactive\n     result = []\n     by_home = _product(homes, tuple(jobs.values()))\n-    for home, row in zip(KINDS, by_home, strict=True):\n+    for home, row in zip(KINDS, by_home, strict=False):\n         for (group, sector), count in zip(jobs, row, strict=True):\n             if count:\n                 result.append("
+reason = "Both sides always have the same length: homes has one item for each of the three kinds, and _product returns one row for each. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -17,7 +17,7 @@\n     result = []\n     by_home = _product(homes, tuple(jobs.values()))\n     for home, row in zip(KINDS, by_home, strict=True):\n-        for (group, sector), count in zip(jobs, row, strict=True):\n+        for (group, sector), count in zip(jobs, row, strict=None):\n             if count:\n                 result.append(\n                     ResidentCount("
+reason = "Both sides always have the same length: each row of _product has one item for each of the job counts it is handed. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -17,7 +17,7 @@\n     result = []\n     by_home = _product(homes, tuple(jobs.values()))\n     for home, row in zip(KINDS, by_home, strict=True):\n-        for (group, sector), count in zip(jobs, row, strict=True):\n+        for (group, sector), count in zip(jobs, row, ):\n             if count:\n                 result.append(\n                     ResidentCount("
+reason = "Both sides always have the same length: each row of _product has one item for each of the job counts it is handed. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -17,7 +17,7 @@\n     result = []\n     by_home = _product(homes, tuple(jobs.values()))\n     for home, row in zip(KINDS, by_home, strict=True):\n-        for (group, sector), count in zip(jobs, row, strict=True):\n+        for (group, sector), count in zip(jobs, row, strict=False):\n             if count:\n                 result.append(\n                     ResidentCount("
+reason = "Both sides always have the same length: each row of _product has one item for each of the job counts it is handed. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -5,7 +5,7 @@\n     for m, residents in _zone_targets(data).items():\n         workers = _employed(data, residents, data.employed[m])\n         homes = _housing(data, m, residents)\n-        for z, row in zip(residents, homes, strict=True):\n+        for z, row in zip(residents, homes, strict=None):\n             counts[z] = _zone_counts(data, z, row, workers[z])\n         if data.covered is not None:\n             covered = data.covered[m]"
+reason = "Both sides always have the same length: _housing returns one row for each zone of the residents mapping, in its order. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -5,7 +5,7 @@\n     for m, residents in _zone_targets(data).items():\n         workers = _employed(data, residents, data.employed[m])\n         homes = _housing(data, m, residents)\n-        for z, row in zip(residents, homes, strict=True):\n+        for z, row in zip(residents, homes, ):\n             counts[z] = _zone_counts(data, z, row, workers[z])\n         if data.covered is not None:\n             covered = data.covered[m]"
+reason = "Both sides always have the same length: _housing returns one row for each zone of the residents mapping, in its order. So zip gives the same pairs whether strict is True, False, None or left out."
+
+[[survivors]]
+module = "custodian/src/eii_custodian/worldgen/residence/people.py"
+mutation = "--- src/eii_custodian/worldgen/residence/people.py\n+++ src/eii_custodian/worldgen/residence/people.py\n@@ -5,7 +5,7 @@\n     for m, residents in _zone_targets(data).items():\n         workers = _employed(data, residents, data.employed[m])\n         homes = _housing(data, m, residents)\n-        for z, row in zip(residents, homes, strict=True):\n+        for z, row in zip(residents, homes, strict=False):\n             counts[z] = _zone_counts(data, z, row, workers[z])\n         if data.covered is not None:\n             covered = data.covered[m]"
+reason = "Both sides always have the same length: _housing returns one row for each zone of the residents mapping, in its order. So zip gives the same pairs whether strict is True, False, None or left out."
