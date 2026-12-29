@@ -21,6 +21,11 @@ from eii_custodian.worldgen.employment.constants import (
     STOCK_YEAR,
     WINDOW_MONTHS,
 )
+from eii_custodian.worldgen.employment.gender import (
+    ABSENT_GENDER,
+    PreparedGender,
+    draw_gender,
+)
 from eii_custodian.worldgen.employment.identifiers import IdentifierSequence
 from eii_custodian.worldgen.employment.inputs import FlowRates, WorldRefusal
 from eii_custodian.worldgen.employment.stock import (
@@ -32,7 +37,13 @@ from eii_custodian.worldgen.employment.stock import (
 )
 from eii_custodian.worldgen.employment.streams import stream
 
-SPELL_STREAMS = ("spell_starts", "spell_jobs", "spell_movers", "spell_nationality")
+SPELL_STREAMS = (
+    "spell_starts",
+    "spell_jobs",
+    "spell_movers",
+    "spell_nationality",
+    "spell_gender",
+)
 
 
 @dataclass(frozen=True)
@@ -64,7 +75,7 @@ class CompanyMonths:
         return "CompanyMonths()"
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, repr=False)
 class Spell:
     row: Mapping[str, str]
     place: str
@@ -154,7 +165,7 @@ def flow_table(size: int, openings: Mapping[int, int], rates: FlowRates) -> Flow
     return FlowTable(flows, added, excess)
 
 
-@dataclass(slots=True)
+@dataclass(slots=True, repr=False)
 class _Current:
     row: dict[str, str]
     place: str
@@ -281,7 +292,10 @@ def derive_spells(
     groups: WorkerGroups,
     *,
     seed: str,
+    gender: PreparedGender = ABSENT_GENDER,
 ) -> SpellWalk:
+    if december.sidecar["gender"]["status"] != gender.status:
+        raise WorldRefusal("GENDER_COVERAGE_MISMATCH")
     if any(
         company.last is not None and 1 <= company.last < WINDOW_MONTHS
         for company in companies.values()
@@ -297,6 +311,7 @@ def derive_spells(
     jobs_rng = stream(seed, "spell_jobs")
     movers_rng = stream(seed, "spell_movers")
     nationality_rng = stream(seed, "spell_nationality")
+    gender_rng = stream(seed, "spell_gender")
     sequence = IdentifierSequence(
         seed, "P", dict(december.sidecar["continuation"]["P"])
     )
@@ -331,12 +346,19 @@ def derive_spells(
             original = current[target]
             row = dict(original.row)
             if target in moved:
+                row["gender"] = current[moved[target]].row["gender"]
                 row["person_id"] = current[moved[target]].row["person_id"]
                 row["nationality_group"] = current[moved[target]].row[
                     "nationality_group"
                 ]
             else:
                 row["person_id"] = sequence.next()
+                row["gender"] = draw_gender(
+                    gender,
+                    row["occupation_group"],
+                    companies[row["establishment_id"]].section or "",
+                    gender_rng,
+                )
                 draw = nationality_rng.randrange(sum(integer_weights))
                 row["nationality_group"] = _select_nationality_group(
                     groups.keys, integer_weights, draw
@@ -364,7 +386,7 @@ def derive_spells(
         table.starts_above_rate,
         redrawn,
     )
-    check_spells(walk, december, companies)
+    check_spells(walk, december, companies, gender=gender)
     return walk
 
 
@@ -387,10 +409,17 @@ def check_spells(
     walk: SpellWalk,
     december: StockResult,
     companies: Mapping[str, CompanyMonths],
+    *,
+    gender: PreparedGender = ABSENT_GENDER,
 ) -> None:
     months: list[list[Mapping[str, str]]] = [[] for _ in range(WINDOW_MONTHS)]
     company_counts: dict[str, Counter[int]] = {}
+    person_gender: dict[str, str] = {}
     for spell in walk.spells:
+        person = spell.row["person_id"]
+        value = spell.row["gender"]
+        if person_gender.setdefault(person, value) != value:
+            raise WorldRefusal("GENDER_COVERAGE_MISMATCH")
         company = spell.row["establishment_id"]
         bounds = companies[company]
         end = spell.last or WINDOW_MONTHS
@@ -420,7 +449,12 @@ def check_spells(
         for establishment, company in companies.items()
     }
     for rows in months:
-        validate_stock(tuple(rows), register_keys)
+        validate_stock(
+            tuple(rows),
+            register_keys,
+            gender_status=gender.status,
+            gender_declaration=gender.declaration,
+        )
     _check_accounts(walk, [len(rows) for rows in months])
 
 

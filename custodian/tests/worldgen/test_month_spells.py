@@ -104,10 +104,15 @@ def world(
                 "occupation_group": str((index // 7) % 4),
                 "employer_sector": "private",
                 "worksite_basis": "unknown",
+                "gender": "",
                 "nationality_group": GROUPS.keys[index % 2],
             }
         )
-    december = StockResult(tuple(rows), (), {"continuation": {"P": people.state()}})
+    december = StockResult(
+        tuple(rows),
+        (),
+        {"continuation": {"P": people.state()}, "gender": {"status": "not_drawn"}},
+    )
     companies = {}
     for index, eid in enumerate(eids):
         first = 18 if index == 1 and late else (None if index == 0 else 0)
@@ -262,9 +267,38 @@ def test_t2_december_files_do_not_move(tmp_path: Path) -> None:
     december = build_december_stock(*inputs, seed="SYN-seed", destination=out)
 
     def digests():
+        # Compare every pre-existing byte after projecting the one new field.
+        import csv
+        import io
+        import json
+
+        from eii_custodian.worldgen.employment.stock import _canonical
+
+        stream = io.StringIO()
+        with (out / "december_stock.csv").open(newline="") as handle:
+            reader = csv.DictReader(handle)
+            columns = [name for name in reader.fieldnames if name != "gender"]
+            writer = csv.DictWriter(stream, columns, lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(
+                {k: v for k, v in row.items() if k != "gender"} for row in reader
+            )
+        stock_bytes = stream.getvalue().encode()
+        sidecar = json.loads((out / "december.json").read_bytes())
+        sidecar.pop("gender")
+        sidecar["streams"].remove("gender")
+        sidecar["tables"]["december_stock.csv"] = hashlib.sha256(
+            stock_bytes
+        ).hexdigest()
+        sidecar.pop("sha256")
+
+        sidecar["sha256"] = hashlib.sha256(_canonical(sidecar)).hexdigest()
         return {
-            name: hashlib.sha256((out / name).read_bytes()).hexdigest()
-            for name in expected
+            "december_stock.csv": hashlib.sha256(stock_bytes).hexdigest(),
+            "december_salary_targets.csv": hashlib.sha256(
+                (out / "december_salary_targets.csv").read_bytes()
+            ).hexdigest(),
+            "december.json": hashlib.sha256(_canonical(sidecar)).hexdigest(),
         }
 
     assert digests() == expected
@@ -756,7 +790,12 @@ def test_t19_a_companys_month_comes_from_the_register() -> None:
         (None, None),
     ]
     december = StockResult(
-        (), (), {"continuation": {"P": IdentifierSequence(SEED, "P").state()}}
+        (),
+        (),
+        {
+            "continuation": {"P": IdentifierSequence(SEED, "P").state()},
+            "gender": {"status": "not_drawn"},
+        },
     )
     walk = derive_spells(december, found, DEFAULT, GROUPS, seed=SEED)
     assert walk.companies_without_date == 1

@@ -1,0 +1,436 @@
+"""Whole-manifest SYN-06/69/83 gate, independent of private table contents.
+
+Existing mixed producer metadata and computed-vector declarations are named
+reconciliation gaps. They are never silently skipped or treated as scalars.
+T12 owns that reconciliation; this module changes none of its inputs.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+from types import MappingProxyType
+from typing import Any, cast
+
+import yaml
+
+from eii_custodian.mobility.models import DIAL, CacheEntry, VerifiedPublicCache
+from eii_custodian.publicdata.fetch.registry import Entry, RegistryError, load_registry
+from eii_custodian.worldgen.employment.inputs import WorldRefusal
+from eii_custodian.worldgen.sealed import (
+    json_object,
+    sha256,
+    valid_hash,
+)
+
+REFUSALS = frozenset(
+    {
+        "MANIFEST_ASSUMED_DEPENDENCY",
+        "MANIFEST_CONTRACT_PIN",
+        "MANIFEST_DERIVED_DECLARATION_REQUIRED",
+        "MANIFEST_DUPLICATE",
+        "MANIFEST_METADATA_DECLARATION_REQUIRED",
+        "MANIFEST_MISSING_KEY",
+        "MANIFEST_SHAPE",
+        "MANIFEST_SOURCE_CHAIN",
+    }
+)
+
+
+class ManifestError(WorldRefusal):
+    """Only manifest refusals cross this boundary."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(
+            code if type(code) is str and code in REFUSALS else "MANIFEST_SHAPE"
+        )
+
+
+_FIELDS = frozenset(
+    {
+        "status",
+        "value",
+        "range",
+        "sweep",
+        "source_ids",
+        "unit",
+        "rule",
+        "affects",
+        "kind",
+        "pinned_to",
+    }
+)
+_PINS = MappingProxyType(
+    {
+        "sched.block_lunch_start": "weekday_lunch",
+        "sched.block_evening_start": "weekday_evening",
+    }
+)
+_METADATA = frozenset({"s4_t04", "s4_t12_fit"})
+
+
+class _UniqueLoader(yaml.SafeLoader):
+    pass
+
+
+def _mapping(loader: _UniqueLoader, node: yaml.MappingNode) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key_node, value_node in node.value:
+        key = loader.construct_object(key_node, deep=True)
+        if type(key) is not str or key in result or key == "<<":
+            raise ManifestError("MANIFEST_DUPLICATE")
+        result[key] = loader.construct_object(value_node, deep=True)
+    return result
+
+
+_UniqueLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _mapping)
+
+
+def _decimal(loader: _UniqueLoader, node: yaml.ScalarNode) -> Decimal:
+    return Decimal(loader.construct_scalar(node))
+
+
+_UniqueLoader.add_constructor("tag:yaml.org,2002:float", _decimal)
+
+
+@dataclass(frozen=True, repr=False)
+class PublicAnchor:
+    source_id: str
+    publisher: str
+    dataset: str
+    url: str
+    licence: str
+    retrieved_on: str
+    sha256: str
+    payload: bytes
+    receipt: bytes
+
+    def verify(self) -> None:
+        fields = {
+            key: getattr(self, key)
+            for key in (
+                "source_id",
+                "publisher",
+                "dataset",
+                "url",
+                "licence",
+                "retrieved_on",
+                "sha256",
+            )
+        }
+        try:
+            if not (
+                any(type(v) is not str or not v.strip() for v in fields.values())
+                or not self.url.startswith("https://")
+                or not valid_hash(self.sha256)
+                or type(self.payload) is not bytes
+                or type(self.receipt) is not bytes
+                or sha256(self.payload) != self.sha256
+                or date.fromisoformat(self.retrieved_on).isoformat()
+                != self.retrieved_on
+                or json_object(self.receipt, "MANIFEST_SOURCE_CHAIN") != fields
+            ):
+                return
+        except (ValueError, TypeError, AttributeError):
+            pass
+        raise ManifestError("MANIFEST_SOURCE_CHAIN")
+
+
+@dataclass(frozen=True, slots=True)
+class Parameter:
+    key: str
+    status: str
+    value: str | int | bool | Decimal
+    source_ids: tuple[str, ...]
+    sweep: tuple[str | int | bool | Decimal, ...]
+
+
+@dataclass(frozen=True)
+class Manifest:
+    sha256: str
+    parameters: tuple[Parameter, ...] = field(repr=False)
+
+    def parameter(self, key: str) -> Parameter:
+        for entry in self.parameters:
+            if entry.key == key:
+                return entry
+        raise ManifestError("MANIFEST_MISSING_KEY")
+
+
+def _scalar(value: object) -> bool:
+    return (
+        type(value) in {str, int, bool, Decimal}
+        and (type(value) is not str or bool(value.strip()))
+        and (not isinstance(value, Decimal) or value.is_finite())
+    )
+
+
+def _bounds(value: str | int | bool | Decimal) -> Decimal | str:
+    try:
+        number = Decimal(str(value))
+        if not number.is_finite():
+            raise ManifestError("MANIFEST_SHAPE")
+        return number
+    except InvalidOperation:
+        return str(value)
+
+
+def _assumed(key: str, row: dict[str, Any]) -> tuple[str | int | bool | Decimal, ...]:
+    if row.get("source_ids") or ("pinned_to" in row and key not in _PINS):
+        raise ManifestError("MANIFEST_SHAPE")
+    if key in _PINS:
+        situation = _PINS[key]
+        windows = tuple(
+            hours
+            for label, _day, _summer, hours in DIAL
+            if label == situation
+            or (key == "sched.block_evening_start" and label == "friday_evening")
+        )
+        starts = {f"{min(hours):02}:00" for hours in windows}
+        if len(starts) != 1:
+            raise ManifestError("MANIFEST_CONTRACT_PIN")
+        value = starts.pop()
+        if (
+            row.get("value") != value
+            or row.get("pinned_to") != situation
+            or {"range", "sweep"} & row.keys()
+        ):
+            raise ManifestError("MANIFEST_CONTRACT_PIN")
+        return ()
+    bounds, sweep = row.get("range"), row.get("sweep")
+    if type(bounds) is str and " to " in bounds:
+        bounds = bounds.split(" to ")
+    if (
+        type(bounds) is not list
+        or not bounds
+        or type(sweep) is not list
+        or not sweep
+        or any(not _scalar(v) for v in (*bounds, *sweep))
+        or row["value"] not in sweep
+        or any(endpoint not in sweep for endpoint in bounds)
+        or (
+            len(set(map(type, (*bounds, *sweep, row["value"])))) != 1
+            and not all(
+                type(v) in {int, Decimal} for v in (*bounds, *sweep, row["value"])
+            )
+        )
+    ):
+        raise ManifestError("MANIFEST_SHAPE")
+    comparable = [_bounds(v) for v in bounds]
+    current = _bounds(row["value"])
+    clock = re.compile(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]")
+    if all(
+        type(v) is str and clock.fullmatch(v) for v in (*bounds, *sweep, row["value"])
+    ):
+        if not bounds[0] <= row["value"] <= bounds[-1] or any(
+            not bounds[0] <= v <= bounds[-1] for v in sweep
+        ):
+            raise ManifestError("MANIFEST_SHAPE")
+    elif all(type(v) is Decimal for v in comparable):
+        numbers = [v for v in comparable if isinstance(v, Decimal)]
+        if numbers[0] != min(numbers) or numbers[-1] != max(numbers):
+            raise ManifestError("MANIFEST_SHAPE")
+        if not isinstance(current, Decimal) or not min(numbers) <= current <= max(
+            numbers
+        ):
+            raise ManifestError("MANIFEST_SHAPE")
+        for candidate in sweep:
+            measured = _bounds(candidate)
+            if not isinstance(measured, Decimal) or not min(numbers) <= measured <= max(
+                numbers
+            ):
+                raise ManifestError("MANIFEST_SHAPE")
+    elif row["value"] not in bounds or any(v not in bounds for v in sweep):
+        raise ManifestError("MANIFEST_SHAPE")
+    return tuple(sweep)
+
+
+def validate_manifest(body: bytes, sources: tuple[PublicAnchor, ...]) -> Manifest:
+    """Validate all entries before any generator; errors are value free."""
+    if type(body) is not bytes:
+        raise ManifestError("MANIFEST_SHAPE")
+    try:
+        document = yaml.load(body, Loader=_UniqueLoader)
+        if type(document) is not dict or not document or type(sources) is not tuple:
+            raise ManifestError("MANIFEST_SHAPE")
+        anchors: dict[str, PublicAnchor] = {}
+        for source in sources:
+            if type(source) is not PublicAnchor or source.source_id in anchors:
+                raise ManifestError("MANIFEST_SOURCE_CHAIN")
+            source.verify()
+            anchors[source.source_id] = source
+        assumed = {
+            key
+            for key, row in document.items()
+            if type(row) is dict and row.get("status") == "ASSUMED"
+        }
+        parameters = []
+        for key, row in document.items():
+            if key in _METADATA:
+                raise ManifestError("MANIFEST_METADATA_DECLARATION_REQUIRED")
+            if (
+                not re.fullmatch(r"[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+", key)
+                or type(row) is not dict
+                or not row
+                or set(row) - _FIELDS
+            ):
+                raise ManifestError("MANIFEST_SHAPE")
+            if row.get("status") not in {"ANCHORED", "ASSUMED"}:
+                raise ManifestError("MANIFEST_SHAPE")
+            if key in _PINS and row["status"] != "ASSUMED":
+                raise ManifestError("MANIFEST_CONTRACT_PIN")
+            if row["status"] == "ANCHORED" and "value" not in row and "rule" in row:
+                raise ManifestError("MANIFEST_DERIVED_DECLARATION_REQUIRED")
+            if "value" not in row or not _scalar(row["value"]):
+                raise ManifestError("MANIFEST_SHAPE")
+            if any(type(row.get(k, "")) is not str for k in ("rule", "unit")):
+                raise ManifestError("MANIFEST_SHAPE")
+            if "kind" in row and row["kind"] not in {"PRIVATE", "Public"}:
+                raise ManifestError("MANIFEST_SHAPE")
+            if "affects" in row and (
+                type(row["affects"]) is not list
+                or any(type(v) is not str or not v for v in row["affects"])
+            ):
+                raise ManifestError("MANIFEST_SHAPE")
+            source_ids = row.get("source_ids", [])
+            if (
+                type(source_ids) is not list
+                or any(type(v) is not str for v in source_ids)
+                or len(set(source_ids)) != len(source_ids)
+            ):
+                raise ManifestError("MANIFEST_SOURCE_CHAIN")
+            if row["status"] == "ANCHORED":
+                if (
+                    not source_ids
+                    or set(source_ids) - anchors.keys()
+                    or {"range", "sweep", "pinned_to"} & row.keys()
+                    or row.get("kind") == "PRIVATE"
+                ):
+                    raise ManifestError("MANIFEST_SOURCE_CHAIN")
+                text = str(row["value"]) + " " + row.get("rule", "")
+                if any(
+                    re.search(r"(?<![\w.])" + re.escape(name) + r"(?![\w.])", text)
+                    for name in assumed
+                ):
+                    raise ManifestError("MANIFEST_ASSUMED_DEPENDENCY")
+                sweep: tuple[str | int | bool | Decimal, ...] = ()
+            else:
+                sweep = _assumed(key, row)
+            parameters.append(
+                Parameter(key, row["status"], row["value"], tuple(source_ids), sweep)
+            )
+        return Manifest(sha256(body), tuple(sorted(parameters, key=lambda p: p.key)))
+    except ManifestError:
+        raise
+    except (
+        ValueError,
+        TypeError,
+        KeyError,
+        AttributeError,
+        yaml.YAMLError,
+        RecursionError,
+        UnicodeError,
+        ArithmeticError,
+    ):
+        pass
+    # Raise outside the handler so the parser and its input are not chained.
+    raise ManifestError("MANIFEST_SHAPE")
+
+
+@dataclass(frozen=True, repr=False)
+class _RegistryBytes:
+    """Feed admitted bytes to the existing file loader without opening a path."""
+
+    body: bytes
+
+    def read_text(self, encoding: str = "utf-8") -> str:
+        return self.body.decode(encoding)
+
+
+def anchor_from_cache(
+    cache: VerifiedPublicCache,
+    entry: Entry,
+    payload: CacheEntry,
+    receipt: CacheEntry,
+    registry: CacheEntry,
+) -> PublicAnchor:
+    """Adapt T09-admitted bytes and the existing S2 registry/receipt contract.
+
+    Registry must be a frozen dependency; payload and receipt are members.
+    Attribution comes only from the validated registry bytes and receipt.
+    """
+    try:
+        if type(cache) is not VerifiedPublicCache or type(entry) is not Entry:
+            raise ManifestError("MANIFEST_SOURCE_CHAIN")
+        if (
+            any(type(item) is not CacheEntry for item in (payload, receipt, registry))
+            or payload not in cache.members
+            or receipt not in cache.members
+            or registry not in cache.dependencies
+        ):
+            raise ManifestError("MANIFEST_SOURCE_CHAIN")
+        contents = dict(cache.contents)
+        registry_body = contents[registry.name]
+        if sha256(registry_body) != registry.sha256:
+            raise ManifestError("MANIFEST_SOURCE_CHAIN")
+        entries = load_registry(cast(Path, _RegistryBytes(registry_body)))
+        selected = next(
+            (
+                item
+                for item in entries
+                if item.key == entry.key and item.source_id == entry.source_id
+            ),
+            None,
+        )
+        if selected is None or selected != entry:
+            raise ManifestError("MANIFEST_SOURCE_CHAIN")
+        body = contents[payload.name]
+        sidecar = json_object(contents[receipt.name], "MANIFEST_SOURCE_CHAIN")
+        if (
+            sha256(body) != payload.sha256
+            or sha256(contents[receipt.name]) != receipt.sha256
+            or sidecar.get("source_id") != selected.source_id
+            or sidecar.get("key") != selected.key
+            or sidecar.get("publisher") != selected.publisher
+            or sidecar.get("title_en") != selected.title_en
+            or sidecar.get("licence_id") != selected.licence_id
+            or sidecar.get("sha256") != payload.sha256
+            or sidecar.get("bytes") != len(body)
+            or sidecar.get("switched_off") is not False
+        ):
+            raise ManifestError("MANIFEST_SOURCE_CHAIN")
+        retrieved = sidecar["retrieved_utc"]
+        from datetime import datetime
+
+        datetime.strptime(retrieved, "%Y-%m-%dT%H:%M:%SZ")
+        fields = dict(
+            source_id=selected.source_id,
+            publisher=selected.publisher,
+            dataset=selected.title_en,
+            url=sidecar["fetch_url"],
+            licence=selected.licence_id,
+            retrieved_on=retrieved.split("T")[0],
+            sha256=payload.sha256,
+        )
+        from eii_custodian.worldgen.sealed import canonical
+
+        result = PublicAnchor(**fields, payload=body, receipt=canonical(fields))
+        result.verify()
+        return result
+    except ManifestError:
+        raise
+    except (
+        ValueError,
+        TypeError,
+        KeyError,
+        AttributeError,
+        RegistryError,
+        RecursionError,
+        ArithmeticError,
+        UnicodeError,
+    ):
+        pass
+    raise ManifestError("MANIFEST_SOURCE_CHAIN")

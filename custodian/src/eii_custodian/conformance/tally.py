@@ -118,9 +118,11 @@ class Tally:
         if table is not None and index is not None:
             self._mark(table, index)
 
-    def once(self, rule_id: str, reason: str) -> None:
-        """Record a defect that is not a per-row count."""
-        self._say((rule_id, reason), True, None)
+    def once(self, rule_id: str, reason: str, index: int | None = None) -> None:
+        """Record one reason at its row, without marking or counting that row."""
+        if index is not None and index < 0:
+            raise ValueError("the row index must be nonnegative")
+        self._say((rule_id, reason), True, index)
 
     def note(self, rule_id: str, reason: str, count: int) -> None:
         """Record a count that is not itself a refusal."""

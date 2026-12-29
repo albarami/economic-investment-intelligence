@@ -155,7 +155,7 @@ def test_mapping_required_and_uncovered(tmp_path):
         "street",
         "building",
         "sex",
-        "gender",
+        "worker_gender",
         "age",
         "origin",
         "language",

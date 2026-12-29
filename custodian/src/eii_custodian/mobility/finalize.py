@@ -49,6 +49,7 @@ def finalize_aggregates(
             tuple(label for _, _, label in EVENT_SOURCES),
         )
     result = CubeResult()
+    result.dated_events = inputs.dated_events
     result.movement_base_a = inputs.gate.movement_base_a
     result.movement_base_b = inputs.gate.movement_base_b
     result.parameter_set = inputs.gate.export_parameter_set

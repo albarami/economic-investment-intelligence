@@ -9,6 +9,8 @@ STOCK_YEAR = 2025
 STOCK_MONTH = 12
 # Document 05 section 9 F16: two central observations define an even median.
 MEDIAN_DIVISOR = 2
+# Decision 0219 items 2 and 3: percentage points to dimensionless housing share.
+HOUSING_POINTS_SCALE = 100
 # ISIC Rev.4: a division is two digits; a class is four digits.
 ISIC_DIVISION_LENGTH = 2
 ISIC_CLASS_LENGTH = 4
@@ -83,3 +85,37 @@ BARE_ELEVEN_LENGTH = 11
 # ASSUMPTION: no residence volume envelope is declared in docs/03 section 6.4.
 # This bound is the invented fixture's own ceiling, not a population figure.
 FIXTURE_VOLUME_ENVELOPE = 4
+
+# S4-T05 unsigned input record: a named value and an opened file are pairs, and a
+# file place has a root and at least one part below it.
+RECORD_PAIR = 2
+RECORD_FILE_PLACE_PARTS = 2
+
+# S4-T12 structural arithmetic and accepted fit rules; no input cell values.
+# Decision 0062 binding condition 5: pairs, half ranks and percentage conversion.
+
+FIT_PAIR = 2
+FIT_HALF = Fraction(1, FIT_PAIR)
+FIT_PERCENT_SCALE = 100
+# Decision 0062 rule B: fixed fit-wide alpha, divided equally over two tails.
+FIT_ALPHA_DENOMINATOR = 20
+# Decision 0062 values 7 and 8: the source-row minimum of the LOO method.
+FIT_MIN_SHAPE_ROWS = 3
+# Decision 0062 value 1: source classes, coverage floor and fixed point band.
+FIT_PUBLIC_CLASS_COUNT = 7
+FIT_SIZE_FLOOR = 1000
+FIT_SIZE_POINTS = 2
+# Document 05 F12 and SYN-28: the original occupation groups, without unmapped.
+FIT_OCCUPATION_GROUPS = 9
+# Document 05 F7/F8, F11, F13 and F15; decision 0062 values 5 and 6.
+FIT_ZONE_SHARE_BAND = Fraction(2, FIT_PERCENT_SCALE)
+FIT_MEAN_BAND = Fraction(1, 10)
+FIT_RESTAURANT_BAND = Fraction(15, FIT_PERCENT_SCALE)
+FIT_F15_BAND = Fraction(1, 10)
+# Document 05 section 16: unchanged hold-out limits, independent of fit K.
+FIT_H1_THRESHOLD = Fraction(8, 10)
+FIT_H2_THRESHOLD = Fraction(6, 10)
+FIT_H3_BAND = Fraction(3, 10)
+# Decision 0050 items 1 to 3: unchanged residence-quality limits.
+FIT_RESOLVED_MIN = Fraction(97, FIT_PERCENT_SCALE)
+FIT_UNKNOWN_LIMIT = Fraction(2, FIT_PERCENT_SCALE)

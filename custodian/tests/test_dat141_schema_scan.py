@@ -240,6 +240,27 @@ def _allowed(
         allowed.add("nationality_group")
     if "establishment" in tokens or {"register", "company"} <= tokens:
         allowed.add("establishment_nationality")
+    employment_fields = {
+        (
+            "custodian/src/eii_custodian/worldgen/employment/stock.py",
+            "DECEMBER_SPELL_COLUMNS",
+        ),
+        (
+            "contracts/employment.v1/employment_spell.schema.json",
+            "employment_spell.schema",
+        ),
+    }
+    path = Path(schema.path)
+    if (
+        path.is_relative_to(repository)
+        and (path.relative_to(repository).as_posix(), schema.name) in employment_fields
+        and "gender" in schema.fields
+        and not any(
+            field != "gender" and "gender" in _admission_names(field)
+            for field in schema.fields
+        )
+    ):
+        allowed.add("gender")
     if "protected" in contexts and "released" not in tokens:
         allowed.clear()
     allowed |= _swap_fields(schema, repository)
@@ -255,6 +276,24 @@ def _allowed(
         allowed |= MOVEMENT_ALLOWED
     allowed |= _input_fields(schema, repository, MOVEMENT_INPUTS, CALIBRATION_INPUTS)
     return frozenset(allowed)
+
+
+@pytest.mark.parametrize(
+    "field", ["gender", "gender_ar", "employment_gender", "genders"]
+)
+@pytest.mark.parametrize("record", ["DECEMBER_SPELL_COLUMNS", "OtherWorker"])
+def test_employment_gender_scan_has_one_exact_name(field: str, record: str) -> None:
+    relative = "custodian/src/eii_custodian/worldgen/employment/stock.py"
+    schema = Schema(
+        str(REPO / relative),
+        record,
+        (field,),
+        "python",
+        _tokens(relative) + _tokens(record),
+    )
+    assert bool(_violations(schema, REPO)) == (
+        field != "gender" or record != "DECEMBER_SPELL_COLUMNS"
+    )
 
 
 def _singular(word: str) -> str:
@@ -1236,9 +1275,10 @@ def test_a_personal_field_in_a_json_contract_fails(
 ) -> None:
     """A planted personal field in a copied JSON contract fails."""
     root = _copy_contracts(tmp_path)
+    assert not scan_tree((root,), repository=tmp_path).violations
     path = root / relative
     _plant_property(path, field)
-    scan = scan_tree((root,))
+    scan = scan_tree((root,), repository=tmp_path)
     assert any(
         item.path == str(path) and item.field == field and item.category == category
         for item in scan.violations

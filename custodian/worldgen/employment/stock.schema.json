@@ -21,7 +21,8 @@
           "occupation_group",
           "employer_sector",
           "worksite_basis",
-          "nationality_group"
+          "nationality_group",
+          "gender"
         ],
         "properties": {
           "person_id": {
@@ -43,6 +44,9 @@
             "type": "string"
           },
           "nationality_group": {
+            "type": "string"
+          },
+          "gender": {
             "type": "string"
           }
         }
@@ -93,7 +97,8 @@
         "tables",
         "sha256",
         "pooled_sources",
-        "pooled_weightings"
+        "pooled_weightings",
+        "gender"
       ],
       "properties": {
         "version": {
@@ -128,6 +133,36 @@
         },
         "pooled_weightings": {
           "type": "object"
+        },
+        "gender": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "method",
+            "version"
+          ],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "drawn",
+                "not_drawn"
+              ]
+            },
+            "method": {
+              "type": "string",
+              "enum": [
+                "employment.gender"
+              ]
+            },
+            "version": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
         }
       }
     }

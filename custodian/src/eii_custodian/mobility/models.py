@@ -8,6 +8,8 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Self
 
+from eii_custodian.mobility.dated import EMPTY_EVENTS, BoundEvents
+
 # Decision 0026 item 11. One constant for both sets. The suite keeps its own floor of 20.
 ACTIVE_MINIMUM = {"A": 20, "B": 30}
 
@@ -82,7 +84,6 @@ CELL_KINDS = (
 )
 S1_UNWRITTEN = frozenset(
     {
-        "pop.within_zone_weight_source",
         "emp.municipal_share_census_weight",
         "mob.rooms_per_hotel_facility",
         "mob.guests_per_occupied_room",
@@ -507,6 +508,7 @@ class PresenceRequest:
     protected_total: Decimal | None = None
     schedule_parts: tuple[Decimal, ...] | None = None
     visitor_seasons: BoundSeasons = EMPTY_SEASONS
+    dated_events: BoundEvents = EMPTY_EVENTS
 
 
 PresenceKey = tuple[int, str, bool, int]
@@ -739,3 +741,24 @@ class VerifiedPublicCache:
             if key == name:
                 return body
         raise MobilityRefusal("cache_identity_mismatch")
+
+
+@dataclass(frozen=True)
+class ArrivalsAnchor:
+    """One source table's categories summed on its own geography and period."""
+
+    source: SourceChain
+    table: str
+    period: str
+    geography: str
+    period_start: str
+    period_end: str
+    categories: tuple[tuple[str, Decimal], ...]
+
+    @property
+    def total(self) -> Decimal:
+        """Public arrivals, a flow; never a person stock or a movement denominator."""
+        total = Decimal(0)
+        for _category, count in self.categories:
+            total = EXACT.add(total, count)
+        return total

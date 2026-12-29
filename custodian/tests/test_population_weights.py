@@ -215,7 +215,7 @@ def test_the_real_manifest_holds_the_one_pop_entry():
     from eii_custodian.worldgen.population_weights import read_parameters
 
     assert read_parameters(MANIFEST).source_id == SOURCE
-    assert "pop.within_zone_weight_source" not in yaml.safe_load(MANIFEST.read_bytes())
+    assert "pop.within_zone_weight_source" in yaml.safe_load(MANIFEST.read_bytes())
 
 
 def test_coverage_policy_belongs_to_the_wage_reader(tmp_path):

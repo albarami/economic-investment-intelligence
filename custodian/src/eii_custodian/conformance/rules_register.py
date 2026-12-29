@@ -9,6 +9,8 @@ from eii_custodian.conformance.constants import (
     ADDRESS_RESOLVED_MINIMUM,
     INTERNATIONAL_VISITORS,
     LEGACY_SPARE_PARTS_CODE,
+    TABLE_ORDINALS,
+    Step,
 )
 from eii_custodian.conformance.locate import repository_root
 from eii_custodian.conformance.models import FeedDependencies, NationalityList
@@ -70,11 +72,13 @@ def check_register(
     entities = tables.get("legal_entity", ())
     establishments = tables.get("establishment", ())
     activities = tables.get("establishment_activity", ())
+    tally.at(Step.REGISTER_REGISTRATION_ROWS, TABLE_ORDINALS["establishment"])
     registrations: dict[tuple[str, str], list[int]] = {}
     for index, row in enumerate(establishments):
         if row.get("registration_number", ""):
             key = (row.get("as_of_date", ""), row["registration_number"])
             registrations.setdefault(key, []).append(index)
+    tally.at(Step.REGISTER_REGISTRATION_GROUPS, TABLE_ORDINALS["establishment"])
     for indices in registrations.values():
         if len({establishments[i].get("establishment_id", "") for i in indices}) > 1:
             for index in indices:
@@ -114,26 +118,31 @@ def _links(
     establishments: tuple[Row, ...],
     dependencies: FeedDependencies,
 ) -> None:
+    tally.at(Step.REGISTER_LINK_ENTITIES, TABLE_ORDINALS["legal_entity"])
     by_month: dict[str, set[str]] = {}
     for row in entities:
         by_month.setdefault(row.get("as_of_date", ""), set()).add(
             row.get("legal_entity_id", "")
         )
+    tally.at(Step.REGISTER_LINK_ESTABLISHMENTS, TABLE_ORDINALS["establishment"])
     for index, row in enumerate(establishments):
         if row.get("legal_entity_id", "") not in by_month.get(
             row.get("as_of_date", ""), set()
         ):
             tally.hit("DAT-20", "LEGAL_ENTITY_ABSENT", "establishment", index)
+    tally.at(Step.REGISTER_LINK_GROUP_ENTITIES, TABLE_ORDINALS["legal_entity"])
     entity_to_group = {
         row.get("legal_entity_id", ""): row.get("group_id", "")
         for row in entities
         if row.get("group_id", "")
     }
+    tally.at(Step.REGISTER_LINK_GROUP_ESTABLISHMENTS, TABLE_ORDINALS["establishment"])
     grouped: dict[str, set[str]] = {}
     for row in establishments:
         group = entity_to_group.get(row.get("legal_entity_id", ""), "")
         if group:
             grouped.setdefault(group, set()).add(row.get("establishment_id", ""))
+    tally.at(Step.REGISTER_LINK_GROUPS, TABLE_ORDINALS["establishment"])
     if not grouped:
         return
     known = {
@@ -155,7 +164,9 @@ def _activities(
     establishments: tuple[Row, ...],
     dependencies: FeedDependencies,
 ) -> None:
+    tally.at(Step.REGISTER_ACTIVITY_MAP, TABLE_ORDINALS["establishment_activity"])
     mapping = _map_rows(dependencies.activity_map, "activity", tally)
+    tally.at(Step.REGISTER_ACTIVITY_ROWS, TABLE_ORDINALS["establishment_activity"])
     primary: dict[tuple[str, str], int] = {}
     for index, row in enumerate(activities):
         if row.get("activity_code", "") == "" and row.get("activity_text", "") == "":
@@ -163,18 +174,22 @@ def _activities(
         if row.get("is_primary") == "true":
             key = (row.get("establishment_id", ""), row.get("as_of_date", ""))
             primary[key] = primary.get(key, 0) + 1
-        _activity_map(tally, row, mapping, dependencies)
+        _activity_map(tally, row, mapping, dependencies, index)
+    tally.at(Step.REGISTER_ACTIVITY_ESTABLISHMENTS, TABLE_ORDINALS["establishment"])
     expected = {
         (row.get("establishment_id", ""), row.get("as_of_date", ""))
         for row in establishments
     }
+    tally.at(Step.REGISTER_ACTIVITY_SEEN, TABLE_ORDINALS["establishment_activity"])
     seen = {
         (row.get("establishment_id", ""), row.get("as_of_date", ""))
         for row in activities
     }
+    tally.at(Step.REGISTER_ACTIVITY_PRIMARY, TABLE_ORDINALS["establishment"])
     for key in expected:
         if primary.get(key, 0) != 1:
             tally.once("DAT-23", "PRIMARY_ACTIVITY")
+    tally.at(Step.REGISTER_ACTIVITY_ORPHANS, TABLE_ORDINALS["establishment_activity"])
     for key in seen:
         if key not in expected:
             tally.once("DAT-23", "ACTIVITY_WITHOUT_ESTABLISHMENT")
@@ -185,6 +200,7 @@ def _activity_map(
     row: Row,
     mapping: tuple[tuple[str, str, str, str], ...],
     dependencies: FeedDependencies,
+    index: int | None = None,
 ) -> None:
     code = row.get("activity_code", "")
     text = row.get("activity_text", "")
@@ -196,7 +212,7 @@ def _activity_map(
             promoting.setdefault(raw, set()).add(target)
     for targets in promoting.values():
         if len(targets) > 1:
-            tally.once("DAT-03", "AMBIGUOUS_MAPPING")
+            tally.once("DAT-03", "AMBIGUOUS_MAPPING", index)
         claimed.update(targets)
     for raw, target, status, reviewed_on in mapping:
         if raw not in raws:
@@ -206,15 +222,15 @@ def _activity_map(
             and raw not in promoting
             and target in claimed
         ):
-            tally.once("DAT-03", "UNREVIEWED_MAPPING")
+            tally.once("DAT-03", "UNREVIEWED_MAPPING", index)
         if code.isdigit() and len(code) == 6 and target == code[:4]:
-            tally.once("DAT-22", "LEGACY_PREFIX_MAPPED")
+            tally.once("DAT-22", "LEGACY_PREFIX_MAPPED", index)
         if (
             code == LEGACY_SPARE_PARTS_CODE
             and _promotes(status, reviewed_on)
             and target != "UNMAPPABLE"
         ):
-            tally.once("DAT-22", "LEGACY_PREFIX_MAPPED")
+            tally.once("DAT-22", "LEGACY_PREFIX_MAPPED", index)
         if (
             code.isdigit()
             and len(code) == 7
@@ -225,9 +241,9 @@ def _activity_map(
             )
         ):
             if dependencies.isic_classes is None:
-                tally.once("DAT-24", "MISSING_ISIC_CLASSES")
+                tally.once("DAT-24", "MISSING_ISIC_CLASSES", index)
             else:
-                tally.once("DAT-24", "UNAPPROVED_ACTIVITY_MAP")
+                tally.once("DAT-24", "UNAPPROVED_ACTIVITY_MAP", index)
 
 
 def _cells(
@@ -236,6 +252,7 @@ def _cells(
     catalogue: dict[str, tuple[str, str]] | None,
 ) -> None:
     """A registered cell sits only on a resolved address and joins the catalogue."""
+    tally.at(Step.REGISTER_CELL_ROWS, TABLE_ORDINALS["establishment"])
     for index, row in enumerate(establishments):
         cell = row.get("registered_cell", "")
         status = row.get("address_status", "")
@@ -248,7 +265,7 @@ def _cells(
         if cell == "":
             continue
         if catalogue is None:
-            tally.once("DAT-51", "MISSING_CELL_CATALOGUE")
+            tally.once("DAT-51", "MISSING_CELL_CATALOGUE", index)
             continue
         if cell not in catalogue:
             tally.hit("DAT-51", "CELL_NOT_IN_CATALOGUE", "establishment", index)
@@ -259,10 +276,13 @@ def _cells(
 
 
 def _quality(tally: Tally, establishments: tuple[Row, ...]) -> None:
+    tally.at(Step.REGISTER_QUALITY_ACTIVE, TABLE_ORDINALS["establishment"])
     active = [
         row for row in establishments if row.get("licence_status", "") in {"", "active"}
     ]
+    tally.at(Step.REGISTER_QUALITY_RESOLVED, TABLE_ORDINALS["establishment"])
     resolved = sum(1 for row in active if row.get("address_status") == "resolved")
+    tally.at(Step.REGISTER_QUALITY_END, TABLE_ORDINALS["establishment"])
     if active and share_below(resolved, len(active), ADDRESS_RESOLVED_MINIMUM):
         tally.once("DAT-24", "QUALITY_SHARE_MISMATCH")
 
@@ -270,15 +290,20 @@ def _quality(tally: Tally, establishments: tuple[Row, ...]) -> None:
 def _nationality(
     tally: Tally, establishments: tuple[Row, ...], nationality: NationalityList
 ) -> None:
+    tally.at(Step.REGISTER_NATIONALITY_ROWS, TABLE_ORDINALS["establishment"])
     values = [row.get("establishment_nationality", "") for row in establishments]
+    tally.at(Step.REGISTER_NATIONALITY_VISITORS, TABLE_ORDINALS["establishment"])
     if any(value == INTERNATIONAL_VISITORS for value in values):
         tally.once("DAT-141", "INTERNATIONAL_VISITORS_ON_COMPANY")
+    tally.at(Step.REGISTER_NATIONALITY_PRESENT, TABLE_ORDINALS["establishment"])
     present = [value for value in values if value]
     if not present:
         return
+    tally.at(Step.REGISTER_NATIONALITY_LIST, TABLE_ORDINALS["establishment"])
     if nationality.refusal is not None:
         tally.once("DAT-169", nationality.refusal)
         return
+    tally.at(Step.REGISTER_NATIONALITY_ALLOWED, TABLE_ORDINALS["establishment"])
     allowed = set(nationality.values or ())
     if any(value not in allowed for value in present):
         tally.once("DAT-141", "NATIONALITY_NOT_IN_LIST")

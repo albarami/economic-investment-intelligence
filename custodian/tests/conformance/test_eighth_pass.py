@@ -123,7 +123,9 @@ def _cover(contract: str, period: str, months: tuple[str, ...]) -> dict[str, obj
             }
         ],
         "exclusions_none_reason": None,
-        "known_gaps": [],
+        "known_gaps": ["Employment gender: not drawn"]
+        if contract == "employment.v1"
+        else [],
         "months": [{"month": month, "status": "complete"} for month in months],
     }
 

@@ -11,9 +11,15 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from eii_custodian.conformance.coverage_check import GENDER_GAP
 from eii_custodian.conformance.feed import check_feed
 from eii_custodian.conformance.marker import CONTRACT_MARKERS
-from eii_custodian.conformance.models import FeedDependencies, RegisterMonth
+from eii_custodian.conformance.models import (
+    FeedDependencies,
+    GenderDeclaration,
+    GenderStatus,
+    RegisterMonth,
+)
 from eii_custodian.conformance.readers import sha256_file
 from eii_custodian.conformance.report import Report
 from eii_custodian.conformance.schema_check import load_schema
@@ -52,6 +58,8 @@ def write_employment_feed(
     destination: Path,
     *,
     seed: str,
+    gender_status: GenderStatus = "not_drawn",
+    gender_declaration: GenderDeclaration | None = None,
 ) -> EmploymentFeedResult:
     """Stage only caller-titled rows; publish only unchanged conformance's pass."""
     if destination.exists() or scratch.exists():
@@ -62,7 +70,7 @@ def write_employment_feed(
     schema = load_schema(CONTRACT, TABLE)
     scratch.mkdir(parents=True)
     counts = _write_rows(walk, titles, scratch, list(schema["properties"]))
-    _write_documents(walk, scratch, counts, schema, seed)
+    _write_documents(walk, scratch, counts, schema, seed, gender_status)
     unread = scratch / "no-number-file"
     report = check_feed(
         scratch,
@@ -70,7 +78,11 @@ def write_employment_feed(
         unread,
         unread,
         None,
-        FeedDependencies(register_months=tuple(register_months)),
+        FeedDependencies(
+            register_months=tuple(register_months),
+            gender_status=gender_status,
+            gender_declaration=gender_declaration,
+        ),
         nationality_groups,
     )
     if report.verdict == "pass":
@@ -102,6 +114,7 @@ def _row(spell: Spell, titles: Mapping[str, str], month: int) -> dict[str, str]:
         "occupation_code": "",
         "employer_sector": spell.row["employer_sector"],
         "worksite_basis": spell.row["worksite_basis"],
+        "gender": spell.row["gender"],
         "nationality_group": spell.row["nationality_group"],
         **CONTRACT_MARKERS[CONTRACT],
     }
@@ -133,6 +146,7 @@ def _write_documents(
     counts: dict[str, int],
     schema: dict[str, Any],
     seed: str,
+    gender_status: GenderStatus,
 ) -> None:
     period = f"{_month_start(1):%Y-%m}/{STOCK_PERIOD}"
     markers = CONTRACT_MARKERS[CONTRACT]
@@ -173,7 +187,7 @@ def _write_documents(
             "Starts before January 2024 are not known; January starts mark the window boundary.",
             "Ends after December 2025 are not known.",
             "No occupation code is recorded.",
-            "Gender is not drawn.",
+            *([GENDER_GAP] if gender_status == "not_drawn" else []),
             f"{walk.companies_without_date} companies have no registration date.",
         ],
         months=[dict(month=month, status="complete") for month in counts],

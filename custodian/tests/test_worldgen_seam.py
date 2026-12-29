@@ -65,6 +65,7 @@ def test_required_stream_names_are_distinct():
         "dormancy",
         "allocation",
         "nationality",
+        "gender",
     )
     assert RNG_STREAMS == names
     draws = [
