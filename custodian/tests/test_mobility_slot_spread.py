@@ -475,8 +475,22 @@ def test_t3_trips_at_closing_are_daily_budget(
 ) -> None:
     request = one_zone_request(tmp_path)
     inputs = admit_inputs(request)
+    # The ten people placed below are the ten handed in, and nobody else is.
+    field = {"resident_not_working": "family_not_working", "visitor": "visitors"}.get(
+        activity, "family_" + activity.removesuffix("_worker")
+    )
+    handed = replace(
+        inputs.stocks[0],
+        family_office=D(0),
+        family_shift=D(0),
+        family_outdoor=D(0),
+        family_not_working=D(0),
+        family_student=D(0),
+        visitors=D(0),
+    )
     inputs = replace(
         inputs,
+        stocks=(replace(handed, **{field: D(10)}),),
         visitor_seasons={"regular": D("0.7"), "summer": D("1.4"), "ramadan": D("0.7")},
         profiles=(profile,),
         event_numbers={
