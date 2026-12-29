@@ -44,6 +44,7 @@ from eii_custodian.mobility.splits import allocate
 
 SlotKey = tuple[str, str, int, str, int, str]
 # day, season, slot, activity, cell, home_zone
+PeopleKey = tuple[str, str, bool]  # home zone, activity, allocated by gravity
 
 
 def hourly_presence_mean(first: Decimal, second: Decimal) -> Decimal:
@@ -326,6 +327,7 @@ def build_presence(request: object) -> CubeResult:
     """Build hourly presence from typed aggregates. Rules are admitted first."""
     inputs = admit_inputs(request)
     flows = _group_flows(inputs)
+    _check_people(inputs, flows)
     presence, trips, computed = _half_hours(inputs, flows)
     presence = relocate(inputs, presence, flows)
     return _project(inputs, presence, trips, computed)
@@ -394,34 +396,51 @@ def _group_flows(inputs: CheckedInputs) -> tuple[GroupFlow, ...]:
     return tuple(grouped)
 
 
-def activities_without_people(inputs: CheckedInputs) -> frozenset[str]:
-    """Activities the admitted stocks and placements give no people in any zone.
-
-    The decision reads those inputs only. It does not read a generated flow
-    list and it does not call ``_group_flows``.
-    """
-    populated: set[str] = set()
+def _admitted_people(inputs: CheckedInputs) -> dict[PeopleKey, Decimal]:
+    """Count people at home independently of the flows. Jobs are destinations."""
+    people: dict[PeopleKey, Decimal] = defaultdict(Decimal)
     for stock in inputs.stocks:
-        if stock.family_office > 0:
-            populated.add("office_worker")
-        if stock.family_shift > 0:
-            populated.add("shift_worker")
-        if stock.family_outdoor > 0:
-            populated.add("outdoor_worker")
-        if stock.labour_outdoor_home > 0:
-            populated.add("outdoor_worker")
-        if stock.family_not_working > 0:
-            populated.add("resident_not_working")
-        if stock.family_student > 0:
-            populated.add("student")
-        if stock.visitors > 0:
-            populated.add("visitor")
+        people[stock.zone, "office_worker", True] = stock.family_office
+        people[stock.zone, "shift_worker", True] = stock.family_shift
+        people[stock.zone, "outdoor_worker", True] = stock.family_outdoor
+        people[stock.zone, "resident_not_working", False] = stock.family_not_working
+        people[stock.zone, "student", False] = stock.family_student
+        people[stock.zone, "visitor", False] = stock.visitors
     for placement in inputs.labour:
-        if placement.count > 0:
-            populated.add(placement.activity)
-    return frozenset(
-        activity for activity in ACTIVITY_SEGMENTS if activity not in populated
-    )
+        key = placement.home_zone, placement.activity, False
+        people[key] = EXACT.add(people[key], placement.count)
+    return people
+
+
+def _check_people(inputs: CheckedInputs, flows: tuple[GroupFlow, ...]) -> None:
+    """Check each home before absence and season factors change the counts."""
+    wanted = _admitted_people(inputs)
+    actual: dict[PeopleKey, Decimal] = defaultdict(Decimal)
+    for flow in flows:
+        by_gravity = flow.family and flow.activity in WORKER_ACTIVITIES
+        key = flow.home_zone, flow.activity, by_gravity
+        # Sum gravity rows as in _margins_ok. Placements never share that margin.
+        context = getcontext() if by_gravity else EXACT
+        actual[key] = context.add(actual[key], flow.count)
+    for key in wanted.keys() | actual.keys():
+        _, _, by_gravity = key
+        expected, found = wanted[key], actual[key]
+        if by_gravity:
+            matches = abs(found - expected) <= GRAVITY_TOLERANCE * expected
+        else:
+            matches = found == expected
+        if not matches:
+            raise MobilityRefusal("people_lost")
+
+
+def activities_without_people(inputs: CheckedInputs) -> frozenset[str]:
+    """Activities the admitted stocks and placements give no people in any zone."""
+    populated = {
+        activity
+        for (_, activity, _), count in _admitted_people(inputs).items()
+        if count > 0
+    }
+    return frozenset(ACTIVITY_SEGMENTS).difference(populated)
 
 
 def _half_hours(

@@ -222,6 +222,7 @@ class ZoneStock:
     family_outdoor: Decimal
     family_not_working: Decimal
     family_student: Decimal
+    # Must be zero. Use LabourPlacement with the employer's job zone.
     labour_outdoor_home: Decimal
     visitors: Decimal
     jobs_office: Decimal

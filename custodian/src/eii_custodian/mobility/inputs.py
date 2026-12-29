@@ -731,6 +731,8 @@ def _margins(
         )
         if any(count < 0 for count in counts):
             raise MobilityRefusal("negative_count")
+        if stock.labour_outdoor_home > 0:
+            raise MobilityRefusal("labour_without_workplace")
     for placement in labour:
         if placement.activity not in WORKER_ACTIVITIES or placement.count < 0:
             raise MobilityRefusal("unknown_enum")
