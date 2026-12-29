@@ -344,7 +344,7 @@ of the live traffic provider, it is listed for its terms, price and attribution,
 | `tenders_pub` | Public tenders by buying entity and category | Ministry of Finance | `monaqasat.mof.gov.qa`; six visitor-readable lists, two languages; registered in S2-T19; acquired in its own lead-shell run under decision 0084 and picked up by a later ordinary assembly; awarded list incremental against the verified workbook intake under proposed decision 0069, other five read in full (reading below) | "If not stated otherwise, it must not reproduce, republish, upload, send, distribute or publicly display or edit the contents of this website without the prior written consent of through the Ministry of Finance", read 2026-11-14; basis of use: the owner's decision for a personal, local project (PUB-12); terms are not a condition of fetching or showing; any permission need for real use goes on document 17's list (PUB-108) |
 | `dcool_capacity` | District-cooling capacity by municipality and sector | National Planning Council | portal `www.data.gov.qa`; confirmed slugs and coverage in the S2-T19 reading below; registered in S2-T19 | CC BY per dataset, checked at fetch; portal passages below, read 2026-11-15 |
 | `trade_ext` | Trade by product, with imports by origin and by nature and use ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item A10) | National Planning Council | portal `www.data.gov.qa`; confirmed slugs and coverage in the S2-T19 reading below; registered in S2-T19 | CC BY per dataset, checked at fetch; portal passages below, read 2026-11-15 |
-| `survey_ext` | The planning council's sector and household surveys, including household spending by size and consumption quintile (2024) and hotels-and-restaurants revenue (decision 0023 item A10) | National Planning Council | portal `www.data.gov.qa`; confirmed slugs and coverage in the S2-T19 reading below; registered in S2-T19 | CC BY per dataset, checked at fetch; portal passages below, read 2026-11-15 |
+| `survey_ext` | The planning council's sector surveys, among them hotels-and-restaurants revenue (decision 0023 item A10) | National Planning Council | portal `www.data.gov.qa`; confirmed slugs and coverage in the S2-T19 reading below; registered in S2-T19 | CC BY per dataset, checked at fetch; portal passages below, read 2026-11-15 |
 | `price_ext` | The producer and machinery price indices (decision 0023 item A10) | National Planning Council | portal `www.data.gov.qa`; confirmed slugs and coverage in the S2-T19 reading below; registered in S2-T19 | CC BY per dataset, checked at fetch; portal passages below, read 2026-11-15; `dataset` applies to `price_ext/machinery-and-equipment-price-index-mepi` and `price_ext/producer-price-index-ppi-by-activity-monthly`; `price_ext/producer-price-index-ppi` alone has an empty dataset licence and basis `portal_terms` (dated record: S2-T19 source reading and collection boundary, 2026-11-15); the separate keyed terms rows in section 4 retain these per-key bases |
 | `hotel_ext` | Hotels by class, with guests and nights (decision 0023 item A10): rooms and beds by class, guests and nights by month | National Planning Council | portal `www.data.gov.qa`; confirmed slugs and coverage in the S2-T19 reading below; registered in S2-T19 | CC BY per dataset, checked at fetch; portal passages below, read 2026-11-15 |
 | `talent_ext` | Graduates, scholarships and private training (decision 0023 item A10) | National Planning Council | portal `www.data.gov.qa`; confirmed slugs and coverage in the S2-T19 reading below; registered in S2-T19 | CC BY per dataset, checked at fetch; portal passages below, read 2026-11-15 |
@@ -522,7 +522,7 @@ no table (PUB-109).
 | `tenders_pub` | Six lists, Arabic and English; no published total; awarded list stops against the verified workbook cut-off under proposed decision 0069; other five lists read in full; date bounds measured from fetched pages | public tenders by buying entity and category: the demand signal for business suppliers in D4 (PUB-93) | `pub_tender` | no Synthetic or Simulated figure is attached to a tender; a buying entity is shown as published, never looked up |
 | `dcool_capacity` | Lead catalogue reading 2026-11-15; per-slug period labels and counts below; export not yet fetched | district-cooling capacity by municipality and sector: D1 and D6 context, beside the utility series | `pub_district_cooling` | on the source's own geography; capacity, not consumption |
 | `trade_ext` | Lead catalogue reading 2026-11-15; per-slug period labels and counts below; export not yet fetched | trade context in D1 and D7 | `pub_trade_ext` | context only unless document 07 lists a series |
-| `survey_ext` | Lead catalogue readings 2026-11-15 and 2026-12-28; per-slug period labels and counts below, including the household-spending addendum; declarations do not establish a fetch | sector context in D1 and the cost views; a series enters a method card only through [07](07_ECONOMIC_METHODS.md); card C33 shows no survey benchmark | `pub_survey_ext` | national survey figures; never a prefill of the user's inputs (decision 0023 item 12) |
+| `survey_ext` | Lead catalogue reading 2026-11-15; per-slug period labels and counts below; export not yet fetched | sector context in D1 and the cost views; a series enters a method card only through [07](07_ECONOMIC_METHODS.md); card C33 shows no survey benchmark | `pub_survey_ext` | national survey figures; never a prefill of the user's inputs (decision 0023 item 12) |
 | `price_ext` | Lead catalogue reading 2026-11-15; per-slug period labels and counts below; export not yet fetched | price context in D1; a candidate source of producer prices (section 12) | `pub_price_ext` | a series enters card C30 only through document 07 |
 | `hotel_ext` | Lead catalogue reading 2026-11-15; per-slug period labels and counts below; export not yet fetched | hotel supply and demand in D1 and D3; it enters the simulation only if [05](05_SYNTHETIC_WORLD_AND_SIMULATION.md) lists it, and that document takes hotel supply only as facility counts by municipality (SYN-76) | `pub_hotel_ext` | on the source's own geography |
 | `talent_ext` | Lead catalogue reading 2026-11-15; per-slug period labels and counts below; export not yet fetched | Public context in D5, beside the answer "Talent available near this site" ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item A1) and never in one number with its released figures ([06](06_PRIVACY_AND_DISCLOSURE_CONTROL.md) PRV-41) | `pub_talent_ext` | a split by sex or nationality is a Public split only (PUB-90) |
@@ -1189,42 +1189,6 @@ source for `pub_district_cooling` is `design-cooling-capacity-by-status-municipa
 `culture` is text and other sector columns are integers. `geo_point` and `geo_shape` stay cache
 only. Bank credit uses `year` (2012 to 2022); its publisher metadata says National Planning
 Council. Credit is national, not an area figure.
-
-Source-shape addendum, 2026-12-28: household spending. The lead's publisher-page
-reading declares two further National Planning Council datasets, each CC BY 4.0
-([licence](https://creativecommons.org/licenses/by/4.0/)). Both describe Qatar
-national household survey figures for 2024. They enter the existing `survey_ext`
-family and `pub_survey_ext` table; this declaration establishes no fetch or release.
-
-[Average Monthly Household Expenditure and Consumption by Groups of Goods and Services and Household Size](https://www.data.gov.qa/explore/dataset/average-monthly-household-expenditure-and-consumption-by-groups-of-goods-and-services-and-household-size/)
-(`survey_ext/average-monthly-household-expenditure-and-consumption-by-groups-of-goods-and-services-and-household-size`) declares 140 rows.
-Fields in publisher order: `year`, `groups_of_goods_and_services`, `mjmw_t_lsl_wlkhdmt`, `household_size`, `hjm_l_sr`, `value`.
-The first five are JSON text (`string`); `value` is `number`. The metadata calls
-`year` a date, but its export is text; the registry uses `year_text`, with both
-bounds 2024. The sealed metadata SHA-256 is
-`2b1ebafc737873b757cdb9a183c591f69da30b6aa5d1b21ad0c7566d355a3981`.
-
-[Average Monthly Household Expenditure and Consumption by Groups of Goods and Services and Consumption Quintiles](https://www.data.gov.qa/explore/dataset/average-monthly-household-expenditure-and-consumption-by-groups-of-goods-and-services-and-consumption-quintiles/)
-(`survey_ext/average-monthly-household-expenditure-and-consumption-by-groups-of-goods-and-services-and-consumption-quintiles`) declares 137 rows.
-Fields in publisher order: `year`, `groups_of_goods_and_services`, `mjmw_t_lsl_wlkhdmt`, `consumption_quintile`, `khms_lsthlk`, `value`.
-The first five are JSON text (`string`); `value` is `number`. The metadata calls
-`year` a date, but its export is text; the registry uses `year_text`, with both
-bounds 2024. The sealed metadata SHA-256 is
-`3572242a3812a62f794b0281a4f9f4a5f60e2ea9c1f5c353fb958f9028caf3b1`.
-
-The household-size description explicitly gives Qatari riyals. The consumption-
-quintile description names no unit; none is inferred from the other set. No figure
-of that set is shown with a unit before lead clearance. Its 137 rows leave three
-of 140 possible pairs absent: Non-Food from Own Production (Imputed Rent for
-Owner-Occupied Dwelling), for First, Second and Third Quintiles. Absent pairs
-produce no row, zero or sum. A published null stays null and a zero stays zero.
-Labels remain as printed, including "Tobacco, Cigarettes & Alcoholic Beverages"
-by household size and "Tobacco, Cigarettes, and Alcoholic Beverages" by quintile;
-no mapping joins them. No area column, district apportionment, share or join is
-added. Each published row remains six independent declared-field cells under
-the existing slug × row × field contract. The registry carries the sister rows'
-terms words, address and terms-reading date, 2026-11-15; nobody read the terms
-page anew in this offline change. No page or question consumes these figures yet.
 
 Source-shape addendum, 2026-12-16 (L-6201 item 3): the lead's publisher
 metadata reading at 07:47 Qatar time supersedes the earlier shape and row count

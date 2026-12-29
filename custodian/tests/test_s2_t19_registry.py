@@ -23,15 +23,8 @@ from eii_custodian.publicdata.fetch.transport import Response
 from eii_custodian.publicdata.singles.families import family_table_name
 
 REPO = repository_root(Path(__file__))
-HOUSEHOLD_KEYS = (
-    "survey_ext/average-monthly-household-expenditure-and-consumption-by-groups-of-goods-and-services-and-household-size",
-    "survey_ext/average-monthly-household-expenditure-and-consumption-by-groups-of-goods-and-services-and-consumption-quintiles",
-)
-
 EXPECTED = frozenset(
     {
-        "survey_ext/average-monthly-household-expenditure-and-consumption-by-groups-of-goods-and-services-and-consumption-quintiles",
-        "survey_ext/average-monthly-household-expenditure-and-consumption-by-groups-of-goods-and-services-and-household-size",
         "bank_credit_act/local-banks-credit-by-economic-activity",
         "dcool_capacity/design-cooling-capacity-by-status-municipality-and-sector-tr",
         "trade_ext/qatar-export-statistics-2019-2024",
@@ -775,16 +768,6 @@ def test_contract_revisions_and_terms_are_documented():
 
 # Schema and count observations: lead portal reading 2026-11-15; B2 / LR-P1 to LR-P13.
 PORTAL_DECLARATIONS = {
-    "average-monthly-household-expenditure-and-consumption-by-groups-of-goods-and-services-and-household-size": (
-        "National Planning Council",
-        140,
-        "year:string groups_of_goods_and_services:string mjmw_t_lsl_wlkhdmt:string household_size:string hjm_l_sr:string value:number",
-    ),
-    "average-monthly-household-expenditure-and-consumption-by-groups-of-goods-and-services-and-consumption-quintiles": (
-        "National Planning Council",
-        137,
-        "year:string groups_of_goods_and_services:string mjmw_t_lsl_wlkhdmt:string consumption_quintile:string khms_lsthlk:string value:number",
-    ),
     "building-completion-certificates-issued-by-type-of-certificate-and-month": (
         "National Planning Council",
         72,
@@ -1431,10 +1414,6 @@ def test_survey_period_field_is_declared_even_before_bounds_are_read():
     for entry in load_registry(REPO / "custodian/publicdata/sources.yaml"):
         if entry.source_id == "survey_ext":
             rule = parse_period_rule(entry.period_field)
-            if entry.key in HOUSEHOLD_KEYS:
-                assert rule.form == "year_text" and rule.field == "year"
-                assert entry.period_first == entry.period_last == "2024"
-                continue
             assert rule.form == "published_label"
             assert rule.field in {"year", "year_lsn"}
             assert (rule.field, "string") in entry.columns

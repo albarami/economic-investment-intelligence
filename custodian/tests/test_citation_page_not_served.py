@@ -931,11 +931,6 @@ T26_BASE_FIELDS = {
 
 def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     rows = registry.read_yaml(registry.registry_path())["sources"]
-    from custodian.tests.test_household_spending_sources import (
-        remove_household_additions,
-    )
-
-    rows = remove_household_additions(rows)
     calendar = next(row for row in rows if row["key"] == "events_visit_qatar")
     assert calendar["release_tables"] == ["pub_dated_event"]
     calendar["release_tables"] = []
@@ -1532,7 +1527,7 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     ]
     assert _canonical_rows(restored) == BASE_ROWS_SHA256
     entries = registry.load_registry()
-    assert len(entries) == BASE_ROW_COUNT + len(NEW_METADATA) + len(VENUE_ROWS) + 14
+    assert len(entries) == BASE_ROW_COUNT + len(NEW_METADATA) + len(VENUE_ROWS) + 12
     assert {entry.key for entry in entries if entry.key in VENUE_ROWS} == set(
         VENUE_ROWS
     )

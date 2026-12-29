@@ -1048,18 +1048,6 @@ def test_registry_counts_follow_decision_0026() -> None:
     stac_item_count = sum(
         key.startswith("bldg_ovt/stac-part-") for key in BLDG_OVT_KEYS
     )
-    # The two household spending datasets, admitted by name and by nothing else.
-    spending = [
-        entry.key
-        for entry in entries
-        if entry.key.startswith("survey_ext/average-monthly-household-expenditure-")
-    ]
-    assert sorted(spending) == [
-        "survey_ext/average-monthly-household-expenditure-and-consumption-by-groups-of-"
-        "goods-and-services-and-consumption-quintiles",
-        "survey_ext/average-monthly-household-expenditure-and-consumption-by-groups-of-"
-        "goods-and-services-and-household-size",
-    ]
     # The + 4 after stac_item_count: two GIS rows on main and S2-T06's two venue citation pages.
     assert (
         len(entries)
@@ -1079,7 +1067,6 @@ def test_registry_counts_follow_decision_0026() -> None:
         + stac_item_count
         + 4
         + 12
-        + len(spending)
     )  # S2-T27 R8b adds twelve siblings; main adds the second GBA file; S2-P53-cit adds 70 citation pages.
     assert not any(entry.licence_basis == "none_stated" for entry in entries)
     owners = [entry for entry in entries if entry.licence_basis == "owner_decision"]

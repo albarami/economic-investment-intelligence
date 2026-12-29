@@ -564,11 +564,6 @@ def restore_grid_cell_declaration(rows) -> None:
 
 def test_n1_registry_exact_long_shape_and_other_rows_unchanged():
     rows = yaml.safe_load(registry_path().read_text())["sources"]
-    from custodian.tests.test_household_spending_sources import (
-        remove_household_additions,
-    )
-
-    rows = remove_household_additions(rows)
     restore_weekly_property_counts_2026_12_18(rows)
     restore_grid_cell_declaration(rows)
     restore_dated_event_declaration(rows)

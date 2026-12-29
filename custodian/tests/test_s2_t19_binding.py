@@ -110,7 +110,7 @@ def state(evidence, entries, receipts):
 
 
 @pytest.mark.parametrize(
-    "tender_receipt,bound,pending", [(False, 74, 1), (True, 75, 0)]
+    "tender_receipt,bound,pending", [(False, 72, 1), (True, 73, 0)]
 )
 def test_contract(tmp_path, monkeypatch, tender_receipt, bound, pending):
     args = inputs(tender_receipt)
@@ -123,14 +123,6 @@ def test_contract(tmp_path, monkeypatch, tender_receipt, bound, pending):
         "own_run_pending": pending,
         "refused": 0,
     }
-    # Two of the bound rows are the household spending datasets, each with its receipt.
-    spending = [
-        "survey_ext/average-monthly-household-expenditure-and-consumption-by-groups-of-"
-        f"goods-and-services-and-{end}"
-        for end in ("consumption-quintiles", "household-size")
-    ]
-    held = evidence.receipt_sha256
-    assert sorted(k for k in held if "household-expenditure" in k) == spending
     assert evidence.source_keys == tuple(row["key"] for row in rows)
     assert evidence.receipt_sha256 == {k: r["sha256"] for k, r in receipts.items()}
     assert evidence.details["keys"]["skip_field"] == list(SKIPS)
