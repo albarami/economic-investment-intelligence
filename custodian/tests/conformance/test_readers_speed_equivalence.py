@@ -653,6 +653,24 @@ def test_a_failure_on_the_line_that_starts_the_footer_result_resets_the_connecti
     _a_failure_before_each_line_resets_the_connection("kv", lines, good, opened)
 
 
+@pytest.mark.parametrize("name", ("kv", "footer"))
+@pytest.mark.parametrize("kind", _PLANTED_KINDS)
+def test_a_failure_on_the_line_that_returns_the_metadata_resets_the_connection(
+    tmp_path: Path, opened: _Opened, name: str, kind: type[BaseException]
+) -> None:
+    _bad_key, _bad_value, good = _invalid_utf8_footers(tmp_path / "footers")
+    opened.connections.clear()
+    planted = kind("planted")
+    with ParquetReader() as shared:
+        read = {"kv": shared.kv, "footer": shared.footer}[name]
+        with pytest.raises(kind) as caught:
+            _read_failing_before(
+                readers.__file__, "return found, tuple(pairs)", planted, read, good
+            )
+        assert caught.value is planted
+        assert opened.open_ones() == []
+
+
 # F5: the two operations a read runs before its query, the load of the engine
 # module and the choice of its error class. A failure there has issued no query,
 # yet the read failed: it reaches the caller as the very exception that was
@@ -1079,6 +1097,9 @@ _SWEEP_SCENARIOS = (
     _SweepScenario("kv", "good", "_duckdb_error", close_failure=True),
     _SweepScenario("kv", "good", "ParquetReader._open", close_failure=True),
     _SweepScenario("kv", "bad_value", close_failure=True),
+    _SweepScenario("footer", "good"),
+    _SweepScenario("footer", "garbage"),
+    _SweepScenario("footer", "bad_value"),
     _SweepScenario("close", engine_close_fault=duckdb.Error),
     _SweepScenario("close", engine_close_fault=KeyboardInterrupt),
 )
@@ -1275,7 +1296,7 @@ def _sweep_close_and_compare(
     """One further close must suffice; the next result must be pristine."""
     reader.close()
     assert recorder.open_ones(start) == []
-    read_method = "table" if method == "close" else method
+    read_method = {"close": "table", "_metadata": "kv"}.get(method, method)
     recorder.script(_ScriptPlan())
     with reader:
         actual = _sweep_call(reader, read_method, paths, "good")
@@ -1303,7 +1324,7 @@ def test_every_instruction_and_engine_call_fault_closes_and_preserves_reads(
 
     monkeypatch.setattr(duckdb, "connect", recording)
     references: dict[str, object] = {}
-    for method in ("table", "kv"):
+    for method in ("table", "kv", "footer"):
         with ParquetReader() as fresh:
             references[method] = _sweep_call(fresh, method, paths, "good")
             held = fresh._connection
@@ -1312,7 +1333,8 @@ def test_every_instruction_and_engine_call_fault_closes_and_preserves_reads(
     assert recorder.open_ones() == []
 
     codes = frozenset(
-        getattr(ParquetReader, method).__code__ for method in ("table", "kv", "close")
+        getattr(ParquetReader, method).__code__
+        for method in ("table", "kv", "footer", "_metadata", "close")
     )
     static = {
         code: {instruction.offset for instruction in dis.get_instructions(code)}

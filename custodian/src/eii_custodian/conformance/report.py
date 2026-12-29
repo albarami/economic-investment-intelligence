@@ -2,9 +2,10 @@
 
 from dataclasses import dataclass
 
-from eii_custodian.conformance.constants import ADDRESS_TOKEN_PREFIXES
+from eii_custodian.conformance.identifiers import holds_identifier
 
 IDENTIFIER_MARK = "SYN-"
+DROPPED_CLASS = "suppressed"
 
 
 @dataclass(frozen=True)
@@ -51,16 +52,15 @@ def scrub(
         verdict=verdict, entries=tuple(entries), evidence_class=evidence_class
     )
     rendered = report.text()
-    folded = rendered.upper()
     leaked = (
         IDENTIFIER_MARK in rendered
-        or any(prefix in folded for prefix in ADDRESS_TOKEN_PREFIXES)
+        or holds_identifier(rendered)
         or any(token and token in rendered for token in forbidden)
     )
     if leaked:
         return Report(
             verdict="refuse",
             entries=(refuse("DAT-10", "REPORT_VALUE_SUPPRESSED", 1),),
-            evidence_class=evidence_class,
+            evidence_class=DROPPED_CLASS,
         )
     return report

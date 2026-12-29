@@ -126,3 +126,9 @@ HOMES_ADDRESS_POINTS = 3
 HOMES_TOKEN_LETTERS = 6
 # Halfway from a fine-part centre to one of its corners uses two equal parts.
 HOMES_HALFWAY_PARTS = 2
+# Result 5: a colliding invented token is drawn again this many times, then refused.
+HOMES_TOKEN_REDRAW_LIMIT = 64
+# The number of a map version, after its closed prefix, has at most three digits.
+HOMES_RECEIPT_VERSION_DIGITS = 3
+# Document 03, section 1.1: a stored base cell has one of these two resolutions.
+HOMES_CELL_RESOLUTIONS = frozenset({8, 9})
