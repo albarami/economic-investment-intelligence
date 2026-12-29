@@ -54,7 +54,7 @@ SIX = (
     "wage.nominal_drift",
 )
 MONTHLY = "the monthly wage numbers wait for proposed decision 0242"
-MEAN = "a published mean that no rate reader takes from the manifest"
+MEAN = "a public mean, published or derived, that no rate reader takes from here"
 UNREAD = "not read by the wage generator (decision 0051)"
 # Each key that document 05 names and the manifest does not carry yet, with why.
 NOT_CARRIED = {
@@ -74,6 +74,7 @@ NOT_CARRIED = {
     "wage.within_cell_sigma": UNREAD,
     "wage.allowance_ratio": UNREAD,
 }
+WAGE_KEY = re.compile(r"[`*_\s]*(wage\.[\w.]+)[`*_\s]*$")
 CELL = re.compile(
     r"^(?P<value>\S+) \((?P<low>\S+) to (?P<high>\S+); sweep (?P<sweep>\S+)\)"
 )
@@ -106,10 +107,13 @@ def wage_lines(text: str) -> dict[str, list[str]]:
     """Every row of the document whose key is a wage key, whatever its status."""
     found: dict[str, list[str]] = {}
     for line in text.splitlines():
-        if not line.lstrip().startswith("| `wage."):
+        # A row is known by its first cell, however it is spaced or framed.
+        row = line.strip().removeprefix("|").removesuffix("|")
+        cells = [cell.strip() for cell in row.split("|")]
+        named = WAGE_KEY.match(cells[0])
+        if len(cells) == 1 or named is None:
             continue
-        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-        key = cells[0].strip("`")
+        key = named[1]
         assert len(cells) == 4, f"form of the row {key}"
         assert key not in found, f"doubled row {key}"
         found[key] = cells
@@ -224,6 +228,19 @@ def test_t1_every_wage_key_of_the_document_is_accounted_for() -> None:
         document_rows(text.replace(row, row.replace("ASSUMED", "ANCHORED")))
 
 
+@pytest.mark.parametrize("frame", ["|{}", "|  {}", "|\t{}", "  | {}", "{}", "| **{}**"])
+def test_t1_a_row_is_seen_however_it_is_spaced(frame: str) -> None:
+    text, raw = DOCUMENT.read_text(encoding="utf-8"), loaded()
+    row = next(line for line in text.splitlines() if "`wage.zero_pay_rate` |" in line)
+    mark = "`wage.zero_pay_rate`"
+    again = frame.format(mark) + row.split(mark, 1)[1]
+    with pytest.raises(AssertionError, match=r"doubled row wage\.zero_pay_rate"):
+        check_inventory(text.replace(row, row + "\n" + again), raw)
+    more = again.replace("zero_pay_rate", "invented")
+    with pytest.raises(AssertionError, match=r"keys changed: \['wage\.invented'\]"):
+        check_inventory(text.replace(row, row + "\n" + more), raw)
+
+
 def _entry_with(tmp_path: Path, key: str, place: str, text: str) -> Path:
     """The manifest with one number of one entry written as this YAML text."""
     raw = loaded()
@@ -322,7 +339,7 @@ def test_t2_an_entry_without_any_quotes_refuses(tmp_path: Path, key: str) -> Non
         ("wage.zero_pay_rate", "often", None),
         ("wage.employer_effect_sigma", "Infinity", ["0.05", "Infinity"]),
         ("wage.employer_effect_sigma", "NaN", None),
-        ("wage.flat_scale_share", "1.2", ["0.10", "1.5"]),
+        ("wage.flat_scale_share", "1.2", ["0.10", "1.2"]),
     ],
 )
 def test_t2_a_word_an_endless_number_and_a_share_above_one_refuse(
