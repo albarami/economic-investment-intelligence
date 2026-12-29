@@ -1,0 +1,785 @@
+"""Ordered S4-T05 admission on invented handoffs. Never launch a builder."""
+
+from __future__ import annotations
+
+import builtins
+import io
+import json
+import os
+import subprocess
+import sys
+from collections import Counter
+from contextlib import contextmanager
+from dataclasses import FrozenInstanceError, fields, replace
+from fractions import Fraction
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import pytest
+from custodian.tests.worldgen.sealed_world_helpers import (
+    COMMITMENT_PATH,
+    SCHEMA_PATH,
+    digest,
+    scenario,
+)
+from custodian.tests.worldgen.test_name_inventory_world import built_places
+from custodian.tests.worldgen.test_sealed_world_entry import (
+    LABELS,
+    MANIFEST,
+    ROSTER,
+    SCORECARD,
+    cache_manifest,
+    named,
+    request,
+    updated_cache,
+)
+from hypothesis import given, settings
+from hypothesis import strategies as st
+from shapely.geometry import box
+
+from eii_custodian.worldgen import build, history
+from eii_custodian.worldgen.employment.inputs import WorldRefusal
+from eii_custodian.worldgen.input_record import to_bytes
+from eii_custodian.worldgen.label_sources import places_names
+from eii_custodian.worldgen.sealed import SealedWorldError
+
+# Independent of the module's dispatch. These are the actual library calls.
+STEPS = (
+    "require_start",
+    "require_empty_destinations",
+    "validate_manifest",
+    "prepare_fidelity",
+    "check_world_labels",
+    "excluded_cells",
+    "admit_committed_scenario",
+    "check_inventory",
+    "build_identity",
+)
+# One freeze of six files: nineteen directory lookups and six blobs, plus two
+# batches of commit objects. One rev-list per file and one for the ancestors.
+GIT = Counter(
+    {
+        "config": 1,
+        "rev-parse": 1,
+        "ls-tree": 1,
+        "ls-files": 1,
+        "rev-list": 7,
+        "cat-file": 27,
+    }
+)
+MOUNTS = "WORLD_MOUNT_ROLES_OI185"
+PRODUCERS = (
+    "WORLD_EMPLOYMENT_MONTHLY_UNFINISHED",
+    "WORLD_WAGES_PART_B_UNFINISHED",
+    "WORLD_RESIDENCE_PRODUCER_UNFINISHED",
+    "WORLD_TRAFFIC_CONVERSION_UNFINISHED",
+)
+COLLISION = "WORLD_NAME_COLLISION"
+SENTINEL = "SYN-unprinted-input"
+
+
+def _snapshot(root):
+    return {
+        path.relative_to(root): None if path.is_dir() else digest(path.read_bytes())
+        for path in root.rglob("*")
+    }
+
+
+@contextmanager
+def watch(root, *, sealed=False):
+    """Count even attempted starts and writes, including an erased output."""
+    before = _snapshot(root)
+    children = Counter()
+    unexpected = []
+    popen = subprocess.Popen
+    profile = sys.getprofile()
+
+    def child(argv, *args, **kwargs):
+        if (
+            sys._getframe(2).f_code is not history._git.__code__
+            or Path(argv[0]).name != "git"
+            or argv[11] not in GIT
+            or sealed
+        ):
+            unexpected.append("child")
+            raise AssertionError("unexpected child")
+        children[argv[11]] += 1
+        return popen(argv, *args, **kwargs)
+
+    def forbid(*args, **kwargs):
+        unexpected.append("side effect")
+        raise AssertionError("unexpected side effect")
+
+    def reader(function):
+        def read(file, mode="r", *args, **kwargs):
+            if sealed or (
+                not isinstance(file, int) and any(flag in mode for flag in "xwa+")
+            ):
+                forbid()
+            return function(file, mode, *args, **kwargs)
+
+        return read
+
+    raw_open = os.open
+
+    def descriptor(path, flags, *args, **kwargs):
+        if sealed or flags & (os.O_CREAT | os.O_TRUNC | os.O_WRONLY | os.O_RDWR):
+            forbid()
+        return raw_open(path, flags, *args, **kwargs)
+
+    def trace(frame, event, arg):
+        if (
+            event == "c_call"
+            and type(getattr(arg, "__self__", None)).__module__ == "random"
+        ):
+            unexpected.append("random draw")
+        if event == "call":
+            module = frame.f_globals.get("__name__", "")
+            name = frame.f_code.co_name
+            if module.startswith("eii_custodian.") and (
+                name.startswith(("draw_", "generate_", "write_"))
+                or name
+                in {
+                    "stream",
+                    "build_december_stock",
+                    "derive_spells",
+                    "build_reference",
+                    "month_records",
+                    "build_presence",
+                    "build_traffic_flows",
+                    "convert_vehicle_trips",
+                    "evaluate_fidelity",
+                    "require_grant",
+                    "require_world_producers" if not sealed else "prepare_world",
+                }
+            ):
+                unexpected.append(name)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(subprocess, "Popen", child)
+        patch.setattr(io, "open", reader(io.open))
+        patch.setattr(builtins, "open", reader(builtins.open))
+        patch.setattr(os, "open", descriptor)
+        for action in (
+            "mkdir",
+            "rename",
+            "replace",
+            "remove",
+            "unlink",
+            "rmdir",
+            "link",
+            "symlink",
+            "truncate",
+            "system",
+            "fork",
+            "posix_spawn",
+            "posix_spawnp",
+        ):
+            patch.setattr(os, action, forbid)
+        sys.setprofile(trace)
+        try:
+            yield children
+        finally:
+            sys.setprofile(profile)
+    assert not unexpected
+    assert _snapshot(root) == before
+
+
+@pytest.mark.parametrize("stop", [*STEPS, None])
+def test_t2_order_and_first_refusal(tmp_path, monkeypatch, stop):
+    inputs = request(tmp_path)
+    seen = []
+    prerequisites = []
+
+    def spy(name, check):
+        def call(*args, **kwargs):
+            if name in STEPS:
+                seen.append(name)
+            else:
+                prerequisites.append((name, len(seen)))
+            if name == stop:
+                raise SealedWorldError("SPEC_HISTORY")
+            return check(*args, **kwargs)
+
+        return call
+
+    for name in (*STEPS, "anchor_from_cache", "world_names"):
+        monkeypatch.setattr(build, name, spy(name, getattr(build, name)))
+    with watch(tmp_path) as children:
+        if stop is None:
+            build.prepare_world(inputs)
+        else:
+            with pytest.raises(SealedWorldError, match=r"^SPEC_HISTORY$"):
+                build.prepare_world(inputs)
+    end = len(STEPS) if stop is None else STEPS.index(stop)
+    assert seen == list(STEPS if stop is None else STEPS[: end + 1])
+    assert prerequisites == [
+        (name, step)
+        for name, step in (("anchor_from_cache", 2), ("world_names", 4))
+        if end >= step
+    ]
+    assert children == Counter(
+        {key: count * ((end > 3) + (end > 6)) for key, count in GIT.items()}
+    )
+
+
+@pytest.mark.parametrize(
+    "step,word",
+    [
+        ("require_start", "start_source"),
+        ("require_empty_destinations", "REPRO_DESTINATION"),
+        ("validate_manifest", "MANIFEST_SOURCE_CHAIN"),
+        ("prepare_fidelity", "SPEC_HISTORY"),
+        ("check_world_labels", "name_collision"),
+        ("excluded_cells", "WORLD_INPUT"),
+        ("admit_committed_scenario", "SCENARIO_COMMITMENT"),
+        ("check_inventory", COLLISION),
+        ("build_identity", "RECORD_SCALE"),
+    ],
+)
+def test_t3_no_step_can_be_omitted(tmp_path, monkeypatch, step, word):
+    from unittest.mock import Mock
+
+    inputs = request(tmp_path)
+    faults = {
+        "require_start": dict(start=replace(inputs.start, sources=())),
+        "require_empty_destinations": dict(destinations=(tmp_path, tmp_path)),
+        "validate_manifest": dict(anchors=()),
+        "prepare_fidelity": dict(run_commit="a" * 40),
+        "check_world_labels": dict(inventories=named(inputs, "zone", "company_b")),
+        "excluded_cells": dict(landmarks=inputs.landmarks[1:]),
+        "admit_committed_scenario": dict(world="W1"),
+        "check_inventory": dict(inventories=named(inputs, "district", "A")),
+        "build_identity": dict(scale=Fraction(2)),
+    }
+    check = Mock(wraps=getattr(build, step))
+    monkeypatch.setattr(build, step, check)
+    with pytest.raises(WorldRefusal) as caught:
+        build.prepare_world(replace(inputs, **faults[step]))
+    check.assert_called_once()
+    assert_closed(caught.value, word)
+
+
+def test_t4_financial_centre_alone(tmp_path):
+    inputs = request(tmp_path)
+    inventory = named(inputs, "fc_register", "company_a")
+    with pytest.raises(WorldRefusal, match=r"^name_collision$"):
+        build.prepare_world(replace(inputs, inventories=inventory))
+
+
+def test_t4_missing_financial_centre(tmp_path):
+    inputs = request(tmp_path)
+    rest = tuple(c for c in inputs.inventories if c.source_id != "fc_register")
+    assert "fc_register_file" in {c.source_id for c in rest}
+    with pytest.raises(SealedWorldError, match=r"^WORLD_NAME_INVENTORY$"):
+        build.prepare_world(replace(inputs, inventories=rest))
+
+
+def test_t4_hidden_duplicate_alone(tmp_path):
+    inputs = request(tmp_path)
+    places = built_places()
+    rows = list(places.rows)
+    rows[1] = replace(rows[1], name="company_b")
+    hidden = places_names(replace(places, rows=tuple(rows)))
+    assert hidden.names.count("company_b") == 1
+    assert rows[1].fsq_place_id == places.duplicates[0].fsq_place_id
+    assert all(place.row.name != "company_b" for place in places.eligible)
+    inventory = tuple(
+        hidden if c.source_id == hidden.source_id else c for c in inputs.inventories
+    )
+    with pytest.raises(WorldRefusal, match=r"^name_collision$"):
+        build.prepare_world(replace(inputs, inventories=inventory))
+
+
+@pytest.mark.parametrize("distance", [1, 2])
+@pytest.mark.parametrize(
+    "field,prefix,text,near",
+    [
+        ("label", "SYN-CANARY-", "ZEDQUM", "Zedqun"),
+        ("marker", "CANARY-", "TESTZEDQXM", "Testzedqxn"),
+    ],
+)
+def test_t4_canary_distance_from_manifest(
+    tmp_path, distance, field, prefix, text, near
+):
+    document = scenario()
+    document["plants"][-1][field] = prefix + text
+    inputs = request(tmp_path, document, distance=distance)
+    inventory = named(inputs, "fc_register", near)
+    if distance == 1:
+        assert build.prepare_world(replace(inputs, inventories=inventory))
+    else:
+        with pytest.raises(build.WorldBuildError, match=f"^{COLLISION}$"):
+            build.prepare_world(replace(inputs, inventories=inventory))
+
+
+def test_t4_legal_form_follows_shared_checker(tmp_path):
+    document = scenario()
+    document["plants"][-1]["label"] = "SYN-CANARY-ZEDQUM"
+    inputs = request(tmp_path, document, distance=2)
+    # The old checker trimmed legal forms. Today's checker retains every word.
+    assert build.prepare_world(
+        replace(inputs, inventories=named(inputs, "pub_place", "Zedqun W.L.L."))
+    )
+    with pytest.raises(build.WorldBuildError, match=f"^{COLLISION}$"):
+        build.prepare_world(
+            replace(inputs, inventories=named(inputs, "pub_place", "Zedqum W.L.L."))
+        )
+
+
+def test_t5_showcase_overrules_handed_flags(tmp_path):
+    inputs = request(tmp_path, showcase=True)
+    assert {"excluded_cells", "frame_cells"}.isdisjoint(f.name for f in fields(inputs))
+    # Caller flags would leave the canary free and exclude only the footprint.
+    grid = tuple(dict(row, excluded=(i == 4)) for i, row in enumerate(inputs.grid))
+    with pytest.raises(SealedWorldError, match=r"^SCENARIO_EXCLUDED_CELL$"):
+        build.prepare_world(replace(inputs, grid=grid))
+
+
+def record(inputs):
+    return json.loads(to_bytes(build.prepare_world(inputs).identity))
+
+
+def test_t6_record_uses_admitted_bytes(tmp_path):
+    inputs = request(tmp_path)
+    prepared = build.prepare_world(inputs)
+    assert repr(prepared) == str(prepared) == "PreparedWorld()"
+    with pytest.raises(FrozenInstanceError):
+        prepared.scenario = None
+    document = json.loads(to_bytes(prepared.identity))
+    assert document["scenario_plaintext"] == [
+        "/scenario/plain",
+        digest(inputs.scenario_body),
+    ]
+    assert document["scenario_commitment"] == [
+        "/scenario/commitment",
+        digest(inputs.commitment_body),
+    ]
+    assert document["calibration_manifest"] == [
+        "/world/manifest",
+        digest(inputs.calibration_manifest),
+    ]
+    assert set(document["calibration_set"].values()) == {"absent"}
+    assert set(document["calibration_set"]) == {
+        "declaration",
+        "companies",
+        "workforce",
+        "nationality_mix",
+        "gender_mix",
+        "salary_spread",
+    }
+    assert document["groups"] == document["group_list"] == "absent"
+    assert document["seed"] == json.loads(inputs.scenario_body)["seed"]
+    assert document["code_commit"] == inputs.run_commit
+    assert document["scale"] == "1"
+    assert document["command"] == list(inputs.command)
+    assert record(inputs) == document
+    assert not hasattr(prepared, "__dict__")
+    specs = {item.name: item for item in prepared.fidelity.specifications.files}
+    assert set(specs) == {
+        MANIFEST,
+        ROSTER,
+        LABELS,
+        SCORECARD,
+        SCHEMA_PATH,
+        COMMITMENT_PATH,
+    }
+    assert all(item.introduced_commit != inputs.run_commit for item in specs.values())
+    public = dict(document["public_files"])
+    for name, body in inputs.public_cache.contents:
+        assert public["/public/" + name] == digest(body)
+    for name in (LABELS, ROSTER, SCORECARD, SCHEMA_PATH):
+        assert public["/public/" + name] == digest(
+            (inputs.repository / name).read_bytes()
+        )
+    for path in (
+        *inputs.decision_files,
+        inputs.start.words,
+        inputs.start.activity_map,
+        *inputs.source_files[0],
+    ):
+        assert digest(path.read_bytes()) in public.values()
+    assert str(tmp_path) not in str(document)
+
+
+@pytest.mark.parametrize(
+    "field,word",
+    [
+        ("calibration_manifest", "SPEC_CHANGED"),
+        ("commitment_body", "SCENARIO_COMMITMENT"),
+        ("scenario_body", "SCENARIO_COMMITMENT"),
+        ("public_cache_manifest", "RECORD_DIGEST"),
+    ],
+)
+def test_t6_one_byte(tmp_path, field, word):
+    inputs = request(tmp_path)
+    changed = replace(inputs, **{field: getattr(inputs, field) + b" "})
+    with pytest.raises(SealedWorldError, match=f"^{word}$"):
+        build.prepare_world(changed)
+
+
+@pytest.mark.parametrize(
+    "name", [LABELS, MANIFEST, COMMITMENT_PATH, ROSTER, SCORECARD, SCHEMA_PATH]
+)
+def test_t6_frozen_file_byte(tmp_path, name):
+    inputs = request(tmp_path)
+    path = inputs.repository / name
+    path.write_bytes(path.read_bytes() + b" ")
+    with pytest.raises(SealedWorldError, match=r"^SPEC_CHANGED$"):
+        build.prepare_world(inputs)
+
+
+@pytest.mark.parametrize("name", ["cache/payload", "cache/receipt", "repo/registry"])
+def test_t6_cache_byte(tmp_path, name):
+    inputs = request(tmp_path)
+    cache = inputs.public_cache
+    bodies = dict(cache.contents)
+    bodies[name] += b" "
+    changed = updated_cache(cache, bodies.items())
+    entry, *_ = inputs.anchors[0]
+    anchors = ((entry, *changed.members, *changed.dependencies),)
+    if name == "cache/payload":
+        with pytest.raises(WorldRefusal, match=r"^MANIFEST_SOURCE_CHAIN$"):
+            build.prepare_world(replace(inputs, public_cache=changed, anchors=anchors))
+    else:
+        other = replace(
+            inputs,
+            public_cache=changed,
+            anchors=anchors,
+            public_cache_manifest=cache_manifest(changed),
+        )
+        assert (
+            record(other)["build_identity_sha256"]
+            != record(inputs)["build_identity_sha256"]
+        )
+
+
+def test_t6_handed_cache_hash_is_compared(tmp_path):
+    inputs = request(tmp_path)
+    object.__setattr__(inputs.public_cache, "public_cache_identity", "e" * 64)
+    with pytest.raises(SealedWorldError, match=r"^RECORD_DIGEST$"):
+        build.prepare_world(inputs)
+
+
+def test_t6_unreferenced_cache_hash_is_compared(tmp_path):
+    inputs = request(tmp_path, anchored=False)
+    cache = inputs.public_cache
+    bad = replace(cache.members[0], sha256="a" * 64)
+    object.__setattr__(cache, "members", (bad, *cache.members[1:]))
+    with pytest.raises(SealedWorldError, match=r"^RECORD_DIGEST$"):
+        build.prepare_world(replace(inputs, anchors=()))
+
+
+@pytest.mark.parametrize("which", ["index", "receipt", "payload"])
+def test_t6_start_source_bytes(tmp_path, which):
+    inputs = request(tmp_path)
+    path = inputs.source_files[0][("index", "receipt", "payload").index(which)]
+    original = record(inputs)
+    path.write_bytes(path.read_bytes() + b" ")
+    if which == "index":
+        assert (
+            record(inputs)["build_identity_sha256"] != original["build_identity_sha256"]
+        )
+    else:
+        with pytest.raises(WorldRefusal, match=r"^start_source$"):
+            build.prepare_world(inputs)
+
+
+@pytest.mark.parametrize("index", range(5))
+def test_t6_start_files(tmp_path, index):
+    inputs = request(tmp_path)
+    path = (*inputs.decision_files, inputs.start.activity_map, inputs.start.words)[
+        index
+    ]
+    original = record(inputs)
+    old = path.read_bytes()
+    path.write_bytes(old + b" " if index != 4 else old.replace(b"Nation", b"Natiom"))
+    assert record(inputs)["build_identity_sha256"] != original["build_identity_sha256"]
+
+
+@pytest.mark.parametrize("part", ["decision", "index", "receipt", "body"])
+def test_t6_wrong_start_file(tmp_path, part):
+    inputs = request(tmp_path)
+    if part == "decision":
+        changed = replace(inputs, decision_files=inputs.decision_files[::-1])
+    else:
+        paths = list(inputs.source_files[0])
+        paths[("index", "receipt", "body").index(part)] = inputs.start.words
+        changed = replace(inputs, source_files=(tuple(paths),))
+    with pytest.raises(SealedWorldError, match=r"^RECORD_BINDING$"):
+        build.prepare_world(changed)
+
+
+def test_t6_structured_inputs(tmp_path):
+    inputs = request(tmp_path)
+    district = replace(inputs.districts[0], name_en="B")
+    grid = dict(inputs.grid[0], geometry=box(0, 0, 0.001, 0.002))
+    building = dict(inputs.buildings[0], record_key="syn-building-b")
+    isic = replace(inputs.start.isic, classes={"SYN": "A"})
+    original = record(inputs)["build_identity_sha256"]
+    changes = dict(
+        start=replace(inputs.start, isic=isic),
+        grid=(grid, *inputs.grid[1:]),
+        districts=(district, *inputs.districts[1:]),
+        landmarks=inputs.landmarks[::-1],
+        buildings=(building,),
+        inventories=named(inputs, "zone", "SYN Zaqnufey"),
+        places=replace(inputs.places, manifest="/world/manifesx"),
+        command=(*inputs.command, "x"),
+        scale=Fraction(1, 2),
+    )
+    for field, value in changes.items():
+        assert (
+            record(replace(inputs, **{field: value}))["build_identity_sha256"]
+            != original
+        ), field
+
+
+def test_t6_source_is_required_even_when_caller_omits_it(tmp_path):
+    inputs = request(tmp_path)
+    start = replace(inputs.start, sources=(), required_sources=frozenset())
+    with pytest.raises(WorldRefusal, match=r"^start_source$"):
+        build.prepare_world(replace(inputs, start=start))
+
+
+def assert_closed(error, word):
+    assert error.args == (word,)
+    assert str(error) == word
+    assert repr(error) == f"{type(error).__name__}({word!r})"
+    assert error.__cause__ is error.__context__ is None
+    assert SENTINEL not in repr(vars(error))
+
+
+WRONG = st.one_of(
+    st.none(),
+    st.booleans(),
+    st.integers(),
+    st.floats(),
+    st.fractions(),
+    st.text().map(lambda word: SENTINEL + word),
+    st.binary().map(lambda body: SENTINEL.encode() + body),
+    st.lists(st.text()),
+    st.dictionaries(st.text(), st.integers()),
+    st.tuples(st.text()),
+    st.frozensets(st.integers()),
+)
+
+
+@given(value=WRONG)
+def test_t7_wrong_request_and_error(value):
+    with pytest.raises(SealedWorldError, match=r"^WORLD_INPUT$") as caught:
+        build.prepare_world(value)
+    assert_closed(caught.value, "WORLD_INPUT")
+    assert_closed(build.WorldBuildError(value), "WORLD_INPUT")
+
+
+FIELD_CODES = {
+    "start": "WORLD_INPUT",
+    "decision_files": "WORLD_INPUT",
+    "source_files": "WORLD_INPUT",
+    "destinations": "WORLD_INPUT",
+    "repository": "SPEC_HISTORY",
+    "run_commit": "SPEC_HISTORY",
+    "public_cache": "MANIFEST_SOURCE_CHAIN",
+    "public_cache_manifest": "RECORD_DIGEST",
+    "calibration_manifest": "MANIFEST_SHAPE",
+    "anchors": "MANIFEST_SOURCE_CHAIN",
+    "scenario_body": "SCENARIO_SHAPE",
+    "commitment_body": "SCENARIO_SHAPE",
+    "world": "SCENARIO_COMMITMENT",
+    "grid": "WORLD_INPUT",
+    "districts": "WORLD_INPUT",
+    "landmarks": "WORLD_INPUT",
+    "buildings": "WORLD_INPUT",
+    "inventories": "WORLD_NAME_INVENTORY",
+    "places": "RECORD_SHAPE",
+    "command": "RECORD_SHAPE",
+    "scale": "RECORD_SCALE",
+}
+
+
+@pytest.mark.parametrize("field", FIELD_CODES)
+def test_t7_each_field(tmp_path, field):
+    inputs = request(tmp_path)
+    assert set(FIELD_CODES) == {f.name for f in fields(inputs)}
+    with pytest.raises(WorldRefusal, match=f"^{FIELD_CODES[field]}$") as caught:
+        build.prepare_world(replace(inputs, **{field: None}))
+    assert_closed(caught.value, FIELD_CODES[field])
+
+
+@settings(deadline=None)
+@given(field=st.sampled_from(sorted(FIELD_CODES)), payload=WRONG)
+def test_t7_drawn_malformed_inputs(field, payload):
+    with TemporaryDirectory() as folder:
+        inputs = request(Path(folder))
+        # Never replace a field with a valid instance of its own type.
+        wrong = (
+            {SENTINEL: payload}
+            if type(payload) is type(getattr(inputs, field))
+            else payload
+        )
+        with pytest.raises(WorldRefusal, match=f"^{FIELD_CODES[field]}$") as caught:
+            build.prepare_world(replace(inputs, **{field: wrong}))
+        assert_closed(caught.value, FIELD_CODES[field])
+
+
+def test_t7_unexpected_exception_is_not_chained(tmp_path, monkeypatch):
+    inputs = request(tmp_path)
+
+    def broken(*args):
+        raise OSError(SENTINEL)
+
+    monkeypatch.setattr(build, "require_start", broken)
+    with pytest.raises(SealedWorldError, match=r"^WORLD_INPUT$") as caught:
+        build.prepare_world(inputs)
+    assert_closed(caught.value, "WORLD_INPUT")
+
+
+def test_t7_closed_build_words():
+    assert build.unfinished_world_producers() == PRODUCERS
+    for word in (*PRODUCERS, MOUNTS, COLLISION):
+        assert_closed(build.WorldBuildError(word), word)
+    assert_closed(build.WorldBuildError(SENTINEL), "WORLD_INPUT")
+    assert build.REFUSALS == {*PRODUCERS, MOUNTS, COLLISION}
+
+
+@pytest.mark.parametrize("grant", [False, True])
+def test_t8_build_stays_shut(tmp_path, monkeypatch, grant):
+    inputs = request(tmp_path)
+    prepared = build.prepare_world(inputs)
+    assert prepared.scenario.body == inputs.scenario_body
+    if grant:
+        monkeypatch.setattr(build, "require_world_mounts", lambda: None)
+    word = PRODUCERS[0] if grant else MOUNTS
+    with watch(tmp_path, sealed=True) as children:
+        for supplied in (inputs, None, SENTINEL):
+            with pytest.raises(build.WorldBuildError, match=f"^{word}$") as caught:
+                build.build_sealed_world(supplied)
+            assert_closed(caught.value, word)
+    assert children == Counter()
+
+
+def test_t6_wrong_frozen_roster(tmp_path):
+    inputs = request(tmp_path, wrong_roster=True)
+    with pytest.raises(SealedWorldError, match=r"^SPEC_CHANGED$"):
+        build.prepare_world(inputs)
+
+
+def test_t7_bad_anchors(tmp_path):
+    inputs = request(tmp_path, anchored=False)
+    with pytest.raises(WorldRefusal, match=r"^MANIFEST_SOURCE_CHAIN$"):
+        build.prepare_world(replace(inputs, anchors=(inputs.anchors[0][:-1],)))
+
+
+def test_t7_missing_public_cache_with_no_anchors(tmp_path):
+    inputs = request(tmp_path, anchored=False)
+    with pytest.raises(WorldRefusal, match=r"^MANIFEST_SOURCE_CHAIN$"):
+        build.prepare_world(replace(inputs, anchors=(), public_cache=None))
+
+
+@pytest.mark.parametrize(
+    "field,word",
+    [
+        ("decision_files", "WORLD_INPUT"),
+        ("source_files", "WORLD_INPUT"),
+        ("destinations", "WORLD_INPUT"),
+        ("inventories", "WORLD_NAME_INVENTORY"),
+        ("anchors", "MANIFEST_SOURCE_CHAIN"),
+        ("grid", "WORLD_INPUT"),
+        ("districts", "WORLD_INPUT"),
+        ("landmarks", "WORLD_INPUT"),
+        ("buildings", "WORLD_INPUT"),
+        ("scenario_body", "SCENARIO_SHAPE"),
+        ("commitment_body", "SCENARIO_SHAPE"),
+        ("public_cache_manifest", "RECORD_DIGEST"),
+    ],
+)
+def test_t7_mutable_lookalikes(tmp_path, field, word):
+    inputs = request(tmp_path)
+    value = getattr(inputs, field)
+    wrong = bytearray(value) if isinstance(value, bytes) else list(value)
+    with pytest.raises(WorldRefusal, match=f"^{word}$") as caught:
+        build.prepare_world(replace(inputs, **{field: wrong}))
+    assert_closed(caught.value, word)
+
+
+@pytest.mark.parametrize("field", ["request", "start", "places"])
+def test_t7_untyped_lookalikes(tmp_path, field):
+    from types import SimpleNamespace
+
+    inputs = request(tmp_path)
+    value = inputs if field == "request" else getattr(inputs, field)
+    wrong = SimpleNamespace(**{f.name: getattr(value, f.name) for f in fields(value)})
+    changed = wrong if field == "request" else replace(inputs, **{field: wrong})
+    word = "RECORD_SHAPE" if field == "places" else "WORLD_INPUT"
+    with pytest.raises(WorldRefusal, match=f"^{word}$") as caught:
+        build.prepare_world(changed)
+    assert_closed(caught.value, word)
+
+
+@pytest.mark.parametrize("word", [SENTINEL, "start_source"])
+def test_t7_no_foreign_word_or_cause(tmp_path, monkeypatch, word):
+    def broken(*args):
+        raise WorldRefusal(word) from ValueError(SENTINEL)
+
+    inputs = request(tmp_path)
+    monkeypatch.setattr(build, "require_start", broken)
+    expected = "WORLD_INPUT" if word == SENTINEL else word
+    with pytest.raises(WorldRefusal, match=f"^{expected}$") as caught:
+        build.prepare_world(inputs)
+    assert_closed(caught.value, expected)
+
+
+def test_t7_manifest_source_chain_requires_tuple(tmp_path):
+    inputs = request(tmp_path)
+    with pytest.raises(WorldRefusal, match=r"^MANIFEST_SOURCE_CHAIN$"):
+        build.prepare_world(replace(inputs, anchors=(list(inputs.anchors[0]),)))
+
+
+def test_t7_bad_cache_role_without_anchors(tmp_path):
+    inputs = request(tmp_path, anchored=False)
+    cache = inputs.public_cache
+    swapped = replace(cache, members=cache.dependencies, dependencies=cache.members)
+    with pytest.raises(WorldRefusal, match=r"^MANIFEST_SOURCE_CHAIN$"):
+        build.prepare_world(replace(inputs, public_cache=swapped, anchors=()))
+
+
+def test_t7_damaged_refusal_is_closed(tmp_path, monkeypatch):
+    inputs = request(tmp_path)
+
+    def broken(*args):
+        error = SealedWorldError()
+        error.args = ()
+        raise error from ValueError(SENTINEL)
+
+    monkeypatch.setattr(build, "require_start", broken)
+    with pytest.raises(SealedWorldError, match=r"^WORLD_INPUT$") as caught:
+        build.prepare_world(inputs)
+    assert_closed(caught.value, "WORLD_INPUT")
+
+
+def test_t6_wrong_index_with_identical_contents(tmp_path):
+    inputs = request(tmp_path)
+    index, receipt, body = inputs.source_files[0]
+    other = tmp_path / "other-index.json"
+    other.write_bytes(index.read_bytes())
+    with pytest.raises(SealedWorldError, match=r"^RECORD_BINDING$"):
+        build.prepare_world(replace(inputs, source_files=((other, receipt, body),)))
+
+
+@pytest.mark.parametrize("damaged", [False, True])
+def test_t7_only_closed_failures_escape(tmp_path, monkeypatch, damaged):
+    inputs = request(tmp_path)
+
+    def broken(*args):
+        if damaged:
+            error = SealedWorldError()
+            error.args = ()
+            raise error from OSError(SENTINEL)
+        raise OSError(SENTINEL)
+
+    monkeypatch.setattr(build, "require_start", broken)
+    with pytest.raises((SealedWorldError, OSError, IndexError)) as caught:
+        build.prepare_world(inputs)
+    assert type(caught.value) is SealedWorldError
+    assert_closed(caught.value, "WORLD_INPUT")

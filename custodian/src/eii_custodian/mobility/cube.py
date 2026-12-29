@@ -14,6 +14,7 @@ from eii_custodian.mobility.inputs import (
     admit_inputs,
     cell_shares,
     group_count,
+    home_zone_flow,
 )
 from eii_custodian.mobility.models import (
     ACTIVITY_SEGMENTS,
@@ -44,6 +45,8 @@ from eii_custodian.mobility.splits import allocate
 
 SlotKey = tuple[str, str, int, str, int, str]
 # day, season, slot, activity, cell, home_zone
+# home zone, activity, and "gravity", "exact" or "home_bound"
+PeopleKey = tuple[str, str, str]
 
 
 def hourly_presence_mean(first: Decimal, second: Decimal) -> Decimal:
@@ -284,8 +287,12 @@ def discretionary_slots(
     inputs: CheckedInputs,
     *,
     apply_national: bool,
+    closed: frozenset[int] = frozenset(),
 ) -> tuple[Decimal, ...]:
-    """Allocate daily person trips to home slots, then add evening Ramadan trips."""
+    """Allocate daily person trips to home slots, then add evening Ramadan trips.
+
+    No trip starts in a ``closed`` slot; the other slots take its share.
+    """
     budget = discretionary_budget(
         activity, day, season, count, inputs, apply_national=apply_national
     )
@@ -297,7 +304,8 @@ def discretionary_slots(
     weights = tuple(
         (str(slot), Fraction(count) * _timing_attraction(inputs, day, slot))
         for slot in range(HALF_HOURS)
-        if schedule_state(activity, day, season, slot, inputs.schedule) == "home"
+        if slot not in closed
+        and schedule_state(activity, day, season, slot, inputs.schedule) == "home"
     )
     if not any(weight > 0 for _, weight in weights):
         raise MobilityRefusal("discretionary_no_eligible_slot")
@@ -326,9 +334,14 @@ def build_presence(request: object) -> CubeResult:
     """Build hourly presence from typed aggregates. Rules are admitted first."""
     inputs = admit_inputs(request)
     flows = _group_flows(inputs)
+    _check_people(inputs, flows)
     presence, trips, computed = _half_hours(inputs, flows)
     presence = relocate(inputs, presence, flows)
-    return _project(inputs, presence, trips, computed)
+    result = _project(inputs, presence, trips, computed)
+    total = sum(row.people for row in inputs.home_zone)
+    if total:
+        result.home_zone_people = total
+    return result
 
 
 def placements_in_order(inputs: CheckedInputs) -> tuple[LabourPlacement, ...]:
@@ -391,37 +404,61 @@ def _group_flows(inputs: CheckedInputs) -> tuple[GroupFlow, ...]:
             grouped.append(
                 GroupFlow("visitor", stock.zone, stock.zone, stock.visitors, False)
             )
+    grouped.extend(home_zone_flow(row) for row in inputs.home_zone if row.people)
     return tuple(grouped)
 
 
-def activities_without_people(inputs: CheckedInputs) -> frozenset[str]:
-    """Activities the admitted stocks and placements give no people in any zone.
-
-    The decision reads those inputs only. It does not read a generated flow
-    list and it does not call ``_group_flows``.
-    """
-    populated: set[str] = set()
+def _admitted_people(inputs: CheckedInputs) -> dict[PeopleKey, Decimal]:
+    """Count people at home independently of the flows. Jobs are destinations."""
+    people: dict[PeopleKey, Decimal] = defaultdict(Decimal)
     for stock in inputs.stocks:
-        if stock.family_office > 0:
-            populated.add("office_worker")
-        if stock.family_shift > 0:
-            populated.add("shift_worker")
-        if stock.family_outdoor > 0:
-            populated.add("outdoor_worker")
-        if stock.labour_outdoor_home > 0:
-            populated.add("outdoor_worker")
-        if stock.family_not_working > 0:
-            populated.add("resident_not_working")
-        if stock.family_student > 0:
-            populated.add("student")
-        if stock.visitors > 0:
-            populated.add("visitor")
+        people[stock.zone, "office_worker", "gravity"] = stock.family_office
+        people[stock.zone, "shift_worker", "gravity"] = stock.family_shift
+        people[stock.zone, "outdoor_worker", "gravity"] = stock.family_outdoor
+        people[stock.zone, "resident_not_working", "exact"] = stock.family_not_working
+        people[stock.zone, "student", "exact"] = stock.family_student
+        people[stock.zone, "visitor", "exact"] = stock.visitors
     for placement in inputs.labour:
-        if placement.count > 0:
-            populated.add(placement.activity)
-    return frozenset(
-        activity for activity in ACTIVITY_SEGMENTS if activity not in populated
-    )
+        key = placement.home_zone, placement.activity, "exact"
+        people[key] = EXACT.add(people[key], placement.count)
+    for row in inputs.home_zone:
+        key = row.home_zone, "office_worker", "home_bound"
+        people[key] = EXACT.add(people[key], Decimal(row.people))
+    return people
+
+
+def _check_people(inputs: CheckedInputs, flows: tuple[GroupFlow, ...]) -> None:
+    """Check each home before absence and season factors change the counts."""
+    wanted = _admitted_people(inputs)
+    actual: dict[PeopleKey, Decimal] = defaultdict(Decimal)
+    for flow in flows:
+        by_gravity = (
+            flow.family and flow.activity in WORKER_ACTIVITIES and not flow.home_bound
+        )
+        kind = "gravity" if by_gravity else "exact"
+        key = flow.home_zone, flow.activity, "home_bound" if flow.home_bound else kind
+        # Sum gravity rows as in _margins_ok. Placements never share that margin.
+        context = getcontext() if by_gravity else EXACT
+        actual[key] = context.add(actual[key], flow.count)
+    for key in wanted.keys() | actual.keys():
+        _, _, kind = key
+        expected, found = wanted[key], actual[key]
+        if kind == "gravity":
+            matches = abs(found - expected) <= GRAVITY_TOLERANCE * expected
+        else:
+            matches = found == expected
+        if not matches:
+            raise MobilityRefusal("people_lost")
+
+
+def activities_without_people(inputs: CheckedInputs) -> frozenset[str]:
+    """Activities the admitted stocks and placements give no people in any zone."""
+    populated = {
+        activity
+        for (_, activity, _), count in _admitted_people(inputs).items()
+        if count > 0
+    }
+    return frozenset(ACTIVITY_SEGMENTS).difference(populated)
 
 
 def _half_hours(
@@ -431,6 +468,8 @@ def _half_hours(
     presence: dict[SlotKey, Decimal] = defaultdict(Decimal)
     trips: list[TripStart] = []
     computed: set[tuple[str, str, int, str]] = set()
+    from eii_custodian.mobility.home_zone import government_slots, home_zone_state
+
     empty = activities_without_people(inputs)
     for day, season in inputs.profiles:
         schedule_day = inputs.schedule_day(day)
@@ -443,11 +482,19 @@ def _half_hours(
                 count,
                 inputs,
                 apply_national=day == "national_day",
+                closed=(
+                    government_slots(schedule_day, season)
+                    if flow.home_bound
+                    else frozenset()
+                ),
             )
             for slot in range(HALF_HOURS):
-                state = schedule_state(
-                    flow.activity, schedule_day, season, slot, inputs.schedule
-                )
+                if flow.home_bound:
+                    state = home_zone_state(schedule_day, season, slot, inputs.schedule)
+                else:
+                    state = schedule_state(
+                        flow.activity, schedule_day, season, slot, inputs.schedule
+                    )
                 placed = _place(
                     inputs,
                     presence,
@@ -644,6 +691,10 @@ def _add(
 
 class CubeResult:
     """Hourly aggregate presence, internal event grid and situation means."""
+
+    # Whole people of the sector other in the whole request, for the method text.
+    # Held on the class, so a result without such people keeps its stored fields.
+    home_zone_people = 0
 
     def __init__(self) -> None:
         self.presence: tuple[PresenceCount, ...] = ()

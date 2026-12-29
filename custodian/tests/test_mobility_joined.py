@@ -1,6 +1,7 @@
 """Current generator byte identity and shared active-set omission (S4-T17)."""
 
 import json
+from collections import defaultdict
 from dataclasses import replace
 from decimal import Decimal
 
@@ -53,8 +54,30 @@ def _request(directory, seed, parameter_set):
     )
 
 
+def _rounded_sums(rows, parts):
+    """The rows as the cube pin knows them: summed with 28 digits, not exactly.
+
+    Each exact row must be the same number up to that rounding.
+    """
+    totals = defaultdict(Decimal)
+    for (day, season, slot, activity, cell, _zone), count in sorted(parts.items()):
+        totals[cell, day, season, slot, activity] += count
+    old = []
+    for row in rows:
+        key = row.cell, row.day_type, row.season, row.slot, row.activity
+        assert abs(row.people - totals[key]) < Decimal("1E-20")
+        old.append(replace(row, people=totals.pop(key)))
+    assert not totals
+    return tuple(old)
+
+
 def _fingerprints(request, directory):
-    build = build_presence(request)
+    seen = []
+    with pytest.MonkeyPatch.context() as patch:
+        real = feed._half_hours
+        patch.setattr(feed, "_half_hours", lambda p: (seen.append(dict(p)), real(p))[1])
+        build = build_presence(request)
+    (parts,) = seen
     bundle = directory / "bundle"
     report = write_feed(
         build, bundle, request.metadata, *feed_support(directory), GROUPS
@@ -79,6 +102,7 @@ def _fingerprints(request, directory):
     assert build.dated_events is request.dated_events
     assert not build.dated_events
     del build.dated_events  # The old cube pin predates this context-only field.
+    build.half_hours = _rounded_sums(build.half_hours, parts)
     return files, result_digest(build)
 
 

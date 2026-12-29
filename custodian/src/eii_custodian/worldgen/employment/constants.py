@@ -132,3 +132,24 @@ HOMES_TOKEN_REDRAW_LIMIT = 64
 HOMES_RECEIPT_VERSION_DIGITS = 3
 # Document 03, section 1.1: a stored base cell has one of these two resolutions.
 HOMES_CELL_RESOLUTIONS = frozenset({8, 9})
+
+# S4-T05 trace of opened files: proposed ceilings, in bytes, of one handed trace
+# and of one line in it. A larger one is refused and never cut.
+TRACE_MAX_BYTES = 16 * 1024 * 1024
+TRACE_MAX_LINE_BYTES = 64 * 1024
+# C string escapes in a trace: x and two hexadecimal digits, or octal digits.
+TRACE_HEX_TOKEN_LENGTH = 3
+TRACE_HEX_BASE = 16
+TRACE_OCTAL_BASE = 8
+TRACE_BYTE_MAX = 255
+
+# S4-T03 table of all residents: proposed decimal places of the growth factor,
+# the working precision of its division and power, the steps of the balancing
+# and the largest denominator of its working scale.
+PEOPLE_POWER_PLACES = 28
+PEOPLE_WORKING_PLACES = 2 * PEOPLE_POWER_PLACES
+PEOPLE_BALANCING_STEPS = 32
+PEOPLE_SCALE_DENOMINATOR = 10**12
+
+# S4-T04 counts by zone: an activity is looked up by occupation and section.
+STOCK_ACTIVITY_KEY_LENGTH = 2

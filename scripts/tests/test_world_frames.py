@@ -857,9 +857,16 @@ class FreshProcess(unittest.TestCase):
                 self.addCleanup(os.close, number)
 
     def test_a_neighbour_with_the_fixed_numbers_does_not_matter(self) -> None:
-        code, text = run_fresh(*self.NAMES)
-        self.assertEqual(code, 0, text)
-        self.assertRegex(text, rf"(?s)\nRan {len(self.NAMES)} tests in .*\nOK\n\Z")
+        """Each of the eight runs here, through its own way into a fresh process."""
+        result = unittest.TestResult()
+        unittest.defaultTestLoader.loadTestsFromNames(
+            self.NAMES, sys.modules[__name__]
+        ).run(result)
+        problems = [text for _test, text in (*result.failures, *result.errors)]
+        self.assertEqual(problems, [])
+        self.assertEqual(result.testsRun, len(self.NAMES))
+        self.assertEqual((result.skipped, result.expectedFailures), ([], []))
+        self.assertEqual(result.unexpectedSuccesses, [])
 
     def test_a_held_number_is_still_refused(self) -> None:
         for number in (OUT, IN):

@@ -284,6 +284,8 @@ def _factors(
         visitors[stock.zone] = stock.visitors
     for placement in placements_in_order(inputs):
         residents[placement.home_zone] += placement.count
+    for row in inputs.home_zone:
+        residents[row.home_zone] += row.people
     factors: dict[str, dict[str, Decimal | None]] = {}
     dropped: list[str] = []
     for zone in sorted(residents):

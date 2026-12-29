@@ -272,3 +272,18 @@ def test_finalizer_refuses_unadmitted_gate(tmp_path):
         finalize_aggregates(
             replace(inputs, gate=replace(inputs.gate, admitted=False)), aggregates
         )
+
+
+def test_the_sums_over_home_zones_lose_no_place():
+    """Parts with more places than the usual precision add up exactly."""
+    from eii_custodian.mobility.finalize import _half_hours
+
+    parts = Decimal("6501." + "0" * 34 + "3"), Decimal("6500." + "9" * 34 + "7")
+    odd = Decimal("0." + "0" * 34 + "1")
+    presence = {
+        ("national_day", "regular", 20, "office_worker", 101, zone): part
+        for zone, part in zip("abc", (*parts, odd), strict=True)
+    }
+    exact = Decimal("13002." + "0" * 34 + "1")
+    (row,) = _half_hours(presence)
+    assert row.people == exact

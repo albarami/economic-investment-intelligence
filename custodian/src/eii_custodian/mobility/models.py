@@ -24,6 +24,13 @@ ACTIVITY_SEGMENTS = (
 FEED_SEGMENTS = ("resident", "worker", "visitor")
 WORKER_ACTIVITIES = frozenset({"office_worker", "shift_worker", "outdoor_worker"})
 RESIDENT_ACTIVITIES = frozenset({"resident_not_working", "student"})
+# Whether residents of each kind of home take the summer absence. Section 3.1 of
+# document 05 names family housing; that institutions follow it is a proposal.
+HOME_KINDS = {
+    "family_housing": True,
+    "labour_accommodation": False,
+    "institution": True,
+}
 ROLLUP = {
     "office_worker": "worker",
     "shift_worker": "worker",
@@ -62,6 +69,9 @@ PEOPLE_PLACES = 12
 OUTDOOR_BAN_START = 10 * 60
 OUTDOOR_BAN_END = 15 * 60 + 30
 RAMADAN_WORK_MINUTES = 6 * 60
+# Government working hours of section 12.5: every season, and Ramadan [S22, S27].
+GOVERNMENT_WORK = 7 * 60, 14 * 60
+GOVERNMENT_RAMADAN_WORK = 9 * 60, 14 * 60
 OFFICE_DAYS = frozenset({"weekday"})
 SHIFT_DAYS = frozenset({"weekday", "saturday"})
 NON_EXEMPT_CATEGORIES = frozenset(
@@ -222,6 +232,7 @@ class ZoneStock:
     family_outdoor: Decimal
     family_not_working: Decimal
     family_student: Decimal
+    # Must be zero. Use LabourPlacement with the employer's job zone.
     labour_outdoor_home: Decimal
     visitors: Decimal
     jobs_office: Decimal
@@ -237,6 +248,18 @@ class LabourPlacement:
     job_zone: str
     activity: str
     count: Decimal
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class HomeZoneCount:
+    """Whole people of the sector other by home zone and kind of home. No job."""
+
+    home_zone: str
+    housing: str
+    people: int
+
+    def __repr__(self) -> str:
+        return ""
 
 
 @dataclass(frozen=True)
@@ -518,6 +541,7 @@ class PresenceRequest:
     schedule_parts: tuple[Decimal, ...] | None = None
     visitor_seasons: BoundSeasons = EMPTY_SEASONS
     dated_events: BoundEvents = EMPTY_EVENTS
+    home_zone: tuple[HomeZoneCount, ...] = ()
 
 
 PresenceKey = tuple[int, str, bool, int]

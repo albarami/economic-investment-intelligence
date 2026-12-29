@@ -30,6 +30,7 @@ from eii_custodian.mobility.models import (
     EXEMPT_CATEGORIES,
     GENDER_VALUES,
     HALF_HOURS,
+    HOME_KINDS,
     HOURS,
     NON_EXEMPT_CATEGORIES,
     ORDINARY_DAYS,
@@ -50,6 +51,7 @@ from eii_custodian.mobility.models import (
     EventNumbers,
     FrameCell,
     GenderCount,
+    HomeZoneCount,
     LabourPlacement,
     MobilityRefusal,
     NationalityCount,
@@ -129,13 +131,17 @@ class CheckedGate:
 
 @dataclass(frozen=True)
 class GroupFlow:
-    """One aggregate home-to-job flow. ``family`` takes the summer absence."""
+    """One aggregate home-to-job flow. ``family`` takes the summer absence.
+
+    ``home_bound`` marks people of the sector other: no job and no work trip.
+    """
 
     activity: str
     home_zone: str
     job_zone: str
     count: Decimal
     family: bool
+    home_bound: bool = False
 
 
 @dataclass(frozen=True)
@@ -164,6 +170,7 @@ class CheckedInputs:
     visitor_seasons: dict[str, Decimal]
     dated_events: BoundEvents = EMPTY_EVENTS
     cell_weights: tuple[CellWeight, ...] = ()
+    home_zone: tuple[HomeZoneCount, ...] = ()
     _frame: tuple[FrameCell, ...] = ()
 
     def schedule_day(self, day: str) -> str:
@@ -264,6 +271,18 @@ def group_count(inputs: CheckedInputs, flow: GroupFlow, season: str) -> Decimal:
     elif flow.family and season == "summer":
         count = count * (1 - inputs.calibration.summer_resident_absence)
     return count
+
+
+def home_zone_flow(row: HomeZoneCount) -> GroupFlow:
+    """People of the sector other as office workers whose only zone is home."""
+    return GroupFlow(
+        "office_worker",
+        row.home_zone,
+        row.home_zone,
+        Decimal(row.people),
+        HOME_KINDS[row.housing],
+        home_bound=True,
+    )
 
 
 def admit_gate(rules_path: Path, record: Mapping[str, object]) -> CheckedGate:
@@ -556,6 +575,7 @@ def admit_inputs(request: object) -> CheckedInputs:
     _cell_weights(request.cell_weights, request.frame)
     _anchor_covers(request.frame, ages, genders)
     _margins(request.stocks, request.labour, request.frame)
+    home_zone = _home_zone(request.home_zone, request.stocks)
     shapes = _shapes(request.calibration)
     attraction = _attraction(request.calibration, request.frame)
     _category_levels(request.calibration)
@@ -597,6 +617,7 @@ def admit_inputs(request: object) -> CheckedInputs:
         ),
         dated_events=check_bound_events(request.dated_events),
         cell_weights=request.cell_weights,
+        home_zone=home_zone,
         _frame=request.frame,
     )
 
@@ -608,6 +629,7 @@ def _types(request: PresenceRequest) -> None:
     typed_rows(request.frame, FrameCell)
     typed_rows(request.stocks, ZoneStock)
     typed_rows(request.labour, LabourPlacement)
+    typed_rows(request.home_zone, HomeZoneCount)
     typed_rows(request.costs, TravelCost)
     typed_rows(request.nationality, NationalityCount)
     typed_rows(request.cell_weights, CellWeight)
@@ -635,6 +657,7 @@ def _once(request: PresenceRequest) -> None:
     keys: tuple[tuple[object, ...], ...] = (
         tuple(row.zone for row in request.stocks),
         tuple((row.home_zone, row.job_zone, row.activity) for row in request.labour),
+        tuple((row.home_zone, row.housing) for row in request.home_zone),
         tuple((row.origin_zone, row.destination_zone) for row in request.costs),
         tuple((row.zone, row.cell, row.kind) for row in request.cell_weights),
         tuple((row.cell, row.category) for row in request.calibration.attraction),
@@ -731,11 +754,27 @@ def _margins(
         )
         if any(count < 0 for count in counts):
             raise MobilityRefusal("negative_count")
+        if stock.labour_outdoor_home > 0:
+            raise MobilityRefusal("labour_without_workplace")
     for placement in labour:
         if placement.activity not in WORKER_ACTIVITIES or placement.count < 0:
             raise MobilityRefusal("unknown_enum")
         if not {placement.home_zone, placement.job_zone} <= zones:
             raise MobilityRefusal("outside_frame")
+
+
+def _home_zone(
+    rows: tuple[HomeZoneCount, ...], stocks: tuple[ZoneStock, ...]
+) -> tuple[HomeZoneCount, ...]:
+    """Admit people of the sector other in one fixed order. They enter no margin."""
+    zones = {stock.zone for stock in stocks}
+    for row in rows:
+        if row.housing not in HOME_KINDS:
+            raise MobilityRefusal("unknown_enum")
+        if row.home_zone not in zones:
+            raise MobilityRefusal("outside_frame")
+        number(Decimal(row.people))  # The bound of every other count of people.
+    return tuple(sorted(rows, key=lambda row: (row.home_zone, row.housing)))
 
 
 def _shapes(calibration: Calibration) -> dict[tuple[str, str, int], Decimal]:
