@@ -9,6 +9,7 @@ from collections import Counter
 
 import pytest
 
+from eii_custodian.conformance import key_log
 from eii_custodian.conformance.constants import CONTRACT_TABLES
 from eii_custodian.conformance.key_log import MESSAGE, KeyLogFailure
 from eii_custodian.conformance.models import (
@@ -401,6 +402,57 @@ def test_t4_cleanup_and_table_refusal(tmp_path):
             rows.forget("wrong")
 
 
+def test_a_failed_removal_hides_no_error_and_is_tried_again(tmp_path, monkeypatch):
+    checker = _class()(
+        FeedDependencies(), NATIONALITY, CATALOGUE, work_folder=tmp_path, run_bytes=1
+    )
+    checker.row(Tally(), "establishment", 0, _est(registration="reg"))
+    assert len(list(tmp_path.iterdir())) == 4
+    remove = key_log.shutil.rmtree
+    asked = []
+
+    def fail_first(folder):
+        asked.append(folder)
+        if len(asked) == 1:
+            raise OSError("invented removal fault")
+        remove(folder)
+
+    monkeypatch.setattr(key_log.shutil, "rmtree", fail_first)
+    # The first error stays the one that is told, not the failed removal.
+    with pytest.raises(ValueError, match=r"^unknown register table$"):
+        checker.forget("extension")
+    assert list(tmp_path.iterdir()) == [asked[0]]
+    checker.close()
+    assert not list(tmp_path.iterdir())
+
+
+class _WalkedValues(tuple):
+    """List values that count how often somebody walks or searches them."""
+
+    walks = 0
+
+    def __iter__(self):
+        type(self).walks += 1
+        return super().__iter__()
+
+    def __contains__(self, value):
+        type(self).walks += 1
+        return super().__contains__(value)
+
+
+@pytest.mark.parametrize("count", [20, 200])
+def test_the_nationality_list_is_prepared_once_for_all_rows(count):
+    values = _WalkedValues(("other", "invented"))
+    rows = tuple(
+        _est(f"shop-{i}", establishment_nationality="other") for i in range(count)
+    )
+    _WalkedValues.walks = 0
+    with _class()(DEPENDENCIES, NationalityList(values=values), CATALOGUE) as checker:
+        for index, row in enumerate(rows):
+            checker.row(Tally(), "establishment", index, row)
+    assert _WalkedValues.walks == 1
+
+
 @pytest.mark.parametrize("error", ["table", "log"])
 def test_a_refused_forget_leaves_no_file(tmp_path, monkeypatch, error):
     # Outside a ``with``, so that nothing but the refused call can clean up.
@@ -414,7 +466,7 @@ def test_a_refused_forget_leaves_no_file(tmp_path, monkeypatch, error):
         with pytest.raises(ValueError, match="unknown register table"):
             rows.forget("wrong")
     else:
-        log = rows._logs["establishment"]["entity"]
+        log = rows._logs["establishment", "entity"]
         close, failures = log.close, [OSError("invented")]
 
         def closed_with_an_error():

@@ -1,6 +1,6 @@
 """The register predicates, one row at a time and whole keys in sorted logs."""
 
-from contextlib import ExitStack, closing
+from contextlib import closing
 from itertools import groupby
 from operator import itemgetter
 from pathlib import Path
@@ -13,7 +13,7 @@ from eii_custodian.conformance.constants import (
     TABLE_ORDINALS,
     Step,
 )
-from eii_custodian.conformance.key_log import KeyLog, walk
+from eii_custodian.conformance.key_log import KeyLogs, walk
 from eii_custodian.conformance.models import FeedDependencies, NationalityList
 from eii_custodian.conformance.quality import share_below
 from eii_custodian.conformance.rules_register import (
@@ -48,6 +48,18 @@ class _CellTally(Tally):
         self._target.once(rule_id, reason, self._index)
 
 
+LOGS = (  # each log belongs to one table and serves one walk
+    ("legal_entity", "dated_entity"),
+    ("legal_entity", "entity"),
+    ("establishment", "registration"),
+    ("establishment", "dated_entity"),
+    ("establishment", "entity"),
+    ("establishment", "activity"),
+    ("establishment_activity", "activity"),
+)
+GROUPS = ("", "groups")  # made at the end, from the two entity logs
+
+
 class RegisterRows:
     """Reference inputs, bounded log buffers and only the current key group.
 
@@ -67,16 +79,8 @@ class RegisterRows:
         self._dependencies = dependencies
         self._nationality = nationality
         self._catalogue = catalogue
-        self._folder = work_folder
-        self._run_bytes = run_bytes
-        self._logs: dict[str, dict[str, KeyLog]] = {
-            "legal_entity": self._make_logs("dated_entity", "entity"),
-            "establishment": self._make_logs(
-                "registration", "dated_entity", "entity", "activity"
-            ),
-            "establishment_activity": self._make_logs("activity"),
-        }
-        self._groups = KeyLog(work_folder, run_bytes)
+        self._allowed = frozenset(nationality.values or ())  # once, never for a row
+        self._logs = KeyLogs((*LOGS, GROUPS), work_folder, run_bytes)
         self._map_tally = Tally()
         self._map_tally.at(
             Step.REGISTER_ACTIVITY_MAP, TABLE_ORDINALS["establishment_activity"]
@@ -85,9 +89,6 @@ class RegisterRows:
             dependencies.activity_map, "activity", self._map_tally
         )
         self._reset_counts()
-
-    def _make_logs(self, *names: str) -> dict[str, KeyLog]:
-        return {name: KeyLog(self._folder, self._run_bytes) for name in names}
 
     def _reset_counts(self) -> None:
         self._active = 0
@@ -99,27 +100,30 @@ class RegisterRows:
     def __enter__(self) -> Self:
         return self
 
-    def __exit__(self, *_raised: object) -> None:
-        self.close()
+    def __exit__(self, kind: object, *raised: object) -> None:
+        self._logs.__exit__(kind, *raised)
 
     def row(self, tally: Tally, table: str, index: int, row: Row) -> None:
         """Judge independent predicates and log only fields needed at the end."""
-        try:
+        with self._logs.closed_on_error():
             self._check_table(table)
-            logs = self._logs[table]
             entity = row.get("legal_entity_id", "")
             date = row.get("as_of_date", "")
             shop = row.get("establishment_id", "")
             if table == "legal_entity":
-                logs["dated_entity"].add((date, entity), index, table)
-                logs["entity"].add((entity,), index, table, row.get("group_id", ""))
+                self._logs[table, "dated_entity"].add((date, entity), index, table)
+                self._logs[table, "entity"].add(
+                    (entity,), index, table, row.get("group_id", "")
+                )
             elif table == "establishment":
                 registration = row.get("registration_number", "")
                 if registration:
-                    logs["registration"].add((date, registration), index, shop)
-                logs["dated_entity"].add((date, entity), index, table)
-                logs["entity"].add((entity,), index, table, shop)
-                logs["activity"].add((shop, date), index, table, "")
+                    self._logs[table, "registration"].add(
+                        (date, registration), index, shop
+                    )
+                self._logs[table, "dated_entity"].add((date, entity), index, table)
+                self._logs[table, "entity"].add((entity,), index, table, shop)
+                self._logs[table, "activity"].add((shop, date), index, table, "")
                 _cells(_CellTally(tally, index), (row,), self._catalogue)
                 self._count(row)
             else:
@@ -130,12 +134,9 @@ class RegisterRows:
                 ):
                     tally.hit("DAT-21", "ACTIVITY_BOTH_NULL", table, index)
                 _activity_map(tally, row, self._mapping, self._dependencies, index)
-                logs["activity"].add(
+                self._logs[table, "activity"].add(
                     (shop, date), index, table, row.get("is_primary", "")
                 )
-        except BaseException:
-            self.close()
-            raise
 
     def _count(self, row: Row) -> None:
         if row.get("licence_status", "") in {"", "active"}:
@@ -144,9 +145,7 @@ class RegisterRows:
         value = row.get("establishment_nationality", "")
         self._present |= bool(value)
         self._visitors |= value == INTERNATIONAL_VISITORS
-        self._unknown_nationality |= bool(value) and value not in (
-            self._nationality.values or ()
-        )
+        self._unknown_nationality |= bool(value) and value not in self._allowed
 
     @staticmethod
     def _check_table(table: str) -> None:
@@ -155,22 +154,15 @@ class RegisterRows:
 
     def forget(self, table: str) -> None:
         """A refused table contributes no keys or counts to the final walks."""
-        try:
+        with self._logs.closed_on_error():
             self._check_table(table)
-            logs = self._logs[table]
-            with ExitStack() as closed:
-                for log in logs.values():
-                    closed.callback(log.close)
-        except BaseException:
-            self.close()
-            raise
-        self._logs[table] = self._make_logs(*logs)
+            self._logs.renew(*(name for name in LOGS if name[0] == table))
         if table == "establishment":
             self._reset_counts()
 
     def end(self, tally: Tally) -> None:
         """Say deferred reasons at original places, then remove every log."""
-        try:
+        with self._logs.closed_at_end():
             self._registrations(tally)
             self._entities(tally)
             self._entity_groups()
@@ -183,12 +175,10 @@ class RegisterRows:
             self._activities(tally)
             self._quality(tally)
             self._nationalities(tally)
-        finally:
-            self.close()
 
     def _registrations(self, tally: Tally) -> None:
         tally.at(Step.REGISTER_REGISTRATION_GROUPS, TABLE_ORDINALS["establishment"])
-        with closing(walk(self._logs["establishment"]["registration"])) as lines:
+        with closing(walk(self._logs["establishment", "registration"])) as lines:
             for _key, group in groupby(lines, itemgetter(0)):
                 indices: list[int] = []
                 first: str | None = None
@@ -208,8 +198,8 @@ class RegisterRows:
         tally.at(Step.REGISTER_LINK_ESTABLISHMENTS, TABLE_ORDINALS["establishment"])
         with closing(
             walk(
-                self._logs["legal_entity"]["dated_entity"],
-                self._logs["establishment"]["dated_entity"],
+                self._logs["legal_entity", "dated_entity"],
+                self._logs["establishment", "dated_entity"],
             )
         ) as lines:
             for _key, group in groupby(lines, itemgetter(0)):
@@ -229,8 +219,8 @@ class RegisterRows:
     def _entity_groups(self) -> None:
         with closing(
             walk(
-                self._logs["legal_entity"]["entity"],
-                self._logs["establishment"]["entity"],
+                self._logs["legal_entity", "entity"],
+                self._logs["establishment", "entity"],
             )
         ) as lines:
             for _key, group in groupby(lines, itemgetter(0)):
@@ -245,7 +235,7 @@ class RegisterRows:
                         members.add(value)
                 if chosen:
                     for member in members:
-                        self._groups.add((chosen,), 0, member)
+                        self._logs[GROUPS].add((chosen,), 0, member)
 
     def _linked_groups(self, tally: Tally) -> None:
         tally.at(Step.REGISTER_LINK_GROUPS, TABLE_ORDINALS["establishment"])
@@ -254,7 +244,7 @@ class RegisterRows:
             for month in self._dependencies.register_months
             for group in month.linked_groups
         }
-        with closing(walk(self._groups)) as lines:
+        with closing(walk(self._logs[GROUPS])) as lines:
             for _key, group in groupby(lines, itemgetter(0)):
                 members = frozenset(rest[0] for _key, _index, rest in group)
                 if not known:
@@ -265,8 +255,8 @@ class RegisterRows:
     def _activities(self, tally: Tally) -> None:
         with closing(
             walk(
-                self._logs["establishment"]["activity"],
-                self._logs["establishment_activity"]["activity"],
+                self._logs["establishment", "activity"],
+                self._logs["establishment_activity", "activity"],
             )
         ) as lines:
             for _key, group in groupby(lines, itemgetter(0)):
@@ -312,10 +302,6 @@ class RegisterRows:
             tally.once("DAT-141", "NATIONALITY_NOT_IN_LIST")
 
     def close(self) -> None:
-        """Close all logs even when closing one of them raises."""
-        with ExitStack() as closed:
-            closed.callback(self._groups.close)
-            for logs in self._logs.values():
-                for log in logs.values():
-                    closed.callback(log.close)
+        """Remove every run file; a log that could not be closed is tried again."""
+        self._logs.close()
         self._reset_counts()
