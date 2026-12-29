@@ -41,16 +41,17 @@ const WORDS = {
 /** The words of the electricity map. This change leaves them alone. */
 const OTHER = {
   en: {
-    tag: 'Not ranked',
-    below_ranking_floor: 'Below the ranking floor.',
-    missing_input: 'The source series is missing.',
-    no_denominator: 'No baseline denominator is available.',
+    tag: 'No comparison available',
+    below_ranking_floor: 'Starting use was too low for comparison.',
+    missing_input: 'Some figures are missing.',
+    no_denominator: 'There is no usable starting figure for comparison.',
   },
   ar: {
-    tag: 'غير مصنف',
-    below_ranking_floor: 'دون الحد الأدنى للترتيب.',
-    missing_input: 'السلسلة الزمنية للمصدر غير موجودة.',
-    no_denominator: 'لا يتوفر مقام لفترة الأساس.',
+    tag: 'المقارنة غير متاحة',
+    below_ranking_floor:
+      'كان الاستهلاك في البداية أقلّ من الحدّ اللازم للمقارنة.',
+    missing_input: 'بعض الأرقام غير متاحة.',
+    no_denominator: 'لا يتوفر رقم بداية يصلح للمقارنة.',
   },
 } as const;
 
