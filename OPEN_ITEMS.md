@@ -10694,3 +10694,14 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - NEEDED: for Python files a sum of the syntax tree, for the files of settings the sum of the bytes as now, with a planted change of a number and a planted change of layout.
 - CLOSES: when the pin has that form, or a decision keeps the bytes.
 - OWNER: lead 1.
+
+## OI-579 — The question matcher speed test fails at random under load
+
+- ID: OI-579
+- TYPE: OPEN until the repair is merged.
+- CONCERNS: `web/tests/unit/question-match.test.ts`, "treats odd texts as no key and no error".
+- EVIDENCE: the short question took 5.89 ms at 04:04 and 6.62 ms at 16:50 on 27 December 2026, then 7.177279 ms at about 07:20 on 29 December 2026, all Qatar time. Each was the only failure on a different head with the matcher unchanged. The last was in hosted `web-unit` on `777fae6d87f1` of pull request 543. That part passed locally on the same head. The earlier heads, commands and seeds were not supplied with the measurements.
+- CAUSE: the test timed a single call. A pause while the machine ran other work counted against the matcher's 5 ms limit. The same risk applied to the 50 ms limit for 10,000 characters.
+- REPAIR: warm up each input, then take the fastest of 20 calls for each. The short question must take less than 5 ms and the long text less than 50 ms. Separately, one call for each input must make at most 744 calls to `fold`, one for the input and one for each question and value wording. Every odd text must still return no key without throwing.
+- CLOSES: when the repair is on main. Treat any later failure of this case as a finding about the matcher. A green repeat alone closes nothing.
+- OWNER: lane 3 lead.

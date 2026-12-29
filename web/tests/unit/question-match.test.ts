@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 type ExpectedRow = {
   text: string;
@@ -507,31 +507,79 @@ describe('question matcher', () => {
     console.error = original.error;
   });
 
+  const short = 'people around this pin in the evening';
+  const long = 'x'.repeat(10000);
+  const samples = 20;
+
+  function checkSpeed(
+    match: (text: string) => void,
+    now = () => performance.now(),
+  ) {
+    function fastestMs(text: string) {
+      match(text); // Warm up before starting the clock.
+      const times = [];
+      for (let i = 0; i < samples; i++) {
+        const started = now();
+        match(text);
+        times.push(now() - started);
+      }
+      return Math.min(...times);
+    }
+    expect(fastestMs(short)).toBeLessThan(5);
+    expect(fastestMs(long)).toBeLessThan(50);
+  }
+
+  async function countFolds(run: () => void) {
+    const spy = vi.spyOn(await folder(), 'fold');
+    try {
+      run();
+      return spy.mock.calls.length;
+    } finally {
+      spy.mockRestore();
+    }
+  }
+
   it('treats odd texts as no key and no error', async () => {
     const { matchQuestion } = await matcher();
-    const odd = [
-      '',
-      '   ',
-      'a',
-      '12345',
-      '!@#$%',
-      'Lusail',
-      'Mariam',
-      'x'.repeat(10000),
-    ];
-    for (const text of odd) {
-      const started = performance.now();
-      const result = matchQuestion(text, undefined) as MatchResult;
-      const elapsed = performance.now() - started;
-      expect(result.keys, text).toEqual([]);
-      if (text.length === 10000) {
-        expect(elapsed).toBeLessThan(50);
-      }
+    // One input, 520 question wordings and 223 value wordings, each folded once.
+    for (const text of [short, long]) {
+      const folds = await countFolds(() => matchQuestion(text));
+      expect(folds, 'folds per match').toBeGreaterThan(0);
+      expect(folds, 'folds per match').toBeLessThanOrEqual(744);
     }
-    const short = 'people around this pin in the evening';
-    const started = performance.now();
-    matchQuestion(short, undefined);
-    expect(performance.now() - started).toBeLessThan(5);
+    const odd = ['', '   ', 'a', '12345', '!@#$%', 'Lusail', 'Mariam', long];
+    for (const text of odd) {
+      expect(matchQuestion(text).keys, text).toEqual([]);
+    }
+    checkSpeed(matchQuestion);
+  });
+
+  it('times both texts after warm-up and tolerates an interrupted sample', () => {
+    const calls = new Map<number, number>();
+    let ms = 0;
+    const now = vi.fn(() => ms);
+    checkSpeed((text) => {
+      const prior = calls.get(text.length) ?? 0;
+      calls.set(text.length, prior + 1);
+      // Only the second measured call fits its limit.
+      const fastMs = text === short ? 4 : 49;
+      ms += prior === 2 ? fastMs : 60;
+    }, now);
+    expect(calls.get(short.length)).toBe(samples + 1);
+    expect(calls.get(10000)).toBe(samples + 1);
+    expect(now).toHaveBeenCalledTimes(4 * samples);
+  });
+
+  it('restores fold after a match and after an exception', async () => {
+    const folds = await folder();
+    const original = folds.fold;
+    expect(vi.isMockFunction(original)).toBe(false);
+    await expect(
+      countFolds(() => {
+        throw new Error('interrupted match');
+      }),
+    ).rejects.toThrow('interrupted match');
+    expect(folds.fold).toBe(original);
   });
 });
 
