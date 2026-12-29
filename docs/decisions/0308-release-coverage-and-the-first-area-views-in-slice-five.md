@@ -389,7 +389,23 @@ The smallest wording that breaks none of them stands in the source panel of each
    | `cost_shares` | National Planning Council, hotels and restaurants: [goods and services](https://www.data.gov.qa/explore/dataset/hotels-and-restaurants-statistics-value-of-intermediate-goods-and-services-in-hotels-and-restaurants1/), [value added](https://www.data.gov.qa/explore/dataset/hotels-and-restaurants-statistics-estimates-of-value-added-in-hotels-and-restaurants-by-economic1/), compensation of employees in establishments [with 10 employees or more](https://www.data.gov.qa/explore/dataset/number-of-employees-and-estimates-of-compensation-of-employees-by-nationality-and-main-economic-activity-hotels-and-restaurants-10-employees-and-more/) and [with fewer](https://www.data.gov.qa/explore/dataset/number-of-employees-and-estimates-of-compensation-of-employees-by-nationality-and-main-economic-activity-hotels-and-restaurants-less-than-10-employees/) | Mix of reported costs | Full operating costs, cash wages, the 2022 difference |
    | `citizens_by_sector` | National Planning Council, [employed people by nationality and occupation](https://www.data.gov.qa/explore/dataset/employed-persons-15-years-and-above-and-average-work-hours-by-nationality-gender-and-occupation/), 2017 to 2024; employees by nationality and activity in [hotels and restaurants](https://www.data.gov.qa/explore/dataset/number-of-employees-in-hotels-and-restaurants-by-gender-nationality-and-main-economic-activity/), 2018 to 2022, and in [wholesale and retail trade](https://www.data.gov.qa/explore/dataset/number-of-employees-by-nationality-gender-and-main-economic-activity-wholesale-and-retail-trade/) | Two views, never joined | Release and the look at both views; other activities on their own tables |
 
+   For `citizens_by_sector` and `import_gap`, "served" in the table of item 4 names an older main input; the tables named here are held only.
+
+   The two series on Gulf guests in hotels, by country and by nationality, share 48 cells. Five of them differ. All five are of 2016 and count guests, not nights:
+
+   | 2016, hotel guests | Series by country | Series by nationality |
+   |---|---|---|
+   | Bahrain | 73,308 | 73,307 |
+   | Kuwait | 121,359 | 121,358 |
+   | Oman | 39,849 | 39,848 |
+   | Saudi Arabia | 763,810 | 763,809 |
+   | United Arab Emirates | 208,156 | 208,155 |
+
+   Nothing is averaged or adjusted. The other 43 cells are equal.
+
    For the rents, month, area, type of home and furnishing stand as the publisher gives them, with credit and link. Medians are never pooled, counts are never added, and no scenario is filled from them.
+
+   Shops and offices, and plots, each need a source of their own, which is searched for within the same entry, S6-T40; its scope does not change here. The monthly comparison of asking rents for homes may be shown earlier than `R25`, under the same box number, S6-T40#9, as a part with its own label; the box stays open for the proof of different offers and for the match to districts.
 
 ### F. Proofs that come later than a slice gate, trials, internal checks and split rows
 
