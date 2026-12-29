@@ -298,25 +298,28 @@ def wait_ready(
 ) -> None:
     # A bounded readiness poll is not a retry of a failed gate/build/test.
     deadline = time.monotonic() + startup_seconds
+    end = deadline
     unverified_from: float | None = None
-    while time.monotonic() < deadline:
+    while time.monotonic() < end:
         require_owned(record, environment)
         result = probe(
-            record["port"], min(probe_seconds, max(0.001, deadline - time.monotonic()))
+            record["port"], min(probe_seconds, max(0.001, end - time.monotonic()))
         )
+        now = time.monotonic()
+        if now >= end:
+            raise Refusal("startup_not_ready")
         if result is not None:
             identity_ok = (
                 result.get("release_id") == record["release_id"]
                 and result.get("release_hash") == record["release_id"]
             )
             if _not_yet_answer(result) and identity_ok:
-                now = time.monotonic()
                 if unverified_from is None:
                     unverified_from = now
-                bound = min(deadline, unverified_from + UNVERIFIED_WAIT_SECONDS)
-                if now >= bound:
-                    raise Refusal("startup_not_ready")
-                pause = min(UNVERIFIED_PAUSE_SECONDS, bound - now)
+                    end = min(deadline, unverified_from + UNVERIFIED_WAIT_SECONDS)
+                    if now >= end:
+                        raise Refusal("startup_not_ready")
+                pause = min(UNVERIFIED_PAUSE_SECONDS, end - now)
                 if pause > 0:
                     time.sleep(pause)
                 continue
@@ -327,7 +330,9 @@ def wait_ready(
             ):
                 raise Refusal("startup_not_ready")
             return
-        time.sleep(0.02)
+        pause = min(0.02, max(0.0, end - time.monotonic()))
+        if pause > 0:
+            time.sleep(pause)
     raise Refusal("startup_not_ready")
 
 
