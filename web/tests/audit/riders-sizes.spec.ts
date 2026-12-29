@@ -113,7 +113,10 @@ for (const [width, height] of [
             await checkLayout(sheet);
             await sheet
               .getByRole('button', {
-                name: lang === 'en' ? 'Restaurants' : 'المطاعم',
+                name:
+                  lang === 'en'
+                    ? 'Restaurants and Mobile Food Service Activities'
+                    : 'أنشطة المطاعم وخدمات الأطعمة المتنقله',
                 exact: true,
               })
               .click();
