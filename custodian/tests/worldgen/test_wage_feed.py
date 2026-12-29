@@ -105,13 +105,14 @@ BASE_FIRST_HUNDRED = {
     "P": "358b1eab5287c1202cda5857d0adf07c84f93d4c38c8023f1d08639d2374c347",
     "G": "453b4a11b5d2f5050588973064a00d014de80b2ff4ea7b69a32ad8627479b633",
 }
+# Recorded before the wage feed, with the empty gender column (S4-T13).
 BASE_DECEMBER = {
-    "december.json": "ad30ee159703e594c51c3026e04e0b6494f90af3f5e3aa886b79215e7fa36497",
+    "december.json": "9e98b55ea882046f866d6f38f8fc68bd157dc3adcf1dcd10e57140d840545fd5",
     "december_salary_targets.csv": (
         "52f30e25a49435ed72f518922309d996c137eb56a8e5373f3e416cdb1f983c62"
     ),
     "december_stock.csv": (
-        "f4a7b0d527bc75932d11d471a22230e8dc14f0d013201e364ba8633b6e61e4b1"
+        "1e86f5bc43e02b81a5ac5befcac53596fb95a8027e604bedb578735896c16896"
     ),
 }
 BASE_STOCK_STREAMS = (
@@ -121,6 +122,7 @@ BASE_STOCK_STREAMS = (
     "dormancy",
     "allocation",
     "nationality",
+    "gender",
 )
 
 
