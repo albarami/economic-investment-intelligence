@@ -25,7 +25,7 @@ from public_assembly_fixture import dump, inputs
 
 from eii_custodian.publicdata import completeness as c
 from eii_custodian.publicdata.assembly import AssemblyError
-from eii_custodian.publicdata.assembly_reports import gather_audit
+from eii_custodian.publicdata.assembly_reports import draw_tables, gather_audit
 from eii_custodian.publicdata.assembly_sources import PACK_IDENTITIES
 from eii_custodian.publicdata.fetch import private_use, registry
 from eii_custodian.publicdata.fetch.build import fetch_entry, run_build
@@ -43,6 +43,8 @@ CENTRES = "gis_phcc"
 AREAS = "gis_phcc_areas"
 HOST = "services.gisqatar.org.qa"
 CENTRES_PATH = "/server/rest/services/Vector/PHCC_LOCATION_2026/MapServer"
+# The address of the registry entry of the centres: what a release shows for them.
+CENTRES_URL = f"https://{HOST}{CENTRES_PATH}"
 AREAS_PATH = "/server/rest/services/Vector/PHCC_CATCHMENT_2026_Q/MapServer"
 AREAS_TITLE = "PHCC_CATCHMENT_2026_Q"
 AREAS_URL = f"https://{HOST}{AREAS_PATH}"
@@ -50,6 +52,8 @@ OTHER_PATH = "/server/rest/services/Vector/INVENTED_OTHER/MapServer"
 # An invented page of terms on the host of the services, which a run may ask.
 TERMS_PATH = "/INVENTED/terms"
 TABLE = "pub_health_centre"
+# The stored record of the layer step, which the producer reads.
+PHASE = "assembly/gis_property_singles.json"
 # The one skip reason of the row of the areas: the word the fetch log says.
 HELD_REASON = "held_with_gis_phcc"
 ROOT = repository_root(Path(__file__))
@@ -238,6 +242,20 @@ def _refused(cache: Path, entries: tuple[Entry, ...] | None = None):
     return "", "", ""
 
 
+def _outcome(call) -> tuple[str, str]:
+    """What really comes of ``call``: the class of its refusal and its reason.
+
+    Every exception is caught, also one that no guard raised, so a deleted
+    guard shows as another outcome at the comparison, never as an error of
+    the test itself. Nothing refused is ``("", "")``.
+    """
+    try:
+        call()
+    except Exception as error:
+        return type(error).__name__, str(error)
+    return "", ""
+
+
 def _rows_of(record, *keys: str) -> list[dict[str, str]]:
     return [item for item in record if item["id"] in keys]
 
@@ -402,17 +420,18 @@ def test_the_entry_leans_on_the_centres_by_a_closed_named_list() -> None:
 def test_a_pair_that_does_not_fit_the_closed_list_is_refused(change, reason) -> None:
     resolve = getattr(registry, "held_layer_rows", None)
     assert resolve is not None, "no closed resolution of the held layer"
-    with pytest.raises(registry.RegistryError) as caught:
-        resolve(AREAS, change(_centres_row(), _areas_row()))
-    assert caught.value.detail == reason
+    rows = change(_centres_row(), _areas_row())
+    assert _outcome(lambda: resolve(AREAS, rows)) == ("RegistryError", reason)
 
 
 def test_a_key_outside_the_closed_list_is_refused() -> None:
     resolve = getattr(registry, "held_layer_rows", None)
     assert resolve is not None, "no closed resolution of the held layer"
-    with pytest.raises(registry.RegistryError) as caught:
-        resolve(CENTRES, (_centres_row(), _areas_row()))
-    assert caught.value.detail == "held_layer_unknown"
+    rows = (_centres_row(), _areas_row())
+    assert _outcome(lambda: resolve(CENTRES, rows)) == (
+        "RegistryError",
+        "held_layer_unknown",
+    )
 
 
 def test_an_ordinary_run_asks_the_publisher_nothing_more(tmp_path: Path) -> None:
@@ -547,6 +566,23 @@ def test_a_body_with_the_layer_of_the_areas_twice_is_refused(tmp_path: Path) -> 
     assert caught.value.detail == "held_layer_repeated"
 
 
+def test_a_body_with_the_layer_of_the_centres_twice_is_refused(tmp_path: Path) -> None:
+    """A centre read twice would be counted twice by every figure around a point."""
+    layers = _good_layers(tmp_path)
+    identity = _held(tmp_path, [layers[0], *layers])
+    with pytest.raises(gis.LayerError) as caught:
+        _assembled(tmp_path, identity)
+    assert caught.value.detail == "held_layer_repeated"
+
+
+def test_a_body_without_the_layer_of_the_centres_is_refused(tmp_path: Path) -> None:
+    layers = _good_layers(tmp_path)
+    identity = _held(tmp_path, layers[1:])
+    with pytest.raises(gis.LayerError) as caught:
+        _assembled(tmp_path, identity)
+    assert caught.value.detail == "held_layer_missing"
+
+
 @pytest.mark.parametrize(
     "entries",
     [
@@ -569,8 +605,11 @@ def test_an_assembly_without_the_fitting_pair_is_refused(tmp_path, entries) -> N
             replace(_areas_row(), skip_reason="schema_unconfirmed"),
         ),
     }[entries]
-    with pytest.raises(AssemblyError, match=r"^assembly_lineage_missing$"):
-        _assembled(tmp_path, _collected(tmp_path), rows)
+    identity = _collected(tmp_path)
+    assert _outcome(lambda: _assembled(tmp_path, identity, rows)) == (
+        "AssemblyError",
+        "assembly_lineage_missing",
+    )
 
 
 def test_binding_the_areas_without_the_fitting_pair_is_refused(tmp_path) -> None:
@@ -580,8 +619,10 @@ def test_binding_the_areas_without_the_fitting_pair_is_refused(tmp_path) -> None
     bind = getattr(assembly_layers, "_bind_held_layers", None)
     assert bind is not None, "nothing binds the areas to the receipt of the body"
     build = context(tmp_path, (_centres_row(),))
-    with pytest.raises(AssemblyError, match=r"^assembly_lineage_missing$"):
-        bind(build, _centres_row(), [])
+    assert _outcome(lambda: bind(build, _centres_row(), [])) == (
+        "AssemblyError",
+        "assembly_lineage_missing",
+    )
 
 
 # --- result 4 through the assembly's own steps: one closed reason each -------
@@ -599,6 +640,15 @@ def _only_the_areas_pinned(cache: Path) -> None:
 
 def _body_without_the_areas(cache: Path) -> None:
     select_fixture(cache, CENTRES, _held(cache, _good_layers(cache)[:1]))
+
+
+def _body_with_the_centres_twice(cache: Path) -> None:
+    layers = _good_layers(cache)
+    select_fixture(cache, CENTRES, _held(cache, [layers[0], *layers]))
+
+
+def _body_with_the_areas_alone(cache: Path) -> None:
+    select_fixture(cache, CENTRES, _held(cache, _good_layers(cache)[1:]))
 
 
 def _receipt_of_another_source(cache: Path) -> None:
@@ -654,6 +704,14 @@ def _areas_pinned_to_a_body_of_their_own(cache: Path) -> None:
             ("gis_property_singles", "LayerError", "held_layer_missing"),
         ),
         (
+            _body_with_the_centres_twice,
+            ("gis_property_singles", "LayerError", "held_layer_repeated"),
+        ),
+        (
+            _body_with_the_areas_alone,
+            ("gis_property_singles", "LayerError", "held_layer_missing"),
+        ),
+        (
             _receipt_of_another_source,
             ("reviewed_selections", "AssemblyError", "assembly_lineage_missing"),
         ),
@@ -678,6 +736,8 @@ def _areas_pinned_to_a_body_of_their_own(cache: Path) -> None:
         "no_snapshot_of_the_centres",
         "only_the_areas_pinned",
         "body_without_the_layer_of_the_areas",
+        "body_with_the_layer_of_the_centres_twice",
+        "body_with_the_layer_of_the_areas_alone",
         "receipt_of_another_source",
         "receipt_of_another_key",
         "bytes_not_those_of_the_receipt",
@@ -780,9 +840,10 @@ def test_a_receipt_that_lacks_a_value_is_refused_not_filled(tmp_path, field, val
         del receipt[field]
     else:
         receipt[field] = value
-    with pytest.raises(gis.LayerError) as caught:
-        derive(_areas_row(), _centres_row(), receipt, layers)
-    assert caught.value.detail == "held_layer_" + field
+    assert _outcome(lambda: derive(_areas_row(), _centres_row(), receipt, layers)) == (
+        "LayerError",
+        "held_layer_" + field,
+    )
 
 
 @pytest.mark.parametrize(
@@ -838,20 +899,77 @@ def test_a_holder_outside_the_closed_list_is_refused(tmp_path) -> None:
         {"fetch_url": None},
         {"entry_url": f"https://{HOST}{CENTRES_PATH}"},
         {"entry_url": AREAS_URL + "/"},
+        {"holder_url": f"https://www.gisqatar.org.qa{CENTRES_PATH}"},
+        {"holder_url": CENTRES_URL + "?f=json"},
+        {"holder_url": f"http://{HOST}{CENTRES_PATH}"},
+        {"holder_url": "https://[INVENTED" + CENTRES_PATH},
     ],
-    ids=["receipt_host", "receipt_blank", "receipt_null", "entry_path", "entry_slash"],
+    ids=[
+        "receipt_host",
+        "receipt_blank",
+        "receipt_null",
+        "entry_path",
+        "entry_slash",
+        "holder_host",
+        "holder_query",
+        "holder_scheme",
+        "holder_unreadable",
+    ],
 )
 def test_an_address_the_receipt_and_the_layer_do_not_give_is_refused(tmp_path, change):
+    """The address of each row is the host of the receipt and the path of its layer.
+
+    The row of the centres is asked as the row of the areas is: a release
+    shows its address only when the receipt and the layer give exactly it.
+    """
     derive = _derive()
     receipt, layers = _receipt_and_layers(tmp_path)
-    areas = _areas_row()
+    areas, centres = _areas_row(), _centres_row()
     if "entry_url" in change:
         areas = replace(areas, url=change["entry_url"])
+    elif "holder_url" in change:
+        centres = replace(centres, url=change["holder_url"])
     else:
         receipt.update(change)
-    with pytest.raises(gis.LayerError) as caught:
-        derive(areas, _centres_row(), receipt, layers)
-    assert caught.value.detail == "held_layer_address"
+    assert _outcome(lambda: derive(areas, centres, receipt, layers)) == (
+        "LayerError",
+        "held_layer_address",
+    )
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        (lambda layers: [layers[0], *layers], "held_layer_repeated"),
+        (lambda layers: layers[1:], "held_layer_missing"),
+        (lambda layers: [*layers, layers[1]], "held_layer_repeated"),
+        (lambda layers: layers[:1], "held_layer_missing"),
+    ],
+    ids=["centres_twice", "centres_missing", "areas_twice", "areas_missing"],
+)
+def test_each_service_stands_once_in_the_held_body(tmp_path, change, reason) -> None:
+    """The binding counts the layer of the centres as it counts the layer of the areas."""
+    derive = _derive()
+    receipt, layers = _receipt_and_layers(tmp_path)
+    assert derive(_areas_row(), _centres_row(), receipt, layers)["key"] == AREAS
+    changed = change(layers)
+    assert _outcome(lambda: derive(_areas_row(), _centres_row(), receipt, changed)) == (
+        "LayerError",
+        reason,
+    )
+
+
+@pytest.mark.parametrize("emptied", [0, 1], ids=["centres", "areas"])
+def test_a_layer_without_a_feature_is_still_a_layer(tmp_path: Path, emptied) -> None:
+    """An empty layer of a service is counted: only an absent one is missing."""
+    layers = _good_layers(tmp_path)
+    layers[emptied] = {**layers[emptied], "features": [], "count": 0}
+    kept = [("catchment", AREAS), ("centre", CENTRES)][emptied]
+    select_fixture(tmp_path, CENTRES, _held(tmp_path, layers))
+    build = _build(tmp_path)
+    assert _outcome(lambda: [getattr(build, name)() for name in _STEPS]) == ("", "")
+    assert _sources(build.tables[TABLE]) == [kept]
+    assert build.table_sources[TABLE] == {CENTRES, AREAS}
 
 
 # --- results 3 and 5: the whole way to the source rows of the producer ------
@@ -895,7 +1013,11 @@ def _reference(cache: Path, identity: str) -> dict[str, object]:
     )
 
 
-def _whole_way(cache: Path, areas_identity: str | None = None):
+def _whole_way(
+    cache: Path,
+    areas_identity: str | None = None,
+    centres_identity: str | None = None,
+):
     """Held body, the assembly's own steps, release spec: all the producer reads.
 
     The check of the selections and the layer step are the assembly's own, over
@@ -907,7 +1029,7 @@ def _whole_way(cache: Path, areas_identity: str | None = None):
     build = _stepped(cache)
     assert build.selected == {CENTRES: identity}
     spec["sources"] = {
-        CENTRES: _reference(cache, identity),
+        CENTRES: _reference(cache, centres_identity or identity),
         AREAS: _reference(cache, areas_identity or identity),
     }
     spec["tables"] = [
@@ -959,7 +1081,19 @@ def test_the_whole_way_from_the_held_body_to_the_source_rows(tmp_path: Path) -> 
     assert (rows[AREAS]["title"], rows[AREAS]["url"]) == (AREAS_TITLE, AREAS_URL)
     assert (rows[CENTRES]["title"], rows[CENTRES]["url"]) == (
         "PHCC_LOCATION_2026",
-        receipt["fetch_url"],
+        CENTRES_URL,
+    )
+    # The collector read the areas last, so the address of the fetch is a
+    # query of their service. The receipt, the receipt the layer step bound
+    # and the stored record of that step still hold it: only the row differs.
+    fetched = read_snapshot(tmp_path / CENTRES, snapshot.sha256).sidecar["fetch_url"]
+    assert fetched == receipt["fetch_url"] != CENTRES_URL
+    assert urlsplit(fetched).path == AREAS_PATH + "/1/query"
+    assert build.receipts[CENTRES]["fetch_url"] == fetched
+    stored = json.loads((tmp_path / PHASE).read_bytes())["source_chain"]
+    assert (stored[CENTRES]["fetch_url"], stored[AREAS]["fetch_url"]) == (
+        fetched,
+        AREAS_URL,
     )
     # Everything else of both rows is the one receipt's: one held body, one
     # hash, one day of retrieval, one licence, one reading of the terms.
@@ -995,9 +1129,29 @@ def test_the_whole_way_from_the_held_body_to_the_source_rows(tmp_path: Path) -> 
         (source["source_id"], source["title"], source["url"], source["sha256"])
         for source in candidate["sources"]
     ] == [
-        (CENTRES, "PHCC_LOCATION_2026", receipt["fetch_url"], shared["sha256"]),
+        (CENTRES, "PHCC_LOCATION_2026", CENTRES_URL, shared["sha256"]),
         (AREAS, AREAS_TITLE, AREAS_URL, shared["sha256"]),
     ]
+
+
+def test_the_table_and_the_list_of_sources_show_the_address_of_the_centres(
+    tmp_path: Path,
+) -> None:
+    """Result 1 in one comparison: the row of the table and the entry of the list."""
+    _whole_way(tmp_path)
+    candidate, refusal = _prepared(tmp_path)
+    assert refusal is None
+    tables = {table["name"]: table["rows"] for table in candidate["tables"]}
+    shown = {
+        "source_registry": {
+            row["source_id"]: row["url"] for row in tables["source_registry"]
+        },
+        "sources": {
+            source["source_id"]: source["url"] for source in candidate["sources"]
+        },
+    }
+    both = {CENTRES: CENTRES_URL, AREAS: AREAS_URL}
+    assert shown == {"source_registry": both, "sources": both}
 
 
 def test_an_area_row_without_its_source_is_not_given_the_first(tmp_path: Path) -> None:
@@ -1010,6 +1164,257 @@ def test_an_area_row_without_its_source_is_not_given_the_first(tmp_path: Path) -
     assert _prepared(tmp_path) == (None, "producer_chain_incomplete")
 
 
+def _stored(cache: Path, change) -> None:
+    """Change the stored record of the layer step, as the producer reads it."""
+    phase = json.loads((cache / PHASE).read_bytes())
+    change(phase)
+    dump(cache / PHASE, phase)
+
+
+def _spec(cache: Path, change) -> None:
+    spec = json.loads((cache / producer.SPEC).read_bytes())
+    change(spec)
+    dump(cache / producer.SPEC, spec)
+
+
+def _one_source(cache: Path, kept: str, row: int | None = None) -> None:
+    """The stored record and the spec name ``kept`` alone for the health table.
+
+    With ``row`` only that stored row stays; else both stay and both name
+    ``kept``. Everything else of the record and the spec is as the steps wrote it.
+    """
+    gone = AREAS if kept == CENTRES else CENTRES
+
+    def record(phase) -> None:
+        rows = phase["tables"][TABLE]
+        phase["tables"][TABLE] = [
+            {**item, "source_id": kept}
+            for item in (rows if row is None else [rows[row]])
+        ]
+        phase["table_sources"][TABLE] = [kept]
+        del phase["source_tables"][gone], phase["source_chain"][gone]
+
+    def spec(document) -> None:
+        del document["sources"][gone]
+        document["tables"][0]["source_keys"] = [kept]
+
+    _stored(cache, record)
+    _spec(cache, spec)
+
+
+def _set_row(index: int, **values):
+    return lambda phase: phase["tables"][TABLE][index].update(values)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        _set_row(1, source_id=CENTRES),
+        _set_row(0, source_id=AREAS),
+        _set_row(0, feature_kind="INVENTED kind"),
+        _set_row(1, feature_kind="INVENTED kind"),
+        _set_row(0, feature_kind="catchment"),
+        _set_row(1, feature_kind="centre"),
+        _set_row(1, feature_kind=None),
+    ],
+    ids=[
+        "an_area_with_the_source_of_the_centres",
+        "a_centre_with_the_source_of_the_areas",
+        "a_centre_of_an_unknown_kind",
+        "an_area_of_an_unknown_kind",
+        "a_row_of_the_centres_called_an_area",
+        "a_row_of_the_areas_called_a_centre",
+        "an_area_without_a_kind",
+    ],
+)
+def test_a_stored_row_names_the_source_of_its_kind(tmp_path: Path, change) -> None:
+    """A centre names the centres and an area names the areas, or nothing is released.
+
+    Each case is the stored record of the good pair with one value of one row
+    changed; both sources are sources of the table, so membership alone passes.
+    """
+    _whole_way(tmp_path)
+    assert _prepared(tmp_path)[1] is None
+    _stored(tmp_path, change)
+    assert _prepared(tmp_path) == (None, "producer_chain_incomplete")
+
+
+@pytest.mark.parametrize("tag", ["named", "absent"])
+def test_a_spec_of_the_centres_alone_cannot_credit_an_area(tmp_path: Path, tag) -> None:
+    """One source in the spec: an area is not given it, named on the row or not."""
+    _whole_way(tmp_path)
+    _one_source(tmp_path, CENTRES)
+    if tag == "absent":
+        _stored(tmp_path, lambda phase: phase["tables"][TABLE][1].pop("source_id"))
+    assert _prepared(tmp_path) == (None, "producer_chain_incomplete")
+
+
+def test_a_spec_of_the_centres_alone_with_centres_only_is_released(
+    tmp_path: Path,
+) -> None:
+    """The counter-case: the same record and spec with the row of the centres alone."""
+    _whole_way(tmp_path)
+    _one_source(tmp_path, CENTRES, row=0)
+    candidate, refusal = _prepared(tmp_path)
+    assert refusal is None
+    tables = {table["name"]: table["rows"] for table in candidate["tables"]}
+    assert _sources(tables[TABLE]) == [("centre", CENTRES)]
+    assert [row["source_id"] for row in tables["source_registry"]] == [CENTRES]
+
+
+def _second_receipt(cache: Path, identity: str, name: str, **changes) -> dict:
+    """The reference of another receipt of the held body, with its own right hash."""
+    snapshot = read_snapshot(cache / CENTRES, identity)
+    body = json.dumps({**snapshot.sidecar, **changes}, sort_keys=True).encode()
+    path = cache / "review" / name
+    path.write_bytes(body)
+    return {
+        **_reference(cache, identity),
+        "receipt": dict(
+            path=path.relative_to(cache).as_posix(),
+            sha256=hashlib.sha256(body).hexdigest(),
+        ),
+    }
+
+
+@pytest.mark.parametrize("key", [AREAS, CENTRES])
+def test_a_second_receipt_of_the_one_body_is_refused(tmp_path: Path, key) -> None:
+    """Two rows of one body have one reference: one receipt, one day of the terms.
+
+    The second receipt has its own right hash, the same body and the same
+    retrieval, and another valid day on which the terms were read.
+    """
+    _, snapshot = _whole_way(tmp_path)
+    assert _prepared(tmp_path)[1] is None
+    second = _second_receipt(
+        tmp_path, snapshot.sha256, "second.meta.json", terms_read_on="2026-12-01"
+    )
+    good = _reference(tmp_path, snapshot.sha256)
+    assert second["body"] == good["body"] and second["receipt"] != good["receipt"]
+    row, _ = producer._source(tmp_path, key, second, {})
+    assert row["terms_read_on"] == "2026-12-01" != snapshot.sidecar["terms_read_on"]
+    _spec(tmp_path, lambda spec: spec["sources"].update({key: second}))
+    assert _prepared(tmp_path) == (None, "producer_chain_incomplete")
+
+
+def test_the_same_receipt_at_another_place_is_another_reference(tmp_path: Path) -> None:
+    """The reference is compared in every part, the path of the receipt included."""
+    _, snapshot = _whole_way(tmp_path)
+    copied = _second_receipt(tmp_path, snapshot.sha256, "copied.meta.json")
+    assert producer._source(tmp_path, AREAS, copied, {})[0]["source_id"] == AREAS
+    _spec(tmp_path, lambda spec: spec["sources"].update({AREAS: copied}))
+    assert _prepared(tmp_path) == (None, "producer_chain_incomplete")
+
+
+@pytest.mark.parametrize(
+    "leaf",
+    [
+        ("format",),
+        ("receipt", "path"),
+        ("receipt", "sha256"),
+        ("body", "path"),
+        ("body", "sha256"),
+    ],
+    ids=["format", "receipt_path", "receipt_sha256", "body_path", "body_sha256"],
+)
+def test_each_part_of_the_two_references_is_compared(tmp_path: Path, leaf) -> None:
+    """One part of the reference of the areas changed alone: the pair is refused."""
+    compare = getattr(producer, "_held_references", None)
+    assert compare is not None, "nothing compares the two references of one body"
+    good = _reference(tmp_path, _collected(tmp_path))
+    assert compare({CENTRES: good, AREAS: json.loads(json.dumps(good))}) is None
+    changed = json.loads(json.dumps(good))
+    holder = changed
+    for name in leaf[:-1]:
+        holder = holder[name]
+    holder[leaf[-1]] += "x"
+    assert _outcome(lambda: compare({CENTRES: good, AREAS: changed})) == (
+        "ValueError",
+        "producer_chain_incomplete",
+    )
+    assert _outcome(lambda: compare({CENTRES: changed, AREAS: good})) == (
+        "ValueError",
+        "producer_chain_incomplete",
+    )
+
+
+def test_the_references_of_other_sources_are_not_compared(tmp_path: Path) -> None:
+    """Only a held layer is bound to its holder: every other key stays free."""
+    compare = getattr(producer, "_held_references", None)
+    assert compare is not None, "nothing compares the two references of one body"
+    good = _reference(tmp_path, _collected(tmp_path))
+    other = {**good, "format": "manifest"}
+    assert compare({CENTRES: good}) is None
+    assert compare({CENTRES: good, "gis_rail": other}) is None
+    assert compare({"gis_rail": other}) is None
+    assert _outcome(lambda: compare({AREAS: good})) == (
+        "ValueError",
+        "producer_chain_incomplete",
+    )
+
+
+def test_a_spec_of_the_areas_without_the_centres_is_refused(tmp_path: Path) -> None:
+    """The areas are read from the body of the centres: never released alone.
+
+    The stored record and the spec name the areas alone and agree with each
+    other, so nothing but the missing holder stands against them.
+    """
+    _whole_way(tmp_path)
+    _one_source(tmp_path, AREAS, row=1)
+    assert _prepared(tmp_path) == (None, "producer_chain_incomplete")
+
+
+def test_the_address_of_the_centres_is_checked_before_it_is_shown(
+    tmp_path: Path,
+) -> None:
+    """A receipt from another host gives no address of the centres to show."""
+    moved = replace(_centres_row(), url=f"https://www.gisqatar.org.qa{CENTRES_PATH}")
+    changed = _held(tmp_path, _good_layers(tmp_path), moved)
+    _whole_way(tmp_path, centres_identity=changed)
+    reference = _reference(tmp_path, changed)
+    assert _outcome(lambda: producer._source(tmp_path, CENTRES, reference, {})) == (
+        "LayerError",
+        "held_layer_address",
+    )
+    assert _prepared(tmp_path) == (None, "held_layer_address")
+
+
+def test_a_body_of_the_centres_alone_shows_the_address_of_its_fetch(
+    tmp_path: Path,
+) -> None:
+    """The ordinary way: without the layer of the areas the row is the receipt's.
+
+    The address is an invented query of the centres' own service, so it shows
+    whether the row copied the receipt or the registry.
+    """
+    fetched = CENTRES_URL + "/1/query?where=1%3D1&f=json"
+    row = replace(_centres_row(), url=fetched)
+    identity = _held(tmp_path, _good_layers(tmp_path)[:1], row)
+    reference = _reference(tmp_path, identity)
+    shown: list = []
+    assert _outcome(
+        lambda: shown.extend(producer._source(tmp_path, CENTRES, reference, {}))
+    ) == ("", "")
+    source, receipt = shown
+    assert source["url"] == receipt["fetch_url"] == fetched != CENTRES_URL
+    assert (source["source_id"], source["title"]) == (CENTRES, "PHCC_LOCATION_2026")
+
+
+def test_the_areas_add_three_rows_of_lineage_one_for_each_table(tmp_path: Path) -> None:
+    """The second source adds one row of lineage for each of three tables."""
+    _whole_way(tmp_path)
+    candidate, refusal = _prepared(tmp_path)
+    assert refusal is None
+    tables = {table["name"]: table["rows"] for table in candidate["tables"]}
+    lineage = [(row["source_id"], row["table_name"]) for row in tables["fact_lineage"]]
+    named = [TABLE, "fact_lineage", "source_registry"]
+    assert sorted(lineage) == sorted(
+        (key, name) for key in (CENTRES, AREAS) for name in named
+    )
+    assert [name for key, name in lineage if key == AREAS] == named
+    assert len(lineage) - len([key for key, _ in lineage if key == CENTRES]) == 3
+
+
 @pytest.mark.parametrize(
     ("change", "reason"),
     [
@@ -1017,8 +1422,17 @@ def test_an_area_row_without_its_source_is_not_given_the_first(tmp_path: Path) -
         (lambda layers: [*layers, layers[1]], "held_layer_repeated"),
         (lambda layers: {"0": layers[1]}, "producer_schema_refused"),
         (lambda layers: [*layers, 7], "producer_schema_refused"),
+        (lambda layers: [layers[0], *layers], "held_layer_repeated"),
+        (lambda layers: layers[1:], "held_layer_missing"),
     ],
-    ids=["missing", "repeated", "not_a_list", "not_objects"],
+    ids=[
+        "missing",
+        "repeated",
+        "not_a_list",
+        "not_objects",
+        "centres_repeated",
+        "centres_missing",
+    ],
 )
 def test_the_producer_refuses_a_body_that_does_not_hold_the_areas_once(
     tmp_path: Path, change, reason
@@ -1035,7 +1449,10 @@ def test_the_producer_refuses_a_registry_without_the_fitting_pair(
     assert _prepared(tmp_path)[1] is None
     alone = (_centres_row(),)
     monkeypatch.setattr(producer, "load_registry", lambda: alone)
-    assert _prepared(tmp_path) == (None, "producer_chain_incomplete")
+    assert _outcome(lambda: producer.prepare(tmp_path)) == (
+        "ValueError",
+        "producer_chain_incomplete",
+    )
 
 
 def test_the_producer_refuses_an_address_of_another_host(tmp_path: Path) -> None:
@@ -1206,6 +1623,42 @@ def test_the_areas_are_in_use_when_bound_and_an_absence_is_never_taken(
     assert [item for item in record if item["state"] == "NO_DATA"] == []
 
 
+def test_a_pair_whose_body_has_observed_periods_stays_in_use(tmp_path: Path) -> None:
+    """The holder is asked with the periods the check was given for it.
+
+    The receipt of the areas copies the receipt of the held body, its periods
+    included, so a good pair passes wherever the row of the centres passes.
+    """
+    periods = ("2026-01", "2026-02")
+    args = _bound(_assembled(tmp_path, _collected(tmp_path)))
+    for receipt in args["receipts"].values():
+        receipt.update(period_first=periods[0], period_last=periods[1])
+    args["observed_periods"] = {CENTRES: periods}
+    assert _rows_of(c.check(**args), CENTRES, AREAS) == [
+        {"id": CENTRES, "state": "in use", "reason": ""},
+        {"id": AREAS, "state": "in use", "reason": ""},
+    ]
+    # Without them neither receipt is the writer's, and both rows fail.
+    del args["observed_periods"]
+    assert [item["state"] for item in _rows_of(c.check(**args), CENTRES, AREAS)] == [
+        "failed",
+        "failed",
+    ]
+
+
+def test_the_draw_takes_the_health_table_with_the_source_of_each_row(
+    tmp_path: Path,
+) -> None:
+    """After the layer step the draw leaves the health table out no longer."""
+    _collected(tmp_path)
+    build = _stepped(tmp_path)
+    readers = draw_tables(build)
+    assert build.draw_exclusions == []
+    assert TABLE in readers
+    # The lineage of the draw still names the address of the fetch.
+    assert build.receipts[CENTRES]["fetch_url"] != CENTRES_URL
+
+
 def _drop(name: str, key: str):
     return lambda args: args[name].pop(key)
 
@@ -1236,6 +1689,10 @@ def _entries(**changes):
             [_UNBOUND],
         ),
         (
+            lambda args: args["receipts"][CENTRES].update(source_id="gis_rail"),
+            [_UNBOUND],
+        ),
+        (
             _drop("outputs", AREAS),
             [("failed", "source_completeness: output tables")],
         ),
@@ -1255,6 +1712,7 @@ def _entries(**changes):
         "the_hash_of_another_body",
         "another_retrieval",
         "the_receipt_of_the_centres_unchanged",
+        "the_receipt_of_the_centres_of_another_source",
         "no_table_of_the_areas",
         "a_pair_that_does_not_fit",
         "another_skip_reason",
@@ -1267,7 +1725,8 @@ def test_the_areas_fail_when_the_held_body_is_not_bound(
     args = _bound(_assembled(tmp_path, _collected(tmp_path)))
     assert _states(c.check(**args), AREAS) == [("in use", "")]
     change(args)
-    record = c.check(**args)
+    record: list[dict[str, str]] = []
+    assert _outcome(lambda: record.extend(c.check(**args))) == ("", "")
     assert _states(record, AREAS) == states
     assert [item for item in record if item["state"] == "NO_DATA"] == []
 
@@ -1327,3 +1786,36 @@ def test_each_other_value_the_two_rows_share_is_asked(name) -> None:
     with pytest.raises(registry.RegistryError) as caught:
         registry.held_layer_rows(AREAS, (centres, changed))
     assert caught.value.detail == "held_layer_mismatch"
+
+
+# --- the ordinary way: a body of the centres that holds no layer to bind ----
+
+
+@pytest.mark.parametrize(
+    "body",
+    [b"no json", b"[]", b"{}", b'{"layers": [7]}'],
+    ids=["no_json", "a_list", "no_layers", "layers_no_objects"],
+)
+def test_a_body_the_collector_did_not_write_shows_the_address_of_its_fetch(
+    tmp_path: Path, body: bytes
+) -> None:
+    """The ordinary way: such a body holds no layer of the areas to bind.
+
+    The row of the centres is the receipt's, as it was before the areas had a
+    source of their own; the form of the body refuses nothing here.
+    """
+    fetched = CENTRES_URL + "/1/query?where=1%3D1&f=json"
+    held = write_cached(
+        tmp_path,
+        replace(_centres_row(), url=fetched),
+        body,
+        retrieved_utc=RETRIEVED,
+        select=False,
+    )
+    reference = _reference(tmp_path, held.stem)
+    shown: list = []
+    assert _outcome(
+        lambda: shown.extend(producer._source(tmp_path, CENTRES, reference, {}))
+    ) == ("", "")
+    source, receipt = shown
+    assert source["url"] == receipt["fetch_url"] == fetched != CENTRES_URL

@@ -40,6 +40,7 @@ from eii_custodian.release.producer import (
     _STORED_ONLY,
     PHASES,
     _effective_phases,
+    _held_references,
     _lineage,
     _phase,
     _read,
@@ -187,6 +188,8 @@ def _sources(
         # differs from the phase record's hash fails here.
         _source(cache, key, ref, files)
         sources[key] = ref
+    # The producer's own comparison: a held layer drafts its holder's reference.
+    _held_references(sources)
     return sources
 
 

@@ -10,6 +10,7 @@ from pathlib import Path
 
 import public_release_fixture as fixture
 import pytest
+from custodian.tests import test_s2_t19_health_areas as health
 from hypothesis import example, find, given, settings
 from hypothesis import strategies as st
 from hypothesis.errors import NoSuchExample
@@ -730,6 +731,8 @@ def table_form(name, phase):
         "pub_place": dict.fromkeys(_PHASES, "producer_schema_refused"),
         # The invented record names no dated-event method and no writer.
         "pub_dated_event": dict.fromkeys(_PHASES, "producer_chain_incomplete"),
+        # A health row names the source of its kind; the invented row has neither.
+        "pub_health_centre": dict.fromkeys(_PHASES, "producer_chain_incomplete"),
         # The frame review needs its own sources; the other phases do not.
         producer.place_review.VERIFICATION_TABLE: {
             "frame": "producer_chain_incomplete"
@@ -1442,3 +1445,53 @@ def test_empty_table_unknown_method_version_is_refused(tmp_path):
     with pytest.raises(ValueError, match=r"\Aproducer_schema_refused\Z"):
         draft(cache, listing)
     assert not (cache / DRAFT).exists()
+
+
+def _health_listing(cache: Path) -> dict:
+    """The health pair on its whole way, then the lead's listing without a spec.
+
+    Both keys list the one receipt and the one held body: the areas are read
+    from the body of the centres.
+    """
+    spec = json.loads((cache / producer.SPEC).read_bytes())
+    (cache / producer.SPEC).unlink()
+    return {
+        key: dict(
+            format=ref["format"],
+            receipt=ref["receipt"]["path"],
+            body=ref["body"]["path"],
+        )
+        for key, ref in spec["sources"].items()
+    }
+
+
+def test_a_held_layer_drafts_the_one_reference_of_its_holder(tmp_path):
+    health._whole_way(tmp_path)
+    document = draft(tmp_path, _health_listing(tmp_path))
+    sources = document["sources"]
+    assert set(sources) == {health.CENTRES, health.AREAS}
+    assert sources[health.AREAS] == sources[health.CENTRES]
+
+
+@pytest.mark.parametrize("key", [health.AREAS, health.CENTRES])
+def test_a_second_receipt_of_a_held_body_is_refused_by_the_draft(tmp_path, key):
+    """The draft refuses what the producer refuses, through the same function."""
+    _, snapshot = health._whole_way(tmp_path)
+    listing = _health_listing(tmp_path)
+    second = health._second_receipt(
+        tmp_path, snapshot.sha256, "second.meta.json", terms_read_on="2026-12-01"
+    )
+    listing[key] = dict(listing[key], receipt=second["receipt"]["path"])
+    with pytest.raises(ValueError, match=r"\Aproducer_chain_incomplete\Z"):
+        draft(tmp_path, listing)
+    assert not (tmp_path / DRAFT).exists()
+
+
+def test_the_areas_without_the_centres_are_refused_by_the_draft(tmp_path):
+    health._whole_way(tmp_path)
+    health._one_source(tmp_path, health.AREAS, row=1)
+    listing = _health_listing(tmp_path)
+    assert set(listing) == {health.AREAS}
+    with pytest.raises(ValueError, match=r"\Aproducer_chain_incomplete\Z"):
+        draft(tmp_path, listing)
+    assert not (tmp_path / DRAFT).exists()

@@ -53,7 +53,7 @@ from eii_custodian.publicdata.fetch.snapshots import (
     reviewed_selections,
     utc,
 )
-from eii_custodian.publicdata.gis.layers import held_layer_receipt
+from eii_custodian.publicdata.gis.layers import health_source, held_layer_receipt
 from eii_custodian.publicdata.grids.build import FACT_LINEAGE, SOURCE_REGISTRY
 from eii_custodian.publicdata.places.display import DISPLAY_CONTEXT_TRANSFORM
 from eii_custodian.release import phase_stream, pinned, place_review
@@ -91,6 +91,7 @@ PHASES = _AutomaticPhases(
 )
 _ACCIDENT_PHASE = "accident_zones"
 _ACCIDENT_TABLE = "pub_accident_zone"
+_HEALTH_TABLE = "pub_health_centre"
 _DATED_EVENT_TABLE = "pub_dated_event"
 _DATED_EVENT_METHOD = "dated_event_rows@v1"
 _DATED_EVENT_WRITER = "page_acquire.fetch@v2"
@@ -328,7 +329,7 @@ def _source(
     if receipt["sha256"] != hashlib.sha256(body).hexdigest():
         raise ValueError("producer_receipt_body_hash_mismatch")
     if key in HELD_LAYERS:
-        receipt = _held_receipt(key, receipt, body)
+        receipt, _ = _held_receipt(key, receipt, _decode(body).get("layers"))
     url = approve_url(receipt["fetch_url"])
     if (
         not url.host
@@ -341,6 +342,7 @@ def _source(
     except ValueError as error:
         raise ValueError(reason(error, "producer_receipt_date_invalid")) from None
     words, read_on = _terms_pair(receipt)
+    address = _holder_address(key, receipt, body) or receipt["fetch_url"]
     row = dict(
         source_id=key,
         kind="reviewed_config"
@@ -350,7 +352,7 @@ def _source(
         else "public_dataset",
         title=receipt["title_en"],
         publisher=receipt["publisher"],
-        url=receipt["fetch_url"],
+        url=address,
         licence=released_licence_id(receipt),
         licence_basis=receipt["licence_basis"],
         terms_words=words,
@@ -364,23 +366,65 @@ def _source(
     return row, receipt
 
 
-def _held_receipt(key: str, receipt: dict[str, Any], body: bytes) -> dict[str, Any]:
+def _held_receipt(
+    key: str, receipt: dict[str, Any], layers: Any
+) -> tuple[dict[str, Any], str]:
     """The source row of a held layer, from the verified receipt of its body.
 
     The body's hash already matched this receipt: one body holds both layers,
     so that hash, the retrieval day, the licence and the terms are true of both
-    source rows. Only the title and the address are the held row's own.
+    source rows. Only the title and the address are the held row's own. The
+    second value is the registry address of the row that holds the body, which
+    the same check has just compared with the receipt and that row's layer.
     """
     try:
         entry, holder = held_layer_rows(key, load_registry())
-        layers = _decode(body).get("layers")
         if not isinstance(layers, list) or not all(
             isinstance(layer, dict) for layer in layers
         ):
             raise ValueError("producer_schema_refused")
-        return held_layer_receipt(entry, holder, receipt, layers)
+        return held_layer_receipt(entry, holder, receipt, layers), holder.url
     except RegistryError:
         raise ValueError("producer_chain_incomplete") from None
+
+
+def _holder_address(key: str, receipt: dict[str, Any], body: bytes) -> str | None:
+    """The address the row of a holder shows, or None for the ordinary way.
+
+    The collector reads the held layer last and keeps the last address, so the
+    receipt of a body that holds it names a query of the held layer's service.
+    The receipt keeps that address of the fetch. The source row of the holder
+    shows the holder's own registry address instead, and only after the check
+    that binds the held layer has passed. Every other source, and a holder
+    whose body holds no such layer, shows the address of its fetch.
+    """
+    for held, (holder, path) in sorted(HELD_LAYERS.items()):
+        if holder != key:
+            continue
+        try:
+            layers = _decode(body).get("layers")
+        except ValueError:
+            return None
+        if isinstance(layers, list) and any(
+            isinstance(layer, dict) and layer.get("service_path") == path
+            for layer in layers
+        ):
+            return _held_receipt(held, receipt, layers)[1]
+    return None
+
+
+def _held_references(sources: dict[str, Any]) -> None:
+    """Refuse a held layer whose reference is not its holder's in every part.
+
+    One held body has one receipt. Each source is checked by itself first; a
+    second receipt of the same body passes that with another reading of the
+    terms. So the two references are compared whole: format, path and hash of
+    the receipt, path and hash of the body. A held layer without its holder
+    is refused as well.
+    """
+    for key, (holder, _path) in HELD_LAYERS.items():
+        if key in sources and sources.get(holder) != sources[key]:
+            raise ValueError("producer_chain_incomplete")
 
 
 def _receipt_reason(receipt: dict[str, Any], key: str) -> str | None:
@@ -890,6 +934,7 @@ def _candidate(cache: Path, fc_register_sha256: str | None) -> dict[str, Any]:
     registry, receipts = {}, {}
     for key, ref in sorted(spec["sources"].items()):
         registry[key], receipts[key] = _source(cache, key, ref, files)
+    _held_references(spec["sources"])
     phases = {}
     deferred: dict[str, tuple[str, int]] = {}
     for phase in _effective_phases(cache, PHASES):
@@ -1054,6 +1099,12 @@ def _candidate(cache: Path, fc_register_sha256: str | None) -> dict[str, Any]:
                 if not tag and name in _PRIMARY_SOURCE:
                     tag = _PRIMARY_SOURCE[name]
                 row["source_id"] = _source_key(tag, keys, receipts)
+                if name == _HEALTH_TABLE and row["source_id"] != health_source(
+                    row.get("feature_kind")
+                ):
+                    # A centre names the centres and an area names the areas:
+                    # being one of the table's keys is not enough.
+                    raise ValueError("producer_chain_incomplete")
                 if (
                     phase == "additions"
                     and name == "pub_establishment_size"

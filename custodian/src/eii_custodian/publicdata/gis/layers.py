@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import ROUND_HALF_EVEN, Decimal
 from typing import Any
+from urllib.parse import urlsplit
 
 from shapely.geometry import shape
 from shapely.geometry.base import BaseGeometry
@@ -446,6 +447,30 @@ def health_rows(
     return HealthRows(tuple(keyed), coverage)
 
 
+def health_source(kind: object) -> str | None:
+    """The source a health row of ``kind`` names, or None for no known kind."""
+    return dict(_HEALTH.values()).get(kind) if isinstance(kind, str) else None
+
+
+def _held_service(
+    row: Entry, path: str, host: str, layers: Sequence[Mapping[str, object]]
+) -> None:
+    """Refuse unless the body holds the service ``path`` once, at ``row``'s address.
+
+    The address is the host of the receipt and the path of the layer. A layer
+    without a feature is still a layer; an absent or a repeated one is refused.
+    """
+    found = sum(1 for layer in layers if layer.get("service_path") == path)
+    if found != 1:
+        raise LayerError("held_layer_missing" if found == 0 else "held_layer_repeated")
+    try:
+        address = canonical_https(host, path, ())
+    except ValueError:
+        raise LayerError("held_layer_address") from None
+    if row.url != address:
+        raise LayerError("held_layer_address")
+
+
 def held_layer_receipt(
     entry: Entry,
     holder: Entry,
@@ -462,6 +487,9 @@ def held_layer_receipt(
     one the holder's receipt releases, written without the marker. Nothing is
     filled: a receipt of another row, a missing value, a missing or repeated
     layer or an address that the receipt and the layer do not give is refused.
+    The body holds the service of each of the two rows exactly once, and the
+    address of each row is the one that the host of the receipt and the path
+    of its layer give.
     """
     from eii_custodian.publicdata.fetch.receipts import sidecar_for
 
@@ -476,17 +504,13 @@ def held_layer_receipt(
     for name in ("retrieved_utc", "sha256"):
         if not isinstance(receipt.get(name), str) or not receipt[name].strip():
             raise LayerError("held_layer_" + name)
-    path = HELD_LAYERS[entry.key][1]
-    found = sum(1 for layer in layers if layer.get("service_path") == path)
-    if found != 1:
-        raise LayerError("held_layer_missing" if found == 0 else "held_layer_repeated")
     host = host_of(str(receipt.get("fetch_url", "")))
+    _held_service(entry, HELD_LAYERS[entry.key][1], host, layers)
     try:
-        address = canonical_https(host, path, ())
+        holder_path = urlsplit(holder.url).path
     except ValueError:
         raise LayerError("held_layer_address") from None
-    if entry.url != address:
-        raise LayerError("held_layer_address")
+    _held_service(holder, holder_path, host, layers)
     own = sidecar_for(
         entry,
         digest=receipt["sha256"],

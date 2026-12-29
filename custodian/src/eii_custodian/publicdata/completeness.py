@@ -365,7 +365,11 @@ def register_in_use(row: Entry, receipts: Mapping[str, Mapping[str, object]]) ->
 
 
 def held_layer_in_use(
-    row: Entry, entries: Sequence[Entry], receipts: Mapping[str, Mapping[str, object]]
+    row: Entry,
+    entries: Sequence[Entry],
+    receipts: Mapping[str, Mapping[str, object]],
+    *,
+    observed_periods: Mapping[str, tuple[str | None, str | None]] | None = None,
 ) -> bool:
     """A held layer's row is in use through the receipt bound from its holder.
 
@@ -373,17 +377,22 @@ def held_layer_in_use(
     layer is read with its holder and has no snapshot of its own. It is in use
     only when the assembly has bound it to the held body: the pair fits the
     closed list, its receipt is the writer's sidecar under its own identity,
-    and that receipt names the hash and the retrieval of the holder's receipt.
+    the holder's receipt is the writer's sidecar for the holder's own row, and
+    the held receipt names the hash and the retrieval of the holder's receipt.
+    Both receipts describe the one held body, so both are read with the
+    periods observed for the holder, as the holder's own row is.
     """
     try:
         own, holder = held_layer_rows(row.key, entries)
     except RegistryError:
         return False
     receipt, held = receipts.get(own.key), receipts.get(holder.key)
+    periods = (observed_periods or {}).get(holder.key)
     return (
         isinstance(receipt, Mapping)
         and isinstance(held, Mapping)
-        and receipt_valid(own, receipt)
+        and receipt_valid(own, receipt, observed_periods=periods)
+        and receipt_valid(holder, held, observed_periods=periods)
         and all(receipt.get(name) == held.get(name) for name in _HELD_BODY)
     )
 
@@ -534,7 +543,9 @@ def check(
             bound = (
                 register_in_use(row, receipts)
                 if row.kind == "register_file"
-                else held_layer_in_use(row, entries, receipts)
+                else held_layer_in_use(
+                    row, entries, receipts, observed_periods=observed_periods
+                )
             )
             if not bound:
                 fail(row.key, "source_receipt_missing: missing or invalid receipt")
