@@ -62,7 +62,7 @@
 | PLN-30 | Under [decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 15 the product is for companies only. Every screen, story scene, label, catalogue entry and evaluation question that a task builds must be designed for its three personas, in this order: international companies already operating in Qatar or planning to come; local companies in any industry; start-ups and anyone opening a shop. No task may build an oversight seat, an oversight read function, an oversight screen or badge, an employer-against-sector view meant for a ministry, any other ministry-only view or a screen of the question log, and S9-T04 is withdrawn. The question log that the memo, replay and evaluation need stays as an internal record that starts empty and has no screen, and a planted screen that shows it fails. No task, scene or string may name an audience of a demonstration; the presenter controls stay as a feature. Every talent answer, pay benchmarks and the Qatarization planner of journey D5 among them, must follow the cases of item A1, including qualified people per competing job within reach from the two released tables where item A1 and MTH-122 allow (OI-140 is answered). This narrows the build and reduces no check: every privacy and release rule and every company-seat separation test stays. |
 | PLN-31 | Under [decision 0055](decisions/0055-mutation-testing-moves-to-after-go-live.md) items 1, 2 and 4, mutation campaigns, kill passes and survivor-fix tasks are deferred until after go live, if the receiving team approves, and no task, train or slice gate waits for campaign closure or survivor disposal; every other merge condition of section 3 and of [AGENTS.md](../AGENTS.md) rule 33 holds unchanged. The lane table (campaign, module, head, mutants done of total, age, owner of the fix) becomes a deferred handoff record, preserving known results and unfinished work without marking an incomplete campaign complete (TST-278 of [12_TESTING_AND_QUALITY.md](12_TESTING_AND_QUALITY.md)). |
 | PLN-32 | Under [decision 0085](decisions/0085-the-slice-s2-gate-wording-under-the-slow-work-rule.md), slow work whose result a named task, release step or reader before go-live needs runs in the background, in its own run with a named owner, and is picked up before that dependent starts (and before the gate of the slice that needs it); "go-live" here is the final go-live after the last slice, while the first go-live, the portal launch at the slice S3 gate, never loses an item it needs; slow work that nothing before go-live needs is moved, word for word, with its depth, bound and plants, to **ENHANCEMENT BACKLOG**, 'Slow work moved by decision 0085'. Each move names its row, its open items and its owner role in a decision record. A gate row is not a dependent. No check, test, plant, bound, hosted check, whole test or review is removed or loosened, and no item touching scope, spend, anything public, privacy or security is moved without the owner's own words. |
-| PLN-33 | Under proposed [decision 0308](decisions/0308-release-coverage-and-the-first-area-views-in-slice-five.md) part A, every task, box, backlog row and component, and every parked, held, owed or after-go-live piece of work, must have one row in the release-coverage register, with a planned delivery number kept apart from the release that really served it, an owner role and a named proof. A merge is refused while one is missing or its destination is blank. A list outside the repository comes in as a screened, numbered copy with its count and hash; the hosted check reads the copy, and only a recorded comparison by a reader from another maker shows that the copy is complete. A slice is not complete while a due visitor feature has no proof from the live address on the live release, or another due row has no named proof. Lost proof opens the row again, and a carried row keeps its earliest target in sight. An open row never holds back an unrelated public improvement. The register, a planned route and a delivery number prove no delivery. |
+| PLN-33 | Under proposed [decision 0308](decisions/0308-release-coverage-and-the-first-area-views-in-slice-five.md) part A, every task, box, backlog row and component, and every parked, held, owed or after-go-live piece of work, must have one row in the release-coverage register, with a planned delivery number kept apart from the release that really served it, an owner role and a named proof. A merge is refused while one is missing or its destination is blank. A list outside the repository comes in as a screened, numbered copy with its count and hash; the hosted check reads the copy, and only a recorded comparison by a reader from another maker shows that the copy is complete. A slice is not complete while a due visitor feature has no proof from the live address on the live release, or another due row has no named proof. Lost proof opens the row again, and a carried row keeps its earliest target in sight. An open row never holds back an unrelated public improvement. The register, a planned route and a delivery number prove no delivery. Each open question of the map and each layer without a view closes only on its own answer (part E), and a trial that was won closes only with proof of its use (part F). |
 
 ## 2. Roles, hand-offs and review
 
@@ -233,6 +233,7 @@ The slice numbers of the earlier plan are kept, so that slice references across 
 | Release-coverage register and its check (proposed [decision 0308](decisions/0308-release-coverage-and-the-first-area-views-in-slice-five.md) part A) | slice S5; built as soon as the record is approved | S5-T15 |
 | Staging and live path for an unfrozen `protected` release (proposed [decision 0308](decisions/0308-release-coverage-and-the-first-area-views-in-slice-five.md) part B items 7 to 10) | slice S5, before its gate | S5-T16 |
 | First area pay and commute views, planned deliveries `R20` and `R21` (proposed [decision 0308](decisions/0308-release-coverage-and-the-first-area-views-in-slice-five.md) part B) | slice S5, before its gate | First parts of S6-T01 and S6-T02, and of S6-T07, S6-T08 and S6-T13 |
+| The 47 open questions of the map and the ten layers without a view, each with its own answer (proposed [decision 0308](decisions/0308-release-coverage-and-the-first-area-views-in-slice-five.md) part E) | slices S6, S7, S8 and S10, planned deliveries `R20` to `R39`; the pay question and the traffic layer are first shown in slice S5 | The table of part E; 31 new boxes in 17 tasks of slices S6 to S8 |
 | The snapshot archive, explicit reviewed snapshot references, re-fetch cadence and dated price inputs ([decision 0045](decisions/0045-eiis-own-capabilities-and-the-snapshot-archive.md)) | slice S2 | S2-T27; amendments to S2-T19 and S2-T08 |
 | Three-site sensitivity, staffing geography, the Qatari day and time-dependent reach (capabilities 1, 2, 3 and 6) | slices S3, S5, S6 and S7 | S3-T16, S5-T14, S6-T03, S6-T07, S6-T13, S6-T20, S6-T21, S7-T05 |
 | Visitor opportunity through permitted movement splits and separate Public hotel and venue evidence (capability 4) | slices S3, S6 and S7 | S3-T14; amendments to S6-T03 and S7-T08 |
@@ -706,6 +707,8 @@ The slice gate includes these tasks and their planted violations; no existing ga
 | S2-T36 boxes 1 and 2 | S4-T05; S4-T02 box 12 | the register of the financial centre is carried, with its pin and its receipt |
 | S2-T04 boxes 1 and 2 | S6-T38 (decision 0231 item 3); an earlier place is ordered and awaits its decision record | a batch of the activity spine is admitted with zero errors. Decision 0231 item 3 places these boxes at S6-T38; lead 1 ordered the earlier place on 2026-12-25, and a decision record of its own brings it |
 
+**Proofs with a visitor that come later (proposed [decision 0308](decisions/0308-release-coverage-and-the-first-area-views-in-slice-five.md) part F).** Code, tests and trials of this slice stay due at its gate. For S4-T02 to S4-T05, S4-T07 to S4-T10 and S4-T18 to S4-T20 only the proof with a visitor comes later, in the delivery that part F names. S4-T13 is an internal check of this gate and has no such proof.
+
 **Gate: all statements must be true.**
 - Every feed passes conformance.
 - Fidelity is within tolerances written before the run.
@@ -769,6 +772,7 @@ The slice gate includes these tasks and their planted violations; no existing ga
 - S5-T16 — Staging and live path for an unfrozen `protected` release, split from S11-T09. Depends: S3-T28, S5-T05, S5-T06, S5-T07.
 - First parts of S6-T01 and S6-T02, planned delivery `R20`: the average monthly pay of the people who work in an area and of the people who live there, never of a person, a company, a building, a plot, or a list or filter that leaves one of them.
 - First parts of S6-T07, S6-T08 and S6-T13, planned delivery `R21`: the travel time between two areas by hour of leaving, the traffic of that hour on the map, and two trips side by side.
+- S5-T11 is an internal check of this gate. It keeps its place before S5-T04, and the area views show no split by gender (part F item 4).
 
 The order is: S5-T04, S5-T07 and S5-T05 as today, then S5-T06, S5-T16 and the first parts, then the staged copy, the promotion and the live look, then S5-T08 and the gate. No new view task exists, and what remains of the five tasks stays in slice S6. The true origin stays in the backend at every level.
 
@@ -917,6 +921,8 @@ The slice gate includes these tasks and their planted violations; no existing ga
 
 **Parallel work.** T07 follows T01. T02, T03 and T08 may run in separate component folders after T01 stabilises its schema. T09 follows T02. T10 follows T01. T14 (after S2-T07 and S2-T17) and T15 (after S2-T03 and S2-T07) own disjoint calculation modules; T16 follows T01, T03 and S5-T09, and T09 then follows T16; T17 follows T16 and T10; T11 follows T03, T09, T10, T14, T15 and T17; T12 follows T11; T13 follows T07 and T08; T18 follows T03 and T08; T19 follows T07 and T08; T20 follows T01, T07, T08 and S5-T10; T21 follows T11 and T20. T04 owns assistant catalogues and gate code and follows the cards, those of T20 and T21 among them. T05 integrates every output, those of T20 and T21 among them, and runs alone. T06 runs last. These coarse tasks are refined at the slice S5 gate.
 
+**Open questions and layers (proposed [decision 0308](decisions/0308-release-coverage-and-the-first-area-views-in-slice-five.md) part E).** Nine new boxes stand in S6-T03, S6-T07, S6-T08, S6-T10, S6-T21 and S6-T40. Plots for sale and asking rents have no source today; their rows stay open until one is registered. The trials S6-T30, S6-T34 and S6-T35 stay due in this slice; if one is won, the proof of its use comes later (part F).
+
 **Gate: all statements must be true.**
 - The flagship question is answered end to end with no model call.
 - Every number resolves to a fact with a complete source chain.
@@ -1009,6 +1015,8 @@ The slice gate includes these tasks and their planted violations; no existing ga
 
 **Parallel work.** T01–T05 use separate method and component modules. T14 follows T01 and T05 and T15 follows T01 and T14; both own scenario modules. T07 and T08 may then run in separate journey modules; T09 follows T02, T03 and T08; T11 follows T09; T10 follows T04 and T05; T12 follows T01, T03, T04, T07 and T08. T24 follows its S2, S3 and S6 inputs and owns the service-catchment methods and components. T13 follows every other content task, T24 included, and runs the full audit. T06 runs last. These coarse tasks are refined at the slice S6 gate.
 
+**Open questions and layers (proposed [decision 0308](decisions/0308-release-coverage-and-the-first-area-views-in-slice-five.md) part E).** Twenty new boxes stand in S7-T01, S7-T04, S7-T07 to S7-T12 and S7-T24. The shares of operating costs need a complete total of operating costs, which the shares of output do not give. Company revenue, job openings, free electricity capacity and commercial health cover have no source today; their rows stay open until one is registered.
+
 **Gate: all statements must be true.**
 - Each method reproduces its public worked example.
 - No regression value is left unpinned, including every value listed by MTH-03.
@@ -1075,6 +1083,8 @@ Run it before the slice S8 review follow-up and gate, with all existing catalogu
 S8-T14 is a go-live step after this slice's gate and is excluded from the gate's and S8-T07's dependencies; S8-T12/T13 consume the existing S8-T05 harness without replacing its gate. Earlier S5/S6 seed rows have no dependency on S8.
 
 **Parallel work.** T01 owns router and playbooks; T08 owns the sample-file loader and follows T01; T09 owns the case stories and follows T08; T02 owns the provider adapter; T03 owns validation; T04 owns offline gateway tooling. T05 follows T01–T04 and T09. T06 may prepare fixtures earlier but integrates after T03. T10 is not part of this slice's work; it starts after the final go-live of slice S11. T07 runs last. These coarse tasks are refined at the slice S7 gate.
+
+**Open questions (proposed [decision 0308](decisions/0308-release-coverage-and-the-first-area-views-in-slice-five.md) part E).** S8-T01 and S8-T16 have one new box each. The site card of S6-T02 and the source panel of S6-T37 are their inputs and do not close them.
 
 **Gate: all statements must be true.**
 - The golden set passes five out of five runs on every prepared question.
@@ -1237,6 +1247,8 @@ after go-live**, with its data needs and the AGENTS.md rule numbers it touches b
 source, method or export permission. Existing approved tasks, including the two branch/delivery own-data forms,
 weather profiles, forecasts and print/export, keep their criteria; the backlog describes additional work only.
 
+Under proposed [decision 0308](decisions/0308-release-coverage-and-the-first-area-views-in-slice-five.md) part F items 5 and 6, the planned delivery `R41` holds for the six additions of the table below, the H2 case of S2-T35 (**Work moved by decision 0153**), the landmark citation page (**Work moved by decision 0168**) and OI-206 (**Work carried by decision 0146**). `R41` is a planning reference without a date. A row that holds two pieces of work is split before it gets its number.
+
 | Enhancement | Data needs before implementation | Project rules touched (AGENTS.md) | Release |
 |---|---|---|---|
 | Real business outcomes | A confirmed, authorised source of actual outcomes, with units, periods, coverage, rights and complete lineage; no invented outcomes or success labels | 3, 5, 7, 8, 11, 12, 16, 19, 24, 25 | release: after go-live |
@@ -1260,6 +1272,8 @@ row, the trigger is the hand-over go-live of decision 0055, and promotion of any
 ### S2 work moved by decision 0098
 
 Under [decision 0098](decisions/0098-s2-sources-follow-their-first-field-reader.md) items 3, 7 and 8, each full criterion below remains **pending, with a consumer and a start check**, after final completion of every slice. No task before final go-live was identified reading these results; the receiving seats below own their original plan/build/review and same-depth evidence before use. Each retains the original task's reviewer obligations, tests, plants, bounds and dated reopenings. Existing open items travel by their original identities, not as closed items. No source, credential, spend or external-path permission is added; current default, security, isolation, immutable-archive and source-chain controls still run. The S2-T44 row above and its condition remain authoritative; its full box is repeated here for inventory accounting. The original full text in TASKS.md remains authoritative for all associated evidence paragraphs.
+
+Under proposed [decision 0308](decisions/0308-release-coverage-and-the-first-area-views-in-slice-five.md) part F item 4, S2-T41, S2-T48 and 15 of these boxes have an internal recipient only. They are internal checks; none counts as delivered to a visitor, and a later use by a visitor needs its own row.
 
 | Box | Original full criterion, unchanged | Consumer / receiving seat and start check | Open items / evidence |
 |---|---|---|---|
@@ -1384,7 +1398,7 @@ Under PLN-32 and [decision 0216](decisions/0216-two-gate-clauses-the-next-public
 
 ### S3-T11 rows moved by decision 0217
 
-Under PLN-32 and [decision 0217](decisions/0217-the-open-rows-and-boxes-of-slice-s3-and-where-each-one-goes.md) items 3 and 4, the 186 open rows of its tables A, B and C stay open here from 2026-12-23. No row is closed and no box is ticked by the move. Table D of the record names the place of the 56 open boxes of slice S3, whose words stay in TASKS.md.
+Under PLN-32 and [decision 0217](decisions/0217-the-open-rows-and-boxes-of-slice-s3-and-where-each-one-goes.md) items 3 and 4, the 186 open rows of its tables A, B and C stay open here from 2026-12-23. No row is closed and no box is ticked by the move. Table D of the record names the place of the 56 open boxes of slice S3, whose words stay in TASKS.md. Under proposed [decision 0308](decisions/0308-release-coverage-and-the-first-area-views-in-slice-five.md) part F item 5, the row below stays as a reference: each of the 186 rows is an obligation of its own in the release-coverage register, with its own consumer and trigger.
 
 | Moved item | What runs there, unchanged | Open items carried | Owner role | Release |
 |---|---|---|---|---|
@@ -1392,13 +1406,15 @@ Under PLN-32 and [decision 0217](decisions/0217-the-open-rows-and-boxes-of-slice
 
 ### S3-T11 rows placed by decision 0231
 
-Under PLN-32 and [decision 0231](decisions/0231-the-rows-that-decision-0217-did-not-name-and-two-carries-of-slice-s2.md) items 2 to 4, the rows below stay open here from 2026-12-24. No row is closed and no box is ticked by the move.
+Under PLN-32 and [decision 0231](decisions/0231-the-rows-that-decision-0217-did-not-name-and-two-carries-of-slice-s2.md) items 2 to 4, the rows below stay open here from 2026-12-24. No row is closed and no box is ticked by the move. Under proposed [decision 0308](decisions/0308-release-coverage-and-the-first-area-views-in-slice-five.md) part F item 5, the first row stays as a reference: each of its 20 rows is an obligation of its own, with its own consumer and trigger. The two rows that held two pieces of work are split; the new rows stand last, and no words of the work are dropped.
 
 | Moved item | What runs there, unchanged | Open items carried | Owner role | Release |
 |---|---|---|---|---|
 | S3-T11, the rows that decision 0217 did not name | The NEEDED line of each row in `OPEN_ITEMS.md` | The 20 rows of item 2 of decision 0231 | Lead 1 | The later use named for each row |
-| S2-T04 boxes 1 and 2, whose words stay in TASKS.md | The sign-off of the activity spine, its audit with zero errors, the final rows of the allow-list and the one full refetch | OI-203, PO-S2-52 | Lead 1; the named signer of the spine | Before S6-T38 starts |
-| S2-T29 box 11 and the live-read part of S2-T28 box 22, whose words stay in TASKS.md | The lead's bounded live read of the accident source, its receipts and its refusals | none | Lead 1 | Before S3-T12 box 11 starts, in the first release that holds the dated accident table |
+| S2-T04 box 1, whose words stay in TASKS.md | The review of the codes that the box names, and the final rows of the allow-list | OI-203 | Lead 1; the named signer of the spine | Before S6-T38 starts |
+| S2-T29 box 11, whose words stay in TASKS.md | The `accident` row of S2-T28, with the receipts and the refusals of its source | none | Lead 1 | Before S3-T12 box 11 starts, in the first release that holds the dated accident table |
+| S2-T04 box 2, whose words stay in TASKS.md | The sign-off of the activity spine, its audit with zero errors and the one full refetch | OI-203, PO-S2-52 | Lead 1; the named signer of the spine | Before S6-T38 starts |
+| The live-read part of S2-T28 box 22, whose words stay in TASKS.md | The lead's bounded live read of the accident source | none | Lead 1 | Before S3-T12 box 11 starts, in the first release that holds the dated accident table |
 
 ### Work carried by decision 0146
 
