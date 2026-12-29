@@ -114,11 +114,15 @@ for (const language of ['en', 'ar'] as const) {
     expect(
       panel?.querySelector('[data-record="apportion-method"]')?.textContent ??
         '',
-    ).toContain(METHOD_ID);
+    ).not.toContain(METHOD_ID);
+    expect(payload().layers[0]?.features[0]?.method_id).toBe(METHOD_ID);
     expect(
       panel?.querySelector('[data-record="apportion-geography"]')
         ?.textContent ?? '',
-    ).toContain(DRAWN_GEOGRAPHY);
+    ).not.toContain(DRAWN_GEOGRAPHY);
+    expect(
+      panel?.querySelector('[data-record="apportion-geography"]')?.textContent,
+    ).toBeTruthy();
     expect(numeralsOutsideChips(panel ?? view.container)).toEqual([]);
   });
 }

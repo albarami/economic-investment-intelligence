@@ -9,6 +9,8 @@ import pickAr from '../../src/i18n/parts/pick.ar.json';
 import pickEn from '../../src/i18n/parts/pick.en.json';
 import placesAr from '../../src/i18n/parts/places.ar.json';
 import placesEn from '../../src/i18n/parts/places.en.json';
+import rangeAr from '../../src/i18n/parts/range.ar.json';
+import rangeEn from '../../src/i18n/parts/range.en.json';
 
 type Words = Record<string, string>;
 type Part = { name: string; en: Words; ar: Words; review: Words };
@@ -37,6 +39,12 @@ const PARTS: Part[] = [
     en: placesEn.strings,
     ar: placesAr.strings,
     review: placesAr.review,
+  },
+  {
+    name: 'range',
+    en: rangeEn.strings,
+    ar: rangeAr.strings,
+    review: rangeAr.review,
   },
 ];
 

@@ -33,7 +33,7 @@ const childCredits = JSON.parse(process.env.EII_TEST_CHILD_CREDITS);
 const childViews = Object.keys(childIds);
 const views = childViews.length ? childViews : ['parcels', 'night_lights'];
 const creditChip =
-  '[data-component="source_credit"] [data-fact-chip="reference"]';
+  '[data-component="source_credit"] :is([data-fact-chip="reference"],[data-credit-word])';
 const fields = ['publisher', 'licenceBasis', 'termsWords', 'termsReadOn'];
 const dates = {
   '2026-04-05': { en: 'April 5, 2026', ar: '5 أبريل 2026' },
@@ -209,7 +209,7 @@ async function checkGuideLines(lang, ...groups) {
   }
 }
 
-async function checkGuidePrices(page, lang, theme) {
+async function checkGuidePrices(page, lang, theme, body) {
   const inspector = page.locator('.layer-inspector');
   await inspector
     .locator('[data-feature="land:invented_commercial:a"]')
@@ -246,11 +246,27 @@ async function checkGuidePrices(page, lang, theme) {
     path: `${process.env.EII_TEST_SHOTS}/guide-${width}x${height}-${lang}-${theme}.png`,
   });
   await inspector.locator('[data-use="invented_residential"]').first().click();
-  for (const letter of ['b', 'k']) {
+  // K has no published row. Decision 0286 keeps it off both the layer and map.
+  const layer = body.payload.layers.find((row) => row.key === 'land_prices');
+  const absent = 'district:INVENTED-district-k';
+  assert.ok(layer.not_ranked.every((row) => row.district_code !== absent));
+  assert.equal(
+    await inspector.locator('[data-not-ranked^="' + absent + '"]').count(),
+    0,
+  );
+  for (const letter of ['b', 'c']) {
     const district = 'district:INVENTED-district-' + letter;
-    await inspector.locator('[data-not-ranked="' + district + '"]').click();
+    const entries = layer.not_ranked.filter(
+      (row) =>
+        row.district_code === district &&
+        row.use_states.some((s) => s.use_category === 'invented_residential'),
+    );
+    assert.equal(entries.length, 1);
+    const id = entries[0].feature_id;
+    assert.equal(id, district + ':invented_residential');
+    await inspector.locator('[data-not-ranked="' + id + '"]').click();
     const gap = inspector.locator(
-      '[data-part="not-ranked-panel"][data-zone="' + district + '"]',
+      '[data-part="not-ranked-panel"][data-zone="' + id + '"]',
     );
     await gap.waitFor();
     await gap.scrollIntoViewIfNeeded();
@@ -268,8 +284,16 @@ async function checkGuidePrices(page, lang, theme) {
       );
       assert.ok(low < high);
     } else {
+      const message = await gap.innerText();
       assert.ok(
-        (await gap.innerText()).includes(
+        message.includes(
+          lang === 'ar'
+            ? 'يتوفّر على الخريطة سعر استرشادي لهذا الحيّ لاستخدام آخر، ولا يتوفّر سعر للاستخدام المختار.'
+            : 'The map has a guide price for another use in this district. It has none for the selected use.',
+        ),
+      );
+      assert.ok(
+        !message.includes(
           lang === 'ar'
             ? 'لا يتوفّر على الخريطة سعر استرشادي لهذا الحيّ لأيّ استخدام في هذه النسخة.'
             : 'For this edition, the map has no guide price for this district under any use.',
@@ -286,15 +310,38 @@ async function checkGuidePrices(page, lang, theme) {
   }
 }
 
+const shownFields = fields.filter((field) => field !== 'licenceBasis');
+function creditWords(source, field, lang) {
+  if (field === 'termsReadOn' && source[field] === 'pending')
+    return lang === 'ar' ? 'لم تُقرأ بعد' : 'Not yet read';
+  if (field === 'termsWords' && source[field] === 'terms to be read')
+    return lang === 'ar'
+      ? 'لم نقرأ شروط الناشر بعد، لذلك لا نستطيع أن نبيّن ما تسمح به من إعادة استخدام.'
+      : 'We have not read the publisher’s terms, so we cannot say what reuse they allow.';
+  return source[field];
+}
+
+async function expectBasis(credit, source) {
+  assert.ok(source.licenceBasis);
+  assert.equal(
+    await credit.getAttribute('data-licence-basis'),
+    source.licenceBasis,
+  );
+  assert.ok(!(await credit.textContent()).includes(source.licenceBasis));
+}
+
 async function expectCreditFields(row, lang, source) {
   const { sourceId } = source;
-  let checked = 0;
+  await expectBasis(row.locator('[data-component="source_credit"]'), source);
+  let checked = 1;
   const chips = row.locator(creditChip);
-  for (const [index, field] of fields.entries()) {
+  for (const [index, field] of shownFields.entries()) {
     const chip = chips.nth(index);
     const name = `${sourceId}.${field}`;
     const dated = field === 'termsReadOn' && source[field] !== 'pending';
-    const expected = dated ? creditDates[source[field]][lang] : source[field];
+    const expected = dated
+      ? creditDates[source[field]][lang]
+      : creditWords(source, field, lang);
     assert.ok(await chip.isVisible(), name);
     assert.equal(await chip.getAttribute('data-record'), sourceId, name);
     expectCreditText(
@@ -305,7 +352,11 @@ async function expectCreditFields(row, lang, source) {
     );
     assert.equal(
       await chip.getAttribute('data-kind'),
-      dated ? 'calendar_date' : 'published_text',
+      dated
+        ? 'calendar_date'
+        : source[field] !== expected
+          ? 'catalogue'
+          : 'published_text',
       name,
     );
     checked++;
@@ -334,7 +385,7 @@ async function expectLayerCredits(button, key, lang, theme) {
   for (const [index, sourceId] of ids.entries()) {
     const row = rows.nth(index);
     assert.ok(await row.isVisible(), sourceId);
-    assert.equal(await row.locator(creditChip).count(), fields.length);
+    assert.equal(await row.locator(creditChip).count(), shownFields.length);
     checked += await expectCreditFields(row, lang, {
       sourceId,
       ...childCredits[sourceId],
@@ -353,12 +404,14 @@ async function expectLayerCredits(button, key, lang, theme) {
   return checked;
 }
 
-async function expectVisibleCredits(drawer, lang, key, chain) {
+async function expectVisibleCredits(drawer, lang, key, chain, own) {
   assert.equal(await drawer.getAttribute('data-fact-id'), chain.fact_id);
   const ids = chain.sources.map((source) => source.sourceId).sort();
   assert.deepEqual(ids, [...chain.lineage.sourceIds].sort());
   if (key === 'parcels' && !childIds[key]) {
     assert.deepEqual(ids, ['gis_address', 'src-invented']);
+    // Without this the order below could pass on sorted ids alone.
+    assert.equal(own, 'src-invented');
     for (const field of fields)
       assert.notEqual(chain.sources[0][field], chain.sources[1][field], field);
     assert.deepEqual(
@@ -372,11 +425,15 @@ async function expectVisibleCredits(drawer, lang, key, chain) {
   }
 
   const byId = await drawerRows(drawer, ids);
-  assert.deepEqual([...byId.keys()], ids);
+  // The opened row's own source stands first, the others keep wire order.
+  const shown = ids.includes(own)
+    ? [own, ...ids.filter((id) => id !== own)]
+    : ids;
+  assert.deepEqual([...byId.keys()], shown);
   if (childIds[key]) {
     // The two wire lists can agree on the wrong parent. Check the drawer
     // against the fixture's literal ids and each child's own registry row.
-    assert.deepEqual([...byId.keys()], childIds[key]);
+    assert.deepEqual([...byId.keys()].sort(), childIds[key]);
     for (const source of chain.sources) {
       const credit = childCredits[source.sourceId];
       for (const field of fields)
@@ -416,7 +473,7 @@ async function drawerRows(drawer, ids) {
   for (const row of await rows.all()) {
     assert.ok(await row.isVisible());
     const chips = row.locator(creditChip);
-    assert.equal(await chips.count(), fields.length);
+    assert.equal(await chips.count(), shownFields.length);
     byId.set(await chips.first().getAttribute('data-record'), row);
   }
   assert.deepEqual([...byId.keys()].sort(), ids);
@@ -430,7 +487,7 @@ async function expectPermitCredits(container, lang, place) {
   if (place === 'outline') {
     assert.equal(
       await container.locator(creditChip).count(),
-      fields.length,
+      shownFields.length,
       'permit-boundary credit',
     );
     await check(container, outline);
@@ -552,11 +609,19 @@ async function expectFullCredits({ card, credits, sources }, lang, basis) {
     const { sourceId } = source;
     const credit = credits.nth(index);
     const visibleCreditFields = await credit
-      .locator('[data-fact-chip="reference"]:visible')
+      .locator(':is([data-fact-chip="reference"],[data-credit-word]):visible')
       .all();
-    assert.equal(visibleCreditFields.length, 4, `${sourceId}.fullCredit`);
-    assert.equal(await credit.locator('[data-fact-chip]').count(), 4);
-    for (const [position, field] of fields.entries()) {
+    assert.equal(
+      visibleCreditFields.length,
+      shownFields.length,
+      `${sourceId}.fullCredit`,
+    );
+    await expectBasis(credit, source);
+    assert.equal(
+      await credit.locator('[data-fact-chip], [data-credit-word]').count(),
+      shownFields.length,
+    );
+    for (const [position, field] of shownFields.entries()) {
       const chip = visibleCreditFields[position];
       const name = `${sourceId}.${field}`;
       const dated = field === 'termsReadOn' && source[field] !== 'pending';
@@ -565,11 +630,15 @@ async function expectFullCredits({ card, credits, sources }, lang, basis) {
             lang === 'ar' ? 'ar-QA-u-nu-latn' : 'en-QA',
             { dateStyle: 'long', timeZone: 'UTC' },
           )
-        : source[field];
+        : creditWords(source, field, lang);
       assert.equal(await chip.getAttribute('data-record'), sourceId, name);
       assert.equal(
         await chip.getAttribute('data-kind'),
-        dated ? 'calendar_date' : 'published_text',
+        dated
+          ? 'calendar_date'
+          : source[field] !== expected
+            ? 'catalogue'
+            : 'published_text',
         name,
       );
       expectCreditText(await chip.textContent(), expected, sourceId, field);
@@ -729,7 +798,32 @@ try {
         assert.ok(emitted.has(factId));
         const chain = chains.get(factId);
         assert.ok(chain);
-        assert.ok((await drawer.textContent()).includes(chain.lineage.method));
+        const shown = await drawer.textContent();
+        const { method, methodVersion, tableName } = chain.lineage;
+        for (const part of [method, methodVersion, tableName]) {
+          assert.ok(typeof part === 'string' && part.trim());
+        }
+        assert.equal(await drawer.locator('[data-part="table"]').count(), 0);
+        assert.equal(
+          await drawer
+            .locator('[data-part="method"] [data-fact-chip="reference"]')
+            .count(),
+          0,
+        );
+        assert.equal(
+          await drawer
+            .locator('[data-part="method"]')
+            .getAttribute('data-method'),
+          method,
+        );
+        assert.ok(
+          (await drawer.locator('[data-part="label"]').innerText()).trim(),
+        );
+        assert.ok(
+          (
+            await drawer.locator('[data-part="method-words"]').innerText()
+          ).trim(),
+        );
         const first = chain.sources[0];
         const publisher = drawer.locator(
           `${creditChip}[data-record="${first.sourceId}"]`,
@@ -739,9 +833,10 @@ try {
           first.publisher,
           `${first.sourceId}.publisher`,
         );
-        assert.ok(
-          (await drawer.textContent()).includes(chain.sources[0].sha256),
-        );
+        for (const source of chain.sources) {
+          assert.match(source.sha256, /^[a-f0-9]{64}$/);
+          assert.ok(!shown.includes(source.sha256));
+        }
         const outside = await drawer.evaluate((root) => {
           const clone = root.cloneNode(true);
           clone
@@ -785,7 +880,11 @@ try {
               chain.lineage.tableName,
               expectedSale(singleSourceId(key)).table,
             );
-          checked += await expectVisibleCredits(drawer, lang, key, chain);
+          const own = selection.layers
+            .get(key)
+            .payload.layers.find((row) => row.key === key)
+            .features.find((row) => row.fact_id === chain.fact_id)?.source_id;
+          checked += await expectVisibleCredits(drawer, lang, key, chain, own);
           await page.keyboard.press('Escape');
           await drawer.waitFor({ state: 'hidden' });
           assert.ok(
@@ -808,7 +907,12 @@ try {
             checked += await expectLayerCredits(button, key, lang, theme);
           }
           if (guideView && key === 'land_prices')
-            await checkGuidePrices(page, lang, theme);
+            await checkGuidePrices(
+              page,
+              lang,
+              theme,
+              selection.layers.get(key),
+            );
           console.log(`${lang} ${theme} ${key} OK`);
         }
         function noEgress() {

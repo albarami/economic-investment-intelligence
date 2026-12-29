@@ -1,5 +1,3 @@
-export const ADDRESS_SEARCH_PATH = '/api/address-search';
-
 export function assertRelative(path, text) {
   if (path.includes('://') || path.startsWith('//')) {
     throw new Error('absolute URL');
@@ -9,23 +7,30 @@ export function assertRelative(path, text) {
   }
 }
 
-export async function postAddressSearch(text, lang, fetchImpl = fetch) {
-  const path = ADDRESS_SEARCH_PATH;
-  assertRelative(path, text);
+export const STRUCTURED_ADDRESS_PATH = '/api/address-search/structured';
+
+/**
+ * The offline structured lookup (decision 0079 items 4 and 5): exactly the
+ * three digit strings as they were typed. No number is made of them, so a
+ * leading zero stays, and no typed text goes with them.
+ */
+export async function postStructuredAddress(
+  zone,
+  street,
+  building,
+  fetchImpl = fetch,
+) {
   const response = await requestLocal(
-    path,
+    STRUCTURED_ADDRESS_PATH,
     {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ text, lang }),
+      body: JSON.stringify({ zone, street, building }),
     },
     fetchImpl,
   );
-  if (response.status === 404) {
-    return { state: 'gazetteer_only' };
-  }
-  const payload = await response.json();
-  return { results: payload.results };
+  if (!response.ok) return null;
+  return response.json();
 }
 
 /** Shared local transport; map availability and tiles use no-store explicitly. */

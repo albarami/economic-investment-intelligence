@@ -426,6 +426,7 @@ export function spotAnswer(areaId: string, options: SpotOptions = {}) {
       'plot',
       'zoning',
       'places',
+      'land_price',
       'district',
       'nearest',
       'station',
@@ -496,30 +497,39 @@ export function spotAnswer(areaId: string, options: SpotOptions = {}) {
       tables,
       { caveat_keys: ['open_listings_incomplete'], counts, items },
     ),
+    land_price: slot(
+      'covered',
+      null,
+      ['district:INVENTED-' + mark],
+      [price, published],
+      ['pub_land_price'],
+      {
+        key: 'district:INVENTED-' + mark,
+        name_segments: plain('INVENTED-District ' + mark),
+        name_ar: plain('منطقة مخترعة ' + mark),
+        outlines_disagree: [],
+        items: [
+          {
+            use_category: 'commercial',
+            price_basis: 'per_ft2',
+            fact_id: price,
+            published_fact_id: published,
+          },
+        ],
+      },
+    ),
     district: slot(
       'covered',
       null,
       ['district:INVENTED-' + mark],
-      [price, published, median, deals, census],
-      ['pub_land_price', 'pub_property_sale', 'pub_census_district'],
+      [median, deals, census],
+      ['pub_property_sale', 'pub_census_district'],
       {
         areas: [
           {
             key: 'district:INVENTED-' + mark,
             name_segments: plain('INVENTED-District ' + mark),
             name_ar: plain('منطقة مخترعة ' + mark),
-            prices: {
-              state: 'covered',
-              reason: null,
-              items: [
-                {
-                  use_category: 'commercial',
-                  price_basis: 'per_ft2',
-                  fact_id: price,
-                  published_fact_id: published,
-                },
-              ],
-            },
             sales: {
               state: 'covered',
               reason: null,

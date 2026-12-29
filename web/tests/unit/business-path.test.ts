@@ -190,3 +190,19 @@ for (const language of ['en', 'ar'] as const) {
     },
   );
 }
+
+it.each([
+  ['clinic', true],
+  ['pharmacy', true],
+  ['shop', false],
+  ['hotel', false],
+] as const)(
+  'T2 offers district populations on the health path (%s)',
+  (business, shown) => {
+    const asked = { ...site, values: { business } };
+    const { container } = render(
+      createElement(BusinessPath, { asked, language: 'en', onAsk: vi.fn() }),
+    );
+    expect(!!container.querySelector('[data-compare=residents]')).toBe(shown);
+  },
+);

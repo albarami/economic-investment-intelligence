@@ -8,6 +8,7 @@
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
+import { readBuildingHeights } from '../../src/stage/buildings3d';
 import type { FactRegistry } from '../../src/facts/registry';
 import type { Language } from '../../src/i18n';
 import { AnswerShell } from '../../src/shell/AnswerShell';
@@ -57,9 +58,14 @@ it.each(CASES)(
       return found!;
     });
     expect(drawer.querySelector('[data-part="missing"]')).toBeNull();
-    expect(drawer.querySelector('[data-part="method"]')?.textContent).toContain(
-      'MTH-125',
-    );
+    const read = readBuildingHeights(body);
+    expect(read.ok).toBe(true);
+    if (!read.ok) throw new Error(read.reason);
+    expect(
+      read.read.registry.resolve(drawer.getAttribute('data-fact-id')!),
+    ).toMatchObject({ status: 'ready', lineage: { method: 'MTH-125' } });
+    expect(drawer.textContent).not.toContain('MTH-125');
+    expect(drawer.querySelector('[data-part="method-words"]')).toBeTruthy();
     const sources = [...drawer.querySelectorAll('[data-part="source"]')].map(
       (row) => row.textContent ?? '',
     );

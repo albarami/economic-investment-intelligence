@@ -174,6 +174,24 @@ METRIC_KEYS = frozenset(
         "hotel_occupancy",
         "hotel_adr",
         "hotel_revpar",
+        "issued_count",
+        "cancelled_count",
+        "issued_total",
+        "cancelled_total",
+        "cancelled_without_bulk",
+        "residents_count",
+        "residents_share",
+        "pay_monthly_mean",
+        "pay_paid_workers",
+        "size_establishments",
+        "size_employees",
+        "size_establishments_share",
+        "size_employees_share",
+        "size_employees_per_establishment",
+        "transit_users",
+        "transit_users_year",
+        "transit_users_change",
+        "venue_visits_change",
     )
 )
 QUALIFIER_KEYS = frozenset(
@@ -224,6 +242,10 @@ QUALIFIER_KEYS = frozenset(
         "feature_key",
         "goods",
         "star_class",
+        "series",
+        "period",
+        "age_group",
+        "mode",
     }
 )
 PERMIT_AREA_LINEAGE = "lin_pub_building_permits_area_c18_v1"

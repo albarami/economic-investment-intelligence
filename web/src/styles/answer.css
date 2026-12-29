@@ -120,7 +120,8 @@ body {
   font: var(--eii-type-caption);
 }
 
-.buildings-legend {
+/* Only a standalone note owns a corner and a scroll area. */
+.stage > .buildings-legend {
   position: absolute;
   inset-inline-end: var(--eii-space-4);
   inset-block-end: var(--eii-space-4);
@@ -129,6 +130,9 @@ body {
   max-inline-size: min(22rem, calc(100% - var(--eii-space-6)));
   max-block-size: 50%;
   overflow-y: auto;
+}
+
+.buildings-legend {
   margin: 0;
   padding: var(--eii-space-2) var(--eii-space-3);
   background: var(--eii-surface-3);
@@ -422,6 +426,54 @@ dialog.drawer {
   border-radius: var(--eii-radius-s);
   background: var(--eii-surface-3);
   color: var(--eii-text);
+}
+
+.drawer-body,
+.context-chain,
+[data-part='layer-chain'],
+[data-part='permit-boundary'],
+.operational-meter {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.drawer-body [data-part='label'] {
+  font: var(--eii-type-title);
+  margin-block: var(--eii-space-3) 0;
+}
+
+.drawer-block > p,
+.drawer-body [data-part='method-words'] {
+  margin-block: 0;
+}
+
+.drawer-body [data-part='method-words'] .chain-label {
+  display: block;
+  margin-block-end: var(--eii-space-2);
+}
+
+.drawer-body .chip,
+.drawer-body .chip-num,
+.drawer-body .chain-value,
+.context-chain .chip,
+.context-chain .chip-num,
+.context-chain .chain-value,
+[data-part='layer-chain'] .chip,
+[data-part='layer-chain'] .chip-num,
+[data-part='layer-chain'] .chain-value,
+[data-part='layer-chain'] button,
+[data-part='permit-boundary'] .chip,
+[data-part='permit-boundary'] .chip-num,
+[data-part='permit-boundary'] .chain-value {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.drawer-body,
+.context-chain {
+  line-height: 1.65;
 }
 
 .drawer-body {
@@ -1867,6 +1919,29 @@ dialog.drawer {
 .mounted-opening .stage-credits[data-compact] > button {
   flex: none;
 }
+/* On a short, narrow map, let the licence use the rest of the basemap
+   line. When there are more notices, wrap the button at word boundaries. */
+@media (max-width: 24rem) and (max-height: 44rem) and (orientation: portrait) {
+  .mounted-opening
+    .stage:has(+ .drawing-disclosure)
+    > .stage-credits[data-compact]
+    > p:not(:has(+ *)) {
+    display: block;
+  }
+  .mounted-opening .stage-credits[data-compact] > p + button {
+    inline-size: min-content;
+    overflow-wrap: normal;
+    padding-block: var(--eii-space-1);
+  }
+  /* When the ring explanation and notices share a short map, take space
+     from the strip's margins and let the words set its height. */
+  .mounted-opening
+    .stage:has(> .context-legend)
+    > .stage-credits[data-compact]:has(> p + button) {
+    --credit-gap: clamp(var(--eii-thread), 100cqb - 16rem, var(--eii-space-2));
+    margin-block: var(--credit-gap) max(var(--eii-space-1), var(--credit-gap));
+  }
+}
 .mounted-opening .stage-credits[data-compact] dialog {
   overflow: auto;
 }
@@ -2247,9 +2322,11 @@ dialog.drawer {
    key, with no layer, corner or height limit of its own (FE-52, FE-143,
    DES-207). Its first sentence follows the head; the others and "More
    evidence" end the key, whose box scrolls. */
+.mark-legend > .buildings-legend,
 .active-legend > .buildings-legend {
   display: contents;
 }
+.mark-legend > .buildings-legend > *,
 .active-legend > .buildings-legend > * {
   inline-size: 100%;
 }
@@ -2260,15 +2337,18 @@ dialog.drawer {
 /* The key leaves the lower map free to draw on. Its head is set closer, the
    direction beside the year, so that title, year, first sentence and first
    class value stay in view. Without a key the note takes the key's corner. */
+.stage[data-small] > .mark-legend,
 .stage[data-small] > .active-legend,
 .mounted-opening .stage[data-small] > .buildings-legend {
   max-block-size: min(calc(100% - var(--eii-space-4)), 15.5rem);
 }
 .stage[data-small] > .active-legend {
-  row-gap: var(--eii-space-1);
+  /* Leave room for a two-line unit above the first full-size target. */
+  gap: var(--eii-thread) var(--eii-space-1);
 }
 .stage[data-small] > .active-legend > [data-legend='direction'] {
-  flex: 1 1 0;
+  /* Wrap to a new row before squeezing the direction beside a short title. */
+  flex: 1 1 4rem;
 }
 /* "More evidence" is a full target in every small window, the wide and low
    one included (FE-73, DES-44). */

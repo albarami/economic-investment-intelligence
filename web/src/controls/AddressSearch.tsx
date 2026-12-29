@@ -1,27 +1,33 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useId,
   useRef,
   useState,
   type ReactElement,
-  type Dispatch,
-  type SetStateAction,
 } from 'react';
-import { postAddressSearch } from '../api/address-search.mjs';
+import { postStructuredAddress } from '../api/address-search.mjs';
 import { onGlobe } from '../api/areas';
 import { Glyph } from '../atlas/Identity';
 import { FactChip } from '../facts/FactChip';
-import { text, type Language } from '../i18n';
+import { formatFactValue } from '../facts/formatters';
+import { ViewCredit } from '../facts/ViewCredit';
+import type { SourceRow } from '../facts/types';
+import { isRecord } from '../guards';
+import { text, type Language, type StringKey } from '../i18n';
 import type { MapLngLat } from '../stage/map-boot';
-import { createPlaceSearch } from './place-search.mjs';
+import {
+  AddressFields,
+  addressTriple,
+  type AddressTriple,
+} from './AddressFields';
 
 export interface AddressCamera {
   flyTo(point: MapLngLat): void;
 }
 export const AddressCameraContext = createContext<AddressCamera | null>(null);
-type AddressHit = { label: string; point: MapLngLat };
 type SearchProps = {
   language: Language;
   children: ReactElement;
@@ -36,206 +42,351 @@ type SearchProps = {
   /** Coverage of the local lists for the submitted text, including a hit. */
   notices?: ReactElement[];
   /**
-   * The page's own place list, asked for a text that `local` did not find and
-   * before the address search. It resolves to what it offers, or to null; it
-   * never rejects.
+   * The page's own place list, asked for a text that `local` did not find.
+   * It resolves to what it offers, or to null. It never rejects.
    */
   listed?: (query: string) => Promise<ReactElement | null>;
 };
 
-/** Validate the whole BE-136 response before offering any camera target. */
-function usableHits(value: unknown): value is AddressHit[] {
+/** One building of the offline address list, with the credit of its source. */
+interface AddressRow {
+  key: string;
+  numbers: string;
+  point: MapLngLat;
+  source: SourceRow;
+}
+type AddressOutcome =
+  | { kind: 'note'; note: StringKey }
+  | {
+      kind: 'address';
+      rows: readonly AddressRow[];
+      ambiguous: boolean;
+      truncated: boolean;
+    };
+
+function word(value: unknown): value is string {
+  return typeof value === 'string' && value.trim() !== '';
+}
+
+function creditDate(value: unknown): value is string {
   return (
-    Array.isArray(value) &&
-    value.length > 0 &&
-    value.length <= 5 &&
-    value.every(
-      (hit) =>
-        typeof hit?.label === 'string' &&
-        /\S/u.test(hit.label) &&
-        onGlobe([hit.point?.longitude, hit.point?.latitude]),
-    )
+    word(value) && formatFactValue(value, 'calendar_date', 'en', 'reference').ok
   );
 }
+
+function addressSource(item: Record<string, unknown>): SourceRow | null {
+  if (
+    item.source_id !== 'gis_address' ||
+    item.licence_basis !== 'owner_decision' ||
+    !word(item.publisher) ||
+    !word(item.source_url) ||
+    !word(item.licence_id) ||
+    !word(item.terms_words) ||
+    !(item.terms_read_on === 'pending' || creditDate(item.terms_read_on)) ||
+    !creditDate(item.retrieved_on) ||
+    !word(item.source_sha256) ||
+    !/^[a-f0-9]{64}$/.test(item.source_sha256)
+  )
+    return null;
+  return {
+    sourceId: item.source_id,
+    kind: 'public_dataset',
+    inputClass: 'public',
+    publisher: item.publisher,
+    datasetOrPage: item.source_url,
+    licenceOrTerms: item.licence_id,
+    licenceBasis: item.licence_basis,
+    termsWords: item.terms_words,
+    termsReadOn: item.terms_read_on,
+    retrievalDate: item.retrieved_on,
+    sha256: item.source_sha256,
+  };
+}
+
+/** Accept a JSON coordinate or the server's decimal text, never coerce a blank to zero. */
+function coordinate(value: unknown) {
+  if (typeof value === 'number') return value;
+  return typeof value === 'string' && /^-?\d+(?:\.\d+)?$/.test(value)
+    ? Number(value)
+    : NaN;
+}
+
+/** Check the whole answer, including the shared credit, before offering one building. */
+function readAddressRows(
+  value: unknown,
+  triple: AddressTriple,
+): AddressRow[] | null {
+  if (!Array.isArray(value) || value.length > 5) return null;
+  const rows: AddressRow[] = [];
+  for (const item of value) {
+    if (!isRecord(item)) return null;
+    const point = {
+      longitude: coordinate(item.lon),
+      latitude: coordinate(item.lat),
+    };
+    const numbers = [
+      item.zone_number,
+      item.street_number,
+      item.building_number,
+    ];
+    const source = addressSource(item);
+    if (
+      !word(item.feature_key) ||
+      rows.some((row) => row.key === item.feature_key) ||
+      !numbers.every((part, i) => part === triple[i]) ||
+      !onGlobe([point.longitude, point.latitude]) ||
+      !source ||
+      (rows[0] && JSON.stringify(rows[0].source) !== JSON.stringify(source))
+    )
+      return null;
+    rows.push({
+      key: item.feature_key,
+      numbers: numbers.join(' '),
+      point,
+      source,
+    });
+  }
+  return rows;
+}
+
+const failed = { kind: 'note', note: 'field.failed' } as const;
+
+function readAddress(value: unknown, triple: AddressTriple): AddressOutcome {
+  if (
+    !isRecord(value) ||
+    value.method_version !== 'structured-address-v1' ||
+    value.release_table !== 'pub_address_point' ||
+    typeof value.truncated !== 'boolean'
+  )
+    return failed;
+  const rows = readAddressRows(value.candidates, triple);
+  if (!rows) return failed;
+  if (!rows.length && !value.truncated) {
+    if (value.status === 'not-found')
+      return { kind: 'note', note: 'field.address.none' };
+    if (value.status === 'missing-source')
+      return { kind: 'note', note: 'field.address.unavailable' };
+  }
+  const ambiguous = value.status === 'ambiguous';
+  if (
+    ambiguous
+      ? rows.length < 2
+      : value.status !== 'found' || rows.length !== 1 || value.truncated
+  )
+    return failed;
+  return { kind: 'address', rows, ambiguous, truncated: value.truncated };
+}
+
+type NameOutcome =
+  'idle' | 'searchingList' | 'offerPlace' | 'gazetteer_only' | ReactElement;
+type AddressState = AddressOutcome | 'searchingAddress' | null;
+type PanelProps = SearchProps & {
+  camera: AddressCamera | null;
+  query: string;
+  setQuery: (value: string) => void;
+};
 
 export function AddressSearch(props: SearchProps) {
   const camera = useContext(AddressCameraContext);
-  const [revision, reset] = useState(0);
-  // The words outlive a language change. Requests and place results do not.
-  const draft = useState('');
-  if (props.local)
-    return (
-      <div
-        className="address-search"
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            event.preventDefault();
-            draft[1]('');
-            reset((n) => n + 1);
-          }
-        }}
-      >
-        <AddressForm
-          {...props}
-          key={`${props.language}:${revision}:${props.question?.revision}`}
-          camera={camera}
-          refocus={revision > 0}
-          draft={draft}
-        />
-      </div>
-    );
-  return camera ? (
-    <LiveSearch key={props.language} camera={camera} {...props} />
-  ) : (
-    props.children
-  );
-}
-
-function LiveSearch(props: SearchProps & { camera: AddressCamera }) {
-  const [open, setOpen] = useState(false);
-  const toggle = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    const panel = toggle.current?.closest('details');
-    function onToggle() {
-      if (!panel?.open) setOpen(false);
-    }
-    panel?.addEventListener('toggle', onToggle);
-    return () => panel?.removeEventListener('toggle', onToggle);
-  }, []);
+  // Only the name draft outlives a language or topic change.
+  const [query, setQuery] = useState('');
+  if (!props.local && !camera) return props.children;
   return (
-    <div
-      className="address-search"
-      onKeyDown={(event) => {
-        if (open && event.key === 'Escape') {
-          event.preventDefault();
-          event.stopPropagation();
-          setOpen(false);
-          toggle.current?.focus();
-        }
-      }}
-    >
-      <button
-        type="button"
-        ref={toggle}
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        {text(props.language, open ? 'drawer.close' : 'draw.liveAddress')}
-      </button>
-      {open ? <AddressForm {...props} /> : null}
-    </div>
+    <SearchPanel
+      {...props}
+      key={`${props.language}:${props.question?.revision}`}
+      camera={camera}
+      query={query}
+      setQuery={setQuery}
+    />
   );
 }
 
-/** Closing unmounts this form. A late reply cannot populate a reopened one. */
-function AddressForm({
-  language,
-  camera,
-  children,
+function useSearch({
   local,
-  notices,
   listed,
-  refocus,
-  draft,
   question,
-}: SearchProps & {
-  camera: AddressCamera | null;
-  refocus?: boolean;
-  draft?: [string, Dispatch<SetStateAction<string>>];
-}) {
-  const id = useId();
-  const scopeId = local && !camera ? `${id}-scope` : undefined;
+  query,
+  setQuery,
+  camera,
+}: PanelProps) {
   const field = useRef<HTMLInputElement>(null);
-  /** The asking of the place list. Another text, or this form going, leaves it. */
+  const [names, setNames] = useState<NameOutcome>('idle');
+  const [address, setAddress] = useState<AddressState>(null);
+  const [open, setOpen] = useState(false);
   const asked = useRef(0);
+  const addressRequest = useRef(0);
+  const available = Boolean(camera);
+  // The opening can temporarily lose its camera while a name stays in use.
+  useEffect(() => {
+    if (!available) return;
+    return () => {
+      addressRequest.current += 1;
+      setAddress(null);
+      setOpen(false);
+    };
+  }, [available]);
   useEffect(
     () => () => {
       asked.current += 1;
     },
     [],
   );
-  const live = useState('');
-  const [query, setQuery] = draft ?? live;
-  const [outcome, setOutcome] = useState<
-    | 'idle'
-    | 'searchingList'
-    | 'searchingAddress'
-    | 'offerPlace'
-    | 'offerAddress'
-    | 'gazetteer_only'
-    | AddressHit[]
-    | ReactElement
-  >('idle');
-
-  /** The opening keeps its field after a miss, and the next try starts there. */
-  function miss(
-    result: 'offerPlace' | 'offerAddress' | 'gazetteer_only' = 'gazetteer_only',
-  ) {
-    setOutcome(result);
-    if (local) field.current?.focus();
-  }
-
-  const busy = outcome === 'searchingList' || outcome === 'searchingAddress';
-  const offerPlace =
-    /[?؟]/u.test(query) || query.trim().split(/\s+/u).length > 4;
-
-  function find() {
-    if (!local) return searchAddress();
+  const clear = useCallback((expand = false) => {
+    asked.current += 1;
+    addressRequest.current += 1;
+    setNames('idle');
+    setAddress(null);
+    setOpen(expand);
+  }, []);
+  function change(value: string) {
+    clear();
     question?.clear();
-    const matches = local(query, () => {
-      setQuery('');
-      setOutcome('idle');
-    });
-    if (matches) {
-      setOutcome(matches);
-      return;
-    }
-    if (offerPlace) return miss('offerPlace');
-    return searchList();
+    setQuery(value);
   }
-
+  function miss(result: 'offerPlace' | 'gazetteer_only' = 'gazetteer_only') {
+    setNames(result);
+    field.current?.focus();
+  }
   async function searchList() {
     if (!listed) return miss();
     const token = ++asked.current;
-    setOutcome('searchingList');
+    setNames('searchingList');
     const places = await listed(query);
     if (token !== asked.current) return;
-    if (places) setOutcome(places);
-    // An explicit hand-off authorises the list alone.
-    else miss(offerPlace ? 'gazetteer_only' : 'offerAddress');
+    if (places) setNames(places);
+    else miss();
   }
+  async function searchAddress(triple: AddressTriple) {
+    const token = ++addressRequest.current;
+    setAddress('searchingAddress');
+    const value = await postStructuredAddress(...triple).catch(() => null);
+    if (token === addressRequest.current)
+      setAddress(readAddress(value, triple));
+  }
+  function find() {
+    clear();
+    question?.clear();
+    const triple = camera && addressTriple(query);
+    if (triple) return searchAddress(triple);
+    const matches = local?.(query, () => change(''));
+    if (matches) return setNames(matches);
+    if (/[?؟]/u.test(query) || query.trim().split(/\s+/u).length > 4)
+      return miss('offerPlace');
+    return searchList();
+  }
+  return {
+    names,
+    address,
+    field,
+    open,
+    change,
+    clear,
+    find,
+    searchList,
+    searchAddress,
+  };
+}
 
-  async function searchAddress() {
-    setOutcome('searchingAddress');
-    const token = ++asked.current;
-    const search = createPlaceSearch(postAddressSearch);
-    try {
-      await search.search(query, language);
-      if (token !== asked.current) return;
-      const hits = search.results;
-      if (usableHits(hits)) setOutcome(hits);
-      else miss();
-    } catch {
-      if (token === asked.current) miss();
-    } finally {
-      search.close();
+function SearchPanel(props: PanelProps) {
+  const { language, local, camera, children, notices } = props;
+  const search = useSearch(props);
+  const { field, names, address, open, clear } = search;
+  const toggle = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const details = panel.current?.closest('details');
+    function onToggle() {
+      if (!details?.open) clear();
     }
-  }
+    details?.addEventListener('toggle', onToggle);
+    return () => details?.removeEventListener('toggle', onToggle);
+  }, [clear]);
+  const missed = names === 'gazetteer_only' || names === 'offerPlace';
+  return (
+    <div
+      className="address-search"
+      ref={panel}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        if (open) {
+          event.stopPropagation();
+          clear();
+          toggle.current?.focus();
+        } else if (local) {
+          clear();
+          props.setQuery('');
+          field.current?.focus();
+        }
+      }}
+    >
+      {local && <NameForm {...props} search={search} />}
+      {missed && <p role="status">{text(language, 'draw.noMatch')}</p>}
+      {missed && children}
+      {names !== 'idle' && notices}
+      {camera && (
+        <>
+          <button
+            type="button"
+            ref={toggle}
+            className="address-toggle"
+            aria-expanded={open}
+            onClick={() => clear(!open)}
+          >
+            {text(language, open ? 'drawer.close' : 'field.label.address')}
+          </button>
+          {open && (
+            <AddressFields
+              language={language}
+              busy={address === 'searchingAddress'}
+              onEdit={() => clear(true)}
+              onFind={search.searchAddress}
+            />
+          )}
+          <div className="address-response" aria-live="polite">
+            {address && (
+              <AddressResults
+                language={language}
+                camera={camera}
+                outcome={address}
+              />
+            )}
+          </div>
+          {!local &&
+            address &&
+            address !== 'searchingAddress' &&
+            address.kind === 'note' &&
+            children}
+        </>
+      )}
+    </div>
+  );
+}
 
-  const form = (
+function NameForm({
+  language,
+  query,
+  camera,
+  question,
+  search,
+}: PanelProps & { search: ReturnType<typeof useSearch> }) {
+  const id = useId();
+  const scopeId = camera ? undefined : `${id}-scope`;
+  const { names, field, change, find, searchList } = search;
+  const busy = names === 'searchingList';
+  return (
     <form
+      className="name-search"
       role="search"
       onSubmit={(event) => {
         event.preventDefault();
         void find();
       }}
     >
-      <label
-        className={local && query ? 'visually-hidden' : undefined}
-        htmlFor={id}
-      >
-        {local && <Glyph name="search" />}
-        {text(language, local ? 'opening.search' : 'draw.liveAddress')}
+      <label className={query ? 'visually-hidden' : undefined} htmlFor={id}>
+        <Glyph name="search" />
+        {text(language, 'opening.search')}
       </label>
       {scopeId && (
         <span id={scopeId} className="search-hint" data-filled={!!query}>
@@ -249,42 +400,23 @@ function AddressForm({
         type="search"
         dir="auto"
         autoComplete="off"
-        autoFocus={!local || refocus}
         spellCheck={false}
         maxLength={200}
         value={query}
         readOnly={busy}
-        onChange={(event) => {
-          asked.current += 1;
-          question?.clear();
-          setQuery(event.target.value);
-          setOutcome('idle');
-        }}
+        onChange={(event) => change(event.target.value)}
       />
       <button type="submit" disabled={!query.trim() || busy}>
-        {local ? (
-          <>
-            <span className="visually-hidden">
-              {text(language, 'draw.find')}
-            </span>
-            <Glyph name="arrow" />
-          </>
-        ) : (
-          text(language, 'draw.find')
-        )}
+        <span className="visually-hidden">{text(language, 'draw.find')}</span>
+        <Glyph name="arrow" />
       </button>
       {busy && (
         <p data-searching="" aria-live="polite">
-          {text(
-            language,
-            outcome === 'searchingList'
-              ? 'atlas.searching'
-              : 'atlas.addressSearching',
-          )}
+          {text(language, 'atlas.searching')}
         </p>
       )}
       {question?.reply}
-      {outcome === 'offerPlace' && (
+      {names === 'offerPlace' && (
         <button
           type="button"
           className="place-instead"
@@ -293,47 +425,65 @@ function AddressForm({
           {text(language, 'opening.placeInstead')}
         </button>
       )}
-      {camera && outcome === 'offerAddress' && (
-        <button
-          type="button"
-          className="place-instead"
-          onClick={() => void searchAddress()}
-        >
-          {text(language, 'draw.liveAddress')}
-        </button>
+      {typeof names !== 'string' && names}
+    </form>
+  );
+}
+
+function AddressResults({
+  language,
+  camera,
+  outcome,
+}: {
+  language: Language;
+  camera: AddressCamera;
+  outcome: NonNullable<AddressState>;
+}) {
+  if (outcome === 'searchingAddress')
+    return <p data-searching="">{text(language, 'atlas.addressSearching')}</p>;
+  if (outcome.kind === 'note')
+    return <p role="status">{text(language, outcome.note)}</p>;
+  return (
+    <>
+      {outcome.ambiguous && (
+        <p data-part="address-ambiguous">
+          {text(language, 'field.address.ambiguous')}
+        </p>
       )}
-      {typeof outcome !== 'string' && !Array.isArray(outcome) ? outcome : null}
-      {Array.isArray(outcome) ? (
-        <div className="picker-results">
-          {outcome.map((hit, index) => (
-            <button
-              key={index}
-              type="button"
-              onClick={() => camera?.flyTo(hit.point)}
-            >
+      {outcome.truncated && (
+        <p data-part="address-truncated">
+          {text(language, 'field.address.truncated')}
+        </p>
+      )}
+      <div
+        className="picker-results"
+        role="group"
+        aria-label={text(language, 'field.group.address')}
+      >
+        {outcome.rows.map((row) => (
+          <button
+            type="button"
+            data-option="address"
+            key={row.key}
+            onClick={() => camera.flyTo(row.point)}
+          >
+            <bdi dir="ltr">
               <FactChip
                 variant="reference"
                 kind="published_text"
                 language={language}
-                value={hit.label}
-                recordId="address-search"
+                value={row.numbers}
+                recordId={row.key}
               />
-            </button>
-          ))}
-        </div>
-      ) : null}
-    </form>
-  );
-  const missed =
-    outcome === 'gazetteer_only' ||
-    outcome === 'offerPlace' ||
-    outcome === 'offerAddress';
-  return (
-    <>
-      {missed && !local ? null : form}
-      {missed ? <p role="status">{text(language, 'draw.noMatch')}</p> : null}
-      {missed ? children : null}
-      {outcome !== 'idle' && notices}
+            </bdi>
+          </button>
+        ))}
+      </div>
+      <ViewCredit
+        withRetrieval
+        source={outcome.rows[0]!.source}
+        language={language}
+      />
     </>
   );
 }

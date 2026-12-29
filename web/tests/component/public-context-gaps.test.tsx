@@ -181,7 +181,7 @@ for (const language of ['en', 'ar'] as const) {
     const metadata = ownSource.locator(
       '> dd > .chain-pair:not([data-component="source_credit"])',
     );
-    expect(await metadata.count()).toBe(4);
+    expect(await metadata.count()).toBe(3);
     const date = formatFactValue(
       '2026-01-02',
       'calendar_date',
@@ -200,7 +200,6 @@ for (const language of ['en', 'ar'] as const) {
       [metadata, 'drawer.dataset', 'Invented population grid'],
       [metadata, 'drawer.licence', licenceOrTerms],
       [metadata, 'drawer.retrieved', date.text],
-      [metadata, 'drawer.hash', sha256],
     ] as const) {
       const chip = pairs
         .filter({ has: page.getByText(text(language, label), { exact: true }) })
@@ -218,6 +217,8 @@ for (const language of ['en', 'ar'] as const) {
     await opens(card.locator('[data-fact-chip="value"]'), 'tap', factId(2));
     const resolved = onOpen.mock.calls[0]![1];
     expect(resolved.binding.fact.period).toBe('2025');
+    expect(resolved.sources[0].sha256).toBe(sha256);
+    expect(await card.textContent()).not.toContain(sha256);
     expect(
       resolved.sources.map((source: { sourceId: string }) => source.sourceId),
     ).toEqual(['src_population_fixture']);

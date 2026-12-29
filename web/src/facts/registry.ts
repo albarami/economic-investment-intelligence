@@ -40,7 +40,18 @@ export const SOURCE_KIND_CLASS: Record<SourceKind, InputClass> = {
   simulation_output: 'simulated',
 };
 
+export type ComparisonGap =
+  | 'not_published'
+  | 'missing_input'
+  | 'workers_differ'
+  | 'table_form_unknown'
+  | 'chain_refused';
+
 export interface FactRegistry {
+  /** Only the drawer of a national mean may show the other publication. */
+  payComparison?: { nationalId: string; period: string } & (
+    { factId: string } | { reason: ComparisonGap }
+  );
   resolve(factId: string): Resolution;
   directionReferencers(directionId: string): readonly string[];
 }
@@ -240,6 +251,7 @@ function firstByPair<T, K>(
 }
 
 function registry(input: AssetInput, requireCredit: boolean): FactRegistry {
+  const unavailable = new Set(input.unavailableFactIds);
   const frozen: ChainInput = {
     requireCredit,
     facts: firstBy(input.facts, (row) => row.fact.fact_id),
@@ -265,6 +277,7 @@ function registry(input: AssetInput, requireCredit: boolean): FactRegistry {
   }
   return {
     resolve(factId: string): Resolution {
+      if (unavailable.has(factId)) return refused('fact');
       const binding = frozen.facts.get(factId);
       if (!binding) return { status: 'no_data' };
       return chainOf(binding, frozen, new Set([factId]));

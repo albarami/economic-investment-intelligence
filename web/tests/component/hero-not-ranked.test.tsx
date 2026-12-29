@@ -41,9 +41,9 @@ describe('selected excluded zone', () => {
         expect(panel?.getAttribute('data-zone')).toBe(id);
         expect(panel?.getAttribute('data-reason')).toBe(reason);
         const sentences = {
-          below_ranking_floor: 'Below the ranking floor.',
-          no_denominator: 'No baseline denominator is available.',
-          missing_input: 'The source series is missing.',
+          below_ranking_floor: 'Starting use was too low for comparison.',
+          no_denominator: 'There is no usable starting figure for comparison.',
+          missing_input: 'Some figures are missing.',
         };
         expect(panel?.textContent).toContain(
           sentences[reason as keyof typeof sentences],

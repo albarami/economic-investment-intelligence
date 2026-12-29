@@ -53,7 +53,11 @@ it('keeps the painted scale, excluded zones, source and table outside the option
     }
     const controls = within(plate!);
     fireEvent.click(controls.getByText(text(language, 'layers.fc.method')));
-    expect(view.chain).toHaveBeenLastCalledWith(layer.source_chain_fact_id);
+    expect(view.chain).toHaveBeenLastCalledWith(
+      layer.source_chain_fact_id,
+      undefined,
+      layer.key,
+    );
     const toggle = controls.getByText(text(language, 'layers.fc.table'));
     fireEvent.click(toggle);
     const table = controls.getByRole('table');

@@ -48,11 +48,18 @@ it.each(['en', 'ar'] as const)(
       name: text(language, 'operational.title'),
     });
     expect(panel.closest('[data-fact-chip]')).toBe(chip);
-    expect(panel.textContent).toContain('Budget.meter');
-    expect(panel.textContent).toContain('EII_PHOTOREAL_PRICE_PER_THOUSAND');
-    expect(panel.textContent).toContain('SPEND_CEILING_USD');
+    expect(panel.textContent).not.toContain('Budget.meter');
+    expect(panel.textContent).not.toContain('EII_PHOTOREAL_PRICE_PER_THOUSAND');
+    expect(panel.textContent).not.toContain('SPEND_CEILING_USD');
     expect(panel.textContent).toContain(text(language, 'operational.journal'));
-    expect(panel.textContent).toContain(text(language, 'operational.toRecord'));
+    expect(meter.method_version).toBe('1');
+    expect(panel.querySelector('[data-quantity="version"]')).toBeNull();
+    expect(panel.textContent).not.toContain(
+      text(language, 'operational.toRecord'),
+    );
+    expect(panel.textContent).toContain(
+      language === 'ar' ? 'نضرب' : 'multiply',
+    );
     expect(
       panel.querySelector('[data-quantity="price"] .chip-num')?.textContent,
     ).toBe(meter.price_per_thousand_usd);

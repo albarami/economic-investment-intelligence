@@ -2,7 +2,7 @@
  * Interleaved deck overlay. Layers sit before the first label layer.
  * Nothing here requests a tile or a layer route.
  */
-import type { Layer } from '@deck.gl/core';
+import { LayerExtension, type Layer } from '@deck.gl/core';
 import { verifyBuildingLayers } from '../buildings3d';
 import {
   ClockLight,
@@ -22,11 +22,17 @@ import type {
 
 import type { FactRegistry } from '../../facts/registry';
 import type { SourceGeometry } from './source-geometry';
-import type { LayerFeature, LayerPayload } from './payload';
+import type {
+  GuidePosition,
+  LayerFeature,
+  LayerPayload,
+  NotRankedZone,
+} from './payload';
 import {
   boundaryColor,
   COMPANY_POINT_RADIUS_PX,
   fillColor,
+  guideColor,
   landColor,
   missingColor,
   NEUTRAL_FILL_ALPHA,
@@ -45,6 +51,7 @@ import { bindCentre, publishSelection } from './selection';
 import {
   activeUse,
   forUse,
+  guideState,
   landGroupKeys,
   readUseChoice,
   subscribeUseChoice,
@@ -367,6 +374,109 @@ function markEdge() {
   return { stroked: true, getLineColor: landColor(), ...PIXEL_EDGE };
 }
 
+// Screen-space masks stay legible on small districts and at every zoom.
+// The thin light/dark seam survives identical limits and either map theme.
+class GuideTexture extends LayerExtension<{ mask: string }> {
+  static extensionName = 'GuideTexture';
+
+  getShaders(extension: GuideTexture) {
+    return { inject: { 'fs:DECKGL_FILTER_COLOR': extension.opts.mask } };
+  }
+}
+
+const stripe = new GuideTexture({
+  mask: `
+  float guideX = mod(gl_FragCoord.x - gl_FragCoord.y, 16.0);
+  if (guideX >= 8.0) discard;
+  if (guideX < 2.0) color.rgb = vec3(0.06);
+  else if (guideX >= 6.0) color.rgb = vec3(1.0);
+`,
+});
+const dots = new GuideTexture({
+  mask: `
+  float guideR = distance(mod(gl_FragCoord.xy, 10.0), vec2(5.0));
+  if (guideR > 2.5) discard;
+  color.rgb = vec3(guideR > 1.5 ? 1.0 : 0.06);
+`,
+});
+const bars = new GuideTexture({
+  mask: `
+  if (mod(gl_FragCoord.y, 12.0) >= 2.0) discard;
+`,
+});
+
+function zonePolygon(zone: NotRankedZone) {
+  return {
+    type: 'Feature' as const,
+    properties: { featureId: zone.feature_id },
+    geometry: mutablePolygon(
+      zone.geometry ?? { type: 'Polygon', coordinates: [zone.ring!] },
+    ),
+  };
+}
+
+/** Paint below the original, sole pickable outline, including its holes. */
+function guideFills(layer: DrawnLayer, beforeId: string | null) {
+  const ranges = [];
+  const withheld = [];
+  const absent = [];
+  for (const zone of layer.notRanked) {
+    const state = guideState(layer, zone);
+    if (state?.reason_key === 'range_published') {
+      const feature = zonePolygon(zone);
+      ranges.push({
+        ...feature,
+        properties: {
+          ...feature.properties,
+          low: state.low_position,
+          high: state.high_position,
+        },
+      });
+    } else if (state?.reason_key === 'price_withheld')
+      withheld.push(zonePolygon(zone));
+    else if (state?.reason_key === 'no_price_in_release')
+      absent.push(zonePolygon(zone));
+  }
+  const common = {
+    beforeId: beforeId ?? undefined,
+    loadOptions: NO_WORKER_LOAD,
+    pickable: false,
+    filled: true,
+    stroked: false,
+  };
+  const parts: Layer[] = [];
+  if (ranges.length) {
+    for (const end of ['low', 'high'] as const) {
+      parts.push(
+        new GeoJsonLayer({
+          ...common,
+          id: 'land_prices:range-' + end,
+          data: { type: 'FeatureCollection', features: ranges },
+          getFillColor: (row: {
+            properties: Record<typeof end, GuidePosition | undefined>;
+          }) => guideColor(row.properties[end]),
+          extensions: end === 'high' ? [stripe] : [],
+        }),
+      );
+    }
+  }
+  for (const [id, rows, texture] of [
+    ['withheld', withheld, dots],
+    ['absent', absent, bars],
+  ] as const)
+    if (rows.length)
+      parts.push(
+        new GeoJsonLayer({
+          ...common,
+          id: 'land_prices:' + id,
+          data: { type: 'FeatureCollection', features: rows },
+          getFillColor: missingColor,
+          extensions: [texture],
+        }),
+      );
+  return parts;
+}
+
 /** The drawn parts of one layer; `onClick` is the press on each of them. */
 function partsOf(
   layer: DrawnLayer,
@@ -476,6 +586,7 @@ function partsOf(
               }),
       });
     }),
+    ...(layer.key === 'land_prices' ? guideFills(layer, beforeId) : []),
     // Keep the missing outline above a priced neighbour’s ground separator.
     ...(layer.notRanked.length
       ? [
@@ -491,16 +602,7 @@ function partsOf(
             ...PIXEL_EDGE,
             data: {
               type: 'FeatureCollection',
-              features: layer.notRanked.map((zone) => ({
-                type: 'Feature' as const,
-                properties: { featureId: zone.feature_id },
-                geometry: mutablePolygon(
-                  zone.geometry ?? {
-                    type: 'Polygon',
-                    coordinates: [zone.ring!],
-                  },
-                ),
-              })),
+              features: layer.notRanked.map(zonePolygon),
             },
           }),
         ]

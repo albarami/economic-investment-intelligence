@@ -45,13 +45,22 @@ ORDER = (
     "plot",
     "zoning",
     "places",
+    "land_price",
     "district",
     "nearest",
     "station",
     "municipality",
     "multiple",
 )
-SLOTS = ("building", "plot", "zoning", "places", "district", "municipality")
+SLOTS = (
+    "building",
+    "plot",
+    "zoning",
+    "places",
+    "land_price",
+    "district",
+    "municipality",
+)
 HERE_METRICS = {
     "parcel_area",
     "parcel_date",
@@ -162,6 +171,7 @@ def _rows(table, rows):
 
 def widen(tables, leave_out=()):
     """The invented release of the present tests with the rows of this answer."""
+    boxes = {"a": box(0, 0, 1, 1), "b": box(1, 0, 2, 1), "c": box(0, 1, 1, 2)}
     changed = []
     for table in tables:
         name, rows = table.name, list(table.rows)
@@ -176,7 +186,6 @@ def widen(tables, leave_out=()):
                 if row["table_name"] not in leave_out
             ]
         elif name == "district":
-            boxes = {"a": box(0, 0, 1, 1), "b": box(1, 0, 2, 1), "c": box(0, 1, 1, 2)}
             rows = [
                 {
                     **row,
@@ -187,7 +196,18 @@ def widen(tables, leave_out=()):
                 for row in rows
             ]
         elif name == "pub_land_price":
-            rows = [row for row in rows if row["district_key"][-1] != "c"]
+            rows = [
+                dict(
+                    row,
+                    geometry=boxes.get(key, box(2.9, 2.9, 2.95, 2.95)).wkb,
+                    outline_meets_district=key != "d",
+                )
+                for row in rows
+                if (key := row["district_key"][-1]) != "c"
+            ]
+            for row in rows:
+                if not row["outline_meets_district"]:
+                    row["geometry"] = box(2.1, 0, 2.4, 1).wkb
             rows.append({**rows[0], "period": "2024", "guide_price": Decimal("7")})
         elif name == "pub_census_district":
             rows = [
@@ -376,16 +396,17 @@ def test_h1_district_gives_its_own_prices_sales_and_residents(client):
     assert slot["keys"] == ["district:INVENTED-district-a"]
     (held,) = slot["areas"]
     place = public("district:INVENTED-district-a")
-    assert held["prices"]["state"] == "covered"
+    assert here["land_price"]["state"] == "covered"
     assert [
         (item["use_category"], *value_of(facts, item["fact_id"]))
-        for item in held["prices"]["items"]
+        for item in here["land_price"]["items"]
     ] == [
         ("invented_commercial", 11.0, "qar_per_m2", "2025", place),
         ("invented_residential", 538.0, "qar_per_m2", "2025", place),
     ]
     assert [
-        value_of(facts, item["published_fact_id"]) for item in held["prices"]["items"]
+        value_of(facts, item["published_fact_id"])
+        for item in here["land_price"]["items"]
     ] == [
         (1.0, "qar_per_ft2", "2025", place),
         (50.0, "qar_per_ft2", "2025", place),
@@ -406,11 +427,12 @@ def test_h1_district_gives_its_own_prices_sales_and_residents(client):
     (counted,) = residents["items"]
     assert counted["key"] == "district:INVENTED-district-a"
     assert value_of(facts, counted["fact_id"]) == (1234.0, "count", "2020", place)
+    assert facts[counted["fact_id"]]["label_ar"] == "السكان في التعداد"
     assert source_ids(slot) == [SOURCE_ID]
     listed = [
         *(
             item[name]
-            for item in held["prices"]["items"]
+            for item in here["land_price"]["items"]
             for name in ("fact_id", "published_fact_id")
         ),
         *(
@@ -420,7 +442,10 @@ def test_h1_district_gives_its_own_prices_sales_and_residents(client):
         ),
         counted["fact_id"],
     ]
-    assert slot["fact_ids"] == listed and len(set(listed)) == 9
+    assert (
+        here["land_price"]["fact_ids"] + slot["fact_ids"] == listed
+        and len(set(listed)) == 9
+    )
 
 
 def test_h1_district_price_is_the_fact_of_the_layer(client, wide):
@@ -444,10 +469,10 @@ def test_h1_district_price_is_the_fact_of_the_layer(client, wide):
         and row["period"] == "2025"
         and row["guide_price"] is not None
     }
-    (held,) = here["district"]["areas"]
+    assert len(here["district"]["areas"]) == 1
     assert len(shown) == 2
     assert {
-        item["use_category"]: item["fact_id"] for item in held["prices"]["items"]
+        item["use_category"]: item["fact_id"] for item in here["land_price"]["items"]
     } == shown
 
 
@@ -469,8 +494,8 @@ def test_h1_the_map_and_the_spot_say_the_same_price(tmp_path):
         layer = answered(visitor.get(LAND))
         here, facts = here_of(visitor, SPOT)
     on_map = {fact["fact_id"]: fact for fact in layer["facts"]}
-    (area_held,) = here["district"]["areas"]
-    items = area_held["prices"]["items"]
+    assert len(here["district"]["areas"]) == 1
+    items = here["land_price"]["items"]
     assert len(items) == 2
     for item in items:
         for name in ("fact_id", "published_fact_id"):
@@ -495,7 +520,7 @@ def test_h1_district_without_a_census_row_reads_the_zone_on_its_own_geography(cl
         "2020",
         public("zone:INVENTED-zone-b"),
     )
-    (price,) = held["prices"]["items"]
+    (price,) = here["land_price"]["items"]
     assert value_of(facts, price["fact_id"])[0] == 22.0
     assert value_of(facts, price["published_fact_id"])[0] == 2.0
 
@@ -955,7 +980,7 @@ WITHOUT = {
     "pub_parcel": ("plot", None, "table_not_released"),
     "pub_zoning": ("zoning", None, "table_not_released"),
     "district": ("district", None, "table_not_released"),
-    "pub_land_price": ("district", "prices", "table_not_released"),
+    "pub_land_price": ("land_price", None, "table_not_released"),
     "pub_property_sale": ("district", "sales", "table_not_released"),
     "pub_licence_active": ("municipality", "licences", "table_not_released"),
     "pub_building_permits": ("municipality", "permits", "table_not_released"),
@@ -1051,6 +1076,29 @@ def test_h7_a_mounted_release_without_the_two_tables_has_no_coverage(tmp_path):
     assert here["district"]["state"] == "covered"
 
 
+def _price_parity(held, *points):
+    """Cover both census routes before comparing each requested card."""
+    app, store, _ledger, _rows = held
+    client = Client(app)
+    mount = app.state.release_mount
+    layers = importlib.import_module("eii_product.api.public_layers")
+    context = importlib.import_module("eii_product.tools.point_here").HereContext(
+        mount.plot_index, mount.heights, lambda: layers.unproven_place_points(store)
+    )
+    payloads = []
+    pins = [area(client, pin) for pin in dict.fromkeys((SPOT, NEIGHBOUR, *points))]
+    result = point_parity(app, store, pins[0], payloads, context, pins[1:])
+    assert result.coverage.passed
+    assert [row.status for row in result.results] == ["OK"] * len(pins)
+    assert len(payloads) == 2 * len(pins)
+    assert all(payloads.count(payload) == 2 for payload in payloads)
+    answers = [here_of(client, point) for point in points]
+    cards = [json.loads(body)["payload"]["here"] for body in payloads]
+    for here, _facts in answers:
+        assert cards.count(here) == 2
+    return answers
+
+
 def test_h7_a_published_range_is_never_shown_as_one_price(tmp_path):
     """Decision 0239: a range has two bounds and no single price. The press
     answers, names no price for that use and invents none."""
@@ -1070,6 +1118,11 @@ def test_h7_a_published_range_is_never_shown_as_one_price(tmp_path):
                     or row["use_category"] == "invented_commercial"
                     else row
                     for row in table.rows
+                ]
+                + [
+                    {**row, "period": "2023"}
+                    for row in table.rows
+                    if row["district_key"] == "INVENTED-district-b"
                 ],
             )
             if table.name == "pub_land_price"
@@ -1080,14 +1133,14 @@ def test_h7_a_published_range_is_never_shown_as_one_price(tmp_path):
     with world(tmp_path, change=change) as held:
         mixed, facts = here_of(Client(held[0]), SPOT)
         ranged, _facts = here_of(Client(held[0]), NEIGHBOUR)
-    (area,) = mixed["district"]["areas"]
-    (price,) = area["prices"]["items"]
+    assert len(mixed["district"]["areas"]) == 1
+    (price,) = mixed["land_price"]["items"]
     assert price["use_category"] == "invented_residential"
     assert value_of(facts, price["fact_id"])[0] == 538.0
-    (area,) = ranged["district"]["areas"]
-    assert area["prices"] == {
+    assert len(ranged["district"]["areas"]) == 1
+    assert {k: ranged["land_price"][k] for k in ("state", "reason", "items")} == {
         "state": "none_here",
-        "reason": "no_single_price_here",
+        "reason": "range_published",
         "items": [],
     }
 
@@ -1116,14 +1169,16 @@ def test_h7_a_price_of_an_unknown_basis_is_withheld_and_the_good_one_stays(tmp_p
     with world(tmp_path, change=change) as held:
         mixed, facts = here_of(Client(held[0]), SPOT)
         alone, _facts = here_of(Client(held[0]), NEIGHBOUR)
-    (area,) = mixed["district"]["areas"]
-    (price,) = area["prices"]["items"]
-    assert area["prices"]["state"] == "covered"
+    assert len(mixed["district"]["areas"]) == 1
+    (price,) = mixed["land_price"]["items"]
+    assert mixed["land_price"]["state"] == "covered"
     assert price["use_category"] == "invented_residential"
     assert value_of(facts, price["fact_id"])[0] == 538.0
-    assert area["prices"]["withheld"] == [{"reason_key": "price_basis_unknown"}]
-    (area,) = alone["district"]["areas"]
-    assert area["prices"] == {
+    assert mixed["land_price"]["withheld"] == [{"reason_key": "price_basis_unknown"}]
+    assert len(alone["district"]["areas"]) == 1
+    assert {
+        k: alone["land_price"][k] for k in ("state", "reason", "items", "withheld")
+    } == {
         "state": "no_coverage",
         "reason": "row_withheld",
         "items": [],
@@ -1132,16 +1187,16 @@ def test_h7_a_price_of_an_unknown_basis_is_withheld_and_the_good_one_stays(tmp_p
     assert "INVENTED-basis" not in json.dumps([mixed, alone, list(facts.values())])
 
 
-def test_h7_a_district_without_a_price_row_has_no_single_price_and_no_number(client):
-    here, facts = here_of(client, BARE)
+def test_h7_a_district_without_a_price_row_has_no_single_price_and_no_number(wide):
+    ((here, facts),) = _price_parity(wide, BARE)
     slot = here["district"]
     assert slot["keys"] == ["district:INVENTED-district-c"]
     (held,) = slot["areas"]
-    assert (held["prices"]["state"], held["prices"]["reason"]) == (
+    assert (here["land_price"]["state"], here["land_price"]["reason"]) == (
         "none_here",
-        "no_single_price_here",
+        "no_price_outline_here",
     )
-    assert held["prices"]["items"] == []
+    assert here["land_price"]["items"] == []
     assert (held["sales"]["state"], held["sales"]["reason"]) == (
         "none_here",
         "no_recorded_sale_here",
@@ -1329,7 +1384,9 @@ def test_h8_every_source_of_the_part_opens_for_its_seat_alone(wide):
     own = {fact["fact_id"] for fact in elsewhere["facts"]}
     kept_from_it = [identifier for identifier in named if identifier not in own]
     assert {
-        i for key in ("plot", "places", "district") for i in here[key]["fact_ids"]
+        i
+        for key in ("plot", "places", "land_price", "district")
+        for i in here[key]["fact_ids"]
     } <= set(kept_from_it)
     metrics = set()
     for identifier in named:
@@ -1671,6 +1728,7 @@ def test_a_press_finds_the_area_outlines_prepared(tmp_path, monkeypatch):
                 "layer_zone_geometry",
                 "layer_district_geometry",
                 "point_here_municipalities",
+                "point_here_land_prices",
             )
             for text in [
                 dict(zip(read.columns, row, strict=True))["geometry"]
@@ -1696,3 +1754,127 @@ def test_a_press_finds_the_area_outlines_prepared(tmp_path, monkeypatch):
     stopped.set()
     monkeypatch.setattr(plot_index, "_stored_text", lambda value: pytest.fail("read"))
     plot_index.prepare_areas(folder, {"zone": ()}, stopped)
+
+
+def _ground(tables):
+    """Invented ground. B's price is far away on C. A shifts onto B."""
+    outlines = {
+        "a": box(0, 0, 1.2, 1),
+        "b": box(0, 1, 1, 1.3),
+        "d": box(1.2, 0, 1.6, 1),
+        "e": box(1.5, 0, 1.7, 1),
+        "f": box(2.1, 0, 2.4, 1),
+        "g": box(1, 1, 1.00001, 2),
+    }
+    districts = dict(
+        outlines,
+        a=box(0, 0, 1, 1),
+        b=box(1, 0, 2, 1),
+        c=box(0, 1, 1, 2),
+        f=box(2.4, 0, 2.6, 1),
+        g=box(1.000005, 1, 1.5, 2),
+    )
+    for row in tables["district"]:
+        key = row["district_key"][-1]
+        row["geometry"] = districts.get(key, box(2.8, 2.8, 2.9, 2.9)).wkb
+    rows = []
+    for row in tables["pub_land_price"]:
+        key = row["district_key"][-1]
+        if key not in outlines:
+            continue
+        row = dict(row, geometry=outlines[key].wkb, outline_meets_district=key != "b")
+        if key == "f":
+            row.update(
+                guide_price=None,
+                guide_price_low=Decimal("4"),
+                guide_price_high=Decimal("8"),
+            )
+        rows.append(row)
+    tables["pub_land_price"] = rows
+
+
+@pytest.mark.parametrize(
+    "point,own,old,reason,count",
+    [
+        (SPOT, "a", "a", None, 2),
+        ((0.4, 1.1), "a", "b", None, 2),
+        ((1.7, 1.000002), "g", None, None, 1),
+        ((1.1, 0.5), "b", "c", None, 1),
+        ((0.4, 1.9), None, "b", "no_price_outline_here", 0),
+        ((0.4, 1.2), None, "b", "price_outlines_meet", 0),
+        ((0.4, 1.55), None, "b", "price_outlines_meet", 0),
+        (BARE, None, "c", "no_price_outline_here", 0),
+        (EMPTY, None, None, "no_price_outline_here", 0),
+        ((0.4, 2.2), "f", None, "range_published", 0),
+    ],
+    ids=[
+        "same",
+        "shift",
+        "sliver",
+        "far",
+        "old",
+        "edge",
+        "overlap",
+        "inside",
+        "outside",
+        "range",
+    ],
+)
+def test_price_ground(tmp_path, point, own, old, reason, count):
+    client, ledger = in_memory(tmp_path, _ground)
+    try:
+        here, facts = here_of(client, point)
+    finally:
+        ledger.close()
+    assert "land_price" in here
+    price = here["land_price"]
+    assert price["reason"] == reason
+    assert len(price["items"]) == count
+    if own:
+        key = "district:INVENTED-district-" + own
+        assert price["key"] == key
+        assert price["name_segments"] == [{"kind": "plain", "text": key.split(":")[1]}]
+        for item in price["items"]:
+            assert facts[item["fact_id"]]["geography"] == public(key)
+    else:
+        assert not price["fact_ids"]
+    assert [item["key"] for item in price["outlines_disagree"]] == (
+        ["district:INVENTED-district-b"] if old == "b" or own == "b" else []
+    )
+    for held in here["district"]["areas"]:
+        assert "prices" not in held
+        for sale in held["sales"]["items"]:
+            assert facts[sale["median_fact_id"]]["geography"] == public(held["key"])
+    if old == "b":
+        assert len(here["district"]["areas"][0]["sales"]["items"]) == 2
+
+
+@pytest.mark.parametrize("fault", ["price", "list", "outline"])
+def test_verified_price_ground(wide, client, monkeypatch, fault):
+    routes = importlib.import_module("eii_product.api.tools")
+    real = routes.point_context
+    pin = area(client, (0.4, 2.2) if fault == "list" else SPOT)
+    other = area(client, NEIGHBOUR)
+    if fault == "outline":
+        altered(
+            monkeypatch,
+            wide[1],
+            "point_here_land_prices",
+            _first("geometry", box(2, 2, 3, 3).wkb_hex),
+        )
+    else:
+
+        def planted(store, area_id, context, **part):
+            result = real(store, area_id, context, **part)
+            here = result.payload["here"]
+            if fault == "price":
+                foreign = real(store, other, context, **part).payload["here"]
+                here["land_price"] = foreign["land_price"]
+            else:
+                here["land_price"]["outlines_disagree"] = []
+            return result
+
+        monkeypatch.setattr(routes, "point_context", planted)
+    response = ask(client, pin)
+    assert response.status_code == 500
+    assert response.json()["error"]["message_key"] == "chain_refused"

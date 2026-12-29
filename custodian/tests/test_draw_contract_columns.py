@@ -278,9 +278,12 @@ def test_land_price_contract_and_draw_include_bounds() -> None:
         "guide_price_low",
         "guide_price_high",
         "price_basis",
+        "geometry",
+        "outline_meets_district",
         "as_of",
     }
     assert {"guide_price_low", "guide_price_high"} <= reports.MONEY_FIELDS
+    assert {"geometry", "outline_meets_district"} <= reports.ADMIN_FIELDS
 
 
 @pytest.mark.parametrize("field", ["guide_price_low", "guide_price_high"])

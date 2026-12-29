@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from custodian.tests.singles_entries import dcool_entry
 from custodian.tests.test_dcool import _names, _row
-from custodian.tests.test_gis_layers import _grid, _point
+from custodian.tests.test_gis_layers import _grid, _point, _square
 from custodian.tests.test_production_adapters import context
 from custodian.tests.test_source_completeness import entry, receipt
 
@@ -180,7 +180,15 @@ def test_gis_parser_branch_binds_its_table_rows_and_entry_key(tmp_path, source, 
     build.receipts = {row.key: receipt(row), decoy.key: receipt(decoy)}
     grid = _grid(10.25, 20.5)
     build.frame_result = FrameResult(
-        {"grid_cell": grid, "district": [{"district_key": "syn_one"}]},
+        {
+            "grid_cell": grid,
+            "district": [
+                {
+                    "district_key": "syn_one",
+                    "geometry": gis.geometry_shape(_square(), "polygon"),
+                }
+            ],
+        },
         [],
         {},
         map_districts={14: ("SYN DISTRICT", "syn_one")},
@@ -201,6 +209,8 @@ def test_gis_parser_branch_binds_its_table_rows_and_entry_key(tmp_path, source, 
     if source == "gis_land_price":
         for price in expected:
             price["district_key"] = "syn_one"
+            price["geometry"] = gis.geometry_wkb(_square(), "polygon")
+            price["outline_meets_district"] = True
     assert table in build.tables
     assert build.tables[table]
     assert build.tables[table] == expected

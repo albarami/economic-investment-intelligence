@@ -6,6 +6,7 @@ from decimal import Decimal
 
 import pytest
 from custodian.tests.test_property_quarter import _all_row, _parse, _resi, _sale
+from shapely import box
 
 from eii_custodian.publicdata.additions.common import AdditionError
 from eii_custodian.publicdata.frame.build import FrameResult
@@ -26,9 +27,9 @@ def _assembly_frame() -> FrameResult:
         {
             "grid_cell": [],
             "district": [
-                {"district_key": "syn_north"},
-                {"district_key": "syn_inland"},
-                {"district_key": "syn_one"},
+                {"district_key": "syn_north", "geometry": box(0, 0, 1, 1)},
+                {"district_key": "syn_inland", "geometry": box(0, 0, 1, 1)},
+                {"district_key": "syn_one", "geometry": box(0, 0, 1, 1)},
             ],
         },
         [],
@@ -149,7 +150,10 @@ def test_land_price_rows_carry_as_of() -> None:
             "ResidentialPriceVillas": "4,000",
             "CommercialPrices": "5,000",
         },
-        "geometry": {"rings": [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]]},
+        "geometry": {
+            "rings": [[[0, 0], [0, 1], [1, 1], [1, 0], [0, 0]]],
+            "spatialReference": {"wkid": 4326},
+        },
     }
     rows = land_price_rows([feature], "LandPricing2026", as_of=INVENTED_AS_OF)
     price = next(row for row in rows if row["use_category"] == "ResidentialPrices")
@@ -195,7 +199,10 @@ def test_assembly_land_price_rows_carry_receipt_as_of(tmp_path) -> None:
             "ResidentialPriceVillas": "1",
             "CommercialPrices": "1",
         },
-        "geometry": {"rings": [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]]},
+        "geometry": {
+            "rings": [[[0, 0], [0, 1], [1, 1], [1, 0], [0, 0]]],
+            "spatialReference": {"wkid": 4326},
+        },
     }
     digest = write_cached(
         tmp_path, row, json.dumps({"layers": [{"features": [feature]}]}).encode()
@@ -240,7 +247,10 @@ def test_assembly_refuses_land_price_missing_as_of(
             "ResidentialPriceVillas": "1",
             "CommercialPrices": "1",
         },
-        "geometry": {"rings": [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]]},
+        "geometry": {
+            "rings": [[[0, 0], [0, 1], [1, 1], [1, 0], [0, 0]]],
+            "spatialReference": {"wkid": 4326},
+        },
     }
     digest = write_cached(
         tmp_path, row, json.dumps({"layers": [{"features": [feature]}]}).encode()

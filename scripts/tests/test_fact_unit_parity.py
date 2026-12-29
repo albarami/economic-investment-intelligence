@@ -31,8 +31,8 @@ WEB = DOCUMENT - set(
 )
 LABELS = set(
     """announced_jobs building_permits buildings count deals decimal_degree firms index
-    kilometres metres minutes percent qar qar_per_ft2 qar_per_m2 radiance_nw_cm2_sr
-    ratio square_metre usd_million""".split()
+    kilometres metres minutes paidWorkers percent qar qar_per_ft2 qar_per_m2
+    qar_per_month radiance_nw_cm2_sr ratio residents square_metre usd_million""".split()
 )
 
 

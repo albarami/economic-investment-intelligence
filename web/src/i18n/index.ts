@@ -12,6 +12,8 @@ import pickAr from './parts/pick.ar.json' with { type: 'json' };
 import pickEn from './parts/pick.en.json' with { type: 'json' };
 import placesAr from './parts/places.ar.json' with { type: 'json' };
 import placesEn from './parts/places.en.json' with { type: 'json' };
+import rangeAr from './parts/range.ar.json' with { type: 'json' };
+import rangeEn from './parts/range.en.json' with { type: 'json' };
 
 export type Language = 'en' | 'ar';
 
@@ -25,6 +27,7 @@ const ENGLISH = {
   ...openingEn.strings,
   ...pickEn.strings,
   ...placesEn.strings,
+  ...rangeEn.strings,
 };
 
 export type StringKey = keyof typeof ENGLISH;
@@ -41,6 +44,7 @@ const TABLES: Readonly<
     ...openingAr.strings,
     ...pickAr.strings,
     ...placesAr.strings,
+    ...rangeAr.strings,
   },
 };
 
@@ -67,8 +71,18 @@ export function unitWord(language: Language, unit: string): string | null {
   return text(language, key);
 }
 
-/** Counts of things other than people name their own unit. */
+/** Metrics with a more specific unit than a general count of people. */
 const COUNT_UNITS: Readonly<Record<string, StringKey>> = {
+  residents_count: 'unit.residents',
+  pay_paid_workers: 'unit.paidWorkers',
+  issued_count: 'pick.unit.licences',
+  issued_total: 'pick.unit.licences',
+  cancelled_count: 'pick.unit.licences',
+  cancelled_total: 'pick.unit.licences',
+  cancelled_without_bulk: 'pick.unit.licences',
+  district_residents: 'unit.residents',
+  census_residents: 'unit.residents',
+  municipality_residents: 'unit.residents',
   firms_per_tower: 'unit.firms',
   district_sale_count: 'unit.deals',
   building_permits: 'unit.building_permits',
@@ -104,5 +118,6 @@ export function reviewMarks(): readonly string[] {
     ...openingAr.review,
     ...pickAr.review,
     ...placesAr.review,
+    ...rangeAr.review,
   });
 }

@@ -1,7 +1,7 @@
 import { text, type Language } from '../i18n';
 import type { Asked } from '../journeys/answer/contract';
 import { questionText } from '../journeys/answer/questions';
-import { businessPath, type BusinessTopic } from './business-path';
+import { businessPath, planOf, type BusinessTopic } from './business-path';
 import './business.css';
 
 type Props = {
@@ -127,7 +127,13 @@ export function BusinessPath(props: Props) {
     <div className="atlas-business" key={asked.key}>
       <h3 data-check={check}>{text(language, 'atlas.check.note')}</h3>
       <p>{text(language, check)}</p>
-      {asked.key === 'residents_by_age' && (
+      {(asked.key === 'residents_by_age' ||
+        (planOf(asked, topic) === 'opening.healthcare' &&
+          ![
+            'districts_residents',
+            'national_pay',
+            'municipality_ages',
+          ].includes(asked.key))) && (
         <button
           type="button"
           data-compare="residents"

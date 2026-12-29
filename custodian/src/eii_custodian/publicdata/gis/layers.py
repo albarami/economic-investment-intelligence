@@ -551,6 +551,11 @@ def context_tables() -> dict[str, list[dict[str, object]]]:
     return {}
 
 
+def land_price_outline(feature: dict[str, object]) -> BaseGeometry:
+    """Read the published outline only after the district join succeeds."""
+    return geometry_shape(_geometry(feature), "polygon")
+
+
 def geometry_wkb(geometry: dict[str, object], kind: str) -> bytes:
     """Encode one EPSG:4326 geometry as WKB."""
     return geometry_shape(geometry, kind).wkb

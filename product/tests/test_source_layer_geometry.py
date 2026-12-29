@@ -16,7 +16,7 @@ ISLAND = [(4, 0), (5, 0), (5, 1), (4, 1), (4, 0)]
 @pytest.mark.parametrize(
     "key,table",
     [
-        ("land_prices", "district"),
+        ("land_prices", "pub_land_price"),
         ("zone_electricity_growth", "zone"),
         ("zoning", "pub_zoning"),
         ("property_prices", "district"),
@@ -53,9 +53,9 @@ def test_all_parts_and_holes_reach_http(service, multipart, key, table):
 
 def test_bad_source_orientation_refuses_without_repair(service):
     client, _ledger, store, _calls = service
-    store.tables["district"] = [
+    store.tables["pub_land_price"] = [
         {**r, "geometry": Polygon(list(reversed(OUTER))).wkb}
-        for r in store.tables["district"]
+        for r in store.tables["pub_land_price"]
     ]
     response = client.get("/api/layers/land_prices")
     assert response.status_code == 500 and set(response.json()) == {"error"}
@@ -70,8 +70,8 @@ def test_shared_binary_rings_survive_the_route_or_refuse_whole(service, case):
     client, _ledger, store, _calls = service
     rings = case["geometry"]["coordinates"]
     geometry = Polygon(rings[0], rings[1:]).wkb
-    store.tables["district"] = [
-        {**row, "geometry": geometry} for row in store.tables["district"]
+    store.tables["pub_land_price"] = [
+        {**row, "geometry": geometry} for row in store.tables["pub_land_price"]
     ]
     response = client.get("/api/layers/land_prices")
     if not case["accepted"]:

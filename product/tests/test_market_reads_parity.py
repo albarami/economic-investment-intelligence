@@ -22,6 +22,7 @@ def test_two_invented_stores_agree_on_each_card() -> None:
         ("imports_sheet", {"goods": "medical_equipment"}),
         ("licence_table", {"trade": "medical_equipment"}),
         ("hotel_sheet", {"indicator": "occupancy"}),
+        ("licence_changes", {"trade": "medical_equipment"}),
     )
     for tool, args in cases:
         assert tool in CARD_MODELS
@@ -29,9 +30,16 @@ def test_two_invented_stores_agree_on_each_card() -> None:
 
 
 def test_closed_reads_and_descriptors_name_the_new_queries() -> None:
-    assert {"imports_sheet", "licence_table", "hotel_sheet"} <= set(tool_keys())
+    assert {"imports_sheet", "licence_table", "hotel_sheet", "licence_changes"} <= set(
+        tool_keys()
+    )
     owned = {item.key: item.queries for item in public_card_descriptors(context())}
-    assert set(owned) >= {"imports_sheet", "licence_table", "hotel_sheet"}
+    assert set(owned) >= {
+        "imports_sheet",
+        "licence_table",
+        "hotel_sheet",
+        "licence_changes",
+    }
     assert "public_lineage_for_table" in owned["imports_sheet"]
     assert "market_reads_hotel_facilities" in owned["hotel_sheet"]
 

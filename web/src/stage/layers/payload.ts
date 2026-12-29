@@ -145,7 +145,12 @@ export const NOT_RANKED_REASONS = [
   'no_denominator',
   'missing_input',
 ] as const;
+export type GuidePosition = FcLegendClass | 'below' | 'above' | 'unscaled';
+
 export type GuideRange = {
+  /** Older guides supplied neither position. New guides supply both. */
+  low_position?: GuidePosition;
+  high_position?: GuidePosition;
   use_category: string;
   reason_key: 'range_published';
   low_fact_id: string;
@@ -200,10 +205,12 @@ export interface NotRankedZone {
   geometry?: Extract<SourceGeometry, { type: 'Polygon' | 'MultiPolygon' }>;
   ring?: readonly (readonly [number, number])[];
   reason_key: (typeof NOT_RANKED_REASONS)[number] | 'no_single_price_here';
-  /** Only for a district missing at least one guide price. */
+  /** Land only. The district owns the facts, feature_id selects one outline. */
+  district_code?: string;
   available_uses?: readonly string[];
   use_states?: readonly GuideState[];
   name_segments: readonly TextSegment[];
+  name_ar?: readonly TextSegment[];
 }
 export interface ClassBreak {
   class_id: FcLegendClass;

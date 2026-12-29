@@ -90,8 +90,8 @@ describe('imagery-history swipe', () => {
         onOpen={() => undefined}
       />,
     );
-    expect(view.getByRole('group', { name: 'Left image' })).toBeTruthy();
-    expect(view.getByRole('group', { name: 'Right image' })).toBeTruthy();
+    expect(view.getByRole('group', { name: 'Upper image' })).toBeTruthy();
+    expect(view.getByRole('group', { name: 'Lower image' })).toBeTruthy();
     expect(gisLineAbsent(view.container)).toBe(false);
     expect(numeralOutsideChip(view.container)).toBe(false);
     const images = [...view.container.querySelectorAll('img')].map((img) => [
@@ -100,24 +100,24 @@ describe('imagery-history swipe', () => {
       img.getAttribute('alt'),
     ]);
     expect(images).toEqual([
-      ['SYN-view-a', '/imagery-history/SYN-view-a.webp', 'Left image'],
-      ['SYN-view-b', '/imagery-history/SYN-view-b.webp', 'Right image'],
+      ['SYN-view-a', '/imagery-history/SYN-view-a.webp', 'Upper image'],
+      ['SYN-view-b', '/imagery-history/SYN-view-b.webp', 'Lower image'],
     ]);
-    for (const name of ['Left image', 'Right image']) {
+    for (const name of ['Upper image', 'Lower image']) {
       const group = view.getByRole('group', { name });
       expect(group.querySelector('img')).toBeTruthy();
       expect(group.querySelector('[data-fact-chip]')).toBeTruthy();
     }
-    fireEvent.click(view.getByRole('button', { name: 'Show right image' }));
+    fireEvent.click(view.getByRole('button', { name: 'Show lower image' }));
     expect(
       view
-        .getByRole('button', { name: 'Show right image' })
+        .getByRole('button', { name: 'Show lower image' })
         .getAttribute('aria-pressed'),
     ).toBe('true');
     fireEvent.click(view.getByRole('button', { name: 'Reset comparison' }));
     expect(
       view
-        .getByRole('button', { name: 'Show left image' })
+        .getByRole('button', { name: 'Show upper image' })
         .getAttribute('aria-pressed'),
     ).toBe('true');
   });
@@ -426,11 +426,46 @@ describe('released imagery date choices', () => {
       />,
     );
 
+  for (const language of ['en', 'ar'] as const) {
+    it(`names pictures, buttons and dates from upper to lower in ${language}`, () => {
+      const { container } = mount(history(), language);
+      const arabic = language === 'ar';
+      const pictures = arabic
+        ? ['الصورة العليا', 'الصورة السفلى']
+        : ['Upper image', 'Lower image'];
+      const images = [...container.querySelectorAll('img')];
+      expect(images.map((image) => image.alt)).toEqual(pictures);
+      expect(
+        images.map((image) =>
+          image.closest('[role="group"]')?.getAttribute('aria-label'),
+        ),
+      ).toEqual(pictures);
+      expect(
+        [...container.querySelectorAll('button[aria-pressed]')].map(
+          (button) => button.textContent,
+        ),
+      ).toEqual(
+        arabic
+          ? ['عرض الصورة العليا', 'عرض الصورة السفلى']
+          : ['Show upper image', 'Show lower image'],
+      );
+      expect(
+        [...container.querySelectorAll('legend')].map(
+          (legend) => legend.textContent,
+        ),
+      ).toEqual(
+        arabic
+          ? ['تاريخ الصورة العليا', 'تاريخ الصورة السفلى']
+          : ['Upper image date', 'Lower image date'],
+      );
+    });
+  }
+
   it('offers any distinct pair of four dates independently on either side', () => {
     const input = history();
     const view = mount(input);
-    const left = within(view.getByRole('group', { name: 'Left image date' }));
-    const right = within(view.getByRole('group', { name: 'Right image date' }));
+    const left = within(view.getByRole('group', { name: 'Upper image date' }));
+    const right = within(view.getByRole('group', { name: 'Lower image date' }));
     const choices = (group: typeof left) =>
       group.getAllByRole('radio') as HTMLInputElement[];
     expect(choices(left)).toHaveLength(4);
@@ -469,10 +504,10 @@ describe('released imagery date choices', () => {
   it('disables the other side date and preserves both choices on a refused change', () => {
     const view = mount();
     const left = within(
-      view.getByRole('group', { name: 'Left image date' }),
+      view.getByRole('group', { name: 'Upper image date' }),
     ).getAllByRole('radio') as HTMLInputElement[];
     const right = within(
-      view.getByRole('group', { name: 'Right image date' }),
+      view.getByRole('group', { name: 'Lower image date' }),
     ).getAllByRole('radio') as HTMLInputElement[];
     expect(left[1].disabled).toBe(true);
     expect(right[0].disabled).toBe(true);
@@ -565,19 +600,19 @@ describe('released imagery date choices', () => {
         }
       }
     };
-    credit('Left image', 'a');
-    credit('Right image', 'b');
+    credit('Upper image', 'a');
+    credit('Lower image', 'b');
     const right = within(
-      view.getByRole('group', { name: 'Right image date' }),
+      view.getByRole('group', { name: 'Lower image date' }),
     ).getAllByRole('radio');
     fireEvent.click(right[3]);
-    credit('Right image', 'd');
+    credit('Lower image', 'd');
     expect(numeralOutsideChip(view.container)).toBe(false);
   });
 
   it('leaves the date unchanged when the keyboard has no available target', () => {
     const view = mount();
-    const group = view.getByRole('group', { name: 'Right image date' });
+    const group = view.getByRole('group', { name: 'Lower image date' });
     const radio = within(group).getAllByRole('radio')[2];
     const errors: string[] = [];
     const capture = (event: ErrorEvent) => {
@@ -601,7 +636,7 @@ describe('released imagery date choices', () => {
   it('provides labelled keyboard controls and RTL Arabic date chips', () => {
     const view = mount(history(), 'ar');
     expect(view.container.querySelector('section')?.dir).toBe('rtl');
-    const group = view.getByRole('group', { name: 'تاريخ الصورة اليمنى' });
+    const group = view.getByRole('group', { name: 'تاريخ الصورة السفلى' });
     const radio = within(group).getAllByRole('radio')[2];
     radio.focus();
     expect(document.activeElement).toBe(radio);

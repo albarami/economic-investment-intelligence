@@ -502,6 +502,12 @@ def public_projection(
         ("imports_sheet", {"goods": "medical_equipment"}),
         ("licence_table", {"trade": "medical_equipment"}),
         ("hotel_sheet", {"indicator": "occupancy"}),
+        ("licence_changes", {"trade": "medical_equipment"}),
+        ("residents_sheet", {}),
+        ("pay_sheet", {}),
+        ("business_size_sheet", {}),
+        ("transit_sheet", {}),
+        ("visits_sheet", {"kind": "museums", "venue_key": "venue:invented:1"}),
         ("listed_near", {"area_id": made.payload["area_id"], "kind": "cafes"}),
         (
             "district_compare",

@@ -138,7 +138,6 @@ function HotelFigures({ d, payload }: { d: Display; payload: Hotels }) {
   );
   return (
     <>
-      <p>{text(language, 'market.denial.hotel')}</p>
       {groups.length === 0 && <p>{text(language, 'market.noMonths')}</p>}
       {groups.some((group) => group.length > 12) && (
         <button
@@ -166,6 +165,7 @@ export function HotelsPart(props: AnswerPartProps) {
   const change = (subject: Indicator) => onAsk({ ...asked, subject });
   return (
     <div className="market-column" lang={language} dir={direction(language)}>
+      <p>{text(language, 'market.denial.hotel')}</p>
       <div
         className="market-measures"
         role="group"

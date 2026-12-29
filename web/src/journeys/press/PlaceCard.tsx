@@ -538,6 +538,7 @@ export function PlaceCard({
             registry: answer.registry,
             onOpen,
             onAgain: () => void retryPlace(),
+            onPrices: () => choose('land_prices'),
           }}
         />
       )}

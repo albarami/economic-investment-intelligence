@@ -530,16 +530,16 @@ describe('the withheld state, method and credits remain (positive controls)', ()
       ).not.toBeNull();
     });
 
-    it(`the drawer keeps the producing method and version, the Public credit and the evidence status (${language})`, () => {
+    it(`the drawer hides method codes and keeps the Public credit and evidence status (${language})`, () => {
       for (const provenance of ['public', 'synthetic', 'simulated'] as const) {
         const view = drawer(provenance, language);
         const text = view.container.textContent ?? '';
-        expect(text).toContain('aleph_count_method');
-        expect(
-          view.container.querySelector(
-            '[data-part="method"] > [data-fact-chip="reference"]',
-          )?.textContent,
-        ).toContain('v3');
+        expect(classRegistry(provenance).resolve(factId(0))).toMatchObject({
+          status: 'ready',
+          lineage: { method: 'aleph_count_method', methodVersion: 'v3' },
+        });
+        expect(text).not.toContain('aleph_count_method');
+        expect(text).not.toContain('v3');
         expect(text).toContain('Public Works Register Office');
         expect(text).toContain('Invented page of counts');
         expect(text).toContain('Invented open terms');
@@ -556,7 +556,7 @@ describe('the withheld state, method and credits remain (positive controls)', ()
         ).toBe(table['coverage.rows_kept']);
         expect(
           view.container.querySelector('[data-part="reliability"]'),
-        ).not.toBeNull();
+        ).toBeNull();
         cleanup();
       }
     });

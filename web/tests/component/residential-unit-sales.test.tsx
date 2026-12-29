@@ -197,9 +197,15 @@ for (const language of ['en', 'ar'] as const) {
     expect(only.closest('[hidden]')).toBeNull();
     const chips = [...only.querySelectorAll('[data-fact-chip="reference"]')];
     const bulletin = source === child;
+    const basis = bulletin ? 'provider_terms' : 'dataset';
+    expect(
+      only
+        .querySelector('[data-component="source_credit"]')
+        ?.getAttribute('data-licence-basis'),
+    ).toBe(basis);
+    expect(only.textContent).not.toContain(basis);
     expect(chips.map((chip) => chip.textContent)).toEqual([
       `INVENTED publisher ${source}`,
-      bulletin ? 'provider_terms' : 'dataset',
       `INVENTED terms ${source}`,
       bulletin
         ? ar
@@ -293,7 +299,7 @@ for (const language of ['en', 'ar'] as const) {
       );
       if (unit === 'qar') expect(price.textContent).not.toMatch(/metre|متر/);
       expect(count.textContent).toContain(String(deals));
-      expect(count.textContent).toContain(ar ? 'صفقات' : 'deals');
+      expect(count.textContent).toContain(ar ? 'صفقة' : 'deals');
       fireEvent.click(price);
       fireEvent.click(count);
       expect(view.open.mock.calls.slice(-2)).toEqual([

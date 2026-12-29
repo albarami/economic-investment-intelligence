@@ -533,20 +533,54 @@ describe('question matcher', () => {
     const spy = vi.spyOn(await folder(), 'fold');
     try {
       run();
-      return spy.mock.calls.length;
+      return spy.mock.calls.map(([text]) => text);
     } finally {
       spy.mockRestore();
     }
   }
 
+  /** Every wording that the matcher reads: the generated list and the rows
+   * that question-match.ts adds to it, both taken from where they stand. */
+  async function wordings(): Promise<string[]> {
+    const list =
+      await import('../../src/journeys/map-questions.generated.json');
+    const source = readFileSync(
+      resolve('src/journeys/question-match.ts'),
+      'utf8',
+    );
+    const added = [...source.matchAll(/wordings_(?:en|ar): \[([^\]]*)\]/g)];
+    return [
+      ...list.questions.flatMap((row) => [
+        ...row.wordings_en,
+        ...row.wordings_ar,
+      ]),
+      ...added.flatMap(([, row]) =>
+        [...row!.matchAll(/'([^']*)'/g)].map(([, wording]) => wording!),
+      ),
+      ...Object.values(list.values)
+        .flat()
+        .flatMap((row) => [...row.words_en, ...row.words_ar]),
+    ];
+  }
+
   it('treats odd texts as no key and no error', async () => {
     const { matchQuestion } = await matcher();
-    // One input, 519 question wordings and 223 value wordings, each folded once:
-    // 743 calls. The limit leaves room for one more.
+    const listed = await wordings();
+    // The input and each wording are folded once. The limit leaves room for
+    // one more fold, but never for a second fold of a wording.
     for (const text of [short, long]) {
       const folds = await countFolds(() => matchQuestion(text));
-      expect(folds, 'folds per match').toBeGreaterThan(0);
-      expect(folds, 'folds per match').toBeLessThanOrEqual(744);
+      expect(folds.length, 'folds per match').toBeGreaterThan(0);
+      expect(folds.length, 'folds per match').toBeLessThanOrEqual(
+        listed.length + 2,
+      );
+      const left = new Map<string, number>();
+      for (const wording of listed)
+        left.set(wording, (left.get(wording) ?? 0) + 1);
+      for (const folded of folds)
+        if (left.has(folded)) left.set(folded, left.get(folded)! - 1);
+      const again = [...left].filter(([, count]) => count < 0);
+      expect(again, 'wordings folded more than once').toEqual([]);
     }
     const odd = ['', '   ', 'a', '12345', '!@#$%', 'Lusail', 'Mariam', long];
     for (const text of odd) {
@@ -602,5 +636,33 @@ it.each([
   for (const prefix of ['و', 'ف', 'ب', 'ل', 'ك']) {
     expect(place(prefix + ar), prefix).toBe(key);
     expect(place(prefix + ar + 'نا'), prefix).toBeUndefined();
+  }
+});
+
+it.each([
+  ['compare districts', 'districts_residents'],
+  ['two districts', 'districts_residents'],
+  ['مقارنة حيّين', 'districts_residents'],
+  ['مقارنة الأحياء', 'districts_residents'],
+  ['holds a licence', 'licences'],
+  ['حاصل على رخصة في', 'licences'],
+  ['لديه رخصة في', 'licences'],
+  ['كم الإيجار لمحل يحمل رخصة في الدوحة؟', 'rents'],
+  ['كم الإيجار لمحل حاصل على رخصة في الدوحة؟', 'rents'],
+  ['كم سعر الأرض لمطعم لديه رخصة في الدوحة؟', 'land_prices'],
+  ['rent levels where a shop holds a licence', 'rents'],
+  ['land price where a shop holds a licence', 'land_prices'],
+  ['كم سعر الأرض لمطعم يحمل رخصة في الدوحة؟', 'land_prices'],
+])('T8 hears %s', async (words, key) => {
+  const { matchQuestion } = await matcher();
+  expect(matchQuestion(words).keys).toEqual([key]);
+  if (key !== 'licences' && key !== 'districts_residents') return;
+  for (const longer of ['x' + words, words + 'x'])
+    expect(matchQuestion(longer).keys, longer).toEqual([]);
+  if (/\p{Script=Arabic}/u.test(words)) {
+    for (const prefix of ['و', 'ف', 'ب', 'ل', 'ك']) {
+      expect(matchQuestion(prefix + words).keys, prefix).toEqual([key]);
+      expect(matchQuestion(prefix + words + 'س').keys, prefix).toEqual([]);
+    }
   }
 });

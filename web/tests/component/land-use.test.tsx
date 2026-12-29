@@ -254,14 +254,27 @@ for (const language of ['en', 'ar'] as const) {
       const name = label(use);
       fireEvent.click(root.querySelector(`[data-use="${use[0]}"]`)!);
       const scales = root.querySelectorAll('[data-part="class-legend"]');
-      expect(scales).toHaveLength(2);
+      expect(scales).toHaveLength(1);
+      expect(view.plate()!.contains(scales[0]!)).toBe(true);
       for (const scale of scales) expect(scale.textContent).toContain(name);
       expect(view.plate()!.querySelector('table')!.textContent).toContain(name);
       fireEvent.click(root.querySelector('button[data-feature]')!);
       expect(root.querySelector(pricedPanel)?.textContent).toContain(name);
+      const source = root.querySelector('[data-part="layer-chain"]')!;
       expect(
-        root.querySelector('[data-part="layer-chain"]')?.textContent,
-      ).toContain(use[0]);
+        layer.class_breaks!.some((group) => group.group_key === use[0]),
+      ).toBe(true);
+      expect(
+        source
+          .querySelector('[data-guide-use]')
+          ?.getAttribute('data-guide-use'),
+      ).toBe(use[0]);
+      if (name !== use[0]) expect(source.textContent).toContain(name);
+      else
+        expect(source.textContent).toContain(
+          text(language, 'layers.guide.use'),
+        );
+      expect(source.textContent).not.toContain(use[0]);
       expect(numeralsOutsideChips(view.plate()!)).toEqual([]);
     }
   });
@@ -408,7 +421,8 @@ it.each(['Enter', ' '])(
       east,
       ...Array.from({ length: 100 }, (_, i) => ({
         ...east,
-        feature_id: 'district:INVENTED-other-' + i,
+        district_code: 'district:INVENTED-other-' + i,
+        feature_id: 'district:INVENTED-other-' + i + ':CommercialPrices',
         available_uses: [],
         use_states: guideGaps([]),
         ring: layer.features[0]!.ring,
@@ -498,7 +512,8 @@ for (const language of ['en', 'ar'] as const) {
     const scales = view.container.querySelectorAll(
       '[data-part="class-legend"]',
     );
-    expect(scales).toHaveLength(2);
+    expect(scales).toHaveLength(1);
+    expect(view.plate()!.contains(scales[0]!)).toBe(true);
     for (const scale of scales) {
       const labels = scale.querySelectorAll('.chip-figure');
       expect([...labels].map((c) => c.textContent)).toEqual(

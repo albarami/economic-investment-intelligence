@@ -270,7 +270,8 @@ def build_router(
                 error, answer_id=answer_id, release_id=store.release_id
             )
         if admit is not None and session is not None:
-            admit(session.key)
+            # Kept only while the session is live: nothing follows its end.
+            request.app.state.sessions.while_live(session.key, admit)
             session.keep(response)
         draft = None if writer is None else writer(bundle, definition, catalogue)
         answers[answer_id] = Answer(

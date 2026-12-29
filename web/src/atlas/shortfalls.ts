@@ -31,7 +31,12 @@ export const shortfalls = new Map<string, Shortfall>([
     'pay_and_homes',
     {
       detail: 'atlas.coverage.pay_and_homes',
-      links: ['residents_by_age', 'licences', 'foreign_projects'],
+      links: [
+        'national_pay',
+        'residents_by_age',
+        'licences',
+        'foreign_projects',
+      ],
     },
   ],
   [
@@ -52,7 +57,7 @@ export const shortfalls = new Map<string, Shortfall>([
     'residents_by_age',
     {
       words: 'atlas.later.residents_by_age',
-      links: ['places_nearby', 'planned_rail'],
+      links: ['municipality_ages', 'places_nearby', 'planned_rail'],
     },
   ],
   [

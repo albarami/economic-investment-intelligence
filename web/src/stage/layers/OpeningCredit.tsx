@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { datasetName } from '../../facts/source-words';
 import { FactChip } from '../../facts/FactChip';
 import { SourceCredit } from '../../facts/SourceCredit';
 import { direction, text, type Language } from '../../i18n';
@@ -29,7 +30,7 @@ export function OpeningCredit({
         <FactChip
           variant="reference"
           kind="published_text"
-          value={source.datasetOrPage}
+          value={datasetName(language, source)}
           recordId={source.sourceId}
           language={language}
         />
@@ -57,7 +58,7 @@ export function OpeningCredit({
           <FactChip
             variant="reference"
             kind="published_text"
-            value={source.datasetOrPage}
+            value={datasetName(language, source)}
             recordId={source.sourceId}
             language={language}
           />

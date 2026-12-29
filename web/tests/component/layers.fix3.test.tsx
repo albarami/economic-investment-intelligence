@@ -258,8 +258,15 @@ describe('fix pass 3 screen', () => {
       geo?.props.onClick?.({ object: row });
     });
     const panel = view.container.querySelector('[data-part="apportion"]');
-    expect(panel?.textContent).toContain('method_apportion_v1');
-    expect(panel?.textContent).toContain('gx_sample_aleph');
+    expect(payload.layers[0]?.features[0]).toMatchObject({
+      method_id: 'method_apportion_v1',
+      geography_code: 'gx_sample_aleph',
+    });
+    expect(panel?.textContent).not.toContain('method_apportion_v1');
+    expect(panel?.textContent).not.toContain('gx_sample_aleph');
+    expect(
+      panel?.querySelector('[data-record="apportion-method"]')?.textContent,
+    ).toBeTruthy();
     expect(numeralsOutsideChips(panel ?? view.container)).toEqual([]);
   });
 

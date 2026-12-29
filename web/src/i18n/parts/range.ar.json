@@ -1,0 +1,20 @@
+{
+  "strings": {
+    "range.single": "سعر واحد",
+    "range.equal": "كل الأسعار المفردة متساوية.",
+    "range.stripes": "الشريط العريض للحد الأدنى والرفيع للحد الأعلى.",
+    "range.below": "أدنى من كل الأسعار المفردة",
+    "range.above": "أعلى من كل الأسعار المفردة",
+    "range.read": "اختر حيًّا مخطّطًا للاطّلاع على الحدّين.",
+    "range.outside": "لا يمكن عرض سعر استرشادي خارج الحدود المرسومة."
+  },
+  "review": {
+    "range.single": "pending-native-review",
+    "range.equal": "pending-native-review",
+    "range.stripes": "pending-native-review",
+    "range.below": "pending-native-review",
+    "range.above": "pending-native-review",
+    "range.read": "pending-native-review",
+    "range.outside": "pending-native-review"
+  }
+}

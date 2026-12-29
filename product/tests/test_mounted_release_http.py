@@ -165,6 +165,8 @@ def test_land_price_range_load_read_and_unchanged_layer(mounted, loaded):
         "guide_price_high",
         "price_basis",
         "source_id",
+        "geometry",
+        "outline_relation",
     )
     assert len(result.rows) == 13
     assert sum(row[3] is None for row in result.rows) == 1
@@ -180,6 +182,10 @@ def test_land_price_range_load_read_and_unchanged_layer(mounted, loaded):
     assert all(row[4:6] == (None, None) for row in result.rows if row[3] is not None)
     answer = client.get("/api/layers/land_prices").json()
     assert answer["status"] == "ok"
+    from product.tests.test_public_layers_http import check_extra_guide_use
+
+    assert len(answer["facts"]) == 28
+    check_extra_guide_use(answer)
     assert len(answer["facts"]) == 24
     features = answer["payload"]["layers"][0]["features"]
     assert len(features) == 12
@@ -198,7 +204,10 @@ def test_land_price_range_load_read_and_unchanged_layer(mounted, loaded):
     assert "invented_range" not in json.dumps(answer)
 
 
-def test_mounted_range_opens_each_bound(unasked, monkeypatch):
+@pytest.mark.parametrize("extra_use", [False, True])
+def test_mounted_range_opens_each_bound(unasked, monkeypatch, extra_use):
+    from shapely.geometry import Polygon, box
+
     client, store, _ = unasked
     fetch = store.fetch
 
@@ -206,21 +215,40 @@ def test_mounted_range_opens_each_bound(unasked, monkeypatch):
         result = fetch(query, params)
         if query.name != "layer_land_prices":
             return result
-        return QueryResult(
-            result.columns,
-            tuple(
-                ("INVENTED-district-b", row[1], "invented_residential", *row[3:])
-                if row[2] == "invented_range"
-                else row
-                for row in result.rows
-            ),
-        )
+        rows = [
+            ("INVENTED-district-b", row[1], "invented_residential", *row[3:])
+            if row[2] == "invented_range"
+            else row
+            for row in result.rows
+        ]
+        if extra_use:
+            for i, row in enumerate(rows):
+                if row[0] == "INVENTED-district-b" and row[3] is None:
+                    rows[i] = (*row[:-2], box(5, 5, 6, 6).wkb_hex, row[-1])
+            single = next(row for row in rows if row[0] == "INVENTED-district-a")
+            rows.append((*single[:2], "invented_studio", *single[3:]))
+        return QueryResult(result.columns, tuple(rows))
 
     monkeypatch.setattr(store, "fetch", range_for_residential)
     body = client.get("/api/layers/land_prices").json()
-    district = body["payload"]["layers"][0]["not_ranked"][0]
+    layer = body["payload"]["layers"][0]
+    district = layer["not_ranked"][0]
     assert district.get("use_states")
-    (state,) = district["use_states"]
+    if extra_use:
+        code = "district:INVENTED-district-b"
+        assert district["feature_id"] == code + ":invented_residential"
+        assert district["district_code"] == code
+        assert district["available_uses"] == ["invented_commercial"]
+        assert len(layer["not_ranked"]) == 9
+        assert len(layer["features"]) == 13
+        assert Polygon(district["ring"]).equals(box(5, 5, 6, 6))
+        state, missing = district["use_states"]
+        assert missing == {
+            "use_category": "invented_studio",
+            "reason_key": "no_price_for_this_use",
+        }
+    else:
+        (state,) = district["use_states"]
     for slot, metric in (
         ("low_fact_id", "guide_price_low"),
         ("high_fact_id", "guide_price_high"),
@@ -662,6 +690,131 @@ def test_venue_lineage_preserves_stored_row_citation(mounted):
     assert lineage["providerUpdatedOn"] == entry["provider_updated_on"]
 
 
+BUSY_TABLE = "pub_venue_busyness"
+# Every key of the busyness tool's answer, and of the chain of one of its
+# figures, with the path that leads to it; the items of a list share a level.
+BUSY_TOOL_KEYS = {
+    "/tool",
+    "/call_id",
+    "/release_id",
+    "/engine",
+    "/status",
+    "/blocks",
+    "/facts",
+    "/facts[]/fact_id",
+    "/facts[]/value",
+    "/facts[]/unit",
+    "/facts[]/period",
+    "/facts[]/geography",
+    "/facts[]/geography/kind",
+    "/facts[]/geography/public_code",
+    "/facts[]/provenance",
+    "/facts[]/input_classes",
+    "/facts[]/evidence_status",
+    "/facts[]/reliability",
+    "/facts[]/coverage_keys",
+    "/facts[]/caveat_keys",
+    "/facts[]/label_en",
+    "/facts[]/label_ar",
+    "/facts[]/lineage_ref",
+    "/facts[]/release_id",
+    "/payload",
+    "/payload/entries",
+    "/payload/entries[]/place_key",
+    "/payload/entries[]/weekday",
+    "/payload/entries[]/hour",
+    "/payload/entries[]/status",
+    "/payload/entries[]/reason_key",
+    "/payload/entries[]/retrieved_on",
+    "/payload/entries[]/provider_updated_on",
+    "/payload/entries[]/fact_id",
+    "/caveat_keys",
+}
+BUSY_CHAIN_KEYS = {
+    "/fact_id",
+    "/release_id",
+    "/lineage",
+    "/lineage/lineageId",
+    "/lineage/releaseId",
+    "/lineage/tableName",
+    "/lineage/method",
+    "/lineage/methodVersion",
+    "/lineage/sourceIds",
+    "/lineage/inputClasses",
+    "/lineage/rowRetrievalDate",
+    "/lineage/providerUpdatedOn",
+    "/sources",
+    "/sources[]/sourceId",
+    "/sources[]/kind",
+    "/sources[]/inputClass",
+    "/sources[]/publisher",
+    "/sources[]/datasetOrPage",
+    "/sources[]/licenceOrTerms",
+    "/sources[]/licenceBasis",
+    "/sources[]/termsWords",
+    "/sources[]/termsReadOn",
+    "/sources[]/retrievalDate",
+    "/sources[]/sha256",
+    "/binding",
+    "/binding/metricKey",
+    "/binding/presentation",
+    "/binding/qualifiers",
+    "/binding/qualifiers/day_of_week",
+    "/binding/qualifiers/hour",
+}
+
+
+def _key_paths(value, path=""):
+    if isinstance(value, dict):
+        for key, inner in value.items():
+            yield f"{path}/{key}"
+            yield from _key_paths(inner, f"{path}/{key}")
+    elif isinstance(value, list):
+        for inner in value:
+            yield from _key_paths(inner, path + "[]")
+
+
+def test_the_busyness_answers_keep_their_keys_and_name_the_table_nowhere_new(mounted):
+    client, _store, rows = mounted
+    response = client.post(
+        "/api/tools/venue_busyness", json={"place_keys": ["INVENTED-venue-a"]}
+    )
+    body = response.json()
+    assert response.status_code == 200 and body["status"] == "OK"
+    assert set(_key_paths(body)) == BUSY_TOOL_KEYS
+
+    def level(prefix):
+        return {
+            path.removeprefix(prefix)
+            for path in BUSY_TOOL_KEYS
+            if path.startswith(prefix + "/")
+        }
+
+    entries = body["payload"]["entries"]
+    assert {entry["status"] for entry in entries} == {"OK", "NO_DATA"}
+    for entry in entries:
+        absent = set() if entry["status"] == "OK" else {"/fact_id"}
+        assert set(_key_paths(entry)) == level("/payload/entries[]") - absent
+    assert all(set(_key_paths(fact)) == level("/facts[]") for fact in body["facts"])
+    # The table's name stands in this answer only inside the lineage id of a figure.
+    (ref,) = {
+        row["lineage_id"]
+        for row in rows["fact_lineage"]
+        if row["table_name"] == BUSY_TABLE
+    }
+    assert {fact.pop("lineage_ref") for fact in body["facts"]} == {ref}
+    assert BUSY_TABLE not in json.dumps(body)
+    for fact in body["facts"]:
+        answer = client.get("/api/facts/" + fact["fact_id"] + "/lineage")
+        chain = answer.json()
+        assert answer.status_code == 200
+        assert set(_key_paths(chain)) == BUSY_CHAIN_KEYS
+        # In a chain it stands where it stood: the id and the table of the chain.
+        lineage = chain["lineage"]
+        assert (lineage.pop("lineageId"), lineage.pop("tableName")) == (ref, BUSY_TABLE)
+        assert BUSY_TABLE not in json.dumps(chain)
+
+
 def test_ledger_failure_does_not_admit_an_unemitted_fact(
     loaded, mounted, tmp_path, monkeypatch
 ):
@@ -1067,3 +1220,41 @@ def test_e3_empty_fact_lineage_refuses_projection(mounted, unasked, monkeypatch)
     _assert_closed_refusal(get(path), "chain_refused")
     get = _get_with_empty_query(unasked, monkeypatch, "sector_facts_lineage")
     _assert_closed_refusal(get("/api/layers/parcels"), "chain_refused")
+
+
+def test_price_ground_stores(loaded, mounted):
+    from eii_product.store.loader import _create_table
+
+    cols = check_release(loaded[0]).schemas["pub_land_price"]
+    ddl = _create_table("invented", "pub_land_price", cols)
+    assert '"geometry" bytea NOT NULL' in ddl
+    assert '"outline_meets_district" boolean NOT NULL' in ddl
+    for name in ("layer_land_prices", "point_here_land_prices"):
+        result = mounted[1].fetch(PACKAGED.lookup(name), {})
+        assert result.columns[-2:] == ("geometry", "outline_relation")
+        assert all(r[-2] and r[-1] == "meets" for r in result.rows)
+
+
+@pytest.mark.parametrize("missing", ["geometry", "outline_meets_district"])
+def test_old_price_ground_refused(tmp_path, missing):
+    from dataclasses import replace
+
+    from eii_product.store.release_check import ReleaseRefusal
+
+    def old(tables):
+        return tuple(
+            replace(
+                t,
+                columns=tuple(c for c in t.columns if c.name != missing),
+                rows=tuple(
+                    {k: v for k, v in row.items() if k != missing} for row in t.rows
+                ),
+            )
+            if t.name == "pub_land_price"
+            else t
+            for t in tables
+        )
+
+    build_fixture(tmp_path, cards=True, change=old)
+    with pytest.raises(ReleaseRefusal, match=r"^release_incomplete$"):
+        check_release(tmp_path)

@@ -34,6 +34,28 @@ const code = 'municipality:SYN-aleph';
 afterEach(cleanup);
 
 for (const language of ['en', 'ar'] as const) {
+  it(`names the permit chip for new buildings in ${language}`, () => {
+    const monthly = structuredClone(payload);
+    monthly.layers[0]!.month = '2025-03';
+    const { container } = render(
+      <PublicLayers
+        payload={monthly}
+        language={language}
+        registry={createRegistry(registry)}
+        onOpenChain={() => undefined}
+      />,
+    );
+    const chip = container.querySelector(
+      '[data-part="permit-type"] [data-fact-chip]',
+    );
+    expect(chip?.textContent).toBe(
+      language === 'en' ? 'Permits for new buildings' : 'رخص المباني الجديدة',
+    );
+    expect(chip?.textContent).not.toContain(
+      language === 'en' ? 'New building permits' : 'رخص بناء جديدة',
+    );
+  });
+
   it(`keeps the official permit polygon and labels the drawn estimate in ${language}`, () => {
     const facts = createRegistry(registry);
     const filtered = filterPublicToOutline(payload, outline, null);
@@ -82,11 +104,15 @@ for (const language of ['en', 'ar'] as const) {
     );
     expect(
       panel?.querySelector('[data-record="apportion-method"]')?.textContent,
-    ).toBe(drawn?.method_id);
+    ).not.toContain(drawn?.method_id);
+    expect(drawn?.method_id).toBe('area@C18-v1');
     expect(
       panel?.querySelector('[data-record="apportion-geography"]')?.textContent,
-    ).toBe(code);
-    const unit = language === 'en' ? 'building permits' : 'رخص بناء';
+    ).not.toContain(code);
+    expect(
+      panel?.querySelector('[data-record="apportion-method"]')?.textContent,
+    ).toContain(language === 'ar' ? 'نقدّر' : 'estimate');
+    const unit = language === 'en' ? 'building permits' : 'رخصة بناء';
     expect(
       container.querySelector('[data-fact-chip="value"] .chip-unit')
         ?.textContent,

@@ -36,7 +36,11 @@ describe.each(['en', 'ar'] as const)('compact map key in %s', (language) => {
     fireEvent.click(
       actions.getByRole('button', { name: text(language, 'layers.fc.method') }),
     );
-    expect(view.chain).toHaveBeenCalledWith(layer.source_chain_fact_id);
+    expect(view.chain).toHaveBeenCalledWith(
+      layer.source_chain_fact_id,
+      undefined,
+      'zone_electricity_growth',
+    );
     fireEvent.click(
       actions.getByRole('button', { name: text(language, 'layers.fc.table') }),
     );

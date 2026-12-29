@@ -89,7 +89,10 @@ function DistrictPair({ layer, ...props }: Props & { layer: DrawnLayer }) {
     if (name) names.set(feature.feature_id, name);
   }
   for (const zone of layer.notRanked)
-    names.set(zone.feature_id, zone.name_segments);
+    names.set(
+      zone.feature_id,
+      pageName(language, zone.name_segments, zone.name_ar)!,
+    );
   return (
     <div className="atlas-districts">
       {(['first', 'second'] as const).map((slot) => {

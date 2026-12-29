@@ -29,9 +29,9 @@ const words = {
     missing: ['The terms are missing', 'The terms-read date is missing'],
   },
   ar: {
-    licence: 'بيانات الخريطة: رخصة قاعدة البيانات المفتوحة (ODbL)',
+    licence: 'بيانات الخريطة: ترخيص قاعدة البيانات المفتوحة (ODbL)',
     credits: 'مصادر الخريطة',
-    lead: 'بصمات المباني: ',
+    lead: 'حدود المباني: ',
     globfp:
       'ارتفاعات المباني: 3D-GloBFP، Che et al. 2024، CC BY 4.0، استُرجعت في 1 نوفمبر 2026. الارتفاعات تقديرات.',
     wsf: 'ارتفاعات المباني: WSF 3D، المركز الألماني للفضاء الجوي (DLR)، CC BY 4.0، استُرجعت في 2 نوفمبر 2026. الارتفاعات تقديرات. حقوق النشر DLR، صدرت هذه النسخة سنة 2016 الصفحة المرجعية للبيانات',
@@ -276,7 +276,7 @@ async function expectShortStrip(page, strip, lang, theme) {
   await page.setViewportSize({ width: 1920, height: 1080 });
 }
 
-async function expectSourceChain(page, legend, lang) {
+async function expectSourceChain(page, legend, lang, wire) {
   await legend.locator('[data-part="more-evidence"] > summary').click();
   const error = legend
     .locator('[data-part="fallback-panel"] [data-fallback="floor_count"]')
@@ -304,10 +304,57 @@ async function expectSourceChain(page, legend, lang) {
   for (const [index, source] of ids.entries()) {
     const row = rows.nth(index);
     await row.evaluate((node) => node.scrollIntoView({ block: 'center' }));
-    const chips = row.locator('[data-fact-chip="reference"]');
-    const expected = sources[source].map((value) => value[lang] ?? value);
+    const chips = row.locator(
+      '[data-fact-chip="reference"], [data-credit-word]',
+    );
+    const original = sources[source].map((value) => value[lang] ?? value);
+    const record = wire.find((item) => item.sourceId === source);
+    assert.equal(record.licenceBasis, original[1]);
+    assert.equal(record.datasetOrPage, original[4]);
+    assert.equal(record.licenceOrTerms, original[5]);
+    assert.equal(record.sha256, original[7]);
+    for (const token of [original[1], original[4], original[7]])
+      assert.ok(!(await row.textContent()).includes(token));
+    const titles = {
+      bldg_3dglobfp: ['Building heights', 'ارتفاعات المباني'],
+      bldg_ovt: ['Building outlines', 'حدود المباني'],
+      bldg_wsf3d: ['Building heights', 'ارتفاعات المباني'],
+      landmark_heights: ['Landmark heights', 'ارتفاعات المعالم'],
+    };
+    const title = titles[source.split('/')[0]][lang === 'ar' ? 1 : 0];
+    const expected = [
+      original[0],
+      original[2],
+      original[3],
+      title,
+      {
+        'CC-BY-4.0': 'Creative Commons Attribution 4.0',
+        'ODbL-1.0': 'Open Database License 1.0',
+      }[original[5]] ?? original[5],
+      original[6],
+    ];
+    if (source.startsWith('bldg_ovt/'))
+      expected.push(
+        '© OpenStreetMap contributors. Available under the Open Database License.',
+      );
+    if (original[5] === 'CC-BY-4.0')
+      expected.push('creativecommons.org/licenses/by/4.0/');
+    if (original[5] === 'owner_decision')
+      expected[4] =
+        lang === 'ar'
+          ? 'يُرجى الرجوع إلى شروط الناشر.'
+          : 'See the publisher’s terms.';
+    if (original[3] === 'pending') {
+      assert.equal(record.termsWords, original[2]);
+      assert.equal(record.termsReadOn, original[3]);
+      expected[1] =
+        lang === 'ar'
+          ? 'لم نقرأ شروط الناشر بعد، لذلك لا نستطيع أن نبيّن ما تسمح به من إعادة استخدام.'
+          : 'We have not read the publisher’s terms, so we cannot say what reuse they allow.';
+      expected[2] = lang === 'ar' ? 'لم تُقرأ بعد' : 'Not yet read';
+    }
     const gap = mount === 'older' && source === 'landmark_heights/SYN-LM-0001';
-    if (gap) expected.splice(2, 2);
+    if (gap) expected.splice(1, 2);
     assert.deepEqual(await chips.allInnerTexts(), expected, source);
     assert.deepEqual(
       await row.locator('[data-missing]').allInnerTexts(),
@@ -316,8 +363,8 @@ async function expectSourceChain(page, legend, lang) {
     );
     if (!gap) {
       assert.equal(
-        await chips.nth(3).getAttribute('data-kind'),
-        expected[3] === 'pending' ? 'published_text' : 'calendar_date',
+        await chips.nth(2).getAttribute('data-kind'),
+        original[3] === 'pending' ? 'catalogue' : 'calendar_date',
         source,
       );
     }
@@ -381,7 +428,7 @@ async function checkView(page, lang, theme) {
   await page.evaluate(() => document.fonts.ready);
   assert.equal(await block.isVisible(), true, 'map attribution visible');
   await expectShortStrip(page, block, lang, theme);
-  await expectSourceChain(page, legend, lang);
+  await expectSourceChain(page, legend, lang, (await response.json()).sources);
 }
 
 const browser = await chromium.launch({ headless: true });
