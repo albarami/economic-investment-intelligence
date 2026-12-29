@@ -77507,3 +77507,13 @@ Each box, with its tests by file and full name and their result; a number says h
 | S4-T12 | salary spread and supported correlations are included | `custodian/tests/test_calibration_fit.py`: `test_roster_enumerates_every_family_and_declaration`, `test_spread_every_nonempty_group_exact_construction` (5 cases), `test_supported_f15_reaches_value_free_fit_summary`; all passed |
 | S4-T12 | every value the record leaves open (the numbers of F19 and F21, X1's minimum number of zones, `international_visitors`, the additional correlations) and every family without its producing task's declaration stays a named gap, never a pass | `custodian/tests/test_calibration_fit.py`: `test_perfect_open_families_never_pass`, `test_missing_fixed_declaration_never_passes_and_independent_check_runs`, `test_missing_producer_field_never_passes` (7 cases), `test_shape_flat_plants_and_open_tolerances`; all passed |
 | S4-T12 | the roster binds each declaration the record fills to the record's `tolerance_ref` before the run | `custodian/tests/test_calibration_fit.py`: `test_roster_enumerates_every_family_and_declaration`, `test_roster_frozen_complete_and_closed` (6 cases), `test_declaration_precedes_output_access_on_every_run`; all passed |
+
+## One sentence on the feed hash is struck from the entry of S4-T01 (2026-12-29)
+
+| Field | Value |
+|---|---|
+| What changed | The end of the "Parts on main" list of S4-T01 in TASKS.md, "the function for `feed_sha256` is not in it", is struck. The function and its tests stand in this same change, and the box for it is ticked above. |
+| What it is | Words alone. No new tick, no code, no test and no number. |
+| Who found it | The reader of the nineteen boxes, as a comment that does not block. |
+| Run for this entry | The checks of the documents and of the tree, and the test files that read TASKS.md or PROGRESS.md; the pull request gives their result. |
+| Not run for this entry | The whole test; no code changes with it. |
