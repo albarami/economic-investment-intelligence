@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
+from eii_custodian.worldgen.residence.people import _Silent
 
 RELIABLE = "registered_reliable"
 SUPPORTED = "deployed_supported"
@@ -57,13 +58,6 @@ JobMonth = tuple[str, str, str]
 class PlaceError(WorldRefusal):
     def __init__(self, code: str) -> None:
         super().__init__(code if code in REFUSALS else "place_basis")
-
-
-class _Silent:
-    __slots__ = ()
-
-    def __repr__(self) -> str:
-        return ""
 
 
 @dataclass(frozen=True, slots=True, repr=False, kw_only=True)
@@ -125,6 +119,18 @@ def place_table(
 ) -> PlaceTable:
     """One row for each job and month of the feed, checked before it is given."""
     jobs = job_months(records)
+    supported, modelled = _sites(jobs, inputs)
+    rows = tuple(
+        _place(job, jobs[job], supported.get(job, []), modelled.get(job, []), inputs)
+        for job in sorted(jobs)
+    )
+    return check_places(rows, jobs, inputs)
+
+
+def _sites(
+    jobs: Mapping[JobMonth, frozenset[str]], inputs: PlaceInputs
+) -> tuple[dict[JobMonth, list[SiteRecord]], dict[JobMonth, list[SiteRecord]]]:
+    """The records of each job and month: those that support a place, and models."""
     supported: dict[JobMonth, list[SiteRecord]] = {}
     modelled: dict[JobMonth, list[SiteRecord]] = {}
     for site in inputs.sites:
@@ -136,11 +142,7 @@ def place_table(
             raise PlaceError("place_support")
         kept = supported if site.kind == "supported" else modelled
         kept.setdefault(site.job, []).append(site)
-    rows = tuple(
-        _place(job, jobs[job], supported.get(job, []), modelled.get(job, []), inputs)
-        for job in sorted(jobs)
-    )
-    return check_places(rows, jobs, inputs)
+    return supported, modelled
 
 
 def _place(
@@ -171,7 +173,9 @@ def _place(
             return _without(job, AMBIGUOUS, inputs)
         return _from_record(job, SUPPORTED, supported)
     if modelled:
-        if len({(site.cell, site.scenario) for site in modelled}) > 1:
+        cells = {(site.cell, site.scenario) for site in modelled}
+        # A model that puts a deployed job at its own employer contradicts the flag.
+        if len(cells) > 1 or (flags == {DEPLOYED} and modelled[0].cell == own):
             return _without(job, AMBIGUOUS, inputs)
         return _from_record(job, MODELLED, modelled)
     return _without(job, UNKNOWN if flags == {UNKNOWN} else UNSUPPORTED, inputs)
@@ -215,20 +219,26 @@ def check_places(
     jobs: Mapping[JobMonth, frozenset[str]],
     inputs: PlaceInputs,
 ) -> PlaceTable:
-    """Refuse a table, made here or handed in, that breaks one rule."""
+    """Refuse a table, made here or handed in, that the evidence does not give."""
+    supported, modelled = _sites(jobs, inputs)
     seen: set[JobMonth] = set()
-    support = {
-        (site.job, site.cell, site.source, site.method, site.version)
-        for site in inputs.sites
-        if site.kind == "supported"
-    }
     for row in rows:
         if row.job not in jobs:
             raise PlaceError("place_job_absent")
         if row.job in seen:
             raise PlaceError("place_doubled")
         seen.add(row.job)
-        _check_row(row, jobs[row.job], support, inputs)
+        _check_shape(row)
+        _check_ground(
+            row,
+            _place(
+                row.job,
+                jobs[row.job],
+                supported.get(row.job, []),
+                modelled.get(row.job, []),
+                inputs,
+            ),
+        )
     if len(seen) != len(jobs):
         raise PlaceError("place_missing")
     counts = Counter(row.basis for row in rows)
@@ -238,12 +248,7 @@ def check_places(
     )
 
 
-def _check_row(
-    row: PlaceRow,
-    flags: frozenset[str],
-    support: set[tuple[JobMonth, str, str, str, str]],
-    inputs: PlaceInputs,
-) -> None:
+def _check_shape(row: PlaceRow) -> None:
     if row.basis not in BASES:
         raise PlaceError("place_basis")
     if not (row.source and row.method and row.version):
@@ -253,13 +258,16 @@ def _check_row(
     noted = (bool(row.assumption), bool(row.scenario))
     if noted != ((True, True) if row.basis == MODELLED else (False, False)):
         raise PlaceError("place_note")
-    own = _employer_cell(row.job, inputs)
-    if row.basis == RELIABLE and (flags != {AT_REGISTERED} or row.cell != own):
+
+
+def _check_ground(row: PlaceRow, due: PlaceRow) -> None:
+    """The row must be the one that flags, cells and records give for its job."""
+    if (row.basis, row.cell) != (due.basis, due.cell):
         raise PlaceError("place_support")
-    if row.basis == SUPPORTED:
-        named = (row.job, row.cell, row.source, row.method, row.version)
-        if flags != {DEPLOYED} or row.cell == own or named not in support:
-            raise PlaceError("place_support")
+    if (row.source, row.method, row.version) != (due.source, due.method, due.version):
+        raise PlaceError("place_origin")
+    if row != due:
+        raise PlaceError("place_note")
 
 
 def first_world(table: PlaceTable) -> PlaceTable:

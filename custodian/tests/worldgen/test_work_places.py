@@ -108,11 +108,15 @@ def inputs(sites=SITES, cells=None):
 
 
 def refusal(call):
-    with pytest.raises(PlaceError) as caught:
+    """The closed word, or the name of a fault that is no refusal."""
+    try:
         call()
-    error = caught.value
-    assert error.__cause__ is None and error.__context__ is None
-    return str(error)
+    except PlaceError as error:
+        assert error.__cause__ is None and error.__context__ is None
+        return str(error)
+    except Exception as error:
+        return type(error).__name__
+    return "not refused"
 
 
 def test_t1_each_word_by_hand():
@@ -221,6 +225,92 @@ def test_t5_a_place_without_its_ground_refuses():
     assert code(("p1", "A", JAN), cell="cellX") == "place_support"
     assert code(("p4", "A", JAN), cell="cellY") == "place_support"
     assert code(("p1", "A", JAN), basis="SYN-other") == "place_basis"
+
+
+def test_t5_a_model_never_gives_a_deployed_job_the_cell_of_its_employer():
+    job, records = ("p", "A", JAN), [record("p", "A", JAN, AWAY)]
+    data = inputs([site(job, "cellA", "modelled")])
+    (row,) = place_table(records, data).rows
+    assert (row.basis, row.cell) == (AMBIGUOUS, "")
+    handed = replace(
+        row,
+        basis=MODELLED,
+        cell="cellA",
+        source="SYN-roster",
+        method="SYN-listed",
+        version="SYN-1",
+        assumption="SYN-assumed",
+        scenario="SYN-scenario",
+    )
+    jobs = job_months(records)
+    assert refusal(lambda: check_places([handed], jobs, data)) == "place_support"
+    # An unknown flag contradicts nothing: the model stays a model.
+    (other,) = place_table([record("p", "A", JAN, "unknown")], data).rows
+    assert (other.basis, other.cell) == (MODELLED, "cellA")
+
+
+def test_t5_a_table_that_the_evidence_does_not_give_refuses():
+    model = site(("p1", "A", JAN), "cellZ", "modelled")
+    data = inputs((*SITES, model))
+    jobs = job_months(RECORDS)
+    good = {row.job: row for row in place_table(RECORDS, data).rows}
+    listed = {"source": "SYN-roster", "method": "SYN-listed", "version": "SYN-1"}
+    noted = {"assumption": "SYN-assumed", "scenario": "SYN-scenario"}
+
+    def code(job, **change):
+        rows = good | {job: replace(good[job], **change)}
+        return refusal(lambda: check_places(list(rows.values()), jobs, data))
+
+    assert code(("p1", "A", JAN)) == "not refused"
+    # One of two competing sites, and a place that a source contradicts.
+    for cell in ("cellX", "cellY"):
+        assert code(("p5", "A", JAN), basis=SUPPORTED, cell=cell, **listed) == (
+            "place_support"
+        )
+    register = {"source": "SYN-register", "method": "recorded_basis", "version": "v1"}
+    contradicted = ("p9", "A", JAN)
+    assert code(contradicted, basis=RELIABLE, cell="cellA", **register) == (
+        "place_support"
+    )
+    # A model in the place of a reliable place, with a record of it and without.
+    for job, cell in ((("p1", "A", JAN), "cellZ"), (("p1", "B", JAN), "cellZ")):
+        assert code(job, basis=MODELLED, cell=cell, **listed, **noted) == (
+            "place_support"
+        )
+    # A place that stands, called unknown, and one unknown thing called another.
+    assert code(("p4", "A", JAN), basis=UNKNOWN, cell="") == "place_support"
+    assert code(("p6", "A", JAN), basis=UNSUPPORTED) == "place_support"
+    # Another origin or note than the evidence has.
+    for job in (("p1", "A", JAN), ("p4", "A", JAN), ("p3", "A", JAN)):
+        for name in ("source", "method", "version"):
+            assert code(job, **{name: "SYN-other"}) == "place_origin"
+    for name in noted:
+        assert code(("p7", "A", JAN), **{name: "SYN-other"}) == "place_note"
+
+
+@pytest.mark.parametrize("name", ["register_source", "employment_source"])
+def test_t5_a_table_whose_own_source_has_no_name_refuses(name):
+    data = replace(inputs(), **{name: ""})
+    assert refusal(lambda: place_table(RECORDS, data)) == "place_origin"
+
+
+def test_t5_a_check_on_its_own_reads_the_records_as_the_table_does():
+    jobs = job_months(RECORDS)
+    good = place_table(RECORDS, inputs()).rows
+    for extra, code in (
+        (site(("p", "Z", JAN), "x"), "place_job_absent"),
+        (site(("p3", "A", JAN), "x", "SYN-kind"), "place_basis"),
+        (site(("p3", "A", JAN), ""), "place_support"),
+    ):
+        data = inputs((*SITES, extra))
+        assert refusal(lambda d=data: check_places(good, jobs, d)) == code
+
+
+def test_t2_two_models_that_differ_only_in_their_scenario_are_ambiguous():
+    job = ("p", "A", JAN)
+    pair = [site(job, "x", "modelled"), site(job, "x", "modelled", scenario="SYN-b")]
+    (row,) = place_table([record("p", "A", JAN, "unknown")], inputs(pair)).rows
+    assert (row.basis, row.cell) == (AMBIGUOUS, "")
 
 
 def test_t6_each_job_and_month_once():
@@ -348,6 +438,7 @@ def test_t11_drawn_every_job_and_month_is_accounted_for(data):
             assert flags[row.job] == AT or (named == {row.cell} and row.cell != own)
         elif row.basis == MODELLED:
             assert (row.job, row.cell, "modelled") in drawn
+            assert flags[row.job] != AWAY or row.cell != own
         else:
             assert row.cell == ""
     turned = place_table(records[::-1], inputs([site(*entry) for entry in drawn[::-1]]))
