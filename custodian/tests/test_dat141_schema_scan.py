@@ -119,7 +119,7 @@ CALIBRATION_FOLDER = (
     "worldgen",
     "calibration",
 )
-# The two classes through which the world build takes the aggregate calibration
+# The classes through which the world build takes and checks the aggregate calibration
 # tables of decisions 0022, 0036, 0037 and 0241: the whole nationality-group mix,
 # the whole gender mix or its absence, and the word that says whether gender was
 # drawn. No person stands in them. The file and the fields hold as exactly as those
@@ -129,6 +129,12 @@ CALIBRATION_INPUTS: InputFields = {
         "nationality gender"
     ),
     ((*CALIBRATION_FOLDER, "selection.py"), "Selection"): _names("gender_draw"),
+    # The check of the calibration (S4-T12): the declared gender mix that a plan
+    # holds, and two switches that can only refuse. No person stands in them.
+    ((*CALIBRATION_FOLDER, "fit.py"), "FitPlan"): _names("employment_gender"),
+    ((*CALIBRATION_FOLDER, "fit.py"), "SourcePolicy"): _names(
+        "subdivide_nationality public_sex_worker_anchor"
+    ),
 }
 # The four requests that hand a feed file to the ordinary checks. Their one field
 # holds the closed list of permitted nationality-group words that the feed check
@@ -898,12 +904,17 @@ CALIBRATION_NAMES = (
     ("further.py", "FurtherInputs", "nationality"),
     ("further.py", "FurtherInputs", "gender"),
     ("selection.py", "Selection", "gender_draw"),
+    ("fit.py", "FitPlan", "employment_gender"),
+    ("fit.py", "SourcePolicy", "subdivide_nationality"),
+    ("fit.py", "SourcePolicy", "public_sex_worker_anchor"),
 )
 
 
-@pytest.mark.parametrize("field", ["nationality", "gender", "gender_draw"])
-@pytest.mark.parametrize("name", ["FurtherInputs", "Selection", "OtherInputs"])
-@pytest.mark.parametrize("file", ["further.py", "selection.py", "values.py"])
+@pytest.mark.parametrize("field", sorted({field for _, _, field in CALIBRATION_NAMES}))
+@pytest.mark.parametrize(
+    "name", [*sorted({name for _, name, _ in CALIBRATION_NAMES}), "OtherInputs"]
+)
+@pytest.mark.parametrize("file", ["further.py", "selection.py", "fit.py", "values.py"])
 def test_each_calibration_name_is_admitted_in_its_own_file_and_class_only(
     tmp_path: Path, file: str, name: str, field: str
 ) -> None:
@@ -968,7 +979,21 @@ def test_the_calibration_inputs_hold_whole_tables_and_a_state() -> None:
         ("FurtherInputs", "nationality"): "FurtherTable",
         ("FurtherInputs", "gender"): "GenderState",
         ("Selection", "gender_draw"): "str",
+        ("FitPlan", "employment_gender"): "EmploymentGenderSpec | None",
+        ("SourcePolicy", "subdivide_nationality"): "bool",
+        ("SourcePolicy", "public_sex_worker_anchor"): "bool",
     }
+
+
+@pytest.mark.parametrize(
+    "switch", ["subdivide_nationality", "public_sex_worker_anchor"]
+)
+def test_the_two_switches_of_the_source_policy_only_refuse(switch: str) -> None:
+    from eii_custodian.worldgen.calibration import fit
+
+    fit.check_source_policy(fit.SourcePolicy())
+    with pytest.raises(fit.CalibrationFitError):
+        fit.check_source_policy(fit.SourcePolicy(**{switch: True}))
 
 
 SWAP_FILES = tuple(sorted(SWAP_INPUTS))
