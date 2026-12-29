@@ -1,8 +1,9 @@
 """Exact checks work their target out from published rows. Every row is invented."""
 
-from dataclasses import replace
+from dataclasses import fields, replace
 from decimal import Decimal as D
 from fractions import Fraction as F
+from types import SimpleNamespace
 
 import pytest
 from custodian.tests.test_calibration_fit_guards import evaluate
@@ -24,8 +25,8 @@ def _source(**change):
     return replace(chain, **change)
 
 
-def _people(zone, activity, people, housing="family_housing"):
-    work = ("1", "private") if activity == "employed" else (None, None)
+def _people(zone, activity, people, housing="family_housing", sector="private"):
+    work = ("1", sector) if activity == "employed" else (None, None)
     return ResidentCount(zone, housing, activity, *work, people)
 
 
@@ -37,7 +38,7 @@ def _row(municipality, indicator, value, **change):
 CELLS = (
     _people(Z1, "employed", 4),
     _people(Z1, "not_employed_or_student", 3),
-    _people(Z2, "employed", 2, "labour_accommodation"),
+    _people(Z2, "employed", 2, "labour_accommodation", "other"),
     _people(Z3, "employed", 5),
     _people(Z3, "not_employed_or_student", 6),
 )
@@ -208,6 +209,15 @@ def test_a_handed_target_beside_the_rows_refuses(check):
     handed = fit.FixedEvidence(check, (F(1),), (F(1),), declaration=entry)
     with pytest.raises(fit.CalibrationFitError, match=r"^FIT_SPEC_MISSING$"):
         evaluate(_plan(), fit.FitInputs(fixed=(handed,), people=_evidence()))
+
+
+def test_evidence_of_another_kind_refuses():
+    whole = _evidence()
+    look_alike = SimpleNamespace(
+        **{field.name: getattr(whole, field.name) for field in fields(whole)}
+    )
+    with pytest.raises(fit.CalibrationFitError, match=r"^FIT_INPUT$"):
+        _verdict(look_alike)
 
 
 def test_the_evidence_shows_no_number():
