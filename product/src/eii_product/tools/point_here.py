@@ -612,11 +612,10 @@ class _Spot:
         if not {"district", "pub_land_price"} <= self.read.declared:
             return _slot(NO_COVERAGE, NOT_RELEASED, items=[], outlines_disagree=[])
         # One order, by character code, for the answer and for its check: a
-        # database may sort words by its language, and the two would differ.
-        prices = sorted(
-            prices,
-            key=lambda row: (row["district_key"], row["use_category"], row["period"]),
-        )
+        # database may sort words by its language, and the two would differ. An
+        # empty name stands first, so that the check of the rows refuses it.
+        names = ("district_key", "use_category", "period")
+        prices = sorted(prices, key=lambda row: [row[name] or "" for name in names])
         by_key = {row["district_key"]: row for row in districts}
         groups: dict[str, list[Mapping[str, Any]]] = {}
         for row in prices:
