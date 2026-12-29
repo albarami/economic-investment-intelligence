@@ -7,6 +7,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Literal
 
 from eii_core.manifest import by_name, engine_versions_reason
+from eii_core.source_chain import SOURCE_KEYS
 from eii_custodian.conformance.constants import SUPPRESSION_CODES
 from eii_custodian.conformance.marker import MARKER_KEYS
 from eii_custodian.conformance.release_tables import (
@@ -102,16 +103,25 @@ _TABLE_KEYS = frozenset(
     }
 )
 _CONTRACT_KEYS = frozenset({"name", "revision", "feed_sha256", "reference_period"})
-_SOURCE_KEYS = frozenset({"source_id", "url", "licence", "retrieved_on", "sha256"})
+_SOURCE_KEYS = frozenset(SOURCE_KEYS)
+# Decision 0301: only these may be null, and only for a source of these kinds.
+_NULLABLE_SOURCE_KEYS = ("publisher", "title", "licence_basis")
+_UNPUBLISHED_KINDS = frozenset({"synthetic_feed", "simulation_output"})
 _ARTEFACT_KEYS = frozenset({"path", "sha256"})
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _NESTED = ("STRUCT", "LIST", "MAP", "[]")
 
 
-def bind_manifest(document: Json, kind: str, tally: Tally) -> None:
-    """Item shapes, class, grain, schema hash and the three manifest identities."""
+def bind_manifest(
+    document: Json, kind: str, tally: Tally, registry: tuple[Row, ...] = ()
+) -> None:
+    """Item shapes, class, grain, schema hash and the three manifest identities.
+
+    ``registry`` holds the rows of ``source_registry``. A source without a row
+    there counts as a published one.
+    """
     _engines(document.get("engine_versions"), tally)
-    _object_items(document.get("sources"), _SOURCE_KEYS, "SOURCE_ITEM", tally)
+    _source_items(document.get("sources"), kind, registry, tally)
     _object_items(document.get("artefacts"), _ARTEFACT_KEYS, "ARTEFACT_ITEM", tally)
     _listed_inputs(document, tally)
     _table_items(document.get("tables"), tally)
@@ -169,6 +179,52 @@ def _object_items(
     for item in value:
         if not isinstance(item, dict) or set(item) != keys:
             tally.once("DAT-80", reason)
+
+
+def _source_items(
+    value: object, kind: str, registry: tuple[Row, ...], tally: Tally
+) -> None:
+    """Decision 0301: each entry holds the eight names, and a published source
+    holds no null and no empty text where the source chain of core refuses one.
+    """
+    if not isinstance(value, list):
+        return
+    kinds: dict[str, set[str]] = {}
+    for row in registry:
+        kinds.setdefault(row.get("source_id", ""), set()).add(row.get("kind", ""))
+    for item in value:
+        if not isinstance(item, dict) or set(item) != _SOURCE_KEYS:
+            tally.once("DAT-80", "SOURCE_ITEM")
+        elif _published(item.get("source_id"), kind, kinds) and _incomplete(item):
+            tally.once("DAT-80", "SOURCE_ITEM")
+
+
+def _published(source: object, kind: str, kinds: dict[str, set[str]]) -> bool:
+    """False only where nobody published the source (decision 0301, item 4).
+
+    That takes a protected release and an id whose every registry row is a
+    synthetic feed or a simulation output.
+    """
+    if kind != "protected" or not isinstance(source, str):
+        return True
+    found = kinds.get(source)
+    if found is None:
+        return True
+    return not found <= _UNPUBLISHED_KINDS
+
+
+def _incomplete(item: dict[str, object]) -> bool:
+    """A null in one of the three names, or a text that may not be empty.
+
+    The texts follow ``eii_core.source_chain``: ``licence`` or
+    ``licence_basis`` may be empty when the other is not.
+    """
+    if any(item.get(name) is None for name in _NULLABLE_SOURCE_KEYS):
+        return True
+    if item.get("licence") == "" and item.get("licence_basis") == "":
+        return True
+    texts = ("publisher", "title", "url", "source_id")
+    return any(item.get(name) == "" for name in texts)
 
 
 def _table_items(value: object, tally: Tally) -> None:

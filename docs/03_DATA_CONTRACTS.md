@@ -1577,7 +1577,13 @@ full code commit. The input schema and operator sequence are in document 13,
 table, fact shape, Public-only restriction or manifest identity rule.
 Its lists:
 `tables` (`{name, file, provenance_class, sha256, row_count, schema_sha256, grain}`), `sources`
-(`{source_id, url, licence, retrieved_on, sha256}`) and `artefacts` (`{path, sha256}`). The complete
+(`{source_id, url, licence, retrieved_on, sha256}`) and `artefacts` (`{path, sha256}`). Under
+[decision 0301](decisions/0301-the-source-entry-of-a-release-names-its-publisher-title-and-basis.md)
+an entry of `sources` holds three more fields, `publisher`, `title` and `licence_basis`, and every
+entry states all eight. Each of the three is a text, or null only in a `protected` release for a
+source whose `kind` in `source_registry` is `synthetic_feed` or `simulation_output`; for every other
+source an empty `publisher`, `title` or `url` is refused, and so are `licence` and `licence_basis`
+when both are empty. The complete
 `artefacts` inventory and every artefact digest participate in the release identity.
 For a G1-applicable Public-only assembly, that inventory includes exactly one
 `artefacts/reports/layer_withholding.json` entry, whose lowercase SHA-256 covers the

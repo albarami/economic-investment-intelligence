@@ -334,6 +334,9 @@ def test_source_sha_and_date_and_a_manifest_prefix(tmp_path: Path) -> None:
             "licence": "stand-in",
             "retrieved_on": "2026-02-31",
             "sha256": "AB" * 32,
+            "publisher": "stand-in publisher",
+            "title": "stand-in dataset",
+            "licence_basis": "owner_decision",
         }
     ]
     finish_manifest(document)
