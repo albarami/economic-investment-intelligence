@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import ast
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -274,7 +276,7 @@ SIGNAL_SITES: dict[tuple[str, str], tuple[int, str]] = {
     ),
     ("scripts/commands/database.py", "os.killpg"): (
         1,
-        "Only after communicate timed out, before any collection, in the owning thread.",
+        "returncode is None at the group signal; the owning thread has not collected it.",
     ),
     ("scripts/operations/deploy.py", "process.terminate"): (
         5,
@@ -298,7 +300,7 @@ SIGNAL_SITES: dict[tuple[str, str], tuple[int, str]] = {
     ),
     ("scripts/preflight_proc.py", "os.killpg"): (
         1,
-        "Only after communicate timed out, before any collection, in the owning thread.",
+        "returncode is None at the group signal; the owning thread has not collected it.",
     ),
     ("scripts/run_tests_exec.py", "os.killpg"): (
         2,
@@ -410,7 +412,11 @@ SIGNAL_SITES: dict[tuple[str, str], tuple[int, str]] = {
     ),
     ("web/scripts/dev-server-process.mjs", "child.kill"): (
         2,
-        "Node ChildProcess.kill uses its live native handle, cleared during collection.",
+        "Start ticks captured at spawn are compared immediately before each signal.",
+    ),
+    ("web/scripts/tests/check-stop-child.node-test.mjs", "child.kill"): (
+        2,
+        "Only test-started children, checked before fixture cleanup.",
     ),
     ("web/scripts/tests/check-stop-child.node-test.mjs", "kill"): (
         2,
@@ -466,18 +472,61 @@ def tracked_sources(root: Path) -> list[Path]:
     ]
 
 
-def signal_sites(root: Path, files: list[Path]) -> dict[tuple[str, str], int]:
-    import re
+def command_texts(file: Path, text: str) -> list[str]:
+    """Read command literals, excluding source comments and Python docstrings."""
+    if file.suffix == ".py":
+        try:
+            tree = ast.parse(text)
+        except SyntaxError:
+            return []
+        prose = {
+            id(node.value)
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)
+        }
+        return [
+            node.value
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Constant)
+            and isinstance(node.value, str)
+            and id(node) not in prose
+        ]
+    if file.suffix in {".sh", ""}:
+        return [
+            line
+            for line in text.splitlines()
+            if not line.lstrip().startswith(("#", "//"))
+        ]
+    tokens = re.compile(
+        r"""//[^\n]*|/\*[\s\S]*?\*/|'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)"|`((?:\\.|[^`\\])*)`"""
+    )
+    return [
+        value
+        for match in tokens.finditer(text)
+        for value in match.groups()
+        if value is not None
+    ]
 
+
+def signal_sites(root: Path, files: list[Path]) -> dict[tuple[str, str], int]:
     pattern = re.compile(
         r"\b((?:\w+\.)*(?:\w*killpg|kill|send_signal|pidfd_send_signal|terminate))\s*\("
     )
-    shell = re.compile(r"\bkill\s+-[A-Za-z0-9]+\b")
+    shell = re.compile(
+        r"(?:^|[;\n|&])\s*kill\s+"
+        r"(?:-[A-Za-z0-9]+\s+)*"
+        r"""(?:["']?(?:-?[0-9]+|\$\$|\$[A-Za-z_][A-Za-z0-9_]*|%[0-9]+)["']?)"""
+        r"(?=\s|[;|&)]|$)"
+    )
     found: dict[tuple[str, str], int] = {}
     for file in files:
         text = file.read_text()
         calls = [match[1] for match in pattern.finditer(text)]
-        calls.extend("shell:kill" for _ in shell.finditer(text))
+        calls.extend(
+            "shell:kill"
+            for command in command_texts(file, text)
+            for _ in shell.finditer(command)
+        )
         for callee in calls:
             key = (file.relative_to(root).as_posix(), callee)
             found[key] = found.get(key, 0) + 1
@@ -504,3 +553,51 @@ class SignalInventory(unittest.TestCase):
                 signal_sites(root, [file]), {("invented.mjs", "process.kill"): 1}
             )
             self.assertNotIn(("invented.mjs", "process.kill"), SIGNAL_SITES)
+
+    def test_X3_shell_commands_and_prose(self) -> None:
+        forms = ("123", "$PID", '"$PID"', "%1")
+        suffixes = (".py", ".mjs", ".js", ".ts", ".sh", "")
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for suffix in suffixes:
+                file = root / ("invented" + suffix if suffix else "eii")
+                for option in ("", "-9 ", "-TERM "):
+                    for target in forms:
+                        command = "kill " + option + target
+                        text = (
+                            command
+                            if suffix in (".sh", "")
+                            else "run(" + repr(command) + ")"
+                        )
+                        with self.subTest(suffix=suffix, command=command):
+                            file.write_text(text + "\n")
+                            key = (file.name, "shell:kill")
+                            self.assertEqual(signal_sites(root, [file]), {key: 1})
+                            self.assertNotIn(key, SIGNAL_SITES)
+                for text in (
+                    "# kill -9 is mentioned in a comment",
+                    "// kill -9 is mentioned in a comment",
+                    "'a message mentions kill -9 or kill 123'",
+                    '"""A document says kill -9 or kill "$PID"."""',
+                    "'skill 123; killer 123'",
+                ):
+                    with self.subTest(suffix=suffix, prose=text):
+                        file.write_text(text + "\n")
+                        self.assertEqual(signal_sites(root, [file]), {})
+
+    @given(
+        number=st.integers(min_value=2, max_value=999999),
+        option=st.sampled_from(("", "-9 ", "-TERM ")),
+    )
+    @settings(deadline=None)
+    def test_X3_generated_command_is_seen_but_message_is_not(
+        self, number: int, option: str
+    ) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            file = root / "invented.py"
+            command = "kill " + option + str(number)
+            file.write_text("run(" + repr(command) + ")")
+            self.assertEqual(signal_sites(root, [file]), {(file.name, "shell:kill"): 1})
+            file.write_text("print(" + repr("a message about " + command) + ")")
+            self.assertEqual(signal_sites(root, [file]), {})

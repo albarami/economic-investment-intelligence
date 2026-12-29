@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import os
 import stat
+import subprocess
 import sys
 import tempfile
 import time
 import unittest
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -21,6 +23,97 @@ import preflight_proc as proc
 
 class ChildRunner(unittest.TestCase):
     """run_child time limits, environments and the closed command table."""
+
+    def test_X2_collected_timeout_withholds_signal_and_reports_descendants(
+        self,
+    ) -> None:
+        child = mock.Mock(pid=42, returncode=0)
+        child.communicate.side_effect = [
+            subprocess.TimeoutExpired("invented", 0.1),
+            (b"out", b"err"),
+        ]
+        with (
+            mock.patch.object(proc, "_kill_group") as send,
+            mock.patch.object(subprocess, "Popen", return_value=child),
+        ):
+            result = proc.run_child(
+                "pg_isready", ["-h", "h", "-p", "1", "-t", "5"], {}, Path(), limit=0.1
+            )
+        send.assert_not_called()
+        self.assertTrue(result.timed_out)
+        self.assertIn(
+            "process already collected; descendants may remain", result.stderr
+        )
+        self.assertTrue(result.stderr.startswith("err"))
+
+    def test_X2_real_timeout_signals_once_before_collection(self) -> None:
+        popen = subprocess.Popen
+        children: list[subprocess.Popen[bytes]] = []
+        real_send = proc._kill_group
+        for leader_sleep, leader_state in ((60.0, "S"), (0.0, "Z")):
+            with self.subTest(leader_state=leader_state):
+                with tempfile.TemporaryDirectory() as tmp:
+                    folder = Path(tmp)
+                    pid_file = folder / "grandchild.pid"
+                    program = stubs.write_stub(
+                        folder,
+                        "pg_isready",
+                        sleep=leader_sleep,
+                        grandchild=True,
+                        pid_file=pid_file,
+                    )
+                    children.clear()
+
+                    def start(
+                        argv: list[str], **kwargs: Any
+                    ) -> subprocess.Popen[bytes]:
+                        child: subprocess.Popen[bytes] = popen(argv, **kwargs)
+                        children.append(child)
+                        return child
+
+                    def send(pid: int, state: str = leader_state) -> None:
+                        self.assertIsNone(children[0].returncode)
+                        self.assertEqual(pid, children[0].pid)
+                        self.assertEqual(
+                            Path(f"/proc/{pid}/stat")
+                            .read_text()
+                            .rpartition(")")[2]
+                            .split()[0],
+                            state,
+                            "leader must match the live or exited fixture state",
+                        )
+                        real_send(pid)
+
+                    with (
+                        mock.patch.object(subprocess, "Popen", side_effect=start),
+                        mock.patch.object(
+                            proc, "_kill_group", side_effect=send
+                        ) as sent,
+                    ):
+                        result = proc.run_child(
+                            str(program),
+                            ["-h", "h", "-p", "1", "-t", "5"],
+                            {"PATH": str(folder)},
+                            folder,
+                            limit=0.5,
+                        )
+                    sent.assert_called_once_with(children[0].pid)
+                    self.assertTrue(result.timed_out)
+                    record = own.remember(pid_file)
+                    self.assertIsNotNone(record.start)
+                    try:
+                        fields = (
+                            Path(f"/proc/{record.pid}/stat")
+                            .read_text()
+                            .rpartition(")")[2]
+                            .split()
+                        )
+                    except FileNotFoundError:
+                        fields = []
+                    self.assertTrue(
+                        not fields or fields[19] != record.start or fields[0] == "Z",
+                        "descendant survived the group signal",
+                    )
 
     def test_real_limit_kills_sleeping_child(self) -> None:
         """P01: default limit ends a long sleep."""

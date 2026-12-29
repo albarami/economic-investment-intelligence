@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
+import { readStart } from './process-start.mjs';
 
 const PARENT_ENV_NAMES = ['PATH', 'TMPDIR', 'LANG'];
 const STOP_WAIT_MS = 5000;
@@ -123,6 +124,11 @@ export function startChild({ bin, args, cwd, env }) {
     env,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
+  try {
+    child.processStart = readStart(child.pid);
+  } catch {
+    child.processStart = null;
+  }
   let output = '';
   child.stdout.on('data', (chunk) => {
     output += chunk.toString('utf8');
@@ -135,7 +141,12 @@ export function startChild({ bin, args, cwd, env }) {
 
 export async function stopChild(child) {
   if (!child || child.exitCode !== null || child.signalCode !== null) return;
-  child.kill('SIGTERM');
+  if (child.processStart == null) {
+    throw ruleError(
+      'child start time unavailable; refusing to signal by number',
+    );
+  }
+  if (readStart(child.pid) === child.processStart) child.kill('SIGTERM');
   await new Promise((resolve) => {
     if (child.exitCode !== null || child.signalCode !== null) {
       resolve();
@@ -153,7 +164,7 @@ export async function stopChild(child) {
     child.once('exit', onExit);
   });
   if (child.exitCode === null && child.signalCode === null) {
-    child.kill('SIGKILL');
+    if (readStart(child.pid) === child.processStart) child.kill('SIGKILL');
     await new Promise((resolve) => {
       if (child.exitCode !== null || child.signalCode !== null) resolve();
       else child.once('exit', () => resolve());
