@@ -14,6 +14,8 @@ from eii_custodian.publicdata.places.review import review_file_spec
 
 from .build import FrameResult, read_cached
 from .census import census_rows, validate_tables, workbook_rows
+from .census_people import TABLE as PEOPLE_TABLE
+from .census_people import people_rows, validate_people_table, zone_people_report
 from .checks import FrameError
 from .crosswalk import (
     check_municipality_names,
@@ -178,6 +180,23 @@ def build_live_frame(
             "pub_population_municipality",
         )
         report.extend(ignored)
+    tables[PEOPLE_TABLE] = []
+    if "census_hh_type_2020" in sources:
+        payload, _ = read_cached(
+            cache,
+            entries["census_hh_type_2020"],
+            digest=selections.get(entries["census_hh_type_2020"].key, ""),
+        )
+        names = load_municipality_names(review, {m.key for m in municipalities})
+        tables[PEOPLE_TABLE], ignored = people_rows(
+            entries["census_hh_type_2020"],
+            payload,
+            names,
+            sources["census_hh_type_2020"]["retrieved_utc"],
+            output / "build_report.json" if output is not None else None,
+        )
+        report.extend(ignored)
+    report.extend(zone_people_report())
     if "est_census" in sources:
         payload, _ = read_cached(
             cache,
@@ -218,6 +237,7 @@ def build_live_frame(
             "district_key": {d.key for d in districts},
         },
     )
+    validate_people_table(tables, {m.key for m in municipalities})
     report.append("frame: partial; place points remain")
     return FrameResult(
         tables,

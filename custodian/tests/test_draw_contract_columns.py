@@ -48,6 +48,7 @@ PHASE_TABLES = {
         "municipality",
         "pub_census_district",
         "pub_census_national",
+        "pub_census_night_people",
         "pub_census_zone",
         "pub_night_lights",
         "pub_place",

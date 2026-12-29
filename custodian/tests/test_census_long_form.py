@@ -553,6 +553,14 @@ def restore_dated_event_declaration(rows) -> None:
     calendars[0]["release_tables"] = []
 
 
+def restore_census_people_declaration(rows) -> None:
+    """Assert the census-night table declaration before the historical comparison."""
+    matches = [row for row in rows if row["key"] == "census_hh_type_2020"]
+    assert len(matches) == 1
+    assert matches[0]["release_tables"] == ["pub_census_night_people"]
+    matches[0]["release_tables"] = []
+
+
 def restore_grid_cell_declaration(rows) -> None:
     """Verify the one grid declaration before comparing with the pre-grid registry."""
     hdx = [row for row in rows if row["key"] == "bnd_hdx"]
@@ -567,6 +575,7 @@ def test_n1_registry_exact_long_shape_and_other_rows_unchanged():
     restore_weekly_property_counts_2026_12_18(rows)
     restore_grid_cell_declaration(rows)
     restore_dated_event_declaration(rows)
+    restore_census_people_declaration(rows)
     for change in APPROVED_FIELD_CHANGES:
         label = f"{change.row_key}.{change.field}"
         matches = [row for row in rows if row["key"] == change.row_key]
