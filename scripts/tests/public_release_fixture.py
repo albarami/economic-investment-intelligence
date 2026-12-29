@@ -12,6 +12,7 @@ from typing import Any
 from unittest import mock
 from urllib.parse import quote
 
+from eii_core.calc.public_series import C2_CALENDAR, bulk_months
 from eii_core.manifest import CATALOGUE, ColumnSpec, by_name
 from eii_core.source_chain import SOURCE_KEYS
 from eii_custodian.release import public_only
@@ -265,6 +266,36 @@ def fixture_tables() -> tuple[TableWrite, ...]:
         rows = _rows(name, tuple(columns))
         tables.append(TableWrite(name, tuple(columns), rows))
     return tuple(tables)
+
+
+def flagged_cancellations(
+    rows: Sequence[Mapping[str, object]],
+) -> tuple[dict[str, object], ...]:
+    """Cancelled-licence rows whose flags the core computes from these rows.
+
+    A placeholder period of a generic invented row becomes a real month.
+    """
+    dated = [
+        {**row, "period": row["period"] if row["period"] in C2_CALENDAR else "2024-09"}
+        for row in rows
+    ]
+    months: dict[str, Decimal] = {}
+    for row in dated:
+        month = str(row["period"])
+        count = Decimal(str(row["cancelled_count"]))
+        months[month] = months.get(month, Decimal(0)) + count
+    flagged = bulk_months(months)
+    return tuple({**row, "bulk_month": row["period"] in flagged} for row in dated)
+
+
+def release_ready(tables: Sequence[TableWrite]) -> tuple[TableWrite, ...]:
+    """The same tables, with the cancelled-licence rows a release build accepts."""
+    return tuple(
+        TableWrite(table.name, table.columns, flagged_cancellations(table.rows))
+        if table.name == "pub_licence_cancelled"
+        else table
+        for table in tables
+    )
 
 
 def _opening_map(table: TableWrite) -> TableWrite:

@@ -15,6 +15,7 @@ from hypothesis import strategies as st
 from hypothesis.errors import NoSuchExample
 from public_assembly_fixture import dump, inputs
 
+from eii_core.calc.public_series import C2_CALENDAR
 from eii_core.manifest import CATALOGUE, schema_document
 from eii_custodian.release import producer
 from eii_custodian.release.assembly import decode
@@ -701,6 +702,26 @@ def land_price_rows(draw):
     return [dict.fromkeys(fields) | row for row in rows]
 
 
+@st.composite
+def cancelled_rows(draw):
+    """Invented monthly cancellations; the core computes every flag."""
+    rows = draw(typed_rows())
+    for row in rows:
+        row.update(
+            municipality_code="INVENTED-municipality",
+            activity_code="INVENTED-activity",
+            period=draw(st.sampled_from(C2_CALENDAR)),
+            cancelled_count=draw(st.integers(0, 1000)),
+        )
+    return [dict(row) for row in fixture.flagged_cancellations(rows)]
+
+
+_ROW_FORMS = {
+    "pub_land_price": land_price_rows,
+    "pub_licence_cancelled": cancelled_rows,
+}
+
+
 def table_form(name, phase):
     """The row strategy and the closed refusal for an excluded table/phase."""
     exclusions = {
@@ -714,9 +735,7 @@ def table_form(name, phase):
             "frame": "producer_chain_incomplete"
         },
     }
-    return (
-        land_price_rows if name == "pub_land_price" else typed_rows
-    ), exclusions.get(name, {}).get(phase)
+    return _ROW_FORMS.get(name, typed_rows), exclusions.get(name, {}).get(phase)
 
 
 _PUBLIC = [
@@ -857,6 +876,40 @@ def test_land_price_generic_row_is_refused_through_the_draft(phase):
     check = test_any_phase_record_set_drafts_a_spec_the_producer_accepts.hypothesis.inner_test
     with pytest.raises(ValueError, match=r"\Aguide_price_form_invalid\Z"):
         check({phase: {"pub_land_price": [{"c0": False}]}})
+
+
+@pytest.mark.parametrize("phase", _PHASES)
+def test_cancelled_generic_row_is_refused_through_the_draft(phase):
+    check = test_any_phase_record_set_drafts_a_spec_the_producer_accepts.hypothesis.inner_test
+    with pytest.raises(ValueError, match=r"\Acolumn_mismatch\Z"):
+        check({phase: {"pub_licence_cancelled": [{"c0": False}]}})
+
+
+@pytest.mark.parametrize("phase", _PHASES)
+@pytest.mark.parametrize("form", ["bulk", "ordinary", "mixed"])
+def test_draw_reaches_each_cancelled_flag_and_a_turned_flag_is_refused(phase, form):
+    assert "pub_licence_cancelled" in _PUBLIC
+
+    def contains_form(phases):
+        rows = phases.get(phase, {}).get("pub_licence_cancelled", [])
+        flags = {row["bulk_month"] for row in rows}
+        return (
+            flags == {"bulk": {True}, "ordinary": {False}, "mixed": {True, False}}[form]
+        )
+
+    phases = find(
+        table_phase("pub_licence_cancelled"),
+        contains_form,
+        settings=settings(
+            max_examples=2000, database=None, derandomize=True, deadline=None
+        ),
+    )
+    check = test_any_phase_record_set_drafts_a_spec_the_producer_accepts.hypothesis.inner_test
+    check(phases)
+    row = phases[phase]["pub_licence_cancelled"][0]
+    row["bulk_month"] = not row["bulk_month"]
+    with pytest.raises(ValueError, match=r"\Abulk_month_mismatch\Z"):
+        check(phases)
 
 
 @pytest.mark.parametrize("phase", _PHASES)

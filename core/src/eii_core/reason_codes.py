@@ -345,6 +345,7 @@ CODES = frozenset(
         "basemap_missing_replays_missing",
         "basemap_name",
         "bootstrap_reused",
+        "bulk_month_mismatch",
         "candidate_written_approval_missing",
         "cannot be parsed",
         "capture_path",
