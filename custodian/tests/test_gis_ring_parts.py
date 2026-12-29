@@ -160,7 +160,10 @@ def test_outline_tables():
         layers.parcel_rows([parcel]),
         layers.zoning_rows([layer]),
         layers.rail_rows([{**layer, "layer_id": 1}]),
-        layers.health_rows([{**layer, "geometry": "polygon"}]).rows,
+        layers.health_rows(
+            [{**layer, "geometry": "polygon", "service_path": "/SYN/AREAS"}],
+            {"gis_phcc_areas": "/SYN/AREAS"},
+        ).rows,
     ]
     kinds = [from_wkb(row["geometry"]).geom_type for (row,) in rows]
     assert kinds == ["MultiPolygon"] * 4

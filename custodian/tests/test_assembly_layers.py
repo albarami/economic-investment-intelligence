@@ -117,6 +117,21 @@ _GIS_TABLES = (
 )
 
 
+_HEALTH_PATHS = {
+    "gis_phcc": "/server/rest/services/Vector/PHCC_LOCATION_2026/MapServer",
+    "gis_phcc_areas": "/server/rest/services/Vector/PHCC_CATCHMENT_2026_Q/MapServer",
+}
+
+
+def _lineage_rows(row):
+    """The rows of one branch: the health centres come with their service areas."""
+    if row.source_id != "gis_phcc":
+        return (row,)
+    areas = [r for r in load_registry() if r.source_id == "gis_phcc_areas"]
+    assert len(areas) == 1, "the registry has no row of its own for the service areas"
+    return (row, areas[0])
+
+
 def _lineage_layers(source):
     from custodian.tests.test_gis_layers import _load, _square
 
@@ -164,6 +179,18 @@ def _lineage_layers(source):
         layer["layer_id"] = 2
     if source == "gis_phcc":
         layer["geometry"] = "point"
+        layer["service_path"] = _HEALTH_PATHS["gis_phcc"]
+        return [
+            layer,
+            {
+                "layer_name": "PHCC.PHCC_CATCHMENT_2026_Q",
+                "service_path": _HEALTH_PATHS["gis_phcc_areas"],
+                "geometry": "polygon",
+                "features": [
+                    {"attributes": {"ENAME": "SYN AREA"}, "geometry": _square()}
+                ],
+            },
+        ]
     return [layer]
 
 
@@ -174,7 +201,8 @@ def test_gis_parser_branch_binds_its_table_rows_and_entry_key(tmp_path, source, 
     row = next(row for row in load_registry() if row.source_id == source)
     layers = _lineage_layers(source)
     digest = write_cached(tmp_path, row, json.dumps({"layers": layers}).encode()).stem
-    build = context(tmp_path, (row,))
+    keys = {bound.key for bound in _lineage_rows(row)}
+    build = context(tmp_path, _lineage_rows(row))
     build.selected = {row.key: digest}
     decoy = entry(source="invented_decoy")
     build.receipts = {row.key: receipt(row), decoy.key: receipt(decoy)}
@@ -200,7 +228,7 @@ def test_gis_parser_branch_binds_its_table_rows_and_entry_key(tmp_path, source, 
         "gis_parcels": lambda: gis.parcel_rows(features),
         "gis_zoning": lambda: gis.zoning_rows(layers),
         "gis_rail": lambda: gis.rail_rows(layers),
-        "gis_phcc": lambda: list(gis.health_rows(layers).rows),
+        "gis_phcc": lambda: list(gis.health_rows(layers, _HEALTH_PATHS).rows),
         "gis_poi_comm": lambda: gis.poi_rows(features, grid),
         "gis_land_price": lambda: gis.land_price_rows(
             features, row.url, as_of=as_of_from_receipt(build.receipts[row.key])
@@ -214,8 +242,8 @@ def test_gis_parser_branch_binds_its_table_rows_and_entry_key(tmp_path, source, 
     assert table in build.tables
     assert build.tables[table]
     assert build.tables[table] == expected
-    assert build.table_sources[table] == {row.key}
-    assert build.source_tables[row.key] == [table]
+    assert build.table_sources[table] == keys
+    assert [build.source_tables[key] for key in sorted(keys)] == [[table]] * len(keys)
     assert decoy.key not in build.table_sources[table]
     assert table not in build.source_tables.get(decoy.key, [])
     stored = json.loads((tmp_path / "assembly/gis_property_singles.json").read_text())

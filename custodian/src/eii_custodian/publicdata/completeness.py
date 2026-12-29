@@ -19,9 +19,12 @@ from eii_custodian.publicdata.fetch.receipts import sidecar_for
 from eii_custodian.publicdata.fetch.registry import (
     _SKIP_LICENCE,
     _SKIP_TERMS,
+    HELD_LAYERS,
     Entry,
     RegistryError,
     citation_sibling,
+    held_layer_rows,
+    held_skip_reason,
 )
 from eii_custodian.publicdata.fetch.relabels import (
     ReceiptRelabelError,
@@ -55,7 +58,8 @@ _VARIABLE = frozenset(
 FORBIDDEN = frozenset({"traffic_tomtom_flow", "traffic_tomtom_range", "tiles3d_google"})
 # Source identities, not fetch evidence: decisions 0023, 0040, 0046; doc 04 §2.
 TASK_SOURCES = frozenset(
-    "fdi_projects investqa_pages gis_land_price gis_rail gis_phcc gis_landmarks "
+    "fdi_projects investqa_pages gis_land_price gis_rail gis_phcc gis_phcc_areas "
+    "gis_landmarks "
     "gis_locator gis_zoning gis_address gis_parcels gis_poi_comm gis_boundaries "
     "gis_municipalities gis_districts "
     "gis_context gis_imagery_history bldg_3dglobfp bldg_wsf3d bank_credit_act "
@@ -68,6 +72,8 @@ TASK_SOURCES = frozenset(
     "events_qncc suppliers_tawteen manateq_tariffs monaqasat_classified "
     "schools_private_directory awards_owner_scrape".split()
 )
+# What a held layer's receipt shares with the receipt of the body that holds it.
+_HELD_BODY = ("sha256", "retrieved_utc")
 Record = list[dict[str, str]]
 
 
@@ -317,6 +323,11 @@ def in_use(
     )
 
 
+def _held_marker(row: Entry) -> bool:
+    """True for a row of the closed list that carries its one skip reason."""
+    return row.key in HELD_LAYERS and row.skip_reason == held_skip_reason(row.key)
+
+
 def register_in_use(row: Entry, receipts: Mapping[str, Mapping[str, object]]) -> bool:
     """A register file row is in use through its reviewed projection receipt.
 
@@ -350,6 +361,30 @@ def register_in_use(row: Entry, receipts: Mapping[str, Mapping[str, object]]) ->
             isinstance(receipt.get(name), str) and str(receipt[name]).strip()
             for name in ("publisher", "dataset", "licence_id", "licence_basis")
         )
+    )
+
+
+def held_layer_in_use(
+    row: Entry, entries: Sequence[Entry], receipts: Mapping[str, Mapping[str, object]]
+) -> bool:
+    """A held layer's row is in use through the receipt bound from its holder.
+
+    The ``held_with_<holder>`` dispatch marker is not an evidence absence: the
+    layer is read with its holder and has no snapshot of its own. It is in use
+    only when the assembly has bound it to the held body: the pair fits the
+    closed list, its receipt is the writer's sidecar under its own identity,
+    and that receipt names the hash and the retrieval of the holder's receipt.
+    """
+    try:
+        own, holder = held_layer_rows(row.key, entries)
+    except RegistryError:
+        return False
+    receipt, held = receipts.get(own.key), receipts.get(holder.key)
+    return (
+        isinstance(receipt, Mapping)
+        and isinstance(held, Mapping)
+        and receipt_valid(own, receipt)
+        and all(receipt.get(name) == held.get(name) for name in _HELD_BODY)
     )
 
 
@@ -394,6 +429,17 @@ def check(
     components = component_keys or {}
     ids = {row.source_id for row in entries}
     keys = {row.key for row in entries}
+    # A held layer and the row that holds its body stand or fall together: a
+    # registry with only one of the two, or with a pair that does not fit the
+    # closed list, is refused. The pack names each of them at its own entry.
+    for held, (holder, _path) in sorted(HELD_LAYERS.items()):
+        if (held in ids) != (holder in ids):
+            fail(held, "source_completeness: held layer without its pair")
+        elif held in ids:
+            try:
+                held_layer_rows(held, entries)
+            except RegistryError:
+                fail(held, "source_completeness: held layer pair")
     for source in sorted(
         (set(pack.sources) | set(inventory)) - forbidden - REGISTER_IDS
     ):
@@ -483,8 +529,14 @@ def check(
                 fail(row.key, "source_completeness: evidence for omitted source")
             else:
                 record.append({"id": row.key, **profile_absence(omitted[row.key])})
-        elif row.kind == "register_file":
-            if not register_in_use(row, receipts):
+        elif row.kind == "register_file" or _held_marker(row):
+            # A dispatch marker, never an absence: in use when bound, else failed.
+            bound = (
+                register_in_use(row, receipts)
+                if row.kind == "register_file"
+                else held_layer_in_use(row, entries, receipts)
+            )
+            if not bound:
                 fail(row.key, "source_receipt_missing: missing or invalid receipt")
             elif set(outputs.get(row.key, ())) != set(row.release_tables):
                 fail(row.key, "source_completeness: output tables")

@@ -377,6 +377,8 @@ LAYER_IDS = {
     "gis_land_price": 0,
     "gis_rail": 2,
     "gis_phcc": 1,
+    # Held in the body of gis_phcc and never requested by itself.
+    "gis_phcc_areas": 1,
     "gis_landmarks": 0,
     "gis_zoning": 1,
     "gis_address": 0,
@@ -1067,7 +1069,10 @@ def test_registry_counts_follow_decision_0026() -> None:
         + stac_item_count
         + 4
         + 12
+        + 1
     )  # S2-T27 R8b adds twelve siblings; main adds the second GBA file; S2-P53-cit adds 70 citation pages.
+    # The last + 1: the service areas of the health centres have a row of their
+    # own (gis_phcc_areas), an owner-decision row like the row of the centres.
     assert not any(entry.licence_basis == "none_stated" for entry in entries)
     owners = [entry for entry in entries if entry.licence_basis == "owner_decision"]
     # S2-T28 moves exactly these advisor-confirmed CC BY rows to dataset basis.
@@ -1078,9 +1083,10 @@ def test_registry_counts_follow_decision_0026() -> None:
     # S2-T06: two owner-decision venue citation pages.
     assert (
         len(owners)
-        == 26 + 13 + 3 + 4 - 3 + 8 + 1 - 2 - 1 + 2 + 1 - 2 + 51 + 2 + 2 + 12 - 1
+        == 26 + 13 + 3 + 4 - 3 + 8 + 1 - 2 - 1 + 2 + 1 - 2 + 51 + 2 + 2 + 12 - 1 + 1
     )  # S2-T49 files; S2-T48 company web; S2-P53-cit non-open citation pages;
     # S2-T26: ilostat_qat moves from owner_decision to portal_terms.
+    # The last + 1: gis_phcc_areas, on the basis of the row of the centres.
     assert {
         entry.key
         for entry in entries

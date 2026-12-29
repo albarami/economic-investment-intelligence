@@ -3,11 +3,17 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import asdict
 from typing import TYPE_CHECKING, Any
 
-from eii_custodian.publicdata.fetch.registry import COLLECTED_FAMILIES
+from eii_custodian.publicdata.fetch.registry import (
+    COLLECTED_FAMILIES,
+    HELD_LAYERS,
+    Entry,
+    RegistryError,
+    held_layer_rows,
+)
 
 from .assembly import AssemblyError
 
@@ -63,6 +69,11 @@ def build_layers(build: Production) -> dict[str, list[dict[str, object]]]:
     from .singles.families import family_table_name, parse_family_rows
     from .singles.tenders import publish_tenders, rows_from_pages
 
+    if HELD_LAYERS.keys() & build.selected.keys():
+        # A held layer is read from the body of its holder. Its row carries a
+        # skip reason, so the check of the selections passes a snapshot pinned
+        # for it unseen; it is refused here and never read in its place.
+        raise AssemblyError("snapshot_selection_invalid")
     grid = build.needed_frame().tables["grid_cell"]
     deals: list[Deal] = []
     identifiers: set[str] = set()
@@ -83,7 +94,9 @@ def build_layers(build: Production) -> dict[str, list[dict[str, object]]]:
         "gis_rail": ("pub_rail_plan", rail_rows),
         "gis_phcc": (
             "pub_health_centre",
-            lambda layers: list(health_rows(layers).rows),
+            lambda layers: list(
+                health_rows(layers, _health_services(build.entries)).rows
+            ),
         ),
         "gis_landmarks": (
             "gazetteer",
@@ -114,7 +127,8 @@ def build_layers(build: Production) -> dict[str, list[dict[str, object]]]:
                 build.table_sources[table].add(entry.key)
                 build.source_tables.setdefault(entry.key, []).append(table)
             else:
-                build.table(table, rows, (entry.key,))
+                held = _bind_held_layers(build, entry, layers)
+                build.table(table, rows, (entry.key, *held))
         elif source == "gis_land_price":
             from .property.price_as_of import as_of_from_receipt, require_price_as_of
 
@@ -300,6 +314,47 @@ def build_layers(build: Production) -> dict[str, list[dict[str, object]]]:
     for table in sorted(family_rows):
         build.table(table, family_rows[table], tuple(sorted(family_sources[table])))
     return bulletin_coverage
+
+
+def _health_services(entries: Sequence[Entry]) -> dict[str, str]:
+    """The service path of each health source, from the registry pair."""
+    from urllib.parse import urlsplit
+
+    try:
+        areas, centres = held_layer_rows("gis_phcc_areas", entries)
+    except RegistryError as error:
+        raise AssemblyError("assembly_lineage_missing") from error
+    return {
+        centres.key: urlsplit(centres.url).path,
+        areas.key: HELD_LAYERS[areas.key][1],
+    }
+
+
+def _bind_held_layers(
+    build: Production, holder: Entry, layers: list[dict[str, Any]]
+) -> tuple[str, ...]:
+    """Bind each layer held in this body to the holder's verified receipt.
+
+    A held layer has no snapshot of its own. Its receipt is derived here from
+    the receipt that covers the held body, or the build is refused; it is
+    never left on the holder's source.
+    """
+    from .gis.layers import held_layer_receipt
+
+    bound = []
+    for key in sorted(
+        k for k, (parent, _) in HELD_LAYERS.items() if parent == holder.key
+    ):
+        try:
+            entry, _ = held_layer_rows(key, build.entries)
+        except RegistryError as error:
+            raise AssemblyError("assembly_lineage_missing") from error
+        build.receipts[key] = held_layer_receipt(
+            entry, holder, build.receipts[holder.key], layers
+        )
+        build.selection_reads[key] = build.selection_reads[holder.key]
+        bound.append(key)
+    return tuple(bound)
 
 
 def _land_name(value: object) -> str:

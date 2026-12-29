@@ -25,6 +25,7 @@ from custodian.tests.test_census_long_form import (
     restore_census_people_declaration,
     restore_dated_event_declaration,
     restore_grid_cell_declaration,
+    restore_health_areas_row,
     restore_weekly_property_counts_2026_12_18,
 )
 from hypothesis import given
@@ -431,6 +432,7 @@ def test_n1_registry_long_form_and_other_rows_unchanged() -> None:
     restore_grid_cell_declaration(rows)
     restore_dated_event_declaration(rows)
     restore_census_people_declaration(rows)
+    restore_health_areas_row(rows)
     own = next(row for row in rows if row["key"] == KEY)
     assert own["columns"] == [{"name": name, "type": kind} for name, kind in COLUMNS]
     assert (own["row_count_min"], own["row_count_max"]) == (None, None)

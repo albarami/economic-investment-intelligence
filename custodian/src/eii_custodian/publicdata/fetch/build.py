@@ -61,7 +61,11 @@ from eii_custodian.publicdata.fetch.receipts import (
     sha256_hex,
     sidecar_for,
 )
-from eii_custodian.publicdata.fetch.registry import Entry
+from eii_custodian.publicdata.fetch.registry import (
+    HELD_LAYERS,
+    Entry,
+    held_skip_reason,
+)
 from eii_custodian.publicdata.fetch.report import (
     TERMS_HOST_NOT_LISTED,
     citation_line,
@@ -1098,6 +1102,11 @@ def run_build(
             continue
         if entry.kind == "register_file":
             lines.append(skip_line(entry.key, "lead_shell_file_input"))
+            continue
+        if entry.key in HELD_LAYERS:
+            # Read with its holder: no layer request and no terms request,
+            # which the branch of a skipped row below would still make.
+            lines.append(skip_line(entry.key, held_skip_reason(entry.key)))
             continue
         if not token and _token_file(entry):
             if not told_absent:

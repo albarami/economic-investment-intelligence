@@ -22,8 +22,14 @@ from shapely.geometry import shape
 from shapely.geometry.base import BaseGeometry
 
 from eii_custodian.publicdata.additions.common import Coverage
+from eii_custodian.publicdata.fetch.allowlist import canonical_https, host_of
 from eii_custodian.publicdata.fetch.kinds import prepare
-from eii_custodian.publicdata.fetch.registry import Entry
+from eii_custodian.publicdata.fetch.private_use import (
+    PRIVATE_USE_MARKER,
+    REGISTRY_FIELD,
+    released_licence_id,
+)
+from eii_custodian.publicdata.fetch.registry import HELD_LAYERS, Entry
 from eii_custodian.publicdata.fetch.report import pin_share_line
 from eii_custodian.publicdata.fetch.transport import Transport
 from eii_custodian.publicdata.frame.gazetteer import reviewed_points
@@ -68,6 +74,11 @@ _SETBACK_FIELDS = (
 _SERVICE_YEAR = re.compile(r"(?<!\d)\d{4}(?!\d)")
 _RAIL_KIND = {2: "planned_station", 0: "line", 1: "protection_zone"}
 _RAIL_GEOM = {2: "point", 0: "line", 1: "polygon"}
+# The kind of a health row and the source whose service its layer must name.
+_HEALTH = {"point": ("centre", "gis_phcc"), "polygon": ("catchment", "gis_phcc_areas")}
+# A held layer's receipt keeps every value of its holder's receipt but these,
+# which are the held row's own identity and declaration.
+_HELD_OWN = ("key", "source_id", "title_en", "fetch_url", "landing_url", "columns")
 _BANNED = frozenset(
     {
         "pin",
@@ -389,19 +400,27 @@ def rail_rows(layers: list[dict[str, object]]) -> list[dict[str, object]]:
     return keyed
 
 
-def health_rows(layers: list[dict[str, object]]) -> HealthRows:
+def health_rows(
+    layers: list[dict[str, object]], services: Mapping[str, str]
+) -> HealthRows:
     """Health centres and catchments. The layers publish no period (J22).
 
     ``period`` is null and a ``period_not_published`` coverage note counts
-    the rows for the build report.
+    the rows for the build report. ``services`` maps each source key to its
+    service path: a row names the source whose service its layer was read
+    from, and a layer whose shape and service disagree is refused. The source
+    is added after the feature keys, so every key stays as it was.
     """
     rows: list[dict[str, object]] = []
+    sources: list[str] = []
     for layer in layers:
         name = layer.get("layer_name")
         geometry = layer.get("geometry")
         if not isinstance(name, str) or geometry not in {"point", "polygon"}:
             raise LayerError("health layer")
-        kind = "catchment" if geometry == "polygon" else "centre"
+        kind, source = _HEALTH[str(geometry)]
+        if source not in services or layer.get("service_path") != services[source]:
+            raise LayerError("health_layer_service")
         for feature in _feature_list(layer.get("features")):
             attributes = _attributes(feature)
             rows.append(
@@ -414,13 +433,75 @@ def health_rows(layers: list[dict[str, object]]) -> HealthRows:
                         attributes.get("A_HC_NAME", attributes.get("ANAME"))
                     ),
                     "period": None,
-                    "geometry": geometry_wkb(_geometry(feature), geometry),
+                    "geometry": geometry_wkb(_geometry(feature), str(geometry)),
                 }
             )
-    keyed = assign_feature_keys(rows)
+            sources.append(source)
+    keyed = [
+        {**row, "source_id": source}
+        for row, source in zip(assign_feature_keys(rows), sources, strict=True)
+    ]
     require_release_columns(keyed)
     coverage = (Coverage("period_not_published", len(keyed)),) if keyed else ()
     return HealthRows(tuple(keyed), coverage)
+
+
+def held_layer_receipt(
+    entry: Entry,
+    holder: Entry,
+    receipt: Mapping[str, Any],
+    layers: Sequence[Mapping[str, object]],
+) -> dict[str, Any]:
+    """The receipt of a held layer: its holder's receipt under its own identity.
+
+    The title and the address are the held row's own. The licence, its basis,
+    the terms, the retrieval time and the hash are the holder's receipt's and
+    never the registry's. The hash is the hash of the one held body, which
+    holds every layer of both rows, so it is true of both. A held row has no
+    receipt file, so it is outside the marker's closed list: its licence is the
+    one the holder's receipt releases, written without the marker. Nothing is
+    filled: a receipt of another row, a missing value, a missing or repeated
+    layer or an address that the receipt and the layer do not give is refused.
+    """
+    from eii_custodian.publicdata.fetch.receipts import sidecar_for
+
+    if HELD_LAYERS.get(entry.key, ("", ""))[0] != holder.key or (
+        receipt.get("key"),
+        receipt.get("source_id"),
+    ) != (holder.key, holder.source_id):
+        raise LayerError("held_layer_receipt")
+    licence = released_licence_id(receipt, None)
+    if not isinstance(licence, str) or licence.strip() in {"", PRIVATE_USE_MARKER}:
+        raise LayerError("held_layer_licence_id")
+    for name in ("retrieved_utc", "sha256"):
+        if not isinstance(receipt.get(name), str) or not receipt[name].strip():
+            raise LayerError("held_layer_" + name)
+    path = HELD_LAYERS[entry.key][1]
+    found = sum(1 for layer in layers if layer.get("service_path") == path)
+    if found != 1:
+        raise LayerError("held_layer_missing" if found == 0 else "held_layer_repeated")
+    host = host_of(str(receipt.get("fetch_url", "")))
+    try:
+        address = canonical_https(host, path, ())
+    except ValueError:
+        raise LayerError("held_layer_address") from None
+    if entry.url != address:
+        raise LayerError("held_layer_address")
+    own = sidecar_for(
+        entry,
+        digest=receipt["sha256"],
+        nbytes=0,
+        fetch_url=entry.url,
+        fetch_host=host,
+        retrieved_utc=receipt["retrieved_utc"],
+        publisher="",
+        source_modified="",
+        row_count=None,
+        terms_sha256="",
+    )
+    held = {**receipt, **{name: own[name] for name in _HELD_OWN}, "licence_id": licence}
+    held.pop(REGISTRY_FIELD, None)
+    return held
 
 
 def poi_rows(

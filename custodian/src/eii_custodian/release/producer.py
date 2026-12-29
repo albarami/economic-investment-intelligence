@@ -36,10 +36,12 @@ from eii_custodian.publicdata.fetch.private_use import (
 )
 from eii_custodian.publicdata.fetch.registry import (
     CITATION_PARENTS,
+    HELD_LAYERS,
     PUBLIC_RECEIPT_KINDS,
     TERMS_READ_ON_PENDING,
     RegistryError,
     citation_sibling,
+    held_layer_rows,
     load_registry,
 )
 from eii_custodian.publicdata.fetch.relabels import (
@@ -51,6 +53,7 @@ from eii_custodian.publicdata.fetch.snapshots import (
     reviewed_selections,
     utc,
 )
+from eii_custodian.publicdata.gis.layers import held_layer_receipt
 from eii_custodian.publicdata.grids.build import FACT_LINEAGE, SOURCE_REGISTRY
 from eii_custodian.publicdata.places.display import DISPLAY_CONTEXT_TRANSFORM
 from eii_custodian.release import phase_stream, pinned, place_review
@@ -301,9 +304,12 @@ def _source(
         receipt.get("licence_id") == PRIVATE_USE_MARKER or REGISTRY_FIELD in receipt
     )
     listing = receipt.get("key") == key + "/listing"
+    # A held layer's receipt is the receipt of the body that holds it, so that
+    # row's key is the one every check below reads the receipt against.
+    stored = HELD_LAYERS[key][0] if key in HELD_LAYERS else key
     entry = sibling
     if sibling is None and (private_format or not listing):
-        registry_key = receipt["key"] if listing else key
+        registry_key = receipt["key"] if listing else stored
         entry = next((row for row in load_registry() if row.key == registry_key), None)
     if private_format and entry is None:
         raise ValueError("producer_receipt_registry_entry_missing")
@@ -316,11 +322,13 @@ def _source(
             except ReceiptRelabelError:
                 # Preserve the producer's existing validation and refusal reasons.
                 pass
-    refusal = _receipt_reason(receipt, sibling.key if sibling is not None else key)
+    refusal = _receipt_reason(receipt, sibling.key if sibling is not None else stored)
     if refusal is not None:
         raise ValueError(refusal)
     if receipt["sha256"] != hashlib.sha256(body).hexdigest():
         raise ValueError("producer_receipt_body_hash_mismatch")
+    if key in HELD_LAYERS:
+        receipt = _held_receipt(key, receipt, body)
     url = approve_url(receipt["fetch_url"])
     if (
         not url.host
@@ -354,6 +362,25 @@ def _source(
         public_splits=";".join(receipt.get("public_splits", [])) or None,
     )
     return row, receipt
+
+
+def _held_receipt(key: str, receipt: dict[str, Any], body: bytes) -> dict[str, Any]:
+    """The source row of a held layer, from the verified receipt of its body.
+
+    The body's hash already matched this receipt: one body holds both layers,
+    so that hash, the retrieval day, the licence and the terms are true of both
+    source rows. Only the title and the address are the held row's own.
+    """
+    try:
+        entry, holder = held_layer_rows(key, load_registry())
+        layers = _decode(body).get("layers")
+        if not isinstance(layers, list) or not all(
+            isinstance(layer, dict) for layer in layers
+        ):
+            raise ValueError("producer_schema_refused")
+        return held_layer_receipt(entry, holder, receipt, layers)
+    except RegistryError:
+        raise ValueError("producer_chain_incomplete") from None
 
 
 def _receipt_reason(receipt: dict[str, Any], key: str) -> str | None:
