@@ -10,7 +10,7 @@ from custodian.tests.test_mobility_home_zone import FLOW, _town
 
 from eii_custodian.mobility import cube, inputs
 from eii_custodian.mobility.feed import _factors, _flow_rows
-from eii_custodian.mobility.models import TripStart
+from eii_custodian.mobility.models import LabourPlacement, TripStart
 
 EVENING = range(38, 44)
 
@@ -70,6 +70,44 @@ def test_a_way_to_work_ends_in_the_zone_of_the_job(tmp_path):
 def test_a_free_time_trip_ends_in_the_zone_of_the_place(tmp_path):
     _, trips = _trips(tmp_path)
     assert set(_ends(trips, EVENING)) == {(ZONE_A, ZONE_B), (ZONE_B, ZONE_B)}
+
+
+def _one_group(directory, group, one_flow_cell):
+    """Fifty people of one group live in zone A. Every job of theirs is in zone B."""
+    at_home = dict.fromkeys(("family_shift", "family_outdoor"), Decimal(0))
+    jobs = dict.fromkeys(("jobs_shift", "jobs_outdoor"), Decimal(0))
+    labour, visitors = (), "0"
+    if group == "visitor":
+        visitors = "50"
+    elif group == "placed":
+        labour = (LabourPlacement(ZONE_A, ZONE_B, "outdoor_worker", Decimal(50)),)
+    else:
+        at_home["family_" + group] = jobs["jobs_" + group] = Decimal(50)
+    request = _town(
+        directory,
+        (
+            replace(stock(ZONE_A, "0", "0", "0", visitors, "0"), **at_home),
+            replace(stock(ZONE_B, "0", "0", "0", "0", "0"), **jobs),
+        ),
+        labour,
+    )
+    if one_flow_cell:
+        request = replace(
+            request,
+            frame=tuple(replace(c, flow_cell=FLOW[ZONE_A]) for c in request.frame),
+        )
+    checked = inputs.admit_inputs(request)
+    return cube._half_hours(checked, cube._group_flows(checked))[1]
+
+
+@pytest.mark.parametrize("one_flow_cell", [False, True])
+@pytest.mark.parametrize("group", ["shift", "outdoor", "placed", "visitor"])
+def test_every_group_names_its_own_end(tmp_path, group, one_flow_cell):
+    # The jobs and the one place for free time lie in zone B, nobody lives there.
+    trips = _one_group(tmp_path, group, one_flow_cell)
+    assert trips
+    assert {(t.origin_zone, t.destination_zone) for t in trips} == {(ZONE_A, ZONE_B)}
+    assert {t.visitor for t in trips} == {group == "visitor"}
 
 
 @pytest.mark.parametrize("one_flow_cell", [False, True])
