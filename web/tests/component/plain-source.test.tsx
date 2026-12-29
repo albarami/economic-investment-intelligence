@@ -10,7 +10,10 @@ import { formatFactValue } from '../../src/facts/formatters';
 import { SourceChainDrawer } from '../../src/facts/SourceChainDrawer';
 import { SourceCredit } from '../../src/facts/SourceCredit';
 import type { RegistryInput } from '../../src/facts/types';
-import { text, type Language } from '../../src/i18n';
+import * as i18n from '../../src/i18n';
+import type { Language } from '../../src/i18n';
+import arabic from '../../src/i18n/ar.json';
+import english from '../../src/i18n/en.json';
 import { AnswerShell } from '../../src/shell/AnswerShell';
 import { FALLBACK_SLOTS } from '../../src/stage/buildings3d';
 import { PublicLayers } from '../../src/stage/layers/PublicLayers';
@@ -34,6 +37,7 @@ import { contextInput, contextPayloads } from '../fixtures/public-context';
 
 afterEach(cleanup);
 
+const { text } = i18n;
 const example = makeSource({
   licenceBasis: 'owner_decision',
   licenceOrTerms: 'not_stated',
@@ -370,19 +374,61 @@ const metrics = [
   ...ranges.map((row) => row.metric),
 ];
 
+it('keeps both publisher link keys pending Arabic review', () => {
+  for (const catalogue of [english, arabic])
+    expect(catalogue.strings['credits.newTab']).toBeTruthy();
+  expect(arabic.review).toMatchObject({
+    'credits.landingPage': 'pending-native-review',
+    'credits.newTab': 'pending-native-review',
+  });
+});
+
 describe.each(['en', 'ar'] as const)('source language %s', (language) => {
+  const ar = language === 'ar';
+  it('speaks the new tab wording supplied by the catalogue', () => {
+    const tab = ar ? 'تنبيه تجريبي' : 'Sample tab notice';
+    const lookup = vi
+      .spyOn(i18n, 'text')
+      .mockImplementation((lang, key) =>
+        lang === language && key === 'credits.newTab' ? tab : text(lang, key),
+      );
+    try {
+      const input = figure('parcel_area', {
+        ...example,
+        publisherPage: 'https://publisher.invalid/guide',
+      });
+      const panel = drawer(language, input);
+      const words = text(language, 'credits.landingPage');
+      expect(
+        within(panel).queryByRole('link', {
+          name: [words, example.datasetOrPage, tab].join(' '),
+        }),
+      ).not.toBeNull();
+    } finally {
+      lookup.mockRestore();
+    }
+  });
+
   it('T7 opens the named dataset in a new tab without a referrer', () => {
     const page = 'https://publisher.invalid/guide';
     const input = figure('parcel_area', { ...example, publisherPage: page });
     const panel = drawer(language, input);
     const row = panel.querySelector('[data-part="source"]')!;
     expect(row.querySelectorAll('a')).toHaveLength(1);
-    const words = text(language, 'credits.landingPage');
-    const tab =
-      language === 'ar' ? 'تفتح في علامة تبويب جديدة' : 'Opens in a new tab';
-    const link = within(row as HTMLElement).getByRole('link', {
-      name: [words, example.datasetOrPage, tab].join(' '),
-    });
+    const words = ar
+      ? 'صفحة الناشر لهذه البيانات'
+      : 'Publisher’s page for this data';
+    const tab = ar ? 'تُفتح في علامة تبويب جديدة' : 'Opens in a new tab';
+    const link = within(row as HTMLElement).getByRole('link');
+    expect(link.querySelector('span:not(.visually-hidden)')?.textContent).toBe(
+      words,
+    );
+    expect(link.querySelector('.visually-hidden')?.textContent).toBe(tab);
+    expect(
+      within(row as HTMLElement).getByRole('link', {
+        name: [words, 'Sample page of counts', tab].join(' '),
+      }),
+    ).toBe(link);
     expect(link.textContent).toContain(words);
     expect(link.previousElementSibling?.textContent).toContain(
       example.datasetOrPage,
@@ -434,7 +480,6 @@ describe.each(['en', 'ar'] as const)('source language %s', (language) => {
     ).toEqual(pages);
   });
 
-  const ar = language === 'ar';
   it('N1 mirrors the browser contracts for layer and brief panels', () => {
     for (const input of [completeInput(), originInput(true, false)]) {
       const root = drawer(language, input);

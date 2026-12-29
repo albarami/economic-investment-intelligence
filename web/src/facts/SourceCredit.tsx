@@ -263,9 +263,7 @@ export function CitationFields({
         >
           <span id={`${id}-link`}>{text(language, 'credits.landingPage')}</span>
           <span id={`${id}-tab`} className="visually-hidden">
-            {language === 'ar'
-              ? 'تفتح في علامة تبويب جديدة'
-              : 'Opens in a new tab'}
+            {text(language, 'credits.newTab')}
           </span>
         </a>
       )}

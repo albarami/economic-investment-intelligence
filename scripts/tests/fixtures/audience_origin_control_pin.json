@@ -95,7 +95,7 @@
       "TST-271": "sha256:749bedf6e5a1e24f10a7d2a183be702058d433381294599c8e7d515871406884",
       "TST-272": "sha256:33d5958ab68f5f2ff8d078e8980d7dea34e7189a64850bf19029b7834af5d73f",
       "TST-273": "sha256:c5ad3fd85a95f970acfa4561050848bb9f764fe81521a67b48d7ccb1816a0c5f",
-      "TST-274": "sha256:519e9f7d051acf09b761864e3ef97639abfe84d52c1817c645d59e065d8aea6d",
+      "TST-274": "sha256:a134253d6b59e300243ac01bcb2eedf0b3fd1d95e5f6f9a0e26aeafea7b45df0",
       "TST-275": "sha256:159664bc1366474bfe6cf1939f7afdf67ebc78ab3f9d35949355f8c2fd553902",
       "TST-276": "sha256:d5616ca49341eacd6a70440807b6ce09a7fc34237b9b570b126e40fe1cfef77e"
     }
@@ -527,7 +527,7 @@
     "invoked": "sha256:488b4ba8a813b5b34ec26620cd2b74628d061200e537b53d91d0df2c8bce5299",
     "partWordProblems": "sha256:e6c4d9c24fa4cdf9f8b6793c5a6d811d0928922118fede678ad4c3c026de3499"
   },
-  "web/scripts/tests/check-answer.node-test.mjs": "sha256:9e24408a81eb63ec51551f97b172f9c31f8454f8aca47de40306e33b20b25f8c",
+  "web/scripts/tests/check-answer.node-test.mjs": "sha256:539749eb173c36f1f74e994c2e187aec076d34283eb8f30ebe1a4e7fb0539868",
   "web/src/facts/ProvenanceMark.tsx": {
     "preamble": "sha256:7acb75546171f643631a8ccaf81548da6005ab53a7eba677480e0a087c047fb7",
     "WITHHELD_SHAPE": "sha256:4110d69a8cbc311754bbae649a98eb76aeab0633164fa9898545f1824ad81100",
@@ -659,7 +659,7 @@
   },
   "web/tests/audit/answer.spec.ts": "sha256:0f9b07e9133692bfbcd9fcbd02fe6573fe244a7d0b876cbf9a2cc2cdcce261a0",
   "web/tests/component/audience-origin.test.tsx": "sha256:c9504e82688b707b76e583b2c32b37c683974072569455daa5ba173f6f675034",
-  "web/tests/component/chain.test.tsx": "sha256:9ae5a0906f12cee8105b036728ef3a64fb0be162ab630c1119a394ee77ec0ecf",
+  "web/tests/component/chain.test.tsx": "sha256:22d772dee3079cf73c12c046f8cd7143cdc801e0addba056506392a9bd1b3b79",
   "web/tests/component/layers.test.tsx": "sha256:331f50b5196ae4d3f07247224d648e1887f3ab08b79e8c5e26df8be4297441ba",
   "web/tests/fixtures/audience-origin.ts": {
     "preamble": "sha256:9f62260fd6c21edc98053553649402743aa2ac11b69fb830c39855713ae0f87a",
