@@ -37,6 +37,10 @@ from eii_custodian.worldgen.calibration.share_read import (
 )
 from eii_custodian.worldgen.calibration.shares import PublicShare
 from eii_custodian.worldgen.calibration.values import CalibrationError, _hidden
+from eii_custodian.worldgen.employment.constants import (
+    ISIC_CLASS_LENGTH,
+    ISIC_DIVISION_LENGTH,
+)
 
 COVERS = frozenset({"all", "under_ten", "ten_plus"})
 _CODE_FIELD = "activity_code"
@@ -219,8 +223,12 @@ def _read_table(
 
 
 def _digit_clash(codes: Sequence[str]) -> bool:
-    twos = {code for code in codes if len(code) == 2 and code.isdigit()}
-    fours = {code for code in codes if len(code) == 4 and code.isdigit()}
+    twos = {
+        code for code in codes if len(code) == ISIC_DIVISION_LENGTH and code.isdigit()
+    }
+    fours = {
+        code for code in codes if len(code) == ISIC_CLASS_LENGTH and code.isdigit()
+    }
     return any(four.startswith(two) for two in twos for four in fours)
 
 
@@ -454,7 +462,7 @@ def shares_from_selection(
     population: str,
     period: str,
 ) -> tuple[PublicShare, ...]:
-    """Hand public selection anchors to activity_shares, chain unchanged."""
+    """Hand public selection anchors to activity_shares, every chain unchanged."""
     found: dict[str, PublicShare] = {}
     for anchor in selection.anchors:
         if (
@@ -474,6 +482,7 @@ def shares_from_selection(
             period=anchor.period,
             measure="employees",
             chain=anchor.chain,
+            chains=anchor.chains,
         )
         found[anchor.activity] = share
     return tuple(found[name] for name in sorted(found))
