@@ -103,11 +103,11 @@ def test_a_free_time_trip_ends_in_the_zone_of_the_place(tmp_path):
     for slot in EVENING:
         back = _turned(_ends(out, {slot - 1}, home=True))
         own = _ends(out, {slot}, home=True)
-        assert _ends(trips, {slot}, home=True) == own + back, slot
+        assert dict(_ends(trips, {slot}, home=True)) == dict(own + back), slot
     # The last way back, at 22:00, stands alone: the people who went out at 21:30.
     last = _turned(_ends(out, {EVENING[-1]}, home=True))
     assert set(last) == {(ZONE_B, ZONE_A, ZONE_A), (ZONE_B, ZONE_B, ZONE_B)}
-    assert _ends(trips, {EVENING[-1] + 1}, home=True) == last
+    assert dict(_ends(trips, {EVENING[-1] + 1}, home=True)) == dict(last)
 
 
 def _one_group(directory, group, one_flow_cell):
