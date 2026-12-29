@@ -20,6 +20,7 @@ export const groups = [
       'planned_rail',
       'land_prices',
       'hotel_season',
+      'activity_profile',
       'pay_and_homes',
       'outlook',
       'places_nearby',
@@ -90,6 +91,7 @@ export const groups = [
   [
     'opening.transport',
     [
+      'transit_users',
       'land_prices',
       'planned_rail',
       'reach_drive',
@@ -107,7 +109,6 @@ export const groups = [
       'residents_per_place',
       'place_ranking',
       'site_check',
-      'activity_profile',
       'health_cover',
       'own_file',
       'shared_reach',
@@ -151,7 +152,6 @@ export const groups = [
       'people_by_hour',
       'site_check',
       'licences',
-      'activity_profile',
       'citizens_by_sector',
       'setup_steps',
       'bank_credit',

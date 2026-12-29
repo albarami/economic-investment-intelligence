@@ -72,7 +72,6 @@
     "atlas.later.residents_per_place": "The page cannot yet show residents per listed place. That comparison needs matching boundaries for both counts.",
     "atlas.later.licences": "The active licence count covers cafés, restaurants, hypermarkets and medical equipment in the listed municipalities. Change the activity or municipality to see a covered group.",
     "atlas.later.licence_density": "We have counts of active licences and municipal populations. A later update can compare licences per resident, with a date for each count.",
-    "atlas.later.activity_profile": "We have counts of establishments and employees by activity and size for a later update. They describe the businesses in a market without measuring demand.",
     "atlas.later.setup_steps": "We have the investment agency’s pages on company setup and incentives for a later update. Requirements for a particular activity still need checking.",
     "atlas.later.national_pay": "Average monthly pay by occupation covers all of Qatar.",
     "atlas.later.citizens_by_sector": "We have national figures for economically active Qataris and non-Qataris by occupation and activity for a later update. These figures describe the labour force.",
@@ -185,7 +184,7 @@
     "atlas.question.growth_signals": "What signs of growth can I check near a proposed site?",
     "atlas.question.residents_per_place": "Which districts have more residents per pharmacy?",
     "atlas.question.licence_density": "Which areas have more café licences per resident?",
-    "atlas.question.activity_profile": "How large is the market in Qatar for my line of business?",
+    "atlas.question.activity_profile": "How many establishments and employees are there in my line of business in Qatar?",
     "atlas.question.setup_steps": "What steps would I need to open a company in Qatar?",
     "atlas.question.national_pay": "How does average pay in Qatar vary by occupation group?",
     "atlas.question.citizens_by_sector": "How does the Qatari share of jobs vary by role and sector?",
@@ -252,6 +251,7 @@
     "atlas.compare.residents": "Compare district populations",
     "atlas.compare.hotels": "Compare hotel listings by district",
     "atlas.legend.more": "Method and table",
-    "atlas.siteStep": "Choose a site on the map or by name"
+    "atlas.siteStep": "Choose a site on the map or by name",
+    "atlas.question.transit_users": "How many users do Qatar’s buses, metro and tram record each month?"
   }
 }

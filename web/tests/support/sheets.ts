@@ -2,6 +2,24 @@
 import { formatFactValue } from '../../src/facts/formatters';
 import type { Language } from '../../src/i18n';
 import { packet, release } from './market';
+import type answers from '../fixtures/sheet-answers.json';
+
+/** Keep the server body and lineage responses together on the offline transport. */
+export function recorded({
+  body,
+  chains,
+}: (typeof answers)[keyof typeof answers]) {
+  const p = packet(body.tool, body.release_id);
+  Object.assign(p.body, body);
+  const names = new Set(chains.map((c) => c.lineage.tableName));
+  p.summary.tables = [...names].map((tableName) => ({
+    tableName,
+    releaseId: body.release_id,
+  }));
+  const byId: Map<string, unknown> = p.chains;
+  for (const chain of chains) byId.set(chain.fact_id, chain);
+  return p;
+}
 
 /** The caption beside a figure in its source panel shows this one period. */
 export function captionShows(

@@ -10,6 +10,7 @@ export default defineConfig({
     'audit/opening.spec.ts',
     'audit/map-size.spec.ts',
     'audit/sideways.spec.ts',
+    'audit/riders-sizes.spec.ts',
   ],
   fullyParallel: false,
   workers: 1,
