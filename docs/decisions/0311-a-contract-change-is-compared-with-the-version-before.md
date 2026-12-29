@@ -36,7 +36,7 @@ The other three merges changed no contract that stood before them.
 5. **An entry counts once.** It holds for its exact change between its two sums and for no later one. Entries of the past stay unchanged and are checked against their own change; they are not looked for in a later request. An entry that is used again, that has no change, that contradicts another one or that was altered stops the check. The entry of decision 0301 is taken over for its exact pair alone.
 6. **The two land price changes are a debt.** They are named in the table below by file and sums. Neither may keep the name `release.v1` on the strength of this record. A later accepted decision may allow it for one of them, for this exact change alone, when all of these stand: an accepted authority that names the version; a test in which the older form, in every other respect whole, is refused for the change in question; a test in which the present form is accepted; and evidence that nobody outside this project takes the contract. Where one of them is missing, the change is paid by a new major version.
 7. **What else stays open.** The place of request 540 under decision 0220, and the changed texts of requests 519 and 542, are open points. Nobody guesses their kind.
-8. **How it is built.** With the present comparison program and in the present suites, which already receive the whole history. No code for an exception is written before a decision of item 6 is accepted.
+8. **How it is built.** With the present comparison program. The part that needs the history stands in the present guard suites, whose hosted checkouts receive the whole history. No code for an exception is written before a decision of item 6 is accepted.
 
 ### The two changes
 
@@ -61,6 +61,7 @@ Both changed one file, `custodian/src/eii_custodian/conformance/release_registry
 - A major change without authority is refused. A later request that changes nothing passes, with the old entries in place.
 - A request moved onto a new base, a history that is too short, and the first parent on the base branch.
 - Each fault of an entry in item 5.
+- An added table without evidence of its consumers is refused; the same input with evidence that nobody reads the table is minor.
 
 ## Consequences
 
