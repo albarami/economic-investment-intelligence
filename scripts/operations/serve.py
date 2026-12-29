@@ -8,7 +8,7 @@ import json
 import os
 import sys
 from collections.abc import Callable, Mapping
-from contextlib import suppress
+from contextlib import ExitStack, suppress
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -218,68 +218,75 @@ def main() -> int:
     embedded = os.environ.get("EII_STORE") == "embedded"
     if env.name in {"live", "staging"} and embedded:
         raise Refusal("embedded_environment_refused")
-    connection = None if embedded else app_connection(os.environ)
+    with ExitStack() as resources:
 
-    checked: CheckedRelease
+        def connect() -> Any:
+            connection = app_connection(os.environ)
+            resources.callback(connection.close)
+            return connection
 
-    def verify() -> None:
-        nonlocal checked
-        checked = verify_startup(
-            env.release,
-            environment=env.name,
-            embedded=embedded,
-            postgres_reader=None
-            if connection is None
-            else lambda checked: postgres_snapshot(checked, connection),
+        connection = None if embedded else connect()
+
+        checked: CheckedRelease
+
+        def verify() -> None:
+            nonlocal checked
+            checked = verify_startup(
+                env.release,
+                environment=env.name,
+                embedded=embedded,
+                postgres_reader=None
+                if connection is None
+                else lambda checked: postgres_snapshot(checked, connection),
+            )
+
+        verify()
+        assets = map_asset_paths(checked)
+        identity = request["release_id"]
+        standby = EmbeddedStore(env.release / "release.duckdb", identity, PACKAGED)
+        resources.callback(standby.close)
+        store = standby if embedded else PostgresStore(connection, identity, PACKAGED)
+        probe_store = (
+            standby if embedded else PostgresStore(connect(), identity, PACKAGED)
         )
+        ledger_path, count_path = persistent_paths(env)
+        ledger = LocalLedger(ledger_path)
+        resources.callback(ledger.close)
+        policy = ServingPolicy(env.name, identity, verify)  # type: ignore[arg-type]
 
-    verify()
-    assets = map_asset_paths(checked)
-    identity = request["release_id"]
-    standby = EmbeddedStore(env.release / "release.duckdb", identity, PACKAGED)
-    store = standby if embedded else PostgresStore(connection, identity, PACKAGED)
-    ledger_path, count_path = persistent_paths(env)
-    ledger = LocalLedger(ledger_path)
-    policy = ServingPolicy(env.name, identity, verify)  # type: ignore[arg-type]
+        def bound_receipt() -> None:
+            receipt_valid(env.release, identity, probe_store)
 
-    def bound_receipt() -> None:
-        receipt_valid(env.release, identity, store)
-
-    health = HealthSource(
-        store,
-        bound_receipt,
-        ledger.row_count,
-        lambda: local_assets(checked, application / "web/dist"),
-    )
-    serve_for_life()
-    with building_limit(connection):
-        app = create_app(
-            assets.tile_dir,
-            store=store,
-            ledger=ledger,
-            count_path=count_path,
-            web_dir=application / "web/dist",
-            release_dir=env.release,
-            routing=routing_from_release(checked),
-            font_dir=assets.font_dir,
-            basemap_name=assets.basemap_name,
-            startup_policy=policy,
-            health_source=health,
-            key_reader=read_esri_api_key,
-            fc_setting_reader=fc_setting_reader(env.name),
+        health = HealthSource(
+            probe_store,
+            bound_receipt,
+            ledger.row_count,
+            lambda: local_assets(checked, application / "web/dist"),
+            serving_closed=lambda: connection is not None and connection.closed,
         )
-    settle()
-    gc.set_threshold(*gc.get_threshold()[:2], 50)
-    import uvicorn
+        serve_for_life()
+        with building_limit(connection):
+            app = create_app(
+                assets.tile_dir,
+                store=store,
+                ledger=ledger,
+                count_path=count_path,
+                web_dir=application / "web/dist",
+                release_dir=env.release,
+                routing=routing_from_release(checked),
+                font_dir=assets.font_dir,
+                basemap_name=assets.basemap_name,
+                startup_policy=policy,
+                health_source=health,
+                key_reader=read_esri_api_key,
+                fc_setting_reader=fc_setting_reader(env.name),
+            )
+        settle()
+        gc.set_threshold(*gc.get_threshold()[:2], 50)
+        import uvicorn
 
-    sys.setswitchinterval(SWITCH_INTERVAL_S)
-    try:
+        sys.setswitchinterval(SWITCH_INTERVAL_S)
         uvicorn.run(app, **server_options(int(sys.argv[sys.argv.index("--port") + 1])))
-    finally:
-        ledger.close()
-        standby.close()
-        if connection is not None:
-            connection.close()
     return 0
 
 
