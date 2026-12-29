@@ -77518,6 +77518,43 @@ Each box, with its tests by file and full name and their result; a number says h
 | Run for this entry | The checks of the documents and of the tree, and the test files that read TASKS.md or PROGRESS.md; the pull request gives their result. |
 | Not run for this entry | The whole test; no code changes with it. |
 
+## The start of a release waits while the new server still proves its files (2026-12-29)
+
+| Item | Record |
+|---|---|
+| Task | S3-T28, on main `8e3bf26842ea` |
+| What changed | "Unverified" in the health answer of a new server now means: ask again. It never counts as ready. The wait ends 900 seconds after the first such answer and never later than the 3600 seconds that stood before; 900 is a judgement, not a measurement. A database that is reported as down is refused at once. |
+| Commits | `4259208d`, `c891ad51`, `d457362e` for the start tool; `e8fa147a6ced` for one test (OI-544). Each has the patch of its approved commit, and all six files are the same bytes as those that were read. |
+| Makers | The start tool: Anthropic and xAI. The test: OpenAI. |
+| Reads | S3L2-STARTPATIENTRD.rv2, Moonshot, APPROVED, the first two commits; S3L2-STARTWAITRD.rv2, OpenAI, APPROVED, all three; S3L2-ENDEDCHILDRD.rv1, Moonshot, APPROVED, the test. |
+| Planted faults | For the test: the waiting loop taken out, the child taken away by the first question, a child that never ends, and a pause before the refusal; each was red at the named line. One refusal of an empty command line taken out alone stays green, because a second one still refuses; both taken out are red. |
+| Run on this content | `test_startup_limits.py`, `test_s3_t28_identity_binding.py`, `test_s3_t28_switch_static.py`, `test_s3_t28_boundaries.py`: 54 passed and 78 subtests, none failed, exit 0. On the content before the move: the 33 test modules that use the start tool, 489 cases, all passed. |
+| Not run for this entry | The whole test and the hosted checks; the pull request gives their result. |
+| Personas | A senior engineer of release operations; the readers are strict reviewers of other makers. |
+| Skills used for this entry | project-orientation, task-standards, sanad-provenance, verification-before-completion, muhasabah-gate, github-flow. |
+| Not claimed | No release was started, opened or closed with it, and OI-544 stays open until a whole test has ended without its failure. |
+
+## Slice four: the faults of an administrative feed, the six rates of pay realism, one path on the processor, and a reduced world that is refused (2026-12-29)
+
+| Field | Value |
+|---|---|
+| Joined | Twelve commits and two of records on `8e3bf26842ea`, main after pull request 548. The first six are the same change as the commits that were read, by their patch numbers; those of the trips and of the month flows are described in their own rows. |
+| A reduced world is refused by name (S4-T21) | `10da79b3f049`, read as `2729d0bf140c` in S3L2-SMALLSTOPRD.rv1, Moonshot: APPROVED, no finding. No generator reads the scale yet, so a scale below one is refused before anything is opened. |
+| Generated and handed-in wages (S4-T15) | `ec5e6191bb30`, tests alone, read as `7fafd9657611` in S4L3-WAGEPARITYRD.rv1, Moonshot: APPROVED, no finding. One contract, one linkage and one count of each defect for both ways. |
+| The faults of an administrative feed (S4-T04, SYN-46) | `b14a39a45a67`, build S4L3-FEEDDEFECT.b2, read as `67b4423cc5d5` in S4L3-FEEDDEFECTRD.rv2, OpenAI: APPROVED with remarks that do not block. Formatting noise, placeholders, free titles and doubled rows at the rates of document 05, one fault in a row at most, each counted by the planting function. No writer calls it yet. OI-580 holds what the reports do not count. |
+| The six rates of pay realism (S4-T03, SYN-29) | `89c379fe0c4f`, build S4L3-PAYREALISM.b1, xAI (Grok 4.7), read as `a2d6608bf9d3` in S4L3-PAYREALISMRD.rv1, OpenAI: APPROVED with five remarks that do not block. The six stand in the manifest with the range and sweep of document 05, and a test for each of the eight effects of SYN-29 shows what it moves. No writer of pay calls the reader yet. OI-581 holds two of the remarks. |
+| One path on the processor (S4-T14, S4-T15, S4-T16) | `cb41b02c9ff9`, tests alone, read as `94ed1f51c7e1` in S4L3-CPUPATHRD.rv1, Moonshot: APPROVED with one remark: a dynamic import that cannot be resolved, and a native library loaded past `ctypes`, are not seen by the guard. |
+| The unchanged release of the point answers is made once (a test of slice three) | `2fa2e1bbebd0`, one test file, read as `36cf9edf8892` in S3L2-CTXSHARERD.rv1, Moonshot: APPROVED. Its saving is measured and not proved. |
+| Every way back, and the trips to and from an event (S4-T08) | `fff3e20e0af6`, `76053ecd2b70` and `26d81c46ca62`, built by S4L2-TRIPBACK.b4 and b5, Anthropic (Claude Fable 5.2), read as `17799cc1ce86` and `64e0386b58c4` in S4L2-TRIPBACKRD.rv1, OpenAI: REJECTED, and rv2, OpenAI: APPROVED with five remarks that do not block. The third commit answers four of them in words and with one stricter comparison; it has had no read of its own before the read of this joined work. The presence of each half hour is as before; the hourly flows, their splits, the coverage and the manifest of the movement feed change, and the stored digests of its tests with them. |
+| Forced by the join | `5a339417433a`, one word: a case that came to main after the base of the trips calls `cube`, and the trips no longer brought that name in. The other lines of the three commits are the ones that were read; the lines around them differ. |
+| The first January of the month flows (S4-T02) | `a2aa38cb519c`, build S4L3-MONTHFLOW.b1, xAI (Grok 4.7), two sentences of its text corrected by lead 3, read as `7a281fdbbaa3` in S4L3-MONTHFLOWRD.rv1, OpenAI: APPROVED with three remarks that do not block. The search for the first January halved its way through a course that is not even, for whole people are rounded, and could miss the right one. The search now sets a proved upper limit for January, works out a safe lower and upper bound of December for a whole range of Januaries, leaves out a range that cannot hold a better one, and halves the others. A leaver rate of one in 23 or more has no proved limit; every rate of document 05 is below it. An independent walk through every January over 1,408 small worlds: 1,068 the same, 340 refused by both, none different. For the default rates the work is bounded as its test says; at the edge of the allowed rates it is larger. |
+| Numbers by name (SYN-02) | `5d8e6302c4b5`: the first whole list on the joined code was red in one file, `test_worldgen_literals.py`. The month search and the planted faults held bare numbers outside the constants file; nobody had run that guard on them, their builders, their readers and lead 3 included. The numbers have names now and no value changed. |
+| What the builder of the pay realism found | Joiners and leavers are counted by one rounding of rate times stock, movers by one rounding of the mover share of the leavers; none is drawn one by one. The December starts are filled up to the whole stock of December. The search for the first January of the month flows could miss the right one by the rounding; its repair is in this train. |
+| Personas | Builders: a senior engineer of administrative records, a senior statistician of wage registers. Readers: a strict reviewer from another maker each time. |
+| Tests on the joined code | By lead 3 on 29 December on `2fa2e1bbebd0`: the test files that the six commits add or change, the guard over schemas and names, and the two guards over drawn tests and the Python target: 1108 passed, exit 0. After the trips were laid on, all test files of the movement model: 1,636 passed, exit 0. With the month flows on it, every test file that imports from the employment part of the world: 3,963 passed, exit 0. The pull request gives the whole-tree list. |
+| Not run before this entry | The whole test with a fresh seed on the merged result and the hosted checks. |
+| Skills used for this entry | project-orientation, task-standards, sanad-provenance, verification-before-completion, muhasabah-gate, github-flow. |
+| Not claimed | No gate and no box. No world was built, no private input was read, and `./eii build-world` still exits 1. Every person, wage and home of the tests is invented. |
 ## The mutation runner finds the repository's files again (2026-12-29)
 
 | Item | Record |

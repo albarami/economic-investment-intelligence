@@ -10275,6 +10275,7 @@ Item 2 of the record keeps 3 rows in S3-T11 until their evidence is recorded: OI
 - NEEDED: proof of that order of events; then a test that waits for the ended child within a bound. A green repeat does not close this item.
 - NEEDED BY: the next change to the start limits or to that test.
 - OWNER: lead 1.
+- ADDENDUM, 2026-12-29: the cause is found and the test repaired, commit `e8fa147a6ced` (S3L2-ENDEDCHILD.b1). An ending program loses its command line first, and the start tool rightly refuses on that; the kernel reports the end a moment later. In 60 invented children the gap was there every time and was at most 53.9 ms. The test asked once, at once. It now asks again for at most five seconds, without starting or refusing a second time and without taking the ended child from the start tool. No limit of the product changed. Read S3L2-ENDEDCHILDRD.rv1, Moonshot, APPROVED, no finding. The item stays OPEN until a whole test with a fresh seed has ended without this failure; a green repeat of the one case does not close it.
 
 ## OI-545 — The credit of the active map layer is not always visible on a large window
 
@@ -10718,3 +10719,26 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - LIMIT OF THE TEST: the fastest of 20 calls says nothing about the slowest one.
 - CLOSES: when the repair is on main. Treat any later failure of this case as a finding about the matcher. A green repeat alone closes nothing.
 - OWNER: lane 3 lead.
+
+## OI-580 — Two of the planted faults are counted by no report
+
+- ID: OI-580
+- TYPE: OPEN
+- RAISED BY: the builder S4L3-FEEDDEFECT.b2 and its reader S4L3-FEEDDEFECTRD.rv2, 2026-12-29
+- CONCERNS: SYN-46 and DAT-10, `custodian/src/eii_custodian/worldgen/feed_defects.py`
+- EVIDENCE: placeholders are counted by the conformance report, doubled rows by it or by the linkage report. A repaired spelling and a free title are counted by neither. Several pairs of rates that lie inside the document's own sweep are refused, because placeholders and doubled rows together would pass one row in a hundred.
+- WHAT STANDS NOW: the planting function counts all four kinds itself; no writer calls it, and SYN-46 is not met by it alone.
+- NEEDED: two counts more in a report, or a sentence in SYN-46 that takes the function's own count for these two; and a sentence in document 05, section 3.1, on the pairs that are refused.
+- CLOSES: when document and reports say the same and a test counts each of the four kinds from the report.
+- OWNER: lead 3.
+
+## OI-581 — A rate without quotes in the manifest passes through a binary fraction
+
+- ID: OI-581
+- TYPE: OPEN (no wrong number today: the committed rates stand in quotes)
+- RAISED BY: the reader S4L3-PAYREALISMRD.rv1, 2026-12-29
+- CONCERNS: `read_wage_realism_rates` and the test that holds the manifest to document 05, section 3.1
+- EVIDENCE: the loader turns a decimal without quotes into a binary fraction before the reader sees it. The test skips a wage key of the document that it does not know, and a doubled row there overwrites the first.
+- NEEDED: such a value is refused as `invalid_calibration`; the test reads the whole list of wage keys, each once.
+- CLOSES: when both stand on main, each with a planted fault that turns red.
+- OWNER: lead 3.

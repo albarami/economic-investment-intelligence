@@ -480,7 +480,10 @@ class HalfHourPresence:
 
 @dataclass(frozen=True)
 class TripStart:
-    """Person trips starting in one half-hour, before the hourly sum."""
+    """Person trips starting in one half-hour, before the hourly sum.
+
+    ``home_zone`` is where the people live. A way back starts somewhere else.
+    """
 
     origin_flow: int
     destination_flow: int
@@ -491,6 +494,7 @@ class TripStart:
     visitor: bool = False
     origin_zone: str = ""
     destination_zone: str = ""
+    home_zone: str = ""
 
 
 @dataclass(frozen=True)

@@ -114,47 +114,47 @@ def _fingerprints(request, directory):
 BASE = {
     ("A", "fixture-seed"): (
         {
-            "coverage.json": "f0efe64a1ddd1f8d4e5e17e7958f2db6a3c7b8f5dd7b3971cee92327ee27b503",
-            "feed_manifest.json": "f43d5d206d8b66463046dcf326ee5a088b6882a7331112a8ad07ceb90c2a9c0d",
-            "od_hourly.csv": "b65ce35dd3fefc667925f909a0515baef842c1f7e3c1783295b0b90fe72c3029",
-            "od_split_hourly.csv": "3c6ead78ebf05f568e62eedec92ba464dbad689fe54073295072427004d1ad6b",
+            "coverage.json": "e8f4c22f97397e7fa906c60dcfd167e281c5a4ab7c24f4d42f3c22679957adfa",
+            "feed_manifest.json": "b1fd4a7e260433b1e0710fa0ab68e68b5a7db58c3781153ef36fef5db69acd91",
+            "od_hourly.csv": "1345cc4f578f136f6f35f576491bbdfd400e01acfadfa00c565a9117f30ce32b",
+            "od_split_hourly.csv": "262caf9ecfb26852af4db6d74f9fb618366402a200b49d3c1a16a8597a227a10",
             "presence_hourly.csv": "546982a2150e05e5f0ff9e2eb9409d76212d278bdd1d4901932c9e47aa793757",
             "presence_split_hourly.csv": "a29cd060269dfb0089ca6cedac87b1e4f815e4e89fd4ffa9a46be6e1c4370b2b",
         },
-        "ccbec8ddf7fced8ccb49b14c8a3e392a7f8ec4f7fb343d8d498c0931864d8b32",
+        "bd2427d80a744dd5c6a81911d5c171cfef6e84fab01ec7a7a46e270727b1ee40",
     ),
     ("A", "SYN-next-seed"): (
         {
-            "coverage.json": "9e41a46b53d79c50af6740755811030cc67c4b69c62263d5dd6da1bdcc4f3b27",
-            "feed_manifest.json": "8a4d8326c4a336089335fa69d55b785b9f77d7d38fe0459ad967b00fbe0a95c6",
-            "od_hourly.csv": "59a00c5d69b2e4cef88a096f87691d97960fd5a7711a9f43155b14f9095cc1f4",
-            "od_split_hourly.csv": "eb44648659f065dce7267a6d6d0bd7a3a10ab90b7b127d40c0fe80520784803f",
+            "coverage.json": "e8f4c22f97397e7fa906c60dcfd167e281c5a4ab7c24f4d42f3c22679957adfa",
+            "feed_manifest.json": "02758d194462e96c69680ef3cc043ec4b2232f5174848513c40208e0ee73c156",
+            "od_hourly.csv": "1ec608cc749d86c4b770dee72cf9db59877283600b340ac97c15ffcaa9c708d1",
+            "od_split_hourly.csv": "e9c28a038c421e93a06b9aa46c078883a6e2c8c89aae08182030e78305f843b8",
             "presence_hourly.csv": "a869e1373b416340b2b3112a482d051f1ddf72f97dd8f792c4ac4e1619c554e8",
             "presence_split_hourly.csv": "53cec57bc15c39a6c967529a37f7f28d22ebb030ad850ac3b9e70af202428723",
         },
-        "edbe2dcc05d1256e02129ac70e9a1f71ba753ec4fee03611284022cab479a160",
+        "5ddc97da2a7c3df698b673c9f96eafecc22a62466a8e81f6e7ed270da2667362",
     ),
     ("B", "fixture-seed"): (
         {
-            "coverage.json": "3cc5a450d6edb1df1132e9229737eb428f8712712592d5bcdec8ed383bf192d9",
-            "feed_manifest.json": "1ef86bb9fb03db75b9dcf24f0178c5450bace7391be3a5b42bad67e8a3d2b821",
-            "od_hourly.csv": "2f30eb0e293ed02decd72842cd62662a19647791daf0c345b1c6ff434d857b7b",
-            "od_split_hourly.csv": "cadea3d8a30a5ef7aaf7be5e607bc1629116adb173435c855323c28bde41c765",
+            "coverage.json": "f89ee31c036bd7b337f52c44e5dd4da4aeae47c02cf311de32f70209e9781458",
+            "feed_manifest.json": "873d9712d281ccb9dc84fa69da0ae5faa6f82e46fb2c7daa4c7d66dd3993a1a0",
+            "od_hourly.csv": "705dda53716ddcf88869906b82de151a607498fc22614595ae7ec7a52409a749",
+            "od_split_hourly.csv": "3c938b88dd8cc9ee31242574d4bd39faa427a0952e34491c01fcfe607d00b372",
             "presence_hourly.csv": "546982a2150e05e5f0ff9e2eb9409d76212d278bdd1d4901932c9e47aa793757",
             "presence_split_hourly.csv": "a29cd060269dfb0089ca6cedac87b1e4f815e4e89fd4ffa9a46be6e1c4370b2b",
         },
-        "e862b08f8305b89c24eb384cfb594d4b767770adb352f8549ffed10285c496b2",
+        "da30bd1c5711d695a5f2efeceb24fd9abb47e6391461204845dc988b25cb07e7",
     ),
     ("B", "SYN-next-seed"): (
         {
-            "coverage.json": "3cc5a450d6edb1df1132e9229737eb428f8712712592d5bcdec8ed383bf192d9",
-            "feed_manifest.json": "19e074b380f76a0931922bced996fd6e387e4e2a8c95d5d8178b69ba4c81663d",
-            "od_hourly.csv": "c584b8c4a957229f0add982b6c25416e2a5d5875b93ef54beffa43b10f5536f3",
-            "od_split_hourly.csv": "3e8d3c595670f022436d7d90c3001c3e2d46b21a77395bfcee75b8d2999121ea",
+            "coverage.json": "f89ee31c036bd7b337f52c44e5dd4da4aeae47c02cf311de32f70209e9781458",
+            "feed_manifest.json": "99db669475a25c1e936bf6f8fdcd2902c83c62d72a86988c7b2decce009d70a9",
+            "od_hourly.csv": "15091b677c17a7a7040ae51bea738cc58214aa72dd78e60cd45eee73d71cbdba",
+            "od_split_hourly.csv": "e934a964d9e054d6261af4fde0c95e9e20abc73b9c8e2d6d79541f7c32a07557",
             "presence_hourly.csv": "a869e1373b416340b2b3112a482d051f1ddf72f97dd8f792c4ac4e1619c554e8",
             "presence_split_hourly.csv": "53cec57bc15c39a6c967529a37f7f28d22ebb030ad850ac3b9e70af202428723",
         },
-        "5422e425ce26493757273e8e3e0f5515c86cf4624d47d15e57bbcece48b48ebd",
+        "a8022f3a8855c4108f8c8ffb8eb1d70b50e8c876b2df15a7491d4a8287f03051",
     ),
 }
 
@@ -254,6 +254,7 @@ def test_both_callers_withhold_the_same_cell(
             24,
             Decimal(panel * 10),
             origin_zone="zone-alpha",
+            home_zone="zone-alpha",
         )
     ]
     generated = feed.project_hourly(

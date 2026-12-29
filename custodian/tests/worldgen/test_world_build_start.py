@@ -640,7 +640,12 @@ def test_t7_closed_build_words():
     for word in (*PRODUCERS, MOUNTS, COLLISION):
         assert_closed(build.WorldBuildError(word), word)
     assert_closed(build.WorldBuildError(SENTINEL), "WORLD_INPUT")
-    assert build.REFUSALS == {*PRODUCERS, MOUNTS, COLLISION}
+    assert build.REFUSALS == {
+        *PRODUCERS,
+        MOUNTS,
+        COLLISION,
+        "WORLD_REDUCED_UNAVAILABLE",
+    }
 
 
 @pytest.mark.parametrize("grant", [False, True])

@@ -1,6 +1,6 @@
 """Invented daily free-time budgets, exact slot allocation and single production."""
 
-from dataclasses import replace
+from dataclasses import astuple, replace
 from decimal import Decimal
 from fractions import Fraction
 from functools import reduce
@@ -20,6 +20,7 @@ from hypothesis import strategies as st
 
 from eii_custodian.mobility import cube, models
 from eii_custodian.mobility.inputs import GroupFlow, admit_inputs
+from eii_custodian.mobility.trips import commute_trips, ways_back
 
 D = Decimal
 PROFILES = (
@@ -517,6 +518,13 @@ def test_t3_trips_at_closing_are_daily_budget(
     from eii_custodian.mobility import feed
 
     trips = []
+    out = []
+    placing = cube._half_hours
+
+    def placed_once(checked, flows):
+        result = placing(checked, flows)
+        out.extend(result[1])
+        return result
 
     def closing(checked, placed, handed_trips, coverage):
         trips.extend(handed_trips)
@@ -527,21 +535,23 @@ def test_t3_trips_at_closing_are_daily_budget(
     monkeypatch.setattr(feed, "project_hourly", closing)
     monkeypatch.setattr(cube, "admit_inputs", lambda _: inputs)
     monkeypatch.setattr(cube, "_group_flows", lambda _: (flow,))
+    monkeypatch.setattr(cube, "_half_hours", placed_once)
     cube.build_presence(request)
-    free_time = [
-        row
-        for row in trips
-        if cube.schedule_state(
-            activity, inputs.schedule_day(day), season, row.slot, inputs.schedule
-        )
-        == "home"
-    ]
+    # The free-time trips out are the records of the placement. The half hour
+    # no longer tells them apart: a way back also starts while people are home.
+    made = {id(row) for row in out}
+    free_time = [row for row in trips if id(row) in made]
+    # Everything else at closing is a way to work or school, or a way back.
+    others = [row for row in trips if id(row) not in made]
+    assert sorted(others, key=astuple) == sorted(
+        [*commute_trips(inputs, (flow,)), *ways_back(out)], key=astuple
+    )
     total = reduce(models.EXACT.add, (row.trips for row in free_time), D(0))
     if season == "ramadan":
         plain_inputs = replace(
             inputs, calibration=replace(inputs.calibration, ramadan_evening_factor=D(1))
         )
-        _, plain_trips, _ = cube._half_hours(plain_inputs, (flow,))
+        _, plain_trips, _ = placing(plain_inputs, (flow,))
         evening = reduce(
             models.EXACT.add,
             (
@@ -564,9 +574,18 @@ def test_t3_trips_at_closing_are_daily_budget(
 
 
 @pytest.mark.parametrize("activity", models.ACTIVITY_SEGMENTS)
-@pytest.mark.parametrize("profile", PROFILES)
+@pytest.mark.parametrize(
+    ("profile", "ends"),
+    [
+        # Work until 14:00, the clock of the fixture.
+        *((profile, 28) for profile in PROFILES),
+        # Work until 17:00: the summer ban is a break, and work starts again.
+        (("weekday", "summer"), 34),
+        (("saturday", "summer"), 34),
+    ],
+)
 def test_t7_t8_conservation_and_eligibility(
-    tmp_path: Path, activity: str, profile: tuple[str, str]
+    tmp_path: Path, activity: str, profile: tuple[str, str], ends: int
 ) -> None:
     inputs = _inputs(tmp_path)
     rates = {activity: D("0.48")}
@@ -576,9 +595,11 @@ def test_t7_t8_conservation_and_eligibility(
         profiles=(profile,),
         trip_rates=rates,
         shapes={key: D(1) for key in inputs.shapes},
+        schedule=replace(inputs.schedule, afternoon_start=30 * ends),
     )
     flow = GroupFlow(activity, ZONE_A, ZONE_A, D(10), False)
     presence, trips, _ = cube._half_hours(inputs, (flow,))
+    ways = commute_trips(inputs, (flow,))
     for slot in range(48):
         assert reduce(
             models.EXACT.add,
@@ -586,11 +607,12 @@ def test_t7_t8_conservation_and_eligibility(
             D(0),
         ) == D(10)
         free_time = sum(row.trips for row in trips if row.slot == slot)
+        set_out = sum(row.trips for row in ways if row.slot == slot)
         # Independent fixture clocks, so a broken schedule cannot be its own oracle.
         busy = (
             range(13, 27)
             if activity == "student"
-            else range(14, 26 if season == "ramadan" else 28)
+            else range(14, 26 if season == "ramadan" else ends)
         )
         travel = 12 if activity == "student" else 13
         state = "home"
@@ -607,10 +629,14 @@ def test_t7_t8_conservation_and_eligibility(
                 state = "travel"
         if activity == "outdoor_worker" and season == "summer" and 20 <= slot < 31:
             state = "home"
-        if state == "work" or (state == "travel" and activity == "student"):
-            assert free_time == 0
+        if state == "work":
+            # Nobody goes out, and nobody sets out in the middle of the working
+            # day. After the summer break alone all ten set out again, at 15:30.
+            again = activity == "outdoor_worker" and season == "summer" and slot == 31
+            assert (free_time, set_out) == (0, D(10) if again else 0)
         elif state == "travel":
-            assert free_time == D(10)
+            # Nobody goes out. All ten set out for work, and the pupils for school.
+            assert (free_time, set_out) == (0, D(10))
         else:
             assert free_time > 0
     if activity == "visitor":

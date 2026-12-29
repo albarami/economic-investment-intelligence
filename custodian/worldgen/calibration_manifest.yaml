@@ -34,6 +34,36 @@
   value: "0.30"
   range: ["0.10", "0.50"]
   sweep: ["0.10", "0.30", "0.50"]
+"wage.employer_effect_sigma":
+  status: ASSUMED
+  value: "0.20"
+  range: ["0.05", "0.40"]
+  sweep: ["0.05", "0.20", "0.40"]
+"wage.flat_scale_share":
+  status: ASSUMED
+  value: "0.25"
+  range: ["0.10", "0.40"]
+  sweep: ["0.10", "0.25", "0.40"]
+"wage.heap_at_minimum":
+  status: ASSUMED
+  value: "0.40"
+  range: ["0.20", "0.60"]
+  sweep: ["0.20", "0.40", "0.60"]
+"wage.zero_pay_rate":
+  status: ASSUMED
+  value: "0.01"
+  range: ["0.002", "0.03"]
+  sweep: ["0.002", "0.01", "0.03"]
+"wage.late_filing_rate":
+  status: ASSUMED
+  value: "0.05"
+  range: ["0.02", "0.10"]
+  sweep: ["0.02", "0.05", "0.10"]
+"wage.nominal_drift":
+  status: ASSUMED
+  value: "0.01"
+  range: ["0", "0.03"]
+  sweep: ["0", "0.01", "0.03"]
 # S4-T03 Part A2. The December pay reference (decision 0051 items 1 to 8).
 "pop.coverage_exclusions":
   status: ANCHORED
@@ -518,3 +548,28 @@ res.address_staleness:
   range: ["0.03", "0.15"]
   sweep: ["0.03", "0.08", "0.15"]
   rule: the national share of qualifying movers recorded at a previous cell; not published
+# S4-T04, document 05 section 11 (SYN-46). The rates of the planted contract defects.
+feed.identifier_noise_rate:
+  status: ASSUMED
+  value: "0.01"
+  range: ["0.005", "0.02"]
+  sweep: ["0.005", "0.01", "0.02"]
+  rule: the share of identifiers that carry formatting noise; exercises the contract rules of document 03
+feed.placeholder_rate:
+  status: ASSUMED
+  value: "0.002"
+  range: ["0.001", "0.005"]
+  sweep: ["0.001", "0.002", "0.005"]
+  rule: the share of identifier fields that hold a placeholder; exercises the contract rules of document 03
+feed.unmapped_occupation_rate:
+  status: ASSUMED
+  value: "0.02"
+  range: ["0.01", "0.05"]
+  sweep: ["0.01", "0.02", "0.05"]
+  rule: the share of occupation entries that are free text and map to no group; exercises the contract rules of document 03
+feed.duplicate_person_rate:
+  status: ASSUMED
+  value: "0.005"
+  range: ["0.002", "0.01"]
+  sweep: ["0.002", "0.005", "0.01"]
+  rule: the share of person rows that are duplicates; exercises the contract rules of document 03

@@ -38,6 +38,7 @@ from eii_custodian.worldgen.input_record import (
     FileDigest,
     UnsignedInputRecord,
     build_identity,
+    scale_text,
 )
 from eii_custodian.worldgen.isic import IsicReference
 from eii_custodian.worldgen.label_sources import REQUIRED_NAME_SOURCES, world_names
@@ -122,7 +123,12 @@ def unfinished_world_producers() -> tuple[str, ...]:
 
 
 REFUSALS = frozenset(
-    {"WORLD_MOUNT_ROLES_OI185", "WORLD_NAME_COLLISION", *unfinished_world_producers()}
+    {
+        "WORLD_MOUNT_ROLES_OI185",
+        "WORLD_NAME_COLLISION",
+        "WORLD_REDUCED_UNAVAILABLE",
+        *unfinished_world_producers(),
+    }
 )
 
 
@@ -146,6 +152,12 @@ def require_world_producers() -> NoReturn:
 
 def build_sealed_world(inputs: WorldInputs | None = None) -> NoReturn:
     """Refuse before opening any input, allocating output or starting a child."""
+    if type(inputs) is WorldInputs:
+        if type(inputs.scale) is not Fraction:
+            refuse("RECORD_SCALE")
+        scale_text(inputs.scale)
+        if inputs.scale < 1:
+            raise WorldBuildError("WORLD_REDUCED_UNAVAILABLE")
     require_world_mounts()
     require_world_producers()
 

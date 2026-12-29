@@ -27,6 +27,8 @@ from eii_product.store.startup import (
     StartupRefusal,
     require_manifest_identity,
 )
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 from operations.common import Refusal
 
 _Selector = Callable[[CheckedRelease], Snapshot]

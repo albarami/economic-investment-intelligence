@@ -66,7 +66,7 @@ DECLARED_GAPS = (
     "Devices are not people.",
     "Expansion carries panel bias.",
     "Visitors without a local subscription are modelled, not observed.",
-    "Event arrival and departure trips and return trips are not built here; trip generation is task S4-T08.",
+    "Ways back are timed by rule: from work or school in the first half hour at home, from free time one half hour after the way out; a person at an event is taken to travel from and to the home zone.",
 )
 MARKS = CONTRACT_MARKERS[CONTRACT]
 SlotKey = tuple[str, str, int, str, int, str]
@@ -455,12 +455,12 @@ def _flow_rows(
     int,
     dict[tuple[int, int, str, bool, int], dict[str, dict[str, Decimal]]],
 ]:
-    """Draw each origin zone, then combine one row for the cell pair."""
+    """Draw each home zone, then combine one row for the cell pair."""
     slot_people: dict[tuple[int, int, str, str, int], dict[str, dict[str, Decimal]]] = (
         defaultdict(lambda: defaultdict(_kind_bucket))
     )
     for trip in trips:
-        if trip.origin_zone == "":
+        if trip.origin_zone == "" or trip.home_zone == "":
             raise MobilityRefusal("outside_frame")
         kind = "visitor" if trip.visitor else "resident"
         slot_people[
@@ -471,7 +471,7 @@ def _flow_rows(
                 trip.season,
                 trip.slot,
             )
-        ][trip.origin_zone][kind] += trip.trips
+        ][trip.home_zone][kind] += trip.trips
     by_slot: dict[
         tuple[int, int, str, bool, int], dict[int, dict[str, dict[str, Decimal]]]
     ] = defaultdict(dict)
