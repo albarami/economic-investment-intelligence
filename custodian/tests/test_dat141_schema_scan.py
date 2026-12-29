@@ -6,6 +6,7 @@ import ast
 import json
 import re
 import shutil
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -389,22 +390,28 @@ def _violations(schema: Schema, repository: Path) -> tuple[Violation, ...]:
     return tuple(found)
 
 
+def _statements(body: Iterable[ast.stmt]) -> Iterator[ast.stmt]:
+    """The statements of one scope, those inside its blocks included.
+
+    A class or a function is given back whole: its body is a scope of its own.
+    """
+    for node in body:
+        yield node
+        if isinstance(node, ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef):
+            continue
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, ast.stmt):
+                yield from _statements([child])
+            elif isinstance(child, ast.ExceptHandler | ast.match_case):
+                yield from _statements(child.body)
+
+
 def _class_fields(node: ast.ClassDef) -> tuple[str, ...]:
     return tuple(
         item.target.id
-        for item in node.body
+        for item in _statements(node.body)
         if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)
     )
-
-
-def _is_schema_class(node: ast.ClassDef) -> bool:
-    for decorator in node.decorator_list:
-        target = decorator.func if isinstance(decorator, ast.Call) else decorator
-        if isinstance(target, ast.Name) and target.id == "dataclass":
-            return True
-        if isinstance(target, ast.Attribute) and target.attr == "dataclass":
-            return True
-    return any(isinstance(item, ast.AnnAssign) for item in node.body)
 
 
 def _literal_names(value: ast.expr) -> tuple[str, ...]:
@@ -421,10 +428,13 @@ def _literal_names(value: ast.expr) -> tuple[str, ...]:
 
 
 def _column_collection(node: ast.stmt) -> tuple[str, tuple[str, ...]] | None:
-    if not isinstance(node, ast.Assign) or len(node.targets) != 1:
+    if isinstance(node, ast.Assign) and len(node.targets) == 1:
+        target = node.targets[0]
+    elif isinstance(node, ast.AnnAssign):
+        target = node.target
+    else:
         return None
-    target = node.targets[0]
-    if not isinstance(target, ast.Name):
+    if not isinstance(target, ast.Name) or node.value is None:
         return None
     if not COLUMN_COLLECTION_NAMES & set(_tokens(target.id)):
         return None
@@ -432,37 +442,38 @@ def _column_collection(node: ast.stmt) -> tuple[str, tuple[str, ...]] | None:
     return (target.id, names) if names else None
 
 
-def _python_schemas(path: Path, base: tuple[str, ...]) -> tuple[Schema, ...]:
-    found: list[Schema] = []
-    for node in ast.parse(path.read_text(encoding="utf-8")).body:
-        body = node.body if isinstance(node, ast.ClassDef) else [node]
-        for item in body:
-            collection = _column_collection(item)
-            if collection is not None:
-                name, names = collection
-                owner = node.name if isinstance(node, ast.ClassDef) else ""
-                found.append(
-                    Schema(
-                        str(path),
-                        f"{owner}.{name}" if owner else name,
-                        names,
-                        "python",
-                        base + _tokens(owner) + _tokens(name),
-                    )
-                )
+def _scope_schemas(
+    body: Iterable[ast.stmt], owner: tuple[str, ...], in_function: bool
+) -> Iterator[tuple[tuple[str, ...], tuple[str, ...]]]:
+    """The qualified name and the fields of each record in one scope and below it.
+
+    A list of names that is local to a function is not a declared record and is
+    not judged; a class inside a function is.
+    """
+    for node in _statements(body):
+        if not in_function and (collection := _column_collection(node)) is not None:
+            yield (*owner, collection[0]), collection[1]
         if isinstance(node, ast.ClassDef):
-            fields = _class_fields(node)
-            if fields and _is_schema_class(node):
-                found.append(
-                    Schema(
-                        str(path),
-                        node.name,
-                        fields,
-                        "python",
-                        base + _tokens(node.name),
-                    )
-                )
-    return tuple(found)
+            inner = (*owner, node.name)
+            if fields := _class_fields(node):
+                yield inner, fields
+            yield from _scope_schemas(node.body, inner, in_function=False)
+        elif isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+            yield from _scope_schemas(node.body, (*owner, node.name), in_function=True)
+
+
+def _python_schemas(path: Path, base: tuple[str, ...]) -> tuple[Schema, ...]:
+    """Every class and column list, under its qualified name.
+
+    An inner class can so never take the admission of a class of the same name.
+    """
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    return tuple(
+        Schema(
+            str(path), ".".join(name), fields, "python", base + _tokens(".".join(name))
+        )
+        for name, fields in _scope_schemas(tree.body, (), in_function=False)
+    )
 
 
 def _parenthesised(text: str, index: int) -> str | None:
@@ -986,14 +997,98 @@ def test_the_calibration_inputs_hold_whole_tables_and_a_state() -> None:
 
 
 @pytest.mark.parametrize(
-    "switch", ["subdivide_nationality", "public_sex_worker_anchor"]
+    ("switch", "code"),
+    [
+        ("subdivide_nationality", "FIT_UNSUPPORTED_NATIONALITY_SUBDIVISION"),
+        ("public_sex_worker_anchor", "PUBLIC_SEX_JOIN_FORBIDDEN"),
+    ],
 )
-def test_the_two_switches_of_the_source_policy_only_refuse(switch: str) -> None:
+def test_the_two_switches_of_the_source_policy_only_refuse(
+    switch: str, code: str
+) -> None:
     from eii_custodian.worldgen.calibration import fit
 
     fit.check_source_policy(fit.SourcePolicy())
-    with pytest.raises(fit.CalibrationFitError):
+    with pytest.raises(fit.CalibrationFitError) as refused:
         fit.check_source_policy(fit.SourcePolicy(**{switch: True}))
+    assert str(refused.value) == code
+
+
+# Each place inside a file where a class can stand: the lines above it, how deep it
+# is indented, and the qualified name that the scan gives it.
+INNER_PLACES = (
+    ("class Outer:\n", 1, "Outer.{}"),
+    ("class Outer:\n    class Middle:\n", 2, "Outer.Middle.{}"),
+    ("def build():\n", 1, "build.{}"),
+    ("async def build():\n", 1, "build.{}"),
+    ("class Outer:\n    def build(self):\n", 2, "Outer.build.{}"),
+    ("def build():\n    if True:\n", 2, "build.{}"),
+)
+
+
+def _indented(above: str, depth: int, text: str) -> str:
+    return above + "".join(f"{'    ' * depth}{line}\n" for line in text.splitlines())
+
+
+@pytest.mark.parametrize(("above", "depth", "qualified"), INNER_PLACES)
+@pytest.mark.parametrize(("file", "name", "field"), CALIBRATION_NAMES)
+def test_an_inner_class_takes_no_admission_from_its_name(
+    tmp_path: Path,
+    file: str,
+    name: str,
+    field: str,
+    above: str,
+    depth: int,
+    qualified: str,
+) -> None:
+    """The admitted class stands beside it and stays admitted."""
+    text = f"class {name}:\n    {field}: str\n"
+    inner = _indented(above, depth, text)
+    found = _calibration_scan(tmp_path, file, text + inner)
+    assert found == [(qualified.format(name), field)]
+
+
+@pytest.mark.parametrize(
+    ("above", "below"),
+    [
+        ("if True:\n", ""),
+        ("if False:\n    pass\nelse:\n", ""),
+        ("try:\n", "finally:\n    pass\n"),
+        ("try:\n    pass\nexcept ValueError:\n", ""),
+        ("try:\n    pass\nfinally:\n", ""),
+        ("with open('x') as held:\n", ""),
+        ("for one in ():\n", ""),
+        ("while False:\n", ""),
+        ("match 1:\n  case _:\n", ""),
+    ],
+)
+@pytest.mark.parametrize(
+    "text",
+    [
+        "class Worker:\n    gender: str\n",
+        "Worker_COLUMNS = ('gender',)\n",
+        "Worker_COLUMNS: tuple[str, ...] = ('gender',)\n",
+    ],
+)
+def test_a_record_inside_a_block_is_judged(
+    tmp_path: Path, above: str, below: str, text: str
+) -> None:
+    source = _indented(above, 1, text) + below
+    found = _calibration_scan(tmp_path, "values.py", source)
+    assert [field for _, field in found] == ["gender"]
+
+
+def test_a_field_inside_a_block_of_its_class_is_judged(tmp_path: Path) -> None:
+    text = "class Worker:\n    code: str\n    if True:\n        gender: str\n"
+    assert _calibration_scan(tmp_path, "values.py", text) == [("Worker", "gender")]
+
+
+@pytest.mark.parametrize("owner", ["", "Outer"])
+def test_an_annotated_column_list_is_judged(tmp_path: Path, owner: str) -> None:
+    line = 'WORKER_COLUMNS: tuple[str, ...] = ("code", "gender")'
+    text = f"class {owner}:\n    {line}\n" if owner else f"{line}\n"
+    name = f"{owner}.WORKER_COLUMNS" if owner else "WORKER_COLUMNS"
+    assert _calibration_scan(tmp_path, "values.py", text) == [(name, "gender")]
 
 
 SWAP_FILES = tuple(sorted(SWAP_INPUTS))
