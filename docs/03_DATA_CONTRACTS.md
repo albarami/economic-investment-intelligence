@@ -1580,7 +1580,9 @@ Its lists:
 (`{source_id, url, licence, retrieved_on, sha256}`) and `artefacts` (`{path, sha256}`). Under
 [decision 0301](decisions/0301-the-source-entry-of-a-release-names-its-publisher-title-and-basis.md)
 an entry of `sources` holds three more fields, `publisher`, `title` and `licence_basis`, and every
-entry states all eight. Each of the three is a text, or null only in a `protected` release for a
+entry states all eight. A list whose every entry holds exactly the five fields stays valid in this
+version of the contract; the two forms are never mixed in one list, and the writer and the loader
+refuse the old form. Each of the three is a text, or null only in a `protected` release for a
 source whose `kind` in `source_registry` is `synthetic_feed` or `simulation_output`; for every other
 source an empty `publisher`, `title` or `url` is refused, and so are `licence` and `licence_basis`
 when both are empty. The complete

@@ -106,6 +106,8 @@ _CONTRACT_KEYS = frozenset({"name", "revision", "feed_sha256", "reference_period
 _SOURCE_KEYS = frozenset(SOURCE_KEYS)
 # Decision 0301: only these may be null, and only for a source of these kinds.
 _NULLABLE_SOURCE_KEYS = ("publisher", "title", "licence_basis")
+# The whole form of an entry before decision 0301. It stays valid in version 1.
+_OLD_SOURCE_KEYS = _SOURCE_KEYS.difference(_NULLABLE_SOURCE_KEYS)
 _UNPUBLISHED_KINDS = frozenset({"synthetic_feed", "simulation_output"})
 _ARTEFACT_KEYS = frozenset({"path", "sha256"})
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
@@ -186,8 +188,13 @@ def _source_items(
 ) -> None:
     """Decision 0301: each entry holds the eight names, and a published source
     holds no null and no empty text where the source chain of core refuses one.
+
+    A list whose every entry holds exactly the five names of before was valid in
+    this version and stays so. The loader and the writer still refuse it.
     """
     if not isinstance(value, list):
+        return
+    if all(isinstance(item, dict) and set(item) == _OLD_SOURCE_KEYS for item in value):
         return
     kinds: dict[str, set[str]] = {}
     for row in registry:

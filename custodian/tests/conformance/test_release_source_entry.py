@@ -193,6 +193,90 @@ def test_t3_each_name_left_out_is_refused(name: str, source_id: str) -> None:
     assert "SOURCE_ITEM" in _words(_without(name, source_id))
 
 
+def _old(source_id: str = PUBLIC, **changes: object) -> dict[str, object]:
+    """An entry in the form of the contract before decision 0301."""
+    return {**{name: _entry(source_id)[name] for name in FIVE}, **changes}
+
+
+@pytest.mark.parametrize("kind", ["protected", "public_only"])
+@pytest.mark.parametrize("source_id", [PUBLIC, SYNTHETIC, SIMULATED, ABSENT])
+def test_t7_an_entry_that_was_valid_before_stays_valid(
+    kind: str, source_id: str
+) -> None:
+    assert _words(_old(source_id), kind) == set()
+    assert _schema_errors(_old(source_id)) == ()
+
+
+def test_t7_only_the_two_whole_forms_stand() -> None:
+    """All 256 choices of the eight names, for both kinds of release."""
+    for kind in ("protected", "public_only"):
+        standing = [
+            set(names)
+            for size in range(len(SOURCE_KEYS) + 1)
+            for names in itertools.combinations(SOURCE_KEYS, size)
+            if "SOURCE_ITEM" not in _words({name: VALID[name] for name in names}, kind)
+        ]
+        assert standing == [set(FIVE), set(SOURCE_KEYS)], kind
+
+
+def test_t7_a_sixth_name_beside_the_five_is_refused() -> None:
+    for name in (*THREE, "ninth"):
+        assert _words(_old(**{name: "INVENTED"})) == {"SOURCE_ITEM"}, name
+
+
+def test_t7_the_two_forms_do_not_stand_in_one_release() -> None:
+    def words(*entries: dict[str, object]) -> set[str]:
+        tally = Tally()
+        bind_manifest({"sources": list(entries)}, "protected", tally, ROWS)
+        return {item.reason for item in tally.entries()} & SOURCE_WORDS
+
+    assert words(_old(), _old(SYNTHETIC)) == set()
+    assert words(_entry(), _entry(SYNTHETIC)) == set()
+    assert words(_entry(), _old(SYNTHETIC)) == {"SOURCE_ITEM"}
+    assert words(_old(), _entry(SYNTHETIC)) == {"SOURCE_ITEM"}
+
+
+def test_t7_the_date_and_the_hash_of_an_old_entry_are_still_checked() -> None:
+    assert _words(_old(retrieved_on="2026-02-30")) == {"SOURCE_DATE"}
+    assert _words(_old(sha256="ab")) == {"SOURCE_SHA"}
+
+
+def test_t7_loading_and_publishing_refuse_the_old_form(tmp_path: Path) -> None:
+    """Both ask the source chain, which needs the eight names."""
+    assert _chain_refused(_old())
+    assert not _chain_refused(_entry())
+    sources = [
+        {name: entry[name] for name in FIVE}
+        for entry in public_release_fixture._manifest_sources()
+    ]
+    with pytest.raises(public_only.WriterRefusal, match="^source_link_incomplete$"):
+        public_only.write_public_only(
+            tmp_path,
+            public_release_fixture._scalars(),
+            sources,
+            public_release_fixture.fixture_tables(),
+        )
+    assert not (tmp_path / "manifest.json").exists()
+
+
+def test_t7_whole_check_takes_an_old_release_of_each_kind(
+    specimen: Path, tmp_path: Path
+) -> None:
+    assert _specimen_reasons(specimen, _old(), _old(SYNTHETIC)) == set()
+    assert _specimen_reasons(specimen, _entry(), _old(SYNTHETIC)) == {"SOURCE_ITEM"}
+    release = write_release(
+        tmp_path / "public",
+        "public_only",
+        {"source_registry": [_generated_row(SYNTHETIC, "synthetic_feed")]},
+        complete=True,
+    )
+    restate_manifest(release, sources=[_entry()])
+    before = _reasons(check_release(release, DEPS))
+    restate_manifest(release, sources=[_old()])
+    assert _reasons(check_release(release, DEPS)) == before
+    assert "SOURCE_ITEM" not in before
+
+
 @pytest.mark.parametrize("source_id", [PUBLIC, SYNTHETIC, SIMULATED])
 def test_t3_a_ninth_name_is_refused(source_id: str) -> None:
     assert "SOURCE_ITEM" in _words(_entry(source_id, ninth="INVENTED-ninth"))
