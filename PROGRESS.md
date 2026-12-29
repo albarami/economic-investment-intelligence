@@ -77517,3 +77517,19 @@ Each box, with its tests by file and full name and their result; a number says h
 | Who found it | The reader of the nineteen boxes, as a comment that does not block. |
 | Run for this entry | The checks of the documents and of the tree, and the test files that read TASKS.md or PROGRESS.md; the pull request gives their result. |
 | Not run for this entry | The whole test; no code changes with it. |
+
+## The start of a release waits while the new server still proves its files (2026-12-29)
+
+| Item | Record |
+|---|---|
+| Task | S3-T28, on main `8e3bf26842ea` |
+| What changed | "Unverified" in the health answer of a new server now means: ask again. It never counts as ready. The wait ends 900 seconds after the first such answer and never later than the 3600 seconds that stood before; 900 is a judgement, not a measurement. A database that is reported as down is refused at once. |
+| Commits | `4259208d`, `c891ad51`, `d457362e` for the start tool; `e8fa147a6ced` for one test (OI-544). Each has the patch of its approved commit, and all six files are the same bytes as those that were read. |
+| Makers | The start tool: Anthropic and xAI. The test: OpenAI. |
+| Reads | S3L2-STARTPATIENTRD.rv2, Moonshot, APPROVED, the first two commits; S3L2-STARTWAITRD.rv2, OpenAI, APPROVED, all three; S3L2-ENDEDCHILDRD.rv1, Moonshot, APPROVED, the test. |
+| Planted faults | For the test: the waiting loop taken out, the child taken away by the first question, a child that never ends, and a pause before the refusal; each was red at the named line. One refusal of an empty command line taken out alone stays green, because a second one still refuses; both taken out are red. |
+| Run on this content | `test_startup_limits.py`, `test_s3_t28_identity_binding.py`, `test_s3_t28_switch_static.py`, `test_s3_t28_boundaries.py`: 54 passed and 78 subtests, none failed, exit 0. On the content before the move: the 33 test modules that use the start tool, 489 cases, all passed. |
+| Not run for this entry | The whole test and the hosted checks; the pull request gives their result. |
+| Personas | A senior engineer of release operations; the readers are strict reviewers of other makers. |
+| Skills used for this entry | project-orientation, task-standards, sanad-provenance, verification-before-completion, muhasabah-gate, github-flow. |
+| Not claimed | No release was started, opened or closed with it, and OI-544 stays open until a whole test has ended without its failure. |
