@@ -518,3 +518,28 @@ res.address_staleness:
   range: ["0.03", "0.15"]
   sweep: ["0.03", "0.08", "0.15"]
   rule: the national share of qualifying movers recorded at a previous cell; not published
+# S4-T04, document 05 section 11 (SYN-46). The rates of the planted contract defects.
+feed.identifier_noise_rate:
+  status: ASSUMED
+  value: "0.01"
+  range: ["0.005", "0.02"]
+  sweep: ["0.005", "0.01", "0.02"]
+  rule: the share of identifiers that carry formatting noise; exercises the contract rules of document 03
+feed.placeholder_rate:
+  status: ASSUMED
+  value: "0.002"
+  range: ["0.001", "0.005"]
+  sweep: ["0.001", "0.002", "0.005"]
+  rule: the share of identifier fields that hold a placeholder; exercises the contract rules of document 03
+feed.unmapped_occupation_rate:
+  status: ASSUMED
+  value: "0.02"
+  range: ["0.01", "0.05"]
+  sweep: ["0.01", "0.02", "0.05"]
+  rule: the share of occupation entries that are free text and map to no group; exercises the contract rules of document 03
+feed.duplicate_person_rate:
+  status: ASSUMED
+  value: "0.005"
+  range: ["0.002", "0.01"]
+  sweep: ["0.002", "0.005", "0.01"]
+  rule: the share of person rows that are duplicates; exercises the contract rules of document 03
