@@ -22,6 +22,7 @@ const stubRun = (file) =>
 const runs = [
   stubRun('scripts/tests/opening-browser.node-test.mjs'),
   stubRun('scripts/tests/answer-width-browser.node-test.mjs'),
+  stubRun('scripts/tests/national-answers-browser.node-test.mjs'),
 ];
 
 function stubLaunches(from = runs) {
@@ -64,10 +65,10 @@ test('opening proofs launch separately in order with their own 600 s limits', ()
     assert.equal(run.status, 1, run.stdout + run.stderr);
     assert.match(run.stdout, /code: 'ERR_ASSERTION'/);
   }
-  // Four runs stand in the opening file, one in the file of the answer width.
+  // Four runs stand in the opening file, one in each file beside it.
   assert.deepEqual(
     runs.map((run) => stubLaunches([run]).length),
-    [4, 1],
+    [4, 1, 1],
   );
   const launches = stubLaunches();
   assert.deepEqual(launches, [
@@ -119,6 +120,17 @@ test('opening proofs launch separately in order with their own 600 s limits', ()
       ],
       600_000,
     ],
+    [
+      [
+        'test',
+        '--config',
+        'playwright.opening.config.ts',
+        'audit/riders-sizes.spec.ts',
+        '--output',
+        '../.overnight/tmp/S6-T03-national-answers-results',
+      ],
+      600_000,
+    ],
   ]);
 });
 
@@ -134,6 +146,7 @@ test('opening proofs report a distinct exact timeout reason for each spec', () =
     'opening_e2e_proof_timeout: no result within 600000 ms',
     'opening_press_proof_timeout: no result within 600000 ms',
     'opening_sideways_proof_timeout: no result within 600000 ms',
+    'opening_national_proof_timeout: no result within 600000 ms',
   ]);
 });
 

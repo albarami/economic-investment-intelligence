@@ -120,13 +120,6 @@ export const shortfalls = new Map<string, Shortfall>([
     },
   ],
   [
-    'activity_profile',
-    {
-      words: 'atlas.later.activity_profile',
-      links: ['licences', 'foreign_projects'],
-    },
-  ],
-  [
     'setup_steps',
     {
       words: 'atlas.later.setup_steps',

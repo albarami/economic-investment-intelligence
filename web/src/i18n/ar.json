@@ -524,7 +524,11 @@
     "pick.method.saleLayer": "نحسب وسيط أسعار البيع المسجّلة لكل حيّ وفترة وفئة عقارية.",
     "drawer.termsDate": "تاريخ الشروط",
     "unit.qar_per_month": "ريال قطري شهريًا",
-    "unit.paidWorkers": "من العاملين بأجر"
+    "unit.paidWorkers": "من العاملين بأجر",
+    "unit.users": "مستخدمًا",
+    "unit.establishments": "منشأة",
+    "unit.employees": "موظفًا",
+    "unit.employeesPerSite": "موظف لكل منشأة"
   },
   "review": {
     "drawer.title": "pending-native-review",
@@ -1051,6 +1055,10 @@
     "pick.method.saleLayer": "pending-native-review",
     "drawer.termsDate": "pending-native-review",
     "unit.qar_per_month": "pending-native-review",
-    "unit.paidWorkers": "pending-native-review"
+    "unit.paidWorkers": "pending-native-review",
+    "unit.users": "pending-native-review",
+    "unit.establishments": "pending-native-review",
+    "unit.employees": "pending-native-review",
+    "unit.employeesPerSite": "pending-native-review"
   }
 }

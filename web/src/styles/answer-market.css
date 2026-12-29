@@ -428,6 +428,92 @@
   margin-block-start: var(--eii-space-6);
 }
 
+/* A national answer starts with the period and the published counts.
+   Keep their controls and credits in the normal reading order. */
+.national-sheet,
+.national-sheet .market {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--eii-space-2);
+}
+@media (max-width: 1199px) {
+  /* Keep the full sheet above the hidden map, including on portrait phones. */
+  .atlas.mounted-opening:not([data-opening-scene='opening'])
+    .shell[data-answer-room='sheet']:has(.national-sheet) {
+    --eii-sheet-size: calc(100dvh - var(--eii-bar-edge, 0px));
+  }
+  .mounted-opening
+    .shell[data-answer-room='sheet']:has(.national-sheet)
+    .sheet-toggle {
+    display: none;
+  }
+}
+.sheet-headline,
+.sheet-change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--eii-space-4);
+}
+.sheet-headline {
+  position: relative;
+  border-block-start: 2px solid var(--atlas-teal);
+  padding-block: var(--eii-space-1) var(--eii-space-4);
+}
+.sheet-headline > :first-child {
+  flex-basis: 100%;
+  font-weight: 600;
+}
+.sheet-headline .chip[data-fact-chip='value'] {
+  font-size: clamp(1.125rem, 3.6cqi, 1.625rem);
+}
+.sheet-headline .chip-figure,
+.sheet-change .chip-figure {
+  flex-wrap: wrap;
+  column-gap: 0.35em;
+}
+.national-sheet .sheet-bulk {
+  flex-basis: 100%;
+  text-align: start;
+}
+.national-sheet .sheet-guide,
+.national-sheet details p {
+  color: var(--atlas-muted);
+  font-size: 0.95em;
+  max-inline-size: 65ch;
+}
+.national-sheet summary {
+  border-block-start: 1px solid var(--atlas-rule);
+  font-weight: 600;
+}
+.sheet-activities {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14em), 1fr));
+  gap: var(--eii-space-2);
+}
+.sheet-activities button {
+  padding-block: var(--eii-space-2);
+  text-align: start;
+  line-height: 1.6;
+}
+.national-sheet .market-series th {
+  inline-size: 42%;
+}
+@container market (min-width: 44rem) {
+  .national-sheet details .market-sheet {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 30rem) {
+  .atlas .answer-page:has(.national-sheet) [data-part='answer-title'] {
+    font-size: 1.25rem;
+    margin-block-end: 0;
+  }
+  .national-sheet [data-sheet-lead] {
+    font-size: 1em;
+  }
+}
+
 @media print {
   html:has(.publication),
   body:has(.publication),

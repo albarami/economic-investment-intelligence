@@ -108,6 +108,8 @@ type Tool =
   | 'hotel_sheet'
   | 'licence_changes'
   | 'residents_sheet'
+  | 'transit_sheet'
+  | 'business_size_sheet'
   | 'pay_sheet';
 type Fields = Record<string, unknown>;
 export type Claim = {
@@ -119,8 +121,8 @@ export type Claim = {
   qualifiers: Record<string, string>;
   town?: string;
   caveats?: readonly string[];
-  /** Wage publications share a release table but have distinct chains. */
-  source?: 'wage_occ' | 'wage_act';
+  /** A release table can cover several publications. */
+  source?: 'wage_occ' | 'wage_act' | 'transit_monthly' | 'sec_hr_size';
 };
 export type Claims = Claim[];
 export const YEAR = /^[1-9][0-9]{3}$/;
@@ -374,6 +376,30 @@ function hotelPayload(
   return { indicator, entries };
 }
 
+function validAmount(v: number, { metric, unit }: Claim) {
+  if (metric === 'transit_users_change')
+    return Number.isSafeInteger(v) && v >= -100;
+  if (
+    [
+      'residents_share',
+      'size_employees_share',
+      'size_establishments_share',
+    ].includes(metric) &&
+    v > 100
+  )
+    return false;
+  // Public customs amounts and hotel measures have at most two places.
+  // Survey shares and employees per establishment are in tenths.
+  const tenths =
+    unit === 'qar_million' ||
+    metric === 'residents_share' ||
+    (metric.startsWith('size_') && unit !== 'count');
+  return (
+    (tenths ? /^\d+(\.\d)?$/ : /^\d+(\.\d{1,2})?$/).test(String(v)) &&
+    (!['count', 'qar_per_month'].includes(unit) || Number.isSafeInteger(v))
+  );
+}
+
 /**
  * DAT-93. The entry binding omits goods, measure, indicator and the "others"
  * qualifier. Verify the full selection on every ID before sharing a table
@@ -385,16 +411,7 @@ function verifyFact(fact: Fact, claim: Claim, releaseId: string) {
   check(fact.unit === claim.unit, 'fact_unit');
   const v = fact.value;
   check(
-    typeof v === 'number' &&
-      Number.isFinite(v) &&
-      // Public customs amounts and hotel measures have at most two places.
-      (claim.unit === 'qar_million' || claim.metric === 'residents_share'
-        ? /^\d+(\.\d)?$/.test(String(v))
-        : /^\d+(\.\d{1,2})?$/.test(String(v))) &&
-      // The source publishes some occupancies above one hundred per cent.
-      (claim.metric !== 'residents_share' || v <= 100) &&
-      (!['count', 'qar_per_month'].includes(claim.unit) ||
-        Number.isSafeInteger(v)),
+    typeof v === 'number' && Number.isFinite(v) && validAmount(v, claim),
     'fact_value',
   );
   const geography = claim.town
@@ -470,7 +487,7 @@ async function read(
 
 /** The server projects only entry fields on a lineage binding. */
 function entryFields({ qualifiers: q, period }: Claim): Record<string, string> {
-  if (q.table_code) return { ...q, period };
+  if (q.table_code || q.mode) return { ...q, period };
   if (q.source_table || q.series) return q;
   if (q.origin && q.origin !== 'others') return { origin: q.origin };
   if (q.star_class) return { star_class: q.star_class };
@@ -760,7 +777,10 @@ async function registryFor(
     const chainKey = claim.source
       ? fact.lineage_ref + ':' + claim.source
       : fact.lineage_ref;
-    const key = claim.metric + ':' + chainKey;
+    const key =
+      claim.source === 'transit_monthly' || claim.source === 'sec_hr_size'
+        ? claim.id
+        : claim.metric + ':' + chainKey;
     let group = groups.get(key);
     if (!group) {
       group = await groupFor(fact, claim);
@@ -805,6 +825,7 @@ export async function load<T extends { entries: unknown[] }>(
   const claims: Claims = [];
   let payload: T | null = null;
   if (
+    tool !== 'business_size_sheet' &&
     body.payload &&
     typeof body.payload === 'object' &&
     Object.keys(body.payload).length === 1 &&
@@ -834,9 +855,15 @@ export async function load<T extends { entries: unknown[] }>(
         'licence_changes',
         'residents_sheet',
         'pay_sheet',
+        'transit_sheet',
+        'business_size_sheet',
       ].includes(tool));
   const reason =
-    tool === 'pay_sheet' && payload !== null && missing
+    (tool === 'pay_sheet' ||
+      tool === 'transit_sheet' ||
+      tool === 'business_size_sheet') &&
+    payload !== null &&
+    missing
       ? (payload.entries[0] as Fields)?.reason_key
       : 'missing_input';
   check(same(body.caveat_keys, missing ? [reason] : []), 'caveats');

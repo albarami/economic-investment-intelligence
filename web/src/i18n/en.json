@@ -524,6 +524,10 @@
     "pick.method.saleLayer": "We take the median of recorded sale prices for each district, period and property group.",
     "drawer.termsDate": "Terms date",
     "unit.qar_per_month": "QAR per month",
-    "unit.paidWorkers": "paid workers"
+    "unit.paidWorkers": "paid workers",
+    "unit.users": "users",
+    "unit.establishments": "establishments",
+    "unit.employees": "employees",
+    "unit.employeesPerSite": "employees per establishment"
   }
 }

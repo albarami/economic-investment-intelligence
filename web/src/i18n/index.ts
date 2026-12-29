@@ -77,6 +77,10 @@ export function unitWord(language: Language, unit: string): string | null {
 
 /** Metrics with a more specific unit than a general count of people. */
 const COUNT_UNITS: Readonly<Record<string, StringKey>> = {
+  transit_users: 'unit.users',
+  transit_users_year: 'unit.users',
+  size_establishments: 'unit.establishments',
+  size_employees: 'unit.employees',
   residents_count: 'unit.residents',
   pay_paid_workers: 'unit.paidWorkers',
   issued_count: 'pick.unit.licences',
@@ -110,6 +114,8 @@ export function unitLabel(
     return null;
   if (unit === 'count' && Object.hasOwn(COUNT_UNITS, metricKey))
     return text(language, COUNT_UNITS[metricKey] as StringKey);
+  if (unit === 'ratio' && metricKey === 'size_employees_per_establishment')
+    return text(language, 'unit.employeesPerSite');
   return unitWord(language, unit);
 }
 

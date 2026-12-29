@@ -42,6 +42,24 @@ const ISSUED = 'licences_issued_cancelled';
 const NEARBY = 'places_nearby';
 
 describe('question matcher', () => {
+  it.each([
+    [
+      'How large is the market in Qatar for my line of business?',
+      'activity_profile',
+    ],
+    ['ما حجم سوق نشاطي في قطر؟', 'activity_profile'],
+    ['large is the market', 'activity_profile'],
+    ['حجم سوق', 'activity_profile'],
+    ['public transport ridership', 'transit_users'],
+    ['مستخدمي المترو', 'transit_users'],
+  ])('T8 keeps the national question behind %s', async (words, key) => {
+    const { matchQuestion } = await matcher();
+    expect(matchQuestion(words).keys).toEqual([key]);
+    const result = matchQuestion(words, formerOf(key));
+    expect(result.keys).toEqual([key]);
+    expect(result.followed).toBe(true);
+  });
+
   it('T1 names residential property and retains all former sales questions', async () => {
     const { matchQuestion } = await matcher();
     const list =

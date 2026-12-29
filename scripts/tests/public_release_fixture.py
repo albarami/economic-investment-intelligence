@@ -304,6 +304,13 @@ def _opening_map(table: TableWrite) -> TableWrite:
     Each named point holds an invented Arabic name beside its English one,
     except one centre, whose row publishes none. The line publishes none.
     """
+    if table.name == SIZE_TABLE:
+        # Only the opening uses the restaurant choice of the closed page.
+        return TableWrite(
+            table.name,
+            table.columns,
+            tuple({**row, "activity_key": "561"} for row in table.rows),
+        )
     if table.name == "pub_census_zone":
         # The unit that the build writes; a press on the map reads the residents.
         return TableWrite(
@@ -1190,6 +1197,8 @@ _VIEW_CREDITS = {
     "src-activity-spine": ("owner_decision", "INVENTED spine terms", "pending"),
 }
 _VIEW_SOURCE_TEXT = {
+    SIZE_SOURCE: ("INVENTED survey office", "INVENTED hotels and restaurants"),
+    TRANSIT_SOURCE: ("INVENTED transport office", "INVENTED monthly users"),
     "gis_landmarks": ("INVENTED gazetteer publisher", "INVENTED gazetteer dataset"),
     "src-activity-spine": ("INVENTED spine publisher", "INVENTED spine dataset"),
     "roads_osm": ("INVENTED roads publisher", "INVENTED roads dataset"),

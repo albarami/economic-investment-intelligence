@@ -244,5 +244,29 @@
     "language": "ar",
     "word": "واحد",
     "reason": "Single-price display mode as opposed to a range."
+  },
+  {
+    "key": "market.sheet.under_10",
+    "language": "en",
+    "word": "ten",
+    "reason": "Names the publisher’s size group. It gives no survey figure."
+  },
+  {
+    "key": "market.sheet.under_10",
+    "language": "ar",
+    "word": "عشر",
+    "reason": "Names the publisher’s size group. It gives no survey figure."
+  },
+  {
+    "key": "market.sheet.10_or_more",
+    "language": "en",
+    "word": "ten",
+    "reason": "Names the publisher’s size group. It gives no survey figure."
+  },
+  {
+    "key": "market.sheet.10_or_more",
+    "language": "ar",
+    "word": "عشر",
+    "reason": "Names the publisher’s size group. It gives no survey figure."
   }
 ]

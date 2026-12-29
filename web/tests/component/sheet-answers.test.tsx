@@ -4,13 +4,13 @@ import { readFileSync } from 'node:fs';
 import { StrictMode, useState } from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import * as sheets from '../../src/api/sheets';
 import {
   loadChanges,
   loadPay,
   loadResidents,
   occupations,
 } from '../../src/api/sheets';
-import * as sheets from '../../src/api/sheets';
 import { formatFactValue } from '../../src/facts/formatters';
 import { SourceChainDrawer } from '../../src/facts/SourceChainDrawer';
 import * as registries from '../../src/facts/registry';
@@ -22,7 +22,7 @@ import cases from '../fixtures/residents-sources.json';
 import { PayPart } from '../../src/journeys/answer/market/Pay';
 import answers from '../fixtures/sheet-answers.json';
 import { medicine, packet } from '../support/market';
-import { ages, captionShows, pay, salaries } from '../support/sheets';
+import { ages, captionShows, pay, recorded, salaries } from '../support/sheets';
 
 afterEach(() => {
   cleanup();
@@ -54,12 +54,20 @@ const readers = {
   'residents here': () => loadResidents('SYN-m1'),
   changes: () => loadChanges(medicine),
   'changes here': () => loadChanges(medicine, 'SYN-m1'),
+  transit: () => sheets.loadRiders(),
+  'transit of a mode': () => sheets.loadRiders('metro'),
+  'marked transit': () => sheets.loadRiders('bus'),
+  'sizes of a pair': () => sheets.loadSizes('561'),
 };
 
 it.each(Object.keys(answers) as Case[])(
   'T1 reads every server fact and chain for %s',
   async (name) => {
     const answer = answers[name];
+    if (answer.body.tool === 'transit_sheet')
+      expect(sheets).toHaveProperty('loadRiders');
+    if (answer.body.tool === 'business_size_sheet')
+      expect(sheets).toHaveProperty('loadSizes');
     mount(answer);
     // FactRegistry only exposes lookup. Count its inputs without replacing it.
     const create = vi.spyOn(registries, 'createRegistry');

@@ -72,7 +72,6 @@
     "atlas.later.residents_per_place": "لا يتوفر بعد عدد السكان لكل مكان مُدرج في الدليل. تتطلّب المقارنة توحيد حدود المنطقة عند عدّ السكان والأماكن.",
     "atlas.later.licences": "تشمل أعداد الرخص السارية المقاهي والمطاعم ومتاجر الهايبرماركت والمعدات الطبية في البلديات المدرجة. يمكن تغيير النشاط أو البلدية لعرض فئة مشمولة.",
     "atlas.later.licence_density": "لدينا أعداد الرخص السارية وسكان البلديات. يمكن في تحديث لاحق مقارنة عدد الرخص بالنسبة إلى عدد السكان، مع بيان تاريخ كلّ منهما.",
-    "atlas.later.activity_profile": "لدينا أعداد المنشآت والعاملين حسب النشاط والحجم لعرضها في تحديث لاحق. تصف هذه الأعداد المنشآت العاملة في السوق ولا تقيس حجم الطلب.",
     "atlas.later.setup_steps": "لدينا صفحات عن تأسيس الشركات والحوافز من الجهة المعنيّة بترويج الاستثمار لعرضها في تحديث لاحق. وتبقى متطلبات كل نشاط بحاجة إلى تحقّق.",
     "atlas.later.national_pay": "يشمل متوسط الأجر الشهري حسب المهنة قطر بأكملها.",
     "atlas.later.citizens_by_sector": "لدينا بيانات وطنية عن القطريين وغير القطريين النشطين اقتصاديًا حسب المهنة والنشاط لعرضها في تحديث لاحق. وهي تصف القوى العاملة.",
@@ -185,7 +184,7 @@
     "atlas.question.growth_signals": "ما مؤشرات النمو التي يمكن تتبّعها قرب موقع مقترح؟",
     "atlas.question.residents_per_place": "في أي الأحياء يرتفع عدد السكان لكل صيدلية؟",
     "atlas.question.licence_density": "أين تكثر تراخيص المقاهي قياسًا بعدد السكان؟",
-    "atlas.question.activity_profile": "ما حجم سوق نشاطي في قطر؟",
+    "atlas.question.activity_profile": "كم عدد المنشآت والموظفين في مجال عملي في قطر؟",
     "atlas.question.setup_steps": "ما الخطوات اللازمة لتأسيس شركة في قطر؟",
     "atlas.question.national_pay": "كيف يختلف متوسط الأجر في قطر بين المجموعات المهنية؟",
     "atlas.question.citizens_by_sector": "كيف تختلف نسبة القطريين بين العاملين حسب المهنة والقطاع؟",
@@ -252,7 +251,8 @@
     "atlas.compare.residents": "المقارنة بين أعداد السكان في الأحياء",
     "atlas.compare.hotels": "المقارنة بين الفنادق المدرجة حسب الحي",
     "atlas.legend.more": "المنهج والجدول",
-    "atlas.siteStep": "اختيار موقع على الخريطة أو بالاسم"
+    "atlas.siteStep": "اختيار موقع على الخريطة أو بالاسم",
+    "atlas.question.transit_users": "كم يبلغ عدد مستخدمي الحافلات والمترو والترام في قطر كل شهر؟"
   },
   "review": {
     "atlas.map.country": "pending-native-review",
@@ -327,7 +327,6 @@
     "atlas.later.residents_per_place": "pending-native-review",
     "atlas.later.licences": "pending-native-review",
     "atlas.later.licence_density": "pending-native-review",
-    "atlas.later.activity_profile": "pending-native-review",
     "atlas.later.setup_steps": "pending-native-review",
     "atlas.later.national_pay": "pending-native-review",
     "atlas.later.citizens_by_sector": "pending-native-review",
@@ -507,6 +506,7 @@
     "atlas.compare.residents": "pending-native-review",
     "atlas.compare.hotels": "pending-native-review",
     "atlas.legend.more": "pending-native-review",
-    "atlas.siteStep": "pending-native-review"
+    "atlas.siteStep": "pending-native-review",
+    "atlas.question.transit_users": "pending-native-review"
   }
 }
