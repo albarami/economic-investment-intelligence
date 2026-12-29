@@ -479,3 +479,44 @@ def test_row_reasons_are_immediate_and_share_waits(tmp_path: Path) -> None:
             (_record(basic_salary="0", deductions="1"),),
         ),
     )
+
+
+class _WalkedIds(frozenset[str]):
+    """The establishments of one register month, counting their walks."""
+
+    walks = 0
+
+    def __iter__(self) -> Iterator[str]:
+        self.walks += 1
+        return super().__iter__()
+
+
+class _WalkedEntities(tuple[tuple[str, frozenset[str]], ...]):
+    """The legal entities of one register month, counting their walks."""
+
+    walks = 0
+
+    def __iter__(self) -> Iterator[tuple[str, frozenset[str]]]:
+        self.walks += 1
+        return super().__iter__()
+
+
+@pytest.mark.parametrize("count", [5, 40])
+def test_the_register_is_prepared_once_for_all_pay_files(count: int) -> None:
+    shops = _WalkedIds({SHOPS[0]})
+    entities = _WalkedEntities(((SHOPS[2], frozenset({SHOPS[0]})),))
+    dependencies = FeedDependencies(
+        register_months=(RegisterMonth(MONTHS[0], shops, entities),)
+    )
+    tally = Tally()
+    with _class()(dependencies, COVERAGE) as judge:
+        for index in range(count):
+            shop = SHOPS[index % 3]
+            judge.row(
+                tally, "salary_file", index, _file(employer_establishment_id=shop)
+            )
+    absent = len(range(1, count, 3))
+    assert [entry.reason for entry in tally.entries()] == ["ESTABLISHMENT_ABSENT"]
+    assert len(tally.quarantine) == absent
+    assert shops.walks <= 2
+    assert entities.walks <= 2

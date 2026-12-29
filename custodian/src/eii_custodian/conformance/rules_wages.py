@@ -3,6 +3,7 @@
 import re
 from collections import defaultdict
 from decimal import Decimal
+from typing import NamedTuple
 
 from eii_custodian.conformance.constants import (
     BASIC_BELOW_FLOOR_MAXIMUM,
@@ -133,15 +134,16 @@ def _band_table_gapped(
     return False
 
 
-def _register(
-    tally: Tally, files: tuple[Row, ...], dependencies: FeedDependencies
-) -> None:
-    if not files:
-        return
-    tally.at(Step.WAGES_REGISTER_CHECK, TABLE_ORDINALS["salary_file"])
-    if not dependencies.register_months:
-        tally.once("DAT-46", "MISSING_REGISTER_SNAPSHOT")
-        return
+class RegisterSets(NamedTuple):
+    """The register of every month, prepared once for all pay files of a feed."""
+
+    anywhere: dict[str, str]
+    members: dict[str, dict[str, frozenset[str]]]
+    known: dict[str, set[str]]
+
+
+def register_sets(dependencies: FeedDependencies) -> RegisterSets:
+    """Prepare the register once: its cost must not grow with the pay files."""
     by_month = {item.month: item for item in dependencies.register_months}
     anywhere: dict[str, str] = {}
     for item in dependencies.register_months:
@@ -163,25 +165,39 @@ def _register(
         }
         for month, snapshot in by_month.items()
     }
+    return RegisterSets(anywhere, members, known_establishments)
+
+
+def register_row(tally: Tally, row: Row, index: int, register: RegisterSets) -> None:
+    """Judge the employer of one pay file against the prepared register."""
+    salary_month = row.get("salary_month", "")
+    employer = normalise(row.get("employer_establishment_id", ""))
+    members = register.members.get(salary_month, {})
+    if employer in members:
+        if len(members[employer]) != 1:
+            tally.hit("DAT-01", "AMBIGUOUS_REGISTRATION", "salary_file", index)
+        return
+    if employer in register.known.get(salary_month, ()):
+        return
+    if employer in register.anywhere:
+        tally.hit("DAT-46", "WRONG_MONTH", "salary_file", index)
+    else:
+        tally.hit("DAT-46", "ESTABLISHMENT_ABSENT", "salary_file", index)
+
+
+def _register(
+    tally: Tally, files: tuple[Row, ...], dependencies: FeedDependencies
+) -> None:
+    if not files:
+        return
+    tally.at(Step.WAGES_REGISTER_CHECK, TABLE_ORDINALS["salary_file"])
+    if not dependencies.register_months:
+        tally.once("DAT-46", "MISSING_REGISTER_SNAPSHOT")
+        return
+    register = register_sets(dependencies)
     tally.at(Step.WAGES_REGISTER_ROWS, TABLE_ORDINALS["salary_file"])
     for index, row in enumerate(files):
-        salary_month = row.get("salary_month", "")
-        employer = normalise(row.get("employer_establishment_id", ""))
-        if salary_month not in by_month:
-            if employer in anywhere:
-                tally.hit("DAT-46", "WRONG_MONTH", "salary_file", index)
-            else:
-                tally.hit("DAT-46", "ESTABLISHMENT_ABSENT", "salary_file", index)
-            continue
-        if employer in members[salary_month]:
-            if len(members[salary_month][employer]) != 1:
-                tally.hit("DAT-01", "AMBIGUOUS_REGISTRATION", "salary_file", index)
-            continue
-        if employer not in known_establishments[salary_month]:
-            if employer in anywhere:
-                tally.hit("DAT-46", "WRONG_MONTH", "salary_file", index)
-            else:
-                tally.hit("DAT-46", "ESTABLISHMENT_ABSENT", "salary_file", index)
+        register_row(tally, row, index, register)
 
 
 def _window(

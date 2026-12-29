@@ -25,8 +25,9 @@ from eii_custodian.conformance.rules_wages import (
     _covered,
     _normalisation,
     _records,
-    _register,
     _window,
+    register_row,
+    register_sets,
 )
 from eii_custodian.conformance.tally import Tally
 
@@ -82,6 +83,7 @@ class WageRows:
         run_bytes: int = 20_000_000,
     ) -> None:
         self._dependencies = dependencies
+        self._register = register_sets(dependencies)  # once, never for each file
         self._coverage = coverage_months
         self._period = reference_period
         log_budget = run_bytes // 4  # one waiting-line budget shared by four logs
@@ -123,9 +125,14 @@ class WageRows:
             row.get("record_count", ""),
             row.get("total_salaries", ""),
         )
-        placed = _AtRow(tally, index)
-        _register(placed, (row,), self._dependencies)
-        _covered(placed, (row,), self._coverage, "")
+        ordinal = TABLE_ORDINALS["salary_file"]
+        if self._dependencies.register_months:
+            tally.at(Step.WAGES_REGISTER_ROWS, ordinal)
+            register_row(tally, row, index, self._register)
+        else:
+            tally.at(Step.WAGES_REGISTER_CHECK, ordinal)
+            tally.once("DAT-46", "MISSING_REGISTER_SNAPSHOT")
+        _covered(_AtRow(tally, index), (row,), self._coverage, "")
 
     def _record(self, tally: Tally, index: int, row: Row) -> None:
         _records(_AtRow(tally, index), (row,))
