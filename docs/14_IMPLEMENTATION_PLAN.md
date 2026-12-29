@@ -768,7 +768,7 @@ The slice gate includes these tasks and their planted violations; no existing ga
 
 **Release coverage and the first area views (proposed [decision 0308](decisions/0308-release-coverage-and-the-first-area-views-in-slice-five.md)).** Its full acceptance criteria are in TASKS.md. Nothing here is built, approved or live.
 
-- S5-T15 — Release-coverage register and its check. Depends: approval of the record and the first mapping. It may be built at once and takes no seat from slice S4.
+- S5-T15 — Release-coverage register and its check. Depends: adoption of the reviewed plan under decision 0308 part A item 13 and the first mapping. Prove the check names each real omission under item 11. Work may start at once and takes no seat from slice S4.
 - S5-T16 — Staging and live path for an unfrozen `protected` release, split from S11-T09. Depends: S3-T28, S5-T05, S5-T06, S5-T07.
 - First parts of S6-T01 and S6-T02, planned delivery `R20`: the average monthly pay of the people who work in an area and of the people who live there, never of a person, a company, a building, a plot, or a list or filter that leaves one of them.
 - First parts of S6-T07, S6-T08 and S6-T13, planned delivery `R21`: the travel time between two areas by hour of leaving, the traffic of that hour on the map, and two trips side by side.
