@@ -197,11 +197,16 @@ def municipal_part(
         raise ResidentsError("residents_missing")
     if not residents.keys() == employed.keys() == counts.keys():
         raise ResidentsError("residents_places")
-    return MunicipalPart(
-        residents=residents,
-        employed=employed,
-        capacities=housing_capacities(residents, counts, drift_points),
-    )
+    try:
+        capacities = housing_capacities(residents, counts, drift_points)
+    except WorldRefusal as refusal:
+        word = refusal.args
+    else:
+        return MunicipalPart(
+            residents=residents, employed=employed, capacities=capacities
+        )
+    # Raised outside the except: the error of the parsing holds the text.
+    raise WorldRefusal(*word)
 
 
 def zone_part(zone_rows: object, utility_rows: object) -> ZonePart:

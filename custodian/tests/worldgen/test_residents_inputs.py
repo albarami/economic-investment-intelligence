@@ -206,6 +206,17 @@ def test_t2_each_type_lands_in_its_class(drift, expected):
     assert part.capacities[MA][INSTITUTION] == expected[2]
 
 
+def _chain(error):
+    """The error and every error behind it, shown or hidden."""
+    found, waiting = [], [error]
+    while waiting:
+        one = waiting.pop()
+        if one is not None and not any(one is other for other in found):
+            found.append(one)
+            waiting += [one.__cause__, one.__context__]
+    return found
+
+
 @pytest.mark.parametrize(
     ("counts", "drift"),
     [
@@ -220,6 +231,7 @@ def test_t2_the_refusal_of_the_margins_passes_through(counts, drift):
         municipal_part(population, _nights(MA, counts), drift)
     assert type(caught.value) is WorldRefusal
     assert caught.value.args == ("housing_share_out_of_range",)
+    assert _chain(caught.value) == [caught.value]
 
 
 def _beside():
