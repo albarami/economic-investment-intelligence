@@ -287,8 +287,12 @@ def discretionary_slots(
     inputs: CheckedInputs,
     *,
     apply_national: bool,
+    closed: frozenset[int] = frozenset(),
 ) -> tuple[Decimal, ...]:
-    """Allocate daily person trips to home slots, then add evening Ramadan trips."""
+    """Allocate daily person trips to home slots, then add evening Ramadan trips.
+
+    No trip starts in a ``closed`` slot; the other slots take its share.
+    """
     budget = discretionary_budget(
         activity, day, season, count, inputs, apply_national=apply_national
     )
@@ -300,7 +304,8 @@ def discretionary_slots(
     weights = tuple(
         (str(slot), Fraction(count) * _timing_attraction(inputs, day, slot))
         for slot in range(HALF_HOURS)
-        if schedule_state(activity, day, season, slot, inputs.schedule) == "home"
+        if slot not in closed
+        and schedule_state(activity, day, season, slot, inputs.schedule) == "home"
     )
     if not any(weight > 0 for _, weight in weights):
         raise MobilityRefusal("discretionary_no_eligible_slot")
@@ -463,7 +468,7 @@ def _half_hours(
     presence: dict[SlotKey, Decimal] = defaultdict(Decimal)
     trips: list[TripStart] = []
     computed: set[tuple[str, str, int, str]] = set()
-    from eii_custodian.mobility.home_zone import home_zone_state
+    from eii_custodian.mobility.home_zone import government_slots, home_zone_state
 
     empty = activities_without_people(inputs)
     for day, season in inputs.profiles:
@@ -477,6 +482,11 @@ def _half_hours(
                 count,
                 inputs,
                 apply_national=day == "national_day",
+                closed=(
+                    government_slots(schedule_day, season)
+                    if flow.home_bound
+                    else frozenset()
+                ),
             )
             for slot in range(HALF_HOURS):
                 if flow.home_bound:

@@ -180,7 +180,8 @@ def _event_grid(
 def _half_hours(presence: Mapping[SlotKey, Decimal]) -> tuple[HalfHourPresence, ...]:
     totals: dict[tuple[int, str, str, int, str], Decimal] = defaultdict(Decimal)
     for (day, season, slot, activity, cell, _zone), count in sorted(presence.items()):
-        totals[(cell, day, season, slot, activity)] += count
+        key = cell, day, season, slot, activity
+        totals[key] = EXACT.add(totals[key], count)
     return tuple(
         HalfHourPresence(
             cell=cell,

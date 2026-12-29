@@ -263,7 +263,7 @@ def test_t2_no_margin_no_job_and_the_same_evening(tmp_path, monkeypatch):
             [
                 t
                 for t in trips
-                if t.origin_zone == ZONE_A and t.season != "summer" and t.slot != WAY
+                if t.origin_zone == ZONE_A and t.season == "regular" and t.slot != WAY
             ]
         )
         if request.home_zone:
@@ -275,6 +275,51 @@ def test_t2_no_margin_no_job_and_the_same_evening(tmp_path, monkeypatch):
                 and WAY <= t.slot < 28
             ]
     assert evenings[0] and evenings[0] == evenings[1]
+
+
+@pytest.mark.parametrize(
+    ("day", "season", "clocks", "start", "end"),
+    [
+        ("weekday", "ramadan", {}, "09:00", "14:00"),
+        ("weekday", "regular", {}, "07:00", "14:00"),
+        ("weekday", "regular", {"afternoon_start": 13 * 60 + 30}, "07:00", "14:00"),
+        ("weekday", "regular", {"morning_start": 8 * 60}, "07:00", "14:00"),
+    ],
+)
+def test_nobody_leaves_home_in_government_hours(
+    tmp_path, day, season, clocks, start, end
+):
+    """Document 05 section 12.5: 07:00 to 14:00, and 09:00 to 14:00 in Ramadan."""
+    stocks = (
+        stock(ZONE_A, "0", "0", "0", "0", "0"),
+        stock(ZONE_B, "0", "400", "0", "0", "0"),
+    )
+    request = _town(tmp_path, stocks, kept=_kept(40))
+    checked = inputs.admit_inputs(request)
+    checked = replace(checked, schedule=replace(checked.schedule, **clocks))
+    presence, trips, _ = cube._half_hours(checked, cube._group_flows(checked))
+
+    def slot(clock):
+        hours, minutes = clock.split(":")
+        return int(hours) * 2 + int(minutes) // 30
+
+    closed = range(slot(start), slot(end))
+    gone = Counter()
+    for t in trips:
+        if t.origin_zone == ZONE_A and (t.day_type, t.season) == (day, season):
+            gone[t.slot] += t.trips
+    assert not [s for s in closed if gone[s]]
+    assert gone[slot(end)] > 0
+    # The day keeps its whole budget; the evening of Ramadan adds its own trips.
+    if season == "regular":
+        assert sum(gone.values()) == 40 * Decimal("1.5")
+    for s in closed:
+        here = sum(
+            people
+            for (d, k, half, _, _, zone), people in presence.items()
+            if (d, k, half, zone) == (day, season, s, ZONE_A)
+        )
+        assert here == 40
 
 
 # Visitor factors (regular, summer) that end in a few decimals: 2025 has 258

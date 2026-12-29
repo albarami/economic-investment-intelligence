@@ -183,8 +183,10 @@ def test_t2_cells_are_counted_once_and_only_by_zone_and_codes():
     ]
     data = _example()
     result = zone_stock(data)
+    assert result.home_zone
     for obj in (
         first,
+        *result.home_zone,
         *counts,
         data,
         result,

@@ -4,14 +4,22 @@ from collections import defaultdict
 from dataclasses import dataclass
 from decimal import Decimal
 
-from eii_custodian.mobility.cube import schedule_state
+from eii_custodian.mobility.cube import _in_window, schedule_state
 from eii_custodian.mobility.inputs import (
     CheckedInputs,
     GroupFlow,
     group_count,
     home_zone_flow,
 )
-from eii_custodian.mobility.models import EXACT, HALF_HOURS, HalfHourPresence, Schedule
+from eii_custodian.mobility.models import (
+    EXACT,
+    GOVERNMENT_RAMADAN_WORK,
+    GOVERNMENT_WORK,
+    HALF_HOURS,
+    OFFICE_DAYS,
+    HalfHourPresence,
+    Schedule,
+)
 
 
 @dataclass(frozen=True)
@@ -29,6 +37,14 @@ def home_zone_state(day: str, season: str, slot: int, schedule: Schedule) -> str
     """Decision 0298 item 1: work and the way to it become time in the home zone."""
     state = schedule_state("office_worker", day, season, slot, schedule)
     return "home" if state in ("work", "travel") else state
+
+
+def government_slots(day: str, season: str) -> frozenset[int]:
+    """Half hours of the government working day, section 12.5 of document 05."""
+    if day not in OFFICE_DAYS:
+        return frozenset()
+    window = GOVERNMENT_RAMADAN_WORK if season == "ramadan" else GOVERNMENT_WORK
+    return frozenset(slot for slot in range(HALF_HOURS) if _in_window(slot, *window))
 
 
 def _handed_groups(inputs: CheckedInputs) -> list[GroupFlow]:

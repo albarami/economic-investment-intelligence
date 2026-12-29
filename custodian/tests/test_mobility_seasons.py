@@ -235,14 +235,15 @@ def test_event_attendance_is_limited_by_the_regular_stock(tmp_path: Path) -> Non
         expected = (
             {
                 CELL_A: Decimal("2.2499846289256E-13"),
-                CELL_B: Decimal("124.9999999999997750015371074"),
+                CELL_B: Decimal("124.99999999999977500153710744"),
             }
             if attending
             else {
-                CELL_A: Decimal("124.5814014370872249984628926"),
+                CELL_A: Decimal("124.58140143708722499846289256"),
                 CELL_B: Decimal("0.41859856291277500153710744"),
             }
         )
+        assert sum(map(Fraction, expected.values())) == 125
         assert {
             cell: people for (at, cell), people in visitors.items() if at == slot
         } == expected
