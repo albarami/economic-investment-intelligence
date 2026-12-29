@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import signal
+import time
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
@@ -36,6 +37,22 @@ def remember(file: Path) -> Remembered:
 def alive(record: Remembered) -> bool:
     """A different process under the remembered number is already gone."""
     return record.start is not None and read_start(record.pid) == record.start
+
+
+def ended(record: Remembered, limit: float = 2.0) -> bool:
+    """Wait for a signalled process: its pipes close before the kernel ends it."""
+    deadline = time.monotonic() + limit
+    while alive(record):
+        try:
+            stat = Path(f"/proc/{record.pid}/stat").read_text()
+        except (FileNotFoundError, ProcessLookupError):
+            return True
+        if stat.rpartition(")")[2].split()[0] == "Z":
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.01)
+    return True
 
 
 def _signal_owned(pid: int, matches: Callable[[], bool]) -> bool:

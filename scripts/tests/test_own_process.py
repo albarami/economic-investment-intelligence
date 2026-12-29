@@ -533,6 +533,19 @@ def signal_sites(root: Path, files: list[Path]) -> dict[tuple[str, str], int]:
     return found
 
 
+class EndedProcess(unittest.TestCase):
+    def test_a_live_process_has_not_ended_and_an_uncollected_one_has(self) -> None:
+        with subprocess.Popen(["cat"], stdin=subprocess.PIPE) as child:
+            record = own.Remembered(child.pid, own.read_start(child.pid))
+            self.assertIsNotNone(record.start)
+            self.assertFalse(own.ended(record, limit=0.05))
+            assert child.stdin is not None
+            child.stdin.close()
+            self.assertTrue(own.ended(record))
+            self.assertIsNone(child.returncode)
+        self.assertTrue(own.ended(record, limit=0.0))
+
+
 class SignalInventory(unittest.TestCase):
     def test_T9_tracked_senders_have_closed_reasons(self) -> None:
         expected = {

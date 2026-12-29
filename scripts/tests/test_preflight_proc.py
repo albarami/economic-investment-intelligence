@@ -101,18 +101,8 @@ class ChildRunner(unittest.TestCase):
                     self.assertTrue(result.timed_out)
                     record = own.remember(pid_file)
                     self.assertIsNotNone(record.start)
-                    try:
-                        fields = (
-                            Path(f"/proc/{record.pid}/stat")
-                            .read_text()
-                            .rpartition(")")[2]
-                            .split()
-                        )
-                    except FileNotFoundError:
-                        fields = []
                     self.assertTrue(
-                        not fields or fields[19] != record.start or fields[0] == "Z",
-                        "descendant survived the group signal",
+                        own.ended(record), "descendant survived the group signal"
                     )
 
     def test_real_limit_kills_sleeping_child(self) -> None:
