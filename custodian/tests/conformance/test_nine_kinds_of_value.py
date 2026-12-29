@@ -51,7 +51,11 @@ def template(tmp_path_factory):
     )
 
 
-def _polygon_specimen(source, target):
+def _has_geometry(name):
+    return any(column.logical == "geometry" for column in REGISTRY[name].columns)
+
+
+def _polygon_specimen(name, source, target):
     """Separate 1.1 specimen. The Public writer emits 1.0 (see test_t2_public_footer).
 
     The builders' default geometry metadata describes a Point. Declare the Polygon
@@ -67,7 +71,7 @@ def _polygon_specimen(source, target):
         target,
         header,
         list(rows),
-        column_types("pub_parcel", header, list(rows)),
+        column_types(name, header, list(rows)),
         geoparquet=False,
         metadata={"geo": json.dumps(geo)},
     )
@@ -82,8 +86,8 @@ def _join(specimen, public):
             continue
         dest = _entry(document, name)
         source, target = public / item["file"], specimen / dest["file"]
-        if name == "pub_parcel":
-            _polygon_specimen(source, target)
+        if _has_geometry(name):
+            _polygon_specimen(name, source, target)
         else:
             shutil.copyfile(source, target)
         dest.update(sha256=sha256_file(target), row_count=item["row_count"])
@@ -211,8 +215,10 @@ def test_t2_schema_encodings(written, tmp_path):
     specimen, public, _ = written
     other = shutil.copytree(specimen, tmp_path / "writer-schema")
     document = _manifest(other)
-    target = _entry(document, "pub_land_price")
-    source = _entry(_manifest(public), "pub_land_price")
+    # A table with a geometry is written anew for the specimen. This one is copied.
+    table = next(name for name in public_tables(examples()) if not _has_geometry(name))
+    target = _entry(document, table)
+    source = _entry(_manifest(public), table)
     assert source["sha256"] == target["sha256"]
     assert source["schema_sha256"] != target["schema_sha256"]
     target["schema_sha256"] = source["schema_sha256"]

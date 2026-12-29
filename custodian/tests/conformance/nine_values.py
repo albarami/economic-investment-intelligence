@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import NamedTuple
 
 from hypothesis import strategies as st
-from public_release_fixture import _scalars
+from public_release_fixture import _one_row, _scalars
 from release_builders import CHAIN_SOURCE, attach_chains
 from shapely.geometry import box
 
@@ -69,7 +69,7 @@ def examples(
     source = {"source_id": CHAIN_SOURCE}
     observed = date(2026, 1, 15)
     accident = dict(source, period=str(year), as_of=observed)
-    return {
+    rows = {
         "single": [
             dict(
                 source,
@@ -143,6 +143,14 @@ def examples(
         ],
         **_states(accident, label, hour),
     }
+    for kind in PUBLIC:
+        rows[kind] = [_whole(CASES[kind].table, row) for row in rows[kind]]
+    return rows
+
+
+def _whole(table, row):
+    """A column the case does not name takes the release fixture's invented value."""
+    return {**_one_row(table, _columns(table)), **row}
 
 
 def _states(accident, label, hour):
@@ -207,14 +215,17 @@ def public_tables(rows):
     return tables
 
 
-def table_write(name, rows):
-    columns = tuple(
+def _columns(name):
+    return tuple(
         ColumnSpec(c.name, "geometry", False, "Geometry", 4326)
         if c.logical == "geometry"
         else ColumnSpec(c.name, c.logical, c.null != "never")
         for c in REGISTRY[name].columns
     )
-    return TableWrite(name, columns, tuple(dict(row) for row in rows))
+
+
+def table_write(name, rows):
+    return TableWrite(name, _columns(name), tuple(dict(row) for row in rows))
 
 
 def write_public(folder, rows):
