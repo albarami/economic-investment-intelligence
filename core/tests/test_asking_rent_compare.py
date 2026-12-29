@@ -298,6 +298,22 @@ def test_c8_the_fields_of_the_result_as_one_complete_list() -> None:
     assert type(result.areas) is tuple
 
 
+def test_c8_a_country_of_another_month_never_stands_beside_an_area() -> None:
+    other = "Invented-Country"
+    both = [
+        *january(),
+        *february(),
+        row("2031-02", other, "All homes", 5100, 4100, 7100, 95, "country"),
+    ]
+    assert refused(both, (other, A)) == "area_contains_other"
+    assert refused(both, (A, COUNTRY), period="2031-02") == "area_contains_other"
+    assert refused(both, (COUNTRY, other)) == "area_contains_other"
+    assert ask(both, (B, A)).areas == K1
+    # The asked month is confirmed first, whatever another month holds.
+    unconfirmed = [*january(country="not_reviewed"), both[-1]]
+    assert refused(unconfirmed, (other, A)) == "country_unconfirmed"
+
+
 def test_c8_two_rows_for_one_area_month_and_home_type_are_refused() -> None:
     twice = [*january(), row("2031-01", A, TWO_BEDROOM, 4600, 4000, 5500, 12)]
     assert refused(twice, (B, A)) == "rows_repeated"
@@ -394,10 +410,37 @@ def test_c8_rows_of_another_label_are_refused() -> None:
 
 
 @pytest.mark.parametrize("field", ["source_key", "source_id"])
-@pytest.mark.parametrize("value", ["", None, 7], ids=repr)
+@pytest.mark.parametrize("value", ["", None, 7, " ", " \t\n", "\u00a0"], ids=repr)
 def test_c8_a_figure_without_its_source_is_refused(field: str, value: object) -> None:
     rows = january()
     rows[4] = {**rows[4], field: value}
+    assert refused(rows, (B, A)) == "row_invalid"
+    assert ask(rows, (B, B_OTHER_SPELLING)).areas[0] == K1[0]
+
+
+@pytest.mark.parametrize("field", ["source_key", "source_id"])
+def test_c8_a_row_whose_source_field_is_missing_is_refused(field: str) -> None:
+    rows = january()
+    del rows[4][field]
+    with pytest.raises((RentCompareError, KeyError)) as caught:
+        ask(rows, (B, A))
+    assert getattr(caught.value, "reason", None) == "row_invalid"
+    assert ask(rows, (B, B_OTHER_SPELLING)).areas[0] == K1[0]
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "invented_rents/2031-02",
+        "invented_rents/2031-01/2031-02",
+        "invented_rents/2031-01 ",
+        "invented_rents/12031-01",
+        "invented_rents",
+    ],
+)
+def test_c8_a_source_key_of_another_month_is_refused(key: str) -> None:
+    rows = january()
+    rows[4] = {**rows[4], "source_key": key}
     assert refused(rows, (B, A)) == "row_invalid"
     assert ask(rows, (B, B_OTHER_SPELLING)).areas[0] == K1[0]
 

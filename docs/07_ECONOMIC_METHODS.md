@@ -1850,10 +1850,12 @@ country_unconfirmed  no row of the asked month, of any type of home, is marked c
                      review file custodian/publicdata/review/asking_rent_areas.csv; so nothing
                      is compared while that file has no confirmed line, nor in a month where
                      the source writes its country in another way
-area_contains_other  an asked label is marked country: a part is never compared with the whole
+area_contains_other  an asked label is marked country in any month of the rows: a part is never
+                     compared with the whole
 rows_repeated        two rows hold one area, month and type of home
-row_invalid          an asked row has another fact label, no source, or a figure that is not
-                     a whole number above nought
+row_invalid          an asked row has another fact label, no source, a source key that does not
+                     end with the month of the row, or a figure that is not a whole number
+                     above nought
 ```
 
 **Worked example (invented rows, not a figure about a place).** Month 2031-01, type "2-bedroom apartment", areas asked in the order "Invented Area B", "Invented Area A": B has 5900 riyals a month, middle half 5000 to 6900, from 11 listings; A has 4700, middle half 4100 to 5600, from 14 listings; B stays first because it was asked first. Asked for "Villa": A has `no_published_figure`; B has 12500, middle half 11000 to 15000, from 8 listings. Asked for the invented country beside area A: refused with `area_contains_other`.

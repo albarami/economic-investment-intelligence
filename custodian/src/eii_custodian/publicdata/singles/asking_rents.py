@@ -61,7 +61,8 @@ class AskingRentError(Exception):
     """The file is not the published shape. Nothing of it is released.
 
     The text names the reason word and the line number, never a label or an
-    amount.
+    amount. It is raised outside every handler, so that neither its cause nor
+    its context keeps an error that holds bytes of the file.
     """
 
     def __init__(self, reason: str, line: int | None = None) -> None:
@@ -145,10 +146,13 @@ def load_country_labels(path: Path) -> frozenset[str]:
     from eii_custodian.publicdata.frame.checks import FrameError
     from eii_custodian.publicdata.frame.crosswalk import read_csv
 
+    rows: list[dict[str, str]] | None = None
     try:
         rows = read_csv(path, header=REVIEW_HEADER)
     except (FrameError, OSError, UnicodeDecodeError):
-        raise AskingRentError("review_file") from None
+        pass
+    if rows is None:
+        raise AskingRentError("review_file")
     labels: set[str] = set()
     for row in rows:
         if row["area"].strip() == "":
@@ -229,12 +233,13 @@ def _lines(body: bytes) -> list[str]:
     """The lines of a UTF-8 body without a byte order mark, each ended by CR LF."""
     if body.startswith(_BYTE_ORDER_MARK):
         raise AskingRentError("encoding", 1)
+    faulty_line = None
     try:
         text = body.decode("utf-8")
     except UnicodeDecodeError as error:
-        raise AskingRentError(
-            "encoding", body.count(b"\n", 0, error.start) + 1
-        ) from None
+        faulty_line = body.count(b"\n", 0, error.start) + 1
+    if faulty_line is not None:
+        raise AskingRentError("encoding", faulty_line)
     lines = text.split("\r\n")
     if lines.pop() != "":
         raise AskingRentError("line_ends", len(lines) + 1)

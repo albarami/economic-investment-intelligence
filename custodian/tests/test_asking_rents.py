@@ -553,6 +553,7 @@ def test_c3_a_refused_file_is_refused_whole_with_its_reason_word(name: str) -> N
     text = str(caught.value)
     assert text == f"{reason} line {line}"
     assert not [word for word in SILENT if word in text]
+    assert (caught.value.__cause__, caught.value.__context__) == (None, None)
 
 
 def test_c3_every_packet_number_from_f1_to_f24_is_run() -> None:
@@ -661,9 +662,10 @@ def test_c6_the_committed_review_file_has_its_header_alone() -> None:
     assert COMMITTED.read_bytes() == b"area,area_kind\n"
 
 
-def test_c6_the_review_file_is_declared_as_read_only_after_the_fetch() -> None:
+def test_c6_the_review_file_is_declared_as_a_shared_fetch_input() -> None:
+    """The FDI crosswalk reader may open it during a fetch (decision 0114 item 3)."""
     assert fingerprint.INPUT_PARTITION.get("review/asking_rent_areas.csv") == (
-        "post-loop-only"
+        "shared fetch-pass"
     )
 
 
@@ -752,17 +754,25 @@ def test_c6_a_faulty_review_file_refuses(
         load_country_labels(review_file(tmp_path, *lines, header=header))
     assert (caught.value.reason, caught.value.line) == (reason, None)
     assert str(caught.value) == reason
+    assert (caught.value.__cause__, caught.value.__context__) == (None, None)
 
 
-def test_c6_a_review_file_that_is_absent_or_not_utf8_refuses(tmp_path: Path) -> None:
+def test_c6_a_review_file_that_is_absent_refuses(tmp_path: Path) -> None:
     with pytest.raises(AskingRentError) as caught:
         load_country_labels(tmp_path / "absent.csv")
     assert caught.value.reason == "review_file"
+    assert (caught.value.__cause__, caught.value.__context__) == (None, None)
+
+
+def test_c6_a_review_file_that_is_not_utf8_refuses_and_keeps_no_byte(
+    tmp_path: Path,
+) -> None:
     path = tmp_path / "asking_rent_areas.csv"
     path.write_bytes(b"area,area_kind\nInvented\xff Country,country\n")
     with pytest.raises(AskingRentError) as caught:
         load_country_labels(path)
     assert caught.value.reason == "review_file"
+    assert (caught.value.__cause__, caught.value.__context__) == (None, None)
 
 
 # C7 ------------------------------------------------------------------------

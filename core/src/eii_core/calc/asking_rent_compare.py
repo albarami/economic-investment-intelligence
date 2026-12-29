@@ -104,10 +104,11 @@ def compare_asking_rents(
     Refused, in this order: ``areas_too_few``; ``area_repeated``;
     ``home_type_unknown``; ``country_unconfirmed`` when no row of the asked
     month, of any type of home, is marked ``country``; ``area_contains_other``
-    when an asked label is marked ``country``, because a part is never compared
-    with the whole; ``rows_repeated`` when two rows hold one area, month and
-    type of home; ``row_invalid`` when an asked row has another label, no
-    source, or a figure that is no whole number above nought.
+    when an asked label is marked ``country`` in any month of the rows, because
+    a part is never compared with the whole; ``rows_repeated`` when two rows
+    hold one area, month and type of home; ``row_invalid`` when an asked row has
+    another label, no source, the source key of another month, or a figure that
+    is no whole number above nought.
     """
     if isinstance(areas, str) or len(areas) < 2:
         raise RentCompareError("areas_too_few")
@@ -115,14 +116,10 @@ def compare_asking_rents(
         raise RentCompareError("area_repeated")
     if home_type not in HOME_TYPES:
         raise RentCompareError("home_type_unknown")
-    country = {
-        row["area_label"]
-        for row in rows
-        if row["period"] == period and row["area_kind"] == COUNTRY
-    }
-    if not country:
+    marked = [row for row in rows if row["area_kind"] == COUNTRY]
+    if not any(row["period"] == period for row in marked):
         raise RentCompareError("country_unconfirmed")
-    if not country.isdisjoint(areas):
+    if not {row["area_label"] for row in marked}.isdisjoint(areas):
         raise RentCompareError("area_contains_other")
     groups = [(row["area_label"], row["period"], row["home_type"]) for row in rows]
     if len(set(groups)) != len(groups):
@@ -151,7 +148,9 @@ def _figures(area: str, row: Mapping[str, object] | None) -> AreaFigures:
     if row["fact_label"] != FACT_LABEL:
         raise RentCompareError("row_invalid")
     median, low, high, count = (_whole(row[name]) for name in _FIGURES)
-    source_key, source_id = (_named(row[name]) for name in _SOURCE)
+    source_key, source_id = (_named(row.get(name)) for name in _SOURCE)
+    if source_key.rpartition("/")[2] != row["period"]:
+        raise RentCompareError("row_invalid")
     return AreaFigures(area, PUBLISHED, median, low, high, count, source_key, source_id)
 
 
@@ -171,7 +170,7 @@ def _whole(value: object) -> Decimal | int:
 
 
 def _named(value: object) -> str:
-    """The source of a figure: a text that is not empty."""
-    if type(value) is not str or value == "":
+    """The source of a figure: a text that holds more than blanks."""
+    if type(value) is not str or value.strip() == "":
         raise RentCompareError("row_invalid")
     return value
