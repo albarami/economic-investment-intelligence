@@ -1,0 +1,1031 @@
+"""The row form of the mobility rules answers as the whole-table rules do."""
+
+from __future__ import annotations
+
+import gc
+import random
+import tracemalloc
+from collections import Counter
+from collections.abc import Iterator, Mapping
+from pathlib import Path
+
+import pytest
+from builders import CELL, GROUPS
+from feed_builders import DEST, ORIGIN
+
+from eii_custodian.conformance.constants import CONTRACT_TABLES
+from eii_custodian.conformance.models import NationalityList
+from eii_custodian.conformance.report import Entry
+from eii_custodian.conformance.rows_mobility import MobilityRows
+from eii_custodian.conformance.rules_mobility import check_mobility
+from eii_custodian.conformance.tally import Tally
+
+Row = dict[str, str]
+TABLES = CONTRACT_TABLES["mobility.v1"]
+NAT = NationalityList(GROUPS)
+CATALOGUE = {
+    CELL: ("9", "true"),
+    ORIGIN: ("7", "false"),
+    DEST: ("7", "false"),
+    "45": ("9", "true"),
+    "46": ("8", "false"),
+}
+REASONS = (
+    "PANEL_BELOW_MINIMUM",
+    "NEGATIVE_COUNT",
+    "MISSING_CELL_CATALOGUE",
+    "CELL_NOT_IN_CATALOGUE",
+    "CATALOGUE_RESOLUTION_MISSING",
+    "CELL_RESOLUTION",
+    "OBSERVATION_REVERSED",
+    "OBSERVATION_WINDOWS",
+    "EXPANSION_FACTOR",
+    "HOUR_OUT_OF_RANGE",
+    "SUMMER_EVENT_DAY",
+    "SPLIT_VALUE_NOT_IN_LIST",
+    "SPLIT_ORPHAN_CELL",
+    "MISSING_NATIONALITY_LIST",
+    "NATIONALITY_NOT_IN_LIST",
+    "SPLIT_KIND_MISSING",
+    "SPLIT_SUM_MISMATCH",
+)
+SETTINGS = (
+    ("each", 1),
+    ("some", 400),
+    ("memory", None),
+)
+FEED_COUNT = 2000
+SEED = 3141592653
+MEMORY_LOW = 4000
+MEMORY_HIGH = 12000
+MEMORY_SHARE = 10
+MEMORY_RUN_BYTES = 300_000
+ROW_PAD = "n" * 256
+WALK_ROWS_SMALL = 5
+WALK_ROWS_LARGE = 40
+WALK_LIMIT = 2
+
+
+class WalkedMap(dict[str, tuple[str, str]]):
+    """A catalogue that counts how often somebody walks it."""
+
+    walks = 0
+
+    def __iter__(self) -> Iterator[str]:
+        self.walks += 1
+        return super().__iter__()
+
+    def items(self):  # type: ignore[no-untyped-def]
+        self.walks += 1
+        return super().items()
+
+    def keys(self):  # type: ignore[no-untyped-def]
+        self.walks += 1
+        return super().keys()
+
+    def values(self):  # type: ignore[no-untyped-def]
+        self.walks += 1
+        return super().values()
+
+
+class WalkedValues(tuple[str, ...]):
+    """Nationality values that count how often somebody walks them."""
+
+    walks = 0
+
+    def __iter__(self) -> Iterator[str]:
+        self.walks += 1
+        return super().__iter__()
+
+
+def _presence(cell: str = CELL, segment: str = "resident", **overrides: str) -> Row:
+    row = {
+        "observation_start": "2026-01-01",
+        "observation_end": "2026-01-31",
+        "cell": cell,
+        "day_type": "weekday",
+        "summer": "false",
+        "hour": "8",
+        "segment": segment,
+        "panel_devices": "25",
+        "expansion_factor": "1",
+        "expanded_presence": "20",
+    }
+    row.update(overrides)
+    return row
+
+
+def _presence_group(cell: str = CELL, **overrides: str) -> list[Row]:
+    return [
+        _presence(cell, segment, **overrides)
+        for segment in ("resident", "worker", "visitor")
+    ]
+
+
+def _flow(**overrides: str) -> Row:
+    row = {
+        "observation_start": "2026-01-01",
+        "observation_end": "2026-01-31",
+        "origin_cell": ORIGIN,
+        "destination_cell": DEST,
+        "day_type": "weekday",
+        "summer": "false",
+        "hour": "8",
+        "segment": "a",
+        "panel_devices": "25",
+        "expansion_factor": "1",
+        "expanded_trips": "30",
+    }
+    row.update(overrides)
+    return row
+
+
+def _split(
+    kind: str,
+    value: str,
+    count: str,
+    *,
+    cell: str = CELL,
+    flow: bool = False,
+    **overrides: str,
+) -> Row:
+    row = {
+        "observation_start": "2026-01-01",
+        "observation_end": "2026-01-31",
+        "day_type": "weekday",
+        "summer": "false",
+        "hour": "8",
+        "split_kind": kind,
+        "split_value": value,
+        "count": count,
+        "panel_devices": "20",
+    }
+    if flow:
+        row["origin_cell"] = ORIGIN
+        row["destination_cell"] = DEST
+    else:
+        row["cell"] = cell
+    row.update(overrides)
+    return row
+
+
+def _presence_splits(cell: str = CELL, total: str = "60") -> list[Row]:
+    return [
+        _split("age_band", "other", total, cell=cell),
+        _split("gender", "other", total, cell=cell),
+        _split("nationality_group", "other", total, cell=cell),
+    ]
+
+
+def _flow_splits(total: str = "30") -> list[Row]:
+    return [
+        _split("age_band", "other", total, flow=True),
+        _split("gender", "other", total, flow=True),
+        _split("nationality_group", "other", total, flow=True),
+    ]
+
+
+def _as_tables(
+    raw: Mapping[str, tuple[Row, ...] | list[Row]],
+) -> dict[str, tuple[Row, ...]]:
+    return {name: tuple(raw.get(name, ())) for name in TABLES}
+
+
+def _old(
+    tables: dict[str, tuple[Row, ...]],
+    catalogue: dict[str, tuple[str, str]] | None,
+    nationality: NationalityList,
+) -> tuple[list[Entry], set[tuple[str, int]]]:
+    tally = Tally()
+    check_mobility(tally, tables, catalogue, nationality)
+    return tally.entries(), set(tally.quarantine)
+
+
+def _new(
+    tables: dict[str, tuple[Row, ...]],
+    catalogue: dict[str, tuple[str, str]] | None,
+    nationality: NationalityList,
+    *,
+    work_folder: Path | None,
+    run_bytes: int,
+    drafts: bool = False,
+    forget: str | None = None,
+) -> tuple[list[Entry], set[tuple[str, int]]]:
+    tally = Tally()
+    folder = None if work_folder is None else work_folder
+    with MobilityRows(
+        catalogue, nationality, work_folder=folder, run_bytes=run_bytes
+    ) as checker:
+        for name in TABLES:
+            rows = tables.get(name, ())
+            draft = tally.draft() if drafts or forget == name else tally
+            for index, row in enumerate(rows):
+                checker.row(draft, name, index, row)
+            if forget == name:
+                checker.forget(name)
+            elif drafts:
+                tally.take(draft)
+        checker.end(tally)
+    return tally.entries(), set(tally.quarantine)
+
+
+def _same(
+    tables: dict[str, tuple[Row, ...]],
+    catalogue: dict[str, tuple[str, str]] | None,
+    nationality: NationalityList,
+    work_folder: Path | None,
+    run_bytes: int,
+    *,
+    drafts: bool = False,
+    forget: str | None = None,
+) -> None:
+    expected_tables = tables
+    if forget is not None:
+        expected_tables = dict(tables)
+        expected_tables[forget] = ()
+    old_entries, old_marks = _old(expected_tables, catalogue, nationality)
+    new_entries, new_marks = _new(
+        tables,
+        catalogue,
+        nationality,
+        work_folder=work_folder,
+        run_bytes=run_bytes,
+        drafts=drafts,
+        forget=forget,
+    )
+    assert new_entries == old_entries
+    assert new_marks == old_marks
+
+
+def _report(entries: list[Entry]) -> list[tuple[str, str, int, str]]:
+    return [(e.rule_id, e.reason, e.count, e.verdict) for e in entries]
+
+
+def _files(folder: Path) -> list[Path]:
+    if not folder.exists():
+        return []
+    return [path for path in folder.rglob("*") if path.is_file()]
+
+
+def _memory_rows(count: int) -> dict[str, tuple[Row, ...]]:
+    presence: list[Row] = []
+    splits: list[Row] = []
+    for index in range(count // 6):
+        cell = f"{index:04d}"
+        hour = str(index % 24)
+        presence.extend(
+            _presence(cell, segment, hour=hour, pad=ROW_PAD)
+            for segment in ("resident", "worker", "visitor")
+        )
+        splits.extend(
+            [
+                _split("age_band", "other", "60", cell=cell, hour=hour, pad=ROW_PAD),
+                _split("gender", "other", "60", cell=cell, hour=hour, pad=ROW_PAD),
+                _split(
+                    "nationality_group",
+                    "other",
+                    "60",
+                    cell=cell,
+                    hour=hour,
+                    pad=ROW_PAD,
+                ),
+            ]
+        )
+    return _as_tables({"presence_hourly": presence, "presence_split_hourly": splits})
+
+
+def _peak_old(count: int) -> int:
+    gc.collect()
+    tracemalloc.start()
+    tables = _memory_rows(count)
+    _old(tables, CATALOGUE, NAT)
+    _current, peak = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    return peak
+
+
+def _stream_new(count: int, folder: Path) -> None:
+    tally = Tally()
+    with MobilityRows(
+        CATALOGUE, NAT, work_folder=folder, run_bytes=MEMORY_RUN_BYTES
+    ) as checker:
+        index = 0
+        split_index = 0
+        for group in range(count // 6):
+            cell = f"{group:04d}"
+            hour = str(group % 24)
+            for segment in ("resident", "worker", "visitor"):
+                checker.row(
+                    tally,
+                    "presence_hourly",
+                    index,
+                    _presence(cell, segment, hour=hour, pad=ROW_PAD),
+                )
+                index += 1
+            for kind, value in (
+                ("age_band", "other"),
+                ("gender", "other"),
+                ("nationality_group", "other"),
+            ):
+                checker.row(
+                    tally,
+                    "presence_split_hourly",
+                    split_index,
+                    _split(kind, value, "60", cell=cell, hour=hour, pad=ROW_PAD),
+                )
+                split_index += 1
+        checker.end(tally)
+
+
+def _peak_new(count: int, folder: Path) -> int:
+    folder.mkdir()
+    gc.collect()
+    tracemalloc.start()
+    _stream_new(count, folder)
+    _current, peak = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    return peak
+
+
+def test_memory_of_more_rows_stays_far_below_the_old_rules(tmp_path: Path) -> None:
+    old_delta = _peak_old(MEMORY_HIGH) - _peak_old(MEMORY_LOW)
+    new_delta = _peak_new(MEMORY_HIGH, tmp_path / "high") - _peak_new(
+        MEMORY_LOW, tmp_path / "low"
+    )
+    assert old_delta > 0
+    assert new_delta < old_delta / MEMORY_SHARE
+
+
+def _crafted() -> list[
+    tuple[
+        dict[str, tuple[Row, ...]], dict[str, tuple[str, str]] | None, NationalityList
+    ]
+]:
+    feeds: list[
+        tuple[
+            dict[str, tuple[Row, ...]],
+            dict[str, tuple[str, str]] | None,
+            NationalityList,
+        ]
+    ] = []
+    kept = _as_tables(
+        {
+            "presence_hourly": _presence_group(),
+            "od_hourly": [_flow()],
+            "presence_split_hourly": _presence_splits(),
+            "od_split_hourly": _flow_splits(),
+        }
+    )
+    feeds.append((kept, CATALOGUE, NAT))
+    feeds.append(
+        (
+            _as_tables({"presence_hourly": _presence_group(panel_devices="19")}),
+            CATALOGUE,
+            NAT,
+        )
+    )
+    feeds.append(
+        (
+            _as_tables(
+                {
+                    "presence_hourly": _presence_group(expanded_presence="-1"),
+                    "presence_split_hourly": _presence_splits(),
+                }
+            ),
+            CATALOGUE,
+            NAT,
+        )
+    )
+    feeds.append((_as_tables({"presence_hourly": _presence_group()}), None, NAT))
+    feeds.append(
+        (
+            _as_tables({"presence_hourly": _presence_group(cell="99")}),
+            CATALOGUE,
+            NAT,
+        )
+    )
+    feeds.append(
+        (
+            _as_tables({"presence_hourly": _presence_group()}),
+            {CELL: ("x", "true")},
+            NAT,
+        )
+    )
+    feeds.append(
+        (
+            _as_tables({"presence_hourly": _presence_group()}),
+            {CELL: ("7", "true")},
+            NAT,
+        )
+    )
+    feeds.append(
+        (
+            _as_tables(
+                {
+                    "presence_hourly": _presence_group(
+                        observation_start="2026-02-01", observation_end="2026-01-01"
+                    )
+                }
+            ),
+            CATALOGUE,
+            NAT,
+        )
+    )
+    feeds.append(
+        (
+            _as_tables(
+                {
+                    "presence_hourly": _presence_group(),
+                    "od_hourly": [
+                        _flow(
+                            observation_start="2026-02-01", observation_end="2026-02-28"
+                        )
+                    ],
+                }
+            ),
+            CATALOGUE,
+            NAT,
+        )
+    )
+    feeds.append(
+        (
+            _as_tables({"presence_hourly": _presence_group(expansion_factor="0")}),
+            CATALOGUE,
+            NAT,
+        )
+    )
+    feeds.append(
+        (_as_tables({"presence_hourly": _presence_group(hour="24")}), CATALOGUE, NAT)
+    )
+    feeds.append(
+        (
+            _as_tables(
+                {
+                    "presence_hourly": _presence_group(
+                        summer="true", day_type="match_day"
+                    )
+                }
+            ),
+            CATALOGUE,
+            NAT,
+        )
+    )
+    feeds.append(
+        (
+            _as_tables(
+                {
+                    "presence_hourly": _presence_group(),
+                    "presence_split_hourly": [
+                        _split("age_band", "nope", "60"),
+                        _split("gender", "other", "60"),
+                        _split("nationality_group", "other", "60"),
+                    ],
+                }
+            ),
+            CATALOGUE,
+            NAT,
+        )
+    )
+    feeds.append(
+        (
+            _as_tables(
+                {
+                    "presence_hourly": _presence_group(panel_devices="10"),
+                    "presence_split_hourly": _presence_splits(),
+                }
+            ),
+            CATALOGUE,
+            NAT,
+        )
+    )
+    feeds.append(
+        (
+            _as_tables(
+                {
+                    "presence_hourly": _presence_group(),
+                    "presence_split_hourly": _presence_splits(),
+                }
+            ),
+            CATALOGUE,
+            NationalityList(refusal="MISSING_NATIONALITY_LIST"),
+        )
+    )
+    feeds.append(
+        (
+            _as_tables(
+                {
+                    "presence_hourly": _presence_group(),
+                    "presence_split_hourly": [
+                        _split("age_band", "other", "60"),
+                        _split("gender", "other", "60"),
+                        _split("nationality_group", "not_listed", "60"),
+                    ],
+                }
+            ),
+            CATALOGUE,
+            NAT,
+        )
+    )
+    feeds.append(
+        (
+            _as_tables(
+                {
+                    "presence_hourly": _presence_group(),
+                    "presence_split_hourly": [
+                        _split("age_band", "other", "60"),
+                        _split("nationality_group", "other", "60"),
+                    ],
+                }
+            ),
+            CATALOGUE,
+            NAT,
+        )
+    )
+    feeds.append(
+        (
+            _as_tables(
+                {
+                    "presence_hourly": _presence_group(),
+                    "presence_split_hourly": _presence_splits(total="1"),
+                }
+            ),
+            CATALOGUE,
+            NAT,
+        )
+    )
+    feeds.append(
+        (
+            _as_tables(
+                {
+                    "od_hourly": [_flow(expanded_trips="-3")],
+                    "od_split_hourly": _flow_splits(),
+                }
+            ),
+            CATALOGUE,
+            NAT,
+        )
+    )
+    feeds.append(
+        (
+            _as_tables({"od_hourly": [_flow(panel_devices="x")]}),
+            CATALOGUE,
+            NAT,
+        )
+    )
+    return feeds
+
+
+def _random_feed(
+    rng: random.Random,
+) -> tuple[
+    dict[str, tuple[Row, ...]], dict[str, tuple[str, str]] | None, NationalityList
+]:
+    cells = (CELL, "45", "99", "")
+    hours = ("8", "24", "x", "0")
+    panels = ("25", "19", "x", "")
+    amounts = ("20", "-1", "", "3")
+    factors = ("1", "0", "", "2")
+    windows = (
+        ("2026-01-01", "2026-01-31"),
+        ("2026-02-01", "2026-01-01"),
+        ("2026-02-01", "2026-02-28"),
+        ("", ""),
+    )
+    presence: list[Row] = []
+    for _ in range(rng.randint(0, 8)):
+        start, end = rng.choice(windows)
+        presence.append(
+            _presence(
+                rng.choice(cells) or CELL,
+                rng.choice(("resident", "worker", "visitor", "other")),
+                hour=rng.choice(hours),
+                panel_devices=rng.choice(panels),
+                expanded_presence=rng.choice(amounts),
+                expansion_factor=rng.choice(factors),
+                observation_start=start,
+                observation_end=end,
+                summer=rng.choice(("true", "false")),
+                day_type=rng.choice(("weekday", "match_day", "friday")),
+            )
+        )
+    flows: list[Row] = []
+    for _ in range(rng.randint(0, 4)):
+        start, end = rng.choice(windows)
+        flows.append(
+            _flow(
+                origin_cell=rng.choice((ORIGIN, "99", "")),
+                destination_cell=rng.choice((DEST, "98")),
+                hour=rng.choice(hours),
+                panel_devices=rng.choice(panels),
+                expanded_trips=rng.choice(("30", "-2", "")),
+                expansion_factor=rng.choice(factors),
+                observation_start=start,
+                observation_end=end,
+                segment=rng.choice(("a", "b", "")),
+                summer=rng.choice(("true", "false")),
+                day_type=rng.choice(("weekday", "saturday")),
+            )
+        )
+    presence_splits: list[Row] = []
+    for _ in range(rng.randint(0, 8)):
+        kind = rng.choice(("age_band", "gender", "nationality_group", "other"))
+        presence_splits.append(
+            _split(
+                kind,
+                rng.choice(("other", "15-24", "male", GROUPS[0], "nope", "")),
+                rng.choice(("60", "20", "-1", "")),
+                cell=rng.choice((CELL, "45", "99")),
+                hour=rng.choice(("8", "0")),
+            )
+        )
+    flow_splits: list[Row] = []
+    for _ in range(rng.randint(0, 6)):
+        flow_splits.append(
+            _split(
+                rng.choice(("age_band", "gender", "nationality_group")),
+                rng.choice(("other", "female", GROUPS[1], "zzz")),
+                rng.choice(("30", "1", "-4")),
+                flow=True,
+                hour=rng.choice(("8", "1")),
+            )
+        )
+    catalogue: dict[str, tuple[str, str]] | None
+    pick = rng.randrange(5)
+    if pick == 0:
+        catalogue = None
+    elif pick == 1:
+        catalogue = {CELL: ("x", "true"), ORIGIN: ("7", "false"), DEST: ("9", "false")}
+    else:
+        catalogue = dict(CATALOGUE)
+    nationality = (
+        NationalityList(refusal="MISSING_NATIONALITY_LIST")
+        if rng.randrange(8) == 0
+        else NAT
+    )
+    tables = _as_tables(
+        {
+            "presence_hourly": presence,
+            "od_hourly": flows,
+            "presence_split_hourly": presence_splits,
+            "od_split_hourly": flow_splits,
+        }
+    )
+    return tables, catalogue, nationality
+
+
+def test_seeded_feeds_match_the_old_rules_in_three_log_settings(tmp_path: Path) -> None:
+    rng = random.Random(SEED)
+    seen: Counter[str] = Counter()
+    feeds = _crafted()
+    rare = [
+        feed
+        for feed in _crafted()
+        if feed[2].refusal is not None
+        or any(
+            row.get("split_value") == "not_listed"
+            for row in feed[0].get("presence_split_hourly", ())
+        )
+        or any(
+            row.get("count") == "1" for row in feed[0].get("presence_split_hourly", ())
+        )
+    ]
+    feeds.extend(rare * 20)
+    while len(feeds) < FEED_COUNT:
+        feeds.append(_random_feed(rng))
+    for index, (tables, catalogue, nationality) in enumerate(feeds):
+        old_entries, _marks = _old(tables, catalogue, nationality)
+        for entry in old_entries:
+            seen[entry.reason] += 1
+        for name, run_bytes in SETTINGS:
+            folder = None if run_bytes is None else tmp_path / f"{index}-{name}"
+            if folder is not None:
+                folder.mkdir()
+            _same(
+                tables,
+                catalogue,
+                nationality,
+                folder,
+                20_000_000 if run_bytes is None else run_bytes,
+            )
+    missing = [reason for reason in REASONS if seen[reason] < 20]
+    assert missing == []
+
+
+def test_drafts_and_forget_match_the_old_rules(tmp_path: Path) -> None:
+    tables = _as_tables(
+        {
+            "presence_hourly": _presence_group()
+            + _presence_group("45", panel_devices="10"),
+            "od_hourly": [_flow(), _flow(hour="9", expanded_trips="-1")],
+            "presence_split_hourly": [
+                *_presence_splits(),
+                _split("age_band", "nope", "-2", cell="45"),
+            ],
+            "od_split_hourly": _flow_splits(),
+        }
+    )
+    for name, run_bytes in SETTINGS:
+        folder = None if run_bytes is None else tmp_path / f"draft-{name}"
+        if folder is not None:
+            folder.mkdir()
+        _same(
+            tables,
+            CATALOGUE,
+            NAT,
+            folder,
+            20_000_000 if run_bytes is None else run_bytes,
+            drafts=True,
+        )
+        for forgotten in TABLES:
+            gone = (
+                None if run_bytes is None else tmp_path / f"forget-{forgotten}-{name}"
+            )
+            if gone is not None:
+                gone.mkdir()
+            _same(
+                tables,
+                CATALOGUE,
+                NAT,
+                gone,
+                20_000_000 if run_bytes is None else run_bytes,
+                forget=forgotten,
+            )
+
+
+def test_no_file_is_left_and_a_foreign_table_is_refused(tmp_path: Path) -> None:
+    tables = _as_tables(
+        {
+            "presence_hourly": _presence_group(),
+            "presence_split_hourly": _presence_splits(),
+        }
+    )
+    ended = tmp_path / "ended"
+    ended.mkdir()
+    _new(tables, CATALOGUE, NAT, work_folder=ended, run_bytes=80)
+    assert _files(ended) == []
+
+    closed = tmp_path / "closed"
+    closed.mkdir()
+    checker = MobilityRows(CATALOGUE, NAT, work_folder=closed, run_bytes=80)
+    checker.row(Tally(), "presence_hourly", 0, _presence())
+    checker.close()
+    assert _files(closed) == []
+
+    row_error = tmp_path / "row-error"
+    row_error.mkdir()
+    checker = MobilityRows(CATALOGUE, NAT, work_folder=row_error, run_bytes=80)
+    try:
+        checker.row(
+            Tally(),
+            "presence_split_hourly",
+            0,
+            _split("age_band", "other", "NaN"),
+        )
+    except Exception:
+        checker.close()
+    assert _files(row_error) == []
+
+    walk_error = tmp_path / "walk-error"
+    walk_error.mkdir()
+    nan_tables = _as_tables(
+        {"presence_hourly": _presence_group(expanded_presence="NaN")}
+    )
+    checker = MobilityRows(CATALOGUE, NAT, work_folder=walk_error, run_bytes=80)
+    tally = Tally()
+    try:
+        for index, row in enumerate(nan_tables["presence_hourly"]):
+            checker.row(tally, "presence_hourly", index, row)
+        checker.end(tally)
+    except Exception:
+        checker.close()
+    assert _files(walk_error) == []
+
+    with pytest.raises(ValueError):
+        MobilityRows(CATALOGUE, NAT).row(Tally(), "extension", 0, _presence())
+
+
+def _hand_cases() -> list[
+    tuple[str, dict[str, tuple[Row, ...]], list[tuple[str, str, int, str]]]
+]:
+    later_first = _presence_group("45") + _presence_group("42")
+    earlier_first = _presence_group("42") + _presence_group("45")
+    return [
+        (
+            "missing then mismatch, later sorted group first in the feed",
+            _as_tables(
+                {
+                    "presence_hourly": later_first,
+                    "presence_split_hourly": [
+                        _split("age_band", "other", "60", cell="45"),
+                        _split("nationality_group", "other", "60", cell="45"),
+                        _split("age_band", "other", "1", cell="42"),
+                        _split("gender", "other", "60", cell="42"),
+                        _split("nationality_group", "other", "60", cell="42"),
+                    ],
+                }
+            ),
+            [
+                ("DAT-169", "SPLIT_KIND_MISSING", 1, "refuse"),
+                ("DAT-169", "SPLIT_SUM_MISMATCH", 1, "refuse"),
+            ],
+        ),
+        (
+            "mismatch then missing, later sorted group first in the feed",
+            _as_tables(
+                {
+                    "presence_hourly": later_first,
+                    "presence_split_hourly": [
+                        _split("age_band", "other", "1", cell="45"),
+                        _split("gender", "other", "60", cell="45"),
+                        _split("nationality_group", "other", "60", cell="45"),
+                        _split("age_band", "other", "60", cell="42"),
+                        _split("nationality_group", "other", "60", cell="42"),
+                    ],
+                }
+            ),
+            [
+                ("DAT-169", "SPLIT_SUM_MISMATCH", 1, "refuse"),
+                ("DAT-169", "SPLIT_KIND_MISSING", 1, "refuse"),
+            ],
+        ),
+        (
+            "segment twice, last row of the segment decides and the group is kept",
+            _as_tables(
+                {
+                    "presence_hourly": [
+                        _presence(segment="resident", expanded_presence="1"),
+                        _presence(segment="resident"),
+                        _presence(segment="worker"),
+                        _presence(segment="visitor"),
+                    ],
+                    "presence_split_hourly": _presence_splits(),
+                }
+            ),
+            [],
+        ),
+        (
+            "flow group with two segments, the first segment decides",
+            _as_tables(
+                {
+                    "od_hourly": [
+                        _flow(segment="a", expanded_trips="30"),
+                        _flow(segment="b", expanded_trips="99"),
+                    ],
+                    "od_split_hourly": _flow_splits("30"),
+                }
+            ),
+            [],
+        ),
+        (
+            "group dropped for its panel, with splits",
+            _as_tables(
+                {
+                    "presence_hourly": _presence_group(panel_devices="19"),
+                    "presence_split_hourly": _presence_splits(),
+                }
+            ),
+            [
+                ("DAT-60", "PANEL_BELOW_MINIMUM", 3, "refuse"),
+                ("DAT-169", "SPLIT_ORPHAN_CELL", 1, "refuse"),
+            ],
+        ),
+        (
+            "resident row missing",
+            _as_tables(
+                {
+                    "presence_hourly": [
+                        _presence(segment="worker"),
+                        _presence(segment="visitor"),
+                    ],
+                    "presence_split_hourly": _presence_splits(),
+                }
+            ),
+            [("DAT-169", "SPLIT_ORPHAN_CELL", 1, "refuse")],
+        ),
+        (
+            "nationality not in the list on a kept group beside a dropped group",
+            _as_tables(
+                {
+                    "presence_hourly": _presence_group()
+                    + _presence_group("45", panel_devices="10"),
+                    "presence_split_hourly": [
+                        *_presence_splits()[:-1],
+                        _split("nationality_group", "not_a_group", "60"),
+                        _split("nationality_group", "also_bad", "60", cell="45"),
+                    ],
+                }
+            ),
+            [
+                ("DAT-60", "PANEL_BELOW_MINIMUM", 3, "refuse"),
+                ("DAT-169", "NATIONALITY_NOT_IN_LIST", 1, "refuse"),
+                ("DAT-169", "SPLIT_ORPHAN_CELL", 1, "refuse"),
+            ],
+        ),
+        (
+            "last group of the walk without a kind",
+            _as_tables(
+                {
+                    "presence_hourly": earlier_first,
+                    "presence_split_hourly": [
+                        *_presence_splits("42"),
+                        _split("age_band", "other", "60", cell="45"),
+                        _split("nationality_group", "other", "60", cell="45"),
+                    ],
+                }
+            ),
+            [("DAT-169", "SPLIT_KIND_MISSING", 1, "refuse")],
+        ),
+        (
+            "two windows in two tables",
+            _as_tables(
+                {
+                    "presence_hourly": _presence_group(),
+                    "od_hourly": [
+                        _flow(
+                            observation_start="2026-02-01", observation_end="2026-02-28"
+                        )
+                    ],
+                    "presence_split_hourly": _presence_splits(),
+                    "od_split_hourly": _flow_splits(),
+                }
+            ),
+            [("DAT-05", "OBSERVATION_WINDOWS", 1, "refuse")],
+        ),
+    ]
+
+
+@pytest.mark.parametrize(
+    "label,tables,report",
+    _hand_cases(),
+    ids=[case[0] for case in _hand_cases()],
+)
+def test_hand_cases_write_the_whole_report(
+    label: str,
+    tables: dict[str, tuple[Row, ...]],
+    report: list[tuple[str, str, int, str]],
+    tmp_path: Path,
+) -> None:
+    del label
+    old_entries, old_marks = _old(tables, CATALOGUE, NAT)
+    assert _report(old_entries) == report
+    new_entries, new_marks = _new(
+        tables, CATALOGUE, NAT, work_folder=tmp_path, run_bytes=120
+    )
+    assert _report(new_entries) == report
+    assert new_marks == old_marks
+
+
+def _walk_count(rows: int) -> tuple[int, int]:
+    catalogue = WalkedMap(CATALOGUE)
+    values = WalkedValues(GROUPS)
+    nationality = NationalityList(values)
+    tables = _as_tables(
+        {
+            "presence_hourly": [
+                _presence(
+                    segment=("resident", "worker", "visitor")[index % 3],
+                    hour=str(index % 24),
+                )
+                for index in range(rows)
+            ],
+            "presence_split_hourly": [
+                _split("nationality_group", GROUPS[0], "20") for _ in range(rows)
+            ],
+        }
+    )
+    catalogue.walks = 0
+    values.walks = 0
+    _new(tables, catalogue, nationality, work_folder=None, run_bytes=20_000_000)
+    return catalogue.walks, values.walks
+
+
+def test_outside_inputs_are_walked_once_not_for_each_row() -> None:
+    small = _walk_count(WALK_ROWS_SMALL)
+    large = _walk_count(WALK_ROWS_LARGE)
+    assert small == large
+    assert small[0] <= WALK_LIMIT
+    assert small[1] <= WALK_LIMIT
+
+
+@pytest.mark.parametrize(
+    "tables",
+    [
+        _as_tables({"presence_hourly": _presence_group(expanded_presence="NaN")}),
+        _as_tables({"presence_hourly": _presence_group(expansion_factor="NaN")}),
+        _as_tables(
+            {
+                "presence_hourly": _presence_group(),
+                "presence_split_hourly": [_split("age_band", "other", "NaN")],
+            }
+        ),
+        _as_tables({"od_hourly": [_flow(expanded_trips="NaN")]}),
+    ],
+)
+def test_a_value_that_is_no_number_raises_as_today(
+    tables: dict[str, tuple[Row, ...]],
+) -> None:
+    with pytest.raises(Exception) as old_error:
+        _old(tables, CATALOGUE, NAT)
+    assert type(old_error.value).__name__ == "InvalidOperation"
+    with pytest.raises(type(old_error.value)):
+        _new(tables, CATALOGUE, NAT, work_folder=None, run_bytes=20_000_000)
