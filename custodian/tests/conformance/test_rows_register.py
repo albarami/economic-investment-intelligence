@@ -401,6 +401,33 @@ def test_t4_cleanup_and_table_refusal(tmp_path):
             rows.forget("wrong")
 
 
+@pytest.mark.parametrize("error", ["table", "log"])
+def test_a_refused_forget_leaves_no_file(tmp_path, monkeypatch, error):
+    # Outside a ``with``, so that nothing but the refused call can clean up.
+    rows = _class()(
+        FeedDependencies(), NATIONALITY, CATALOGUE, work_folder=tmp_path, run_bytes=1
+    )
+    for table in ("legal_entity", "establishment"):
+        rows.row(Tally(), table, 0, _est(registration="reg"))
+    assert len(list(tmp_path.iterdir())) >= 2
+    if error == "table":
+        with pytest.raises(ValueError, match="unknown register table"):
+            rows.forget("wrong")
+    else:
+        log = rows._logs["establishment"]["entity"]
+        close, failures = log.close, [OSError("invented")]
+
+        def closed_with_an_error():
+            close()
+            if failures:
+                raise failures.pop()
+
+        monkeypatch.setattr(log, "close", closed_with_an_error)
+        with pytest.raises(OSError, match="invented"):
+            rows.forget("establishment")
+    assert not list(tmp_path.iterdir())
+
+
 def _memory(count, folder, streaming):
     gc.collect()
     tracemalloc.start()

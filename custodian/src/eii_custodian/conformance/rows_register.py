@@ -155,11 +155,15 @@ class RegisterRows:
 
     def forget(self, table: str) -> None:
         """A refused table contributes no keys or counts to the final walks."""
-        self._check_table(table)
-        logs = self._logs[table]
-        with ExitStack() as closed:
-            for log in logs.values():
-                closed.callback(log.close)
+        try:
+            self._check_table(table)
+            logs = self._logs[table]
+            with ExitStack() as closed:
+                for log in logs.values():
+                    closed.callback(log.close)
+        except BaseException:
+            self.close()
+            raise
         self._logs[table] = self._make_logs(*logs)
         if table == "establishment":
             self._reset_counts()
