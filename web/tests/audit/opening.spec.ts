@@ -1394,6 +1394,89 @@ async function creditControls(page: Page, strip: Locator, lang: 'en' | 'ar') {
   return { trigger, draw };
 }
 
+// The plain strip can share a line. With notices the button also needs room.
+async function checkPhoneCredits(
+  page: Page,
+  lang: 'en' | 'ar',
+  notices: boolean,
+  scene: string,
+) {
+  const strip = page.locator('.stage-credits[data-compact]');
+  const label = strip.locator(':scope > p > span');
+  const size = lang === 'ar' ? '16px' : '14px';
+  const current = text(lang, 'stage.mapDataLicence');
+  const update =
+    lang === 'ar'
+      ? 'بيانات الخريطة: ترخيص قاعدة البيانات المفتوحة (ODbL)'
+      : 'Map data: the Open Database License (ODbL)';
+  const longer = update + (lang === 'ar' ? ' الإلكتروني' : ' acknowledgements');
+  await expect(page.locator('.stage-host canvas')).toBeVisible();
+  await expect(strip.locator(':scope > p > bdi')).toHaveCSS(
+    'font-size',
+    '14px',
+  );
+  await expect(label).toHaveText(current);
+  for (const words of [update, longer, current]) {
+    const overflow = await label.evaluate((node, value) => {
+      node.textContent = ' ' + value;
+      return getComputedStyle(node).textOverflow;
+    }, words);
+    const context = scene + ' ' + words;
+    expect.soft(await openingProblems(page), context).toEqual([]);
+    const form = await strip.evaluate(stripReport);
+    expect(form.inside, context).toBe(true);
+    expect(form.scrolls, context).toBe(false);
+    expect(overflow, context).not.toBe('ellipsis');
+    await expect(label).toHaveCSS('font-size', size);
+    expect(form.lines[0], context).toMatchObject({
+      words: text(lang, 'stage.attribution') + ' ' + words,
+      inView: true,
+    });
+    if (notices) {
+      expect(form.lines[1], context).toMatchObject({
+        words: text(lang, 'mapModes.credits'),
+        inView: true,
+      });
+      const button = strip.locator(':scope > button');
+      await expect(button).toHaveCSS('font-size', size);
+      const { width, height } = await centreHit(button);
+      expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+    } else {
+      expect.soft(form.strip, context).toBeLessThanOrEqual(form.map / 4);
+    }
+    await centreHit(page.locator('.sheet-toggle'));
+    await centreHit(page.locator('.drawing-disclosure > summary'));
+  }
+}
+
+for (const lang of ['ar', 'en'] as const)
+  for (const theme of ['dark', 'light'] as const)
+    for (const notices of [false, true])
+      test(`phone map credits ${lang} ${theme} notices=${notices}`, async ({
+        page,
+        mounted,
+      }) => {
+        const query = `&theme=${theme}`;
+        if (notices)
+          await areaPage(page, mounted.origin, 360, 640, lang, 0, query);
+        else {
+          await page.setViewportSize({ width: 360, height: 640 });
+          await page.goto(`${mounted.origin}/?lang=${lang}${query}`);
+          await waitForOpening(page);
+          await page.locator('[data-action="guided-story"]').click();
+          await expect(page.locator('[data-scene="area"]')).toBeVisible();
+        }
+        await checkPhoneCredits(page, lang, notices, 'area');
+        const card = await reachAnswer(page, lang);
+        await checkPhoneCredits(page, lang, notices, 'answer');
+        for (const level of ['comparison', 'evidence']) {
+          await card
+            .locator(`[data-context-level="${level}"] > button`)
+            .click();
+          await checkPhoneCredits(page, lang, notices, level);
+        }
+      });
+
 /** Count the whole visible map, including the controls and credit strip. */
 function drawingGrid(overlay: Element) {
   const map = overlay.closest('.stage')!.getBoundingClientRect();

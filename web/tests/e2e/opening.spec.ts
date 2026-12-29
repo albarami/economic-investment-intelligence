@@ -3440,6 +3440,24 @@ for (const lang of ['en', 'ar'] as const) {
     }
   });
 
+  test(`Mounted first view with a longer map licence (${lang})`, async ({
+    page,
+    mounted,
+  }) => {
+    await namedAnswer(page, mounted.origin, lang, 360, 640);
+    const strip = page.locator('.stage-credits[data-compact]');
+    const licence = strip.locator(':scope > p > span');
+    const words =
+      lang === 'ar'
+        ? 'بيانات الخريطة: ترخيص قاعدة البيانات المفتوحة (ODbL)'
+        : 'Map data: the Open Database License (ODbL) acknowledgements';
+    await licence.evaluate((node, value) => {
+      node.textContent = ' ' + value;
+    }, words);
+    await checkAnswer(page, true);
+    await expect(licence).toHaveText(words);
+  });
+
   test(`Mounted layout outline above the phone sheet (${lang})`, async ({
     page,
     mounted,

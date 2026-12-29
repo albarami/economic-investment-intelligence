@@ -1919,6 +1919,21 @@ dialog.drawer {
 .mounted-opening .stage-credits[data-compact] > button {
   flex: none;
 }
+/* On a short, narrow map, let the licence use the rest of the basemap
+   line. When there are more notices, wrap the button at word boundaries. */
+@media (max-width: 24rem) and (max-height: 44rem) and (orientation: portrait) {
+  .mounted-opening
+    .stage:has(+ .drawing-disclosure)
+    > .stage-credits[data-compact]
+    > p:not(:has(+ *)) {
+    display: block;
+  }
+  .mounted-opening .stage-credits[data-compact] > p + button {
+    inline-size: min-content;
+    overflow-wrap: normal;
+    padding-block: var(--eii-space-1);
+  }
+}
 .mounted-opening .stage-credits[data-compact] dialog {
   overflow: auto;
 }
