@@ -20,6 +20,7 @@ from eii_custodian.mobility.models import (
     MobilityRefusal,
     ZoneStock,
 )
+from eii_custodian.worldgen.employment.constants import STOCK_ACTIVITY_KEY_LENGTH
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.residence.margins import KINDS
 from eii_custodian.worldgen.residence.parameters import GROUPS
@@ -204,7 +205,7 @@ def count_workers(
         counts[home, row.housing, job, row.occupation, row.section] += 1
 
     # Empty zone codes are inadmissible, so null sorts strictly first.
-    keys = sorted(counts, key=lambda k: (k[0], k[1], k[2] or "", k[3], k[4]))
+    keys = sorted(counts, key=lambda key: tuple(part or "" for part in key))
     return tuple(WorkerCount(*key, counts[key]) for key in keys)
 
 
@@ -242,7 +243,7 @@ def _validate(data: StockInputs) -> set[str]:
     for pair, activity in data.activities.items():
         if (
             type(pair) is not tuple
-            or len(pair) != 2
+            or len(pair) != STOCK_ACTIVITY_KEY_LENGTH
             or type(activity) is not str
             or activity not in WORKER_ACTIVITIES
         ):

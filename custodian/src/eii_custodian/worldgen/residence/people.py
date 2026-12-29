@@ -21,14 +21,16 @@ from fractions import Fraction
 from typing import Literal
 
 from eii_custodian.worldgen.employment.allocation import controlled_round
+from eii_custodian.worldgen.employment.constants import (
+    PEOPLE_BALANCING_STEPS,
+    PEOPLE_POWER_PLACES,
+    PEOPLE_SCALE_DENOMINATOR,
+    PEOPLE_WORKING_PLACES,
+)
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.residence.margins import KINDS, _spread
 from eii_custodian.worldgen.residence.parameters import GROUPS
 
-# Proposed precision for the dimensionless growth factor and working IPF scale.
-POWER_PLACES = 28
-_IPF_STEPS = 32
-_SCALE_DENOMINATOR = 10**12
 # All employed residents include group zero, unlike the private worker feed.
 _OCCUPATIONS = ("0", *GROUPS)
 _SECTORS = ("private", "other")
@@ -191,9 +193,11 @@ def _growth(data: PeopleInputs, z: str, power: Decimal) -> Fraction:
         raise PeopleError("people_electricity")
     ratio = Fraction(after, before)
     # Fixed context even under a different caller's precision, traps or rounding.
-    ctx = Context(prec=2 * POWER_PLACES, rounding=ROUND_HALF_EVEN, traps=[])
+    ctx = Context(prec=PEOPLE_WORKING_PLACES, rounding=ROUND_HALF_EVEN, traps=[])
     base = ctx.divide(Decimal(ratio.numerator), Decimal(ratio.denominator))
-    factor = ctx.quantize(ctx.power(base, power), Decimal((0, (1,), -POWER_PLACES)))
+    factor = ctx.quantize(
+        ctx.power(base, power), Decimal((0, (1,), -PEOPLE_POWER_PLACES))
+    )
     if not factor.is_finite() or not factor:
         raise PeopleError("people_power")
     return Fraction(factor)
@@ -264,7 +268,7 @@ def _labour(
     mass = sum(weights, Fraction(0))
     shares = tuple(w / mass for w in weights)
     scale = Fraction(total * wanted, other)
-    for _ in range(_IPF_STEPS):
+    for _ in range(PEOPLE_BALANCING_STEPS):
         fitted = tuple(
             n * scale * w / (n + scale * w) if n else Fraction(0)
             for n, w in zip(rows, shares, strict=True)
@@ -272,7 +276,7 @@ def _labour(
         current = sum(fitted, Fraction(0))
         updated = (
             scale * wanted * (total - current) / (other * current)
-        ).limit_denominator(_SCALE_DENOMINATOR)
+        ).limit_denominator(PEOPLE_SCALE_DENOMINATOR)
         if current == wanted or updated == scale:
             break
         scale = updated

@@ -23,12 +23,20 @@ from io import BytesIO
 from signal import Signals
 from typing import Literal, NamedTuple, get_args
 
+from eii_custodian.worldgen.employment.constants import (
+    TRACE_BYTE_MAX,
+    TRACE_HEX_BASE,
+    TRACE_HEX_TOKEN_LENGTH,
+    TRACE_MAX_BYTES,
+    TRACE_MAX_LINE_BYTES,
+    TRACE_OCTAL_BASE,
+)
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.input_record import CALIBRATION_ROLES
 from eii_custodian.worldgen.sealed import canonical, sha256
 
-MAX_TRACE_BYTES = 16 * 1024 * 1024
-MAX_LINE_BYTES = 64 * 1024
+MAX_TRACE_BYTES = TRACE_MAX_BYTES
+MAX_LINE_BYTES = TRACE_MAX_LINE_BYTES
 
 Mode = Literal["read", "write"]
 Kind = Literal[
@@ -192,9 +200,10 @@ def _calls(trace: bytes, processes: set[str]) -> Iterator[tuple[str, str]]:
         resumed = re.fullmatch(rf"<\.\.\. ({_NAME}) resumed>(.*)", body)
         if resumed:
             saved = pending.pop(pid, None)
-            if saved is None or saved[0] != resumed[1]:
+            name, rest = resumed.groups()
+            if saved is None or saved[0] != name:
                 raise TraceError("TRACE_RESUME")
-            body = saved[1] + resumed[2]
+            body = saved[1] + rest
             if len(f"{pid} {body}\n".encode()) > MAX_LINE_BYTES:
                 raise TraceError("TRACE_LINE_SIZE")
         elif pid in pending:
@@ -208,7 +217,8 @@ def _calls(trace: bytes, processes: set[str]) -> Iterator[tuple[str, str]]:
         call = re.fullmatch(rf"({_NAME})\((.*)", body)
         if call is None:
             raise TraceError("TRACE_LINE")
-        yield call[1], call[2]
+        name, rest = call.groups()
+        yield name, rest
     if pending:
         raise TraceError("TRACE_INCOMPLETE")
 
@@ -218,13 +228,13 @@ _ESCAPES = dict(zip(b"abfnrtv'?\\\"", b"\a\b\f\n\r\t\v'?\\\"", strict=True))
 
 def _byte(match: re.Match[bytes]) -> bytes:
     token = match[1]
-    if token.startswith(b"x") and len(token) == 3:
-        value = int(token[1:], 16)
+    if token.startswith(b"x") and len(token) == TRACE_HEX_TOKEN_LENGTH:
+        value = int(token[1:], TRACE_HEX_BASE)
     elif token.isdigit() and token[0] <= ord("7"):
-        value = int(token, 8)
+        value = int(token, TRACE_OCTAL_BASE)
     else:
         value = _ESCAPES.get(token[0], -1)
-    if not 0 <= value <= 255:
+    if not 0 <= value <= TRACE_BYTE_MAX:
         raise TraceError("TRACE_ESCAPE")
     return bytes([value])
 
