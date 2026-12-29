@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed. Lead 1 chose eight fields over five on 2026-12-29, 08:16. A maker other than Anthropic reads the record with its build |
+| Status | Proposed. Lead 1 chose eight fields over five on 2026-12-29, 08:16. A maker other than Anthropic reads the record with its build. The change of the contract's text is classified as minor (ruling L-7329) |
 | Date | 2026-12-29 |
 | Owner | Lead 1 |
 | Scope | The entries of `sources` in the manifest of a release, their contract and their check |
@@ -33,7 +33,7 @@ So no release that our own writer makes can pass the whole release check. It was
 
 ## Left open by the build
 
-1. **The changed text of the contract needs a person's statement.** The comparison of two contract versions classifies the three schema fields as `minor` by itself. For the text file `contracts/release.v1/SEMANTICS.md` it says `unclassified` until a person states the kind, bound to both digests. Nobody has given that statement. Proposed kind: `minor`. Proposed reason: the text now states the check of items 3 to 5. Every entry that was valid before is still valid, in the schema and in the check, and the only thing added is a second form with three more names. Before: `192fd9faad6f0fb6c9aebadf995355ecb70b1e012d1fc20f3f991aa3c08ff552`. After: `664d4c290586ce2c3588580e6457056afc02f5555dc0b8e237bf84dee8c42325`. A later change of the file makes the second digest void.
+1. **The changed text of the contract is classified by a person as minor.** The comparison of two contract versions classifies the three schema fields as `minor` by itself. For the text file `contracts/release.v1/SEMANTICS.md` it says `unclassified` until a person states the kind, bound to both digests. That statement was given on 2026-12-29 (ruling L-7329), for these two digests and for no other form of the file. Kind: `minor`. Reason: the text now states the check of items 3 to 5. Every entry that was valid before is still valid, in the schema and in the check, and the only thing added is a second form with three more names. Before: `192fd9faad6f0fb6c9aebadf995355ecb70b1e012d1fc20f3f991aa3c08ff552`. After: `664d4c290586ce2c3588580e6457056afc02f5555dc0b8e237bf84dee8c42325`. A later change of the file makes the second digest void and needs a new statement.
 2. **Two rules read the date of a source.** The source chain asks for the form of four, two and two digits. The check asks for that same form and for a day that the calendar has. So 30 February passes the chain and fails the check. Of 19 written forms tried, the check accepted none that the chain refused. Proposed: the stricter rule stands in `core` and both use it. It is a piece of its own, with its own failing tests.
 3. **A small test release names an invented code version.** The writer's tests write `invented-code` where the schema asks for a commit hash, so the whole release check has one finding there that has nothing to do with sources. Proposed: the fixture takes a visibly invented hash of the right form, in the same piece as point 2.
 
