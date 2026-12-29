@@ -527,6 +527,8 @@ def _resident(data, **changes):
         ),
         ("group", "stock_codes", lambda d: _worker(d, occupation="0")),
         ("section", "stock_codes", lambda d: _worker(d, section="JJ")),
+        ("after_u", "stock_codes", lambda d: _worker(d, section="V")),
+        ("before_a", "stock_codes", lambda d: _worker(d, section="@")),
         (
             "unseen_key",
             "stock_codes",
@@ -591,6 +593,8 @@ def test_t5_unlocated_pair():
         ({"housing": "unknown"}, "stock_housing"),
         ({"occupation": "invalid"}, "stock_codes"),
         ({"section": "AA"}, "stock_codes"),
+        ({"section": "V"}, "stock_codes"),
+        ({"section": "@"}, "stock_codes"),
     ],
 )
 def test_t5_cell(row, reason):
