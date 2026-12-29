@@ -455,7 +455,10 @@ their route/process records remain intact. The live entry's ownership check,
 launch and readiness step hold the operation lock. Its numeric loopback HTTP
 server avoids the standard server's optional name-service lookup. `up` waits
 up to 3600 seconds for the service's first answer because the service checks
-the whole release before opening its port. If the service dies during the
+the whole release before opening its port. While `/health` still reports the
+files as unverified, `up` asks again, for 900 seconds from the first such
+answer and never past that 3600-second bound; 900 is a judgement, not a
+measurement. If the service dies during the
 wait, `up` refuses it at once, and if a newly launched service never answers,
 `up` reports `startup_not_ready` and stops it. A service
 that refuses to start leaves its closed reason in `start-refused.json` in the
@@ -807,7 +810,7 @@ The reason for this order is the same as for the present one: an entry on port 8
 
 **After the first exposure.** On a public route the entry relays. On a loopback route a bound state is a closed door at 8088, whichever entry process is running: the earlier host-holding one, a new one after `down` and `up`, or the boot script's after a restart of the computer. A tunnel left running through a promotion, rollback, restart, `down`, `up` or reboot therefore reaches only `remote_exposure_required` until the lead exposes again with an approval bound to the new identity. An exposure that fails after its authorisation was appended also leaves the state bound, and the tunnel is not started after it (`tunnel_start_after_failed_exposure`). Stopping exposure is any authorised loopback operation, or `./eii down`; neither needs the tunnel stopped first. To replace the tunnel or its name the lead changes `EII_REMOTE_HOST` and exposes again; the handover replaces the entry and the old name is `host_refused` from then on.
 
-**Entry readiness.** The entry step of `up` waits for what the table says the owned entry must answer: relayed health with the route's identity where the table relays, and the entry's closed body with exactly `remote_exposure_required` on a loopback route of a bound state. Relayed health comes from the product, so one answer gets 30 seconds and the whole check 60 seconds, a judgement, not a measurement. The closed body is the entry's own, so one answer gets 1 second and the whole check 5 seconds. Any other answer, relayed health on a closed door included, is `startup_not_ready`, and a newly started entry is stopped. If readiness fails during a handover the route is public with no listener; repeating the `expose_public` command recovers.
+**Entry readiness.** The entry step of `up` waits for what the table says the owned entry must answer: relayed health with the route's identity where the table relays, and the entry's closed body with exactly `remote_exposure_required` on a loopback route of a bound state. Relayed health comes from the product, so one answer gets 30 seconds and the whole check 60 seconds, a judgement, not a measurement. A still-unverified answer of that identity is asked again inside that whole check. The closed body is the entry's own, so one answer gets 1 second and the whole check 5 seconds. Any other answer, relayed health on a closed door included, is `startup_not_ready`, and a newly started entry is stopped. If readiness fails during a handover the route is public with no listener; repeating the `expose_public` command recovers.
 
 **Local use of a bound state.** Once a state is bound, a loopback route closes 8088 to every caller, the local one included: Host, Origin, forwarded headers and the peer address are all set by the caller or by the tunnel process, so none of them tells one ingress from another. Local viewing, local checks and the presenter console use the route's private upstream port on the loopback (18088 or 18089), which serves the bundle and the API under one origin and at which the tunnel is never pointed.
 

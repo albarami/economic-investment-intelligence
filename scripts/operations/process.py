@@ -29,6 +29,10 @@ SERVICE_PROBE_SECONDS = 5.0
 # room for a second whole answer: a judgement, not a measurement.
 ENTRY_PROBE_SECONDS = 30.0
 ENTRY_READY_SECONDS = 60.0
+# A start may wait while /health still reports the files as unverified.
+# 900 seconds from the first such answer is a judgement, not a measurement.
+UNVERIFIED_WAIT_SECONDS = 900.0
+UNVERIFIED_PAUSE_SECONDS = 1.0
 PROCESS_SCRIPTS = frozenset(
     {"scripts/operations/serve.py", "scripts/operations/entry.py"}
 )
@@ -266,6 +270,24 @@ def terminate(record: Mapping[str, Any], environment: str) -> None:
         os.close(descriptor)
 
 
+def _not_yet_answer(result: Mapping[str, Any]) -> bool:
+    """True only for the closed degraded, unverified health answer."""
+    assets = (result.get("tiles"), result.get("fonts"), result.get("replays"))
+    store = result.get("store")
+    postgres = result.get("postgres")
+    postgres_pending = (store == "embedded" and postgres == "not_used") or (
+        store == "postgres" and postgres in {"up", "down"}
+    )
+    return (
+        result.get("status") == "degraded"
+        and result.get("parity") == "unverified"
+        and result.get("traffic") == "simulated"
+        and result.get("model") != "live"
+        and assets == ("ok", "ok", "ok")
+        and postgres_pending
+    )
+
+
 def wait_ready(
     record: Mapping[str, Any],
     environment: str,
@@ -276,12 +298,28 @@ def wait_ready(
 ) -> None:
     # A bounded readiness poll is not a retry of a failed gate/build/test.
     deadline = time.monotonic() + startup_seconds
+    unverified_from: float | None = None
     while time.monotonic() < deadline:
         require_owned(record, environment)
         result = probe(
             record["port"], min(probe_seconds, max(0.001, deadline - time.monotonic()))
         )
         if result is not None:
+            identity_ok = (
+                result.get("release_id") == record["release_id"]
+                and result.get("release_hash") == record["release_id"]
+            )
+            if _not_yet_answer(result) and identity_ok:
+                now = time.monotonic()
+                if unverified_from is None:
+                    unverified_from = now
+                bound = min(deadline, unverified_from + UNVERIFIED_WAIT_SECONDS)
+                if now >= bound:
+                    raise Refusal("startup_not_ready")
+                pause = min(UNVERIFIED_PAUSE_SECONDS, bound - now)
+                if pause > 0:
+                    time.sleep(pause)
+                continue
             if (
                 result.get("status") != "ok"
                 or result.get("release_id") != record["release_id"]
