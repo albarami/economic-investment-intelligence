@@ -336,19 +336,25 @@ def test_t4_a_named_record_that_does_not_exist_refuses(
         check(brought={**BROUGHT, "s4_t04": place})
 
 
-def test_t4_a_name_that_is_no_function_of_that_module_refuses(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    place = "eii_custodian.mobility.inputs:load_events"
-    assert resolve(place) == "function"
-    for other in (
+@pytest.mark.parametrize(
+    "other",
+    [
         "inputs:S1_UNWRITTEN",
         "inputs:Path",
         "inputs:read_yaml",
         "models:MobilityRefusal",
-    ):
-        with refusal(f"no function eii_custodian.mobility.{other}"):
-            resolve(f"eii_custodian.mobility.{other}")
+    ],
+)
+def test_t4_a_name_that_is_no_function_of_that_module_refuses(other: str) -> None:
+    with refusal(f"no function eii_custodian.mobility.{other}"):
+        resolve(f"eii_custodian.mobility.{other}")
+
+
+def test_t4_a_function_outside_the_repository_refuses(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    place = "eii_custodian.mobility.inputs:load_events"
+    assert resolve(place) == "function"
     monkeypatch.setattr(calibration_table, "ROOT", tmp_path)
     with refusal(f"no function {place}"):
         resolve(place)
@@ -547,12 +553,18 @@ def test_t8_the_one_wider_row_of_the_document_is_named_and_stays_true() -> None:
         table_rows(document().replace(row, row + " one more |"))
 
 
-def test_t8_a_missing_or_doubled_heading_and_a_missing_head_refuse() -> None:
+def test_t8_a_missing_heading_refuses() -> None:
+    with refusal("heading of the table"):
+        table_rows(document().replace(TABLE_HEADING, "### 3.1 Another table"))
+
+
+def test_t8_a_doubled_heading_refuses() -> None:
+    with refusal("heading of the table"):
+        table_rows(document() + "\n" + TABLE_HEADING + "\n")
+
+
+def test_t8_a_missing_head_refuses() -> None:
     text = document()
-    with refusal("heading of the table"):
-        table_rows(text.replace(TABLE_HEADING, "### 3.1 Another table"))
-    with refusal("heading of the table"):
-        table_rows(text + "\n" + TABLE_HEADING + "\n")
     renamed = text.replace("| Key | Status |", "| Name | Status |")
     assert renamed != text
     with refusal("head of the table"):
