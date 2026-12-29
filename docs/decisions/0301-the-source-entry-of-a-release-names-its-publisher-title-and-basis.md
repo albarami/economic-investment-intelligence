@@ -31,6 +31,12 @@ So no release that our own writer makes can pass the whole release check. It was
 - A test takes a release from the writer and finds nothing on its sources. One planted fault for each of the three names shows the refusal, and one more shows null for a Public source.
 - A page that names a source goes on reading it from `source_registry`. Nothing on the open page changes.
 
+## Left open by the build
+
+1. **The changed text of the contract needs a person's statement.** The comparison of two contract versions classifies the three schema fields as `minor` by itself. For the text file `contracts/release.v1/SEMANTICS.md` it says `unclassified` until a person states the kind, bound to both digests. Nobody has given that statement. Proposed kind: `minor`. Proposed reason: the text now states the check of item 3 to 5; it refuses no entry that the source chain in `core` accepts, on the entries that the build drew. Before: `192fd9faad6f0fb6c9aebadf995355ecb70b1e012d1fc20f3f991aa3c08ff552`. After: `b797bf4bbfa4ace7d26e9a606061987c9cd5809fb4d826b5580ae2d9e0ad6581`. A later change of the file makes the second digest void.
+2. **Two rules read the date of a source.** The release check asks for a day that the calendar has. The source chain asks for the form of four, two and two digits. So a day that no month has passes the chain and fails the check, and a month written with one digit passes the check and fails the chain. Proposed: one rule in `core` that asks for both, used by the two. It is a piece of its own, with its own failing tests.
+3. **A small test release names an invented code version.** The writer's tests write `invented-code` where the schema asks for a commit hash, so the whole release check has one finding there that has nothing to do with sources. Proposed: the fixture takes a visibly invented hash of the right form, in the same piece as point 2.
+
 ## Alternatives
 
 - **Five fields.** The writer, the loader and the source chain would lose the publisher and the title, and rule 5 would rest on one table alone.
