@@ -8,7 +8,8 @@ const words = {
     type: 'Permits for new buildings',
     month: 'December 2023',
     old: 'January 2016',
-    missing: 'No data for this request.',
+    missing:
+      'Municipality with no published figure for the selected month and permit type.',
     mark: 'Inferred',
     method: 'How we estimated the figure',
     geography: 'Source geography',
@@ -21,7 +22,7 @@ const words = {
     type: 'رخص المباني الجديدة',
     month: 'ديسمبر 2023',
     old: 'يناير 2016',
-    missing: 'لا توجد بيانات لهذا الطلب.',
+    missing: 'بلدية لم يُنشر لها رقم لهذا النوع من الرخص في الشهر المختار.',
     mark: 'مستنتج',
     method: 'كيف قدّرنا الرقم',
     geography: 'جغرافيا المصدر',

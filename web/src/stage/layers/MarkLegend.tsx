@@ -89,7 +89,7 @@ export function MissingKey({
       {text(
         language,
         layer.key === 'construction_pipeline'
-          ? 'draw.reason.noData'
+          ? 'layers.permits.unpublishedDetail'
           : `layers.not_ranked.${reason}`,
       )}
     </span>

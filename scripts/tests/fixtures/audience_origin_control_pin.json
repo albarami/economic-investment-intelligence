@@ -580,7 +580,7 @@
     "DistrictSales": "sha256:2f955647fe510df204c9725242cc9bcf7ec248abe3e31f77baee965c9583b7e2",
     "GuideChoices": "sha256:75508e60a0d72700cc2aeef9eb73c086d5b34f10952b699b64b9afde1f5e111b",
     "GuidePrices": "sha256:efce07ce430df43d09f2cc2dbba7fc4332d8e483f32f5c42b72ef9aa3774ee5e",
-    "PublicLayers": "sha256:eb22ad8dcdd2b2a6905af003c74460c830fa6e369117f5bbc4d4fcdbc5f4f869",
+    "PublicLayers": "sha256:d54238298ef4076d72ddbd6c7fe7178ebe68f877cbf8a5233cfecd3dc95f3e28",
     "SaleButtons": "sha256:529ccecb350c1d7d4b919ce624697c5e95a167bf8680fb6e9dd49bab1f3dc9ca",
     "visibleChain": "sha256:f07e1d32299d350ad32d5238a827c9018f2e747a86d8c30a4d3b53c95b88b7b4",
     "choices": "sha256:783340f8ae9607263bf98a45c859cac191f73239bdf84b0ee68c596648ac7b5f",
@@ -660,7 +660,7 @@
   "web/tests/audit/answer.spec.ts": "sha256:0f9b07e9133692bfbcd9fcbd02fe6573fe244a7d0b876cbf9a2cc2cdcce261a0",
   "web/tests/component/audience-origin.test.tsx": "sha256:c9504e82688b707b76e583b2c32b37c683974072569455daa5ba173f6f675034",
   "web/tests/component/chain.test.tsx": "sha256:9ae5a0906f12cee8105b036728ef3a64fb0be162ab630c1119a394ee77ec0ecf",
-  "web/tests/component/layers.test.tsx": "sha256:7da18c0d18f826b33af063c648babe45f1c1bfe7ca82319afc9dd424dd4ec725",
+  "web/tests/component/layers.test.tsx": "sha256:331f50b5196ae4d3f07247224d648e1887f3ab08b79e8c5e26df8be4297441ba",
   "web/tests/fixtures/audience-origin.ts": {
     "preamble": "sha256:9f62260fd6c21edc98053553649402743aa2ac11b69fb830c39855713ae0f87a",
     "Language": "sha256:9c8e675be86e66da508d7500628d1b095b07b30f1ae3d811795ddb970b7bf0b1",

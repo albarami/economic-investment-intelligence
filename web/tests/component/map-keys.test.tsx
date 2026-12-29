@@ -473,7 +473,11 @@ it.each(languages)(
     const line = view.container.querySelector(
       KEY + ' [data-excluded="missing_input"]',
     );
-    expect(line?.textContent).toBe(text(language, 'draw.reason.noData'));
+    expect(line?.textContent).toBe(
+      language === 'en'
+        ? 'Municipality with no published figure for the selected month and permit type.'
+        : 'بلدية لم يُنشر لها رقم لهذا النوع من الرخص في الشهر المختار.',
+    );
     expect(line?.querySelector('[aria-hidden="true"]')).not.toBeNull();
     await view.change(scene('construction_pipeline'));
     expect(view.container.querySelector(KEY + ' [data-excluded]')).toBeNull();

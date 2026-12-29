@@ -741,6 +741,8 @@ describe('public layer screen', () => {
       'layers.name.construction_pipeline',
       'layers.permits.new',
       'layers.permits.multiple',
+      'layers.permits.unpublished',
+      'layers.permits.unpublishedDetail',
       'layers.press.hint',
       'layers.press.centre',
       'layers.zoning.unpublished',

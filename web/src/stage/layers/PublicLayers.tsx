@@ -592,7 +592,7 @@ export function PublicLayers({
             {text(
               language,
               permits
-                ? 'draw.reason.noData'
+                ? 'layers.permits.unpublishedDetail'
                 : NOT_RANKED_TEXT[selectedNotRanked.entry.reason_key],
             )}
           </p>
@@ -1056,7 +1056,9 @@ export function PublicLayers({
             ? null
             : text(
                 language,
-                permits ? 'chip.noData' : 'layers.not_ranked.name',
+                permits
+                  ? 'layers.permits.unpublished'
+                  : 'layers.not_ranked.name',
               )}
         </button>
       ))}

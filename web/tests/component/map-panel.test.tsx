@@ -360,6 +360,45 @@ describe.each(languages)('layer loading in %s', (language) => {
     },
   );
 
+  it.each([
+    ['holds nothing', 0],
+    ['holds only municipalities without a count', 8],
+  ] as const)(
+    'keeps the sentence of an empty request for a permit answer that %s',
+    async (_, missing) => {
+      const { select, container, request } = open(language);
+      fireEvent.change(select, { target: { value: 'construction_pipeline' } });
+      const answer = result();
+      const layer = answer.payload.layers[0]!;
+      layer.features = [];
+      if (missing)
+        layer.not_ranked = Array.from('abcdefgh', (letter) => ({
+          feature_id: 'missing-municipality:SYN-' + letter,
+          reason_key: 'missing_input' as const,
+          name_segments: [plain('INVENTED ' + letter)],
+          ring: [
+            [0, 0],
+            [1, 0],
+            [1, 1],
+            [0, 0],
+          ],
+        }));
+      expect(layer.not_ranked?.length ?? 0).toBe(missing);
+      await act(async () => request.resolve({ ...answer, status: 'NO_DATA' }));
+      const message = container.querySelector('.layer-chooser + p');
+      expect(message?.textContent).toBe(
+        language === 'en'
+          ? 'No data for this request.'
+          : 'لا توجد بيانات لهذا الطلب.',
+      );
+      expect(message?.getAttribute('role')).toBe('status');
+      // No count stands on the map, so nothing is drawn and no key is shown.
+      expect(container.querySelector('.mark-legend')).toBeNull();
+      expect(container.querySelector('[data-not-ranked]')).toBeNull();
+      expect(container.querySelector('[data-part="layer-refusal"]')).toBeNull();
+    },
+  );
+
   it('R5 follows the latest layer while an earlier request finishes', async () => {
     const { busy, select, request, container, queryAllByText } = open(language);
     const next =
