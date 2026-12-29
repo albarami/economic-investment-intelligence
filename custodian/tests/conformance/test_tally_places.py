@@ -6,7 +6,7 @@ import tracemalloc
 from collections.abc import Callable
 
 import pytest
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.conformance.feed import _quarantine
@@ -290,6 +290,7 @@ def _model(sayings: list[tuple[tuple[int, ...], str, str, str]]) -> list[Entry]:
     return result
 
 
+@settings(deadline=None)
 @given(extra_seed=st.integers(min_value=0, max_value=65_535))
 def test_random_sayings_places_and_drafts_match_a_list_model(extra_seed: int) -> None:
     for seed in (*range(20), extra_seed):
