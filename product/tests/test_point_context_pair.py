@@ -28,11 +28,31 @@ FIRST_REACH = 500
 OTHER_REACH = 250
 
 
-def metres_or_count(body):
-    """The Facts of one answer whose unit is metres or a count."""
+def metres_or_count(body, area_id):
+    """The metres and counts of one answer: those of its area, and the published.
+
+    A published figure of a district or a municipality names that geography and
+    can stand in both answers. Any other figure is of the requested area, and so
+    is everything that is measured from the place itself.
+    """
     held = [fact for fact in body["facts"] if fact["unit"] in METRES_OR_COUNT]
-    assert held
-    return held
+    published = [fact for fact in held if fact["geography"]["kind"] == "public"]
+    own = [fact for fact in held if fact["geography"]["kind"] != "public"]
+    assert own and published
+    assert {fact["geography"].get("area_id") for fact in own} == {area_id}
+    assert all(fact["geography"]["public_code"] for fact in published)
+    assert all("area_id" not in fact["geography"] for fact in published)
+    payload = body["payload"]
+    measured = json.dumps(
+        [payload[slot] for slot in ("nearest", "station", "within")]
+        + [payload["here"]["places"]]
+    )
+    assert [fact["fact_id"] for fact in own if fact["fact_id"] in measured]
+    assert not [fact["fact_id"] for fact in published if fact["fact_id"] in measured]
+    return (
+        {fact["fact_id"] for fact in own},
+        {fact["fact_id"] for fact in published},
+    )
 
 
 def opened(client, fact_id):
@@ -41,7 +61,7 @@ def opened(client, fact_id):
 
 
 def test_two_places_keep_their_own_facts(tmp_path):
-    """X01: each metres or count Fact keeps the area of its own request."""
+    """X01: each metres or count Fact keeps its own area or published geography."""
     with released(tmp_path / "own-facts") as held:
         visitor = Client(held[0])
         first_id = area(visitor, RING, "distance", FIRST_REACH)
@@ -59,14 +79,10 @@ def test_two_places_keep_their_own_facts(tmp_path):
         assert (
             first["payload"]["station"]["keys"] != second["payload"]["station"]["keys"]
         )
-        first_held = metres_or_count(first)
-        second_held = metres_or_count(second)
-        assert {fact["geography"].get("area_id") for fact in first_held} == {first_id}
-        assert {fact["geography"].get("area_id") for fact in second_held} == {second_id}
-        first_ids = {fact["fact_id"] for fact in first_held}
-        second_ids = {fact["fact_id"] for fact in second_held}
-        assert first_ids and second_ids
-        assert first_ids.isdisjoint(second_ids)
+        first_own, first_published = metres_or_count(first, first_id)
+        second_own, second_published = metres_or_count(second, second_id)
+        assert first_own.isdisjoint(second_own | second_published)
+        assert second_own.isdisjoint(first_published)
         assert first["release_id"] == second["release_id"] == held[1].release_id
 
 
