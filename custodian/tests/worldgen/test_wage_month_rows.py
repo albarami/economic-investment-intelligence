@@ -467,10 +467,11 @@ def test_missing_month_fails() -> None:
         check(records, month)
 
 
-def test_other_sector_fails() -> None:
+@pytest.mark.parametrize("sector", [SECTOR_MIXED, "other"])
+def test_other_sector_fails(sector: str) -> None:
     month = MONTH_DEC25
     job_rows = jobs()
-    job_rows[0] = job_row(P_STAY, EMP_A, start="2024-01-01", sector=SECTOR_MIXED)
+    job_rows[0] = job_row(P_STAY, EMP_A, start="2024-01-01", sector=sector)
     with pytest.raises(WorldRefusal, match=r"^non_private_sector$"):
         run(month, job_rows=job_rows)
     records = hand_records(month)
