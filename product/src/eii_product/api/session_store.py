@@ -80,7 +80,9 @@ class SessionStore:
     `forget` is told the key of an ended session before its place is given
     back. It is called under the lock, so it must not call the store, and it
     may be called again for the same key: when it raises, that session stays
-    listed, ended and whole, and the next pass tries again.
+    listed and whole and nobody gets its place. A session that ended after two
+    hours stays ended and the next pass tries again; one that was only chosen
+    to make room is still live, and its own next request brings it back.
     """
 
     def __init__(

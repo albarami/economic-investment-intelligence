@@ -292,9 +292,9 @@ def test_clients_that_drop_their_cookie_never_shut_out_a_new_visitor(mounted_on)
         clock.move(1)
         pressed = press(careless)
         assert pressed.status_code == 200, number
-        dropped.append(
-            (careless.cookies["eii_session"], pressed.json()["facts"][0]["fact_id"])
-        )
+        # A figure that no layer showed to everybody: the press alone gave it.
+        own = {one["fact_id"] for one in pressed.json()["facts"]} - set(mount.emitted)
+        dropped.append((careless.cookies["eii_session"], min(own)))
         careless.cookies.clear()
         # What is kept for visits stays within the places, and the first stays.
         assert sessions.count <= cap and kept.key in mount.answered, number
@@ -308,8 +308,9 @@ def test_clients_that_drop_their_cookie_never_shut_out_a_new_visitor(mounted_on)
     key, fact = dropped[0]
     assert key not in mount.answered and key not in mount.kept
     assert sessions.shapes(key).seat is None
-    if fact not in kept.own:
-        assert source(with_key(app, key), fact) == UNKNOWN_SOURCE
+    assert source(with_key(app, key), fact) == UNKNOWN_SOURCE
+    # The visitor who came back pressed the same place: that source opens there.
+    assert fact in kept.own and source(stayed, fact) == OPENS
     # A new visitor still gets a pressed place, a question and a drawn area.
     late = Client(app)
     assert press(late).status_code == 200

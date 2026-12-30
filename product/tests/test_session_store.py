@@ -203,28 +203,21 @@ def race_for_last_slot_with_a_failed_commit(fail_first: bool) -> None:
     stayed = [store.admit(None), store.admit(None)]
     for one in stayed:
         comes_back(store, one)
-    barrier, finished = Barrier(2), Event()
+    barrier = Barrier(2)
     seen: list[int] = []
 
     def failing(_):
         barrier.wait()
-        try:
-            found = store.admit(None)
-            seen.append(store.count)
-            if not isinstance(found, CapReached):
-                store.release(found)
-            return found
-        finally:
-            finished.set()
+        found = store.admit(None)
+        seen.append(store.count)
+        if not isinstance(found, CapReached):
+            store.release(found)
+        return found
 
     def succeeding(_):
         barrier.wait()
         found = store.admit(None)
         seen.append(store.count)
-        if isinstance(found, CapReached):  # a 429, retried by its client
-            assert finished.wait(5)
-            found = store.admit(None)
-            seen.append(store.count)
         return found
 
     with ThreadPoolExecutor(2) as pool:
@@ -232,8 +225,10 @@ def race_for_last_slot_with_a_failed_commit(fail_first: bool) -> None:
             lost, won = pool.submit(failing, 0), pool.submit(succeeding, 0)
         else:
             won, lost = pool.submit(succeeding, 0), pool.submit(failing, 0)
-        assert not isinstance(won.result(), CapReached) and won.result().created
-        lost.result()
+        # The third place is free or held by a visit that never came back, so
+        # each first admission succeeds: none is refused and none asks again.
+        for one in (won.result(), lost.result()):
+            assert isinstance(one, SessionKey) and one.created
     assert max(seen) <= 3
     assert all(listed(store, one) for one in stayed)
     # The failed one gave back its own place alone. When it came second it had
@@ -247,6 +242,55 @@ def race_for_last_slot_with_a_failed_commit(fail_first: bool) -> None:
 def test_concurrent_last_slot_with_a_failed_commit():
     for turn in range(200):
         race_for_last_slot_with_a_failed_commit(turn % 2 == 0)
+
+
+@pytest.mark.parametrize(
+    ("order", "left"),
+    [
+        # The failing request takes the place of the other and gives it back.
+        (("won", "lost", "release"), 2),
+        # The failing request is over before the other one asks.
+        (("lost", "release", "won"), 3),
+        # The other takes the place first: the late release finds nothing.
+        (("lost", "won", "release"), 3),
+    ],
+    ids=["success first", "failure first", "release last"],
+)
+def test_a_failed_commit_beside_a_success_in_each_order(order, left):
+    store = SessionStore(3)
+    stayed = [store.admit(None), store.admit(None)]
+    for one in stayed:
+        comes_back(store, one)
+    go, done = ({step: Event() for step in order} for _ in range(2))
+    found: dict[str, SessionKey | CapReached] = {}
+
+    def take(name: str) -> None:
+        assert go[name].wait(5)
+        found[name] = store.admit(None)
+        done[name].set()
+
+    def failing() -> None:
+        take("lost")
+        assert go["release"].wait(5)
+        store.release(found["lost"])
+        done["release"].set()
+
+    counts: list[int] = []
+    with ThreadPoolExecutor(2) as pool:
+        work = [pool.submit(failing), pool.submit(take, "won")]
+        for step in order:
+            go[step].set()
+            assert done[step].wait(5), step
+            counts.append(store.count)
+        for one in work:
+            one.result()
+    won, lost = found["won"], found["lost"]
+    assert isinstance(won, SessionKey) and won.created
+    assert isinstance(lost, SessionKey) and lost.created and lost.key != won.key
+    assert max(counts) == 3 and store.count == left
+    assert store.shapes(lost.key).seat is None
+    assert listed(store, won) is (left == 3)
+    assert all(listed(store, one) for one in stayed)
 
 
 def test_store_held_back_from_a_paused_failure_admits_after_release():
@@ -380,6 +424,8 @@ def test_admit_and_release_match_a_model(steps, cap):
                     back.discard(chosen.key)
         assert store.count == len(live) <= cap
         assert sorted(forgotten) == sorted(ended)
+        # The mark of a visit that came back goes with it, however it ends.
+        assert store._came_back == back
 
 
 def test_the_time_is_one_named_value_of_two_hours_beside_the_cap():

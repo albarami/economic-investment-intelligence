@@ -33,7 +33,8 @@ pressed place after about a thousand calls without a cookie.
    and whose first request is the oldest ends, whole, as a session ends after
    two hours (decision 0273 item 3), and the new one gets its place. Exactly one
    ends for one admission. A visit that came back is never ended for a new one.
-3. **The refusal that stays.** When every live visit came back, a new one gets
+3. **The refusal that stays.** Only when the list is still full after the ended
+   sessions have gone, and every visit left on it came back, a new one gets
    `RATE_LIMITED` as before, and nothing is touched.
 4. **What stays as it is.** One lock, no timer and no thread; no address of a
    client is read or kept and nothing is logged; no new setting; 1,000 places
