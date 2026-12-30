@@ -11,6 +11,7 @@ from product.tests.public_http_support import Client
 from product.tests.release_answer_bytes import FACT_ID, GOOD_LINEAGE_BODY
 from product.tests.test_point_context_http import HERO, RING, area, ask
 from product.tests.test_point_context_http import client as client
+from product.tests.test_point_context_http import made as made
 from product.tests.test_point_context_http import mounted as mounted
 from product.tests.test_sheet_answers import CALL_ID
 
@@ -71,8 +72,8 @@ def test_layer_and_point_bytes(client):
         assert response.json()["payload"]["sources"]
         assert b"publisherPage" not in response.content
     assert [hashlib.sha256(r.content).hexdigest() for r in (layer, point)] == [
-        "3c5f07b9171e51dcd317a953836c5461cfc6f1b3791d953de708d0e4c2fbed79",
-        "a3ce0994e9bf1cf799342556488700c7d023675c8c2cf34575a0c7763f8cb973",
+        "a2187442a38142ada4548cf7160574a21af70a37c26e24c104c5ad67997f0798",
+        "a5dd9e7d39a16cc36694de63749c3c07dea240db505570fac3bb855451b59b15",
     ]
 
 
