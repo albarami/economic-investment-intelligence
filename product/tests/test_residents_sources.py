@@ -283,8 +283,84 @@ def test_projection_rechecks_own_table_source_membership(sources):
     # Change one private companion; keep its fact, table, identity and registry valid.
     _, binding = mount.emitted[fact.fact_id]
     binding = binding.model_copy(update={"rowSourceIds": sources})
-    with pytest.raises(ValueError, match=r"^chain_refused$"):
+    with pytest.raises(ValueError, match=r"^source_missing$"):
         mount.project(fact, binding)
+
+
+@pytest.mark.parametrize("engine", ["embedded", "postgres"])
+@pytest.mark.parametrize(
+    "sources",
+    [(), ("SYN-undeclared",), ("SYN-count",)],
+    ids=["empty", "undeclared", "other-table"],
+)
+def test_opening_refuses_missing_figure_sources(tmp_path, engine, sources):
+    store = invented(engine=engine)
+    with served(store, tmp_path) as (client, mount):
+        body = posted(client)
+        age = next(e for e in body["payload"]["entries"] if e["kind"] == "age")
+        identity = age["share_fact_id"]
+        others = {
+            f["fact_id"]: opened(client, f["fact_id"])
+            for f in body["facts"]
+            if f["fact_id"] != identity
+        }
+        fact, binding = mount.emitted[identity]
+        mount.emitted[identity] = (
+            fact,
+            binding.model_copy(update={"rowSourceIds": sources}),
+        )
+        response = client.get("/api/facts/" + identity + "/lineage")
+        assert response.status_code == 500
+        assert response.json()["error"]["code"] == "INTERNAL"
+        assert response.json()["error"]["message_key"] == "source_missing"
+        assert {key: opened(client, key) for key in others} == others
+
+
+@pytest.mark.parametrize("engine", ["embedded", "postgres"])
+@pytest.mark.parametrize(
+    "slots",
+    [("value",), ("share",), ("value", "share")],
+    ids=["count-only", "share-only", "both"],
+)
+@pytest.mark.parametrize(
+    "sources", [(), ("SYN-undeclared",)], ids=["empty", "undeclared"]
+)
+def test_emit_withholds_the_whole_pair(monkeypatch, engine, slots, sources):
+    from eii_product.tools import residents_reads
+
+    store = invented(engine=engine)
+    sound = answer(store)
+    target = next(e for e in sound.payload["entries"] if e["kind"] == "age")
+    original = residents_reads._contributions
+
+    def changed(entry, *args, share, **kwargs):
+        if entry["kind"] == "age" and entry["age_group"] == target["age_group"]:
+            if ("share" if share else "value") in slots:
+                return sources
+        return original(entry, *args, share=share, **kwargs)
+
+    monkeypatch.setattr(residents_reads, "_contributions", changed)
+    result = answer(store)
+    failed = next(
+        e
+        for e in result.payload["entries"]
+        if e["kind"] == "age" and e["age_group"] == target["age_group"]
+    )
+    assert (failed["status"], failed.get("reason_key")) == ("NO_DATA", "chain_refused")
+    assert not {"bar", "fact_id", "share_fact_id"} & failed.keys()
+    withheld = {target["fact_id"], target["share_fact_id"]}
+    assert {f.fact_id for f in result.facts} == {
+        f.fact_id for f in sound.facts
+    } - withheld
+    assert dict(result.sources) == {
+        key: value for key, value in sound.sources.items() if key not in withheld
+    }
+    assert [e for e in result.payload["entries"] if e is not failed] == [
+        e for e in sound.payload["entries"] if e is not target
+    ]
+    assert all(
+        e["status"] == "OK" for e in result.payload["entries"] if e is not failed
+    )
 
 
 def test_entry_missing_from_answer_is_refused():

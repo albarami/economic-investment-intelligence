@@ -601,8 +601,11 @@ class MountedRelease:
         # One checked answer a table and request; each figure keeps its month.
         kept = own_month_sources(lineage.tableName, lineage.sourceIds, fact.period)
         if isinstance(binding, _ResidentsBinding):
-            if not binding.rowSourceIds or not set(binding.rowSourceIds) <= set(kept):
-                raise ValueError("chain_refused")
+            from eii_product.tools.residents_reads import figure_source_reason
+
+            reason = figure_source_reason(binding.rowSourceIds, kept)
+            if reason is not None:
+                raise ValueError(reason)
             kept = sorted(set(binding.rowSourceIds))
         if isinstance(binding, _PayBinding):
             # The wage table has several sources, and their means differ. A pay

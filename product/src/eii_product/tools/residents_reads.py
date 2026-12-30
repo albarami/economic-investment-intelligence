@@ -128,6 +128,13 @@ def _contributions(
     )
 
 
+def figure_source_reason(own: tuple[str, ...], declared: list[str]) -> str | None:
+    """A figure needs its own files, all declared for its table."""
+    if not own or not set(own) <= set(declared):
+        return "source_missing"
+    return None
+
+
 def _emit(
     store: ReleaseStore,
     table: str,
@@ -173,6 +180,9 @@ def _emit(
         }
         if evidence is not None:
             ref, lines, sources = evidence
+            declared = [
+                line["source_id"] for line in lines if line["table_name"] == table
+            ]
             for slot, metric, unit in (
                 ("value", "residents_count", "count"),
                 ("share", "residents_share", "percent"),
@@ -180,9 +190,7 @@ def _emit(
                 if slot not in row:
                     continue
                 own = contributions[slot]
-                if not own or not set(own) <= {
-                    line["source_id"] for line in lines if line["table_name"] == table
-                }:
+                if figure_source_reason(own, declared) is not None:
                     continue
                 fact = build_published(
                     value=row[slot],
