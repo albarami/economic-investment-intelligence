@@ -10987,6 +10987,19 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - CLOSES: when that change is on main and the file is green once under a planted load.
 - OWNER: lead 1.
 
+## OI-595 — The check that reads the text of the address test does not look at every argument of the child's start
+
+- ID: OI-595
+- TYPE: OPEN (a weak place in a check of a test; no leak is known and no product code is touched)
+- RAISED BY: the read S4L3-ADDRTWICERD.rv6 (Google, APPROVED on `d75bf211afe0`), 2026-12-30, as a remark that does not block.
+- CONCERNS: `_is_blind` in `custodian/tests/worldgen/fixtures/address_checks.py`, on `d75bf211afe0`. That commit is not on main.
+- EVIDENCE: `_is_blind` reads the text of `test_address_twice.py` and holds its modules, names, attributes, keywords and ways of opening a file to closed lists. It does not look at the positional arguments with which the child is started, nor at text constants.
+- WHAT IT MEANS: a later change of that test file could start another program, or write a token into the file as a text, and this check would still say yes. The file on `d75bf211afe0` does neither. The real inner test run of the same change sees a test process that reads the files of its child back.
+- NOT PROVED: that the inner run would see every such change.
+- NEEDED: `_is_blind` asks for the one expected form of the child's start and refuses a text constant that is not expected; a planted changed start and a planted text are each refused.
+- CLOSES: when that change is on main and both plants are red for that reason.
+- OWNER: lane 3.
+
 ## OI-416 — Licence basis of `gis_address` is not confirmed
 
 - ID: OI-416
