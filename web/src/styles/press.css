@@ -168,6 +168,53 @@
   min-inline-size: 0;
 }
 
+/* A range uses the width of the row. Each end keeps its original with it. */
+.place-row:has(.guide-range) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.place-card .guide-range {
+  flex-basis: 100%;
+  min-inline-size: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--eii-space-2);
+}
+
+.place-card .guide-limit {
+  grid-row: auto;
+  grid-template-rows: auto;
+  break-inside: avoid;
+}
+
+.place-card .guide-separator {
+  display: none;
+}
+
+.place-card .guide-limit .chip-num,
+.place-years {
+  white-space: nowrap;
+}
+
+.place-card .place-value button.chip {
+  min-inline-size: var(--eii-target-min);
+  min-block-size: var(--eii-target-min);
+}
+
+.place-card [data-slot='multiple'] .place-near {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 768px) and (min-height: 501px) {
+  .compare-row:has(.guide-range) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .compare-row:has(.guide-range) .place-name {
+    grid-column: 1 / -1;
+  }
+}
+
 .place-near {
   display: block;
   font-weight: 600;

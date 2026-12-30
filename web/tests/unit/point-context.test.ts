@@ -4,10 +4,15 @@
  * closed reason, and nothing of the point outside the body of the request.
  * Every point, place and figure is invented.
  */
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createRegistry } from '../../src/facts/registry';
+import { partOf, Rows } from '../../src/journeys/press/slots';
 import { expect, it, vi } from 'vitest';
 
 import {
   GAP_REASONS,
+  loadPointChains,
   POINT_CONTEXT_PATH,
   pointGroups,
   postPointContext,
@@ -18,6 +23,9 @@ import {
 import {
   RELEASE,
   SPOT,
+  addRange,
+  placeService,
+  powerAt,
   areaIdOf,
   hereOf,
   spotAnswer,
@@ -54,6 +62,7 @@ it('T5 reads every part in the order that the service sent', () => {
     'nearest',
     'station',
     'municipality',
+    'multiple',
   ]);
   expect(read.slots.every((slot) => slot.gap === null)).toBe(true);
 });
@@ -81,6 +90,7 @@ it('T5 keeps another order of the service and sorts nothing of its own', () => {
     'zoning',
     'plot',
     'building',
+    'multiple',
   ]);
 });
 
@@ -841,3 +851,483 @@ it.each(['unknown', 'old', 'reason', 'district'])(
     expect(readPointContext(answer.body).kind).toBe('refused');
   },
 );
+
+it.each(['per_ft2', 'per_m2'] as const)(
+  'T1 reads a range alone with only the ends published for %s',
+  (basis) => {
+    const answer = spotAnswer(AREA);
+    const range = addRange(answer, 'commercial', basis);
+    const read = readPointContext(answer.body);
+    expect(read.kind).toBe('held');
+    if (read.kind !== 'held') return;
+    const prices = slotOf(read, 'district').ground.prices;
+    expect(prices.items).toEqual([]);
+    expect(prices.ranges[0]).toMatchObject({ use: 'commercial', basis });
+    expect(
+      read.facts.flatMap((fact) => {
+        const metric = read.metrics.get(fact)!;
+        return metric.startsWith('guide_price_')
+          ? [[fact.fact_id, metric]]
+          : [];
+      }),
+    ).toEqual(
+      basis === 'per_m2'
+        ? [
+            [range.low_fact_id, 'guide_price_low'],
+            [range.high_fact_id, 'guide_price_high'],
+          ]
+        : [
+            [range.low_fact_id, 'guide_price_low'],
+            [range.published_low_fact_id, 'guide_price_low_published'],
+            [range.high_fact_id, 'guide_price_high'],
+            [range.published_high_fact_id, 'guide_price_high_published'],
+          ],
+    );
+  },
+);
+it('T1 keeps a range beside a single and a withheld use, and accepts the old shape', () => {
+  const answer = spotAnswer(AREA);
+  const old = held(answer.body);
+  expect(slotOf(old, 'district').ground.prices.items[0]?.fact.fact_id).toBe(
+    answer.ids.price,
+  );
+  const range = addRange(answer);
+  hereOf(answer).land_price!.withheld = [{ reason_key: 'row_withheld' }];
+  const read = readPointContext(answer.body);
+  expect(read.kind).toBe('held');
+  if (read.kind !== 'held') return;
+  expect(slotOf(read, 'district').ground.prices).toMatchObject({
+    withheld: true,
+    items: [{ use: 'commercial' }],
+    ranges: [{ use: range.use_category, basis: range.price_basis }],
+  });
+});
+
+type PriceCase = { land: Row; range: Row; high: Row; published: Row };
+function priceCase(basis: 'per_ft2' | 'per_m2' = 'per_ft2') {
+  const answer = spotAnswer(AREA);
+  const range = addRange(answer, 'ResidentialPrices', basis);
+  const find = (id: string | null) =>
+    answer.book.facts.find((f) => f.fact_id === id);
+  return {
+    answer,
+    range,
+    land: hereOf(answer).land_price!,
+    high: find(range.high_fact_id)!,
+    published: find(range.published_high_fact_id)!,
+  };
+}
+
+it('T1 refuses a one-ended range even when the list agrees with it', () => {
+  const { answer, range, land } = priceCase('per_m2');
+  const control = readPointContext(answer.body);
+  expect((land.fact_ids as string[]).pop()).toBe(range.high_fact_id);
+  Object.assign(range, { high_fact_id: null });
+  expect(readPointContext(answer.body)).toEqual({
+    kind: 'refused',
+    reason: 'range_end',
+  });
+  expect(control.kind).toBe('held');
+});
+
+it.each([2023, '0000'] as const)(
+  'T1 refuses an invalid common year %s even when both ends agree',
+  (period) => {
+    const { answer, range } = priceCase('per_m2');
+    const control = readPointContext(answer.body);
+    for (const fact of answer.book.facts)
+      if ([range.low_fact_id, range.high_fact_id].includes(fact.fact_id))
+        Object.assign(fact, { period });
+    expect(readPointContext(answer.body)).toEqual({
+      kind: 'refused',
+      reason: 'range_fact',
+    });
+    expect(control.kind).toBe('held');
+  },
+);
+
+const priceFaults: [string, string, (c: PriceCase) => void][] = [
+  ['not a list', 'ranges_empty', ({ land }) => (land.ranges = null)],
+  ['empty list', 'ranges_empty', ({ land }) => (land.ranges = [])],
+  ['unknown field', 'range_shape', ({ range }) => (range.extra = true)],
+  [
+    'missing high field',
+    'range_shape',
+    ({ range }) => delete range.high_fact_id,
+  ],
+  [
+    'unknown basis',
+    'range_basis',
+    ({ range }) => (range.price_basis = 'per_acre'),
+  ],
+  ['no use', 'range_use', ({ range }) => (range.use_category = ' ')],
+  [
+    'same use twice',
+    'range_duplicate',
+    ({ range }) => (range.use_category = 'commercial'),
+  ],
+  ['no lower end', 'range_end', ({ range }) => (range.low_fact_id = null)],
+  ['no upper end', 'range_end', ({ range }) => (range.high_fact_id = null)],
+  [
+    'one end twice',
+    'range_end',
+    ({ range }) => (range.high_fact_id = range.low_fact_id),
+  ],
+  [
+    'unlisted high',
+    'range_ids',
+    ({ land }) => (land.fact_ids as string[]).splice(3, 1),
+  ],
+  [
+    'missing published low',
+    'range_end',
+    ({ range }) => (range.published_low_fact_id = null),
+  ],
+  [
+    'missing published high',
+    'range_end',
+    ({ range }) => (range.published_high_fact_id = null),
+  ],
+  ['wrong main unit', 'range_fact', ({ high }) => (high.unit = 'qar_per_ft2')],
+  [
+    'wrong published unit',
+    'range_fact',
+    ({ published }) => (published.unit = 'qar_per_m2'),
+  ],
+  [
+    'wrong published caveat',
+    'range_fact',
+    ({ published }) => (published.caveat_keys = ['calculated']),
+  ],
+  ['no value', 'range_fact', ({ high }) => (high.value = null)],
+  ['missing conversion', 'range_fact', ({ high }) => (high.caveat_keys = [])],
+  [
+    'other district',
+    'range_fact',
+    ({ high }) =>
+      (high.geography = {
+        kind: 'public',
+        public_code: 'district:INVENTED-away',
+      }),
+  ],
+  [
+    'other geography',
+    'range_fact',
+    ({ high }) => ((high.geography as Row).kind = 'national'),
+  ],
+  ['unknown issue', 'range_fact', ({ high }) => (high.period = 'unknown')],
+  ['invalid caveats', 'range_fact', ({ high }) => (high.caveat_keys = null)],
+  ['other period', 'range_fact', ({ high }) => (high.period = '2024')],
+  [
+    'published period',
+    'range_fact',
+    ({ published }) => (published.period = '2022'),
+  ],
+  [
+    'other source',
+    'range_fact',
+    ({ published }) => (published.lineage_ref = 'lin_pub_parcel'),
+  ],
+];
+it.each(priceFaults)('T1 refuses %s', (_, reason, change) => {
+  const c = priceCase();
+  const control = readPointContext(c.answer.body);
+  change(c);
+  expect(readPointContext(c.answer.body)).toEqual({ kind: 'refused', reason });
+  expect(control.kind).toBe('held');
+});
+
+it.each(['published_low_fact_id', 'published_high_fact_id'] as const)(
+  'T1 refuses %s for a metre pair',
+  (field) => {
+    const { answer, range } = priceCase('per_m2');
+    const control = readPointContext(answer.body);
+    range[field] = answer.ids.published;
+    expect(readPointContext(answer.body)).toEqual({
+      kind: 'refused',
+      reason: 'range_basis',
+    });
+    expect(control.kind).toBe('held');
+  },
+);
+
+it.each(['metre', 'foot', 'later pair', 'other table'] as const)(
+  'T1 refuses exchanged end bindings or the wrong table for %s',
+  async (fault) => {
+    const service = placeService();
+    const answer = spotAnswer(AREA);
+    if (fault === 'later pair') addRange(answer);
+    const range = addRange(answer, 'ResidentialPriceVillas');
+    service.books.push(answer.book);
+    vi.stubGlobal('fetch', service.chainFetch);
+    try {
+      const read = readPointContext(answer.body);
+      expect(read.kind).toBe('held');
+      if (read.kind !== 'held') return;
+      await expect(loadPointChains(read)).resolves.toBeDefined();
+      if (fault === 'other table') {
+        for (const id of hereOf(answer).land_price!.fact_ids as string[]) {
+          (answer.book.chains.get(id)!.lineage as Row).tableName = 'pub_parcel';
+        }
+      } else if (fault === 'foot') {
+        [range.published_low_fact_id, range.published_high_fact_id] = [
+          range.published_high_fact_id,
+          range.published_low_fact_id,
+        ];
+      } else {
+        [range.low_fact_id, range.high_fact_id] = [
+          range.high_fact_id,
+          range.low_fact_id,
+        ];
+      }
+      await expect(loadPointChains(held(answer.body))).rejects.toThrow(
+        /^chain_refused$/,
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  },
+);
+it.each(['missing_input', 'no_denominator', 'below_ranking_floor'] as const)(
+  'T4 keeps each zone on a shared border, including %s',
+  (reason) => {
+    const answer = spotAnswer(AREA);
+    const [first, , last] = powerAt(answer, [1.2, reason, 1.8]);
+    answer.body.payload.multiple.reverse();
+    const read = held(answer.body);
+    const slot = slotOf(read, 'multiple');
+    expect(slot?.items).toMatchObject([
+      {
+        outline: { featureId: 'zone:INVENTED-0' },
+        fact: { fact_id: first },
+        before: 2021,
+        after: 2025,
+      },
+      { outline: { featureId: 'zone:INVENTED-1' }, fact: null, reason },
+      {
+        outline: { featureId: 'zone:INVENTED-2' },
+        fact: { fact_id: last },
+        before: 2021,
+        after: 2025,
+      },
+    ]);
+    expect(read.metrics.get(slot.items[0]!.fact!)).toBe('ranked_ratio');
+  },
+);
+
+it.each(['no_zone', 'no_coverage'] as const)(
+  'T4 accepts empty lists with %s',
+  (state) => {
+    const answer = spotAnswer(AREA);
+    const payload = answer.body.payload;
+    Object.assign(payload.zone, { state, outlines: [] });
+    payload.multiple = [];
+    expect(slotOf(held(answer.body), 'multiple')).toMatchObject({
+      items: [],
+      zone: { state },
+    });
+    payload.series.push('zone:INVENTED-away');
+    expect(readPointContext(answer.body).kind).toBe('held');
+    payload.here.order.pop();
+    expect(readPointContext(answer.body).kind).toBe('held');
+  },
+);
+
+function zoneCase(missing = false) {
+  const answer = spotAnswer(AREA);
+  const [id] = powerAt(answer, [missing ? 'missing_input' : 1.2]);
+  const payload = answer.body.payload;
+  return {
+    payload,
+    answer,
+    row: payload.multiple[0]!,
+    fact: answer.book.facts.find((f) => f.fact_id === id)!,
+  };
+}
+type ZoneCase = ReturnType<typeof zoneCase>;
+const powerFaults: [string, string, (c: ZoneCase) => void][] = [
+  [
+    'missing order entry',
+    'zone_order',
+    ({ payload }) => payload.here.order.pop(),
+  ],
+  ['no row', 'zone_rows', ({ payload }) => payload.multiple.pop()],
+  [
+    'duplicate row',
+    'zone_rows',
+    ({ payload, row }) => payload.multiple.push({ ...row }),
+  ],
+  ['unknown field', 'zone_shape', ({ row }) => (row.extra = false)],
+  ['missing field', 'zone_shape', ({ row }) => delete row.year_before],
+  [
+    'unknown zone',
+    'zone_key',
+    ({ row }) => (row.zone_key = 'zone:INVENTED-away'),
+  ],
+  ['unknown state', 'zone_state', ({ row }) => (row.state = 'unknown')],
+  [
+    'reason with a figure',
+    'zone_state',
+    ({ row }) => (row.reason = 'missing_input'),
+  ],
+  [
+    'non-boundary single',
+    'zone_border',
+    ({ payload }) => (payload.zone.shared_edge = true),
+  ],
+  ['missing figure', 'zone_fact', ({ row }) => (row.fact_id = null)],
+  ['missing first year', 'zone_years', ({ row }) => (row.year_before = null)],
+  ['wrong first year', 'zone_years', ({ row }) => (row.year_before = 2020)],
+  ['wrong last year', 'zone_years', ({ row }) => (row.year_after = 2024)],
+  ['last year as text', 'zone_years', ({ row }) => (row.year_after = '2025')],
+  ['wrong unit', 'zone_fact', ({ fact }) => (fact.unit = 'percent')],
+  ['wrong fact period', 'zone_fact', ({ fact }) => (fact.period = '2024')],
+  [
+    'another zone’s figure',
+    'zone_fact',
+    ({ fact }) => (fact.geography.public_code = 'zone:INVENTED-away'),
+  ],
+  [
+    'wrong geography',
+    'zone_fact',
+    ({ fact }) => (fact.geography.kind = 'national'),
+  ],
+  ['no number', 'zone_fact', ({ fact }) => (fact.value = null)],
+  [
+    'missing caveat',
+    'zone_fact',
+    ({ fact }) => (fact.caveat_keys = ['calculated']),
+  ],
+  [
+    'series object',
+    'zone_series',
+    ({ payload }) =>
+      (payload.series as unknown[]).push({ zone_key: 'zone:INVENTED-x' }),
+  ],
+  [
+    'repeated key',
+    'zone_series',
+    ({ payload }) => payload.series.push(payload.series[0]!),
+  ],
+  [
+    'invalid zone key',
+    'zone_series',
+    ({ payload }) => payload.series.push('district:INVENTED-x'),
+  ],
+  ['empty key', 'zone_series', ({ payload }) => payload.series.push('zone:')],
+  [
+    'absent from series',
+    'zone_membership',
+    ({ payload }) => payload.series.pop(),
+  ],
+];
+
+it.each(powerFaults)('T4 refuses %s', (_, reason, change) => {
+  const c = zoneCase();
+  expect(readPointContext(c.answer.body).kind).toBe('held');
+  change(c);
+  expect(readPointContext(c.answer.body)).toEqual({ kind: 'refused', reason });
+});
+
+it.each([
+  ['fact_id', 'invented'],
+  ['reason', 'unknown'],
+  ['reason', null],
+  ['year_before', 2021],
+  ['year_after', 2025],
+] as const)('T4 refuses %s = %s without a figure', (key, value) => {
+  const { answer, row } = zoneCase(true);
+  expect(readPointContext(answer.body).kind).toBe('held');
+  row[key] = value;
+  expect(readPointContext(answer.body)).toEqual({
+    kind: 'refused',
+    reason: 'zone_absence',
+  });
+});
+
+it('T4 refuses an excluded zone in the series', () => {
+  const { answer, row, payload } = zoneCase(true);
+  payload.series.push(row.zone_key as string);
+  expect(readPointContext(answer.body)).toEqual({
+    kind: 'refused',
+    reason: 'zone_membership',
+  });
+});
+
+it('T4 refuses a repeated holding zone even when the row count matches', () => {
+  const a = spotAnswer(AREA);
+  powerAt(a, ['missing_input', 'missing_input']);
+  const rows = a.body.payload.multiple;
+  rows[1]!.zone_key = rows[0]!.zone_key;
+  expect(readPointContext(a.body)).toEqual({
+    kind: 'refused',
+    reason: 'zone_key',
+  });
+});
+
+it('T7 every generated price and zone value occurs once in its own named row', async () => {
+  // Exhaust the choices of publication units for two uses, border and gaps.
+  const bases = ['per_ft2', 'per_m2'] as const;
+  const service = placeService();
+  vi.stubGlobal('fetch', service.chainFetch);
+  try {
+    for (const first of bases)
+      for (const second of bases)
+        for (const zones of [
+          [1.3],
+          [1.4, 2.1],
+          ['missing_input', 1.7, 2.8],
+        ] as const) {
+          const answer = spotAnswer(AREA);
+          const pairs = [
+            addRange(answer, 'INVENTED-Shops', first),
+            addRange(answer, 'INVENTED-Homes', second, 20),
+          ];
+          const ids = powerAt(answer, zones);
+          answer.body.payload.multiple.reverse();
+          service.books.splice(0, service.books.length, answer.book);
+          const read = readPointContext(answer.body);
+          expect(read.kind).toBe('held');
+          if (read.kind !== 'held') return;
+          const registry = createRegistry(await loadPointChains(read));
+          const show = { registry, language: 'en', onOpen: vi.fn() } as const;
+          const rows = read.slots.flatMap((s) => partOf(s, show).rows);
+          const table = rows.map((row) =>
+            renderToStaticMarkup(createElement(Rows, { rows: [row] })),
+          );
+          const shown = table.flatMap((line) =>
+            [
+              ...line.matchAll(
+                /data-fact-chip="value" data-fact-id="([^"]+)"/gu,
+              ),
+            ].map((match) => match[1]),
+          );
+          expect(shown.sort()).toEqual(read.facts.map((f) => f.fact_id).sort());
+          const check = (id: string, label: string) => {
+            const matches = table.filter((line) =>
+              line.includes('data-fact-id="' + id + '"'),
+            );
+            expect(matches).toHaveLength(1);
+            expect(matches[0]).toContain(label);
+          };
+          for (const pair of pairs) {
+            for (const id of [
+              pair.low_fact_id,
+              pair.high_fact_id,
+              pair.published_low_fact_id,
+              pair.published_high_fact_id,
+            ])
+              if (id) check(id, pair.use_category);
+          }
+          ids.forEach((id, i) => {
+            if (id)
+              check(
+                id,
+                answer.body.payload.zone.outlines[i]!.name_segments[0]!.text,
+              );
+          });
+        }
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

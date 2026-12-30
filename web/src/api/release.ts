@@ -293,7 +293,12 @@ function ownPoint(classes: readonly string[]): boolean {
   );
 }
 
-function readBinding(value: unknown, fact: Fact, row = false): FactBinding {
+function readBinding(
+  value: unknown,
+  fact: Fact,
+  row = false,
+  power = false,
+): FactBinding {
   const companion = closed(
     value,
     row ? [...BINDING_KEYS, ...ROW_KEYS] : BINDING_KEYS,
@@ -309,7 +314,15 @@ function readBinding(value: unknown, fact: Fact, row = false): FactBinding {
   const admitted = row
     ? ['feature_key']
     : ['day_of_week', 'hour', 'age_band', 'sex'];
-  if (
+  if (power) {
+    // A layer has no qualifier. A point may name electricity alone.
+    if (
+      Object.keys(qualifiers).length &&
+      (companion.metricKey !== 'ranked_ratio' ||
+        closed(qualifiers, ['utility']).utility !== 'electricity')
+    )
+      throw new Error('chain_refused');
+  } else if (
     Object.entries(qualifiers).some(
       ([key, value]) => !admitted.includes(key) || typeof value !== 'string',
     )
@@ -373,6 +386,35 @@ function readPointChain(result: unknown): {
   const method = POINT_METHOD_KEYS.find((key) => key === chain.method_key);
   if (!method) throw new Error('chain_refused');
   return { chain, method };
+}
+
+/** The same verified C9 Fact can already have been served on the map.
+ * Only its point group accepts that layer's metric and absent method. */
+function matchesMetric(
+  point: boolean,
+  expected: string | undefined,
+  binding: FactBinding,
+  lineage: LineageRow,
+) {
+  const { metricKey } = binding;
+  if (
+    point &&
+    (expected === 'ranked_ratio' || (!expected && metricKey === 'ranked_ratio'))
+  ) {
+    return (
+      lineage.tableName === 'pub_zone_utility' &&
+      ((metricKey === 'ranked_ratio' &&
+        lineage.methodKey === 'zone_electricity') ||
+        (metricKey === 'electricity_growth_class' &&
+          lineage.methodKey === undefined))
+    );
+  }
+  return (
+    (!point ||
+      (metricKey !== 'electricity_growth_class' &&
+        lineage.methodKey !== 'zone_electricity')) &&
+    (expected === undefined || metricKey === expected)
+  );
 }
 
 /** One request per independent chain, scoped to this press. Only transport
@@ -480,7 +522,12 @@ export async function loadRegistryInput(
         Object.hasOwn(chain.binding, 'calculation');
       const binding = longer
         ? readRowBinding(chain.binding, fact, method, rows)
-        : readBinding(chain.binding, fact);
+        : readBinding(
+            chain.binding,
+            fact,
+            false,
+            point && group?.metricKey === 'ranked_ratio',
+          );
       // A metric that is bound to its row never comes with the short binding.
       if (method && !longer && ROW_METRICS[binding.metricKey])
         throw new Error('chain_refused');
@@ -490,7 +537,7 @@ export async function loadRegistryInput(
       };
       if (group) loaded.set(group.key, entry);
     }
-    if (group && entry.binding.metricKey !== group.metricKey)
+    if (!matchesMetric(point, group?.metricKey, entry.binding, entry.lineage))
       throw new Error('chain_refused');
     // Only a straight line from the own point names that point, and always.
     if ((entry.lineage.methodKey === 'straight_line_distance') !== own)

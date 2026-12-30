@@ -161,13 +161,17 @@ interface GuideProps {
 }
 
 /** DES-33 isolates the pair. Labels and units inside each end follow the page. */
-function GuideLimits({
+export function GuideLimits({
+  limits,
   state,
   language,
   registry,
   onOpen,
   table,
-}: GuideProps & { state: GuideRange }) {
+}: GuideProps & {
+  limits: readonly ReturnType<typeof guideLimits>[number][];
+  state?: GuideRange;
+}) {
   return (
     <bdi
       className="guide-range"
@@ -175,16 +179,16 @@ function GuideLimits({
       role="group"
       aria-label={text(language, 'layers.guide.range')}
     >
-      {guideLimits(state).map(({ id, published, end }) => (
+      {limits.map(({ id, published, end }) => (
         <Fragment key={id}>
           {end === 'high' && <span className="guide-separator">–</span>}
           <span className="guide-limit" dir={direction(language)}>
             <strong>
               {text(language, `layers.guide.${end}`)}
-              {state[`${end}_position`] === 'above' && (
+              {state?.[`${end}_position`] === 'above' && (
                 <> · {text(language, 'range.above')}</>
               )}
-              {state[`${end}_position`] === 'below' && (
+              {state?.[`${end}_position`] === 'below' && (
                 <> · {text(language, 'range.below')}</>
               )}
             </strong>
@@ -251,7 +255,7 @@ export function GuideCase({
       {!table && <p>{text(language, cases[reason][1])}</p>}
       {state.reason_key === 'range_published' && (
         <>
-          <GuideLimits state={state} {...props} />
+          <GuideLimits limits={guideLimits(state)} state={state} {...props} />
           {!table && <p>{text(language, 'layers.guide.checkBounds')}</p>}
         </>
       )}

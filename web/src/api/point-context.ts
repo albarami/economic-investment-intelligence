@@ -6,7 +6,7 @@
  * The identifier goes in the POST body alone, never in an address.
  */
 import type { Fact, RegistryInput, SourceRow } from '../facts/types';
-import type { TextSegment } from '../stage/layers/payload';
+import { NOT_RANKED_REASONS, type TextSegment } from '../stage/layers/payload';
 import { closedRing, type FetchLike } from './areas';
 import { closed, loadRegistryInput, sourceRow } from './release';
 
@@ -32,6 +32,11 @@ export interface PointZone {
   sharedEdge: boolean;
   outlines: readonly ZoneOutline[];
 }
+
+type ZoneReading = { outline: ZoneOutline } & (
+  | { fact: Fact; before: number; after: number }
+  | { fact: null; reason: (typeof NOT_RANKED_REASONS)[number] }
+);
 
 const NOT_RELEASED = 'table_not_released';
 const INDEXED = {
@@ -119,10 +124,21 @@ export interface ZoningWords {
   heightRule?: string;
   setbackRule?: string;
 }
+interface PriceLimit {
+  end: 'low' | 'high';
+  fact: Fact;
+  published: Fact | null;
+}
+export interface PriceRange {
+  use: string;
+  basis: 'per_ft2' | 'per_m2';
+  limits: readonly [PriceLimit, PriceLimit];
+}
 export interface PriceGround {
   district: Named | null;
   disagree: Named[];
   prices: Inner & {
+    ranges?: PriceRange[];
     items: {
       use: string;
       basis: 'per_ft2' | 'per_m2';
@@ -175,6 +191,7 @@ export type Slot = Held &
         names: (Omit<Named, 'key'> | null)[];
       }
     | { key: 'municipality'; areas: MunicipalityArea[] }
+    | { key: 'multiple'; zone: PointZone; items: ZoneReading[] }
   );
 
 export type PointRead =
@@ -189,7 +206,7 @@ export type PointRead =
     }
   | { kind: 'outside' }
   | { kind: 'no_data' }
-  | { kind: 'refused' };
+  | { kind: 'refused'; reason?: string };
 
 export async function postPointContext(
   areaId: string,
@@ -234,7 +251,7 @@ const PAYLOAD = [
   'sources',
   'here',
 ];
-/** The parts that the service may order; the card shows all but the last. */
+/** The parts in the service's order. Older empty answers may omit multiple. */
 const ORDER = [
   'building',
   'plot',
@@ -254,6 +271,21 @@ const SLOT = ['state', 'reason', 'keys', 'fact_ids', 'sources'];
 const PLACE_TABLES = ['pub_place', 'pub_place_fsq'];
 /** A distance to one centre or station is bound to its own row: no group. */
 const OWN_ROW = ['centre_distance', 'station_distance'];
+
+/** Only fixed codes leave the reader. Never expose rejected data or errors. */
+class PointIssue extends Error {}
+
+function invalid(code: string): never {
+  throw new PointIssue(code);
+}
+
+function checked<T>(code: string, read: () => T): T {
+  try {
+    return read();
+  } catch {
+    return invalid(code);
+  }
+}
 
 function refuse(): never {
   throw new Error('refused');
@@ -279,7 +311,9 @@ export function readPointContext(value: unknown, httpStatus = 200): PointRead {
       answer.facts,
       answer.release_id,
     );
-  } catch {
+  } catch (error) {
+    if (error instanceof PointIssue)
+      return { kind: 'refused', reason: error.message };
     return { kind: 'refused' };
   }
 }
@@ -334,16 +368,18 @@ function readHeld(
     ORDER.slice(0, -1).some((key) => !order.includes(key))
   )
     return { kind: 'refused' };
+  if (zone.outlines.length && !order.includes('multiple'))
+    return invalid('zone_order');
   const book = new Facts(facts, release);
-  const slots = (order as (typeof ORDER)[number][]).flatMap((key) =>
-    key === 'multiple' || key === 'land_price'
-      ? []
-      : [
-          key === 'nearest' || key === 'station'
-            ? readNear(key, payload[key], book)
-            : READERS[key](here[key], book, here.land_price),
-        ],
-  );
+  const multiple = readMultiple(zone, payload.multiple, payload.series, book);
+  const slots: Slot[] = [];
+  for (const key of order as (typeof ORDER)[number][]) {
+    if (key === 'land_price') continue;
+    if (key === 'multiple') slots.push(multiple);
+    else if (key === 'nearest' || key === 'station')
+      slots.push(readNear(key, payload[key], book));
+    else slots.push(READERS[key](here[key], book, here.land_price));
+  }
   return {
     kind: 'held',
     zone,
@@ -456,10 +492,65 @@ function readOne(part: Part, value: unknown, metric: string, book: Facts) {
   return { gap, fact };
 }
 
+/** Point replies carry the two original IDs or two explicit nulls. */
+function readRange(
+  value: unknown,
+  book: Facts,
+  district: string | undefined,
+): PriceRange {
+  const row = checked('range_shape', () =>
+    closed(value, [
+      'use_category',
+      'price_basis',
+      'low_fact_id',
+      'high_fact_id',
+      'published_low_fact_id',
+      'published_high_fact_id',
+    ]),
+  );
+  const use = checked('range_use', () => word(row.use_category));
+  const basis = row.price_basis;
+  if (basis !== 'per_ft2' && basis !== 'per_m2') return invalid('range_basis');
+  const converted = basis === 'per_ft2';
+  const limit = (end: 'low' | 'high') => {
+    const metric = 'guide_price_' + end;
+    const published = row[`published_${end}_fact_id`];
+    if (!converted && published !== null) return invalid('range_basis');
+    return checked('range_end', () => ({
+      end,
+      fact: book.take(row[`${end}_fact_id`], metric),
+      published: converted ? book.take(published, metric + '_published') : null,
+    }));
+  };
+  const limits = [limit('low'), limit('high')] as const;
+  const anchor = limits[0].fact;
+  for (const { fact, published } of limits) {
+    for (const value of [fact, published]) {
+      if (!value) continue;
+      const main = value === fact;
+      if (
+        !Number.isFinite(value.value) ||
+        value.unit !== (main ? 'qar_per_m2' : 'qar_per_ft2') ||
+        value.geography?.kind !== 'public' ||
+        value.geography.public_code !== district ||
+        typeof value.period !== 'string' ||
+        !/^[1-9]\d{3}$/u.test(value.period) ||
+        value.period !== anchor.period ||
+        value.lineage_ref !== anchor.lineage_ref ||
+        !Array.isArray(value.caveat_keys) ||
+        value.caveat_keys.includes('calculated') !== (main && converted)
+      )
+        return invalid('range_fact');
+    }
+  }
+  return { use, basis, limits };
+}
+
 function readPrice(value: unknown, book: Facts) {
   const extra = ['items', 'outlines_disagree'];
   const has = (k: string) => isRecord(value) && Object.hasOwn(value, k);
   if (has('withheld')) extra.push('withheld');
+  if (has('ranges')) extra.push('ranges');
   if (has('key')) {
     extra.push('key', 'name_segments');
     if (has('name_ar')) extra.push('name_ar');
@@ -499,15 +590,33 @@ function readPrice(value: unknown, book: Facts) {
     },
   );
 
-  sealed(
-    row,
-    gap,
-    items.flatMap((item) => [item.fact, item.published]),
-    items.length,
+  const listed = has('ranges') ? row.ranges : [];
+  if (!Array.isArray(listed) || (has('ranges') && !listed.length))
+    return invalid('ranges_empty');
+  const uses = new Set(
+    items.map((item) => JSON.stringify([item.use, item.basis])),
   );
+  const ranges = listed.map((value) => {
+    const range = readRange(value, book, district?.key);
+    const key = JSON.stringify([range.use, range.basis]);
+    if (uses.has(key)) return invalid('range_duplicate');
+    uses.add(key);
+    return range;
+  });
+  const entries = [...items, ...ranges.flatMap((range) => range.limits)];
+  const seal = () =>
+    sealed(
+      row,
+      gap,
+      entries.flatMap((item) => [item.fact, item.published]),
+      entries.length,
+    );
+  if (ranges.length) checked('range_ids', seal);
+  else seal();
   const prices = {
     gap,
     items,
+    ...(ranges.length ? { ranges } : {}),
     ...(has('withheld') ? { withheld: withheld(row.withheld) } : {}),
   };
   return { ground: { district, disagree, prices }, credits: sources };
@@ -602,7 +711,7 @@ function readWords(value: unknown): ZoningWords {
   );
 }
 
-type SlotKey = Exclude<Slot['key'], 'nearest' | 'station'>;
+type SlotKey = Exclude<Slot['key'], 'nearest' | 'station' | 'multiple'>;
 
 const READERS: Record<
   SlotKey,
@@ -771,6 +880,15 @@ function readNear(
   return { key, gap, sources: [...sources.values()], facts, names: named };
 }
 
+function isLimit(metric: string) {
+  return (
+    metric === 'guide_price_low' ||
+    metric === 'guide_price_high' ||
+    metric === 'guide_price_low_published' ||
+    metric === 'guide_price_high_published'
+  );
+}
+
 /**
  * One chain for each pair of table and metric, as a layer's Facts share
  * theirs; a distance to a centre or a station keeps the chain of its own row.
@@ -782,17 +900,100 @@ export function pointGroups(
   for (const [fact, metricKey] of read.metrics)
     if (!OWN_ROW.includes(metricKey))
       groups.set(fact, {
-        key: JSON.stringify([fact.lineage_ref, metricKey]),
+        // An exchanged pair must fail even on the second use of a guide.
+        key: isLimit(metricKey)
+          ? fact.fact_id
+          : JSON.stringify([fact.lineage_ref, metricKey]),
         metricKey,
       });
   return groups;
 }
 
 /** The source chains of one card: few requests, and each chain closed. */
-export function loadPointChains(
+export async function loadPointChains(
   read: Extract<PointRead, { kind: 'held' }>,
 ): Promise<RegistryInput> {
-  return loadRegistryInput(read.facts, pointGroups(read), 'point');
+  const input = await loadRegistryInput(read.facts, pointGroups(read), 'point');
+  const tables = new Map(
+    input.lineages.map((row) => [row.factId, row.tableName]),
+  );
+  for (const { fact, metricKey } of input.facts)
+    if (isLimit(metricKey) && tables.get(fact.fact_id) !== 'pub_land_price')
+      throw new Error('chain_refused');
+  return input;
+}
+
+/** The countrywide order includes other zones. Only the holding outlines
+ * have rows in this answer. Join them by key, never by position. */
+function readMultiple(
+  zone: PointZone,
+  rows: unknown[],
+  series: unknown[],
+  book: Facts,
+): Slot {
+  if (zone.sharedEdge && zone.outlines.length < 2)
+    return invalid('zone_border');
+  if (rows.length !== zone.outlines.length) return invalid('zone_rows');
+  const ranked = new Set(series);
+  if (
+    ranked.size !== series.length ||
+    series.some((key) => typeof key !== 'string' || !/^zone:\S+$/u.test(key))
+  )
+    return invalid('zone_series');
+  const byKey = new Map(
+    rows.map((value) => {
+      const row = checked('zone_shape', () =>
+        closed(value, [
+          'zone_key',
+          'state',
+          'reason',
+          'fact_id',
+          'year_before',
+          'year_after',
+        ]),
+      );
+      return [row.zone_key, row];
+    }),
+  );
+  const items = zone.outlines.map((outline): ZoneReading => {
+    const row = byKey.get(outline.featureId);
+    if (!row) return invalid('zone_key');
+    if (
+      row.state !== 'no_multiple' &&
+      (row.state !== 'ok' || row.reason !== null)
+    )
+      return invalid('zone_state');
+    if (ranked.has(outline.featureId) !== (row.state === 'ok'))
+      return invalid('zone_membership');
+    if (row.state === 'no_multiple') {
+      const reason = NOT_RANKED_REASONS.find((key) => key === row.reason);
+      if (
+        !reason ||
+        row.fact_id !== null ||
+        row.year_before !== null ||
+        row.year_after !== null
+      )
+        return invalid('zone_absence');
+      return { outline, fact: null, reason };
+    }
+    if (row.year_before !== 2021 || row.year_after !== 2025)
+      return invalid('zone_years');
+    const fact = checked('zone_fact', () =>
+      book.take(row.fact_id, 'ranked_ratio'),
+    );
+    if (
+      fact.unit !== 'ratio' ||
+      !Number.isFinite(fact.value) ||
+      fact.period !== String(row.year_after) ||
+      fact.geography?.kind !== 'public' ||
+      fact.geography.public_code !== outline.featureId ||
+      !Array.isArray(fact.caveat_keys) ||
+      !fact.caveat_keys.includes('activity_proxy_not_population')
+    )
+      return invalid('zone_fact');
+    return { outline, fact, before: row.year_before, after: row.year_after };
+  });
+  return { key: 'multiple', zone, items, sources: [], gap: null };
 }
 
 function readZone(value: unknown, credits: unknown): PointZone | null {

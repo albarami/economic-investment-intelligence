@@ -280,6 +280,72 @@ const ZONE = {
   retrieval_date: credit('zone').retrievalDate,
 };
 
+type MissingPower = 'missing_input' | 'below_ranking_floor' | 'no_denominator';
+
+function missingPower(zone_key: string, reason: MissingPower) {
+  return {
+    zone_key,
+    state: 'no_multiple',
+    reason,
+    fact_id: null,
+    year_before: null,
+    year_after: null,
+  };
+}
+
+/** The national order can include zones that do not hold the spot. */
+export function powerAt(
+  answer: SpotAnswer,
+  values: readonly (number | MissingPower)[],
+  binding: 'point' | 'layer' = 'point',
+) {
+  const { zone, multiple, series } = answer.body.payload;
+  zone.outlines = [];
+  zone.shared_edge = values.length > 1;
+  multiple.length = 0;
+  series.push('zone:INVENTED-elsewhere');
+  return values.map((value, index) => {
+    const key = 'zone:INVENTED-' + index;
+    zone.outlines.push({
+      ...ZONE,
+      feature_id: key,
+      name_segments: plain('INVENTED-Zone ' + String.fromCharCode(65 + index)),
+      name_ar: plain('منطقة تجريبية ' + String.fromCharCode(1576 + index)),
+    });
+    if (typeof value !== 'number') {
+      multiple.push(missingPower(key, value));
+      return null;
+    }
+    const id = answer.book.add(
+      'pub_zone_utility',
+      'ranked_ratio',
+      value,
+      'ratio',
+      '2025',
+      { labels: ['Ranked multiple', 'المضاعف المرتب'] },
+    );
+    const fact = answer.book.facts.at(-1)!;
+    fact.geography.public_code = key;
+    fact.caveat_keys.push('calculated', 'activity_proxy_not_population');
+    const chain = answer.book.chains.get(id)!;
+    const metric = chain.binding as Row;
+    if (binding === 'layer') {
+      delete chain.method_key;
+      metric.metricKey = 'electricity_growth_class';
+    } else metric.qualifiers = { utility: 'electricity' };
+    multiple.push({
+      zone_key: key,
+      state: 'ok',
+      reason: null,
+      fact_id: id,
+      year_before: 2021,
+      year_after: 2025,
+    });
+    series.push(key);
+    return id;
+  });
+}
+
 export interface SpotOptions {
   /** How many listed places stand inside the reach; each has a distance. */
   places?: number;
@@ -619,8 +685,8 @@ export function spotAnswer(areaId: string, options: SpotOptions = {}) {
         ['pub_rail_plan'],
         { names: [{ name_segments: plain('INVENTED-Halt') }] },
       ),
-      multiple: [],
-      series: [],
+      multiple: [missingPower(ZONE.feature_id, 'missing_input')] as Row[],
+      series: [] as string[],
       sources: [
         credit('pub_health_centre'),
         credit('pub_rail_plan'),
@@ -793,4 +859,49 @@ export function emptyPart(
     ...EMPTY_PART[part],
   };
   return answer;
+}
+
+/** A second use keeps the single price. For the same use the pair replaces it. */
+export function addRange(
+  answer: SpotAnswer,
+  use = 'ResidentialPrices',
+  basis: 'per_ft2' | 'per_m2' = 'per_ft2',
+  offset = 0,
+) {
+  const land = hereOf(answer).land_price!;
+  const ids = land.fact_ids as string[];
+  const items = land.items as Row[];
+  if (items[0]?.use_category === use) {
+    items.splice(0, 1);
+    ids.splice(0, 2);
+  }
+  const converted = basis === 'per_ft2';
+  function end(metric: string, amount: number, published = false) {
+    const id = answer.book.add(
+      'pub_land_price',
+      metric,
+      amount + offset,
+      published ? 'qar_per_ft2' : 'qar_per_m2',
+      '2023',
+    );
+    const fact = answer.book.facts.at(-1)!;
+    fact.geography.public_code = land.key as string;
+    if (!published && converted) fact.caveat_keys.push('calculated');
+    ids.push(id);
+    return id;
+  }
+  const range = {
+    use_category: use,
+    price_basis: basis,
+    low_fact_id: end('guide_price_low', 4305),
+    high_fact_id: end('guide_price_high', 6458),
+    published_low_fact_id: converted
+      ? end('guide_price_low_published', 400, true)
+      : null,
+    published_high_fact_id: converted
+      ? end('guide_price_high_published', 600, true)
+      : null,
+  };
+  land.ranges = [...((land.ranges as Row[] | undefined) ?? []), range];
+  return range;
 }

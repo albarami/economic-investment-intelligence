@@ -214,10 +214,13 @@ function Bound({
 
 function readyBody(
   resolution: Extract<Resolution, { status: 'ready' }>,
-  registry: FactRegistry,
-  language: Language,
-  factId: string,
-  onOpen: Open,
+  {
+    registry,
+    language,
+    factId,
+    onOpen,
+    variant,
+  }: Extract<FactChipProps, { variant: 'value' | 'compact' }>,
 ): { state: string; label: string; body: ReactNode } {
   if (resolution.display === 'withheld') {
     // The reason in words, never a value and never zero (decision 0042 item 7).
@@ -301,8 +304,15 @@ function readyBody(
     highShown = right.text;
     range = `${left.text}\u2013${right.text}`;
   }
-  const unit =
-    fact.unit === 'percent'
+  // The map's compact class limits retain their existing scale unit.
+  const times =
+    variant === 'value' &&
+    fact.unit === 'ratio' &&
+    (resolution.binding.metricKey === 'ranked_ratio' ||
+      resolution.binding.metricKey === 'electricity_growth_class');
+  const unit = times
+    ? text(language, 'pick.unit.times')
+    : fact.unit === 'percent'
       ? null
       : unitLabel(language, fact.unit, resolution.binding.metricKey);
   const signed =
@@ -453,13 +463,7 @@ export function FactChip(props: FactChipProps) {
   const resolution = props.registry.resolve(props.factId);
   const view =
     resolution.status === 'ready'
-      ? readyBody(
-          resolution,
-          props.registry,
-          props.language,
-          props.factId,
-          props.onOpen,
-        )
+      ? readyBody(resolution, props)
       : {
           state:
             resolution.status === 'loading'
