@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import csv
 import json
-import shutil
+import os
 from collections.abc import Iterable, Iterator, Sequence
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from decimal import Decimal, localcontext
 from fractions import Fraction
@@ -122,14 +122,14 @@ def write_wage_feed(
     if not 0 <= late_filing_rate <= 1:
         _refuse(RATE)
     scratch.mkdir(parents=True)
+    folder = os.open(scratch, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         files, records, late = _write_tables(months, late_filing_rate, scratch, seed)
     except WorldRefusal:
-        # Only the folder made above goes, so that corrected input can be written at
-        # the same place. The refusal stays the first one: a folder that cannot go
-        # is met by the next run, which refuses it.
-        shutil.rmtree(scratch, ignore_errors=True)
+        _take_away(scratch, folder)
         raise
+    finally:
+        os.close(folder)
     _write_documents(scratch, files, records, seed)
     unread = scratch / "no-number-file"
     report = check_feed(
@@ -149,6 +149,21 @@ def write_wage_feed(
     return WageFeedResult(report, files, records, late)
 
 
+def _take_away(scratch: Path, folder: int) -> None:
+    """Remove the two tables of this call, and its folder when nothing else is in it.
+
+    `folder` is the open folder that this call made. What else has come into it, or
+    has taken its place, belongs to somebody else and stays. A failure here never
+    hides the refusal: the next run at the same place meets the folder and refuses.
+    """
+    for table in (FILE_TABLE, RECORD_TABLE):
+        with suppress(OSError):
+            os.unlink(f"{table}.csv", dir_fd=folder)
+    with suppress(OSError):
+        if os.path.samestat(os.fstat(folder), os.lstat(scratch)):
+            scratch.rmdir()
+
+
 def _refuse(code: str) -> NoReturn:
     raise WorldRefusal(code) from None
 
@@ -158,7 +173,7 @@ def _open_table(
     scratch: Path, table: str
 ) -> Iterator[tuple[IO[str], csv.DictWriter[str]]]:
     columns = list(load_schema(CONTRACT, table)["properties"])
-    with (scratch / f"{table}.csv").open("w", encoding="utf-8", newline="") as handle:
+    with (scratch / f"{table}.csv").open("x", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, columns, lineterminator="\n")
         writer.writeheader()
         yield handle, writer

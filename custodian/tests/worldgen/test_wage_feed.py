@@ -828,6 +828,7 @@ def test_t5_a_refusal_takes_its_own_files_away(
     beside.write_text("of another run", encoding="utf-8")
     code = refusal_code(lambda: write(tmp_path, refusing(index_of_fault)))
     assert code == "invented_refusal"
+    assert tmp_path.is_dir()
     assert [path.name for path in tmp_path.iterdir()] == ["beside.csv"]
     assert beside.read_text(encoding="utf-8") == "of another run"
     assert write(tmp_path).report.verdict == "pass"
@@ -840,6 +841,72 @@ def test_t5_a_standing_folder_and_its_files_stay(tmp_path: Path) -> None:
     code = refusal_code(lambda: write(tmp_path, refusing(5)))
     assert code == "destination_exists"
     assert held.read_text(encoding="utf-8") == "of another run"
+
+
+def test_t5_a_folder_that_took_the_place_stays(tmp_path: Path) -> None:
+    """The folder of this run is moved aside and another one stands at its place."""
+    scratch, aside = tmp_path / "scratch", tmp_path / "aside"
+
+    def swapping() -> Iterator[tuple[MonthRecord, ...]]:
+        yield small_month(WINDOW[0])
+        scratch.rename(aside)
+        scratch.mkdir()
+        for name in ("salary_file.csv", "salary_record.csv", "notes.txt"):
+            (scratch / name).write_text("of another run", encoding="utf-8")
+        raise WorldRefusal("invented_refusal")
+
+    assert refusal_code(lambda: write(tmp_path, swapping())) == "invented_refusal"
+    assert scratch.is_dir()
+    assert {
+        path.name: path.read_text(encoding="utf-8") for path in scratch.iterdir()
+    } == {
+        "salary_file.csv": "of another run",
+        "salary_record.csv": "of another run",
+        "notes.txt": "of another run",
+    }
+    assert list(aside.iterdir()) == []
+
+
+def test_t5_an_empty_folder_that_took_the_place_stays(tmp_path: Path) -> None:
+    scratch = tmp_path / "scratch"
+
+    def swapping() -> Iterator[tuple[MonthRecord, ...]]:
+        yield small_month(WINDOW[0])
+        scratch.rename(tmp_path / "aside")
+        scratch.mkdir()
+        raise WorldRefusal("invented_refusal")
+
+    assert refusal_code(lambda: write(tmp_path, swapping())) == "invented_refusal"
+    assert scratch.is_dir()
+
+
+def test_t5_a_file_of_another_run_inside_the_folder_stays(tmp_path: Path) -> None:
+    scratch = tmp_path / "scratch"
+
+    def nesting() -> Iterator[tuple[MonthRecord, ...]]:
+        yield small_month(WINDOW[0])
+        (scratch / "nested").mkdir()
+        (scratch / "nested" / "salary_file.csv").write_text("other", encoding="utf-8")
+        raise WorldRefusal("invented_refusal")
+
+    assert refusal_code(lambda: write(tmp_path, nesting())) == "invented_refusal"
+    assert scratch.is_dir()
+    assert [path.name for path in scratch.iterdir()] == ["nested"]
+    kept = scratch / "nested" / "salary_file.csv"
+    assert kept.read_text(encoding="utf-8") == "other"
+
+
+def test_t5_a_table_that_is_gone_does_not_keep_the_other(tmp_path: Path) -> None:
+    scratch = tmp_path / "scratch"
+
+    def taking() -> Iterator[tuple[MonthRecord, ...]]:
+        yield small_month(WINDOW[0])
+        (scratch / "salary_file.csv").unlink()
+        raise WorldRefusal("invented_refusal")
+
+    assert refusal_code(lambda: write(tmp_path, taking())) == "invented_refusal"
+    assert tmp_path.is_dir()
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_t5_the_first_refusal_stays_when_the_folder_cannot_go(

@@ -378,6 +378,7 @@ def test_t8_a_missing_input_refuses_and_leaves_nothing(tmp_path, fault, code):
     }[fault]
     inputs = replace(whole, **change)
     assert refusal_code(lambda: write_pay(walk, inputs, tmp_path)) == code
+    assert tmp_path.is_dir()
     assert not list(tmp_path.iterdir())
     if code == "WAGE_REGISTER_MONTHS":
         # It refuses when it is asked, before the first month is.
