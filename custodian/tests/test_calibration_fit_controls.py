@@ -131,6 +131,18 @@ def test_the_public_means_hold_their_band_on_both_sides(observed, outcome):
     assert fit.fixed_outcome("MEANS", (observed,), (F(100),)) == outcome
 
 
+@pytest.mark.parametrize(
+    "check_id", ["F1", "F2", "F3", "F4", "F5", "F6", "F9", "F10", "F14", "F16", "F20"]
+)
+def test_an_exact_check_takes_no_near_figure(check_id):
+    near = F(1, 10**12)
+    for observed in (near, -near):
+        assert (
+            fit.fixed_outcome(check_id, (F(0), observed), (F(0), F(0)))
+            == "FIT_EXACT_MISMATCH"
+        )
+
+
 @pytest.mark.parametrize("check_id", ["F6", "F9", "F10", "F14"])
 def test_exact_guard_cannot_choose_a_nonzero_violation_target(check_id):
     # These checks count violations, rather than compare a mutable target margin.
