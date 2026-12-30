@@ -1,4 +1,5 @@
-"""A visit without a request for two hours ends, over HTTP (decision 0273).
+"""A visit without a request for two hours ends, over HTTP (decision 0273), and
+a visit that never came back makes room on a full list (decision 0310).
 
 Every visitor, key and record here is invented, and the clock is the test's own:
 no case waits by a real one.
@@ -275,3 +276,64 @@ def test_a_failed_commit_after_the_pass_frees_only_its_own_new_place(
     assert keeps_all(app, stayed, kept)
     assert visit(late).key not in {gone.key, kept.key}
     assert sessions.count == 2
+
+
+def test_clients_that_drop_their_cookie_never_shut_out_a_new_visitor(mounted_on):
+    cap = 3
+    app, clock, _ledger = mounted_on(cap)
+    mount, sessions = app.state.release_mount, app.state.sessions
+    # One visitor asks, presses, draws and opens a source: it came back.
+    stayed = Client(app)
+    kept = visit(stayed)
+    assert source(stayed, min(kept.own)) == OPENS
+    careless = Client(app)
+    dropped: list[tuple[str, str]] = []
+    for number in range(4 * cap):
+        clock.move(1)
+        pressed = press(careless)
+        assert pressed.status_code == 200, number
+        dropped.append(
+            (careless.cookies["eii_session"], pressed.json()["facts"][0]["fact_id"])
+        )
+        careless.cookies.clear()
+        # What is kept for visits stays within the places, and the first stays.
+        assert sessions.count <= cap and kept.key in mount.answered, number
+        assert len(mount.answered) <= cap and len(mount.kept) <= cap, number
+        assert set(mount.answered) | set(mount.kept) <= {
+            kept.key,
+            *(key for key, _fact in dropped[-(cap - 1) :]),
+        }, number
+    assert len({key for key, _fact in dropped}) == 4 * cap
+    # The first careless call made room long ago: its source is unknown.
+    key, fact = dropped[0]
+    assert key not in mount.answered and key not in mount.kept
+    assert sessions.shapes(key).seat is None
+    if fact not in kept.own:
+        assert source(with_key(app, key), fact) == UNKNOWN_SOURCE
+    # A new visitor still gets a pressed place, a question and a drawn area.
+    late = Client(app)
+    assert press(late).status_code == 200
+    had = visit(late)
+    assert had.key == late.cookies["eii_session"] != kept.key
+    assert sessions.count == cap
+    assert keeps_all(app, late, had)
+    # The visitor who opened a source before keeps area, Facts and sources.
+    assert keeps_all(app, stayed, kept)
+
+
+def test_with_every_visit_come_back_a_new_visitor_is_refused_over_http(mounted_on):
+    app, _clock, _ledger = mounted_on(2)
+    sessions = app.state.sessions
+    visitors = [Client(app), Client(app)]
+    pressed = [press(client) for client in visitors]
+    assert [one.status_code for one in pressed] == [200, 200]
+    # Each opens the source of its place: both came back.
+    for client, one in zip(visitors, pressed, strict=True):
+        assert source(client, one.json()["facts"][0]["fact_id"]) == OPENS
+    late = Client(app)
+    assert told(press(late)) == FULL
+    assert told(late.post(QUESTION, json={**START, **AREA})) == FULL
+    assert told(late.post(SHAPES, json=polygon())) == FULL
+    assert dict(late.cookies) == {} and sessions.count == 2
+    for client, one in zip(visitors, pressed, strict=True):
+        assert source(client, one.json()["facts"][0]["fact_id"]) == OPENS

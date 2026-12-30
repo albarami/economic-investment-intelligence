@@ -1576,8 +1576,9 @@ def test_committed_chain(client, mounted, monkeypatch):
     assert other.get("/api/facts/" + fact_id + "/lineage").status_code == 404
     sessions = app.state.sessions
     kept = client.cookies["eii_session"]
-    while not isinstance(sessions.admit(None), CapReached):
-        pass
+    # Each visit comes back once: one that never did makes room (decision 0310).
+    while not isinstance(found := sessions.admit(None), CapReached):
+        sessions.admit(found.key)
     capped = Client(app)
     full = ask(capped, area(capped, RING))
     refused(full, 429, "RATE_LIMITED")
