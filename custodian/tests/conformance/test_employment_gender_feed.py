@@ -197,16 +197,15 @@ def test_T8_row_status_guard_empty():
     assert any(entry.reason == "GENDER_COVERAGE_MISMATCH" for entry in tally.entries())
 
 
-def test_T9_codebook_proxy():
+@pytest.mark.parametrize("place", ["enum", "breakdown"])
+def test_T9_codebook_proxy(place):
     from eii_custodian.conformance import schema_check
 
     assert hasattr(schema_check, "gender_structure_reason")
-    assert (
-        schema_check.gender_structure_reason(
-            {"properties": {"invented_proxy": {"enum": ["g1"]}}}, ("g1",)
-        )
-        == "SCHEMA_REJECTED"
-    )
+    reason = schema_check.gender_structure_reason
+    for codes, answer in ((["g1"], "SCHEMA_REJECTED"), (["other"], None)):
+        schema = {"properties": {"invented_proxy": {place: codes}}}
+        assert reason(schema, ("g1",)) == answer
 
 
 def test_T9_annotation_tokens_are_whole():
