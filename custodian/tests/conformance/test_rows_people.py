@@ -196,8 +196,14 @@ class _WeakRow(dict[str, str]):
 
 
 def test_residence_memory_grows_less_than_a_tenth_of_the_old_rules(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # More rows are more runs, and each open run has a buffer: a small one here, so
+    # that the buffers do not hide what the walk itself holds.
+    real = os.fdopen
+    monkeypatch.setattr(
+        key_log.os, "fdopen", lambda *a, **k: real(*a, buffering=512, **k)
+    )
     small = _residence_bulk(MEMORY_SMALL)
     large = _residence_bulk(MEMORY_LARGE)
     old_small = _peak(lambda: check_residence(Tally(), small, CATALOGUE))

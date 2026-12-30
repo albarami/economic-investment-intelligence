@@ -13,11 +13,14 @@ import secrets
 import sys
 from collections.abc import Generator, Hashable, Iterable, Iterator, Sequence
 from contextlib import ExitStack, closing, contextmanager, suppress
-from typing import Literal, Self, TextIO
+from functools import partial
+from itertools import batched
+from typing import Self, TextIO
 
 MESSAGE = "the key log could not be used"
 HELD_NOTE = "at this closing, not every file of a key log could be removed"
 ROW_LIMIT = 10**15  # a row number is written with fifteen digits
+_LINES_AT_ONCE = 64  # so many lines are made into bytes together
 _ESCAPES = str.maketrans({"\\": "\\\\", "\t": "\\t", "\n": "\\n", "\r": "\\r"})
 _ESCAPED = re.compile(r"\\(.)")
 _NEW_RUN = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC
@@ -38,10 +41,56 @@ def _plain(field: str) -> str:
     return _ESCAPED.sub(lambda found: _PLAIN[found.group(1)], field)
 
 
-def _text(descriptor: int, mode: Literal["r", "w"]) -> TextIO:
+def _text(descriptor: int) -> TextIO:
+    """A reader of a run. The descriptor keeps its owner, whatever happens here."""
     return os.fdopen(
-        descriptor, mode, encoding="utf-8", errors="surrogatepass", newline="\n"
+        descriptor,
+        encoding="utf-8",
+        errors="surrogatepass",
+        newline="\n",
+        closefd=False,
     )
+
+
+class _Descriptors:
+    """Descriptors with one owner from the moment they are open, closed once each.
+
+    Each step that opens and keeps one, or lets one go and closes it, is one call
+    into C. An interruption comes before such a step or after it, never inside. What
+    was not closed when the owner is forgotten is closed then.
+    """
+
+    def __init__(self) -> None:
+        self._held: list[int] = []
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, kind: object, *_raised: object) -> None:
+        if kind is None:
+            self.close()
+        else:
+            with suppress(BaseException):  # the first error is the one that comes out
+                self.close()
+
+    def __del__(self) -> None:
+        self.close()
+
+    @property
+    def last(self) -> int | None:
+        return self._held[-1] if self._held else None
+
+    def open(self, name: str, flags: int, folder: int | None) -> int:
+        """Open a file of the folder and keep it, in one step."""
+        opener = partial(os.open, mode=0o600, dir_fd=folder)
+        self._held.extend(map(opener, (name,), (flags,)))
+        return self._held[-1]
+
+    def close(self) -> None:
+        """Close each one. A close that fails has let go of its descriptor too."""
+        while self._held:
+            with suppress(OSError):
+                next(map(os.close, map(self._held.pop, (-1,))))
 
 
 class KeyLog:
@@ -52,7 +101,7 @@ class KeyLog:
     """
 
     def __init__(self, folder: int | None = None, run_bytes: int = 20_000_000) -> None:
-        self._made: dict[str, int] = {}  # each file still to remove, held open
+        self._made: dict[str, _Descriptors] = {}  # each file still to remove, held open
         self._astray = False  # a file of this log was gone or changed; not yet told
         self._folder = folder
         self._run_bytes = run_bytes
@@ -72,11 +121,6 @@ class KeyLog:
             self.close()
         else:
             self.close_beside_error()
-
-    def __del__(self) -> None:
-        for descriptor in self._made.values():
-            with suppress(OSError):
-                os.close(descriptor)
 
     @property
     def files_held(self) -> bool:
@@ -110,23 +154,25 @@ class KeyLog:
         """Sort the lines that wait, write them as one file and forget them."""
         if self._folder is None or not self._waiting:
             return
-        self._waiting.sort()
         failed = False
         try:
+            self._waiting.sort()
             name = f"{self._name}-{self._number:06d}"
-            descriptor = os.open(name, _NEW_RUN, 0o600, dir_fd=self._folder)
-            self._made[name] = descriptor
             self._number += 1
-            with _text(os.dup(descriptor), "w") as run:
-                run.writelines(self._waiting)
+            self._made[name] = made = _Descriptors()  # the owner stands first
+            descriptor = made.open(name, _NEW_RUN, self._folder)
+            for lines in batched(self._waiting, _LINES_AT_ONCE, strict=False):
+                left = memoryview("".join(lines).encode("utf-8", "surrogatepass"))
+                while left:
+                    left = left[os.write(descriptor, left) :]
             self._runs.append(name)
+            self._waiting.clear()
+            self._size = 0
         except OSError:
             failed = True
         except BaseException:
             self.close_beside_error()
             raise
-        self._waiting.clear()
-        self._size = 0
         if failed:
             self.close_beside_error()
             self._astray = False  # this very error tells it
@@ -141,11 +187,9 @@ class KeyLog:
         failed = False
         try:
             self._waiting.sort()
-            with ExitStack() as opened:
+            with _Descriptors() as opened:
                 runs = [
-                    opened.enter_context(
-                        _text(os.open(name, _READ_RUN, dir_fd=self._folder), "r")
-                    )
+                    _text(opened.open(name, _READ_RUN, self._folder))
                     for name in self._runs
                 ]
                 yield from heapq.merge(*runs, self._waiting)
@@ -184,22 +228,26 @@ class KeyLog:
         self._waiting.clear()
         self._size = 0
         self._runs.clear()
-        for name, descriptor in list(self._made.items()):
+        for name, made in list(self._made.items()):
             try:
-                if not self._removed(name, descriptor):
+                if not self._removed(name, made.last):
                     self._astray = True
             except OSError:
                 continue
+            made.close()
             del self._made[name]
-            os.close(descriptor)
 
-    def _removed(self, name: str, descriptor: int) -> bool:
-        """Unlink the file that this log made; False when it does not stand there."""
+    def _removed(self, name: str, descriptor: int | None) -> bool:
+        """Unlink the file that this log made; False when it does not stand there.
+
+        Without a descriptor no file was made. Whatever stands there then is not
+        known to be of this log: it stays, and the log tells that it is astray.
+        """
         try:
             found = os.stat(name, dir_fd=self._folder, follow_symlinks=False)
         except FileNotFoundError:
-            return False
-        if not os.path.samestat(found, os.fstat(descriptor)):
+            return descriptor is None
+        if descriptor is None or not os.path.samestat(found, os.fstat(descriptor)):
             return False
         os.unlink(name, dir_fd=self._folder)
         return True

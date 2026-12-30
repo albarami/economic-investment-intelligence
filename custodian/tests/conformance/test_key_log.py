@@ -1,13 +1,16 @@
 """The key log: whole keys, sorted runs in a folder of the caller, one line held."""
 
+import contextlib
 import gc
 import os
+import sys
 import tempfile
 import weakref
 from collections import Counter
 from collections.abc import Callable, Iterator
 from contextlib import closing
 from pathlib import Path
+from types import FrameType
 from typing import Never
 
 import pytest
@@ -559,16 +562,16 @@ def test_a_foreign_file_met_beside_an_error_is_told_at_the_next_closing(
     ]
 
 
-def test_a_run_that_cannot_be_opened_for_writing_leaves_no_file(
+def test_a_run_that_cannot_be_written_leaves_no_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def refuse(_descriptor: int) -> Never:
+    def refuse(_descriptor: int, _data: object) -> Never:
         assert list(tmp_path.iterdir())  # the file of the run stands already
         raise OSError("invented")
 
     log = _log(tmp_path)
     log.add(("a",), 0)
-    monkeypatch.setattr(key_log.os, "dup", refuse)
+    monkeypatch.setattr(key_log.os, "write", refuse)
     with pytest.raises(KeyLogFailure) as caught:
         log._write_run()
     assert _is_bare(caught.value)
@@ -672,7 +675,7 @@ def test_t3_first_error_survives(
                 raise primary
         elif route == "write":
             with monkeypatch.context() as patch:
-                patch.setattr(key_log, "_text", fail_open)
+                patch.setattr(key_log.os, "write", fail_open)
                 logs[0]._write_run()
         elif route in ("lines", "walk"):
             with monkeypatch.context() as patch:
@@ -735,7 +738,10 @@ def test_t3_io_failure_is_bare_despite_cleanup_failure(
         key_log.os, "unlink", _raising(RuntimeError("invented cleanup"))
     )
     with monkeypatch.context() as patch:
-        patch.setattr(key_log, "_text", fail_open)
+        if route == "write":
+            patch.setattr(key_log.os, "write", fail_open)
+        else:
+            patch.setattr(key_log, "_text", fail_open)
         with pytest.raises(BaseException) as caught:
             if route == "write":
                 logs[0]._write_run()
@@ -746,6 +752,224 @@ def test_t3_io_failure_is_bare_despite_cleanup_failure(
     for log in logs:
         log.close()
     assert list(tmp_path.iterdir()) == []
+
+
+# ---- T9: no file and no descriptor without an owner ----
+
+
+def _open_now() -> int:
+    gc.collect()
+    return len(os.listdir("/proc/self/fd"))
+
+
+def _whole_life(log: KeyLog, half_way: bool) -> None:
+    for row in range(3):
+        log.add(("a",), row)  # the bound of one byte: each line is a run
+    with closing(log.lines()) as lines:
+        next(lines)
+        if not half_way:
+            assert len(list(lines)) == 2
+
+
+class _Interruption:
+    """A trace that raises before one instruction of the module, where a signal can."""
+
+    def __init__(self, count: int, problem: BaseException) -> None:
+        self.left = count
+        self.problem = problem
+
+    def __call__(self, frame: FrameType, _event: str, _value: object) -> object:
+        if frame.f_code.co_filename != key_log.__file__:
+            return None
+        frame.f_trace_lines, frame.f_trace_opcodes = False, True
+        return self.step
+
+    def step(self, _frame: FrameType, event: str, _value: object) -> object:
+        if event == "opcode":
+            self.left -= 1
+            if self.left < 0:
+                raise self.problem
+        return self.step
+
+
+@pytest.mark.parametrize("half_way", [False, True])
+def test_t9_an_interruption_before_any_instruction_loses_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, half_way: bool
+) -> None:
+    silent: list[object] = []  # raised while a forgotten owner lets go: Python tells it
+    monkeypatch.setattr(
+        sys, "unraisablehook", lambda told: silent.append(told.exc_type)
+    )
+    held, came_out, former = _held(tmp_path), 0, sys.gettrace()
+    before = _open_now()
+    for count in range(100_000):
+        log, problem = KeyLog(held, 1), KeyboardInterrupt("invented")
+        trace = _Interruption(count, problem)
+        silent.clear()
+        caught: BaseException | None = None
+        try:
+            sys.settrace(trace)
+            _whole_life(log, half_way)
+        except BaseException as error:
+            caught = error
+        finally:
+            sys.settrace(former)
+        if trace.left >= 0:
+            break  # every instruction had its turn
+        # Beside an early stop the closing swallows what is raised in it, as it says.
+        assert caught is problem or (caught is None and (silent or half_way)), count
+        came_out += caught is problem
+        standing = {path.name for path in tmp_path.iterdir()}
+        assert standing <= set(log._made), count
+        assert log.files_held or not standing, count
+        with contextlib.suppress(KeyLogFailure):  # a file gone may be told once
+            log.close()
+        log.close()
+        assert list(tmp_path.iterdir()) == [], count
+        assert not log.files_held, count
+        problem.__traceback__ = problem.__context__ = None  # they hold the frames
+        del log, caught
+        if len(os.listdir("/proc/self/fd")) != before:
+            assert _open_now() == before, count
+    assert trace.left >= 0
+    assert came_out > 300
+
+
+def test_t9_a_file_made_but_not_kept_is_told_and_stays(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The one gap that a caller can force: the file is made, no descriptor came."""
+    problem = KeyboardInterrupt("invented")
+    real = os.open
+
+    def lost(*args: object, **kwargs: object) -> Never:
+        os.close(real(*args, **kwargs))  # type: ignore[arg-type]
+        raise problem
+
+    log = _log(tmp_path)
+    log.add(("a",), 0)
+    with monkeypatch.context() as patch:
+        patch.setattr(key_log.os, "open", lost)
+        with pytest.raises(KeyboardInterrupt) as caught:
+            log._write_run()
+    assert caught.value is problem
+    assert len(list(tmp_path.iterdir())) == 1 and log.files_held
+    with pytest.raises(KeyLogFailure) as told:
+        log.close()
+    assert _is_bare(told.value)
+    log.close()
+    assert not log.files_held and len(list(tmp_path.iterdir())) == 1
+
+
+@pytest.mark.parametrize("problem", [OSError("invented"), KeyboardInterrupt("mine")])
+@pytest.mark.parametrize("route", ["write", "second reader"])
+def test_t9_a_failed_step_gives_every_descriptor_back(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, route: str, problem: BaseException
+) -> None:
+    held = _held(tmp_path)
+    before = _open_now()
+    log = KeyLog(held, 1)
+    if route == "second reader":
+        for row in range(3):
+            log.add(("a",), row)
+    else:
+        log._waiting.append("invented\n")
+    real, asked = key_log._text, []
+
+    def second(descriptor: int) -> object:
+        asked.append(descriptor)
+        if len(asked) == 2:
+            raise problem
+        return real(descriptor)
+
+    def refuse(*_args: object) -> Never:
+        raise problem
+
+    with monkeypatch.context() as patch:
+        if route == "write":
+            patch.setattr(key_log.os, "write", refuse)
+        else:
+            patch.setattr(key_log, "_text", second)
+        with pytest.raises(BaseException) as caught:
+            log._write_run() if route == "write" else next(log.lines())
+    if isinstance(problem, OSError):
+        assert isinstance(caught.value, KeyLogFailure) and _is_bare(caught.value)
+    else:
+        assert caught.value is problem
+    assert len(os.listdir("/proc/self/fd")) == before  # at once, the log still lives
+    assert list(tmp_path.iterdir()) == [] and not log.files_held
+
+
+@pytest.mark.parametrize("second", [OSError("closing"), KeyboardInterrupt("closing")])
+@pytest.mark.parametrize("first", [RuntimeError("work"), KeyboardInterrupt("work")])
+@pytest.mark.parametrize("route", ["write", "lines", "walk"])
+def test_t9_a_failed_close_never_replaces_the_first_error(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    route: str,
+    first: BaseException,
+    second: BaseException,
+) -> None:
+    held = _held(tmp_path)
+    before = _open_now()
+    log = KeyLog(held, 1)
+    for row in range(3):
+        log.add(("a",), row)
+    real, closed = os.close, []
+
+    def close(descriptor: int) -> Never:
+        real(descriptor)
+        closed.append(descriptor)
+        raise second
+
+    def refuse(*_args: object) -> Never:
+        raise first
+
+    with monkeypatch.context() as patch, pytest.raises(BaseException) as caught:
+        patch.setattr(key_log.os, "close", close)
+        if route == "write":
+            patch.setattr(key_log.os, "write", refuse)
+            log.add(("a",), 3)
+        else:
+            stream = log.lines() if route == "lines" else walk(log)
+            next(stream)
+            stream.throw(first)
+    assert caught.value is first
+    assert closed
+    with contextlib.suppress(KeyLogFailure):
+        log.close()
+    log.close()
+    first.__traceback__ = second.__traceback__ = None
+    del log, caught
+    assert _open_now() == before
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_t9_a_close_that_fails_alone_changes_no_answer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The file is gone and its bytes were read: such a close has nothing to tell."""
+    log = _filled([("a",), ("b",)] * 20, tmp_path)
+    real = os.close
+
+    def close(descriptor: int) -> Never:
+        real(descriptor)
+        raise OSError("invented")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(key_log.os, "close", close)
+        assert len(list(log.lines())) == 40
+    assert not log.files_held and list(tmp_path.iterdir()) == []
+
+
+def test_t9_a_short_write_is_continued(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = os.write
+    monkeypatch.setattr(key_log.os, "write", lambda to, data: real(to, data[:3]))
+    keys = [("مؤسسة",), ("a\tb",), ("\ud800",)] * 4
+    log = _filled(keys, tmp_path, 1)
+    assert sorted((row, key) for key, row, _rest in walk(log)) == list(enumerate(keys))
 
 
 def _fill_logs(logs: key_log.KeyLogs[str], folder: Path) -> list[str]:
