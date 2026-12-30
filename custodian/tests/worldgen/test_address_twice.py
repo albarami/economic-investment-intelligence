@@ -7,10 +7,13 @@ import json
 import os
 import subprocess
 import sys
+from collections import Counter
+from functools import cache
 from pathlib import Path
+from typing import NoReturn
 
 import pytest
-from address_build import combined_tables
+from address_build import UNKNOWN, combined_tables, door_label
 from builders import person
 
 import h3
@@ -65,6 +68,42 @@ LETTER_PLACES = (5, 6, 7)
 WHOLE_TOKEN_KIND = "whole-token"
 LETTERS_KIND = "six-letters"
 LONGITUDE_KIND = "longitude-six"
+UNKNOWN_KIND = "unknown-token"
+UNKNOWN_LETTERS_KIND = "unknown-letters"
+
+
+INNER_TESTS = """
+import test_address_twice as outer
+from address_build import LOUD
+
+
+def test_child_that_prints(tmp_path):
+    outer._clean_pair(tmp_path, plant=LOUD)
+
+
+def test_child_that_fails(tmp_path):
+    outer._clean_pair(tmp_path, plant="no such plant")
+
+
+def test_border():
+    point = outer._borders(outer._inner(outer._cells()))[0]
+    outer._finer_cell("border point 1", *point, frozenset())
+
+
+def test_tables(monkeypatch):
+    def broken(reverse):
+        raise ValueError(str(outer.UNKNOWN))
+
+    monkeypatch.setattr(outer, "combined_tables", broken)
+    outer._needles.cache_clear()
+    outer._needles()
+"""
+INNER_CODES = (
+    "right: child_printed_raw",
+    "right: child_failed",
+    "border point 1: border_owner",
+    "needle_tables",
+)
 
 
 def _settings(
@@ -120,6 +159,19 @@ def _run(
     )
 
 
+def _refuse(code: str) -> NoReturn:
+    """End a test with a closed code alone: no traceback, so no argument is shown."""
+    pytest.fail(code, pytrace=False)
+
+
+def _judge(side: str, done: subprocess.CompletedProcess[str]) -> None:
+    """Search what a build printed first; then say only the side and a closed code."""
+    if _holds((done.stdout + done.stderr).encode(), _needles()):
+        _refuse(f"{side}: child_printed_raw")
+    if done.returncode != 0:
+        _refuse(f"{side}: child_failed")
+
+
 def _clean_pair(root: Path, plant: str = "") -> tuple[Path, Path, str, str]:
     left = root / "left"
     right = root / "right"
@@ -142,8 +194,8 @@ def _clean_pair(root: Path, plant: str = "") -> tuple[Path, Path, str, str]:
         hashseed=HASH_B,
         zone=ZONE_B,
     )
-    assert first.returncode == 0, first.stderr
-    assert second.returncode == 0, second.stderr
+    _judge("left", first)
+    _judge("right", second)
     return left, right, first.stdout + first.stderr, second.stdout + second.stderr
 
 
@@ -184,16 +236,16 @@ def _borders(cell: int) -> tuple[tuple[float, float], ...]:
     return corners + tuple(middles)
 
 
-def _finer_cell(lon: float, lat: float, stored: frozenset[int]) -> int:
+def _finer_cell(place: str, lon: float, lat: float, stored: frozenset[int]) -> int:
     """The finer-grid owner, from atoms and point_cell, not from address.py."""
-    fine = h3.latlng_to_cell(lat, lon, 9)
-    owners = []
-    for cell in stored:
-        if fine in atoms(h3.int_to_str(cell)):
-            owners.append(cell)
-    found = point_cell(lon, lat, stored)
-    assert found is not None
-    assert owners == [found]
+    try:
+        fine = h3.latlng_to_cell(lat, lon, 9)
+        owners = [cell for cell in stored if fine in atoms(h3.int_to_str(cell))]
+        found = point_cell(lon, lat, stored)
+    except Exception:
+        owners, found = [], None
+    if found is None or owners != [found]:
+        _refuse(f"{place}: border_owner")
     return found
 
 
@@ -201,6 +253,11 @@ def _residence(root: Path) -> list[dict[str, str]]:
     path = root / "swap" / "bundle" / "residence.csv"
     with path.open(encoding="utf-8", newline="") as handle:
         return list(csv.DictReader(handle))
+
+
+def _receipt(root: Path) -> dict[str, object]:
+    text = (root / "swap" / "adapter_manifest.json").read_text(encoding="utf-8")
+    return dict(json.loads(text)["address_receipt"])
 
 
 def _tokens(rows: tuple[AddressRow, ...]) -> tuple[str, ...]:
@@ -228,19 +285,22 @@ def _coord_forms(value: float) -> tuple[str, ...]:
     return tuple(unique)
 
 
+@cache
 def _needles() -> tuple[str, ...]:
-    """Tokens and coordinates of the same tables, rebuilt in this process."""
-    _cells_used, _stored, _borders_used, points, built, border_rows, _chosen, _table = (
-        combined_tables(False)
-    )
-    tokens = _tokens(built.rows) + _tokens(border_rows)
+    """Every address and coordinate of the same tables, rebuilt in this process."""
     texts: list[str] = []
-    for token in tokens:
-        texts.append(token)
-        texts.append(token[TOKEN_PREFIX:])
-    for lon, lat in points:
-        texts.extend(_coord_forms(lon))
-        texts.extend(_coord_forms(lat))
+    try:
+        _cells_used, _stored, _borders_used, points, built, border_rows, _chosen, _t = (
+            combined_tables(False)
+        )
+        for token in (*_tokens(built.rows), *_tokens(border_rows), *UNKNOWN):
+            texts.extend((token, token[TOKEN_PREFIX:]))
+        for lon, lat in points:
+            texts.extend((*_coord_forms(lon), *_coord_forms(lat)))
+    except (Exception, SystemExit):
+        texts = []
+    if not texts:
+        _refuse("needle_tables")
     return tuple(texts)
 
 
@@ -297,9 +357,23 @@ def test_t2_border_cells_follow_the_finer_grid(tmp_path: Path) -> None:
         rows = {row["person_id"]: row for row in _residence(root)}
         for index, (lon, lat) in enumerate(borders, start=1):
             ident = person(index)
-            expected = str(_finer_cell(lon, lat, stored))
+            expected = str(_finer_cell(f"border point {index}", lon, lat, stored))
             assert rows[ident]["residence_cell"] == expected, f"border point {index}"
             assert rows[ident]["cell_status"] == "resolved", f"border point {index}"
+
+
+def test_t2_the_large_table_follows_the_finer_grid() -> None:
+    """The cells of all 69 points, inner ones too: the table does not say which."""
+    _needles()  # refuses with a closed code when the tables can not be made
+    _cells_used, stored, _borders_used, points, built, _rows, _chosen, table = (
+        combined_tables(False)
+    )
+    expected = Counter(
+        _finer_cell(f"table point {index}", lon, lat, stored)
+        for index, (lon, lat) in enumerate(points, start=1)
+    )
+    assert Counter(row.cell for row in built.rows) == expected
+    assert len(table.rows) == len(points) + BORDER_PEOPLE
 
 
 @pytest.mark.parametrize(
@@ -331,6 +405,9 @@ def test_t3_planted_mismatch(
     left, right, _a, _b = _clean_pair(tmp_path, plant=plant)
     changed = _differs(left, right)
     assert changed == expected
+    for root, laid in ((left, ""), (right, plant)):
+        receipt = _receipt(root)
+        assert (receipt["version"], receipt["sha256"]) == door_label(laid)
     with pytest.raises(SealedWorldError, match=r"^REPRO_BYTES$"):
         compare_builds(left, right, tmp_path / "evidence")
     assert (tmp_path / "evidence" / "first.sha256").is_file()
@@ -358,9 +435,7 @@ def test_t4_unplaced_homes_stay_unlocated(tmp_path: Path) -> None:
             assert row["cell_status"] == "resolved"
             assert row["residence_cell"] != ""
         assert len(resolved) / len(rows) > RESOLVED_MINIMUM
-        receipt = json.loads(
-            (root / "swap" / "adapter_manifest.json").read_text(encoding="utf-8")
-        )["address_receipt"]
+        receipt = _receipt(root)
         assert receipt["matched"] == PEOPLE - 2
         assert receipt["ambiguous"] == 1
         assert receipt["unresolved"] == 1
@@ -395,9 +470,50 @@ def test_t5_no_address_or_coordinate_leaves(tmp_path: Path) -> None:
         (WHOLE_TOKEN_KIND, token.encode()),
         (LETTERS_KIND, letters.encode()),
         (LONGITUDE_KIND, lon_six.encode()),
+        *((f"{UNKNOWN_KIND}-{n}", t.encode()) for n, t in enumerate(UNKNOWN)),
+        *(
+            (f"{UNKNOWN_LETTERS_KIND}-{n}", t[TOKEN_PREFIX:].encode())
+            for n, t in enumerate(UNKNOWN)
+        ),
     )
     for kind, laid in proofs:
         planted = dict(surfaces)
         planted[sample] = planted[sample] + laid
         found = [name for name, data in planted.items() if _holds(data, needles)]
         assert found == [sample], kind
+
+
+def test_t6_a_failure_names_no_address(tmp_path: Path) -> None:
+    """Four failures are reported by a real pytest; none of them holds a raw value."""
+    (tmp_path / "test_inner.py").write_text(INNER_TESTS, encoding="utf-8")
+    (tmp_path / "inner.ini").write_text("[pytest]\n", encoding="utf-8")
+    env = _closed_env(HASH_A, ZONE_A)
+    env["PYTHONPATH"] = os.pathsep.join((str(Path(__file__).parent), PYTHONPATH))
+    done = subprocess.run(
+        [
+            sys.executable,
+            "-P",
+            "-m",
+            "pytest",
+            "-c",
+            "inner.ini",
+            "--rootdir=.",
+            "--basetemp=inner",
+            "-p",
+            "no:cacheprovider",
+            "--tb=long",
+            "test_inner.py",
+        ],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    reported = done.stdout + done.stderr
+    held = _holds(reported.encode(), _needles())
+    four = "4 failed" in reported
+    missing = [code for code in INNER_CODES if code not in reported]
+    assert four
+    assert not held
+    assert missing == []

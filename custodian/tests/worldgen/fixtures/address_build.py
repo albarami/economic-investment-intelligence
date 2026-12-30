@@ -28,7 +28,8 @@ VERSION = "homes.address.v1"
 OTHER_VERSION = "homes.address.v2"
 TAKEN: tuple[str, ...] = ()
 MAP_SEED = "invented-homes-seed"
-UNKNOWN = ("INVZ-ABSENT", "INVS-ABSENT", "INVB-ABSENT")
+# Three bodies that stand in no word of a report and in no row of the table.
+UNKNOWN = ("INVZ-QVKXJW", "INVS-WJXQZK", "INVB-ZQXVKJ")
 PEOPLE = 69
 VOLUME = 69
 HALVES = 2
@@ -42,6 +43,9 @@ LARGE_TABLE_ROWS = 57
 UNKNOWN_PERSON = 68
 AMBIGUOUS_PERSON = 69
 TOKEN_PARTS = 3
+LETTERS = 6
+# A build that ends with a raw address and a raw point in its error text.
+LOUD = "loud"
 
 
 def _digest(version: str, rows: tuple[AddressRow, ...]) -> str:
@@ -142,7 +146,7 @@ def combined_tables(
     tuple[AddressRow, ...],
     AddressMap,
 ]:
-    """Large table of 69 points, twelve one-point border tables, and the door map."""
+    """Large table of 69 points, twelve one-point tables, and all their rows."""
     cells, stored, borders, points = all_points(reverse_points)
     built = build_address_map(points, stored, TAKEN, VERSION, MAP_SEED)
     taken = list(TAKEN) + list(_tokens(built.rows))
@@ -159,7 +163,9 @@ def combined_tables(
     chosen = built.rows[:LARGE_TABLE_ROWS]
     if len(border_rows) != BORDER_PEOPLE or len(chosen) != LARGE_TABLE_ROWS:
         raise SystemExit("row_count")
-    rows = tuple(chosen) + tuple(border_rows)
+    rows = built.rows + tuple(border_rows)
+    if {name[-LETTERS:] for name in UNKNOWN} & {n[-LETTERS:] for n in _tokens(rows)}:
+        raise SystemExit("unknown_in_table")
     table = AddressMap(VERSION, _digest(VERSION, rows), rows)
     return cells, stored, borders, points, built, tuple(border_rows), chosen, table
 
@@ -257,6 +263,16 @@ def _ambiguous_map(
     return AddressMap(built.version, _digest(built.version, rows), rows)
 
 
+def door_label(plant: str) -> tuple[str, str]:
+    """Version and hash of the table that the door gets, by the digest of this file."""
+    _cells, stored, borders, _points, _built, border_rows, chosen, table = (
+        combined_tables(False)
+    )
+    planted = _plant_map(table, border_rows, borders, plant, stored)
+    held = _ambiguous_map(planted, chosen[-1], stored)
+    return held.version, held.sha256
+
+
 def _order_rows(built: AddressMap, reverse: bool) -> AddressMap:
     rows = tuple(reversed(built.rows)) if reverse else built.rows
     return AddressMap(built.version, built.sha256, rows)
@@ -274,11 +290,11 @@ def run(settings: dict[str, object]) -> None:
     cells, stored, borders, _points, _built, border_rows, chosen, table = (
         combined_tables(reverse_points)
     )
-    planted = _plant_map(table, border_rows, borders, plant, stored)
+    if plant == LOUD:
+        raise ValueError(f"{UNKNOWN[0]} {chosen[0].street} {borders[0]}")
     people = _people(border_rows, chosen, reverse_people)
-    twin = chosen[-1]
-    held = _ambiguous_map(planted, twin, stored)
-    held = _order_rows(held, reverse_rows)
+    planted = _plant_map(table, border_rows, borders, plant, stored)
+    held = _order_rows(_ambiguous_map(planted, chosen[-1], stored), reverse_rows)
     request = base_request(inputs)
     write_catalogue(
         request.cell_catalogue,
