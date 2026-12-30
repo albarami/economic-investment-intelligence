@@ -78247,3 +78247,20 @@ This corrects the entry "Slice four, train eighteen without its movement step, a
 | Not run before this entry | The whole-tree list, `product/tests` and `custodian/tests/conformance` whole on this head, the whole test and the hosted checks. The whole test begun on `6d912da7cdb1` was stopped by lead 1 and counts for nothing. The pull request records the results. |
 | Read | None at this entry. The commit only gives files back to the bytes of main; `git diff` against main shows it. |
 | Not claimed | No box, no gate and no release. |
+
+## Two signal senders of the address test enter the closed list (2026-12-30)
+
+| Field | Value |
+|---|---|
+| What was found | The hosted suite `python-guards-3` of request 561 was red on `1601e94a6894`: 1 failed, 1,634 passed. The case is `test_T9_tracked_senders_have_closed_reasons` of `scripts/tests/test_own_process.py`, "unlisted signal sender; ownership proof required". It fails the same way when run alone. |
+| Cause | `df359bcba276` (S4-T05, the same invented addresses in two processes) brought two senders of a signal, and neither was entered in the closed list `SIGNAL_SITES`. Nothing else differs from the list, in either direction. |
+| First sender | `custodian/tests/worldgen/fixtures/address_ways.py`, `os.kill(os.getpid(), signal.SIGKILL)`. The process ends itself; the number is its own, read in the same call. |
+| Second sender | `custodian/tests/worldgen/test_address_twice.py`, `os.killpg(child.pid, signal.SIGKILL)`. The child is started a few lines above with `start_new_session=True`, so it leads its own session and group. The call stands under `if child.poll() is None`: this process has not collected the child, so its number can not belong to another process. Nothing else in the files of this test collects it: the test file starts no thread, and the one `os.waitpid(-1, ...)` of the inner run comes after this function has returned. |
+| What was done | Two entries with these reasons, each with the count 1. No test, no pattern and no count that stood before is changed, and no program. |
+| Proof | The whole file: 21 passed, exit 0. Plants, one at a time in a copy, each red at that assertion, exit 1: a second `os.kill` with a given number in the first file; a second `os.killpg` with a given number in the second file; a new tracked file that signals a given number; the second entry taken out again. The copy without a plant is green before and after. |
+| What the guard does not see | It counts the calls of a file by name. A listed call that is pointed at another process keeps its count. The reasons rest on reading. |
+| Why nobody saw it before | The whole-tree list, green on `1601e94a6894`, is written by hand, and this file was not in it. A program now looks for test files that read the whole tree; the list was made longer by what it found. |
+| Boxes | None is ticked or taken back. |
+| Not run before this entry | The whole test, the hosted checks and the longer list on this commit. The pull request records the results. |
+| Read | None at this entry; the pull request names it. |
+| Not claimed | No box, no gate and no release. |

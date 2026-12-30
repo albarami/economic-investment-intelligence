@@ -270,6 +270,14 @@ class Ownership(unittest.TestCase):
 ROOT = Path(__file__).resolve().parents[2]
 # Counts include generated fixture programs and test spies, as well as senders.
 SIGNAL_SITES: dict[tuple[str, str], tuple[int, str]] = {
+    ("custodian/tests/worldgen/fixtures/address_ways.py", "os.kill"): (
+        1,
+        "The process signals itself: the number is os.getpid(), read in the same call.",
+    ),
+    ("custodian/tests/worldgen/test_address_twice.py", "os.killpg"): (
+        1,
+        "Own child, uncollected by the poll just before; it leads the session it began.",
+    ),
     ("product/tests/test_operational_process.py", "terminate"): (
         2,
         "Own uncollected child, self-signal, checked descriptor, or a non-sending test spy.",
