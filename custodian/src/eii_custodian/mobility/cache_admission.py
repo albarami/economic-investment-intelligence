@@ -31,6 +31,7 @@ from eii_custodian.mobility.models import (
     ValidatedWeather,
     VenueGroupLink,
     VerifiedPublicCache,
+    WeatherConstants,
     WeatherHistoryRule,
     WeatherHourly,
     WeatherInput,
@@ -242,6 +243,7 @@ class WeatherCalibration:
     weather: WeatherInput
     source: WeatherSource
     attribution: str
+    constants: WeatherConstants
     method: str = "weather.v1"
     version: str = "SYN-87"
 
@@ -348,6 +350,7 @@ def read_weather_calibration(
                 entry.source_id,
             ),
             validated["attribution"],
+            constants,
         )
     except (ValueError, KeyError, TypeError, AttributeError, yaml.YAMLError):
         raise MobilityRefusal("cache_schema") from None
@@ -501,17 +504,23 @@ def bind_hourly_calibration(
     if type(verified) is not VerifiedPublicCache:
         raise MobilityRefusal("cache_identity_mismatch")
     pooled = read_hourly_calibration(Path("."), Path("."), spec, verified=verified)
-    weather_source = None
+    weather = None
     if weather_spec != "off":
-        weather_source = read_weather_calibration(
+        weather = read_weather_calibration(
             Path("."), Path("."), weather_spec, verified=verified
-        ).source
+        )
     return BoundShapes(
-        pooled_shape_weights(pooled), verified, spec, weather_spec, weather_source
+        pooled_shape_weights(pooled),
+        verified,
+        spec,
+        weather_spec,
+        weather.source if weather is not None else None,
+        weather.weather if weather is not None else None,
+        weather.constants if weather is not None else None,
     )
 
 
-def require_hourly_binding(request: PresenceRequest) -> None:
+def require_hourly_binding(request: PresenceRequest) -> BoundShapes:
     """Replay after value checks; input row order has no semantic meaning."""
     binding = request.calibration.shape_binding
     if type(binding) is not BoundShapes:
@@ -530,8 +539,11 @@ def require_hourly_binding(request: PresenceRequest) -> None:
     if (
         binding.weather_source != expected.weather_source
         or binding.weather_status != expected.weather_status
+        or binding.weather != expected.weather
+        or binding.weather_constants != expected.weather_constants
     ):
         raise MobilityRefusal("hourly_binding_weather")
     key = attrgetter("category", "day_type", "hour")
     if sorted(request.calibration.shapes, key=key) != sorted(expected, key=key):
         raise MobilityRefusal("hourly_binding_weights")
+    return expected

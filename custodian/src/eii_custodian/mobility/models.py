@@ -519,6 +519,8 @@ class BoundShapes(tuple[ShapeWeight, ...]):
     projection: CacheEntry
     weather_source: WeatherSource | None
     weather_status: Literal["used", "off"]
+    weather: WeatherInput | None
+    weather_constants: WeatherConstants | None
 
     def __new__(
         cls,
@@ -527,6 +529,8 @@ class BoundShapes(tuple[ShapeWeight, ...]):
         busyness_spec: BusynessCacheSpec,
         weather_spec: WeatherCacheSpec | Literal["off"],
         weather_source: WeatherSource | None,
+        weather: WeatherInput | None = None,
+        weather_constants: WeatherConstants | None = None,
     ) -> Self:
         instance = super().__new__(cls, rows)
         instance.cache = cache
@@ -535,6 +539,8 @@ class BoundShapes(tuple[ShapeWeight, ...]):
         instance.weather_spec = weather_spec
         instance.projection = busyness_spec.projection
         instance.weather_source = weather_source
+        instance.weather = weather
+        instance.weather_constants = weather_constants
         instance.weather_status = "off" if weather_spec == "off" else "used"
         return instance
 
