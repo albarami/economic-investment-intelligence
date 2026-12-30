@@ -24,11 +24,11 @@ from eii_custodian.conformance.rules_wages import (
     _normalisation,
     _records,
     _window,
-    added_amount,
     readable_amount,
     register_row,
     register_sets,
     sequence_key,
+    with_net,
 )
 from eii_custodian.conformance.tally import Tally
 
@@ -191,17 +191,14 @@ class WageRows:
         with closing(walk(self._logs["files"], self._logs["nets"])) as lines:
             for _file_id, group in groupby(lines, key=lambda line: line[0][0]):
                 files = records = 0
-                net = Decimal(0)  # same currency units as total_salaries, unrounded
+                # The currency units of total_salaries, unrounded; None: no sum.
+                net: Decimal | None = Decimal(0)
                 for (_file_id, seen), index, rest in group:
                     if seen == FILE_SEEN:
                         files += 1
                     elif seen == RECORD_SEEN:
                         records += 1
-                        amount = readable_amount(rest[0])
-                        if amount is not None:
-                            summed = added_amount(net, amount)
-                            if summed is not None:
-                                net = summed
+                        net = with_net(net, rest[0])
                         if not files:
                             tally.at(
                                 Step.WAGES_FILE_RECORDS, TABLE_ORDINALS["salary_record"]

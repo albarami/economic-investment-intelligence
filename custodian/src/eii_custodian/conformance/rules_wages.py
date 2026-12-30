@@ -47,10 +47,18 @@ def readable_amount(text: str) -> Decimal | None:
     return value
 
 
-def added_amount(total: Decimal, piece: Decimal) -> Decimal | None:
-    """The sum, or None when the addition itself cannot be read."""
+def with_net(total: Decimal | None, text: str) -> Decimal | None:
+    """The sum with one more cell; None once a filled cell could not be added.
+
+    A part of a sum is no sum: from then on the file has no total to hold against.
+    """
+    if total is None or text == "":
+        return total
+    amount = readable_amount(text)
+    if amount is None:
+        return None
     try:
-        return total + piece
+        return total + amount
     except (Overflow, InvalidOperation):
         return None
 
@@ -92,16 +100,12 @@ def _files(tally: Tally, files: tuple[Row, ...], records: tuple[Row, ...]) -> No
             tally.hit("DAT-41", "DUPLICATE_SEQUENCE", "salary_record", index)
         sequences[file_id].add(sequence)
     counted: dict[str, int] = defaultdict(int)
-    nets: dict[str, Decimal] = defaultdict(Decimal)
+    nets: dict[str, Decimal | None] = defaultdict(Decimal)
     tally.at(Step.WAGES_FILE_SUMS, TABLE_ORDINALS["salary_record"])
     for record in records:
-        counted[normalise(record.get("file_id", ""))] += 1
-        amount = readable_amount(record.get("net_salary", ""))
-        if amount is not None:
-            file_id = normalise(record.get("file_id", ""))
-            summed = added_amount(nets[file_id], amount)
-            if summed is not None:
-                nets[file_id] = summed
+        file_id = normalise(record.get("file_id", ""))
+        counted[file_id] += 1
+        nets[file_id] = with_net(nets[file_id], record.get("net_salary", ""))
     tally.at(Step.WAGES_FILE_TOTALS, TABLE_ORDINALS["salary_file"])
     for index, row in enumerate(files):
         file_id = normalise(row.get("file_id", ""))
@@ -109,14 +113,16 @@ def _files(tally: Tally, files: tuple[Row, ...], records: tuple[Row, ...]) -> No
         _file_totals(tally, row, index, count, net)
 
 
-def _file_totals(tally: Tally, row: Row, index: int, count: int, net: Decimal) -> None:
+def _file_totals(
+    tally: Tally, row: Row, index: int, count: int, net: Decimal | None
+) -> None:
     """Hold what one pay file states against the count and net sum of its records."""
     parsed = unsigned_whole(row.get("record_count", ""))
     stated = parsed if parsed is not None else -1
     if stated != count:
         tally.hit("DAT-41", "RECORD_COUNT", "salary_file", index)
     total = readable_amount(row.get("total_salaries", ""))
-    if total is not None:
+    if total is not None and net is not None:
         try:
             gap = abs(total - net)
         except (Overflow, InvalidOperation):

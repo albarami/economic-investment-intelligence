@@ -137,6 +137,26 @@ def test_t2_wage_count_ends_in_dat08(
     assert whole.entries() == rows.entries()
 
 
+@pytest.mark.parametrize(
+    "count,days,told",
+    [
+        ("\u0661", "\u0662\u0660", False),  # one record and twenty days, in Arabic
+        ("\u0662", "20", True),
+        ("\u00b9", "20", True),  # a raised one is a digit and no number
+    ],
+)
+def test_t2_digits_of_another_script_give_their_number_as_before(
+    count: str, days: str, told: bool
+) -> None:
+    files = (_wage_file(record_count=count),)
+    record = _wage_rows() | {"working_days": days, "basic_salary": "999"}
+    whole, rows = _whole(files, (record,)), _rows(files, (record,))
+    assert whole.entries() == rows.entries()
+    found = {(entry.rule_id, entry.reason) for entry in whole.entries()}
+    assert (("DAT-41", "RECORD_COUNT") in found) is told
+    assert ("DAT-47", "QUALITY_SHARE_MISMATCH") in found  # a full month below the floor
+
+
 @pytest.mark.parametrize("kind", tuple(COUNT_TEXTS))
 def test_t2_panel_size_ends_in_dat08(tmp_path: Path, kind: str) -> None:
     catalogue = _catalogue(tmp_path)
@@ -187,6 +207,57 @@ def test_t5_drawn_well_formed_numbers_are_still_judged_as_numbers() -> None:
         }
         seen.update(name for name, due in wanted.items() if due)
     assert len(seen) == 4
+
+
+@pytest.mark.parametrize("text", tuple(AMOUNT_KINDS.values()))
+@pytest.mark.parametrize("place", (0, 1, 2))
+def test_t5_a_part_of_a_sum_is_not_held_against_the_total(
+    text: str, place: int
+) -> None:
+    """One cell that cannot be added: no word on the total, and the count stays."""
+    files = (_wage_file(record_count="2", total_salaries="5.00"),)
+    nets = ["1000.00", "2000.00"]
+    nets.insert(place, text)
+    records = tuple(
+        _wage_rows() | {"net_salary": net, "record_sequence": str(at)}
+        for at, net in enumerate(nets, 1)
+    )
+    whole, rows = _whole(files, records), _rows(files, records)
+    assert whole.entries() == rows.entries()
+    found = {(entry.rule_id, entry.reason) for entry in whole.entries()}
+    assert ("DAT-47", "WAGE_TOTAL") not in found
+    assert ("DAT-41", "RECORD_COUNT") in found
+
+
+@pytest.mark.parametrize("total,told", [("3000.00", False), ("5.00", True)])
+@pytest.mark.parametrize("place", (0, 1, 2))
+def test_t5_an_empty_cell_adds_nothing_and_the_total_is_still_judged(
+    total: str, told: bool, place: int
+) -> None:
+    files = (_wage_file(record_count="3", total_salaries=total),)
+    nets = ["1000.00", "2000.00"]
+    nets.insert(place, "")
+    records = tuple(
+        _wage_rows() | {"net_salary": net, "record_sequence": str(at)}
+        for at, net in enumerate(nets, 1)
+    )
+    whole, rows = _whole(files, records), _rows(files, records)
+    assert whole.entries() == rows.entries()
+    found = {(entry.rule_id, entry.reason) for entry in whole.entries()}
+    assert (("DAT-47", "WAGE_TOTAL") in found) is told
+
+
+def test_t5_a_sum_beyond_every_number_is_not_held_against_the_total() -> None:
+    files = (_wage_file(record_count="3", total_salaries="5.00"),)
+    records = tuple(
+        _wage_rows() | {"net_salary": net, "record_sequence": str(at)}
+        for at, net in enumerate(("9e999999", "9e999999", "1.00"), 1)
+    )
+    whole, rows = _whole(files, records), _rows(files, records)
+    assert whole.entries() == rows.entries()
+    assert ("DAT-47", "WAGE_TOTAL") not in {
+        (entry.rule_id, entry.reason) for entry in whole.entries()
+    }
 
 
 def test_t5_a_number_with_an_exponent_is_added_as_its_value() -> None:

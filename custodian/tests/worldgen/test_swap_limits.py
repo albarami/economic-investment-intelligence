@@ -153,6 +153,37 @@ def test_t4_foreign_name_stays(
         assert (path / "held").read_bytes() == kept
 
 
+@pytest.mark.parametrize("name", tuple(SWAPS))
+@pytest.mark.parametrize("target", ("filled", "empty", "gone"))
+def test_t4_a_link_in_the_place_of_the_feed_is_not_followed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str, target: str
+) -> None:
+    make, inject = SWAPS[name]
+    request = make(tmp_path)
+    theirs = tmp_path / "theirs"
+    if target != "gone":
+        theirs.mkdir()
+    if target == "filled":
+        (theirs / "held").write_bytes(b"invented-foreign")
+    (tmp_path / "swap").mkdir(exist_ok=True)
+    bundle = tmp_path / "swap" / "bundle"
+    bundle.symlink_to(theirs)
+    looked: list[Path] = []
+    real = Path.iterdir
+
+    def seen(folder: Path) -> object:
+        looked.append(folder)
+        return real(folder)
+
+    before = _tree(tmp_path)
+    with monkeypatch.context() as patch, _closed(LinkageRefusal, "OUTPUT_NOT_EMPTY"):
+        patch.setattr(Path, "iterdir", seen)
+        inject(request)
+    assert bundle not in looked and theirs not in looked
+    assert bundle.is_symlink() and bundle.readlink() == theirs
+    assert _tree(tmp_path) == before
+
+
 def test_ill_formed_wage_swap_names_dat08(tmp_path: Path) -> None:
     request = wage.change_row(
         wage.base_request(tmp_path), "salary_records", net_salary="invented-amount"

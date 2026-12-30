@@ -19,7 +19,6 @@ from eii_custodian.conformance.locate import repository_root
 Schema = dict[str, Any]
 _DECIMAL = re.compile(r"^-?[0-9]+(\.[0-9]+)?$")
 _INTEGER = re.compile(r"^-?[0-9]+$")
-_DIGITS = re.compile(r"[0-9]+")
 
 
 def gender_structure_reason(schema: Schema, codes: tuple[str, ...] = ()) -> str | None:
@@ -171,8 +170,12 @@ def too_long_for_int(text: str) -> bool:
 
 
 def unsigned_whole(text: str) -> int | None:
-    """An ASCII digit count the interpreter can convert, else None."""
-    if _DIGITS.fullmatch(text) is None or too_long_for_int(text):
+    """A count in digits that the interpreter can convert, else None.
+
+    The digits of another script give their number, as before; that such a cell is
+    no integer of the contract is DAT-08's to say.
+    """
+    if not text.isdecimal() or too_long_for_int(text):
         return None
     return int(text)
 

@@ -77,8 +77,10 @@ def _publish(output: Path, links: Path, contract: str, owned: Owned) -> None:
     names = (*tables, *DECLARATION_FILES)
     allowed_bundle = frozenset(names)
     allowed_output = frozenset((output.name, "bundle", "adapter_manifest.json"))
-    if _foreign_beside(bundle, allowed_bundle) or _foreign_beside(
-        output.parent, allowed_output
+    if (
+        bundle.is_symlink()  # refused before anything behind it is looked at
+        or _foreign_beside(bundle, allowed_bundle)
+        or _foreign_beside(output.parent, allowed_output)
     ):
         raise_closed("OUTPUT_NOT_EMPTY")
     _directory(bundle, owned)
