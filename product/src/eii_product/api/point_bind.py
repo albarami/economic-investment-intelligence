@@ -330,6 +330,8 @@ def here_slots(here: Mapping[str, Any], place: Mapping[str, str]) -> list[Named]
     zoning, its district, zone or municipality. A count or a distance of the
     listed places stands on the pressed place. The qualifiers are the slot's
     own field, table, place, use, basis, property type or document type."""
+    from eii_product.api.public_layers import GUIDE_BOUNDS
+
     found: list[Named] = []
     for item in here["plot"]["items"]:
         at, table = (
@@ -360,6 +362,12 @@ def here_slots(here: Mapping[str, Any], place: Mapping[str, str]) -> list[Named]
         found += _named(
             "guide_price_published", table, at, asked, item["published_fact_id"]
         )
+    for item in prices.get("ranges", ()):
+        at, table = _public(prices["key"]), "pub_land_price"
+        asked = {key: item[key] for key in ("use_category", "price_basis")}
+        for slot, metric, original, published in GUIDE_BOUNDS:
+            found += _named(metric, table, at, asked, item[slot])
+            found += _named(published, table, at, asked, item[original])
     for area in here["district"]["areas"]:
         at = _public(area["key"])
         for item in area["sales"]["items"]:
