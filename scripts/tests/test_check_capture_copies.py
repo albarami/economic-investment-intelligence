@@ -709,6 +709,384 @@ class CheckCaptureCopiesTests(unittest.TestCase):
             self.assertNotIn(FIRST_SKIPPED, result.stdout + result.stderr)
             self.assert_no_leak(result, fixture.secrets())
 
+    def _assert_exit_2_one_line(
+        self, result: subprocess.CompletedProcess[str], secrets: list[str]
+    ) -> None:
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertEqual(len(result.stderr.splitlines()), 1)
+        self.assertEqual(result.stdout, "")
+        self.assertNotIn("OK", last_nonempty_line(result))
+        self.assert_no_leak(result, secrets)
+
+    def test_r6_unenterable_empty_folder_directly_in_copy(self) -> None:
+        if os.geteuid() == 0:
+            self.skipTest("running as a user who can read everything")
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = CaptureCopyFixture(folder)
+            closed = fixture.copy / "empty-closed"
+            closed.mkdir()
+            closed.chmod(0o400)
+            try:
+                result = run_script(fixture.copy_args())
+            finally:
+                closed.chmod(stat.S_IRWXU)
+            self.assertEqual(result.returncode, 1)
+            lines = stdout_lines(result)
+            self.assertEqual(lines[:1], ["FAIL copy: unreadable-folder 1"])
+            self.assertEqual(lines[-2], SUMMARY_FAIL.format(n=3, k=1))
+            self.assertEqual(lines[-1], FIRST_SKIPPED)
+            self.assert_no_leak(result, [*fixture.secrets(), "empty-closed"])
+
+    def test_r6_unenterable_empty_folder_one_level_deeper(self) -> None:
+        if os.geteuid() == 0:
+            self.skipTest("running as a user who can read everything")
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = CaptureCopyFixture(folder)
+            closed = fixture.copy / "nested" / "empty-closed"
+            closed.mkdir()
+            closed.chmod(0o400)
+            try:
+                result = run_script(fixture.copy_args())
+            finally:
+                closed.chmod(stat.S_IRWXU)
+            self.assertEqual(result.returncode, 1)
+            lines = stdout_lines(result)
+            self.assertEqual(lines[:1], ["FAIL copy: unreadable-folder 1"])
+            self.assertEqual(lines[-2], SUMMARY_FAIL.format(n=3, k=1))
+            self.assertEqual(lines[-1], FIRST_SKIPPED)
+            self.assert_no_leak(result, [*fixture.secrets(), "empty-closed"])
+
+    def test_r7_copy_given_twice(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = CaptureCopyFixture(folder)
+            missing = fixture.root / "missing-copy"
+            result = run_script(
+                [
+                    "--list",
+                    str(fixture.list_path),
+                    "--copy",
+                    str(missing),
+                    "--copy",
+                    str(fixture.copy),
+                ]
+            )
+            self._assert_exit_2_one_line(
+                result, [*fixture.secrets(), str(missing), "missing-copy"]
+            )
+
+    def test_r7_list_given_twice(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = CaptureCopyFixture(folder)
+            missing = fixture.root / "missing-list.txt"
+            result = run_script(
+                [
+                    "--list",
+                    str(missing),
+                    "--list",
+                    str(fixture.list_path),
+                    "--copy",
+                    str(fixture.copy),
+                ]
+            )
+            self._assert_exit_2_one_line(
+                result, [*fixture.secrets(), str(missing), "missing-list.txt"]
+            )
+
+    def test_r7_first_given_twice(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = CaptureCopyFixture(folder)
+            missing = fixture.root / "missing-first"
+            result = run_script(
+                [
+                    "--list",
+                    str(fixture.list_path),
+                    "--copy",
+                    str(fixture.copy),
+                    "--first",
+                    str(missing),
+                    "--first",
+                    str(fixture.first),
+                ]
+            )
+            self._assert_exit_2_one_line(
+                result, [*fixture.secrets(), str(missing), "missing-first"]
+            )
+
+    def test_r8_hard_link_to_another_line_is_same_file(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = CaptureCopyFixture(folder)
+            same = b"shared-bytes"
+            write_bytes(fixture.copy / "alpha.txt", same)
+            write_bytes(fixture.copy / "gamma.txt", same)
+            write_bytes(fixture.first / "alpha.txt", same)
+            write_bytes(fixture.first / "gamma.txt", same)
+            fixture.files["alpha.txt"] = same
+            fixture.files["gamma.txt"] = same
+            fixture.write_list()
+            (fixture.copy / "alpha.txt").unlink()
+            os.link(fixture.first / "gamma.txt", fixture.copy / "alpha.txt")
+            result = run_script(fixture.both_args())
+            self.assertEqual(result.returncode, 1)
+            lines = stdout_lines(result)
+            self.assertEqual(
+                lines,
+                [
+                    "FAIL copy line 1: same-file",
+                    SUMMARY_FAIL.format(n=3, k=1),
+                ],
+            )
+            self.assert_no_leak(result, fixture.secrets())
+
+    def test_r8_equal_real_copies_stay_ok(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = CaptureCopyFixture(folder)
+            same = b"shared-bytes"
+            write_bytes(fixture.copy / "alpha.txt", same)
+            write_bytes(fixture.copy / "gamma.txt", same)
+            write_bytes(fixture.first / "alpha.txt", same)
+            write_bytes(fixture.first / "gamma.txt", same)
+            fixture.files["alpha.txt"] = same
+            fixture.files["gamma.txt"] = same
+            fixture.write_list()
+            result = run_script(fixture.both_args())
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(stdout_lines(result), [SUMMARY_OK.format(n=3)])
+            self.assert_no_leak(result, fixture.secrets())
+
+    def test_r9_listed_folder_becomes_file(self) -> None:
+        module = load_module()
+        raw = sys.modules["check_capture_copies"]
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = CaptureCopyFixture(folder)
+            spare = fixture.copy / "spare"
+            spare.mkdir()
+            original = os.lstat
+
+            def flaky(
+                path: str | bytes | os.PathLike[str], *, dir_fd: int | None = None
+            ) -> os.stat_result:
+                info = original(path, dir_fd=dir_fd)
+                target = Path(os.fsdecode(path))
+                if target == spare and stat.S_ISDIR(info.st_mode):
+                    spare.rmdir()
+                    spare.write_bytes(b"now-a-file")
+                    return original(path, dir_fd=dir_fd)
+                return info
+
+            os.lstat = flaky  # type: ignore[assignment]
+            try:
+                extra, unreadable = raw.extra_file_count(
+                    fixture.copy, set(fixture.files)
+                )
+            finally:
+                os.lstat = original
+            self.assertEqual(unreadable, 0)
+            self.assertGreaterEqual(extra, 1)
+            self.assertTrue(hasattr(module, "extra_file_count"))
+
+    def test_r9_listed_folder_becomes_link(self) -> None:
+        module = load_module()
+        raw = sys.modules["check_capture_copies"]
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = CaptureCopyFixture(folder)
+            spare = fixture.copy / "spare"
+            spare.mkdir()
+            original = os.lstat
+            seen = {"n": 0}
+
+            def flaky(
+                path: str | bytes | os.PathLike[str], *, dir_fd: int | None = None
+            ) -> os.stat_result:
+                info = original(path, dir_fd=dir_fd)
+                target = Path(os.fsdecode(path))
+                if target == spare and stat.S_ISDIR(info.st_mode):
+                    seen["n"] += 1
+                    if seen["n"] == 1:
+                        spare.rmdir()
+                        spare.symlink_to(fixture.first)
+                        return info
+                    return original(path, dir_fd=dir_fd)
+                return info
+
+            os.lstat = flaky  # type: ignore[assignment]
+            try:
+                extra, unreadable = raw.extra_file_count(
+                    fixture.copy, set(fixture.files)
+                )
+            finally:
+                os.lstat = original
+            self.assertEqual(unreadable, 0)
+            self.assertGreaterEqual(extra, 1)
+            self.assertTrue(hasattr(module, "extra_file_count"))
+
+    def test_r10_unencodable_list_path_is_unreadable(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = CaptureCopyFixture(folder)
+            arabic = "ملف.txt"
+            data = b"alpha-bytes"
+            only = fixture.root / "copy-arabic"
+            only.mkdir()
+            write_bytes(only / arabic, data)
+            digest = digest_of(data)
+            list_path = fixture.root / "arabic-hashes.txt"
+            list_path.write_text(f"{digest}  {arabic}\n", encoding="utf-8")
+            env = os.environ.copy()
+            env["LC_ALL"] = "C"
+            env["PYTHONUTF8"] = "0"
+            env["PYTHONCOERCECLOCALE"] = "0"
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "--list",
+                    str(list_path),
+                    "--copy",
+                    str(only),
+                ],
+                capture_output=True,
+                text=True,
+                env=env,
+            )
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            lines = stdout_lines(result)
+            self.assertEqual(lines[:1], ["FAIL copy line 1: unreadable"])
+            self.assertTrue(lines[-2].startswith("checked capture copies: 1 file(s):"))
+            self.assertIn("failure(s)", lines[-2])
+            self.assertEqual(lines[-1], FIRST_SKIPPED)
+            self.assertNotIn("Traceback", result.stdout + result.stderr)
+            self.assertNotIn("OK", result.stdout)
+            self.assert_no_leak(
+                result,
+                [
+                    *fixture.secrets(),
+                    arabic,
+                    digest,
+                    str(only),
+                    str(list_path),
+                    "copy-arabic",
+                    "arabic-hashes.txt",
+                ],
+            )
+
+    def test_r10_removed_present_folder_is_exit_2(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = CaptureCopyFixture(folder)
+            gone = fixture.root / "gone"
+            gone.mkdir()
+            helper = (
+                "import os, sys\n"
+                "gone = sys.argv[1]\n"
+                "os.chdir(gone)\n"
+                "os.rmdir(gone)\n"
+                "os.execv(sys.executable, [sys.executable, *sys.argv[2:]])\n"
+            )
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    "-c",
+                    helper,
+                    str(gone),
+                    str(SCRIPT),
+                    "--list",
+                    str(fixture.list_path),
+                    "--copy",
+                    ".",
+                    "--first",
+                    str(fixture.first),
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self._assert_exit_2_one_line(
+                result, [*fixture.secrets(), str(gone), "gone"]
+            )
+            self.assertNotIn("Traceback", result.stdout + result.stderr)
+
+    def test_r11_unknown_and_shortened_arguments(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = CaptureCopyFixture(folder)
+            stray = str(fixture.root / "stray-absolute")
+            unknown = run_script([*fixture.copy_args(), "--other", "value-here"])
+            self._assert_exit_2_one_line(
+                unknown, [*fixture.secrets(), "--other", "value-here"]
+            )
+            self.assertNotIn("--other", unknown.stderr)
+            self.assertNotIn("value-here", unknown.stderr)
+            positional = run_script([*fixture.copy_args(), stray])
+            self._assert_exit_2_one_line(
+                positional, [*fixture.secrets(), stray, "stray-absolute"]
+            )
+            self.assertNotIn(stray, positional.stderr)
+            shortened = run_script(
+                [
+                    "--firs",
+                    str(fixture.first),
+                    "--list",
+                    str(fixture.list_path),
+                    "--copy",
+                    str(fixture.copy),
+                ]
+            )
+            self._assert_exit_2_one_line(shortened, [*fixture.secrets(), "--firs"])
+            self.assertNotIn("--firs", shortened.stderr)
+
+    def test_r12_folder_name_that_cannot_be_looked_at(self) -> None:
+        raw = sys.modules.get("check_capture_copies")
+        if raw is None:
+            load_module()
+            raw = sys.modules["check_capture_copies"]
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = CaptureCopyFixture(folder)
+            nested = fixture.copy / "nested"
+            original = os.lstat
+
+            def flaky(
+                path: str | bytes | os.PathLike[str], *, dir_fd: int | None = None
+            ) -> os.stat_result:
+                target = Path(os.fsdecode(path))
+                if target == nested:
+                    raise PermissionError("planted look failure")
+                return original(path, dir_fd=dir_fd)
+
+            os.lstat = flaky  # type: ignore[assignment]
+            try:
+                extra, unreadable = raw.extra_file_count(
+                    fixture.copy, set(fixture.files)
+                )
+                code, lines = raw.run_check(raw.parse_args(fixture.copy_args()))
+            finally:
+                os.lstat = original
+            self.assertEqual(extra, 0)
+            self.assertEqual(unreadable, 1)
+            self.assertEqual(code, 1)
+            self.assertIn("FAIL copy: unreadable-folder 1", lines)
+
+    def test_r13_mtime_alone_between_looks_is_changed(self) -> None:
+        module = load_module()
+        self.assertTrue(hasattr(module, "look_at"))
+        self.assertTrue(hasattr(module, "inspect_listed_file"))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "changing.bin"
+            path.write_bytes(b"same-size")
+            original = module.look_at
+            calls = {"n": 0}
+
+            def flaky(target: Path) -> os.stat_result:
+                calls["n"] += 1
+                result = original(target)
+                if calls["n"] == 1:
+                    later = result.st_mtime + 2
+                    os.utime(path, (later, later))
+                return result
+
+            module.look_at = flaky
+            try:
+                word = module.inspect_listed_file(Path(folder), "changing.bin")
+            finally:
+                module.look_at = original
+            self.assertEqual(word, "changed")
+            self.assertEqual(path.read_bytes(), b"same-size")
+
 
 def snapshot_trees(*roots: Path) -> dict[str, tuple[bytes, int, int]]:
     snapshot: dict[str, tuple[bytes, int, int]] = {}
