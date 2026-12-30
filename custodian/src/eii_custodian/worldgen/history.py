@@ -18,8 +18,11 @@ here to the very name it was asked by, and every parent line is followed. A
 history that is cut short, forged or missing an object is refused; no commit
 graph file, shallow mark, alternate store or fetch on demand takes part.
 
-Untracked files stay out of the question. A file that somebody changes while
-the comparison reads it is a limit of this check, not a case that it closes.
+Untracked files stay out of the question. Named specifications are opened below
+the root by descriptors without following links, judged as plain files and read
+from those same descriptors, so a name exchanged after opening cannot redirect
+their bytes. In-place writes during a read and exchanges during the whole-tree
+comparison remain limits of the check.
 """
 
 from __future__ import annotations
@@ -126,12 +129,34 @@ def _repository(root: Path) -> Path:
 
 
 def _file(root: Path, name: str) -> bytes:
-    path = root
-    for part in relative_path(name).parts:
-        path = path / part
-        if path.is_symlink():
-            refuse("SPEC_CHANGED")
-    return path.read_bytes()
+    parts = relative_path(name).parts
+    folders = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    handles: list[int] = []
+    changed = False
+    body = b""
+    try:
+        handles.append(os.open(root, folders))
+        for part in parts[:-1]:
+            handles.append(os.open(part, folders, dir_fd=handles[-1]))
+        handles.append(
+            os.open(
+                parts[-1],
+                os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
+                dir_fd=handles[-1],
+            )
+        )
+        if not stat.S_ISREG(os.fstat(handles[-1]).st_mode):
+            changed = True
+        else:
+            body = b"".join(iter(lambda: os.read(handles[-1], PIECE), b""))
+    except OSError:
+        changed = True
+    finally:
+        for handle in reversed(handles):
+            os.close(handle)
+    if changed:
+        refuse("SPEC_CHANGED")
+    return body
 
 
 def _object_name(kind: bytes, size: int, pieces: Iterable[bytes], width: int) -> str:
