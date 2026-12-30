@@ -614,6 +614,7 @@ VALUE_CLASSES = {
     "FurtherTable",
     "GenderState",
     "PayMap",
+    "PrivateCheck",
     "PublicOffer",
     "SandboxGrant",
     "Selection",
