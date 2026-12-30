@@ -49,6 +49,7 @@ from eii_custodian.worldgen.wages.coverage import (
 from eii_custodian.worldgen.wages.month_producer import (
     WageMonthInputs,
     WageMonthResult,
+    home_pay,
     produce_wage_months,
 )
 
@@ -894,3 +895,71 @@ def test_t2_only_ended_jobs_request_donors(tmp_path, monkeypatch):
     result = _success(case)
     assert len(lookups) == result.donor_jobs == 2
     assert set(lookups) == {(move, c), (leave, c)}
+
+
+def test_t8_the_pay_that_the_homes_read_by_hand(tmp_path, monkeypatch):
+    case, _companies, (one, two, three, move, new, leave) = _hand(tmp_path, monkeypatch)
+    # No home is known yet, so no housing class is handed in.
+    pay = home_pay(replace(case, housing={}))
+    assert dict(pay) == {
+        one: 3000,
+        two: 4200,
+        three: 4400,
+        # The December job, not the job at 3000 before it.
+        move: 3800,
+        new: 1600,
+        # Left in December 2024: the level of 2025, without the step of the year.
+        leave: 3000,
+    }
+    assert not case.scratch.exists() and not case.destination.exists()
+
+
+def test_t8_a_person_who_is_not_covered_has_no_pay(tmp_path):
+    case = _drawn(tmp_path)
+    (outside,) = (p for p, excluded in case.policy.job_excluded.items() if excluded)
+    pay = home_pay(case)
+    assert set(pay) == set(case.housing) - {outside}
+    assert {type(amount) for amount in pay.values()} == {Fraction}
+
+
+def test_t8_a_last_job_outside_the_cover_is_not_replaced_by_an_older_one(
+    tmp_path, monkeypatch
+):
+    case, (_a, b, _c), (*_others, move, new, _leave) = _hand(tmp_path, monkeypatch)
+    stock = case.employment.december.stock
+    # A list of the covered jobs without the December job of the mover.
+    covered = months._covered_keys
+
+    def without_the_last(jobs, employers, policy):
+        return covered(jobs, employers, policy) - {(move, b)}
+
+    monkeypatch.setattr(months, "_covered_keys", without_the_last)
+    pay = home_pay(case)
+    assert move not in pay and new in pay and len(stock) == 5
+
+
+@pytest.mark.parametrize(
+    ("change", "code"),
+    [
+        ("digest", "WAGE_EMPLOYMENT_DIGEST"),
+        ("employers", "PAY_INPUT_HASH"),
+        ("register", "register_hash"),
+        ("shape", "WAGE_MONTH_INPUT"),
+    ],
+)
+def test_t8_the_pay_for_the_homes_keeps_the_refusals(tmp_path, change, code):
+    case = _drawn(tmp_path)
+    if change == "digest":
+        case = replace(case, sealed=replace(case.sealed, feed_sha256="0" * 64))
+    elif change == "employers":
+        case = replace(case, employers=case.employers[1:])
+    elif change == "register":
+        source = case.employment
+        registers = replace(source.registers, frame_hash="0" * 64)
+        case = replace(case, employment=replace(source, registers=registers))
+    else:
+        case = replace(case, policy=None, employers=None)
+    with pytest.raises(WorldRefusal) as caught:
+        home_pay(case)
+    assert caught.value.args == (code,)
+    assert caught.value.__cause__ is caught.value.__context__ is None
