@@ -77725,3 +77725,27 @@ One box stays open, with what stands for it on main and what it still needs:
 | Limit that stays | The release check knows an address part by its reserved invented form, so it does not recognise a real address. No list of real addresses may be held to compare with. |
 
 The box of S4-T09 on the start check also stays open: the inputs of relative busyness (S2-T16) are not handed over.
+
+## Corrections to the entry "Seven more boxes of slice four that their tests prove" (2026-12-30)
+
+| Field | Value |
+|---|---|
+| What this section does | It follows the two reads of that entry, before the merge. It takes one tick back, corrects one sentence and adds the evidence for five failures. Where it differs from the entry above, this section holds. |
+| The two reads | S4L3-SEVENTICKSRD.rv2, OpenAI, returned at 15:44 on 30 December: APPROVED on `142ceb31699a`, with three remarks that do not block; five boxes TICK, one box OPEN. S4L3-TICKSTARTRD.rv1, Google, returned at 15:33: APPROVED on `142ceb31699a`; the box of S4-T05 TICK. Neither has read this section. |
+| Correction to the number of boxes | Six boxes are ticked, not seven: one of S4-T02, three of S4-T03, one of S4-T05 and one of S4-T08. The heading above keeps its words, since TASKS.md names it. |
+| The box that goes back to open | S4-T03, "wages are generated only for covered private-sector spells", with the further clauses of that box. |
+| What its evidence lacks | In the words of the reader: "the named tests do not distinguish a covered private spell from an excluded private spell; their coverage policies exclude nobody", and "No permitted test named specifically for Box 5 directly establishes absence from generated stock", said of the worksite cell. "A later tick needs named coverage-exclusion evidence and permitted evidence for generated-stock worksite absence." |
+| Tests that were not named for it | `test_coverage_policy` in `custodian/tests/worldgen/test_wage_month_rows.py` leaves a private job out by the policy. The reader names it as a test of that distinction that the entry did not name. `test_forbidden_stock_fields` in `custodian/tests/test_worldgen_stock.py` was kept out of that read, since a model of OpenAI made its last change. No tick rests on either until a reader of another maker has held the whole box against them. |
+| Correction to the limit of the S4-T08 box | The entry says "for one invented world of three zones". Right is: one invented zone for generated feed tables and three invented zones for trip rows. |
+| The five failures of the tests that read the records | Ten test files gave 357 passed and 5 failed on a form of `142ceb31699a` that differs in one sentence. The five are three tests and two sub-cases of a fourth, all in the class `TestTheRealTree` of `scripts/tests/test_audience_origin.py`. On 30 December, 15:46, lead 3 ran the four tests again on `731ee9b65fee` and on `142ceb31699a`: the same five failures on both, exit 1 on both. The table below gives them. |
+| Their cause and its owner | The copies hold no built web folder (`web/dist`), so its two surfaces are absent. Lane 3 owns the cause: it ran the tests in copies without that build. The hosted run builds the folder and shows them. That they pass there is not claimed here. |
+| Evidence folder | `evidence/s4-records-seventeen/` in the run folder of the lead, not in the repository: the two whole logs with their exit numbers, and `failures.txt` with names, last lines, cause and owner. |
+| Checks | The checks of documents and tree and the secret scan ran on this change; the pull request gives their results. No test was planted or written. |
+
+| Failing test or sub-case | Last source line | Error |
+|---|---|---|
+| `test_built_and_mounted_current_outputs_have_no_origin_labels` | `scripts/tests/test_audience_origin.py:814` | `AssertionError: False is not true`, with `surface-absent` for `web.dist.document` and `web.dist.accessible` |
+| `test_every_required_surface_is_extracted`, `web.dist.document` | `scripts/tests/test_audience_origin.py:770` | `AssertionError: 'absent' != 'ok'` |
+| `test_every_required_surface_is_extracted`, `web.dist.accessible` | `scripts/tests/test_audience_origin.py:770` | `AssertionError: 'absent' != 'ok'` |
+| `test_no_audience_origin_label_reaches_the_tree` | `scripts/tests/test_audience_origin.py:760` | `AssertionError: Lists differ`, two entries `surface-absent` for the same two surfaces |
+| `test_the_command_line_check_passes_on_the_tree` | `scripts/tests/test_audience_origin.py:890` | `AssertionError: 1 != 0`, `extraction: 2 finding(s)`, the same two surfaces |
