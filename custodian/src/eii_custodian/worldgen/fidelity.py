@@ -16,6 +16,7 @@ from eii_custodian.mobility.cache_admission import HourlyShapeWeatherDeclaration
 from eii_custodian.mobility.declarations import MovementDeclaration
 from eii_custodian.mobility.year_declarations import (
     HealthPresenceDeclaration,
+    MunicipalShareDeclaration,
     VisitorMonthDeclaration,
 )
 from eii_custodian.worldgen.calibration import fit
@@ -130,6 +131,7 @@ def prepare_fidelity(
     weather_snapshot_sha256: str = "",
     visitor_months: VisitorMonthDeclaration | None = None,
     health_presence: HealthPresenceDeclaration | None = None,
+    visitor_municipal_shares: MunicipalShareDeclaration | None = None,
 ) -> FrozenFidelity:
     specifications = freeze_specs(
         root, run_commit, tuple(sorted(set(names) | set(SPEC_PATHS)))
@@ -143,6 +145,7 @@ def prepare_fidelity(
         weather_snapshot_sha256=weather_snapshot_sha256,
         visitor_months=visitor_months,
         health_presence=health_presence,
+        visitor_municipal_shares=visitor_municipal_shares,
     )
     return FrozenFidelity(specifications, plan, _declaration_hash(plan))
 

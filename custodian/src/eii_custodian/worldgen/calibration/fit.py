@@ -33,8 +33,10 @@ from eii_custodian.mobility.models import MobilityRefusal
 from eii_custodian.mobility.models import SourceChain as MovementSourceChain
 from eii_custodian.mobility.year_declarations import (
     HealthPresenceDeclaration,
+    MunicipalShareDeclaration,
     VisitorMonthDeclaration,
     health_presence_outcome,
+    municipal_share_outcome,
     visitor_month_outcome,
 )
 from eii_custodian.worldgen.calibration.further import (
@@ -582,6 +584,7 @@ class FitPlan:
     weather_snapshot_sha256: str = ""
     visitor_months: VisitorMonthDeclaration | None = None
     health_presence: HealthPresenceDeclaration | None = None
+    visitor_municipal_shares: MunicipalShareDeclaration | None = None
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -911,6 +914,7 @@ def prepare_fit(
     weather_snapshot_sha256: str = "",
     visitor_months: VisitorMonthDeclaration | None = None,
     health_presence: HealthPresenceDeclaration | None = None,
+    visitor_municipal_shares: MunicipalShareDeclaration | None = None,
 ) -> FitPlan:
     """Bind every specification before candidate values are accessible."""
     if type(roster) is not tuple or roster != load_roster():
@@ -962,6 +966,11 @@ def prepare_fit(
         and type(health_presence) is not HealthPresenceDeclaration
     ):
         raise CalibrationFitError("FIT_SPEC_MISSING")
+    if (
+        visitor_municipal_shares is not None
+        and type(visitor_municipal_shares) is not MunicipalShareDeclaration
+    ):
+        raise CalibrationFitError("FIT_SPEC_MISSING")
     return FitPlan(
         roster,
         shares,
@@ -972,6 +981,7 @@ def prepare_fit(
         weather_snapshot_sha256,
         visitor_months,
         health_presence,
+        visitor_municipal_shares,
     )
 
 
@@ -1478,6 +1488,7 @@ class FitInputs:
     attached: AttachedEvidence | None = None
     visitor_months: VisitorMonthDeclaration | None = None
     health_presence: HealthPresenceDeclaration | None = None
+    visitor_municipal_shares: MunicipalShareDeclaration | None = None
 
 
 def evaluate_fit(
@@ -1504,6 +1515,7 @@ def evaluate_fit(
             weather_snapshot_sha256=plan.weather_snapshot_sha256,
             visitor_months=plan.visitor_months,
             health_presence=plan.health_presence,
+            visitor_municipal_shares=plan.visitor_municipal_shares,
         ):
             raise CalibrationFitError("FIT_SPEC_MISSING")
         if tuple(d for d, _values in inputs.movement) != plan.movement:
@@ -1513,6 +1525,8 @@ def evaluate_fit(
         if inputs.visitor_months != plan.visitor_months:
             raise CalibrationFitError("FIT_SPEC_MISSING")
         if inputs.health_presence != plan.health_presence:
+            raise CalibrationFitError("FIT_SPEC_MISSING")
+        if inputs.visitor_municipal_shares != plan.visitor_municipal_shares:
             raise CalibrationFitError("FIT_SPEC_MISSING")
         draw_state = inputs.further.gender if inputs.further is not None else None
         gender_result = "NOT_DRAWN"
@@ -1611,6 +1625,8 @@ def evaluate_fit(
             results["F19"] = [visitor_month_outcome(inputs.visitor_months)]
         if inputs.health_presence is not None:
             results["X1"] = [health_presence_outcome(inputs.health_presence)]
+        if inputs.visitor_municipal_shares is not None:
+            results["F20"] = [municipal_share_outcome(inputs.visitor_municipal_shares)]
         results.setdefault("EMPLOYMENT_GENDER", [gender_result])
         checks, gaps = [], []
         for entry in plan.roster:

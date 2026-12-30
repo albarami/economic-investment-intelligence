@@ -1,4 +1,4 @@
-"""F19 and X1 declarations, using invented visitor inputs only."""
+"""F19, F20 and X1 declarations, using invented visitor inputs only."""
 
 from dataclasses import FrozenInstanceError, asdict, fields, replace
 from fractions import Fraction
@@ -9,32 +9,42 @@ import yaml
 from custodian.tests.repository_root import repository_root
 from custodian.tests.visitor_fixtures import (
     HEALTH_SOURCE,
+    HOTEL_SOURCE,
     MONTH_NAMES,
     MUSEUM_SOURCE,
     chain_for,
+    frame_for,
     health_raw,
+    hotel_rows,
     lineage,
     museum_raw,
+    occupancy_chain,
+    places_for,
     write_manifest,
 )
 from hypothesis import given
 from hypothesis import strategies as st
 
-from eii_custodian.mobility.models import MobilityRefusal, SourceChain
+from eii_custodian.mobility.models import S1_UNWRITTEN, MobilityRefusal, SourceChain
 from eii_custodian.mobility.visitors import (
     HealthZones,
     MonthShape,
+    VisitorLevels,
     health_visits_by_zone,
     load_scorecard,
     month_shape,
     simulated_month_shape,
+    visitor_levels,
 )
 from eii_custodian.mobility.year_declarations import (
     HealthPresenceDeclaration,
+    MunicipalShareDeclaration,
     VisitorMonthDeclaration,
     declare_health_presence,
+    declare_municipal_shares,
     declare_visitor_month_shape,
     health_presence_outcome,
+    municipal_share_outcome,
     visitor_month_outcome,
 )
 from eii_custodian.worldgen.calibration import fit
@@ -517,3 +527,280 @@ def test_the_plan_takes_the_right_type_alone(declared, name) -> None:
     for wrong in (True, declared[other]):
         with pytest.raises(fit.CalibrationFitError, match=r"^FIT_SPEC_MISSING$"):
             fit.prepare_fit(fit.load_roster(), **{name: wrong})
+
+
+MUNICIPAL_FIELDS = (
+    "name",
+    "source_id",
+    "publisher",
+    "dataset",
+    "licence",
+    "retrieval_date",
+    "sha256",
+    "digests",
+    "period",
+    "method",
+    "version",
+    "numerator",
+    "comparison",
+    "denominator",
+    "population",
+    "municipality_count",
+    "units",
+    "estimator",
+)
+
+
+@pytest.fixture(scope="module")
+def municipal_input(tmp_path_factory) -> tuple[VisitorLevels, SourceChain]:
+    manifest = tmp_path_factory.mktemp("invented-municipal") / "manifest.yaml"
+    write_manifest(manifest, years=YEARS)
+    chain = chain_for(hotel_rows(), HOTEL_SOURCE)
+    levels = visitor_levels(
+        chain,
+        occupancy_chain("1/3"),
+        manifest,
+        frame_for(),
+        places_for(),
+        refused_keys=S1_UNWRITTEN
+        - {
+            "mob.rooms_per_hotel_facility",
+            "mob.guests_per_occupied_room",
+        },
+        venue_keys=frozenset(),
+    )
+    return levels, chain
+
+
+def test_municipal_declaration_words_and_lineage(municipal_input) -> None:
+    levels, chain = municipal_input
+    declaration = declare_municipal_shares(levels, chain, "2024")
+    row = _roster("F20")
+    assert type(declaration) is MunicipalShareDeclaration
+    assert declaration.name == row["required_declaration"][0]
+    _assert_source(declaration, chain)
+    assert declaration.digests == levels.digests
+    assert declaration.period == "2024"
+    for name in ("method", "version", "denominator", "units", "estimator"):
+        assert getattr(declaration, name) == row[name]
+    assert declaration.numerator == (
+        "hotel and hotel-apartment facilities in each municipality"
+    )
+    assert declaration.comparison == (
+        "simulated mean daily visitors in each municipality, summed over allocated cells"
+    )
+    assert declaration.population == (
+        "municipalities in the level allocation, including those without lodging "
+        "places that use all their public places; both shares use only this same "
+        "set, with public facilities and simulated visitors each summed over it"
+    )
+    assert declaration.municipality_count == len(levels.supply_shares) == 3
+    # The fallback municipality remains in both denominators.
+    assert levels.fallback_codes == ("muni-east",)
+    assert "muni-east" in dict(levels.supply_shares)
+    assert "muni-east" in dict(levels.simulated_shares)
+    assert municipal_share_outcome(declaration) == "MISSING_INPUT"
+    with pytest.raises(FrozenInstanceError):
+        declaration.period = "2023"
+
+
+def test_municipal_field_inventory_is_exhaustive() -> None:
+    assert (
+        tuple(field.name for field in fields(MunicipalShareDeclaration))
+        == MUNICIPAL_FIELDS
+    )
+
+
+@pytest.mark.parametrize("name", MUNICIPAL_FIELDS)
+def test_each_municipal_field_is_required(municipal_input, name) -> None:
+    declaration = declare_municipal_shares(*municipal_input, "2024")
+    value = getattr(declaration, name)
+    empty = () if isinstance(value, tuple) else 0 if isinstance(value, int) else ""
+    assert (
+        municipal_share_outcome(replace(declaration, **{name: empty}))
+        == "MISSING_DECLARATIONS"
+    )
+
+
+@pytest.mark.parametrize("value", [None, {}, "", object()])
+def test_wrong_municipal_outcome_type_is_missing(value) -> None:
+    assert municipal_share_outcome(value) == "MISSING_DECLARATIONS"
+
+
+@pytest.mark.parametrize("name", ["name", "source_id"])
+def test_wrong_municipal_identity_is_spec_missing(municipal_input, name) -> None:
+    declaration = declare_municipal_shares(*municipal_input, "2024")
+    assert (
+        municipal_share_outcome(replace(declaration, **{name: "wrong"}))
+        == "FIT_SPEC_MISSING"
+    )
+
+
+@pytest.mark.parametrize("position", [0, 1, 2])
+@pytest.mark.parametrize("wrong", [None, True, {}, 2024])
+def test_municipal_wrong_type_is_refused(municipal_input, position, wrong) -> None:
+    arguments = [*municipal_input, "2024"]
+    arguments[position] = wrong
+    with pytest.raises(MobilityRefusal, match=r"^missing_calibration$"):
+        declare_municipal_shares(*arguments)
+
+
+@pytest.mark.parametrize("position", [0, 1])
+def test_municipal_impostor_type_is_refused(municipal_input, position) -> None:
+    arguments = [*municipal_input, "2024"]
+    value = arguments[position]
+    other_type = type("InventedImpostor", (type(value),), {})
+    arguments[position] = other_type(**vars(value))
+    with pytest.raises(MobilityRefusal, match=r"^missing_calibration$"):
+        declare_municipal_shares(*arguments)
+
+
+def test_municipal_changed_chain_digest_is_refused(municipal_input) -> None:
+    levels, chain = municipal_input
+    with pytest.raises(MobilityRefusal, match=r"^source_hash$"):
+        declare_municipal_shares(levels, replace(chain, sha256="cd" * 32), "2024")
+
+
+def test_municipal_no_municipalities_is_refused(municipal_input) -> None:
+    levels, chain = municipal_input
+    with pytest.raises(MobilityRefusal, match=r"^missing_calibration$"):
+        declare_municipal_shares(
+            replace(levels, supply_shares=(), simulated_shares=()), chain, "2024"
+        )
+
+
+@pytest.mark.parametrize("side", ["supply_shares", "simulated_shares"])
+@pytest.mark.parametrize("change", ["short", "renamed", "reordered"])
+def test_municipal_different_lists_are_refused(municipal_input, side, change) -> None:
+    levels, chain = municipal_input
+    original = getattr(levels, side)
+    different = {
+        "short": original[:-1],
+        "renamed": (("invented-different", original[0][1]), *original[1:]),
+        "reordered": original[::-1],
+    }[change]
+    with pytest.raises(MobilityRefusal, match=r"^missing_calibration$"):
+        declare_municipal_shares(replace(levels, **{side: different}), chain, "2024")
+
+
+@pytest.mark.parametrize(
+    "period", ["", "2024-01", "2024-01-01", "annual", "202", "20245"]
+)
+def test_municipal_nonannual_period_is_refused(municipal_input, period) -> None:
+    with pytest.raises(MobilityRefusal, match=r"^not_annual$"):
+        declare_municipal_shares(*municipal_input, period)
+
+
+def test_municipal_period_impostor_is_refused(municipal_input) -> None:
+    class InventedPeriod(str):
+        pass
+
+    with pytest.raises(MobilityRefusal, match=r"^missing_calibration$"):
+        declare_municipal_shares(*municipal_input, InventedPeriod("2024"))
+
+
+def test_municipal_text_has_no_codes_or_shares(municipal_input) -> None:
+    levels, chain = municipal_input
+    declaration = declare_municipal_shares(levels, chain, "2024")
+    text = repr(declaration)
+    for code, share in (*levels.supply_shares, *levels.simulated_shares):
+        assert code not in text
+        assert repr(share) not in text
+    assert (
+        not {"supply_shares", "simulated_shares", "payload", "fallback_codes"}
+        & asdict(declaration).keys()
+    )
+    changed = replace(
+        levels,
+        supply_shares=tuple(
+            (f"invented-{i}", Fraction(700 + i, 997)) for i in range(3)
+        ),
+        simulated_shares=tuple(
+            (f"invented-{i}", Fraction(900 + i, 991)) for i in range(3)
+        ),
+    )
+    assert declare_municipal_shares(changed, chain, "2024") == declaration
+
+
+@given(st.integers(min_value=1, max_value=20))
+def test_generated_municipality_counts_never_pass(municipal_input, count) -> None:
+    levels, chain = municipal_input
+    shares = tuple((f"invented-only-{i}", Fraction(1, count)) for i in range(count))
+    declaration = declare_municipal_shares(
+        replace(levels, supply_shares=shares, simulated_shares=shares), chain, "2024"
+    )
+    assert declaration.municipality_count == count
+    assert "invented-only" not in repr(declaration)
+    assert municipal_share_outcome(declaration) == "MISSING_INPUT"
+
+
+@pytest.fixture(scope="module")
+def municipal_declaration(municipal_input):
+    return declare_municipal_shares(*municipal_input, "2024")
+
+
+@pytest.mark.parametrize("fixed", [False, True])
+def test_the_fit_reads_municipal_declaration_as_one_gap(
+    municipal_declaration, fixed
+) -> None:
+    roster = fit.load_roster()
+    entry = next(row for row in roster if row.check_id == "F20")
+    handed = {"visitor_municipal_shares": municipal_declaration}
+    if fixed:
+        handed["fixed"] = (
+            fit.FixedEvidence("F20", (Fraction(1),), (Fraction(1),), declaration=entry),
+        )
+    summary = _summary(
+        fit.prepare_fit(roster, visitor_municipal_shares=municipal_declaration),
+        **handed,
+    )
+    assert [row for row in summary.gaps if row.check_id == "F20"] == [
+        fit.FitGapRow("F20", "MISSING_INPUT")
+    ]
+    assert "F20" not in {row.check_id for row in summary.checks}
+
+
+def test_the_fit_reads_each_empty_municipal_word(municipal_declaration) -> None:
+    short = replace(municipal_declaration, denominator="")
+    summary = _summary(
+        fit.prepare_fit(fit.load_roster(), visitor_municipal_shares=short),
+        visitor_municipal_shares=short,
+    )
+    assert fit.FitGapRow("F20", "MISSING_DECLARATIONS") in summary.gaps
+
+
+@pytest.mark.parametrize("other", [None, "different", True])
+def test_the_fit_refuses_another_municipal_declaration(
+    municipal_declaration, other
+) -> None:
+    if other == "different":
+        other = replace(municipal_declaration, period="2023")
+    plan = fit.prepare_fit(
+        fit.load_roster(), visitor_municipal_shares=municipal_declaration
+    )
+    with pytest.raises(fit.CalibrationFitError, match=r"^FIT_SPEC_MISSING$"):
+        _summary(plan, visitor_municipal_shares=other)
+
+
+def test_the_fit_refuses_a_late_municipal_declaration(municipal_declaration) -> None:
+    with pytest.raises(fit.CalibrationFitError, match=r"^FIT_SPEC_MISSING$"):
+        _summary(
+            fit.prepare_fit(fit.load_roster()),
+            visitor_municipal_shares=municipal_declaration,
+        )
+
+
+def test_the_plan_refuses_wrong_municipal_type(
+    visitor_input, municipal_declaration
+) -> None:
+    impostor = type("InventedImpostor", (MunicipalShareDeclaration,), {})(
+        **asdict(municipal_declaration)
+    )
+    assert municipal_share_outcome(impostor) == "MISSING_DECLARATIONS"
+    for wrong in (
+        True,
+        declare_visitor_month_shape(*visitor_input, YEARS, SIMULATED_YEAR),
+        impostor,
+    ):
+        with pytest.raises(fit.CalibrationFitError, match=r"^FIT_SPEC_MISSING$"):
+            fit.prepare_fit(fit.load_roster(), visitor_municipal_shares=wrong)

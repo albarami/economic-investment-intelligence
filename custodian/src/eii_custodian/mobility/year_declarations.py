@@ -1,15 +1,128 @@
-"""Written F19 and X1 declarations; custodian-only, no tolerance selection."""
+"""Written F19, F20 and X1 declarations; custodian-only, no tolerance selection."""
 
 from dataclasses import dataclass
 
 from eii_custodian.mobility.models import MobilityRefusal, SourceChain
-from eii_custodian.mobility.visitors import HealthZones, MonthShape
+from eii_custodian.mobility.visitors import (
+    HealthZones,
+    MonthShape,
+    VisitorLevels,
+    _year_text,
+)
 from eii_custodian.worldgen.employment.constants import FIT_MIN_SHAPE_ROWS
 
 MUSEUM_SOURCE_ID = (
     "visits_museum/visitors-of-museums-and-exhibition-by-month-and-museum"
 )
 HEALTH_SOURCE_ID = "visits_phcc/phcc-patient-visits-by-health-center-and-region"
+HOTEL_SOURCE_ID = "hotels_muni/hotels-and-hotel-apartments-by-municipality"
+
+
+@dataclass(frozen=True)
+class MunicipalShareDeclaration:
+    """F20 comparison metadata, without municipal labels or share values."""
+
+    name: str
+    source_id: str
+    publisher: str
+    dataset: str
+    licence: str
+    retrieval_date: str
+    sha256: str
+    digests: tuple[str, ...]
+    period: str
+    method: str
+    version: str
+    numerator: str
+    comparison: str
+    denominator: str
+    population: str
+    municipality_count: int
+    units: str
+    estimator: str
+
+
+def declare_municipal_shares(
+    levels: VisitorLevels, chain: SourceChain, period: str
+) -> MunicipalShareDeclaration:
+    """Record the allocated population, never municipal observations or a pass."""
+    if (
+        type(levels) is not VisitorLevels
+        or type(chain) is not SourceChain
+        or type(period) is not str
+    ):
+        raise MobilityRefusal("missing_calibration")
+    if chain.sha256 not in levels.digests:
+        raise MobilityRefusal("source_hash")
+    if not levels.supply_shares:
+        raise MobilityRefusal("missing_calibration")
+    if tuple(code for code, _ in levels.supply_shares) != tuple(
+        code for code, _ in levels.simulated_shares
+    ):
+        raise MobilityRefusal("missing_calibration")
+    if _year_text(period) is None:
+        raise MobilityRefusal("not_annual")
+    return MunicipalShareDeclaration(
+        name="inputs.visitor_municipal_shares",
+        source_id=chain.source_id,
+        publisher=chain.publisher,
+        dataset=chain.dataset,
+        licence=chain.licence,
+        retrieval_date=chain.retrieval_date,
+        sha256=chain.sha256,
+        digests=levels.digests,
+        period=period,
+        method="document05.section9.F20",
+        version="0062-r3",
+        numerator="hotel and hotel-apartment facilities in each municipality",
+        comparison=(
+            "simulated mean daily visitors in each municipality, summed over allocated cells"
+        ),
+        denominator="all_simulated_visitors",
+        population=(
+            "municipalities in the level allocation, including those without lodging "
+            "places that use all their public places; both shares use only this same "
+            "set, with public facilities and simulated visitors each summed over it"
+        ),
+        municipality_count=len(levels.supply_shares),
+        units="share",
+        estimator="exact",
+    )
+
+
+def municipal_share_outcome(declaration: object) -> str:
+    """Validate the written F20 handoff; self-read evidence is still absent."""
+    if type(declaration) is not MunicipalShareDeclaration:
+        return "MISSING_DECLARATIONS"
+    if not all(
+        (
+            declaration.name,
+            declaration.source_id,
+            declaration.publisher,
+            declaration.dataset,
+            declaration.licence,
+            declaration.retrieval_date,
+            declaration.sha256,
+            declaration.digests,
+            declaration.period,
+            declaration.method,
+            declaration.version,
+            declaration.numerator,
+            declaration.comparison,
+            declaration.denominator,
+            declaration.population,
+            declaration.municipality_count,
+            declaration.units,
+            declaration.estimator,
+        )
+    ):
+        return "MISSING_DECLARATIONS"
+    if (
+        declaration.name != "inputs.visitor_municipal_shares"
+        or declaration.source_id != HOTEL_SOURCE_ID
+    ):
+        return "FIT_SPEC_MISSING"
+    return "MISSING_INPUT"
 
 
 @dataclass(frozen=True)
