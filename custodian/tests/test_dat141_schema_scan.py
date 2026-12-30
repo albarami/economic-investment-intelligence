@@ -1492,6 +1492,15 @@ RECORD_FAMILIES = (
 )
 
 
+def _families(contracts: Path) -> set[str]:
+    """The first folder of every JSON contract that stands in a folder."""
+    return {
+        path.relative_to(contracts).parts[0]
+        for path in contracts.rglob("*.json")
+        if path.parent != contracts
+    }
+
+
 def _holes(
     contracts: Path, planted: Iterable[tuple[str, str, str]]
 ) -> tuple[list[str], list[str], list[str]]:
@@ -1499,7 +1508,7 @@ def _holes(
     there = {
         path.relative_to(contracts).as_posix()
         for family in RECORD_FAMILIES
-        for path in (contracts / family).rglob("*.schema.json")
+        for path in (contracts / family).rglob("*.json")
     }
     named = [
         relative
@@ -1513,8 +1522,7 @@ def _holes(
 def test_every_contract_of_a_record_has_a_planted_field() -> None:
     """No worker, residence or company contract is missing from the planted cases."""
     contracts = REPO / "contracts"
-    folders = {path.parent.name for path in contracts.glob("*/*.schema.json")}
-    assert folders - {"mobility.v1", "release.v1"} == set(RECORD_FAMILIES)
+    assert _families(contracts) - {"mobility.v1", "release.v1"} == set(RECORD_FAMILIES)
     missing, unexpected, repeated = _holes(contracts, PLANTED_CONTRACT_FIELDS)
     assert missing == []
     assert unexpected == []
@@ -1533,6 +1541,22 @@ def test_a_hole_is_seen_when_the_number_of_cases_stays_the_same(tmp_path: Path) 
     assert _holes(root, (second, second, *rest)) == ([first[0]], [], [second[0]])
     (root / first[0]).unlink()
     assert _holes(root, (first, second, *rest)) == ([], [first[0]], [])
+
+
+def test_no_contract_escapes_by_its_name_or_its_depth(tmp_path: Path) -> None:
+    """A plain .json file, a deeper folder and a new family are all seen."""
+    root = _copy_contracts(tmp_path)
+    assert _families(root) == {*RECORD_FAMILIES, "mobility.v1", "release.v1"}
+    for relative in ("wages.v1/pay_slip.json", "wages.v1/more/pay_slip.schema.json"):
+        path = root / relative
+        path.parent.mkdir(exist_ok=True)
+        shutil.copyfile(root / "wages.v1/salary_file.schema.json", path)
+        assert _holes(root, PLANTED_CONTRACT_FIELDS) == ([relative], [], [])
+        path.unlink()
+    path = root / "pensions.v1/more/pension.json"
+    path.parent.mkdir(parents=True)
+    shutil.copyfile(root / "wages.v1/salary_file.schema.json", path)
+    assert _families(root) - _families(REPO / "contracts") == {"pensions.v1"}
 
 
 @pytest.mark.parametrize(
