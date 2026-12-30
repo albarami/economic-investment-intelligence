@@ -10,6 +10,7 @@ import pytest
 from custodian.tests.repository_root import repository_root
 from custodian.tests.test_worldgen_register import read
 
+from eii_custodian.conformance.schema_check import load_schema
 from eii_custodian.worldgen.calibration.values import (
     CalibrationTable,
     CompanyCell,
@@ -175,6 +176,22 @@ def test_forbidden_stock_fields(tmp_path, field):
     }
     with pytest.raises(ValueError, match="stock_schema"):
         validate_stock(({**result.stock[0], field: "SYN-forbidden"},), register_keys)
+
+
+def test_every_other_sector_of_the_contract_is_refused(tmp_path):
+    result = build_december_stock(
+        *stock_inputs(tmp_path), seed="SYN-seed", destination=tmp_path / "out"
+    )
+    register_keys = {
+        row["establishment_id"]: row["registration_number"] for row in result.stock
+    }
+    schema = load_schema("employment.v1", "employment_spell")
+    sectors = set(schema["properties"]["employer_sector"]["enum"]) - {"private"}
+    assert {"government_department", "government_company", "domestic"} <= sectors
+    for sector in sorted(sectors):
+        row = {**result.stock[0], "employer_sector": sector}
+        with pytest.raises(ValueError, match=r"^non_private_sector$"):
+            validate_stock((row,), register_keys)
 
 
 @pytest.mark.parametrize(

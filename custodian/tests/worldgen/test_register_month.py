@@ -358,3 +358,30 @@ def test_month_twenty_thousand_membership(
     with (args[4] / "legal_entity.csv").open(encoding="utf-8") as handle:
         assert len(list(csv.DictReader(handle))) == 19999
     assert not args[5].exists()
+
+
+def test_undated_company_count_reaches_the_generated_month_report(
+    tmp_path: Path,
+) -> None:
+    rows = month_rows(tmp_path, later=False, unresolved=0)
+    undated = {rows[0].key, rows[1].key, rows[-1].key}
+    rows = tuple(
+        replace(
+            row,
+            registration_issue_date=None if row.key in undated else "2024-05-01",
+        )
+        for row in rows
+    )
+    folder = tmp_path / "undated"
+    folder.mkdir()
+    args = list(month_args(folder, rows))
+    assert {row.source for row in rows if row.key in undated} == {
+        "biz_register",
+        "fc_register",
+    }
+    args[0] = replace(args[0], counts={**args[0].counts, "no_date": 3})
+    result = _write(args)
+    assert result.report.verdict == "pass", result.report.text()
+    assert result.counts["no_date"] == 3
+    coverage = json.loads((args[5] / "coverage.json").read_bytes())
+    assert "3 companies without a registration date." in coverage["known_gaps"]

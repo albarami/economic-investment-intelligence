@@ -732,6 +732,16 @@ def test_t17_spells_that_leave_the_counts_refuse() -> None:
     assert code(swapped(alone, replace(alone, row=waited))) == "person_months"
 
 
+def test_t17_one_month_after_the_cancellation_is_too_late() -> None:
+    december, companies = world(300)
+    base = derive_spells(december, companies, DEFAULT, GROUPS, seed=SEED)
+    lasting = next(spell for spell in base.spells if spell.last is None)
+    employer = lasting.row["establishment_id"]
+    cancelled = {**companies, employer: replace(companies[employer], last=23)}
+    with pytest.raises(WorldRefusal, match=r"^spell_after_cancellation$"):
+        check_spells(base, december, cancelled)
+
+
 @pytest.mark.parametrize(
     "field,value,reason",
     [
