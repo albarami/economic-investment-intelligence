@@ -1043,7 +1043,7 @@ def _pay_selection(tmp_path: Path, order: tuple[str, ...], **changes):
 def test_a_private_mean_stays_beside_the_public_one_as_an_unjudged_check(
     tmp_path: Path, order: tuple[str, str]
 ) -> None:
-    """Decision 0040 item 5: the private figure cross-checks and never leads."""
+    """Decision 0040: the private mean is kept for a later comparison, never leads."""
     result = _pay_selection(tmp_path, order)
     kept = {
         (item.public.source_id, item.public.activity, item.public.value): (
@@ -1076,6 +1076,26 @@ def test_a_private_mean_stays_beside_the_public_one_as_an_unjudged_check(
             item.public.period,
             item.public.population,
         )
+
+
+@pytest.mark.parametrize(
+    "order", [("wage_occ", "wage_act"), ("wage_act", "wage_occ")], ids="-".join
+)
+def test_two_public_means_on_one_private_activity_keep_a_pair_each(
+    tmp_path: Path, order: tuple[str, str]
+) -> None:
+    both = PayMap(True, {"occ_a": "A", "act_b": "A"}, frozenset({"A", "B", "C"}))
+    result = _pay_selection(tmp_path, order, pay_map=both)
+    assert [
+        (item.public.source_id, item.private.activity, item.private.value)
+        for item in result.checks
+    ] == [(name, "A", Decimal(99)) for name in order]
+    assert _means(result) == [
+        (_PRIVATE, "salary_spread", "B", Decimal(88)),
+        (_PRIVATE, "salary_spread", "C", Decimal(77)),
+        ("public", "wage_act", "act_b", Decimal(45)),
+        ("public", "wage_occ", "occ_a", Decimal("17.5")),
+    ]
 
 
 def test_a_private_mean_without_a_public_one_is_an_anchor_and_no_check(
