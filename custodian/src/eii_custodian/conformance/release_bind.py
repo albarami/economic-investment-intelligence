@@ -6,7 +6,7 @@ import re
 from decimal import Decimal, InvalidOperation
 from typing import Literal
 
-from eii_core.manifest import by_name, canonical_json, engine_versions_reason
+from eii_core.manifest import by_name, engine_versions_reason
 from eii_core.source_chain import SOURCE_KEYS
 from eii_custodian.conformance.constants import SUPPRESSION_CODES
 from eii_custodian.conformance.marker import MARKER_KEYS
@@ -18,7 +18,6 @@ from eii_custodian.conformance.release_tables import (
     REGISTRY,
     ReleaseColumn,
     physical_type,
-    schema_column,
     schema_document,
 )
 from eii_custodian.conformance.schema_check import normalise_parquet_type
@@ -35,11 +34,9 @@ def canonical(value: object) -> str:
 
 def schema_sha256(name: str) -> str:
     """SHA-256 of the DAT-82 column list for one registry table."""
-    return _schema_digest(schema_document(REGISTRY[name]))
-
-
-def _schema_digest(columns: list[Json]) -> str:
-    return hashlib.sha256(canonical_json(columns).encode("utf-8")).hexdigest()
+    return hashlib.sha256(
+        canonical(schema_document(REGISTRY[name])).encode("utf-8")
+    ).hexdigest()
 
 
 def release_id_of(document: Json) -> str:
@@ -305,7 +302,9 @@ def file_schema_sha256(
     name: str, header: tuple[str, ...], physical: tuple[str, ...]
 ) -> str:
     """SHA-256 of the file's own ordered header and physical types (DAT-82)."""
-    return _schema_digest(_file_document(name, header, physical))
+    return hashlib.sha256(
+        canonical(_file_document(name, header, physical)).encode("utf-8")
+    ).hexdigest()
 
 
 def compare_file_schema(
@@ -328,16 +327,23 @@ def compare_file_schema(
 
 def _file_document(
     name: str, header: tuple[str, ...], physical: tuple[str, ...]
-) -> list[Json]:
+) -> dict[str, object]:
     table = REGISTRY.get(name)
     known = {column.name: column for column in table.columns} if table else {}
-    columns = []
+    columns: list[dict[str, object]] = []
     for column_name, declared in zip(header, physical, strict=False):
         column = known.get(column_name)
         logical = _logical_from_file(column, declared)
-        nullable = column is None or column.null != "never"
-        columns.append(schema_column(column_name, logical, nullable))
-    return columns
+        item: dict[str, object] = {
+            "name": column_name,
+            "null": "N" if column is not None and column.null == "never" else "Y",
+            "type": logical,
+        }
+        if logical == "geometry":
+            item["geometry_type"] = "Geometry"
+            item["srid"] = 4326
+        columns.append(item)
+    return {"columns": columns}
 
 
 def _logical_from_file(column: ReleaseColumn | None, declared: str) -> str:

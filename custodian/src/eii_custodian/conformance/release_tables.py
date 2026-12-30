@@ -188,29 +188,20 @@ def physical_type(logical: str) -> str:
     return "VARCHAR"
 
 
-def schema_column(name: str, logical: str, nullable: bool) -> dict[str, object]:
-    """One DAT-82 field, retaining even unresolved section 7.3 type names.
-
-    Section 7.3 defines Cnt as an int. The registry also names types outside
-    the core writer's vocabulary (e.g. "number"). Keep those differences
-    visible in the hash instead of guessing a writer type or decimal scale.
-    """
-    item: dict[str, object] = {
-        "name": name,
-        "logical_type": "int" if logical == "cnt" else logical,
-        "nullable": nullable,
-    }
-    if logical == "geometry":
-        item.update(geometry_type="Geometry", srid=4326)
-    return item
-
-
-def schema_document(table: ReleaseTable) -> list[dict[str, object]]:
-    """The ordered registry declaration in the manifest's DAT-82 form."""
-    return [
-        schema_column(column.name, column.logical, column.null != "never")
-        for column in table.columns
-    ]
+def schema_document(table: ReleaseTable) -> dict[str, object]:
+    """Canonical column list hashed as schema_sha256 (DAT-82)."""
+    columns: list[dict[str, object]] = []
+    for column in table.columns:
+        item: dict[str, object] = {
+            "name": column.name,
+            "null": "N" if column.null == "never" else "Y",
+            "type": column.logical,
+        }
+        if column.logical == "geometry":
+            item["geometry_type"] = "Geometry"
+            item["srid"] = 4326
+        columns.append(item)
+    return {"columns": columns}
 
 
 def _manifest_fields(document: Json, tally: Tally | None = None) -> bool:

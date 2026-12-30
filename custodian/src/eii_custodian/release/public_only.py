@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 import shutil
 from collections.abc import Mapping, Sequence
@@ -301,8 +300,7 @@ def _write_parquet(path: Path, table: TableWrite, schema_text: str) -> None:
     connection = duckdb.connect()
     try:
         connection.execute(_utc_statement())
-        columns = table.columns
-        quoted, create_table = _create_table_sql(table.name, columns)
+        quoted, create_table = _create_table_sql(table.name, table.columns)
         connection.execute(create_table)
         if table.rows:
             if _plain_table(connection, table):
@@ -318,7 +316,7 @@ def _write_parquet(path: Path, table: TableWrite, schema_text: str) -> None:
                         insert,
                         [row[column.name] for column in table.columns],
                     )
-        _copy_table(connection, quoted, path, schema_text, columns)
+        connection.execute(_copy_sql(quoted, path, schema_text))
     finally:
         connection.close()
 
@@ -477,7 +475,7 @@ def _write_spooled_parquet(
         connection.execute(create_table)
         if _spool_has_row(spool):
             _load_spool(connection, quoted, columns, spool)
-        _copy_table(connection, quoted, path, schema_text, columns, extra=copy_extra)
+        connection.execute(_copy_sql(quoted, path, schema_text, extra=copy_extra))
     finally:
         connection.close()
 
@@ -568,90 +566,11 @@ def _projection(column: ColumnSpec) -> str:
     return quoted
 
 
-# In the pinned writer's compact Parquet footer, our schema value is followed
-# by STOP, the binary key "geo", then a length-prefixed binary JSON value.
-# Anchor there so neither data nor a statistic containing similar text can match.
-_ENGINE_GEO = re.compile(
-    rb"\x00\x18\x03geo\x18[\x80-\xff]*[\x00-\x7f]"
-    rb'({"version":"(1\.0\.0)","primary_column":[^\x00]+})\x00'
-)
-
-
-def _finish_geo(
-    path: Path, schema_text: str, names: list[str]
-) -> dict[str, Any] | None:
-    """Finish a populated footer in place or return the incomplete column map.
-
-    DuckDB 2.0 computes kinds and bounds from the actual WKB. Its 1.0.0
-    version field has exactly the width of 1.1.0. Change only those bytes
-    in the newly created file, before hashing it or publishing anything.
-    """
-    with path.open("r+b") as target:
-        target.seek(-8, 2)
-        size = int.from_bytes(target.read(4), "little")
-        start = target.seek(-8 - size, 2)
-        footer = target.read(size)
-        schema = schema_text.encode()
-        match = _ENGINE_GEO.match(footer, footer.rindex(schema) + len(schema))
-        if match is None:
-            return {}
-        specs: dict[str, Any] = json.loads(match[1])["columns"]
-        if set(specs) != set(names):
-            return specs
-        target.seek(start + match.start(2))
-        target.write(b"1.1.0")
-        return None
-
-
-def _copy_table(
-    connection: Any,
-    quoted: str,
-    path: Path,
-    schema_text: str,
-    columns: tuple[ColumnSpec, ...],
-    **options: str,
-) -> None:
-    """Write GeoParquet 1.1 for both the in-memory and the spooled writer."""
-    connection.execute(_copy_sql(quoted, path, schema_text, **options))
-    names = [column.name for column in columns if column.logical_type == "geometry"]
-    if not names:
-        return
-    specs = _finish_geo(path, schema_text, names)
-    if specs is None:
-        return
-    # DuckDB omits all-null columns, including those of a zero-row table.
-    # Check each absence against the staged values before supplying an empty
-    # type list. Copy as WKB so the engine cannot emit a second geo key.
-    checks = ", ".join(f"count({_quote(name)})" for name in names)
-    counts = connection.execute(f"SELECT {checks} FROM {quoted}").fetchone()
-    populated = {name for name, count in zip(names, counts, strict=True) if count}
-    if set(specs) != populated:
-        raise WriterRefusal("column_mismatch")
-    for name in names:
-        specs.setdefault(name, {"encoding": "WKB", "geometry_types": []})
-    geo = json.dumps(
-        {"version": "1.1.0", "primary_column": names[0], "columns": specs},
-        separators=(",", ":"),
-        allow_nan=False,
+def _copy_sql(quoted: str, path: Path, schema_text: str, *, extra: str = "") -> str:
+    """Today's Parquet ``COPY``, plus ``extra`` only for the option plant."""
+    options = (
+        f"FORMAT PARQUET, KV_METADATA {{{_SCHEMA_KEY}: {_sql_literal(schema_text)}}}"
     )
-    wkb = ", ".join(f"ST_AsWKB({_quote(name)}) AS {_quote(name)}" for name in names)
-    source = f"(SELECT * REPLACE ({wkb}) FROM {quoted})"
-    connection.execute(_copy_sql(source, path, schema_text, geo, **options))
-
-
-def _copy_sql(
-    quoted: str,
-    path: Path,
-    schema_text: str,
-    geo: str | None = None,
-    *,
-    extra: str = "",
-) -> str:
-    """The engine COPY, plus extra options only for the option plant."""
-    metadata = f"{_SCHEMA_KEY}: {_sql_literal(schema_text)}"
-    if geo is not None:
-        metadata += f", geo: {_sql_literal(geo)}"
-    options = f"FORMAT PARQUET, KV_METADATA {{{metadata}}}"
     if extra != "":
         options = f"{options}, {extra}"
     return f"COPY {quoted} TO {_sql_literal(str(path))} ({options})"

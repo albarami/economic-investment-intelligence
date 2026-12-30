@@ -58,7 +58,7 @@ def _has_geometry(name):
 
 
 def _polygon_specimen(name, source, target):
-    """Separate 1.1 specimen, made without the footer code of the Public writer.
+    """Separate 1.1 specimen. The Public writer emits 1.0 (see test_t2_public_footer).
 
     The builders' default geometry metadata describes a Point. Declare the Polygon
     explicitly and carry the writer's actual WKB and every other cell across.
@@ -212,24 +212,24 @@ def test_t3_drawn_round_trip(template, tmp_path_factory, rows):
 
 
 def test_t2_public_footer(written, tmp_path):
-    """Unmodified writer output reads exactly and passes the 1.1 footer check."""
+    """Unmodified writer output reads exactly but fails the 1.1 footer check."""
     specimen, public, rows = written
     other = shutil.copytree(specimen, tmp_path / "writer-footer")
     document = _manifest(other)
     item = _entry(document, "pub_parcel")
     path = public / item["file"]
     geo = json.loads(parquet_kv(path)["geo"])
-    assert geo["version"] == "1.1.0"
+    assert geo["version"] == "1.0.0"
     assert geo["columns"]["geometry"]["encoding"] == "WKB"
     shutil.copyfile(path, other / item["file"])
     item["sha256"] = sha256_file(path)
     _save(other, document)
     assert_exact(_read(other, "pub_parcel"), text_rows(rows["shape"]))
-    assert release_pairs(other) == set()
+    assert release_pairs(other) == {("DAT-82", "GEOMETRY_ENCODING")}
 
 
 def test_t2_schema_encodings(written, tmp_path):
-    """The writer and the checker hash one form of the schema document."""
+    """Even with identical bytes the checker hashes a different schema document."""
     specimen, public, _ = written
     other = shutil.copytree(specimen, tmp_path / "writer-schema")
     document = _manifest(other)
@@ -238,9 +238,8 @@ def test_t2_schema_encodings(written, tmp_path):
     target = _entry(document, table)
     source = _entry(_manifest(public), table)
     assert source["sha256"] == target["sha256"]
-    assert source["schema_sha256"] == target["schema_sha256"]
-    assert release_pairs(other) == set()
-    target["schema_sha256"] = "0" * len(source["schema_sha256"])
+    assert source["schema_sha256"] != target["schema_sha256"]
+    target["schema_sha256"] = source["schema_sha256"]
     _save(other, document)
     assert release_pairs(other) == {("DAT-82", "SCHEMA_SHA")}
 
