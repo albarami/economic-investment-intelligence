@@ -51,7 +51,7 @@ def _loaded() -> Loaded:
 
 def test_resolve_missing_month() -> None:
     """Survivors 41-42: an unrepresented month has no employer match."""
-    assert _resolve(E_A, "2026-02", {}, {}) is None
+    assert _resolve(E_A, "2026-02", {}, {}, frozenset()) is None
 
 
 def test_spell_optional_fields_default_to_empty() -> None:

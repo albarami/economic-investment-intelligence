@@ -10,6 +10,7 @@ from feed_builders import presence_row
 from linkage_fixtures import (
     E_A,
     E_B,
+    E_C,
     G_ONE,
     INVENTED_LINK_KEY,
     L_ONE,
@@ -58,6 +59,76 @@ def test_dat01_tst31_ambiguous_registration_writes_no_table(tmp_path: Path) -> N
     )
     reason = _refuse(tmp_path, bundles, shown_months(("2026-01",)))
     assert reason == "AMBIGUOUS_REGISTRATION"
+
+
+@pytest.mark.parametrize(
+    "lost,column,value",
+    [
+        ({E_C}, "registration_number", "N/A"),
+        ({E_C}, "registration_number", ""),
+        ({E_B}, "registration_number", "N/A"),
+        ({E_B, E_C}, "registration_number", "N/A"),
+        ({E_C}, "establishment_id", "N/A"),
+    ],
+)
+def test_dat01_a_rejected_member_still_makes_the_entity_ambiguous(
+    tmp_path: Path, lost: set[str], column: str, value: str
+) -> None:
+    """DAT-01: a member that intake rejects does not leave an entity of one."""
+    legal, sites, activities = register_rows(("2026-01",))
+    for row in sites:
+        if row["establishment_id"] in lost:
+            row[column] = value
+    bundles = write_feeds(
+        tmp_path / "in",
+        legal=legal,
+        sites=sites,
+        activities=activities,
+        spells=[spell("2026-01", P_STAYER, E_B)],
+        files=[salary_file(1, L_TWO, "2026-01", "3000.00", "1")],
+        records=[salary_record(1, "1", P_STAYER)],
+        homes=[residence("2026-01", P_STAYER, "43")],
+        period="2026-01/2026-01",
+    )
+    reason = _refuse(tmp_path, bundles, shown_months(("2026-01",)))
+    assert reason == "AMBIGUOUS_REGISTRATION"
+
+
+def test_dat01_a_shared_entity_is_ambiguous_in_its_own_month_only(
+    tmp_path: Path,
+) -> None:
+    """DAT-01: two members in January do not refuse the one of February."""
+    months = ("2026-01", "2026-02")
+    legal, sites, activities = register_rows(months)
+    kept = []
+    for row in sites:
+        if row["establishment_id"] == E_C:
+            if row["as_of_date"].startswith("2026-02"):
+                continue
+            row["registration_number"] = "N/A"
+        kept.append(row)
+    bundles = write_feeds(
+        tmp_path / "in",
+        legal=legal,
+        sites=kept,
+        activities=activities,
+        spells=[spell("2026-02", P_STAYER, E_B)],
+        files=[salary_file(1, L_TWO, "2026-02", "3000.00", "1")],
+        records=[salary_record(1, "1", P_STAYER)],
+        homes=[residence("2026-02", P_STAYER, "43")],
+        period="2026-01/2026-02",
+    )
+    report = link(
+        bundles,
+        shown_months(months),
+        INVENTED_LINK_KEY,
+        tmp_path / "out",
+        WORKER_NATIONALITIES,
+    )
+    text = (tmp_path / "out" / "linked_job_month.csv").read_text(encoding="utf-8")
+    assert keyed_token(INVENTED_LINK_KEY, "establishment", E_B) in text
+    assert report.linked_job_months == 1
+    assert report.rejected_identifiers == 1
 
 
 def test_dat01_legal_entity_of_one_establishment_links(tmp_path: Path) -> None:

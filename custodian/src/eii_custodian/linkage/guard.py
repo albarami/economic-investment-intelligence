@@ -10,9 +10,9 @@ from eii_custodian.conformance.schema_check import row_errors
 from eii_custodian.linkage.domains import nationality_accepted
 from eii_custodian.linkage.refusals import LinkageRefusal
 from eii_custodian.linkage.schemas import (
-    FORBIDDEN_COLUMNS,
     JOB_TABLE,
     RESIDENT_TABLE,
+    forbidden_attribute,
     linked_header,
     linked_schema,
 )
@@ -153,7 +153,7 @@ def contains_body(value: str, bodies: frozenset[str]) -> bool:
 
 def _header(table: str, header: Sequence[str]) -> None:
     expected = linked_header(table)
-    if any(name in FORBIDDEN_COLUMNS for name in header):
+    if any(forbidden_attribute(table, name) for name in header):
         raise LinkageRefusal("FORBIDDEN_ATTRIBUTE")
     if any(name not in expected for name in header):
         raise LinkageRefusal("SCHEMA_REJECTED")

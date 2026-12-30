@@ -2,6 +2,7 @@
 
 import csv
 import json
+from collections.abc import Iterable
 from pathlib import Path
 
 from linkage_fixtures import (
@@ -316,14 +317,30 @@ def test_a1_forbidden_attributes_absent_from_schemas_and_headers(
     tmp_path: Path,
 ) -> None:
     """Rule 10: neither linked table carries a forbidden person attribute."""
-    forbidden = {"sex", "gender", "age", "name", "nationality"}
+    forbidden = {
+        "sex",
+        "gender",
+        "age",
+        "name",
+        "nationality",
+        "citizenship",
+        "ethnicity",
+        "religion",
+        "language",
+    }
+
+    def attributes(columns: Iterable[str]) -> set[str]:
+        return {name for name in columns if forbidden & set(name.split("_"))}
+
+    allowed = {"linked_job_month": {"nationality_group"}}
     root = repository_root() / "custodian" / "linkage"
     for name in ("linked_job_month.schema.json", "linked_resident_month.schema.json"):
         schema = json.loads((root / name).read_text(encoding="utf-8"))
-        assert forbidden.isdisjoint(schema["properties"])
+        expected = allowed.get(name.split(".")[0], set())
+        assert attributes(schema["properties"]) == expected
         assert schema["additionalProperties"] is False
     bundles, structure = clean_world(tmp_path / "in")
     link(bundles, structure, INVENTED_LINK_KEY, tmp_path / "out", WORKER_NATIONALITIES)
     for name in ("linked_job_month.csv", "linked_resident_month.csv"):
         header, _rows = _read(tmp_path / "out" / name)
-        assert forbidden.isdisjoint(header)
+        assert attributes(header) == allowed.get(name.split(".")[0], set())

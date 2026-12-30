@@ -39,7 +39,9 @@ class Loaded:
     Identifier fields on the tables are keyed tokens. ``tie`` maps a token to
     the ordinal of its normalised identifier among its kind, and to that kind.
     ``fallback_group`` maps a legal-entity token to the group-namespace token
-    of the same identifier. The two guard sets are the only raw forms.
+    of the same identifier. ``shared_entities`` holds the month and token of
+    every legal entity that the register names with more than one establishment,
+    counted before any row is rejected. The two guard sets are the only raw forms.
     """
 
     legal_entity: tuple[Row, ...]
@@ -53,6 +55,7 @@ class Loaded:
     rejected_identifiers: int
     tie: Mapping[str, tuple[int, str]] = field(default_factory=dict)
     fallback_group: Mapping[str, str] = field(default_factory=dict)
+    shared_entities: frozenset[tuple[str, str]] = frozenset()
 
 
 @dataclass
@@ -400,6 +403,29 @@ def _registration_months(rows: tuple[Row, ...]) -> None:
         registrations.add(registration)
 
 
+def _shared_entities(
+    rows: tuple[Row, ...], link_key: bytes
+) -> frozenset[tuple[str, str]]:
+    """Months and legal entities with more than one establishment as supplied.
+
+    A row that intake rejects later still counts here: without it, a legal
+    entity of two establishments would look like one of one (DAT-01).
+    """
+    members: dict[tuple[str, str], set[str]] = defaultdict(set)
+    for row in rows:
+        entity = row.get("legal_entity_id", "")
+        if classify("L", entity) is None:
+            month = row["as_of_date"][:7]
+            members[(month, normalise(entity))].add(
+                normalise(row.get("establishment_id", ""))
+            )
+    return frozenset(
+        (month, keyed_token(link_key, _NAMESPACE["L"], entity))
+        for (month, entity), sites in members.items()
+        if len(sites) > 1
+    )
+
+
 def load_bundles(bundles: Mapping[str, Path], link_key: bytes) -> Loaded:
     """Verify every bundle, then read rows. A bad manifest, hash or header stops.
 
@@ -416,10 +442,13 @@ def load_bundles(bundles: Mapping[str, Path], link_key: bytes) -> Loaded:
             checked.append((name, _checked(bundles[contract], contract, name, listed)))
     intake = _Intake(set(), set(), 0)
     kept: dict[str, tuple[Row, ...]] = {}
+    shared: frozenset[tuple[str, str]] = frozenset()
     for name, path in checked:
         rows = _rows(path)
         if name == "establishment_activity":
             continue
+        if name == "establishment":
+            shared = _shared_entities(rows, link_key)
         kept[name] = _accept(intake, name, rows)
     _registration_months(kept["establishment"])
     tie, fallback = _tokenize(kept, link_key)
@@ -435,4 +464,5 @@ def load_bundles(bundles: Mapping[str, Path], link_key: bytes) -> Loaded:
         rejected_identifiers=intake.rejected,
         tie=tie,
         fallback_group=fallback,
+        shared_entities=shared,
     )

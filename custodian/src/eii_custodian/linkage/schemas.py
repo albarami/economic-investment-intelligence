@@ -4,13 +4,23 @@ import json
 from functools import cache
 from typing import cast
 
+from eii_custodian.conformance.constants import SEX_GENDER_COLUMNS
 from eii_custodian.conformance.locate import repository_root
 from eii_custodian.conformance.schema_check import Schema, header_names
 from eii_custodian.linkage.refusals import raise_named
 
 JOB_TABLE = "linked_job_month"
 RESIDENT_TABLE = "linked_resident_month"
-FORBIDDEN_COLUMNS = frozenset({"sex", "gender", "age", "name", "nationality"})
+# DAT-141: underscore-separated name parts, and the name of a person.
+FORBIDDEN_PARTS = SEX_GENDER_COLUMNS | {"name"}
+PERMITTED_ATTRIBUTE = (JOB_TABLE, "nationality_group")
+
+
+def forbidden_attribute(table: str, column: str) -> bool:
+    """Return whether a column of a linked table names a person attribute."""
+    if (table, column) == PERMITTED_ATTRIBUTE:
+        return False
+    return not FORBIDDEN_PARTS.isdisjoint(column.casefold().split("_"))
 
 
 @cache
