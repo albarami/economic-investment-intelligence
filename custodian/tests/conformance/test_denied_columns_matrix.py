@@ -3,7 +3,7 @@
 The scan of the declarations holds what a contract or a class says. Here the gate
 for the columns is asked, for each table and each denied name. A feed is written as
 a bundle of files without rows. A release table is asked with its header alone; one
-case writes a whole release, with six names in one table. Each table is asked
+case writes whole releases, each with one denied name in one table. Each table is asked
 without the column too, so that a refusal can only come from it (S4-T10).
 
 The register's establishment nationality, the nationality group and the gender of
@@ -47,7 +47,15 @@ RELEASED = tuple(
     for name, table in REGISTRY.items()
     if table.release_class != "public" and name != "release_manifest"
 )
-ONE_OF_EACH = ("sex", "gender", "nationality", "ethnicity", "religion", "language")
+ONE_OF_EACH = (
+    "sex",
+    "gender",
+    "age",
+    "nationality",
+    "ethnicity",
+    "religion",
+    "language",
+)
 NAMED = {"SEX_OR_GENDER_COLUMN", "NATIONALITY_COLUMN"}
 
 
@@ -104,7 +112,7 @@ def test_a_feed_names_the_kind_of_the_column(
 ) -> None:
     own = sorted(name for owner, name in OWN_PLACE if owner == table)
     for name in (*ONE_OF_EACH, *own):
-        sex = name == "gender" or DENIED_BY_NAME.get(name) == "sex"
+        sex = name == "gender" or DENIED_BY_NAME.get(name) in {"sex", "age"}
         due = "SEX_OR_GENDER_COLUMN" if sex else "NATIONALITY_COLUMN"
         forms = (name,) if contract == "mobility.v1" else (name, f"other_{name}")
         for form in forms:
@@ -143,5 +151,5 @@ def test_the_whole_check_of_a_release_asks_that_gate(tmp_path: Path) -> None:
 
 
 def test_every_kind_of_the_rule_is_planted() -> None:
-    kinds = {DENIED_BY_NAME[name] for name in ONE_OF_EACH} | {"age"}
+    kinds = {DENIED_BY_NAME[name] for name in ONE_OF_EACH}
     assert kinds == set(DENIED_FIELDS)
