@@ -3,6 +3,7 @@ import {
   act,
   cleanup,
   fireEvent,
+  isInaccessible,
   render,
   screen,
   within,
@@ -654,6 +655,79 @@ it('T4 keeps the list in the visible part of the opening as the keyboard rises',
   viewport.dispatchEvent(new Event('resize'));
   expect(field.scrollIntoView).toHaveBeenCalledTimes(2);
 });
+
+async function listBounds() {
+  const viewport = Object.assign(new EventTarget(), {
+    height: 400,
+    offsetTop: 10,
+  });
+  vi.stubGlobal('visualViewport', viewport);
+  await mountPage();
+  const field = input();
+  typeInto(field, 'inv');
+  const list = screen.getByRole('listbox');
+  const column = field.closest('.brief-column')!;
+  const paper = vi.spyOn(column, 'getBoundingClientRect');
+  const bounds = vi.spyOn(list, 'getBoundingClientRect');
+  const room = () => parseFloat(list.style.getPropertyValue('--name-room'));
+  return { viewport, field, paper, bounds, room };
+}
+
+it.each([
+  [370, 120],
+  [450, 160],
+  [280, 44],
+])('T1 caps room at the nearer edge (paper %i)', async (end, expected) => {
+  const { viewport, paper, bounds, room } = await listBounds();
+  paper.mockReturnValue(new DOMRect(0, 100, 360, end - 100));
+  bounds.mockReturnValue(new DOMRect(0, 250, 360, 200));
+  viewport.dispatchEvent(new Event('resize'));
+  expect(room()).toBe(expected);
+});
+
+it('T2 measures again after scrolling the field and after the paper resizes', async () => {
+  const { viewport, field, paper, bounds, room } = await listBounds();
+  paper.mockReturnValue(new DOMRect(0, 100, 360, 360));
+  bounds.mockReturnValue(new DOMRect(0, 350, 360, 200));
+  field.scrollIntoView = vi.fn(() => {
+    bounds.mockReturnValue(new DOMRect(0, 280, 360, 200));
+  });
+  viewport.dispatchEvent(new Event('resize'));
+  expect(field.scrollIntoView).toHaveBeenCalledExactlyOnceWith({
+    block: 'start',
+  });
+  expect(room()).toBe(130);
+  viewport.height = 500;
+  paper.mockReturnValue(new DOMRect(0, 100, 360, 290));
+  fireEvent(window, new Event('resize'));
+  expect(room()).toBe(110);
+});
+
+it.each(languages)(
+  'T3 %s keeps the offered names and their context accessible in a low window',
+  async (language) => {
+    vi.stubGlobal(
+      'visualViewport',
+      Object.assign(new EventTarget(), { height: 410, offsetTop: 0 }),
+    );
+    const { field } = await page(language);
+    const form = within(field.form!);
+    const hint = text(language, 'atlas.scope');
+    const heading = text(language, 'opening.health');
+    typeInto(field, drawn[language]);
+    const group = form.getByRole('group', { name: heading });
+    expect(isInaccessible(within(group).getByText(heading))).toBe(false);
+    expect(within(group).getByRole('option').textContent).toBe(drawn[language]);
+    expect(isInaccessible(form.getByText(hint))).toBe(false);
+    typeInto(field, typed[language]);
+    enter(field);
+    await flush();
+    expect(form.getByRole('option').textContent).toBe(listed[language]);
+    const sentence = form.getByText(text(language, 'atlas.confirmPlace'));
+    expect(isInaccessible(sentence)).toBe(false);
+    expect(isInaccessible(form.getByText(hint))).toBe(false);
+  },
+);
 
 it('T4 keeps the preview inside the form and dismisses it when Tab leaves the form', async () => {
   const handle = mapBoot.startMap();

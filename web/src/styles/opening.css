@@ -745,6 +745,7 @@
 /* The matches take their own row. Long names wrap and only the list scrolls. */
 .public-opening .name-search .picker-results[role='listbox'] {
   display: block;
+  box-sizing: border-box;
   min-inline-size: 0;
   max-block-size: min(32dvh, 22rem, var(--name-room, 100dvh));
   overflow-y: auto;
@@ -788,5 +789,17 @@
   }
   .public-opening .name-search .picker-results[role='listbox'] {
     max-block-size: min(max(96px, 20dvh), var(--name-room, 100dvh));
+  }
+}
+
+@media (max-height: 500px) and (orientation: portrait) {
+  /* Keep the choice and its question together. The field still describes
+     its scope, with the hint below the results in a short window. */
+  .public-opening .name-search:has([role='listbox']) {
+    row-gap: var(--eii-space-1);
+  }
+  .public-opening .name-search:has([role='listbox']) .search-hint {
+    grid-row: auto;
+    order: 1;
   }
 }

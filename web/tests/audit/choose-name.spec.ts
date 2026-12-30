@@ -9,8 +9,8 @@ const sizes = [
   [1920, 1080],
 ] as const;
 const names = {
-  en: { drawn: 'INVENTED-Aster', listed: 'INVENTED-Garden' },
-  ar: { drawn: 'مركز مخترع', listed: 'حديقة مخترعة' },
+  en: { drawn: 'INVENTED-Orbit', listed: 'INVENTED-Garden' },
+  ar: { drawn: 'محطة مخترعة', listed: 'حديقة مخترعة' },
 };
 
 /** A target must be reachable, including inside both scrolling containers. */
@@ -63,7 +63,7 @@ async function layout(page: Page) {
 }
 
 async function checkPreview(page: Page) {
-  const mark = page.locator('[data-mark="health_centres"]');
+  const mark = page.locator('[data-mark="rail_plan"]');
   await expect(mark).toBeVisible();
   await expect(page.locator('.stage-credits [data-source]')).toHaveCount(1);
   await expect(

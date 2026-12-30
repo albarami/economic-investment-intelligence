@@ -151,7 +151,7 @@ function useListRoom() {
       );
       if (element.getBoundingClientRect().top + 96 > limit)
         field.scrollIntoView?.({ block: 'start' });
-      const room = bottom - element.getBoundingClientRect().top;
+      const room = limit - element.getBoundingClientRect().top;
       element.style.setProperty(
         '--name-room',
         Math.max(44, Math.floor(room)) + 'px',
