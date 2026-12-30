@@ -570,8 +570,23 @@ def test_t7_one_row_of_another_source_withholds_what_it_enters():
     def row(r):
         return (r["municipality_code"], r["period"]) == (M2, "2021")
 
-    _refused_survey(answer(_foreign(population_tables(), row)))
-    _refused_survey(answer(_foreign(population_tables(), row), municipality_code=M2))
+    for args in ({}, {"municipality_code": M2}):
+        result = answer(_foreign(population_tables(), row), **args)
+        for entry in result.payload["entries"]:
+            if entry["kind"] in ("country_year", "year") and entry["period"] == "2021":
+                assert (entry["status"], entry.get("reason_key")) == (
+                    "NO_DATA",
+                    "chain_refused",
+                )
+                assert not {"bar", "fact_id", "share_fact_id"} & entry.keys()
+            else:
+                assert entry["status"] == "OK"
+        refused_ids = {
+            f.fact_id
+            for f in result.facts
+            if f.lineage_ref == "lin_" + TABLES[0] and f.period == "2021"
+        }
+        assert refused_ids == set()
     other = answer(_foreign(population_tables(), row), municipality_code=M1)
     assert all(r["status"] == "OK" for r in other.payload["entries"])
 

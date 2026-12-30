@@ -260,6 +260,12 @@ class _PayBinding(_CardBinding):
     rowSourceId: str
 
 
+class _ResidentsBinding(_CardBinding):
+    """The contributing publications of this figure, never of a whole table."""
+
+    rowSourceIds: tuple[str, ...]
+
+
 class _SizeBinding(_CardBinding):
     """A fact of the business size card rests on the registered source of its
     own table code, among its table's sources, and on the binding that its
@@ -594,6 +600,10 @@ class MountedRelease:
 
         # One checked answer a table and request; each figure keeps its month.
         kept = own_month_sources(lineage.tableName, lineage.sourceIds, fact.period)
+        if isinstance(binding, _ResidentsBinding):
+            if not binding.rowSourceIds or not set(binding.rowSourceIds) <= set(kept):
+                raise ValueError("chain_refused")
+            kept = sorted(set(binding.rowSourceIds))
         if isinstance(binding, _PayBinding):
             # The wage table has several sources, and their means differ. A pay
             # fact rests on the one publication of its own table code alone,
@@ -1116,8 +1126,16 @@ class MountedRelease:
 
             return self.prepare(
                 [
-                    (fact, card_binding(metric, tags, tags["source_table"]))
-                    for fact, metric, tags in card_bindings(result)
+                    (
+                        fact,
+                        _ResidentsBinding(
+                            metricKey=metric,
+                            qualifiers=tags,
+                            table=tags["source_table"],
+                            rowSourceIds=sources,
+                        ),
+                    )
+                    for fact, metric, tags, sources in card_bindings(result)
                 ]
             )
         if result.tool in {"listed_near", "district_compare"}:

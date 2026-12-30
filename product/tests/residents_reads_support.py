@@ -48,6 +48,7 @@ def population_tables() -> dict[str, list[dict[str, Any]]]:
             indicator="residents",
             value=value,
             unit="persons",
+            source_id="SYN-pop-age",
         )
         for year in (2023, 2024)
         for code in MUNICIPALITIES
@@ -62,6 +63,7 @@ def population_tables() -> dict[str, list[dict[str, Any]]]:
             indicator="residents",
             value=value,
             unit="persons",
+            source_id="SYN-pop-sex",
         )
         for year in (2022, 2023)
         for code in MUNICIPALITIES
