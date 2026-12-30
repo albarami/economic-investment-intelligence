@@ -10761,13 +10761,14 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 ## OI-583 — The hosted part web-checks-2 was stopped twice at its time limit
 
 - ID: OI-583
-- TYPE: OPEN until the time of each of the three parts on the hosted machines is written here.
+- TYPE: CLOSED on 30 December 2026 (was OPEN until the time of each of the three parts on the hosted machines is written here).
 - CONCERNS: the suite `web-checks-2` in the hosted check of pull request 555; [decision 0312](docs/decisions/0312-the-opening-browser-run-is-a-web-part-of-its-own.md).
 - EVIDENCE: on 30 December 2026 the part was stopped at its 1,942 seconds on the head `5d4a30e80503`, and its one repeat on the same head was stopped the same way. Neither run names a failed test. Both runs are red and stay red in the record. The same head passed all twenty suites on the build machine. On the hosted machines the part took 1,513, 1,876 and 1,932 seconds in the pull requests 551, 553 and 554.
 - CAUSE, as judged and not proven: the part has grown too long for a slow hosted machine.
 - REPAIR: the opening browser run is a part of its own, `web-checks-3` (`c34631adce7d`). No limit is raised and no test is left out: 38, 34 and 1 files, 73 together, each once.
 - ALSO: the README counted three web suites after that commit; it counts four now.
 - CLOSES: when the three parts have ended green on the hosted machines and their times stand here.
+- HOSTED TIMES: `web-checks-1`, `-2` and `-3` ended green at the first attempt in 1,142, 632 and 1,604 seconds in pull request 556, and in 852, 664 and 1,263 seconds in pull request 555 on the head `175876b424e5`. The limit is 1,942 seconds. The time is that of the step that runs the suite.
 - OWNER: lead 1.
 
 ## OI-416 — Licence basis of `gis_address` is not confirmed
