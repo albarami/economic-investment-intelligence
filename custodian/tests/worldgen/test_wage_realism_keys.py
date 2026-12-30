@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 import yaml
 from custodian.tests.repository_root import repository_root
+from custodian.tests.worldgen.calibration_table import TABLE_HEADING, table_rows
 from custodian.tests.worldgen.test_wage_feed import DECEMBER, WINDOW, table, write
 from custodian.tests.worldgen.test_wage_month_parts import (
     DAYS,
@@ -53,6 +54,27 @@ SIX = (
     "wage.late_filing_rate",
     "wage.nominal_drift",
 )
+MONTHLY = "the monthly wage numbers wait for proposed decision 0242"
+MEAN = "a public mean, published or derived, that no rate reader takes from here"
+UNREAD = "not read by the wage generator (decision 0051)"
+# Each key that document 05 names and the manifest does not carry yet, with why.
+NOT_CARRIED = {
+    "wage.minimum_housing_allowance": MONTHLY,
+    "wage.minimum_food_allowance": MONTHLY,
+    "wage.heap_below": MONTHLY,
+    "wage.deduction_share_of_basic": MONTHLY,
+    "wage.deduction_reason_code": MONTHLY,
+    "wage.overtime_monthly_hours": MONTHLY,
+    "wage.overtime_premium": MONTHLY,
+    "wage.overtime_incidence": MONTHLY,
+    "wage.overtime_share_of_basic": MONTHLY,
+    "wage.deduction_incidence": MONTHLY,
+    "wage.mean_by_occupation": MEAN,
+    "wage.private_sector_mean": MEAN,
+    "wage.restaurant_annual": MEAN,
+    "wage.within_cell_sigma": UNREAD,
+    "wage.allowance_ratio": UNREAD,
+}
 CELL = re.compile(
     r"^(?P<value>\S+) \((?P<low>\S+) to (?P<high>\S+); sweep (?P<sweep>\S+)\)"
 )
@@ -81,17 +103,32 @@ def _share_text(token: str, percent: bool) -> str:
     return text.rstrip("0").rstrip(".") if "." in text else text
 
 
-def document_rows() -> dict[str, tuple[str, list[str], list[str]]]:
+def wage_lines(text: str) -> dict[str, list[str]]:
+    """The wage rows of the table of section 3.1; one that stands elsewhere refuses."""
+    rows = table_rows(text)
+    return {key: cells for key, cells in rows.items() if key.startswith("wage.")}
+
+
+def check_inventory(text: str, raw: dict) -> None:
+    """The document and the manifest name the same wage keys, less a closed list."""
+    documented = set(wage_lines(text))
+    carried = {key for key in raw if str(key).startswith("wage.")}
+    assert carried <= documented, f"no row for {sorted(carried - documented)}"
+    waiting = documented - carried
+    assert waiting == set(NOT_CARRIED), (
+        f"keys changed: {sorted(waiting ^ set(NOT_CARRIED))}"
+    )
+
+
+def document_rows(
+    text: str | None = None,
+) -> dict[str, tuple[str, list[str], list[str]]]:
     found: dict[str, tuple[str, list[str], list[str]]] = {}
-    for line in DOCUMENT.read_text(encoding="utf-8").splitlines():
-        if not line.startswith("| `wage."):
-            continue
-        cells = [cell.strip() for cell in line.strip("|").split("|")]
-        if len(cells) < 3 or cells[1] != "ASSUMED":
-            continue
-        key = cells[0].strip("`")
+    body = DOCUMENT.read_text(encoding="utf-8") if text is None else text
+    for key, cells in wage_lines(body).items():
         if key not in SIX:
             continue
+        assert cells[1] == "ASSUMED", key
         match = CELL.match(cells[2]) or CELL.search(cells[2])
         assert match, key
         percent = "%" in match["value"] or "%" in match["low"]
@@ -138,8 +175,8 @@ def _moved(counts: list) -> None:
     assert counts[2] - counts[0] == (counts[2] - counts[1]) + (counts[1] - counts[0])
 
 
-def test_t1_six_entries_match_document_05() -> None:
-    rows = document_rows()
+def _check_rows(text: str | None = None) -> None:
+    rows = document_rows(text)
     assert set(rows) == set(SIX)
     raw = loaded()
     for key, (value, bounds, sweep) in rows.items():
@@ -153,6 +190,184 @@ def test_t1_six_entries_match_document_05() -> None:
         assert [Fraction(str(item)) for item in entry["sweep"]] == [
             Fraction(item) for item in sweep
         ]
+
+
+def test_t1_six_entries_match_document_05() -> None:
+    _check_rows()
+
+
+def test_t1_every_wage_key_of_the_document_is_accounted_for() -> None:
+    text, raw = DOCUMENT.read_text(encoding="utf-8"), loaded()
+    check_inventory(text, raw)
+    row = next(line for line in text.splitlines() if "`wage.zero_pay_rate` |" in line)
+    more = text.replace(row, row + "\n" + row.replace("zero_pay_rate", "invented"))
+    with pytest.raises(AssertionError, match=r"keys changed: \['wage\.invented'\]"):
+        check_inventory(more, raw)
+    with pytest.raises(AssertionError, match=r"no row for .*zero_pay_rate"):
+        check_inventory(text.replace(row + "\n", ""), raw)
+    later = text.replace(row, row + "\n" + row.replace("1% (", "2% ("))
+    with pytest.raises(AssertionError, match=r"doubled row wage\.zero_pay_rate"):
+        check_inventory(later, raw)
+    with pytest.raises(AssertionError, match=r"keys changed: \['wage\.heap_below'\]"):
+        check_inventory(text, {**raw, "wage.heap_below": raw["wage.zero_pay_rate"]})
+    with pytest.raises(AssertionError):
+        _check_rows(text.replace(row, row.replace("sweep 0.2/1/3", "sweep 0.2/1/2")))
+    assert document_rows(text.replace(row, row.replace("ASSUMED", " ASSUMED ")))
+    with pytest.raises(AssertionError, match=r"wage\.zero_pay_rate"):
+        document_rows(text.replace(row, row.replace("ASSUMED", "ANCHORED")))
+
+
+@pytest.mark.parametrize("frame", ["|{}", "|  {}", "|\t{}", "  | {}", "{}", "| **{}**"])
+def test_t1_a_row_is_seen_however_it_is_spaced(frame: str) -> None:
+    text, raw = DOCUMENT.read_text(encoding="utf-8"), loaded()
+    row = next(line for line in text.splitlines() if "`wage.zero_pay_rate` |" in line)
+    mark = "`wage.zero_pay_rate`"
+    again = frame.format(mark) + row.split(mark, 1)[1]
+    with pytest.raises(AssertionError, match=r"doubled row wage\.zero_pay_rate"):
+        check_inventory(text.replace(row, row + "\n" + again), raw)
+    more = again.replace("zero_pay_rate", "invented")
+    with pytest.raises(AssertionError, match=r"keys changed: \['wage\.invented'\]"):
+        check_inventory(text.replace(row, row + "\n" + more), raw)
+
+
+@pytest.mark.parametrize("taken_out", [True, False])
+@pytest.mark.parametrize("place", ["fence", "section", "before"])
+def test_t1_a_row_that_stands_outside_the_table_refuses(
+    place: str, taken_out: bool
+) -> None:
+    text, raw = DOCUMENT.read_text(encoding="utf-8"), loaded()
+    row = next(line for line in text.splitlines() if "`wage.zero_pay_rate` |" in line)
+    left = text.replace(row + "\n", "") if taken_out else text
+    moved = {
+        "fence": f"{left}\n```text\n{row}\n```\n",
+        "section": left.replace("\n## 4. The frame\n", f"\n{row}\n\n## 4. The frame\n"),
+        "before": left.replace(TABLE_HEADING, f"{row}\n\n{TABLE_HEADING}"),
+    }[place]
+    assert moved.count(row) == (1 if taken_out else 2)
+    with pytest.raises(AssertionError, match=r"outside the table wage\.zero_pay_rate"):
+        check_inventory(moved, raw)
+
+
+def test_t1_a_bar_written_inside_a_cell_opens_no_new_cell() -> None:
+    text, raw = DOCUMENT.read_text(encoding="utf-8"), loaded()
+    row = next(line for line in text.splitlines() if "`wage.zero_pay_rate` |" in line)
+    check_inventory(text.replace(row, row.replace("not published", r"no \| one")), raw)
+    with pytest.raises(AssertionError, match=r"form of the row wage\.zero_pay_rate"):
+        check_inventory(
+            text.replace(row, row.replace("not published", "no | one")), raw
+        )
+
+
+def _entry_with(tmp_path: Path, key: str, place: str, text: str) -> Path:
+    """The manifest with one number of one entry written as this YAML text."""
+    raw = loaded()
+    held = str(raw[key]["value"])
+    mark = "THE-NUMBER"
+    if place == "value":
+        raw[key]["value"] = mark
+    elif place == "sweep":
+        raw[key]["sweep"] = [mark if str(x) == held else x for x in raw[key]["sweep"]]
+    else:
+        raw[key][place][-1] = mark
+    body = yaml.safe_dump(raw, sort_keys=False)
+    assert body.count(mark) == 1
+    path = tmp_path / f"{key}-{place}.yaml"
+    path.write_text(body.replace(mark, text), encoding="utf-8")
+    return path
+
+
+@pytest.mark.parametrize("place", ["value", "range", "sweep"])
+@pytest.mark.parametrize("key", SIX)
+def test_t2_a_number_without_quotes_refuses(
+    tmp_path: Path, key: str, place: str
+) -> None:
+    entry = loaded()[key]
+    held = str(entry["range"][-1] if place == "range" else entry["value"])
+    exact = read_wage_realism_rates(MANIFEST).sha256
+    quoted = _entry_with(tmp_path, key, place, f"'{held}'")
+    assert read_wage_realism_rates(quoted).sha256 == exact
+    decimal = held if "." in held else held + ".0"
+    for text in (decimal, "true"):
+        with pytest.raises(WorldRefusal, match=r"^invalid_calibration$"):
+            read_wage_realism_rates(_entry_with(tmp_path, key, place, text))
+
+
+def test_t2_twenty_places_stay_or_refuse(tmp_path: Path) -> None:
+    key, long = "wage.zero_pay_rate", "0.01000000000000000001"
+    raw = loaded()
+    raw[key]["value"] = long
+    raw[key]["sweep"].append(long)
+    path = write_manifest(tmp_path / "long.yaml", raw)
+    assert read_wage_realism_rates(path).zero_pay_rate == Fraction(long)
+    assert Fraction(long) != Fraction(str(float(long)))
+    path.write_text(path.read_text().replace(f"'{long}'", long), encoding="utf-8")
+    with pytest.raises(WorldRefusal, match=r"^invalid_calibration$"):
+        read_wage_realism_rates(path)
+
+
+def _drift(tmp_path: Path, name: str, value, first, swept, middle=None) -> Path:
+    raw = loaded()
+    entry = raw["wage.nominal_drift"]
+    entry["value"] = value
+    entry["range"][0] = first
+    entry["sweep"][0] = swept
+    if middle is not None:
+        entry["sweep"].insert(1, middle)
+    return write_manifest(tmp_path / f"{name}.yaml", raw)
+
+
+def test_t2_a_whole_number_without_quotes_is_exact(tmp_path: Path) -> None:
+    found = read_wage_realism_rates(_drift(tmp_path, "whole", 0, 0, 0))
+    assert found.level.nominal_drift == 0
+
+
+@pytest.mark.parametrize(
+    ("value", "first", "swept", "middle"),
+    [
+        (0.0, 0, 0, None),
+        (0, 0.0, 0, None),
+        (0, 0, 0, 0.005),
+        (False, 0, 0, None),
+        (0, 0, 0, True),
+    ],
+    ids=["value", "range", "sweep", "truth-value", "swept-truth-value"],
+)
+def test_t2_one_loose_number_refuses_in_each_place(
+    tmp_path: Path, value, first, swept, middle
+) -> None:
+    with pytest.raises(WorldRefusal, match=r"^invalid_calibration$"):
+        read_wage_realism_rates(_drift(tmp_path, "loose", value, first, swept, middle))
+
+
+@pytest.mark.parametrize("key", SIX)
+def test_t2_an_entry_without_any_quotes_refuses(tmp_path: Path, key: str) -> None:
+    raw = loaded()
+    entry = raw[key]
+    entry["value"] = float(entry["value"])
+    entry["range"] = [float(number) for number in entry["range"]]
+    entry["sweep"] = [float(number) for number in entry["sweep"]]
+    with pytest.raises(WorldRefusal, match=r"^invalid_calibration$"):
+        read_wage_realism_rates(write_manifest(tmp_path / "loose.yaml", raw))
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "bounds"),
+    [
+        ("wage.zero_pay_rate", "often", None),
+        ("wage.employer_effect_sigma", "Infinity", ["0.05", "Infinity"]),
+        ("wage.employer_effect_sigma", "NaN", None),
+        ("wage.flat_scale_share", "1.2", ["0.10", "1.2"]),
+    ],
+)
+def test_t2_a_word_an_endless_number_and_a_share_above_one_refuse(
+    tmp_path: Path, key: str, value: str, bounds: list[str] | None
+) -> None:
+    raw = loaded()
+    raw[key]["value"] = value
+    raw[key]["sweep"].append(value)
+    raw[key]["range"] = bounds or raw[key]["range"]
+    with pytest.raises(WorldRefusal, match=r"^invalid_calibration$"):
+        read_wage_realism_rates(write_manifest(tmp_path / "wrong.yaml", raw))
 
 
 def test_t2_reader_gives_level_rates_and_the_two_month_rates() -> None:

@@ -1033,7 +1033,7 @@ sources:
     nightly_live_fetch: true
     public_splits: ["sex"]
     commit_allowed: false
-    release_tables: []
+    release_tables: ["pub_census_night_people"]
     caveat_keys: []
     # Lead metadata reading, 2026-11-16 (L-701).
     columns:

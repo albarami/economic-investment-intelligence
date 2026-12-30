@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from pytest_no_provider import provider_request_log
@@ -510,6 +510,7 @@ print("scene-ok")
     assert str(tmp_path) not in result.stdout + result.stderr
 
 
+@settings(deadline=None)
 @given(st.text())
 def test_unconfigured_paths_never_reach_open(supplied: str) -> None:
     from eii_product.register_file import RegisterRefusal, read_fc_register_rows

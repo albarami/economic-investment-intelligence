@@ -1238,6 +1238,7 @@ _LABEL_ENTRIES = {
 }
 
 
+@settings(deadline=None)
 @given(
     label=st.text(min_size=1, max_size=12),
     listed=st.booleans(),

@@ -69,6 +69,22 @@ IDENTIFIER_COLUMNS = {
     "file_id": "F",
 }
 
+# DAT-02. The fixed reason of the count of repaired identifier spellings, one for
+# each table that holds an identifier. A count that is no refusal.
+SPELLING_REPAIRED_REASONS = {
+    "legal_entity": "SPELLING_REPAIRED_LEGAL_ENTITY",
+    "establishment": "SPELLING_REPAIRED_ESTABLISHMENT",
+    "establishment_activity": "SPELLING_REPAIRED_ESTABLISHMENT_ACTIVITY",
+    "employment_spell": "SPELLING_REPAIRED_EMPLOYMENT_SPELL",
+    "salary_file": "SPELLING_REPAIRED_SALARY_FILE",
+    "salary_record": "SPELLING_REPAIRED_SALARY_RECORD",
+    "residence": "SPELLING_REPAIRED_RESIDENCE",
+}
+# DAT-31. The reason of the count of titles that no reviewed list holds.
+TITLE_NOT_LISTED = "TITLE_NOT_LISTED"
+# The counts that say nothing about acceptance: one of them never costs a feed its report.
+COUNT_REASONS = frozenset({*SPELLING_REPAIRED_REASONS.values(), TITLE_NOT_LISTED})
+
 CONTRACT_TABLES = {
     "business_register.v1": ("legal_entity", "establishment", "establishment_activity"),
     "employment.v1": ("employment_spell",),
@@ -373,6 +389,7 @@ RELEASE_CATALOGUE = frozenset(
         "pub_population_municipality",
         "pub_census_national",
         "pub_census_district",
+        "pub_census_night_people",
         "pub_place",
         "pub_place_verification",
         "pub_register_company",

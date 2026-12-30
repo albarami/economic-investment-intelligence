@@ -10731,6 +10731,7 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - NEEDED: two counts more in a report, or a sentence in SYN-46 that takes the function's own count for these two; and a sentence in document 05, section 3.1, on the pairs that are refused.
 - CLOSES: when document and reports say the same and a test counts each of the four kinds from the report.
 - OWNER: lead 3.
+- CLOSED 2026-12-29: the feed report counts repaired spellings and free titles (`9ca62e8e4fa8`, `18867a9b17af`), `custodian/tests/conformance/test_feed_counts.py` and `custodian/tests/worldgen/test_feed_defects.py` count each of the four kinds from the reports, and document 05, section 3.1, names the pairs of rates that are refused (`9cbd2e66a62f`).
 
 ## OI-581 — A rate without quotes in the manifest passes through a binary fraction
 
@@ -10742,3 +10743,180 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - NEEDED: such a value is refused as `invalid_calibration`; the test reads the whole list of wage keys, each once.
 - CLOSES: when both stand on main, each with a planted fault that turns red.
 - OWNER: lead 3.
+- CLOSED 2026-12-29: a rate without quotes refuses as `invalid_calibration`, and the test reads each wage key of the one table of document 05, section 3.1, once (`01e05de657d8`, `2ca99f5583d7`, `33327a8c717a`); each planted fault turned red.
+
+## OI-582 — A drawn test of the tally failed at random on its time limit
+
+- ID: OI-582
+- TYPE: OPEN until the repair is merged.
+- CONCERNS: `custodian/tests/conformance/test_tally_places.py`, `test_random_sayings_places_and_drafts_match_a_list_model`.
+- EVIDENCE: on 29 December 2026 the whole test of `35c6383e0d6f` (pull request 549, seed 1704615605) ended with one failure in `python-custodian-4`: `DeadlineExceeded`, one drawn case took 280.00 ms against the limit of 200 ms that `conftest.py` sets for the project. The other 4,617 tests of that part passed. No assertion about a result failed. Pull request 549 changes neither the test nor the code it calls. The same test run alone on main `8e3bf26842ea` at 19:08 Qatar time passed 100 cases of about 29 to 40 ms each.
+- LIKELY CAUSE, not proved: the machine was under heavy load during the run, and a drawn case that waits for the processor counts its waiting time. The report gives no hour for the failure, so it cannot be laid beside the load.
+- REPAIR: `settings(deadline=None)` on this one test (`61794b0915a9`). What the test asks of the tally stays the same.
+- LIMIT OF THE REPAIR: this test then no longer notices that the tally has become slow. The time limit of the whole part stays.
+- WIDER: 275 of the 530 drawn tests on main `8e3bf26842ea` name no limit of their own and so stand under the 200 ms. Reading the code, 16 of them can reach a file, a folder or a program; a slow disk can hold these up as well. The list may hold a test whose file is read once and kept, or replaced by a stand-in. No time was measured for them. The limit is now set aside for these sixteen (`435ba6e771de`); the reader found that two of them reach no file.
+- CLOSES: when the repair is on main. A green repeat of the part alone closes nothing.
+- OWNER: lane 3 lead for the repair; lane 2 lead for this record.
+
+## OI-583 — The hosted part web-checks-2 was stopped twice at its time limit
+
+- ID: OI-583
+- TYPE: CLOSED on 30 December 2026 (was OPEN until the time of each of the three parts on the hosted machines is written here).
+- CONCERNS: the suite `web-checks-2` in the hosted check of pull request 555; [decision 0312](docs/decisions/0312-the-opening-browser-run-is-a-web-part-of-its-own.md).
+- EVIDENCE: on 30 December 2026 the part was stopped at its 1,942 seconds on the head `5d4a30e80503`, and its one repeat on the same head was stopped the same way. Neither run names a failed test. Both runs are red and stay red in the record. The same head passed all twenty suites on the build machine. On the hosted machines the part took 1,513, 1,876 and 1,932 seconds in the pull requests 551, 553 and 554.
+- CAUSE, as judged and not proven: the part has grown too long for a slow hosted machine.
+- REPAIR: the opening browser run is a part of its own, `web-checks-3` (`c34631adce7d`). No limit is raised and no test is left out: 38, 34 and 1 files, 73 together, each once.
+- ALSO: the README counted three web suites after that commit; it counts four now.
+- CLOSES: when the three parts have ended green on the hosted machines and their times stand here.
+- HOSTED TIMES: `web-checks-1`, `-2` and `-3` ended green at the first attempt in 1,142, 632 and 1,604 seconds in pull request 556, and in 852, 664 and 1,263 seconds in pull request 555 on the head `175876b424e5`. The limit is 1,942 seconds. The time is that of the step that runs the suite.
+- OWNER: lead 1.
+
+## OI-416 — Licence basis of `gis_address` is not confirmed
+
+- ID: OI-416
+- TYPE: CLOSED (was OPEN)
+- RECORD: **OPEN — OI-416, 2026-11-26.** `gis_address`. `licence_basis_unconfirmed`. Document 04 §2.1 records `terms to be read` (checked 2026-11-15) and basis `owner_decision`, decision 0026. Decision 0026 item 3 names that basis and no licence identifier. The registry `terms_url` is empty. The page that would settle an identifier is the national GIS centre's own terms page, which that section still marks unread. The receipt stays rejected.
+- RECORD: **CARRIED — OI-416, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- RECORD: **CLOSED under REV-42 — OI-416, 2026-12-13 (S3-T11, REV-41).** Out of scope for slice S3, deferred to go-live: decision 0034 items 1 and 4 answer the licence questions of public sources at a go-live and allow no new licence-only task, and decision 0059 item 1 records pending terms without refusing the source. This entry's terms record stays as it is.
+
+## OI-417 — Licence basis of `gis_context` is not confirmed
+
+- ID: OI-417
+- TYPE: CLOSED (was OPEN)
+- RECORD: **OPEN — OI-417, 2026-11-26.** `gis_context`. `licence_basis_unconfirmed`. Same unread national GIS centre terms page as OI-416. Document 04 §2.1 and decision 0026 item 3 state no licence identifier. The receipt stays rejected.
+- RECORD: **CARRIED — OI-417, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- RECORD: **CLOSED under REV-42 — OI-417, 2026-12-13 (S3-T11, REV-41).** Out of scope for slice S3, deferred to go-live: decision 0034 items 1 and 4 answer the licence questions of public sources at a go-live and allow no new licence-only task, and decision 0059 item 1 records pending terms without refusing the source. This entry's terms record stays as it is.
+
+## OI-418 — Licence basis of `gis_land_price` is not confirmed
+
+- ID: OI-418
+- TYPE: CLOSED (was OPEN)
+- RECORD: **OPEN — OI-418, 2026-11-26.** `gis_land_price`. `licence_basis_unconfirmed`. Same unread national GIS centre terms page as OI-416. Document 04 §2.1 and decision 0026 item 3 state no licence identifier. The receipt stays rejected.
+- RECORD: **CARRIED — OI-418, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- RECORD: **CLOSED under REV-42 — OI-418, 2026-12-13 (S3-T11, REV-41).** Out of scope for slice S3, deferred to go-live: decision 0034 items 1 and 4 answer the licence questions of public sources at a go-live and allow no new licence-only task, and decision 0059 item 1 records pending terms without refusing the source. This entry's terms record stays as it is.
+
+## OI-419 — Licence basis of `gis_landmarks` is not confirmed
+
+- ID: OI-419
+- TYPE: CLOSED (was OPEN)
+- RECORD: **OPEN — OI-419, 2026-11-26.** `gis_landmarks`. `licence_basis_unconfirmed`. Same unread national GIS centre terms page as OI-416. Document 04 §2.1 and decision 0026 item 3 state no licence identifier. The receipt stays rejected.
+- RECORD: **CARRIED — OI-419, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- RECORD: **CLOSED under REV-42 — OI-419, 2026-12-13 (S3-T11, REV-41).** Out of scope for slice S3, deferred to go-live: decision 0034 items 1 and 4 answer the licence questions of public sources at a go-live and allow no new licence-only task, and decision 0059 item 1 records pending terms without refusing the source. This entry's terms record stays as it is.
+
+## OI-420 — Licence basis of `gis_parcels` is not confirmed
+
+- ID: OI-420
+- TYPE: CLOSED (was OPEN)
+- RECORD: **OPEN — OI-420, 2026-11-26.** `gis_parcels`. `licence_basis_unconfirmed`. Same unread national GIS centre terms page as OI-416. Document 04 §2.1 and decision 0026 item 3 state no licence identifier. The receipt stays rejected.
+- RECORD: **CARRIED — OI-420, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- RECORD: **CLOSED under REV-42 — OI-420, 2026-12-13 (S3-T11, REV-41).** Out of scope for slice S3, deferred to go-live: decision 0034 items 1 and 4 answer the licence questions of public sources at a go-live and allow no new licence-only task, and decision 0059 item 1 records pending terms without refusing the source. This entry's terms record stays as it is.
+
+## OI-421 — Licence basis of `gis_phcc` is not confirmed
+
+- ID: OI-421
+- TYPE: CLOSED (was OPEN)
+- RECORD: **OPEN — OI-421, 2026-11-26.** `gis_phcc`. `licence_basis_unconfirmed`. Same unread national GIS centre terms page as OI-416. Document 04 §2.1 and decision 0026 item 3 state no licence identifier. The receipt stays rejected.
+- RECORD: **CARRIED — OI-421, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- RECORD: **CLOSED under REV-42 — OI-421, 2026-12-13 (S3-T11, REV-41).** Out of scope for slice S3, deferred to go-live: decision 0034 items 1 and 4 answer the licence questions of public sources at a go-live and allow no new licence-only task, and decision 0059 item 1 records pending terms without refusing the source. This entry's terms record stays as it is.
+
+## OI-422 — Licence basis of `gis_poi_comm` is not confirmed
+
+- ID: OI-422
+- TYPE: CLOSED (was OPEN)
+- RECORD: **OPEN — OI-422, 2026-11-26.** `gis_poi_comm`. `licence_basis_unconfirmed`. Same unread national GIS centre terms page as OI-416. Document 04 §2.1 and decision 0026 item 3 state no licence identifier. The receipt stays rejected.
+- RECORD: **CARRIED — OI-422, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- RECORD: **CLOSED under REV-42 — OI-422, 2026-12-13 (S3-T11, REV-41).** Out of scope for slice S3, deferred to go-live: decision 0034 items 1 and 4 answer the licence questions of public sources at a go-live and allow no new licence-only task, and decision 0059 item 1 records pending terms without refusing the source. This entry's terms record stays as it is.
+
+## OI-423 — Licence basis of `gis_rail` is not confirmed
+
+- ID: OI-423
+- TYPE: CLOSED (was OPEN)
+- RECORD: **OPEN — OI-423, 2026-11-26.** `gis_rail`. `licence_basis_unconfirmed`. Same unread national GIS centre terms page as OI-416. Document 04 §2.1 and decision 0026 item 3 state no licence identifier. The receipt stays rejected.
+- RECORD: **CARRIED — OI-423, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- RECORD: **CLOSED under REV-42 — OI-423, 2026-12-13 (S3-T11, REV-41).** Out of scope for slice S3, deferred to go-live: decision 0034 items 1 and 4 answer the licence questions of public sources at a go-live and allow no new licence-only task, and decision 0059 item 1 records pending terms without refusing the source. This entry's terms record stays as it is.
+
+## OI-424 — Licence basis of `gis_zoning` is not confirmed
+
+- ID: OI-424
+- TYPE: CLOSED (was OPEN)
+- RECORD: **OPEN — OI-424, 2026-11-26.** `gis_zoning`. `licence_basis_unconfirmed`. Same unread national GIS centre terms page as OI-416. Document 04 §2.1 and decision 0026 item 3 state no licence identifier. The receipt stays rejected.
+- RECORD: **CARRIED — OI-424, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- RECORD: **CLOSED under REV-42 — OI-424, 2026-12-13 (S3-T11, REV-41).** Out of scope for slice S3, deferred to go-live: decision 0034 items 1 and 4 answer the licence questions of public sources at a go-live and allow no new licence-only task, and decision 0059 item 1 records pending terms without refusing the source. This entry's terms record stays as it is.
+
+## OI-425 — Licence basis of `price_ext/producer-price-index-ppi` is not confirmed
+
+- ID: OI-425
+- TYPE: CLOSED (was OPEN)
+- RECORD: **OPEN — OI-425, 2026-11-26.** `price_ext/producer-price-index-ppi`. `licence_basis_unconfirmed`. Document 04 §2.1 states this dataset alone has an empty dataset licence and basis `portal_terms`. The page that would settle an identifier is the dataset's own licence statement on `https://www.data.gov.qa/explore/dataset/producer-price-index-ppi/`. The portal terms page `https://www.data.gov.qa/pages/terms-of-use`, read 2026-11-15, is not adopted as this dataset's identifier, because the pack records the dataset licence as empty. The receipt stays rejected.
+- RECORD: **CARRIED — OI-425, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- RECORD: **CLOSED under REV-42 — OI-425, 2026-12-13 (S3-T11, REV-41).** Out of scope for slice S3, deferred to go-live: decision 0034 items 1 and 4 answer the licence questions of public sources at a go-live and allow no new licence-only task, and decision 0059 item 1 records pending terms without refusing the source. This entry's terms record stays as it is. The portal terms and the empty dataset licence stay a pending record.
+
+## OI-426 — Random failure of `test_generated_years`: Hypothesis deadline
+
+- ID: OI-426
+- TYPE: CLOSED (was OPEN)
+- RECORD: **OPEN — OI-426, 2026-11-29.** Random failure, `custodian/tests/test_gravity_first_read.py::test_generated_years`: Hypothesis `DeadlineExceeded` then `FlakyFailure` (269 to 475 ms against the 200 ms profile deadline), three of three in isolation under machine load about 9 to 10 on `e28c2250` and `c072fa28`; the test writes a cache per example. Fix in this train: `@settings(deadline=None)` like its file-backed siblings (S2-T25GCFG round `5f94ff07`, approved by two makers). Earliest cheap check, no model: a guard that refuses an `@given` test doing file I/O with no deadline setting (plant: the test as on `c072fa28`; control: the same with `deadline=None`); a sweep found three `@given` tests without a deadline setting, of which only this one does I/O. A green re-run does not close it (project rule 39). Owner: lead; the guard by the next S2 train.
+- RECORD: **CARRIED — OI-426, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- RECORD: **CLOSED — OI-426, 2026-12-13 (S3-T11, REV-41).** The named cause, a Hypothesis deadline on a file-backed property, is fixed: `custodian/tests/test_gravity_first_read.py` `test_generated_years` carries `deadline=None`, approved by two makers in PROGRESS **Train S2-50 of slice S2 — 2026-11-29**, and the merged guard `scripts/tests/test_test_bootstrap.py` `test_file_backed_properties_carry_no_deadline` has its plant `test_deadline_guard_plant`. A recurrence reopens this item.
+
+## OI-427 — S2-T24CFG reader note: a test run outside a git work tree
+
+- ID: OI-427
+- TYPE: CLOSED
+- RECORD: **CLOSED — OI-427, 2026-11-29.** S2-T24CFG reader note: the builder's run reported 0 failed while the lead's run of the four changed test files reported 2 failed in `custodian/tests/test_baci_fetch.py` (`test_baci_command_injection`, `test_baci_production_transports_bind_reviewed_urls`). Cause found: the lead ran them in an archive that is not a git work tree, and the build-public resume step reads the repository's `.git` HEAD (`resume_head_unavailable`). In a fresh git clone of the train head with its own locked environment the file passes (TRAIN50-lc1d, with the Gravity fetch and method-pin supply files, 123 passed). Closed by that run; the lead's check harness now runs such files only in a git clone.
+
+## OI-428 — Four reader findings on the lead's attempt-12 audit launcher
+
+- ID: OI-428
+- TYPE: OPEN, conditional under decision 0179
+- RECORD: **OPEN — OI-428, 2026-11-29.** The lead's attempt-12 audit launcher (lead tooling, not product code), four reader findings classified not blocking under the owner's three classes and admitted with an interim pre-call check: F1, an absolute train work tree that does not exist is not refused before use (fix: an existence check before any evidence is written, with a test that asserts exit 2, the exact reason and no fetch, evidence or hand-off); F2, an extra argument is accepted (fix: an argument-count check with the usage line, and a test with one extra argument); F3, the register-baseline ancestry check follows the first evidence writes (fix: move it before any evidence or git write and require no evidence in its test); F4, the new test's launcher invocation repeats the existing scaffolding (fix: one shared invocation helper, every input and assertion kept). Until fixed, the pre-call entry asserts four arguments, an existing train work tree at the train head and the register ancestry before the call. Owner: lead; at the next change of the launcher.
+- RECORD: **CARRIED — OI-428, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- RECORD: **CONDITIONAL — OI-428, 2026-12-13.** [Decision 0179](docs/decisions/0179-s3-t11-keeps-120-carried-rows-and-names-54-conditional-exceptions.md) names this item one of its 54 conditional exceptions (before first use); its proposed destination is a background task due before the consumer its row names, or an earlier trigger (item 3). Until lead 1 records its transfer under item 2, with its named prerequisites and another maker's proof, it stays open and counted in S3-T11 and no closure is credited. If its consumer becomes active or a current recheck fails, it returns to S3-T11 at once.
+
+## OI-429 — S2-TRAIN50FIX second-reader finding: `clock` is unset in one test
+
+- ID: OI-429
+- TYPE: CLOSED
+- RECORD: **CLOSED — OI-429, 2026-11-29.** S2-TRAIN50FIX second-reader finding, non-blocking under the owner's three classes. In `scripts/tests/test_private_use_reissue.py::test_b2j_real_assembly_admission_parity`, the production object built with `object.__new__` leaves `clock` unset. `Production.reviewed_selections` can call `self.stamp or self.clock()`, and `stamp` defaults to the empty string. No current case reaches that call (all 21 pass), so a future case that did would fail as an `AttributeError` harness error, never as a false pass. Exact fix: add `production.clock = lambda: ""` beside `production.selection_reads = {}`. Owner: lead. Due: the next build that touches this test, at the latest the trade reconciliation activation. Closed the same day by S2-TRAIN50FIX.b2: the exact fix, one added line, joined on train S2-50 as `999a6975d`; both readers approved it on the same head.
+
+## OI-430 — Nine `test_hooks_commit.py` failures in the whole test of train S2-50
+
+- ID: OI-430
+- TYPE: CLOSED
+- RECORD: **CLOSED — OI-430, 2026-11-29.** Nine `scripts/tests/test_hooks_commit.py` failures in the lead's whole test of train S2-50, absent from the hosted run. Cause: the lead's hand-made whole-test checkouts lacked the local exclude of the lead's own scratch folder, so the hook test's tree copy took untracked scratch files and the hook's tree and document checks refused them. Proof: the same file gave 9 passed with the exclude and 9 failed without it. No product defect. Every later whole-test checkout verifies the exclude before launch.
+
+## OI-431 — A private author address in the first records commit of train S2-50
+
+- ID: OI-431
+- TYPE: CLOSED (was OPEN)
+- RECORD: **OPEN — OI-431, 2026-11-29.** The first records commit of train S2-50 (`474bd816`, on the pull request branch only) carries a private author address. Main is unaffected: merges are squashed under the account's no-reply address. The cause is the lead's separate train clone, which inherited a global git identity. That clone now sets the no-reply identity locally, and an author check before every push is assigned to the lead's push script. Rewriting the published branch would need a force-push, which the project rules forbid, so the commit stays as published. Owner: lead.
+- RECORD: **CARRIED — OI-431, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- RECORD: **CLOSED — OI-431, 2026-12-23 (decision 0217).** The check before each push is in place (lead ruling L-7292 item 5): the lead's push wrapper refuses every new commit whose author or committer address is not a no-reply address, below the top commit too, and stops when it cannot read a base or a head. Its planted cases fail without it. A reader of another maker approved it (S3L2-GATERECRD.rv2, Moonshot AI, criterion 6; lead ruling L-7293 item 6). Two limits stay: a direct `git push` goes round the wrapper, and a branch that moves between the check and the push is not seen. The commit `474bd816` stays as published, because the project rules forbid a force-push.
+
+## OI-432 — S2-ROWS22AB reader notes: sentences of document 03
+
+- ID: OI-432
+- TYPE: CLOSED
+- RECORD: **CLOSED — OI-432, 2026-11-30.** S2-ROWS22AB reader notes, records only and not blocking under the owner's three classes (no breach, no wrong number or changed output, nothing other tasks depend on). Document 03 sentences that the reviewed rows make incomplete: the listed previous-port regions now store under `region_of_previous_port` as well as `region_not_country`, and the previous-port breakdown gains the region dimension with lowercase region keys; `pub_wage_table.value` keeps the published decimal places of `share_of_occupations` unquantized; the hotel values (occupancy, average daily rate, revenue per available room) are copied unquantized and supply means available room nights of the month; the price index base-period rule (base 2018 through 2026-06, later periods refused as `price_index_base_unconfirmed`); establishment `size_class` adds `all` and the two `sec_hr_size` tokens `under_10` and `10_or_more`; water values are copied as published integers; the labour indicators add `population_15_plus` and `economically_inactive`. Decision 0122 item 3 still holds for the regions it names; its sentence on missing size classes no longer holds for a bulletin with no declared `size_field`, which needs a dated amendment record, not an edit. Owner: lead. Due: a documents-only change, reviewed by another maker, before the S2 gate record. Closed by DOC-OI432.b2: document 03 section 7.3, Public table columns, now records the reviewed rows, and proposed decision 0142 amends decision 0122 item 1.
+
+## OI-433 — S2-ROWS22AB commit-message notes
+
+- ID: OI-433
+- TYPE: CLOSED
+- RECORD: **CLOSED — OI-433, 2026-11-30.** S2-ROWS22AB commit-message notes, records only: `03aeb8ed` carries a second co-author trailer naming the tool, and `1e5d4c8c` ends with its `cherry picked from` line after the co-author trailer. The approved commits are kept unchanged so their hashes and approvals stand; main receives one squash commit whose message the lead writes.
+
+## OI-434 — Precision contract of four public tables
+
+- ID: OI-434
+- TYPE: OPEN in part (was CLOSED)
+- RECORD: **OPEN — OI-434, 2026-11-30.** Precision contract of four public tables, raised by the DOC-OI432 builder and recorded by the lead; not blocking under the owner's three classes (documents only, no output changed). Document 03 section 7.3 now states that `pub_wage_table.value` (`share_of_occupations`), `pub_hotel_monthly.value` (occupancy, average daily rate, revenue per available room) and `pub_price_index.index_value` are copied unquantized, while their declared column types keep scale two (`decimal(18,2)`, `decimal(14,2)`, `decimal(10,2)`). A published value with more than two places would not fit that scale unchanged. `pub_zone_utility.value` copies published integers, which scale two holds; its integer capacity was not measured. Owner: lead. Required proof: the maximum published places of each named source measured from the reviewed receipts in the lead's shell, then either the column scale raised by a decision record with its DDL and load test, or the stated precision narrowed to what the scale holds, with a planted over-scale value refused. Due before the first release build loads these tables.
+- RECORD: **CARRIED — OI-434, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- RECORD: **CLOSED — OI-434, 2026-12-25 (S3-T11, decision 0217 item 2).** The final build of the release ended with exit 0. The producer refuses a value that does not fit its column (planted: `test_numeric_value_cannot_be_silently_rounded_or_coerced` in `custodian/tests/test_release_producer.py`); only three customs fields are rounded, by a written rule.
+- RECORD: **OPEN AGAIN IN PART — OI-434, 2026-12-25 (decision 0217 item 2).** The closing line above shows two things: the final build ended with exit 0, and the producer refuses a value that does not fit. It does not show what the row also asks for: the largest number of published places in the sources of `pub_wage_table`, `pub_hotel_monthly`, `pub_price_index` and `pub_zone_utility`, measured from the reviewed receipts, with the loading and the refusal at that scale. That part moves on, open. OWNER: lead 1. NEEDED BY: the next change of one of these columns or of document 03 section 7.3.
+
+## OI-496 — Property service-building classification
+
+- ID: OI-496
+- TYPE: CLOSED (was OPEN)
+- RECORD: OI-496 — Open, 2026-12-10. The supplied value-free preflight facts, section 2, give `مبنى خدمات` with usage `villas or residential houses`. The label means a service building without naming the service. Community, commercial and unspecified are candidate use keys; the label does not distinguish them, and the usage cannot classify a building. No row is added. Its census case in `test_reviewed_public_labels.py::test_reviewed_pair_census[pair-03]` retains `unmapped_label`. A reviewed meaning is needed before admission.
+- RECORD: OI-496 — Closed, 2026-12-10. Added the reviewed key (`prop_sales`, `مبنى خدمات`, `*`, `unspecified`, `built`) from the supplied value-free preflight facts, section 2. The label names a building without naming its service; building usage is not read and cannot classify it. The existing `unspecified` class makes no claim, following similar building rows. The census case `test_reviewed_public_labels.py::test_reviewed_pair_census[pair-03]` now asserts the mapped row. A later reviewed row change may reclassify it when a public source names the service.

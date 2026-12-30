@@ -3799,6 +3799,98 @@
    }
   ]
  },
+ "pub_census_night_people": {
+  "class": "public",
+  "grain": "municipality × census night year × household type",
+  "key": [
+   "municipality_code",
+   "period",
+   "household_type"
+  ],
+  "writer": "publicdata",
+  "open": false,
+  "parquet_catalogue": true,
+  "columns": [
+   {
+    "name": "municipality_code",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "period",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "household_type",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "households",
+     "labour_camps",
+     "public_housing"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "value",
+    "logical": "decimal(18,4)",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "unit",
+    "logical": "string",
+    "null": "never",
+    "closed": [
+     "persons"
+    ],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": ""
+   },
+   {
+    "name": "source_id",
+    "logical": "string",
+    "null": "never",
+    "closed": [],
+    "low": null,
+    "high": null,
+    "pattern": "",
+    "null_iff": null,
+    "null_when": null,
+    "inherited_from": "7.3 Every Public table also has source_id"
+   }
+  ]
+ },
  "pub_place": {
   "class": "public",
   "grain": "place",

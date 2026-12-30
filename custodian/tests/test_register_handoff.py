@@ -306,7 +306,7 @@ def test_cli_snapshot_failure(tmp_path, frame, bundle, capsys, monkeypatch):
     assert capsys.readouterr() == ("", "snapshot_write_failed\n")
 
 
-@settings(suppress_health_check=[HealthCheck.function_scoped_fixture])
+@settings(suppress_health_check=[HealthCheck.function_scoped_fixture], deadline=None)
 @given(st.lists(st.sampled_from([None, "", " \t", commerce()["name_en"]]), max_size=12))
 def test_generated_name_choices_preserve_cards(bundle, names):
     card = bundle.tables["pub_register_company"][0]

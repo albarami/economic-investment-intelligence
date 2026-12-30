@@ -171,6 +171,10 @@ def _private_nationality(
     mapping: CategoryMap | None,
     gaps: list[CoverageGap],
     anchors: list[Anchor],
+    *,
+    qatari_group: str | None = None,
+    public_activities: frozenset[str] | None = frozenset(),
+    withhold_unknown_group: bool = False,
 ) -> None:
     if mapping is None or not mapping.confirmed:
         _gap(gaps, "nationality_mix", "unmapped_category")
@@ -207,6 +211,15 @@ def _private_nationality(
         return
     chain = _private_chain(table, period)
     for (activity, group), total in sorted(totals.items()):
+        offered = public_activities
+        if offered is None:
+            covered = True
+        else:
+            covered = activity in offered
+        if withhold_unknown_group and covered:
+            continue
+        if qatari_group and group == qatari_group and covered:
+            continue
         anchors.append(
             _anchor(
                 consumer="employment.stock._groups",

@@ -74,8 +74,26 @@ LAYER_MISSING = {
     "census_zone_sector": "zone_code, period, indicator, value, unit",
     "census_district_pop": "district_key, period, indicator, value, unit",
 }
+CENSUS_PEOPLE_FIELDS = {
+    "year": str,
+    "place_of_residency_on_census_night": str,
+    "mkn_ltwjd_lyl_lt_dd": str,
+    "type_of_household": str,
+    "nw_lsr": str,
+    "gender": str,
+    "lnw": str,
+    "value": int,
+}
 CONFIRMED_SOURCES = frozenset(
-    {"pop_muni", "est_census", "util_elec", "util_water", "bnd_geob", *LAYER_MISSING}
+    {
+        "pop_muni",
+        "est_census",
+        "util_elec",
+        "util_water",
+        "bnd_geob",
+        "census_hh_type_2020",
+        *LAYER_MISSING,
+    }
 )
 
 
@@ -97,6 +115,23 @@ def fields(row: Any, expected: Mapping[str, type], source: str) -> None:
     for name, kind in expected.items():
         if type(row[name]) is not kind:
             raise FrameError(f"{source}: field {name} must be {kind.__name__}")
+
+
+def _inspect_census_people_row(row: Any, count_of: Any, shape: str) -> None:
+    if not isinstance(row, dict):
+        raise FrameError(shape)
+    missing, unknown = (
+        CENSUS_PEOPLE_FIELDS.keys() - row.keys(),
+        row.keys() - CENSUS_PEOPLE_FIELDS.keys(),
+    )
+    if missing or unknown:
+        raise FrameError(shape)
+    for name, kind in CENSUS_PEOPLE_FIELDS.items():
+        if name == "value":
+            continue
+        if type(row[name]) is not kind:
+            raise FrameError(shape)
+    count_of(row["value"])
 
 
 def inspect_source(
@@ -124,13 +159,20 @@ def inspect_source(
         "util_elec": UTILITY_FIELDS,
         "util_water": UTILITY_FIELDS,
         "bnd_geob": GEOB_FIELDS,
+        "census_hh_type_2020": CENSUS_PEOPLE_FIELDS,
     }
     if source not in schemas:
         raise FrameError(f"{source}: no confirmed cache shape")
     if not isinstance(payload, list):
         raise FrameError(f"{source}: expected list")
-    for row in payload:
-        fields(row, schemas[source], source)
+    if source == "census_hh_type_2020":
+        from .census_people import ROW_SHAPE, count_of
+
+        for row in payload:
+            _inspect_census_people_row(row, count_of, ROW_SHAPE)
+    else:
+        for row in payload:
+            fields(row, schemas[source], source)
     if source == "bnd_geob":
         return Inspection(
             [],
@@ -143,6 +185,16 @@ def inspect_source(
             {"zone_number": tuple(sorted({r["zone_number"] for r in payload}))},
             "inventory_only: utility figures belong to S2-T03",
         )
+    if source == "census_hh_type_2020":
+        inventory = {
+            field: tuple(sorted({r[field] for r in payload}))
+            for field in (
+                "year",
+                "place_of_residency_on_census_night",
+                "type_of_household",
+            )
+        }
+        return Inspection(list(payload), inventory, "")
     inventory = {
         field: tuple(sorted({r[field] for r in payload}))
         for field in ("municipality", "lbldy", "indicator", "lmw_shr")

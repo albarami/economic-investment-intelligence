@@ -434,7 +434,7 @@ def test_t8_repository_contracts_against_themselves():
         result.verdict = "minor"
 
 
-@settings(max_examples=30)
+@settings(max_examples=30, deadline=None)
 @given(
     st.dictionaries(
         st.text(alphabet="abcdef", min_size=1, max_size=5),

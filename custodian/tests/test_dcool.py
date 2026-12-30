@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from custodian.tests.repository_root import repository_root
 from custodian.tests.singles_entries import dcool_entry
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.publicdata.frame.crosswalk import load_municipality_names, read_csv
@@ -233,6 +233,7 @@ _ORDINARY = (
 )
 
 
+@settings(deadline=None)
 @given(
     sector=st.sampled_from(_ORDINARY),
     raw=st.one_of(

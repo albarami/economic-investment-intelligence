@@ -23,6 +23,7 @@ from eii_custodian.worldgen.calibration.selection import (
     SelectionRequest,
     SourceChain,
 )
+from eii_custodian.worldgen.calibration.share_read import SUM_METHOD, share_chain
 from eii_custodian.worldgen.calibration.table import _whole_ok
 from eii_custodian.worldgen.calibration.values import (
     CalibrationError,
@@ -45,7 +46,12 @@ _LIST_FIELDS = frozenset(
 
 @dataclass(frozen=True, slots=True, repr=False)
 class PublicShare:
-    """A cited employee share, never an inferred subdivision."""
+    """A cited employee share, never an inferred subdivision.
+
+    `chains` holds the chain of each source that the share was summed from or
+    agrees with. A share whose own chain is a sum refuses without them, and no
+    source is itself a sum.
+    """
 
     activity: str
     qatari_share: Fraction
@@ -53,6 +59,7 @@ class PublicShare:
     period: str
     measure: str
     chain: SourceChain
+    chains: tuple[SourceChain, ...] = ()
 
     def __post_init__(self) -> None:
         if not _public_valid(self):
@@ -73,12 +80,24 @@ def _public_valid(value: PublicShare) -> bool:
             isinstance(text, str) and bool(text.strip()) and _encodable(text)
             for text in (value.activity, value.population, value.period, value.measure)
         )
-        and isinstance(value.chain, SourceChain)
-        and all(
-            isinstance(text, str) and _encodable(text) for text in value.chain._fields()
+        and _chain_valid(value.chain, value.period)
+        and isinstance(value.chains, tuple)
+        and all(_chain_valid(chain, value.period) for chain in value.chains)
+        and all(chain.method != SUM_METHOD for chain in value.chains)
+        and (
+            share_chain(value.chains) == value.chain
+            if value.chains
+            else value.chain.method != SUM_METHOD
         )
-        and value.chain.complete()
-        and value.chain.period == value.period
+    )
+
+
+def _chain_valid(chain: SourceChain, period: str) -> bool:
+    return (
+        isinstance(chain, SourceChain)
+        and all(isinstance(text, str) and _encodable(text) for text in chain._fields())
+        and chain.complete()
+        and chain.period == period
     )
 
 

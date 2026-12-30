@@ -129,6 +129,7 @@ def inspect_cache(
             "grid_cell",
             "gazetteer",
             *GEOGRAPHY,
+            "pub_census_night_people",
         )
     }
     report = []

@@ -32,11 +32,11 @@ WAGE_SOURCES = frozenset({"wage_occ", "wage_act"})
 SIZE_SOURCE = "sec_hr_size"
 CENSUS_SOURCE = "est_census"
 UNSUPPORTED = (
-    "comp_nat_act",
     "est_size_act",
     "census_2020_workbook",
     "est_census_2015_muni",
 )
+SHARE_SOURCE = "comp_nat_act"
 CENSUS_TABLE = "pub_census_national"
 
 
@@ -159,6 +159,7 @@ class Anchor:
     origin: str
     chain: SourceChain | None
     percentile: str = ""
+    chains: tuple[SourceChain, ...] = ()
 
     def __repr__(self) -> str:
         return _hidden("Anchor")
@@ -272,6 +273,7 @@ def _anchor(
     origin: str,
     chain: SourceChain | None,
     percentile: str = "",
+    chains: tuple[SourceChain, ...] = (),
 ) -> Anchor:
     return Anchor(
         consumer,
@@ -286,6 +288,7 @@ def _anchor(
         origin,
         chain,
         percentile,
+        chains,
     )
 
 
@@ -470,6 +473,10 @@ def _take_offer(
     gaps: list[CoverageGap],
     anchors: list[Anchor],
 ) -> None:
+    if offer.source_id == SHARE_SOURCE:
+        if request.measure != "nationality_share":
+            _gap(gaps, offer.source_id, "mismatched_measure")
+        return
     if not _compatible(offer, request, gaps):
         return
     if request.measure == "monthly_average_wage":
@@ -495,11 +502,13 @@ def select_calibration(
     log: list[str] | None = None,
     pay_map: PayMap | None = None,
     size_relation: SizeRelation | None = None,
+    share_declaration: object | None = None,
+    activity_map: object | None = None,
 ) -> Selection:
     """Select compatible public anchors, then private detail where public is absent."""
-    from eii_custodian.worldgen.calibration.private_detail import (
-        _private_nationality,
-        _private_pay,
+    from eii_custodian.worldgen.calibration.private_detail import _private_pay
+    from eii_custodian.worldgen.calibration.public_shares import (
+        select_nationality_share,
     )
 
     require_grant(grant, needed_mounts=needed_mounts, needed_role=needed_role)
@@ -509,8 +518,17 @@ def select_calibration(
     anchors: list[Anchor] = []
     for offer in offers:
         _take_offer(offer, request, resolution, size_relation, gaps, anchors)
-    if request.measure == "monthly_average_wage":
+    if request.measure == "nationality_share":
+        select_nationality_share(
+            further,
+            offers,
+            request,
+            mapping,
+            gaps,
+            anchors,
+            share_declaration,
+            activity_map,
+        )
+    elif request.measure == "monthly_average_wage":
         _private_pay(further, request, resolution, pay_map, anchors, gaps)
-    elif request.measure == "nationality_share":
-        _private_nationality(further, request, mapping, gaps, anchors)
     return Selection(tuple(anchors), tuple(gaps), further.gender.status)

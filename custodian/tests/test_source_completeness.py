@@ -5,7 +5,7 @@ import sys
 from dataclasses import replace
 
 import pytest
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.publicdata import completeness as c
@@ -273,6 +273,7 @@ def test_unknown_landmark_component_key_refuses_exact_reason():
     } in failures(c.check(**args))
 
 
+@settings(deadline=None)
 @given(
     st.sets(
         st.sampled_from(("landmark_wikipedia/SYN-a", "landmark_wikipedia/SYN-b")),

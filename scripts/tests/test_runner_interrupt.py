@@ -14,7 +14,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 import test_runner_failures as failures
-from hypothesis import example, given
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 
@@ -45,6 +45,7 @@ def watch(
     return observed, kill, now
 
 
+@settings(deadline=None)
 @given(st.integers(min_value=0, max_value=595))
 @example(0)
 @example(401)

@@ -22,12 +22,13 @@ from custodian.tests.test_additions_property_venues import (
 from custodian.tests.test_additions_splits import _comp_row
 from custodian.tests.test_census_long_form import (
     digest,
+    restore_census_people_declaration,
     restore_dated_event_declaration,
     restore_grid_cell_declaration,
     restore_weekly_property_count_2026_12_18,
     restore_weekly_property_counts_2026_12_18,
 )
-from hypothesis import example, given
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.publicdata.additions import property_venues
@@ -237,6 +238,7 @@ def test_n1_exact_registry_shape_and_unchanged_other_rows() -> None:
     current = _raw_rows(path)
     restore_grid_cell_declaration(current)
     restore_dated_event_declaration(current)
+    restore_census_people_declaration(current)
     old = deepcopy(current)
     restore_weekly_property_counts_2026_12_18(current)
     restore_weekly_property_counts_2026_12_18(old)
@@ -828,6 +830,7 @@ def test_n5_absent_count_is_missing(tmp_path: Path) -> None:
     assert parsed.coverage == (Coverage("missing_value", 2),)
 
 
+@settings(deadline=None)
 @given(
     st.lists(
         st.one_of(st.none(), st.integers(min_value=0, max_value=2**31 - 1)),

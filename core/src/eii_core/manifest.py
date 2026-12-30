@@ -507,6 +507,13 @@ _RAW: tuple[tuple[str, str, str, tuple[str, ...], str], ...] = (
         ("district_key", "period", "indicator"),
         "publicdata",
     ),
+    (
+        "pub_census_night_people",
+        "Public",
+        "municipality x census night year x household type",
+        ("municipality_code", "period", "household_type"),
+        "publicdata",
+    ),
     ("pub_place", "Public", "place", ("place_id",), "publicdata"),
     (
         "pub_place_verification",
