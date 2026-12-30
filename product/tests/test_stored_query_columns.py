@@ -55,7 +55,11 @@ def sweep(connection: duckdb.DuckDBPyConnection) -> tuple[set[str], dict[str, st
 
 
 def undeclared(queries) -> dict[str, list[tuple[str, str]]]:
-    """Columns a query reads that its own contract does not name (document 08)."""
+    """Columns a query reads that its own contract does not name (document 08).
+
+    A column written without its table is named with an empty table, also when a
+    contract holds its name: with two tables nobody can tell here whose it is.
+    """
     found: dict[str, list[tuple[str, str]]] = {}
     for spec in queries:
         tree = sqlglot.parse_one(spec.text, read="postgres")
@@ -71,9 +75,9 @@ def undeclared(queries) -> dict[str, list[tuple[str, str]]]:
             for column in table.columns
         }
         used = {
-            (read[column.table], column.name)
+            (read.get(column.table, ""), column.name)
             for column in tree.find_all(sqlglot.exp.Column)
-            if column.table in read
+            if not column.table or column.table in read
         }
         if used - named:
             found[spec.name] = sorted(used - named)
@@ -133,6 +137,37 @@ def test_a_column_left_out_of_a_contract_is_found(name) -> None:
     )
     planted = replace(spec, tables=(short, *spec.tables[1:]))
     assert undeclared([planted]) == {name: [(table.name, "source_id")]}
+
+
+@pytest.mark.parametrize(
+    "sql,bare",
+    [
+        ("SELECT not_declared FROM pub_population_age", ["not_declared"]),
+        ("SELECT source_id FROM pub_population_age", ["source_id"]),
+        (
+            "SELECT a.source_id, not_declared FROM pub_population_age AS a "
+            "JOIN pub_population_age_sex AS b ON b.source_id = a.source_id",
+            ["not_declared"],
+        ),
+        (
+            "WITH step AS (SELECT not_declared AS source_id FROM pub_population_age) "
+            "SELECT step.source_id FROM step",
+            ["not_declared"],
+        ),
+        (
+            "SELECT a.source_id AS shown FROM pub_population_age AS a ORDER BY shown",
+            ["shown"],
+        ),
+        ("SELECT a.source_id AS shown FROM pub_population_age AS a", []),
+    ],
+    ids=["undeclared", "declared", "two-tables", "step", "output-name", "control"],
+)
+def test_a_column_without_its_table_is_named(sql, bare) -> None:
+    specs = {query.name: query for query in PACKAGED.queries}
+    age, both = specs["residents_reads_age"], specs["residents_reads_age_sex"]
+    planted = replace(age, text=sql, tables=(age.tables[0], both.tables[0]))
+    found = undeclared([planted])
+    assert found == ({age.name: [("", name) for name in bare]} if bare else {})
 
 
 @pytest.mark.parametrize(
