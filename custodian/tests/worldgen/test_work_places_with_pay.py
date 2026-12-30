@@ -178,10 +178,8 @@ def inputs(cells, sites=()) -> PlaceInputs:
     )
 
 
-def pay_by_place(
-    output: Path, places: PlaceTable
-) -> tuple[dict[tuple[str, str], tuple[int, Decimal, Decimal]], Counter[str]]:
-    """Jobs, net and basic of each cell and month, and the jobs left out by word."""
+def linked_pay(output: Path, places: PlaceTable) -> dict[JobMonth, dict[str, str]]:
+    """The linked row of each paid job; a job that stands twice in a month refuses."""
     names = {
         (token("person", who), token("establishment", employer), month): (
             who,
@@ -190,11 +188,20 @@ def pay_by_place(
         )
         for who, employer, month in (row.job for row in places.rows)
     }
-    paid = {
-        names[row["person_token"], row["establishment_token"], row["month"]]: row
+    rows = [
+        (names[row["person_token"], row["establishment_token"], row["month"]], row)
         for row in table(output / "linked_job_month.csv")
-        if row["net_salary"]
-    }
+    ]
+    stands = Counter(job for job, _row in rows)
+    assert [job for job, count in stands.items() if count > 1] == []
+    return {job: row for job, row in rows if row["net_salary"]}
+
+
+def pay_by_place(
+    output: Path, places: PlaceTable
+) -> tuple[dict[tuple[str, str], tuple[int, Decimal, Decimal]], Counter[str]]:
+    """Jobs, net and basic of each cell and month, and the jobs left out by word."""
+    paid = linked_pay(output, places)
     cells = wage_places(places, sorted(paid))
     basis = {row.job: row.basis for row in places.rows}
     sums: dict[tuple[str, str], tuple[int, Decimal, Decimal]] = {}
@@ -266,6 +273,16 @@ def test_t3_a_repeated_pay_and_a_missing_home(tmp_path):
         for row in table(output / "linked_resident_month.csv")
         if row["month"] == JAN
     ) == dict.fromkeys(lived, 1)
+
+
+def test_t3_a_linked_job_that_stands_twice_in_a_month_is_seen(tmp_path):
+    output, places = world(tmp_path)
+    path = output / "linked_job_month.csv"
+    *_, last = path.read_text("utf-8").splitlines(keepends=True)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(last)
+    with pytest.raises(AssertionError):
+        pay_by_place(output, places)
 
 
 @pytest.fixture(scope="module")
