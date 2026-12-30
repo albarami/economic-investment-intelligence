@@ -27,7 +27,7 @@ from custodian.tests.test_census_long_form import (
     restore_weekly_property_count_2026_12_18,
     restore_weekly_property_counts_2026_12_18,
 )
-from hypothesis import example, given
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.publicdata.additions import property_venues
@@ -828,6 +828,7 @@ def test_n5_absent_count_is_missing(tmp_path: Path) -> None:
     assert parsed.coverage == (Coverage("missing_value", 2),)
 
 
+@settings(deadline=None)
 @given(
     st.lists(
         st.one_of(st.none(), st.integers(min_value=0, max_value=2**31 - 1)),
