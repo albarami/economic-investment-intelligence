@@ -333,8 +333,9 @@ def verify_price_words(
             for row in current:
                 low, high = row["guide_price_low"], row["guide_price_high"]
                 if row["price_basis"] in ("per_m2", "per_ft2") and (
-                    row["guide_price"] is not None
-                    or (low is not None and high is not None and 0 < low < high)
+                    low is None and high is None
+                    if row["guide_price"] is not None
+                    else (low is not None and high is not None and 0 < low < high)
                 ):
                     sources.add(row["source_id"])
             if sources:

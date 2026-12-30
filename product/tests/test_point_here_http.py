@@ -4299,3 +4299,63 @@ def test_price_words_apart_from_maker(price_ground, monkeypatch):
         del missing[field]
         with pytest.raises(ValueError, match=r"^chain_refused$"):
             verify(mount.store.release_id, pin, mount.rows, missing)
+
+
+@pytest.fixture(scope="module")
+def mixed_prices(tmp_path_factory):
+    """Mount a release whose writer let through the rows it refuses today: a
+    single price with one bound or both. One stands alone on F. The three
+    beside the good rows of A credit another publisher."""
+    from eii_custodian.release import public_only
+
+    mixed = [case for case in SPAN_FAULTS if case.startswith("single with ")]
+    assert len(mixed) == 3
+
+    def change(tables):
+        widened = widen(tables)
+        rows = {table.name: list(table.rows) for table in widened}
+        _faulty(mixed[0])(rows)
+        prices = rows["pub_land_price"]
+        beside = prices.pop()
+        for number, case in enumerate(mixed):
+            use = {"use_category": f"invented_mixed_{number}", "source_id": ZONE_SOURCE}
+            prices.append({**beside, **GOOD_SPAN, **SPAN_FAULTS[case][0], **use})
+        lines = rows["fact_lineage"]
+        line = next(row for row in lines if row["table_name"] == "pub_land_price")
+        lines.append({**line, "source_id": ZONE_SOURCE})
+        return tuple(_rows(table, rows[table.name]) for table in widened)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(public_only, "_refuse_land_price", lambda row: None)
+        with world(tmp_path_factory.mktemp("mixed-prices"), change) as held:
+            yield held
+
+
+def test_price_words_mixed_row_leaves_the_answer(mixed_prices, monkeypatch):
+    reason = {"reason_key": "guide_price_form_invalid"}
+    part = _same_price_answer(mixed_prices, SPOT, monkeypatch)
+    assert (part["state"], part["withheld"]) == ("covered", [reason] * 3)
+    assert [(row["use_category"], row["price_basis"]) for row in part["items"]] == [
+        COMMERCIAL,
+        RESIDENTIAL,
+    ]
+    assert [row["use_category"] for row in part["ranges"]] == ["invented_range"]
+    assert source_ids(part) == [SOURCE_ID]
+    part = _same_price_answer(mixed_prices, (0.4, 2.2), monkeypatch)
+    assert (part["state"], part["reason"]) == ("no_coverage", "row_withheld")
+    assert part["withheld"] == [reason] and part["sources"] == part["fact_ids"] == []
+
+
+@pytest.mark.parametrize("point", [SPOT, (0.4, 2.2)], ids=["beside", "alone"])
+def test_price_words_mixed_row_credited(mixed_prices, monkeypatch, point):
+    credited = ZONE_SOURCE if point == SPOT else SOURCE_ID
+
+    def change(part, here):
+        assert credited not in source_ids(part)
+        records = [r for slot in SLOTS for r in here[slot]["sources"]]
+        part["sources"] = [
+            *part["sources"],
+            next(r for r in records if r["sourceId"] == credited),
+        ]
+
+    _wrong_price_words(mixed_prices, point, monkeypatch, change)
