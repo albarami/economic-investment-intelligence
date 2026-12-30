@@ -3,7 +3,10 @@
 import stat
 import tempfile
 from collections import Counter
+from collections.abc import Iterator
+from contextlib import closing
 from pathlib import Path
+from typing import Never
 
 import pytest
 from hypothesis import example, given, settings
@@ -344,6 +347,576 @@ def test_a_folder_that_cannot_be_removed_is_a_bare_failure(
         list(log.lines())
     assert str(caught.value) == MESSAGE
     assert _is_bare(caught.value)
+
+
+# ---- cleanup T1: failed removal must remain reachable ----
+
+
+@pytest.mark.parametrize("missing_inside", [False, True])
+def test_t1_failed_removal_can_be_retried(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, missing_inside: bool
+) -> None:
+    log = _filled([("a",), ("b",)] * 20, tmp_path)
+    home = _run_folder(tmp_path)
+    runs = sorted(home.iterdir())
+    assert len(runs) > 1 and all(run.is_file() for run in runs)
+    remove = key_log.shutil.rmtree
+    calls = []
+
+    def fail_once(folder: Path) -> None:
+        calls.append(folder)
+        if len(calls) == 1:
+            if missing_inside:
+                raise FileNotFoundError("invented missing child")
+            raise OSError("invented removal")
+        remove(folder)
+
+    monkeypatch.setattr(key_log.shutil, "rmtree", fail_once)
+    with pytest.raises(KeyLogFailure) as caught:
+        log.close()
+    assert _is_bare(caught.value)
+    assert sorted(home.iterdir()) == runs
+    assert log._waiting == [] and log._runs == [] and log._size == 0
+    log.close()
+    assert list(tmp_path.iterdir()) == []
+    log.close()
+    assert calls == [home, home]
+
+
+def _files(log: KeyLog) -> Path:
+    home = log._home
+    assert home is not None
+    runs = list(home.iterdir())
+    assert len(runs) > 1 and all(run.is_file() for run in runs)
+    return home
+
+
+def test_t1_an_already_removed_folder_is_gone(tmp_path: Path) -> None:
+    log = _filled([("a",), ("b",)] * 20, tmp_path)
+    home = _files(log)
+    key_log.shutil.rmtree(home)
+    log.close()
+    log.close()
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_cleanup_countercase(tmp_path: Path) -> None:
+    log = _filled([("a",), ("b",)] * 20, tmp_path)
+    _files(log)
+    log.close()
+    log.close()
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("interrupted", [False, True])
+def test_t2_partial_removal_can_be_retried(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, interrupted: bool
+) -> None:
+    log = _filled([("a",), ("b",)] * 20, tmp_path)
+    home = _files(log)
+    runs = sorted(home.iterdir())
+    remove = key_log.shutil.rmtree
+    problem = KeyboardInterrupt("invented interrupt")
+
+    def partial(folder: Path) -> None:
+        for run in runs[: len(runs) // 2]:
+            run.unlink()
+        if interrupted:
+            raise problem
+        raise OSError("invented partial removal")
+
+    monkeypatch.setattr(key_log.shutil, "rmtree", partial)
+    with pytest.raises(BaseException) as caught:
+        log.close()
+    if interrupted:
+        assert caught.value is problem
+    else:
+        assert isinstance(caught.value, KeyLogFailure) and _is_bare(caught.value)
+    assert sorted(home.iterdir()) == runs[len(runs) // 2 :]
+    monkeypatch.setattr(key_log.shutil, "rmtree", remove)
+    log.close()
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize(
+    "route",
+    [
+        "context",
+        "write",
+        "lines",
+        "walk",
+        "reader_lines",
+        "reader_walk",
+        "throw_lines",
+        "throw_walk",
+    ],
+)
+@pytest.mark.parametrize("interrupted", [False, True])
+@pytest.mark.parametrize("cleanup_interrupt", [False, True])
+def test_t3_first_error_survives(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    route: str,
+    interrupted: bool,
+    cleanup_interrupt: bool,
+) -> None:
+    logs = [_filled([("a",), ("b",)] * 20, tmp_path) for _ in range(2)]
+    logs[0].add(("tail",), 100)
+    homes = [_files(log) for log in logs]
+    primary = (
+        KeyboardInterrupt("invented work") if interrupted else RuntimeError("work")
+    )
+    remove = key_log.shutil.rmtree
+    attempted = []
+
+    def refuse(_home: Path) -> Never:
+        attempted.append(_home)
+        if cleanup_interrupt:
+            raise KeyboardInterrupt("invented cleanup interrupt")
+        raise OSError("invented cleanup")
+
+    def fail_open(*_args: object, **_kwargs: object) -> Never:
+        raise primary
+
+    monkeypatch.setattr(key_log.shutil, "rmtree", refuse)
+    with pytest.raises(BaseException) as caught:
+        if route == "context":
+            with logs[0]:
+                raise primary
+        elif route == "write":
+            with monkeypatch.context() as patch:
+                patch.setattr(Path, "open", fail_open)
+                logs[0]._write_run()
+        elif route in ("lines", "walk"):
+            with monkeypatch.context() as patch:
+                patch.setattr(Path, "open", fail_open)
+                next(logs[0].lines() if route == "lines" else walk(*logs))
+        elif route.startswith("throw_"):
+            stream = logs[0].lines() if route == "throw_lines" else walk(*logs)
+            next(stream)
+            stream.throw(primary)
+        else:
+            stream = logs[0].lines() if route == "reader_lines" else walk(*logs)
+            with closing(stream):
+                next(stream)
+                raise primary
+    assert caught.value is primary
+    assert homes[0] in attempted
+    assert all(home.is_dir() for home in homes)
+    monkeypatch.setattr(key_log.shutil, "rmtree", remove)
+    for log in logs:
+        log.close()
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("route", ["lines", "walk"])
+def test_t3_early_stop_defers_cleanup_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, route: str
+) -> None:
+    logs = [_filled([("a",), ("b",)] * 20, tmp_path) for _ in range(2)]
+    homes = [_files(log) for log in logs]
+    remove = key_log.shutil.rmtree
+
+    def refuse(_home: Path) -> Never:
+        raise OSError("invented cleanup")
+
+    stream = logs[0].lines() if route == "lines" else walk(*logs)
+    next(stream)
+    monkeypatch.setattr(key_log.shutil, "rmtree", refuse)
+    stream.close()
+    assert all(home.is_dir() for home in homes)
+    for log in logs[:1] if route == "lines" else logs:
+        with pytest.raises(KeyLogFailure) as caught:
+            log.close()
+        assert _is_bare(caught.value)
+    monkeypatch.setattr(key_log.shutil, "rmtree", remove)
+    for log in logs:
+        log.close()
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("route", ["write", "lines", "walk"])
+def test_t3_io_failure_is_bare_despite_cleanup_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, route: str
+) -> None:
+    logs = [_filled([("a",), ("b",)] * 20, tmp_path) for _ in range(2)]
+    logs[0].add(("tail",), 100)
+    for log in logs:
+        _files(log)
+    remove = key_log.shutil.rmtree
+
+    def fail_open(*_args: object, **_kwargs: object) -> Never:
+        raise OSError("invented I/O")
+
+    def refuse(_home: Path) -> Never:
+        raise RuntimeError("invented cleanup")
+
+    monkeypatch.setattr(key_log.shutil, "rmtree", refuse)
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "open", fail_open)
+        with pytest.raises(BaseException) as caught:
+            if route == "write":
+                logs[0]._write_run()
+            else:
+                next(logs[0].lines() if route == "lines" else walk(*logs))
+    assert isinstance(caught.value, KeyLogFailure) and _is_bare(caught.value)
+    monkeypatch.setattr(key_log.shutil, "rmtree", remove)
+    for log in logs:
+        log.close()
+    assert list(tmp_path.iterdir()) == []
+
+
+def _fill_logs(logs: key_log.KeyLogs[str]) -> list[Path]:
+    for name in ("a", "b", "c"):
+        for row in range(40):
+            logs[name].add((name,), row)
+    return [_files(logs[name]) for name in ("a", "b", "c")]
+
+
+@pytest.mark.parametrize("broken", [0, 1, 2])
+def test_t4_set_close_tries_every_log(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, broken: int
+) -> None:
+    assert hasattr(key_log, "KeyLogs")
+    logs = key_log.KeyLogs(("a", "b", "c"), tmp_path, SMALL)
+    homes = _fill_logs(logs)
+    remove = key_log.shutil.rmtree
+    problem = KeyboardInterrupt("invented removal")
+    attempted = []
+
+    def fail_once(home: Path) -> None:
+        attempted.append(home)
+        if home == homes[broken] and attempted.count(home) == 1:
+            raise problem
+        remove(home)
+
+    monkeypatch.setattr(key_log.shutil, "rmtree", fail_once)
+    with pytest.raises(KeyboardInterrupt) as caught:
+        logs.close()
+    assert caught.value is problem
+    assert attempted == homes
+    assert list(tmp_path.iterdir()) == [homes[broken]]
+    logs.close()
+    assert list(tmp_path.iterdir()) == []
+    logs.close()
+    assert attempted == [*homes, homes[broken]]
+
+
+def test_t4_set_close_raises_first_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert hasattr(key_log, "KeyLogs")
+    logs = key_log.KeyLogs(("a", "b", "c"), tmp_path, SMALL)
+    homes = _fill_logs(logs)
+    problems = {home: RuntimeError(f"failure {i}") for i, home in enumerate(homes)}
+    attempted = []
+    remove = key_log.shutil.rmtree
+
+    def refuse(home: Path) -> Never:
+        attempted.append(home)
+        raise problems[home]
+
+    monkeypatch.setattr(key_log.shutil, "rmtree", refuse)
+    with pytest.raises(RuntimeError) as caught:
+        logs.close()
+    assert caught.value is problems[homes[0]]
+    assert attempted == homes
+    monkeypatch.setattr(key_log.shutil, "rmtree", remove)
+    logs.close()
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_t5_renew_is_one_protected_step(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert hasattr(key_log, "KeyLogs")
+    logs = key_log.KeyLogs(("a", "b", "c"), tmp_path, SMALL)
+    homes = _fill_logs(logs)
+    old = logs["a"]
+    other = logs["c"]
+    logs.renew("a", "b")
+    assert logs["a"] is not old and logs["a"].width is None
+    assert list(logs["a"].lines()) == []
+    assert not homes[0].exists() and not homes[1].exists()
+    assert logs["c"] is other and _files(other) == homes[2]
+    assert list(walk(other)) == [(("c",), row, ()) for row in range(40)]
+    assert list(tmp_path.iterdir()) == []
+    logs.close()
+    with pytest.raises(KeyError) as caught:
+        logs["missing"]
+    assert caught.value.args == ("missing",)
+
+
+@pytest.mark.parametrize("during", ["close", "make", "unknown"])
+@pytest.mark.parametrize("interrupted", [False, True])
+def test_t5_failed_renew_closes_the_set(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    during: str,
+    interrupted: bool,
+) -> None:
+    assert hasattr(key_log, "KeyLogs")
+    logs = key_log.KeyLogs(("a", "b", "c"), tmp_path, SMALL)
+    homes = _fill_logs(logs)
+    primary = KeyboardInterrupt("renew") if interrupted else RuntimeError("renew")
+    remove = key_log.shutil.rmtree
+    original = key_log.KeyLog
+    calls = 0
+
+    def fail_close(home: Path) -> None:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise primary
+        remove(home)
+
+    def fail_make(folder: Path | None = None, run_bytes: int = 20_000_000) -> KeyLog:
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise primary
+        log = original(folder, run_bytes)
+        for row in range(40):
+            log.add(("new",), row)
+        _files(log)
+        return log
+
+    with monkeypatch.context() as patch:
+        if during == "close":
+            patch.setattr(key_log.shutil, "rmtree", fail_close)
+        elif during == "make":
+            patch.setattr(key_log, "KeyLog", fail_make)
+        with pytest.raises(BaseException) as caught:
+            logs.renew("a", "missing" if during == "unknown" else "b")
+    if during == "unknown":
+        assert isinstance(caught.value, KeyError)
+        assert caught.value.args == ("missing",)
+    else:
+        assert caught.value is primary
+    assert not any(home.exists() for home in homes)
+    logs.close()
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("interrupted", [False, True])
+@pytest.mark.parametrize("during", ["make", "names"])
+def test_t5_constructor_failure_closes_partial_set(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, interrupted: bool, during: str
+) -> None:
+    assert hasattr(key_log, "KeyLogs")
+    original = key_log.KeyLog
+    primary = KeyboardInterrupt("make") if interrupted else RuntimeError("make")
+    calls = 0
+
+    def fail_make(folder: Path | None = None, run_bytes: int = 20_000_000) -> KeyLog:
+        nonlocal calls
+        calls += 1
+        if calls == 3:
+            assert len(list(tmp_path.iterdir())) == 2
+            raise primary
+        log = original(folder, run_bytes)
+        for row in range(40):
+            log.add(("new",), row)
+        _files(log)
+        return log
+
+    def names() -> Iterator[str]:
+        yield "a"
+        yield "b"
+        assert len(list(tmp_path.iterdir())) == 2
+        raise primary
+
+    monkeypatch.setattr(key_log, "KeyLog", fail_make)
+    with pytest.raises(BaseException) as caught:
+        key_log.KeyLogs(
+            names() if during == "names" else ("a", "b", "c"), tmp_path, SMALL
+        )
+    assert caught.value is primary
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("mode", ["closed_on_error", "closed_at_end", "context"])
+@pytest.mark.parametrize("body", ["good", "error", "interrupt"])
+@pytest.mark.parametrize("cleanup", ["good", "error", "interrupt"])
+def test_t6_contexts_keep_first_error_and_close_as_promised(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    mode: str,
+    body: str,
+    cleanup: str,
+) -> None:
+    assert hasattr(key_log, "KeyLogs")
+    logs = key_log.KeyLogs(("a", "b", "c"), tmp_path, SMALL)
+    homes = _fill_logs(logs)
+    work = KeyboardInterrupt("work") if body == "interrupt" else RuntimeError("work")
+    removal = (
+        KeyboardInterrupt("remove")
+        if cleanup == "interrupt"
+        else RuntimeError("remove")
+    )
+    remove = key_log.shutil.rmtree
+    attempted = []
+
+    def fail_once(home: Path) -> None:
+        attempted.append(home)
+        if cleanup != "good" and len(attempted) == 1:
+            raise removal
+        remove(home)
+
+    monkeypatch.setattr(key_log.shutil, "rmtree", fail_once)
+    context = logs if mode == "context" else getattr(logs, mode)()
+    caught = None
+    try:
+        with context:
+            assert all(home.is_dir() for home in homes)
+            if body != "good":
+                raise work
+    except BaseException as problem:
+        caught = problem
+    closes = mode != "closed_on_error" or body != "good"
+    expected = (
+        work if body != "good" else removal if closes and cleanup != "good" else None
+    )
+    assert caught is expected
+    assert attempted == (homes if closes else [])
+    assert [home.exists() for home in homes] == (
+        [cleanup != "good", False, False] if closes else [True, True, True]
+    )
+    monkeypatch.setattr(key_log.shutil, "rmtree", remove)
+    logs.close()
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_t6_hashable_names_share_configuration(tmp_path: Path) -> None:
+    assert hasattr(key_log, "KeyLogs")
+    names = [("table", "purpose"), ("other", "purpose")]
+    logs = key_log.KeyLogs(names, tmp_path, 100)
+    assert logs[names[0]] is not logs[names[1]]
+    for index, name in enumerate(names, start=1):
+        logs[name].add(("long" * 100,), 0)
+        assert len(list(tmp_path.iterdir())) == index
+        assert logs[name]._home is not None
+        assert len(list(logs[name]._home.iterdir())) == 1
+        assert logs[name].held <= 100
+    logs.close()
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_t6_empty_and_duplicate_names(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert hasattr(key_log, "KeyLogs")
+    calls = 0
+
+    def make(folder: Path | None = None, run_bytes: int = 20_000_000) -> KeyLog:
+        nonlocal calls
+        calls += 1
+        return _filled([("a",), ("b",)] * 20, folder, run_bytes)
+
+    monkeypatch.setattr(key_log, "KeyLog", make)
+    with key_log.KeyLogs[str]((), tmp_path, SMALL) as empty:
+        empty.renew()
+    assert calls == 0
+    with key_log.KeyLogs(("a", "a"), tmp_path, SMALL) as logs:
+        _files(logs["a"])
+        logs.renew()
+    assert calls == 1
+    assert list(tmp_path.iterdir()) == []
+
+
+OPERATIONS = st.lists(
+    st.tuples(
+        st.sampled_from(["add", "renew", "close"]), st.sampled_from(["a", "b", "c"])
+    ),
+    min_size=1,
+    max_size=24,
+)
+
+
+@settings(max_examples=100, deadline=None)
+@given(
+    operations=OPERATIONS,
+    failure_call=st.integers(1, 40),
+    failure_site=st.sampled_from(["remove", "make"]),
+)
+@example(operations=[("close", "a")], failure_call=1, failure_site="remove")
+@example(
+    operations=[("renew", "a"), ("add", "b"), ("close", "c")],
+    failure_call=1,
+    failure_site="make",
+)
+def test_t7_generated_operations_match_plain_model(
+    operations: list[tuple[str, str]], failure_call: int, failure_site: str
+) -> None:
+    assert hasattr(key_log, "KeyLogs")
+    with (
+        tempfile.TemporaryDirectory() as directory,
+        pytest.MonkeyPatch.context() as patch,
+    ):
+        folder = Path(directory)
+        logs = key_log.KeyLogs(("a", "b", "c"), folder, 100)
+        model: dict[str, list[tuple[str, int]]] = {name: [] for name in ("a", "b", "c")}
+        for name in model:
+            for row in range(4):
+                logs[name].add((name,), row)
+                model[name].append((name, row))
+            _files(logs[name])
+        remove = key_log.shutil.rmtree
+        original = key_log.KeyLog
+        calls = 0
+        primary = RuntimeError("generated removal")
+        observed = 0
+
+        def fail_once(home: Path) -> None:
+            nonlocal calls
+            assert list(home.iterdir())  # a planted failure never precedes real files
+            if failure_site == "remove":
+                calls += 1
+                if calls == failure_call:
+                    raise primary
+            remove(home)
+
+        def make(folder: Path | None = None, run_bytes: int = 20_000_000) -> KeyLog:
+            nonlocal calls
+            if failure_site == "make":
+                calls += 1
+                if calls == failure_call:
+                    raise primary
+            return original(folder, run_bytes)
+
+        patch.setattr(key_log.shutil, "rmtree", fail_once)
+        patch.setattr(key_log, "KeyLog", make)
+        for row, (operation, name) in enumerate(operations, start=4):
+            try:
+                if operation == "add":
+                    logs[name].add((name,), row)
+                    model[name].append((name, row))
+                elif operation == "renew":
+                    logs.renew(name)
+                    model[name] = []
+                else:
+                    logs.close()
+                    model = {key: [] for key in model}
+            except RuntimeError as caught:
+                assert caught is primary
+                observed += 1
+                model = {key: [] for key in model}
+            for key, expected in model.items():
+                log = logs[key]
+                stored = list(log._waiting)
+                for run in log._runs:
+                    stored.extend(run.read_text().splitlines(keepends=True))
+                assert sorted(stored) == sorted(
+                    f"{value}\t{index:015d}\n" for value, index in expected
+                )
+        try:
+            logs.close()
+        except RuntimeError as caught:
+            assert caught is primary
+            observed += 1
+        logs.close()
+        assert observed == int(calls >= failure_call)
+        assert list(folder.iterdir()) == []
 
 
 # ---- the two refusals of a programming fault ----

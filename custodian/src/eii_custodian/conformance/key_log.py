@@ -10,8 +10,8 @@ import re
 import shutil
 import sys
 import tempfile
-from collections.abc import Generator, Sequence
-from contextlib import ExitStack, closing
+from collections.abc import Callable, Generator, Hashable, Iterable, Iterator, Sequence
+from contextlib import ExitStack, closing, contextmanager
 from pathlib import Path
 from typing import Self
 
@@ -35,6 +35,14 @@ def _plain(field: str) -> str:
     return _ESCAPED.sub(lambda found: _PLAIN[found.group(1)], field)
 
 
+def _close_after_error(close: Callable[[], None]) -> None:
+    """Attempt cleanup without replacing an error already being reported."""
+    try:
+        close()
+    except BaseException:
+        pass  # The owner retains every folder whose removal did not finish.
+
+
 class KeyLog:
     """One kind of key of one table."""
 
@@ -51,8 +59,11 @@ class KeyLog:
     def __enter__(self) -> Self:
         return self
 
-    def __exit__(self, *_raised: object) -> None:
-        self.close()
+    def __exit__(self, kind: object, *_raised: object) -> None:
+        if kind is None:
+            self.close()
+        else:
+            _close_after_error(self.close)
 
     def add(self, key: Sequence[str], row: int, *rest: str) -> None:
         """Write one line: the key, the row number, and what else the walk needs."""
@@ -89,10 +100,13 @@ class KeyLog:
             self._runs.append(path)
         except OSError:
             failed = True
+        except BaseException:
+            _close_after_error(self.close)
+            raise
         self._waiting.clear()
         self._size = 0
         if failed:
-            self.close()
+            _close_after_error(self.close)
             raise KeyLogFailure(MESSAGE)
 
     def lines(self) -> Generator[str]:
@@ -112,9 +126,13 @@ class KeyLog:
                 yield from heapq.merge(*runs, self._waiting)
         except (OSError, UnicodeError):
             failed = True
-        finally:
+        except BaseException:
+            _close_after_error(self.close)
+            raise
+        else:
             self.close()
         if failed:
+            _close_after_error(self.close)
             raise KeyLogFailure(MESSAGE)
 
     def close(self) -> None:
@@ -122,16 +140,84 @@ class KeyLog:
         self._waiting.clear()
         self._size = 0
         self._runs.clear()
-        home, self._home = self._home, None
+        home = self._home
         if home is None:
             return
         failed = False
         try:
             shutil.rmtree(home)
+        except FileNotFoundError:
+            failed = home.exists()  # A missing child does not prove the folder is gone.
         except OSError:
             failed = True
         if failed:
             raise KeyLogFailure(MESSAGE)
+        self._home = None
+
+
+class KeyLogs[Name: Hashable]:
+    """Named logs with shared configuration and one protected closing."""
+
+    def __init__(
+        self,
+        names: Iterable[Name],
+        folder: Path | None = None,
+        run_bytes: int = 20_000_000,
+    ) -> None:
+        self._logs: dict[Name, KeyLog] = {}
+        self._folder = folder
+        self._run_bytes = run_bytes
+        with self.closed_on_error():
+            for name in names:
+                if name not in self._logs:
+                    self._logs[name] = KeyLog(folder, run_bytes)
+
+    def __getitem__(self, name: Name) -> KeyLog:
+        return self._logs[name]
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, kind: object, *_raised: object) -> None:
+        if kind is None:
+            self.close()
+        else:
+            _close_after_error(self.close)
+
+    def renew(self, *names: Name) -> None:
+        """Replace the named logs; a failure closes the whole set."""
+        with self.closed_on_error():
+            for name in names:
+                self._logs[name].close()
+                self._logs[name] = KeyLog(self._folder, self._run_bytes)
+
+    def close(self) -> None:
+        """Try every log and report the first error, retaining failed folders."""
+        first: BaseException | None = None
+        for log in self._logs.values():
+            try:
+                log.close()
+            except BaseException as problem:
+                if first is None:
+                    first = problem
+        if first is not None:
+            raise first
+
+    @contextmanager
+    def closed_on_error(self) -> Iterator[Self]:
+        """Keep the logs on success; close them without masking any body error."""
+        try:
+            yield self
+        except BaseException:
+            _close_after_error(self.close)
+            raise
+
+    @contextmanager
+    def closed_at_end(self) -> Iterator[Self]:
+        """Always close, preserving a body error ahead of any cleanup error."""
+        with self.closed_on_error():
+            yield self
+        self.close()
 
 
 def walk(*logs: KeyLog) -> Generator[tuple[tuple[str, ...], int, tuple[str, ...]]]:
