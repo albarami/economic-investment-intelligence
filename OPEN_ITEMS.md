@@ -11002,6 +11002,37 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - OWNER: lane 3.
 - UPDATE 2026-12-30: the repair is `4dd6cd3eb37b` on `9eea18659e1a`, APPROVED by S4L3-ADDRSHAPERD.rv2 (OpenAI, 33 citations, no finding), not on main. Optional wish of that reader, left for later: two more planted faults, an import without "as" and a class named CHILD.
 
+## OI-597 — Event calendars remain off pending independent code reads
+
+- ID: OI-597
+- TYPE: OPEN
+- CONCERNS: [S4-T08](TASKS.md#s4-t08--hourly-flows-for-traffic) and the release register, held outside the repository.
+- HOLD: the event calendars stay off until every read below is done and the open finding on `dated_event_rows` is resolved. A read needs its returned job, reader maker and return-file SHA-256, and an APPROVED row with the same identity in PROGRESS.md. Two different returned reads by two different makers are required for each part. No mark or ticked box opens a calendar.
+- FINDING CLOSURE: due
+- CLOSES: when every pair is approved in the ledger and the approved returned read that closes the finding is named above.
+- OWNER: lead 1.
+
+| File | Part | First read | Second read |
+|---|---|---|---|
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `(imports)` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `EVENT_METHOD` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `EVENT_WRITER` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `EVENT_TABLE` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `EVENT_KEYS` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `EVENT_TABLES` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `EVENT_ORDER` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `_parse_event_snapshot` | S3L1-R15GEVROWS.rv2, Google, 31032e8fc8b8 | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `_event_calendar` | S3L2-R15PARTGARD.rv1, Google, 56da973b3fc8 | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `_row_period` | S3L1-R15EVENTS.rv1, Google, 207b2a3aeb57 | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `dated_event_rows` | due | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `check_event_sources` | S3L2-R15PARTGARD.rv1, Google, 56da973b3fc8 | due |
+| `custodian/src/eii_custodian/publicdata/dated_events.py` | `emit_table` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
+| `custodian/src/eii_custodian/release/producer.py` | `_DATED_EVENT_TABLE` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
+| `custodian/src/eii_custodian/release/producer.py` | `_DATED_EVENT_METHOD` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
+| `custodian/src/eii_custodian/release/producer.py` | `_DATED_EVENT_WRITER` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
+| `custodian/src/eii_custodian/release/producer.py` | `_DATED_EVENT_TRANSFORM` | S3L1-R15GEVEMIT.rv2, Google, 4563d02d562c | due |
+| `custodian/src/eii_custodian/release/producer.py` | `dated_event_transform` | S3L1-R15EVENTS.rv1, Google, 207b2a3aeb57 | due |
+
 ## OI-416 — Licence basis of `gis_address` is not confirmed
 
 - ID: OI-416
