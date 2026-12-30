@@ -195,7 +195,8 @@
   white-space: nowrap;
 }
 
-.place-card .place-value button.chip {
+.place-card .guide-limit button.chip,
+.place-card [data-slot='multiple'] .place-value button.chip {
   min-inline-size: var(--eii-target-min);
   min-block-size: var(--eii-target-min);
 }

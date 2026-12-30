@@ -35,6 +35,7 @@ import {
   SPOT,
   THIRD_SPOT,
   spotAnswer,
+  withoutZoneRows,
   type SpotAnswer,
 } from '../fixtures/pressed-place';
 import { forgetSeen, INVENTED_TABLE, seen } from '../support/answer-shell';
@@ -510,6 +511,34 @@ describe.each(LANGUAGES)('the %s page', (language) => {
       ).not.toBeNull();
     },
   );
+
+  it('T3 shows the older card without an electricity section', async () => {
+    const { service, answers } = serviceWith(withoutZoneRows);
+    const { root } = await mountPage({ language, service });
+    await pressGround(MIDDLE, MIDDLE);
+    const place = card(root)!;
+    expect(place.dataset.phase).toBe('accepted');
+    expect(place.querySelector('[role="alert"]')).toBeNull();
+    expect(slotOf(root, 'multiple')).toBeNull();
+    expect(place.textContent).not.toContain(
+      t('layers.name.zone_electricity_growth'),
+    );
+    expect(place.textContent).not.toContain(
+      t('layers.not_ranked.missing_input'),
+    );
+    const { payload, facts } = answers[0]!.body;
+    expect(slotKeys(root)).toStrictEqual(
+      payload.here.order.filter(
+        (key) => key !== 'land_price' && key !== 'multiple',
+      ),
+    );
+    const figures = place.querySelectorAll<HTMLElement>(
+      '[data-fact-chip="value"]',
+    );
+    expect([...figures].map((chip) => chip.dataset.factId).sort()).toEqual(
+      facts.map((fact) => fact.fact_id).sort(),
+    );
+  });
 
   it('T5 the card shows every part in the order of the service, each with its words, date and source', async () => {
     const { service, answers } = serviceWith((answer) => {

@@ -293,6 +293,12 @@ function missingPower(zone_key: string, reason: MissingPower) {
   };
 }
 
+/** Older answers kept the outlines and order with both lists empty. */
+export function withoutZoneRows(answer: SpotAnswer) {
+  answer.body.payload.multiple = [];
+  answer.body.payload.series = [];
+}
+
 /** The national order can include zones that do not hold the spot. */
 export function powerAt(
   answer: SpotAnswer,

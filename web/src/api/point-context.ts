@@ -375,8 +375,9 @@ function readHeld(
   const slots: Slot[] = [];
   for (const key of order as (typeof ORDER)[number][]) {
     if (key === 'land_price') continue;
-    if (key === 'multiple') slots.push(multiple);
-    else if (key === 'nearest' || key === 'station')
+    if (key === 'multiple') {
+      if (multiple) slots.push(multiple);
+    } else if (key === 'nearest' || key === 'station')
       slots.push(readNear(key, payload[key], book));
     else slots.push(READERS[key](here[key], book, here.land_price));
   }
@@ -930,9 +931,12 @@ function readMultiple(
   rows: unknown[],
   series: unknown[],
   book: Facts,
-): Slot {
+): Slot | null {
   if (zone.sharedEdge && zone.outlines.length < 2)
     return invalid('zone_border');
+  // Older answers kept the holding outlines but supplied no readings or reasons.
+  if (zone.state === 'ok' && rows.length === 0 && series.length === 0)
+    return null;
   if (rows.length !== zone.outlines.length) return invalid('zone_rows');
   const ranked = new Set(series);
   if (

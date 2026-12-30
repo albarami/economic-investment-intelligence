@@ -29,6 +29,7 @@ import {
   areaIdOf,
   hereOf,
   spotAnswer,
+  withoutZoneRows,
 } from '../fixtures/pressed-place';
 
 type Row = Record<string, unknown>;
@@ -1133,6 +1134,60 @@ it.each(['no_zone', 'no_coverage'] as const)(
   },
 );
 
+it.each([1, 2, 3])(
+  'T1 keeps the older answer with no zone rows (outline count %i)',
+  (count) => {
+    const answer = spotAnswer(AREA);
+    const gaps = Array.from({ length: count }, () => 'missing_input' as const);
+    powerAt(answer, gaps);
+    const current = held(answer.body);
+    expect(current.zone.outlines).toHaveLength(count);
+    withoutZoneRows(answer);
+    const read = readPointContext(answer.body);
+    expect(read.kind, read.kind === 'refused' ? read.reason : '').toBe('held');
+    expect(read).toStrictEqual({
+      ...current,
+      slots: current.slots.filter((slot) => slot.key !== 'multiple'),
+    });
+  },
+);
+
+const emptyZoneFaults: [string, string, (p: ZoneCase['payload']) => void][] = [
+  [
+    'one series entry',
+    'zone_rows',
+    (p) => p.series.push(p.zone.outlines[0]!.feature_id),
+  ],
+  [
+    'one outline on a shared edge',
+    'zone_border',
+    (p) => (p.zone.shared_edge = true),
+  ],
+  ['no order entry', 'zone_order', (p) => p.here.order.pop()],
+];
+
+it.each(emptyZoneFaults)(
+  'T2 refuses empty zone rows with %s',
+  (_, reason, change) => {
+    const answer = spotAnswer(AREA);
+    withoutZoneRows(answer);
+    change(answer.body.payload);
+    expect(readPointContext(answer.body)).toEqual({ kind: 'refused', reason });
+  },
+);
+
+it('T2 refuses just one row for two outlines even with an empty series', () => {
+  const answer = spotAnswer(AREA);
+  powerAt(answer, ['missing_input', 'missing_input']);
+  answer.body.payload.series = [];
+  expect(readPointContext(answer.body).kind).toBe('held');
+  answer.body.payload.multiple.pop();
+  expect(readPointContext(answer.body)).toEqual({
+    kind: 'refused',
+    reason: 'zone_rows',
+  });
+});
+
 function zoneCase(missing = false) {
   const answer = spotAnswer(AREA);
   const [id] = powerAt(answer, [missing ? 'missing_input' : 1.2]);
@@ -1152,6 +1207,7 @@ const powerFaults: [string, string, (c: ZoneCase) => void][] = [
     ({ payload }) => payload.here.order.pop(),
   ],
   ['no row', 'zone_rows', ({ payload }) => payload.multiple.pop()],
+  ['empty series', 'zone_membership', ({ payload }) => (payload.series = [])],
   [
     'duplicate row',
     'zone_rows',
