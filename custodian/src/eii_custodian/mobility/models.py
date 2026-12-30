@@ -6,9 +6,16 @@ from decimal import Context, Decimal
 from enum import Enum
 from fractions import Fraction
 from pathlib import Path
-from typing import Self
+from typing import TYPE_CHECKING, Literal, Self
 
 from eii_custodian.mobility.dated import EMPTY_EVENTS, BoundEvents
+
+if TYPE_CHECKING:
+    from eii_custodian.mobility.cache_admission import (
+        BusynessCacheSpec,
+        WeatherCacheSpec,
+        WeatherSource,
+    )
 
 # Decision 0026 item 11. One constant for both sets. The suite keeps its own floor of 20.
 ACTIVE_MINIMUM = {"A": 20, "B": 30}
@@ -432,6 +439,7 @@ class Calibration:
     national_day_trip_factor: Decimal | None
     shapes: tuple[ShapeWeight, ...]
     category_levels: tuple[CategoryLevel, ...]
+    shape_binding: "BoundShapes | None" = None
 
 
 @dataclass(frozen=True)
@@ -547,6 +555,7 @@ class PresenceRequest:
     visitor_seasons: BoundSeasons = EMPTY_SEASONS
     dated_events: BoundEvents = EMPTY_EVENTS
     home_zone: tuple[HomeZoneCount, ...] = ()
+    public_cache: "VerifiedPublicCache | None" = None
 
 
 PresenceKey = tuple[int, str, bool, int]
@@ -779,6 +788,36 @@ class VerifiedPublicCache:
             if key == name:
                 return body
         raise MobilityRefusal("cache_identity_mismatch")
+
+
+class BoundShapes(tuple[ShapeWeight, ...]):
+    """Hourly rows and their replay inputs, held independently of row ordering."""
+
+    cache: VerifiedPublicCache
+    public_cache_identity: str
+    busyness_spec: "BusynessCacheSpec"
+    weather_spec: "WeatherCacheSpec | Literal['off']"
+    projection: CacheEntry
+    weather_source: "WeatherSource | None"
+    weather_status: Literal["used", "off"]
+
+    def __new__(
+        cls,
+        rows: tuple[ShapeWeight, ...],
+        cache: VerifiedPublicCache,
+        busyness_spec: "BusynessCacheSpec",
+        weather_spec: "WeatherCacheSpec | Literal['off']",
+        weather_source: "WeatherSource | None",
+    ) -> Self:
+        instance = super().__new__(cls, rows)
+        instance.cache = cache
+        instance.public_cache_identity = cache.public_cache_identity
+        instance.busyness_spec = busyness_spec
+        instance.weather_spec = weather_spec
+        instance.projection = busyness_spec.projection
+        instance.weather_source = weather_source
+        instance.weather_status = "off" if weather_spec == "off" else "used"
+        return instance
 
 
 @dataclass(frozen=True)

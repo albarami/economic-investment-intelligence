@@ -51,7 +51,7 @@ class SourceCopy:
 
 @dataclass(frozen=True, repr=False)
 class StartInputs:
-    """Where the caller says each condition stands; nothing has a default."""
+    """Required handoffs, with no source switched off unless explicitly named."""
 
     decisions: Path
     activity_map: Path
@@ -59,6 +59,7 @@ class StartInputs:
     words: Path
     sources: tuple[SourceCopy, ...]
     required_sources: frozenset[str]
+    switched_off: frozenset[str] = frozenset()
 
 
 def _head_table(text: str) -> list[str]:

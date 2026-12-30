@@ -16,6 +16,7 @@ from custodian.tests.mobility_fixtures import (
     frame_cell,
     sharp_request,
     stock,
+    with_shapes,
     write_events,
 )
 from custodian.tests.test_mobility_home_zone import (
@@ -81,7 +82,7 @@ def _busy(request, hours):
         replace(row, weight=D(int(row.hour in hours)))
         for row in request.calibration.shapes
     )
-    return replace(request, calibration=replace(request.calibration, shapes=shapes))
+    return with_shapes(request, shapes)
 
 
 def _attend(request, national=0, match=0, **numbers):
@@ -261,11 +262,8 @@ def _drawn_town(directory, people, rates, places, busy, event):
     # Not more people than the residents who may go: thirds of them, or none.
     crowd = D(people[3] + people[4]) * third / 3
     numbers = EventNumbers(crowd, start, start + length, arrival, departure)
-    return replace(
-        request,
-        calibration=calibration,
-        events=dict.fromkeys(EVENT_DAYS, numbers),
-    )
+    request = with_shapes(replace(request, calibration=calibration), calibration.shapes)
+    return replace(request, events=dict.fromkeys(EVENT_DAYS, numbers))
 
 
 def _clocks(marks, school):

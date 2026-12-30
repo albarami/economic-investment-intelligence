@@ -25,6 +25,7 @@ from custodian.tests.mobility_fixtures import (
     request_for,
     stock,
     two_zone_request,
+    with_shapes,
     write_events,
 )
 from custodian.tests.test_mobility_joined import _fingerprints, fingerprint_case
@@ -186,7 +187,7 @@ def test_t2_by_hand_at_home_and_no_work_trip(tmp_path):
         replace(row, weight=Decimal(int(19 <= row.hour < 22)))
         for row in request.calibration.shapes
     )
-    request = replace(request, calibration=replace(request.calibration, shapes=busy))
+    request = with_shapes(request, busy)
     checked = inputs.admit_inputs(request)
     _, trips, every = every_trip(checked)
     # The only trips out are the evening ones, 19:00 to 22:00.

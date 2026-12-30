@@ -11,11 +11,12 @@ from collections.abc import Mapping
 from dataclasses import dataclass, fields, replace
 from fractions import Fraction
 from pathlib import Path
-from typing import Any, NoReturn, cast
+from typing import Any, Literal, NoReturn, cast
 
 from shapely.geometry.base import BaseGeometry
 
 import h3
+from eii_custodian.mobility.cache_admission import BusynessCacheSpec
 from eii_custodian.mobility.hourly import public_cache_identity
 from eii_custodian.mobility.models import CacheEntry, VerifiedPublicCache
 from eii_custodian.publicdata.fetch.bounded import file_hash
@@ -99,6 +100,7 @@ class WorldInputs:
     inventories: tuple[Contribution, ...]
     places: Places
     command: tuple[str, ...]
+    busyness: BusynessCacheSpec | Literal["off"]
     scale: Fraction = Fraction(1)
 
 
@@ -127,6 +129,12 @@ REFUSALS = frozenset(
         "WORLD_MOUNT_ROLES_OI185",
         "WORLD_NAME_COLLISION",
         "WORLD_REDUCED_UNAVAILABLE",
+        "WORLD_SOURCE_DECLARATION",
+        "WORLD_CACHE_FC_REGISTER_MISSING",
+        "WORLD_CACHE_EVENTS_MISSING",
+        "WORLD_CACHE_WEATHER_MISSING",
+        "WORLD_CACHE_BUSYNESS_MISSING",
+        "WORLD_CACHE_SOURCE_MISSING",
         *unfinished_world_producers(),
     }
 )
@@ -188,6 +196,10 @@ def _start_files(inputs: WorldInputs) -> list[FileDigest]:
         ("start/words", file_hash(start.words)),
         ("start/isic", _digest(start.isic)),
     ]
+    off = start.switched_off | (
+        {"busy_besttime"} if inputs.busyness == "off" else set()
+    )
+    files.extend(("start/off/" + key, sha256(canonical("off"))) for key in sorted(off))
     decisions = (
         key.removeprefix("decision_")
         for key in CONDITIONS
@@ -262,7 +274,7 @@ def _cache_files(inputs: WorldInputs) -> list[FileDigest]:
 
 
 def _require_same_copies(inputs: WorldInputs, started: list[FileDigest]) -> None:
-    """The cache holds the very copy of a source that the start names, or none.
+    """The cache holds the very copy of every source that the start names.
 
     Otherwise the record would name one copy and a reader of the cache use another.
     """
@@ -283,8 +295,26 @@ def _require_same_copies(inputs: WorldInputs, started: list[FileDigest]) -> None
             ]
             for part, path in zip(("index", "receipt", "body"), paths, strict=True)
         }
+        if not held:
+            code = {
+                "fc_register": "WORLD_CACHE_FC_REGISTER_MISSING",
+                "events_visit_qatar": "WORLD_CACHE_EVENTS_MISSING",
+                "weather_openmeteo/2024-2025/point": "WORLD_CACHE_WEATHER_MISSING",
+            }.get(source.key, "WORLD_CACHE_SOURCE_MISSING")
+            raise WorldBuildError(code)
         if held and held != named:
             refuse("RECORD_BINDING")
+    if inputs.busyness != "off":
+        declared = {
+            e.name: e.sha256
+            for e in (*inputs.public_cache.members, *inputs.public_cache.dependencies)
+        }
+        for field in fields(inputs.busyness):
+            entry = getattr(inputs.busyness, field.name)
+            if entry.name not in declared:
+                raise WorldBuildError("WORLD_CACHE_BUSYNESS_MISSING")
+            if declared[entry.name] != entry.sha256:
+                refuse("RECORD_BINDING")
 
 
 class _Admission:
@@ -301,11 +331,22 @@ class _Admission:
             or type(inputs.source_files) is not tuple
         ):
             refuse()
+        off = inputs.start.switched_off
+        if (
+            type(off) is not frozenset
+            or not off <= HANDED_OVER
+            or any(source.key in off for source in inputs.start.sources)
+            or (
+                inputs.busyness != "off"
+                and type(inputs.busyness) is not BusynessCacheSpec
+            )
+        ):
+            raise WorldBuildError("WORLD_SOURCE_DECLARATION")
         # These are required even if the caller drops one from both lists.
         require_start(
             replace(
                 inputs.start,
-                required_sources=inputs.start.required_sources | HANDED_OVER,
+                required_sources=(inputs.start.required_sources | HANDED_OVER) - off,
             )
         )
         self.files = _start_files(inputs)

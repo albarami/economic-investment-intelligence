@@ -5,7 +5,13 @@ from dataclasses import fields, replace
 from decimal import Decimal
 
 import pytest
-from custodian.tests.mobility_fixtures import ZONE_A, ZONE_B, every_trip, stock
+from custodian.tests.mobility_fixtures import (
+    ZONE_A,
+    ZONE_B,
+    every_trip,
+    stock,
+    with_shapes,
+)
 from custodian.tests.test_mobility_home_zone import FLOW, _town
 
 from eii_custodian.mobility import cube, inputs
@@ -31,7 +37,7 @@ def _checked(directory, *, one_flow_cell=False):
         replace(row, weight=Decimal(int(19 <= row.hour < 22)))
         for row in request.calibration.shapes
     )
-    request = replace(request, calibration=replace(request.calibration, shapes=busy))
+    request = with_shapes(request, busy)
     if one_flow_cell:
         request = replace(
             request,

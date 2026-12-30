@@ -14,6 +14,7 @@ from custodian.tests.mobility_fixtures import (
     request_for,
     shapes,
     stock,
+    with_shapes,
     write_events,
 )
 from custodian.tests.test_mobility_second_half import _shown
@@ -690,6 +691,7 @@ def test_rows_pass_the_door_beside_lodging_and_homes_set_the_spread(
             ),
         ),
     )
+    request = with_shapes(request, request.calibration.shapes)
     admitted = admit_inputs(request)
     assert admitted.cell_weights == (*result.cell_weights, *lodging)
     assert admitted.attraction == {

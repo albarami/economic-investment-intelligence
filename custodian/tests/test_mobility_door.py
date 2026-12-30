@@ -35,6 +35,7 @@ from custodian.tests.mobility_fixtures import (
     request_for,
     stock,
     two_zone_request,
+    with_shapes,
     write_events,
 )
 
@@ -473,6 +474,14 @@ def test_a_request_of_another_type_is_refused(tmp_path: Path) -> None:
         _refused("person_row", partial(admit_inputs, handed))
 
 
+def _bound_hourly(change: Change) -> Change:
+    def apply(request: PresenceRequest) -> PresenceRequest:
+        changed = change(request)
+        return with_shapes(changed, changed.calibration.shapes)
+
+    return apply
+
+
 EDGES: dict[str, Change] = {
     "frame_cell_largest": _more_frame(2**63 - 1, 8),
     "frame_flow_resolution": _more_frame(CELL_FAR, 7),
@@ -490,7 +499,9 @@ EDGES: dict[str, Change] = {
     "factors_nought": _rate(
         friday_factor=NOUGHT, discretionary_beta=NOUGHT, expansion_cap=NOUGHT
     ),
-    "shape_last_hour": _more("shapes", ShapeWeight("park", "friday", 23, NOUGHT)),
+    "shape_last_hour": _bound_hourly(
+        _more("shapes", ShapeWeight("park", "friday", 23, NOUGHT))
+    ),
     "event_whole_day": _event(start_slot=0, end_slot=48, arrival_slots=0),
     "attendance_nought": _event(attendance=NOUGHT),
     "anchor_part_nought": _anchor([_row("15-24", 5), _row("0-4", 0)]),

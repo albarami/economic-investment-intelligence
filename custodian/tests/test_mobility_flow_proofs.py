@@ -185,6 +185,7 @@ CUSTODIAN_IMPORTS = {
     "eii_custodian.conformance.marker",
     "eii_custodian.conformance.nationality",
     "eii_custodian.conformance.schema_check",
+    "eii_custodian.mobility.cache_admission",
     "eii_custodian.mobility.cube",
     "eii_custodian.mobility.dated",
     "eii_custodian.mobility.door",
