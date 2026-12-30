@@ -10893,6 +10893,7 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - OWNER: lead 3, with train eighteen.
 - UPDATE 2026-12-30, evening: the new table is on train eighteen, `c3ecebff69ed`, made by the script from measured times. The item stays OPEN until two hosted runs show no custodian part above 80 per cent of the limit. The estimate before them puts part 1 at 1,956 seconds in the slow case, 81.5 per cent.
 - UPDATE 2026-12-31, request 561: the table of parts is on main. The seconds of the hosted custodian parts are not entered here, and one hosted run is not two, so the item stays OPEN. On the build machine part five was the longest, 3,026 of 3,600 seconds, 84.1 per cent.
+- UPDATE 2026-12-31, request 562: The seconds of the hosted custodian parts are not entered here, so OI-587 stays open. On the build machine part five was the longest, 2,919 of 3,600 seconds, 81.1 per cent.
 
 ## OI-588 — The last check of a pressed place lets a foreign figure and exchanged references through
 
@@ -11221,6 +11222,11 @@ FAILED product/tests/test_release_off_the_loop.py::test_release_keeps_a_place_wh
 FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_register_is_one_right_answer
 5 failed, 9 passed in 115.36s (0:01:55)
 ```
+- THE FIVE PAIRS, 2026-12-31, owed above: Five runs of `product/tests/test_address_search_off_the_loop.py` on each of the heads `541c68c0c07e` and `1e4aa3c5ec92`, in turn, 31 December, 02:35 to 02:41: all ten ended with exit 0, 6 passed each, in 31 to 38 s. They were not all quiet: the load of the machine rose while they ran, from 2.4 to 16.0, and the light checks of the next train ran beside pair 2. The test file has the same bytes on both heads and on the merged head. This result supersedes the words "NOT RUN YET" above; the old line stays as it was written.
+  - NOT REPEATED IN PAIRS: the second file that this item names, `product/tests/test_release_off_the_loop.py`. It differs between the two paired heads, so a pair would compare two forms of the test; request 562 does not change it, and it passed in the whole test of that request. It is to be run in pairs at the next quiet time.
+  - ITS OWN FAULT, CAUSE NOT KNOWN: the store that could not close, "connection is busy with another call", told above, is another fault than the one of this item's title. Nothing in these runs explains it, and it stays open.
+  - THE WORD OF THE TWO WHO WATCH THE BUILD, 02:51: the main advisor and the observer agreed that this item does not hold request 562 at `0f4636cea9b0`, and that both tests and the unexplained fault stay OPEN with lead 1, for a repair by a signal and not by a clock, a planted early return that turns red, and a proof under load, without weakening a test.
+  - The item stays OPEN. Green runs do not close it.
 
 ## OI-606 — The page audit of the opening runs close to its own limit of 600 seconds on slow hosted machines
 
@@ -11233,6 +11239,10 @@ FAILED product/tests/test_release_off_the_loop.py::test_a_chain_opened_beside_a_
 - NEEDED: the audit file is split into two parts, each under its own limit, with every test kept. The limit is not made longer and no test is left out.
 - CLOSES: when that split is on main and its hosted runs are green.
 - OWNER: lead 1.
+- SEEN AGAIN 2026-12-31, ended 01:29, in the whole test WT-NINETEEN of request 562 on the build machine, head `0f4636cea9b0`, seed 1927097074: the page audit was cut at its limit. First run, `results/WT-NINETEEN.web-checks-3`, 31 December, ended 01:29: RED, 3 passed, 1 failed, 1,665 s for the whole part. The page audit of the opening is two runs, each with a limit of 600 s. The run "en" took 524 s. The run "rest", 71 cases, was cut at 600 s. The shown part of its log ends after case 28: 27 had passed, and one, 3840x2160 Arabic dark, had failed after 30.2 s, just over the limit of 30 s that each case has. The load of the machine was near 45. A runaway helper script ran until 01:14:19, a product test of another lane ran on the same cores from about 01:17 to 01:20, and light checks for the next train ran on other cores. That this made it slow is likely and not proved.
+- SEEN AGAIN 2026-12-31, ended 02:01, in the whole test WT-NINETEEN of request 562 on the build machine, head `0f4636cea9b0`, the same seed, another clone: cut at its limit once more, an entry of its own. Second run, the same seed 1927097074 and the same commit in another clone, ended 02:01: RED again, 3 passed, 1 failed, 1,627 s. "rest" was cut at 600 s, after case 69 of 71. The shown part of the log holds cases 15 to 69, all passed; the results of cases 1 to 14 are not in it; the case that had failed in the first run passed in 22.1 s. On the 14 cases that both logs show, this run took 245 s and the first 324 s.
+- THIRD RUN 2026-12-31, alone on a quiet machine: GREEN, ended 02:35, the same seed 1927097074 and the same commit: 4 passed, none failed, 783 s for the whole part, 40.3 per cent of its limit of 1,942 s. Its log holds no line for the runs "en" and "rest", so their seconds are not known.
+- AFTER THESE THREE RUNS: Earlier runs of the whole part in the last day took 1,123 to 1,671 s. This train changes no file under `web/`. No green run closes this item. The split of the run "rest" in two, each under the same limit and with every case kept, becomes a piece of its own for train twenty-one, owner lane two.
 
 ## OI-416 — Licence basis of `gis_address` is not confirmed
 
