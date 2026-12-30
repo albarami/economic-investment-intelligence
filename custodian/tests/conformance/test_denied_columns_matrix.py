@@ -1,13 +1,15 @@
 """TST-208, DAT-141: every table refuses every personal column, one by one.
 
-The scan of the declarations holds what a contract or a class says. Here a real
-bundle or release carries the column, for each table and each denied name, and the
-gate itself is asked. A second case for each table is the same file without the
-column, so that a refusal can only come from it (S4-T10).
+The scan of the declarations holds what a contract or a class says. Here the gate
+for the columns is asked, for each table and each denied name. A feed is written as
+a bundle of files without rows. A release table is asked with its header alone; one
+case writes a whole release, with six names in one table. Each table is asked
+without the column too, so that a refusal can only come from it (S4-T10).
 
 The register's establishment nationality, the nationality group and the gender of
 an employment record have their one place; the same names are refused elsewhere.
-The gate reads the names of columns. A personal value in a free text is not seen.
+The gate reads the names of columns. What a row holds, the value of a breakdown and
+the behaviour of a join are not asked here.
 """
 
 from __future__ import annotations
@@ -100,14 +102,15 @@ def test_a_feed_refuses_each_denied_column(
 def test_a_feed_names_the_kind_of_the_column(
     tmp_path: Path, contract: str, table: str
 ) -> None:
-    for name in ONE_OF_EACH:
-        if (table, name) in OWN_PLACE:
-            assert name in header_names(load_schema(contract, table))
-            continue
-        sex = DENIED_BY_NAME[name] == "sex"
+    own = sorted(name for owner, name in OWN_PLACE if owner == table)
+    for name in (*ONE_OF_EACH, *own):
+        sex = name == "gender" or DENIED_BY_NAME.get(name) == "sex"
         due = "SEX_OR_GENDER_COLUMN" if sex else "NATIONALITY_COLUMN"
         forms = (name,) if contract == "mobility.v1" else (name, f"other_{name}")
         for form in forms:
+            if (table, form) in OWN_PLACE:
+                assert form in header_names(load_schema(contract, table))
+                continue
             assert due in feed_reasons(tmp_path / form, contract, table, form), form
 
 
