@@ -2694,6 +2694,7 @@ S2-T10 part A — NOT CLOSED: The stored_confidence float/integer context fix is
 - NEEDED: The live public build of task S2-T08 part B writes both, and they are recorded with their receipts. Until then no awards or accident figure is released.
 - **CARRIED — OI-275, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E1.rv1.
 - **CLOSED — OI-275, 2026-12-13 (S3-T11, REV-41).** Closes the S3-T11 constituent only: the awards workbook and profile criterion of TASKS.md S2-T29 is ticked, supported by the audited awards intake summary of PROGRESS **Entry E11**. Decision 0175 item 2 leaves the accident spans to S3-T12, where they stay open.
+- UPDATE: 2026-12-29, lead 1: the accident snapshot named by the recorded selection holds all six years that S2-T28 asks for, 2020 to 2025, 543 rows, retrieved 2026-12-19, one phase run. Read from the record of the assembly at 61b2da846d7a (`final_audit.json`, accident zones: years, row count, retrieval time), not from the receipt itself. No new live read is needed for the years. Still open under S3-T12: the six byte bounds of decision 0144 held against the receipt, and the layer, which stays out of the release until then (decisions 0204 and 0257 item 7).
 
 ## OI-276 — The terms of use of the national GIS services were not found
 
@@ -8664,6 +8665,14 @@ The WDI growth series `NY.GDP.MKTP.KD.ZG` and the WDI inflation series `FP.CPI.T
 - OWNER: lead 1.
 - NEEDED: after K1, the registry `columns`, row bounds and period first and last for `wb_wdi`; the lift of `benchmark_metadata_unconfirmed`; an ordinary build-public receipt; and the lead's real-export measurement of time and memory for the full-cell check. NEEDED BY: the slice S2 gate.
 - UPDATE 2026-12-05 (S2-T26WDI.b5, L-4061): the page and body-hash pair is recorded; this round supplied registry columns, row bounds and period ends aligned with the tracked policy. OI-483 stays OPEN: the G8 closing access-tier reading (decision 0159 item 2), the later confirmation round that lifts `benchmark_metadata_unconfirmed`, the ordinary build receipt after confirmation and the lead's real-export measurement of time and memory remain needed; box 1 stays unticked.
+- UPDATE 2026-12-30, a reading for gap G8 by lead 1 of 2026-12-29, 21:42 Qatar. OI-483 stays OPEN.
+  - PAGE: https://datacatalog.worldbank.org/search/dataset/0037712/world-development-indicators, answered 200, 1,877,680 bytes, body SHA-256 e45737333aa49d4d74eddde6e57b5ca6cb232ac79d6fe68cd9525ce44f8d42e8. The page changes on every render, so the hash names this one reading.
+  - EXACT WORDS: "This dataset is classified as Public under the Access to Information Classification Policy. Users inside and outside the Bank can access this dataset." and "License: Creative Commons Attribution 4.0". The page's own data says "isAccessibleForFree":true. No word on a sign-in was found by a search for "sign in", "log in" and "login".
+  - WHAT IT SHOWS: the catalogue repeats its Public classification and its general sentence on access in a dated and hashed reading. No sentence states the sign-in condition of the selected bulk file. The absence of the words searched for is no such sentence.
+  - G8 STAYS OPEN. Decision 0165 item 1 asks for a dated, hashed publisher or catalogue sentence that states the sign-in condition for the selected bulk file, confirmed by one counted reader of a maker other than Anthropic. This reading does not hold that sentence, so there is nothing yet that a reader could confirm.
+  - THE READ OF THIS NOTE: S3L2-WDITIERRD.rv1 (Kimi K3.1 Pro through Devin, 2026-12-30, ended 10:16:14), on `3910cbf343c9`. Its answer is REJECTED: an earlier form of this note claimed too much for the access sentence and left G8 out of the open points. Lead 1 accepted both corrections at 10:17, and they are made here. The answer is NOT COUNTED as a review, because the record of the served model is not proved (`another-model`, `settings-changed`). It is therefore no confirmation of G8, neither by its content nor by its standing.
+  - THE FILE: the page names a newer file, WDI_CSV_2026_12_16.zip, 283,702,710 bytes. The registry row names WDI_CSV_2026_11_11.zip with a bound of 282,495,540 bytes. The November file is no longer the one the page lists; the held snapshot stays what it is, and a move to the December edition is a decision of its own (row bounds, period ends and the metadata pair would be read again).
+  - STILL OPEN: the closing reading for G8 and its counted confirmation by a maker other than Anthropic; the later confirmation round that lifts `benchmark_metadata_unconfirmed`; the ordinary build receipt; the measurement of time and memory. Until G8 is closed no WDI figure is bound to a typed fact and no `pub_wdi_benchmark` row is released (decision 0165 item 2).
 
 ## PO-S2-T29N16-02 — Request-row binder: usage header omits the containment form
 
@@ -10317,6 +10326,16 @@ Item 2 of the record keeps 3 rows in S3-T11 until their evidence is recorded: OI
 - NEEDED: a run on a staging copy that asks for a slow layer and for the health answer beside it; then a health question with a connection of its own, or a word of its own for "no answer in time", with a test that holds the lock and one that ends the database, which must still say "down".
 - NEEDED BY: the first change of the service after the first live release.
 - OWNER: lead 1.
+- UPDATE 2026-12-30: seven short 503 answers of the public health check, and their reason written to nowhere. The item stays OPEN.
+  - SEEN on the public page, Qatar time, as lead 1's log records them: 2026-12-28 11:42:56; 2026-12-29 12:13:58, 18:45:51 and 19:43:49; 2026-12-30 about 00:13, 01:13:32 and 08:13:14. Where the next good answer has a time on record, it came within a minute. Where the other paths were asked beside it (pages, release identity, a layer), they answered 200.
+  - WHAT THE CODE SAYS: lead 1 read `product/src/eii_product/api/health.py` of the live release thirteen. `postgres` up with parity `unverified` comes about only when the comparison overran the time of the probe, 4 seconds; a true difference between the stores would say `failed`. Lead 1 therefore reads the seven as slowness of the self-check, not as a difference.
+  - NOT PROVED: what made the check slow. Heavy work ran on the same machine at several of these times. A test on the staging and evidence copies, 2026-12-30 01:49, also in lead 1's log, with a large layer beside the health question, gave 200 every time in 0.63 to 1.04 seconds, so the large layer is not shown as the cause. For the answer of about 00:13 the origin was not isolated.
+  - THE REASON IS LOST: a refused probe writes one warning, `health_probe_refused`, with its step, its reason and two durations. `scripts/operations/process.py:183-185` starts the service with its output and its error output sent to `DEVNULL`, on main `51f9a8b04943` and unchanged at the head of release sixteen, `c1313ad4bc3d`. So no such line of the seven exists.
+  - ALSO SEEN: `test_explicit_embedded_serves_checked_release_without_postgres` failed again with 503 and the same log word, on `79dffa4ff24a`, seed 2388353426, 1,441 others passed, under load.
+  - DONE SO FAR: decision 0249, a connection of its own for the health question (`995df7a4fafa`), came to main with `2b977d17a057` on 2026-12-29 and is not in the live release thirteen. For release sixteen, `1cee1fb23ee3` writes the closed warnings of a refused or slow health check to a small file of the service; its read S3L2-HEALTHLINERD.rv1 is APPROVED on `7d9af29ec13b`, the same change before the join.
+  - WHAT STAYS AFTER RELEASE SIXTEEN: that file holds the health warnings only. Every other error text of the live service still goes to `DEVNULL`. The builder left it out on purpose, because an error text can hold words of a request.
+  - NEEDED: (1) after the opening of release sixteen, the line of the next 503 read with its step and times; (2) a decision whether other errors of the service leave a closed code and a time, never a text of a request, or stay unrecorded by choice.
+  - CLOSES: when a release with both changes is live, a 503 there has a recorded reason or a named period of watching shows none, and point (2) is decided. A quiet day alone closes nothing.
 
 ## OI-547 — The page says "unavailable" where the tower layer has no data
 
@@ -10649,6 +10668,7 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - NEEDED BY: the next pull request, since a cut on main holds up every release.
 - CLOSES: when decision 0300 is on main with a table that names every product test file of that tree, and two whole tests in a row end with each product part green at its first try.
 - OWNER: lead 1.
+- STATUS 2026-12-30, after pull request 557, STAYS OPEN: on main `0350f28af420` the table of the parts names all 217 product test files. In the whole test WT-SEVENTA of that tree, seed 2346244879, each product part ended green at its first try, in 343.6 to 476.0 seconds. It is the first whole test since the cuts in SIXREAL; the closing line asks for two in a row.
 
 ## OI-572 — A time limit test of the remote check fails at random under load
 
@@ -10700,7 +10720,7 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 ## OI-577 — The calibration check pins whole files, so a new line break turns it red
 
 - ID: OI-577
-- TYPE: OPEN (a cost, not a fault)
+- TYPE: CLOSED by decision on 30 December 2026 (was OPEN, a cost, not a fault)
 - RAISED BY: lane 2, 2026-12-29
 - CONCERNS: `CONTROL_DIGESTS` in the calibration check of S4-T12
 - EVIDENCE: the join of train twelve had to renew the sum of `worldgen/employment/stock.py` after a change of layout alone; the syntax tree was equal.
@@ -10708,6 +10728,9 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - NEEDED: for Python files a sum of the syntax tree, for the files of settings the sum of the bytes as now, with a planted change of a number and a planted change of layout.
 - CLOSES: when the pin has that form, or a decision keeps the bytes.
 - OWNER: lead 1.
+- DECIDED 2026-12-30, by lead 1: the pin stays on the bytes, as it is. It refuses any changed byte on purpose. A change of layout is a new pin with its own review. A check never becomes weaker for convenience of layout.
+- WHAT FOLLOWS: the sum of the syntax tree named under NEEDED is not built. `CONTROL_DIGESTS`, `verify_controls` and their tests are unchanged, among them the two that demand a refusal for one changed byte and for one added line break (`custodian/tests/test_calibration_fit_guards.py`, `custodian/tests/test_calibration_fit_joined_producers.py`).
+- CLOSED 2026-12-30: the item asked for the new form or for a decision that keeps the bytes; this is that decision.
 
 ## OI-578 — A history of the registers does not include companies that closed
 
@@ -10797,6 +10820,172 @@ Disagreement D2 of the same December set, the digits of the Atlas finished measu
 - EXPLAINED, no repair of the program needed:
   - `custodian/tests/test_operations_assembly.py`, `test_real_sandbox_writes_verified_public_export_and_removes_vault`, and `custodian/tests/test_release_producer.py`, `test_producer_reader_and_native_build_release_end_to_end` and `test_native_build_release_command_returns_success_and_verified_export`. All three answered `sandbox_enforcement_failed`. The cause is the bare clone: `data/engine_extensions`, which git does not hold, was missing, and the sandbox refused a mount source that is not there. With that folder in place, and nothing else changed, all three are green on `3910cbf343c9` and on `e333d4249ddf`.
   - `custodian/tests/test_registers_intake.py`, `test_reserved_path_is_rejected_before_open`: an error after the test, in its clean-up; the test itself passes. The cause is an option of lane two's own test script, `tmp_path_retention_policy=failed`: the clean-up of the temporary folder then runs while the test's stand-in for `os.open` is still in place. Without that option the case is green on `3910cbf343c9`, and the whole file is green on `e333d4249ddf` (81 passed).
+
+## OI-585 — The table of the product test parts names only 202 of the 217 product test files on main
+
+- ID: OI-585
+- TYPE: CLOSED on 30 December 2026 with the merge of pull request 557.
+- RAISED BY: lane 3, 2026-12-30
+- CONCERNS: decision 0300, items 3 to 7; `scripts/product_part_table.json` and its three companions `product_part_durations.json`, `product_part_hosted.json` and `product_part_local.json`. OI-571 is the item on the time limit itself.
+- EVIDENCE, counted on main `51f9a8b04943`: 217 files `product/tests/test_*.py`, 202 of them in the table. The same fifteen are missing from all four files. `module_part` in `scripts/pytest_custodian_part.py` places a file that the table does not name by the SHA-256 of its path, so each of them runs, in exactly one part, whatever that part already carries. No test is lost.
+
+| File in `product/tests/` | Part today, by the fallback | Part in the new table | Seconds in the new durations file |
+|---|---|---|---|
+| `test_card_admission.py` | 2 | 6 | 1.615 |
+| `test_layer_query_ownership.py` | 1 | 1 | 8.585 |
+| `test_licence_changes.py` | 5 | 2 | 0.040 |
+| `test_licence_release_answers.py` | 2 | 4 | 3.945 |
+| `test_nine_values_embedded.py` | 2 | 1 | 0.383 |
+| `test_pay_reads.py` | 3 | 1 | 11.472 |
+| `test_press_wait.py` | 5 | 5 | 31.490 |
+| `test_residents_reads.py` | 1 | 4 | 0.103 |
+| `test_residents_reads_parity.py` | 1 | 3 | 0.069 |
+| `test_session_end.py` | 4 | 6 | 51.710 |
+| `test_sheet_answers.py` | 6 | 6 | 0.044 |
+| `test_size_reads.py` | 3 | 1 | 1.085 |
+| `test_stored_query_columns.py` | 2 | 2 | 8.366 |
+| `test_transit_reads.py` | 3 | 5 | 1.873 |
+| `test_visit_reads.py` | 6 | 5 | 4.459 |
+
+- THE REPAIR: commit `cc5634ed5c37`, the first commit of train seventeen, measured the fifteen and made the table anew. At `61aa85f192fe` all four files name all 217. Of the 202 files that had a place, 157 change their part. Its read S3L2-PARTTIMESRD.rv1 is APPROVED.
+- WHY THE GUARD LET IT PASS: `test_untimed_file_warns_with_the_command_to_add_it` and its check warn about a file without a time and do not fail. That is decision 0300, item 6, and not a fault.
+- NEXT TO COME: the head of release sixteen, `8dda9a123423`, holds two more product test files that neither table names, `test_point_context_pair.py` (part 6 by the fallback) and `test_source_pages.py` (part 2). When both trains have met on main the table names 217 of 219.
+- OWED at the freeze of release sixteen: `test_point_context_pair.py` and `test_source_pages.py` are measured with the command that the warning prints, and the table is made anew with them (task S3-T28, whose commits hold the table so far).
+- CLOSES: when a count on main finds every product test file in the table. A green hosted run alone closes nothing, for it is green with the fallback too.
+- CLOSED BY: a count on main `0350f28af420`: 217 files `product/tests/test_*.py`, and each of the four files names all 217.
+- OWNER: lead 1.
+
+## OI-586 — The release tables in PostgreSQL do not carry the byte order that document 02 asks for
+
+- ID: OI-586
+- TYPE: OPEN (order of text in the two stores; no wrong figure is known on main)
+- RAISED BY: the read S3L2-R15PARTOARD.rv1 (OpenAI, on `3910cbf343c9`), 2026-12-30, as a finding that does not block; the main advisor asked for a follow-up of its own
+- CONCERNS: `_create_table` and `_pg_type` in `product/src/eii_product/store/loader.py`; document 02, section 5.2
+- EVIDENCE, on main `51f9a8b04943`, unchanged in `c1313ad4bc3d` and `aac8f036814a`: document 02 says that text columns of release tables use the `C` collation in PostgreSQL. The loader makes them as plain `text`, so the default of the database decides. `infra/compose.yaml` sets no locale. Only the tables of the trial scripts, `store_spike_fixture.py` and `live_store_registry.py`, say `COLLATE "C"`.
+- WHAT IT ALREADY CAUSED: the staging database put `ResidentialPrices` before `ResidentialPriceVillas`, byte order puts it after. The last check of a pressed place sorted by itself, compared the two and refused a true price card. That one case is repaired on main by request 555 (`3910cbf343c9`), with one sort for both sides; its read S3L2-POINTORDERRD.rv1 is APPROVED on `748db438838b`.
+- WHAT IT MEANS: each store has a full order of its own, but the two orders can differ where a key holds large and small letters or signs. The parity trials do not show it, because their own tables carry the `C` collation.
+- NOT PROVED: the name of the collation of the live and the staging database; it was found in no record and has to be read there. Whether another query is touched on real rows is not known either.
+- NEEDED: (1) the collation of each database, recorded; (2) `COLLATE "C"` for the string and month columns in the loader; (3) a test through the real loader that orders keys with mixed letters and signs in both stores, red without (2).
+- CLOSES: when (1) is recorded, (2) and (3) are on main, and a release loaded with them is live.
+- OWNER: lead 1.
+
+## OI-587 — The hosted part python-custodian-3 is cut at its time limit
+
+- ID: OI-587
+- TYPE: OPEN (test time; no failed test is known)
+- RAISED BY: lead 1, 2026-12-30, on the first hosted attempt of pull request 557
+- CONCERNS: the seven custodian test parts, `scripts/custodian_part_table.py` and the table that it writes; every pull request
+- EVIDENCE: on the head `1fcf787b5f20` the part was stopped at its limit of 2,400 s. The last line printed stands at 98 per cent, and no printed test had failed. The summary check failed with it. This attempt stays red in the record.
+- HOSTED TIMES, start to end of the whole job, in seconds, as lead 1 measured them on 30 December:
+
+| Pull request | One | Two | Three | Four | Five | Six | Seven |
+|---|---|---|---|---|---|---|---|
+| 553 | 1,460 | 2,213 | 2,325 | 1,731 | 1,524 | 1,944 | 1,471 |
+| 555 | 1,431 | 1,792 | 2,007 | 1,205 | 1,189 | 1,769 | 1,289 |
+| 557, attempt 1 | 1,578 | 1,581 | 2,512, cut | 1,200 | 1,224 | 1,585 | 1,323 |
+| 557, attempt 2 | not run again | not run again | 2,122 | not run again | not run again | not run again | not run again |
+
+- ON THE BUILD MACHINE, where the limit of a part is 3,600 s: in the whole test WT-SEVENTA of the same tree part three was the longest of the seven too, with 6,058 passed in 3,056.4 s, 84.9 per cent of the limit.
+- READING, not measured: the table of parts is not balanced for today's tests.
+- RULE: the limit is not raised. The green second attempt on the same head and with the same limit does not close this item.
+- NEEDED: the table written anew by `scripts/custodian_part_table.py` from measured times.
+- CLOSES: when that table is on main and two hosted runs show no custodian part above 80 per cent of the limit.
+- OWNER: lead 3, with train eighteen.
+
+## OI-588 — The last check of a pressed place lets a foreign figure and exchanged references through
+
+- ID: OI-588
+- TYPE: OPEN until release sixteen is on main. The repair is made and read.
+- RAISED BY: lane two, 2026-12-30 02:54, by a trial with an invented release; the second half by the read S3L2-NAMEDFACTRD.rv1 (OpenAI)
+- CONCERNS: `product/src/eii_product/api/point_bind.py` and `product/src/eii_product/api/release.py`, the answer to a pressed place
+- EVIDENCE: (1) On `d9e71c456d0d` two figures that no part of the answer names were added to it. Both answers left with status 200, and the source chain of the added figure opened. (2) On `b1d737d938a3`, the first repair, and on its base `5d4a30e80503` the references of two right figures were exchanged, the number of sales and the residents of a district; the answer left with 200. Lane two then tried ten altered answers on `b1d737d938a3`, and all ten left with 200.
+- WHAT IT MEANS: the check asks whether the expected figures are there and not whether others are, or whether each stands in its own place. It is a missing last guard. No request of a visitor is known that causes such an answer, and no wrong number on the page is known. Lead 1 ruled that it does not hold release fifteen.
+- DONE, for release sixteen, not on main: `2d2a7c3c5965`, `654c57156767` and `c98f34c8031f`, all in `8dda9a123423`, the head of release sixteen on 30 December. They are the same changes as `b1d737d938a3`, `daa20f57b37d` and `df77616f1a91` before the join. S3L2-NAMEDFACTRD.rv4 (Google) is APPROVED on `df77616f1a91`, without a finding. Lane two's run there: 1,564 passed, 1 skipped.
+- WHAT THE GUARD DOES NOT DO: the read rv1 notes that a figure whose value alone is changed can pass, except for prices, because the value is not reckoned again at this point. That is older than the repair and did not block. It stands on `8dda9a123423` too: in a trial of 30 December on invented rows the count of the centres in reach was sent as 6 in place of 5, and one distance as 112 in place of 111, and both answers left with status 200. In the same trial the unchanged answer left with 200, and an answer with one foreign figure was refused.
+- NEEDED: the merge of release sixteen; a word on the value check, wanted or not.
+- CLOSES: when the three commits are on main with their tests green, and the value check is decided.
+- OWNER: lead 1.
+
+## OI-589 — One test of the pinned reader fails in its clean-up when only failed folders are kept
+
+- ID: OI-589
+- TYPE: OPEN (test only; nothing in the program is to be repaired)
+- RAISED BY: the build S4L3-RELSHAPE.b1, 2026-12-29, which stopped on it
+- CONCERNS: `custodian/tests/test_release_pinned.py:197`, `test_read_of_an_absent_leaf_is_none_and_reads_nothing`
+- EVIDENCE: with the options `tmp_path_retention_policy=failed` and `tmp_path_retention_count=1` the file gave 159 passed and one error, exit 1. The test itself passed. It replaces `os.open` for the whole process with a stand-in that fails on every call, and pytest's clean-up of the temporary folder then called that stand-in: `Failed: opened`. Lane three ran the file without the options: 159 passed, exit 0. Line 197 is the same on main `51f9a8b04943`, `c1313ad4bc3d` and `aac8f036814a`.
+- WHAT IT MEANS: the ordinary run is not touched; the repository itself sets no such option. A job whose order asks for the option stops with a red that is none.
+- SAME KIND: `custodian/tests/test_registers_intake.py`, `test_reserved_path_is_rejected_before_open`, explained in OI-584. One repair can serve both.
+- NEEDED: the stand-in is set within `with monkeypatch.context()`, so that it ends before the clean-up; the read S4L3-RELSHAPERD.rv3 names the same repair. A planted opening inside the block must still turn the test red.
+- CLOSES: when the repair is on main and both files are green with the option and without it.
+- OWNER: lead 1.
+
+## OI-590 — The timing case of the places reader is never run
+
+- ID: OI-590
+- TYPE: OPEN (a test file that no command names)
+- RAISED BY: lane two, 2026-12-30 03:06, from a count of defined against planned tests
+- CONCERNS: `custodian/tests/places_read_timing.py`
+- EVIDENCE, on main `51f9a8b04943`: the file holds one test, `test_untraced_timing`, for the two kinds place and building. Its name does not begin with `test_`, and no setting of the repository widens the names that pytest collects, so a run of the folder leaves it out. No other tracked file names it. It writes its result to a path from the variable `SYN_TIMING_OUTPUT`. It came to main with `fd6bc1e3230a` (request 179, 2026-11-28) and has not changed since. The heads of release sixteen, `c1313ad4bc3d`, and of train seventeen, `aac8f036814a`, hold it unchanged.
+- WHAT IT MEANS: nobody would notice if the file stopped working. No green run says anything about it. The memory test of the same reader, `test_places_read_memory.py`, has a name that is collected.
+- LIKELY SOURCE, not proved: the measurement of the build S2-PLACESMEM.b1; PROGRESS.md holds its untraced times of 2026-11-28. That the name was chosen on purpose, because times vary with the load, is an assumption; no sentence that says so was found.
+- NOT PROVED: that it still runs today; it was not started for this item.
+- NEEDED: one choice. Either the file is removed with a line that names where its measurement stands, or its command and its purpose are written down as for the other tools with names of their own.
+- CLOSES: when that choice is on main.
+- OWNER: lead 1.
+
+## OI-591 — The release build says that the sandbox failed and drops the reason
+
+- ID: OI-591
+- TYPE: OPEN (words of a refusal; the refusal itself is right and stays)
+- RAISED BY: lead 1, 2026-12-30, after the reds explained in OI-584
+- CONCERNS: `scripts/operations/build.py:114-115`; `SandboxError` in `scripts/sandbox_launch.py`
+- EVIDENCE, on main `51f9a8b04943`, unchanged in `c1313ad4bc3d` and `aac8f036814a`: `except sandbox_launch.SandboxError: raise Refusal("sandbox_enforcement_failed", 1) from None`. `sandbox_launch.py` raises that error in 27 places, each with a text of its own, for example for a missing extension folder, a mount source that is not absolute, or overlapping mounts. None of these texts reaches the person who runs the build.
+- WHAT IT COST: in a clone without `data/engine_extensions` three release tests answered `sandbox_enforcement_failed`, as if the protection were broken; the folder was missing (OI-584). The rows PO-S3-ACQ38-SANDBOX-WHOLE-TEST and PO-S3-GRIDGRAPH-CLONE-ENV record the same answer; the first says that the logs name the refusal and not the prerequisite that failed.
+- NEEDED: a closed set of causes beside the refusal, at least "prerequisite missing" apart from "enforcement failed". The texts of the error can hold paths of the machine, so they are not printed as they are. No fallback, and the build still stops with exit 1 in every case.
+- PROOF WANTED: one planted case for each cause, and one that shows that no path is printed. The present test, `scripts/tests/test_s3_t28_boundaries.py:256`, asks for the general word only.
+- CLOSES: when that change is on main, read by another maker as a change near a security check.
+- OWNER: lead 1.
+
+## OI-592 — Cancelled licences without a date are stored with an empty period, while document 03 says UNDATED
+
+- ID: OI-592
+- TYPE: OPEN (contract and data do not agree; no wrong figure is known)
+- RAISED BY: the read S3L1-BULKMONTHRD.rv1 (OpenAI, APPROVED on `67a4b83be352`), 2026-12-30, as a comment that does not block. The difference is older than that change.
+- CONCERNS: document 03, table `pub_licence_cancelled`; `source_period` in `custodian/src/eii_custodian/publicdata/series/parse.py`; the queries `sector_facts_churn_dated_total.sql`, `sector_facts_churn_local.sql` and `sector_facts_churn_national.sql`
+- COUNTS: lead 1 counted 1,221 undated rows among 40,472 in the candidate `64c09480d77a`, 2026-12-30 10:03.
+- EVIDENCE, on main `51f9a8b04943`: document 03 gives `period` as "`YYYY-MM`, or `UNDATED` where the source has no date". `source_period` returns null for a row of `lic_cancelled` without a year or a month. The three queries leave out undated rows with `period <> 'UNDATED'`. `series/figures.py:265` treats both forms as undated.
+- WHAT IT MEANS: in SQL a comparison with null is not true, so these three queries leave out the null rows as well. The result is right, but not for the reason that the text of the query gives. A reader who trusts document 03 and counts `UNDATED` finds none of these rows.
+- NOT PROVED: that every other reader of the table handles both forms; only the places named here were looked at.
+- NEEDED: one form, chosen in a reviewed change: the table, its registry entry, document 03 and the queries say the same, and a test of each reader, producer and service, holds one undated row.
+- CLOSES: when that change is on main and a release built from it holds one form only.
+- OWNER: lead 1.
+
+## OI-593 — No step of the release build refuses rows with an equal or an empty declared key
+
+- ID: OI-593
+- TYPE: OPEN (a missing guard, DAT-75)
+- RAISED BY: lead 1, 2026-12-30, after the read S3L1-R15LISTS.rv1
+- CONCERNS: `custodian/src/eii_custodian/conformance/release.py`, which holds the check; the release build, which does not call it; the tables `pub_customs_import`, `pub_licence_cancelled` and `pub_dated_event`
+- EVIDENCE: only tests call that check. Two invented calendar events with equal start and title at different places pass the writer, the release build, the check of the product and the load into DuckDB on `3910cbf343c9`. None vanishes, but the digest of the store then depends on the order of the rows.
+- MEASURED by lead 1 on the releases `b19742f95089`, which is live, and `97d0af694cc7`, all 78 tables of each: 76 tables have no equal and no empty key. In `pub_customs_import` 63 keys stand twice, 126 of 1,082,542 rows and 0.0367 per cent of the value; no two rows are wholly equal, the value differs in all 63. In the same table 373 rows have an empty origin or code. In `pub_licence_cancelled` 1,221 of 40,472 rows have an empty period, where document 03 says `UNDATED` (OI-592). `pub_dated_event` stands in neither release.
+- NEEDED: the release build refuses equal and empty keys of every table by its declared key, with a planted case for each; and a decision that says what the keys of the two tables are, for customs a published line split in two, for licences the word `UNDATED`.
+- CLOSES: when both are on main.
+- OWNER: to be named by lead 1, with release sixteen or later.
+
+## OI-594 — One property test of the pay table can fail by time alone on a busy machine
+
+- ID: OI-594
+- TYPE: OPEN (chance failure under load, project rule 39; test only)
+- RAISED BY: lane 3, 2026-12-30
+- CONCERNS: `product/tests/test_pay_reads.py`, `test_t2_random_table_bounds_sums_order_and_bars`. It draws random tables and sets no time limit of its own, so the default of the test tool holds, 200 ms for one example.
+- EVIDENCE: a run of fifteen product test files on `8dda9a123423` with the uncommitted split of another test file, 30 December 2026, 14:19 to 14:27, one process on a core that a second test process shared from 14:22 on; load of the machine 22 at the start and 83 at the end, 32 processors. 923 passed, 1 failed, exit 1: `DeadlineExceeded`, one example took 260.91 ms and 191.39 ms when repeated ("Unreliable test timings"). No assertion of the test failed.
+- SEED: none was given to that run and none was printed. The example itself is kept in lane three's log of that run, with the line `reproduce_failure('6.170.15', ...)`.
+- ON MAIN: the file is the same on main `51f9a8b04943` as on `8dda9a123423`. The same file passed on `8dda9a123423` in the group run of the same day, 13:36 to 13:59, in the first minutes of that run (156 passed).
+- WHAT IT MEANS: no figure of the page is wrong. A whole test or a hosted part can turn red by it on a slow moment.
+- NOT CHECKED: which other property tests of the product run under the same default.
+- NEEDED: a decision for this test: a limit that the slowest runner keeps, or none, with the number of examples unchanged and a planted wrong sum that still turns it red.
+- CLOSES: when that change is on main and the file is green once under a planted load.
+- OWNER: lead 1.
 
 ## OI-416 — Licence basis of `gis_address` is not confirmed
 

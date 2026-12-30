@@ -77646,3 +77646,27 @@ Each box, with its tests by file and full name and their result; a number says h
 | Skills used for this entry | project-orientation, sanad-provenance, verification-before-completion, muhasabah-gate, github-flow. |
 | Confirmation of the join | S4L3-SEVENTEENJOINRD.rv1, OpenAI, 30 December, on `472fb853a777`: APPROVED, no blocking finding, two remarks on this record, both answered in the next row. The confirmation read and judged; it ran no test. |
 | Corrections to the rows above | Of the two commits of records, the first holds the rows owed by earlier requests and the second holds this section of train seventeen. The custodian tests and mypy ran on `61aa85f192fe`; ruff and the checks of documents and tree ran on `472fb853a777`. The commits after `472fb853a777` change this file alone: the scopes of the reads of the exact fit, and these two rows. |
+
+## Slice four, train seventeen: the pull request, its hosted run and its whole test (2026-12-30)
+
+This section adds to the section "Slice four, train seventeen: a home for each month, the pay on the month walk, row checks for every feed, and the homes door". The pieces, their builders and their readers stand there and are not repeated.
+
+| Field | Value |
+|---|---|
+| Pull request | 557, head `1fcf787b5f20`, tree `75f1dba89f1f`, on main `51f9a8b04943`, the merge of pull request 553. 80 files, 14,023 lines in, 1,010 lines out. Merged on 30 December 2026 at 15:02 Qatar time as `0350f28af420`, with the same tree `75f1dba89f1f`. |
+| The commits | 67 on `39ddcff5efec`: 62 picked commits, the first `cc5634ed5c37`, the last `61aa85f192fe`; the merge of main `978100cc5d43`, which changes no file; and four commits of records, `aac8f036814a`, `472fb853a777`, `e36ec4df6315` and `1fcf787b5f20`. |
+| Reads of the pieces | Each piece by a maker other than its builder, as the section above lists them. The joined steps: S4L3-SMALLTRAINRD.rv1 and S4L3-THIRDSTEPRD.rv1, OpenAI: APPROVED, the second on `4d217f479149`. The homes door: S4L3-HOMESWAPRD.rv1, Google: APPROVED; its first two points were asked again, rv2 rejected, rv4, Google: APPROVED. |
+| Confirmation of the join | S4L3-SEVENTEENJOINRD.rv1, OpenAI: APPROVED on `472fb853a777`, nothing blocking. The two commits after it change `PROGRESS.md` alone. |
+| Left out | The step that sets faulty rows aside (decision 0303). S4L3-FOURTHSTEPRD.rv1, OpenAI, REJECTED its joined form with three findings in its key log. It comes with a later train. |
+| Tests that this train touches or that depend on it | On `1fcf787b5f20` against main, 30 December, 13:23 to 13:37; all six parts ended with exit 0 and no file of the list was missing. 66 Python files: 2,904 and 1,882 passed. 18 script files: 275 passed (86, 139 and 50), and 164 more by pytest. 10 node files: 425 of 425. |
+| Whole test on the merge result | WT-SEVENTA on the build machine, seed 2346244879, `./eii test` part by part, from 13:45 to 14:50 on 30 December. The merge of the head into `51f9a8b04943` has the tree of the head, `75f1dba89f1f`. All 21 parts ended with exit 0: 61,972 passed, none failed, one skipped. The parts are in the next three rows. |
+| Its parts: core and custodian | python-core 2,942 in 38.4 s. Custodian parts one to seven: 5,344 in 2,293.1 s; 5,514 in 2,680.9 s; 6,058 in 3,056.4 s; 4,759 in 2,141.0 s; 8,908 in 1,937.2 s; 6,004 in 2,497.6 s; 3,592 in 1,758.5 s. The limit of a custodian part on this machine is 3,600 s; part three used 84.9 per cent of it. |
+| Its parts: guards and web | Guards parts one to three: 1,543 in 1,318.9 s; 1,257 in 2,873.2 s; 1,635 in 1,830.3 s. web-unit 6,239 in 149.2 s. web-checks parts one to three: 275 in 729.8 s; 818 in 676.4 s; 4 in 1,455.6 s of 1,942 s. |
+| Its parts: product | Parts one to six: 1,548 in 412.9 s; 788 in 343.6 s; 1,030 in 416.2 s; 1,284 in 413.7 s; 1,249 in 476.0 s, one skipped; 1,181 in 439.3 s. The limit is 600 s for each. The one skip is `test_layer_source_ids_parity_postgres_embedded`, which needs a database that the whole test does not have (OI-10). |
+| Hosted run, attempt 1 | Red, and it stays red in this record. python-custodian-3 was stopped at its limit of 2,400 s. The last line printed stands at 98 per cent, and no printed test had failed. The runner gives no counts for a part that is stopped. The summary check failed with it. The other 26 checks of this attempt were green. |
+| Hosted run, attempt 2 | The failed part alone, on the same head, started the same day: green, 2,122 s from start to end of the job. With it 28 of 28 checks were green before the merge. A green repeat does not explain the cut and does not close OI-587. |
+| Open rows | OI-587, the time of the hosted custodian part three. OI-537, the time of the product parts. |
+| Acceptance of slice four | Which boxes the tests of this train prove is a change of its own, after the merge and a read by another maker. This section claims nothing from it. |
+| Not claimed | No box is ticked here, no gate and no release. No world was built, no real record was read, and `./eii build-world` still exits 1. |
+| Personas | A senior engineer for release records and test evidence; a strict reviewer of figures and their sources. |
+| Skills used for this entry | None was loaded by the writer of these rows; the counts were read from the logs of the whole test. |
