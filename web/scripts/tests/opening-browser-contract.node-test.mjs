@@ -187,6 +187,7 @@ test('the pressed card suite is exactly the named browser cases', () => {
   const ground = 'a press on the ground chooses that point and shows the card';
   const sheet = 'the card keeps inside its sheet';
   const pin = 'the pin and the keyboard target stand on the ground they name';
+  const pair = "a guide range and the zone's electricity at one place";
   const expected = [
     `${ground} (en)`,
     `${ground} (ar)`,
@@ -211,6 +212,12 @@ test('the pressed card suite is exactly the named browser cases', () => {
     `${pin} (844x390 ar)`,
     `${pin} (390x844 en)`,
     `${pin} (390x844 ar)`,
+    `${pair} (360x640 en)`,
+    `${pair} (360x640 ar)`,
+    `${pair} (390x844 en)`,
+    `${pair} (390x844 ar)`,
+    `${pair} (1440x900 en)`,
+    `${pair} (1440x900 ar)`,
   ];
   const cases = listCases([
     'test',
