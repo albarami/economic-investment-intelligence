@@ -45,7 +45,29 @@ async function openMap(page: Page, origin: string, query: string) {
   await expect(page.locator('.stage[data-state="ready"]')).toBeVisible();
 }
 
+/**
+ * On a phone the sheet covers the middle of the map, and the free part below
+ * it holds the sea south of the invented country. A visitor pulls the land
+ * down into that part before the press, and so does this.
+ */
+async function pullLandDown(page: Page) {
+  const stage = (await page.locator('.stage').boundingBox())!;
+  const sheet = (await page.locator('.answer-sheet').boundingBox())!;
+  if (sheet.width < stage.width - 1) return;
+  const x = stage.x + stage.width / 2;
+  const y = sheet.y + sheet.height + 10;
+  for (let pull = 0; pull < 2; pull += 1) {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 120, { steps: 12 });
+    // A finger that rests before it lifts leaves the map without a swing.
+    await page.waitForTimeout(300);
+    await page.mouse.up();
+  }
+}
+
 async function pressGround(page: Page) {
+  await pullLandDown(page);
   const at = await freeGround(page);
   await page.mouse.click(at.x, at.y);
   await expect(page.locator(CARD)).toBeVisible();
@@ -138,6 +160,12 @@ for (const [width, height] of SIZES)
       await page.setViewportSize({ width, height });
       await openMap(page, mounted.origin, `lang=${language}&theme=light`);
       await pressGround(page);
+      // The short answer for a place outside the country proves no fit.
+      await expect(page.locator(CARD)).toHaveAttribute(
+        'data-phase',
+        'accepted',
+      );
+      await expect(page.locator(`${CARD} [data-slot]`).first()).toBeVisible();
       const fit = await page.locator(CARD).evaluate((card) => {
         const column = card.closest('.brief-column')!;
         return {
