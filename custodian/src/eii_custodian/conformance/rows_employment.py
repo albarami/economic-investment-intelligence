@@ -26,6 +26,7 @@ from eii_custodian.conformance.rules_employment import (
     _spell_window,
     establishment_groups,
 )
+from eii_custodian.conformance.rules_register import MapRows, load_map
 from eii_custodian.conformance.tally import Tally
 
 Row = dict[str, str]
@@ -59,6 +60,7 @@ class EmploymentRows:
         self._gender_refusal, self._declaration = _gender_setup(dependencies)
         self._logs = KeyLogs((TABLE,), work_folder, run_bytes)
         self._rows = 0
+        self._map: MapRows | None = None
         self._listed: frozenset[str] | None = None
         self._missing_occupation = 0
         self._unlisted_titles = 0
@@ -127,7 +129,7 @@ class EmploymentRows:
         """Say what only the end can tell, then leave no log and no file."""
         with self._logs.closed_at_end():
             self._missing_group(tally)
-            _occupation(tally, (), self._dependencies)
+            _occupation(tally, (), self._dependencies, self._held_map())
             self._nationality_end(tally)
             self._quality_end(tally)
             self._gender_end(tally)
@@ -136,11 +138,19 @@ class EmploymentRows:
         """Remove every run file; a log that could not be closed is tried again."""
         self._logs.close()
 
+    def _held_map(self) -> MapRows:
+        """The handed list of titles, read once: rows and end use the same copy."""
+        if self._map is None:
+            self._map = load_map(self._dependencies.occupation_map, "occupation")
+        return self._map
+
     def _occupation_row(self, row: Row) -> None:
         """Count a row without a code: no title, or a title that no list holds."""
         if self._listed is None:
             # Only the set is kept here; end says what the handed list itself lacks.
-            self._listed = _occupation(Tally(), (), self._dependencies)
+            self._listed = _occupation(
+                Tally(), (), self._dependencies, self._held_map()
+            )
         no_title, free_title = _occupation_gaps(row, self._listed)
         self._missing_occupation += no_title
         self._unlisted_titles += free_title

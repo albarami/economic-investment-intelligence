@@ -23,7 +23,7 @@ from eii_custodian.conformance.models import (
     validate_declaration,
 )
 from eii_custodian.conformance.quality import share_exceeds
-from eii_custodian.conformance.rules_register import _map_rows, _promotes
+from eii_custodian.conformance.rules_register import MapRows, _map_rows, _promotes
 from eii_custodian.conformance.tally import Tally
 
 Row = dict[str, str]
@@ -216,7 +216,10 @@ def _major_group(target: str) -> str | None:
 
 
 def _occupation(
-    tally: Tally, rows: tuple[Row, ...], dependencies: FeedDependencies
+    tally: Tally,
+    rows: tuple[Row, ...],
+    dependencies: FeedDependencies,
+    held: MapRows | None = None,
 ) -> frozenset[str]:
     """Check the handed list of titles; return the titles that it lists.
 
@@ -224,7 +227,7 @@ def _occupation(
     does not list its title, and a title with two targets is not listed.
     """
     tally.at(Step.EMPLOYMENT_OCCUPATION_MAP, TABLE_ORDINALS["employment_spell"])
-    mapping = _map_rows(dependencies.occupation_map, "occupation", tally)
+    mapping = _map_rows(dependencies.occupation_map, "occupation", tally, held)
     released = dict(dependencies.occupation_release)
     promoting: dict[str, set[str]] = defaultdict(set)
     pending: list[tuple[str, str]] = []

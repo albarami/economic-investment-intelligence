@@ -19,10 +19,11 @@ from eii_custodian.conformance.report import Report, scrub
 from eii_custodian.conformance.tally import Tally
 
 Row = dict[str, str]
+MapRows = tuple[tuple[str, str, str, str], ...]
 MAP_HEADER = ("raw_normalised", "target_code", "status", "reviewed_on")
 
 
-def load_map(path: Path | None, kind: str) -> tuple[tuple[str, str, str, str], ...]:
+def load_map(path: Path | None, kind: str) -> MapRows:
     """Load a reviewed map. The repository file is the default and holds only its header."""
     chosen = path
     if chosen is None:
@@ -42,9 +43,10 @@ def load_map(path: Path | None, kind: str) -> tuple[tuple[str, str, str, str], .
 
 
 def _map_rows(
-    path: Path | None, kind: str, tally: Tally
-) -> tuple[tuple[str, str, str, str], ...]:
-    rows = load_map(path, kind)
+    path: Path | None, kind: str, tally: Tally, held: MapRows | None = None
+) -> MapRows:
+    """The rows of a map; a caller that read it already hands its one copy."""
+    rows = load_map(path, kind) if held is None else held
     if rows and rows[0][0] == "__header__":
         tally.once("DAT-03", "MAP_HEADER")
         return ()

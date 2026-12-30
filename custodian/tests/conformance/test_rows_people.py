@@ -859,6 +859,32 @@ def test_free_titles_are_counted_as_by_the_old_rules(
     assert got.quarantine == set()
 
 
+@pytest.mark.parametrize("header", ["whole", "broken"])
+def test_the_list_of_titles_is_read_once(tmp_path: Path, header: str) -> None:
+    """A list exchanged between the rows and the end changes nothing in the report."""
+    deps = _title_list(tmp_path)
+    path = deps.occupation_map
+    assert path is not None
+    if header == "broken":
+        path.write_text("another header\n", encoding="utf-8")
+    rows = (employment_row(occupation_code="", occupation_text="free title"),)
+    wanted = _old_employment(rows, deps, NATIONALITY, "synthetic")
+    tally = Tally()
+    with EmploymentRows(deps, NATIONALITY, "synthetic") as checker:
+        checker.row(tally, "employment_spell", 0, rows[0])
+        path.write_text(
+            "another header\n"
+            if header == "whole"
+            else "raw_normalised,target_code,status,reviewed_on\n",
+            encoding="utf-8",
+        )
+        checker.end(tally)
+    assert tally.entries() == wanted.entries()
+    assert any(entry.reason == "MAP_HEADER" for entry in tally.entries()) is (
+        header == "broken"
+    )
+
+
 @pytest.mark.parametrize("name,run_bytes", SETTINGS)
 @pytest.mark.parametrize("after", [(), NO_LIST_ROWS], ids=["nothing", "a-new-table"])
 def test_a_forgotten_table_leaves_no_count_of_titles(
