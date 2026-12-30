@@ -164,6 +164,45 @@ def _reading(row: dict[object, object]) -> int | Fraction:
     return exact.numerator if exact.denominator == 1 else exact
 
 
+def _levels(population_rows: object) -> tuple[dict[str, int], dict[str, int]]:
+    """Residents and employed of 2025 by municipality, in the order of the codes."""
+    levels: dict[str, dict[str, int]] = {indicator: {} for indicator in INDICATORS}
+    for row in _rows(population_rows, POPULATION_COLUMNS):
+        year, indicator = _word(row["period"]), _word(row["indicator"])
+        if year == LEVEL_YEAR and indicator in levels:
+            _once(levels[indicator], _word(row["municipality_code"]), _persons(row))
+    residents, employed = (
+        dict(sorted(levels[indicator].items())) for indicator in INDICATORS
+    )
+    return residents, employed
+
+
+def _municipalities(zone_rows: object) -> dict[str, str]:
+    """The municipality of each zone."""
+    zones: dict[str, str] = {}
+    for row in _rows(zone_rows, ZONE_COLUMNS):
+        _once(zones, _word(row["zone_code"]), _word(row["municipality_code"]))
+    if not zones:
+        raise ResidentsError("residents_missing")
+    return zones
+
+
+def level_targets(
+    population_rows: object, zone_rows: object
+) -> tuple[dict[str, int], dict[str, int], dict[str, str]]:
+    """What the fit compares a world with: the levels of 2025 and the zones' places.
+
+    Both indicators and the zones must cover exactly the same municipalities.
+    """
+    residents, employed = _levels(population_rows)
+    zones = _municipalities(zone_rows)
+    if not residents:
+        raise ResidentsError("residents_missing")
+    if not residents.keys() == employed.keys() == set(zones.values()):
+        raise ResidentsError("residents_places")
+    return residents, employed, zones
+
+
 def municipal_part(
     population_rows: object, census_rows: object, drift_points: str
 ) -> MunicipalPart:
@@ -174,11 +213,7 @@ def municipal_part(
     """
     if type(drift_points) is not str:
         raise ResidentsError("residents_shape")
-    levels: dict[str, dict[str, int]] = {indicator: {} for indicator in INDICATORS}
-    for row in _rows(population_rows, POPULATION_COLUMNS):
-        year, indicator = _word(row["period"]), _word(row["indicator"])
-        if year == LEVEL_YEAR and indicator in levels:
-            _once(levels[indicator], _word(row["municipality_code"]), _persons(row))
+    residents, employed = _levels(population_rows)
     counts: dict[str, dict[str, int]] = {}
     for row in _rows(census_rows, CENSUS_COLUMNS):
         if _word(row["period"]) != SHARE_YEAR:
@@ -188,9 +223,6 @@ def municipal_part(
             raise ResidentsError("residents_type")
         municipality = counts.setdefault(_word(row["municipality_code"]), {})
         _once(municipality, HOUSING[kind], _persons(row))
-    residents, employed = (
-        dict(sorted(levels[indicator].items())) for indicator in INDICATORS
-    )
     if not (residents and employed and counts):
         raise ResidentsError("residents_missing")
     if any(row.keys() != set(KINDS) for row in counts.values()):
@@ -214,11 +246,7 @@ def zone_part(zone_rows: object, utility_rows: object) -> ZonePart:
 
     A zone with a used reading but without a row in zone is left out and named.
     """
-    zones: dict[str, str] = {}
-    for row in _rows(zone_rows, ZONE_COLUMNS):
-        _once(zones, _word(row["zone_code"]), _word(row["municipality_code"]))
-    if not zones:
-        raise ResidentsError("residents_missing")
+    zones = _municipalities(zone_rows)
     readings: dict[str, dict[str, int | Fraction]] = {
         READING_START: {},
         READING_END: {},

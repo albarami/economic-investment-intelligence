@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from fractions import Fraction
@@ -66,6 +66,8 @@ from eii_custodian.worldgen.employment.constants import (
 )
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
 from eii_custodian.worldgen.employment.stock import StockResult
+from eii_custodian.worldgen.residence.people import PeopleTable
+from eii_custodian.worldgen.residents import LEVEL_YEAR, level_targets
 from eii_custodian.worldgen.wages.coverage import (
     CoveragePolicy,
     Employer,
@@ -83,6 +85,7 @@ from eii_custodian.worldgen.wages.levels import (
     spread_series,
 )
 from eii_custodian.worldgen.wages.reference import PayResult
+from eii_custodian.worldgen.zone_stock import _residents
 
 PASS = "PASS"
 OUT = "FIT_OUT_OF_TOLERANCE"
@@ -128,11 +131,27 @@ REFUSALS = frozenset(
         "sandbox_refused",
     }
 )
-# Decision 0219 withholds F3 pending a rederived target. Decision 0062
-# leaves the other methods or tolerances open even for perfect observations.
+# Decision 0219 withholds F3 pending a rederived target. F4, F5, F16 and F20
+# are withheld with it: no evidence yet holds the rows that their target comes
+# from, and a target that the caller made proves nothing. Decision 0062 leaves
+# the other methods or tolerances open even for perfect observations.
 WITHHELD = frozenset(
-    {"F3", "F19", "F21", "X1", "INTERNATIONAL_VISITORS", "OTHER_CORRELATIONS"}
+    {
+        "F3",
+        "F4",
+        "F5",
+        "F16",
+        "F19",
+        "F20",
+        "F21",
+        "X1",
+        "INTERNATIONAL_VISITORS",
+        "OTHER_CORRELATIONS",
+    }
 )
+# These two pass only on PeopleEvidence, which holds the published rows.
+PEOPLE_CHECKS = ("F1", "F2")
+PEOPLE_SOURCE = "pop_muni"
 DRAWN_FAMILIES = (
     "NATIONALITY",
     "EMPLOYMENT_GENDER",
@@ -678,7 +697,7 @@ def _pinned_roster(
             )
             for row in rows
         )
-    except (OSError, ValueError, TypeError, KeyError, yaml.YAMLError):
+    except OSError, ValueError, TypeError, KeyError, yaml.YAMLError:
         raise CalibrationFitError("FIT_SPEC_MISSING") from None
 
 
@@ -805,7 +824,7 @@ def employment_gender_family(spec: EmploymentGenderSpec) -> ShareFamily | str:
         # reading weights or candidate observations. Missing metadata stays a gap.
         try:
             periods = {row[columns["period"]] for row in table.rows}
-        except (KeyError, TypeError):
+        except KeyError, TypeError:
             return "MISSING_DECLARATIONS"
         if not periods or any(type(p) is not str or not p for p in periods):
             return "MISSING_DECLARATIONS"
@@ -846,7 +865,7 @@ def employment_gender_family(spec: EmploymentGenderSpec) -> ShareFamily | str:
             targets = shares(values)
             _check_share(cell.n, targets[0])
             cells.append(ShareCellSpec(cell.n, targets))
-    except (KeyError, ValueError, TypeError, ArithmeticError):
+    except KeyError, ValueError, TypeError, ArithmeticError:
         return "MISSING_DECLARATIONS"
     return ShareFamily(
         "EMPLOYMENT_GENDER",
@@ -1411,6 +1430,7 @@ class FitInputs:
     matches: tuple[tuple[Anchor, Anchor, str, SourcePolicy], ...] = ()
     residence_rank: RankEvidence | None = None
     public_size: SizeEvidence | None = None
+    people: PeopleEvidence | None = None
 
 
 def evaluate_fit(
@@ -1465,6 +1485,7 @@ def evaluate_fit(
             if (
                 evidence.declaration != entry
                 or entry.check_id in WITHHELD
+                or entry.check_id in PEOPLE_CHECKS
                 or entry.check_id == "MEANS"
             ):
                 code = entry.gap
@@ -1512,6 +1533,11 @@ def evaluate_fit(
             results.setdefault("F15", []).append(rank_outcome(inputs.residence_rank))
         if inputs.public_size is not None:
             results.setdefault("SIZE", []).append(size_outcome(inputs.public_size))
+        if inputs.people is not None:
+            for people_id, people_code in people_outcomes(inputs.people).items():
+                if people_id in results:
+                    raise CalibrationFitError("FIT_SPEC_MISSING")
+                results[people_id] = [people_code]
         if inputs.hourly_shape_weather is not None:
             results["F21"] = [
                 hourly_outcome(
@@ -1541,7 +1567,7 @@ def evaluate_fit(
         raise
     except CalibrationError as exc:
         raise CalibrationFitError(exc.args[0] if exc.args else "FIT_INPUT") from None
-    except (ValueError, TypeError, KeyError, AttributeError, ArithmeticError, OSError):
+    except ValueError, TypeError, KeyError, AttributeError, ArithmeticError, OSError:
         raise CalibrationFitError("FIT_INPUT") from None
 
 
@@ -1635,7 +1661,7 @@ def matched_outcome(
         return "MISSING_DECLARATIONS"
     except CalibrationFitError as exc:
         return str(exc.args[0])
-    except (ValueError, TypeError, ArithmeticError):
+    except ValueError, TypeError, ArithmeticError:
         return "FIT_INPUT"
 
 
@@ -1822,6 +1848,61 @@ def pay_outcomes(evidence: PayEvidence) -> dict[str, str]:
         yaml.YAMLError,
     ):
         return {"SPREAD": "FIT_INPUT", "MEANS": "FIT_INPUT"}
+
+
+@dataclass(frozen=True, repr=False)
+class PeopleEvidence:
+    """The people table of the world and the published rows that judge it."""
+
+    table: PeopleTable
+    population_rows: tuple[Mapping[str, object], ...]
+    zone_rows: tuple[Mapping[str, object], ...]
+    source: SourceChain | None
+    declarations: tuple[CheckEntry, ...]
+    compatibility: Compatibility = Compatibility()
+
+
+def people_outcomes(evidence: PeopleEvidence) -> dict[str, str]:
+    """F1 and F2: people counted in the world against the rows, never a handed target."""
+    if type(evidence) is not PeopleEvidence:
+        raise CalibrationFitError("FIT_INPUT")
+    gap = compatibility_gap(evidence.compatibility)
+    if not _complete_chain(evidence.source, PEOPLE_SOURCE):
+        gap = "MISSING_DECLARATIONS"
+    elif evidence.source.period != LEVEL_YEAR:
+        gap = "MISMATCHED_PERIOD"
+    if gap is not None:
+        return dict.fromkeys(PEOPLE_CHECKS, gap)
+    rows = evidence.population_rows
+    if (
+        type(evidence.table) is not PeopleTable
+        or type(rows) is not tuple
+        or any(row["source_id"] != PEOPLE_SOURCE for row in rows)
+    ):
+        raise CalibrationFitError("FIT_INPUT")
+    residents, employed, zones = level_targets(rows, evidence.zone_rows)
+    living, working = dict.fromkeys(residents, 0), dict.fromkeys(employed, 0)
+    for cell in _residents(evidence.table, set(zones)):
+        place = zones[cell.zone]
+        living[place] += cell.people
+        if cell.activity == "employed":
+            working[place] += cell.people
+    entries = {e.check_id: e for e in load_roster()}
+    outcomes = {}
+    for check_id, seen, target in (
+        ("F1", living, residents),
+        ("F2", working, employed),
+    ):
+        outcomes[check_id] = (
+            fixed_outcome(
+                check_id,
+                tuple(Fraction(seen[place]) for place in target),
+                tuple(Fraction(value) for value in target.values()),
+            )
+            if entries[check_id] in evidence.declarations
+            else entries[check_id].gap
+        )
+    return outcomes
 
 
 @dataclass(frozen=True, repr=False)
