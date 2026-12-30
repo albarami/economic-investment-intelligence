@@ -237,10 +237,19 @@ def verify_price(
     spot.read.declared = set(rows)
     prices = _verified_prices(rows.get("pub_land_price", ()))
     expected = spot.land_price(outlines(rows.get("district", ())), outlines(prices))
-    sent = {fact.fact_id: fact for fact in facts}
-    if here.get("land_price") != expected or any(
-        sent.get(key) != fact for key, fact in spot.read.facts.items()
-    ):
+    # The Facts sent as prices are the rebuilt ones, no more and no fewer: every
+    # sent Fact on a verified chain of the price table, or under the identifier
+    # of a rebuilt price, is counted, so a price of another district is one too many.
+    chains = {
+        row["lineage_id"]
+        for row in rows.get("fact_lineage", ())
+        if row["table_name"] == "pub_land_price"
+    }
+    rebuilt = spot.read.facts
+    priced = [f for f in facts if f.lineage_ref in chains or f.fact_id in rebuilt]
+    if here.get("land_price") != expected or sorted(
+        priced, key=lambda fact: fact.fact_id
+    ) != sorted(rebuilt.values(), key=lambda fact: fact.fact_id):
         raise ValueError("chain_refused")
 
 
@@ -271,7 +280,10 @@ def _national(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
 
 
 def point_metric(fact: Fact, payload: Mapping[str, Any]) -> str:
-    """The point metric of this Fact, or ranked_ratio for a reused C9 Fact."""
+    """The point metric of the slot that names this Fact: the count, the
+    centres, the station, or ranked_ratio for a reused C9 Fact that a row of
+    `multiple` names (`series` holds zone keys and names no Fact). A Fact that
+    no slot names has no metric, and the whole answer is refused."""
     within = payload.get("within") or {}
     if within.get("count_fact_id") == fact.fact_id:
         return "centres_in_radius"
@@ -283,7 +295,9 @@ def point_metric(fact: Fact, payload: Mapping[str, Any]) -> str:
         return "station_distance"
     if any(item.get("fact_id") == fact.fact_id for item in within.get("items") or []):
         return "centre_distance"
-    return "ranked_ratio"
+    if any(row.get("fact_id") == fact.fact_id for row in payload.get("multiple") or []):
+        return "ranked_ratio"
+    raise ValueError("chain_refused")
 
 
 def feature_of(fact_id: str, payload: Mapping[str, Any], metric: str) -> str:

@@ -9,7 +9,7 @@ import importlib
 import json
 import struct
 import threading
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import replace
 from datetime import date
 from decimal import ROUND_HALF_EVEN, Decimal
@@ -21,6 +21,16 @@ from hypothesis import strategies as st
 from product.tests.public_http_support import Client
 from product.tests.test_building_heights_read import released as heights_asset
 from product.tests.test_point_context_http import (
+    APART,
+    CORNER,
+    EDGE,
+    HOLE,
+    ISLAND,
+    LAYERS,
+    NORTH,
+    OVERLAP,
+    OWN_CORNER,
+    UNCOVERED,
     altered,
     answered,
     area,
@@ -32,8 +42,9 @@ from product.tests.test_point_context_http import (
     tables_with,
     unmounted,
 )
+from product.tests.test_point_context_http import FAR as AWAY
 from product.tests.test_tools_http import CardStore
-from public_release_fixture import SOURCE_ID, ZONE_SOURCE
+from public_release_fixture import SOURCE_ID, ZONE_SOURCE, typed_empty_geometry
 from shapely.geometry import MultiPolygon, Polygon, box
 
 from eii_core.calc.point_reads import SourceRef, ZoneFeature, multipart_zone_of_point
@@ -2246,3 +2257,261 @@ def test_t8_clean_neighbouring_municipalities(tmp_path):
         here_a, facts_a = here_of(client, _IN_A)
         assert here_a["municipality"]["keys"] == ["municipality:" + MUNI]
         assert _municipality_licences(here_a, facts_a, MUNI) == 42
+
+
+# --- Every Fact is named by a slot of the answer, or there is no answer ---------
+
+
+def _named(payload):
+    """Each identifier that a slot of the answer names: the part ``here``, the
+    centres, the station, the count, and the ratios of the holding zones."""
+    here = payload.get("here") or {}
+    within = payload.get("within") or {}
+    return {
+        *(i for key, slot in here.items() if key != "order" for i in slot["fact_ids"]),
+        *payload["nearest"]["fact_ids"],
+        *payload["station"]["fact_ids"],
+        within.get("count_fact_id"),
+        *(item["fact_id"] for item in within.get("items", [])),
+        *(row["fact_id"] for row in payload["multiple"]),
+    } - {None}
+
+
+def _unnamed(body):
+    """The Facts of an answer that no slot of it names, and the identifiers
+    that stand more than once among its Facts."""
+    sent = [fact["fact_id"] for fact in body["facts"]]
+    named = _named(body["payload"])
+    return (
+        [key for key in sent if key not in named],
+        sorted({key for key in sent if sent.count(key) > 1}),
+    )
+
+
+def _chain(client, identifier):
+    """The answer to the question for one chain, without its random identifier."""
+    response = client.get("/api/facts/" + identifier + "/lineage")
+    body = response.json()
+    body.get("error", {}).pop("error_id", None)
+    return response.status_code, body
+
+
+# Where each kind of Fact stands in the answer that names it.
+_KINDS = {
+    "price": lambda body: body["payload"]["here"]["land_price"]["items"][0]["fact_id"],
+    "count": lambda body: body["payload"]["within"]["count_fact_id"],
+    "ratio": lambda body: body["payload"]["multiple"][0]["fact_id"],
+}
+
+
+def _behind(facts, far, added):
+    return [*facts, next(fact for fact in far if fact.fact_id == added)]
+
+
+def _before(facts, far, added):
+    return [next(fact for fact in far if fact.fact_id == added), *facts]
+
+
+def _copied(changed, behind):
+    """A second Fact with the identifier of a true one, beside the true one."""
+
+    def change(facts, _far, added):
+        at = next(n for n, fact in enumerate(facts) if fact.fact_id == added)
+        value = {"value": facts[at].value + 1} if changed else {}
+        copy = facts[at].model_copy(update=value)
+        return [*facts[: at + behind], copy, *facts[at + behind :]]
+
+    return change
+
+
+def _refused_beside_its_control(held, monkeypatch, kind, change, foreign=True):
+    """The honest answer of SPOT in a seat of its own. Then the same question
+    with one change of its Facts alone, in a seat that holds chains already: no
+    answer, no ledger line, and no chain that the seat did not hold before."""
+    app, _store, ledger, _rows = held
+    mount = app.state.release_mount
+    routes = importlib.import_module("eii_product.api.tools")
+    real = routes.point_context
+    control, visitor, stranger = Client(app), Client(app), Client(app)
+    pin = area(control, SPOT)
+    lines = ledger.row_count()
+    honest = answered(ask(control, pin))
+    assert honest["status"] == "OK" and ledger.row_count() == lines + 1
+    assert _unnamed(honest) == ([], [])
+    for fact in honest["facts"]:
+        assert _chain(control, fact["fact_id"])[0] == 200
+    elsewhere = area(stranger, NEIGHBOUR)
+    other = answered(ask(stranger, elsewhere))
+    own = {fact["fact_id"] for fact in honest["facts"]}
+    added = _KINDS[kind](other if foreign else honest)
+    # The true Fact of another place, or the identifier of a true one of this.
+    assert added is not None and (added in own) is not foreign
+    seats = set(mount.kept)
+    assert answered(ask(visitor, area(visitor, SPOT)))["facts"] == honest["facts"]
+    (seat,) = set(mount.kept) - seats
+    kept, before = dict(mount.kept[seat]), _chain(visitor, added)
+    lines = ledger.row_count()
+    payloads = []
+
+    def planted(store, area_id, context, **part):
+        result = real(store, area_id, context, **part)
+        far = real(store, elsewhere, context, **part).facts
+        payloads.append(json.loads(json.dumps(jsonable_encoder(result.payload))))
+        return replace(result, facts=tuple(change(list(result.facts), far, added)))
+
+    monkeypatch.setattr(routes, "point_context", planted)
+    response = ask(visitor, pin)
+    assert response.status_code == 500
+    assert response.json()["error"]["message_key"] == "chain_refused"
+    assert ledger.row_count() == lines
+    # The payload is the honest one: the Facts alone were changed.
+    assert payloads == [honest["payload"]]
+    assert _chain(visitor, added) == before
+    assert mount.kept[seat] == kept
+    return before
+
+
+def test_a_price_of_another_district_behind_the_facts_is_refused(wide, monkeypatch):
+    """The true guide price of another district, added to the Facts alone."""
+    _refused_beside_its_control(wide, monkeypatch, "price", _behind)
+
+
+def test_a_price_of_another_district_before_the_facts_is_refused(wide, monkeypatch):
+    _refused_beside_its_control(wide, monkeypatch, "price", _before)
+
+
+@pytest.mark.parametrize("behind", [0, 1], ids=["before", "behind"])
+@pytest.mark.parametrize("changed", [True, False], ids=["changed", "equal"])
+@pytest.mark.parametrize("kind", ["price", "count"])
+def test_a_fact_that_stands_twice_is_refused(wide, monkeypatch, kind, changed, behind):
+    """An identifier stands once among the Facts: a copy of a true Fact, changed
+    or equal, before the true one or behind it, leaves no answer."""
+    status, _chain_before = _refused_beside_its_control(
+        wide, monkeypatch, kind, _copied(changed, behind), foreign=False
+    )
+    assert status == 200
+
+
+def test_a_count_of_another_place_is_refused(wide, monkeypatch):
+    """The true count within the reach of another pressed place: no slot of
+    this answer names it, and the seat is told of no chain of it afterwards."""
+    status, _body = _refused_beside_its_control(wide, monkeypatch, "count", _behind)
+    assert status == 404
+
+
+def test_a_ratio_of_another_zone_is_refused(wide, monkeypatch):
+    """The true electricity ratio of a zone that does not hold the spot."""
+    _refused_beside_its_control(wide, monkeypatch, "ratio", _behind)
+
+
+@contextmanager
+def _emptied(folder):
+    with (
+        typed_empty_geometry(),
+        released(folder, tables_with(dict.fromkeys(LAYERS, lambda rows: []))) as held,
+    ):
+        yield held
+
+
+# Each invented release that an honest answer of the two files is asked of,
+# beside the two that this file keeps for all its cases (``wide``, ``homes``).
+_RELEASES = {
+    "unchanged": released,
+    "empty tables": _emptied,
+    "tables left out": lambda folder: released(
+        folder, tables_with(dict.fromkeys(LAYERS))
+    ),
+    "unreviewed shop": lambda folder: world(folder, change=unreviewed_shop),
+    "no outlines of buildings": lambda folder: world(folder, building=False),
+}
+# The spots of this file that every release here answers; and its spot at the
+# top of the land with those of the other file, which a widened release, with
+# less land, may leave off it.
+_OWN = (
+    *(SPOT, IN_HOLE, ON_EDGE, SECOND_PART, NEIGHBOUR, BARE, EMPTY),
+    *(NOTCH, CLEAR, TWO_ZONINGS, WITHHELD_ONLY, MARKET),
+)
+_THEIRS = (
+    *(FRINGE, HOLE, ISLAND, EDGE, CORNER, OVERLAP),
+    *(OWN_CORNER, UNCOVERED, NORTH, AWAY, APART),
+)
+_PLAIN = ("unchanged", "empty tables", "tables left out")
+
+
+def _pressed(client, point, mode="distance", cutoff=500):
+    """The answer at one spot; None at a spot that is off the land."""
+    spot = {"latitude": point[0], "longitude": point[1]}
+    made = answered(
+        client.post(
+            "/api/tools/make_area", json={**spot, "mode": mode, "cutoff": cutoff}
+        )
+    )
+    if made["status"] == "OUT_OF_SCOPE":
+        return None
+    assert made["status"] == "OK"
+    return answered(ask(client, made["payload"]["area_id"]))
+
+
+@pytest.mark.parametrize("name", ["wide", "homes", *_RELEASES])
+def test_every_fact_of_an_honest_answer_is_named_by_a_slot(request, tmp_path, name):
+    """The counter-case: an honest answer holds no Fact that no slot names, and
+    no identifier twice, at every spot of the two files and in both modes."""
+    presses = [*((point, "distance", 500) for point in (*_OWN, *_THEIRS))]
+    presses.append((SPOT, "walk", 5))
+    with (
+        nullcontext(request.getfixturevalue(name))
+        if name in ("wide", "homes")
+        else _RELEASES[name](tmp_path / "release")
+    ) as held:
+        visitor = Client(held[0])
+        answers = [_pressed(visitor, *press) for press in presses]
+    off = [press[0] for press, body in zip(presses, answers, strict=True) if not body]
+    assert set(off) <= (set() if name in _PLAIN else set(_THEIRS))
+    bodies = [body for body in answers if body]
+    assert [body["status"] for body in bodies] == ["OK"] * len(bodies)
+    assert [_unnamed(body) for body in bodies] == [([], [])] * len(bodies)
+    # The check itself finds a Fact that no slot names, and one that stands twice.
+    first = next(body for body in bodies if body["facts"])
+    extra = {**first["facts"][0], "fact_id": "f_" + "0" * 32}
+    assert _unnamed({**first, "facts": [*first["facts"], extra, extra]}) == (
+        [extra["fact_id"]] * 2,
+        [extra["fact_id"]],
+    )
+
+
+# In no zone, and in two zones that overlap.
+NO_ZONE, TWO_ZONES = UNCOVERED, OVERLAP
+
+
+@pytest.mark.parametrize(
+    "point,zones",
+    [(SPOT, 1), (TWO_ZONES, 2), (NO_ZONE, 0)],
+    ids=["one multiple", "two multiples", "the series alone"],
+)
+def test_a_ratio_opens_the_chain_of_the_electricity_ratio(wide, point, zones):
+    """The counter-case of the true ratios: each ratio that the part
+    ``multiple`` names is sent and opens the chain of the electricity ratio,
+    and the series by itself gives that chain to no Fact."""
+    app, _store, ledger, _rows = wide
+    visitor = Client(app)
+    pin = area(visitor, point)
+    lines = ledger.row_count()
+    body = answered(ask(visitor, pin))
+    assert body["status"] == "OK" and ledger.row_count() == lines + 1
+    payload = body["payload"]
+    assert payload["series"] != []
+    ratios = [row["fact_id"] for row in payload["multiple"]]
+    assert len(ratios) == zones and None not in ratios
+    assert set(ratios) <= {fact["fact_id"] for fact in body["facts"]}
+    bound = set()
+    for fact in body["facts"]:
+        status, chain = _chain(visitor, fact["fact_id"])
+        assert status == 200
+        if chain["binding"]["metricKey"] != "ranked_ratio":
+            continue
+        bound.add(fact["fact_id"])
+        assert chain["binding"]["qualifiers"] == {"utility": "electricity"}
+        assert chain["method_key"] == "zone_electricity"
+        assert chain["lineage"]["tableName"] == "pub_zone_utility"
+        assert chain["lineage"]["lineageId"] == fact["lineage_ref"]
+    assert bound == set(ratios)

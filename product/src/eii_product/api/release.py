@@ -1268,6 +1268,10 @@ class MountedRelease:
                 or Source.model_validate(record) != _project_sources([held])[0]
             ):
                 raise ValueError("chain_refused")
+        identifiers = [fact.fact_id for fact in result.facts]
+        if len(set(identifiers)) != len(identifiers):
+            # An identifier stands once: equal or not, before or behind.
+            raise ValueError("chain_refused")
         if here:
             verify_price(self.store, area_id, self.rows, here, result.facts)
         placed = here_metrics(here or None)
