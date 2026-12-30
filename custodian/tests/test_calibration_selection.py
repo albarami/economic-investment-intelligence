@@ -17,6 +17,7 @@ from eii_custodian.publicdata.fetch.snapshots import publish_snapshot
 from eii_custodian.publicdata.series.parse import FIELD_MAP
 from eii_custodian.publicdata.series.reconcile import Resolution
 from eii_custodian.worldgen.calibration.declared import read_declaration
+from eii_custodian.worldgen.calibration.fit import matched_outcome
 from eii_custodian.worldgen.calibration.further import load_further
 from eii_custodian.worldgen.calibration.sandbox import SandboxGrant
 from eii_custodian.worldgen.calibration.selection import (
@@ -1006,6 +1007,128 @@ def test_private_mean_fills_in_where_no_public_mean_is_offered(
         (_PRIVATE, "salary_spread", "B", Decimal(88)),
         (_PRIVATE, "salary_spread", "C", Decimal(77)),
     ]
+
+
+def _pay_selection(tmp_path: Path, order: tuple[str, ...], **changes):
+    """The invented pay table beside the public means that are named."""
+    options: dict = {
+        "resolution": _approved(tmp_path),
+        "pay_map": _PAY_MAP,
+        "measure": "monthly_average_wage",
+    }
+    options |= changes
+    rows = {"wage_occ": _wage_rows(), "wage_act": _activity_wage_rows()}
+    return _select(
+        _further(
+            tmp_path, pay_rows=_PAY_MEANS, period="2018", population="invented_paid"
+        ),
+        tuple(
+            _offer(
+                name,
+                "monthly_average_wage",
+                rows[name],
+                population="invented_paid",
+                cache=tmp_path / "pub",
+            )
+            for name in order
+        ),
+        _request(options.pop("measure"), "invented_paid"),
+        **options,
+    )
+
+
+@pytest.mark.parametrize(
+    "order", [("wage_occ", "wage_act"), ("wage_act", "wage_occ")], ids="-".join
+)
+def test_a_private_mean_stays_beside_the_public_one_as_an_unjudged_check(
+    tmp_path: Path, order: tuple[str, str]
+) -> None:
+    """Decision 0040 item 5: the private figure cross-checks and never leads."""
+    result = _pay_selection(tmp_path, order)
+    kept = {
+        (item.public.source_id, item.public.activity, item.public.value): (
+            item.private.origin,
+            item.private.activity,
+            item.private.group,
+            item.private.class_label,
+            item.private.measure,
+            item.private.value,
+        )
+        for item in result.checks
+    }
+    assert kept == {
+        ("wage_occ", "occ_a", Decimal("17.5")): (
+            *(_PRIVATE, "A", "1", "s01_09", "mean"),
+            Decimal(99),
+        ),
+        ("wage_act", "act_b", Decimal(45)): (
+            *(_PRIVATE, "B", "1", "s01_09", "mean"),
+            Decimal(88),
+        ),
+    }
+    assert len(result.checks) == 2
+    for item in result.checks:
+        assert item.public in result.anchors
+        assert item.private not in result.anchors
+        assert item.private.chain is not None
+        assert item.private.chain.complete()
+        assert (item.private.period, item.private.population) == (
+            item.public.period,
+            item.public.population,
+        )
+
+
+def test_a_private_mean_without_a_public_one_is_an_anchor_and_no_check(
+    tmp_path: Path,
+) -> None:
+    result = _pay_selection(tmp_path, ("wage_act",))
+    assert [item.private.activity for item in result.checks] == ["B"]
+    assert [item[2] for item in _means(result) if item[0] == _PRIVATE] == ["A", "C"]
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [{"resolution": None}, {"pay_map": None}],
+    ids=["pay_withheld", "no_confirmed_map"],
+)
+def test_no_check_is_handed_on_where_pay_or_its_map_is_not_free(
+    tmp_path: Path, changes: dict
+) -> None:
+    result = _pay_selection(tmp_path, ("wage_occ", "wage_act"), **changes)
+    assert result.checks == ()
+    assert not any(item.measure == "mean" for item in result.anchors)
+
+
+def test_a_private_check_shows_in_no_text(tmp_path: Path) -> None:
+    result = _pay_selection(tmp_path, ("wage_occ", "wage_act"))
+    texts = [result.public_status(), repr(result), str(result)]
+    texts += [form(item) for item in result.checks for form in (repr, str)]
+    assert len(texts) == 7
+    for text in texts:
+        for cell in ("99", "88", "77", "s01_09", "salary_spread"):
+            assert cell not in text
+
+
+def test_the_comparison_of_a_kept_pair_is_a_named_gap_and_no_pass(
+    tmp_path: Path,
+) -> None:
+    """The judging is S4-T12's. A cell of one size is no mean of an activity."""
+    result = _pay_selection(tmp_path, ("wage_occ", "wage_act"))
+    found = {
+        matched_outcome(item.public, item.private, "MEANS") for item in result.checks
+    }
+    assert found == {"INCOMPATIBLE_CLASS"}
+
+
+def test_the_size_classes_have_no_private_check_and_say_so(tmp_path: Path) -> None:
+    size = _select(
+        _further(tmp_path), (), _request("establishments", "invented_establishments")
+    )
+    assert size.checks == ()
+    named = [(gap.table, gap.reason) for gap in size.gaps]
+    assert named.count(("private_size_classes", "unsupported_coverage")) == 1
+    pay = _pay_selection(tmp_path, ())
+    assert "private_size_classes" not in {gap.table for gap in pay.gaps}
 
 
 @pytest.mark.parametrize(

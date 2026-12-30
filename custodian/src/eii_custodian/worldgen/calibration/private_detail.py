@@ -12,6 +12,7 @@ from eii_custodian.worldgen.calibration.selection import (
     Anchor,
     CategoryMap,
     CoverageGap,
+    PrivateCheck,
     SelectionRequest,
     SourceChain,
     _anchor,
@@ -96,6 +97,7 @@ def _private_pay(
     resolution: Resolution | None,
     pay_map: PayMap | None,
     anchors: list[Anchor],
+    checks: list[PrivateCheck],
     gaps: list[CoverageGap],
 ) -> None:
     table = further.salary
@@ -122,13 +124,13 @@ def _private_pay(
     blocked = _pay_withheld("wage_occ", resolution) and _pay_withheld(
         "wage_act", resolution
     )
-    covered: set[str] = set()
+    covered: dict[str, list[Anchor]] = {}
     if pay_map is not None and pay_map.confirmed:
         for item in anchors:
             if item.origin == "public" and item.consumer == "pay":
                 private_activity = pay_map.public_activity_to_private.get(item.activity)
                 if private_activity is not None:
-                    covered.add(private_activity)
+                    covered.setdefault(private_activity, []).append(item)
     chain = _private_chain(table, period)
     for row in table.rows:
         basis = row[basis_name]
@@ -143,26 +145,29 @@ def _private_pay(
         ):
             _gap(gaps, table.role, "unconfirmed_mapping")
             continue
-        if basis == "mean" and (blocked or activity in covered):
+        if basis == "mean" and blocked:
             continue
         if basis != "mean" and basis not in PAY_DETAIL:
             continue
-        anchors.append(
-            _anchor(
-                consumer="pay",
-                source_id=table.role,
-                period=period,
-                measure=basis,
-                population=population,
-                activity=activity,
-                group=row[occupation_name],
-                class_label=row[size_name],
-                value=Decimal(row[amount_name]),
-                origin="private_missing_detail",
-                chain=chain,
-                percentile=row[percentile_name],
-            )
+        figure = _anchor(
+            consumer="pay",
+            source_id=table.role,
+            period=period,
+            measure=basis,
+            population=population,
+            activity=activity,
+            group=row[occupation_name],
+            class_label=row[size_name],
+            value=Decimal(row[amount_name]),
+            origin="private_missing_detail",
+            chain=chain,
+            percentile=row[percentile_name],
         )
+        if basis == "mean" and activity in covered:
+            # A public mean leads: the private one is kept beside it, unjudged.
+            checks.extend(PrivateCheck(item, figure) for item in covered[activity])
+        else:
+            anchors.append(figure)
 
 
 def _private_nationality(

@@ -169,12 +169,34 @@ class Anchor:
 
 
 @dataclass(frozen=True, slots=True, repr=False)
+class PrivateCheck:
+    """A private figure beside the public anchor that leads it; nothing is judged.
+
+    The private figure keeps its own cell and measure. Whether the two may be
+    compared, and under which tolerance, is decided by the fit check (S4-T12).
+    """
+
+    public: Anchor
+    private: Anchor
+
+    def __repr__(self) -> str:
+        return _hidden("PrivateCheck")
+
+    def __str__(self) -> str:
+        return _hidden("PrivateCheck")
+
+
+@dataclass(frozen=True, slots=True, repr=False)
 class Selection:
-    """Public anchors, private missing detail, and the gaps that were not filled."""
+    """Public anchors, private missing detail, and the gaps that were not filled.
+
+    The checks are private figures where a public one leads: never an anchor.
+    """
 
     anchors: tuple[Anchor, ...]
     gaps: tuple[CoverageGap, ...]
     gender_draw: str
+    checks: tuple[PrivateCheck, ...] = ()
 
     def __repr__(self) -> str:
         return _hidden("Selection")
@@ -516,6 +538,7 @@ def select_calibration(
         log.append("select")
     gaps = [CoverageGap(name, "unsupported_coverage") for name in UNSUPPORTED]
     anchors: list[Anchor] = []
+    checks: list[PrivateCheck] = []
     for offer in offers:
         _take_offer(offer, request, resolution, size_relation, gaps, anchors)
     if request.measure == "nationality_share":
@@ -530,5 +553,9 @@ def select_calibration(
             activity_map,
         )
     elif request.measure == "monthly_average_wage":
-        _private_pay(further, request, resolution, pay_map, anchors, gaps)
-    return Selection(tuple(anchors), tuple(gaps), further.gender.status)
+        _private_pay(further, request, resolution, pay_map, anchors, checks, gaps)
+    elif request.measure == "establishments":
+        # The further tables hold no count of companies by size, and a public class
+        # is not re-banded to meet the bands of another table (decision 0040).
+        _gap(gaps, "private_size_classes", "unsupported_coverage")
+    return Selection(tuple(anchors), tuple(gaps), further.gender.status, tuple(checks))
