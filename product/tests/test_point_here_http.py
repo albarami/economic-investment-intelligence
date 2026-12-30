@@ -32,6 +32,7 @@ from product.tests.test_point_context_http import (
     point_parity,
     positions,
     released,
+    tables_with,
     unmounted,
 )
 from product.tests.test_tools_http import CardStore

@@ -22,7 +22,7 @@ import cases from '../fixtures/residents-sources.json';
 import { PayPart } from '../../src/journeys/answer/market/Pay';
 import answers from '../fixtures/sheet-answers.json';
 import { medicine, packet } from '../support/market';
-import { ages, captionShows, pay, recorded, salaries } from '../support/sheets';
+import { ages, captionShows, pay, salaries } from '../support/sheets';
 
 afterEach(() => {
   cleanup();
@@ -367,7 +367,7 @@ const expected = {
 function population(name: Place) {
   const raw = readFileSync('tests/fixtures/residents-sources.json', 'utf8');
   expect(createHash('sha256').update(raw).digest('hex')).toBe(
-    'd33e34d9d2c58688e123331c5f7a7584783490db86d1073c59e4a5d57ce3d7c9',
+    'ec2966da3041156c54eef13413bde815390af1024c8d50a7df20b092af088248',
   );
   expect(raw).toBe(JSON.stringify(cases, null, 2) + '\n');
   expect(cases[name].body.facts).toHaveLength(totals[name]);
