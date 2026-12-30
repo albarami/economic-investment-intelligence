@@ -7,12 +7,19 @@ from types import SimpleNamespace
 
 import pytest
 from custodian.tests.test_calibration_fit_guards import evaluate
-from custodian.tests.worldgen.test_residents_inputs import _level, _night, _zone
+from custodian.tests.worldgen.fit_people_support import (
+    _entries,
+    _people,
+    _plan,
+    _row,
+    _source,
+)
+from custodian.tests.worldgen.test_residents_inputs import _night, _zone
 
 from eii_custodian.conformance.locate import repository_root
 from eii_custodian.worldgen.calibration import fit, fit_report
 from eii_custodian.worldgen.residence.parameters import HomesParameters, read_parameters
-from eii_custodian.worldgen.residence.people import PeopleTable, ResidentCount
+from eii_custodian.worldgen.residence.people import PeopleTable
 
 MA, MB = "SYN-MA", "SYN-MB"
 Z1, Z2, Z3 = "SYN-Z1", "SYN-Z2", "SYN-Z3"
@@ -37,28 +44,11 @@ MANIFEST = repository_root() / "custodian/worldgen/calibration_manifest.yaml"
 BASE = read_parameters(MANIFEST)
 
 
-def _source(**change):
-    chain = fit.SourceChain(
-        "pop_muni", "syn", "syn", "syn", "2026-01-01", "a" * 64, "2025", "syn", "1"
-    )
-    return replace(chain, **change)
-
-
 def _census_chain(**change):
     chain = fit.SourceChain(
         CENSUS, "syn", "syn", "syn", "2026-01-01", "b" * 64, "2020", "syn", "1"
     )
     return replace(chain, **change)
-
-
-def _people(zone, activity, people, housing=FAMILY, sector="private"):
-    work = ("1", sector) if activity == "employed" else (None, None)
-    return ResidentCount(zone, housing, activity, *work, people)
-
-
-def _row(municipality, indicator, value, **change):
-    row = _level(municipality, indicator, D(value), change.pop("period", "2025"))
-    return {**row, "source_id": "pop_muni", **change}
 
 
 def _census(municipality, household_type, value, **change):
@@ -124,14 +114,6 @@ CELLS_M5 = (
     *_cells(Z2, (200, 100, 50), 300),
     *_cells(Z3, DRIFT_M5_MB, 3),
 )
-
-
-def _plan():
-    return fit.prepare_fit(fit.load_roster())
-
-
-def _entries(*names):
-    return tuple(e for e in fit.load_roster() if e.check_id in names)
 
 
 def _housing(**change):
@@ -422,3 +404,16 @@ def test_housing_rows_is_frozen():
     with pytest.raises(AttributeError):
         housing.rows = ()
     assert type(housing.parameters) is HomesParameters
+
+
+@pytest.mark.parametrize("opened", [False, True], ids=["shut", "open"])
+def test_t12_a_housing_look_alike_refuses_fit_input(monkeypatch, opened):
+    if opened:
+        _open(monkeypatch)
+    housing = _housing()
+    look_alike = SimpleNamespace(
+        **{field.name: getattr(housing, field.name) for field in fields(housing)}
+    )
+    with pytest.raises(fit.CalibrationFitError, match=r"^FIT_INPUT$") as error:
+        _verdict(_evidence(housing=look_alike))
+    assert str(error.value) == "FIT_INPUT"

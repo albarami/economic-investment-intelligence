@@ -39,6 +39,7 @@ from eii_custodian.worldgen.calibration.further import (
 from eii_custodian.worldgen.calibration.private_detail import _private_chain
 from eii_custodian.worldgen.calibration.sandbox import SandboxGrant, require_grant
 from eii_custodian.worldgen.calibration.selection import Anchor, Selection, SourceChain
+from eii_custodian.worldgen.calibration.table import load_table
 from eii_custodian.worldgen.calibration.values import (
     CalibrationError,
     DeclaredFormat,
@@ -63,9 +64,12 @@ from eii_custodian.worldgen.employment.constants import (
     FIT_SIZE_POINTS,
     FIT_UNKNOWN_LIMIT,
     FIT_ZONE_SHARE_BAND,
+    STOCK_PERIOD,
 )
 from eii_custodian.worldgen.employment.inputs import WorldRefusal
-from eii_custodian.worldgen.employment.stock import StockResult
+from eii_custodian.worldgen.employment.stock import StockResult, _band, _bands
+from eii_custodian.worldgen.isic import load_isic
+from eii_custodian.worldgen.register.reader import RegisterInputs
 from eii_custodian.worldgen.residence.margins import KINDS
 from eii_custodian.worldgen.residence.parameters import HomesParameters
 from eii_custodian.worldgen.residence.people import PeopleTable
@@ -138,16 +142,15 @@ REFUSALS = frozenset(
         "sandbox_refused",
     }
 )
-# Decision 0219 withholds F3 pending a rederived target. F4, F5, F16 and F20
-# are withheld with it: no evidence yet holds the rows that their target comes
-# from, and a target that the caller made proves nothing. Decision 0062 leaves
-# the other methods or tolerances open even for perfect observations.
+# F3 stays withheld until the dated confirmation of the census table and the
+# question of residence against presence on the night (decision 0219). F4, F5
+# and F20 stay withheld for want of rows. Decision 0062 leaves the other
+# methods or tolerances open even for perfect observations.
 WITHHELD = frozenset(
     {
         "F3",
         "F4",
         "F5",
-        "F16",
         "F19",
         "F20",
         "F21",
@@ -158,6 +161,12 @@ WITHHELD = frozenset(
 )
 # These pass only on PeopleEvidence, which holds the published rows.
 PEOPLE_CHECKS = ("F1", "F2", "F3")
+# F16 passes only on AttachedEvidence, which holds the first table itself.
+ATTACHED_CHECKS = ("F16",)
+SIZE_BANDS_FILE = "custodian/worldgen/register/size_bands.csv"
+ISIC_FILE = "custodian/worldgen/isic_rev4.toml"
+STOCK_TABLE = "december_stock.csv"
+TARGET_TABLE = "december_salary_targets.csv"
 PEOPLE_SOURCE = "pop_muni"
 CENSUS_SOURCE = "census_hh_type_2020"
 DRAWN_FAMILIES = (
@@ -1439,6 +1448,7 @@ class FitInputs:
     residence_rank: RankEvidence | None = None
     public_size: SizeEvidence | None = None
     people: PeopleEvidence | None = None
+    attached: AttachedEvidence | None = None
 
 
 def evaluate_fit(
@@ -1494,6 +1504,7 @@ def evaluate_fit(
                 evidence.declaration != entry
                 or entry.check_id in WITHHELD
                 or entry.check_id in PEOPLE_CHECKS
+                or entry.check_id in ATTACHED_CHECKS
                 or entry.check_id == "MEANS"
             ):
                 code = entry.gap
@@ -1546,6 +1557,13 @@ def evaluate_fit(
                 if people_id in results:
                     raise CalibrationFitError("FIT_SPEC_MISSING")
                 results[people_id] = [people_code]
+        if inputs.attached is not None:
+            for attached_id, attached_code in attached_outcomes(
+                inputs.attached
+            ).items():
+                if attached_id in results:
+                    raise CalibrationFitError("FIT_SPEC_MISSING")
+                results[attached_id] = [attached_code]
         if inputs.hourly_shape_weather is not None:
             results["F21"] = [
                 hourly_outcome(
@@ -1968,6 +1986,203 @@ def _housing_outcome(
             Fraction(part.capacities[place][kind]) for place in places for kind in KINDS
         ),
     )
+
+
+@dataclass(frozen=True, repr=False)
+class AttachedEvidence:
+    """The first table, the December stock, the register and the December pay.
+
+    This check proves that the build holds the table; it is no independent
+    evidence that the world is like the country.
+    """
+
+    companies: bytes
+    workforce: bytes
+    declared: bytes
+    stock: StockResult
+    registers: RegisterInputs
+    pay: PayResult | None
+    declarations: tuple[CheckEntry, ...]
+    compatibility: Compatibility = Compatibility()
+
+
+def attached_outcomes(evidence: AttachedEvidence) -> dict[str, str]:
+    """F16 from the first table and the December attached records."""
+    if type(evidence) is not AttachedEvidence:
+        raise CalibrationFitError("FIT_INPUT")
+    if (
+        type(evidence.companies) is not bytes
+        or type(evidence.workforce) is not bytes
+        or type(evidence.declared) is not bytes
+        or type(evidence.stock) is not StockResult
+        or type(evidence.registers) is not RegisterInputs
+        or (evidence.pay is not None and type(evidence.pay) is not PayResult)
+        or type(evidence.declarations) is not tuple
+        or any(type(entry) is not CheckEntry for entry in evidence.declarations)
+    ):
+        raise CalibrationFitError("FIT_INPUT")
+    gap = compatibility_gap(evidence.compatibility)
+    if gap is not None:
+        return {"F16": gap}
+    entries = {entry.check_id: entry for entry in load_roster()}
+    if entries["F16"] not in evidence.declarations:
+        return {"F16": entries["F16"].gap}
+    _require_same_run(evidence)
+    if evidence.stock.sidecar.get("month") != STOCK_PERIOD:
+        return {"F16": "MISMATCHED_PERIOD"}
+    if evidence.pay is None:
+        return {"F16": "MISSING_INPUT"}
+    if any(
+        row.get("reference_month") != STOCK_PERIOD for row in evidence.pay.reference
+    ):
+        return {"F16": "MISMATCHED_PERIOD"}
+    return {"F16": _attached_compare(evidence)}
+
+
+def _digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _require_same_run(evidence: AttachedEvidence) -> None:
+    sidecar = evidence.stock.sidecar
+    hashes = sidecar.get("input_hashes")
+    tables = sidecar.get("tables")
+    if not isinstance(hashes, Mapping) or not isinstance(tables, Mapping):
+        raise CalibrationFitError("FIT_INPUT")
+    wanted = {
+        "companies.csv": _digest(evidence.companies),
+        "workforce.csv": _digest(evidence.workforce),
+        "declared_format": _digest(evidence.declared),
+        "size_mapping": _digest((repository_root() / SIZE_BANDS_FILE).read_bytes()),
+    }
+    if any(hashes.get(name) != digest for name, digest in wanted.items()):
+        raise CalibrationFitError("FIT_INPUT")
+    # sidecar input_hashes merges register digests first and settings after.
+    # Both have a key manifest, and the settings win, so registers.hashes
+    # ["manifest"] is not in the sidecar.
+    for name, digest in evidence.registers.hashes.items():
+        if name == "manifest":
+            continue
+        if hashes.get(name) != digest:
+            raise CalibrationFitError("FIT_INPUT")
+    if evidence.pay is None:
+        return
+    pay_hashes = evidence.pay.metadata.get("input_hashes")
+    if not isinstance(pay_hashes, Mapping):
+        raise CalibrationFitError("FIT_INPUT")
+    if pay_hashes.get("stock") != tables.get(STOCK_TABLE) or pay_hashes.get(
+        "targets"
+    ) != tables.get(TARGET_TABLE):
+        raise CalibrationFitError("FIT_INPUT")
+    if tables.get(STOCK_TABLE) is None or tables.get(TARGET_TABLE) is None:
+        raise CalibrationFitError("FIT_INPUT")
+
+
+def _attached_compare(evidence: AttachedEvidence) -> str:
+    try:
+        table = load_table(
+            evidence.companies,
+            evidence.workforce,
+            evidence.declared,
+            load_isic(repository_root() / ISIC_FILE),
+        )
+        bands = _bands(repository_root() / SIZE_BANDS_FILE)
+    except (CalibrationError, WorldRefusal, OSError):
+        raise CalibrationFitError("FIT_INPUT") from None
+    pay = evidence.pay
+    assert pay is not None
+    stock_ids = [row["person_id"] for row in evidence.stock.stock]
+    claim_ids = [row["person_id"] for row in evidence.stock.targets]
+    pay_ids = [row["person_id"] for row in pay.reference]
+    if (
+        len(stock_ids) != len(set(stock_ids))
+        or len(claim_ids) != len(set(claim_ids))
+        or len(pay_ids) != len(set(pay_ids))
+        or set(stock_ids) != set(claim_ids)
+        or set(stock_ids) != set(pay_ids)
+    ):
+        return "FIT_EXACT_MISMATCH"
+    companies = {
+        row.key: row for row in evidence.registers.rows if row.source == "biz_register"
+    }
+    heads: dict[str, int] = {}
+    for row in evidence.stock.stock:
+        heads[row["registration_number"]] = heads.get(row["registration_number"], 0) + 1
+    claims = {row["person_id"]: row for row in evidence.stock.targets}
+    nets = {
+        row["person_id"]: Decimal(row["reference_net_qar"]) for row in pay.reference
+    }
+    named = {
+        (cell.occupation_group, cell.activity, cell.size_band)
+        for cell in table.workforce
+        if cell.activity != "*"
+    }
+    rows = {
+        (
+            cell.occupation_group,
+            cell.activity,
+            cell.size_band,
+            cell.salary_level_qar,
+        ): cell
+        for cell in table.workforce
+    }
+    grouped: dict[tuple[str, str, str, Decimal], list[Decimal]] = {
+        key: [] for key in rows
+    }
+    sections = load_isic(repository_root() / ISIC_FILE).sections
+    for person in evidence.stock.stock:
+        company = companies.get(person["registration_number"])
+        if (
+            company is None
+            or company.section is None
+            or company.section not in sections
+        ):
+            return "FIT_EXACT_MISMATCH"
+        try:
+            band = _band(heads[person["registration_number"]], bands)
+        except WorldRefusal:
+            raise CalibrationFitError("FIT_INPUT") from None
+        claim = claims[person["person_id"]]
+        key = (
+            claim["occupation_group"],
+            claim["activity"],
+            claim["size_band"],
+            Decimal(claim["salary_target_qar"]),
+        )
+        if key not in rows:
+            return "FIT_EXACT_MISMATCH"
+        if claim["occupation_group"] != person["occupation_group"]:
+            return "FIT_EXACT_MISMATCH"
+        if claim["size_band"] not in {band, "*"}:
+            return "FIT_EXACT_MISMATCH"
+        if claim["activity"] == company.section:
+            pass
+        elif (
+            claim["activity"] == "*"
+            and (
+                person["occupation_group"],
+                company.section,
+                band,
+            )
+            not in named
+        ):
+            pass
+        else:
+            return "FIT_EXACT_MISMATCH"
+        grouped[key].append(nets[person["person_id"]])
+    observed: list[Fraction] = []
+    target: list[Fraction] = []
+    for key, cell in rows.items():
+        values = grouped[key]
+        observed.append(Fraction(len(values)))
+        target.append(Fraction(cell.employees))
+        if not values:
+            observed.append(Fraction(0))
+            target.append(Fraction(cell.salary_level_qar))
+            continue
+        observed.append(Fraction(rounded_median(values, table.declared_format)))
+        target.append(Fraction(cell.salary_level_qar))
+    return fixed_outcome("F16", tuple(observed), tuple(target))
 
 
 @dataclass(frozen=True, repr=False)

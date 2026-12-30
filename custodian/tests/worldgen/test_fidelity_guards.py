@@ -122,8 +122,8 @@ def test_wrong_candidate_writes_failure_or_existing_gap(tmp_path, check):
     def run():
         return _run(root, frozen, lambda: _wrong(entry), output)
 
-    # A handed target proves nothing for these: F1 and F2 need the rows
-    # (test_fit_exact_targets), the others have no evidence of their own yet.
+    # A handed target proves nothing for these: F1, F2 and F16 need their
+    # own evidence, and F3, F4, F5 and F20 have no evidence of their own yet.
     handed = {"F1", "F2", "F3", "F4", "F5", "F16", "F20"}
     if check in handed | {"F19", "F21", "X1"}:
         assert fit.FitGapRow(check, entry.gap) in run().gaps
