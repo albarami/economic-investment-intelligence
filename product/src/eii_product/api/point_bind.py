@@ -297,9 +297,16 @@ _CENTRES, _STATIONS = _LAYERS["layer_health_centres"], _LAYERS["layer_rail_plan"
 _SALES = "pub_property_sale"
 
 
+def _text(value: object) -> str:
+    """Codes and identifiers in naming slots are text, never coerced to it."""
+    if not isinstance(value, str):
+        raise ValueError("chain_refused")
+    return value
+
+
 def _public(code: Any) -> dict[str, str]:
     """The geography of a published figure: the key of its own slot."""
-    return {"kind": "public", "public_code": code}
+    return {"kind": "public", "public_code": _text(code)}
 
 
 def _named(
@@ -310,7 +317,7 @@ def _named(
     *fact_ids: str | None,
 ) -> list[Named]:
     return [
-        Named(key, metric, table, geography, qualifiers)
+        Named(_text(key), metric, table, geography, qualifiers)
         for key in fact_ids
         if key is not None
     ]
@@ -326,7 +333,7 @@ def here_slots(here: Mapping[str, Any], place: Mapping[str, str]) -> list[Named]
     found: list[Named] = []
     for item in here["plot"]["items"]:
         at, table = (
-            _public("feature:" + str(item["key"]).removeprefix("parcels:")),
+            _public("feature:" + _text(item["key"]).removeprefix("parcels:")),
             "pub_parcel",
         )
         found += _named("parcel_area", table, at, {}, item["area_fact_id"])
@@ -334,13 +341,13 @@ def here_slots(here: Mapping[str, Any], place: Mapping[str, str]) -> list[Named]
             asked = {"field": field + "_date"}
             found += _named("parcel_date", table, at, asked, item[field + "_fact_id"])
     for item in here["zoning"]["items"]:
-        at = _public("feature:" + str(item["key"]).removeprefix("zoning:"))
+        at = _public("feature:" + _text(item["key"]).removeprefix("zoning:"))
         found += _named("permitted_use", "pub_zoning", at, {}, item["fact_id"])
     for item in here["places"]["counts"]:
         table, asked = item["table"], {"source_table": item["table"]}
         found += _named("places_in_reach", table, place, asked, item["fact_id"])
     for item in here["places"]["items"]:
-        table, key = item["table"], str(item["key"]).partition(":")[2]
+        table, key = item["table"], _text(item["key"]).partition(":")[2]
         asked = {"source_table": table, "feature_key": key}
         found += _named(
             "place_straight_distance", table, place, asked, item["distance_fact_id"]
@@ -361,12 +368,22 @@ def here_slots(here: Mapping[str, Any], place: Mapping[str, str]) -> list[Named]
             found += _named(
                 "district_sale_count", _SALES, at, asked, item["count_fact_id"]
             )
-        for item in area["residents"]["items"]:
-            table = "pub_census_" + str(item["key"]).partition(":")[0]
+        census = area["residents"]
+        level = census.get("geography", "")
+        if not census["items"] and level is not None:
+            raise ValueError("chain_refused")
+        for item in census["items"]:
+            at = _public(item["key"])
+            code = at["public_code"]
+            if (
+                level not in ("district", "zone")
+                or not code.startswith(level + ":")
+                or (level == "district" and code != area["key"])
+            ):
+                raise ValueError("chain_refused")
+            table = "pub_census_" + level
             asked = {"indicator": "residents"}
-            found += _named(
-                "census_residents", table, _public(item["key"]), asked, item["fact_id"]
-            )
+            found += _named("census_residents", table, at, asked, item["fact_id"])
     for area in here["municipality"]["areas"]:
         at, table = _public(area["key"]), "pub_licence_active"
         found += _named(
@@ -411,15 +428,23 @@ def named_slots(payload: Mapping[str, Any], area_id: str) -> list[Named]:
         ("station", "station_distance", _STATIONS),
     ):
         slot = payload.get(part) or {}
-        pairs = zip(slot.get("keys", []), slot.get("fact_ids", []), strict=False)
-        for key, named in pairs:
-            found += _named(metric, table, place, {"feature_key": str(key)}, named)
+        keys = slot.get("keys", [])
+        ids = slot.get("fact_ids", [])
+        names = slot.get("names", [])
+        if not all(isinstance(items, list) for items in (keys, ids, names)):
+            raise ValueError("chain_refused")
+        try:
+            for key, named, _ in zip(keys, ids, names, strict=True):
+                asked = {"feature_key": _text(key)}
+                found.append(Named(_text(named), metric, table, place, asked))
+        except ValueError:
+            raise ValueError("chain_refused") from None
     within = payload.get("within") or {}
     found += _named(
         "centres_in_radius", _CENTRES, place, {}, within.get("count_fact_id")
     )
     for item in within.get("items") or []:
-        asked = {"feature_key": str(item["key"])}
+        asked = {"feature_key": _text(item["key"])}
         found += _named("centre_distance", _CENTRES, place, asked, item.get("fact_id"))
     for row in payload.get("multiple") or []:
         asked = {"utility": "electricity", "base_period": str(row.get("year_before"))}

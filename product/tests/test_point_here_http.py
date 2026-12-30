@@ -53,10 +53,12 @@ from product.tests.test_point_context_http import (
 from product.tests.test_point_context_http import FAR as AWAY
 from product.tests.test_tools_http import CardStore
 from public_release_fixture import (
+    POINT_MID,
     POINT_OUT,
     POINT_ST_N,
     POINT_ST_S,
     POINT_TIE_N,
+    POINT_TIE_S,
     SOURCE_ID,
     ZONE_SOURCE,
     typed_empty_geometry,
@@ -2383,8 +2385,18 @@ def _slots(payload, pin):
             )
             metric = "district_sale_count"
             put(item, "count_fact_id", metric, sales, district["key"], **named)
-        for item in district["residents"]["items"]:
-            table, named = "pub_census_" + item["key"].split(":")[0], "residents"
+        census = district["residents"]
+        level = census["geography"]
+        if census["items"]:
+            assert level in ("district", "zone")
+        else:
+            assert level is None
+        for item in census["items"]:
+            prefix, _code = item["key"].split(":", 1)
+            assert prefix == level
+            if prefix == "district":
+                assert item["key"] == district["key"]
+            table, named = "pub_census_" + prefix, "residents"
             put(
                 item, "fact_id", "census_residents", table, item["key"], indicator=named
             )
@@ -2403,8 +2415,11 @@ def _slots(payload, pin):
         ("nearest", "centre_distance", centres),
         ("station", "station_distance", "pub_rail_plan"),
     ):
-        ids = payload[part]["fact_ids"]
-        for at, key in enumerate(payload[part].get("keys", [])[: len(ids)]):
+        slot = payload[part]
+        ids = slot["fact_ids"]
+        assert len(ids) == len(slot["keys"]) == len(slot["names"])
+        for at, key in enumerate(slot["keys"]):
+            assert isinstance(ids[at], str)
             place = {"kind": "area_shape", "area_id": pin}
             found.append((ids, at, (metric, table, place, {"feature_key": key})))
     within = payload.get("within") or {}
@@ -2433,6 +2448,8 @@ def _misnamed(body, pin, mount):
             wrong.append((metric, "no fact", holder[key]))
         elif tables.get(fact["lineage_ref"]) != table:
             wrong.append((metric, "table", tables.get(fact["lineage_ref"]), table))
+        elif fact["geography"] != at:
+            wrong.append((metric, "geography", fact["geography"], at))
         elif holder[key] != fact_id(
             release_id=release,
             metric_key=metric,
@@ -2723,8 +2740,113 @@ def _of_another_place(metric):
     return alter
 
 
+def _census_word(original, changed):
+    def alter(payload, facts, _there, _pins):
+        census = payload["here"]["district"]["areas"][0]["residents"]
+        assert census["geography"] == original and original != changed
+        assert bool(census["items"]) == (original is not None)
+        census["geography"] = changed
+        return facts
+
+    return alter
+
+
+def _foreign_census(payload, facts, there, _pins):
+    """A true district census carried intact to a district with no sales or census."""
+    area = payload["here"]["district"]["areas"][0]
+    census = there.payload["here"]["district"]["areas"][0]["residents"]
+    (row,) = census["items"]
+    assert area["residents"]["items"] == [] and area["key"] != row["key"]
+    area["residents"] = census
+    payload["here"]["district"]["fact_ids"].append(row["fact_id"])
+    return _behind(facts, there.facts, row["fact_id"])
+
+
+def _changed_fact(metric, field, value):
+    """Only one field of one Fact changes, all references stay as they were."""
+
+    def alter(payload, facts, _there, pins):
+        holder, key = _pick(metric)(payload, pins[0])
+        index = next(i for i, fact in enumerate(facts) if fact.fact_id == holder[key])
+        assert getattr(facts[index], field) != value
+        facts[index] = facts[index].model_copy(update={field: value})
+        return facts
+
+    return alter
+
+
+def _farther_centre(payload, facts, _there, _pins):
+    nearest = payload["nearest"]
+    assert nearest["keys"] == [POINT_TIE_N, POINT_TIE_S]
+    inside = {row["key"]: row["fact_id"] for row in payload["within"]["items"]}
+    assert nearest["fact_ids"] == [inside[key] for key in nearest["keys"]]
+    assert inside[POINT_MID] not in nearest["fact_ids"]
+    nearest["keys"].pop()
+    nearest["fact_ids"][1] = inside[POINT_MID]
+    return facts
+
+
+def _distance_list(part, field, change):
+    def alter(payload, facts, _there, _pins):
+        items = payload[part][field]
+        assert len(items) == 2
+        if change == "not a list":
+            payload[part][field] = None
+        elif change == "extra":
+            items.append(items[0])
+        elif change == "missing":
+            items.pop()
+        else:
+            assert change == "null"
+            items[1] = None
+        return facts
+
+    return alter
+
+
+def _wrong_zone(code):
+    def alter(payload, facts, _there, _pins):
+        payload["multiple"][0]["zone_key"] = code
+        return facts
+
+    return alter
+
+
+def _unhashable_identifier(payload, facts, _there, _pins):
+    payload["multiple"][0]["fact_id"] = []
+    return facts
+
+
 # What is changed in an answer, and the spot where it is asked when it is not SPOT.
 _ALTERED = {
+    "V14 zone called district": (_census_word("zone", "district"), NEIGHBOUR, SPOT),
+    "V14 district called zone": (_census_word("district", "zone"),),
+    "V14 no word with items": (_census_word("district", None),),
+    "V14 word without items": (_census_word(None, "zone"), BARE),
+    "V14 another district": (_foreign_census, BARE, SPOT),
+    "V15 district residents": (
+        _changed_fact("census_residents", "geography", public("zone:INVENTED-zone-b")),
+    ),
+    "V15 licences": (
+        _changed_fact(
+            "municipality_licences_active", "geography", public("zone:INVENTED-zone-b")
+        ),
+    ),
+    "V16 farther centre under a tied name": (_farther_centre,),
+    **{
+        f"V17 nearest {change} {field}": (_distance_list("nearest", field, change),)
+        for field in ("keys", "fact_ids", "names")
+        for change in ("extra", "missing", "not a list")
+    },
+    "V17 nearest null": (_distance_list("nearest", "fact_ids", "null"),),
+    "V17 station missing names": (_distance_list("station", "names", "missing"),),
+    "V18 numeric zone": (_wrong_zone(7),),
+    "V18 decimal zone": (_wrong_zone(Decimal("7")),),
+    "V18 identifier list": (_unhashable_identifier,),
+    "V18 fact identifier list": (_changed_fact("ranked_ratio", "fact_id", []),),
+    "V18 fact cannot be encoded": (
+        _changed_fact("ranked_ratio", "period", Decimal("7")),
+    ),
     "sales and residents of the district exchange": (
         _exchanged(_pick("district_sale_count"), _pick("census_residents")),
     ),
@@ -2785,8 +2907,9 @@ def test_a_slot_that_names_another_figure_is_refused(wide, monkeypatch, name):
     alter, *spots = _ALTERED[name]
     honest, payload, _before = _asked_altered(wide, monkeypatch, alter, *spots)
     # The alteration is one of the answer itself, or of its Facts alone.
-    facts_alone = name.startswith(("no fact", "the count's content")) or (
-        "source line" in name
+    facts_alone = (
+        name.startswith(("no fact", "the count's content", "V15", "V18 fact"))
+        or "source line" in name
     )
     assert (payload == honest["payload"]) is facts_alone
 
@@ -2863,6 +2986,14 @@ def _changed(changes):
     return lambda folder: released(folder, tables_with(changes))
 
 
+def _metric_price(tables):
+    """A price already per square metre has no second price per square foot."""
+    change = tables_with(
+        {"pub_land_price": lambda rows: one(rows, price_basis="per_m2")}
+    )
+    return change(widen(tables))
+
+
 def _rows_changed(rows):
     return one(rows, 0, value=rows[0]["value"] + 1)
 
@@ -2922,6 +3053,7 @@ _RELEASES = {
         folder, change=_no_parcels_and_no_zoning
     ),
     "prices of one year": lambda folder: world(folder, change=_prices_of_one_year),
+    "price per square metre": lambda folder: world(folder, change=_metric_price),
     "published ranges": lambda folder: world(folder, change=_published_ranges),
     "price of an unknown basis": lambda folder: world(
         folder, change=_price_of_an_unknown_basis

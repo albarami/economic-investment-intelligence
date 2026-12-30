@@ -1268,6 +1268,8 @@ class MountedRelease:
             ):
                 raise ValueError("chain_refused")
         identifiers = [fact.fact_id for fact in result.facts]
+        if any(not isinstance(key, str) for key in identifiers):
+            raise ValueError("chain_refused")
         if len(set(identifiers)) != len(identifiers):
             # An identifier stands once: equal or not, before or behind.
             raise ValueError("chain_refused")
@@ -1299,9 +1301,9 @@ class MountedRelease:
                     period=fact.period,
                     qualifiers=asked.qualifiers,
                 )
-            except ValueError:
+            except (TypeError, ValueError):
                 raise ValueError("chain_refused") from None
-            if made != fact.fact_id:
+            if made != fact.fact_id or fact.geography != asked.geography:
                 # A figure under the name of another: no part of it leaves.
                 raise ValueError("chain_refused")
             if asked.metric in POINT_ROWS:
