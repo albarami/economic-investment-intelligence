@@ -68,6 +68,7 @@ from eii_custodian.worldgen.residence.parameters import HomesParameters
 from eii_custodian.worldgen.wages.coverage import CoveragePolicy, Employer
 from eii_custodian.worldgen.wages.month_producer import (
     WageMonthInputs,
+    home_pay,
     produce_wage_months,
 )
 from eii_custodian.worldgen.wages.parts import WageRates
@@ -133,7 +134,7 @@ class InventedInputs:
     titles: Mapping[str, str]
     policy: Callable[[SpellWalk], CoveragePolicy]
     pay: Mapping[str, Any]
-    homes: Callable[[SpellWalk, PayResult], HandedHomes]
+    homes: Callable[[SpellWalk, Mapping[str, Fraction]], HandedHomes]
     homes_parameters: HomesParameters
     wage_rates: WageRates
     level_rates: LevelRates
@@ -294,7 +295,7 @@ def _homes_and_pay(
     sealed: MonthResult,
     walk: SpellWalk,
 ) -> tuple[PayResult, tuple[Employer, ...], CoveragePolicy]:
-    """The homes stand between the two pay steps: they may read the reference."""
+    """The homes stand before the monthly pay, which needs their housing classes."""
     identifiers = identifier_mapping(inputs.registers, inputs.seed)
     employers = _employers(inputs.registers, identifiers)
     policy = inputs.policy(walk)
@@ -310,7 +311,21 @@ def _homes_and_pay(
         destination=root / "pay-reference",
         seed=inputs.seed,
     )
-    handed = inputs.homes(walk, reference)
+    wages = WageMonthInputs(
+        employment=jobs,
+        sealed=sealed,
+        reference=reference,
+        employers=employers,
+        policy=policy,
+        housing={},
+        rates=inputs.wage_rates,
+        level_rates=inputs.level_rates,
+        late_filing_rate=inputs.late_filing_rate,
+        seed=inputs.seed,
+        scratch=root / "pay-scratch",
+        destination=root / FEEDS["wages.v1"],
+    )
+    handed = inputs.homes(walk, home_pay(wages))
     homes = monthly_homes(
         walk, handed.december, handed.previous, inputs.homes_parameters, inputs.seed
     )
@@ -322,21 +337,9 @@ def _homes_and_pay(
         seed=inputs.seed,
     )
     _require_pass("homes", lived.report)
-    wages = WageMonthInputs(
-        employment=jobs,
-        sealed=sealed,
-        reference=reference,
-        employers=employers,
-        policy=policy,
-        housing={person: home.housing_class for person, home in homes.homes.items()},
-        rates=inputs.wage_rates,
-        level_rates=inputs.level_rates,
-        late_filing_rate=inputs.late_filing_rate,
-        seed=inputs.seed,
-        scratch=root / "pay-scratch",
-        destination=root / FEEDS["wages.v1"],
-    )
-    _require_sealed("pay", produce_wage_months(wages))
+    housing = {person: home.housing_class for person, home in homes.homes.items()}
+    paid = produce_wage_months(replace(wages, housing=housing))
+    _require_sealed("pay", paid)
     return reference, employers, policy
 
 

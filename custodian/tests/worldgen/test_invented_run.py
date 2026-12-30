@@ -494,16 +494,18 @@ def test_an_unfinished_register_needs_the_open_word_and_is_named(ready, tmp_path
     assert nothing_left(inputs)
 
 
-def test_the_homes_are_asked_with_the_walk_and_the_pay_reference(ready, tmp_path):
+def test_the_homes_are_asked_with_the_walk_and_the_pay_of_every_person(ready, tmp_path):
     asked = []
 
     def noting(walk, pay) -> HandedHomes:
-        asked.append((people(walk), {row["person_id"] for row in pay.reference}))
+        asked.append((people(walk), dict(pay)))
         return homes(walk, pay)
 
     run_invented(again(ready, tmp_path, homes=noting))
     ((walked, paid),) = asked
-    assert len(paid) == PEOPLE and paid < set(walked)
+    # Those who left before December are asked for too.
+    assert set(paid) == set(walked) and len(walked) > PEOPLE
+    assert min(paid.values()) > 0
 
 
 def test_the_world_build_keeps_its_refusals_and_does_not_call_this_run():
