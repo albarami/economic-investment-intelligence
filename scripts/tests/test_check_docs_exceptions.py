@@ -116,6 +116,11 @@ def base(name: str = NAME) -> dict[str, str | bytes]:
             "docs/decisions/0001-fixture.md",
         )
     }
+    files["docs/README.md"] = (
+        "## Decision records\n\n| Record | Decision | Status |\n|---|---|---|\n"
+        "| [0001](decisions/0001-fixture.md) | Fixture. | Draft, 2026-11-14 |\n"
+    )
+    files["docs/decisions/0001-fixture.md"] = HEADER.format(title="Fixture")
     files["AGENTS.md"] = files["CLAUDE.md"] = "Rules.\n"
     for doc in NUMBERED:
         files[f"docs/{doc}.md"] = HEADER.format(title=doc)
@@ -1322,6 +1327,254 @@ class InProcess(Base):
                     traceback.print_exc()
                     code = 1
             return code, out.getvalue(), err.getvalue(), Path(tmp)
+
+
+class DecisionIndex(InProcess):
+    RECORD = "docs/decisions/0001-fixture.md"
+    ROW = "| [0001](decisions/0001-fixture.md) | Fixture. | Draft, 2026-11-14 |\n"
+    TABLE = "| Record | Decision | Status |\n|---|---|---|\n"
+
+    def assertIndex(self, files: dict[str, str | bytes], expected: list[str]) -> None:
+        check_docs = load_module()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            write_tree(root, files)
+            markdown = {
+                root / rel: str(text).splitlines()
+                for rel, text in files.items()
+                if rel.endswith(".md")
+            }
+            failures: list[str] = []
+            with mock.patch.object(check_docs, "ROOT", root):
+                check_docs.check_decision_index(markdown, failures)
+        self.assertEqual(failures, expected)
+
+    def test_repository(self) -> None:
+        check_docs = load_module()
+        markdown = {
+            path: path.read_text(encoding="utf-8").splitlines()
+            for path in check_docs.iter_text_files()
+            if path.suffix == ".md"
+        }
+        failures: list[str] = []
+        check_docs.check_decision_index(markdown, failures)
+        self.assertEqual(failures, [])
+
+    def test_missing_row(self) -> None:
+        files = base()
+        files["docs/README.md"] = str(files["docs/README.md"]).replace(self.ROW, "")
+        self.assertIndex(files, [f"FAIL decision-index: {self.RECORD}: missing row"])
+
+    def test_duplicate_row(self) -> None:
+        files = base()
+        files["docs/README.md"] = str(files["docs/README.md"]) + self.ROW
+        self.assertIndex(files, [f"FAIL decision-index: {self.RECORD}: duplicate rows"])
+
+    def test_wrong_number(self) -> None:
+        files = base()
+        files["docs/README.md"] = str(files["docs/README.md"]).replace(
+            "[0001]", "[0002]"
+        )
+        self.assertIndex(
+            files,
+            [
+                "FAIL decision-index: docs/README.md:5: shown number differs from linked file"
+            ],
+        )
+
+    def test_wrong_status(self) -> None:
+        files = base()
+        files["docs/README.md"] = str(files["docs/README.md"]).replace(
+            "Draft,", "Proposed,"
+        )
+        self.assertIndex(
+            files,
+            [
+                f"FAIL decision-index: docs/README.md:5: status differs from {self.RECORD}"
+            ],
+        )
+
+    def test_status_word_is_whole(self) -> None:
+        files = base()
+        files["docs/README.md"] = str(files["docs/README.md"]).replace(
+            "Draft,", "Drafting,"
+        )
+        self.assertIndex(
+            files,
+            [
+                f"FAIL decision-index: docs/README.md:5: status differs from {self.RECORD}"
+            ],
+        )
+
+    def test_missing_status(self) -> None:
+        files = base()
+        files[self.RECORD] = str(files[self.RECORD]).replace("| Status | Draft |\n", "")
+        self.assertIndex(files, [f"FAIL decision-index: {self.RECORD}: missing status"])
+
+    def test_empty_status(self) -> None:
+        files = base()
+        files[self.RECORD] = str(files[self.RECORD]).replace(
+            "| Status | Draft |", "| Status | ** |"
+        )
+        self.assertIndex(files, [f"FAIL decision-index: {self.RECORD}: missing status"])
+
+    def test_missing_table(self) -> None:
+        files = base()
+        files["docs/README.md"] = "## Decision records\n\nNo table.\n"
+        self.assertIndex(
+            files,
+            [
+                "FAIL decision-index: docs/README.md: expected one Decision records table"
+            ],
+        )
+
+    def test_duplicate_table(self) -> None:
+        files = base()
+        files["docs/README.md"] = (
+            str(files["docs/README.md"]) + "\n" + self.TABLE + self.ROW
+        )
+        self.assertIndex(
+            files,
+            [
+                "FAIL decision-index: docs/README.md: expected one Decision records table"
+            ],
+        )
+
+    def test_missing_heading(self) -> None:
+        files = base()
+        files["docs/README.md"] = str(files["docs/README.md"]).replace(
+            "## Decision records", "## Other"
+        )
+        self.assertIndex(
+            files,
+            [
+                "FAIL decision-index: docs/README.md: expected one Decision records table"
+            ],
+        )
+
+    def test_duplicate_heading(self) -> None:
+        files = base()
+        files["docs/README.md"] = (
+            str(files["docs/README.md"]) + "\n## Decision records\n"
+        )
+        self.assertIndex(
+            files,
+            [
+                "FAIL decision-index: docs/README.md: expected one Decision records table"
+            ],
+        )
+
+    def test_fenced_row_does_not_count(self) -> None:
+        files = base()
+        files["docs/README.md"] = str(files["docs/README.md"]).replace(
+            self.ROW, "\n```\n" + self.ROW + "```\n"
+        )
+        self.assertIndex(files, [f"FAIL decision-index: {self.RECORD}: missing row"])
+
+    def test_fenced_status_does_not_count(self) -> None:
+        files = base()
+        files[self.RECORD] = str(files[self.RECORD]).replace(
+            "| Status | Draft |", "\n```\n| Status | Draft |\n```\n"
+        )
+        self.assertIndex(files, [f"FAIL decision-index: {self.RECORD}: missing status"])
+
+    def test_duplicate_number_with_distinct_files_passes(self) -> None:
+        files = base()
+        files["docs/decisions/0001-another.md"] = HEADER.format(title="Another")
+        files["docs/README.md"] = str(files["docs/README.md"]) + self.ROW.replace(
+            "0001-fixture", "0001-another"
+        )
+        self.assertIndex(files, [])
+
+    def test_generated_status_marks_and_case_pass(self) -> None:
+        for status in (
+            "Draft",
+            "Accepted",
+            "Proposed",
+            "Method choice",
+            "Items decided",
+        ):
+            for mark in ("", "**", "_", "`", " — "):
+                with self.subTest(status=status, mark=mark):
+                    files = base()
+                    files[self.RECORD] = str(files[self.RECORD]).replace(
+                        "Draft", status
+                    )
+                    files["docs/README.md"] = str(files["docs/README.md"]).replace(
+                        "Draft,", mark + status.swapcase() + mark + ","
+                    )
+                    self.assertIndex(files, [])
+
+    def test_row_outside_section_does_not_count(self) -> None:
+        files = base()
+        files["docs/README.md"] = str(files["docs/README.md"]).replace(
+            self.ROW, "\n## Other\n\n" + self.ROW
+        )
+        self.assertIndex(files, [f"FAIL decision-index: {self.RECORD}: missing row"])
+
+    def test_blank_lines_between_rows_pass(self) -> None:
+        files = base()
+        files["docs/README.md"] = str(files["docs/README.md"]).replace(
+            self.ROW, "\n" + self.ROW
+        )
+        self.assertIndex(files, [])
+
+    def test_missing_status_cell(self) -> None:
+        files = base()
+        files["docs/README.md"] = str(files["docs/README.md"]).replace(
+            " Draft, 2026-11-14 |", ""
+        )
+        self.assertIndex(
+            files,
+            [
+                f"FAIL decision-index: docs/README.md:5: status differs from {self.RECORD}"
+            ],
+        )
+
+    def test_ambiguous_index_fence(self) -> None:
+        files = base()
+        files["docs/README.md"] = str(files["docs/README.md"]) + "\n  ```\ntext\n"
+        self.assertIndex(
+            files,
+            [
+                "FAIL decision-index: docs/README.md: expected one Decision records table"
+            ],
+        )
+
+    def test_ambiguous_record_fence(self) -> None:
+        files = base()
+        files[self.RECORD] = str(files[self.RECORD]) + "\n  ```\ntext\n"
+        self.assertIndex(files, [f"FAIL decision-index: {self.RECORD}: missing status"])
+
+    def test_fenced_table_does_not_count(self) -> None:
+        files = base()
+        files["docs/README.md"] = (
+            str(files["docs/README.md"])
+            .replace(self.TABLE, "```\n" + self.TABLE)
+            .replace(self.ROW, self.ROW + "```\n")
+        )
+        self.assertIndex(
+            files,
+            [
+                "FAIL decision-index: docs/README.md: expected one Decision records table"
+            ],
+        )
+
+    def test_fenced_duplicate_table_passes(self) -> None:
+        files = base()
+        files["docs/README.md"] = (
+            str(files["docs/README.md"]) + "\n~~~\n" + self.TABLE + self.ROW + "~~~\n"
+        )
+        self.assertIndex(files, [])
+
+    def test_main_calls_index_check(self) -> None:
+        files = base()
+        files["docs/README.md"] = str(files["docs/README.md"]).replace(self.ROW, "")
+        code, stdout, stderr, _ = self.run_main(files, None)
+        self.assertStreams(
+            stdout, stderr, [f"FAIL decision-index: {self.RECORD}: missing row"]
+        )
+        self.assertEqual(code, 1)
 
 
 class SymbolicLinks(InProcess):

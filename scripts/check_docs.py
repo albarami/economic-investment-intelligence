@@ -954,6 +954,101 @@ def check_links(
                 )
 
 
+def check_decision_index(markdown: dict[Path, list[str]], failures: list[str]) -> None:
+    """Require one correctly labelled index row per decision record."""
+    index = ROOT / "docs/README.md"
+    lines = markdown.get(index, [])
+    fenced = fenced_lines(lines)
+    table_error = (
+        "FAIL decision-index: docs/README.md: expected one Decision records table"
+    )
+    if fenced is None:
+        failures.append(table_error)
+        return
+    headings = [
+        i
+        for i, line in enumerate(lines)
+        if not fenced[i] and line.strip() == "## Decision records"
+    ]
+    if len(headings) != 1:
+        failures.append(table_error)
+        return
+    start = headings[0] + 1
+    end = next(
+        (
+            i
+            for i in range(start, len(lines))
+            if not fenced[i] and re.match(r"^ {0,3}#{1,2}(?:\s|$)", lines[i])
+        ),
+        len(lines),
+    )
+    tables = [
+        i
+        for i in range(start, end - 1)
+        if not fenced[i]
+        and not fenced[i + 1]
+        and [cell.strip() for cell in table_cells(lines[i]) or []]
+        == ["Record", "Decision", "Status"]
+        and DELIMITER_RE.fullmatch(lines[i + 1].rstrip(" \t"))
+        and len(table_cells(lines[i + 1]) or []) == 3
+    ]
+    if len(tables) != 1:
+        failures.append(table_error)
+        return
+    rows: dict[str, list[tuple[int, str, str]]] = {}
+    for i in range(tables[0] + 2, end):
+        cells = table_cells(lines[i])
+        if fenced[i] or cells is None:
+            continue
+        link = re.fullmatch(
+            r"\s*\[(\d{4})\]\((decisions/\d{4}-[^)\s]+\.md)\)\s*", cells[0]
+        )
+        if link:
+            rows.setdefault("docs/" + link[2], []).append(
+                (i + 1, link[1], cells[2] if len(cells) > 2 else "")
+            )
+    for path, record in sorted(markdown.items()):
+        rel = path.relative_to(ROOT).as_posix()
+        if not re.fullmatch(r"docs/decisions/\d{4}-[^/]+\.md", rel):
+            continue
+        shown = show(rel)
+        entries = rows.get(rel, [])
+        if not entries:
+            failures.append(f"FAIL decision-index: {shown}: missing row")
+        elif len(entries) > 1:
+            failures.append(f"FAIL decision-index: {shown}: duplicate rows")
+        record_fenced = fenced_lines(record)
+        status = next(
+            (
+                cells[1]
+                for i, line in enumerate(record)
+                if record_fenced is not None
+                and not record_fenced[i]
+                and (cells := table_cells(line)) is not None
+                and len(cells) == 2
+                and cells[0].strip().casefold() == "status"
+            ),
+            "",
+        )
+        word = re.search(r"[^\W\d_]+", status)
+        if word is None:
+            failures.append(f"FAIL decision-index: {shown}: missing status")
+        for number, label, row_status in entries:
+            if label != path.name[:4]:
+                failures.append(
+                    f"FAIL decision-index: docs/README.md:{number}: "
+                    "shown number differs from linked file"
+                )
+            row_word = re.search(r"[^\W\d_]+", row_status)
+            if word is not None and (
+                row_word is None or row_word[0].casefold() != word[0].casefold()
+            ):
+                failures.append(
+                    f"FAIL decision-index: docs/README.md:{number}: "
+                    f"status differs from {shown}"
+                )
+
+
 def check_header(path: Path, text: str, failures: list[str]) -> None:
     rel = path.relative_to(ROOT).as_posix()
     if not NUMBERED_DOC_RE.match(rel):
@@ -1189,6 +1284,7 @@ def main() -> int:
             markdown[path] = lines
             check_links(path, lines, sensitive, failures)
             check_header(path, text, failures)
+    check_decision_index(markdown, failures)
     check_requirement_ids(markdown, failures)
     for failure in failures:
         print(failure)
