@@ -1,14 +1,18 @@
 """No program that opens a register file writes to it or to a snapshot (ARC-02).
 
-Each program below runs in a process of its own over invented files. A hook on
-the interpreter's audit events stops the first call that would write, cut,
-rename, delete, link or re-date anything in the watched folder, or add to it.
-A second proof compares the folder before and after the run.
+Each program below runs in a process of its own over invented files, inside a
+sandbox without a network that shows it the code and its own temporary folder
+alone. The watched files stay writable there, so that nothing but the hook
+stops a planted write: a hook on the interpreter's audit events ends the first
+call that would write, cut, rename, delete, link or re-date anything in the
+watched folder, or add to it. A second proof compares the folder before and
+after the run.
 
 The proof covers the four programs of ``PROGRAMS`` and the paths these runs
 take, no other. The hook does not see an owner change, an extended attribute
-or a call from outside the interpreter. A program that starts to name a
-register setting fails the list test until someone adds it here.
+or a call from outside the interpreter. The list test reads four folders of
+Python code for the two setting names. A new program that names one fails it;
+a new caller of a present configuration helper does not.
 """
 
 from __future__ import annotations
@@ -16,6 +20,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import socket
 import subprocess
 import sys
 from importlib import import_module
@@ -24,6 +29,8 @@ from typing import Any
 
 import pytest
 
+import sandbox_launch
+import sandbox_profiles
 from pytest_no_provider import provider_request_log
 
 # The test needs both planes, so it lives here and not under product/tests.
@@ -61,26 +68,52 @@ PATHS = {
 }
 
 
+# The path of an open folder, asked of the kernel; there is no /proc here.
+def place_of(folder):
+    here = os.open(".", os.O_RDONLY)
+    try:
+        os.fchdir(folder)
+        return pathlib.Path(os.getcwd())
+    finally:
+        os.fchdir(here)
+        os.close(here)
+
+
+# Whether a call would touch the watched folder; what cannot be told is a yes.
 def watched(path, folder):
-    if isinstance(path, int):
-        place = pathlib.Path(os.readlink(f"/proc/self/fd/{path}"))
-    else:
+    try:
+        if isinstance(path, int):
+            return any(
+                os.path.samestat(os.fstat(path), known.lstat())
+                for known in (WATCH, *WATCH.rglob("*"))
+            )
         place = pathlib.Path(os.fsdecode(os.fspath(path)))
         if not place.is_absolute() and isinstance(folder, int) and folder >= 0:
-            place = pathlib.Path(os.readlink(f"/proc/self/fd/{folder}")) / place
-    # The entry itself is judged, and what a link leads to.
-    entry = place.parent.resolve() / place.name
-    return entry.is_relative_to(WATCH) or place.resolve().is_relative_to(WATCH)
+            place = place_of(folder) / place
+        # The entry itself is judged, and what a link leads to.
+        entry = place.parent.resolve() / place.name
+        return entry.is_relative_to(WATCH) or place.resolve().is_relative_to(WATCH)
+    except OSError:
+        return True
+
+
+def refuse():
+    raise SystemExit("register-write-refused")
 
 
 def audit(event, args):
     if event == "open":
-        places = ((0, None),) if args[2] & WRITES else ()
+        path, mode, flags = args
+        # The event does not name the folder that os.open takes a relative path
+        # from, so such an opening for writing is refused wherever it leads.
+        if mode is None and flags & WRITES and not os.path.isabs(os.fsdecode(path)):
+            refuse()
+        places = ((0, None),) if flags & WRITES else ()
     else:
         places = PATHS.get(event, ())
     for at, folder in places:
         if watched(args[at], None if folder is None else args[folder]):
-            raise SystemExit("register-write-refused")
+            refuse()
 
 
 if os.environ["RW_HOOK"] == "on":
@@ -179,16 +212,25 @@ _ACTS = {
     "write": 'open({p}, "r+b").write(b"SYN")',
     "append": 'open({p}, "ab").write(b"SYN")',
     "descriptor_write": "{o}.write({o}.open({p}, {o}.O_WRONLY), b'SYN')",
+    "folder_handle": (
+        "{o}.write({o}.open({o}.path.basename({p}), {o}.O_WRONLY, "
+        "dir_fd={o}.open({o}.path.dirname({p}), {o}.O_RDONLY)), b'SYN')"
+    ),
     "truncate": "{o}.truncate({p}, 0)",
     "rename_away": '{o}.rename({p}, {o}.fspath({p}) + ".old")',
     "move_out": '{o}.rename({p}, {o}.environ["RW_SPARE"])',
     "replace_over": '{o}.replace({o}.environ["RW_SPARE"], {p})',
     "delete": "{o}.unlink({p})",
+    "delete_by_handle": (
+        "{o}.unlink({o}.path.basename({p}), "
+        "dir_fd={o}.open({o}.path.dirname({p}), {o}.O_RDONLY))"
+    ),
     "new_neighbour": 'open({o}.fspath({p}) + ".new", "xb").close()',
     "hard_link": '{o}.link({p}, {o}.fspath({p}) + ".link")',
     "soft_link": '{o}.symlink({p}, {o}.fspath({p}) + ".link")',
     "new_folder": '{o}.mkdir({o}.fspath({p}) + ".folder")',
     "new_mode": "{o}.chmod({p}, 0o640)",
+    "mode_by_handle": "{o}.chmod({o}.open({p}, {o}.O_RDONLY), 0o640)",
     "new_time": "{o}.utime({p}, (1, 1))",
 }
 _FILES = {
@@ -225,6 +267,39 @@ def _state(folder: Path) -> dict[str, tuple[object, ...]]:
     return found
 
 
+def _inside(
+    program: str, folder: Path, environment: dict[str, str]
+) -> subprocess.CompletedProcess[str]:
+    """Run a program with the code to read, one folder to write and no network."""
+    interpreter = sandbox_launch.interpreter_for(sandbox_launch.current_venv())
+    code = [REPO_ROOT / plane / "src" for plane in ("core", "custodian", "product")]
+    read_only = [
+        *map(Path, sandbox_profiles.SYSTEM_READ_ONLY),
+        interpreter.real,
+        interpreter.venv,
+        *code,
+        REPO_ROOT / "custodian/publicdata",
+        REPO_ROOT / "scripts",
+    ]
+    argv = [sandbox_profiles.BWRAP, *sandbox_profiles.ISOLATION]
+    names = {
+        **dict(sandbox_profiles.FIXED_ENVIRONMENT),
+        "PYTHONPATH": os.pathsep.join(map(str, code)),
+        **environment,
+    }
+    for name, value in names.items():
+        argv += ["--setenv", name, value]
+    argv += ["--dev", sandbox_profiles.DEVICES, "--tmpfs", sandbox_profiles.SCRATCH]
+    argv += ["--symlink", *sandbox_profiles.LOADER_LINK]
+    if interpreter.alias is not None:
+        argv += ["--symlink", str(interpreter.real), str(interpreter.alias)]
+    for path in read_only:
+        argv += ["--ro-bind", str(path), str(path)]
+    argv += ["--bind", str(folder), str(folder), "--chdir", str(REPO_ROOT)]
+    argv += [str(interpreter.venv / "bin/python"), "-c", program]
+    return subprocess.run(argv, env={}, capture_output=True, text=True, check=False)
+
+
 def _run(
     tmp_path: Path,
     program: str,
@@ -259,19 +334,12 @@ def _run(
         environment = {SETTINGS[0]: str(companies)}
     elif program != "register_projection":
         environment = {SETTINGS[1]: str(stand_in)}
-    kept = {key: value for key, value in os.environ.items() if key not in SETTINGS}
     before = _state(watch)
-    done = subprocess.run(
-        [
-            sys.executable,
-            "-c",
-            _HOOK + _PLANT + PROGRAMS[program][1] + f'print("{DONE}")\n',
-        ],
-        cwd=REPO_ROOT,
-        env={
-            **kept,
+    done = _inside(
+        _HOOK + _PLANT + PROGRAMS[program][1] + f'print("{DONE}")\n',
+        tmp_path,
+        {
             **environment,
-            "PYTHONDONTWRITEBYTECODE": "1",
             "RW_WATCH": str(watch),
             "RW_HOOK": "on" if hook else "off",
             "RW_LISTED": hashlib.sha256(FIXTURE.read_bytes()).hexdigest(),
@@ -281,9 +349,6 @@ def _run(
             "RW_OLD": plant[1],
             "RW_NEW": plant[2],
         },
-        capture_output=True,
-        text=True,
-        check=False,
     )
     return done, _state(watch) != before
 
@@ -316,6 +381,14 @@ def test_a_write_planted_in_the_reader_is_refused(
     assert not changed
 
 
+def test_a_call_whose_place_cannot_be_told_is_refused(tmp_path: Path) -> None:
+    module, anchor = INTAKE, _ANCHORS[INTAKE][0]
+    line = "        os.unlink('invented', dir_fd=1_000_000)\n"
+    plant = (module, anchor, line + anchor)
+    done, _ = _run(tmp_path, "register_projection", plant=plant)
+    assert (done.returncode, done.stderr.splitlines()) == (1, [REASON])
+
+
 @pytest.mark.parametrize("act", _ACTS)
 def test_without_the_hook_the_folder_shows_the_plant(tmp_path: Path, act: str) -> None:
     """The plants are real changes, and the second proof sees each of them."""
@@ -343,6 +416,50 @@ def test_a_reader_that_opens_for_writing_is_refused(
 ) -> None:
     done, _ = _run(tmp_path, program, plant=(PROGRAMS[program][0], old, new))
     assert (done.returncode, done.stderr.splitlines()) == (1, [REASON])
+
+
+def test_the_sandbox_hides_other_files_settings_and_the_network(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    own, other = tmp_path / "own", tmp_path / "other"
+    own.mkdir()
+    other.mkdir()
+    (own / "file").write_text("SYN")
+    (other / "file").write_text("SYN")
+    monkeypatch.setenv(SETTINGS[0], str(other / "file"))
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        server.settimeout(0.2)
+        port = server.getsockname()[1]
+        done = _inside(
+            f"""
+import os, pathlib, socket
+print(pathlib.Path({str(own / "file")!r}).read_text())
+print(pathlib.Path({str(other / "file")!r}).exists())
+print({SETTINGS[0]!r} in os.environ)
+try:
+    pathlib.Path("scripts/planted").write_text("SYN")
+except OSError:
+    print("code is read-only")
+try:
+    socket.create_connection(("127.0.0.1", {port}), 1)
+except OSError:
+    print("no network")
+""",
+            own,
+            {},
+        )
+        with pytest.raises(TimeoutError):
+            server.accept()
+        socket.create_connection(("127.0.0.1", port), 1).close()
+        server.accept()[0].close()
+    assert (done.returncode, done.stderr) == (0, "")
+    assert done.stdout.splitlines() == [
+        "SYN",
+        "False",
+        "False",
+        "code is read-only",
+        "no network",
+    ]
 
 
 def _naming(root: Path) -> set[str]:
