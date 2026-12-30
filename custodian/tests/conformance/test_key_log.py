@@ -501,8 +501,9 @@ def test_t3_first_error_survives(
                 next(stream)
                 raise primary
     assert caught.value is primary
-    assert homes[0] in attempted
+    assert set(attempted) == set(homes if route.endswith("walk") else homes[:1])
     assert all(home.is_dir() for home in homes)
+    assert all(log.folder_held for log in logs)
     monkeypatch.setattr(key_log.shutil, "rmtree", remove)
     for log in logs:
         log.close()
@@ -525,6 +526,7 @@ def test_t3_early_stop_defers_cleanup_failure(
     monkeypatch.setattr(key_log.shutil, "rmtree", refuse)
     stream.close()
     assert all(home.is_dir() for home in homes)
+    assert all(log.folder_held for log in logs)
     for log in logs[:1] if route == "lines" else logs:
         with pytest.raises(KeyLogFailure) as caught:
             log.close()
@@ -824,6 +826,55 @@ def test_t6_empty_and_duplicate_names(
     assert list(tmp_path.iterdir()) == []
 
 
+def _raised_in(logs: key_log.KeyLogs[str], route: str, problem: BaseException) -> None:
+    with pytest.raises(type(problem)) as caught:
+        if route == "with":
+            with logs:
+                raise problem
+        elif route == "on_error":
+            with logs.closed_on_error():
+                raise problem
+        elif route == "at_end":
+            with logs.closed_at_end():
+                raise problem
+        else:
+            with logs, logs.closed_on_error():
+                raise problem
+    assert caught.value is problem
+
+
+@pytest.mark.parametrize("route", ["with", "on_error", "at_end", "both"])
+@pytest.mark.parametrize("work", [RuntimeError, KeyboardInterrupt, KeyLogFailure])
+def test_t8_a_folder_that_stayed_is_told_once_on_the_error(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    route: str,
+    work: type[BaseException],
+) -> None:
+    """The error in flight carries one constant sentence, and only if files stayed."""
+    remove = key_log.shutil.rmtree
+
+    def refuse(_home: Path) -> Never:
+        raise OSError("invented cleanup")
+
+    for stays in (True, False):
+        logs = key_log.KeyLogs(["a", "b"], tmp_path, 200)
+        for number in range(40):
+            logs["b"].add((f"k{number}",), number)
+        home = _files(logs["b"])
+        assert logs.folder_held and logs["b"].folder_held
+        assert not logs["a"].folder_held
+        monkeypatch.setattr(key_log.shutil, "rmtree", refuse if stays else remove)
+        problem = work("invented work")
+        _raised_in(logs, route, problem)
+        assert home.is_dir() is stays and logs.folder_held is stays
+        assert getattr(problem, "__notes__", []) == [key_log.HELD_NOTE] * stays
+        monkeypatch.setattr(key_log.shutil, "rmtree", remove)
+        logs.close()
+        assert not logs.folder_held and list(tmp_path.iterdir()) == []
+    assert str(tmp_path) not in key_log.HELD_NOTE
+
+
 OPERATIONS = st.lists(
     st.tuples(
         st.sampled_from(["add", "renew", "close"]), st.sampled_from(["a", "b", "c"])
@@ -840,6 +891,11 @@ OPERATIONS = st.lists(
     failure_site=st.sampled_from(["remove", "make"]),
 )
 @example(operations=[("close", "a")], failure_call=1, failure_site="remove")
+@example(
+    operations=[("close", "a"), ("add", "a"), ("add", "a"), ("add", "a")],
+    failure_call=1,
+    failure_site="remove",
+)
 @example(
     operations=[("renew", "a"), ("add", "b"), ("close", "c")],
     failure_call=1,

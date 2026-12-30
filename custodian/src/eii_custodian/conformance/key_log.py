@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Self
 
 MESSAGE = "the key log could not be used"
+HELD_NOTE = "a folder of a key log could not be removed and still holds files"
 ROW_LIMIT = 10**15  # a row number is written with fifteen digits
 _ESCAPES = str.maketrans({"\\": "\\\\", "\t": "\\t", "\n": "\\n", "\r": "\\r"})
 _ESCAPED = re.compile(r"\\(.)")
@@ -65,6 +66,11 @@ class KeyLog:
         else:
             _close_after_error(self.close)
 
+    @property
+    def folder_held(self) -> bool:
+        """Whether a folder of this log still stands, as after a failed removal."""
+        return self._home is not None
+
     def add(self, key: Sequence[str], row: int, *rest: str) -> None:
         """Write one line: the key, the row number, and what else the walk needs."""
         if self.width is None:
@@ -110,7 +116,11 @@ class KeyLog:
             raise KeyLogFailure(MESSAGE)
 
     def lines(self) -> Generator[str]:
-        """Every line once, in one order for memory and files; then the log is closed."""
+        """Every line once, in one order for memory and files; then the log is closed.
+
+        A removal that fails after an early stop or beside another error is not raised
+        here: `folder_held` tells it, and the next plain `close` tries again.
+        """
         failed = False
         try:
             self._waiting.sort()
@@ -178,11 +188,24 @@ class KeyLogs[Name: Hashable]:
     def __enter__(self) -> Self:
         return self
 
-    def __exit__(self, kind: object, *_raised: object) -> None:
-        if kind is None:
+    def __exit__(
+        self, _kind: object, problem: BaseException | None, _trace: object
+    ) -> None:
+        if problem is None:
             self.close()
         else:
-            _close_after_error(self.close)
+            self._close_beside(problem)
+
+    @property
+    def folder_held(self) -> bool:
+        """Whether a folder of any of these logs still stands."""
+        return any(log.folder_held for log in self._logs.values())
+
+    def _close_beside(self, problem: BaseException) -> None:
+        """Close beside an error in flight, and note on it once that files stayed."""
+        _close_after_error(self.close)
+        if self.folder_held and HELD_NOTE not in getattr(problem, "__notes__", ()):
+            problem.add_note(HELD_NOTE)
 
     def renew(self, *names: Name) -> None:
         """Replace the named logs; a failure closes the whole set."""
@@ -208,8 +231,8 @@ class KeyLogs[Name: Hashable]:
         """Keep the logs on success; close them without masking any body error."""
         try:
             yield self
-        except BaseException:
-            _close_after_error(self.close)
+        except BaseException as problem:
+            self._close_beside(problem)
             raise
 
     @contextmanager
@@ -224,7 +247,9 @@ def walk(*logs: KeyLog) -> Generator[tuple[tuple[str, ...], int, tuple[str, ...]
     """Each line as its key, its row and its rest. One line is held, never a group.
 
     The lines of several logs come in one order, as if one log had taken them all.
-    Every log is closed at the end, also one whose lines were never asked for.
+    Every log is closed at the end, also one whose lines were never asked for. After
+    an early stop or another error, `folder_held` of each log tells whether its folder
+    could not be removed, and the next plain `close` tries again.
     """
     with ExitStack() as opened:
         for log in logs:
