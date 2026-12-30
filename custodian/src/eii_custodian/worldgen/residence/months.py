@@ -144,7 +144,7 @@ def _walked(walk: SpellWalk) -> dict[str, list[tuple[int, int, str]]]:
 
 def _last_two(spells: list[tuple[int, int, str]]) -> tuple[str, str] | None:
     """The employer before the last and the last, when the window holds two."""
-    last = spells[-1][2]
+    *_, (_first, _last, last) = spells
     earlier = [employer for _first, _last, employer in spells if employer != last]
     return (earlier[-1], last) if earlier else None
 
