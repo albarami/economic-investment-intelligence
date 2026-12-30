@@ -35,6 +35,12 @@ INPUT_KEYS = (
     "evidence",
     "build_log",
 )
+CENSUS_INPUT_KEYS = ("release", "previous_identity")
+PAIR_KEYS = {
+    ("0204", "L-7276"): "bnd_hdx",
+    ("0321", "L-7333"): "census_hh_type_2020",
+}
+KNOWN_DECISIONS = frozenset({"0204", "0321"})
 BUILD_LOG_KEYS = ("lines", "lines_sha256", "output_sha256", "sha256")
 DERIVED_LOG = "build-log.json"
 LINE_PREFIXES = (
@@ -149,9 +155,15 @@ def load_inputs(path: Path, expected: str) -> dict[str, Any]:
         doc = _json(body)
     except (UnicodeError, json.JSONDecodeError, ValueError):
         _refuse("inputs_shape")
-    _require(doc.keys() == set(INPUT_KEYS), "inputs_shape")
-    _require(doc["decision"] == "0204", "decision")
-    _require(doc["ruling"] == "L-7276", "ruling")
+    _require(set(INPUT_KEYS) <= doc.keys(), "inputs_shape")
+    _require(doc["decision"] in KNOWN_DECISIONS, "decision")
+    pair = (doc["decision"], doc["ruling"])
+    _require(pair in PAIR_KEYS, "ruling")
+    extra = CENSUS_INPUT_KEYS if doc["decision"] == "0321" else ()
+    _require(doc.keys() == set(INPUT_KEYS) | set(extra), "inputs_shape")
+    if extra:
+        _require(doc["release"] == "sixteen", "release")
+        _require(_hex(doc["previous_identity"]), "inputs_shape")
     _require(
         isinstance(doc["commit"], str) and COMMIT.fullmatch(doc["commit"]), "commit"
     )
@@ -511,8 +523,11 @@ def select(doc: Mapping[str, Any]) -> int:
     new = proposal.get("pins")
     _require(isinstance(new, dict) and set(new) == set(old), "proposal_shape")
     changed = sorted(key for key in old if old[key] != new[key])
-    _require(changed == ["bnd_hdx"], "pins_change")
-    _require(new["bnd_hdx"] == doc["receipt_identity"], "receipt_identity")
+    key = PAIR_KEYS[(str(doc["decision"]), str(doc["ruling"]))]
+    _require(changed == [key], "pins_change")
+    if key == "census_hh_type_2020":
+        _require(old[key] == doc["previous_identity"], "previous_identity")
+    _require(new[key] == doc["receipt_identity"], "receipt_identity")
     body = _pins_bytes({str(key): str(value) for key, value in new.items()})
     _require(_sha_bytes(body) == doc["selection_sha256"], "selection_hash")
     tmp = pins_path.with_name(".snapshot_pins.json.replay-tmp")

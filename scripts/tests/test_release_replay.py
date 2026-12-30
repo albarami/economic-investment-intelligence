@@ -2050,6 +2050,207 @@ def _time_changed_audit() -> bytes:
     return (json.dumps(record, sort_keys=True) + "\n").encode()
 
 
+PIN_CENSUS_OLD = "44" * 32
+PIN_CENSUS_NEW = "55" * 32
+BASE_OLD_PAIR_SELECT_STDOUT = "select=ok keys=1\n"
+BASE_OLD_PAIR_SELECT_PINS = """{
+ "bnd_hdx": "2222222222222222222222222222222222222222222222222222222222222222",
+ "invented_key": "3333333333333333333333333333333333333333333333333333333333333333"
+}
+"""
+
+
+def _write_raw_inputs(world: World, body: dict[str, Any]) -> str:
+    raw = (json.dumps(body, indent=2, sort_keys=True) + "\n").encode()
+    world.inputs_path.write_bytes(raw)
+    return _sha(raw)
+
+
+def _census_payload(world: World, **changes: Any) -> dict[str, Any]:
+    body = world.payload()
+    body["decision"] = "0321"
+    body["ruling"] = "L-7333"
+    body["release"] = "sixteen"
+    body["previous_identity"] = PIN_CENSUS_OLD
+    body["receipt_identity"] = PIN_CENSUS_NEW
+    body.update(changes)
+    return body
+
+
+def _census_pins(world: World) -> tuple[dict[str, str], dict[str, str], str]:
+    old = {
+        "bnd_hdx": PIN_OLD,
+        "invented_key": PIN_OTHER,
+        "census_hh_type_2020": PIN_CENSUS_OLD,
+    }
+    new = dict(old, census_hh_type_2020=PIN_CENSUS_NEW)
+    return old, new, _sha(_pins_bytes(new))
+
+
+def _ready_census_select(world: World, **changes: Any) -> str:
+    assert _run(world, "source") == 0
+    old, new, digest = _census_pins(world)
+    pins_path = world.clone / "data" / "public_cache" / "snapshot_pins.json"
+    pins_path.write_bytes(_pins_bytes(old))
+    world.proposal.write_text(
+        json.dumps({"pins": new, "migration": []}, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    body = _census_payload(world, selection_sha256=digest)
+    body.update(changes)
+    return _write_raw_inputs(world, body)
+
+
+def test_census_select_one_change(
+    world: World, capsys: pytest.CaptureFixture[str]
+) -> None:
+    digest = _ready_census_select(world)
+    assert _run(world, "select", digest) == 0
+    out = capsys.readouterr().out
+    assert "select=ok keys=1" in out
+    pins = world.clone / "data" / "public_cache" / "snapshot_pins.json"
+    assert (
+        _sha(pins.read_bytes())
+        == json.loads(world.inputs_path.read_text())["selection_sha256"]
+    )
+    held = json.loads(pins.read_text(encoding="utf-8"))
+    assert held["census_hh_type_2020"] == PIN_CENSUS_NEW
+    assert held["bnd_hdx"] == PIN_OLD
+
+
+@pytest.mark.parametrize("kind", ["more", "none", "hdx", "third"])
+def test_census_select_refuses_wrong_key_set(
+    world: World, capsys: pytest.CaptureFixture[str], kind: str
+) -> None:
+    digest = _ready_census_select(world)
+    proposal = json.loads(world.proposal.read_text(encoding="utf-8"))
+    if kind == "more":
+        proposal["pins"]["invented_key"] = PIN_NEW
+    elif kind == "none":
+        proposal["pins"]["census_hh_type_2020"] = PIN_CENSUS_OLD
+    elif kind == "third":
+        proposal["pins"]["census_hh_type_2020"] = PIN_CENSUS_OLD
+        proposal["pins"]["invented_key"] = PIN_NEW
+    else:
+        proposal["pins"]["census_hh_type_2020"] = PIN_CENSUS_OLD
+        proposal["pins"]["bnd_hdx"] = PIN_NEW
+    world.proposal.write_text(json.dumps(proposal) + "\n", encoding="utf-8")
+    before = (world.clone / "data" / "public_cache" / "snapshot_pins.json").read_bytes()
+    _refused(capsys, "pins_change", _run(world, "select", digest))
+    after = (world.clone / "data" / "public_cache" / "snapshot_pins.json").read_bytes()
+    assert after == before
+
+
+@pytest.mark.parametrize(
+    "field,value,reason",
+    [
+        ("previous_identity", PIN_OTHER, "previous_identity"),
+        ("receipt_identity", PIN_OLD, "receipt_identity"),
+        ("selection_sha256", "ab" * 32, "selection_hash"),
+    ],
+)
+def test_census_select_refuses_wrong_identity_or_hash(
+    world: World,
+    capsys: pytest.CaptureFixture[str],
+    field: str,
+    value: str,
+    reason: str,
+) -> None:
+    digest = _ready_census_select(world, **{field: value})
+    before = (world.clone / "data" / "public_cache" / "snapshot_pins.json").read_bytes()
+    _refused(capsys, reason, _run(world, "select", digest))
+    after = (world.clone / "data" / "public_cache" / "snapshot_pins.json").read_bytes()
+    assert after == before
+
+
+@pytest.mark.parametrize(
+    "mutate,reason",
+    [
+        ({"release": "fifteen"}, "release"),
+        ({"drop": "previous_identity"}, "inputs_shape"),
+        ({"drop": "release"}, "inputs_shape"),
+        ({"extra": "no"}, "inputs_shape"),
+        ({"decision": "0204", "ruling": "L-7333"}, "ruling"),
+        ({"decision": "0321", "ruling": "L-7276"}, "ruling"),
+        ({"decision": "0203"}, "decision"),
+        ({"old_pair_extra": True}, "inputs_shape"),
+    ],
+)
+def test_census_load_inputs_refuses(
+    world: World,
+    capsys: pytest.CaptureFixture[str],
+    mutate: dict[str, Any],
+    reason: str,
+) -> None:
+    if mutate.get("old_pair_extra"):
+        body = world.payload()
+        body["release"] = "sixteen"
+        body["previous_identity"] = PIN_CENSUS_OLD
+    else:
+        body = _census_payload(world)
+        if "drop" in mutate:
+            del body[str(mutate["drop"])]
+        else:
+            body.update({key: value for key, value in mutate.items() if key != "drop"})
+    digest = _write_raw_inputs(world, body)
+    _refused(capsys, reason, _run(world, "source", digest))
+
+
+def test_old_pair_census_key_change_refuses(
+    world: World, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _run(world, "source") == 0
+    pins_path = world.clone / "data" / "public_cache" / "snapshot_pins.json"
+    old = {
+        "bnd_hdx": PIN_OLD,
+        "invented_key": PIN_OTHER,
+        "census_hh_type_2020": PIN_CENSUS_OLD,
+    }
+    pins_path.write_bytes(_pins_bytes(old))
+    proposal = json.loads(world.proposal.read_text(encoding="utf-8"))
+    proposal["pins"] = dict(old, census_hh_type_2020=PIN_CENSUS_NEW)
+    world.proposal.write_text(json.dumps(proposal) + "\n", encoding="utf-8")
+    before = pins_path.read_bytes()
+    _refused(capsys, "pins_change", _run(world, "select"))
+    assert pins_path.read_bytes() == before
+
+
+def test_old_pair_bnd_hdx_select_matches_base(
+    world: World, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _run(world, "source") == 0
+    capsys.readouterr()
+    assert _run(world, "select") == 0
+    out = capsys.readouterr().out
+    pins = (world.clone / "data" / "public_cache" / "snapshot_pins.json").read_bytes()
+    assert out == BASE_OLD_PAIR_SELECT_STDOUT
+    assert pins.decode() == BASE_OLD_PAIR_SELECT_PINS
+
+
+def test_census_select_then_run_checks_selection(
+    world: World, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    digest = _ready_census_select(world)
+    body = json.loads(world.inputs_path.read_text(encoding="utf-8"))
+    body["omitted"] = _planned(world)
+    digest = _write_raw_inputs(world, body)
+    assert _run(world, "select", digest) == 0
+    _standin_ok(monkeypatch)
+    body = json.loads(world.inputs_path.read_text(encoding="utf-8"))
+    body["omitted"] = _planned(world)
+    digest = _write_raw_inputs(world, body)
+    assert _run(world, "run", digest) == 0
+    pins = world.clone / "data" / "public_cache" / "snapshot_pins.json"
+    old = {
+        "bnd_hdx": PIN_OLD,
+        "invented_key": PIN_OTHER,
+        "census_hh_type_2020": PIN_CENSUS_OLD,
+    }
+    pins.write_bytes(_pins_bytes(old))
+    capsys.readouterr()
+    _refused(capsys, "selection_hash", _run(world, "run", digest))
+
+
 @pytest.mark.parametrize(
     ("file_name", "side"),
     (
