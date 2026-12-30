@@ -806,6 +806,9 @@ def _one_row(name: str, columns: tuple[ColumnSpec, ...]) -> dict[str, object]:
         row["municipality_code"] = MUNICIPALITY_CODE
     if name == "pub_place":
         row["display_context"] = "outside"
+    if name == "pub_place_fsq":
+        row["name_ar"] = None
+        row["date_closed"] = None
     if name == "pub_land_price":
         row["geometry"] = _square()
         row["outline_meets_district"] = True

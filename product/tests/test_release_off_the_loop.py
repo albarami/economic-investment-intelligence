@@ -6,9 +6,11 @@ import asyncio
 import gc
 import hashlib
 import threading
+from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import public_release_fixture as fixture
 import pytest
 from product.tests.public_http_support import Client
 from product.tests.public_opening_server import build_fixture_app
@@ -40,10 +42,33 @@ from eii_product.ledger.local import LocalLedger
 RELEASE_PLACES = 4
 
 
+def with_the_closed_place(tables):
+    """The stored bytes name the release whose one shared place has closed."""
+    return tuple(
+        replace(
+            table,
+            rows=tuple(
+                {
+                    **row,
+                    **{
+                        column.name: fixture._value(table.name, column)
+                        for column in table.columns
+                        if column.name in {"name_ar", "date_closed"}
+                    },
+                }
+                for row in table.rows
+            ),
+        )
+        if table.name == "pub_place_fsq"
+        else table
+        for table in tables
+    )
+
+
 @pytest.fixture(scope="module")
 def served(tmp_path_factory):
     work = tmp_path_factory.mktemp("release-off-loop")
-    app, store, ledger = build_fixture_app(work, work / "web")
+    app, store, ledger = build_fixture_app(work, work / "web", with_the_closed_place)
     yield SimpleNamespace(
         app=app, store=store, ledger=ledger, mount=app.state.release_mount
     )
@@ -53,7 +78,9 @@ def served(tmp_path_factory):
 
 @pytest.fixture
 def fresh(tmp_path):
-    app, store, ledger = build_fixture_app(tmp_path, tmp_path / "web")
+    app, store, ledger = build_fixture_app(
+        tmp_path, tmp_path / "web", with_the_closed_place
+    )
     yield SimpleNamespace(
         app=app, store=store, ledger=ledger, mount=app.state.release_mount
     )

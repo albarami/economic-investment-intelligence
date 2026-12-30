@@ -829,6 +829,33 @@ def test_fsq_card_counts_and_lists_only_open_places(fsq_building, point, expecte
     assert [item["key"] for item in here["building"]["places"]] == expected
 
 
+def test_fsq_card_count_is_of_the_listed_rows_not_of_the_snapshot(
+    fsq_building, monkeypatch
+):
+    """An invented snapshot still names a closed place; the count does not."""
+    from eii_product.tools import point_here
+
+    real = point_here._point_feature_ids
+    seen = []
+
+    def stale(layers, outline):
+        inside = real(layers, outline)
+        if "public_places" not in layers:  # the unreviewed rows, not the map
+            return inside
+        held = (*inside["public_places"], "public_places:INVENTED-closed")
+        seen.append(sorted(held))
+        return {**inside, "public_places": held}
+
+    monkeypatch.setattr(point_here, "_point_feature_ids", stale)
+    here, facts = here_of(Client(fsq_building[0]), SPOT)
+    assert seen == [["public_places:INVENTED-closed", "public_places:INVENTED-open"]]
+    places = here["places"]
+    assert {
+        count["table"]: facts[count["fact_id"]]["value"] for count in places["counts"]
+    } == {"pub_place": 0, "pub_place_fsq": 1}
+    assert [item["key"] for item in places["items"]] == ["public_places:INVENTED-open"]
+
+
 @pytest.fixture
 def fsq_read(fsq_building):
     app, store, _, _ = fsq_building
