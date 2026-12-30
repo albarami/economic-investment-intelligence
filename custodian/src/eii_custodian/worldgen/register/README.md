@@ -28,6 +28,13 @@ vault with the feed: the text form of the result shows none. The month is
 complete only when no company was left out and no nationality is
 unsettled.
 
+`months.py` writes the 24 months of the window as one feed. A company stands from
+the month of its registration on; one without a date stands in every month and is
+counted; no company leaves, because the file shows no closing date. The state of a
+registration and of a licence is known at the date of the file alone: December
+holds both, the months before leave them empty and the coverage says so. December
+is the same as the December month. No step of the build calls this writer yet.
+
 The committed words table holds its header alone. A real build therefore
 refuses at the first word until a reviewed table is there. That table
 holds public vocabulary only, prepared without sight of a register file.
